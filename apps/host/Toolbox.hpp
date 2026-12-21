@@ -1,9 +1,9 @@
 #pragma once
 
 /// @file
-/// The host's side of the Toolbox the window draws (Window::setToolboxOpen()): what Ask, Lens and Cut out point at,
-/// the chooser Forms opens, and which tools the strip offers. Sculpt and Wire are other parts of the host's; Use needs
-/// nothing.
+/// The host's side of the Toolbox the window draws (Window::setToolboxOpen()): what Ask, Draw, Lens and Cut out point
+/// at, the chooser Forms opens, and which tools the strip offers. Sculpt and Wire are other parts of the host's; Use
+/// needs nothing.
 
 #include "Forms.hpp"
 #include "Lenses.hpp"
@@ -20,18 +20,29 @@ namespace host {
 /// opens the assistant with it (examples/shared/addons/assistant).
 inline constexpr std::string_view assistantPointAction = "assistant.point";
 
+/// The action an app's assistant takes a drawing with: it lets the person draw on the window (a "pick" step of
+/// "sketch") and opens the assistant with it (examples/shared/addons/assistant).
+inline constexpr std::string_view assistantDrawAction = "assistant.draw";
+
+/// Whether an app's document has an action.
+/// @param screen The app's screen.
+/// @param action The action's name.
+/// @return true if it has.
+[[nodiscard]] bool hasAction(affresco::Screen& screen, std::string_view action);
+
 /// Whether an app has an assistant to ask about a part: an action assistantPointAction in its document.
 /// @param screen The app's screen.
 /// @return true if it has.
 [[nodiscard]] bool canAskAbout(affresco::Screen& screen);
 
-/// The Toolbox's Ask and Lens for one app's window. Ask runs the app's assistantPointAction, from the person's own
-/// press: the person points at a part, which goes to the assistant as a pick; it is offered only while the app has
-/// one (checked each time the strip opens). Lens lets the person point at a collection, and opens the lens chooser
-/// over it; it is offered only with a chooser. Either is Use again once the pointing ends (Window::setTool()). Forms
-/// opens the form chooser; it is offered only while the app has forms (checked each time the strip opens). Cut out
-/// lets the person point at a part, and lifts it out into a portal over it (Portals::cut()); it is offered only with
-/// the app's portals.
+/// The Toolbox's Ask, Draw and Lens for one app's window. Ask runs the app's assistantPointAction, from the person's
+/// own press: the person points at a part, which goes to the assistant as a pick; it is offered only while the app
+/// has one (checked each time the strip opens). Draw runs the app's assistantDrawAction the same way, offered while
+/// the app has one: the person draws on the window, and the drawing goes to the assistant. Lens lets the person point
+/// at a collection, and opens the lens chooser over it; it is offered only with a chooser. Each is Use again once the
+/// pointing or the drawing ends (Window::setTool()). Forms opens the form chooser; it is offered only while the app
+/// has forms (checked each time the strip opens). Cut out lets the person point at a part, and lifts it out into a
+/// portal over it (Portals::cut()); it is offered only with the app's portals.
 class Toolbox {
 public:
 	/// Listens for the tool and the strip.

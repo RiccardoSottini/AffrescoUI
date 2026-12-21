@@ -17,6 +17,9 @@ namespace {
 /// The action an app's assistant starts a request with (examples/shared/addons/assistant), as the Changes window.
 constexpr const char* assistantAction = "assistant.start";
 
+/// The most parts a question to the assistant keeps: a request carries at most four picks.
+constexpr std::size_t maxAskedParts = 4;
+
 /// What an address in a request reads to the assistant (spokenAbout()).
 constexpr std::string_view partPicked = "the part picked";
 
@@ -154,23 +157,47 @@ struct Sculpt::State {
 		if(result.outcome == affresco::SculptOutcome::Refused) {
 			window.noteSculpt(result.reason);
 		} else if(result.outcome == affresco::SculptOutcome::Ask) {
-			ask(result, *made.gesture);
+			ask(result, *made.gesture, gesture.parts);
 		}
 	}
 
+	/// Keeps the parts a question is about as the engine's picks (Screen::keepPick()), so the request carries them as
+	/// it carries what the person pointed at: the engine sends its own records, never one a document wrote.
+	/// @param parts The gesture's parts, the first four.
+	/// @return The engine's records of the parts kept, each with its pick id.
+	[[nodiscard]] affresco::json keep(const std::vector<affresco::Panel*>& parts) {
+		std::vector<std::string> ids;
+		for(const affresco::Panel* part : parts) {
+			if(ids.size() == maxAskedParts) break;
+			if(part == nullptr) continue;
+			if(std::optional<std::string> id = screen.keepPick(*part)) ids.push_back(std::move(*id));
+		}
+		affresco::json kept = affresco::json::array();
+		const affresco::json picks = screen.picks();
+		for(const affresco::json& record : picks) {
+			if(!record.is_object()) continue;
+			const auto id = record.find("id");
+			if(id != record.end() && id->is_string() &&
+			   std::ranges::find(ids, id->get_ref<const std::string&>()) != ids.end())
+				kept.push_back(record);
+		}
+		return kept;
+	}
+
 	/// Hands a gesture the source can't take to the app's assistant: the request as the person's text, and the parts
-	/// it is about as pick records beside it. An id is anyone's free text (an agent may have written it), so none is
-	/// ever put in the person's words: each address in the request reads "the part picked" instead.
+	/// it is about kept as the engine's picks beside it (keep()), which the assistant shows as chips and sends with
+	/// the request. An id is anyone's free text (an agent may have written it), so none is ever put in the person's
+	/// words: each address in the request reads "the part picked" instead.
 	/// @param result What Screen::sculpt() gave.
 	/// @param gesture The gesture.
-	void ask(const affresco::SculptResult& result, const affresco::Gesture& gesture) {
+	/// @param parts The window's parts the gesture is about.
+	void ask(const affresco::SculptResult& result, const affresco::Gesture& gesture,
+	         const std::vector<affresco::Panel*>& parts) {
 		if(!canAsk()) {
 			window.noteSculpt(result.request);
 			return;
 		}
-		affresco::json picks = result.picks.is_array() ? result.picks : affresco::json::array();
-		if(picks.empty())
-			for(const std::string& address : gesture.addresses) picks.push_back(affresco::json{{"node", address}});
+		const affresco::json picks = keep(parts);
 		screen.runAction(
 		    assistantAction, window.root(),
 		    affresco::json{{"text", spokenAbout(result.request, gesture.addresses)}, {"picks", picks}}.dump());

@@ -3,8 +3,8 @@
 /// it: the launcher shows by default (an app that hides it shows it again for an agent, a conversation or a request),
 /// the panel opens on the composer and says when no agent is connected, Escape gives the focus back to the launcher, a
 /// message sent is kept, a request to a connected agent comes back as a proposal card the person accepts or rejects,
-/// the person points at elements of the app for their next message, and the past conversations are kept, listed, gone
-/// on with and deleted.
+/// the person points at elements of the app for their next message, or draws on it, and the past conversations are
+/// kept, listed, gone on with and deleted.
 
 #include "AudioWav.hpp"
 #include "Headless.hpp"
@@ -20,7 +20,9 @@
 #include <fstream>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
+#include <vector>
 
 #ifdef _WIN32
 #include <process.h>
@@ -62,6 +64,13 @@ std::filesystem::path assistantScreen() {
 	       "assistant.screen.json";
 }
 
+/// The rendering check's program that includes the add-on's Lisp version.
+/// @return Its path.
+std::filesystem::path assistantLispScreen() {
+	return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / ".." / "tests" / "render" / "screens" /
+	       "assistant-lisp.screen.lisp";
+}
+
 /// The add-on's screen built in a headless window of its size, with its data in a given folder.
 struct Built {
 	ManualClock clock;                        ///< The window's time.
@@ -72,9 +81,11 @@ struct Built {
 	/// @param data The folder its "persist" state is kept in.
 	/// @param before What to do with the screen before it is built (the host's calls, which its onShow steps use), or
 	/// nothing.
-	explicit Built(const std::filesystem::path& data, const std::function<void(affresco::Screen&)>& before = {})
+	/// @param file The screen: the JSON one, or the Lisp one (assistantLispScreen()).
+	explicit Built(const std::filesystem::path& data, const std::function<void(affresco::Screen&)>& before = {},
+	               const std::filesystem::path& file = assistantScreen())
 	    : window(createHeadlessWindow(800, 700, clock)),
-	      screen(affresco::Screen::fromFile(assistantScreen(), data, affresco::Screen::History::InMemory)) {
+	      screen(affresco::Screen::fromFile(file, data, affresco::Screen::History::InMemory)) {
 		if(before) before(screen);
 		screen.build(*window);
 		window->render();
@@ -176,7 +187,44 @@ struct Built {
 		press(affresco::Key::A, 0x0002 | 0x0004); // Control and Alt
 #endif
 	}
+
+	/// Presses the add-on's draw shortcut, mod+alt+d.
+	void pressDraw() {
+#ifdef __APPLE__
+		press(affresco::Key::D, 0x0008 | 0x0004); // Super and Alt
+#else
+		press(affresco::Key::D, 0x0002 | 0x0004); // Control and Alt
+#endif
+	}
+
+	/// Draws a box around a panel in one stroke, a press to a release, while a drawing is under way.
+	/// @param id The panel's id.
+	void boxAround(const std::string& id) {
+		const affresco::Panel* panel = screen.find(id);
+		REQUIRE(panel != nullptr);
+		const affresco::Rect& bounds = panel->bounds();
+		const affresco::Rect around{bounds.left - 6.0f, bounds.top - 6.0f, bounds.right + 6.0f, bounds.bottom + 6.0f};
+		const std::vector<affresco::Vec2> corners = {{around.left, around.top},
+		                                             {around.right, around.top},
+		                                             {around.right, around.bottom},
+		                                             {around.left, around.bottom},
+		                                             {around.left, around.top}};
+		window->routeMouseButton({affresco::MouseButton::Left, affresco::Action::Press, {}, corners.front()});
+		for(std::size_t side = 0; side + 1U < corners.size(); ++side)
+			for(int step = 1; step <= 20; ++step) {
+				const float along = static_cast<float>(step) / 20.0f;
+				const affresco::Vec2 from = corners[side];
+				const affresco::Vec2 to = corners[side + 1U];
+				window->routeMouseMove({from.x + (to.x - from.x) * along, from.y + (to.y - from.y) * along});
+			}
+		window->routeMouseButton({affresco::MouseButton::Left, affresco::Action::Release, {}, corners.back()});
+		settle();
+	}
 };
+
+/// The add-on's two notations, each with the screen that includes it.
+/// @return The JSON screen, then the Lisp one.
+std::vector<std::filesystem::path> bothNotations() { return {assistantScreen(), assistantLispScreen()}; }
 
 } // namespace
 
@@ -648,4 +696,171 @@ TEST_CASE("assistant add-on: a commit since an element was pointed at drops it q
 	CHECK(built.assistant()["pointed"].empty());
 	CHECK(built.screen.picks().empty());
 	CHECK_FALSE(built.shown("assistantPointedRow"));
+}
+
+TEST_CASE("assistant add-on: Draw steps the panel aside, a drawing is one chip, and the request carries it") {
+	for(const std::filesystem::path& file : bothNotations()) {
+		CAPTURE(file.filename().string());
+		affresco::test::MemoryChannel agent;
+		const DataFolder data;
+		Built built(data.path, {}, file);
+		built.screen.connect(agent, "agent");
+		built.run("assistant.open");
+
+		built.pressDraw();
+		REQUIRE(built.window->sketching());
+		CHECK(built.assistant()["open"] == false); // the panel steps aside, as it does for Point
+		CHECK(built.assistant()["pointing"] == true);
+		built.boxAround("pageTitle");
+		built.press(affresco::Key::Enter);
+		CHECK_FALSE(built.window->sketching());
+
+		json assistant = built.assistant();
+		CHECK(assistant["open"] == true);
+		CHECK(assistant["pointing"] == false);
+		CHECK(assistant["justDrawn"].is_null());
+		REQUIRE(assistant["pointed"].size() == 1);
+		const json drawing = assistant["pointed"][0];
+		CHECK(drawing["kind"] == "sketch");
+		CHECK_FALSE(drawing.contains("ink")); // the ink never enters the state
+		REQUIRE(drawing["marks"].size() == 1);
+		const affresco::Panel* chip = built.screen.find("assistantPointed0");
+		REQUIRE(chip != nullptr);
+		CHECK(Built::labelled(chip, "Drawing · 1 mark") != nullptr);
+		CHECK(chip->tooltip().starts_with("Drawing · 1 mark\n"));
+		CHECK(Built::labelled(chip, "Show source") == nullptr); // a drawing has no source
+		CHECK(built.focusIn("assistantComposer"));
+
+		built.pressDraw(); // one drawing per message: a second takes the first's place
+		REQUIRE(built.window->sketching());
+		built.boxAround("pageTitle");
+		built.press(affresco::Key::Enter);
+		assistant = built.assistant();
+		REQUIRE(assistant["pointed"].size() == 1);
+		CHECK(assistant["pointed"][0]["id"] != drawing["id"]);
+		REQUIRE(built.screen.picks().size() == 1);
+		CHECK(built.screen.picks()[0]["id"] == assistant["pointed"][0]["id"]);
+
+		built.type("Put a subtitle here");
+		built.press(affresco::Key::Enter);
+		std::vector<json> asked;
+		for(const json& message : agent.sent)
+			if(message.value("type", "") == "request") asked.push_back(message);
+		REQUIRE(asked.size() == 1);
+		REQUIRE(asked[0]["picks"].size() == 1);
+		CHECK(asked[0]["picks"][0]["id"] == assistant["pointed"][0]["id"]);
+		CHECK(asked[0]["picks"][0]["kind"] == "sketch");
+		CHECK(asked[0].dump().find("\"ink\"") == std::string::npos);
+	}
+}
+
+TEST_CASE("assistant add-on: a drawing's chip is removable, and Escape cancels a drawing") {
+	for(const std::filesystem::path& file : bothNotations()) {
+		CAPTURE(file.filename().string());
+		const DataFolder data;
+		Built built(data.path, {}, file);
+		built.run("test.online");
+		built.run("assistant.open");
+		built.pressDraw();
+		REQUIRE(built.window->sketching());
+		built.press(affresco::Key::Escape);
+		CHECK_FALSE(built.window->sketching());
+		CHECK(built.assistant()["open"] == true);
+		CHECK(built.assistant()["pointed"].empty());
+
+		built.pressDraw();
+		built.boxAround("pageTitle");
+		built.press(affresco::Key::Enter);
+		REQUIRE(built.assistant()["pointed"].size() == 1);
+		built.click("assistantPointed0", "Remove Drawing · 1 mark");
+		CHECK(built.assistant()["pointed"].empty());
+		CHECK(built.screen.picks().empty());
+	}
+}
+
+TEST_CASE("assistant add-on: a card says whether its proposal landed where the person drew") {
+	for(const std::filesystem::path& file : bothNotations()) {
+		CAPTURE(file.filename().string());
+		affresco::test::MemoryChannel agent;
+		const DataFolder data;
+		Built built(data.path, {}, file);
+		built.screen.connect(agent, "agent");
+		built.run("assistant.open");
+		built.pressDraw();
+		built.boxAround("pageTitle");
+		built.press(affresco::Key::Enter);
+		built.type("Rename this");
+		built.press(affresco::Key::Enter);
+		std::vector<json> asked;
+		for(const json& message : agent.sent)
+			if(message.value("type", "") == "request") asked.push_back(message);
+		REQUIRE(asked.size() == 1);
+
+		// A program's title is changed in its definition, not by its id: there, the proposal on the state alone
+		const bool program = file.extension() == ".lisp";
+		const affresco::RevisionResult inside =
+		    program ? affresco::RevisionResult{affresco::RevisionStatus::Rejected, 0, {}, 0, {}}
+			        : built.screen.submitRevision(
+		                  R"({"author": "agent/helper", "message": "Rename", "set": {"#pageTitle/text": "Tasks"}})");
+		const affresco::RevisionResult elsewhere = built.screen.submitRevision(
+		    json{{"author", "agent/helper"},
+			     {"message", "A note"},
+			     {"patch", json::array({{{"op", "add"}, {"path", "/state/note"}, {"value", "Hi"}}})}}
+		        .dump());
+		if(!program) REQUIRE_MESSAGE(inside.status == affresco::RevisionStatus::Proposed, inside.error);
+		REQUIRE_MESSAGE(elsewhere.status == affresco::RevisionStatus::Proposed, elsewhere.error);
+		agent.receive(json{{"type", "reply"}, {"request", asked[0]["id"]}, {"text", "Done."}}.dump());
+		built.settle();
+
+		std::vector<json> cards;
+		for(const json& message : built.assistant()["messages"])
+			if(message.value("kind", "") == "card") cards.push_back(message);
+		REQUIRE(cards.size() == (program ? 1U : 2U));
+		for(const json& card : cards) {
+			const std::string summary = card.value("summary", "");
+			if(card["id"] == elsewhere.proposal) CHECK(summary.ends_with(" · Not where you drew"));
+			else CHECK(summary.ends_with(" · Where you drew"));
+		}
+		CHECK(built.screen.sketchFor(elsewhere.proposal).has_value()); // the host finds the drawing to show its ink
+	}
+}
+
+TEST_CASE("assistant add-on: a card with no drawing has no landed line") {
+	Conversation chat;
+	const int proposal = chat.propose();
+	for(const json& message : chat.built.assistant()["messages"])
+		if(message.value("kind", "") == "card" && message["id"] == proposal)
+			CHECK(message.value("summary", "").find(" · ") == std::string::npos);
+}
+
+TEST_CASE("assistant add-on: assistant.start shows the host's kept picks as chips, and only those") {
+	for(const std::filesystem::path& file : bothNotations()) {
+		CAPTURE(file.filename().string());
+		affresco::test::MemoryChannel agent;
+		const DataFolder data;
+		Built built(data.path, {}, file);
+		built.screen.connect(agent, "agent");
+		const std::optional<std::string> kept = built.screen.keepPick(built.screen.get("pageTitle"));
+		REQUIRE(kept.has_value());
+		json picks = built.screen.picks();
+		REQUIRE(picks.size() == 1);
+		picks.push_back({{"id", "made-up"}, {"node", "#pageTitle"}}); // a record the engine didn't keep: ignored
+		built.screen.runAction("assistant.start", built.window->root(),
+		                       json{{"text", "Move the part picked"}, {"picks", picks}}.dump());
+		built.settle();
+
+		const json assistant = built.assistant();
+		CHECK(assistant["open"] == true);
+		REQUIRE(assistant["messages"].size() == 2);
+		CHECK(assistant["messages"][0]["kind"] == "pointed");
+		REQUIRE(assistant["messages"][0]["items"].size() == 1);
+		CHECK(assistant["messages"][0]["items"][0]["id"] == kept.value_or(""));
+		std::vector<json> asked;
+		for(const json& message : agent.sent)
+			if(message.value("type", "") == "request") asked.push_back(message);
+		REQUIRE(asked.size() == 1);
+		CHECK(asked[0]["text"] == "Move the part picked");
+		REQUIRE(asked[0]["picks"].size() == 1);
+		CHECK(asked[0]["picks"][0]["id"] == kept.value_or(""));
+	}
 }

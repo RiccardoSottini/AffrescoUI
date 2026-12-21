@@ -31,7 +31,8 @@
            :assistant.dangerSoft {:light "#ffebe9" :dark "#f8514926"}
            :assistant.warningBackground {:light "#fff8c5" :dark "#3b2e0a"}}
   :keys {"mod+shift+a" assistant.toggle
-         "mod+alt+a" assistant.point}
+         "mod+alt+a" assistant.point
+         "mod+alt+d" assistant.draw}
   :strings {:default en})
 
 (defstate assistant
@@ -60,6 +61,7 @@
    :picked nil
    :pointed []
    :justPointed nil
+   :justDrawn nil
    :pointing false
    :wasOpen false
    :copied nil
@@ -170,8 +172,53 @@ history, so no card looks through all of it."
        :textColor @assistant.dim
        :fitText {:maxWidth 180})))
 
+(defn assistant-place-words
+  "Where a place is, in words: the end, the start, or inside of its container."
+  [shape place]
+  (let [name (or-else (-> place :container :name) (or-else (-> place :container :node) ""))
+        index (or-else (:index place) 0)]
+    (cond (>= index (or-else (:of place) 0)) (t "assistant.markEnd" {:shape shape :name name})
+          (= index 0) (t "assistant.markStart" {:shape shape :name name})
+          :else (t "assistant.markIn" {:shape shape :name name}))))
+
+(defn assistant-mark-words
+  "A drawing's mark in words, for its chip's tooltip: its shape, and the place or the part it is at (\"A box at the end
+of Sidebar\"); never what the app shows."
+  [mark]
+  (let [shape (t (str "assistant.mark." (:shape mark)))
+        place (first (or (:places mark) []))
+        part (first (or (:parts mark) []))]
+    (cond (some? place) (assistant-place-words shape place)
+          (some? part) (t "assistant.markOn" {:shape shape :name (or-else (:node part) (or-else (:type part) ""))})
+          :else shape)))
+
+(defn assistant-chip-name "What an element's chip says: a drawing's marks, or a part's type and where it is written."
+  [item]
+  (if (assistant-sketch? item)
+    (t "assistant.drawing" {:n (count (or (:marks item) []))})
+    (str item.type
+         " · "
+         (-> (or-else item.source.address item.node "")
+             (split "/")
+             (slice -1)
+             first
+             (split "components.")
+             (slice -1)
+             first))))
+
+(defn assistant-chip-tooltip
+  "What an element's chip says on hover: a drawing's marks in words, a line each, or a part's name and when it stands for
+more than itself."
+  [item name]
+  (if (assistant-sketch? item)
+    (str name "\n" (str/join "\n" (map assistant-mark-words (or (:marks item) []))))
+    (str name
+         (if (= item.exact false) (str "\n" (t "assistant.pointedNearest")) "")
+         (if (pos? (count (or-else item.repeat []))) (str "\n" (t "assistant.pointedRepeat")) "")
+         (if (= item.source.shared true) (str "\n" (t "assistant.pointedShared")) ""))))
+
 (defcomponent assistantPointedChip
-  "An element the person pointed at, as a chip: its type and where it is written (a program's definition, or a document's node), never what it shows; the tooltip says when it stands for more than itself. Removable from the next message's, and with a button that shows its source where the host has the window for it"
+  "An element the person pointed at, as a chip: its type and where it is written (a program's definition, or a document's node), never what it shows; the tooltip says when it stands for more than itself. A drawing's chip says how many marks it has, and its tooltip what they are. Removable from the next message's, and with a button that shows its source where the host has the window for it"
   {:item {} :removable false :showSource false}
   `(row :fitContent width
      :height 30
@@ -182,27 +229,14 @@ history, so no card looks through all of it."
      :borderWidth 1
      :borderColor @assistant.border
      :role listitem
-     :let {:assistantName ~(str item.type
-                                " · "
-                                (-> (or-else item.source.address item.node "")
-                                    (split "/")
-                                    (slice -1)
-                                    first
-                                    (split "components.")
-                                    (slice -1)
-                                    first))}
+     :let {:assistantName ~(assistant-chip-name item)}
      :label ~assistantName
-     :tooltip ~(str assistantName
-                    (if (= item.exact false) (str "\n" (t "assistant.pointedNearest")) "")
-                    (if (pos? (count (or-else item.repeat [])))
-                      (str "\n" (t "assistant.pointedRepeat"))
-                      "")
-                    (if (= item.source.shared true) (str "\n" (t "assistant.pointedShared")) ""))
+     :tooltip ~(assistant-chip-tooltip item assistantName)
      {:width 6 :height 1 :color transparent}
      (path :width 14
        :height 14
        :viewBox "0 0 24 24"
-       :d "M4 4l7 17 2.5-7.5L21 11Z"
+       :d ~(if (= item.kind "sketch") "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" "M4 4l7 17 2.5-7.5L21 11Z")
        :stroke @assistant.dim
        :strokeWidth 2
        :strokeJoin round)
@@ -558,11 +592,21 @@ exchanges."
       (set "state.assistant.pointed" [])
       (scrollTo "#assistantEnd"))))
 
+(defn assistant-kept-pick?
+  "Whether the host gave a part the engine keeps: a record with its pick id, not one already in the next message's."
+  [record]
+  (and (map? record)
+       (str/starts-with? (or-else (:id record) "") "pick-")
+       (not (some #(= (:id %) (:id record)) state.assistant.pointed))))
+
 (defn assistant-start
   "Opens the panel and asks what the app was given (event.text), the host's own way in, in a conversation of its own:
-the one before is kept with the past ones."
+the one before is kept with the past ones. The parts it is about (event.picks, the engine's records with their ids)
+join the next message's first, four at most, so the request carries them."
   []
   (assistant-new)
+  (let [given (filter assistant-kept-pick? (or event.picks []))]
+    (set "state.assistant.pointed" (vec (take 4 (concat state.assistant.pointed given)))))
   (assistant-open)
   (assistant-ask (str/trim (or event.text ""))))
 
@@ -691,7 +735,38 @@ forgotten again), and the panel opens on the field."
   (set "state.assistant.pointing" false)
   (assistant-open))
 
-(defn assistant-point-cancelled "When the person cancels pointing: the panel as it was." []
+(defn assistant-sketch? "Whether an element of the next message's is a drawing (pick \"sketch\")." [record]
+  (= (:kind record) "sketch"))
+
+(defn assistant-draw
+  "Lets the person draw on the app for the next message (pick \"sketch\"): the panel steps aside, as for pointing, and
+comes back on the field when they end the drawing. A drawing is one of a request's four picks."
+  []
+  (when (< (count (remove assistant-sketch? state.assistant.pointed)) 4)
+    (set "state.assistant.wasOpen" state.assistant.open)
+    (set "state.assistant.pointing" true)
+    (set "state.assistant.open" false)
+    (set "state.assistant.closing" false)
+    (set "state.assistant.shown" false)
+    (pick "sketch"
+          :hint (t "assistant.drawHint")
+          :into "state.assistant.justDrawn"
+          :onDone assistant-drawn
+          :onCancel assistant-point-cancelled)))
+
+(defn assistant-drawn
+  "When the person ends a drawing: it joins the next message's in place of the one before (a request carries one), and
+the panel opens on the field."
+  []
+  (when-some [record state.assistant.justDrawn]
+    (let [earlier (filter assistant-sketch? state.assistant.pointed)]
+      (when (seq earlier) (unpick (map :id earlier))))
+    (set "state.assistant.pointed" (vec (concat (remove assistant-sketch? state.assistant.pointed) [record]))))
+  (set "state.assistant.justDrawn" nil)
+  (set "state.assistant.pointing" false)
+  (assistant-open))
+
+(defn assistant-point-cancelled "When the person cancels pointing or drawing: the panel as it was." []
   (set "state.assistant.pointing" false)
   (when state.assistant.wasOpen (assistant-open)))
 
@@ -722,15 +797,27 @@ nothing."
 (defn assistant-asked "What the request a reply answers asked, or nothing." [id]
   (or (->> requests (find #(= (:id %) id)) :text) ""))
 
-(defn assistant-add-card "A proposal as a message: a card, then what it adds beside its edits, if anything."
-  [proposal time]
+(defn assistant-landed
+  "Whether a proposal landed where the person drew, in words (ask:reply's drawn), or nil when its request had no
+drawing."
+  [drawn]
+  (cond (nil? drawn) nil
+        (not (:inside drawn)) (t "assistant.drawnOutside")
+        (pos? (or-else (:outside drawn) 0)) (t "assistant.drawnAlso" {:n (:outside drawn)})
+        :else (t "assistant.drawnInside")))
+
+(defn assistant-add-card
+  "A proposal as a message: a card, then what it adds beside its edits, if anything. Its line says how much it changes
+and, for a request with a drawing, whether it landed where the person drew."
+  [proposal time drawn]
   (push "state.assistant.messages"
         :value {:kind "card"
                 :id (:id proposal)
                 :time time
                 :title (:message proposal)
                 :author (or-else (:author proposal) "")
-                :summary (t "assistant.touches" {:n (count (or (:touches proposal) []))})
+                :summary (str (t "assistant.touches" {:n (count (or (:touches proposal) []))})
+                              (if-some [landed (assistant-landed drawn)] (str " · " landed) ""))
                 :lines (slice (or (:changes proposal) []) 0 20)
                 :total (count (or (:changes proposal) []))})
   (when (or (seq (:assets proposal)) (seq (:run proposal)))
@@ -755,7 +842,7 @@ nothing."
                     :asked (assistant-asked event.request)})
       (let [opened (into #{} opened)]
         (doseq [proposal (filter #(opened (:id %)) (or state.assistant.simulate.proposals proposals))]
-          (assistant-add-card proposal event.time)))
+          (assistant-add-card proposal event.time (get event.drawn (str (:id proposal))))))
       (assistant-trim)
       (when-not state.assistant.open (increment "state.assistant.unread"))
       (scrollTo "#assistantEnd"))))
@@ -1293,6 +1380,7 @@ run) and overlays: its launcher and its panel."
             :assistant.unattach [{:lisp assistant-unattach}]
             :assistant.point [{:lisp assistant-point}]
             :assistant.unpoint [{:lisp assistant-unpoint}]
+            :assistant.draw [{:lisp assistant-draw}]
             :assistant.showSource [{:lisp assistant-show-source}]
             "ask:reply" [{:lisp assistant-reply}]
             :assistant.stop [{:lisp assistant-stop}]
@@ -2530,7 +2618,9 @@ allow and don't run."
             :autofocus true
             :close assistant.escape
             :label ~(t "assistant.message")
-            :placeholder ~(t "assistant.placeholder")
+            :placeholder ~(if (some (fn [it] (= it.kind "sketch")) state.assistant.pointed)
+                            (t "assistant.drawPlaceholder")
+                            (t "assistant.placeholder"))
             :sendLabel ~(t (if (some? computed.assistantForm) "assistant.lisp.evaluate" "assistant.send"))
             :working ~assistantWorking
             :stop assistant.stop
@@ -2564,7 +2654,9 @@ allow and don't run."
        ~(repeat [item state.assistant.pointed :index p]
          `(node :id ~(str "assistantPointed" p)
             :use assistantPointedChip
-            :with {:item ~item :removable true :showSource ~(= state.assistant.canReview true)})))
+            :with {:item ~item
+                   :removable true
+                   :showSource ~(and (= state.assistant.canReview true) (not (= item.kind "sketch")))})))
      (label#assistantPointedNote :runs [{:text ~(t "assistant.pointedNote") :size 12}]
        :textColor @assistant.dim
        :anchors {:left 14 :top 44}

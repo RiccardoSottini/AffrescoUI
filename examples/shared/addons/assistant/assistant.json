@@ -74,6 +74,23 @@
 			"assistant.pointedNearest": "The nearest element with an address",
 			"assistant.pointedRepeat": "One of a list: a change applies to every item",
 			"assistant.pointedShared": "Shared: written once, used in more than one place",
+			"assistant.drawHint": "Draw where, then Enter. Backspace undoes a stroke. Esc cancels.",
+			"assistant.drawPlaceholder": "Say what goes there",
+			"assistant.drawing": "Drawing · {n, plural, one {# mark} other {# marks}}",
+			"assistant.mark.box": "A box",
+			"assistant.mark.ellipse": "An ellipse",
+			"assistant.mark.arrow": "An arrow",
+			"assistant.mark.cross": "A cross",
+			"assistant.mark.line": "A line",
+			"assistant.mark.ink": "Ink",
+			"assistant.mark.place": "A place",
+			"assistant.markEnd": "{shape} at the end of {name}",
+			"assistant.markStart": "{shape} at the start of {name}",
+			"assistant.markIn": "{shape} in {name}",
+			"assistant.markOn": "{shape} on {name}",
+			"assistant.drawnInside": "Where you drew",
+			"assistant.drawnAlso": "Also changes {n, plural, one {# other part} other {# other parts}}",
+			"assistant.drawnOutside": "Not where you drew",
 			"assistant.run.wants": "{author} wants to run this",
 			"assistant.run.windowAsks": "The window asks you whether to run this",
 			"assistant.run.ranFor": "Ran for {author}",
@@ -146,6 +163,23 @@
 			"assistant.pointedNearest": "El elemento más cercano con una dirección",
 			"assistant.pointedRepeat": "Uno de una lista: un cambio se aplica a todos",
 			"assistant.pointedShared": "Compartido: escrito una vez, usado en más de un sitio",
+			"assistant.drawHint": "Dibuja dónde y pulsa Intro. Retroceso deshace un trazo. Esc cancela.",
+			"assistant.drawPlaceholder": "Di qué va ahí",
+			"assistant.drawing": "Dibujo · {n, plural, one {# marca} other {# marcas}}",
+			"assistant.mark.box": "Un recuadro",
+			"assistant.mark.ellipse": "Una elipse",
+			"assistant.mark.arrow": "Una flecha",
+			"assistant.mark.cross": "Una cruz",
+			"assistant.mark.line": "Una línea",
+			"assistant.mark.ink": "Trazo",
+			"assistant.mark.place": "Un sitio",
+			"assistant.markEnd": "{shape} al final de {name}",
+			"assistant.markStart": "{shape} al principio de {name}",
+			"assistant.markIn": "{shape} en {name}",
+			"assistant.markOn": "{shape} sobre {name}",
+			"assistant.drawnInside": "Donde dibujaste",
+			"assistant.drawnAlso": "Cambia además {n, plural, one {# parte más} other {# partes más}}",
+			"assistant.drawnOutside": "No donde dibujaste",
 			"assistant.run.wants": "{author} quiere ejecutar esto",
 			"assistant.run.windowAsks": "La ventana te pregunta si ejecutarlo",
 			"assistant.run.ranFor": "Ejecutado para {author}",
@@ -218,6 +252,23 @@
 			"assistant.pointedNearest": "L'élément le plus proche qui a une adresse",
 			"assistant.pointedRepeat": "Un élément d'une liste : une modification s'applique à tous",
 			"assistant.pointedShared": "Partagé : écrit une fois, utilisé à plusieurs endroits",
+			"assistant.drawHint": "Dessinez l’endroit, puis Entrée. Retour arrière annule un trait. Échap annule.",
+			"assistant.drawPlaceholder": "Dites ce qui va là",
+			"assistant.drawing": "Dessin · {n, plural, one {# marque} other {# marques}}",
+			"assistant.mark.box": "Un cadre",
+			"assistant.mark.ellipse": "Une ellipse",
+			"assistant.mark.arrow": "Une flèche",
+			"assistant.mark.cross": "Une croix",
+			"assistant.mark.line": "Une ligne",
+			"assistant.mark.ink": "Un trait",
+			"assistant.mark.place": "Un emplacement",
+			"assistant.markEnd": "{shape} à la fin de {name}",
+			"assistant.markStart": "{shape} au début de {name}",
+			"assistant.markIn": "{shape} dans {name}",
+			"assistant.markOn": "{shape} sur {name}",
+			"assistant.drawnInside": "Là où vous avez dessiné",
+			"assistant.drawnAlso": "Modifie aussi {n, plural, one {# autre partie} other {# autres parties}}",
+			"assistant.drawnOutside": "Pas là où vous avez dessiné",
 			"assistant.run.wants": "{author} veut exécuter ceci",
 			"assistant.run.windowAsks": "La fenêtre vous demande s'il faut l'exécuter",
 			"assistant.run.ranFor": "Exécuté pour {author}",
@@ -240,7 +291,7 @@
 		"assistant": { "show": true, "lift": 0, "size": 40, "inset": 16, "floor": 0, "side": "end", "open": false, "anim": 1, "draft": "", "messages": [], "unread": 0, "pending": "",
 		               "decided": {}, "phase": 0, "simulate": null,
 		               "model": "", "models": null, "modelMenu": false, "canReview": false, "attachments": [], "picked": null,
-		               "pointed": [], "justPointed": null, "pointing": false, "wasOpen": false, "copied": null,
+		               "pointed": [], "justPointed": null, "justDrawn": null, "pointing": false, "wasOpen": false, "copied": null,
 		               "conversation": "", "conversations": [], "history": false }
 	},
 	"watch": {
@@ -248,7 +299,7 @@
 	},
 	"persist": ["state.assistant.messages", "state.assistant.decided", "state.assistant.model", "state.assistant.conversation",
 	            "state.assistant.conversations"],
-	"keys": { "mod+shift+a": "assistant.toggle", "mod+alt+a": "assistant.point" },
+	"keys": { "mod+shift+a": "assistant.toggle", "mod+alt+a": "assistant.point", "mod+alt+d": "assistant.draw" },
 	"components": {
 		"assistantChip": {
 			"params": { "text": "" },
@@ -297,20 +348,21 @@
 			}
 		},
 		"assistantPointedChip": {
-			"note": "An element the person pointed at, as a chip: its type and where it is written (a program's definition, or a document's node), never what it shows; the tooltip says when it stands for more than itself. Removable from the next message's, and with a button that shows its source where the host has the window for it",
+			"note": "An element the person pointed at, as a chip: its type and where it is written (a program's definition, or a document's node), never what it shows; the tooltip says when it stands for more than itself. A drawing's chip says how many marks it has, and its tooltip what they are, a line each. Removable from the next message's, and with a button that shows its source where the host has the window for it",
 			"params": { "item": {}, "removable": false, "showSource": false },
 			"node": {
 				"type": "row", "fitContent": "width", "height": 30, "alignItems": "center", "gap": 4, "radius": 15,
 				"color": "@assistant.raised", "borderWidth": 1, "borderColor": "@assistant.border", "role": "listitem",
-				"let": { "assistantName": "{{item.type + ' · ' + reverse(split(reverse(split(item.source.address ?? item.node ?? '', '/'))[0], 'components.'))[0]}}" },
+				"let": { "assistantName": "{{item.kind == 'sketch' ? t('assistant.drawing', {n: length(item.marks ?? [])}) : item.type + ' · ' + reverse(split(reverse(split(item.source.address ?? item.node ?? '', '/'))[0], 'components.'))[0]}}" },
 				"label": "{{assistantName}}",
-				"tooltip": "{{assistantName + (item.exact == false ? '\n' + t('assistant.pointedNearest') : '') + (length(item.repeat ?? []) > 0 ? '\n' + t('assistant.pointedRepeat') : '') + (item.source.shared == true ? '\n' + t('assistant.pointedShared') : '')}}",
+				"tooltip": "{{item.kind == 'sketch' ? assistantName + '\n' + join(map(item.marks ?? [], (length(it.places ?? []) > 0 ? t((it.places[0].index ?? 0) >= (it.places[0].of ?? 0) ? 'assistant.markEnd' : ((it.places[0].index ?? 0) == 0 ? 'assistant.markStart' : 'assistant.markIn'), {shape: t('assistant.mark.' + it.shape), name: it.places[0].container.name ?? it.places[0].container.node ?? ''}) : (length(it.parts ?? []) > 0 ? t('assistant.markOn', {shape: t('assistant.mark.' + it.shape), name: it.parts[0].node ?? it.parts[0].type ?? ''}) : t('assistant.mark.' + it.shape)))), '\n') : assistantName + (item.exact == false ? '\n' + t('assistant.pointedNearest') : '') + (length(item.repeat ?? []) > 0 ? '\n' + t('assistant.pointedRepeat') : '') + (item.source.shared == true ? '\n' + t('assistant.pointedShared') : '')}}",
 				"children": [
 					{ "width": 6, "height": 1, "color": "transparent" },
-					{ "type": "path", "width": 14, "height": 14, "viewBox": "0 0 24 24", "d": "M4 4l7 17 2.5-7.5L21 11Z",
+					{ "type": "path", "width": 14, "height": 14, "viewBox": "0 0 24 24",
+					  "d": "{{item.kind == 'sketch' ? 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z' : 'M4 4l7 17 2.5-7.5L21 11Z'}}",
 					  "stroke": "@assistant.dim", "strokeWidth": 2, "strokeJoin": "round" },
 					{ "type": "label", "text": "{{assistantName}}", "textColor": "@assistant.text", "fitText": { "maxWidth": 200 } },
-					{ "when": "{{showSource}}", "width": 22, "height": 22, "radius": 11, "color": "transparent",
+					{ "when": "{{showSource && item.kind != 'sketch'}}", "width": 22, "height": 22, "radius": 11, "color": "transparent",
 					  "role": "button", "focusable": true, "cursor": "hand",
 					  "label": "{{t('assistant.showSource')}}", "tooltip": "{{t('assistant.showSource')}}",
 					  "hover": { "color": "@assistant.border" }, "focused": { "borderWidth": 1, "borderColor": "@assistant.accent" },
@@ -399,8 +451,10 @@
 		],
 		"assistant.close": [{ "set": "state.assistant.open", "to": false }, { "focus": "#assistantLauncher" }],
 		"assistant.start": [
-			{ "note": "What the host was asked to ask (its --ask) starts a conversation of its own: the one before is kept with the past ones" },
+			{ "note": "What the host was asked to ask (its --ask) starts a conversation of its own: the one before is kept with the past ones. The parts it is about (event.picks, the engine's records with their ids) join the next message's first, four at most, so the request carries them" },
 			{ "run": "assistant.new" },
+			{ "set": "state.assistant.pointed",
+			  "to": "{{slice(concat(state.assistant.pointed, filter(event.picks ?? [], slice(it.id ?? '', 0, 5) == 'pick-' && !contains(map(state.assistant.pointed, it.id), it.id))), 0, 4)}}" },
 			{ "run": "assistant.open" },
 			{ "run": "assistant.ask", "with": { "text": "{{trim(event.text ?? '')}}" } }
 		],
@@ -476,8 +530,30 @@
 			{ "set": "state.assistant.pointing", "to": false },
 			{ "run": "assistant.open" }
 		],
+		"assistant.draw": [
+			{ "note": "Lets the person draw on the app for the next message (pick \"sketch\"): the panel steps aside, as for pointing, and comes back on the field when they end the drawing. A drawing is one of a request's four picks" },
+			{ "if": "{{count(state.assistant.pointed, it.kind != 'sketch') >= 4}}", "then": [{ "stop": true }] },
+			{ "set": "state.assistant.wasOpen", "to": "{{state.assistant.open}}" },
+			{ "set": "state.assistant.pointing", "to": true },
+			{ "set": "state.assistant.open", "to": false },
+			{ "pick": "sketch", "hint": "{{t('assistant.drawHint')}}", "into": "state.assistant.justDrawn",
+			  "onDone": [{ "run": "assistant.drawn" }], "onCancel": [{ "run": "assistant.pointCancelled" }] }
+		],
+		"assistant.drawn": [
+			{ "note": "When the person ends a drawing: it joins the next message's in place of the one before (a request carries one), and the panel opens on the field" },
+			{ "if": "{{state.assistant.justDrawn != null}}", "then": [
+				{ "if": "{{some(state.assistant.pointed, it.kind == 'sketch')}}", "then": [
+					{ "unpick": "{{map(filter(state.assistant.pointed, it.kind == 'sketch'), it.id)}}" }
+				] },
+				{ "set": "state.assistant.pointed",
+				  "to": "{{concat(filter(state.assistant.pointed, it.kind != 'sketch'), [state.assistant.justDrawn])}}" }
+			] },
+			{ "set": "state.assistant.justDrawn", "to": null },
+			{ "set": "state.assistant.pointing", "to": false },
+			{ "run": "assistant.open" }
+		],
 		"assistant.pointCancelled": [
-			{ "note": "When the person cancels pointing: the panel as it was" },
+			{ "note": "When the person cancels pointing or drawing: the panel as it was" },
 			{ "set": "state.assistant.pointing", "to": false },
 			{ "if": "{{state.assistant.wasOpen}}", "then": [{ "run": "assistant.open" }] }
 		],
@@ -505,7 +581,7 @@
 			  "value": "{{ {mine: false, from: event.from, text: length(event.error ?? '') > 0 ? event.error : event.text ?? '', time: event.time, error: length(event.error ?? '') > 0, asked: find(requests, it.id == event.request).text ?? ''} }}" },
 			{ "forEach": "{{filter(state.assistant.simulate.proposals ?? proposals, contains(event.proposals ?? [], it.id))}}",
 			  "as": "proposal", "do": [
-				{ "push": "state.assistant.messages", "value": "{{ {kind: 'card', id: proposal.id, time: event.time, title: proposal.message, summary: t('assistant.touches', {n: length(proposal.touches ?? [])}), lines: slice(proposal.changes ?? [], 0, 3)} }}" },
+				{ "push": "state.assistant.messages", "value": "{{ {kind: 'card', id: proposal.id, time: event.time, title: proposal.message, summary: t('assistant.touches', {n: length(proposal.touches ?? [])}) + (event.drawn[text(proposal.id)] == null ? '' : ' · ' + (!event.drawn[text(proposal.id)].inside ? t('assistant.drawnOutside') : ((event.drawn[text(proposal.id)].outside ?? 0) > 0 ? t('assistant.drawnAlso', {n: event.drawn[text(proposal.id)].outside}) : t('assistant.drawnInside')))), lines: slice(proposal.changes ?? [], 0, 3)} }}" },
 				{ "if": "{{length(proposal.assets ?? []) + length(proposal.run ?? []) > 0}}", "then": [
 					{ "push": "state.assistant.messages", "value": "{{ {kind: 'extras', id: proposal.id, time: event.time, assets: slice(proposal.assets ?? [], 0, 8), run: slice(proposal.run ?? [], 0, 8)} }}" }
 				] }
@@ -896,7 +972,7 @@
 						  "with": {
 							"bind": "state.assistant.draft", "value": "{{state.assistant.draft}}", "send": "assistant.send",
 							"autofocus": true, "close": "assistant.close", "label": "{{t('assistant.message')}}",
-							"placeholder": "{{t('assistant.placeholder')}}", "sendLabel": "{{t('assistant.send')}}",
+							"placeholder": "{{some(state.assistant.pointed, it.kind == 'sketch') ? t('assistant.drawPlaceholder') : t('assistant.placeholder')}}", "sendLabel": "{{t('assistant.send')}}",
 							"working": "{{assistantWorking}}", "stop": "assistant.stop", "stopLabel": "{{t('assistant.stop')}}",
 							"borderWidth": 0, "radius": 16,
 							"color": "@assistant.surface", "textColor": "@assistant.text", "dimColor": "@assistant.dim",

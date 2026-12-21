@@ -100,6 +100,13 @@ screen without meeting the app's own names.
   remove button and, on a host with a changes window, *Show source*. The chips go with the next message, which shows
   them in the conversation. The record says where the element is written, never what it shows (the `pick` step,
   [SCREEN_FORMAT.md](../../../../SCREEN_FORMAT.md)); a commit since drops it quietly, as where it was may have moved.
+- **Drawing**: `assistant.draw` (`Ctrl+Alt+D`, `Cmd+Alt+D` on macOS, or the host's Draw tool; no button of its own)
+  lets the person draw where something goes: boxes, ellipses, arrows, crosses (the `pick` step's `"sketch"`). The
+  panel steps aside as it does for pointing, and comes back with one chip, *Drawing · N marks*, whose tooltip says
+  what each mark is and where ("A box at the end of Sidebar"), and the field says *Say what goes there*. One drawing
+  per message: a new one takes its place; it counts toward the four. The request carries its id, and the engine sends
+  the record, never its ink. The card of a proposal that answers it says whether it landed there (the reply's
+  `drawn`): *Where you drew*, *Also changes N other parts* or *Not where you drew*.
 - **The composer**, a card with the text above and a bar below: *Attach* (`+`, or drop files on the panel), *Point at
   something* and the model picker at its start, a round send button at its end. While an agent works on a request, the send button is a
   *Stop* button: it cancels the requests in progress (`cancelAsk`), the agents are told, and what they send after is
@@ -152,7 +159,7 @@ All in `state.assistant`:
 | `show` | Whether the launcher shows when no agent is connected and no conversation is kept (`true` by default) |
 | `draft` | The composer's text |
 | `codeFont` | The font of evaluated code and its results (`"default"` until the app names a monospace one) |
-| `messages` | The conversation: `{ mine, from, text, time, error }` (a reply also has `asked`, the request it answers, for *Retry*; *Stop* adds one with `note: true`), `{ kind: "files", files }` for files sent, `{ kind: "pointed", items }` for the elements pointed at, and `{ kind: "card", id, title, summary, lines, time }` for a proposal, `lines` being its first three `changes`, and, in the Lisp version, `{ kind: "code", mine, text }` for a draft evaluated and `{ kind: "result", text, error }` for its value or error (at most 200, the oldest dropped) |
+| `messages` | The conversation: `{ mine, from, text, time, error }` (a reply also has `asked`, the request it answers, for *Retry*; *Stop* adds one with `note: true`), `{ kind: "files", files }` for files sent, `{ kind: "pointed", items }` for the elements pointed at, and `{ kind: "card", id, title, summary, lines, time }` for a proposal (`summary` ends with whether it landed where the person drew, for a request with a drawing), `lines` being its first three `changes`, and, in the Lisp version, `{ kind: "code", mine, text }` for a draft evaluated and `{ kind: "result", text, error }` for its value or error (at most 200, the oldest dropped) |
 | `decided` | `proposal id → "accepted" or "rejected"`, as the person decided on the card |
 | `unread` | The replies since the panel was last open |
 | `pending` | The id of the last request sent |
@@ -160,9 +167,9 @@ All in `state.assistant`:
 | `models` | What `assistant.models` answered, or `null` (the picker hides) |
 | `modelMenu` | Whether the picker's menu is open |
 | `attachments` | The files attached to the next message |
-| `pointed` | The elements pointed at for the next message: the `pick` step's records (`id`, `node`, `type`, `source`, `revision`, ...) |
+| `pointed` | The elements pointed at for the next message: the `pick` step's records (`id`, `node`, `type`, `source`, `revision`, ...), and at most one drawing's (`kind: "sketch"`, `marks`) |
 | `pointing` | Whether the person is pointing now |
-| `justPointed`, `wasOpen` | The record just picked, and whether the panel was open, while pointing |
+| `justPointed`, `justDrawn`, `wasOpen` | The record just picked or drawn, and whether the panel was open, while pointing or drawing |
 | `copied` | The place of the message just copied, for a moment, or `null` |
 | `conversation` | The id of the conversation shown, or `""` for a new one until it is kept (in the Lisp version, until its first request) (persisted) |
 | `conversations` | The past conversations, newest first, 50 at most: `{ id, title, time, count, messages }`, `time` being its last message's and `count` its messages with words (persisted) |
@@ -183,7 +190,7 @@ panel is open, or a list shows, is not. In the Lisp version a card message keeps
 | `assistant.toggle`, `assistant.open`, `assistant.close` | Open and close the panel |
 | `assistant.escape` | In the Lisp version: from the review history or the past conversations, back to the conversation; else closes the panel |
 | `assistant.ask` | Sends `text` (with `{ "text": … }`) as a request, as the suggestions do |
-| `assistant.start` | Starts a new conversation, opens the panel and sends `event.text` as a request: what the host's `--ask TEXT` runs once the window is up |
+| `assistant.start` | Starts a new conversation, opens the panel and sends `event.text` as a request: what the host's `--ask TEXT` runs once the window is up. `event.picks`, the host's records of the parts it kept as picks (`Screen::keepPick()`), show as chips and go with it; a record whose `id` the engine didn't give (`pick-…`) is ignored |
 | `assistant.send` | Sends the draft and empties it; in the Lisp version a draft that is Lisp is evaluated instead |
 | `assistant.askDraft` | Sends the draft as a request, Lisp or not (*Ask instead*, Cmd+Enter) |
 | `assistant.preview`, `assistant.accept`, `assistant.reject` | Review the proposal `id` |
@@ -197,6 +204,7 @@ panel is open, or a list shows, is not. In the Lisp version a card message keeps
 | `assistant.attach`, `assistant.drop`, `assistant.unattach` | Attach files from the OS dialog or a drop, or remove the file `id` |
 | `assistant.point` | Lets the person point at an element for the next message (from a click or a key of theirs: a pick starts only from the person's own input) |
 | `assistant.unpoint` | Takes the element `id` (a record's) from the next message |
+| `assistant.draw` | Lets the person draw where something goes, for the next message (from a click or a key of theirs, as `assistant.point`) |
 | `assistant.showSource` | Asks the host to show where the element `record` is written (`changes.open`); a host without it does nothing |
 | `assistant.clear` | Forgets the conversation, without keeping it with the past ones |
 | `assistant.new` | Keeps the conversation with the past ones (`assistant.keep`) and starts a new one |
@@ -236,7 +244,7 @@ The rendering check draws the add-on through `tests/render/screens/assistant.scr
 `tests/unit/assistant_addon.cpp` drives the same screen in a headless window: the keys, the focus, the persisted
 conversation, a request to an agent connected in the process, whose proposal the person accepts or rejects with
 the card's buttons, and pointing (by mouse and by keyboard alone, the chips, the request's `picks`, the limit of four
-and *Show source*). `e2e_test.py` runs the whole loop with the stock host and the MCP server as the agent, on
+and *Show source*), and drawing (the chip, one per message, the request, the card's line, in both notations). `e2e_test.py` runs the whole loop with the stock host and the MCP server as the agent, on
 `e2e.screen.json`, where a timer stands in for the person: the offline answer, then a request taken with
 `wait_for_request` (`origin: "app"`), the agent's proposal and reply, the card accepted (the change is on main), and a
 second card rejected. ctest runs it as `assistant_e2e`.

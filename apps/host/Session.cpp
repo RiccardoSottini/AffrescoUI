@@ -302,6 +302,7 @@ void Session::openTools(const Opened& opened, const Options& options, [[maybe_un
 	lenses_ = openLenses(*screen_, *window_, opened, options);
 	wiring_ = std::make_unique<Wiring>(*screen_, *window_);
 	sculpt_ = std::make_unique<Sculpt>(*screen_, *window_);
+	draw_ = std::make_unique<Draw>(*screen_, *window_);
 	forms_ = openForms(*screen_, *window_, opened, options);
 #ifndef __EMSCRIPTEN__                // a browser tab has one window
 	if(!options.file.empty()) // an app's, never the Launcher's (P7)
@@ -321,6 +322,7 @@ void Session::close() noexcept {
 	toolbox_.reset(); // before the choosers it opens
 	portals_.reset(); // their portals before the screen, their windows before the main one they share
 	forms_.reset();
+	draw_.reset();
 	sculpt_.reset();
 	wiring_.reset();
 	lenses_.reset();
