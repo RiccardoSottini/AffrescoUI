@@ -489,6 +489,10 @@ public:
 	/// (setHandlersSuspended()), so the panels it builds again run nothing and start no morph.
 	/// @param drawn false to draw the document as written, true to draw the lenses again.
 	void setLensesDrawn(bool drawn);
+	/// Draws the view of the layers, or main's head while a picture for agents is drawn: the view is kept, and
+	/// onLayersChanged doesn't fire. Call it with the handlers suspended (setHandlersSuspended()), as setLensesDrawn().
+	/// @param drawn false to draw main's head, true to draw the view again.
+	void setLayersDrawn(bool drawn);
 
 	/* Forms: other roots of the same screen ("forms"), each a view of the same state, never a copy of it */
 
@@ -551,17 +555,19 @@ public:
 	[[nodiscard]] std::vector<LayerInfo> layers() const;
 	/// Shows the app through a view of its layers: the document built is main's head without the hidden layers and
 	/// with the shown proposals, the features but the hidden ones, then the lenses and the form; the change flies with
-	/// Morph. A key that names no layer (a proposal that closed) is left out. Only the host calls it, from the
-	/// person's own input. Not built yet: only the empty view is taken, and the document stays as it is.
+	/// Morph. A key that names no layer (a proposal that closed) is left out, a preview (a proposal's, a past
+	/// commit's) shows itself without the view, and each commit on main is shown through it again. A fade going on
+	/// ends first (endFade()); the view's own fade is ignored. Only the host calls it, from the person's own input.
 	/// @param view The view; the empty one for main's head.
-	/// @return Why it can't be shown (nothing changed then), or std::nullopt.
+	/// @return Why it can't be shown (a layer that can't be hidden, layers that don't compose): nothing changed
+	///         then; std::nullopt when it is shown.
 	std::optional<std::string> setLayerView(LayerView view);
 	/// The view shown (setLayerView()), with the layer being faded, if any.
 	/// @return It; empty for main's head.
 	[[nodiscard]] const LayerView& layerView() const;
 	/// Fades a layer in or out by the person's hand: Morph is held between the view without it and the view with it,
 	/// both computed when the fade starts; each later call only moves the progress. A preview, never kept: endFade()
-	/// settles it. Not built yet: it fades nothing.
+	/// settles it. Without Morph (none, off, or reduced motion) the view steps from one end to the other at 0.5.
 	/// @param key The layer (LayerInfo::key); another key starts a new fade.
 	/// @param progress 0 without the layer to 1 with it; clamped.
 	/// @return false if the layer can't be faded (no such layer, or it can't be hidden).

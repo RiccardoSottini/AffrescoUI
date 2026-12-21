@@ -1,6 +1,7 @@
 /// @file
-/// The seams of an app's layers before they are built (affresco/core/Layers.hpp): no layer is listed, every view but
-/// main's head is refused, the Layers tool is there but offered nowhere, and the empty view changes no document.
+/// The seams of an app's layers before they are built (affresco/core/Layers.hpp): no layer is listed, a view of
+/// layers the app doesn't have is left out, the Layers tool is there but offered nowhere, and the empty view changes
+/// no document.
 
 #include "Headless.hpp"
 #include "Helpers.hpp"
@@ -58,7 +59,7 @@ TEST_CASE("layers seams: the Layers tool is there, offered nowhere, and Mod+Y ch
 	window->setLayerMarks(affresco::LayerMarks{}); // nothing to mark, nothing drawn
 }
 
-TEST_CASE("layers seams: the empty view changes no document, and every other view is refused") {
+TEST_CASE("layers seams: the empty view changes no document, and a view of no layer is left out") {
 	affresco::Screen screen = affresco::Screen::fromString(labelScreen);
 	const std::string before = screen.documentJson();
 	const int revision = screen.revision();
@@ -69,7 +70,7 @@ TEST_CASE("layers seams: the empty view changes no document, and every other vie
 	CHECK(screen.layerView().empty());
 	affresco::LayerView hidden;
 	hidden.hidden.emplace_back("someone");
-	CHECK(screen.setLayerView(hidden).has_value());
+	CHECK_FALSE(screen.setLayerView(hidden).has_value()); // a key that names no layer is left out
 	CHECK(screen.layerView().empty());
 	CHECK_FALSE(screen.fadeLayer("someone", 0.5f));
 	screen.endFade();

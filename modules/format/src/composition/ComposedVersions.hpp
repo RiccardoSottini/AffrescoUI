@@ -8,6 +8,7 @@
 
 #include <functional>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <utility>
@@ -38,8 +39,9 @@ public:
 
 	/// @copydoc affresco::VersionControl::setObserver
 	void setObserver(VersionObserver* observer) override { observer_ = observer; }
-	/// The composed screen, or the inner document when it has nothing to compose; with the lenses on it, if any,
-	/// and the form shown in place of "root", if it isn't the root.
+	/// The composed screen, or the inner document when it has nothing to compose; through the view of the layers, if
+	/// any (setLayerView()); with the lenses on it, if any, and the form shown in place of "root", if it isn't the
+	/// root.
 	[[nodiscard]] const json& document() const override;
 	/// The document the runtime builds, without the lenses: the composed screen, or the inner document.
 	/// @return It.
@@ -72,17 +74,26 @@ public:
 	/// @return Its name; empty for the root.
 	[[nodiscard]] const std::string& form() const noexcept { return form_; }
 	/// Shows the app through a view of its layers (affresco/core/Layers.hpp): the runtime's document is the inner
-	/// one without the hidden layers and with the shown proposals (composeLayers()), then the features but the hidden
-	/// ones, then the lenses and the form. The person's view only, as lenses are: the history, diffs, reviews and what
-	/// agents read stay as written, and the live state is never changed. Not built yet: the view is kept and the
-	/// document stays as it is.
+	/// one without the hidden layers and with the shown proposals (composeLayers(), its program built), then the
+	/// features but the hidden ones, then the lenses and the form. The person's view only, as lenses are: the history,
+	/// diffs, reviews, sourceDocument() and the live state stay as they are, and so do the data's models (its records
+	/// are state). A key that names no layer is left out, a preview shows itself without the view, and each document
+	/// the inner one changes to is shown through the view again. A view other than the one shown but for its fade
+	/// tells the observer, as a revision does (documentChanged()); one that differs only in its fade is only kept.
 	/// @param view The view; the empty one for main's head.
-	/// @return The document before, its values where they were, for the caller to keep while it rebuilds; null when
-	///         nothing it composed was replaced.
-	[[nodiscard]] json setLayerView(LayerView view);
+	/// @return Why it can't be shown (a layer that can't be hidden, layers that don't compose): nothing changed then;
+	///         std::nullopt when it is shown.
+	[[nodiscard]] std::optional<std::string> setLayerView(LayerView view);
 	/// The view of the layers shown (setLayerView()).
 	/// @return It; empty for main's head.
 	[[nodiscard]] const LayerView& layerView() const noexcept { return layerView_; }
+	/// Draws the view of the layers, or main's head while a picture for agents is drawn: the view is kept, and the
+	/// observer told as for setLayerView() when the document changes.
+	/// @param drawn false to draw main's head, true to draw the view again.
+	void setLayersDrawn(bool drawn);
+	/// Listens to the layers changing (layers()): a commit landing, a proposal opening or closing.
+	/// @param listener Called after the document is built again; empty for none.
+	void onLayersChanged(std::function<void()> listener) { layersChanged_ = std::move(listener); }
 	/// The document as versioned.
 	/// @return The inner one's.
 	[[nodiscard]] const json& sourceDocument() const override { return inner_.sourceDocument(); }
@@ -220,8 +231,40 @@ private:
 	void documentChangedWith(const DocumentChange& change) override;
 	/// Tells the observer.
 	void proposalsChanged() override;
-	/// Recomposes the screen from the inner document, then puts the lenses on it.
+	/// The view of the layers a document is built through.
+	struct Layering {
+		LayerView view{};                                ///< The view asked, without the keys no layer has.
+		json document = nullptr;                         ///< What composeLayers() gave, built; null for the inner one.
+		std::set<std::string, std::less<>> leftOut{};    ///< The features hidden.
+		std::optional<std::string> error = std::nullopt; ///< Why the view can't be shown, if it can't.
+	};
+	/// Works out what a view of the layers shows now: nothing during a preview, or while it isn't drawn.
+	/// @param view The view.
+	/// @param strict Whether a layer that can't be hidden is an error (the person's input), or only left out (a
+	///        revision landed since).
+	/// @return It.
+	[[nodiscard]] Layering layering(const LayerView& view, bool strict) const;
+	/// Keeps the layers a view hides that can be hidden (layering()): in the layering's view, and its features in
+	/// leftOut. A key no layer has, or a proposal's, is left out.
+	/// @param view The view.
+	/// @param known The layers (layers()).
+	/// @param strict As layering()'s.
+	/// @param layers The layering; its error, for a layer that can't be hidden when strict.
+	/// @return What composeLayers() is asked to hide: the layers kept but the features.
+	[[nodiscard]] static LayerView keepHidden(const LayerView& view, const std::vector<LayerInfo>& known, bool strict,
+	                                          Layering& layers);
+	/// Builds the document composeLayers() gives for a view (a program's tree built), with main's models.
+	/// @param asked The view composeLayers() is asked for.
+	/// @param layers The layering: its document, or its error.
+	void buildLayers(const LayerView& asked, Layering& layers) const;
+	/// Recomposes the screen from the inner document, through the view of the layers, then puts the lenses on it.
 	void recompose();
+	/// Recomposes the screen from a layering of the inner document, then puts the lenses on it.
+	/// @param layers The layering (layering()).
+	void recompose(Layering layers);
+	/// Tells whether the view of the layers changes the document built now.
+	/// @return true if it hides or shows anything.
+	[[nodiscard]] bool layered() const noexcept { return !layered_.is_null() || !leftOut_.empty(); }
 	/// Puts the lenses on the document built (lensed_): after following each collection the person's document moved
 	/// (refind()), unless a preview shows it; those whose collection isn't at their address are left off. Then the
 	/// form in place of "root", leaving it out if the document doesn't have it.
@@ -248,6 +291,10 @@ private:
 	std::map<std::string, json, std::less<>> identities_; ///< By address: each lens's collection as first given.
 	std::string form_;                                    ///< See form().
 	LayerView layerView_;                                 ///< See layerView().
+	json layered_;                                        ///< What the view gives, built; null for the inner document.
+	std::set<std::string, std::less<>> leftOut_;          ///< The features the view hides.
+	bool layersDrawn_ = true;                             ///< See setLayersDrawn().
+	std::function<void()> layersChanged_;                 ///< See onLayersChanged().
 	json lensed_; ///< The document with the lenses and the form on, when either is; null for none.
 	std::function<void(const std::string&, const std::string&)> lensMoved_; ///< See onLensMoved().
 };
