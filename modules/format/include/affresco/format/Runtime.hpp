@@ -542,6 +542,19 @@ public:
 	/// @return The part, or std::nullopt where there is none to cut (the root, a list whose items have no identity).
 	[[nodiscard]] std::optional<PortalPart> portalPartAt(Panel* panel) const;
 
+	/* Drawings and kept picks: what a host asks of the engine's records ("pick" with "sketch", SCREEN_FORMAT.md) */
+
+	/// Makes and keeps an engine record for a part the host chose, as a pick would (picks() lists it): what the
+	/// host's own questions about a part send with a request. Not built yet: it keeps none.
+	/// @param panel A panel of the screen's window, a part partOf() gave.
+	/// @return The record's id (`pick-<n>`), or std::nullopt if none was kept.
+	[[nodiscard]] std::optional<std::string> keepPick(const Panel& panel);
+	/// The drawing a request carried, for a proposal that answers it: what the host shows over the preview
+	/// (Window::showInk()). Not built yet: none.
+	/// @param proposal The proposal's id (ProposalInfo::id).
+	/// @return The drawing's record, with its ink; std::nullopt if the proposal answers none, or it is forgotten.
+	[[nodiscard]] std::optional<json> sketchFor(int proposal) const;
+
 	/* Images */
 
 	/// Sets, replaces or removes an image the document can show by name (`"source"` of an image node), for example a

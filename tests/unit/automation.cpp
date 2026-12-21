@@ -476,6 +476,41 @@ TEST_CASE("automation: a right click opens the context menu, and counts no click
 	CHECK(errorOf(oneStep(R"({"rightClick": "#a", "click": "#a"})")).contains("one step does one thing"));
 }
 
+TEST_CASE("automation: a stroke presses at its first point, moves through the others and releases at its last") {
+	const Fixture fixture;
+	automation::Options options;
+	options.pictures = false;
+	const automation::Report report = automation::run(fixture.scenarios(R"([
+		{ "name": "stroke", "steps": [
+			{ "stroke": [[10, 10], [100, 20], [190, 30]], "note": "begun and ended on #count: a click" },
+			{ "expect": { "state": "clicks", "is": 1 } },
+			{ "stroke": [[10, 10], [300.5, 250.25]], "mods": "shift", "note": "ended off it: no click" },
+			{ "expect": { "state": "clicks", "is": 1 } }
+		] }
+	])"),
+	                                                  options);
+	REQUIRE(report.scenarios.size() == 1);
+	for(const automation::Failure& failure : report.scenarios[0].failures) INFO(failure.problem);
+	CHECK(report.scenarios[0].passed());
+	CHECK(report.scenarios[0].stepsPlayed == 4);
+
+	// 2 to 512 points, each [x, y], finite numbers within a window's largest side
+	CHECK(errorOf(oneStep(R"({"stroke": [[1, 2], [3, 4]]})")).empty());
+	CHECK(errorOf(oneStep(R"({"stroke": [[1, 2]]})")).contains("steps[0].stroke: expected 2 to 512 points"));
+	CHECK(errorOf(oneStep(R"({"stroke": []})")).contains("steps[0].stroke: expected 2 to 512 points"));
+	CHECK(errorOf(oneStep(R"({"stroke": "#a"})")).contains("steps[0].stroke: expected 2 to 512 points"));
+	std::string many = "[0, 0]";
+	for(int i = 1; i < 513; ++i) many += ", [" + std::to_string(i) + ", 0]";
+	CHECK(errorOf(oneStep(R"({"stroke": [)" + many + "]}")).contains("steps[0].stroke: expected 2 to 512 points"));
+	CHECK(errorOf(oneStep(R"({"stroke": [[1, 2], [3, "4"]]})")).contains("steps[0].stroke[1]: expected [x, y], num"));
+	CHECK(errorOf(oneStep(R"({"stroke": [[1, 2], [3]]})")).contains("steps[0].stroke[1]: expected [x, y]"));
+	CHECK(errorOf(oneStep(R"({"stroke": [[1, 2, 3], [3, 4]]})")).contains("steps[0].stroke[0]: expected [x, y]"));
+	CHECK(errorOf(oneStep(R"({"stroke": [[1, 2], [3, 1e300]]})")).contains("steps[0].stroke[1]: expected [x, y]"));
+	CHECK(errorOf(oneStep(R"({"stroke": [[1, 2], [true, 4]]})")).contains("steps[0].stroke[1]: expected [x, y]"));
+	CHECK(errorOf(oneStep(R"({"stroke": [[1, 2], [3, 4]], "mods": "hyper"})")).contains("steps[0].mods: expected"));
+	CHECK(errorOf(oneStep(R"({"stroke": [[1, 2], [3, 4]], "nth": 1})")).contains("steps[0].nth: unknown key here"));
+}
+
 // index.scenarios.json's checks of the keys that take the platform's modifier, which each platform writes its own way
 TEST_CASE("automation: the sign-in template writes its keys as the platform does") {
 #ifdef __APPLE__

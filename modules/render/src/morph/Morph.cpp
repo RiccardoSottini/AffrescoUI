@@ -6,6 +6,7 @@
 #include "affresco/render/Window.hpp"
 
 #include <algorithm>
+#include <optional>
 
 namespace affresco {
 
@@ -39,6 +40,8 @@ void Morph::setTiming(MorphTiming timing) {
 MorphTiming Morph::timing() const noexcept { return impl_->timing; }
 
 void Morph::capture(MorphCause cause) { impl_->capture(cause); }
+
+void Morph::growFrom(std::optional<Rect> /*area*/) {} // not built yet
 
 void Morph::afterLayout() { impl_->afterLayout(); }
 

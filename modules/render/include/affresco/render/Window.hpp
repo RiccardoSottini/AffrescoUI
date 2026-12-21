@@ -10,6 +10,7 @@
 #include "affresco/render/FrameStatistics.hpp"
 #include "affresco/render/Morph.hpp"
 #include "affresco/render/Panel.hpp"
+#include "affresco/render/Sketch.hpp"
 #include "affresco/core/Signal.hpp"
 
 #include <cstdint>
@@ -19,6 +20,7 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -110,6 +112,24 @@ struct PickOptions {
 	Color color = Color::hex(0x3b82f6);                 ///< The outline; the tint over the panel is it at 15%.
 };
 
+/// Where a place mark would land, as Window::sketch() previews it: an outline, a line between two parts, a caption.
+struct PlacePreview {
+	Rect outline{};        ///< The container's frame, in window units; empty for none.
+	Rect line{};           ///< The insertion line between two of its parts, in window units; empty for none.
+	std::string caption{}; ///< What it says ("after Name, before Email"); empty shows none.
+};
+
+/// What Window::sketch() needs from its caller: the words shown, where a place can land, and the ink's colour. It
+/// knows panels and marks, not what built them.
+struct SketchOptions {
+	std::string hint{}; ///< Shown at the top centre while it lasts; empty for none.
+	std::function<std::optional<PlacePreview>(const Mark&)> preview{}; ///< What a mark under way would mark, shown
+	                                                                   ///< as it is drawn; empty, or nullopt, for none.
+	std::function<Panel*(Panel*)> container{}; ///< The container a place lands in for a hit panel (it, an
+	                                           ///< ancestor, ...), or nullptr for none there; empty offers none.
+	Color color = Color::hex(0xf59e0b);        ///< The ink; amber, so it reads as the person's, not the app's.
+};
+
 /// One option Window::choose() offers: a lens, say.
 struct ChooseOption {
 	std::string id{};    ///< What the caller knows it by; never shown.
@@ -172,7 +192,8 @@ enum class Tool : std::uint8_t {
 	Wire,   ///< A line drawn from one part to another connects them.
 	Lens,   ///< The collection under the pointer is shown another way (choose()).
 	Forms,  ///< Another form of the app is shown (its "forms"), chosen in a choice (choose()).
-	Cut     ///< The part under the pointer is cut out: it opens, live, in a small window of its own (a portal).
+	Cut,    ///< The part under the pointer is cut out: it opens, live, in a small window of its own (a portal).
+	Draw    ///< The person draws on the app (sketch()): where a box, an arrow or a cross lands is a request's place.
 };
 
 /// What Window::sculpt() needs from its caller: which panels are parts the person can move or tuck. It knows panels,
@@ -445,6 +466,30 @@ public:
 	/// @param visible true (the default) to draw them.
 	void setPickLayerVisible(bool visible);
 
+	/// Asks the person to draw on the window, in a mode the window owns, as pick() does: boxes, ellipses, arrows,
+	/// crosses, lines and ink, recognised on the device as they are drawn (recognise()), and places marked with the
+	/// keys. Meanwhile the screen hears no input, as with pick(); Enter ends it with what was drawn, Escape (or a
+	/// drawing with no stroke) cancels, and a question confirm() asks cancels it. Not built yet: every drawing is
+	/// refused (0), and @p done never runs.
+	/// @param options What it shows and where a place lands.
+	/// @param done Gets the drawing, or nullopt if the person cancelled; once, after the event that ended it is
+	/// delivered (defer()), and never after endSketch().
+	/// @return An id for endSketch() (counted with pick()'s), or 0 if a pick, a drawing or a question is shown (this
+	/// one doesn't start).
+	std::uint64_t sketch(SketchOptions options, std::function<void(std::optional<Sketch> drawn)> done);
+	/// Ends a drawing without calling its callback: its caller cancelled it.
+	/// @param id From sketch(); an unknown or ended one is ignored.
+	void endSketch(std::uint64_t id);
+	/// Whether a drawing is under way (sketch()).
+	[[nodiscard]] bool sketching() const noexcept { return sketching_ != nullptr; }
+	/// Shows a drawing's ink over the window, above the tree and under the pick layer: what an assistant's card
+	/// shows the person while its request runs. Not built yet: draws nothing.
+	/// @param svgPath The ink, as SVG path data in window units (inkPath()); empty shows none.
+	/// @param color Its colour.
+	void showInk(std::string_view svgPath, Color color);
+	/// Hides the ink showInk() shows; nothing if none is shown.
+	void hideInk();
+
 	/// Offers the person options by a part of the window, with choices under them, in a mode the window owns, as
 	/// pick() does: the person chooses or closes it.
 	///
@@ -492,12 +537,13 @@ public:
 	/// event goes to the app as before. With any other, the app hears none of the person's pointer, keys, characters
 	/// or drops: its hover ends, a drag under way ends, and the pointer and keys go to onToolMouseMove,
 	/// onToolMouseButton and onToolKey instead (the wheel still scrolls, unheard). Tool::Ask, Tool::Lens and Tool::Cut
-	/// point at one part through a pick (pick()) that a listener of onToolChanged starts: if none starts, or once it
-	/// ends, the tool is Tool::Use again. Tool::Forms points at nothing: a listener of onToolChanged opens its choice
-	/// (choose()), and the tool is Tool::Use again at once, as it is once a pointing tool's pick ends. The person
-	/// chooses one with the keys (Mod+T, then Mod and V, A, S, W, L, F or C, Mod being Cmd on macOS and Ctrl elsewhere;
-	/// Escape for Use, once a drag, a stroke or a wire under way is dropped) or the pointer on the strip
-	/// (setToolboxOpen()). A tool not offered (setToolOffered()) is ignored. Tool::Wire draws wires (setWiring()).
+	/// point at one part through a pick (pick()), and Tool::Draw at places through a drawing (sketch()), that a
+	/// listener of onToolChanged starts: if none starts, or once it ends, the tool is Tool::Use again. Tool::Forms
+	/// points at nothing: a listener of onToolChanged opens its choice (choose()), and the tool is Tool::Use again at
+	/// once, as it is once a pointing tool's pick ends. The person chooses one with the keys (Mod+T, then Mod and V, A,
+	/// S, W, L, F, C or D, Mod being Cmd on macOS and Ctrl elsewhere; Escape for Use, once a drag, a stroke or a wire
+	/// under way is dropped) or the pointer on the strip (setToolboxOpen()). A tool not offered (setToolOffered()) is
+	/// ignored. Tool::Wire draws wires (setWiring()).
 	/// @param tool The tool.
 	void setTool(Tool tool);
 	/// Says what wires drawn with Tool::Wire can do, and which there are. With Tool::Wire, a press on a part and a
@@ -514,8 +560,9 @@ public:
 	/// @return The tool; Tool::Use until one is chosen.
 	[[nodiscard]] Tool tool() const noexcept { return tool_; }
 	/// Offers a tool on the strip, or not: a host hides one it can't serve (Tool::Ask for an app with no assistant).
-	/// Every tool but Tool::Forms and Tool::Cut is offered until told otherwise (a host offers Forms to an app that
-	/// has forms, and Cut where it opens portals), and Tool::Use always is. Hiding the tool on returns to Tool::Use.
+	/// Every tool but Tool::Forms, Tool::Cut and Tool::Draw is offered until told otherwise (a host offers Forms to an
+	/// app that has forms, Cut where it opens portals, and Draw to an app whose assistant takes drawings), and
+	/// Tool::Use always is. Hiding the tool on returns to Tool::Use.
 	/// @param tool The tool.
 	/// @param offered Whether the strip shows it and its key chooses it.
 	void setToolOffered(Tool tool, bool offered);
@@ -893,6 +940,9 @@ private:
 	void layoutInspection();
 	/// Lays out what a pick draws, if one is running and its layer is visible, and adds it to what is drawn.
 	void layoutPick();
+	/// Lays out what a drawing draws (its ink, its marks, a place's preview) and the ink showInk() shows, under what a
+	/// pick draws, and adds them to what is drawn. Not built yet: lays out nothing.
+	void layoutSketch();
 	/// Lays out the mark (showMark()) and what a choice draws, if they are shown and the pick layer is visible, and
 	/// adds them to what is drawn.
 	void layoutChoice();
@@ -979,7 +1029,7 @@ private:
 	/// @return true if it is.
 	[[nodiscard]] bool overFrame(Vec2 point) const noexcept;
 	/// Gives a key to what is drawn above the app, outside a question: the frame (frameKey()), then the Toolbox
-	/// (toolboxKey()).
+	/// (toolboxKey()), then a drawing under way (sketchKey()).
 	/// @param event The key.
 	/// @return Whether one took it: nothing else hears it.
 	bool overlaysKey(const KeyEvent& event);
@@ -1005,9 +1055,14 @@ private:
 	void toolboxPointerMoved(Vec2 position);
 	/// Makes the strip again from the tools offered, the tool on marked (setToolboxOpen(), setToolOffered()).
 	void buildToolStrip();
-	/// Returns to Tool::Use once the pick Tool::Ask, Tool::Lens or Tool::Cut points with ends (WindowPick.cpp).
-	/// @param pick The pick that ended.
+	/// Returns to Tool::Use once the pick Tool::Ask, Tool::Lens or Tool::Cut points with ends (WindowPick.cpp), or the
+	/// drawing Tool::Draw points with (WindowSketch.cpp).
+	/// @param pick The pick or the drawing that ended (their ids are counted together).
 	void toolPickEnded(std::uint64_t pick);
+	/// Ends the pick or the drawing a pointing tool lasted for, when the tool changes while it is under way: its
+	/// caller hears a cancel.
+	/// @param pointing The pick or the drawing the tool lasted for (0 for none).
+	void endPointing(std::uint64_t pointing);
 	/// Takes a mouse button on the mark: a click begun and ended on it calls its callback.
 	/// @param event The button.
 	/// @return Whether the mark took it: nothing else hears it.
@@ -1069,6 +1124,26 @@ private:
 	void finishPick(Panel* picked);
 	/// Ends the pick running without calling its callback (cancelPick(), the window closing).
 	void endPick();
+	/// Takes a mouse button while drawing: a left press starts a stroke, its release ends it; nothing else hears it.
+	/// Not built yet: takes none.
+	/// @param event The button.
+	/// @return true if the drawing took it (no one else hears it).
+	bool sketchButton(const MouseButtonEvent& event);
+	/// Follows the pointer while drawing: a stroke under way grows, a place's preview follows.
+	/// Not built yet: takes none.
+	/// @param position In window units.
+	/// @return true if the drawing took it (no one else hears it).
+	bool sketchMove(Vec2 position);
+	/// Takes a key while drawing: Enter ends it, Escape cancels, the arrow keys and Tab mark a place; nothing else
+	/// hears it. Not built yet: takes none.
+	/// @param event The key.
+	/// @return true if the drawing took it (no one else hears it).
+	bool sketchKey(const KeyEvent& event);
+	/// Ends the drawing under way, and gives its callback what was drawn once the event is delivered.
+	/// @param drawn The drawing, or nullopt for a cancel.
+	void finishSketch(std::optional<Sketch> drawn);
+	/// Ends the drawing under way without calling its callback (endSketch(), the window closing).
+	void dropSketch();
 	/// Lays out, draws and presents a frame, and records what it cost (frameStatistics()).
 	void drawAndPresent();
 	/// Lays out a snapshot's source (Panel::setSnapshot()) from the window's top left, unclipped.
@@ -1144,6 +1219,9 @@ private:
 	/// started; the next move finds another candidate.
 	/// @param panel The panel.
 	void forgetInPick(const Panel& panel) noexcept;
+	/// Drops a drawing's pointers to a panel being destroyed: a place's container.
+	/// @param panel The panel.
+	void forgetInSketch(const Panel& panel) noexcept;
 	/// Follows the pointer while sculpting: the halo, a drag's drop line, or the eraser's stroke.
 	/// @param position In window units.
 	void sculptMove(Vec2 position);
@@ -1260,7 +1338,9 @@ private:
 	std::uint64_t nextConfirmation_ = 1;    ///< The next question's id.
 	struct Picking;                         ///< The pick running (Picking.hpp).
 	std::unique_ptr<Picking> picking_;      ///< It, while it runs.
-	std::uint64_t nextPick_ = 1;            ///< The next pick's id.
+	std::uint64_t nextPick_ = 1;            ///< The next pick's or drawing's id (sketch() counts with pick()).
+	struct Sketching;                       ///< The drawing under way (Sketching.hpp).
+	std::unique_ptr<Sketching> sketching_;  ///< It, while it runs.
 	bool pickLayerVisible_ = true;          ///< See setPickLayerVisible().
 	/// A pick that ended, until its callback runs.
 	struct PickResult {

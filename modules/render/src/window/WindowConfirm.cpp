@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -81,6 +82,7 @@ bool within(const Panel* panel, const Panel* other) noexcept {
 std::uint64_t Window::confirm(const Confirmation& question, std::function<void(bool accepted)> answered) {
 	if(asking_) return 0;
 	if(picking_) finishPick(nullptr);  // the question wins: the pick is cancelled
+	finishSketch(std::nullopt);        // and so is a drawing
 	if(choosing_) finishChoose(false); // and a choice closed
 	auto asking = std::make_unique<Asking>();
 	asking->id = nextConfirmation_++;

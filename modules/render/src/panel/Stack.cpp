@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace affresco {
@@ -312,7 +313,17 @@ void Stack::place(Panel& child, const detail::FlexPlacement& placement, bool row
 	else arrangeSize(child, placement.crossSize, placement.mainSize);
 }
 
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static): declared in the public header
+std::size_t Stack::indexAt(Vec2 /*point*/) const {
+	return 0; // not built yet
+}
+
 Grid::Grid() : columns_(2, Track::fraction(1.0f)) { setColor(colors::transparent); }
+
+// NOLINTNEXTLINE(readability-convert-member-functions-to-static): declared in the public header
+std::optional<Grid::Cell> Grid::cellAt(Vec2 /*point*/) const {
+	return std::nullopt; // not built yet
+}
 
 void Grid::setColumns(int columns) {
 	setColumns(std::vector<Track>(static_cast<std::size_t>(std::clamp(columns, 1, static_cast<int>(maxGridTracks))),

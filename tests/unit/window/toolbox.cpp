@@ -456,7 +456,8 @@ TEST_CASE("toolbox: a question has the keys first; the strip's keys wait for it"
 
 TEST_CASE("toolbox: the tools' names, icons and keys") {
 	using affresco::detail::toolKinds;
-	CHECK(toolKinds.size() == 7);
+	for(std::size_t index = 0; index < toolKinds.size(); ++index) // a tool's entry is at its value: tools only append
+		CHECK(static_cast<std::size_t>(std::to_underlying(toolKinds[index].tool)) == index);
 	CHECK(toolKinds[0].tool == Tool::Use);
 	CHECK(toolKinds[0].key == Key::V);
 	CHECK(toolKinds[1].key == Key::A);

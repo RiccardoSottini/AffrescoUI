@@ -1341,10 +1341,10 @@ def step_words():
 def scenario_words():
     """The steps and keys of scenarios files (SCREEN_FORMAT.md, "Scenarios"), and the JSON template's ids."""
     scenarios = JSON_TOKENS + ["version", "screen", "scenarios", "name", "steps", "note", "nth", "toNth", "moves", "dx",
-                               "dy", "event", "capture", "move", "click", "press", "release", "drag", "to", "scroll",
-                               "type", "key", "revision", "action", "resize", "wait", "choose", "expect", "state",
-                               "node", "image", "is", "exists", "text", "property", "shown", "focused", "cmd+", "mod+",
-                               "shift+", "enter", "escape", ".length", "[0]"]
+                               "dy", "event", "capture", "move", "click", "press", "release", "drag", "stroke", "to",
+                               "scroll", "type", "key", "revision", "action", "resize", "wait", "choose", "expect",
+                               "state", "node", "image", "is", "exists", "text", "property", "shown", "focused", "cmd+",
+                               "mod+", "shift+", "enter", "escape", ".length", "[0]"]
     return scenarios + [f"#{node}" for node in template_ids()]
 
 

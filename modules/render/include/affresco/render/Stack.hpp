@@ -7,6 +7,7 @@
 #include "affresco/render/Layout.hpp"
 #include "affresco/render/Panel.hpp"
 
+#include <cstddef>
 #include <optional>
 #include <vector>
 
@@ -70,6 +71,13 @@ public:
 	void setDirection(Direction direction);
 	/// The direction.
 	[[nodiscard]] Direction direction() const noexcept { return direction_; }
+
+	/// Where a child dropped at a point would go among the children shown: what a drop target, or a place drawn on
+	/// the window (Window::sketch()), asks. Wrap-aware: in a wrapping stack, the line under the point counts. Not
+	/// built yet: always 0.
+	/// @param point In window units.
+	/// @return The index among the children shown: 0 before the first, their count after the last.
+	[[nodiscard]] std::size_t indexAt(Vec2 point) const;
 
 	/// Lets the stack continue on a new line when the next child doesn't fit (in a column: a new column).
 	/// @param wrap true to wrap.
@@ -136,6 +144,13 @@ private:
 /// aligns it otherwise (setJustifyItems(), setAlignItems()).
 class Grid : public Panel {
 public:
+	/// A cell of a grid (cellAt()).
+	struct Cell {
+		std::size_t row = 0;    ///< Its row, 0 at the top.
+		std::size_t column = 0; ///< Its column, 0 at the left.
+		Panel* child = nullptr; ///< The child shown in it, or nullptr for none.
+	};
+
 	/// An empty grid with a transparent background and 2 equal columns.
 	Grid();
 
@@ -167,6 +182,12 @@ public:
 	/// Sets where children sit down their cells (vertically), unless a child chooses (Panel::setAlignSelf()).
 	/// @param align CrossAlign::Start (the default) keeps their own height at the top.
 	void setAlignItems(CrossAlign align);
+
+	/// The cell under a point, and the child in it: what a drop target, or a place drawn on the window
+	/// (Window::sketch()), asks. Not built yet: always none.
+	/// @param point In window units.
+	/// @return The cell, or nullopt outside the grid's cells.
+	[[nodiscard]] std::optional<Cell> cellAt(Vec2 point) const;
 
 protected:
 	/// Sizes the tracks, then sizes each visible child to its cell and anchors it there.

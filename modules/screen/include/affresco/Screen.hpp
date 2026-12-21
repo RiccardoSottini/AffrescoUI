@@ -840,6 +840,18 @@ public:
 	/// @return The connection.
 	Connection onPortalCloseRequested(std::function<void(const format::PortalSpec&)> listener);
 
+	/* Drawings and kept picks: the engine's records a host asks for (format::Runtime, "Drawings and kept picks") */
+
+	/// Makes and keeps an engine record for a part the host chose, as a pick would (picks()). Not built yet: it keeps
+	/// none.
+	/// @param panel A panel of the screen's window, a part partOf() gave.
+	/// @return The record's id, or std::nullopt if none was kept.
+	[[nodiscard]] std::optional<std::string> keepPick(const Panel& panel);
+	/// The drawing a request carried, for a proposal that answers it (Window::showInk()). Not built yet: none.
+	/// @param proposal The proposal's id.
+	/// @return The drawing's record, with its ink; std::nullopt if the proposal answers none, or it is forgotten.
+	[[nodiscard]] std::optional<json> sketchFor(int proposal) const;
+
 	/* Tiles: what a launcher shows of an open app */
 
 	/// The app's `tile` form: the node the document writes (`forms.tile.node`), else one derived from its shapes as

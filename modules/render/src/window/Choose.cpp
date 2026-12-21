@@ -205,7 +205,7 @@ const Panel* detail::ChooseStrip::target(const Panel* panel) const noexcept {
 /* The mode */
 
 std::uint64_t Window::choose(ChooseOptions options, std::function<void(ChooseResult result)> done) {
-	if(choosing_ || picking_ || asking_ || options.options.empty()) {
+	if(choosing_ || picking_ || sketching_ || asking_ || options.options.empty()) {
 		if(done) done(ChooseResult{.closed = true});
 		return 0;
 	}
