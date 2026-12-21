@@ -113,11 +113,9 @@ long differentPixels(const affresco::Bitmap& a, const affresco::Bitmap& b) {
 std::vector<std::shared_ptr<const affresco::Bitmap>> picturesOf(affresco::detail::ManualClock& clock,
                                                                 affresco::Window& window) {
 	REQUIRE(affresco::test::runOutMorph(clock, window));
-	std::vector<std::shared_ptr<const affresco::Bitmap>> pictures;
-	for(const float scale : {1.0f, 2.0f}) {
-		pictures.push_back(window.renderToImage(window.root(), scale));
-		REQUIRE(pictures.back());
-	}
+	const std::vector<std::shared_ptr<const affresco::Bitmap>> pictures{window.renderToImage(window.root(), 1.0f),
+	                                                                    window.renderToImage(window.root(), 2.0f)};
+	for(const auto& picture : pictures) REQUIRE(picture);
 	return pictures;
 }
 
@@ -127,8 +125,8 @@ std::vector<std::shared_ptr<const affresco::Bitmap>> picturesOf(affresco::detail
 /// @param window Its window.
 /// @param view The view.
 void show(affresco::detail::ManualClock& clock, affresco::Screen& screen, affresco::Window& window,
-          affresco::LayerView view) {
-	const std::optional<std::string> error = screen.setLayerView(std::move(view));
+          const affresco::LayerView& view) {
+	const std::optional<std::string> error = screen.setLayerView(view);
 	INFO(error.value_or(""));
 	REQUIRE_FALSE(error);
 	REQUIRE(affresco::test::runOutMorph(clock, window));

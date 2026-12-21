@@ -52,7 +52,7 @@ TEST_CASE("layers seams: a new history lists only the base, refuses to hide it, 
 }
 
 TEST_CASE("layers seams: the Layers tool is there, offered nowhere, and Mod+Y chooses nothing") {
-	ManualClock clock;
+	const ManualClock clock;
 	const std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock);
 	std::vector<affresco::Tool> tools;
 	window->onToolChanged.connect([&tools](affresco::Tool tool) { tools.push_back(tool); });

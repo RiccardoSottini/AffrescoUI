@@ -179,8 +179,8 @@ TEST_CASE("layers explode: past maxLayerPictures planes, the rest fold into the 
 }
 
 TEST_CASE("layers explode: a plane keeps what its layer changed, the base every pixel") {
-	RgbImage below{.width = 2, .height = 1, .rgb = {10, 20, 30, 40, 50, 60}};
-	RgbImage above{.width = 2, .height = 1, .rgb = {10, 20, 30, 90, 50, 60}};
+	const RgbImage below{.width = 2, .height = 1, .rgb = {10, 20, 30, 40, 50, 60}};
+	const RgbImage above{.width = 2, .height = 1, .rgb = {10, 20, 30, 90, 50, 60}};
 	CHECK(affresco::detail::changedPixels(above, &below) == std::vector<std::uint8_t>{0, 0, 0, 0, 90, 50, 60, 255});
 	CHECK(affresco::detail::changedPixels(below, nullptr) ==
 	      std::vector<std::uint8_t>{10, 20, 30, 255, 40, 50, 60, 255});

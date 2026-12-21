@@ -60,11 +60,8 @@ json ComposedVersions::setForm(std::string form) {
 
 // A toggle is built as a revision is: the observer reads everything again, and what moved flies with Morph
 std::optional<std::string> ComposedVersions::setLayerView(LayerView view) {
-	const auto withoutFade = [](LayerView each) {
-		each.fade.reset();
-		return each;
-	};
-	if(withoutFade(view) == withoutFade(layerView_)) { // only the fade moved: the documents were built when it started
+	// Only the fade moved: the documents were built when it started
+	if(view.hidden == layerView_.hidden && view.shown == layerView_.shown) {
 		layerView_ = std::move(view);
 		return std::nullopt;
 	}
