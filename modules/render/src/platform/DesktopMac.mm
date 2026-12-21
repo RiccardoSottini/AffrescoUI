@@ -146,6 +146,9 @@ ColorScheme colorScheme() {
 
 bool reducedMotion() { return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion; }
 
+// Not read from the system yet: false, as where it can't be read
+bool reducedTransparency() { return false; }
+
 namespace {
 
 /// The two observers of the appearance: the interface style's and the accessibility options'. Removed when

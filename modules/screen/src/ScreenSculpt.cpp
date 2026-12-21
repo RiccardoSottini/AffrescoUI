@@ -57,6 +57,8 @@ format::SculptPlan planOf(const Gesture& gesture, const format::SculptDocuments&
 			return {.step = format::SculptStep::Refuse, .text = "A wire can only filter a list by a text for now."};
 		return format::planFilterWire(documents, gesture.wire.from, gesture.wire.to,
 		                              filterOffered(runtime, gesture.wire.to));
+	case GestureKind::Material:
+		return {.step = format::SculptStep::Refuse, .text = "materials are not built yet"};
 	}
 	return {.step = format::SculptStep::Refuse, .text = "Nothing does that gesture."};
 }

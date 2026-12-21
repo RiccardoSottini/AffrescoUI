@@ -110,6 +110,8 @@ target_sources(affrescoui_render PRIVATE src/window/WindowOverlay.cpp)
 # Morph: changes to the tree animate by themselves, as a picture only
 target_sources(affrescoui_render PRIVATE src/morph/Morph.cpp src/morph/MorphCapture.cpp src/morph/MorphPlan.cpp
 	src/morph/MorphTick.cpp)
+# Carry: a part with a weight trails the pointer while it is dragged, and a flick lands where its path reaches
+target_sources(affrescoui_render PRIVATE src/physics/Carry.cpp)
 # The panel tree: layout, hit tests, transforms; and the stack
 target_sources(affrescoui_render PRIVATE src/panel/LayoutVerify.cpp src/panel/Panel.cpp src/panel/PanelLayout.cpp
 	src/panel/Stack.cpp src/panel/Drawer.cpp)

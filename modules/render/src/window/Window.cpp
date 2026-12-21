@@ -64,7 +64,7 @@ void platform::NativeWindow::refresh(Window& window) { window.refresh(); }
 void platform::NativeWindow::framebufferResized(Window& window) { window.requestFrame(); }
 
 void platform::NativeWindow::displayChanged(Window& window, float scale) {
-	window.routeDisplay({scale, window.colorScheme(), window.reducedMotion()});
+	window.routeDisplay({scale, window.colorScheme(), window.reducedMotion(), window.reducedTransparency()});
 }
 
 void platform::NativeWindow::dropped(Window& window, const DropEvent& event) { window.routeDrop(event); }
@@ -287,6 +287,9 @@ bool Window::setClipboardImage(const std::shared_ptr<const Bitmap>& image) {
 	clipboardImage_ = image;
 	return true;
 }
+
+// Only materials read the light: a window without one draws the same frame whatever it is
+void Window::setLight(const Light& light) { light_ = light.clamped(); }
 
 void Window::setDefaultFont(std::shared_ptr<const Font> font) {
 	defaultFont_ = std::move(font);

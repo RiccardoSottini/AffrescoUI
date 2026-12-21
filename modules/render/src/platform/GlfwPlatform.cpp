@@ -526,6 +526,7 @@ public:
 
 	[[nodiscard]] ColorScheme colorScheme() const override { return desktop::colorScheme(); }
 	[[nodiscard]] bool reducedMotion() const override { return desktop::reducedMotion(); }
+	[[nodiscard]] bool reducedTransparency() const override { return desktop::reducedTransparency(); }
 	[[nodiscard]] std::uint64_t eventsDelivered() const noexcept override { return loop_.events; }
 	[[nodiscard]] std::optional<std::uint64_t> appearanceChanges() const noexcept override {
 		return appearance_ ? std::optional(appearanceChanges_) : std::nullopt;

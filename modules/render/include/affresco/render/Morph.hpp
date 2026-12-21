@@ -6,6 +6,7 @@
 
 #include "affresco/render/Color.hpp"
 #include "affresco/render/Geometry.hpp"
+#include "affresco/render/Material.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -39,7 +40,8 @@ enum class MorphCause : std::uint8_t {
 	Navigation, ///< The app navigated to another screen.
 	Scrub,      ///< A person moves through the history: progress comes from outside (Morph::hold()).
 	Lens,       ///< A person chose another lens for a collection: always animates, whatever its parts' policies.
-	Form        ///< Another form of the app is shown (its size, the person's pin): always animates, as Lens does.
+	Form,       ///< Another form of the app is shown (its size, the person's pin): always animates, as Lens does.
+	Drop        ///< A part with a weight was dropped: animates whatever the parts' policies, as Lens does.
 };
 
 /// How a tween's progress follows time.
@@ -61,8 +63,11 @@ struct MorphTiming {
 struct MorphTimingOverride {
 	std::optional<std::uint16_t> ms{};   ///< Duration in milliseconds, 0 to 2,000; std::nullopt: the window's.
 	std::optional<MorphEasing> easing{}; ///< The curve of every tween of the part; std::nullopt: by kind.
+	/// The part's weight: its moves follow a spring of that mass and bounce instead of the timing, so it lasts as
+	/// long as the spring takes to settle; std::nullopt: no spring.
+	std::optional<Weight> spring{};
 	/// Whether it overrides nothing.
-	[[nodiscard]] bool empty() const noexcept { return !ms && !easing; }
+	[[nodiscard]] bool empty() const noexcept { return !ms && !easing && !spring; }
 	/// Equal when every member is equal.
 	friend bool operator==(const MorphTimingOverride&, const MorphTimingOverride&) = default;
 };

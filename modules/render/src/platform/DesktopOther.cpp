@@ -57,6 +57,9 @@ ColorScheme colorScheme() { return ColorScheme::Light; }
 #ifdef __EMSCRIPTEN__
 bool reducedMotion() { return affresco_reduced_motion() != 0; }
 
+// Not read from the system yet: false, as where it can't be read
+bool reducedTransparency() { return false; }
+
 namespace {
 
 /// The browser's `change` listener on `prefers-reduced-motion`, removed when destroyed, so no announcement reaches
@@ -89,6 +92,9 @@ std::unique_ptr<AppearanceWatch> watchColorScheme(std::function<void()> changed)
 }
 #else
 bool reducedMotion() { return false; }
+
+// Not read from the system yet: false, as where it can't be read
+bool reducedTransparency() { return false; }
 
 // NOLINTNEXTLINE(performance-unnecessary-value-param): a sink every platform shares; macOS and Windows keep it
 std::unique_ptr<AppearanceWatch> watchColorScheme(std::function<void()> changed) {

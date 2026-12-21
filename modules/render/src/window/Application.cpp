@@ -203,7 +203,8 @@ Window& Application::adopt(std::unique_ptr<platform::NativeWindow> native, std::
 	windows_.push_back(std::unique_ptr<Window>(
 	    new Window(std::move(native), std::move(renderer), *clock_, std::move(title), width, height)));
 	Window& window = *windows_.back();
-	window.routeDisplay({window.contentScale(), platform_->colorScheme(), platform_->reducedMotion()});
+	window.routeDisplay({window.contentScale(), platform_->colorScheme(), platform_->reducedMotion(),
+	                     platform_->reducedTransparency()});
 	// Auto: only a window a person sees animates; pictures of hidden windows stay those of the settled app
 	window.morph().setEnabled(morph_ == MorphMode::On || (morph_ == MorphMode::Auto && !hidden_));
 	return window;
@@ -294,9 +295,11 @@ void Application::followSystem() {
 	appearanceSeen_ = changes;
 	const ColorScheme scheme = platform_->colorScheme();
 	const bool reduced = platform_->reducedMotion();
+	const bool opaque = platform_->reducedTransparency();
 	for(const auto& window : windows_)
-		if(!doomed(window.get()) && (window->colorScheme() != scheme || window->reducedMotion() != reduced))
-			window->routeDisplay({window->contentScale(), scheme, reduced});
+		if(!doomed(window.get()) && (window->colorScheme() != scheme || window->reducedMotion() != reduced ||
+		                             window->reducedTransparency() != opaque))
+			window->routeDisplay({window->contentScale(), scheme, reduced, opaque});
 }
 
 void Application::followReopen() {

@@ -297,7 +297,9 @@ void Window::routeDrop(const DropEvent& event) {
 }
 
 void Window::routeDisplay(const DisplayEvent& event) {
-	if(event.scale == scale_ && event.colorScheme == colorScheme_ && event.reducedMotion == reducedMotion_) return;
+	if(event.scale == scale_ && event.colorScheme == colorScheme_ && event.reducedMotion == reducedMotion_ &&
+	   event.reducedTransparency == reducedTransparency_)
+		return;
 	if(event.scale != scale_) {
 		scale_ = event.scale;
 		damageAll_ = true; // the glyphs and edges land on other pixels
@@ -305,6 +307,7 @@ void Window::routeDisplay(const DisplayEvent& event) {
 	}
 	colorScheme_ = event.colorScheme;
 	reducedMotion_ = event.reducedMotion;
+	reducedTransparency_ = event.reducedTransparency;
 	onDisplay(event);
 	runDeferred();
 }

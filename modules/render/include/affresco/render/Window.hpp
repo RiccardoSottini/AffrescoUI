@@ -4,10 +4,12 @@
 /// Window: a root panel with its input routing, focus, timers and layout, shown in an OS window with its own
 /// OpenGL context, or headless (no display, no OpenGL).
 
+#include "affresco/render/Carry.hpp"
 #include "affresco/render/Clock.hpp"
 #include "affresco/render/Events.hpp"
 #include "affresco/render/Font.hpp"
 #include "affresco/render/FrameStatistics.hpp"
+#include "affresco/render/Material.hpp"
 #include "affresco/render/Morph.hpp"
 #include "affresco/render/Panel.hpp"
 #include "affresco/core/Signal.hpp"
@@ -172,7 +174,9 @@ enum class Tool : std::uint8_t {
 	Wire,   ///< A line drawn from one part to another connects them.
 	Lens,   ///< The collection under the pointer is shown another way (choose()).
 	Forms,  ///< Another form of the app is shown (its "forms"), chosen in a choice (choose()).
-	Cut     ///< The part under the pointer is cut out: it opens, live, in a small window of its own (a portal).
+	Cut,    ///< The part under the pointer is cut out: it opens, live, in a small window of its own (a portal).
+	/// The part under the pointer is given a material and a weight, chosen in a choice (choose()).
+	Pigments
 };
 
 /// What Window::sculpt() needs from its caller: which panels are parts the person can move or tuck. It knows panels,
@@ -369,6 +373,9 @@ public:
 	/// Whether the system asks for less motion (false when headless, or where it can't be read): animations
 	/// should then end at once.
 	[[nodiscard]] bool reducedMotion() const noexcept { return reducedMotion_; }
+	/// Whether the system asks for less transparency (false when headless, or where it can't be read): glass should
+	/// then draw its tint, opaque, and nothing behind it.
+	[[nodiscard]] bool reducedTransparency() const noexcept { return reducedTransparency_; }
 	/// Whether caps lock was on at the latest key event (false before the first one).
 	[[nodiscard]] bool capsLock() const noexcept { return capsLock_; }
 
@@ -491,13 +498,14 @@ public:
 	/// Chooses what the person's pointer and keys do; onToolChanged hears a change, at once. With Tool::Use every
 	/// event goes to the app as before. With any other, the app hears none of the person's pointer, keys, characters
 	/// or drops: its hover ends, a drag under way ends, and the pointer and keys go to onToolMouseMove,
-	/// onToolMouseButton and onToolKey instead (the wheel still scrolls, unheard). Tool::Ask, Tool::Lens and Tool::Cut
-	/// point at one part through a pick (pick()) that a listener of onToolChanged starts: if none starts, or once it
-	/// ends, the tool is Tool::Use again. Tool::Forms points at nothing: a listener of onToolChanged opens its choice
-	/// (choose()), and the tool is Tool::Use again at once, as it is once a pointing tool's pick ends. The person
-	/// chooses one with the keys (Mod+T, then Mod and V, A, S, W, L, F or C, Mod being Cmd on macOS and Ctrl elsewhere;
-	/// Escape for Use, once a drag, a stroke or a wire under way is dropped) or the pointer on the strip
-	/// (setToolboxOpen()). A tool not offered (setToolOffered()) is ignored. Tool::Wire draws wires (setWiring()).
+	/// onToolMouseButton and onToolKey instead (the wheel still scrolls, unheard). Tool::Ask, Tool::Lens, Tool::Cut and
+	/// Tool::Pigments point at one part through a pick (pick()) that a listener of onToolChanged starts: if none
+	/// starts, or once it ends, the tool is Tool::Use again. Tool::Forms points at nothing: a listener of onToolChanged
+	/// opens its choice (choose()), and the tool is Tool::Use again at once, as it is once a pointing tool's pick ends.
+	/// The person chooses one with the keys (Mod+T, then Mod and V, A, S, W, L, F, C or P, Mod being Cmd on macOS and
+	/// Ctrl elsewhere; Escape for Use, once a drag, a stroke or a wire under way is dropped) or the pointer on the
+	/// strip (setToolboxOpen()). A tool not offered (setToolOffered()) is ignored. Tool::Wire draws wires
+	/// (setWiring()).
 	/// @param tool The tool.
 	void setTool(Tool tool);
 	/// Says what wires drawn with Tool::Wire can do, and which there are. With Tool::Wire, a press on a part and a
@@ -514,8 +522,9 @@ public:
 	/// @return The tool; Tool::Use until one is chosen.
 	[[nodiscard]] Tool tool() const noexcept { return tool_; }
 	/// Offers a tool on the strip, or not: a host hides one it can't serve (Tool::Ask for an app with no assistant).
-	/// Every tool but Tool::Forms and Tool::Cut is offered until told otherwise (a host offers Forms to an app that
-	/// has forms, and Cut where it opens portals), and Tool::Use always is. Hiding the tool on returns to Tool::Use.
+	/// Every tool but Tool::Forms, Tool::Cut and Tool::Pigments is offered until told otherwise (a host offers Forms to
+	/// an app that has forms, Cut where it opens portals and Pigments where it changes materials), and Tool::Use always
+	/// is. Hiding the tool on returns to Tool::Use.
 	/// @param tool The tool.
 	/// @param offered Whether the strip shows it and its key chooses it.
 	void setToolOffered(Tool tool, bool offered);
@@ -820,6 +829,20 @@ public:
 	/// The window's Morph controller, to read.
 	[[nodiscard]] const Morph& morph() const noexcept { return morph_; }
 
+	/* Materials and weight */
+
+	/// Sets the one light that lights every material of the window (the kit tokens `kit.lightAngle`,
+	/// `kit.lightHeight` and `kit.lightWarmth`).
+	/// @param light The light, clamped here (Light::clamped()).
+	void setLight(const Light& light);
+	/// The light that lights every material of the window; top left, 55 degrees high and white until set.
+	[[nodiscard]] const Light& light() const noexcept { return light_; }
+	/// The window's carry: a part with a weight that a drag carries trails the pointer, and lands where a flick
+	/// reaches.
+	[[nodiscard]] Carry& carry() noexcept { return carry_; }
+	/// The window's carry, to read.
+	[[nodiscard]] const Carry& carry() const noexcept { return carry_; }
+
 	/* Inspection */
 
 	/// What the last frame cost: how long it took and how many draw calls it made.
@@ -1005,7 +1028,8 @@ private:
 	void toolboxPointerMoved(Vec2 position);
 	/// Makes the strip again from the tools offered, the tool on marked (setToolboxOpen(), setToolOffered()).
 	void buildToolStrip();
-	/// Returns to Tool::Use once the pick Tool::Ask, Tool::Lens or Tool::Cut points with ends (WindowPick.cpp).
+	/// Returns to Tool::Use once the pick Tool::Ask, Tool::Lens, Tool::Cut or Tool::Pigments points with ends
+	/// (WindowPick.cpp).
 	/// @param pick The pick that ended.
 	void toolPickEnded(std::uint64_t pick);
 	/// Takes a mouse button on the mark: a click begun and ended on it calls its callback.
@@ -1191,6 +1215,8 @@ private:
 	float scale_ = 1.0f;                           ///< See contentScale().
 	ColorScheme colorScheme_ = ColorScheme::Light; ///< See colorScheme().
 	bool reducedMotion_ = false;                   ///< See reducedMotion().
+	bool reducedTransparency_ = false;             ///< See reducedTransparency().
+	Light light_{};                                ///< See light().
 	bool capsLock_ = false;                        ///< See capsLock().
 	std::vector<MenuItem> menus_;                  ///< See menuBar().
 	bool nativeMenuBar_ = false;                   ///< See nativeMenuBar().
@@ -1287,6 +1313,7 @@ private:
 
 	Cursor currentCursor_ = Cursor::Arrow; ///< Shape shown now.
 	Panel root_;                           ///< Fills the window.
+	Carry carry_{*this}; ///< See carry(); after the tree, so it lets go of a part before the part goes.
 	Morph morph_{*this}; ///< See morph(); last, so it goes first, while the tree and the timers are still there.
 };
 

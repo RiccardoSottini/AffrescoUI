@@ -149,6 +149,9 @@ bool reducedMotion() {
 	return SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0) && !animations;
 }
 
+// Not read from the system yet: false, as where it can't be read
+bool reducedTransparency() { return false; }
+
 // WM_SETTINGCHANGE reaches the window and wakes the event loop, which reads them again after every wake
 std::unique_ptr<AppearanceWatch> watchColorScheme(std::function<void()> changed) {
 	static_cast<void>(changed);

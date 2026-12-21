@@ -462,6 +462,23 @@ void Panel::setBorder(float width, Color color) {
 
 void Panel::setShadow(const Shadow& shadow) { setLook(shadow_, shadow); }
 
+// The kind None is no material, so that a look has one meaning: material() is nullptr exactly when nothing is drawn
+// in place of the colour
+void Panel::setMaterial(std::optional<MaterialLook> material) {
+	if(material) material = material->clamped();
+	if(material && material->kind == MaterialKind::None) material.reset();
+	const bool same = material_ ? material == *material_ : !material;
+	if(same) return;
+	material_ = material ? std::make_unique<const MaterialLook>(*material) : nullptr;
+	invalidatePaint();
+}
+
+// A weight changes how the panel moves, never how it is drawn: nothing to repaint
+void Panel::setWeight(std::optional<Weight> weight) {
+	if(weight) weight = weight->clamped();
+	weight_ = weight ? std::make_unique<const Weight>(*weight) : nullptr;
+}
+
 void Panel::setGradient(std::shared_ptr<const Gradient> gradient) {
 	const bool same = gradient_ == gradient || (gradient_ && gradient && *gradient_ == *gradient);
 	if(same) return;

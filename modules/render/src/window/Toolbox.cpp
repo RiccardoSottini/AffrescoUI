@@ -36,9 +36,9 @@ constexpr Color ink = Color::hex(0x111827); ///< The strip's text, as the choose
 
 /// Whether a tool points at one part of the app, with a pick a listener of Window::onToolChanged starts.
 /// @param tool The tool.
-/// @return true for Tool::Ask, Tool::Lens and Tool::Cut.
+/// @return true for Tool::Ask, Tool::Lens, Tool::Cut and Tool::Pigments.
 constexpr bool pointsAtAPart(Tool tool) noexcept {
-	return tool == Tool::Ask || tool == Tool::Lens || tool == Tool::Cut;
+	return tool == Tool::Ask || tool == Tool::Lens || tool == Tool::Cut || tool == Tool::Pigments;
 }
 
 /// A tool's entry in detail::toolKinds.
@@ -217,14 +217,14 @@ void Window::setToolOffered(Tool tool, bool offered) {
 	if(!toolbox_) toolbox_ = std::make_unique<Toolboxing>();
 	Toolboxing& box = *toolbox_;
 	box.hidden =
-	    offered ? static_cast<std::uint8_t>(box.hidden & ~detail::toolBit(tool)) : (box.hidden | detail::toolBit(tool));
+	    offered ? static_cast<std::uint16_t>(box.hidden & ~detail::toolBit(tool)) : (box.hidden | detail::toolBit(tool));
 	if(!offered && tool_ == tool) setTool(Tool::Use);
 	if(box.open) buildToolStrip();
 	requestLayout();
 }
 
 bool Window::toolOffered(Tool tool) const noexcept {
-	const std::uint8_t hidden = toolbox_ ? toolbox_->hidden : detail::hiddenByDefault();
+	const std::uint16_t hidden = toolbox_ ? toolbox_->hidden : detail::hiddenByDefault();
 	return tool == Tool::Use || (hidden & detail::toolBit(tool)) == 0U;
 }
 

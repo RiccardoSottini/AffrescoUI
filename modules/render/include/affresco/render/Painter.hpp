@@ -7,6 +7,7 @@
 #include "affresco/render/Color.hpp"
 #include "affresco/render/Geometry.hpp"
 #include "affresco/render/Gradient.hpp"
+#include "affresco/render/Material.hpp"
 
 #include <span>
 #include <string_view>
@@ -150,6 +151,17 @@ public:
 		static_cast<void>(rect);
 		static_cast<void>(radii);
 		static_cast<void>(shadow);
+	}
+
+	/// Fills a rectangle with rounded corners with a material (Panel::setMaterial()), in place of the panel's colour.
+	/// Painters that can't draw materials fill it with the tint: square corners with fillRect(), as a panel's own fill
+	/// does, round ones with fillRoundedRect().
+	/// @param rect In window units.
+	/// @param radii Each corner's radius, as in fillRoundedRect().
+	/// @param look The material, already clamped (MaterialLook::clamped()).
+	virtual void drawMaterial(const Rect& rect, const CornerRadii& radii, const MaterialLook& look) {
+		if(radii.isSquare()) fillRect(rect, look.tint);
+		else fillRoundedRect(rect, radii, look.tint);
 	}
 
 	/// Fills a mesh of convex quads (a vector path's fill or stroke), each vertex taking the colour times its

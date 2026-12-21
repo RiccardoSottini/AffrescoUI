@@ -87,6 +87,7 @@ bool Morph::Impl::allows(MorphPolicy policy) const noexcept {
 	case MorphCause::Scrub:
 	case MorphCause::Lens: // a person asked for this change, and sees it happen
 	case MorphCause::Form: // the app becomes another form of itself: its parts, matched by id, fly into it
+	case MorphCause::Drop: // a part with a weight lands where the person dropped it
 		return true;
 	}
 	return false;

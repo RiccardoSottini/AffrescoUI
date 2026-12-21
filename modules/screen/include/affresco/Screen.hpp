@@ -66,7 +66,9 @@ enum class GestureKind : std::uint8_t {
 	Move,   ///< Moves a part to another place among its siblings, in its row or column.
 	Tuck,   ///< Tucks parts away into their parent's "More" drawer (the node key `tucked`); nothing is removed.
 	Untuck, ///< Brings tucked parts back to their place.
-	Wire    ///< Connects one part to another with a behaviour (format::Wires).
+	Wire,   ///< Connects one part to another with a behaviour (format::Wires).
+	/// Sets the material of parts (the node key `material`): a name, `{use, ...}` or null for none.
+	Material
 };
 
 /// A wire a gesture draws: from one part to another, with what it does.
@@ -84,6 +86,9 @@ struct Gesture {
 	std::vector<std::string> addresses{};
 	std::size_t toIndex = 0; ///< A move's place among the part's siblings, counted without it; others ignore it.
 	GestureWire wire{};      ///< A wire's ends and behaviour; others ignore it.
+	/// A material gesture's value for the parts' `material`: a name (`"glass"`), an object that tunes one
+	/// (`{"use": "paper", "mass": 2}`) or null for none; others ignore it.
+	json material{};
 };
 
 /// How a gesture ended (SculptResult::outcome).
