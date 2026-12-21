@@ -992,56 +992,56 @@
       }
     },
     {
-      "id": "pigments-paper-frame",
-      "budget": "A frame of a board of 400 paper cards: at most 10% longer than the same frame with no material",
+      "id": "style-elevation-frame",
+      "budget": "A frame of a board of 400 cards raised to elevation 2: at most 10% longer than the same frame with no style",
       "source": "bench",
       "workloads": [
-        "pigments/paper-frame/400"
+        "style/elevation-frame/400"
       ],
       "field": "overNone",
       "aggregate": "max",
       "limit": 10,
       "unit": "percent",
       "ciThreshold": null,
-      "ciReason": "A ratio of two workloads in one run: CI's callgrind job measures each workload alone, so the bound against the board with no material is checked here, with run.py --budgets.",
+      "ciReason": "A ratio of two workloads in one run: CI's callgrind job measures each workload alone, so the bound against the board with no style is checked here, with run.py --budgets.",
       "measured": null
     },
     {
-      "id": "pigments-paper-draws",
-      "budget": "A frame of a board of 400 paper cards: no more draw calls than the same frame with no material",
+      "id": "style-elevation-draws",
+      "budget": "A frame of a board of 400 cards raised to elevation 2: no more draw calls than the same frame with no style",
       "source": "bench",
       "workloads": [
-        "pigments/paper-frame/400"
+        "style/elevation-frame/400"
       ],
       "field": "drawCallsOverNone",
       "aggregate": "max",
       "limit": 0,
       "unit": "percent",
       "ciThreshold": null,
-      "ciReason": "A ratio of draw calls of two workloads in one run: CI's callgrind job measures each workload alone, so the bound against the board with no material is checked here, with run.py --budgets.",
+      "ciReason": "A ratio of draw calls of two workloads in one run: CI's callgrind job measures each workload alone, so the bound against the board with no style is checked here, with run.py --budgets.",
       "measured": null
     },
     {
-      "id": "pigments-glass-frame",
-      "budget": "A frame of a board of 400 cards under a 360 by 480 glass menu: at most 0.05 ms longer than the same frame with no material",
+      "id": "style-backdrop-frame",
+      "budget": "A frame of a board of 400 cards under a 360 by 480 menu with a backdrop blur: at most 0.05 ms longer than the same frame with no style",
       "source": "bench",
       "workloads": [
-        "pigments/glass-frame/400"
+        "style/backdrop-frame/400"
       ],
       "field": "overNoneTime",
       "aggregate": "max",
       "limit": 0.05,
       "unit": "ms",
       "ciThreshold": null,
-      "ciReason": "A difference of times of two workloads in one run: CI's callgrind job measures each workload alone, so the bound against the board with no material is checked here, with run.py --budgets.",
+      "ciReason": "A difference of times of two workloads in one run: CI's callgrind job measures each workload alone, so the bound against the board with no style is checked here, with run.py --budgets.",
       "measured": null
     },
     {
-      "id": "pigments-glass-gpu",
-      "budget": "A 360 by 480 glass menu over a board of 400 cards adds at most 0.6 ms to a frame's GPU time at scale 2, through a timer query (none on OpenGL ES without the extension: no value)",
+      "id": "style-backdrop-gpu",
+      "budget": "A 360 by 480 menu with a backdrop blur over a board of 400 cards adds at most 0.6 ms to a frame's GPU time at scale 2, through a timer query (none on OpenGL ES without the extension: no value)",
       "source": "bench",
       "workloads": [
-        "pigments/glass-frame/400"
+        "style/backdrop-frame/400"
       ],
       "field": "gpuOverNone",
       "aggregate": "max",
@@ -1052,13 +1052,13 @@
       "measured": null
     },
     {
-      "id": "pigments-glass-scroll",
-      "budget": "A scroll under a glass menu on a board of 400 cards: the backdrop copies no more than the glass's box (the rest drawn is the scrolled area)",
+      "id": "style-backdrop-scroll",
+      "budget": "A scroll under a menu with a backdrop blur on a board of 400 cards: the backdrop copies no more than the menu's box and what its blur reads around it (the rest drawn is the scrolled area)",
       "source": "bench",
       "workloads": [
-        "pigments/glass-scroll/400"
+        "style/backdrop-scroll/400"
       ],
-      "field": "backdropOverGlass",
+      "field": "backdropOverMenu",
       "aggregate": "max",
       "limit": 100,
       "unit": "percent",
@@ -1067,26 +1067,26 @@
       "measured": null
     },
     {
-      "id": "pigments-spring-tick",
-      "budget": "A frame of a morph, not drawn, every card in view moving on a spring: at most 10% longer than the same frame with no weight, on a board of 400 cards",
+      "id": "style-spring-tick",
+      "budget": "A frame of a morph, not drawn, every card in view moving on a spring: at most 10% longer than the same frame with no momentum, on a board of 400 cards",
       "source": "bench",
       "workloads": [
-        "pigments/spring-tick/400"
+        "style/spring-tick/400"
       ],
       "field": "overNone",
       "aggregate": "max",
       "limit": 10,
       "unit": "percent",
       "ciThreshold": null,
-      "ciReason": "A ratio of two workloads in one run: CI's callgrind job measures each workload alone, so the bound against the same morph with no weight is checked here, with run.py --budgets.",
+      "ciReason": "A ratio of two workloads in one run: CI's callgrind job measures each workload alone, so the bound against the same morph with no momentum is checked here, with run.py --budgets.",
       "measured": null
     },
     {
-      "id": "pigments-carry",
+      "id": "style-carry",
       "budget": "A pointer move while a card is carried: 0.02 ms at most on a board of 400 cards",
       "source": "bench",
       "workloads": [
-        "pigments/carry/400"
+        "style/carry/400"
       ],
       "field": "value",
       "aggregate": "max",

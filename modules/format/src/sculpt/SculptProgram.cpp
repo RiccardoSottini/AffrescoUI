@@ -244,12 +244,74 @@ SculptPlan programKeyword(const SculptDocuments& documents, const std::vector<Ke
 		addresses.push_back(value.part->address);
 		Written written = writtenAt(*documents.source, *value.part);
 		if(written.why) return askInstead(asJson, {value.part->address}, *written.why);
-		edits.push_back({.at = std::move(written), .key = key, .value = value.value});
+		edits.push_back({.at = std::move(written), .key = value.key.empty() ? key : value.key, .value = value.value});
 	}
 	std::map<std::pair<std::string, std::string>, std::string> texts;
 	if(const std::string why = editKeywords(std::move(edits), texts); !why.empty())
 		return askInstead(asJson, std::move(addresses), why);
 	return landed(documents, texts, {}, std::move(asJson), std::move(addresses));
+}
+
+WrittenValue keywordText(const json& source, const Part& part, std::string_view key) {
+	const Written written = writtenAt(source, part);
+	if(written.why) return {.why = written.why};
+	const std::string_view text = *written.text;
+	const std::optional<std::size_t> open = offsetOf(text, written.place);
+	if(!open || text[*open] != '(') return {.why = "not written as a form"};
+	const auto spaced = [&text](std::size_t at) {
+		while(at < text.size() && (std::isspace(static_cast<unsigned char>(text[at])) != 0 || text[at] == ','))
+			++at;
+		return at;
+	};
+	// The form's own items, each read whole: a keyword among them that is the key gives the next item's text
+	for(std::size_t at = spaced(*open + 1); at < text.size() && text[at] != ')'; at = spaced(at)) {
+		if(text[at] == ';') {
+			at = pastCommentOrString(text, at, text.size());
+			continue;
+		}
+		const std::optional<std::size_t> end = formEnd(text, at);
+		if(!end) return {.why = "not written as a form"};
+		const std::string_view item = text.substr(at, *end - at);
+		at = *end;
+		if(!item.starts_with(':') || item.substr(1) != key) continue;
+		const std::size_t start = spaced(at);
+		const std::optional<std::size_t> valueEnd = start < text.size() ? formEnd(text, start) : std::nullopt;
+		if(!valueEnd) return {.why = "its :" + std::string(key) + " isn't written whole"};
+		return {.text = std::string(text.substr(start, *valueEnd - start))};
+	}
+	return {};
+}
+
+std::optional<std::size_t> formEnd(std::string_view text, std::size_t at) {
+	const auto closes = [](char c) { return c == ')' || c == ']' || c == '}'; };
+	const auto opens = [](char c) { return c == '(' || c == '[' || c == '{'; };
+	while(at < text.size() && (text[at] == '~' || text[at] == '@' || text[at] == '\'' || text[at] == '`' ||
+	                           (text[at] == '#' && at + 1 < text.size() && (opens(text[at + 1]) || text[at + 1] == '"'))))
+		++at; // a prefix: the form is what follows it
+	if(at >= text.size()) return std::nullopt;
+	if(text[at] == '"') {
+		const std::size_t close = pastCommentOrString(text, at, text.size());
+		return close < text.size() ? std::optional<std::size_t>(close + 1) : std::nullopt;
+	}
+	if(!opens(text[at])) { // a word: up to a space, a bracket, a string or a comment
+		std::size_t end = at;
+		while(end < text.size() && std::isspace(static_cast<unsigned char>(text[end])) == 0 && text[end] != ',' &&
+		      !opens(text[end]) && !closes(text[end]) && text[end] != '"' && text[end] != ';')
+			++end;
+		return end > at ? std::optional<std::size_t>(end) : std::nullopt;
+	}
+	std::size_t depth = 0;
+	for(; at < text.size(); ++at) {
+		const char c = text[at];
+		if(c == ';' || c == '"') {
+			at = pastCommentOrString(text, at, text.size());
+		} else if(opens(c)) {
+			++depth;
+		} else if(closes(c) && --depth == 0) {
+			return at + 1;
+		}
+	}
+	return std::nullopt;
 }
 
 SculptPlan programWire(const SculptDocuments& documents, const WireChange& change, SculptPlan asJson) {

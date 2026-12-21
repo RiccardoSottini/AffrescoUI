@@ -45,12 +45,12 @@ struct MorphKind {
 	static constexpr std::uint8_t fadesText = 1U << 4U;    ///< Its text changed: the old words fade out over it.
 	static constexpr std::uint8_t blendsLook = 1U << 5U;   ///< A colour, radius, border width or opacity changed.
 	static constexpr std::uint8_t exits = 1U << 6U;        ///< Gone (side before): a ghost dissolves where it was.
-	/// Its material changed: its before picture fades out over it, as old words do.
-	static constexpr std::uint8_t fadesMaterial = 1U << 7U;
+	/// Its backdrop changed: its before picture fades out over it, as old words do.
+	static constexpr std::uint8_t fadesBackdrop = 1U << 7U;
 	/// The kinds that fade the part in over a ghost of its before picture.
-	static constexpr std::uint8_t fadesOver = fadesText | fadesMaterial;
+	static constexpr std::uint8_t fadesOver = fadesText | fadesBackdrop;
 	/// The kinds that make a part a participant.
-	static constexpr std::uint8_t participating = moves | enters | fadesText | blendsLook | exits | fadesMaterial;
+	static constexpr std::uint8_t participating = moves | enters | fadesText | blendsLook | exits | fadesBackdrop;
 };
 
 /// A panel as one side of a change shows it: recorded before (capture) and after (the next layout).
@@ -69,7 +69,7 @@ struct MorphRecord {
 	MorphLook look{};                ///< Its colours, radius and border width, as drawn.
 	float alpha = 1.0f;              ///< Its opacity, as drawn.
 	std::uint64_t text = 0;          ///< A hash of a label's text and icon; 0 for a panel without text.
-	std::uint64_t material = 0;      ///< A hash of its material (Panel::material()); 0 for a panel without one.
+	std::uint64_t backdrop = 0;      ///< A hash of its backdrop (Panel::backdrop()); 0 for a panel without one.
 	MorphTimingOverride timing{};    ///< Its timing, each part inherited from the nearest ancestor that gives it.
 	MorphPolicy policy = MorphPolicy::Changes; ///< Its policy, inherited; never Inherit.
 	std::uint8_t kinds = 0;                    ///< What the plan does with it (MorphKind bits).
@@ -108,7 +108,7 @@ struct MorphEntry {
 	float alphaFrom = 1.0f;          ///< Its opacity before, as a share of its opacity now (0 to 1).
 	double ms = 0.0;                 ///< How long its fades and blends take, and its moves without a spring.
 	double moveMs = 0.0;             ///< How long its moves take: ms, or its spring's settling time.
-	std::optional<Spring> spring{};  ///< Its weight's spring, which its moves follow instead of moveEasing.
+	std::optional<Spring> spring{};  ///< Its momentum's spring, which its moves follow instead of moveEasing.
 	MorphEasing moveEasing = MorphEasing::Settle; ///< The curve of its moves.
 	MorphEasing fadeEasing = MorphEasing::Out;    ///< The curve of its fades and blends.
 	std::uint8_t kinds = 0;                       ///< What it does (MorphKind bits).

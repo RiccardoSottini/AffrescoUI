@@ -207,7 +207,7 @@ void Player::drag(const json& step) {
 	// The drop target is found once the drag has started: what it moves may change the layout
 	const Vec2 to = pointOf(step["to"], step.value("toNth", 0));
 	const int moves = step.value("moves", 4);
-	// Timed, the pointer has a speed: a part with a weight trails it, and a short hold makes a flick. Untimed, the
+	// Timed, the pointer has a speed: a part with momentum trails it, and a short hold makes a flick. Untimed, the
 	// moves and the release come at one instant, as they always have. Checked when read; bounded again here.
 	const bool timed = step.contains("ms");
 	const double each = std::clamp(step.value("ms", 0.0), 0.0, detail::maxDragMs) / moves;

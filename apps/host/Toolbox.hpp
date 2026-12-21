@@ -2,13 +2,13 @@
 
 /// @file
 /// The host's side of the Toolbox the window draws (Window::setToolboxOpen()): what Ask, Lens and Cut out point at,
-/// the chooser Forms opens, Pigments' start, and which tools the strip offers. Sculpt and Wire are other parts of the
+/// the chooser Forms opens, Style's start, and which tools the strip offers. Sculpt and Wire are other parts of the
 /// host's; Use needs nothing.
 
 #include "Forms.hpp"
 #include "Layers.hpp"
 #include "Lenses.hpp"
-#include "Pigments.hpp"
+#include "Style.hpp"
 #include "Portals.hpp"
 
 #include <affresco/affresco.hpp>
@@ -33,9 +33,9 @@ inline constexpr std::string_view assistantPointAction = "assistant.point";
 /// over it; it is offered only with a chooser. Either is Use again once the pointing ends (Window::setTool()). Forms
 /// opens the form chooser; it is offered only while the app has forms (checked each time the strip opens). Cut out
 /// lets the person point at a part, and lifts it out into a portal over it (Portals::cut()); it is offered only with
-/// the app's portals. Pigments lets the person point at a part and choose what it is made of (Pigments::start()); it
-/// is offered with the host's Pigments, in every app. Layers opens the layers panel; it is offered only with the app's
-/// layers. While the layers show anything but main's head, Sculpt, Wire, Cut out, Ask and Pigments pause, as they work
+/// the app's portals. Style lets the person point at a part and make it translucent, raised or moving with momentum
+/// (Style::start()); it is offered with the host's Style tool, in every app. Layers opens the layers panel; it is offered only with the app's
+/// layers. While the layers show anything but main's head, Sculpt, Wire, Cut out, Ask and Style pause, as they work
 /// from the drawn tree (the strip says why: Layers::atHead()).
 class Toolbox {
 public:
@@ -45,10 +45,10 @@ public:
 	/// @param lenses The app's lens chooser, or nullptr for none (Lens isn't offered); must outlive this.
 	/// @param forms The app's form chooser, or nullptr for none (Forms isn't offered); must outlive this.
 	/// @param portals The app's portals, or nullptr for none (Cut out isn't offered); must outlive this.
-	/// @param pigments The app's Pigments tool, or nullptr for none (Pigments isn't offered); must outlive this.
+	/// @param style The app's Style tool, or nullptr for none (Style isn't offered); must outlive this.
 	/// @param layers The app's layers, or nullptr for none (Layers isn't offered, nothing pauses); must outlive this.
 	Toolbox(affresco::Screen& screen, affresco::Window& window, Lenses* lenses, Forms* forms = nullptr,
-	        Portals* portals = nullptr, Pigments* pigments = nullptr, Layers* layers = nullptr);
+	        Portals* portals = nullptr, Style* style = nullptr, Layers* layers = nullptr);
 	/// Stops listening, and returns the window to Use.
 	~Toolbox();
 	Toolbox(const Toolbox&) = delete;            ///< It holds connections to the window.

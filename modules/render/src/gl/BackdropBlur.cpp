@@ -1,7 +1,7 @@
 /// @file
-/// gl::Backdrop: a glass part's backdrop, copied, made smaller and blurred.
+/// gl::BackdropBlur: what is drawn behind a part with a backdrop, copied, made smaller and blurred.
 
-#include "gl/Backdrop.hpp"
+#include "gl/BackdropBlur.hpp"
 
 #include "gl/Shader.hpp"
 
@@ -75,7 +75,7 @@ constexpr float tapsSigma = 5.5f;
 
 } // namespace
 
-void Backdrop::prepare() {
+void BackdropBlur::prepare() {
 	if(downsample_.id()) return;
 	const std::string vertex = sourceOf(ShaderStage::vertex, passVertex);
 	downsample_ = linkProgram(vertex, sourceOf(ShaderStage::fragment, downsampleFragment));
@@ -87,7 +87,7 @@ void Backdrop::prepare() {
 	empty_ = VertexArray::create();
 }
 
-void Backdrop::grow(Target& target, int width, int height) {
+void BackdropBlur::grow(Target& target, int width, int height) {
 	if(target.texture.id() && target.width >= width && target.height >= height) return;
 	target.width = std::max(target.width, width);
 	target.height = std::max(target.height, height);
@@ -105,7 +105,7 @@ void Backdrop::grow(Target& target, int width, int height) {
 
 // The copy is exact (nearest, pixel for pixel), so a frame drawn in a region, whose area is all drawn afresh, gets
 // the copy a whole frame gets. The texture units keep the textures bound here: the batches bind theirs again
-Backdrop::Blurred Backdrop::blur(const PixelRect& area, float sigma, int factor) {
+BackdropBlur::Blurred BackdropBlur::blur(const PixelRect& area, float sigma, int factor) {
 	GLint framebuffer = 0, program = 0, vertexArray = 0, activeTexture = 0;
 	std::array<GLint, 4> viewport{};
 	glGetIntegerv(GL_FRAMEBUFFER_BINDING, &framebuffer);

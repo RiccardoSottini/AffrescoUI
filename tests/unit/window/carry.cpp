@@ -1,9 +1,9 @@
 /// @file
 /// A window's carry (affresco/render/Carry.hpp), on a manual clock: a part carried trails the pointer on its
-/// weight's spring and reaches it; its frames stop once it settles; a fast move's velocity and landing (a flick,
+/// momentum's spring and reaches it; its frames stop once it settles; a fast move's velocity and landing (a flick,
 /// projected and capped at the window's edges); with reduced motion it follows the pointer exactly; letting go
-/// flies it home through Morph, on its spring; and a part that leaves the tree is let go. With them, the morphs a
-/// weight and a material give: a move on the part's spring, and a cross-fade when its material changes.
+/// flies it home through Morph, on its spring; and a part that leaves the tree is let go. With them, the morphs
+/// momentum and a backdrop give: a move on the part's spring, and a cross-fade when its backdrop changes.
 ///
 /// Built into affrescoui_window_tests with the other window tests; its window is headless, so it draws nothing.
 
@@ -23,13 +23,14 @@ using affresco::CarryLanding;
 using affresco::Panel;
 using affresco::px;
 using affresco::Vec2;
-using affresco::Weight;
+using affresco::DragSpring;
+using affresco::Momentum;
 using affresco::detail::createHeadlessWindow;
 using affresco::detail::ManualClock;
 
 namespace {
 
-/// A headless window, 400 by 300, with one part of a weight at (100, 100), 40 by 40, laid out.
+/// A headless window, 400 by 300, with one part with momentum at (100, 100), 40 by 40, laid out.
 struct Rig {
 	ManualClock clock;                        ///< The window's time.
 	std::unique_ptr<affresco::Window> window; ///< The window.
@@ -37,8 +38,8 @@ struct Rig {
 	Panel* part = nullptr;                    ///< The part.
 
 	/// Builds the window and its part.
-	/// @param weight The part's weight.
-	explicit Rig(Weight weight = {}) : window(createHeadlessWindow(400, 300, clock)) {
+	/// @param momentum The part's momentum.
+	explicit Rig(Momentum momentum = {}) : window(createHeadlessWindow(400, 300, clock)) {
 		window->root().setMorphKey(1);
 		auto box = std::make_unique<Panel>();
 		box->setMorphKey(2);
@@ -47,7 +48,7 @@ struct Rig {
 		piece->setMorphKey(3);
 		piece->setPosition(px(100), px(100));
 		piece->setSize(px(40), px(40));
-		piece->setWeight(weight);
+		piece->setMomentum(momentum);
 		holder = &window->root().addChild(std::move(box));
 		part = &holder->addChild(std::move(piece));
 		window->render();
@@ -99,7 +100,7 @@ TEST_CASE("Carry: a part trails the pointer on its spring, reaches it, and its f
 
 	const int frames = rig.runOut();
 	CHECK(frames > 10);
-	CHECK(frames < 70); // the default weight settles 100 units to a hundredth in about 0.8 s
+	CHECK(frames < 70); // the smooth spring settles 100 units to a hundredth in about 0.8 s
 	CHECK(rig.offset() == Vec2{100.0f, 30.0f}); // exactly at the pointer, less the grab
 	CHECK_FALSE(rig.window->secondsToNextTimer());
 
@@ -113,7 +114,7 @@ TEST_CASE("Carry: a part trails the pointer on its spring, reaches it, and its f
 
 TEST_CASE("Carry: the same moves at the same times give the same frames") {
 	const auto run = [] {
-		Rig rig(Weight{.mass = 2.0f, .bounce = 0.6f});
+		Rig rig(Momentum{.spring = DragSpring::Bouncy});
 		rig.carry().start(*rig.part, {110.0f, 110.0f});
 		for(int i = 1; i <= 12; ++i) {
 			rig.clock.advance(7.0); // moves between the timer's ticks
@@ -133,7 +134,7 @@ TEST_CASE("Carry: the same moves at the same times give the same frames") {
 // throws, failing the test
 TEST_CASE("Carry: a release's velocity, and where a flick lands") {
 	SUBCASE("a fast move down is a flick, projected by its friction") {
-		Rig rig(Weight{.friction = 1.0f}); // slows at 8000 units/s²
+		Rig rig(Momentum{.spring = DragSpring::Gentle}); // friction 0.65: slows at 5900 units/s²
 		rig.carry().start(*rig.part, {120.0f, 20.0f});
 		for(int i = 1; i <= 20; ++i) { // 1000 units/s for 160 ms
 			rig.clock.advance(8.0);
@@ -145,13 +146,13 @@ TEST_CASE("Carry: a release's velocity, and where a flick lands") {
 		CHECK(landing->velocity.y == doctest::Approx(1000.0));
 		CHECK(landing->flick);
 		CHECK(landing->point.x == doctest::Approx(120.0));
-		CHECK(landing->point.y == doctest::Approx(180.0 + 1000.0 * 1000.0 / (2.0 * 8000.0))); // 62.5 further
+		CHECK(landing->point.y == doctest::Approx(180.0 + 1000.0 * 1000.0 / (2.0 * 5900.0))); // about 85 further
 		CHECK(rig.carry().statistics().flicks == 1U);
 		CHECK_FALSE(rig.carry().carrying());
 		CHECK_FALSE(rig.part->hasPresentation()); // Morph is off: it is at its place at once
 	}
 	SUBCASE("a flick that would leave the window stops at its edge") {
-		Rig rig(Weight{.friction = 0.5f});
+		Rig rig(Momentum{.spring = DragSpring::Smooth}); // friction 0.5
 		rig.carry().start(*rig.part, {120.0f, 120.0f});
 		for(int i = 1; i <= 10; ++i) {
 			rig.clock.advance(8.0);
@@ -182,7 +183,7 @@ TEST_CASE("Carry: a release's velocity, and where a flick lands") {
 		CHECK(rig.carry().statistics().flicks == 0U);
 	}
 	SUBCASE("a throw after a pause is measured from the pause, not spread over it") {
-		Rig rig(Weight{.friction = 1.0f});
+		Rig rig(Momentum{.spring = DragSpring::Gentle});
 		rig.carry().start(*rig.part, {120.0f, 120.0f});
 		rig.clock.advance(8.0);
 		rig.carry().move({130.0f, 120.0f});
@@ -231,7 +232,7 @@ TEST_CASE("Carry: with reduced motion the part follows the pointer exactly") {
 // NOLINTEND(bugprone-unchecked-optional-access)
 
 TEST_CASE("Carry: let go, the part flies home on its spring through Morph") {
-	Rig rig(Weight{.mass = 1.0f, .bounce = 0.5f});
+	Rig rig(Momentum{.spring = DragSpring::Bouncy});
 	rig.window->morph().setEnabled(true);
 	rig.carry().start(*rig.part, {120.0f, 120.0f});
 	rig.carry().move({220.0f, 120.0f});
@@ -244,7 +245,7 @@ TEST_CASE("Carry: let go, the part flies home on its spring through Morph") {
 	rig.step(0.0); // the layout after the capture plans the flight home
 	CHECK(rig.window->morph().statistics().springs == 1U);
 	CHECK(rig.offset().x == doctest::Approx(100.0f).epsilon(0.01)); // from where it was drawn
-	bool passed = false; // a bounce of 0.5 passes its place on the way
+	bool passed = false; // the bouncy spring passes its place on the way
 	for(int i = 0; i < 120 && rig.window->morph().running(); ++i) {
 		rig.step(16.0);
 		passed = passed || rig.offset().x < -0.5f;
@@ -295,8 +296,8 @@ TEST_CASE("Carry: a part that leaves the tree is let go") {
 	}
 }
 
-TEST_CASE("Morph: a part with a weight moves on its spring; its fades keep the timing") {
-	Rig rig(Weight{.mass = 3.0f, .bounce = 0.3f}); // settles in about 1.15 s, overshooting about 5%
+TEST_CASE("Morph: a part with momentum moves on its spring; its fades keep the timing") {
+	Rig rig(Momentum{.spring = DragSpring::Bouncy}); // settles in about 1 s, overshooting about 20%
 	rig.window->morph().setEnabled(true);
 	rig.window->morph().capture(affresco::MorphCause::Revision);
 	rig.part->setPosition(px(200), px(100));
@@ -311,22 +312,22 @@ TEST_CASE("Morph: a part with a weight moves on its spring; its fades keep the t
 		most = std::max(most, rig.offset().x);
 	}
 	const double ms = frames * 16.0;
-	CHECK(ms > 1000.0); // far longer than the window's 260 ms
-	CHECK(ms < 1300.0);
-	CHECK(most == doctest::Approx(100.0f * 0.046f).epsilon(0.1)); // the overshoot
+	CHECK(ms > 900.0); // far longer than the window's 260 ms
+	CHECK(ms < 1100.0);
+	CHECK(most == doctest::Approx(100.0f * 0.205f).epsilon(0.1)); // the overshoot
 	CHECK_FALSE(rig.part->hasPresentation());
 }
 
-TEST_CASE("Morph: a part whose material changes cross-fades over a ghost of its before picture") {
+TEST_CASE("Morph: a part whose backdrop changes cross-fades over a ghost of its before picture") {
 	Rig rig;
 	rig.window->morph().setEnabled(true);
-	rig.part->setMaterial(affresco::MaterialLook{.kind = affresco::MaterialKind::Paper});
+	rig.part->setBackdrop(affresco::Backdrop{.blur = 8.0f});
 	rig.window->render();
 	rig.window->morph().capture(affresco::MorphCause::Revision);
-	rig.part->setMaterial(affresco::MaterialLook{.kind = affresco::MaterialKind::Paper, .grain = 0.2f});
+	rig.part->setBackdrop(affresco::Backdrop{.blur = 24.0f});
 	rig.step(0.0);
 	REQUIRE(rig.window->morph().running());
-	CHECK(rig.window->morph().statistics().materialFades == 1U);
+	CHECK(rig.window->morph().statistics().backdropFades == 1U);
 	CHECK(rig.window->morph().ghosts().size() == 1U);
 	rig.step(64.0);
 	const float alpha = std::as_const(*rig.part).presentation().alpha;
@@ -337,8 +338,8 @@ TEST_CASE("Morph: a part whose material changes cross-fades over a ghost of its 
 	CHECK(rig.window->morph().ghosts().empty());
 	CHECK_FALSE(rig.part->hasPresentation());
 
-	rig.window->morph().capture(affresco::MorphCause::Revision); // the same material again: nothing to fade
-	rig.part->setMaterial(affresco::MaterialLook{.kind = affresco::MaterialKind::Paper, .grain = 0.2f});
+	rig.window->morph().capture(affresco::MorphCause::Revision); // the same backdrop again: nothing to fade
+	rig.part->setBackdrop(affresco::Backdrop{.blur = 24.0f});
 	rig.step(0.0);
-	CHECK(rig.window->morph().statistics().materialFades == 1U);
+	CHECK(rig.window->morph().statistics().backdropFades == 1U);
 }

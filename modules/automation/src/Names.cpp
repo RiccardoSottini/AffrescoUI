@@ -46,7 +46,7 @@ constexpr std::array<std::pair<std::string_view, int>, 6> modifiers = {{
 constexpr std::array<std::string_view, 25> properties = {
     "text",    "textColor", "color",       "borderColor", "borderWidth", "shown",    "visible", "focused", "hovered",
     "tooltip", "checked",   "value",       "x",           "y",           "width",    "height",  "scrollX", "scrollY",
-    "role",    "name",      "description", "scrollMarks", "disabled",    "material", "mass"};
+    "role",    "name",      "description", "scrollMarks", "disabled",    "backdrop", "momentum"};
 
 /// Reads a function key.
 /// @param name "f1" to "f12".

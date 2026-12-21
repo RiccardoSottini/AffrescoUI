@@ -1,7 +1,8 @@
 /// @file
-/// Tests that need a window: materials (Panel::setMaterial()) in pixels. A frame drawn only where it changed draws
-/// the pixels a frame drawn from scratch does, for each kind, at scales 1 and 2: glass over a child that changes,
-/// turned and scaled glass, and glass in a cached subtree, which draws its tint.
+/// Tests that need a window: backdrops (Panel::setBackdrop()) in pixels. A frame drawn only where it changed draws
+/// the pixels a frame drawn from scratch does, for several looks, at scales 1 and 2: over a child that changes,
+/// turned and scaled, and in a cached subtree, which draws the part's colour alone; and the blur shows: a stripe's
+/// sharp edge under a translucent part comes out soft.
 
 #include "Headless.hpp"
 
@@ -19,7 +20,7 @@
 
 namespace {
 
-/// Stripes of colour under the material, so glass has something to blur.
+/// Stripes of colour under the translucent part, so it has something to blur.
 /// @param parent Where they go.
 /// @return The stripes, left to right.
 std::array<affresco::Panel*, 6> addStripes(affresco::Panel& parent) {
@@ -35,55 +36,54 @@ std::array<affresco::Panel*, 6> addStripes(affresco::Panel& parent) {
 	return stripes;
 }
 
-/// A material with every value it draws set.
-/// @param kind Its kind.
-/// @return The material.
-affresco::MaterialLook lookOf(affresco::MaterialKind kind) {
-	affresco::MaterialLook look;
-	look.kind = kind;
-	look.tint = affresco::Color::hex(0xdbeafe).withAlpha(kind == affresco::MaterialKind::Glass ? 0.35f : 1.0f);
-	look.blur = 12.0f;
-	look.saturation = 1.4f;
-	look.refraction = 0.5f;
-	look.rim = 0.8f;
-	look.grain = 0.1f;
-	return look;
-}
+/// A translucent part's look: its colour and its backdrop.
+struct Look {
+	affresco::Color color{};     ///< The part's colour.
+	affresco::Backdrop backdrop{}; ///< What it does to what is behind.
+};
+
+/// The looks every test draws: frosted, a strong blur that greys what is behind, a light blur under an opaque colour.
+constexpr std::array<Look, 3> looks{{
+    {affresco::Color{0.86f, 0.92f, 1.0f, 0.35f}, {12.0f, 1.4f}},
+    {affresco::Color{0.06f, 0.09f, 0.16f, 0.6f}, {36.0f, 0.2f}},
+    {affresco::Color{1.0f, 1.0f, 1.0f, 1.0f}, {4.0f, 1.0f}},
+}};
 
 /// Opens a hidden window on a light ground.
 /// @param app The application.
 /// @return The window.
 affresco::Window* openWindow(affresco::Application& app) {
 	glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-	affresco::Window& window = app.createWindow("materials", 300, 200);
+	affresco::Window& window = app.createWindow("backdrops", 300, 200);
 	window.root().setColor(affresco::Color::hex(0xf8fafc));
 	return &window;
 }
 
-/// Adds the panel of the material.
+/// Adds the translucent panel.
 /// @param parent Where it goes.
-/// @param look The material.
+/// @param look Its look.
 /// @return The panel.
-affresco::Panel* addMaterial(affresco::Panel& parent, const affresco::MaterialLook& look) {
+affresco::Panel* addTranslucent(affresco::Panel& parent, const Look& look) {
 	affresco::Panel& panel = parent.add<affresco::Panel>();
 	panel.setPosition(affresco::px(60.0f), affresco::px(50.0f));
 	panel.setSize(affresco::px(150.0f), affresco::px(90.0f));
 	panel.setCornerRadii(affresco::CornerRadii::all(14.0f));
-	panel.setMaterial(look);
+	panel.setColor(look.color);
+	panel.setBackdrop(look.backdrop);
 	return &panel;
 }
 
-/// A window of stripes with a material panel over them.
+/// A window of stripes with a translucent panel over them.
 struct Scene {
 	affresco::Window* window = nullptr;        ///< The window, owned by the application.
 	std::array<affresco::Panel*, 6> stripes{}; ///< The stripes.
-	affresco::Panel* material = nullptr;       ///< The panel of the material.
+	affresco::Panel* part = nullptr;           ///< The translucent panel.
 
 	/// Opens it.
 	/// @param app The application.
-	/// @param look The material.
-	Scene(affresco::Application& app, const affresco::MaterialLook& look)
-	    : window(openWindow(app)), stripes(addStripes(window->root())), material(addMaterial(window->root(), look)) {}
+	/// @param look The part's look.
+	Scene(affresco::Application& app, const Look& look)
+	    : window(openWindow(app)), stripes(addStripes(window->root())), part(addTranslucent(window->root(), look)) {}
 };
 
 /// Draws a window's frame as its pictures do (retained, where it changed) and from scratch, at a scale, and
@@ -115,12 +115,11 @@ std::array<int, 3> pixelAt(const std::vector<std::uint8_t>& pixels, int width, i
 
 } // namespace
 
-TEST_CASE("materials: frames drawn where they changed equal frames drawn from scratch, for each kind") {
+TEST_CASE("backdrop: frames drawn where they changed equal frames drawn from scratch, for each look") {
 	affresco::Application app;
-	for(const affresco::MaterialKind kind : {affresco::MaterialKind::Glass, affresco::MaterialKind::Paper,
-	                                         affresco::MaterialKind::Metal, affresco::MaterialKind::Matte}) {
-		CAPTURE(static_cast<int>(kind));
-		Scene scene(app, lookOf(kind));
+	for(std::size_t index = 0; index < looks.size(); ++index) {
+		CAPTURE(index);
+		Scene scene(app, looks.at(index));
 		for(const float scale : {1.0f, 2.0f}) {
 			requireSame(*scene.window, scale);                          // whole
 			scene.stripes[5]->setColor(affresco::Color::hex(0x22d3ee)); // beside it
@@ -131,15 +130,15 @@ TEST_CASE("materials: frames drawn where they changed equal frames drawn from sc
 	}
 }
 
-TEST_CASE("materials: glass over a child that changes, turned and scaled") {
+TEST_CASE("backdrop: over a child that changes, turned and scaled") {
 	affresco::Application app;
-	Scene scene(app, lookOf(affresco::MaterialKind::Glass));
+	Scene scene(app, looks.front());
 	requireSame(*scene.window, 1.0f);
 	for(int frame = 0; frame < 4; ++frame) { // a child under it moves
 		scene.stripes[3]->setPosition(affresco::px(140.0f + 9.0f * static_cast<float>(frame)), affresco::px(10.0f));
 		requireSame(*scene.window, 1.0f);
 	}
-	scene.material->setTransform(affresco::Affine2::compose({4.0f, -3.0f}, 12.0f, {1.15f, 0.9f}, {0.0f, 0.0f}));
+	scene.part->setTransform(affresco::Affine2::compose({4.0f, -3.0f}, 12.0f, {1.15f, 0.9f}, {0.0f, 0.0f}));
 	requireSame(*scene.window, 1.0f);
 	requireSame(*scene.window, 2.0f);
 	scene.stripes[1]->setColor(affresco::Color::hex(0x6366f1));
@@ -147,33 +146,49 @@ TEST_CASE("materials: glass over a child that changes, turned and scaled") {
 
 	scene.window->render();
 	CHECK(scene.window->frameStatistics().backdropPasses == 1u);
-	CHECK(scene.window->frameStatistics().materialFallbacks == 0u);
+	CHECK(scene.window->frameStatistics().backdropFallbacks == 0u);
 }
 
-TEST_CASE("materials: glass in a cached subtree draws its tint") {
+TEST_CASE("backdrop: the blur shows, a sharp edge behind comes out soft") {
 	affresco::Application app;
-	affresco::MaterialLook look = lookOf(affresco::MaterialKind::Glass);
-	look.rim = 0.0f; // the tint alone, so the expected colour is exact
-	look.tint = affresco::Color::hex(0x2563eb).withAlpha(0.5f);
+	const Look clear{affresco::Color{1.0f, 1.0f, 1.0f, 0.2f}, {}};
+	const Look frosted{clear.color, {16.0f, 1.0f}};
+	Scene plain(app, clear);
+	Scene blurred(app, frosted);
+	const std::vector<std::uint8_t> sharp = affresco::detail::drawFromScratch(*plain.window, 1.0f);
+	const std::vector<std::uint8_t> soft = affresco::detail::drawFromScratch(*blurred.window, 1.0f);
+	// The light gap between the green and the blue stripes (x 130 to 140), under the part (x 60 to 210)
+	const std::array<int, 3> gapSharp = pixelAt(sharp, 300, 135, 95);
+	const std::array<int, 3> gapSoft = pixelAt(soft, 300, 135, 95);
+	int apart = 0;
+	for(std::size_t channel = 0; channel < 3; ++channel) apart += std::abs(gapSharp.at(channel) - gapSoft.at(channel));
+	CHECK(apart > 30); // the stripes' colours bleed into the light gap between them
+	const std::array<int, 3> outside = pixelAt(soft, 300, 30, 30); // a stripe away from the part: as it was
+	CHECK(outside == pixelAt(sharp, 300, 30, 30));
+}
+
+TEST_CASE("backdrop: in a cached subtree the colour draws alone") {
+	affresco::Application app;
 	glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-	affresco::Window& window = app.createWindow("cached glass", 300, 200);
+	affresco::Window& window = app.createWindow("cached backdrop", 300, 200);
 	window.root().setColor(affresco::Color::hex(0xffffff));
 	affresco::Panel& cached = window.root().add<affresco::Panel>();
 	cached.setPosition(affresco::px(40.0f), affresco::px(40.0f));
 	cached.setSize(affresco::px(200.0f), affresco::px(120.0f));
 	cached.setColor(affresco::Color::hex(0xffffff));
 	cached.setCached(true);
-	affresco::Panel& glass = cached.add<affresco::Panel>();
-	glass.setPosition(affresco::px(20.0f), affresco::px(20.0f));
-	glass.setSize(affresco::px(120.0f), affresco::px(70.0f));
-	glass.setMaterial(look);
+	affresco::Panel& part = cached.add<affresco::Panel>();
+	part.setPosition(affresco::px(20.0f), affresco::px(20.0f));
+	part.setSize(affresco::px(120.0f), affresco::px(70.0f));
+	part.setColor(affresco::Color::hex(0x2563eb).withAlpha(0.5f));
+	part.setBackdrop(affresco::Backdrop{.blur = 12.0f, .saturation = 1.4f});
 
 	window.render();
 	CHECK(window.frameStatistics().backdropPasses == 0u);
-	CHECK(window.frameStatistics().materialFallbacks == 1u);
+	CHECK(window.frameStatistics().backdropFallbacks == 1u);
 	requireSame(window, 1.0f);
 	const std::vector<std::uint8_t> pixels = affresco::detail::drawFromScratch(window, 1.0f);
-	const std::array<int, 3> middle = pixelAt(pixels, 300, 120, 95); // half the tint over white
+	const std::array<int, 3> middle = pixelAt(pixels, 300, 120, 95); // half the colour over white
 	CHECK(std::abs(middle[0] - (0x25 + 0xff) / 2) <= 2);
 	CHECK(std::abs(middle[1] - (0x63 + 0xff) / 2) <= 2);
 	CHECK(std::abs(middle[2] - (0xeb + 0xff) / 2) <= 2);

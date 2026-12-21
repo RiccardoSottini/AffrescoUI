@@ -1,7 +1,7 @@
 /// @file
-/// Materials and weight leave a window idle once they settle: after a carry, a flick and a spring have run out, with
-/// glass and paper on screen and nothing changing, the window keeps no timer, draws no frame and its event loop turns
-/// only to quit. Counts, not a stopwatch, so the machine's load doesn't change the verdict.
+/// Backdrops, elevation and momentum leave a window idle once they settle: after a carry, a flick and a spring have
+/// run out, with blurred parts on screen and nothing changing, the window keeps no timer, draws no frame and its event
+/// loop turns only to quit. Counts, not a stopwatch, so the machine's load doesn't change the verdict.
 
 #include "Headless.hpp"
 
@@ -15,72 +15,28 @@
 #include <optional>
 #include <string>
 #include <thread>
-#include <utility>
 
 namespace {
 
-using affresco::json;
-
-/// A board of two cards and a glass menu over them, the menu holding a smaller glass part, with no timer of its own.
+/// A board of two cards with momentum and a translucent menu over them, the menu holding a smaller translucent part,
+/// with no timer of its own.
 constexpr const char* boardScreen = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,
 	"window": { "width": 320, "height": 200 },
 	"root": { "id": "root", "color": "#f1f5f9", "children": [
-		{ "id": "card", "x": 20, "y": 20, "width": 80, "height": 40, "color": "#6366f1", "radius": 6 },
-		{ "id": "other", "x": 20, "y": 80, "width": 80, "height": 40, "color": "#22c55e", "radius": 6 },
-		{ "id": "menu", "x": 150, "y": 30, "width": 140, "height": 120, "radius": 10, "children": [
+		{ "id": "card", "x": 20, "y": 20, "width": 80, "height": 40, "color": "#6366f1", "radius": 6, "elevation": 8,
+		  "drag": { "data": "card", "momentum": true, "spring": "bouncy" } },
+		{ "id": "other", "x": 20, "y": 80, "width": 80, "height": 40, "color": "#22c55e", "radius": 6, "elevation": 8,
+		  "drag": { "data": "other", "momentum": true, "spring": "gentle" } },
+		{ "id": "menu", "x": 150, "y": 30, "width": 140, "height": 120, "radius": 10, "color": "#ffffffaa",
+		  "backdrop": { "blur": 24 }, "children": [
 			{ "type": "label", "text": "Menu" },
-			{ "id": "inner", "x": 10, "y": 50, "width": 100, "height": 40, "radius": 6 }
+			{ "id": "inner", "x": 10, "y": 50, "width": 100, "height": 40, "radius": 6, "color": "#ffffff66",
+			  "backdrop": { "blur": 12 } }
 		] }
 	] }
 })json";
-
-/// The glass the menus are made of.
-constexpr affresco::MaterialLook glass{.kind = affresco::MaterialKind::Glass, .blur = 24.0f, .rim = 0.5f};
-
-/// The board with its materials written in, for a format that reads them: the cards of a heavy paper, the menu of
-/// glass.
-/// @return The document.
-std::string boardWithMaterials() {
-	json document = json::parse(boardScreen);
-	document["materials"] = {{"heavy", {{"base", "card"}, {"mass", 2.0}, {"bounce", 0.3}}}};
-	json& children = document["root"]["children"];
-	children[0]["material"] = children[1]["material"] = "heavy";
-	children[2]["material"] = "glass";
-	children[2]["children"][1]["material"] = "frost";
-	return document.dump();
-}
-
-/// The board as this build reads it: with its materials in the document if the format takes them, else plain (its
-/// materials are then set on the parts: withLooks()).
-/// @return The document, and whether it holds its materials.
-std::pair<std::string, bool> board() {
-	const affresco::detail::ManualClock clock;
-	const std::unique_ptr<affresco::Window> window = affresco::detail::createHeadlessWindow(64, 64, clock);
-	try {
-		affresco::Screen::fromString(boardWithMaterials()).build(*window);
-		return {boardWithMaterials(), true};
-	} catch(const affresco::DocumentError&) {
-		return {boardScreen, false}; // the format doesn't read materials yet
-	}
-}
-
-/// Sets the board's materials and weights on its parts, unless the document holds them, and turns Morph on.
-/// @param screen The board.
-/// @param window Its window.
-/// @param inDocument Whether the document holds its materials.
-void withLooks(affresco::Screen& screen, affresco::Window& window, bool inDocument) {
-	window.morph().setEnabled(true); // springs run through Morph
-	if(inDocument) return;
-	for(const char* id : {"card", "other"}) {
-		REQUIRE(screen.find(id) != nullptr);
-		screen.find(id)->setMaterial(affresco::MaterialLook{.kind = affresco::MaterialKind::Paper, .elevation = 8.0f});
-		screen.find(id)->setWeight(affresco::Weight{.mass = 2.0f, .bounce = 0.3f});
-	}
-	screen.find("menu")->setMaterial(glass);
-	screen.find("inner")->setMaterial(glass);
-}
 
 /// The middle of a part.
 /// @param screen The screen.
@@ -122,15 +78,15 @@ bool moving(const affresco::Window& window) { return window.morph().running() ||
 
 } // namespace
 
-// A carry steps on a timer and a spring on Morph's: once both have run out, the glass over the board draws nothing
+// A carry steps on a timer and a spring on Morph's: once both have run out, the blurred menu over the board draws nothing
 // more and nothing wakes the window
-TEST_CASE("pigments idle: after a carry, a flick and a spring settle, with glass on screen, a window draws nothing") {
-	const auto [document, inDocument] = board();
+TEST_CASE("style idle: after a carry, a flick and a spring settle, with blurred parts on screen, a window draws nothing") {
 	affresco::detail::ManualClock clock;
 	const std::unique_ptr<affresco::Window> window = affresco::detail::createHeadlessWindow(320, 200, clock);
-	affresco::Screen screen = affresco::Screen::fromString(document);
+	affresco::Screen screen = affresco::Screen::fromString(boardScreen);
 	screen.build(*window);
-	withLooks(screen, *window, inDocument);
+	window->morph().setEnabled(true); // springs run through Morph
+	REQUIRE(screen.find("card")->momentum() != nullptr);
 	window->render();
 	const auto frame = [&](double ms) {
 		clock.advance(ms);
@@ -150,11 +106,12 @@ TEST_CASE("pigments idle: after a carry, a flick and a spring settle, with glass
 		frame(4.0);
 	}
 	const std::optional<affresco::CarryLanding> flicked = carry.release({260.0f, 100.0f});
-	if(flicked) CHECK(flicked->flick); // once the carry is built: far faster than a flick's 900 units/s
-	const bool carriedFlicked = carried.has_value() && carried->flick;
+	const bool flickedFlicked = flicked.transform([](const auto& landing) { return landing.flick; }).value_or(false);
+	CHECK(flickedFlicked); // far faster than a flick's 900 units/s
+	const bool carriedFlicked = carried.transform([](const auto& landing) { return landing.flick; }).value_or(false);
 	CHECK_FALSE(carriedFlicked);
 
-	std::string error; // a spring: the heavy card moves, and Morph springs it
+	std::string error; // a spring: the bouncy card moves, and Morph springs it
 	REQUIRE(
 	    screen.applyRevision(R"({"author": "user", "message": "Move the card", "set": { "#card/y": 140 }})", &error));
 	frame(16.0); // the revision's frame: its morph starts here
@@ -166,17 +123,16 @@ TEST_CASE("pigments idle: after a carry, a flick and a spring settle, with glass
 	for(int second = 0; second < 20; ++second) frame(100.0);
 	CHECK_FALSE(window->secondsToNextTimer().has_value()); // no carry timer, no morph timer, and the board sets none
 	CHECK(window->frameStatistics().frames == frames);
-	CHECK(window->frameStatistics().backdropPasses <= affresco::materialLimits::maxBlurredGlassPerFrame);
+	CHECK(window->frameStatistics().backdropPasses <= affresco::backdropLimits::maxBlurredPerFrame);
 }
 
 // The same in a hidden window that draws, on the real event loop: the pointer carries and flicks a card, a revision
 // springs one, and then an idle second turns the loop only for the quit
-TEST_CASE("pigments idle: once they settle, an idle second with glass on screen wakes only to quit") {
-	const auto [document, inDocument] = board();
+TEST_CASE("style idle: once they settle, an idle second with blurred parts on screen wakes only to quit") {
 	affresco::Application app({.clock = nullptr, .hiddenWindows = true});
-	affresco::Screen screen = affresco::Screen::fromString(document);
+	affresco::Screen screen = affresco::Screen::fromString(boardScreen);
 	affresco::Window& window = screen.createWindow(app);
-	withLooks(screen, window, inDocument);
+	window.morph().setEnabled(true); // springs run through Morph
 	settle(app, window);
 
 	const affresco::Vec2 card = middle(screen, "card");

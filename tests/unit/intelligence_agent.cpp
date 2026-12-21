@@ -250,10 +250,10 @@ TEST_CASE("intelligence agent: the rules say a portal is the person's, opened wi
 	}
 }
 
-// Materials are the document's (SCREEN_FORMAT.md, "Materials, light and weight"): the assistant is told the kinds, the
-// kit's names, what "heavier" changes, where the light is and where glass shows, and a program its own spelling; its
-// answer is an ordinary revision of the part's material
-TEST_CASE("intelligence agent: the rules say how to ask for glass, weight and light, in both notations") {
+// Styling is the document's (SCREEN_FORMAT.md, "Backdrop, elevation and momentum"): the assistant is told how
+// "translucent", "a shadow" and "heavier when dragged" map onto backdrop, elevation and the drag's momentum, and a
+// program its own spelling; its answer is an ordinary revision of the part
+TEST_CASE("intelligence agent: the rules say how to make a part translucent, raised or heavier, in both notations") {
 	const json program = {{"root", {{"id", "page"}}},
 	                      {"program", {{"app.lisp", {{"page", "(defscreen page (column#page (panel#card)))"}}}}}};
 	for(const bool isProgram : {false, true}) {
@@ -262,20 +262,20 @@ TEST_CASE("intelligence agent: the rules say how to ask for glass, weight and li
 		if(isProgram) harness.document = program;
 		harness.claudeAnswers = {
 		    R"({"reply": "The card is heavier.", "revision": {"message": "A heavier card",
-		       "set": {"#card/material": {"use": "card", "mass": 3}}}})"};
-		harness.ask("Make the card feel heavier");
+		       "set": {"#card/drag/momentum": true, "#card/drag/spring": "gentle"}}})"};
+		harness.ask("Make the card feel heavier when dragged");
 		REQUIRE(harness.claudeRuns == 1);
 		const std::string& said = harness.claudeInputs[0];
-		CHECK(said.find("glass (frosted: it blurs what is drawn behind it), paper, metal or matte") !=
-		      std::string::npos);
-		CHECK(said.find("(glass, frost, paper, card, metal, matte)") != std::string::npos);
-		CHECK(said.find("\"Heavier\" raises mass on that part's material") != std::string::npos);
-		CHECK(said.find("kit.lightAngle") != std::string::npos);
-		CHECK(said.find("at most 8 glass parts are blurred") != std::string::npos);
-		CHECK(said.find("Never write a shader") != std::string::npos);
-		CHECK(said.contains("(defmaterial menu") == isProgram);
+		CHECK(said.contains("\"backdrop\": {\"blur\": 20}"));
+		CHECK(said.contains("give it an alpha"));
+		CHECK(said.contains("\"elevation\": 8 (0 to 24)"));
+		CHECK(said.contains("\"momentum\": true"));
+		CHECK(said.contains("\"spring\": \"gentle\" (heavier, slower)"));
+		CHECK(said.contains("at most 8"));
+		CHECK(said.contains("Never write a shader"));
+		CHECK(said.contains(":drag {:data ... :momentum true :spring gentle}") == isProgram);
 		REQUIRE(harness.revisions.size() == 1);
-		CHECK(harness.revisions[0]["set"]["#card/material"] == json{{"use", "card"}, {"mass", 3}});
+		CHECK(harness.revisions[0]["set"]["#card/drag/spring"] == "gentle");
 	}
 }
 

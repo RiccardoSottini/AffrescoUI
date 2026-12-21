@@ -285,24 +285,19 @@ private:
 	/// @param place Where it is.
 	void walkAudioStep(const json& step, const std::string& place);
 
-	/* Materials (CheckerMaterials.cpp) */
+	/* Styling (CheckerStyling.cpp) */
 
-	/// Checks a node's "material": checkMaterial(), then checkMaterialContrast() on the tint it resolves to.
-	/// @param node The node.
-	/// @param value The value: a name, `{"use": name, ...}`, null or an expression.
-	/// @param scope The variables.
+	/// Checks a "backdrop", an "elevation" or a drag's "momentum" and "spring": their shapes and ranges.
+	/// @param key The property.
+	/// @param value Its value, as written.
 	/// @param place Where it is.
-	void walkMaterial(const Prepared& node, const json& value, const Scope& scope, const std::string& place);
-	/// Checks a material's value: its shape, a tuning's values, and the name the document or the kit defines.
-	/// @param value The value.
-	/// @param place Where it is.
-	/// @return true if it names a material that exists; false for null, an expression or a finding.
-	bool checkMaterial(const json& value, const std::string& place);
-	/// Reports text, the node's own or a child's, whose colour has less than leastMaterialContrast on a tint laid
-	/// over a black or a white backdrop, in either theme.
-	/// @param node The node.
-	/// @param tint The tint, as written: "#rrggbbaa" or "@name".
-	void checkMaterialContrast(const Prepared& node, const json& tint);
+	/// @return false if the key is none of these, so nothing was checked.
+	bool checkStyling(const std::string& key, const json& value, const std::string& place);
+	/// Reports text, the node's own or a child's, whose "textColor" has less than leastBackdropContrast on the node's
+	/// "color" laid over a black or a white backdrop, in either theme: a translucent part's text must stay readable
+	/// whatever is behind it.
+	/// @param node The node, which has a "backdrop".
+	void checkBackdropContrast(const Prepared& node);
 	/// A colour known before the app runs: a literal, or a name of "colors", "tokens" or the kit's tokens.
 	/// @param value The colour, as written.
 	/// @param theme "dark" or "light".

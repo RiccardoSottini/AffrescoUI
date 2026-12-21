@@ -9,7 +9,6 @@
 #include "TypeRegistry.hpp"
 
 #include <affresco/affresco.hpp>
-#include <affresco/core/ComponentLibrary.hpp>
 
 #include <doctest/doctest.h>
 
@@ -56,39 +55,6 @@ std::optional<bool> recognisesNothing(const Running& step) {
 	static_cast<void>(step);
 	return std::nullopt;
 }
-
-/// The installed library with two materials of its own while it lives, whatever the shipped kit has.
-class MaterialLibrary final : public affresco::ComponentLibrary {
-public:
-	MaterialLibrary() : stock_(affresco::componentLibrary()) { affresco::installComponentLibrary(this); }
-	MaterialLibrary(const MaterialLibrary&) = delete;            ///< Installed once.
-	MaterialLibrary& operator=(const MaterialLibrary&) = delete; ///< Installed once.
-	MaterialLibrary(MaterialLibrary&&) = delete;                 ///< Installed by its address.
-	MaterialLibrary& operator=(MaterialLibrary&&) = delete;      ///< Installed by its address.
-	/// Installs the library it found again.
-	~MaterialLibrary() override { affresco::installComponentLibrary(stock_); }
-
-	/// The stock library's component of a name. @param name Its name. @return It, or nullptr if there is none.
-	[[nodiscard]] const json* component(std::string_view name) const override {
-		return stock_ ? stock_->component(name) : nullptr;
-	}
-	/// The stock library's components. @return Them.
-	[[nodiscard]] const json& components() const override { return stock_ ? stock_->components() : none_; }
-	/// The stock library's tokens. @return Them.
-	[[nodiscard]] const json& tokens() const override { return stock_ ? stock_->tokens() : none_; }
-	/// The stock library's token defaults. @param themed With variants. @return Them.
-	[[nodiscard]] const json& tokenDefaults(bool themed) const override {
-		return stock_ ? stock_->tokenDefaults(themed) : none_;
-	}
-	/// Its own materials. @return Them.
-	[[nodiscard]] const json& materials() const override { return materials_; }
-
-private:
-	const affresco::ComponentLibrary* stock_ = nullptr; ///< The library installed before it, put back after it.
-	json none_ = json::object();                        ///< What it has where there is no stock library.
-	json materials_ = {{"frost", {{"base", "glass"}, {"blur", 28}, {"about", "For menus and overlays."}}},
-	                   {"plain", {{"base", "matte"}, {"about", 3}}}}; ///< A malformed about reads as none.
-};
 
 } // namespace
 
@@ -263,22 +229,8 @@ TEST_CASE("format: the catalog is built from the registries, and lists an applic
 	CHECK(catalog["sections"].back() == "forms"); // the other roots, after the root
 	CHECK(catalog["sections"][catalog["sections"].size() - 2U] == "root");
 	CHECK(std::ranges::find(catalog["sections"], json("include")) != catalog["sections"].end());
-	CHECK(std::ranges::find(catalog["sections"], json("materials")) != catalog["sections"].end());
-	CHECK(std::ranges::find(catalog["common"], json("material")) != catalog["common"].end()); // a key of every node
-}
-
-TEST_CASE("format: the catalog lists the kit's materials, each with what it is for and nothing more") {
-	const affresco::Screen screen =
-	    affresco::Screen::fromString(R"({"format": "affrescoui-screen", "version": 2, "root": {"type": "panel"}})");
-	{
-		const MaterialLibrary library;
-		const json catalog = json::parse(screen.catalogJson());
-		CHECK(catalog["materials"] == json{{"frost", "For menus and overlays."}, {"plain", ""}});
-	}
-	const affresco::ComponentLibrary* stock = affresco::componentLibrary();
-	affresco::installComponentLibrary(nullptr);
-	CHECK(json::parse(screen.catalogJson())["materials"] == json::object()); // no library: no material listed
-	affresco::installComponentLibrary(stock);
+	for(const char* key : {"backdrop", "elevation"}) // keys of every node
+		CHECK(std::ranges::find(catalog["common"], json(key)) != catalog["common"].end());
 }
 
 // The application's TextEditor subclass takes the editor's properties, and its own go to its apply function only

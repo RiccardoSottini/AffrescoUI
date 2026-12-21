@@ -13,7 +13,6 @@
 
 #include "affresco/render/Color.hpp"
 #include "affresco/render/Font.hpp"
-#include "affresco/render/Material.hpp"
 #include "affresco/render/FontCache.hpp"
 #include "affresco/render/ImageCache.hpp"
 #include "affresco/render/Morph.hpp"
@@ -270,10 +269,6 @@ public:
 	/// @return The colour.
 	/// @throws DocumentError If there is no such colour.
 	[[nodiscard]] Color namedColor(std::string_view name) const;
-	/// Looks a colour up in "colors", in the current theme, if there is one by that name.
-	/// @param name The name, without "@" ("kit.surface").
-	/// @return The colour, or std::nullopt.
-	[[nodiscard]] std::optional<Color> knownColor(std::string_view name) const;
 	/// Looks a number up in "tokens", in the current theme.
 	/// @param name The name, without "@".
 	/// @return The number, or nothing if no number token has this name.
@@ -287,14 +282,6 @@ public:
 	/// own token of that name wins over the kit's), bounded to 0 to 2,000 milliseconds.
 	/// @return The timing; MorphTiming's defaults when there is no such token or it isn't finite.
 	[[nodiscard]] MorphTiming morphTiming() const;
-	/// The document's one light: the number tokens `kit.lightAngle`, `kit.lightHeight` and `kit.lightWarmth` (a
-	/// document's own token of that name wins over the kit's), clamped.
-	/// @return The light; Light's defaults for the tokens there are none of.
-	[[nodiscard]] Light light() const;
-	/// Finds a material by name: the document's "materials", then the kit's.
-	/// @param name Its name.
-	/// @return Its definition, or nullptr if neither has it.
-	[[nodiscard]] const json* material(std::string_view name) const;
 	/// Replaces "@name" of number tokens by their numbers in an object's members ("anchors", "radius" and
 	/// "shadow"), in the current theme.
 	/// @param value The object.

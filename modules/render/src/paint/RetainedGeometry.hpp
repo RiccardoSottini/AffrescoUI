@@ -7,7 +7,6 @@
 
 #include "affresco/render/Color.hpp"
 #include "affresco/render/Geometry.hpp"
-#include "affresco/render/Material.hpp"
 #include "affresco/render/Transform.hpp"
 
 #include <algorithm>
@@ -31,20 +30,13 @@ enum class QuadKind : std::uint16_t {
 	plain = 0,      ///< A rectangle or a glyph of coverage.
 	shape = 1,      ///< A rounded rectangle, an outline or a shadow.
 	colorGlyph = 2, ///< A glyph from a colour page, or an image: its texels are its colours.
-	/// A quarter of a material (Painter::drawMaterial()), and the kinds past it: material + its MaterialKind, where
-	/// MaterialKind::None stands for glass drawn as its tint. Its outline is the rim and its blur the grain, in
-	/// 4096ths. Paper, metal and matte take their tint as their colour, and their place in the material's rectangle as
-	/// their texture coordinates; glass takes its tint opaque as its colour, and the tint's opacity as its first
-	/// texture coordinate (its colour's alpha is then the presentations' opacity alone).
-	material = 8,
+	/// A quarter of a part's colour over its backdrop (Painter::drawBackdrop()), drawn as its colour alone: it takes
+	/// the colour opaque as its colour and the colour's opacity as its first texture coordinate (its colour's alpha is
+	/// then the presentations' opacity alone).
+	backdropColor = 8,
+	/// The same quarter over what is behind it, blurred (a batch of its own, gl::BackdropBlur).
+	backdrop = 9,
 };
-
-/// The quad kind of a material's quarters (QuadKind::material).
-/// @param kind The material's kind (0: glass drawn as its tint).
-/// @return The vertex's kind.
-constexpr std::uint16_t materialQuadKind(MaterialKind kind) noexcept {
-	return static_cast<std::uint16_t>(static_cast<unsigned>(QuadKind::material) + static_cast<unsigned>(kind));
-}
 
 /// One vertex, 32 bytes, as the GPU reads it.
 struct Vertex {
@@ -70,16 +62,15 @@ enum class PaintStep : std::uint8_t {
 	colorGlyph, ///< A colour glyph from one colour page of the text's font.
 	image,      ///< An image: its texture on the colour unit, next to the coverage page in use.
 	surface,    ///< A GPU surface: drawn into its framebuffer if it changed, whose texture is then used as an image's.
-	material,   ///< Paper, metal or matte (Painter::drawMaterial()): quads that keep their texture coordinates.
-	/// Glass: its quads, drawn over a blurred copy of what the frame drew behind it so far when the frame blurs it
-	/// (PaintRecord::glass at the step's page), else as its tint.
+	/// A colour over a backdrop (Painter::drawBackdrop()): its quads, drawn over a blurred copy of what the frame drew
+	/// behind it so far when the frame blurs it (PaintRecord::backdrops at the step's page), else as the colour alone.
 	backdrop,
 };
 
 /// One step of a recorded drawing, and the quads it adds.
 struct PaintOp {
 	PaintStep step = PaintStep::fill;     ///< What it does.
-	std::uint32_t page = 0;               ///< glyphs, colorGlyph: the atlas page; backdrop: its PaintRecord::glass.
+	std::uint32_t page = 0;               ///< glyphs, colorGlyph: the atlas page; backdrop: its PaintRecord::backdrops.
 	const Font* font = nullptr;           ///< text, glyphs, colorGlyph: the font (alive while the panel holds it).
 	std::uint32_t firstQuad = 0;          ///< Its first quad in the record's vertices.
 	std::uint32_t quads = 0;              ///< Its quads (0 when all were clipped away: the step still changes batches).
@@ -87,11 +78,10 @@ struct PaintOp {
 	const SurfaceView* surface = nullptr; ///< surface: the panel showing it (alive while the record is).
 };
 
-/// What blurring a glass part needs besides its quads (PaintStep::backdrop).
-struct GlassStep {
-	float blur = 0.0f;       ///< How much what is behind blurs, in window units (MaterialLook::blur).
-	float saturation = 1.0f; ///< The saturation of what is behind (MaterialLook::saturation).
-	float refraction = 0.0f; ///< How much the rim bends what is behind (MaterialLook::refraction).
+/// What blurring behind a part needs besides its quads (PaintStep::backdrop).
+struct BackdropStep {
+	float blur = 0.0f;       ///< How much what is behind blurs, in window units (Backdrop::blur).
+	float saturation = 1.0f; ///< The saturation of what is behind (Backdrop::saturation).
 };
 
 /// What a panel's paint() and paintOver() drew: the quads, already clipped, and the steps that place them in
@@ -104,8 +94,8 @@ struct PaintRecord {
 	std::optional<Rect> extent;   ///< What the quads cover, if any.
 	bool shapes = false;          ///< A shape quad is in it: the frame needs the shader with shapes.
 	bool color = false;           ///< A colour page or an image is in it: the frame needs the colour shader.
-	bool materials = false;       ///< A material is in it: the frame needs the material shader.
-	std::vector<GlassStep> glass; ///< Its glass parts, in order: what each backdrop step blurs.
+	std::vector<BackdropStep> backdrops; ///< Its backdrops, in order: what each backdrop step blurs. The frame then
+	                                     ///< needs the backdrop shader.
 
 	/// Empties it, keeping its capacity.
 	void clear() noexcept {
@@ -113,8 +103,8 @@ struct PaintRecord {
 		ops.clear();
 		overStart = 0;
 		extent.reset();
-		shapes = color = materials = false;
-		glass.clear();
+		shapes = color = false;
+		backdrops.clear();
 	}
 };
 
@@ -156,8 +146,7 @@ struct PanelGeometry {
 	bool recorded = false;            ///< record and key hold a drawing (the panel was shown when last refreshed).
 	bool subtreeShapes = false;       ///< It or a descendant (not an overlay) is shown and has shapes.
 	bool subtreeColor = false;        ///< It or a descendant (not an overlay) is shown and uses colour pages.
-	bool subtreeMaterials = false;    ///< It or a descendant (not an overlay) is shown and draws a material.
-	bool subtreeGlass = false;        ///< It or a descendant (not an overlay) is shown and draws glass.
+	bool subtreeBackdrops = false;    ///< It or a descendant (not an overlay) is shown and draws a backdrop.
 	bool cached = false;              ///< It is shown and cached (Panel::setCached()): drawn as one colour quad.
 	std::uint64_t id = 0;             ///< Unique among geometries: names its subtree's texture.
 	std::uint64_t subtreeVersion = 0; ///< For a cached panel: changes when its subtree's drawing may have.

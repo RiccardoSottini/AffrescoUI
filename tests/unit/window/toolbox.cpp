@@ -481,9 +481,9 @@ TEST_CASE("toolbox: the tools' names, icons and keys") {
 	CHECK(toolKinds[6].tool == Tool::Cut);
 	CHECK(toolKinds[6].key == Key::C);
 	CHECK_FALSE(toolKinds[6].offered); // a host offers it where it opens portals
-	CHECK(toolKinds[7].tool == Tool::Pigments);
+	CHECK(toolKinds[7].tool == Tool::Style);
 	CHECK(toolKinds[7].key == Key::P);
-	CHECK_FALSE(toolKinds[7].offered); // a host offers it where it changes materials
+	CHECK_FALSE(toolKinds[7].offered); // a host offers it where it styles parts
 	CHECK(toolKinds[8].tool == Tool::Layers);
 	CHECK(toolKinds[8].key == Key::Y);
 	CHECK_FALSE(toolKinds[8].offered); // a host offers it where it shows the app's layers

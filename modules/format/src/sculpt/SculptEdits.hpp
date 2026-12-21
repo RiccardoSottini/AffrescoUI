@@ -31,7 +31,7 @@ enum class SculptStep : std::uint8_t {
 struct SculptPlan {
 	SculptStep step = SculptStep::Refuse; ///< What it comes to.
 	json patch = json::array();           ///< Edit: RFC 6902 operations on the document as version control keeps it.
-	/// Edit: what it did, for the revision's message after "Sculpt: " or "Pigments: " ("moved save to place 1").
+	/// Edit: what it did, for the revision's message after "Sculpt: " or "Style: " ("moved save to place 1").
 	/// Refuse: why, a sentence for the person. Ask: the gesture in a sentence, for the assistant.
 	std::string text{};
 	std::vector<std::string> parts{}; ///< Ask: the addresses of the parts it is about, as the gesture gave them.

@@ -220,7 +220,6 @@ void UpdateFrame::end(const StateChanges& changes, bool full) {
 	checkPanels();
 	engine_.lenses.afterUpdate(); // the items' keys, before the layout Morph compares
 	followMorphTiming();
-	followLight();
 	built_ = true;
 	lastAll_ = full || changes.all;
 	lastChanges_ = changes.paths;
@@ -269,13 +268,6 @@ void UpdateFrame::followMorphTiming() {
 	if(!engine_.window || !engine_.window->morph().enabled() || looks == morphLooks_) return;
 	morphLooks_ = looks;
 	engine_.window->morph().setTiming(engine_.document.morphTiming());
-}
-
-void UpdateFrame::followLight() {
-	const std::uint64_t looks = engine_.document.looks(); // the theme or the tokens changed
-	if(!engine_.window || looks == lightLooks_) return;
-	lightLooks_ = looks;
-	engine_.window->setLight(engine_.document.light());
 }
 
 std::optional<std::span<const std::string>> UpdateFrame::lastChanges() const noexcept {

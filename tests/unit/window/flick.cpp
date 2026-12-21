@@ -1,8 +1,8 @@
 /// @file
-/// Drops with weight (format::Events with Window::carry()), on a small board in both notations
-/// (tests/unit/fixtures/flick, whose cards weigh once its action "weigh" gives them the material "stone"): a part
-/// without a weight drags and drops as it always has, with no carry and no morph of its own; a part with a weight is
-/// carried, a slow drop lands under the pointer and flies there, a flick lands in the column its path reaches with
+/// Drops with momentum (format::Events with Window::carry()), on a small board in both notations
+/// (tests/unit/fixtures/flick, whose cards' drag has momentum on the gentle spring): a part without momentum (the same
+/// board, its drag's momentum taken out) drags and drops as it always has, with no carry and no morph of its own; a
+/// part with momentum is carried, a slow drop lands under the pointer and flies there, a flick lands in the column its path reaches with
 /// `event.flick` and `event.at`, a flick past every column springs home with no event, and Escape cancels a carried
 /// drag. The scenario player's timed `drag` (`ms`, `hold`) plays the same flick.
 
@@ -10,12 +10,15 @@
 
 #include <affresco/affresco.hpp>
 #include <affresco/automation/Scenarios.hpp>
+#include <affresco/lisp/Document.hpp>
 
 #include <doctest/doctest.h>
 
 #include <array>
 #include <cmath>
 #include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -41,6 +44,31 @@ std::filesystem::path boardFolder() {
 	return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY).parent_path() / "tests" / "unit" / "fixtures" / "flick";
 }
 
+/// The board's screen, as its file has it or with its cards' momentum taken out.
+/// @param notation "json" or "lisp".
+/// @param momentum Whether the cards keep their momentum.
+/// @return The screen, not built.
+affresco::Screen boardOf(std::string_view notation, bool momentum) {
+	const std::filesystem::path file = boardFolder() / ("board.screen." + std::string(notation));
+	if(momentum) return affresco::Screen::fromFile(file);
+	std::ifstream in(file);
+	std::stringstream read;
+	read << in.rdbuf();
+	std::string text = read.str();
+	if(notation == "lisp") {
+		const std::string_view written = " :momentum true :spring gentle";
+		const std::size_t at = text.find(written);
+		REQUIRE(at != std::string::npos);
+		text.erase(at, written.size());
+		return affresco::Screen::fromString(affresco::lisp::jsonText(text, file.filename().string()));
+	}
+	json document = json::parse(text);
+	json& drag = document.at(json::json_pointer("/root/children/0/children/0/children/0/drag"));
+	REQUIRE(drag.erase("momentum") == 1U);
+	REQUIRE(drag.erase("spring") == 1U);
+	return affresco::Screen::fromString(document.dump());
+}
+
 /// How a drag is played: the player's `drag` step, by hand.
 struct Stroke {
 	Vec2 from;        ///< Where it presses.
@@ -59,8 +87,8 @@ struct Board {
 
 	/// Builds the board.
 	/// @param notation "json" or "lisp".
-	explicit Board(std::string_view notation)
-	    : screen(affresco::Screen::fromFile(boardFolder() / ("board.screen." + std::string(notation)))) {
+	/// @param momentum Whether its cards keep their momentum; without, their drag is a plain one.
+	explicit Board(std::string_view notation, bool momentum = true) : screen(boardOf(notation, momentum)) {
 		static_cast<void>(screen.onError([this](const std::string& message) { errors.push_back(message); }));
 		screen.build(*window);
 		window->morph().setEnabled(true); // off in hidden windows: a Drop morph is what these tests look for
@@ -92,13 +120,6 @@ struct Board {
 	/// @param index 0 to 2.
 	/// @return How many it holds.
 	[[nodiscard]] std::size_t cardsIn(std::size_t index) const { return column(index).children().size(); }
-
-	/// Gives the cards their weight, as the document says: its action "weigh" turns on their material "stone".
-	void weigh() {
-		screen.runAction("weigh", window->root());
-		settle(16.0);
-		REQUIRE(column(0).children().front()->weight() != nullptr);
-	}
 
 	/// The board's state, read back.
 	/// @return It.
@@ -150,12 +171,13 @@ TEST_CASE("flick: the board is the same in both notations") {
 	}
 }
 
-TEST_CASE("flick: a part without a weight drags and drops as it always has") {
+TEST_CASE("flick: a part without momentum drags and drops as it always has") {
 	for(const std::string_view notation : notations) {
 		CAPTURE(notation);
 		for(const double ms : {0.0, 40.0}) { // untimed, and fast enough to be a flick if it were carried
 			CAPTURE(ms);
-			Board board(notation);
+			Board board(notation, false);
+			REQUIRE(board.column(0).children().front()->momentum() == nullptr);
 			board.window->carry().resetStatistics();
 			board.window->morph().resetStatistics();
 			board.drag({centre(*board.column(0).children().front()), centre(board.column(1)), ms, 8});
@@ -172,11 +194,10 @@ TEST_CASE("flick: a part without a weight drags and drops as it always has") {
 	}
 }
 
-TEST_CASE("flick: a slow drop of a part with a weight lands under the pointer and flies there") {
+TEST_CASE("flick: a slow drop of a part with momentum lands under the pointer and flies there") {
 	for(const std::string_view notation : notations) {
 		CAPTURE(notation);
 		Board board(notation);
-		board.weigh();
 		board.window->carry().resetStatistics();
 		board.window->morph().resetStatistics();
 		board.drag({centre(*board.column(0).children().front()), centre(board.column(1)), 400.0, 20, 200.0});
@@ -201,11 +222,10 @@ TEST_CASE("flick: a flick lands in the column its path reaches, with event.flick
 	for(const std::string_view notation : notations) {
 		CAPTURE(notation);
 		Board board(notation);
-		board.weigh();
 		board.window->carry().resetStatistics();
 		// Let go fast in the gap between the first two columns: no target is under the pointer, so only the throw
-		// reaches the second column. 55 units in 50 ms is 1,100 a second: at friction 1 (8,000 units/s²) it lands
-		// about 76 further, at x 181, inside the second column (120 to 220)
+		// reaches the second column. 55 units in 50 ms is 1,100 a second: on the gentle spring (friction 0.65, 5,900
+		// units/s²) it lands about 103 further, at x 208, inside the second column (120 to 220)
 		const Vec2 from = centre(*board.column(0).children().front());
 		board.drag({from, {105.0f, from.y}, 50.0, 8});
 		const json state = board.state();
@@ -225,7 +245,6 @@ TEST_CASE("flick: a flick past every column springs home, and nothing runs") {
 	for(const std::string_view notation : notations) {
 		CAPTURE(notation);
 		Board board(notation);
-		board.weigh();
 		board.window->carry().resetStatistics();
 		const Vec2 from = centre(*board.column(0).children().front());
 		// Slowly out of the board into the empty corner, then thrown further away from every column
@@ -252,7 +271,6 @@ TEST_CASE("flick: a flick past every column springs home, and nothing runs") {
 
 TEST_CASE("flick: Escape cancels a carried drag: no drop and no click, and the next drag drops") {
 	Board board("json");
-	board.weigh();
 	const Vec2 from = centre(*board.column(0).children().front());
 	const Vec2 to = centre(board.column(1));
 	board.window->routeMouseMove(from);
@@ -278,14 +296,11 @@ TEST_CASE("flick: the player's timed drag throws a card, and its untimed drag dr
 	const affresco::automation::ScenarioFile file = affresco::automation::ScenarioFile::parse(R"({"version": 2,
 		"screen": "board.screen.json",
 		"scenarios": [
-			{ "name": "untimed", "steps": [ { "action": "weigh" },
-				{ "drag": "#card", "to": [170, 70] },
+			{ "name": "untimed", "steps": [ { "drag": "#card", "to": [170, 70] },
 				{ "expect": { "state": "drops", "is": 1 } }, { "expect": { "state": "flick", "is": "none" } } ] },
-			{ "name": "thrown", "steps": [ { "action": "weigh" },
-				{ "drag": "#card", "to": [105, 25], "moves": 8, "ms": 50 },
+			{ "name": "thrown", "steps": [ { "drag": "#card", "to": [105, 25], "moves": 8, "ms": 50 },
 				{ "expect": { "state": "to", "is": 1 } }, { "expect": { "state": "flick", "is": true } } ] },
-			{ "name": "held", "steps": [ { "action": "weigh" },
-				{ "drag": "#card", "to": [105, 25], "moves": 8, "ms": 40, "hold": 300 },
+			{ "name": "held", "steps": [ { "drag": "#card", "to": [105, 25], "moves": 8, "ms": 40, "hold": 300 },
 				{ "expect": { "state": "drops", "is": 0 } } ] }
 		]})",
 	                                                                      folder / "board.scenarios.json");

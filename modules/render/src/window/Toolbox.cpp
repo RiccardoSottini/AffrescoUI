@@ -36,9 +36,9 @@ constexpr Color ink = Color::hex(0x111827); ///< The strip's text, as the choose
 
 /// Whether a tool points at one part of the app, with a pick a listener of Window::onToolChanged starts.
 /// @param tool The tool.
-/// @return true for Tool::Ask, Tool::Lens, Tool::Cut and Tool::Pigments.
+/// @return true for Tool::Ask, Tool::Lens, Tool::Cut and Tool::Style.
 constexpr bool pointsAtAPart(Tool tool) noexcept {
-	return tool == Tool::Ask || tool == Tool::Lens || tool == Tool::Cut || tool == Tool::Pigments;
+	return tool == Tool::Ask || tool == Tool::Lens || tool == Tool::Cut || tool == Tool::Style;
 }
 
 /// A tool's entry in detail::toolKinds.

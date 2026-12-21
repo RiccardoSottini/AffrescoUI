@@ -132,7 +132,7 @@ void Morph::Impl::applyEntry(MorphEntry& entry, double elapsedMs) {
 	}
 	shown.dx = entry.total.x - carried.x;
 	shown.dy = entry.total.y - carried.y;
-	if((entry.kinds & MorphKind::fadesOver) != 0) shown.alpha *= fade; // over the ghost of its old words or material
+	if((entry.kinds & MorphKind::fadesOver) != 0) shown.alpha *= fade; // over the ghost of its old words or backdrop
 	if((entry.kinds & MorphKind::blendsLook) != 0) blendLook(entry, fade, shown);
 	shown.flight = (entry.kinds & MorphKind::flies) != 0;
 	if(entry.panel) entry.panel->presentation() = shown; // allocated at the plan: no allocation here

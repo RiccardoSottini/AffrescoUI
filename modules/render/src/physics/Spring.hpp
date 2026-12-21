@@ -1,11 +1,11 @@
 #pragma once
 
 /// @file
-/// The spring of a part's weight (affresco/render/Material.hpp's Weight), in closed form: where it is at any time,
-/// so every frame is a pure function of the window's clock, as Morph's curves are (morph/MorphCurves.hpp). Morph's
-/// moves of a part with a weight follow it, and a carried part trails the pointer on it (Carry).
+/// The spring of a part's momentum (affresco/render/Momentum.hpp), in closed form: where it is at any time, so every
+/// frame is a pure function of the window's clock, as Morph's curves are (morph/MorphCurves.hpp). Morph's moves of a
+/// part with momentum follow it, and a carried part trails the pointer on it (Carry).
 
-#include "affresco/render/Material.hpp"
+#include "affresco/render/Momentum.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -18,12 +18,38 @@ struct SpringState {
 	double velocity = 0.0;     ///< Its rate, in that unit per second.
 };
 
-/// A damped spring of unit stiffness per its weight: its natural frequency and damping ratio. Under-damped (a
+/// The numbers behind a named spring (DragSpring): how heavy the part feels, how far it overshoots, and how quickly a
+/// flick slows.
+struct SpringValues {
+	double mass = 1.0;     ///< 0.25 to 8: the heavier, the slower it moves and the further it trails the pointer.
+	double bounce = 0.15;  ///< 0 to 0.9: how far it overshoots (its damping ratio is 1 − bounce).
+	double friction = 0.5; ///< 0 to 1: how quickly a flick slows, so how far it goes.
+};
+
+/// The numbers of a named spring.
+/// @param spring The spring.
+/// @return Its numbers: Smooth is the middle of every range, Gentle heavier and slower, Snappy lighter and quicker,
+/// Bouncy the one that overshoots.
+[[nodiscard]] constexpr SpringValues springValues(DragSpring spring) noexcept {
+	switch(spring) {
+	case DragSpring::Gentle:
+		return {.mass = 3.0, .bounce = 0.05, .friction = 0.65};
+	case DragSpring::Snappy:
+		return {.mass = 0.4, .bounce = 0.1, .friction = 0.4};
+	case DragSpring::Bouncy:
+		return {.mass = 1.0, .bounce = 0.55, .friction = 0.3};
+	case DragSpring::Smooth:
+		break;
+	}
+	return {.mass = 1.0, .bounce = 0.15, .friction = 0.5};
+}
+
+/// A damped spring of unit stiffness per its mass: its natural frequency and damping ratio. Under-damped (a
 /// ratio below 1) it overshoots and settles; critically damped (1) and over-damped (above 1) it creeps to its rest.
 class Spring {
 public:
-	static constexpr double stiffness = 200.0;     ///< Its stiffness, per unit of mass's weight: ω² = 200 / mass.
-	static constexpr double leastDamping = 0.1;    ///< The lowest damping ratio a weight gives (a bounce of 0.9).
+	static constexpr double stiffness = 200.0;    ///< Its stiffness, per unit of mass: ω² = 200 / mass.
+	static constexpr double leastDamping = 0.1;   ///< The lowest damping ratio it is given (a bounce of 0.9).
 	static constexpr double settledShare = 0.002;  ///< Its envelope under this share of the distance: settled.
 	static constexpr double longestSeconds = 2.0;  ///< The longest a spring lasts (Morph's longest morph).
 
@@ -32,15 +58,15 @@ public:
 	/// @param damping Its damping ratio ζ; above 0.
 	Spring(double frequency, double damping) noexcept : frequency_(frequency), damping_(damping) {}
 
-	/// The spring of a weight: ω = √(200 / mass), ζ = max(1 − bounce, 0.1). One that would take longer than
-	/// longestSeconds to settle is stiffened (its frequency raised) so that it settles then: the same shape, faster,
-	/// so that it never ends with a jump.
-	/// @param weight The weight; clamped here (Weight::clamped()).
+	/// The spring of a part's momentum: ω = √(200 / mass), ζ = max(1 − bounce, 0.1), from its springValues(). One
+	/// that would take longer than longestSeconds to settle is stiffened (its frequency raised) so that it settles
+	/// then: the same shape, faster, so that it never ends with a jump.
+	/// @param momentum The momentum.
 	/// @return Its spring.
-	[[nodiscard]] static Spring of(const Weight& weight) noexcept {
-		const Weight clamped = weight.clamped();
-		const Spring natural(std::sqrt(stiffness / static_cast<double>(clamped.mass)),
-		                     std::max(1.0 - static_cast<double>(clamped.bounce), leastDamping));
+	[[nodiscard]] static Spring of(const Momentum& momentum) noexcept {
+		const SpringValues values = springValues(momentum.spring);
+		const Spring natural(std::sqrt(stiffness / std::clamp(values.mass, 0.25, 8.0)),
+		                     std::max(1.0 - std::clamp(values.bounce, 0.0, 0.9), leastDamping));
 		const double seconds = natural.settlingSeconds();
 		if(seconds <= longestSeconds) return natural;
 		return {natural.frequency_ * seconds / longestSeconds, natural.damping_}; // settling time ∝ 1 / ω
@@ -94,7 +120,7 @@ public:
 
 	/// How long a move from rest takes to settle: until its envelope stays under settledShare of the distance.
 	/// Under-damped, the envelope is e^{-ζωt} / √(1 − ζ²); otherwise the distance left itself, which only falls.
-	/// @return Seconds; at most longestSeconds for a spring of a weight (of()).
+	/// @return Seconds; at most longestSeconds for a spring of a part's momentum (of()).
 	[[nodiscard]] double settlingSeconds() const noexcept {
 		if(damping_ < 1.0 && std::fabs(damping_ - 1.0) >= 1e-9) {
 			const double amplitude = 1.0 / std::sqrt(1.0 - damping_ * damping_);

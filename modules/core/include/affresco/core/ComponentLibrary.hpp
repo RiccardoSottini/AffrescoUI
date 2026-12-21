@@ -41,23 +41,6 @@ public:
 	/// dark (base) values alone.
 	/// @return The section.
 	[[nodiscard]] virtual const json& tokenDefaults(bool themed) const = 0;
-
-	/// A material, as a document's `materials` would define it: `{base, ...values, about}`. A library that defines
-	/// none returns nullptr for every name (the default).
-	/// @param name Its name.
-	/// @return Its definition, or nullptr if there is none by that name.
-	[[nodiscard]] virtual const json* material(std::string_view name) const {
-		static_cast<void>(name);
-		return nullptr;
-	}
-
-	/// Every material, as the library describes it.
-	/// @return An object, name → `{base, ...values, about}`, in the order the library lists them; empty for a library
-	/// that defines none (the default).
-	[[nodiscard]] virtual const json& materials() const {
-		static const json none = json::object();
-		return none;
-	}
 };
 
 namespace detail {

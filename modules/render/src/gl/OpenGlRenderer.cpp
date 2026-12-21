@@ -127,7 +127,7 @@ public:
 
 	[[nodiscard]] std::size_t drawCalls() const noexcept override { return quads_.drawCalls(); }
 
-	[[nodiscard]] detail::MaterialCounts materialCounts() const noexcept override { return quads_.materialCounts(); }
+	[[nodiscard]] detail::BackdropCounts backdropCounts() const noexcept override { return quads_.backdropCounts(); }
 
 	void setOutputFramebuffer(unsigned framebuffer) noexcept override { output_ = framebuffer; }
 
@@ -159,9 +159,8 @@ private:
 		std::optional<Rect> damage;       ///< What changed since, in window units.
 		bool full = true;                 ///< Everything changed (or the canvas is new).
 		int shaders = -1;                 ///< The shaders its pixels were drawn with: shapes (1), colour glyphs (2),
-		                                  ///< materials (4).
-		Light light{};                    ///< The light its materials were drawn in.
-		bool reducedTransparency = false; ///< Its glass was drawn with transparency reduced.
+		                                  ///< backdrops (4).
+		bool reducedTransparency = false; ///< Its backdrops were drawn with transparency reduced.
 		std::vector<Ghost> ghosts;        ///< The ghosts its pixels show.
 		std::uint64_t before = 0;         ///< The before picture they were drawn from (beforeVersion_).
 	};
@@ -248,13 +247,12 @@ private:
 		addDamage(screen_, frame, refreshed);
 		addDamage(offscreen_, frame, refreshed);
 
-		const int shaders = (refreshed.shapes ? 1 : 0) + (refreshed.color ? 2 : 0) + (refreshed.materials ? 4 : 0);
-		// Materials drawn in another light, or glass with transparency reduced or not, are drawn again
-		const bool relit = refreshed.materials &&
-		                   (target.light != frame.light || target.reducedTransparency != frame.reducedTransparency);
+		const int shaders = (refreshed.shapes ? 1 : 0) + (refreshed.color ? 2 : 0) + (refreshed.backdrops ? 4 : 0);
+		// Backdrops drawn with transparency reduced, or not, are drawn again
+		const bool redrawn = refreshed.backdrops && target.reducedTransparency != frame.reducedTransparency;
 		const bool created = target.canvas.resize(size.width, size.height, quads_.limits().renderbufferSide);
 		if(!target.canvas.holds()) {
-			quads_.findGlass(frame, false, refreshed.glass);
+			quads_.findBackdrops(frame, false, refreshed.backdrops);
 			drawWithoutCanvas(target, frame, refreshed, size);
 			return false;
 		}
@@ -267,25 +265,24 @@ private:
 		// may round the same quads otherwise (Mesa's llvmpipe on x86 takes its linear path only without one)
 		if(refreshed.transformed || &target == &offscreen_) target.canvas.addStencil();
 		target.canvas.bind();
-		quads_.findGlass(frame, true, refreshed.glass);
-		drawDamage(target, frame, refreshed, size, target.full || created || shaders != target.shaders || relit);
+		quads_.findBackdrops(frame, true, refreshed.backdrops);
+		drawDamage(target, frame, refreshed, size, target.full || created || shaders != target.shaders || redrawn);
 		target.full = false;
 		target.damage.reset();
 		target.shaders = shaders;
-		target.light = frame.light;
 		target.reducedTransparency = frame.reducedTransparency;
 		return true;
 	}
 
-	/// Widens the pixels a frame draws so that each blurred glass part's reach (QuadRenderer::glassReaches()) is
+	/// Widens the pixels a frame draws so that each blurred backdrop's reach (QuadRenderer::backdropReaches()) is
 	/// either wholly in them or not touched: its blur then reads only pixels drawn afresh.
 	/// @param pixels The pixels the frame draws.
 	/// @param frame The frame.
 	/// @param size The framebuffer's size.
 	/// @return The pixels, widened.
-	PixelRect widenForGlass(PixelRect pixels, const detail::Frame& frame, platform::PixelSize size) const {
+	PixelRect widenForBackdrops(PixelRect pixels, const detail::Frame& frame, platform::PixelSize size) const {
 		std::vector<PixelRect> reaches;
-		for(const Rect& reach : quads_.glassReaches(frame)) reaches.push_back(pixelsOf(reach, frame, size));
+		for(const Rect& reach : quads_.backdropReaches(frame)) reaches.push_back(pixelsOf(reach, frame, size));
 		for(bool widened = true; widened;) { // a reach taken in may touch another
 			widened = false;
 			for(const PixelRect& reach : reaches)
@@ -308,17 +305,17 @@ private:
 		std::optional<PixelRect> pixels;
 		if(!full && target.damage) {
 			pixels = pixelsOf(*target.damage, frame, size);
-			if(refreshed.glass) pixels = widenForGlass(*pixels, frame, size);
+			if(refreshed.backdrops) pixels = widenForBackdrops(*pixels, frame, size);
 			const float share = static_cast<float>(pixels->width) * static_cast<float>(pixels->height) /
 			                    (static_cast<float>(size.width) * static_cast<float>(size.height));
 			full = share > fullFrameShare;
 		}
 		if(full) {
 			beginFrame(size.width, size.height);
-			quads_.draw(frame, std::nullopt, refreshed.shapes, refreshed.color, refreshed.materials);
+			quads_.draw(frame, std::nullopt, refreshed.shapes, refreshed.color, refreshed.backdrops);
 		} else if(pixels && pixels->width > 0 && pixels->height > 0) {
 			beginRegion(size.width, size.height, *pixels);
-			quads_.draw(frame, regionOf(*pixels, frame, size), refreshed.shapes, refreshed.color, refreshed.materials);
+			quads_.draw(frame, regionOf(*pixels, frame, size), refreshed.shapes, refreshed.color, refreshed.backdrops);
 			endRegion();
 		}
 	}
@@ -342,7 +339,7 @@ private:
 		if(&target != &screen_) return;
 		glBindFramebuffer(GL_FRAMEBUFFER, output_);
 		beginFrame(size.width, size.height);
-		quads_.draw(frame, std::nullopt, refreshed.shapes, refreshed.color, refreshed.materials);
+		quads_.draw(frame, std::nullopt, refreshed.shapes, refreshed.color, refreshed.backdrops);
 	}
 
 	QuadRenderer quads_;              ///< Draws the panels.

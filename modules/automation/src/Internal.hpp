@@ -74,8 +74,8 @@ struct KeyPress {
 /// Tells whether `expect` can read a node property of that name.
 /// @param name The property.
 /// @return true for text, textColor, color, borderColor, borderWidth, shown, visible, focused, hovered, tooltip,
-/// checked, value, x, y, width, height, scrollX, scrollY, role, name, description, scrollMarks, disabled, material
-/// and mass.
+/// checked, value, x, y, width, height, scrollX, scrollY, role, name, description, scrollMarks, disabled, backdrop
+/// and momentum.
 [[nodiscard]] bool isReadableProperty(std::string_view name);
 
 /// The property names isReadableProperty() accepts, for error messages.

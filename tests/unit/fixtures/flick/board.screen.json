@@ -1,7 +1,7 @@
 {
 	"format": "affrescoui-screen",
 	"version": 2,
-	"note": "A small board for tests/unit/window/flick.cpp: three columns that take drops, and cards that can be dragged between them, with a weight once the action weigh runs. board.screen.lisp is the same screen as a program.",
+	"note": "A small board for tests/unit/window/flick.cpp: three columns that take drops, and cards with momentum (on the gentle spring) that can be dragged between them. board.screen.lisp is the same screen as a program.",
 	"window": {
 		"title": "Flick",
 		"width": 480,
@@ -26,26 +26,9 @@
 		"drops": 0,
 		"to": -1,
 		"flick": "none",
-		"at": null,
-		"weighs": false
-	},
-	"materials": {
-		"stone": {
-			"base": "matte",
-			"tint": "#2d7dd2",
-			"mass": 1,
-			"bounce": 0.15,
-			"friction": 1,
-			"about": "The cards' weight: friction 1, so a flick slows the most and lands nearest."
-		}
+		"at": null
 	},
 	"actions": {
-		"weigh": [
-			{
-				"set": "state.weighs",
-				"to": true
-			}
-		],
 		"land": [
 			{
 				"set": "state.cards",
@@ -120,9 +103,10 @@
 								"drag": {
 									"data": {
 										"id": "{{card.id}}"
-									}
-								},
-								"material": "{{state.weighs ? 'stone' : null}}"
+									},
+									"momentum": true,
+									"spring": "gentle"
+								}
 							}
 						]
 					}

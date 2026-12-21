@@ -1,6 +1,6 @@
 /// @file
 /// format::Events, the pointer: presses, releases, clicks and double clicks, drag and drop, and the carry and flick of
-/// a part with a weight.
+/// a part with momentum.
 
 #include "Events.hpp"
 #include "Engine.hpp"
@@ -205,7 +205,7 @@ void Events::startDrag() {
 
 void Events::startCarry() {
 	Window* window = windowOf(press_.panel);
-	if(!window || !press_.source->weight()) return; // a part without a weight drags as it always has
+	if(!window || !press_.source->momentum()) return; // a part without momentum drags as it always has
 	Carry& carry = window->carry();
 	carry.start(*press_.source, press_.pointer);
 	press_.carried = carry.part() == press_.source;

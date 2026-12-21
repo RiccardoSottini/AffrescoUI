@@ -150,7 +150,6 @@ public:
 		                                                 "defstyle",
 		                                                 "defmenu",
 		                                                 "deftokens",
-		                                                 "defmaterial",
 		                                                 "include",
 		                                                 "repeat"};
 		return forms.contains(word);

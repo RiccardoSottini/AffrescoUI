@@ -9,7 +9,6 @@
 #include "FeatureManifest.hpp"
 #include "FormSection.hpp"
 #include "Language.hpp"
-#include "Materials.hpp"
 #include "Settings.hpp"
 #include "StateTypes.hpp"
 #include "Strings.hpp"
@@ -134,7 +133,6 @@ void registerBuiltInSections(SectionRegistry& registry) {
 	registry.add({"colors"});
 	registry.add({"tokens"}); // checked by the runtime, which resolves them
 	registry.add({"theme"});
-	registry.add({"materials", checkMaterialsSection}); // what a node's "material" names (Materials.hpp)
 	registry.add({"styles", checkObject});
 	registry.add({"components", checkComponents});
 	registry.add({"templates", checkObject});

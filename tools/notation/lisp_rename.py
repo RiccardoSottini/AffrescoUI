@@ -59,7 +59,7 @@ FEATURE_NAME = "a feature's names start with its id, as its composition requires
 # Why a name a template or data holds as a word, where it may be text (an id, a node's kind), stays
 HELD_AS_TEXT = "a view or data holds it where it may be text"
 # The definitions of data, whose words are text: a word in them names a function only as a handler option or a key's
-DATA_HEADS = ("defstate", "defcustom", "deftokens", "defstyle", "defdefaults", "defmaterial")
+DATA_HEADS = ("defstate", "defcustom", "deftokens", "defstyle", "defdefaults")
 # In a view's template, the keywords whose value is never a function's name: an id, a component, a style, a type...
 DATA_KEYWORDS = (":id", ":use", ":style", ":type", ":icon", ":text", ":bind", ":role", ":grammar", ":font", ":cursor",
                  ":kind", ":align", ":dir", ":side", ":placeholder", ":label", ":title", ":tooltip", ":image")

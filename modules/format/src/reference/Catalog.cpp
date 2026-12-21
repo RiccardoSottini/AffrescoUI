@@ -4,8 +4,6 @@
 #include "Catalog.hpp"
 #include "Engine.hpp"
 
-#include "affresco/core/ComponentLibrary.hpp"
-
 namespace affresco::format {
 
 namespace {
@@ -64,19 +62,6 @@ json stepsOf(const StepRegistry& registry) {
 	return {{"steps", steps}, {"controlSteps", control}};
 }
 
-/// The installed library's materials, each with what it is for: the names a node's `material` may use without a
-/// document's `materials` defining them. Their values stay out, as an agent reads them from the reference.
-/// @return {name: about}, in the library's order; empty without a library.
-json libraryMaterials() {
-	json materials = json::object();
-	if(const ComponentLibrary* library = componentLibrary())
-		for(const auto& [name, material] : library->materials().items()) {
-			const auto about = material.is_object() ? material.find("about") : material.end();
-			materials[name] = about != material.end() && about->is_string() ? *about : json(std::string());
-		}
-	return materials;
-}
-
 } // namespace
 
 json catalog(const Engine& engine) {
@@ -105,7 +90,6 @@ json catalog(const Engine& engine) {
 	          "services", "connections", "auth",   "requests", "peers",     "data",    "windows",  "form"}},
 	        {"sections", sections},
 	        {"customTypes", customTypes},
-	        {"materials", libraryMaterials()},
 	        {"nativeActions", names(engine.nativeActions)},
 	        {"nativeCalls", names(engine.nativeCalls)},
 	        {"models", engine.models.outline()},

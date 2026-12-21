@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// gl::Backdrop: what a frame drew behind a glass part, copied and blurred (Painter::drawMaterial()).
+/// gl::BackdropBlur: what a frame drew behind a part with a backdrop, copied and blurred (Painter::drawBackdrop()).
 
 #include "gl/Context.hpp"
 #include "gl/GlObjects.hpp"
@@ -11,14 +11,14 @@
 
 namespace affresco::gl {
 
-/// Blurs what the bound framebuffer holds behind a glass part, into a texture the glass samples.
+/// Blurs what the bound framebuffer holds behind a part with a backdrop, into a texture the part samples.
 ///
 /// The area is copied as it is (a blit, which OpenGL ES 3 has too), made 2 or 4 times smaller, then blurred by a
 /// Gaussian of fixed weights in two passes, across then down. Its textures are kept between frames and only ever
-/// grown; its programs are linked the first time a frame has glass. Samples past the area's edges take its edge.
-class Backdrop {
+/// grown; its programs are linked the first time a frame blurs a backdrop. Samples past the area's edges take its edge.
+class BackdropBlur {
 public:
-	/// Where the blurred copy is, for the glass that samples it by its pixel (uBackdropArea and uBackdropLimit).
+	/// Where the blurred copy is, for the part that samples it by its pixel (uBackdropArea and uBackdropLimit).
 	struct Blurred {
 		std::array<float, 4> area{};  ///< The framebuffer pixel its first texel starts at; texture units per pixel.
 		std::array<float, 4> limit{}; ///< Its first and last texel centres, in texture units.
@@ -35,7 +35,7 @@ public:
 	Blurred blur(const PixelRect& area, float sigma, int factor);
 
 private:
-	/// A texture of the backdrop's, and the framebuffer that draws into it.
+	/// A texture of the blur's, and the framebuffer that draws into it.
 	struct Target {
 		Texture texture{};         ///< The texture: RGBA, linearly filtered, clamped.
 		Framebuffer framebuffer{}; ///< Draws into it.

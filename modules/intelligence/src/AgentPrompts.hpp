@@ -41,13 +41,13 @@ extern const char* const programFormRules;
 /// `portal` step, never by an agent, and never in what an agent reads.
 extern const char* const portalRules;
 
-/// What materials, weight and the light are (SCREEN_FORMAT.md, "Materials, light and weight"): the four kinds, the
-/// kit's names, a part's `material` as a name or `{use, ...}`, what "heavier" changes, the light's tokens, where glass
-/// shows, and that a material is values only, never a shader.
-extern const char* const materialRules;
+/// How a part is styled (SCREEN_FORMAT.md, "Backdrop, elevation and momentum"): "translucent" as `backdrop` under a
+/// see-through `color`, "a shadow" as `elevation`, and "heavier when dragged" as the drag's `momentum` and `spring`;
+/// where a backdrop shows, and that these are values only, never a shader.
+extern const char* const styleRules;
 
-/// How a program writes a material (`:material`, `defmaterial`, the light in `deftokens`), after materialRules.
-extern const char* const programMaterialRules;
+/// How a program writes them (`:backdrop`, `:elevation`, the drag's map), after styleRules.
+extern const char* const programStyleRules;
 
 /// What layers are (VERSION_CONTROL.md, "Layers"): the person's view of the history, which can hide an agent's
 /// changes and shows its proposals as pending layers; never landed by a layer's eye, and never in what an agent reads.

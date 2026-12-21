@@ -12,7 +12,6 @@
 #include "affresco/render/Window.hpp"
 
 #include <algorithm>
-#include <array>
 #include <bit>
 #include <cstdint>
 
@@ -75,17 +74,14 @@ struct Inherited {
 	return hash == 0 ? 1 : hash;
 }
 
-/// A panel's material version: a hash of every value of its material, so that a change to any of them shows.
+/// A panel's backdrop version: a hash of its backdrop's values, so that a change to any of them shows.
 /// @param panel The panel.
-/// @return The version, never 0; 0 for a panel without a material.
-[[nodiscard]] std::uint64_t materialVersionOf(const Panel& panel) noexcept {
-	const MaterialLook* material = panel.material();
-	if(!material) return 0;
-	std::uint64_t hash = mixed(0xcbf29ce484222325ULL, static_cast<std::uint32_t>(material->kind));
-	const std::array values{material->tint.r,     material->tint.g, material->tint.b,     material->tint.a,
-	                        material->blur,       material->saturation, material->refraction, material->rim,
-	                        material->grain,      material->elevation};
-	for(const float value : values) hash = mixed(hash, std::bit_cast<std::uint32_t>(value));
+/// @return The version, never 0; 0 for a panel without a backdrop.
+[[nodiscard]] std::uint64_t backdropVersionOf(const Panel& panel) noexcept {
+	const Backdrop* backdrop = panel.backdrop();
+	if(!backdrop) return 0;
+	std::uint64_t hash = 0xcbf29ce484222325ULL;
+	for(const float value : {backdrop->blur, backdrop->saturation}) hash = mixed(hash, std::bit_cast<std::uint32_t>(value));
 	return hash == 0 ? 1 : hash;
 }
 
@@ -147,7 +143,7 @@ public:
 
 private:
 	/// Takes a panel's own policy and timing, where it gives one, over its ancestors'. Its spring is its timing's,
-	/// else its weight's (Panel::weight()): a part with a weight moves on its spring.
+	/// else its momentum's (Panel::momentum()): a part with momentum moves on its spring.
 	/// @param panel The panel.
 	/// @param inherited What it takes from its ancestors, then what its children do.
 	static void takeOwn(const Panel& panel, Inherited& inherited) noexcept {
@@ -156,7 +152,7 @@ private:
 		if(own.ms) inherited.timing.ms = own.ms;
 		if(own.easing) inherited.timing.easing = own.easing;
 		if(own.spring) inherited.timing.spring = own.spring;
-		else if(const Weight* weight = panel.weight()) inherited.timing.spring = *weight;
+		else if(const Momentum* momentum = panel.momentum()) inherited.timing.spring = *momentum;
 	}
 	/// One panel's record.
 	/// @param panel The panel.
@@ -175,7 +171,7 @@ private:
 		record.look = lookOf(panel, shown);
 		record.alpha = panel.opacity() * (shown ? shown->alpha : 1.0f);
 		record.text = textVersionOf(panel);
-		record.material = materialVersionOf(panel);
+		record.backdrop = backdropVersionOf(panel);
 		record.timing = inherited.timing;
 		record.policy = inherited.policy;
 		record.inFlight = inherited.inFlight;

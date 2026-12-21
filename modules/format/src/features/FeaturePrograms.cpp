@@ -41,7 +41,6 @@ constexpr auto refusedForms = std::to_array<std::pair<std::string_view, std::str
 	 {"defmenu", "a feature adds menu items with a defpart's :menus, never a menu of its own"},
 	 {"deftokens", "a feature has no tokens of its own: it uses the app's"},
 	 {"defform", "a feature has no window: the app's forms are the app's"},
-	 {"defmaterial", "a feature has no materials of its own: it uses the app's"},
 	 {"include", "a feature's files are all in its record"},
 	 {"ns", "a feature's names are written in full, with its prefix"}});
 

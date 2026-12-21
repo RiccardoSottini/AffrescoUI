@@ -147,11 +147,6 @@ void buildSectionMember(Machine& machine, const Definition& definition, const Va
 		json tokens = valueToTree(machine, data, name);
 		if(!tokens.is_object()) throw Problem("deftokens takes a map of tokens");
 		for(auto& [token, value] : tokens.items()) gifts.member(section, definition.kind, token, std::move(value));
-	} else if(definition.kind == "defmaterial") { // (defmaterial name "about" {...}): the docstring is its "about"
-		json material = valueToTree(machine, data, name);
-		if(!material.is_object()) throw Problem("defmaterial takes a map of the material's values");
-		if(!definition.doc.empty() && !material.contains("about")) material["about"] = definition.doc;
-		gifts.member(section, definition.kind, member, std::move(material));
 	} else {
 		gifts.member(section, definition.kind, member, valueToTree(machine, data, name));
 	}

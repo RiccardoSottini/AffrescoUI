@@ -61,7 +61,7 @@ inline constexpr std::array<ToolKind, 9> toolKinds{{{Tool::Use, "Use", "mouse-po
                                                     {Tool::Lens, "Lens", "eye", Key::L, "L"},
                                                     {Tool::Forms, "Forms", "monitor-smartphone", Key::F, "F", false},
                                                     {Tool::Cut, "Cut out", "scissors", Key::C, "C", false},
-                                                    {Tool::Pigments, "Pigments", "palette", Key::P, "P", false},
+                                                    {Tool::Style, "Style", "palette", Key::P, "P", false},
                                                     {Tool::Layers, "Layers", "layers", Key::Y, "Y", false}}};
 static_assert(toolKinds.size() <= 16, "the hidden tools are a 16-bit mask (toolBit())");
 

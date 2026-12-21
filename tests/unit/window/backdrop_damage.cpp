@@ -1,7 +1,7 @@
 /// @file
-/// Tests that need a window: what glass costs a frame drawn where it changed (FrameStatistics). A change beside
-/// glass draws as it would without the glass; a change under it draws the glass's box and what its blur reads
-/// around it; past 8 glass parts a frame the rest draw their tint; with transparency reduced nothing is copied.
+/// Tests that need a window: what a backdrop costs a frame drawn where it changed (FrameStatistics). A change beside
+/// a translucent part draws as it would without it; a change under it draws the part's box and what its blur reads
+/// around it; past 8 blurred parts a frame the rest draw their colour; with transparency reduced nothing is copied.
 
 #include "Headless.hpp"
 
@@ -18,7 +18,7 @@
 
 namespace {
 
-/// A window of stripes, hidden, with or without glass.
+/// A window of stripes, hidden, with or without a translucent part.
 /// @param app The application.
 /// @param title Its title.
 /// @param width Its width, in window units.
@@ -41,53 +41,49 @@ affresco::Window& openStriped(affresco::Application& app, const char* title, int
 	return window;
 }
 
-/// Adds a glass panel.
+/// Adds a translucent panel: white at 30%, over a backdrop blur.
 /// @param parent Where it goes.
 /// @param area Where, in its parent's units.
 /// @param blur Its blur.
 /// @return The panel.
-affresco::Panel& addGlass(affresco::Panel& parent, const affresco::Rect& area, float blur) {
-	affresco::MaterialLook look;
-	look.kind = affresco::MaterialKind::Glass;
-	look.tint = affresco::Color::hex(0xffffff).withAlpha(0.3f);
-	look.blur = blur;
-	look.rim = 0.5f;
-	affresco::Panel& glass = parent.add<affresco::Panel>();
-	glass.setPosition(affresco::px(area.left), affresco::px(area.top));
-	glass.setSize(affresco::px(area.width()), affresco::px(area.height()));
-	glass.setCornerRadii(affresco::CornerRadii::all(10.0f));
-	glass.setMaterial(look);
-	return glass;
+affresco::Panel& addTranslucent(affresco::Panel& parent, const affresco::Rect& area, float blur) {
+	affresco::Panel& part = parent.add<affresco::Panel>();
+	part.setPosition(affresco::px(area.left), affresco::px(area.top));
+	part.setSize(affresco::px(area.width()), affresco::px(area.height()));
+	part.setCornerRadii(affresco::CornerRadii::all(10.0f));
+	part.setColor(affresco::Color::hex(0xffffff).withAlpha(0.3f));
+	part.setBackdrop(affresco::Backdrop{.blur = blur});
+	return part;
 }
 
 } // namespace
 
-TEST_CASE("materials: a change beside glass draws as it would without the glass") {
+TEST_CASE("backdrop: a change beside a translucent part draws as it would without it") {
 	affresco::Application app;
 	std::array<affresco::Panel*, 6> plainStripes{};
-	std::array<affresco::Panel*, 6> glassStripes{};
-	affresco::Window& plain = openStriped(app, "without glass", 400, 260, plainStripes);
-	affresco::Window& glassy = openStriped(app, "with glass", 400, 260, glassStripes);
-	addGlass(glassy.root(), {300.0f, 40.0f, 380.0f, 160.0f}, 8.0f); // reads 12 units around it: from 288
+	std::array<affresco::Panel*, 6> plainStripesToo{};
+	affresco::Window& plain = openStriped(app, "without a backdrop", 400, 260, plainStripes);
+	affresco::Window& translucent = openStriped(app, "with a backdrop", 400, 260, plainStripesToo);
+	addTranslucent(translucent.root(), {300.0f, 40.0f, 380.0f, 160.0f}, 8.0f); // reads 12 units around it: from 288
 	plain.render();
-	glassy.render();
-	CHECK(glassy.frameStatistics().backdropPasses == 1u);
+	translucent.render();
+	CHECK(translucent.frameStatistics().backdropPasses == 1u);
 
 	plainStripes[0]->setColor(affresco::Color::hex(0x22d3ee));
-	glassStripes[0]->setColor(affresco::Color::hex(0x22d3ee));
+	plainStripesToo[0]->setColor(affresco::Color::hex(0x22d3ee));
 	plain.render();
-	glassy.render();
-	CHECK(glassy.frameStatistics().drawCalls == plain.frameStatistics().drawCalls);
-	CHECK(glassy.frameStatistics().backdropPasses == 0u); // its reach wasn't drawn: the region didn't take it in
-	CHECK(glassy.frameStatistics().backdropPixels == 0u);
-	CHECK(glassy.frameStatistics().materialFallbacks == 0u);
+	translucent.render();
+	CHECK(translucent.frameStatistics().drawCalls == plain.frameStatistics().drawCalls);
+	CHECK(translucent.frameStatistics().backdropPasses == 0u); // its reach wasn't drawn: the region didn't take it in
+	CHECK(translucent.frameStatistics().backdropPixels == 0u);
+	CHECK(translucent.frameStatistics().backdropFallbacks == 0u);
 }
 
-TEST_CASE("materials: a change under glass draws the glass's box and its reach") {
+TEST_CASE("backdrop: a change under a translucent part draws the part's box and its reach") {
 	affresco::Application app;
 	std::array<affresco::Panel*, 6> stripes{};
-	affresco::Window& window = openStriped(app, "under glass", 400, 260, stripes);
-	addGlass(window.root(), {60.0f, 50.0f, 210.0f, 140.0f}, 12.0f); // reads 18 units around it
+	affresco::Window& window = openStriped(app, "under a backdrop", 400, 260, stripes);
+	addTranslucent(window.root(), {60.0f, 50.0f, 210.0f, 140.0f}, 12.0f); // reads 18 units around it
 	window.render();
 	const double scale = window.contentScale();
 	const double least = std::floor(186.0 * scale) * std::floor(126.0 * scale);
@@ -102,24 +98,24 @@ TEST_CASE("materials: a change under glass draws the glass's box and its reach")
 	CHECK(static_cast<double>(window.frameStatistics().backdropPixels) <= most);
 }
 
-TEST_CASE("materials: the ninth glass part draws its tint") {
+TEST_CASE("backdrop: the ninth translucent part draws its colour") {
 	affresco::Application app;
 	std::array<affresco::Panel*, 6> stripes{};
-	affresco::Window& window = openStriped(app, "nine glass", 400, 260, stripes);
+	affresco::Window& window = openStriped(app, "nine backdrops", 400, 260, stripes);
 	for(int i = 0; i < 9; ++i) {
 		const float left = 10.0f + 42.0f * static_cast<float>(i);
-		addGlass(window.root(), {left, 200.0f, left + 36.0f, 240.0f}, 4.0f);
+		addTranslucent(window.root(), {left, 200.0f, left + 36.0f, 240.0f}, 4.0f);
 	}
 	window.render();
 	CHECK(window.frameStatistics().backdropPasses == 8u);
-	CHECK(window.frameStatistics().materialFallbacks == 1u);
+	CHECK(window.frameStatistics().backdropFallbacks == 1u);
 }
 
-TEST_CASE("materials: with transparency reduced, glass copies nothing and draws its tint, opaque") {
+TEST_CASE("backdrop: with transparency reduced, nothing is copied and the colour draws opaque") {
 	affresco::Application app;
 	std::array<affresco::Panel*, 6> stripes{};
 	affresco::Window& window = openStriped(app, "reduced", 400, 260, stripes);
-	addGlass(window.root(), {60.0f, 50.0f, 210.0f, 140.0f}, 12.0f);
+	addTranslucent(window.root(), {60.0f, 50.0f, 210.0f, 140.0f}, 12.0f);
 	window.render();
 	CHECK(window.frameStatistics().backdropPasses == 1u);
 
@@ -128,9 +124,9 @@ TEST_CASE("materials: with transparency reduced, glass copies nothing and draws 
 	window.render();
 	CHECK(window.frameStatistics().backdropPasses == 0u);
 	CHECK(window.frameStatistics().backdropPixels == 0u);
-	CHECK(window.frameStatistics().materialFallbacks == 1u);
+	CHECK(window.frameStatistics().backdropFallbacks == 1u);
 	const std::vector<std::uint8_t> pixels = affresco::detail::drawFromScratch(window, 1.0f);
-	// Over a stripe, under the white tint, opaque: white
+	// Over a stripe, under the white colour, opaque: white
 	const std::size_t middle = (std::size_t{95} * 400u + 135u) * 3u;
 	REQUIRE(pixels.size() > middle + 2u);
 	CHECK(pixels[middle] == 255);
@@ -140,5 +136,5 @@ TEST_CASE("materials: with transparency reduced, glass copies nothing and draws 
 	window.routeDisplay({window.contentScale(), window.colorScheme(), window.reducedMotion(), false});
 	window.render();
 	CHECK(window.frameStatistics().backdropPasses == 1u);
-	CHECK(window.frameStatistics().materialFallbacks == 0u);
+	CHECK(window.frameStatistics().backdropFallbacks == 0u);
 }

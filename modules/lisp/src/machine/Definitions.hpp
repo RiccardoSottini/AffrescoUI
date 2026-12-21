@@ -19,8 +19,7 @@ namespace affresco::lisp {
 [[nodiscard]] bool isDefinitionWord(std::string_view word) noexcept;
 
 /// The section of the document a form defines a member of: `defstate` gives "state", `defcomputed`
-/// "computed", `defstyle` "styles", `defcomponent` "components", `defmenu` "menus", `deftokens` "tokens", `defform`
-/// "forms", `defmaterial` "materials".
+/// "computed", `defstyle` "styles", `defcomponent` "components", `defmenu` "menus", `deftokens` "tokens".
 /// @param head The form's head.
 /// @return The section, or "" if it is no such form.
 [[nodiscard]] std::string_view sectionOfForm(std::string_view head) noexcept;

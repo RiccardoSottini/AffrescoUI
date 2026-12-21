@@ -178,6 +178,7 @@ Properties::Behaviour Properties::readBehaviour(Panel& panel, Record& record) co
 			readBehaviourKey(panel, record, property.key, {property.slot, value, at}, behaviour);
 		else if(!typeEvent(record, property.key)) readHandler(panel, record, property.key, value, at);
 	}
+	panel.setMomentum(momentumOf(record.drag, record.path + ".drag")); // carried on its spring when dragged
 	return behaviour;
 }
 
@@ -357,8 +358,6 @@ void Properties::reset(Panel& panel, Record& record) {
 	panel.clearOverlay();
 	panel.setMorphPolicy(MorphPolicy::Inherit);
 	panel.setMorphTiming({});
-	panel.setMaterial(std::nullopt);
-	panel.setWeight(std::nullopt);
 	resetWidget(panel, record);
 	panel.setAccessibleState({});
 	resetRecord(record);
@@ -430,7 +429,7 @@ void Properties::applyVisual(Panel& panel, Record& record, const Visual& propert
 		             (removed.empty() ? "" : " (" + removed + ")"));
 	}
 
-	applyMaterial(panel, look);
+	applyStyling(panel, look);
 	applySets(panel, record, look);
 	transitionLook(panel, record, look, shown);
 	finish(panel, look);

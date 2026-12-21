@@ -9,7 +9,6 @@
 #include "affresco/render/Events.hpp"
 #include "affresco/render/Font.hpp"
 #include "affresco/render/FrameStatistics.hpp"
-#include "affresco/render/Material.hpp"
 #include "affresco/render/Morph.hpp"
 #include "affresco/render/Panel.hpp"
 #include "affresco/core/Signal.hpp"
@@ -185,8 +184,9 @@ enum class Tool : std::uint8_t {
 	Lens,   ///< The collection under the pointer is shown another way (choose()).
 	Forms,  ///< Another form of the app is shown (its "forms"), chosen in a choice (choose()).
 	Cut,    ///< The part under the pointer is cut out: it opens, live, in a small window of its own (a portal).
-	/// The part under the pointer is given a material and a weight, chosen in a choice (choose()).
-	Pigments,
+	/// The part under the pointer is styled: translucent over what is behind it, raised by a shadow, or given momentum
+	/// when it can be dragged, chosen in a choice (choose()).
+	Style,
 	Layers ///< The app's history is shown as a stack of layers to hide, fade or explode, in a panel of its own.
 };
 
@@ -384,8 +384,8 @@ public:
 	/// Whether the system asks for less motion (false when headless, or where it can't be read): animations
 	/// should then end at once.
 	[[nodiscard]] bool reducedMotion() const noexcept { return reducedMotion_; }
-	/// Whether the system asks for less transparency (false when headless, or where it can't be read): glass should
-	/// then draw its tint, opaque, and nothing behind it.
+	/// Whether the system asks for less transparency (false when headless, or where it can't be read): a part with a
+	/// backdrop then draws its colour alone, opaque, and nothing behind it.
 	[[nodiscard]] bool reducedTransparency() const noexcept { return reducedTransparency_; }
 	/// Whether caps lock was on at the latest key event (false before the first one).
 	[[nodiscard]] bool capsLock() const noexcept { return capsLock_; }
@@ -510,7 +510,7 @@ public:
 	/// event goes to the app as before. With any other, the app hears none of the person's pointer, keys, characters
 	/// or drops: its hover ends, a drag under way ends, and the pointer and keys go to onToolMouseMove,
 	/// onToolMouseButton and onToolKey instead (the wheel still scrolls, unheard). Tool::Ask, Tool::Lens, Tool::Cut and
-	/// Tool::Pigments point at one part through a pick (pick()) that a listener of onToolChanged starts: if none
+	/// Tool::Style point at one part through a pick (pick()) that a listener of onToolChanged starts: if none
 	/// starts, or once it ends, the tool is Tool::Use again. Tool::Forms and Tool::Layers point at nothing: a listener
 	/// of onToolChanged opens their choice (choose()) or panel, and the tool is Tool::Use again at once, as it is once
 	/// a pointing tool's pick ends. The person chooses one with the keys (Mod+T, then Mod and V, A, S, W, L, F, C, P or
@@ -533,8 +533,8 @@ public:
 	/// @return The tool; Tool::Use until one is chosen.
 	[[nodiscard]] Tool tool() const noexcept { return tool_; }
 	/// Offers a tool on the strip, or not: a host hides one it can't serve (Tool::Ask for an app with no assistant).
-	/// Every tool but Tool::Forms, Tool::Cut, Tool::Pigments and Tool::Layers is offered until told otherwise (a host
-	/// offers Forms to an app that has forms, Cut where it opens portals, Pigments where it changes materials, and
+	/// Every tool but Tool::Forms, Tool::Cut, Tool::Style and Tool::Layers is offered until told otherwise (a host
+	/// offers Forms to an app that has forms, Cut where it opens portals, Style where it styles parts, and
 	/// Layers where it shows the app's layers), and Tool::Use always is. Hiding the tool on returns to Tool::Use.
 	/// @param tool The tool.
 	/// @param offered Whether the strip shows it and its key chooses it.
@@ -853,15 +853,9 @@ public:
 	/// The window's Morph controller, to read.
 	[[nodiscard]] const Morph& morph() const noexcept { return morph_; }
 
-	/* Materials and weight */
+	/* Momentum */
 
-	/// Sets the one light that lights every material of the window (the kit tokens `kit.lightAngle`,
-	/// `kit.lightHeight` and `kit.lightWarmth`).
-	/// @param light The light, clamped here (Light::clamped()).
-	void setLight(const Light& light);
-	/// The light that lights every material of the window; top left, 55 degrees high and white until set.
-	[[nodiscard]] const Light& light() const noexcept { return light_; }
-	/// The window's carry: a part with a weight that a drag carries trails the pointer, and lands where a flick
+	/// The window's carry: a part with momentum that a drag carries trails the pointer, and lands where a flick
 	/// reaches.
 	[[nodiscard]] Carry& carry() noexcept { return carry_; }
 	/// The window's carry, to read.
@@ -1065,7 +1059,7 @@ private:
 	void toolboxPointerMoved(Vec2 position);
 	/// Makes the strip again from the tools offered, the tool on marked (setToolboxOpen(), setToolOffered()).
 	void buildToolStrip();
-	/// Returns to Tool::Use once the pick Tool::Ask, Tool::Lens, Tool::Cut or Tool::Pigments points with ends
+	/// Returns to Tool::Use once the pick Tool::Ask, Tool::Lens, Tool::Cut or Tool::Style points with ends
 	/// (WindowPick.cpp).
 	/// @param pick The pick that ended.
 	void toolPickEnded(std::uint64_t pick);
@@ -1253,7 +1247,6 @@ private:
 	ColorScheme colorScheme_ = ColorScheme::Light; ///< See colorScheme().
 	bool reducedMotion_ = false;                   ///< See reducedMotion().
 	bool reducedTransparency_ = false;             ///< See reducedTransparency().
-	Light light_{};                                ///< See light().
 	bool capsLock_ = false;                        ///< See capsLock().
 	std::vector<MenuItem> menus_;                  ///< See menuBar().
 	bool nativeMenuBar_ = false;                   ///< See nativeMenuBar().

@@ -6,11 +6,11 @@ affrescoui_module(render
 	# paint/: what a frame records per panel and replays, behind the Renderer interface
 	src/paint/PaintRecorder.cpp
 	src/paint/GeometryCache.cpp
-	src/paint/GlassParts.cpp
+	src/paint/BackdropParts.cpp
 	src/paint/WindowImage.cpp
 	# gl/: the OpenGL backend that replays recorded geometry as batched quads
 	src/gl/OpenGlRenderer.cpp
-	src/gl/Backdrop.cpp
+	src/gl/BackdropBlur.cpp
 	src/gl/Context.cpp
 	src/gl/ImageTextures.cpp
 	src/gl/QuadRenderer.cpp
@@ -114,7 +114,7 @@ target_sources(affrescoui_render PRIVATE src/window/LayerMarks.cpp)
 # Morph: changes to the tree animate by themselves, as a picture only
 target_sources(affrescoui_render PRIVATE src/morph/Morph.cpp src/morph/MorphCapture.cpp src/morph/MorphPlan.cpp
 	src/morph/MorphTick.cpp)
-# Carry: a part with a weight trails the pointer while it is dragged, and a flick lands where its path reaches
+# Carry: a part with momentum trails the pointer while it is dragged, and a flick lands where its path reaches
 target_sources(affrescoui_render PRIVATE src/physics/Carry.cpp)
 # The panel tree: layout, hit tests, transforms; and the stack
 target_sources(affrescoui_render PRIVATE src/panel/LayoutVerify.cpp src/panel/Panel.cpp src/panel/PanelLayout.cpp

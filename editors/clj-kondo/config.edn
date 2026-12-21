@@ -35,7 +35,6 @@
    affrescoui.app/defstyle affrescoui.hooks/definition
    affrescoui.app/defmenu affrescoui.hooks/definition
    affrescoui.app/deftokens affrescoui.hooks/definition
-   affrescoui.app/defmaterial affrescoui.hooks/definition
    affrescoui.app/defpart affrescoui.hooks/definition
    affrescoui.app/defdefaults affrescoui.hooks/definition
    affrescoui.app/defcomponent affrescoui.hooks/definition
@@ -50,7 +49,6 @@
    user/defstyle affrescoui.hooks/definition
    user/defmenu affrescoui.hooks/definition
    user/deftokens affrescoui.hooks/definition
-   user/defmaterial affrescoui.hooks/definition
    user/defpart affrescoui.hooks/definition
    user/defdefaults affrescoui.hooks/definition
    user/defcomponent affrescoui.hooks/definition
@@ -79,7 +77,7 @@
   {:exclude
    [;; The definition forms and the top-level calls (LISP.md, "Definitions")
     defscreen defview defcomponent defstate defcomputed defcommand defkey defcustom defstyle defmenu deftokens defpart
-    defdefaults defmaterial defhook add-hook remove-hook advice include run-hooks
+    defdefaults defhook add-hook remove-hook advice include run-hooks
     ;; The language's own words that Clojure lacks (modules/lisp/README.md, "The language")
     truthy? or-else join upper-case lower-case handler
     ;; The app's variables, read on their own (modules/format/src/programs/ProgramSteps.cpp)

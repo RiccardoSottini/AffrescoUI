@@ -4,7 +4,6 @@
 #include "Reference.hpp"
 #include "Engine.hpp"
 #include "Library.hpp"
-#include "Materials.hpp"
 
 #include <algorithm>
 #include <stdexcept>
@@ -57,14 +56,13 @@ void addRow(const Engine& engine, std::string& text, const std::string& names, s
 }
 
 /// A table: a row for each entry with an about, joined by the entries without one after it ("kitTokens": the
-/// kit's tokens; "kitMaterials": its materials).
+/// kit's tokens).
 /// @param engine The engine: a row lists only the keys it has (a name with "…" always).
 /// @param table The table's name.
 /// @return Its text.
 /// @throws std::invalid_argument If no entry is in it.
 std::string tableText(const Engine& engine, std::string_view table) {
 	if(table == "kitTokens") return libraryTokenTable();
-	if(table == "kitMaterials") return kitMaterialTable();
 	if(table == "imageOperations") return imageOperationTable();
 	if(table == "imageNames") return imageNameTable();
 	const auto [keys, known] = keysOf(engine, table);

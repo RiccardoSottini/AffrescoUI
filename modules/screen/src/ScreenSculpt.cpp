@@ -6,7 +6,7 @@
 #include "ScreenImpl.hpp"
 
 #include "SculptEdits.hpp"
-#include "SculptMaterial.hpp"
+#include "SculptStyle.hpp"
 #include "affresco/format/Wires.hpp"
 
 #include <algorithm>
@@ -58,10 +58,11 @@ format::SculptPlan planOf(const Gesture& gesture, const format::SculptDocuments&
 			return {.step = format::SculptStep::Refuse, .text = "A wire can only filter a list by a text for now."};
 		return format::planFilterWire(documents, gesture.wire.from, gesture.wire.to,
 		                              filterOffered(runtime, gesture.wire.to));
-	case GestureKind::Material:
-		return format::planMaterial(documents, gesture.addresses, gesture.material);
-	case GestureKind::Light:
-		return format::planLight(documents, gesture.lightAngle);
+	case GestureKind::Style:
+		return format::planStyle(documents, gesture.addresses,
+		                         {.backdrop = gesture.style.backdrop,
+		                          .elevation = gesture.style.elevation,
+		                          .momentum = gesture.style.momentum});
 	}
 	return {.step = format::SculptStep::Refuse, .text = "Nothing does that gesture."};
 }
@@ -97,9 +98,8 @@ SculptResult Screen::sculpt(const Gesture& gesture) {
 		for(const std::string& part : plan.parts) picks.push_back(pickOf(impl_->runtime, part));
 		return {.outcome = SculptOutcome::Ask, .request = std::move(plan.text), .picks = std::move(picks)};
 	}
-	const bool pigments = gesture.kind == GestureKind::Material || gesture.kind == GestureKind::Light;
 	const json revision = {{"author", personAuthor},
-	                       {"message", (pigments ? "Pigments: " : "Sculpt: ") + plan.text},
+	                       {"message", (gesture.kind == GestureKind::Style ? "Style: " : "Sculpt: ") + plan.text},
 	                       {"patch", std::move(plan.patch)}};
 	if(repository.mode() == Mode::Plan) { // the person asked to look at every change before it lands
 		RevisionResult result = repository.proposeGesture(revision);

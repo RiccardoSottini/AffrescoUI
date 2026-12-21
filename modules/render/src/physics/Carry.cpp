@@ -1,6 +1,6 @@
 /// @file
 /// Carry: its calls and its spring. The part's top left trails a target (the pointer less where it was grabbed) on
-/// its weight's spring, evaluated in closed form at fixed steps of the window's clock, so every frame is a pure function
+/// its momentum's spring, evaluated in closed form at fixed steps of the window's clock, so every frame is a pure function
 /// of that clock and of the pointer's moves; a timer draws it while it moves, and stops once it settles.
 
 #include "physics/Carry.hpp"
@@ -60,8 +60,8 @@ Carry::Impl::~Impl() { disarm(); }
 
 void Carry::Impl::lift(Panel& carried, Vec2 pointer) {
 	part = &carried;
-	weight = carried.weight()->clamped();
-	spring = detail::Spring::of(weight);
+	values = detail::springValues(carried.momentum()->spring);
+	spring = detail::Spring::of(*carried.momentum());
 	const Presentation& shown = std::as_const(carried).presentation(); // a morph may be moving it: from there
 	const Vec2 above = ancestorsOffset(carried);
 	const Vec2 drawn{carried.frame().left + above.x + shown.dx, carried.frame().top + above.y + shown.dy};
@@ -186,7 +186,7 @@ CarryLanding Carry::Impl::landingOf(Vec2 pointer, Vec2 velocity) const noexcept 
 	const Rect area{0.0f, 0.0f, static_cast<float>(window.width()), static_cast<float>(window.height())};
 	const Vec2 from{std::clamp(pointer.x, area.left, area.right), std::clamp(pointer.y, area.top, area.bottom)};
 	const double deceleration =
-	    leastDeceleration + (mostDeceleration - leastDeceleration) * static_cast<double>(weight.friction);
+	    leastDeceleration + (mostDeceleration - leastDeceleration) * std::clamp(values.friction, 0.0, 1.0);
 	const Vec2 direction{static_cast<float>(velocity.x / speed), static_cast<float>(velocity.y / speed)};
 	const double distance = std::min(speed * speed / (2.0 * deceleration), reach(from, direction, area));
 	landing.point = {static_cast<float>(from.x + direction.x * distance),
@@ -201,7 +201,7 @@ Carry::Carry(Window& window) : impl_(std::make_unique<Impl>(window)) {}
 Carry::~Carry() = default;
 
 void Carry::start(Panel& part, Vec2 pointer) {
-	if(impl_->part || !part.weight() || !finite(pointer)) return;
+	if(impl_->part || !part.momentum() || !finite(pointer)) return;
 	impl_->lift(part, pointer);
 }
 

@@ -1,23 +1,22 @@
 /// @file
-/// Fuzzes materials, light and weight: a script of material values and sections, looks set on parts, light, weights and
-/// pointer streams with waits over a small screen with glass nested, transformed and inside cached, translucent and
-/// snapshot subtrees, and cards that have a weight. The script runs on a headless window and, when the input asks for
-/// pixels and a display is there, on a hidden window that draws. It must never crash; every part's material and weight,
-/// and the window's light, stay within their ranges; a frame blurs behind at most eight glass parts; settled, a frame
-/// drawn from the damage alone is the frame drawn afresh, pixel for pixel; and once every carry and spring has
-/// settled, the window has no timer left and draws nothing more. Every update gives what a full pass gives
-/// (AFFRESCOUI_VERIFY_UPDATES=1).
+/// Fuzzes backdrops, elevation and momentum: a script of backdrop, elevation and drag values, backdrops and springs
+/// set on parts, and pointer streams with waits over a small screen with blurred parts nested, transformed and inside
+/// cached, translucent and snapshot subtrees, and cards with momentum. The script runs on a headless window and, when
+/// the input asks for pixels and a display is there, on a hidden window that draws. It must never crash; every part's
+/// backdrop stays within its ranges; a frame blurs behind at most eight parts; settled, a frame drawn from the damage
+/// alone is the frame drawn afresh, pixel for pixel; and once every carry and spring has settled, the window has no
+/// timer left and draws nothing more. Every update gives what a full pass gives (AFFRESCOUI_VERIFY_UPDATES=1).
 ///
 /// The input is a JSON object: "steps", a list of at most 64 steps; optionally "screen", a screen document in place of
 /// the built-in one (its window is made 320 by 200); and "pixels", true to run the drawing window too. A number in a
 /// step may also be "nan", "inf" or "-inf". A step is an object with one of these keys:
 /// - "revision": a revision;
-/// - "material": [id, value], a revision setting that part's "material" key;
-/// - "materials": an object, a revision setting the "materials" section; [name, value] sets one entry;
-/// - "token": [name, value], a revision setting one of the document's tokens (as "kit.lightAngle");
-/// - "look": [id, kind, blur, saturation, refraction, rim, grain, elevation, [r, g, b, a]], set on the part directly;
-/// - "weight": [id, mass, bounce, friction], set on the part directly; "weight": [id] takes it away;
-/// - "light": [angle, height, warmth], set on the window;
+/// - "backdrop", "elevation", "color" or "drag": [id, value], a revision setting that key of the part ("drag" is the
+///   pointer's drag below when its value is an object);
+/// - "token": [name, value], a revision setting one of the document's tokens;
+/// - "look": [id, blur, saturation, [r, g, b, a]], a backdrop and a colour set on the part directly; [id] takes the
+///   backdrop away;
+/// - "spring": [id, kind], momentum on any spring, even past the last, set on the part directly; [id] takes it away;
 /// - "press", "move", "release": [x, y], the pointer; "scroll": [x, y, dx, dy], the wheel;
 /// - "drag": {"from": [x, y], "to": [x, y], "ms": 0 to 600, "hold": 0 to 600}, a press, moves over "ms", a still hold
 ///   and a release, the clock advancing with them;
@@ -33,7 +32,6 @@
 #include <affresco/affresco.hpp>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -45,7 +43,6 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 /// Silences the log and turns verify mode on before the first input.
@@ -66,10 +63,9 @@ constexpr double frameMs = 16.0;  ///< A frame, in milliseconds.
 /// The longest everything may take to settle once let go: a spring's 2 s, a morph's, and room.
 constexpr int settleFrames = static_cast<int>(4000.0 / frameMs);
 
-/// The screen scripts run on when they bring none: three cards that have a weight in a column that scrolls, a glass
-/// menu over them with glass inside it, a turned glass part, and glass inside a cached, a translucent and a snapshot
-/// subtree. Its materials are set on the parts once loaded (builtInLooks()), and also written in the document, which
-/// is tried first, for when the format reads them.
+/// The screen scripts run on when they bring none: three cards with momentum and elevation in a column that scrolls,
+/// a translucent menu over them with a translucent part inside it, a turned translucent part, and translucent parts
+/// inside a cached, a translucent and a snapshot subtree.
 constexpr const char* builtInScreen = R"json({
 	"format": "affrescoui-screen",
 	"version": 2,
@@ -83,77 +79,34 @@ constexpr const char* builtInScreen = R"json({
 	"root": { "id": "root", "color": "#f1f5f9", "children": [
 		{ "type": "column", "id": "board", "x": 8, "y": 8, "width": 140, "height": 184, "gap": 6, "scroll": "vertical",
 		  "color": "#e2e8f0", "children": [
-			{ "id": "card1", "height": 40, "color": "#6366f1", "radius": 6 },
-			{ "id": "card2", "height": 40, "color": "#22c55e", "radius": 6 },
-			{ "id": "card3", "height": 40, "color": "#f97316", "radius": 6 },
+			{ "id": "card1", "height": 40, "color": "#6366f1", "radius": 6, "elevation": 2,
+			  "drag": { "data": "card1", "momentum": true, "spring": "gentle" } },
+			{ "id": "card2", "height": 40, "color": "#22c55e", "radius": 6, "elevation": 8,
+			  "drag": { "data": "card2", "momentum": true, "spring": "bouncy" } },
+			{ "id": "card3", "height": 40, "color": "#f97316", "radius": 6, "elevation": 16,
+			  "drag": { "data": "card3", "momentum": true } },
 			{ "type": "label", "repeat": { "for": "row", "in": "state.rows" }, "text": "{{row}}" }
 		] },
 		{ "id": "menu", "x": 100, "y": 20, "width": 120, "height": 100, "radius": 10, "visible": "{{state.shown}}",
-		  "children": [
+		  "color": "#ffffffb3", "backdrop": { "blur": 16 }, "children": [
 			{ "type": "label", "text": "Menu" },
-			{ "id": "inner", "x": 10, "y": 40, "width": 80, "height": 40, "radius": 6 }
+			{ "id": "inner", "x": 10, "y": 40, "width": 80, "height": 40, "radius": 6, "color": "#ffffff80",
+			  "backdrop": { "blur": 32, "saturation": 1.4 } }
 		] },
-		{ "id": "tilted", "x": 230, "y": 20, "width": 70, "height": 50, "rotate": 8, "scale": 1.2 },
+		{ "id": "tilted", "x": 230, "y": 20, "width": 70, "height": 50, "rotate": 8, "scale": 1.2,
+		  "color": "#ffffff99", "backdrop": { "blur": 16 } },
 		{ "id": "cached", "x": 160, "y": 130, "width": 60, "height": 60, "cache": true, "color": "#0ea5e9",
-		  "children": [ { "id": "cachedGlass", "x": 10, "y": 10, "width": 40, "height": 40 } ] },
+		  "children": [ { "id": "cachedPane", "x": 10, "y": 10, "width": 40, "height": 40, "color": "#ffffff99",
+		                  "backdrop": { "blur": 16 } } ] },
 		{ "id": "faded", "x": 230, "y": 90, "width": 70, "height": 50, "opacity": 0.6, "color": "#a855f7",
-		  "children": [ { "id": "fadedGlass", "x": 10, "y": 10, "width": 50, "height": 30 } ] },
+		  "children": [ { "id": "fadedPane", "x": 10, "y": 10, "width": 50, "height": 30, "color": "#ffffff99",
+		                  "backdrop": { "blur": 16 } } ] },
 		{ "id": "thumbSource", "width": 60, "height": 40, "snapshot": "thumb", "color": "#eab308",
-		  "children": [ { "id": "snapGlass", "x": 5, "y": 5, "width": 50, "height": 30 } ] },
+		  "children": [ { "id": "snapPane", "x": 5, "y": 5, "width": 50, "height": 30, "color": "#ffffff99",
+		                  "backdrop": { "blur": 16 } } ] },
 		{ "type": "image", "source": "thumb", "x": 230, "y": 150, "width": 60, "height": 40 }
 	] }
 })json";
-
-/// Where the built-in screen's materials go, and which parts have a weight.
-struct Placement {
-	const char* id = "";   ///< The part.
-	const char* name = ""; ///< The kit's material it uses ("" for none).
-	bool weighed = false;  ///< Whether it has a weight.
-};
-
-/// The built-in screen's placements.
-constexpr std::array<Placement, 9U> placements{{
-    {"card1", "paper", true},
-    {"card2", "card", true},
-    {"card3", "metal", true},
-    {"menu", "glass", false},
-    {"inner", "frost", false},
-    {"tilted", "glass", false},
-    {"cachedGlass", "glass", false},
-    {"fadedGlass", "glass", false},
-    {"snapGlass", "glass", false},
-}};
-
-/// The look a kit material's name stands for, for when the document's materials are set on parts directly.
-/// @param name The kit's name.
-/// @return The look.
-affresco::MaterialLook kitLook(const std::string& name) {
-	using affresco::MaterialKind;
-	if(name == "glass") return {.kind = MaterialKind::Glass, .blur = 16.0f, .rim = 0.5f};
-	if(name == "frost") return {.kind = MaterialKind::Glass, .blur = 32.0f, .saturation = 1.4f};
-	if(name == "paper") return {.kind = MaterialKind::Paper, .grain = 0.1f, .elevation = 2.0f};
-	if(name == "card") return {.kind = MaterialKind::Paper, .elevation = 8.0f};
-	if(name == "metal") return {.kind = MaterialKind::Metal, .rim = 0.8f, .grain = 0.2f};
-	return {.kind = MaterialKind::Matte};
-}
-
-/// The built-in screen with its materials and weights written in: a "material" key on each part placed, and a
-/// "weight" ("mass" in its material's entry) through a "materials" section of its own.
-/// @return The document.
-std::string builtInWithMaterials() {
-	json document = json::parse(builtInScreen);
-	document["materials"] = {{"heavy", {{"base", "card"}, {"mass", 2.0}, {"bounce", 0.3}}}};
-	const auto place = [](auto& self, json& node, const Placement& placement) -> void {
-		if(node.contains("id") && node["id"] == placement.id) {
-			node["material"] = placement.weighed ? json("heavy") : json(placement.name);
-			return;
-		}
-		if(node.contains("children"))
-			for(json& child : node["children"]) self(self, child, placement);
-	};
-	for(const Placement& placement : placements) place(place, document["root"], placement);
-	return document.dump();
-}
 
 /// A number from a step: a JSON number, or "nan", "inf" or "-inf"; out of a float's range gives an infinity.
 /// @param value The value.
@@ -253,24 +206,20 @@ affresco::Application* drawing() {
 	return app;
 }
 
-/// Checks what any frame must keep: every part's material and weight within their ranges, the light within its,
-/// and at most eight glass parts blurred.
+/// Checks what any frame must keep: every part's backdrop within its ranges and never one that changes nothing, and at
+/// most eight parts blurred.
 /// @param side The window.
 void checkBounds(const Side& side) {
 	const auto walk = [](auto& self, const affresco::Panel& panel) -> void {
-		if(const affresco::MaterialLook* look = panel.material();
-		   look != nullptr && (look->kind == affresco::MaterialKind::None || *look != look->clamped()))
-			affresco::fuzz::broken("a part's material is within its ranges, and None is no material");
-		if(const affresco::Weight* weight = panel.weight(); weight != nullptr && *weight != weight->clamped())
-			affresco::fuzz::broken("a part's weight is within its ranges");
+		if(const affresco::Backdrop* backdrop = panel.backdrop();
+		   backdrop != nullptr && (backdrop->isIdentity() || *backdrop != backdrop->clamped()))
+			affresco::fuzz::broken("a part's backdrop is within its ranges, and one that changes nothing is none");
 		for(const auto& child : panel.children()) self(self, *child);
 	};
 	walk(walk, side.window->root());
-	const affresco::Light light = side.window->light();
-	if(!(light == light.clamped())) affresco::fuzz::broken("the window's light is within its ranges");
 	const affresco::FrameStatistics& frame = side.window->frameStatistics();
-	if(frame.backdropPasses > affresco::materialLimits::maxBlurredGlassPerFrame)
-		affresco::fuzz::broken("a frame blurs behind at most eight glass parts");
+	if(frame.backdropPasses > affresco::backdropLimits::maxBlurredPerFrame)
+		affresco::fuzz::broken("a frame blurs behind at most eight parts");
 	if(frame.backdropPasses > 0u && frame.backdropPixels == 0u) affresco::fuzz::broken("a backdrop pass copies pixels");
 }
 
@@ -330,7 +279,7 @@ void revise(Run& run, const json& revision) {
 	}
 }
 
-/// The revision a step stands for: a revision itself, a part's "material", the "materials" section or a token.
+/// The revision a step stands for: a revision itself, a part's "backdrop", "elevation", "color" or "drag", or a token.
 /// @param step The step.
 /// @return The revision, or null if the step is none of these.
 json revisionOf(const json& step) {
@@ -342,55 +291,39 @@ json revisionOf(const json& step) {
 	};
 	const auto object = [&step](const char* key) { return step.contains(key) && step[key].is_object(); };
 	if(object("revision")) return step["revision"];
-	if(pair("material")) return set("#" + step["material"][0].get<std::string>() + "/material", step["material"][1]);
-	if(object("materials")) return set("/materials", step["materials"]);
-	if(pair("materials")) return set("/materials/" + step["materials"][0].get<std::string>(), step["materials"][1]);
+	for(const char* key : {"backdrop", "elevation", "color", "drag"})
+		if(pair(key)) return set("#" + step[key][0].get<std::string>() + "/" + key, step[key][1]);
 	if(pair("token")) return set("/tokens/" + step["token"][0].get<std::string>(), step["token"][1]);
 	return nullptr;
 }
 
-/// The look a "look" step sets: [id, kind, blur, saturation, refraction, rim, grain, elevation, [r, g, b, a]]; any
-/// kind, even past the last, and any number, even NaN.
-/// @param list The step's value.
-/// @return The look, not yet clamped.
-affresco::MaterialLook lookOf(const json& list) {
-	const affresco::MaterialLook defaults{};
-	affresco::MaterialLook look;
-	const float kind = at(list, 1u);
-	look.kind = static_cast<affresco::MaterialKind>( // any byte: a kind past Matte must give no material
-	    std::isfinite(kind) && kind >= 0.0f ? static_cast<std::uint8_t>(std::fmod(kind, 256.0f)) : 0U);
-	look.blur = at(list, 2u, defaults.blur);
-	look.saturation = at(list, 3u, defaults.saturation);
-	look.refraction = at(list, 4u, defaults.refraction);
-	look.rim = at(list, 5u, defaults.rim);
-	look.grain = at(list, 6u, defaults.grain);
-	look.elevation = at(list, 7u, defaults.elevation);
-	if(list.size() > 8u && list[8].is_array()) {
-		const json& tint = list[8];
-		look.tint = {at(tint, 0u, 1.0f), at(tint, 1u, 1.0f), at(tint, 2u, 1.0f), at(tint, 3u, 0.7f)};
-	}
-	return look;
-}
-
-/// Sets what a step sets on a part or the window directly: a look, a weight or the light.
+/// Sets what a step sets on a part directly: a backdrop and a colour, or momentum.
 /// @param side The window.
 /// @param step The step.
 /// @return Whether the step was one of these.
 bool setDirectly(const Side& side, const json& step) {
-	if(step.contains("light") && step["light"].is_array()) {
-		const json& light = step["light"];
-		side.window->setLight(
-		    {.angle = at(light, 0u, 315.0f), .height = at(light, 1u, 55.0f), .warmth = at(light, 2u)});
-		return true;
-	}
-	const char* key = step.contains("look") ? "look" : step.contains("weight") ? "weight" : nullptr;
+	const char* key = step.contains("look") ? "look" : step.contains("spring") ? "spring" : nullptr;
 	if(key == nullptr || !step[key].is_array() || step[key].empty()) return false;
 	const json& list = step[key];
 	affresco::Panel* part = side.part(list[0]);
 	if(part == nullptr) return true;
-	if(std::string_view(key) == "look") part->setMaterial(lookOf(list)); // it must clamp; NaN and all
-	else if(list.size() == 1u) part->setWeight(std::nullopt);
-	else part->setWeight(affresco::Weight{at(list, 1u, 1.0f), at(list, 2u, 0.15f), at(list, 3u, 0.5f)});
+	if(std::string_view(key) == "spring") {
+		const float kind = at(list, 1u);
+		const auto spring = static_cast<affresco::DragSpring>( // any byte: one past Bouncy must move as Smooth does
+		    std::isfinite(kind) && kind >= 0.0f ? static_cast<std::uint8_t>(std::fmod(kind, 256.0f)) : 0U);
+		part->setMomentum(list.size() == 1u ? std::nullopt : std::optional(affresco::Momentum{spring}));
+		return true;
+	}
+	if(list.size() == 1u) {
+		part->setBackdrop(std::nullopt);
+		return true;
+	}
+	const affresco::Backdrop defaults{};
+	part->setBackdrop(affresco::Backdrop{at(list, 1u, defaults.blur), at(list, 2u, defaults.saturation)}); // NaN too
+	if(list.size() > 3u && list[3].is_array()) {
+		const json& tint = list[3];
+		part->setColor({at(tint, 0u, 1.0f), at(tint, 1u, 1.0f), at(tint, 2u, 1.0f), at(tint, 3u, 0.7f)});
+	}
 	return true;
 }
 
@@ -474,7 +407,7 @@ void runDrag(Run& run, const json& value) {
 void runStep(Run& run, const json& step) {
 	if(!step.is_object()) return;
 	if(step.contains("wait")) return wait(run, milliseconds(step["wait"], 300.0));
-	if(step.contains("drag")) return runDrag(run, step["drag"]);
+	if(step.contains("drag") && step["drag"].is_object()) return runDrag(run, step["drag"]);
 	if(const json revision = revisionOf(step); !revision.is_null()) return revise(run, revision);
 	for(Side& side : run.sides) {
 		if(!setDirectly(side, step) && !routePointer(side, step) && !driveCarry(side, step)) return;
@@ -537,38 +470,13 @@ void runOut(Run& run, bool builtIn) {
 		affresco::fuzz::broken("settled, a window draws nothing more");
 }
 
-/// Sets the built-in screen's materials and weights on its parts directly, for a format that doesn't read them.
-/// @param side The window.
-void builtInLooks(const Side& side) {
-	for(const Placement& placement : placements) {
-		affresco::Panel* part = side.window->root().findById(placement.id);
-		if(part == nullptr) continue;
-		part->setMaterial(kitLook(placement.name));
-		if(placement.weighed) part->setWeight(affresco::Weight{.mass = 2.0f, .bounce = 0.3f});
-	}
-	side.window->render();
-}
-
-/// Loads the screen on one window: the input's, or the built-in one, its materials in the document if the format reads
-/// them, else set on the parts.
+/// Loads the screen on one window: the input's, or the built-in one.
 /// @param side The window.
 /// @param document The input's document, or "" for the built-in one.
 /// @return false if the document is refused.
 bool loadSide(Side& side, const std::string& document) {
 	if(!document.empty()) return side.load(document);
-	static const bool documentHasMaterials = [] { // the format reads materials once g11c is in: tried once
-		const affresco::detail::ManualClock clock;
-		const std::unique_ptr<affresco::Window> window = affresco::detail::createHeadlessWindow(64, 64, clock);
-		try {
-			affresco::Screen::fromString(builtInWithMaterials()).build(*window);
-			return true;
-		} catch(const affresco::DocumentError&) {
-			return false;
-		}
-	}();
-	if(documentHasMaterials) return side.load(builtInWithMaterials());
 	if(!side.load(builtInScreen)) affresco::fuzz::broken("the built-in screen loads");
-	builtInLooks(side);
 	return true;
 }
 
@@ -586,7 +494,7 @@ bool open(Run& run, const std::string& document, bool pixels) {
 	if(app == nullptr) return true;
 	Side& drawn = run.sides.emplace_back();
 	drawn.clock = &drawingClock();
-	drawn.window = &app->createWindow("materials", windowWidth, windowHeight);
+	drawn.window = &app->createWindow("style", windowWidth, windowHeight);
 	return loadSide(drawn, document);
 }
 

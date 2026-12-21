@@ -48,7 +48,7 @@ struct Carry::Impl {
 	Impl& operator=(Impl&&) = delete;
 
 	/// Lifts a part: from where it is drawn, in flight above the rest.
-	/// @param carried The part, which has a weight.
+	/// @param carried The part, which has momentum.
 	/// @param pointer Where the pointer is.
 	void lift(Panel& carried, Vec2 pointer);
 	/// Steps the spring to the last fixed step at or before the window's clock, towards the target it had.
@@ -85,7 +85,7 @@ struct Carry::Impl {
 	Window& window;               ///< The window carried in; it outlives the carry.
 	CarryStatistics statistics{}; ///< See Carry::statistics().
 	Panel* part = nullptr;        ///< See Carry::part(); in the window's tree while set.
-	Weight weight{};              ///< The part's weight, at the lift.
+	detail::SpringValues values{}; ///< The numbers of the part's spring, at the lift.
 	std::optional<detail::Spring> spring{}; ///< Its spring, while a part is carried.
 	Vec2 grab{};                            ///< The pointer's offset from the part's drawn top left, at the lift.
 	Vec2 target{};                          ///< Where its top left goes: the pointer less the grab, in window units.

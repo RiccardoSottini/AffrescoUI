@@ -31822,11 +31822,11 @@ checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.chi
 validate: passes
 == tests/unit/fixtures/flick/board.screen.json
 == tests/unit/fixtures/flick/board.screen.json | a state key read renamed
-check: actions.land[1].to: 'state.renamed_drops' doesn't exist (state has columns, cards, drops, to, flick, at, weighs)
-rules: actions.land[1].to: 'state.renamed_drops' doesn't exist (state has columns, cards, drops, to, flick, at, weighs)
+check: actions.land[1].to: 'state.renamed_drops' doesn't exist (state has columns, cards, drops, to, flick, at)
+rules: actions.land[1].to: 'state.renamed_drops' doesn't exist (state has columns, cards, drops, to, flick, at)
 == tests/unit/fixtures/flick/board.screen.json | actions.land deleted
-check: root.children[0].children[0].onDrop.run: unknown action 'land' (defined: weigh)
-rules: root.children[0].children[0].onDrop.run: unknown action 'land' (defined: weigh)
+check: root.children[0].children[0].onDrop.run: unknown action 'land' (defined: none)
+rules: root.children[0].children[0].onDrop.run: unknown action 'land' (defined: none)
 == tests/unit/fixtures/flick/board.screen.json | a duplicate id
 check: root.children[1]: id 'board' is taken by root.children[0] (an id names one node: give this one another)
 rules: root.children[1]: id 'board' is taken by root.children[0] (an id names one node: give this one another)
@@ -31862,6 +31862,10 @@ checkChange: passes
 checkOwnChange: passes
 validate: passes
 -- an action removed
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[0].onDrop.run: unknown action 'land' (defined: none)
+validate: passes
+-- an action changed
 checkChange: passes
 checkOwnChange: passes
 validate: passes
@@ -31874,12 +31878,12 @@ checkChange: passes
 checkOwnChange: passes
 validate: passes
 -- a state key read renamed
-checkChange: throws: AffrescoUI screen: revision: the checker found: actions.land[1].to: 'state.renamed_drops' doesn't exist (state has columns, cards, drops, to, flick, at, weighs)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.land[1].to: 'state.renamed_drops' doesn't exist (state has columns, cards, drops, to, flick, at, weighs)
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.land[1].to: 'state.renamed_drops' doesn't exist (state has columns, cards, drops, to, flick, at)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.land[1].to: 'state.renamed_drops' doesn't exist (state has columns, cards, drops, to, flick, at)
 validate: passes
 -- actions.land deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[0].onDrop.run: unknown action 'land' (defined: weigh)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[0].onDrop.run: unknown action 'land' (defined: none)
 validate: passes
 -- a duplicate id
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'board' is taken by root.children[0] (an id names one node: give this one another)

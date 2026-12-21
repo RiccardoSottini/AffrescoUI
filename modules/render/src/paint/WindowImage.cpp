@@ -47,8 +47,8 @@ std::shared_ptr<const Bitmap> Window::drawImage(Panel& panel, float scale, Vec2 
 		throw std::invalid_argument("renderToImage: the image would be larger than " + std::to_string(limits.side) +
 		                            " pixels a side");
 
-	const detail::Frame frame{panel, {},    nullptr, frameWidth, frameHeight, layoutPass_,         paintGeneration_,
-	                          {},    false, false,   {},         light_,      reducedTransparency_};
+	const detail::Frame frame{panel, {}, nullptr, frameWidth, frameHeight, layoutPass_, paintGeneration_,
+	                          {},    false, false, {}, reducedTransparency_};
 	const std::vector<std::uint8_t> rgb = renderer_->drawFromScratch(frame, size);
 	const std::vector<std::uint8_t> rgba = detail::cropToRgba(rgb, size.width, crop);
 	if(rgba.empty()) return nullptr; // no pixels: larger than the driver allows

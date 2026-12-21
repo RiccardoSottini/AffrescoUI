@@ -10,7 +10,7 @@
 #include "HostOptions.hpp"
 #include "Layers.hpp"
 #include "Lenses.hpp"
-#include "Pigments.hpp"
+#include "Style.hpp"
 #include "Portals.hpp"
 #include "Sculpt.hpp"
 #include "Toolbox.hpp"
@@ -100,7 +100,7 @@ private:
 	std::unique_ptr<Lenses> lenses_;         ///< Its lens chooser, or nullptr on a screenshot run.
 	std::unique_ptr<Forms> forms_;           ///< Its form chooser, or nullptr on a screenshot run.
 	std::unique_ptr<Portals> portals_;       ///< Its portals, or nullptr where it has none (portals()).
-	std::unique_ptr<Pigments> pigments_;     ///< Its Pigments tool, or nullptr on a screenshot run.
+	std::unique_ptr<Style> style_;           ///< Its Style tool, or nullptr on a screenshot run.
 	std::unique_ptr<Layers> layers_;         ///< Its layers, or nullptr where it has none.
 	std::unique_ptr<Toolbox> toolbox_;       ///< Its Toolbox's tools, or nullptr on a screenshot run.
 	std::unique_ptr<Wiring> wiring_;         ///< Its Wire tool's side, or nullptr on a screenshot run.

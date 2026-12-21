@@ -1,16 +1,18 @@
 /// @file
-/// host::Pigments (Pigments.hpp): the pick, the chooser it opens by the part picked, the gesture a choice makes, and
-/// what a refused or asked one tells the person.
+/// host::Style (Style.hpp): the pick, the chooser it opens by the part picked, the gesture a choice makes, and what
+/// a refused or asked one tells the person.
 
-#include "Pigments.hpp"
+#include "Style.hpp"
 
 #include "Sculpt.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <map>
+#include <string_view>
 #include <utility>
 
 namespace host {
@@ -26,17 +28,12 @@ struct Named {
 	double value;           ///< Its number.
 };
 
-/// The Weight chip's choices: None leaves the material's own weight.
-constexpr std::array<Named, 5> weightChoices{
-    {{"None", 0.0}, {"Light", 0.5}, {"Normal", 1.0}, {"Heavy", 2.0}, {"Heaviest", 4.0}}};
-/// The Frost chip's choices, for glass: how much what is behind blurs.
-constexpr std::array<Named, 3> frostChoices{{{"Clear", 8.0}, {"Frosted", 20.0}, {"Heavy", 36.0}}};
-/// The Frost chip's choice shown when the part's glass writes none: the middle one.
-constexpr std::size_t unwrittenFrost = 1;
-/// The Light chip's choices: where the light comes from, in degrees clockwise from the top.
-constexpr std::array<Named, 5> lightChoices{
-    {{"Top left", 315.0}, {"Top", 0.0}, {"Top right", 45.0}, {"Left", 270.0}, {"Right", 90.0}}};
-constexpr double fullTurn = 360.0; ///< Degrees in a turn.
+/// The Translucent chip's choices: how much what is behind blurs; Off takes the backdrop off.
+constexpr std::array<Named, 4> blurChoices{{{"Off", 0.0}, {"Light", 8.0}, {"Medium", 20.0}, {"Strong", 36.0}}};
+/// The Elevation chip's choices: how raised the part stands; None takes it off.
+constexpr std::array<Named, 4> elevationChoices{{{"None", 0.0}, {"Low", 2.0}, {"Medium", 8.0}, {"High", 16.0}}};
+/// The Momentum chip's choices: Off, then each spring (format's names, the default first).
+constexpr std::array<std::string_view, 5> springChoices{"", "smooth", "gentle", "snappy", "bouncy"};
 
 /// A number as a chip shows it and the document keeps it: an integer when it is one.
 /// @param value The number.
@@ -47,8 +44,8 @@ affresco::json numberJson(double value) {
 	return value;
 }
 
-/// What a material name is called in the chooser: "glass" is "Glass".
-/// @param name The name.
+/// What a word is called in the chooser: "gentle" is "Gentle".
+/// @param name The word.
 /// @return Its label.
 std::string labelOf(std::string name) {
 	if(!name.empty()) name[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(name[0])));
@@ -76,46 +73,23 @@ std::string spokenName(const affresco::json& node) {
 	return words;
 }
 
-/// The name a material value uses: itself, or its `use`.
-/// @param material A name, `{use, ...}` or null.
-/// @return The name, or "" for none.
-std::string nameOf(const affresco::json& material) {
-	if(material.is_string()) return material.get<std::string>();
-	if(material.is_object() && material.value("use", affresco::json()).is_string()) return material["use"];
-	return {};
-}
-
-/// Whether a material is glass: glass itself, or an app's material made from it (its `base`).
-/// @param document The document as built.
-/// @param name The material's name.
-/// @return true if so.
-bool isGlass(const affresco::json& document, const std::string& name) {
-	if(name == "glass") return true;
-	const affresco::json materials = document.value("materials", affresco::json());
-	const affresco::json own = materials.is_object() ? materials.value(name, affresco::json()) : affresco::json();
-	return own.is_object() && own.value("base", std::string()) == "glass";
-}
-
 /// A chip of named numbers, with the one a value is marked (or the value itself added, when none is it).
 /// @param role What it is known by.
 /// @param label Its name.
-/// @param names The choices.
-/// @param value The value now, or null for none.
-/// @param unwritten The choice marked when there is no value.
+/// @param names The choices; the first is 0, for none.
+/// @param now The value now, 0 for none.
 /// @param values Gets each choice's number.
 /// @return The chip.
 template <std::size_t N>
-affresco::ChooseChip chipOf(std::string role, std::string label, const std::array<Named, N>& names,
-                            const affresco::json& value, std::size_t unwritten, std::vector<double>& values) {
-	affresco::ChooseChip chip{.role = std::move(role), .label = std::move(label), .choices = {}, .selected = unwritten};
+affresco::ChooseChip chipOf(std::string role, std::string label, const std::array<Named, N>& names, double now,
+                            std::vector<double>& values) {
+	affresco::ChooseChip chip{.role = std::move(role), .label = std::move(label), .choices = {}, .selected = 0};
 	for(const Named& named : names) {
 		chip.choices.emplace_back(named.label);
 		values.push_back(named.value);
 	}
-	if(!value.is_number()) return chip;
-	const double now = value.get<double>();
 	const auto found = std::ranges::find(values, now);
-	if(found != values.end() && (found != values.begin() || now != 0.0)) {
+	if(found != values.end()) {
 		chip.selected = static_cast<std::size_t>(found - values.begin());
 		return chip;
 	}
@@ -123,39 +97,6 @@ affresco::ChooseChip chipOf(std::string role, std::string label, const std::arra
 	values.push_back(now);
 	chip.selected = values.size() - 1U;
 	return chip;
-}
-
-/// The Light chip's choice nearest an angle, around the circle.
-/// @param angle Degrees clockwise from the top.
-/// @return The choice's place.
-std::size_t nearestLight(double angle) {
-	std::size_t nearest = 0;
-	double least = fullTurn;
-	for(std::size_t i = 0; i < lightChoices.size(); ++i) {
-		double apart = std::fmod(std::abs(angle - lightChoices[i].value), fullTurn);
-		apart = std::min(apart, fullTurn - apart);
-		if(apart < least) {
-			least = apart;
-			nearest = i;
-		}
-	}
-	return nearest;
-}
-
-/// The chooser on the window's background: its one light.
-/// @param area The window's area.
-/// @param lightAngle Where the light comes from now.
-/// @return The offer.
-PigmentsOffer lightOffer(affresco::Rect area, float lightAngle) {
-	PigmentsOffer offer;
-	offer.light = true;
-	offer.options.area = area;
-	offer.options.options = {{.id = "light", .label = "Light", .icon = {}, .note = {}}};
-	offer.options.caption = "Where the window's light comes from";
-	offer.options.chips.push_back(
-	    chipOf("light", "Light", lightChoices, affresco::json(), nearestLight(lightAngle), offer.angles));
-	offer.shownChoices = {offer.options.chips.front().selected};
-	return offer;
 }
 
 /// The parts the window shows from one written node: every item of a repeat, else one.
@@ -183,119 +124,92 @@ affresco::Panel& topOf(const affresco::Panel& part) {
 	return *top;
 }
 
-/// Offers None, the built-in materials and the app's own, and marks the part's current one (offered too when it is
-/// neither, so that it stays).
-/// @param offer The offer, its `current` set; gets its options, `materials` and the selected option.
-/// @param document The document as built.
-void offerMaterials(PigmentsOffer& offer, const affresco::json& document) {
-	offer.options.options.push_back({.id = "none", .label = "None", .icon = {}, .note = {}});
-	offer.materials.emplace_back();
-	for(const std::string_view name : builtInMaterials) {
-		offer.options.options.push_back(
-		    {.id = std::string(name), .label = labelOf(std::string(name)), .icon = {}, .note = {}});
-		offer.materials.emplace_back(name);
-	}
-	const affresco::json own = document.value("materials", affresco::json());
-	if(own.is_object())
-		for(const auto& [name, material] : own.items()) {
-			if(std::ranges::find(builtInMaterials, name) != builtInMaterials.end()) continue;
-			const std::string about = material.is_object() ? material.value("about", std::string()) : std::string();
-			offer.options.options.push_back({.id = name, .label = labelOf(name), .icon = {}, .note = about});
-			offer.materials.emplace_back(name);
-		}
-	const std::string current = nameOf(offer.current);
-	const auto marked =
-	    std::ranges::find(offer.materials, current.empty() ? affresco::json() : affresco::json(current));
-	offer.options.selected = static_cast<std::size_t>(marked - offer.materials.begin());
-	if(marked != offer.materials.end()) return;
-	offer.options.options.push_back({.id = current, .label = labelOf(current), .icon = {}, .note = {}});
-	offer.materials.emplace_back(current);
-}
-
-/// Offers the Weight chip and, for glass, the Frost chip, each at the part's current value.
-/// @param offer The offer, its `current` set; gets its chips, their numbers and the choices they show.
-/// @param document The document as built.
-void offerChips(PigmentsOffer& offer, const affresco::json& document) {
-	const affresco::json tuned = offer.current.is_object() ? offer.current : affresco::json::object();
+/// Offers the Translucent chip at the part's backdrop now: its blur, 0 for none or one that only changes saturation.
+/// @param offer The offer; gets the chip and its backdrops.
+/// @param node The part's node as written.
+void offerTranslucent(StyleOffer& offer, const affresco::json& node) {
+	const affresco::json backdrop = node.value("backdrop", affresco::json());
+	const affresco::json blur = backdrop.is_object() ? backdrop.value("blur", affresco::json()) : affresco::json();
+	std::vector<double> blurs;
 	offer.options.chips.push_back(
-	    chipOf("weight", "Weight", weightChoices, tuned.value("mass", affresco::json()), 0, offer.weights));
-	if(isGlass(document, nameOf(offer.current))) {
-		offer.frostChip = offer.options.chips.size();
-		offer.options.chips.push_back(chipOf("frost", "Frost", frostChoices, tuned.value("blur", affresco::json()),
-		                                     unwrittenFrost, offer.frosts));
-	}
-	for(const affresco::ChooseChip& chip : offer.options.chips) offer.shownChoices.push_back(chip.selected);
+	    chipOf("translucent", "Translucent", blurChoices, blur.is_number() ? blur.get<double>() : 0.0, blurs));
+	for(const double value : blurs)
+		offer.backdrops.push_back(value > 0.0 ? affresco::json{{"blur", numberJson(value)}} : affresco::json());
+	const std::size_t shown = offer.options.chips.back().selected;
+	if(shown < offer.backdrops.size() && backdrop.is_object() && shown != 0)
+		offer.backdrops[shown] = backdrop; // as written, its saturation included
 }
 
-/// The material a choice of a named material makes, tuned by the chips: the part's other values stay when it keeps
-/// its material; Frost is written once it is turned, or when the part writes it already.
-/// @param offer The offer.
-/// @param chosen What the person chose.
-/// @param name The material chosen.
-/// @return A name alone, or `{use, ...}` when anything is tuned.
-affresco::json tunedMaterial(const PigmentsOffer& offer, const affresco::ChooseResult& chosen,
-                             const std::string& name) {
-	const bool same = nameOf(offer.current) == name;
-	affresco::json tuned = same && offer.current.is_object() ? offer.current : affresco::json{{"use", name}};
-	const double weight = offer.weights[std::min(chosen.chips[offer.weightChip], offer.weights.size() - 1U)];
-	if(weight == 0.0) tuned.erase("mass");
-	else tuned["mass"] = numberJson(weight);
-	if(offer.frostChip && same) {
-		const std::size_t frost = std::min(chosen.chips[*offer.frostChip], offer.frosts.size() - 1U);
-		if(frost != offer.shownChoices[*offer.frostChip] || tuned.contains("blur"))
-			tuned["blur"] = numberJson(offer.frosts[frost]);
+/// Offers the Momentum chip, for a part with a drag: Off or its spring now.
+/// @param offer The offer; gets the chip, its place and its springs.
+/// @param node The part's node as written.
+void offerMomentum(StyleOffer& offer, const affresco::json& node) {
+	const affresco::json drag = node.value("drag", affresco::json());
+	if(!drag.is_object()) return;
+	const bool moving = drag.value("momentum", false);
+	const std::string now = moving ? drag.value("spring", std::string(springChoices[1])) : std::string();
+	affresco::ChooseChip chip{.role = "momentum", .label = "Momentum", .choices = {}, .selected = 0};
+	for(const std::string_view spring : springChoices) {
+		chip.choices.push_back(spring.empty() ? std::string("Off") : labelOf(std::string(spring)));
+		offer.springs.emplace_back(spring);
+		if(spring == now) chip.selected = offer.springs.size() - 1U;
 	}
-	return tuned.size() == 1 ? affresco::json(name) : std::move(tuned);
+	offer.momentumChip = offer.options.chips.size();
+	offer.options.chips.push_back(std::move(chip));
 }
 
 } // namespace
 
-std::string pigmentsReach(const std::string& name, std::size_t count) {
+std::string styleReach(const std::string& name, std::size_t count) {
 	if(count <= 1) return "Only " + name;
 	std::string many = name.starts_with("the ") ? name.substr(4) : name; // NOLINT(*-magic-numbers): "the "
 	if(many.ends_with('s') || many.ends_with('x') || many.ends_with("ch") || many.ends_with("sh")) many += "e";
 	return "All " + std::to_string(count) + " " + many + "s";
 }
 
-PigmentsOffer pigmentsOffer(affresco::Screen& screen, const affresco::Panel& part, float lightAngle) {
+StyleOffer styleOffer(affresco::Screen& screen, const affresco::Panel& part) {
 	const affresco::json record = screen.describePart(part);
 	const std::string pointer =
 	    record.is_object() && record.value("pointer", affresco::json()).is_string() ? record["pointer"] : "";
-	const affresco::Rect area = part.screenBounds();
-	if(pointer.empty() || pointer == "/root") return lightOffer(area, lightAngle);
 	const affresco::json& document = screen.versions().document();
-	const affresco::json node = document.value(affresco::json::json_pointer(pointer), affresco::json());
-	PigmentsOffer offer;
-	const std::string address = record.value("node", std::string());
+	const affresco::json node =
+	    pointer.empty() ? affresco::json() : document.value(affresco::json::json_pointer(pointer), affresco::json());
+	StyleOffer offer;
+	const std::string address = record.is_object() ? record.value("node", std::string()) : std::string();
 	offer.address = address.starts_with('#') ? address : pointer;
-	offer.current = node.is_object() ? node.value("material", affresco::json()) : affresco::json();
-	offer.options.area = area;
-	offerMaterials(offer, document);
-	offerChips(offer, document);
-	const auto repeat = record.find("repeat");
-	const bool repeated = repeat != record.end() && repeat->is_array() && !repeat->empty();
+	offer.options.area = part.screenBounds();
+	offer.options.options = {{.id = "apply", .label = "Apply", .icon = {}, .note = {}}};
+	const affresco::json written = node.is_object() ? node : affresco::json::object();
+	offerTranslucent(offer, written);
+	const affresco::json elevation = written.value("elevation", affresco::json());
+	offer.options.chips.push_back(chipOf("elevation", "Elevation", elevationChoices,
+	                                     elevation.is_number() ? elevation.get<double>() : 0.0, offer.elevations));
+	offerMomentum(offer, written);
+	for(const affresco::ChooseChip& chip : offer.options.chips) offer.shownChoices.push_back(chip.selected);
+	const auto repeat = record.is_object() ? record.find("repeat") : record.end();
+	const bool repeated = record.is_object() && repeat != record.end() && repeat->is_array() && !repeat->empty();
 	offer.options.caption =
-	    pigmentsReach(spokenName(node), repeated ? builtFrom(screen, topOf(part), pointer) : std::size_t{1});
+	    styleReach(spokenName(node), repeated ? builtFrom(screen, topOf(part), pointer) : std::size_t{1});
 	return offer;
 }
 
-std::optional<affresco::Gesture> pigmentsGesture(const PigmentsOffer& offer, const affresco::ChooseResult& chosen) {
-	if(chosen.closed || chosen.chips.size() != offer.shownChoices.size()) return std::nullopt;
-	if(offer.light) {
-		const std::size_t choice = chosen.chips.front();
-		if(choice == offer.shownChoices.front() || choice >= offer.angles.size()) return std::nullopt;
-		return affresco::Gesture{.kind = affresco::GestureKind::Light, .lightAngle = offer.angles[choice]};
-	}
-	if(chosen.option >= offer.materials.size()) return std::nullopt;
-	const affresco::json& picked = offer.materials[chosen.option];
-	affresco::json material = picked.is_string() ? tunedMaterial(offer, chosen, picked.get<std::string>()) : picked;
-	if(material == offer.current) return std::nullopt;
+std::optional<affresco::Gesture> styleGesture(const StyleOffer& offer, const affresco::ChooseResult& chosen) {
+	if(chosen.closed || chosen.chips.size() != offer.shownChoices.size() || offer.address.empty()) return std::nullopt;
+	const auto turned = [&](std::size_t chip) { return chosen.chips[chip] != offer.shownChoices[chip]; };
+	affresco::GestureStyle style;
+	if(turned(translucentChip))
+		style.backdrop = offer.backdrops[std::min(chosen.chips[translucentChip], offer.backdrops.size() - 1U)];
+	if(turned(elevationChip))
+		style.elevation = offer.elevations[std::min(chosen.chips[elevationChip], offer.elevations.size() - 1U)];
+	if(offer.momentumChip && turned(*offer.momentumChip))
+		style.momentum = offer.springs[std::min(chosen.chips[*offer.momentumChip], offer.springs.size() - 1U)];
+	if(!style.backdrop && !style.elevation && !style.momentum) return std::nullopt;
 	return affresco::Gesture{
-	    .kind = affresco::GestureKind::Material, .addresses = {offer.address}, .material = std::move(material)};
+	    .kind = affresco::GestureKind::Style, .addresses = {offer.address}, .style = std::move(style)};
 }
 
-/// What a Pigments tool holds, shared weakly with its pick's and chooser's callbacks.
-struct Pigments::State {
+/// What a Style tool holds, shared weakly with its pick's and chooser's callbacks.
+struct Style::State {
 	affresco::Screen& screen;                   ///< The app's screen.
 	affresco::Window& window;                   ///< Its window.
 	std::uint64_t picking = 0;                  ///< The pick's id while it runs, or 0.
@@ -309,12 +223,12 @@ struct Pigments::State {
 	/// @param windowIn Its window.
 	State(affresco::Screen& screenIn, affresco::Window& windowIn) : screen(screenIn), window(windowIn) {}
 
-	/// The part a hit panel offers: the nearest with an address, else the window's background.
+	/// The part a hit panel offers: the nearest with an address of its own.
 	/// @param hit The panel under the pointer, or nullptr.
-	/// @return The part.
+	/// @return The part, or nullptr for none (the window's background).
 	[[nodiscard]] affresco::Panel* candidate(affresco::Panel* hit) const {
 		affresco::Panel* part = screen.partOf(hit);
-		return part != nullptr ? part : &window.root();
+		return part == &window.root() ? nullptr : part;
 	}
 
 	/// What a choice on a part reaches, as the pick shows it beside the part.
@@ -323,24 +237,24 @@ struct Pigments::State {
 	std::string captionOf(const affresco::Panel& part) {
 		const affresco::json record = screen.describePart(part);
 		const std::string pointer = record.is_object() ? record.value("pointer", std::string()) : std::string();
-		if(pointer.empty() || pointer == "/root") return "The light";
+		if(pointer.empty()) return {};
 		const auto known = reach.find(pointer);
 		if(known != reach.end()) return known->second;
-		return reach[pointer] = pigmentsOffer(screen, part, window.light().angle).options.caption;
+		return reach[pointer] = styleOffer(screen, part).options.caption;
 	}
 
 	/// Opens the chooser by a part.
 	/// @param part The part picked.
 	/// @param weak The state, which may be gone when the choice ends.
 	void open(const affresco::Panel& part, const std::weak_ptr<State>& weak) {
-		PigmentsOffer offer = pigmentsOffer(screen, part, window.light().angle);
+		StyleOffer offer = styleOffer(screen, part);
 		affresco::ChooseOptions options = offer.options;
 		choosing =
 		    window.choose(std::move(options), [weak, offer = std::move(offer)](const affresco::ChooseResult& chosen) {
 			    const std::shared_ptr<State> alive = weak.lock();
 			    if(!alive) return;
 			    alive->choosing = 0;
-			    const std::optional<affresco::Gesture> gesture = pigmentsGesture(offer, chosen);
+			    const std::optional<affresco::Gesture> gesture = styleGesture(offer, chosen);
 			    if(!gesture) return;
 			    const affresco::SculptResult result = alive->screen.sculpt(*gesture);
 			    if(result.outcome == affresco::SculptOutcome::Landed && result.revision > 0)
@@ -369,7 +283,7 @@ struct Pigments::State {
 			                          .options = {{.id = "ok", .label = "OK", .icon = {}, .note = {}}},
 			                          .selected = 0,
 			                          .chips = {},
-			                          .caption = "Pigments can't undo that: " + error},
+			                          .caption = "Style can't undo that: " + error},
 			                         [](const affresco::ChooseResult&) {});
 	}
 
@@ -408,22 +322,22 @@ struct Pigments::State {
 	}
 };
 
-Pigments::Pigments(affresco::Screen& screen, affresco::Window& window)
+Style::Style(affresco::Screen& screen, affresco::Window& window)
     : state_(std::make_shared<State>(screen, window)) {
 	state_->keys = window.onKey.connect([state = state_.get()](const affresco::KeyEvent& event) { state->key(event); });
 }
 
-Pigments::~Pigments() {
+Style::~Style() {
 	state_->window.onKey.disconnect(state_->keys);
 	state_->window.cancelPick(state_->picking);
 	state_->window.cancelChoose(state_->choosing);
 }
 
-void Pigments::start() {
+void Style::start() {
 	State& state = *state_;
 	state.reach.clear(); // the document may have changed since the last pick
 	affresco::PickOptions options;
-	options.hint = "Point at a part to choose what it is made of";
+	options.hint = "Point at a part to style it";
 	options.candidate = [weak = std::weak_ptr<State>(state_)](affresco::Panel* hit) -> affresco::Panel* {
 		const std::shared_ptr<State> alive = weak.lock();
 		return alive ? alive->candidate(hit) : nullptr;

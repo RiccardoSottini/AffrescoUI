@@ -8,7 +8,6 @@
 #include <affresco/render/Accessibility.hpp>
 #include <affresco/render/Controls.hpp>
 #include <affresco/render/Label.hpp>
-#include <affresco/render/Material.hpp>
 #include <affresco/render/TextEditor.hpp>
 #include <affresco/render/Window.hpp>
 
@@ -96,14 +95,22 @@ bool isHovered(const Panel& panel) {
 	return false;
 }
 
-/// The kind of a panel's material as a document names a material's base (`glass`, `paper`, `metal`, `matte`).
+/// A panel's backdrop as a document writes it.
 /// @param panel The node.
-/// @return The name, or null without a material.
-json materialOf(const Panel& panel) {
-	static constexpr std::array<std::string_view, 5> kinds = {"", "glass", "paper", "metal", "matte"};
-	const MaterialLook* look = panel.material();
-	const auto kind = look ? static_cast<std::size_t>(look->kind) : 0U;
-	return kind == 0U || kind >= kinds.size() ? json() : json(std::string(kinds.at(kind)));
+/// @return `{"blur", "saturation"}`, or null without one.
+json backdropOf(const Panel& panel) {
+	const Backdrop* backdrop = panel.backdrop();
+	return backdrop ? json{{"blur", backdrop->blur}, {"saturation", backdrop->saturation}} : json();
+}
+
+/// The spring of a panel's momentum, as its drag names it (`smooth`, `gentle`, `snappy`, `bouncy`).
+/// @param panel The node.
+/// @return The name, or null without momentum.
+json momentumOf(const Panel& panel) {
+	static constexpr std::array<std::string_view, 4> springs = {"smooth", "gentle", "snappy", "bouncy"};
+	const Momentum* momentum = panel.momentum();
+	const auto spring = momentum ? static_cast<std::size_t>(momentum->spring) : springs.size();
+	return spring < springs.size() ? json(std::string(springs.at(spring))) : json();
 }
 
 /// Reads a property every panel has.
@@ -130,8 +137,8 @@ constexpr std::array<std::pair<std::string_view, Reader>, 20> everyPanel = {{
     {"name", [](const Panel& panel) { return json(accessibleName(panel)); }},
     {"description", [](const Panel& panel) { return json(panel.accessibleDescription()); }},
     {"disabled", [](const Panel& panel) { return json(panel.accessibleState().disabled); }},
-    {"material", materialOf},
-    {"mass", [](const Panel& panel) { return panel.weight() ? json(panel.weight()->mass) : json(); }},
+    {"backdrop", backdropOf},
+    {"momentum", momentumOf},
 }};
 
 /// Reads a property that every panel has, or that its kind of panel has.

@@ -125,22 +125,21 @@ const char* const portalRules =
     "on their desktop with that, or with a revision adding such a button; never open a window yourself. Nothing you "
     "read shows a portal.";
 
-const char* const materialRules =
-    "A part may be made of a material instead of its colour: glass (frosted: it blurs what is drawn behind it), "
-    "paper, metal or matte. Name the kit's (glass, frost, paper, card, metal, matte) or one in the document's "
-    "\"materials\" ({\"menu\": {\"base\": \"glass\", \"about\": \"what it is for\", \"blur\": 24}}), or tune one "
-    "on the part: \"material\": \"frost\", or {\"use\": \"card\", \"mass\": 2}; null removes it. Values: tint, blur, "
-    "saturation, refraction, rim, grain and elevation (its look); mass, bounce and friction (its weight: a dragged "
-    "part is carried and settles on a spring). \"Heavier\" raises mass on that part's material (\"bouncier\": "
-    "bounce), written on the part as {\"use\": its material, \"mass\": ...}. The light is the tokens kit.lightAngle "
-    "(degrees, 315 the top left), kit.lightHeight and kit.lightWarmth, changed like any token. Glass shows only "
-    "over content (menus, overlays, parts drawn over others): beside the content it is only a tint, and at most 8 "
-    "glass parts are blurred. Never write a shader: a material is these values only.";
+const char* const styleRules =
+    "Three properties style a part as people expect. \"Translucent\", \"frosted\" or \"see-through\": "
+    "\"backdrop\": {\"blur\": 20} (0 to 48; \"saturation\" 0 to 2) blurs what the window draws behind the part, "
+    "under its own \"color\", which must be see-through to show it: give it an alpha (\"#1e293bcc\"), as CSS's "
+    "backdrop-filter. It shows only where content is behind (menus, overlays, a header over a list), at most 8 "
+    "parts a frame, and is drawn opaque when the person asks the system for reduced transparency. \"A shadow\", "
+    "\"raised\" or \"lifted\": \"elevation\": 8 (0 to 24), a soft shadow straight down; a part's own \"shadow\" "
+    "wins; \"hover\": {\"elevation\": 8} lifts it under the pointer. \"Heavier\", \"physical\" or \"bouncier\" "
+    "when dragged: in the part's \"drag\", \"momentum\": true (carried on a spring, a quick throw flies on) and "
+    "\"spring\": \"gentle\" (heavier, slower), \"snappy\" (quick), \"bouncy\" (overshoots) or \"smooth\" (the "
+    "default); only a part with \"drag\" can have it. Never write a shader for these.";
 
-const char* const programMaterialRules =
-    "In a program a material is a keyword of the part's form, :material :frost or :material {:use :card :mass 2}; "
-    "(defmaterial menu \"what it is for\" {:base :glass :blur 24}) defines one, and the light's tokens are in "
-    "deftokens.";
+const char* const programStyleRules =
+    "In a program they are keywords of the part's form: :backdrop {:blur 20} with :color \"#1e293bcc\", :elevation "
+    "8, and :drag {:data ... :momentum true :spring gentle}.";
 
 const char* const layerRules =
     "Layers are the person's own view of the app's history (the Toolbox's Layers, Mod+T, then Mod+Y): the person can "

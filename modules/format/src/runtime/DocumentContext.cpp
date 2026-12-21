@@ -4,7 +4,6 @@
 #include "DocumentContext.hpp"
 #include "Engine.hpp"
 #include "Limits.hpp"
-#include "Materials.hpp"
 #include "PropertyValues.hpp"
 #include "affresco/format/App.hpp"
 
@@ -314,24 +313,6 @@ std::optional<float> DocumentContext::numberToken(std::string_view name) const {
 	const auto it = numberTokens_.find(name);
 	if(it == numberTokens_.end()) return std::nullopt;
 	return it->second.in(theme_);
-}
-
-std::optional<Color> DocumentContext::knownColor(std::string_view name) const {
-	const auto it = colors_.find(name);
-	if(it == colors_.end()) return std::nullopt;
-	return it->second.in(theme_);
-}
-
-Light DocumentContext::light() const {
-	Light light;
-	if(const std::optional<float> angle = numberToken("kit.lightAngle")) light.angle = *angle;
-	if(const std::optional<float> height = numberToken("kit.lightHeight")) light.height = *height;
-	if(const std::optional<float> warmth = numberToken("kit.lightWarmth")) light.warmth = *warmth;
-	return light.clamped();
-}
-
-const json* DocumentContext::material(std::string_view name) const {
-	return findMaterial(engine_.versions.document(), name);
 }
 
 MorphTiming DocumentContext::morphTiming() const {

@@ -462,21 +462,19 @@ void Panel::setBorder(float width, Color color) {
 
 void Panel::setShadow(const Shadow& shadow) { setLook(shadow_, shadow); }
 
-// The kind None is no material, so that a look has one meaning: material() is nullptr exactly when nothing is drawn
-// in place of the colour
-void Panel::setMaterial(std::optional<MaterialLook> material) {
-	if(material) material = material->clamped();
-	if(material && material->kind == MaterialKind::None) material.reset();
-	const bool same = material_ ? material == *material_ : !material;
+// A backdrop that changes nothing is none, so that backdrop() is nullptr exactly when nothing behind is read
+void Panel::setBackdrop(std::optional<Backdrop> backdrop) {
+	if(backdrop) backdrop = backdrop->clamped();
+	if(backdrop && backdrop->isIdentity()) backdrop.reset();
+	const bool same = backdrop_ ? backdrop == *backdrop_ : !backdrop;
 	if(same) return;
-	material_ = material ? std::make_unique<const MaterialLook>(*material) : nullptr;
+	backdrop_ = backdrop ? std::make_unique<const Backdrop>(*backdrop) : nullptr;
 	invalidatePaint();
 }
 
-// A weight changes how the panel moves, never how it is drawn: nothing to repaint
-void Panel::setWeight(std::optional<Weight> weight) {
-	if(weight) weight = weight->clamped();
-	weight_ = weight ? std::make_unique<const Weight>(*weight) : nullptr;
+// Momentum changes how the panel moves, never how it is drawn: nothing to repaint
+void Panel::setMomentum(std::optional<Momentum> momentum) {
+	momentum_ = momentum ? std::make_unique<const Momentum>(*momentum) : nullptr;
 }
 
 void Panel::setGradient(std::shared_ptr<const Gradient> gradient) {
@@ -571,7 +569,7 @@ void Panel::paint(Painter& painter) const {
 	const Color color = look.background.value_or(color_);
 	const float borderWidth = look.borderWidth.value_or(borderWidth_);
 	if(shadow_.isVisible()) painter.drawShadow(frame, radii, shadow_);
-	if(material_) painter.drawMaterial(frame, radii, *material_); // in place of its colour
+	if(backdrop_) painter.drawBackdrop(frame, radii, color, *backdrop_); // its colour over what is behind
 	else if(radii.isSquare()) painter.fillRect(look.box ? frame : bounds_, color);
 	else painter.fillRoundedRect(frame, radii, color);
 	if(gradient_) painter.fillGradient(frame, radii, *gradient_);

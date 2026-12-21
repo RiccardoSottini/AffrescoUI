@@ -458,23 +458,23 @@ TEST_CASE("automation: scenarios play headless, on a clock that moves only when 
 	CHECK(summary["failures"][0] == json{{"scenario", "fails"}, {"step", 1}, {"problem", "state clicks is 0, expected 5"}});
 }
 
-TEST_CASE("automation: a scenario reads a node's material and its mass, null without one") {
+TEST_CASE("automation: a scenario reads a node's backdrop and momentum, null without one") {
 	const Fixture fixture;
 	automation::Options options;
 	options.pictures = false;
 	const automation::Report report = automation::run(fixture.scenarios(R"([
 		{ "name": "none", "steps": [
-			{ "expect": { "node": "#count", "property": "material", "is": null } },
-			{ "expect": { "node": "#count", "property": "mass", "is": null } }
+			{ "expect": { "node": "#count", "property": "backdrop", "is": null } },
+			{ "expect": { "node": "#count", "property": "momentum", "is": null } }
 		] },
-		{ "name": "glass", "steps": [{ "expect": { "node": "#count", "property": "material", "is": "glass" } }] }
+		{ "name": "gentle", "steps": [{ "expect": { "node": "#count", "property": "momentum", "is": "gentle" } }] }
 	])"),
 	                                                  options);
 	REQUIRE(report.scenarios.size() == 2);
 	CHECK(report.scenarios[0].passed());
 	REQUIRE(report.scenarios[1].failures.size() == 1);
-	CHECK(report.scenarios[1].failures[0].problem.contains("expected \"glass\""));
-	CHECK(errorOf(oneStep(R"({"expect": {"node": "#a", "property": "mass", "is": 2}})")).empty());
+	CHECK(report.scenarios[1].failures[0].problem.contains("expected \"gentle\""));
+	CHECK(errorOf(oneStep(R"({"expect": {"node": "#a", "property": "backdrop", "is": {"blur": 20}}})")).empty());
 }
 
 TEST_CASE("automation: a right click opens the context menu, and counts no click") {

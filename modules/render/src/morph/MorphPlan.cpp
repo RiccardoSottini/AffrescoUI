@@ -87,7 +87,7 @@ bool Morph::Impl::allows(MorphPolicy policy) const noexcept {
 	case MorphCause::Scrub:
 	case MorphCause::Lens: // a person asked for this change, and sees it happen
 	case MorphCause::Form: // the app becomes another form of itself: its parts, matched by id, fly into it
-	case MorphCause::Drop: // a part with a weight lands where the person dropped it
+	case MorphCause::Drop: // a part with momentum lands where the person dropped it
 		return true;
 	}
 	return false;
@@ -218,7 +218,7 @@ void Morph::Impl::classifyKept(MorphRecord& record, const MorphRecord& old) {
 		record.kinds |= MorphKind::moves;
 	}
 	if(old.text != record.text) record.kinds |= MorphKind::fadesText;
-	if(old.material != record.material) record.kinds |= MorphKind::fadesMaterial; // drawn another way: cross-fades
+	if(old.backdrop != record.backdrop) record.kinds |= MorphKind::fadesBackdrop; // drawn another way: cross-fades
 	if(lookChanged(old, record)) record.kinds |= MorphKind::blendsLook;
 }
 
@@ -261,7 +261,7 @@ void Morph::Impl::buildEntries() {
 		entries.push_back(entryOf(record));
 		count(record.kinds, entries.back());
 		if((record.kinds & MorphKind::fadesOver) == 0) continue;
-		const MorphRecord& old = previous.records[record.match]; // the old words or material, where they were
+		const MorphRecord& old = previous.records[record.match]; // the old words or backdrop, where they were
 		ghosts.push_back({old.bounds, old.bounds, 1.0f, (record.kinds & MorphKind::flies) != 0});
 		ghostPlans.push_back({entries.back().ms, entries.back().fadeEasing, record.entry});
 	}
@@ -317,7 +317,7 @@ void Morph::Impl::timeEntry(const MorphTimingOverride& own, MorphEntry& entry) c
 
 void Morph::Impl::count(std::uint8_t kinds, const MorphEntry& entry) noexcept {
 	if((kinds & MorphKind::moves) != 0 && entry.spring) ++statistics.springs;
-	if((kinds & MorphKind::fadesMaterial) != 0) ++statistics.materialFades;
+	if((kinds & MorphKind::fadesBackdrop) != 0) ++statistics.backdropFades;
 	if((kinds & MorphKind::moves) != 0) ++statistics.movers;
 	if((kinds & MorphKind::flies) != 0) ++statistics.flights;
 	if((kinds & MorphKind::enters) != 0) ++statistics.enters;

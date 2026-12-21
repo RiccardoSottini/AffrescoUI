@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// Carry: a part with a weight (Panel::setWeight()) carried by a drag. It trails the pointer on a spring, as a
+/// Carry: a part with momentum (Panel::setMomentum()) carried by a drag. It trails the pointer on a spring, as a
 /// picture only (layout and hit-testing never see it), and a flick at the release projects where it lands.
 
 #include "affresco/render/Geometry.hpp"
@@ -30,10 +30,10 @@ struct CarryStatistics {
 	std::uint64_t frames = 0;  ///< Frames requested while a carried part moved.
 };
 
-/// A window's carry (Window::carry()): while a part with a weight is dragged, its presentation follows the pointer
+/// A window's carry (Window::carry()): while a part with momentum is dragged, its presentation follows the pointer
 /// through a spring stepped at a fixed rate on the window's clock; at the release, the pointer's last samples give
 /// its velocity and, for a flick, where it lands. It requests frames only while the part moves. With reduced motion
-/// the part follows the pointer exactly. A part without a weight is never carried: its drag is the format's alone.
+/// the part follows the pointer exactly. A part without momentum is never carried: its drag is the format's alone.
 ///
 /// It knows parts and points, never drop targets: whoever drives it (the format's drag and drop) finds the target
 /// at the point release() returns. Letting go (release(), cancel()) captures a morph (MorphCause::Drop) with the
@@ -55,7 +55,7 @@ public:
 	Carry& operator=(Carry&&) = delete;
 
 	/// Starts carrying a part, at the pointer's press: lifted from where it is drawn (a morph's offset included) and
-	/// drawn above the rest. A part without a weight, or a second start while one is carried, does nothing.
+	/// drawn above the rest. A part without momentum, or a second start while one is carried, does nothing.
 	/// @param part The part, in the window's tree; the carry lets it go when it leaves the tree.
 	/// @param pointer Where the pointer is, in window units.
 	void start(Panel& part, Vec2 pointer);

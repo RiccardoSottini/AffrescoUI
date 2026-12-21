@@ -1,5 +1,5 @@
 /// @file
-/// The properties every panel has (format::Properties::commonProperty(), shapeProperty(), applyMaterial(), overlay(),
+/// The properties every panel has (format::Properties::commonProperty(), shapeProperty(), applyStyling(), overlay(),
 /// snapshot()), and those of the core widget types: labels, text areas, rows, columns and grids (widgetProperty()).
 
 #include "Engine.hpp"
@@ -214,8 +214,11 @@ bool Properties::shapeProperty(Panel& panel, Slot slot, const json& value, const
 		panel.setShadow(engine_.document.shadow(value, at));
 		look.ownShadow = true;
 		break;
-	case Slot::Material:
-		look.material = resolveMaterial(engine_.document, value, at);
+	case Slot::Backdrop:
+		look.backdrop = resolveBackdrop(value, at);
+		break;
+	case Slot::Elevation:
+		look.elevation = number(value, at);
 		break;
 	case Slot::Gradient:
 		panel.setGradient(gradient(value, at));
@@ -232,15 +235,9 @@ bool Properties::shapeProperty(Panel& panel, Slot slot, const json& value, const
 	return true;
 }
 
-void Properties::applyMaterial(Panel& panel, const Look& look) const {
-	if(!look.material) return;
-	const auto& [material, weight] = *look.material;
-	panel.setMaterial(material);
-	panel.setWeight(weight);
-	MorphTimingOverride timing = panel.morphTiming(); // the node's own "morph" timing, with the material's spring
-	timing.spring = weight;
-	panel.setMorphTiming(timing);
-	if(!look.ownShadow) panel.setShadow(elevationShadow(material.elevation, engine_.document.light()));
+void Properties::applyStyling(Panel& panel, const Look& look) {
+	panel.setBackdrop(look.backdrop);
+	if(!look.ownShadow && look.elevation > 0.0f) panel.setShadow(elevationShadow(look.elevation));
 }
 
 void Properties::overlay(Panel& panel, Record& record, const json& value, const std::string& at, Look& look) const {

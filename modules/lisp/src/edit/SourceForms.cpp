@@ -26,9 +26,9 @@ constexpr std::array<std::string_view, 12> onceHeads = {"if",    "if-not", "when
                                                         "condp", "let",    "do",   "and",      "or",   "when-let"};
 
 /// The definitions whose forms after the name are data, as a screen's body is.
-constexpr std::array<std::string_view, 11> dataDefinitions = {"defscreen", "defcomponent", "defstyle",   "defmenu",
-                                                              "defpart",   "defdefaults",  "deftokens",  "defstate",
-                                                              "defcustom", "defform",      "defmaterial"};
+constexpr std::array<std::string_view, 10> dataDefinitions = {"defscreen", "defcomponent", "defstyle",  "defmenu",
+                                                              "defpart",   "defdefaults",  "deftokens", "defstate",
+                                                              "defcustom", "defform"};
 
 /// The top-level heads of a program that aren't definitions but still run.
 constexpr std::array<std::string_view, 5> programHeads = {"ns", "include", "add-hook", "remove-hook", "advice"};

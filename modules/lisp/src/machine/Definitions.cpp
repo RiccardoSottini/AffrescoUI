@@ -27,14 +27,13 @@ namespace affresco::lisp {
 namespace {
 
 /// The forms that define one member of a section of the document, and that section.
-constexpr std::array<std::pair<std::string_view, std::string_view>, 8> sectionForms{{{"defstate", "state"},
+constexpr std::array<std::pair<std::string_view, std::string_view>, 7> sectionForms{{{"defstate", "state"},
                                                                                      {"defcomputed", "computed"},
                                                                                      {"defstyle", "styles"},
                                                                                      {"defcomponent", "components"},
                                                                                      {"defmenu", "menus"},
                                                                                      {"deftokens", "tokens"},
-                                                                                     {"defform", "forms"},
-                                                                                     {"defmaterial", "materials"}}};
+                                                                                     {"defform", "forms"}}};
 
 /// Adds a cell.
 /// @param cells Where cells live.

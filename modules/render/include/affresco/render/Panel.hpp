@@ -3,11 +3,13 @@
 /// @file
 /// Panel: a rectangle in the UI tree, with layout, input events and drawing.
 
+#include "affresco/render/Backdrop.hpp"
 #include "affresco/render/Color.hpp"
 #include "affresco/render/Events.hpp"
 #include "affresco/render/Geometry.hpp"
 #include "affresco/render/Layout.hpp"
 #include "affresco/render/Length.hpp"
+#include "affresco/render/Momentum.hpp"
 #include "affresco/render/Morph.hpp"
 #include "affresco/render/Painter.hpp"
 #include "affresco/render/Transform.hpp"
@@ -463,21 +465,21 @@ public:
 	/// The background's gradient.
 	/// @return It, or nullptr if there is none.
 	[[nodiscard]] const Gradient* gradient() const noexcept { return gradient_.get(); }
-	/// Makes the panel of a material (frosted glass, paper, metal or matte), drawn in place of its colour.
-	/// @param material The material, clamped here (MaterialLook::clamped()); std::nullopt (the default) or a kind of
-	/// None for none: the panel's colour, as without one.
-	void setMaterial(std::optional<MaterialLook> material);
-	/// What the panel is made of.
-	/// @return Its material, clamped, or nullptr if it has none.
-	[[nodiscard]] const MaterialLook* material() const noexcept { return material_.get(); }
-	/// Gives the panel a weight: its moves follow a spring and a drag carries it (Window::carry()). It changes no
-	/// pixel of a settled frame.
-	/// @param weight The weight, clamped here (Weight::clamped()); std::nullopt (the default) for none: it moves and
-	/// drags as without one.
-	void setWeight(std::optional<Weight> weight);
-	/// How heavy the panel feels.
-	/// @return Its weight, clamped, or nullptr if it has none.
-	[[nodiscard]] const Weight* weight() const noexcept { return weight_.get(); }
+	/// Gives the panel a backdrop: what the window draws behind it is blurred and its saturation changed, then covered
+	/// by the panel's colour as its alpha says, as CSS's `backdrop-filter` (frosted bars, menus, sidebars).
+	/// @param backdrop The backdrop, clamped here (Backdrop::clamped()); std::nullopt (the default), or one that
+	/// changes nothing (Backdrop::isIdentity()), for none: the panel's colour alone, as without one.
+	void setBackdrop(std::optional<Backdrop> backdrop);
+	/// What the panel does to what is drawn behind it.
+	/// @return Its backdrop, clamped, or nullptr if it has none.
+	[[nodiscard]] const Backdrop* backdrop() const noexcept { return backdrop_.get(); }
+	/// Gives the panel momentum: a drag carries it on its spring, a flick throws it, and its moves settle on the
+	/// spring (Window::carry(), Morph). It changes no pixel of a settled frame.
+	/// @param momentum The momentum; std::nullopt (the default) for none: it moves and drags as without it.
+	void setMomentum(std::optional<Momentum> momentum);
+	/// How the panel moves in the hand.
+	/// @return Its momentum, or nullptr if it has none.
+	[[nodiscard]] const Momentum* momentum() const noexcept { return momentum_.get(); }
 	/// Keeps the subtree's drawing in a texture, drawn as one quad until something in it changes.
 	/// @param cached true to cache it (worth it for a large subtree that rarely changes).
 	void setCached(bool cached) { setLook(cached_, cached); }
@@ -1045,8 +1047,8 @@ private:
 	Color borderColor_ = colors::black;                   ///< See borderColor().
 	Shadow shadow_;                                       ///< See shadow().
 	std::shared_ptr<const Gradient> gradient_;            ///< See gradient().
-	std::unique_ptr<const MaterialLook> material_;        ///< See material(); apart, as few panels have one.
-	std::unique_ptr<const Weight> weight_;                ///< See weight(); apart, as few panels have one.
+	std::unique_ptr<const Backdrop> backdrop_;            ///< See backdrop(); apart, as few panels have one.
+	std::unique_ptr<const Momentum> momentum_;            ///< See momentum(); apart, as few panels have one.
 	bool visible_ = true;                                 ///< See setVisible().
 	bool tucked_ = false;                                 ///< See setTucked().
 	bool drawer_ = false;                                 ///< It is a Drawer (placed last by its parent).

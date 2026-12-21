@@ -1,0 +1,308 @@
+/// @file
+/// Style's edits (SculptStyle.hpp): a part's `backdrop`, `color`, `elevation` and its drag's `momentum` and `spring`,
+/// in a JSON document as `add`, `replace` or `remove` operations, in a program as the form's keywords (the drag's map
+/// edited in place, every other byte kept).
+
+#include "SculptStyle.hpp"
+
+#include "SculptProgram.hpp"
+#include "Styling.hpp"
+
+#include <affresco/lisp/Document.hpp>
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <utility>
+#include <variant>
+#include <vector>
+
+namespace affresco::format {
+
+namespace {
+
+/// The length of a literal opaque colour, "#rrggbb".
+constexpr std::size_t opaqueHexLength = 7;
+
+/// A plan that does nothing, and says why.
+/// @param why The reason, a sentence for the person.
+/// @return The plan.
+SculptPlan refusal(std::string why) { return {.step = SculptStep::Refuse, .text = std::move(why)}; }
+
+/// What a part is called in a message: its id, else its type.
+/// @param node The part's node.
+/// @return The name.
+std::string nameOf(const json& node) {
+	const std::string id = node.value("id", std::string());
+	return id.empty() ? node.value("type", std::string("part")) : id;
+}
+
+/// Whether a text is a literal colour of hex digits after '#', of a length.
+/// @param text The text.
+/// @param length Its length, '#' included.
+/// @return true if so.
+bool hexOf(std::string_view text, std::size_t length) {
+	return text.size() == length && text.front() == '#' &&
+	       std::ranges::all_of(text.substr(1), [](char c) { return std::isxdigit(static_cast<unsigned char>(c)) != 0; });
+}
+
+/// A number as the document keeps it: an integer when it is one, so that `8` is written, not `8.0`.
+/// @param value The number.
+/// @return It.
+json numberJson(double value) {
+	if(std::nearbyint(value) == value && std::abs(value) < 1e9) // NOLINT(*-magic-numbers): exact as an integer
+		return static_cast<long long>(value);
+	return value;
+}
+
+/// Why a change can't be made, if it can't: its values in their ranges, a spring that exists.
+/// @param change The change.
+/// @return std::nullopt if it can be; else why not, for the person.
+std::optional<std::string> notAStyle(const StyleChange& change) {
+	if(!change.backdrop && !change.elevation && !change.momentum) return "Nothing to change.";
+	if(change.backdrop &&
+	   (!(change.backdrop->is_null() || change.backdrop->is_object()) || backdropProblem(*change.backdrop) ||
+	    (change.backdrop->is_object() && std::ranges::any_of(change.backdrop->items(), [](const auto& item) {
+		     return !item.value().is_number();
+	     }))))
+		return "A backdrop is a blur from 0 to 48 and a saturation from 0 to 2.";
+	if(change.elevation && !(std::isfinite(*change.elevation) && *change.elevation >= 0.0 &&
+	                         *change.elevation <= static_cast<double>(maxElevation)))
+		return "An elevation is from 0 to 24.";
+	if(change.momentum && !change.momentum->empty() && !springNamed(*change.momentum))
+		return "A drag's spring is smooth, gentle, snappy or bouncy.";
+	return std::nullopt;
+}
+
+/// The operations, keyword values and words of one part's change.
+struct PartStyle {
+	std::vector<json> operations{};    ///< On the JSON document.
+	std::vector<KeywordValue> values{}; ///< On the program's form; "drag" holds its whole new map.
+	std::optional<std::string> ask{};  ///< Why a request is made instead, if one is.
+	std::optional<std::string> refuse{}; ///< Why it is refused, if it is.
+};
+
+/// An operation on a key of a part: `add` (also a replace, as RFC 6902's add does), or `remove`.
+/// @param part The part.
+/// @param key The key's path under the part ("/backdrop", "/drag/spring").
+/// @param value The value, or null to remove it.
+/// @return The operation.
+json operation(const Part& part, const std::string& key, const json& value) {
+	if(value.is_null()) return {{"op", "remove"}, {"path", part.pointer + key}};
+	return {{"op", "add"}, {"path", part.pointer + key}, {"value", value}};
+}
+
+/// A backdrop as a program writes it: `{:blur 20}`, `{:blur 20 :saturation 1.2}`.
+/// @param backdrop The backdrop, an object of numbers.
+/// @return The text.
+std::string backdropText(const json& backdrop) {
+	std::string text = "{";
+	for(const auto& [key, value] : backdrop.items())
+		text.append(text.size() > 1 ? " :" : ":").append(key).append(" ").append(numberJson(value.get<double>()).dump());
+	return text + "}";
+}
+
+/// Plans a part's backdrop, and the see-through colour it needs: a literal "#rrggbb" gets translucentAlpha; a
+/// colour of a theme or a binding asks instead. Taking it off makes a colour so made opaque again.
+/// @param part The part.
+/// @param backdrop The backdrop, or null to take it off.
+/// @param style Gets the operations and values.
+void planBackdrop(const Part& part, const json& backdrop, PartStyle& style) {
+	const json current = part.node->value("backdrop", json());
+	const json color = part.node->value("color", json());
+	const std::string colorText = color.is_string() ? color.get<std::string>() : std::string();
+	if(backdrop.is_null()) {
+		if(current.is_null()) return;
+		style.operations.push_back(operation(part, "/backdrop", json()));
+		style.values.push_back({.part = &part, .value = "", .key = "backdrop"});
+		if(hexOf(colorText, opaqueHexLength + translucentAlpha.size()) && colorText.ends_with(translucentAlpha)) {
+			const std::string opaque = colorText.substr(0, opaqueHexLength);
+			style.operations.push_back(operation(part, "/color", opaque));
+			style.values.push_back({.part = &part, .value = lisp::keywordValueText(opaque), .key = "color"});
+		}
+		return;
+	}
+	if(current == backdrop) return;
+	if(!color.is_null() && !hexOf(colorText, opaqueHexLength) &&
+	   !hexOf(colorText, opaqueHexLength + translucentAlpha.size())) {
+		style.ask = "its colour comes from a theme or a binding, so it needs a see-through colour of its own";
+		return;
+	}
+	style.operations.push_back(operation(part, "/backdrop", backdrop));
+	style.values.push_back({.part = &part, .value = backdropText(backdrop), .key = "backdrop"});
+	if(hexOf(colorText, opaqueHexLength)) { // opaque: nothing behind would show
+		const std::string seeThrough = colorText + std::string(translucentAlpha);
+		style.operations.push_back(operation(part, "/color", seeThrough));
+		style.values.push_back({.part = &part, .value = lisp::keywordValueText(seeThrough), .key = "color"});
+	}
+}
+
+/// Plans a part's elevation.
+/// @param part The part.
+/// @param elevation The elevation; 0 takes it off.
+/// @param style Gets the operations and values.
+void planElevation(const Part& part, double elevation, PartStyle& style) {
+	const json current = part.node->value("elevation", json());
+	const json value = elevation > 0.0 ? numberJson(elevation) : json();
+	if(current == value) return;
+	style.operations.push_back(operation(part, "/elevation", value));
+	style.values.push_back({.part = &part, .value = value.is_null() ? "" : value.dump(), .key = "elevation"});
+}
+
+/// A program's drag map with its momentum and spring as asked, every other entry as written.
+/// @param map The map's text, `{...}`.
+/// @param spring The spring's name, or "" for no momentum.
+/// @return The new text, or std::nullopt if the map isn't written as one.
+std::optional<std::string> withMomentum(std::string_view map, const std::string& spring) {
+	if(map.size() < 2 || map.front() != '{' || map.back() != '}') return std::nullopt;
+	const auto spaced = [&map](std::size_t at) {
+		while(at < map.size() && (std::isspace(static_cast<unsigned char>(map[at])) != 0 || map[at] == ',')) ++at;
+		return at;
+	};
+	std::string kept = "{";
+	std::size_t at = spaced(1);
+	while(at < map.size() - 1) { // its entries, a key and a value each: those of momentum and spring go
+		const std::optional<std::size_t> keyEnd = formEnd(map, at);
+		const std::size_t valueStart = keyEnd ? spaced(*keyEnd) : map.size();
+		const std::optional<std::size_t> valueEnd = valueStart < map.size() - 1 ? formEnd(map, valueStart) : std::nullopt;
+		if(!keyEnd || !valueEnd || *valueEnd > map.size() - 1) return std::nullopt;
+		const std::string_view key = map.substr(at, *keyEnd - at);
+		if(key != ":momentum" && key != ":spring")
+			kept.append(kept.size() > 1 ? " " : "").append(map.substr(at, *valueEnd - at));
+		at = spaced(*valueEnd);
+	}
+	if(!spring.empty()) {
+		kept.append(kept.size() > 1 ? " " : "").append(":momentum true");
+		if(spring != namedSprings().front().name) kept.append(" :spring ").append(spring);
+	}
+	return kept + "}";
+}
+
+/// Plans a part's momentum: its drag's `momentum` and `spring`.
+/// @param documents The document.
+/// @param part The part.
+/// @param spring The spring's name, or "" for none.
+/// @param style Gets the operations and values, or why it is refused or asked.
+void planMomentum(const SculptDocuments& documents, const Part& part, const std::string& spring, PartStyle& style) {
+	const json drag = part.node->value("drag", json());
+	if(!drag.is_object()) {
+		style.refuse = "Only a part that can be dragged has momentum.";
+		return;
+	}
+	const json momentum = spring.empty() ? json() : json(true);
+	const json named = spring.empty() || spring == namedSprings().front().name ? json() : json(spring);
+	const bool same = drag.value("momentum", json()) == momentum && drag.value("spring", json()) == named;
+	if(same || (spring.empty() && !drag.contains("momentum") && !drag.contains("spring"))) return;
+	if(drag.value("momentum", json()) != momentum)
+		if(!(momentum.is_null() && !drag.contains("momentum")))
+			style.operations.push_back(operation(part, "/drag/momentum", momentum));
+	if(drag.value("spring", json()) != named)
+		if(!(named.is_null() && !drag.contains("spring")))
+			style.operations.push_back(operation(part, "/drag/spring", named));
+	if(!documents.source->contains("program")) return;
+	const WrittenValue written = keywordText(*documents.source, part, "drag");
+	if(written.why || !written.text) {
+		style.ask = written.why.value_or("its drag isn't written on its form");
+		return;
+	}
+	std::optional<std::string> map = withMomentum(*written.text, spring);
+	if(!map) {
+		style.ask = "its drag isn't written as a map";
+		return;
+	}
+	style.values.push_back({.part = &part, .value = std::move(*map), .key = "drag"});
+}
+
+/// What a change does, in words: "made filterMenu translucent and raised it to 8" for the revision's message, or
+/// "make this part translucent" for a request.
+/// @param change The change.
+/// @param names The parts, by name.
+/// @param asked Whether the words ask for it, rather than tell what was done.
+/// @return The words.
+std::string changeWords(const StyleChange& change, const std::string& names, bool asked) {
+	std::vector<std::string> phrases;
+	if(change.backdrop)
+		phrases.push_back((asked ? "make " : "made ") + names +
+		                  (change.backdrop->is_null() ? " opaque" : " translucent"));
+	if(change.elevation)
+		phrases.push_back(*change.elevation > 0.0
+		                      ? (asked ? "raise " : "raised ") + names + " to " + numberJson(*change.elevation).dump()
+		                      : (asked ? "lower " : "lowered ") + names + " flat");
+	if(change.momentum)
+		phrases.push_back(change.momentum->empty()
+		                      ? (asked ? "take the momentum off " : "took the momentum off ") + names
+		                      : (asked ? "give " : "gave ") + names + " " + *change.momentum + " momentum");
+	std::string text;
+	for(std::size_t i = 0; i < phrases.size(); ++i)
+		text.append(i == 0 ? "" : i + 1 == phrases.size() ? " and " : ", ").append(phrases[i]);
+	return text;
+}
+
+/// A request for the assistant: the change asked in a sentence, and why the gesture can't make it.
+/// @param change The change.
+/// @param addresses The parts it is about.
+/// @param why Why not.
+/// @return The plan.
+SculptPlan request(const StyleChange& change, std::span<const std::string> addresses, const std::string& why) {
+	std::string text = changeWords(change, addresses.size() == 1 ? "this part" : "these parts", true);
+	text[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(text[0])));
+	return {.step = SculptStep::Ask,
+	        .text = text + " (" + why + ")",
+	        .parts = std::vector<std::string>(addresses.begin(), addresses.end())};
+}
+
+/// The parts a gesture names, each once, in the order named.
+/// @param documents The document.
+/// @param addresses The parts' addresses.
+/// @param gesture The gesture in words, for a request.
+/// @return The parts, or the plan that ends the gesture (a refusal, or a request for the assistant).
+std::variant<std::vector<Part>, SculptPlan>
+styleParts(const SculptDocuments& documents, std::span<const std::string> addresses, const std::string& gesture) {
+	std::vector<Part> parts;
+	parts.reserve(addresses.size());
+	for(const std::string& address : addresses) {
+		std::variant<Part, SculptPlan> found = keyPart(documents, address, gesture);
+		if(SculptPlan* ended = std::get_if<SculptPlan>(&found)) return std::move(*ended);
+		Part& part = std::get<Part>(found);
+		if(std::ranges::none_of(parts, [&](const Part& seen) { return seen.pointer == part.pointer; }))
+			parts.push_back(std::move(part));
+	}
+	return parts;
+}
+
+} // namespace
+
+SculptPlan planStyle(const SculptDocuments& documents, std::span<const std::string> addresses,
+                     const StyleChange& change) {
+	if(addresses.empty() || addresses.size() > maxSculptParts)
+		return refusal("A gesture styles 1 to " + std::to_string(maxSculptParts) + " parts.");
+	if(std::optional<std::string> why = notAStyle(change)) return refusal(std::move(*why));
+	std::string gesture = changeWords(change, addresses.size() == 1 ? "this part" : "these parts", true);
+	gesture[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(gesture[0])));
+	std::variant<std::vector<Part>, SculptPlan> found = styleParts(documents, addresses, gesture);
+	if(SculptPlan* ended = std::get_if<SculptPlan>(&found)) return std::move(*ended);
+	const std::vector<Part>& parts = std::get<std::vector<Part>>(found);
+	json patch = json::array();
+	std::vector<KeywordValue> values;
+	std::string names;
+	std::optional<std::string> ask;
+	for(const Part& part : parts) {
+		PartStyle style;
+		if(change.backdrop) planBackdrop(part, *change.backdrop, style);
+		if(change.elevation) planElevation(part, *change.elevation, style);
+		if(change.momentum) planMomentum(documents, part, *change.momentum, style);
+		if(style.refuse) return refusal(std::move(*style.refuse));
+		if(style.ask && !ask) ask = std::move(style.ask);
+		if(style.operations.empty()) continue;
+		names.append(names.empty() ? "" : ", ").append(nameOf(*part.node));
+		for(json& op : style.operations) patch.push_back(std::move(op));
+		for(KeywordValue& value : style.values) values.push_back(std::move(value));
+	}
+	if(ask) return request(change, addresses, *ask);
+	if(patch.empty()) return refusal("It is styled so already.");
+	SculptPlan plan{.step = SculptStep::Edit, .patch = std::move(patch), .text = changeWords(change, names, false)};
+	if(!documents.source->contains("program")) return plan;
+	return programKeyword(documents, values, {}, std::move(plan)); // the drag's whole map is one of them
+}
+
+} // namespace affresco::format

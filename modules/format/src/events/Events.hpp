@@ -148,7 +148,7 @@ private:
 		Vec2 pointer;            ///< Where, in window units: where a carry starts (Window::carry()).
 		Panel* source = nullptr; ///< The nearest panel with "drag", if any.
 		bool dragging = false;   ///< It became a drag.
-		bool carried = false;    ///< Its source has a weight, so the window's carry carries it (Window::carry()).
+		bool carried = false;    ///< Its source has momentum, so the window's carry carries it (Window::carry()).
 		bool cancelled = false;  ///< A carried drag was cancelled (Escape, a tool): its release drops nothing.
 		json data;               ///< The drag's data.
 		Panel* over = nullptr;   ///< The drop target under the pointer.
@@ -342,7 +342,7 @@ private:
 	/// A drop target the drag left: its "dragOver" state, and a widget target's drop indicator, go.
 	/// @param target The target, or nullptr.
 	void leftTarget(Panel* target);
-	/// Starts carrying the drag's source when it has a weight (Window::carry()), from where it was pressed.
+	/// Starts carrying the drag's source when it has momentum (Window::carry()), from where it was pressed.
 	void startCarry();
 	/// Cancels a carried drag (Escape, a tool turned on): the part springs home, the source and the target lose their
 	/// states, and the release drops nothing. A drag that isn't carried goes on as before.

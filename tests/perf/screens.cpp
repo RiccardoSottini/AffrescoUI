@@ -548,7 +548,7 @@ std::vector<Group> screenGroups() {
 	        {"filter", filterWorkloads},
 	        {"forms", formWorkloads},
 	        {"portals", portalWorkloads},
-	        {"pigments", pigmentWorkloads},
+	        {"style", styleWorkloads},
 	        {"layers", layerWorkloads}};
 }
 

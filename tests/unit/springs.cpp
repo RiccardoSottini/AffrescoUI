@@ -1,18 +1,20 @@
 /// @file
-/// The spring of a weight (physics/Spring.hpp): known values of its closed form, under-, critically and over-damped;
-/// that it composes (two steps are one); the spring a weight gives and how long it takes to settle, for several
-/// masses and bounces; the cap of a slow spring; and its ends.
+/// The spring of a part's momentum (physics/Spring.hpp): known values of its closed form, under-, critically and
+/// over-damped; that it composes (two steps are one); the spring each named feel gives and how long it takes to
+/// settle; the cap of a slow spring; and its ends.
 
 #include "physics/Spring.hpp"
 
-#include <affresco/render/Material.hpp>
+#include <affresco/render/Momentum.hpp>
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
-using affresco::Weight;
+using affresco::DragSpring;
+using affresco::Momentum;
 using affresco::detail::Spring;
 using affresco::detail::SpringState;
 
@@ -54,38 +56,48 @@ TEST_CASE("Spring: two steps are one, so any number of fixed steps can be taken 
 	}
 }
 
-TEST_CASE("Spring: a weight's spring and how long it takes to settle") {
-	SUBCASE("ω = √(200 / mass), ζ = max(1 − bounce, 0.1)") {
-		const Spring spring = Spring::of(Weight{.mass = 2.0f, .bounce = 0.4f});
-		CHECK(spring.frequency() == doctest::Approx(10.0));
-		CHECK(spring.damping() == doctest::Approx(0.6));
-		CHECK(Spring::of(Weight{.mass = 1.0f, .bounce = 0.0f}).damping() == doctest::Approx(1.0)); // critical
+TEST_CASE("Spring: a named spring and how long it takes to settle") {
+	SUBCASE("ω = √(200 / mass), ζ = max(1 − bounce, 0.1), from the spring's values") {
+		for(const DragSpring named : {DragSpring::Smooth, DragSpring::Gentle, DragSpring::Snappy, DragSpring::Bouncy}) {
+			CAPTURE(static_cast<int>(named));
+			const affresco::detail::SpringValues values = affresco::detail::springValues(named);
+			const Spring spring = Spring::of(Momentum{.spring = named});
+			CHECK(spring.frequency() == doctest::Approx(std::sqrt(200.0 / values.mass)));
+			CHECK(spring.damping() == doctest::Approx(std::max(1.0 - values.bounce, 0.1)));
+		}
 	}
-	SUBCASE("the default weight settles in about half a second") {
-		const Spring spring = Spring::of(Weight{});
+	SUBCASE("smooth, the default, settles in about half a second") {
+		const Spring spring = Spring::of(Momentum{});
 		CHECK(spring.settlingSeconds() == doctest::Approx(0.5703).epsilon(1e-3));
 		CHECK(std::fabs(spring.progressAt(spring.settlingSeconds()) - 1.0) <= Spring::settledShare + 1e-12);
 	}
-	SUBCASE("a heavy bouncy part takes about 1.1 s and overshoots by about 5%") {
-		const Spring spring = Spring::of(Weight{.mass = 3.0f, .bounce = 0.3f});
-		CHECK(spring.settlingSeconds() == doctest::Approx(1.146).epsilon(1e-3));
-		const double peak = std::numbers::pi / (spring.frequency() * std::sqrt(1.0 - 0.49)); // the first overshoot
-		CHECK(spring.progressAt(peak) == doctest::Approx(1.0 + std::exp(-0.7 * std::numbers::pi / std::sqrt(0.51))));
-		CHECK(spring.progressAt(peak) == doctest::Approx(1.046).epsilon(1e-3));
+	SUBCASE("bouncy overshoots by about a fifth; the others by under 1%") {
+		const Spring spring = Spring::of(Momentum{.spring = DragSpring::Bouncy});
+		const double zeta = spring.damping();
+		const double peak = std::numbers::pi / (spring.frequency() * std::sqrt(1.0 - zeta * zeta)); // first overshoot
+		CHECK(spring.progressAt(peak) == doctest::Approx(1.0 + std::exp(-zeta * std::numbers::pi / std::sqrt(1.0 - zeta * zeta))));
+		CHECK(spring.progressAt(peak) == doctest::Approx(1.205).epsilon(1e-3));
+		for(const DragSpring calm : {DragSpring::Smooth, DragSpring::Gentle, DragSpring::Snappy}) {
+			const Spring other = Spring::of(Momentum{.spring = calm});
+			for(int step = 0; step < 300; ++step) CHECK(other.progressAt(step * 0.01) < 1.01);
+		}
 	}
-	SUBCASE("heavier is slower, and settled stays settled") {
-		double before = 0.0;
-		for(const float mass : {0.25f, 0.5f, 1.0f, 2.0f, 4.0f}) {
-			const Spring spring = Spring::of(Weight{.mass = mass, .bounce = 0.2f});
+	SUBCASE("snappy is quickest and gentle slowest, and settled stays settled") {
+		const double snappy = Spring::of(Momentum{.spring = DragSpring::Snappy}).settlingSeconds();
+		const double smooth = Spring::of(Momentum{.spring = DragSpring::Smooth}).settlingSeconds();
+		const double gentle = Spring::of(Momentum{.spring = DragSpring::Gentle}).settlingSeconds();
+		CHECK(snappy < smooth);
+		CHECK(smooth < gentle);
+		for(const DragSpring named : {DragSpring::Smooth, DragSpring::Gentle, DragSpring::Snappy, DragSpring::Bouncy}) {
+			const Spring spring = Spring::of(Momentum{.spring = named});
 			const double seconds = spring.settlingSeconds();
-			CHECK(seconds > before);
-			before = seconds;
+			CHECK(seconds <= Spring::longestSeconds + 1e-9);
 			for(int step = 0; step < 100; ++step) // every 10 ms for a second
 				CHECK(std::fabs(spring.progressAt(seconds + step * 0.01) - 1.0) <= Spring::settledShare * 1.0001);
 		}
 	}
 	SUBCASE("critical and over-damped springs settle without passing their end") {
-		for(const Spring spring : {Spring::of(Weight{.mass = 1.0f, .bounce = 0.0f}), Spring(10.0, 3.0)}) {
+		for(const Spring spring : {Spring(std::sqrt(200.0), 1.0), Spring(10.0, 3.0)}) {
 			const double seconds = spring.settlingSeconds();
 			CHECK(1.0 - spring.progressAt(seconds) == doctest::Approx(Spring::settledShare).epsilon(1e-6));
 			for(int step = 0; step * 0.005 < seconds * 2.0; ++step) CHECK(spring.progressAt(step * 0.005) <= 1.0);
@@ -93,18 +105,15 @@ TEST_CASE("Spring: a weight's spring and how long it takes to settle") {
 	}
 }
 
-TEST_CASE("Spring: a slow spring is stiffened to settle within the cap, never cut") {
-	const Weight slowest{.mass = 8.0f, .bounce = 0.9f}; // ω = 5, ζ = 0.1: about 12 s as it is
-	const Spring natural(5.0, 0.1);
+TEST_CASE("Spring: a slow spring takes long as it is; the named ones settle within the cap") {
+	const Spring natural(5.0, 0.1); // mass 8, bounce 0.9: about 12 s as it is
 	CHECK(natural.settlingSeconds() > 10.0);
-	const Spring spring = Spring::of(slowest);
-	CHECK(spring.damping() == doctest::Approx(0.1)); // the same bounce, faster
-	CHECK(spring.settlingSeconds() == doctest::Approx(Spring::longestSeconds).epsilon(1e-9));
-	CHECK(Spring::of(Weight{.mass = 100.0f, .bounce = 5.0f}).settlingSeconds() <= Spring::longestSeconds + 1e-9);
+	for(const DragSpring named : {DragSpring::Smooth, DragSpring::Gentle, DragSpring::Snappy, DragSpring::Bouncy})
+		CHECK(Spring::of(Momentum{.spring = named}).settlingSeconds() <= Spring::longestSeconds + 1e-9);
 }
 
 TEST_CASE("Spring: its ends") {
-	const Spring spring = Spring::of(Weight{});
+	const Spring spring = Spring::of(Momentum{});
 	CHECK(spring.progressAt(0.0) == 0.0);
 	CHECK(spring.progressAt(-1.0) == 0.0);
 	CHECK(spring.progressAt(60.0) == doctest::Approx(1.0).epsilon(1e-12));

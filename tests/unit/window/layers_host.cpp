@@ -6,7 +6,7 @@
 
 #include "../../../apps/host/HostScreens.hpp"
 #include "../../../apps/host/Layers.hpp"
-#include "../../../apps/host/Pigments.hpp"
+#include "../../../apps/host/Style.hpp"
 #include "../../../apps/host/Toolbox.hpp"
 
 #include <affresco/affresco.hpp>
@@ -315,29 +315,29 @@ TEST_CASE("layers host: Keep it this way is one revision by the person, and can 
 	CHECK(shownText(notes.screen, 0) == "Studio's notes");
 }
 
-TEST_CASE("layers host: while the view isn't main's head, Sculpt, Wire, Cut out, Ask and Pigments pause") {
+TEST_CASE("layers host: while the view isn't main's head, Sculpt, Wire, Cut out, Ask and Style pause") {
 	Notes notes;
 	change(notes.screen, "studio", 0, "Studio's notes");
-	host::Pigments pigments(notes.screen, notes.main);
-	const host::Toolbox toolbox(notes.screen, notes.main, nullptr, nullptr, nullptr, &pigments, &*notes.layers);
+	host::Style style(notes.screen, notes.main);
+	const host::Toolbox toolbox(notes.screen, notes.main, nullptr, nullptr, nullptr, &style, &*notes.layers);
 	CHECK(notes.main.toolOffered(Tool::Sculpt));
 	CHECK(notes.main.toolOffered(Tool::Wire));
 	CHECK(notes.main.toolOffered(Tool::Ask));
-	CHECK(notes.main.toolOffered(Tool::Pigments));
+	CHECK(notes.main.toolOffered(Tool::Style));
 
 	REQUIRE_FALSE(notes.layers->setHidden("studio", true));
 	CHECK_FALSE(notes.main.toolOffered(Tool::Sculpt));
 	CHECK_FALSE(notes.main.toolOffered(Tool::Wire));
 	CHECK_FALSE(notes.main.toolOffered(Tool::Ask));
 	CHECK_FALSE(notes.main.toolOffered(Tool::Cut));
-	CHECK_FALSE(notes.main.toolOffered(Tool::Pigments));
+	CHECK_FALSE(notes.main.toolOffered(Tool::Style));
 	CHECK(notes.main.toolOffered(Tool::Layers)); // the way back
 
 	notes.layers->showAll();
 	CHECK(notes.main.toolOffered(Tool::Sculpt));
 	CHECK(notes.main.toolOffered(Tool::Wire));
 	CHECK(notes.main.toolOffered(Tool::Ask));
-	CHECK(notes.main.toolOffered(Tool::Pigments));
+	CHECK(notes.main.toolOffered(Tool::Style));
 }
 
 TEST_CASE("layers host: Accept from the panel needs the reviewer") {
