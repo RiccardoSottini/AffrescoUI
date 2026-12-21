@@ -1,0 +1,32 @@
+{
+	"$schema": "../../../schema/affrescoui-scenarios.schema.json",
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"note": "Backdrop and elevation on screens made for the check: a translucent sidebar, blurs of 8, 20 and 36 and a turned pane over stripes and text; elevation 0 to 24 side by side.",
+	"screens": "../screens",
+	"scenarios": [
+		{
+			"name": "style-backdrop-lisp",
+			"screen": "style-backdrop.screen.lisp",
+			"note": "A translucent sidebar with a backdrop blur of 20, panes at blur 8, 20 and 36, a pane turned 8 degrees, and the same see-through white with no backdrop; then a line behind them changes, and the region drawn equals the frame drawn from scratch",
+			"steps": [
+				{"wait": 16},
+				{"expect": {"node": "#sidebar", "property": "backdrop", "is": {"blur": 20, "saturation": 1}}},
+				{"expect": {"node": "#plain", "property": "backdrop", "is": null}},
+				{"expect": {"image": "first-frame"}},
+				{"revision": {"message": "Change a line behind the panes", "set": {"/state/lines/2": "THE FIVE BOXING WIZARDS JUMP QUICKLY"}}, "note": "a change under the sidebar and three panes: each blurred box and its reach is drawn again"},
+				{"wait": 16},
+				{"expect": {"image": "changed"}}
+			]
+		},
+		{
+			"name": "style-elevation-lisp",
+			"screen": "style-elevation.screen.lisp",
+			"note": "Cards at elevation 0, 2, 8, 16 and 24: each shadow grows with the elevation",
+			"steps": [
+				{"wait": 16},
+				{"expect": {"image": "levels"}}
+			]
+		}
+	]
+}

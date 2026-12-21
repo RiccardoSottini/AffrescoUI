@@ -1,0 +1,231 @@
+{
+	"$schema": "../../../schema/affrescoui-scenarios.schema.json",
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"note": "Backdrop, elevation and momentum on Flow, applied by revision (the example's files don't change): the filter menu made translucent over the cards behind it, then the cards raised to elevation 8 with gentle momentum: a carry, a drop's spring, a flick, and back to flat.",
+	"screens": "../../../examples",
+	"scenarios": [
+		{
+			"name": "style-menu-lisp",
+			"screen": "flow/lisp/index.screen.lisp",
+			"note": "The filter menu over the first column: opaque as Flow draws it, then a see-through colour over a backdrop blur of 20 by a revision, so the cards behind show through blurred; then the inverse revision",
+			"steps": [
+				{
+					"click": "#filterButton",
+					"note": "the filter menu opens over the first column"
+				},
+				{
+					"wait": 16
+				},
+				{
+					"expect": {
+						"image": "opaque"
+					}
+				},
+				{
+					"revision": {
+						"message": "Make the filter menu translucent",
+						"set": {
+							"/program/toolbar.lisp/filter-button": "(defview filter-button \"The Filter button, which opens the Filter menu below it.\" []\n  `(node#filterButton :style toolButton\n     :icon list-filter\n     :text ~(if (> (count computed.activeFilters) 0) \"\" (str \" \" (t \"filter.button\")))\n     :label ~(t \"filter.button\")\n     :tooltip ~(t \"hint\" {:label (t \"filter.button\") :key (t \"key.f\")})\n     :isOpen ~state.filterOpen\n     :keys {:enter {:when ~(not context.textInputFocus) :do {:toggle state.filterOpen}}\n            :space {:when ~(not context.textInputFocus) :do {:toggle state.filterOpen}}}\n     :onClick [{:set state.filterProp :to \"\"} {:set state.filterQuery :to \"\"} {:toggle state.filterOpen}]\n     (node#filterMenu :overlay {:placement below :open state.filterOpen :dismiss outside}\n       :y 4\n       :width 220\n       :height ~(+ (* (if (= state.filterProp \"\")\n                          (count computed.filterPropsShown)\n                          (count computed.filterOptionsShown))\n                      30)\n                   48)\n       :radius @radius.card\n       :shadow {:y 6 :blur 16 :color \"#0000002e\"}\n       :borderWidth 1\n       :borderColor @color.border\n       :color \"#ffffff99\"\n       :backdrop {:blur 20}\n       ~(filter-field)\n       (node#filterFieldLine :anchors {:left 0 :right 0 :top 38} :height 1 :color @color.border)\n       ~(filter-list))))"
+						}
+					}
+				},
+				{
+					"wait": 16
+				},
+				{
+					"expect": {
+						"node": "#filterMenu",
+						"property": "backdrop",
+						"is": {
+							"blur": 20,
+							"saturation": 1
+						}
+					}
+				},
+				{
+					"expect": {
+						"image": "translucent"
+					}
+				},
+				{
+					"revision": {
+						"message": "Make the filter menu opaque again",
+						"set": {
+							"/program/toolbar.lisp/filter-button": "(defview filter-button \"The Filter button, which opens the Filter menu below it.\" []\n  `(node#filterButton :style toolButton\n     :icon list-filter\n     :text ~(if (> (count computed.activeFilters) 0) \"\" (str \" \" (t \"filter.button\")))\n     :label ~(t \"filter.button\")\n     :tooltip ~(t \"hint\" {:label (t \"filter.button\") :key (t \"key.f\")})\n     :isOpen ~state.filterOpen\n     :keys {:enter {:when ~(not context.textInputFocus) :do {:toggle state.filterOpen}}\n            :space {:when ~(not context.textInputFocus) :do {:toggle state.filterOpen}}}\n     :onClick [{:set state.filterProp :to \"\"} {:set state.filterQuery :to \"\"} {:toggle state.filterOpen}]\n     (node#filterMenu :overlay {:placement below :open state.filterOpen :dismiss outside}\n       :y 4\n       :width 220\n       :height ~(+ (* (if (= state.filterProp \"\")\n                          (count computed.filterPropsShown)\n                          (count computed.filterOptionsShown))\n                      30)\n                   48)\n       :radius @radius.card\n       :shadow {:y 6 :blur 16 :color \"#0000002e\"}\n       :borderWidth 1\n       :borderColor @color.border\n       :color @color.menu\n       ~(filter-field)\n       (node#filterFieldLine :anchors {:left 0 :right 0 :top 38} :height 1 :color @color.border)\n       ~(filter-list))))"
+						}
+					},
+					"note": "the inverse revision: a scenario has no undo step"
+				},
+				{
+					"wait": 16
+				},
+				{
+					"expect": {
+						"node": "#filterMenu",
+						"property": "backdrop",
+						"is": null
+					}
+				},
+				{
+					"expect": {
+						"image": "opaque-again"
+					}
+				}
+			]
+		},
+		{
+			"name": "style-cards-lisp",
+			"screen": "flow/lisp/index.screen.lisp",
+			"morph": true,
+			"note": "The cards raised to elevation 8, in place of their faint shadow, and given gentle momentum by one revision of their template; one carried mid-drag and dropped (its spring at 48 and 128 ms, settled); one flicked to Done; the inverse revision",
+			"steps": [
+				{
+					"wait": 16,
+					"note": "the window draws its first frame"
+				},
+				{
+					"revision": {
+						"message": "Raise the cards and give them gentle momentum",
+						"set": {
+							"/program/columns.lisp/card-view": "(defview card-view\n  \"A card on the board: its id, title and chips; it is dragged to another column, and right-clicked for its menu.\"\n  [column c row]\n  `(node#card :let {:i ~row.at :card ~(get column.cards row.at)}\n     :when ~(contains computed.visibleRefs card.ref)\n     :anchors {:left 0 :right 0}\n     :height ~(if (> (count card.title) (/ (- (/ (- window.width 260) 4) 36) 5.8)) 96 82)\n     :radius @radius.card\n     :color ~(if (contains state.marked card.ref) \"@color.accentSoft\" \"@color.card\")\n     :borderWidth 1\n     :borderColor ~(if (or (and (some? state.selected) (= state.selected.c c) (= state.selected.i i))\n                           (contains state.marked card.ref))\n                       \"@color.accent\"\n                       \"@color.border\")\n     :elevation 8\n     :hover {:borderColor ~(if (and (some? state.selected) (= state.selected.c c) (= state.selected.i i))\n                               \"@color.accent\"\n                               \"@color.muted\")}\n     :cursor hand\n     :focusable true\n     :role button\n     :label ~(t \"card.label\"\n                {:title card.title\n                 :tag (t (str \"tag.\" card.tag))\n                 :who (or-else (:name (find #(= (:who %) card.who) state.members)) card.who)\n                 :column column.name})\n     :onFocus ~(handler select-card c i)\n     :keys {:enter editCard :space togglePeek}\n     :drag {:data {:from ~c :at ~i} :momentum true :spring gentle}\n     :dragging {:color @color.column :borderColor @color.border :shadow {:y 0 :blur 0 :color \"#00000000\"}}\n     :onClick ~(handler select-card c i)\n     :onDoubleClick [~(handler select-card c i) ~(handler openIssue)]\n     :onContextMenu ~(handler open-card-menu c i)\n     ~(card-ref)\n     ~(card-owner)\n     ~(card-title)\n     ~(card-chips c)))"
+						}
+					}
+				},
+				{
+					"wait": 0
+				},
+				{
+					"wait": 2000
+				},
+				{
+					"expect": {
+						"node": "#card",
+						"property": "momentum",
+						"is": "gentle"
+					}
+				},
+				{
+					"expect": {
+						"image": "raised"
+					}
+				},
+				{
+					"press": "#card",
+					"note": "the first card is lifted: it has momentum, so it is carried"
+				},
+				{
+					"move": [
+						420,
+						300
+					]
+				},
+				{
+					"wait": 16
+				},
+				{
+					"move": [
+						560,
+						300
+					]
+				},
+				{
+					"wait": 48,
+					"note": "the card trails the pointer on its gentle spring"
+				},
+				{
+					"expect": {
+						"image": "carried"
+					}
+				},
+				{
+					"wait": 100,
+					"note": "held still past the 80 ms a release's speed is measured over: a drop, not a flick"
+				},
+				{
+					"release": [
+						560,
+						300
+					],
+					"note": "dropped on In progress: it flies from where it is drawn"
+				},
+				{
+					"wait": 0
+				},
+				{
+					"wait": 48
+				},
+				{
+					"expect": {
+						"image": "drop-48ms"
+					}
+				},
+				{
+					"wait": 80
+				},
+				{
+					"expect": {
+						"image": "drop-128ms"
+					}
+				},
+				{
+					"wait": 2000
+				},
+				{
+					"expect": {
+						"image": "drop-settled"
+					}
+				},
+				{
+					"drag": "#card",
+					"to": [
+						760,
+						300
+					],
+					"moves": 6,
+					"ms": 96,
+					"hold": 0,
+					"note": "a flick towards Done: released moving fast, it lands on the column its path reaches"
+				},
+				{
+					"wait": 0
+				},
+				{
+					"wait": 2000
+				},
+				{
+					"expect": {
+						"image": "flicked"
+					}
+				},
+				{
+					"revision": {
+						"message": "Make the cards flat again, with no momentum",
+						"set": {
+							"/program/columns.lisp/card-view": "(defview card-view\n  \"A card on the board: its id, title and chips; it is dragged to another column, and right-clicked for its menu.\"\n  [column c row]\n  `(node#card :let {:i ~row.at :card ~(get column.cards row.at)}\n     :when ~(contains computed.visibleRefs card.ref)\n     :anchors {:left 0 :right 0}\n     :height ~(if (> (count card.title) (/ (- (/ (- window.width 260) 4) 36) 5.8)) 96 82)\n     :radius @radius.card\n     :color ~(if (contains state.marked card.ref) \"@color.accentSoft\" \"@color.card\")\n     :borderWidth 1\n     :borderColor ~(if (or (and (some? state.selected) (= state.selected.c c) (= state.selected.i i))\n                           (contains state.marked card.ref))\n                       \"@color.accent\"\n                       \"@color.border\")\n     :shadow {:y 1 :blur 2 :color \"#0000000f\"}\n     :hover {:borderColor ~(if (and (some? state.selected) (= state.selected.c c) (= state.selected.i i))\n                               \"@color.accent\"\n                               \"@color.muted\")}\n     :cursor hand\n     :focusable true\n     :role button\n     :label ~(t \"card.label\"\n                {:title card.title\n                 :tag (t (str \"tag.\" card.tag))\n                 :who (or-else (:name (find #(= (:who %) card.who) state.members)) card.who)\n                 :column column.name})\n     :onFocus ~(handler select-card c i)\n     :keys {:enter editCard :space togglePeek}\n     :drag {:data {:from ~c :at ~i}}\n     :dragging {:color @color.column :borderColor @color.border :shadow {:y 0 :blur 0 :color \"#00000000\"}}\n     :onClick ~(handler select-card c i)\n     :onDoubleClick [~(handler select-card c i) ~(handler openIssue)]\n     :onContextMenu ~(handler open-card-menu c i)\n     ~(card-ref)\n     ~(card-owner)\n     ~(card-title)\n     ~(card-chips c)))"
+						}
+					},
+					"note": "the inverse revision: a scenario has no undo step"
+				},
+				{
+					"wait": 0
+				},
+				{
+					"wait": 2000
+				},
+				{
+					"expect": {
+						"node": "#card",
+						"property": "momentum",
+						"is": null
+					}
+				},
+				{
+					"expect": {
+						"image": "flat"
+					}
+				}
+			]
+		}
+	]
+}
