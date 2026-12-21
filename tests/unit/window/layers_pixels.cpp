@@ -2,7 +2,7 @@
 /// Layers are a view, in pixels: an app with a history by several authors (the person, an agent, the template's own
 /// author and a proposal left open), shown in a hidden window, draws at main's head exactly the pixels it draws once
 /// every layer was hidden and shown again, faded and the fade ended, back on the empty view: Window::renderToImage()
-/// of its root, at scales 1 and 2. A screen written here, and the Kanban template in each notation it is written in.
+/// of its root, at scales 1 and 2. A screen written here, and the Kanban template as JSON.
 /// And the picture an agent asks for (`render_screen`, detail::OffscreenImages), with the outline and the document it
 /// reads, is the same with a layer hidden as with none, and drawing it leaves the person's view as it was.
 
@@ -197,7 +197,8 @@ TEST_CASE("layer pixels: with every layer shown again, the Kanban template draws
 	bool found = false;
 	for(const affresco::test::TemplateNotation& notation :
 	    affresco::test::templateNotations(AFFRESCOUI_EXAMPLES_DIRECTORY)) {
-		if(notation.name != "flow") continue;
+		// In JSON: the Lisp twin's program builds the parts the history sets, so its revisions change the program
+		if(notation.name != "kanban" || notation.notation != "json") continue;
 		found = true;
 		CAPTURE(notation.notation);
 		affresco::Application app({&clock, true}); // hidden windows
@@ -235,9 +236,11 @@ TEST_CASE("layer pixels: an agent's picture and outline are the same with a laye
 	const auto shownBefore = main.renderToImage(main.root(), 1.0f);
 	REQUIRE(shownBefore);
 
+	// The agent's layer: its card's colour and width show without a font, which a bare runtime draws text without
 	affresco::LayerView view;
 	for(const affresco::LayerInfo& layer : runtime.layers())
-		if(layer.hideable && layer.kind == affresco::LayerKind::Author) view.hidden.assign(1u, layer.key); // the last
+		if(layer.hideable && layer.kind == affresco::LayerKind::Author && layer.key == "agent")
+			view.hidden.assign(1u, layer.key);
 	REQUIRE(view.hidden.size() == 1u);
 	const std::optional<std::string> refused = runtime.setLayerView(view);
 	INFO(refused.value_or(""));

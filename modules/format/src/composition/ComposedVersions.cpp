@@ -182,7 +182,18 @@ void ComposedVersions::documentChangedWith(const DocumentChange& change) {
 	if(observer_) observer_->documentChangedWith(passed);
 }
 
+// A shown proposal that closed (accepted or rejected) goes from the view: rejecting one changes no document, so the
+// view is built again here
 void ComposedVersions::proposalsChanged() {
+	if(!layerView_.shown.empty()) {
+		const std::vector<ProposalInfo> open = inner_.proposals();
+		if(!std::ranges::all_of(layerView_.shown,
+		                        [&open](int id) { return std::ranges::contains(open, id, &ProposalInfo::id); })) {
+			const bool before = layered();
+			recompose();
+			if(observer_ && (before || layered())) observer_->documentChanged();
+		}
+	}
 	if(observer_) observer_->proposalsChanged();
 	if(layersChanged_) layersChanged_();
 }
@@ -193,6 +204,8 @@ void ComposedVersions::recompose() {
 	if(layers.error) { // the layers don't compose on this head: main's head is shown, the features hidden still hidden
 		affresco::log(LogLevel::Warning, "AffrescoUI layers: the view can't be shown: " + *layers.error);
 		layers.document = json();
+	} else {
+		layerView_.shown = layers.view.shown; // only the proposals still open, so the view never names a closed one
 	}
 	recompose(std::move(layers));
 }

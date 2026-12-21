@@ -87,6 +87,13 @@ public:
 	/// The view of the layers shown (setLayerView()).
 	/// @return It; empty for main's head.
 	[[nodiscard]] const LayerView& layerView() const noexcept { return layerView_; }
+	/// The top pending layer the document built now shows: a proposal drawn without landing, so what runs is
+	/// sandboxed as a preview's is (Engine::previewing()).
+	/// @return Its proposal's id; std::nullopt when the view shows none, or a preview or main's head is drawn instead.
+	[[nodiscard]] std::optional<int> shownProposal() const noexcept {
+		if(layered_.is_null() || layerView_.shown.empty()) return std::nullopt;
+		return layerView_.shown.back();
+	}
 	/// Draws the view of the layers, or main's head while a picture for agents is drawn: the view is kept, and the
 	/// observer told as for setLayerView() when the document changes.
 	/// @param drawn false to draw main's head, true to draw the view again.
@@ -229,7 +236,7 @@ private:
 	/// document as written isn't one of the composed screen. The screen of before lives until the observer returns.
 	/// @param change What the inner version control says changed.
 	void documentChangedWith(const DocumentChange& change) override;
-	/// Tells the observer.
+	/// Tells the observer, after taking a shown proposal that closed out of the view of the layers.
 	void proposalsChanged() override;
 	/// The view of the layers a document is built through.
 	struct Layering {
@@ -257,7 +264,8 @@ private:
 	/// @param asked The view composeLayers() is asked for.
 	/// @param layers The layering: its document, or its error.
 	void buildLayers(const LayerView& asked, Layering& layers) const;
-	/// Recomposes the screen from the inner document, through the view of the layers, then puts the lenses on it.
+	/// Recomposes the screen from the inner document, through the view of the layers, then puts the lenses on it. The
+	/// view keeps only the shown proposals still open.
 	void recompose();
 	/// Recomposes the screen from a layering of the inner document, then puts the lenses on it.
 	/// @param layers The layering (layering()).

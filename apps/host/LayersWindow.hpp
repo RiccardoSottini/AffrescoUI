@@ -15,6 +15,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace host {
@@ -102,6 +103,9 @@ private:
 	/// @return It, or nullptr.
 	[[nodiscard]] const affresco::LayerInfo* row(std::string_view key) const noexcept;
 
+	/// A proposal's id and its head, as the panel's rows were last listed.
+	using ListedHead = std::pair<int, std::string>;
+
 	Layers& layers_;                                         ///< The app's layers.
 	const Layers::Link& link_;                               ///< What they work with.
 	std::vector<affresco::LayerInfo> rows_{};                ///< See rows().
@@ -112,6 +116,7 @@ private:
 	affresco::Screen* opened_ = nullptr;                     ///< See opened().
 	affresco::Window* window_ = nullptr;                     ///< The panel's window, once opened.
 	bool pushing_ = false;                                   ///< A push() waits for the event to end.
+	std::vector<ListedHead> listedHeads_{};                  ///< Each open proposal's head as the panel last listed it.
 	std::shared_ptr<char> alive_ = std::make_shared<char>(); ///< Held weakly by what the app's screen calls back.
 	affresco::Connection closed_ = 0;                        ///< On the application's onWindowClosed.
 	affresco::Connection resized_ = 0;                       ///< On the app's window's onResize: the outlines move.

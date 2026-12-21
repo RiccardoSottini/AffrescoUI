@@ -279,13 +279,11 @@ std::optional<std::string> Layers::keep() {
 	return std::nullopt;
 }
 
-std::optional<std::string> Layers::accept(int proposal) {
-	const std::vector<ProposalInfo> proposals = link_.screen.proposals();
-	const ProposalInfo* found = findProposal(proposals, proposal);
-	if(!found) return std::format("proposal {} isn't open", proposal);
+std::optional<std::string> Layers::accept(int proposal, std::string_view head) {
+	if(!findProposal(link_.screen.proposals(), proposal)) return std::format("proposal {} isn't open", proposal);
 	if(link_.screen.previewedProposal()) link_.screen.endPreview(); // as the review does
 	std::string error;
-	if(!link_.screen.acceptProposal(proposal, found->head, &error))
+	if(!link_.screen.acceptProposal(proposal, head, &error)) // refused if an author pushed to it since
 		return error.empty() ? std::format("proposal {} can't be accepted", proposal) : error;
 	follow(); // it closed: it leaves the view
 	return std::nullopt;

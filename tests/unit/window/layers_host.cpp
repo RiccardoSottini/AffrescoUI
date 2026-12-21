@@ -343,7 +343,7 @@ TEST_CASE("layers host: Accept from the panel needs the reviewer") {
 		const affresco::RevisionResult proposed =
 		    notes.screen.versions().submit({{"author", "user"}, {"patch", patch}});
 		REQUIRE(proposed.proposal > 0);
-		const std::optional<std::string> refused = notes.layers->accept(proposed.proposal);
+		const std::optional<std::string> refused = notes.layers->accept(proposed.proposal, proposed.commit);
 		REQUIRE(refused.has_value());
 		CHECK(refused->find("its own proposal") != std::string::npos);
 		CHECK(notes.screen.proposals().size() == 1);
@@ -354,7 +354,7 @@ TEST_CASE("layers host: Accept from the panel needs the reviewer") {
 	REQUIRE(proposed.proposal > 0);
 	REQUIRE_FALSE(notes.layers->setShown(proposed.proposal, true));
 	CHECK(notes.layers->view().shown == std::vector<int>{proposed.proposal});
-	const std::optional<std::string> refused = notes.layers->accept(proposed.proposal);
+	const std::optional<std::string> refused = notes.layers->accept(proposed.proposal, proposed.commit);
 	INFO(refused.value_or(""));
 	REQUIRE_FALSE(refused);
 	CHECK(notes.screen.proposals().empty());

@@ -304,7 +304,7 @@ TEST_CASE("layers panel: Accept is the person's, as the reviewer, and settles th
 	app.layers->open();
 	app.run("layers.refresh");
 	// A proposal it doesn't know is refused, and nothing is settled
-	CHECK(app.layers->accept(proposed.proposal + 100).has_value());
+	CHECK(app.layers->accept(proposed.proposal + 100, proposed.commit).has_value());
 	CHECK(app.screen.proposals().size() == 1u);
 	if(!layersBuilt(app.screen)) {
 		MESSAGE("the layer stack isn't built yet: Accept is refused");
@@ -314,6 +314,28 @@ TEST_CASE("layers panel: Accept is the person's, as the reviewer, and settles th
 	CHECK(stateOf(app.own())["message"] == "");
 	CHECK(app.screen.proposals().empty());
 	CHECK(json::parse(app.screen.documentJson())["root"]["children"][0]["text"] == "Proposed");
+}
+
+TEST_CASE("layers panel: Accept lands the proposal as the person saw it, never what an author pushed since") {
+	App app("json");
+	const json patch = {{{"op", "replace"}, {"path", "/root/children/0/text"}, {"value", "Proposed"}}};
+	const affresco::RevisionResult proposed = app.screen.versions().submit({{"author", "agent"}, {"patch", patch}});
+	REQUIRE(proposed.proposal > 0);
+	if(!layersBuilt(app.screen)) return;
+	// The agent pushes to it after the person saw it: Accept at the head seen is refused, and nothing lands
+	const json pushed = {{{"op", "replace"}, {"path", "/root/children/0/text"}, {"value", "Pushed later"}}};
+	REQUIRE(app.screen.versions()
+	            .submit({{"author", "agent"}, {"proposal", proposed.proposal}, {"patch", pushed}})
+	            .error.empty());
+	CHECK(app.layers->accept(proposed.proposal, proposed.commit).has_value());
+	CHECK(app.screen.proposals().size() == 1u);
+	CHECK(json::parse(app.screen.documentJson())["root"]["children"][0]["text"] != "Pushed later");
+	// The panel lists the new head, and its Accept lands what it lists
+	app.layers->open();
+	app.run("layers.refresh");
+	app.press("proposal:" + std::to_string(proposed.proposal), "accept");
+	CHECK(app.screen.proposals().empty());
+	CHECK(json::parse(app.screen.documentJson())["root"]["children"][0]["text"] == "Pushed later");
 }
 
 TEST_CASE("layers panel: the arrows move between rows, Space hides, Mod+Enter solos, Mod+E explodes") {

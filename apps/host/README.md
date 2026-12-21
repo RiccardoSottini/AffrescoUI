@@ -81,7 +81,8 @@ history as a stack"): the Toolbox's Layers (Mod+T, then Mod+Y) opens the Layers 
 ([`LayersWindow.cpp`](LayersWindow.cpp)), a host screen (`layers.screen.json` and its Lisp twin in
 [`../../examples/shared/host`](../../examples/shared/host)) in a window beside the app's that closes with it. Its eyes,
 solo and fade change only what the person sees (`Screen::setLayerView`, `fadeLayer`); Accept and Reject on a pending
-layer are the review's own calls, as the person; *Keep it this way* is one revision by the person through `commit()`,
+layer are the review's own calls, as the person, and Accept lands the proposal only at the head the panel listed
+(refused if an author pushed to it since); *Keep it this way* is one revision by the person through `commit()`,
 undone like any other. *Explode* opens [`Exploded.cpp`](Exploded.cpp): the host screen `exploded.screen.json` (and its
 Lisp twin), whose `scene` node shows a plane per layer (`Screen::drawLayerPictures`), in a borderless window exactly
 over the app's that takes no input for the app. The view is the person's: kept in `<data folder>/apps/<id>/layers.json`

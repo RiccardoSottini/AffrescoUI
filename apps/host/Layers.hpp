@@ -132,11 +132,12 @@ public:
 	/// stay as they are.
 	/// @return Why it can't (nothing landed is hidden, a hidden layer can't be, a rule denies it), or std::nullopt.
 	std::optional<std::string> keep();
-	/// Accepts an open proposal shown as a layer, as the review does (affresco::Screen::acceptProposal(), at the head
-	/// listed now), under the same permissions.
+	/// Accepts an open proposal shown as a layer, as the review does (affresco::Screen::acceptProposal()), under the
+	/// same permissions: refused if it moved since the person saw it.
 	/// @param proposal The proposal's id.
+	/// @param head Its head as the panel listed it (affresco::ProposalInfo::head).
 	/// @return Why it can't, or std::nullopt.
-	std::optional<std::string> accept(int proposal);
+	std::optional<std::string> accept(int proposal, std::string_view head);
 	/// Rejects an open proposal shown as a layer, as the review does.
 	/// @param proposal The proposal's id.
 	/// @return Why it can't, or std::nullopt.

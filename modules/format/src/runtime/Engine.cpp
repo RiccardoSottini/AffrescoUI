@@ -2,6 +2,7 @@
 /// format::Engine: the runtime's composition root.
 
 #include "Engine.hpp"
+#include "ComposedVersions.hpp"
 #include "Contributions.hpp"
 #include "ImagePublishing.hpp"
 #include "Settings.hpp"
@@ -81,6 +82,12 @@ void Engine::reportRefused(const std::string& message) {
 bool Engine::personPressing() const { return anyInputWindow(&Window::routingOwnPress); }
 
 bool Engine::personRouting() const { return anyInputWindow(&Window::routingInput); }
+
+std::optional<int> Engine::previewing() const {
+	if(const std::optional<int> proposal = versions.previewing()) return proposal;
+	const auto* composed = dynamic_cast<const ComposedVersions*>(&versions);
+	return composed ? composed->shownProposal() : std::nullopt;
+}
 
 bool Engine::personStarted() const {
 	return hostRunning > 0 || anyInputWindow(&Window::routingPress) || otherWindows.pressing();

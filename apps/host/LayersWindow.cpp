@@ -247,8 +247,12 @@ json LayersWindow::listing() const {
 
 void LayersWindow::registerCalls() {
 	affresco::Screen& own = *own_;
-	own.onCall("layers.list",
-	           [this](const std::string&) { return listing().dump(-1, ' ', false, json::error_handler_t::replace); });
+	own.onCall("layers.list", [this](const std::string&) {
+		listedHeads_.clear(); // the heads the panel shows from now on: Accept lands one of these, or nothing
+		for(const affresco::ProposalInfo& proposal : link_.screen.proposals())
+			listedHeads_.emplace_back(proposal.id, proposal.head);
+		return listing().dump(-1, ' ', false, json::error_handler_t::replace);
+	});
 	own.onCall("layers.select", [this](const std::string& text) {
 		selected_ = textOf(argumentsOf(text), "key"); // the panel's own arrows: it shows the row already
 		return json::object().dump();
@@ -271,7 +275,10 @@ void LayersWindow::registerCalls() {
 	});
 	own.onCall("layers.accept", [this](const std::string& text) {
 		const std::optional<double> id = numberOf(argumentsOf(text), "proposal");
-		return answer(id ? layers_.accept(static_cast<int>(*id)) : std::optional<std::string>("no such proposal"));
+		const auto listed =
+		    id ? std::ranges::find(listedHeads_, static_cast<int>(*id), &ListedHead::first) : listedHeads_.end();
+		return answer(listed != listedHeads_.end() ? layers_.accept(listed->first, listed->second)
+		                                           : std::optional<std::string>("no such proposal"));
 	});
 	own.onCall("layers.reject", [this](const std::string& text) {
 		const std::optional<double> id = numberOf(argumentsOf(text), "proposal");

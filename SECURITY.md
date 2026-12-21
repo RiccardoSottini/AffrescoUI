@@ -784,7 +784,9 @@ as a lens is:
   other. A layer whose run changed a data model can't be hidden, so a view never touches data.
 - **Showing a proposal is not accepting it.** A shown proposal runs no step and no `run`, attaches no asset to `main`,
   and its changes to the live state aren't shown. Its handlers run while it shows, as a previewed proposal's do, with
-  no capability, channel or grant a preview couldn't reach. Proposals are hidden until the person shows them.
+  no capability, channel or grant a preview couldn't reach: every check a preview's document passes (a control step
+  only from the person's input, a service only reading, no program or command run) asks whether a proposal is
+  previewed or shown in the view. Proposals are hidden until the person shows them.
 - **Only the person changes the view,** with the panel and the corner mark, which the host draws, or through their own
   `layers.json`. No protocol message, MCP tool, revision, timer or document step opens the panel or changes the view,
   and peers aren't told of it.

@@ -92,7 +92,7 @@ std::optional<json> CommandCatalog::find(std::string_view name) const {
 CommandReach CommandCatalog::reach(std::string_view name) const {
 	if(!lists(name)) return CommandReach{true, "no command '" + cutToCharacter(std::string(name), 80) + "'", {}, false};
 	const services::Services* services = engine_.serviceCalls.services();
-	const std::optional<int> preview = engine_.versions.previewing();
+	const std::optional<int> preview = engine_.previewing();
 	const std::string key = std::format("{} {} {}", engine_.versions.head().id, preview ? *preview : -1,
 	                                    static_cast<const void*>(services));
 	if(key != reachKey_) {
