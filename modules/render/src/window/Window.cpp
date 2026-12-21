@@ -338,6 +338,7 @@ void Window::updateLayout() {
 	}
 	layoutAll_ = false;
 	morph_.afterLayout(); // plans a morph from a capture, once the change is laid out: before the window's own layers
+	carry_.refresh();     // the part carried, drawn where it was if its place moved
 
 	if(tooltipShown_ && tooltip_) {
 		const Vec2 size{tooltip_->measuredWidth(width), tooltip_->measuredHeight(height)};

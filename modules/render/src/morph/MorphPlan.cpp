@@ -158,7 +158,7 @@ void Morph::Impl::afterLayout() {
 	pending = false;
 	finish(); // an interrupted morph gives way: the before picture shows it as it was drawn
 	if(!enabled || resized() || previous.records.empty()) return skip(); // the first build has nothing before
-	recordSide(current, false, focusedInput());
+	recordSide(current, false, focusedInput(), carriedPart());
 	match();
 	const bool rootReplaced = current.records.empty() || current.records.front().key != previous.records.front().key;
 	if(cause == MorphCause::Appearance || rootReplaced) { // one cross-fade of the whole window (D6, D12)
@@ -218,11 +218,12 @@ void Morph::Impl::classifyKept(MorphRecord& record, const MorphRecord& old) {
 		record.kinds |= MorphKind::moves;
 	}
 	if(old.text != record.text) record.kinds |= MorphKind::fadesText;
+	if(old.material != record.material) record.kinds |= MorphKind::fadesMaterial; // drawn another way: cross-fades
 	if(lookChanged(old, record)) record.kinds |= MorphKind::blendsLook;
 }
 
 void Morph::Impl::classifyNew(MorphRecord& record) {
-	if(skippedKey != 0 && record.key == skippedKey) return; // the focused input, left out before
+	if(record.key == skippedKey || record.key == carriedKey) return; // the focused input or the carried part (key ≠ 0)
 	const MorphRecord* parent = record.parent == noIndex ? nullptr : &current.records[record.parent];
 	if(parent && parent->match == noIndex) { // inside a new part: it grows with it
 		if((parent->kinds & MorphKind::enters) != 0) record.kinds |= MorphKind::entersInside;
@@ -258,9 +259,9 @@ void Morph::Impl::buildEntries() {
 		if((record.kinds & (MorphKind::participating | MorphKind::entersInside)) == 0) continue;
 		record.entry = static_cast<std::uint32_t>(entries.size());
 		entries.push_back(entryOf(record));
-		count(record.kinds);
-		if((record.kinds & MorphKind::fadesText) == 0) continue;
-		const MorphRecord& old = previous.records[record.match]; // the old words, where they were
+		count(record.kinds, entries.back());
+		if((record.kinds & MorphKind::fadesOver) == 0) continue;
+		const MorphRecord& old = previous.records[record.match]; // the old words or material, where they were
 		ghosts.push_back({old.bounds, old.bounds, 1.0f, (record.kinds & MorphKind::flies) != 0});
 		ghostPlans.push_back({entries.back().ms, entries.back().fadeEasing, record.entry});
 	}
@@ -290,6 +291,8 @@ MorphEntry Morph::Impl::entryOf(const MorphRecord& record) const {
 		const MorphEntry& enter = entries[current.records[record.parent].entry];
 		entry.enter = current.records[record.parent].entry;
 		entry.ms = enter.ms;
+		entry.moveMs = enter.moveMs;
+		entry.spring = enter.spring;
 		entry.moveEasing = enter.moveEasing;
 		entry.fadeEasing = enter.fadeEasing;
 		return entry;
@@ -304,11 +307,17 @@ MorphEntry Morph::Impl::entryOf(const MorphRecord& record) const {
 
 void Morph::Impl::timeEntry(const MorphTimingOverride& own, MorphEntry& entry) const noexcept {
 	entry.ms = own.ms ? static_cast<double>(*own.ms) : static_cast<double>(timing.ms);
+	entry.moveMs = entry.ms;
 	entry.moveEasing = own.easing.value_or(timing.easing);
 	entry.fadeEasing = own.easing.value_or(MorphEasing::Out);
+	if(!own.spring) return;
+	entry.spring = detail::Spring::of(*own.spring); // its moves last as long as the spring takes; its fades don't
+	entry.moveMs = entry.spring->settlingSeconds() * 1000.0;
 }
 
-void Morph::Impl::count(std::uint8_t kinds) noexcept {
+void Morph::Impl::count(std::uint8_t kinds, const MorphEntry& entry) noexcept {
+	if((kinds & MorphKind::moves) != 0 && entry.spring) ++statistics.springs;
+	if((kinds & MorphKind::fadesMaterial) != 0) ++statistics.materialFades;
 	if((kinds & MorphKind::moves) != 0) ++statistics.movers;
 	if((kinds & MorphKind::flies) != 0) ++statistics.flights;
 	if((kinds & MorphKind::enters) != 0) ++statistics.enters;
@@ -331,7 +340,7 @@ void Morph::Impl::start() {
 	startSeconds = capturedSeconds; // the flight runs from the change: a layout that comes late doesn't hold it back
 	generation = window.treeGeneration_;
 	longestMs = 0.0;
-	for(const MorphEntry& entry : entries) longestMs = std::max(longestMs, entry.ms);
+	for(const MorphEntry& entry : entries) longestMs = std::max({longestMs, entry.ms, entry.moveMs});
 	for(const detail::MorphGhostPlan& plan : ghostPlans) longestMs = std::max(longestMs, plan.ms);
 	++statistics.morphs;
 	const double now = elapsed();

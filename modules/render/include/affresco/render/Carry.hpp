@@ -35,13 +35,18 @@ struct CarryStatistics {
 /// its velocity and, for a flick, where it lands. It requests frames only while the part moves. With reduced motion
 /// the part follows the pointer exactly. A part without a weight is never carried: its drag is the format's alone.
 ///
+/// It knows parts and points, never drop targets: whoever drives it (the format's drag and drop) finds the target
+/// at the point release() returns. Letting go (release(), cancel()) captures a morph (MorphCause::Drop) with the
+/// part where it is drawn, so it flies from there to wherever the next layout puts it: its place, or the place the
+/// drop gave it when the drop's change follows the release before that layout. Every time is the window's clock.
+///
 /// Belongs to one Window and runs on its thread (the main thread).
 class Carry {
 public:
 	/// Creates the carry of a window, carrying nothing.
 	/// @param window The window; it owns the carry, which never outlives it.
 	explicit Carry(Window& window);
-	/// Lets go of a part carried, as cancel() does.
+	/// Stops its timer. The window's tree goes first (Window's members), so a part carried was let go then (forget()).
 	~Carry();
 
 	Carry(const Carry&) = delete;
@@ -49,20 +54,29 @@ public:
 	Carry(Carry&&) = delete;
 	Carry& operator=(Carry&&) = delete;
 
-	/// Starts carrying a part, at the pointer's press. A part without a weight, or a second start while one is
-	/// carried, does nothing.
+	/// Starts carrying a part, at the pointer's press: lifted from where it is drawn (a morph's offset included) and
+	/// drawn above the rest. A part without a weight, or a second start while one is carried, does nothing.
 	/// @param part The part, in the window's tree; the carry lets it go when it leaves the tree.
 	/// @param pointer Where the pointer is, in window units.
 	void start(Panel& part, Vec2 pointer);
 	/// Moves the pointer that carries the part; does nothing while nothing is carried.
 	/// @param pointer Where it is now, in window units.
 	void move(Vec2 pointer);
-	/// Lets the part go where the pointer is released.
-	/// @param pointer Where it is released, in window units.
-	/// @return Where the part lands, or std::nullopt when nothing was carried.
+	/// Lets the part go where the pointer is released; it flies from where it is drawn to its place (a morph). A
+	/// drop's change that gives it another place comes after the release, before the next layout.
+	/// @param pointer Where it is released, in window units; not finite: where it last moved.
+	/// @return Where the part lands, measured with reduced motion too; std::nullopt when nothing was carried.
 	[[nodiscard]] std::optional<CarryLanding> release(Vec2 pointer);
-	/// Lets the part go without a landing: it springs back to its place (an Escape, a lost pointer).
+	/// Lets the part go without a landing: it flies back to its place, on its spring (an Escape, a lost pointer).
 	void cancel();
+
+	/// Draws the part carried where the carry has it again, after something moved its place under it: a layout pass,
+	/// a morph's frame of its ancestors (Window and Morph call it after each).
+	void refresh();
+	/// Lets go of the part carried, with no morph, when it or one of its ancestors leaves the window's tree (Window
+	/// calls it for each panel that leaves, from Panel's destructor too).
+	/// @param panel The panel leaving; still whole, as its ancestors are.
+	void forget(const Panel& panel) noexcept;
 
 	/// Whether a part is carried now.
 	[[nodiscard]] bool carrying() const noexcept;

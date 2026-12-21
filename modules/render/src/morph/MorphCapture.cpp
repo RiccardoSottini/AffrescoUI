@@ -4,6 +4,7 @@
 
 #include "morph/MorphState.hpp"
 
+#include "affresco/render/Carry.hpp"
 #include "affresco/render/Label.hpp"
 #include "affresco/render/Panel.hpp"
 #include "affresco/render/TextArea.hpp"
@@ -11,6 +12,7 @@
 #include "affresco/render/Window.hpp"
 
 #include <algorithm>
+#include <bit>
 #include <cstdint>
 
 namespace affresco {
@@ -72,6 +74,21 @@ struct Inherited {
 	return hash == 0 ? 1 : hash;
 }
 
+/// A panel's material version: a hash of every value of its material, so that a change to any of them shows.
+/// @param panel The panel.
+/// @return The version, never 0; 0 for a panel without a material.
+[[nodiscard]] std::uint64_t materialVersionOf(const Panel& panel) noexcept {
+	const MaterialLook* material = panel.material();
+	if(!material) return 0;
+	std::uint64_t hash = mixed(0xcbf29ce484222325ULL, static_cast<std::uint32_t>(material->kind));
+	const float values[] = {material->tint.r,  material->tint.g,       material->tint.b,
+	                        material->tint.a,  material->blur,         material->saturation,
+	                        material->refraction, material->rim,       material->grain,
+	                        material->elevation};
+	for(const float value : values) hash = mixed(hash, std::bit_cast<std::uint32_t>(value));
+	return hash == 0 ? 1 : hash;
+}
+
 /// A panel's look, as laid out or as a presentation draws it.
 /// @param panel The panel.
 /// @param shown Its presentation when the record is of what is drawn, else nullptr.
@@ -102,15 +119,16 @@ public:
 	/// @param side Where the records go.
 	/// @param area The window's area: a panel outside it isn't recorded.
 	/// @param presented true to record panels as drawn, false as laid out.
-	/// @param skip A panel whose subtree isn't recorded, or nullptr.
-	Walker(MorphSide& side, const Rect& area, bool presented, const Panel* skip) noexcept
-	    : side_(side), area_(area), presented_(presented), skip_(skip) {}
+	/// @param input A panel whose subtree isn't recorded, or nullptr.
+	/// @param carried Another one, or nullptr.
+	Walker(MorphSide& side, const Rect& area, bool presented, const Panel* input, const Panel* carried) noexcept
+	    : side_(side), area_(area), presented_(presented), input_(input), carried_(carried) {}
 
 	/// Records a panel and its subtree.
 	/// @param panel The panel.
 	/// @param inherited What it takes from its ancestors.
 	void visit(Panel& panel, Inherited inherited) { // NOLINT(misc-no-recursion): the tree's depth, as layout
-		if(!panel.isShown() || &panel == skip_) return;
+		if(!panel.isShown() || &panel == input_ || &panel == carried_) return;
 		takeOwn(panel, inherited);
 		const Presentation* shown = presented_ && panel.hasPresentation() ? &panel.presentation() : nullptr;
 		if(shown) {
@@ -128,7 +146,8 @@ public:
 	}
 
 private:
-	/// Takes a panel's own policy and timing, where it gives one, over its ancestors'.
+	/// Takes a panel's own policy and timing, where it gives one, over its ancestors'. Its spring is its timing's,
+	/// else its weight's (Panel::weight()): a part with a weight moves on its spring.
 	/// @param panel The panel.
 	/// @param inherited What it takes from its ancestors, then what its children do.
 	static void takeOwn(const Panel& panel, Inherited& inherited) noexcept {
@@ -136,6 +155,8 @@ private:
 		const MorphTimingOverride& own = panel.morphTiming();
 		if(own.ms) inherited.timing.ms = own.ms;
 		if(own.easing) inherited.timing.easing = own.easing;
+		if(own.spring) inherited.timing.spring = own.spring;
+		else if(const Weight* weight = panel.weight()) inherited.timing.spring = *weight;
 	}
 	/// One panel's record.
 	/// @param panel The panel.
@@ -154,16 +175,18 @@ private:
 		record.look = lookOf(panel, shown);
 		record.alpha = panel.opacity() * (shown ? shown->alpha : 1.0f);
 		record.text = textVersionOf(panel);
+		record.material = materialVersionOf(panel);
 		record.timing = inherited.timing;
 		record.policy = inherited.policy;
 		record.inFlight = inherited.inFlight;
 		return record;
 	}
 
-	MorphSide& side_;   ///< Where the records go.
-	Rect area_;         ///< The window's area.
-	bool presented_;    ///< Whether panels are recorded as drawn.
-	const Panel* skip_; ///< A subtree left out, or nullptr.
+	MorphSide& side_;      ///< Where the records go.
+	Rect area_;            ///< The window's area.
+	bool presented_;       ///< Whether panels are recorded as drawn.
+	const Panel* input_;   ///< A subtree left out, or nullptr.
+	const Panel* carried_; ///< Another, or nullptr.
 };
 
 /// Whether a second capture's cause, before the layout, widens the pending one's: a theme or a locale the change
@@ -196,10 +219,10 @@ std::span<const std::pair<std::uint64_t, std::uint32_t>> detail::MorphSide::find
 	return {range.begin(), range.end()};
 }
 
-void Morph::Impl::recordSide(detail::MorphSide& side, bool presented, const Panel* skip) {
+void Morph::Impl::recordSide(detail::MorphSide& side, bool presented, const Panel* input, const Panel* carried) {
 	side.clear();
 	const Rect area{0.0f, 0.0f, static_cast<float>(window.width()), static_cast<float>(window.height())};
-	Walker(side, area, presented, skip).visit(window.root(), {});
+	Walker(side, area, presented, input, carried).visit(window.root(), {});
 	side.index();
 }
 
@@ -208,6 +231,8 @@ const Panel* Morph::Impl::focusedInput() const noexcept {
 	if(dynamic_cast<const TextArea*>(focused) || dynamic_cast<const TextEditor*>(focused)) return focused;
 	return nullptr;
 }
+
+const Panel* Morph::Impl::carriedPart() const noexcept { return window.carry().part(); }
 
 void Morph::Impl::capture(MorphCause why) {
 	if(!enabled) return;
@@ -228,7 +253,9 @@ void Morph::Impl::capture(MorphCause why) {
 	capturedSeconds = window.clock().seconds();
 	const Panel* input = focusedInput();
 	skippedKey = input ? input->morphKey() : 0;
-	recordSide(previous, true, input);
+	const Panel* carried = carriedPart(); // the carry draws it, until it lets it go
+	carriedKey = carried ? carried->morphKey() : 0;
+	recordSide(previous, true, input, carried);
 	pending = true;
 	wantsPicture = true;
 	++statistics.captures;

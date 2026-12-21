@@ -336,6 +336,7 @@ void Window::forget(const Panel& panel) noexcept {
 	}
 	if(hovered_ == &panel) hovered_ = nullptr;
 	if(grabbed_ == &panel) grabbed_ = nullptr;
+	carry_.forget(panel); // a part carried, or one of its ancestors, leaving: it lets go
 	recordForgotten(panel);
 	if(picking_) forgetInPick(panel);
 	if(sculpting_) forgetInSculpt(panel);

@@ -857,6 +857,7 @@ public:
 
 private:
 	friend class Application;
+	friend class Carry; // requests frames while the part it carries moves
 	friend class Morph; // schedules layout and frames, and reads the tree generation to find its panels again
 	friend class Panel;
 	friend class platform::NativeWindow;
@@ -1264,6 +1265,9 @@ private:
 	std::vector<Timer> timers_;               ///< See setTimer().
 	std::vector<Timer>* dueTimers_ = nullptr; ///< The due timers runTimers() is running, for cancelTimer().
 	std::uint64_t nextTimerId_ = 1;           ///< The next timer's id.
+	/// See carry(). After the timers, so its own is cancelled while they are there; before every panel the window owns
+	/// (the tree, the focus ring, the inspection layer), so it is still there when each of them is forgotten.
+	Carry carry_{*this};
 
 	std::vector<Panel*> overlays_;       ///< Overlays shown in the last layout, in drawing order.
 	std::vector<Panel*> drawn_;          ///< What is drawn above the tree: the overlays, then the focus ring if shown.
@@ -1313,7 +1317,6 @@ private:
 
 	Cursor currentCursor_ = Cursor::Arrow; ///< Shape shown now.
 	Panel root_;                           ///< Fills the window.
-	Carry carry_{*this}; ///< See carry(); after the tree, so it lets go of a part before the part goes.
 	Morph morph_{*this}; ///< See morph(); last, so it goes first, while the tree and the timers are still there.
 };
 

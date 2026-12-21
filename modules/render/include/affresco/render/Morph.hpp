@@ -63,8 +63,9 @@ struct MorphTiming {
 struct MorphTimingOverride {
 	std::optional<std::uint16_t> ms{};   ///< Duration in milliseconds, 0 to 2,000; std::nullopt: the window's.
 	std::optional<MorphEasing> easing{}; ///< The curve of every tween of the part; std::nullopt: by kind.
-	/// The part's weight: its moves follow a spring of that mass and bounce instead of the timing, so it lasts as
-	/// long as the spring takes to settle; std::nullopt: no spring.
+	/// The part's weight: its moves follow a spring of that mass and bounce instead of the timing, so they last as
+	/// long as the spring takes to settle (at most 2 s: a slower spring is stiffened); its fades keep the timing.
+	/// std::nullopt: its own weight's (Panel::weight()), else its ancestors' spring, else none.
 	std::optional<Weight> spring{};
 	/// Whether it overrides nothing.
 	[[nodiscard]] bool empty() const noexcept { return !ms && !easing && !spring; }
@@ -86,6 +87,10 @@ struct MorphStatistics {
 	std::uint64_t crossFades = 0;   ///< Whole-window cross-fades.
 	std::uint64_t frames = 0;       ///< Frames drawn while a morph ran.
 	std::uint64_t skipped = 0;      ///< Changes captured that didn't morph (first build, scale changed, ...).
+	/// Parts whose material changed, cross-faded from their before picture.
+	std::uint64_t materialFades = 0;
+	/// Movers that followed their weight's spring (MorphTimingOverride::spring, Panel::weight()) instead of a curve.
+	std::uint64_t springs = 0;
 };
 
 /// How a panel is drawn while a morph runs, instead of as laid out: a picture only, which layout and
