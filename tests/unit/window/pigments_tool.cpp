@@ -188,7 +188,7 @@ TEST_CASE("pigments tool: a repeat's part names every item it reaches; the backg
 	Screen screen = Screen::fromString(boardScreen, {});
 	affresco::Window& window = screen.createWindow(app);
 	window.render();
-	Panel& cards = panelWithId(window, "cards");
+	const Panel& cards = panelWithId(window, "cards");
 	REQUIRE(cards.children().size() == 3);
 	const host::PigmentsOffer card = host::pigmentsOffer(screen, *cards.children()[1], 315.0f);
 	CHECK(card.options.caption == "All 3 cards");
@@ -251,7 +251,7 @@ TEST_CASE("pigments tool: Mod+T, Mod+P, a part, a choice: one revision by the pe
 TEST_CASE("pigments tool: a card's choice reaches the repeat's template; Mod+Z undoes the latest choice") {
 	App app;
 	const std::size_t before = app.screen.log().size();
-	Panel& cards = panelWithId(app.window, "cards");
+	const Panel& cards = panelWithId(app.window, "cards");
 	app.point(centre(*cards.children()[2]));
 	type(app.window, Key::Right);
 	type(app.window, Key::Right); // Paper

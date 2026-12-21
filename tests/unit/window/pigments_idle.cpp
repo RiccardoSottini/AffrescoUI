@@ -151,7 +151,7 @@ TEST_CASE("pigments idle: after a carry, a flick and a spring settle, with glass
 	}
 	const std::optional<affresco::CarryLanding> flicked = carry.release({260.0f, 100.0f});
 	if(flicked) CHECK(flicked->flick); // once the carry is built: far faster than a flick's 900 units/s
-	if(carried) CHECK_FALSE(carried->flick);
+	CHECK_FALSE((carried.has_value() && carried->flick));
 
 	std::string error; // a spring: the heavy card moves, and Morph springs it
 	REQUIRE(
