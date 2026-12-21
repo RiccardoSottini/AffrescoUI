@@ -1252,6 +1252,16 @@ private:
 	/// programAuthors()'s last answer: a walk over the whole of main, asked for again on every reload of the
 	/// program. Forgotten when a preview begins and when a history is loaded (historyKey()).
 	mutable KnownAuthors knownAuthors_;
+	/// main's commits grouped into layers, and the last view of them composed (layers/LayerStack.hpp).
+	struct LayerStack;
+	/// Deletes a LayerStack where its type is complete, so this header needn't know it.
+	struct LayerStackDeleter {
+		/// Deletes it. @param stack The stack.
+		void operator()(LayerStack* stack) const noexcept;
+	};
+	/// The layers worked out so far: made at the first layers() or composeLayers() call, never before, and followed
+	/// up to main's head at each call after.
+	mutable std::unique_ptr<LayerStack, LayerStackDeleter> layerStack_;
 	/// The undo undoRevision() last worked out; checkUndo() takes it.
 	mutable std::optional<WorkedUndo> workedUndo_;
 	/// Verify mode (AFFRESCOUI_VERIFY_UPDATES=1 as the repository is made): checkUndo() works every undo out in

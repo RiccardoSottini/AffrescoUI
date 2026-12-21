@@ -1,7 +1,7 @@
 /// @file
-/// The seams of an app's layers before they are built (affresco/core/Layers.hpp): no layer is listed, a view of
-/// layers the app doesn't have is left out, the Layers tool is there but offered nowhere, and the empty view changes
-/// no document.
+/// The seams of an app's layers (affresco/core/Layers.hpp): a new history lists only its base and composes main's
+/// head for the empty view, a view of layers the app doesn't have is left out, the Layers tool is there but offered
+/// nowhere, and the empty view changes no document.
 
 #include "Headless.hpp"
 #include "Helpers.hpp"
@@ -33,17 +33,22 @@ constexpr const char* labelScreen = R"json({
 
 } // namespace
 
-TEST_CASE("layers seams: a history lists no layer yet and refuses every view with the reason") {
+TEST_CASE("layers seams: a new history lists only the base, refuses to hide it, and its empty view is the head") {
 	const affresco::format::Rules rules;
 	const affresco::vcs::Repository repository(rules, affresco::test::permissionsScreen());
-	CHECK(repository.layers().empty());
+	const std::vector<affresco::LayerInfo> layers = repository.layers();
+	REQUIRE(layers.size() == 1);
+	CHECK(layers[0].key == affresco::baseLayerKey);
+	CHECK_FALSE(layers[0].hideable);
 	affresco::LayerView view;
 	view.hidden.emplace_back(affresco::baseLayerKey);
 	const affresco::LayerComposition composed = repository.composeLayers(view);
-	CHECK(composed.error.value_or("") == "layers are not built yet");
+	CHECK(composed.error.value_or("") == "layers: 'revision:0' can't be hidden: it is the app as loaded");
 	CHECK(composed.document.is_null());
 	CHECK(composed.overlaps.empty());
-	CHECK(repository.composeLayers(affresco::LayerView{}).error == composed.error); // even main's head, for now
+	const affresco::LayerComposition head = repository.composeLayers(affresco::LayerView{});
+	CHECK_FALSE(head.error);
+	CHECK(head.document == repository.document());
 }
 
 TEST_CASE("layers seams: the Layers tool is there, offered nowhere, and Mod+Y chooses nothing") {
@@ -65,7 +70,9 @@ TEST_CASE("layers seams: the empty view changes no document, and a view of no la
 	const int revision = screen.revision();
 	int changes = 0;
 	screen.onLayersChanged([&changes] { ++changes; });
-	CHECK(screen.layers().empty());
+	const std::vector<affresco::LayerInfo> layers = screen.layers(); // a new history: its base only
+	REQUIRE(layers.size() == 1);
+	CHECK(layers[0].key == affresco::baseLayerKey);
 	CHECK(screen.setLayerView(affresco::LayerView{}) == std::nullopt);
 	CHECK(screen.layerView().empty());
 	affresco::LayerView hidden;
