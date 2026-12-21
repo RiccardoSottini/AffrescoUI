@@ -34,6 +34,14 @@ namespace affresco::platform {
 
 namespace {
 
+/// Looks an OpenGL function up in the current context: GLFW's lookup returns a function pointer, so glad calls this
+/// one, of the loader's own type, and not GLFW's through a cast (a call through the wrong type is undefined).
+/// @param name The function's name.
+/// @return Its address, or nullptr.
+void* glFunction(const char* name) {
+	return reinterpret_cast<void*>(glfwGetProcAddress(name)); // NOLINT(*-reinterpret-cast): GLFW's own type
+}
+
 #ifdef AFFRESCOUI_GLES3
 constexpr const char* contextName = "OpenGL ES 3.0 context"; ///< What windows ask for, for errors.
 #else
@@ -197,7 +205,7 @@ public:
 	}
 	void present() override { glfwSwapBuffers(handle_); }
 	[[nodiscard]] ProcAddressLoader procAddressLoader() const override {
-		return reinterpret_cast<ProcAddressLoader>(glfwGetProcAddress);
+		return glFunction;
 	}
 	// Outside the wait, the loop works out how long it may sleep before it sleeps: an empty event would only turn it
 	// once more for nothing

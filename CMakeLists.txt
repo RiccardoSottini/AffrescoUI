@@ -322,11 +322,13 @@ if(AFFRESCOUI_BUILD_BENCHMARKS)
 		tests/perf/lenses.cpp
 		tests/perf/filter.cpp
 		tests/perf/forms.cpp
-		tests/perf/portals.cpp)
+		tests/perf/portals.cpp
+		tests/perf/pigments.cpp)
 	# Expression.hpp and render's Headless.hpp (a frame drawn without presenting it) stay private
 	target_include_directories(affrescoui_bench PRIVATE examples/shared apps/shared
 		$<TARGET_PROPERTY:affrescoui_format,INCLUDE_DIRECTORIES> modules/render/src)
 	target_include_directories(affrescoui_bench SYSTEM PRIVATE $<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES>)
+	target_include_directories(affrescoui_bench SYSTEM PRIVATE ${AFFRESCOUI_GLAD_INCLUDE_DIRS}) # pigments.cpp's timer query
 	target_sources(affrescoui_bench PRIVATE tests/perf/net.cpp) # its WebSocketFrames.hpp is in modules/net/src
 	target_include_directories(affrescoui_bench PRIVATE modules/net/src)
 	target_link_libraries(affrescoui_bench PRIVATE affrescoui)

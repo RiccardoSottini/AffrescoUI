@@ -990,6 +990,110 @@
         "load": 3.4,
         "runs": 5
       }
+    },
+    {
+      "id": "pigments-paper-frame",
+      "budget": "A frame of a board of 400 paper cards: at most 10% longer than the same frame with no material",
+      "source": "bench",
+      "workloads": [
+        "pigments/paper-frame/400"
+      ],
+      "field": "overNone",
+      "aggregate": "max",
+      "limit": 10,
+      "unit": "percent",
+      "ciThreshold": null,
+      "ciReason": "A ratio of two workloads in one run: CI's callgrind job measures each workload alone, so the bound against the board with no material is checked here, with run.py --budgets.",
+      "measured": null
+    },
+    {
+      "id": "pigments-paper-draws",
+      "budget": "A frame of a board of 400 paper cards: no more draw calls than the same frame with no material",
+      "source": "bench",
+      "workloads": [
+        "pigments/paper-frame/400"
+      ],
+      "field": "drawCallsOverNone",
+      "aggregate": "max",
+      "limit": 0,
+      "unit": "percent",
+      "ciThreshold": null,
+      "ciReason": "A ratio of draw calls of two workloads in one run: CI's callgrind job measures each workload alone, so the bound against the board with no material is checked here, with run.py --budgets.",
+      "measured": null
+    },
+    {
+      "id": "pigments-glass-frame",
+      "budget": "A frame of a board of 400 cards under a 360 by 480 glass menu: at most 0.05 ms longer than the same frame with no material",
+      "source": "bench",
+      "workloads": [
+        "pigments/glass-frame/400"
+      ],
+      "field": "overNoneTime",
+      "aggregate": "max",
+      "limit": 0.05,
+      "unit": "ms",
+      "ciThreshold": null,
+      "ciReason": "A difference of times of two workloads in one run: CI's callgrind job measures each workload alone, so the bound against the board with no material is checked here, with run.py --budgets.",
+      "measured": null
+    },
+    {
+      "id": "pigments-glass-gpu",
+      "budget": "A 360 by 480 glass menu over a board of 400 cards adds at most 0.6 ms to a frame's GPU time at scale 2, through a timer query (none on OpenGL ES without the extension: no value)",
+      "source": "bench",
+      "workloads": [
+        "pigments/glass-frame/400"
+      ],
+      "field": "gpuOverNone",
+      "aggregate": "max",
+      "limit": 0.6,
+      "unit": "ms",
+      "ciThreshold": null,
+      "ciReason": "A difference of two workloads' GPU times in one run, through a timer query: CI's callgrind job counts the CPU's instructions only, so this is checked here, with run.py --budgets, on a machine with a GPU.",
+      "measured": null
+    },
+    {
+      "id": "pigments-glass-scroll",
+      "budget": "A scroll under a glass menu on a board of 400 cards: the backdrop copies no more than the glass's box (the rest drawn is the scrolled area)",
+      "source": "bench",
+      "workloads": [
+        "pigments/glass-scroll/400"
+      ],
+      "field": "backdropOverGlass",
+      "aggregate": "max",
+      "limit": 100,
+      "unit": "percent",
+      "ciThreshold": null,
+      "ciReason": "A count of pixels, the same on every machine: not a time for callgrind, so it is checked here, with run.py --budgets.",
+      "measured": null
+    },
+    {
+      "id": "pigments-spring-tick",
+      "budget": "A frame of a morph, not drawn, every card in view moving on a spring: at most 10% longer than the same frame with no weight, on a board of 400 cards",
+      "source": "bench",
+      "workloads": [
+        "pigments/spring-tick/400"
+      ],
+      "field": "overNone",
+      "aggregate": "max",
+      "limit": 10,
+      "unit": "percent",
+      "ciThreshold": null,
+      "ciReason": "A ratio of two workloads in one run: CI's callgrind job measures each workload alone, so the bound against the same morph with no weight is checked here, with run.py --budgets.",
+      "measured": null
+    },
+    {
+      "id": "pigments-carry",
+      "budget": "A pointer move while a card is carried: 0.02 ms at most on a board of 400 cards",
+      "source": "bench",
+      "workloads": [
+        "pigments/carry/400"
+      ],
+      "field": "value",
+      "aggregate": "max",
+      "limit": 0.02,
+      "unit": "ms",
+      "ciThreshold": "pending",
+      "measured": null
     }
   ]
 }

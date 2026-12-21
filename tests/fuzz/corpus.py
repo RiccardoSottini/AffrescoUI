@@ -30,6 +30,9 @@
               form's bound, forms added, changed and removed by revisions (reserved, long and odd names, nodes that
               aren't roots), pins of forms, of "auto" and of none, actions that pin, waits mid-morph; and a Tempo-like
               screen with forms of its own.
+- materials:  scripts over the target's own small screen (glass nested, turned, cached, translucent and in a
+              snapshot; weighed cards in a column that scrolls): material values and sections good and broken, looks
+              of every kind, the light, weights, carries, flicks, drags and scrolls, and a screen of its own.
 - lookups:    the GSUB and GPOS tables of the examples' fonts and the rendering check's (binary seeds);
 - image:      the rendering check's PNG, JPEG and SVG files (binary seeds);
 - data_uri:   the same PNG and JPEG files as data: URIs;
@@ -546,6 +549,54 @@ def forms_seeds():
     seeds = [compact({"steps": steps}).encode() for steps in scripts]
     seeds.append(compact({"screen": own, "steps": [{"action": "toggle"}, {"width": 500}, {"action": "toggle"},
                                                     {"width": 640, "height": 150}, {"pin": "small"}]}).encode())
+    return seeds
+
+
+def materials_seeds():
+    """Scripts for the materials target, over its built-in screen (tests/fuzz/materials.cpp): material values and
+    sections good and broken (NaN, infinities, huge, negative, long names), looks of every kind and past the last,
+    the light, weights, carries, flicks, drags and scrolls over weighed cards, and glass shown, hidden and nested."""
+    nan, inf = "nan", "inf"
+    scripts = [
+        [{"material": ["card1", "glass"]}, {"material": ["menu", "frost"]}, {"material": ["inner", "paper"]},
+         {"material": ["card2", {"base": "glass", "blur": 1e9}]}, {"material": ["card3", "x" * 300]}],
+        [{"materials": {"heavy": {"base": "card", "mass": -4, "bounce": inf, "friction": nan}}},
+         {"materials": ["odd", {"base": "odd"}]}, {"materials": ["", None]}, {"material": ["card1", "odd"]}],
+        [{"token": ["material.glass.blur", nan]}, {"token": ["light.angle", -1e30]}, {"token": ["light.height", 1e40]}],
+        [{"look": ["menu", 1, 48, 2, 1, 1, 0.25, 32]}, {"look": ["inner", 1, nan, inf, "-inf", -5, 9, 1e30]},
+         {"look": ["tilted", 1, 24]}, {"look": ["cachedGlass", 1, 24]}, {"look": ["fadedGlass", 1, 24]},
+         {"look": ["snapGlass", 1, 24]}, {"wait": 48}],
+        [{"look": ["card1", k, 12]} for k in (0, 1, 2, 3, 4, 5, 255, 256.5, -1, 1e20)] + [{"wait": 16}],
+        [{"look": [part, 1, 40, 1.5, 0.5, 0.5, 0, 8, [0.9, 0.95, 1, 0.6]]}
+         for part in ("menu", "inner", "card1", "card2", "card3", "tilted", "cachedGlass", "fadedGlass", "snapGlass",
+                      "board")] + [{"wait": 32}],
+        [{"light": [0, 10, 0]}, {"light": [nan, inf, "-inf"]}, {"light": [720, 1e30, -3]}, {"light": []}],
+        [{"weight": ["card1", 2, 0.3, 0.5]}, {"carry": ["card1", 40, 30]}, {"carryTo": [60, 60]}, {"wait": 16},
+         {"carryTo": [90, 120]}, {"drop": [90, 120]}, {"wait": 300}],
+        [{"weight": ["card2", nan, inf, -1]}, {"carry": ["card2", 40, 80]}, {"carryTo": [1e30, nan]},
+         {"drop": [inf, "-inf"]}],
+        [{"weight": ["card3", 8, 0.9, 0]}, {"carry": ["card3", 40, 130]}, {"carryTo": [300, 130]}, {"cancel": True},
+         {"carry": ["card3", 40, 130]}, {"weight": ["card3"]}, {"drop": [40, 130]}],
+        [{"weight": ["card1", 0.25, 0, 1]}, {"drag": {"from": [40, 30], "to": [300, 190], "ms": 24, "hold": 0}},
+         {"wait": 200}, {"drag": {"from": [40, 80], "to": [40, 82], "ms": 600, "hold": 600}}],
+        [{"press": [40, 30]}, {"move": [44, 34]}, {"move": [140, 60]}, {"wait": 2}, {"move": [260, 90]},
+         {"release": [260, 90]}, {"scroll": [70, 100, 0, -3]}, {"scroll": [70, 100, 0, 1e9]}],
+        [{"action": "toggle"}, {"look": ["menu", 1, 24]}, {"action": "toggle"}, {"action": "add"}, {"action": "drop"},
+         {"revision": {"author": "fuzz", "set": {"#menu/rotate": 30}}}, {"wait": 100}],
+        [{"look": ["menu", 1, 24]},
+         {"revision": {"author": "fuzz", "patch": [{"op": "remove", "path": "/root/children/1"}]}},
+         {"carry": ["card1", 10, 10]}, {"revision": {"author": "fuzz", "set": {"#card1/y": 140}}}, {"drop": [10, 10]}],
+    ]
+    seeds = [compact({"steps": steps}).encode() for steps in scripts]
+    # Drawn on a window: the first one opened loads OpenGL through the platform's loader, which the sanitizer checks
+    seeds.append(compact({"pixels": True, "steps": scripts[5] + scripts[7]}).encode())
+    own = {"format": "affrescoui-screen", "version": 2, "materials": {"pane": {"base": "glass", "blur": 30}},
+           "root": {"id": "root", "color": "#ffffff", "children": [
+               {"id": "a", "x": 10, "y": 10, "width": 200, "height": 150, "material": "pane", "children": [
+                   {"id": "b", "x": 20, "y": 20, "width": 100, "height": 60, "material": "glass", "children": [
+                       {"id": "c", "x": 10, "y": 10, "width": 40, "height": 20, "material": "glass"}]}]}]}}
+    seeds.append(compact({"screen": own, "steps": [{"look": ["c", 1, 48]}, {"carry": ["b", 30, 30]},
+                                                   {"drop": [200, 100]}, {"wait": 300}]}).encode())
     return seeds
 
 
@@ -1529,6 +1580,12 @@ def screen_targets(words):
                                                     "height", "form", "drop", "pin", "wait", "when", "node",
                                                     "\"auto\"", "\"full\"", "\"tile\"", "\"mini\"",
                                                     "\"compact\"", "window.width", "window.height", "{{form}}"]),
+        ("materials", materials_seeds(), words["layout"] + ["steps", "screen", "pixels", "material", "materials",
+                                                            "token", "look", "light", "weight", "carry", "carryTo",
+                                                            "drop", "cancel", "drag", "press", "move", "release",
+                                                            "scroll", "wait", "\"nan\"", "\"inf\"", "\"-inf\"",
+                                                            "\"glass\"", "\"paper\"", "\"metal\"", "\"matte\"",
+                                                            "base", "blur", "mass", "bounce", "friction"]),
         ("updates", checked_in_seeds("updates"), words["layout"] + ["steps", "screen", "set", "push", "remove",
                                                                     "toggle", "increment", "repeat", "key", "when"]),
         *[(target, seeds, words[target]) for target, seeds in [

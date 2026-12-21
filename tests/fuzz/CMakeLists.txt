@@ -77,6 +77,10 @@ target_include_directories(affrescoui_fuzz_portals PRIVATE ${PROJECT_SOURCE_DIR}
 affrescoui_fuzzer(forms affrescoui)
 target_include_directories(affrescoui_fuzz_forms PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src # Headless.hpp
 	${PROJECT_SOURCE_DIR}/tests/unit ${PROJECT_SOURCE_DIR}/apps/shared) # MorphTwins.hpp, and the Templates.hpp it uses
+# Materials: material values and sections, looks, light, weights and pointer streams over nested, turned, cached and
+# translucent glass; within the ranges, at most eight blurs a frame, region frames equal fresh ones, idle once settled
+affrescoui_fuzzer(materials affrescoui)
+target_include_directories(affrescoui_fuzz_materials PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src) # Headless.hpp
 # What the affrescoui tool reads (tools/affrescoui): its own sources, linked only into the fuzzer (the tool's target
 # compiles them otherwise), and the schema it builds in
 affrescoui_fuzzer(cli affrescoui::format)
