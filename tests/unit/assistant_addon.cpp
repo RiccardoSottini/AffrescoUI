@@ -813,7 +813,8 @@ TEST_CASE("assistant add-on: a card says whether its proposal landed where the p
 		built.settle();
 
 		std::vector<json> cards;
-		for(const json& message : built.assistant()["messages"])
+		const json messages = built.assistant()["messages"]; // kept: a temporary's member dies before a loop over it
+		for(const json& message : messages)
 			if(message.value("kind", "") == "card") cards.push_back(message);
 		REQUIRE(cards.size() == (program ? 1U : 2U));
 		for(const json& card : cards) {
@@ -828,9 +829,14 @@ TEST_CASE("assistant add-on: a card says whether its proposal landed where the p
 TEST_CASE("assistant add-on: a card with no drawing has no landed line") {
 	Conversation chat;
 	const int proposal = chat.propose();
-	for(const json& message : chat.built.assistant()["messages"])
-		if(message.value("kind", "") == "card" && message["id"] == proposal)
+	const json messages = chat.built.assistant()["messages"]; // kept: a temporary's member dies before a loop over it
+	int cards = 0;
+	for(const json& message : messages)
+		if(message.value("kind", "") == "card" && message["id"] == proposal) {
+			++cards;
 			CHECK(message.value("summary", "").find(" · ") == std::string::npos);
+		}
+	CHECK(cards == 1);
 }
 
 TEST_CASE("assistant add-on: assistant.start shows the host's kept picks as chips, and only those") {
