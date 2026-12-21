@@ -304,15 +304,16 @@ path at run time, and asks ANGLE for Metal on macOS and Direct3D 11 on Windows (
 If `libEGL` can't find `libGLESv2` on Windows, copy both DLLs next to the executables. Without
 `AFFRESCOUI_ANGLE_DIR`, GLFW loads the system's EGL, which is Mesa's on Linux.
 
-**Materials and glass.** A frame with a material (`Painter::drawMaterial()`) draws with a fifth program, linked the
-first time one is drawn; a frame without one keeps the program it had. Glass blurs what is drawn behind it with
-`gl::Backdrop` (`src/gl/Backdrop.hpp`): the batches before the glass are drawn, its box and the blur's reach are
-copied with `glBlitFramebuffer`, made smaller (by 2, or 4 above 16 units of blur), and blurred by a Gaussian with
-fixed weights in two passes, into RGBA8 textures kept between frames and only grown. All of it is in OpenGL ES 3.0
-and WebGL2, with no float textures or extensions; samples are clamped to what was copied, so the window's edge
-repeats. The glass then reads the result on texture unit 2. The first 8 glass parts a frame are blurred; past them,
-in a cached, translucent or snapshot subtree, in a frame drawn without a canvas, and with transparency reduced, glass
-draws its tint (`FrameStatistics::materialFallbacks`).
+**Backdrops.** A frame with a backdrop (`Panel::setBackdrop()`, `Painter::drawBackdrop()`) draws with a fifth
+program, linked the first time one is drawn; a frame without one keeps the program it had. A part with a backdrop
+blurs what is drawn behind it with `gl::BackdropBlur` (`src/gl/BackdropBlur.hpp`): the batches before the part are
+drawn, its box and the blur's reach are copied with `glBlitFramebuffer`, made smaller (by 2, or 4 above 16 units of
+blur), and blurred by a Gaussian with fixed weights in two passes, into RGBA8 textures kept between frames and only
+grown. All of it is in OpenGL ES 3.0 and WebGL2, with no float textures or extensions; samples are clamped to what was
+copied, so the window's edge repeats. The part then reads the result on texture unit 2, at its saturation, under its
+own colour. The first 8 backdrops a frame are blurred; past them, in a cached, translucent or snapshot subtree, in a
+frame drawn without a canvas, and with transparency reduced, a part draws its colour alone
+(`FrameStatistics::backdropFallbacks`).
 
 **Golden images.** Each backend has its own pixel-exact golden images: `python3 tests/render/check.py --backend gles3
 --build build-angle` compares with `tests/render/golden-gles3/`. A frame is compared only within its backend, because

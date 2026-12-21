@@ -105,19 +105,17 @@ part of `appearance()`, a theme switch or an edit to `tokens` applies every pane
 themes, aliases 16 deep (deeper, or circular, is an error). A token is a number in every theme or a colour in every
 theme, and a name can't be both a colour and a token.
 
-## Materials
+## Backdrop, elevation and momentum
 
-A node's `material` and the document's `materials` section (SCREEN_FORMAT.md, "Materials, light and weight") are
-values like `tokens`: the format reads them and hands the renderer plain, bounded structs, and it draws them.
-`format::findMaterial()` looks a name up in the document's `materials`, then in the kit's
-(`ComponentLibrary::materials()`); `{use, ...}` overrides some values of a named one; `null` or no key means no
-material. `format::resolveMaterial()` turns the value into an `AppliedMaterial` (a `render::MaterialLook` and, when
-it has any of `mass`, `bounce` or `friction`, a `render::Weight`), every value clamped. A material is part of a node's
-look, so states and bindings set it like `color`: `Properties::applyMaterial()` sets the panel's material, weight and
-Morph spring together, and the elevation's shadow (`format::elevationShadow()`) only when the node has no `shadow`.
-The light is read from the tokens `kit.lightAngle`, `kit.lightHeight` and `kit.lightWarmth` and given to the window
-(`Window::setLight()`) on every change of looks. `window.reducedTransparency` reads the platform's setting. A document
-with no material costs nothing: no struct is set and nothing is allocated.
+A node's `backdrop` and `elevation`, and its drag's `momentum` and `spring` (SCREEN_FORMAT.md, "Backdrop, elevation and
+momentum"), are read by `src/styling` and handed to the renderer as plain, bounded values. `format::resolveBackdrop()`
+turns `backdrop` into a `render::Backdrop`, clamped, or none for `null` or one that changes nothing;
+`format::elevationShadow()` turns `elevation` into a shadow, set only when the node has no `shadow` of its own; both are
+part of a node's look, so states and bindings set them like `color` (`Properties::applyStyling()`).
+`format::momentumOf()` reads `drag`, which is never computed, into a `render::Momentum` on one of the springs
+`format::namedSprings()` lists. The checker (`CheckerStyling.cpp`) reports values out of range, unknown keys and
+springs, and text under 4.5:1 on a translucent part with a backdrop. `window.reducedTransparency` reads the platform's
+setting. A document that uses none of them costs nothing: nothing is set and nothing is allocated.
 
 ## Morph keys and causes
 

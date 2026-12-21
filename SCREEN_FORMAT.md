@@ -66,7 +66,6 @@ Every part of the format follows these, and so should every extension:
 | `fonts` | `name → { "file", "size", "fallback", "bold", "italic" }`, paths relative to the screen file (TrueType or OpenType, a collection's first font). `default` is used by text without a `font`. Text is UTF-8, shaped per script (kerning, ligatures, Arabic, Indic; right-to-left runs), colour emoji from COLR fonts. `"fallback": ["symbols"]` names other fonts asked in order for a character this one lacks; a character none has shows as `?` (macOS menu key labels use ⌘ ⇧ ⌥ ⌃, which JetBrains Mono has). `"bold": true` and `"italic": true` thicken or slant the outlines, for headings from a file with one weight: `"heading": { "file": "Roboto-Regular.ttf", "size": 20, "bold": true }`; a label's `runs` keep its font's style unless they set their own. |
 | `languages` | `name → language`: the code languages that an editor names in `language` (by name, alias or file name): their patterns, scopes and editing rules (see Code languages). |
 | `colors` | `name → "#rrggbb"`, or per theme `name → { "light": "#fff", "dark": "#111827" }`. Used as `"@name"`. |
-| `materials` | `name → {"base": "glass", "tint": "@kit.glassTint", "blur": 20, ..., "about": "..."}`: the materials a node's `material` names, before the kit's of the same name. `base` (`glass`, `paper`, `metal` or `matte`) gives every value left out; `tint` is a colour. The numbers and their ranges: `blur` 0 to 48, `saturation` 0 to 2, `refraction` 0 to 1, `rim` 0 to 1, `grain` 0 to 0.25 and `elevation` 0 to 32 (how it looks); `mass` 0.25 to 8, `bounce` 0 to 0.9 and `friction` 0 to 1 (how it moves). At most 64 materials of at most 16 keys, named by a letter or `_` then letters, digits, `_` and `-`, at most 64 bytes. In Lisp, `(defmaterial name "about" {...})`. |
 | `tokens` | `name → value`: a number (spacing, a radius, a type size), a colour (`"#rrggbb"`, `"transparent"`), an alias (`"@other"`, of a token or of `colors`), or per theme `{ "light": ..., "dark": ... }` of those. Used as `"@name"` wherever a number or a colour fits (`"padding": "@space.m"`, a font's `"size"`). Switched by `theme` like `colors`; a name in both is an error. Aliases go at most 16 deep. |
 | `theme` | Which variant of the colors and tokens is shown, usually bound: `"{{state.theme}}"`. Without a match, the first variant. |
 | `strings` | `locale → { key → message }`, with `"default"` (the locale a key falls back to) and `"locale"` (the locale shown, usually bound: `"{{state.locale}}"`; else the host's, from the system), `"required"` and `"keep"` (what `affrescoui strings` holds to). `t("key", {params})` looks a key up in the locale, then its parents (`fr-CA`, then `fr`), then the default; a key found nowhere shows as itself. See Strings and locales. |
@@ -167,7 +166,8 @@ parent, later siblings on top of earlier ones.
 | `radius` | Rounds the corners, in pixels: one number for all four (`8`), or `{ "topLeft", "topRight", "bottomRight", "bottomLeft" }` (corners left out are square). A radius larger than half the shorter side is clamped to it, so `999` makes a pill or a circle. Edges are anti-aliased. An `image`'s picture is drawn inside the rounded corners; other children are still clipped to the square bounds, and the corners still take clicks. Default: `0`. |
 | `borderWidth`, `borderColor` | A border drawn inside the node's edges (it doesn't change the layout), over the background and under the children, following `radius`. Default: no border; `borderColor` defaults to black. |
 | `shadow` | `{ "x": 0, "y": 4, "blur": 12, "color": "#00000040" }`, like CSS box-shadow: the node's shape, moved by `x` and `y` and blurred by `blur` (a Gaussian with a standard deviation of `blur / 2`), drawn under the node. Every key is optional; `color` defaults to `#00000040`. A shadow can fall outside the node, but it is clipped by the parent, like the node itself. |
-| `material` | The node's material: a name of `materials` or of the kit's (below), `{"use": name, ...values}` to tune one, or `null` for none. It sets how the surface is drawn (glass blurs and tints what is behind it), its weight (how it moves: `mass`, `bounce` and `friction` spring its morphs) and, from its `elevation`, a shadow cast away from the document's light (the tokens `kit.lightAngle`, `kit.lightHeight` and `kit.lightWarmth`); the node's own `shadow` wins. Every value is kept to its range. Bindable, and in `hover` and the other states. `affrescoui check` reports a name defined nowhere and text under 4.5:1 contrast on the material's tint. |
+| `backdrop` | `{ "blur": 20, "saturation": 1.2 }`: what the app's window draws behind the node is blurred (`blur`, 0 to 48) and its saturation changed (`saturation`, 0 to 2, 1 keeps it), then covered by the node's `color`: a translucent colour (`"#1e293bcc"`) lets it show through, as CSS's `backdrop-filter`. A frame blurs at most 8 parts; the rest, and every part while the system asks for reduced transparency, draw their colour alone, opaque. `null` for none. Bindable, and in `hover` and the other states. `affrescoui check` reports text under 4.5:1 contrast on the node's colour. |
+| `elevation` | `8`: the node stands raised, casting a soft shadow straight down (half the elevation down, one and a half times it soft); 0 to 24, 0 for none. The node's own `shadow` wins. Bindable, and in `hover` and the other states (`"hover": { "elevation": 8 }` lifts a card under the pointer). |
 | `gradient` | The background as a gradient, painted over `color` within the corners, like CSS `linear-gradient()` and `radial-gradient()`: `["#1e3a5f", "#0b1220"]` (colours spread evenly from top to bottom), or `{ "kind": "linear", "angle": 90, "stops": ["@accent", { "at": 0.6, "color": "#00000000" }] }`. `angle` is in degrees (0 up, 90 right, 180 down, the default); the line reaches the corners, as in CSS. A `radial` gradient spreads from the centre to the farthest corner. A stop is a colour, spread evenly, or `{ "at": 0..1, "color" }`; two stops at one place change colour sharply. At most 32 stops. It can be set in `hover` and the other states. |
 | `visible` | `false` hides the node and its children. |
 | `cache` | `true` keeps the node and its children drawn in a texture, drawn as one quad each frame until something in them changes. Worth it for a large part of a screen that rarely changes (a sidebar, a chart); it looks the same (a pixel of its own translucent edge, such as a rounded corner, may be one level of 255 off). Default: `false`. |
@@ -226,7 +226,7 @@ only for the elements that changed.
 | `point` | `"point": "statusBar.right"`: features' views for that point become the node's last children. |
 | `check` | `{ "rule": "{{length(value) >= 3}}", "message": "Too short", "value": ... }`: `value` defaults to the node's bound value; gives the node and its children `valid` and `error`. |
 | `every` | `{ "ms": 1000, "do": steps }`: runs while the node exists. |
-| `drag` | `{ "data": {...} }`: the node can be dragged; a node with `onDrop` receives `event.data`. |
+| `drag` | `{ "data": {...} }`: the node can be dragged; a node with `onDrop` receives `event.data`. With `"momentum": true` it moves as a physical object: it is carried under the pointer on a spring, a quick throw (a flick) sends it on to land where it slows down (`event.flick`, and `event.at` where the pointer let go), and a drop that moves it springs it to its new place. `spring` gives the feel: `smooth` (the default), `gentle` (slower, heavier), `snappy` (quick, tight) or `bouncy` (overshoots). |
 | `context` | `{ "editorFocus": true }`: keys added to the `context` variable while the node or a child has the focus (an inner node wins); `when` clauses read them. |
 | `keys` | Shortcuts while the node or a child has the focus: `"enter" → handler`; `"*"` takes any other press (`event.key`). |
 | `locked` | `true`: no revision may change this node or anything inside it. Needs an `id`. |
@@ -1011,8 +1011,6 @@ like the screen's own (`"theme": "{{window.colorScheme}}"` follows the system). 
 | `kit.warning` | `#cca700` | `#9a6700` | Warnings. |
 | `kit.error` | `#f14c4c` | `#cf222e` | Errors. |
 | `kit.success` | `#89d185` | `#1a7f37` | Success. |
-| `kit.glassTint` | `#252526cc` | `#ffffffcc` | The `glass` material's tint: `kit.surface`, 80% opaque. |
-| `kit.frostTint` | `#252526e6` | `#ffffffe6` | The `frost` material's tint: `kit.surface`, 90% opaque. |
 | `kit.radius` | 4 | 4 | The corners of menus, buttons and fields. |
 | `kit.cardRadius` | 6 | 6 | The corners of dialogs, toasts, cards and popovers. |
 | `kit.borderWidth` | 1 | 1 | Borders. |
@@ -1025,22 +1023,6 @@ like the screen's own (`"theme": "{{window.colorScheme}}"` follows the system). 
 | `kit.fontDisplay` | 32 | 32 | The type scale: large figures and hero text. |
 | `kit.iconSize` | 16 | 16 | Icons in bars, buttons, lists and menus: one size per row. |
 | `kit.morphMs` | 260 | 260 | How long a change takes to animate (Morph), in milliseconds. |
-| `kit.lightAngle` | 315 | 315 | Where the light comes from, in degrees clockwise from the top (315: the top left); shadows fall away from it. |
-| `kit.lightHeight` | 55 | 55 | How high the light is, in degrees above the screen (10 to 90): the lower, the longer an elevation's shadow. |
-| `kit.lightWarmth` | 0 | 0 | The light's colour, from -1 (cool) to 1 (warm); 0 is white. |
-<!-- end generated -->
-
-The kit's materials, for a node's `material` (a screen's own `materials` of the same name win):
-
-<!-- generated: kitMaterials -->
-| Material | Base | Values | For |
-|---|---|---|---|
-| `glass` | `glass` | `tint` `@kit.glassTint`, `blur` 20, `saturation` 1.4, `refraction` 0.15, `rim` 0.35, `elevation` 8, `mass` 0.8, `bounce` 0.25, `friction` 0.3 | Clear glass: what is behind shows through, blurred, with a bright rim. For floating bars, popovers and docks. |
-| `frost` | `glass` | `tint` `@kit.frostTint`, `blur` 32, `saturation` 1.1, `refraction` 0.05, `rim` 0.2, `grain` 0.06, `elevation` 6, `mass` 0.9, `bounce` 0.2, `friction` 0.4 | Frosted glass: more blur and more tint, with a little grain. For sidebars and panels over busy content. |
-| `paper` | `paper` | `tint` `@kit.surface`, `grain` 0.05, `elevation` 1, `mass` 0.5, `bounce` 0.05, `friction` 0.7 | A sheet of paper, barely lifted: flat, light and quick to settle. For notes and list items. |
-| `card` | `paper` | `tint` `@kit.surface`, `grain` 0.02, `elevation` 4, `mass` 1, `bounce` 0.1, `friction` 0.6 | Card stock: lifted, with a soft shadow. For cards, dialogs and tiles. |
-| `metal` | `metal` | `tint` `@kit.secondary`, `rim` 0.6, `grain` 0.03, `elevation` 3, `mass` 3, `bounce` 0.35, `friction` 0.2 | Brushed metal: a strong rim and a heavy, springy weight. For controls meant to feel solid. |
-| `matte` | `matte` | `tint` `@kit.surface`, `mass` 1, `bounce` 0.05, `friction` 0.9 | A matte surface, flat on the page: no rim, no shadow, and it stops quickly. For backgrounds. |
 <!-- end generated -->
 
 ## Values, expressions and state
@@ -1101,7 +1083,7 @@ Wherever a value is expected it can be computed:
 **Variables:** `state`; `computed`; `event` (what triggered a handler); `window` (`width`, `height`, `scale`: the
 display's pixels per unit, `colorScheme`: the system's `"light"` or `"dark"`, `menuBar`: the screen's `window.menuBar` list
 (or `[]`), `nativeMenuBar`: whether it is shown natively, `reducedMotion`, `reducedTransparency`: whether the person
-asked the system for less transparency (glass is then drawn opaque), `capsLock`: whether caps lock was on at the
+asked the system for less transparency (a backdrop then draws its part's colour opaque), `capsLock`: whether caps lock was on at the
 latest key); `theme`; `screen` (the screen an outlet shows); `form` (the form shown: a name of `forms`, or
 `"full"` for the root); `nodes` (`nodes.sidebar.width`: a built node's `x`, `y`, `width`, `height`,
 `visible`, from the last layout); `revision` (the current commit: `number`, `id`, `short`, `author`, `committer`,
@@ -1870,92 +1852,69 @@ one, except an app's own `portal` step from the person's press. Asked to keep a 
 desktop"), an agent says to use Cut out, or proposes a pop-out button with a `portal` step
 ([mcp/README.md](mcp/README.md)). An app without portals is drawn and runs exactly as before: nothing of them runs.
 
-## Materials, light and weight
+## Backdrop, elevation and momentum
 
-Any part can be made of a material: frosted glass, paper, metal or matte. A material is a value of the document, like
-a colour: written by the app's author, asked of an agent ("make the menus glass") or chosen by hand with the Toolbox's
-Pigments, and reviewed, undone and read by agents as any other change. One light lights every material's edge and
-casts its shadow, and a material can give its parts a weight that their moves and drags obey. Nothing of this runs in
-an app that names no material.
+Three styling properties make an app feel layered and physical, and each is a plain value of the document, like a
+colour: written by the app's author, asked of an agent ("make the sidebar translucent", "give the cards a shadow",
+"make the cards feel heavier when dragged") or chosen by hand with the Toolbox's Style, and reviewed, undone and read
+by agents as any other change. Nothing of this runs in an app that uses none of them.
 
-| Kind | Draws |
+**`backdrop` on any node:** what is drawn behind the part, blurred and saturated, then covered by the part's own
+`color`. The colour's alpha is how much shows through, so a translucent part pairs a backdrop with a colour such as
+`#ffffffcc`; an opaque colour hides it. `null` takes it away.
+
+```json
+{ "id": "sidebar", "color": "#ffffffb3", "backdrop": { "blur": 20 }, "children": [ ... ] }
+{ "id": "filterMenu", "color": "@kit.surface", "backdrop": { "blur": 36, "saturation": 1.4 }, "radius": 8 }
+```
+
+| Key | Range | Means |
+|---|---|---|
+| `blur` | 0 to 48 units | How much what is behind blurs |
+| `saturation` | 0 to 2 | The saturation of what is behind; 1 keeps it, 0 is grey |
+
+**`elevation` on any node:** 0 to 24, a preset shadow under the part that grows with it: moved down by half the
+elevation and blurred by one and a half times it, black at 30%. A node's own `shadow` always wins over it.
+
+```json
+{ "id": "card", "elevation": 8, "radius": 6, "repeat": { "for": "card", "in": "state.cards" } }
+```
+
+**Momentum on a part that can be dragged:** `"momentum": true` in its `drag` gives it a spring:
+
+```json
+{ "id": "card", "drag": { "data": "{{card.id}}", "momentum": true, "spring": "gentle" } }
+```
+
+| `spring` | Feels |
 |---|---|
-| `glass` | What is drawn behind the part in the app's own window, blurred and tinted, as frosted glass in modern desktop UIs; its rim catches the light and can bend what is behind it |
-| `paper` | The tint with a fine fibre, lit softly across its face from the light |
-| `metal` | A band of light across the face along the light's direction, fine brushing and a bright rim on the lit edges |
-| `matte` | The tint and a faint rim only |
+| `smooth` | The default: settles quickly with barely any overshoot |
+| `gentle` | Slow and soft: the part feels heavier, trails the pointer further and a flick goes less far |
+| `snappy` | Quick and tight: the part follows the pointer closely and stops fast |
+| `bouncy` | Lively: the part overshoots and bounces before it settles |
 
-**`material` on any node:** a material's name (`"material": "glass"`), an object that tunes one
-(`{ "use": "paper", "mass": 2 }`: the named material with those values changed), or `null` for none. It replaces the
-node's `color` as its background; its border, children and text draw as before. It can be bound and set in `hover`
-and the other states.
+- **A carry.** Dragged, the part lifts and trails the pointer on its spring. Released over a drop target, the drop runs
+  as it does without momentum, and the part flies from where it is drawn to its new place and settles.
+- **A flick.** Released moving fast (over 900 units a second over the pointer's last 80 ms), the part is thrown: its
+  landing point is projected from its speed, slowed by its spring and kept inside the window. The drop goes to the
+  drop target under that point, else the last one its path crossed, with `event.flick` true in `onDrop`; with no
+  target, the part springs home and nothing runs.
+- **Moves on a spring.** When a change moves the part ([Morph](#morph-changes-that-move-by-themselves)), it moves on
+  its spring instead of a curve. A spring ends within 2,000 ms, Morph's cap.
+- A part without momentum drags exactly as before. `momentum` and `spring` are read as written, never computed.
 
-```json
-{ "id": "filterMenu", "material": "glass", "radius": 8, "children": [ ... ] }
-{ "id": "card", "material": { "use": "paper", "mass": 2 }, "repeat": { "for": "card", "in": "state.cards" } }
-```
+A change of a backdrop cross-fades the part, as Morph does any change. With reduced motion the part follows the
+pointer exactly, with no spring and no flight, and a flick still lands: it is input, not animation.
 
-**The `materials` section:** `name → { "base", ...values, "about" }`, the app's own materials. `base` is one of the four
-kinds; the values left out come from that kind's defaults, never from another material; `about` says what it is for.
+**Limits and fallbacks.** Every value is checked (finite, in its range, a known spring) and clamped again where it is
+drawn. At most 8 parts' backdrops are blurred in a frame, in drawing order; the others draw their colour alone, and so
+does a backdrop inside a `cache`, `opacity` or `snapshot` subtree. When the person asks the system for reduced
+transparency, a backdrop draws its part's colour opaque and nothing behind it is read (`window.reducedTransparency`
+says so). A backdrop reads only the app's own window, never the desktop or another app. The checker warns when text on
+a translucent part with a backdrop, over a black and over a white background, falls under a contrast of 4.5:1.
 
-```json
-"materials": {
-	"menuGlass": { "base": "glass", "blur": 28, "tint": "#ffffffb3", "about": "Menus and popovers." },
-	"heavyCard": { "base": "paper", "mass": 3, "bounce": 0.3, "about": "Cards that feel heavy in the hand." }
-}
-```
-
-| Value | Range | Means |
-|---|---|---|
-| `tint` | a colour or `@token` | The colour; glass shows what is behind through it, so its alpha is how much. Themed like any colour |
-| `blur` | 0 to 48 units | Glass: how much what is behind blurs |
-| `saturation` | 0 to 2 | Glass: the saturation of what is behind; 1 keeps it, 0 is grey |
-| `refraction` | 0 to 1 | Glass: how much the rim bends what is behind it |
-| `rim` | 0 to 1 | The edge light, brightest where the edge faces the light |
-| `grain` | 0 to 0.25 | Paper's fibre, metal's brushing |
-| `elevation` | 0 to 32 units | How high the part stands: the light casts its shadow |
-| `mass` | 0.25 to 8 | The weight: heavier parts move slower and trail the pointer further |
-| `bounce` | 0 to 0.9 | How far a part overshoots before it settles |
-| `friction` | 0 to 1 | How quickly a flicked part slows, so how far it goes |
-
-A name is looked up in the document's `materials`, then in the kit's: `glass`, `frost`, `paper`, `card`, `metal` and
-`matte` ([the kit's tokens](#the-kits-tokens) lists them); a name in neither is an error of the checker. Every value is checked (finite, in
-its range, a known base) and clamped again where it is drawn, so no value outside its range ever reaches the screen.
-
-**The light.** A window has one light, set by three kit tokens that a document changes like any token, per theme too:
-
-| Token | Default | Means |
-|---|---|---|
-| `kit.lightAngle` | 315 | Where the light comes from, in degrees: 0 above, clockwise, so 315 is the top left |
-| `kit.lightHeight` | 55 | How high it stands above the screen, 10 to 90 degrees: lower makes longer shadows |
-| `kit.lightWarmth` | 0 | Its colour, −1 cool to 1 warm |
-
-A part whose material has an `elevation` casts a shadow away from the light, `elevation / tan(height)` units long and
-blurred by its elevation. A node's own `shadow` always wins over it.
-
-**Weight.** A material with a `mass`, a `bounce` or a `friction` gives its parts a weight:
-- **Moves on a spring.** When a change moves the part ([Morph](#morph-changes-that-move-by-themselves)), it moves on a
-  damped spring instead of a curve: the heavier, the slower; the more `bounce`, the further it overshoots. A spring
-  ends within 2,000 ms, Morph's cap.
-- **A carry.** A dragged part with a weight lifts and trails the pointer on the same spring. Released over a drop
-  target, the drop runs as it does today, and the part flies from where it is drawn to its new place and settles.
-- **A flick.** Released moving fast (over 900 units a second over the pointer's last 80 ms), the part is thrown: its landing point is projected from
-  its speed, slowed by its `friction` and kept inside the window. The drop goes to the drop target under that point,
-  else the last one its path crossed, with `event.flick` true in `onDrop`; with no target, the part springs home and
-  nothing runs.
-- A part without a weight drags exactly as before.
-
-A material change cross-fades the part, as Morph does any change. With reduced motion the part follows the pointer
-exactly, with no spring and no flight, and a flick still lands: it is input, not animation.
-
-**Limits and fallbacks.** At most 8 glass parts are blurred in a frame, in drawing order; the others draw their tint,
-and so does glass inside a `cache`, `opacity` or `snapshot` subtree. When the person asks the system for reduced
-transparency, glass draws its tint opaque and nothing behind it is read (`window.reducedTransparency` says so). Glass
-reads only the app's own window, never the desktop or another app. The checker warns when a label's text on glass or
-a translucent tint, over a black and over a white backdrop, falls under a contrast of 4.5:1.
-
-In a program: `(defmaterial menu-glass "Menus and popovers." {:base glass :blur 28})` defines one, and `:material menu-glass` or
-`:material {:use paper :mass 2}` sets one on a form ([LISP.md](LISP.md)).
+In a program: `:backdrop {:blur 20}`, `:elevation 8` and `:drag {:data id :momentum true :spring gentle}` on a form
+([LISP.md](LISP.md)).
 
 ## Layers: the app as a stack
 
@@ -1986,9 +1945,9 @@ shown), each at most 2048 pixels a side.
 
 **While layers are hidden.** A mark in the window's corner says so ("2 layers hidden"), drawn by the window, never by
 the document; a click on it opens the panel. While the panel is open, each overlap (a part two layers changed, kept as
-the later one left it) has a thin outline. Sculpt, Wire, Cut out, Ask and Pigments pause until every layer shows
-again ("Show every layer to change the app"); Lens and Forms still work, on top. The app's own steps and peers'
-revisions land on the app as it is, and the view follows.
+the later one left it) has a thin outline. Sculpt, Wire, Cut out, Ask and Style pause until every layer shows again
+("Show every layer to change the app"); Lens and Forms still work, on top. The app's own steps and peers' revisions
+land on the app as it is, and the view follows.
 
 **Kept for the person.** The view is kept per app beside its lenses, forms and portals (`layers.json`: the hidden
 layers' keys and the shown proposals), never in the document or its history, and applied before the app's first frame.
@@ -2025,10 +1984,10 @@ chord the platform's way: "⌘L" on macOS, "Ctrl+L" elsewhere. The keys are in
 | Lens | L | The person points at a list, and the lens chooser opens over it ([Lenses](#lenses-any-list-seen-another-way)) |
 | Forms | F | The form chooser: Auto, each form with its note, Full ([Forms](#forms-one-app-many-shapes-of-itself)). Shown only when the app has forms |
 | Cut out | Mod+C | The person points at a part, and a click opens it in a window of its own, live ([Portals](#portals-any-part-in-a-window-of-its-own)) |
-| Pigments | P | The person points at a part, and the material chooser opens by it: None, the four kinds and the app's own materials, with Weight and Frost chips; the window's background offers the Light ([Pigments](#pigments-materials-by-hand)) |
+| Style | P | The person points at a part, and the style chooser opens by it: Translucent, Elevation and, for a part that can be dragged, Momentum ([Style](#style-backdrop-elevation-and-momentum-by-hand)) |
 | Layers | Y | The app's history as a stack of layers, in a panel beside the app: hide, fade or explode them ([Layers](#layers-the-app-as-a-stack)). Shown where the host shows layers |
 
-The strip shows only the tools the app can use. Ask, Lens, Cut out and Pigments go back to Use once the pointing ends;
+The strip shows only the tools the app can use. Ask, Lens, Cut out and Style go back to Use once the pointing ends;
 Forms and Layers open their chooser or panel and go back to Use at once. While Sculpt or Wire is on, the app hears
 none of the pointer and keys: it is clay to be shaped, and Use gives them back.
 While a tool other than Use is on, a small mark in the window's bottom-right corner says so; the pointer resting on it
@@ -2105,23 +2064,24 @@ While Sculpt or Wire is on, each wire the screen has is drawn as a thin line fro
 **What agents read.** A gesture's revision is an ordinary one: in the history, diffs and blame, by the person, with
 its message. `tucked` and `filter` are plain keys, in the outline and in `get_screen` ([mcp/README.md](mcp/README.md)).
 
-### Pigments: materials by hand
+### Style: backdrop, elevation and momentum by hand
 
-With Pigments on, the part under the pointer is outlined, as in Sculpt: any part with an address. A click opens the
-chooser by it:
+With Style on, the part under the pointer is outlined, as in Sculpt: any part with an address. A click opens the
+chooser by it, with three chips, each at the part's value now (a value of its own is added as a choice, so it stays
+while that chip isn't turned):
 
-- **Options:** None, Glass, Paper, Metal and Matte, then the app's own `materials`; the part's current one is marked.
-- **Chips:** **Weight** (None, Light 0.5, Normal 1, Heavy 2, Heaviest 4) and, for glass, **Frost** (Clear 8, Frosted
-  20, Heavy 36).
+- **Translucent:** Off, Light (`blur` 8), Medium (20) and Strong (36).
+- **Elevation:** None, Low (2), Medium (8) and High (16).
+- **Momentum,** only for a part that can be dragged: Off, Smooth, Gentle, Snappy and Bouncy.
 - The caption names what changes: "All 24 cards" when the part is a repeat's template, "Only the filter menu" otherwise.
-- On the window's background the chooser offers the **Light**: Top left, Top, Top right, Left and Right, which set
-  `kit.lightAngle`.
 
-One choice is one revision by the person, written where the part is written, as Sculpt's are: `material` on the
-part's node (an object when a chip tunes it), or `:material` on its form in a program; a part neither notation writes
-literally becomes a request for the app's assistant. The screen's permissions judge it, and its message says what
-was done: "Pigments: made the filter menu glass". Mod+Z undoes the latest choice, unless the app binds Mod+Z itself;
-any choice can be reverted from the history, as every revision can.
+Apply writes what the chips that were turned say, as one revision by the person, written where the part is written,
+as Sculpt's are: `backdrop`, `elevation` or `drag`'s `momentum` and `spring` on the part's node, or the same keywords
+on its form in a program. Turning Translucent on gives a part whose colour is a literal `#rrggbb` that colour 80%
+opaque (`#rrggbbcc`), so the blur shows, and Off makes it opaque again; a colour that comes from a theme or a binding,
+or a part neither notation writes literally, becomes a request for the app's assistant. The screen's permissions judge
+it, and its message says what was done: "Style: made filterMenu translucent". Mod+Z undoes the latest choice, unless
+the app binds Mod+Z itself; any choice can be reverted from the history, as every revision can.
 
 ## Images
 
@@ -2954,8 +2914,7 @@ song or a photo the person attached. They are **assets**, kept with the screen's
 ### Catalog
 `getCatalog` (MCP: `get_catalog`) answers what this screen's host offers: node types and their properties, common
 properties, events, steps, control steps, operators, variables and sections, plus the custom types, native actions and
-native functions the application registered, and the kit's materials with what each is for (`materials`). Agents read
-it instead of guessing.
+native functions the application registered. Agents read it instead of guessing.
 
 ## Scenarios
 
@@ -3017,7 +2976,7 @@ question of its own (`evaluate`'s `confirm`), a role target is looked for in it 
 | `{ "data": "notes[0].title", "is": "Plan" }` | The records have that value there, as `data.` reads them (a collection or a declared query; a field without a value is null) |
 | `{ "node": "#menu", "exists": false }` | A node with that id was built (or not), shown or not |
 | `{ "node": "#title", "text": "Done" }` | Its text: a label's, a text area's or an editor's |
-| `{ "node": "#box", "property": "color", "is": "#ffffff" }` | A property: `text textColor color borderColor borderWidth shown visible focused hovered tooltip checked value x y width height scrollX scrollY role name description scrollMarks disabled material mass` (positions and sizes in window units, within 0.01; `name` is the accessible name; `scrollMarks` is how many marks an editor's scroll bar has; `disabled` is whether it takes no input; `material` is its material's kind, `glass`, `paper`, `metal` or `matte`, and `mass` its weight's mass, each null without one) |
+| `{ "node": "#box", "property": "color", "is": "#ffffff" }` | A property: `text textColor color borderColor borderWidth shown visible focused hovered tooltip checked value x y width height scrollX scrollY role name description scrollMarks disabled backdrop momentum` (positions and sizes in window units, within 0.01; `name` is the accessible name; `scrollMarks` is how many marks an editor's scroll bar has; `disabled` is whether it takes no input; `backdrop` is `{ "blur", "saturation" }` as the part draws it and `momentum` its spring's name, each null without one) |
 | `{ "node": { "role": "checkbox", "name": "Dark mode" }, "property": "checked", "is": true }` | The same, for the first shown node with that role and name |
 | `{ "image": "first-frame" }` | The window, drawn, is pixel for pixel the golden image `<scenario>-first-frame.png` (`affrescoui test --goldens DIR`) |
 

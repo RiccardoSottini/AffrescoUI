@@ -203,10 +203,10 @@ Toolbox's Cut out (Mod+T, then Mod+C) or proposes a pop-out button with a `porta
 **Layers are the person's too.** The person may hide an agent's changes as a layer, or show its proposals as pending
 layers (SCREEN_FORMAT.md, "Layers"); every tool reads and draws `main` as it is, never that view, and no tool changes it.
 
-**Materials are the document's.** Unlike lenses, portals and layers, a part's `material`, the `materials` section and
-the light's `kit.light*` tokens (SCREEN_FORMAT.md, "Materials, light and weight") are in the outline, `get_source`,
-diffs and pictures, and an agent changes them with an ordinary revision ("make the menus glass", "make the cards
-heavier").
+**Styling is the document's.** Unlike lenses, portals and layers, a part's `backdrop`, `elevation` and its drag's
+`momentum` and `spring` (SCREEN_FORMAT.md, "Backdrop, elevation and momentum") are in the outline, `get_source`, diffs
+and pictures, and an agent changes them with an ordinary revision ("make the menus translucent", "give the cards a
+shadow", "make the cards feel heavier when dragged").
 
 ## Using the app
 
