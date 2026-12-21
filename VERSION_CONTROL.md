@@ -819,6 +819,61 @@ person chooses for it, and `undoPlan` (`Repository::undoPlan`, the protocol's `u
   kept as it is, and the plan says so.
 - An undo of an undo brings the change back; a merge commit is undone whole, against its first parent.
 
+## Layers: the history as a stack
+The person can see an app's history as a stack of layers and play with it: hide a layer and the app morphs without it,
+fade one in as a glaze, or explode the app into a plane per layer. The Toolbox's Layers (Mod+T, then Mod+Y) opens the
+panel ([SCREEN_FORMAT.md](SCREEN_FORMAT.md#layers-the-app-as-a-stack)). A layer is a view over the history, never new
+storage: nothing in a commit, a proposal or the history on disk changes for it, and what agents read never does.
+
+| Layer | Made of | Hides |
+|---|---|---|
+| The base ("<app> as loaded") | revision 0 | never |
+| Your tweaks | the person's gesture commits (Sculpt's and Wire's) | yes |
+| Your changes | the person's other commits: edits, restores, the app's own `commit` steps | yes |
+| One per other author ("agent/demo", "studio", `plugin:<name>`, `host`, `file`) | that author's commits on `main` | yes |
+| One per installed feature | the feature's record, composed in (not commits) | yes, its live state kept aside |
+| One per open proposal ("<title> (pending)") | the proposal's branch, not on `main` | shown on top or not; its eye never lands it |
+
+- **Grouped by author.** A merge commit counts as its proposal's author's, and an undo joins the layer of the commit it
+  undid (its `undo.of`), so hiding the agent's layer hides its change and the person's undo of it together. A layer
+  keeps its author's new commits: a hidden author's next commit is hidden too.
+- **A hidden layer is taken out run by run.** A run is a layer's commits with no other layer's between them. Each
+  run, newest first, is undone in one three-way merge, as an undo that keeps what came later is (above, the same
+  merge): base = the document after the run, one side = the document so far, the other = the document before it.
+- **Overlaps.** Where a later layer changed a part the hidden one changed too, the later layer's value is kept, and the
+  part is an **overlap**: named by its path and `#id`, and by the later layers it was kept for. The panel counts them
+  per layer ("2 overlaps: kept as later layers left them"), and while it is open the window outlines each one.
+- **Never data.** A layer with a run that changed a data model can't be hidden, with the reason ("it changed the data
+  model 'cards'"); the base never can.
+- **Shown proposals merge on top,** in the order the person stacked them: base = the proposal's base, one side = the
+  document so far, the other = its head; the upper one wins a conflict, an overlap too. A shown proposal runs no step,
+  attaches no asset, and its changes to the live state aren't shown ("its data isn't previewed").
+- **The fade** holds Morph between the app without the layer and with it, at the slider's place. It is a preview: let
+  go, the layer settles shown at half way or more, else hidden.
+- **Nothing lands from the view.** An eye, solo, the fade and Explode commit nothing, run no step, change neither the
+  live state nor the records, and tell no peer. Landing stays where it is: **Accept** and **Reject** on a pending
+  layer are the review's own, under the same permissions, and **Keep it this way** makes the view real as one revision
+  by the person (below).
+- **Keep it this way.** One revision by the person (`user`), whose patch takes `main`'s head to the view's document,
+  as a restore builds one, with the message "Leave out <layers>". It goes through `commit()` and the deny rules, shows
+  in the Changes window, and is undone like any other. It is refused, with the reason, while a hidden run changed a
+  model.
+- **Changing the app while layers are hidden.** Sculpt, Wire, Cut out and Ask pause ("Show every layer to change the
+  app"): they place their changes by what is drawn, which isn't `main` then. Lenses and Forms still work, on top of the
+  view. The app's own steps and peers' revisions land on `main`'s head as always, and the view is worked out again
+  after each.
+- **Kept per app, for the person:** `layers.json` in the app's data folder (`apps/host/README.md`), applied before the
+  first frame. While the view isn't `main`'s head, a mark in the window's corner says so ("2 layers hidden").
+- **Only the person.** No protocol message, MCP tool, revision, timer or document opens the panel or changes the view,
+  and peers aren't told of it.
+- **The empty view costs nothing:** no walk and no merge; the document is `main`'s head, as without layers. Listing
+  the layers rebuilds no document: they are worked out once from `main`, then one step per new commit. A view is
+  cached by `main`'s head.
+- **The API.** `layers()` lists them bottom first (`LayerInfo`: `key`, `label`, `kind`, `commits`, `runs`,
+  `hideable`, `why`, `proposal`, `newest`), and `composeLayers(view)` gives the document of a `LayerView` (`hidden`
+  keys, `shown` proposal ids) with its `overlaps`, `hiddenCommits` and `error`, read-only. `Screen::setLayerView`,
+  `fadeLayer`, `endFade` and `drawLayerPictures` are the person's, C++ only (`affresco/core/Layers.hpp`).
+
 ## History on disk
 A screen opened from a file (`Screen::fromFile`, which `affrescoui_launcher` uses) keeps its history in
 `~/.affrescoui/<file name>.history/`, next to its `persist` state file. Restarting the app brings back `main`, the
@@ -1111,6 +1166,7 @@ agent's, an in-screen `features.compose` is `features`'. A person can ask an age
 | Modes and grants | `setMode`, `setModeForThisRun`; `grants`, `revokeGrant` | reviewers: `setMode`, `revoke` | (none) |
 | Runs | `vcs::Runs` (`RunControl`): `judge`, `begin`, `allow`, `deny`, `finish`, `runs`, `grants`, `revoke`, `expire`, `stateDenial` | `getCommands`, `runCommand`, `undoRun`, `withdrawRun` (its own run that waits); reviewers: `allowRun`, `denyRun`, `revokeRun`; `review` carries `runs` and `runGrants` | `list_commands`, `run_command`, `undo_run` |
 | History | `log`, `revert`, `undo`, `restore`, `submitRestore`; `resolve`, `diff`, `blame`; the film: `documentAt`, `previewCommit`, `previewedCommit` (the person's only); `vcs::Repository::undoPlan`, `undoRevision` | `getHistory` (`limit`), `diff`, `blame` (`target`), `revert`, `undo`, `undoPlan`, `restore`, `committed` | `get_history`, `get_diff`, `get_blame`, `revert_revision`, `restore_revision` |
+| Layers | `layers`, `composeLayers`; the person's view: `Screen::setLayerView`, `layerView`, `fadeLayer`, `endFade`, `drawLayerPictures`, `onLayersChanged` | (none: the person's only) | (none) |
 | Change sets | `exportChanges`, `importChanges`, `hasImported` | `exportChanges` | `export_changes` |
 | Packages | `exportPackage`, `inspectPackage`, `proposePackage`; `resolveLeftOut(proposal, path, theirs, reviewer)` | reviewers: `resolve` (`proposal`, `path`, `take`: `mine` or `theirs`) | (none) |
 | History on disk | `fromFile` does it; `setHistoryDirectory`; `vcs::Repository::openHistory` | (none) | (none) |
