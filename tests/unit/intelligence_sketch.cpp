@@ -85,7 +85,7 @@ json toolbarSketch() {
 /// A JSON screen whose cards are a list, and a drawing of a new place inside it.
 /// @return The document and the record.
 std::pair<json, json> cardsScreen() {
-	json document = {{"root",
+	const json document = {{"root",
 	                  {{"id", "page"},
 	                   {"children",
 	                    {{{"id", "cards"},
@@ -95,7 +95,7 @@ std::pair<json, json> cardsScreen() {
 	json cards = {{"node", "#cards"},   {"type", "column"},
 	              {"exact", true},      {"list", "state.cards"},
 	              {"roles", {"title"}}, {"source", {{"address", "#cards"}, {"file", "board.json"}, {"shared", false}}}};
-	json sketch = {{"id", "sketch-5"},
+	const json sketch = {{"id", "sketch-5"},
 	               {"kind", "sketch"},
 	               {"revision", 7},
 	               {"window", {800, 600}},

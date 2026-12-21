@@ -124,7 +124,8 @@ TEST_CASE("sketch seams: sketch() starts one drawing at a time, and endSketch() 
 	CHECK(id != 0);
 	CHECK(window->sketching());
 	CHECK(window->tool() == Tool::Use);
-	CHECK(window->sketch({}, [&called](const std::optional<affresco::Sketch>&) { ++called; }) == 0);
+	const auto count = [&called](const std::optional<affresco::Sketch>&) { ++called; };
+	CHECK(window->sketch({}, count) == 0);
 	CHECK(window->pick({}, [](affresco::Panel*) {}) == 0); // one mode at a time
 	window->endSketch(0);                                  // no drawing of that id: nothing happens
 	window->endSketch(id + 1);
@@ -147,7 +148,7 @@ TEST_CASE("sketch seams: Tool::Draw is declared but not offered, after Cut, on D
 	window->setTool(Tool::Draw);
 	CHECK(window->tool() == Tool::Use);
 
-	const auto* const draw = std::ranges::find(toolbox::toolKinds, Tool::Draw, &toolbox::ToolKind::tool);
+	const auto draw = std::ranges::find(toolbox::toolKinds, Tool::Draw, &toolbox::ToolKind::tool);
 	REQUIRE(draw != toolbox::toolKinds.end());
 	CHECK(draw - toolbox::toolKinds.begin() == std::to_underlying(Tool::Cut) + 1);
 	CHECK(draw->key == affresco::Key::D);

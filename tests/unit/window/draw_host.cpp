@@ -229,7 +229,7 @@ TEST_CASE("draw host: a gesture Sculpt hands to the assistant carries its parts 
 	host::Sculpt sculpt(screen, window);
 	sculpt.follow(Tool::Sculpt);
 	REQUIRE(window.sculpting());
-	Panel& card = panelWithId(window, "card");
+	const Panel& card = panelWithId(window, "card");
 	window.routeMouseMove(centre(card.screenBounds()));
 	REQUIRE(window.sculptedPart() != nullptr);
 	type(window, Key::Delete); // tucking a card the state makes is a question
