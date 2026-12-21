@@ -50,6 +50,12 @@ public:
 	/// @param pixels Receives the picture.
 	/// @return An error (no window yet, a picture being drawn, drawing failed), or std::nullopt.
 	[[nodiscard]] std::optional<std::string> drawShown(int scale, RgbImage& pixels);
+	/// Draws what the window shows now, as pixels: the settled app, without a morph that runs, nor the inspector or
+	/// a pick. Nothing is suspended or put back: the caller does that around it (drawShown(), the layer pictures).
+	/// @param scale Pixels per window unit.
+	/// @param pixels Receives the picture.
+	/// @return An error, or std::nullopt.
+	[[nodiscard]] std::optional<std::string> drawPixels(int scale, RgbImage& pixels) const;
 	/// The inspector, for the host's own controls and tests.
 	[[nodiscard]] Inspector& inspector() noexcept { return inspector_; }
 
@@ -72,11 +78,6 @@ private:
 	/// @param image Receives the picture.
 	/// @return An error, or std::nullopt.
 	std::optional<std::string> draw(int scale, Image& image) const;
-	/// Draws what the window shows now, as pixels: the settled app, without a morph that runs.
-	/// @param scale Pixels per window unit.
-	/// @param pixels Receives the picture.
-	/// @return An error, or std::nullopt.
-	std::optional<std::string> drawPixels(int scale, RgbImage& pixels) const;
 	/// Main and a proposal, drawn one after the other (drawBoth()).
 	struct Comparison {
 		RgbImage before;      ///< Main.

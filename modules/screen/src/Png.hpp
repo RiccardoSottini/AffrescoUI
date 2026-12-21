@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// PNG encoding and PPM reading, for pictures of the screen sent to peers.
+/// PNG encoding (RGB and RGBA) and PPM reading, for pictures of the screen sent to peers and of an app's layers.
 
 #include <cstdint>
 #include <filesystem>
@@ -32,5 +32,14 @@ struct RgbImage {
 /// @param rgb width * height * 3 bytes, top row first.
 /// @return The file's bytes, or an empty string if @p rgb has the wrong size.
 [[nodiscard]] std::string encodePng(int width, int height, std::span<const std::uint8_t> rgb);
+
+/// Encodes an image with an alpha channel as a PNG file: 8-bit RGBA, straight (not premultiplied) alpha, filtered and
+/// compressed as encodePng() does. A picture mostly clear (a layer's plane: what it changed, the rest transparent)
+/// compresses to little more than its changed pixels.
+/// @param width In pixels (at least 1).
+/// @param height In pixels (at least 1).
+/// @param rgba width * height * 4 bytes, top row first.
+/// @return The file's bytes, or an empty string if @p rgba has the wrong size.
+[[nodiscard]] std::string encodeRgbaPng(int width, int height, std::span<const std::uint8_t> rgba);
 
 } // namespace affresco::detail

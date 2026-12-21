@@ -13798,6 +13798,83 @@ validate: throws: AffrescoUI screen: include: unknown section
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: in {{(window.colorScheme}}: expected ')' (at column 20)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: in {{(window.colorScheme}}: expected ')' (at column 20)
 validate: throws: AffrescoUI screen: include: unknown section
+== examples/shared/host/exploded.screen.json
+== examples/shared/host/exploded.screen.json | a state key read renamed
+check: actions.loadPlanes[1].to.camera: 'state.renamed_planes' doesn't exist (state has planes, view, spread)
+rules: actions.loadPlanes[1].to.camera: 'state.renamed_planes' doesn't exist (state has planes, view, spread)
+== examples/shared/host/exploded.screen.json | actions.loadPlanes deleted
+check: onLoad[0].run: unknown action 'loadPlanes' (defined: pick, fold)
+rules: onLoad[0].run: unknown action 'loadPlanes' (defined: pick, fold)
+== examples/shared/host/exploded.screen.json | a duplicate id
+check: root.children[3]: id 'exploded' is taken by root (an id names one node: give this one another)
+rules: root.children[3]: id 'exploded' is taken by root (an id names one node: give this one another)
+== examples/shared/host/exploded.screen.json | an unknown step in actions.loadPlanes
+check: actions.loadPlanes[3]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.loadPlanes[3]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+== examples/shared/host/exploded.screen.json | an expression broken
+check: theme: in {{(window.colorScheme}}: expected ')' (at column 20)
+rules: theme: in {{(window.colorScheme}}: expected ')' (at column 20)
+== examples/shared/host/exploded.screen.json | judged
+-- state.spread set, the same shape
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- state.planes set, another shape
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a new state key
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an image dialog under state
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: passes
+-- a label's text
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an action added
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: passes
+-- an action removed
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: onLoad[0].run: unknown action 'loadPlanes' (defined: pick, fold)
+validate: passes
+-- an action changed
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a control step added to an action
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: passes
+-- a section that fails validation
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a state key read renamed
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.loadPlanes[1].to.camera: 'state.renamed_planes' doesn't exist (state has planes, view, spread)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.loadPlanes[1].to.camera: 'state.renamed_planes' doesn't exist (state has planes, view, spread)
+validate: passes
+-- actions.loadPlanes deleted
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: onLoad[0].run: unknown action 'loadPlanes' (defined: pick, fold)
+validate: passes
+-- a duplicate id
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[3]: id 'exploded' is taken by root (an id names one node: give this one another)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[3]: id 'exploded' is taken by root (an id names one node: give this one another)
+validate: passes
+-- an unknown step in actions.loadPlanes
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.loadPlanes[3]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.loadPlanes[3]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+validate: passes
+-- an expression broken
+checkChange: throws: AffrescoUI screen: revision: the checker found: theme: in {{(window.colorScheme}}: expected ')' (at column 20)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: in {{(window.colorScheme}}: expected ')' (at column 20)
+validate: passes
 == examples/shared/host/permissions.screen.json
 == examples/shared/host/permissions.screen.json | a state key read renamed
 check: actions.decide[2].with.allowed: 'state.renamed_allowed' doesn't exist (state has app, allowed)

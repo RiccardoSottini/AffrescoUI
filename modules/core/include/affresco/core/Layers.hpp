@@ -107,6 +107,8 @@ struct LayerPicture {
 	std::string png{}; ///< RGBA PNG bytes: the pixels the layer changed, the rest clear; every pixel for the base.
 	int width = 0;     ///< In pixels, at most maxLayerPictureSide.
 	int height = 0;    ///< In pixels, at most maxLayerPictureSide.
+	/// The layers above key folded into this picture, past maxLayerPictures ("and 3 more"); 0 for the others.
+	std::size_t more = 0;
 };
 
 } // namespace affresco

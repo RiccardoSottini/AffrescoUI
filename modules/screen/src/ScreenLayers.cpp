@@ -1,9 +1,9 @@
 /// @file
 /// affresco::Screen's layers (Screen.hpp, "Layers"): the app's history as a stack, the person's view of it kept by the
-/// runtime, never in the document, and the pictures of its layers for the exploded view. Not built yet: no picture
-/// is drawn.
+/// runtime, never in the document, and the pictures of its layers for the exploded view (LayerPictures.hpp).
 
 #include "ScreenImpl.hpp"
+#include "pictures/LayerPictures.hpp"
 
 #include <utility>
 
@@ -20,10 +20,9 @@ bool Screen::fadeLayer(std::string_view key, float progress) { return impl_->run
 void Screen::endFade() { impl_->runtime.endFade(); }
 
 // NOLINTNEXTLINE(readability-convert-member-functions-to-static): a seam its package fills, with the screen's window
-std::optional<std::string> Screen::drawLayerPictures([[maybe_unused]] const LayerView& view, [[maybe_unused]] int scale,
+std::optional<std::string> Screen::drawLayerPictures(const LayerView& view, int scale,
                                                      std::vector<LayerPicture>& pictures) {
-	pictures.clear();
-	return "layer pictures are not built yet";
+	return detail::drawLayerPictures(impl_->repository, impl_->runtime, impl_->images, view, scale, pictures);
 }
 
 Connection Screen::onLayersChanged(std::function<void()> listener) {

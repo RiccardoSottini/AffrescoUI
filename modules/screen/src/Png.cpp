@@ -233,10 +233,11 @@ enum class Filter : std::uint8_t { None = 0, Sub = 1, Up = 2 };
 /// @param row The row's bytes.
 /// @param above The row above (zeros for the first row).
 /// @param out Receives the filtered bytes (as many as the row has).
+/// @param channels Bytes per pixel: the left neighbour is that many bytes back.
 void filterRow(Filter filter, std::span<const std::uint8_t> row, std::span<const std::uint8_t> above,
-               std::span<std::uint8_t> out) {
+               std::span<std::uint8_t> out, std::size_t channels) {
 	for(std::size_t i = 0; i < row.size(); ++i) {
-		const std::uint8_t left = i >= 3 ? row[i - 3] : 0;
+		const std::uint8_t left = i >= channels ? row[i - channels] : 0;
 		const std::uint8_t predicted = filter == Filter::Sub ? left : filter == Filter::Up ? above[i] : 0;
 		out[i] = static_cast<std::uint8_t>(row[i] - predicted);
 	}
@@ -245,23 +246,25 @@ void filterRow(Filter filter, std::span<const std::uint8_t> row, std::span<const
 /// Filters every row with whichever filter leaves the smallest values (the usual PNG heuristic).
 /// @param width In pixels.
 /// @param height In pixels.
-/// @param rgb The pixels.
+/// @param pixels The pixels, @p channels bytes each.
+/// @param channels Bytes per pixel: 3 for RGB, 4 for RGBA.
 /// @return Each row's filter byte followed by its filtered bytes.
-std::vector<std::uint8_t> filterRows(int width, int height, std::span<const std::uint8_t> rgb) {
-	const std::size_t stride = static_cast<std::size_t>(width) * 3;
+std::vector<std::uint8_t> filterRows(int width, int height, std::span<const std::uint8_t> pixels,
+                                     std::size_t channels) {
+	const std::size_t stride = static_cast<std::size_t>(width) * channels;
 	const std::vector<std::uint8_t> zeros(stride, 0);
 	std::vector<std::uint8_t> filtered((stride + 1) * static_cast<std::size_t>(height));
 	std::vector<std::uint8_t> trial(stride);
 
 	const auto rows = static_cast<std::size_t>(height);
 	for(std::size_t y = 0; y < rows; ++y) {
-		const auto row = rgb.subspan(y * stride, stride);
-		const auto above = y > 0 ? rgb.subspan((y - 1) * stride, stride) : std::span<const std::uint8_t>(zeros);
+		const auto row = pixels.subspan(y * stride, stride);
+		const auto above = y > 0 ? pixels.subspan((y - 1) * stride, stride) : std::span<const std::uint8_t>(zeros);
 		const std::span<std::uint8_t> out(filtered.data() + y * (stride + 1) + 1, stride);
 
 		std::size_t bestCost = ~std::size_t{0};
 		for(const Filter filter : {Filter::None, Filter::Sub, Filter::Up}) {
-			filterRow(filter, row, above, trial);
+			filterRow(filter, row, above, trial, channels);
 			std::size_t cost = 0;
 			for(const std::uint8_t byte : trial)
 				cost += static_cast<std::size_t>(std::abs(static_cast<std::int8_t>(byte)));
@@ -305,21 +308,40 @@ std::optional<RgbImage> readPpm(const std::filesystem::path& path) {
 	return image;
 }
 
-std::string encodePng(int width, int height, std::span<const std::uint8_t> rgb) {
+namespace {
+
+/// Encodes an image as a PNG file of 8 bits per sample (encodePng(), encodeRgbaPng()).
+/// @param width In pixels.
+/// @param height In pixels.
+/// @param pixels width * height * @p channels bytes, top row first.
+/// @param channels 3 for RGB, 4 for RGBA.
+/// @return The file's bytes, or an empty string if a size is wrong.
+std::string encode(int width, int height, std::span<const std::uint8_t> pixels, std::size_t channels) {
 	if(width <= 0 || height <= 0 ||
-	   rgb.size() != static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 3)
+	   pixels.size() != static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * channels)
 		return {};
 
 	std::string header;
 	appendBigEndian(header, static_cast<std::uint32_t>(width));
 	appendBigEndian(header, static_cast<std::uint32_t>(height));
-	header += {8, 2, 0, 0, 0}; // 8 bits per sample, RGB, deflate, adaptive filters, not interlaced
+	const char colourType = channels == 4 ? 6 : 2; // RGBA or RGB
+	header += {8, colourType, 0, 0, 0};            // 8 bits per sample, deflate, adaptive filters, not interlaced
 
 	std::string png = "\x89PNG\r\n\x1a\n";
 	appendChunk(png, "IHDR", header);
-	appendChunk(png, "IDAT", zlibCompress(filterRows(width, height, rgb)));
+	appendChunk(png, "IDAT", zlibCompress(filterRows(width, height, pixels, channels)));
 	appendChunk(png, "IEND", {});
 	return png;
+}
+
+} // namespace
+
+std::string encodePng(int width, int height, std::span<const std::uint8_t> rgb) {
+	return encode(width, height, rgb, 3);
+}
+
+std::string encodeRgbaPng(int width, int height, std::span<const std::uint8_t> rgba) {
+	return encode(width, height, rgba, 4);
 }
 
 } // namespace affresco::detail

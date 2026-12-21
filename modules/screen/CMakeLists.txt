@@ -23,6 +23,7 @@ add_library(affrescoui
 	src/DataBinding.cpp # whose data a name in the data folder is
 	src/Png.cpp
 	# pictures: drawing off screen, the evidence a proposal carries, and the inspector's picture of a screen
+	src/pictures/LayerPictures.cpp
 	src/pictures/OffscreenImages.cpp
 	src/pictures/ProposalEvidence.cpp
 	src/pictures/Inspector.cpp
