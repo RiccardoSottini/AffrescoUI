@@ -1,0 +1,8 @@
+{
+	"format": "affrescoui-screen",
+	"version": 2,
+	"root": { "id": "root", "children": [
+		{ "type": "panel", "id": "canvas", "x": 16, "y": 16, "width": 300, "height": 240, "children": [
+			{ "type": "label", "id": "badge", "text": "New", "anchors": { "left": 8, "top": 8 }, "width": 60,
+			  "height": 20 }] }] }
+}

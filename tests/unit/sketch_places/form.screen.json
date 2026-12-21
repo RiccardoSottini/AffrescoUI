@@ -1,0 +1,12 @@
+{
+	"format": "affrescoui-screen",
+	"version": 2,
+	"forms": { "mini": { "when": "{{window.width < 100000}}", "node": { "id": "root", "children": [
+		{ "type": "column", "id": "mini", "x": 16, "y": 16, "width": 200, "height": 200, "gap": 8, "children": [
+			{ "type": "label", "id": "title", "text": "Title", "width": 120, "height": 24 },
+			{ "type": "label", "id": "body", "text": "Body", "width": 120, "height": 24 }] }] } } },
+	"root": { "id": "root", "children": [
+		{ "type": "row", "id": "wide", "x": 16, "y": 16, "width": 360, "height": 40, "gap": 8, "children": [
+			{ "type": "label", "id": "title", "text": "Title", "width": 120, "height": 24 },
+			{ "type": "label", "id": "body", "text": "Body", "width": 120, "height": 24 }] }] }
+}

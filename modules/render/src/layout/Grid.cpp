@@ -340,4 +340,18 @@ void trackStarts(std::span<const float> sizes, float gap, std::vector<float>& st
 	}
 }
 
+// A gap belongs to neither track: the point goes to the one it is nearer
+std::optional<std::size_t> trackAt(std::span<const float> starts, std::span<const float> sizes,
+                                   float coordinate) noexcept {
+	const std::size_t count = std::min(starts.size(), sizes.size());
+	if(count == 0 || coordinate < starts[0] || coordinate > starts[count - 1U] + sizes[count - 1U]) return std::nullopt;
+	for(std::size_t i = 0; i < count; ++i) {
+		const float end = starts[i] + sizes[i];
+		if(coordinate <= end) return i;
+		if(i + 1U < count && coordinate < starts[i + 1U])
+			return coordinate - end <= starts[i + 1U] - coordinate ? i : i + 1U;
+	}
+	return count - 1U;
+}
+
 } // namespace affresco::detail

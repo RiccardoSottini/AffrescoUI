@@ -72,11 +72,14 @@ public:
 	/// The direction.
 	[[nodiscard]] Direction direction() const noexcept { return direction_; }
 
-	/// Where a child dropped at a point would go among the children shown: what a drop target, or a place drawn on
-	/// the window (Window::sketch()), asks. Wrap-aware: in a wrapping stack, the line under the point counts. Not
-	/// built yet: always 0.
+	/// Where a child dropped at a point would go among the children shown (visible, neither overlays nor tucked,
+	/// and not the Drawer): what a drop target, or a place drawn on the window (Window::sketch()), asks. A child
+	/// comes before the point when its centre does along the stack's direction, read in its writing direction (from
+	/// the right in a right-to-left row). Wrap-aware: in a wrapping stack, every child of an earlier line comes
+	/// before it, and on the point's line the centres decide. The children's frames as last laid out, untransformed.
 	/// @param point In window units.
-	/// @return The index among the children shown: 0 before the first, their count after the last.
+	/// @return The index among the children shown: 0 before the first, their count after the last; 0 when a
+	/// transform flattens the stack.
 	[[nodiscard]] std::size_t indexAt(Vec2 point) const;
 
 	/// Lets the stack continue on a new line when the next child doesn't fit (in a column: a new column).
@@ -184,9 +187,11 @@ public:
 	void setAlignItems(CrossAlign align);
 
 	/// The cell under a point, and the child in it: what a drop target, or a place drawn on the window
-	/// (Window::sketch()), asks. Not built yet: always none.
+	/// (Window::sketch()), asks. The tracks as last laid out; a point in a gap goes to the nearer track, and columns
+	/// count from the right in a right-to-left grid. The child is the one shown whose frame overlaps the cell most.
 	/// @param point In window units.
-	/// @return The cell, or nullopt outside the grid's cells.
+	/// @return The cell, or nullopt outside the grid's cells (in its padding, past its last track, or before a
+	/// layout).
 	[[nodiscard]] std::optional<Cell> cellAt(Vec2 point) const;
 
 protected:
@@ -201,6 +206,10 @@ private:
 	std::optional<float> columnGap_;                ///< See setColumnGap().
 	CrossAlign justifyItems_ = CrossAlign::Stretch; ///< See setJustifyItems().
 	CrossAlign alignItems_ = CrossAlign::Start;     ///< See setAlignItems().
+	std::vector<float> columnStarts_;               ///< Where each column starts, as last arranged (cellAt()).
+	std::vector<float> columnSizes_;                ///< Each column's width, as last arranged.
+	std::vector<float> rowStarts_;                  ///< Where each row starts, as last arranged.
+	std::vector<float> rowSizes_;                   ///< Each row's height, as last arranged.
 };
 
 } // namespace affresco

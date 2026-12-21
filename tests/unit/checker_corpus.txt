@@ -31666,3 +31666,207 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[5].params.radius: in {{(state.radius}}: expected ')' (at column 14)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[5].params.radius: in {{(state.radius}}: expected ')' (at column 14)
 validate: passes
+== tests/unit/sketch_places/column.screen.json
+== tests/unit/sketch_places/column.screen.json | a duplicate id
+check: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+rules: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+== tests/unit/sketch_places/column.screen.json | judged
+-- a new state key
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an image dialog under state
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: passes
+-- a label's text
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a section that fails validation
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a duplicate id
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+validate: passes
+== tests/unit/sketch_places/form.screen.json
+== tests/unit/sketch_places/form.screen.json | a duplicate id
+check: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+rules: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+== tests/unit/sketch_places/form.screen.json | an expression broken
+check: forms.mini.when: in {{(window.width < 100000}}: expected ')' (at column 23)
+rules: forms.mini.when: in {{(window.width < 100000}}: expected ')' (at column 23)
+== tests/unit/sketch_places/form.screen.json | judged
+-- a new state key
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an image dialog under state
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: passes
+-- a label's text
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a section that fails validation
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a duplicate id
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+validate: passes
+-- an expression broken
+checkChange: throws: AffrescoUI screen: revision: the checker found: forms.mini.when: in {{(window.width < 100000}}: expected ')' (at column 23)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: forms.mini.when: in {{(window.width < 100000}}: expected ')' (at column 23)
+validate: passes
+== tests/unit/sketch_places/free.screen.json
+== tests/unit/sketch_places/free.screen.json | a duplicate id
+check: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+rules: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+== tests/unit/sketch_places/free.screen.json | judged
+-- a new state key
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an image dialog under state
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: passes
+-- a label's text
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a section that fails validation
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a duplicate id
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+validate: passes
+== tests/unit/sketch_places/grid.screen.json
+== tests/unit/sketch_places/grid.screen.json | a duplicate id
+check: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+rules: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+== tests/unit/sketch_places/grid.screen.json | judged
+-- a new state key
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an image dialog under state
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: passes
+-- a label's text
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a section that fails validation
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a duplicate id
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+validate: passes
+== tests/unit/sketch_places/lens.screen.json
+== tests/unit/sketch_places/lens.screen.json | a duplicate id
+check: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+rules: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+== tests/unit/sketch_places/lens.screen.json | an expression broken
+check: root.children[0].children[1].children[0].text: in {{(task.title}}: expected ')' (at column 12)
+rules: root.children[0].children[1].children[0].text: in {{(task.title}}: expected ')' (at column 12)
+== tests/unit/sketch_places/lens.screen.json | judged
+-- state.tasks set, another shape
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].children[0].text: 'task.title' doesn't exist (task has other)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].children[0].text: 'task.title' doesn't exist (task has other)
+validate: passes
+-- a new state key
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an image dialog under state
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: passes
+-- a label's text
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a section that fails validation
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a duplicate id
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+validate: passes
+-- an expression broken
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].children[0].text: in {{(task.title}}: expected ')' (at column 12)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].children[0].text: in {{(task.title}}: expected ')' (at column 12)
+validate: passes
+== tests/unit/sketch_places/list.screen.json
+== tests/unit/sketch_places/list.screen.json | a duplicate id
+check: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+rules: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+== tests/unit/sketch_places/list.screen.json | an expression broken
+check: root.children[0].children[1].children[0].text: in {{(task.title}}: expected ')' (at column 12)
+rules: root.children[0].children[1].children[0].text: in {{(task.title}}: expected ')' (at column 12)
+== tests/unit/sketch_places/list.screen.json | judged
+-- state.tasks set, another shape
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].children[0].text: 'task.title' doesn't exist (task has other)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].children[0].text: 'task.title' doesn't exist (task has other)
+validate: passes
+-- a new state key
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an image dialog under state
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: passes
+-- a label's text
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a section that fails validation
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a duplicate id
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+validate: passes
+-- an expression broken
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].children[0].text: in {{(task.title}}: expected ')' (at column 12)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].children[0].text: in {{(task.title}}: expected ')' (at column 12)
+validate: passes
+== tests/unit/sketch_places/row.screen.json
+== tests/unit/sketch_places/row.screen.json | a duplicate id
+check: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+rules: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+== tests/unit/sketch_places/row.screen.json | judged
+-- a new state key
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- an image dialog under state
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: passes
+-- a label's text
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a section that fails validation
+checkChange: passes
+checkOwnChange: passes
+validate: passes
+-- a duplicate id
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
+validate: passes

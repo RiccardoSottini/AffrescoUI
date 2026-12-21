@@ -1,0 +1,12 @@
+{
+	"format": "affrescoui-screen",
+	"version": 2,
+	"root": { "id": "root", "children": [
+		{ "type": "row", "id": "chips", "x": 16, "y": 16, "width": 200, "height": 100, "gap": 8, "wrap": true,
+		  "children": [
+			{ "type": "label", "id": "chip0", "text": "A", "width": 60, "height": 20 },
+			{ "type": "label", "id": "chip1", "text": "B", "width": 60, "height": 20 },
+			{ "type": "label", "id": "chip2", "text": "C", "width": 60, "height": 20 },
+			{ "type": "label", "id": "chip3", "text": "D", "width": 60, "height": 20 },
+			{ "type": "label", "id": "chip4", "text": "E", "width": 60, "height": 20 }] }] }
+}
