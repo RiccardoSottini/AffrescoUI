@@ -18,6 +18,7 @@ struct ImageRequest {
 	int scale = 1;               ///< Pixels per window unit (2 looks like a Retina display).
 	std::string form{};          ///< The form to show ("full", a name); empty or "auto" for the one the size picks.
 	int width = 0;               ///< The width to lay the screen out at, in window units; 0 for the window's.
+	std::string sketch{};        ///< A drawing's pick id, its ink drawn over the screen; empty for none.
 };
 
 /// A picture of the screen.

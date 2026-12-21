@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -63,6 +64,53 @@ private:
 	format::Runtime& runtime_; ///< The runtime.
 	bool started_;             ///< See started().
 };
+
+/// Shows a drawing's ink over a window while a picture is drawn (Window::showInk()), then hides it, whatever happens.
+class InkPicture {
+public:
+	/// Shows the ink, if there is any.
+	/// @param window The window.
+	/// @param ink The ink, as SVG path data in window units; empty for none, and then nothing is shown or hidden.
+	InkPicture(Window& window, const std::string& ink) : window_(window), shown_(!ink.empty()) {
+		if(shown_) window_.showInk(ink, SketchOptions{}.color);
+	}
+	InkPicture(const InkPicture&) = delete;
+	InkPicture& operator=(const InkPicture&) = delete;
+	InkPicture(InkPicture&&) = delete;
+	InkPicture& operator=(InkPicture&&) = delete;
+	/// Hides the ink.
+	~InkPicture() {
+		if(shown_) window_.hideInk();
+	}
+
+private:
+	Window& window_; ///< The window.
+	bool shown_;     ///< Whether ink is shown.
+};
+
+/// A drawing the engine keeps, by its pick id: among the person's picks (format::Runtime::picks()), else among the
+/// drawings the open proposals answer (format::Runtime::sketchFor()).
+/// @param runtime The runtime.
+/// @param versions The document, for its open proposals.
+/// @param id The drawing's pick id.
+/// @return Its ink (SVG path data); std::nullopt if no drawing kept has that id, or it has no ink.
+std::optional<std::string> keptInk(const format::Runtime& runtime, const VersionControl& versions,
+                                   const std::string& id) {
+	const auto inkOf = [&id](const json& record) -> std::optional<std::string> {
+		if(!record.is_object() || record.value("kind", json()) != "sketch" || record.value("id", json()) != id)
+			return std::nullopt;
+		const auto ink = record.find("ink");
+		if(ink == record.end() || !ink->is_string() || ink->get_ref<const std::string&>().empty()) return std::nullopt;
+		return ink->get<std::string>();
+	};
+	const json picks = runtime.picks();
+	for(const json& record : picks)
+		if(std::optional<std::string> ink = inkOf(record)) return ink;
+	for(const ProposalInfo& proposal : versions.proposals())
+		if(const std::optional<json> record = runtime.sketchFor(proposal.id))
+			if(std::optional<std::string> ink = inkOf(*record)) return ink;
+	return std::nullopt;
+}
 
 } // namespace
 
@@ -138,6 +186,13 @@ std::optional<std::string> OffscreenImages::render(const ImageRequest& request, 
 		   return proposal.id == *request.proposal;
 	   }))
 		return "AffrescoUI screen: no proposal " + std::to_string(*request.proposal);
+	// The drawing too, and its ink is copied: the picture changes what the person sees, and the table with it
+	std::string ink;
+	if(!request.sketch.empty()) {
+		std::optional<std::string> kept = keptInk(runtime_, versions_, request.sketch);
+		if(!kept) return "AffrescoUI screen: render: no drawing kept with that pick id";
+		ink = std::move(*kept);
+	}
 
 	// What main deferred runs now, on main: once the proposal is shown, it would run there and be lost with it
 	runtime_.window()->runDeferredTasks();
@@ -154,6 +209,7 @@ std::optional<std::string> OffscreenImages::render(const ImageRequest& request, 
 	const FormPicture form{runtime_, request.form};
 	if(!form.started()) return "AffrescoUI screen: render: no form '" + request.form + "'";
 	const LayoutWidth layout{*runtime_.window(), request.width};
+	const InkPicture drawing{*runtime_.window(), ink}; // over the app, as the person drew it
 	return draw(request.scale, image);
 }
 

@@ -160,6 +160,22 @@ Nothing new is asked of the screen: the definition or node comes from the docume
 returned, so what a limited reader may not read isn't there, and the block says it could not be read. Without picks,
 the first message is exactly as before.
 
+### What the person drew
+
+A request may also carry a drawing: a `"kind": "sketch"` record the engine made when the person drew on the app
+(SCREEN_FORMAT.md, "Drawing to ask"). The agent keeps one (`sketchesOf`): its id, revision, window, `words` and at
+most 8 marks of a known shape (box, ellipse, arrow, cross, line, writing, a place marked with the keyboard), each with
+its bounds, at most 3 places (the likeliest first: a container and where in it), 4 parts it covers, an arrow's ends and
+the writing's neighbour; texts are cut as a pick's, a container or a part is kept as a pick record. The ink, the
+strokes themselves, never reaches a model: it stays in the engine's table, and no picture is sent either.
+
+The first message tells the drawing after the picks: one plain line per mark, saying its first place and one
+alternative, or the parts it covers (a cross asks to remove what it crosses; a place inside a list says a new item
+there is data), then what builds the first place, as a pick's definition or node. A name the document wrote is shown
+as it is when it is a plain name, else quoted as JSON, so it can't pass for the block's own words. The system prompt
+gains a rule only with a drawing: build at the first place, else say which alternative; nothing outside the places and
+parts unless the words ask; a cross removes nothing by itself; a place in a list is a new item, which is data.
+
 ## Using the app's commands
 
 When the person asks for something the app can already do (add an entry, send a message), the agent runs one of the
@@ -186,6 +202,7 @@ prompt, which only says when to run a command and that running one never approve
 `tests/unit/intelligence_turns.cpp` (conversations, and how a request ends),
 `tests/unit/intelligence_commands.cpp` (the commands, on the same harness, `tests/unit/AgentHarness.hpp`) and
 `tests/unit/intelligence_picks.cpp` (picks, the first message's sizes on the examples),
+`tests/unit/intelligence_sketch.cpp` (a drawing: its block, its rule, hostile records cut, never the ink),
 `tests/unit/intelligence_queries.cpp` (every case of `tests/intelligence/queries.json`, the queries the MCP server's
 test runs too, and the `outlineMap` option),
 `tests/unit/intelligence_copilot.cpp` (GitHub Copilot: its arguments, environment, input and output, and a stand-in

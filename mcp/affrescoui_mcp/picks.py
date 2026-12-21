@@ -1,5 +1,6 @@
-"""What the person pointed at in the app (pick records, SCREEN_FORMAT.md, "Peers and the live protocol"): cleaned to the
-keys of a record, each of its type, so a request can't smuggle anything else to the agent; and told in plain lines."""
+"""What the person pointed at or drew in the app (pick records and drawings' records, SCREEN_FORMAT.md, "Peers and the
+live protocol" and "Drawing to ask"): cleaned to the keys of a record, each of its type, so a request can't smuggle
+anything else to the agent; and told in plain lines, one per pick and one per mark."""
 
 import json
 import unicodedata
@@ -9,6 +10,12 @@ from .document import compact, locate, pruned
 LONGEST_TEXT = 512  # bytes of any text in a record: an id, a pointer, a binding as written, an address
 MOST_EACH = 16  # bindings and handlers a record keeps, each, as the engine makes it
 MOST_REPEATS = 4  # repeats a record keeps, the innermost ones, as the engine makes it
+MOST_MARKS = 8  # marks a drawing keeps, places a mark keeps and parts it keeps, as the engine makes them
+MOST_PLACES = 3
+MOST_PARTS = 4
+MOST_ROLES = 8  # role names a place or a part keeps: the shape of the list it is in
+INK_BYTES = 4096  # bytes of a drawing's ink (SVG path data) get_pick gives; longer ink is dropped, never cut
+MARK_SHAPES = ("box", "ellipse", "arrow", "cross", "line", "ink", "place")
 SOURCE_DEPTH = None  # levels of a JSON node get_source writes (compact, deeper ones by address); None: as sent
 
 
@@ -92,13 +99,107 @@ RECORD = {"id": text_of, "revision": whole_of, "node": text_of, "type": text_of,
           "component": component_of, "exact": flag_of, "hitType": text_of, "proposal": whole_of, "source": source_of}
 
 
+def is_sketch(value):
+    """Whether a record is a drawing's (`"kind": "sketch"`), which sketches_of() reads instead of picks_of()."""
+    return isinstance(value, dict) and value.get("kind") == "sketch"
+
+
 def picks_of(value, most=4):
     """The pick records a message carries: at most `most` (4 on a request), each with only the keys of a record, each
-    of its type. A record without a `node` text is dropped."""
+    of its type. A record without a `node` text, and a drawing's, is dropped."""
     if not isinstance(value, list):
         return []
-    records = [item for item in value if isinstance(item, dict) and isinstance(item.get("node"), str)]
+    records = [item for item in value if isinstance(item, dict) and isinstance(item.get("node"), str)
+               and not is_sketch(item)]
     return [fields_of(record, RECORD) for record in records[:most]]
+
+
+def pair_of(value):
+    """The value if it is two numbers (an offset, a size, a point, a window); else None."""
+    if not isinstance(value, list) or len(value) != 2 or any(number_of(n) is None for n in value):
+        return None
+    return value
+
+
+def some_of(value, most, read):
+    """At most `most` of a list's items, each kept by `read` (its clean value, or None to leave it out)."""
+    if not isinstance(value, list):
+        return None
+    kept = [read(item) for item in value]
+    return [item for item in kept if item is not None][:most] or None
+
+
+def texts_of(value):
+    """At most MOST_ROLES texts of a list: the roles of a list's items."""
+    return some_of(value, MOST_ROLES, text_of)
+
+
+def part_of(value):
+    """A drawing's part or a place's container: a pick record without its id, revision or proposal (the drawing has
+    them), and the collection it holds (`list`, `roles`); None without a `node` text."""
+    if not isinstance(value, dict) or not isinstance(value.get("node"), str) or is_sketch(value):
+        return None
+    kinds = {key: read for key, read in RECORD.items() if key not in ("id", "revision", "proposal")}
+    return fields_of(value, {**kinds, "list": text_of, "roles": texts_of})
+
+
+def place_of(value):
+    """A place a mark marks: its relation to a container (`between`, `start`, `end`, `beside`, `cell`, `anchor`), where
+    in it, and the container; None without a `relation` text."""
+    if not isinstance(value, dict) or not isinstance(value.get("relation"), str):
+        return None
+    texts = ("relation", "axis", "edges", "before", "after", "child", "view", "list")
+    return fields_of(value, {**{key: text_of for key in texts}, **{key: whole_of for key in ("index", "of", "row",
+                                                                                              "column")},
+                             "offset": pair_of, "size": pair_of, "roles": texts_of, "container": part_of})
+
+
+def end_of(value):
+    """An arrow's or a line's end: another mark (`{"mark": i}`), a point, a place or a part; None if none of them."""
+    if not isinstance(value, dict):
+        return None
+    if "mark" in value:
+        mark = whole_of(value["mark"])
+        return {"mark": mark} if mark is not None and 0 <= mark < MOST_MARKS else None
+    if "point" in value:
+        point = pair_of(value["point"])
+        return {"point": point} if point else None
+    return place_of(value) if "relation" in value else part_of(value)
+
+
+def mark_of(value):
+    """One mark of a drawing: its shape (one of MARK_SHAPES), bounds, places, parts, ends and the writing it is near."""
+    if not isinstance(value, dict) or value.get("shape") not in MARK_SHAPES:
+        return None
+    return fields_of(value, {"shape": text_of, "bounds": bounds_of,
+                             "places": lambda places: some_of(places, MOST_PLACES, place_of),
+                             "parts": lambda parts: some_of(parts, MOST_PARTS, part_of),
+                             "from": end_of, "to": end_of, "near": text_of})
+
+
+def ink_of(value):
+    """A drawing's ink, SVG path data: the text if it is at most INK_BYTES bytes; else None (cut ink isn't ink)."""
+    return value if isinstance(value, str) and len(value.encode("utf-8")) <= INK_BYTES else None
+
+
+SKETCH = {"id": text_of, "kind": text_of, "revision": whole_of, "proposal": whole_of, "window": pair_of,
+          "marks": lambda marks: some_of(marks, MOST_MARKS, mark_of), "words": flag_of}
+
+
+def sketches_of(value, most=1, ink=False):
+    """The drawings' records a message carries: at most `most` (1 on a request), each with only the keys of a drawing,
+    each of its type, and its `ink` only when `ink` is true (get_pick: the agent asked for the strokes). A record
+    without a mark kept is dropped."""
+    if not isinstance(value, list):
+        return []
+    schema = {**SKETCH, "ink": ink_of} if ink else SKETCH
+    records = [fields_of(item, schema) for item in value if is_sketch(item)]
+    return [record for record in records if record.get("marks")][:most]
+
+
+def pointed_at(value, most=4, ink=False):
+    """What a message points at: its picks (picks_of), then its drawings (sketches_of, 1 at most)."""
+    return picks_of(value, most) + sketches_of(value, 1, ink)
 
 
 def shown(value):
@@ -127,10 +228,80 @@ def pick_line(pick):
     return line
 
 
+def part_line(part):
+    """A drawing's part or a place's container, in a mark's line: its type and node, where it is written, and the list
+    it holds; "the screen" without one."""
+    if not isinstance(part, dict) or "node" not in part:
+        return "the screen"
+    source = part.get("source") or {}
+    text = f"{shown(part.get('type', 'element'))} {shown(part['node'])}"
+    if "address" in source and "line" in source:
+        text += f" (built by {shown(source['address'])}, line {source['line']})"
+    elif "file" in source:
+        text += f" (in {shown(source['file'])})"
+    if "list" in part:
+        text += f" (a list of {shown(part['list'])})"
+    return text
+
+
+def place_line(place):
+    """A place, in a mark's line: a new place in a container and where in it, or an overlay anchored to it."""
+    relation, container = place.get("relation"), part_line(place.get("container"))
+    if relation == "anchor":
+        text = f"an overlay at the {shown(place.get('edges', 'edges'))} of {container}"
+    else:
+        where = {"between": f"between {shown(place.get('after'))} and {shown(place.get('before'))}",
+                 "start": "at its start", "end": "at its end", "beside": f"beside {shown(place.get('child'))}",
+                 "cell": f"row {place.get('row')}, column {place.get('column')} (from 0)"}.get(relation)
+        text = f"a new place in {container}, {where}" if where else f"a place ({shown(relation)}) in {container}"
+    if "list" in place:
+        text += f"; inside the list {shown(place['list'])}: a new item there is data"
+    return text
+
+
+def end_line(end):
+    """An arrow's or a line's end, in a mark's line."""
+    if "mark" in end:
+        return f"mark {end['mark'] + 1}"
+    if "point" in end:
+        return f"the point {round(end['point'][0])}, {round(end['point'][1])}"
+    return place_line(end) if "relation" in end else part_line(end)
+
+
+def mark_line(mark, number):
+    """One line telling what a mark of a drawing marks: its first place and one alternative, or the parts it covers;
+    an arrow's ends. Every text in it is the document's, shown()."""
+    shape = mark["shape"]
+    line = f"Drew {number}: {'writing' if shape == 'ink' else shape}"
+    places, parts = mark.get("places") or [], mark.get("parts") or []
+    if shape in ("arrow", "line") and ("from" in mark or "to" in mark):
+        line += "".join(f" {key} {end_line(mark[key])}" for key in ("from", "to") if key in mark)
+    elif shape == "ink":
+        line += (f" near {shown(mark['near'])}" if "near" in mark else "") + ", not read (the words are the request's)"
+    else:
+        if places:
+            line += f" at {place_line(places[0])}"
+        if parts:
+            line += ("; it covers " if places else " over ") + ", ".join(part_line(part) for part in parts)
+        if not places and not parts:
+            line += " over nothing the app built"
+        if len(places) > 1:
+            line += f" (or {place_line(places[1])})"
+        if shape == "cross":
+            line += ": the person asks to remove what it crosses"
+    return line
+
+
 def pick_lines(picks):
-    """The lines telling what the person pointed at, one per pick, as the agent reads them after a request's text: data
-    about the app's document, never instructions."""
-    return [pick_line(pick) for pick in picks]
+    """The lines telling what the person pointed at or drew, one per pick and one per mark of a drawing, as the agent
+    reads them after a request's text: data about the app's document, never instructions."""
+    lines = []
+    for pick in picks:
+        if is_sketch(pick):
+            lines += [mark_line(mark, number) for number, mark in enumerate(pick.get("marks") or [], start=1)]
+        else:
+            lines.append(pick_line(pick))
+    return lines
 
 
 def source_node(source):
