@@ -322,7 +322,8 @@ if(AFFRESCOUI_BUILD_BENCHMARKS)
 		tests/perf/lenses.cpp
 		tests/perf/filter.cpp
 		tests/perf/forms.cpp
-		tests/perf/portals.cpp)
+		tests/perf/portals.cpp
+		tests/perf/layers.cpp)
 	# Expression.hpp and render's Headless.hpp (a frame drawn without presenting it) stay private
 	target_include_directories(affrescoui_bench PRIVATE examples/shared apps/shared
 		$<TARGET_PROPERTY:affrescoui_format,INCLUDE_DIRECTORIES> modules/render/src)
