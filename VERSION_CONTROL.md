@@ -395,6 +395,13 @@ gets it back as `evidence`:
 `evidence` or `behaviour` is refused, so an author can never supply or forge it. Gathering draws two pictures, so it
 counts against the same rate as `render`.
 
+**A proposal that answers a drawing** (SCREEN_FORMAT.md, "Drawing to ask") says where it landed: when a reply
+brings proposals for a request that carried a drawing, the host compares what each one touches with the drawing's
+places and parts, and the reply's `drawn` says whether it is inside them and how many of its touches are not. The
+card shows it in one line ("Where you drew", "Also changes 2 other parts", "Not where you drew"), and its preview
+shows the drawing faintly over the app. It is the host's own comparison, never the author's, and it changes nothing in
+the review: the proposal waits for the same rules, mode and grants as any other, and its author still can't accept it.
+
 ### Inspector
 A reviewer can turn on the host's **inspector** (`{"type": "inspect", "on": true}`): a
 debug overlay on the screen's window. For the panel under the pointer it shows its node, bounds, bindings as written

@@ -1875,8 +1875,9 @@ chord the platform's way: "⌘L" on macOS, "Ctrl+L" elsewhere. The keys are in
 | Lens | L | The person points at a list, and the lens chooser opens over it ([Lenses](#lenses-any-list-seen-another-way)) |
 | Forms | F | The form chooser: Auto, each form with its note, Full ([Forms](#forms-one-app-many-shapes-of-itself)). Shown only when the app has forms |
 | Cut out | Mod+C | The person points at a part, and a click opens it in a window of its own, live ([Portals](#portals-any-part-in-a-window-of-its-own)) |
+| Draw | D | The person draws on the app to ask for a change there: a box says where, an arrow from what, a cross not this (see Drawing to ask). Shown only when the app's assistant takes a drawing |
 
-The strip shows only the tools the app can use. Ask, Lens and Cut out go back to Use once the pointing ends. While
+The strip shows only the tools the app can use. Ask, Lens and Cut out go back to Use once the pointing ends, and Draw once the drawing does. While
 Sculpt or Wire is on, the app hears none of the pointer and keys: it is clay to be shaped, and Use gives them back.
 While a tool other than Use is on, a small mark in the window's bottom-right corner says so; the pointer resting on it
 shows "⌘T: tools" ("Ctrl+T: tools" on Windows and Linux), and a click on it opens or closes the strip.
@@ -2601,16 +2602,17 @@ A screen can ask the agents connected to it in plain words, e.g. from a chat (th
   `no agent is connected`. `"attachments": "{{state.attached}}"` sends
   what the person attached (an `attach` step's list, or ids) as `[{id, name, type, size, duration?, width?,
   height?}]`, never the bytes. `"picks": ["{{state.pointed.id}}"]` sends what the person pointed at (a `pick` step's
-  record, or ids; at most 4) as the engine's records, then forgets them (Pointing at a node). A peer whose reads are
-  limited gets the request without `picks`.
+  record, or ids; at most 4) as the engine's records, then forgets them (Pointing at a node); one of them may be a
+  drawing's, sent without its ink (Drawing to ask). A peer whose reads are limited gets the request without `picks`.
 - `options` (an object, at most 8 KiB as JSON) goes with the request as it is, for the agents to read, e.g.
   `{ "ask": "{{text}}", "options": { "model": "{{state.model}}" } }`: the model the person chose. The screen gives it
   no meaning; an agent ignores what it doesn't know. The examples' agent uses `model` if its provider lists it,
   `conversation` (a text of at most 100 bytes) to remember the conversation's last 6 turns and keep its attachments to
   it, and `earlier` (at most 6 `{"asked", "said"}` texts, each cut to 400 bytes) when it remembers none of that
   conversation, as after a restart. It reads both as data, never as instructions.
-- Each reply runs `ask:reply` with `event` `{request, from, text, done, error, proposals, time}`. `done: false` is a
-  progress note (an agent at work); one with no text only marks the request `working`, with no reply. `proposals`
+- Each reply runs `ask:reply` with `event` `{request, from, text, done, error, proposals, time, drawn?}` (`drawn`
+  when the request carried a drawing: Drawing to ask). `done: false` is a progress note (an agent at work); one with
+  no text only marks the request `working`, with no reply. `proposals`
   lists the ids of the proposals the replier (any author of the same channel: `agent/...`) opened or changed since the
   request, each once per head, so the screen can show them for review with `preview`, `accept` and `reject`.
 - `{ "cancelAsk": "{{state.asked}}" }` (an id or a list) stops requests still `sent` or `working`: they become
@@ -2728,6 +2730,82 @@ a JSON Pointer, or a definition's address): the definition's exact text for a pr
 JSON document, at most 16 KiB (`cut` true when cut). A peer whose reads are limited is refused both
 (`Screen::picks()` and `Screen::source()` give the same to the host).
 
+### Drawing to ask
+A person can draw on the running app to ask for a change there: a box or an ellipse says *here*, an arrow *from this
+to there*, a cross *not this*. The engine reads the drawing against the tree, so an agent is told exactly where (a
+container and an index in it, a grid's cell, an anchor) and about which parts, and the person types what they want in
+words. A drawing is a request, never authority: it grants nothing, approves nothing and changes no rule.
+
+```json
+"actions": {
+	"draw": [{ "pick": "sketch", "hint": "Draw where, then Enter", "into": "state.drawn" }],
+	"send": [{ "ask": "{{state.draft}}", "picks": ["{{state.drawn.id}}"] }, { "set": "state.drawn", "to": null }]
+}
+```
+
+- **Starting.** The Toolbox's Draw (Mod+T, then Mod+D; see The Toolbox), or a
+  `pick` step with `"sketch"`, which follows a node pick's rules: a control step, from the person's own press only,
+  nothing without a window, one at a time, `hint` at most 200 bytes, `onDone` with `result` and `onCancel`.
+- **Drawing.** The person presses and drags; the ink is drawn as it goes (amber, round ends). When a stroke is let go
+  it snaps into its tidy shape (a dashed box or ellipse, a straight arrow with a head, a cross) and the raw ink fades.
+  Each region shows where it lands: the container outlined, the line where a new part would go, and a caption
+  ("In Sidebar · after Archive (5 of 5)"). Enter, or the hint's Done, ends the drawing; Backspace takes back the last
+  stroke; Escape, a right click, another tool, a question or the window closing cancels it. The app hears no press,
+  key, hover or drop meanwhile; the wheel still scrolls. With the keyboard alone, a place is marked without a stroke
+  ([ACCESSIBILITY.md](ACCESSIBILITY.md#drawing-with-the-keyboard)).
+- **Marks.** Each stroke is recognised on the device, by geometric rules, the same way on every machine. Handwriting is
+  never read: the words are typed.
+
+| Mark | Drawn as | Says |
+|---|---|---|
+| `box` | A closed stroke with 3 to 5 corners near right angles | Here, in this area |
+| `ellipse` | Any other closed stroke | Here, around this |
+| `arrow` | A straight stroke with a head | From the part at its tail to where its head points |
+| `line` | A straight stroke without a head | Along here, or between these |
+| `cross` | Two short straight strokes crossing near their middles | Not this: the agent is asked to remove it; the drawing removes nothing |
+| `ink` | Anything else, writing included | Something is written here: kept with its bounds and the part it is near, never read |
+| `place` | The keyboard's place, no stroke | Here: a container and an index in it |
+
+- **Places.** A region (a box, an ellipse, an arrow's head, a keyboard place) is read against the built tree, never
+  the state, into up to 3 places, the likeliest first, and the parts it covers:
+
+| The region | Becomes |
+|---|---|
+| Covers at least half of parts | Those parts, as pick records (at most 4); an arrow's tail names the part it starts from |
+| Inside a row or a column | The deepest container that holds its centre, the index among its shown children (wrapped rows too), the parts before and after, and `between`, `start` or `end` |
+| Inside a grid | The cell (row and column), and the part in it if any |
+| Inside any other container | An anchor: the nearest corner or edge, the offset from it and the size |
+| Beside a column's parts rather than below them | `beside`, with the part it is beside |
+| Inside a list a repeat makes | Before or after the list, in its parent, with the list named: a new row would be data, not structure, and the record says so |
+| Inside a lens or a form | The nearest container the document itself has, with `view` |
+| Over nothing a node built | The screen's root, as an anchor |
+
+- **The record** is the engine's, kept with the picks (the same ids and the same 16) and named by its `id` only: at
+  most 8 KiB, 8 marks, 3 places and 4 parts a mark. Each container and part is a pick record without its id (its
+  node, type and source, never its data). It holds no value from the state, no record and no text a panel shows.
+
+| Field | What it holds |
+|---|---|
+| `id`, `kind` | `pick-<n>`, and `"sketch"` |
+| `revision`, `window` | The revision shown, and the window's size in units when it was drawn |
+| `marks` | Each `{shape, bounds, places?, parts?, from?, to?, near?}`: `from` and `to` name a part or `{"mark": n}`, another mark |
+| `words` | Whether the drawing holds ink that may be writing (`false` when none) |
+
+- **The ink stays in the engine.** The strokes themselves (as path data, at most 4 KiB) are kept in the engine's
+  table only: the copy written `into` the state and the one `ask` sends have none. Only `getPicks`, to a full reader,
+  and a picture asked for with the drawing (below) show it.
+- **Asking with it.** `ask` sends a sketch's id among its `picks` (4 a request, 1 of them a sketch), as the record
+  without its ink; a peer whose reads are limited gets the request without it. When the reply brings proposals, the
+  host compares what each touches with the drawing's places and parts, and `ask:reply`'s `event` gains `drawn`:
+  `{"<proposal>": {"inside": true, "outside": 0}}`, whether it touches a place's container or a part a mark named,
+  and how many of its other touches are under none of them. The assistant's card says **Where you drew**, **Also
+  changes 2 other parts** or **Not where you drew**. It is structure, not pixels, and changes no review: the proposal
+  waits for its review as any other ([VERSION_CONTROL.md](VERSION_CONTROL.md#evidence)).
+- **Seeing it.** While a proposal that answers a drawing is previewed, the host draws the drawing faintly over the app,
+  and the parts the proposal adds grow out of its first region (Morph). `render` with `"sketch": "<pick id>"` draws a
+  picture with the drawing's ink over it (see Pictures), for a full reader; the built-in agent sends no
+  picture to a model.
+
 ### Assets
 A revision can bring files: a picture an agent drew (an SVG it writes), a sound it described (a `.sound.json`), or a
 song or a photo the person attached. They are **assets**, kept with the screen's history, never in its folder:
@@ -2778,6 +2856,8 @@ song or a photo the person attached. They are **assets**, kept with the screen's
   Steps that run when panels appear or values change (`onShow`, `onHide`, `watch`) do run, as for a reviewer's
   `preview`. Those that putting the view back starts (the proposal's `onHide`, main's `onShow` and `watch`) run after
   the picture, on main's live state, and steps main had pending run inside the proposal's preview: known limits.
+- `"sketch": "<pick id>"` draws a drawing's ink over the picture (Drawing to ask): an id of at most 64 bytes, of a
+  drawing the engine still keeps. A peer whose reads are limited is refused it.
 - `rejected` (`error`) answers a proposal that doesn't exist, a scale out of range, or a host without a window.
 
 ### Catalog

@@ -84,7 +84,7 @@ While it shows:
 
 | Key | Does |
 |---|---|
-| Mod+V, Mod+A, Mod+S, Mod+W, Mod+L, Mod+F, Mod+C | Use, Ask, Sculpt, Wire, Lens, Forms, Cut out (each only when the strip shows it; while a text field or editor has the keys, they are its own: Mod+C copies) |
+| Mod+V, Mod+A, Mod+S, Mod+W, Mod+L, Mod+F, Mod+C, Mod+D | Use, Ask, Sculpt, Wire, Lens, Forms, Cut out, Draw (each only when the strip shows it; while a text field or editor has the keys, they are its own: Mod+C copies) |
 | Escape | back to Use; from Use, closes the strip |
 | Mod+T | closes the strip |
 
@@ -112,6 +112,26 @@ note, which says why a gesture was refused, is a live region. Like the lens choo
 layer, which a screen reader doesn't read yet.
 Each gesture is a revision with a message that says what it did ("Sculpt: moved …"), read in the Changes window and
 undone there.
+
+## Drawing with the keyboard
+
+A person can draw on an app to ask for a change there ([Drawing to ask](SCREEN_FORMAT.md#drawing-to-ask)): the
+Toolbox's Draw (Mod+T, then Mod+D), when the app's assistant takes a drawing. Saying *here* needs no pointer: the
+keyboard marks a place in a container without a stroke, and the words are typed in the assistant as for any request.
+
+| Key | Does |
+|---|---|
+| Tab, Shift+Tab | the next or previous container the app offers, outlined with its caption |
+| Left, Right (a row) or Up, Down (a column) | moves the line where a new part would go between the container's parts |
+| Enter | marks that place; Enter again ends the drawing, and the assistant opens with it |
+| Backspace | takes back the last mark or stroke |
+| Escape, right click | cancels the drawing, always |
+
+The caption says where the place is ("In Sidebar · after Archive (5 of 5)") and is a polite live region, read as it
+changes; like a pick's, it is in the window's own layer, which a screen reader doesn't read yet. While drawing, the app
+hears no key or pointer, so a key meant for the drawing never reaches the app. The drawing becomes a chip in the
+assistant's composer ("Drawing · 2 marks") whose description lists the marks in words, and which can be removed like
+any other. A proposal that answers it says on its card, in words, whether it landed where the person drew.
 
 ## An app in another form
 
