@@ -1,7 +1,8 @@
 /// @file
 /// The seams of materials and weight: every value clamps into its range, NaN and infinities included; Tool::Pigments
 /// is declared but not offered, and every tool still fits the mask of those hidden; a panel keeps its material and
-/// weight and draws as before; a material gesture is one revision, and the carry does nothing yet.
+/// weight and draws its material in place of its colour; a material gesture is one revision, and the carry does nothing
+/// yet.
 
 #include "Headless.hpp"
 #include "window/Toolboxing.hpp"
@@ -167,7 +168,7 @@ TEST_CASE("pigments: Tool::Pigments is declared but not offered, and every tool 
 	CHECK(window->tool() == Tool::Use);
 }
 
-TEST_CASE("pigments: a panel keeps its material and weight, clamped, and draws as before") {
+TEST_CASE("pigments: a panel keeps its material and weight, clamped, and draws its material in place of its colour") {
 	PaintablePanel panel;
 	panel.setColor(affresco::colors::blue);
 	CallPainter before;
@@ -185,9 +186,9 @@ TEST_CASE("pigments: a panel keeps its material and weight, clamped, and draws a
 
 	CallPainter after;
 	panel.paintWith(after);
-	CHECK(after.calls == before.calls);
+	CHECK(after.calls == before.calls); // Painter::drawMaterial() fills the tint where the colour was
 	CHECK(after.rects == before.rects);
-	CHECK(after.colors == before.colors);
+	CHECK(after.colors == std::vector<Color>{panel.material()->tint});
 
 	panel.setMaterial(MaterialLook{}); // MaterialKind::None: no material
 	CHECK(panel.material() == nullptr);

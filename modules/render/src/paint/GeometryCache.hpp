@@ -24,6 +24,8 @@ struct Refreshed {
 	std::optional<Rect> damage; ///< What changed on screen, in window units, besides what the window reported.
 	bool shapes = false;        ///< A shown panel draws shapes: the frame needs the shader with shapes.
 	bool color = false;         ///< A shown panel uses colour pages: the frame needs the shader with colour glyphs.
+	bool materials = false;     ///< A shown panel draws a material: the frame needs the material shader.
+	bool glass = false;         ///< A shown panel draws glass: the frame may blur what is behind it.
 	bool transformed = false;   ///< A shown panel has a transform: the frame may clip with the stencil.
 	bool presented = false;     ///< A shown panel has a presentation that is not idle (Panel::presentation()).
 };
@@ -131,6 +133,8 @@ private:
 	std::uint64_t lastPass_ = 0;        ///< The layout pass at the last refresh: panels laid out after it are visited.
 	std::uint64_t generation_ = 0;      ///< The paint generation at the last refresh.
 	bool all_ = true;                   ///< This refresh visits and records everything (a new generation).
+	/// A panel recorded a material: from then on, the subtrees tell where materials and glass are.
+	bool materials_ = false;
 	std::optional<Rect> damage_;        ///< This refresh's damage.
 	std::uint64_t frameGeneration_ = 0; ///< This refresh's generation, for the panels' keys.
 	float scale_ = 1.0f;                ///< The raster scale of the last refresh (Font::rasterScaleFor()).

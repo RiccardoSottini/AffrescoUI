@@ -6,9 +6,11 @@ affrescoui_module(render
 	# paint/: what a frame records per panel and replays, behind the Renderer interface
 	src/paint/PaintRecorder.cpp
 	src/paint/GeometryCache.cpp
+	src/paint/GlassParts.cpp
 	src/paint/WindowImage.cpp
 	# gl/: the OpenGL backend that replays recorded geometry as batched quads
 	src/gl/OpenGlRenderer.cpp
+	src/gl/Backdrop.cpp
 	src/gl/Context.cpp
 	src/gl/ImageTextures.cpp
 	src/gl/QuadRenderer.cpp

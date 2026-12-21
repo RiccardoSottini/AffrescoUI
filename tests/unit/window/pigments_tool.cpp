@@ -140,7 +140,7 @@ TEST_CASE("pigments tool: the chooser offers None, the four materials and the ap
 	std::string text(boardScreen);
 	text.replace(
 	    text.find(R"("state")"), 0,
-	    R"("materials": { "slate": { "base": "matte", "about": "Dark stone" }, "ice": { "base": "glass" } }, )");
+	    R"("materials": { "ice": { "base": "glass" }, "slate": { "base": "matte", "about": "Dark stone" } }, )");
 	const std::string menu = R"("id": "filterMenu",)";
 	text.replace(text.find(menu), menu.size(), menu + R"( "material": { "use": "ice", "mass": 3 },)");
 	Screen screen = Screen::fromString(text, {});
@@ -151,6 +151,7 @@ TEST_CASE("pigments tool: the chooser offers None, the four materials and the ap
 	std::vector<std::string> labels;
 	labels.reserve(offer.options.options.size());
 	for(const affresco::ChooseOption& option : offer.options.options) labels.push_back(option.label);
+	// The app's own follow the built-in four in the order its document declares them
 	CHECK(labels == std::vector<std::string>{"None", "Glass", "Paper", "Metal", "Matte", "Ice", "Slate"});
 	CHECK(offer.options.options[6].note == "Dark stone");
 	CHECK(offer.options.selected == 5); // ice

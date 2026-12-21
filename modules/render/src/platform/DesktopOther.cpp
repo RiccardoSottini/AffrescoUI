@@ -1,7 +1,8 @@
 /// @file
 /// The desktop helpers on Linux, the web and the other systems: no native menu bar (it needs D-Bus menus, which most
 /// desktops don't show), and a light colour scheme. Linux and the other systems give full motion (the system's
-/// settings need the D-Bus settings portal); in a browser, motion follows the page's `prefers-reduced-motion`. Apps
+/// settings need the D-Bus settings portal); in a browser, motion and transparency follow the page's
+/// `prefers-reduced-motion` and `prefers-reduced-transparency`. Apps
 /// draw a menu bar of their own (Window::setMenuBar() returns false).
 
 #include "platform/Desktop.hpp"
@@ -23,19 +24,33 @@ EM_JS(int, affresco_reduced_motion, (), {
 	return query !== null && query.matches ? 1 : 0;
 });
 
-/// Starts announcing changes of `prefers-reduced-motion` to affresco_motion_changed(), with a context.
+/// Whether the browser asks for less transparency now, as affresco_reduced_motion() reads motion.
+/// @return 1 if `prefers-reduced-transparency: reduce` matches, 0 otherwise or where the browser can't tell.
+EM_JS(int, affresco_reduced_transparency, (), {
+	if (globalThis.affrescoReducedTransparency === undefined)
+		globalThis.affrescoReducedTransparency =
+		    typeof matchMedia === "function" ? matchMedia("(prefers-reduced-transparency: reduce)") : null;
+	const query = globalThis.affrescoReducedTransparency;
+	return query !== null && query.matches ? 1 : 0;
+});
+
+/// Starts announcing changes of `prefers-reduced-motion` and `prefers-reduced-transparency` to
+/// affresco_motion_changed(), with a context.
 /// @param watch The context handed back: the watch that asked (a WebAppearanceWatch).
 EM_JS(void, affresco_motion_watch, (void* watch), {
 	if (globalThis.affrescoReducedMotion === undefined)
 		globalThis.affrescoReducedMotion =
 		    typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
-	const query = globalThis.affrescoReducedMotion;
-	if (query === null) return;
+	if (globalThis.affrescoReducedTransparency === undefined)
+		globalThis.affrescoReducedTransparency =
+		    typeof matchMedia === "function" ? matchMedia("(prefers-reduced-transparency: reduce)") : null;
+	const queries = [globalThis.affrescoReducedMotion, globalThis.affrescoReducedTransparency];
+	if (queries[0] === null && queries[1] === null) return;
 	if (globalThis.affrescoMotionListeners === undefined) globalThis.affrescoMotionListeners = new Map();
 	const listeners = globalThis.affrescoMotionListeners;
 	const listener = () => _affresco_motion_changed(watch);
 	listeners.set(watch, listener);
-	query.addEventListener("change", listener);
+	for (const query of queries) if (query !== null) query.addEventListener("change", listener);
 });
 
 /// Stops announcing to a watch; nothing reaches it after this returns.
@@ -45,7 +60,8 @@ EM_JS(void, affresco_motion_unwatch, (void* watch), {
 	const listener = listeners?.get(watch);
 	if (listener === undefined) return;
 	listeners.delete(watch);
-	globalThis.affrescoReducedMotion.removeEventListener("change", listener);
+	for (const query of [globalThis.affrescoReducedMotion, globalThis.affrescoReducedTransparency])
+		if (query !== null) query.removeEventListener("change", listener);
 });
 // clang-format on
 #endif
@@ -57,13 +73,13 @@ ColorScheme colorScheme() { return ColorScheme::Light; }
 #ifdef __EMSCRIPTEN__
 bool reducedMotion() { return affresco_reduced_motion() != 0; }
 
-// Not read from the system yet: false, as where it can't be read
-bool reducedTransparency() { return false; }
+bool reducedTransparency() { return affresco_reduced_transparency() != 0; }
 
 namespace {
 
-/// The browser's `change` listener on `prefers-reduced-motion`, removed when destroyed, so no announcement reaches
-/// a platform that has gone. The page has one thread, so the listener runs on the main thread, between frames.
+/// The browser's `change` listener on `prefers-reduced-motion` and `prefers-reduced-transparency`, removed when
+/// destroyed, so no announcement reaches a platform that has gone. The page has one thread, so the listener runs on the
+/// main thread, between frames.
 class WebAppearanceWatch final : public AppearanceWatch {
 public:
 	/// Starts listening.
@@ -93,8 +109,7 @@ std::unique_ptr<AppearanceWatch> watchColorScheme(std::function<void()> changed)
 #else
 bool reducedMotion() { return false; }
 
-// Not read from the system yet: false, as where it can't be read
-bool reducedTransparency() { return false; }
+bool reducedTransparency() { return false; } // the D-Bus settings portal has none to read
 
 // NOLINTNEXTLINE(performance-unnecessary-value-param): a sink every platform shares; macOS and Windows keep it
 std::unique_ptr<AppearanceWatch> watchColorScheme(std::function<void()> changed) {
@@ -122,8 +137,8 @@ std::unique_ptr<MenuBar> createMenuBar(GLFWwindow* /*window*/, MenuChosen /*chos
 } // namespace affresco::platform::desktop
 
 #ifdef __EMSCRIPTEN__
-/// Called by the browser's listener when `prefers-reduced-motion` changes: tells the watch, which wakes the loop so
-/// that its next turn reads reducedMotion() again.
+/// Called by the browser's listener when `prefers-reduced-motion` or `prefers-reduced-transparency` changes: tells
+/// the watch, which wakes the loop so that its next turn reads reducedMotion() and reducedTransparency() again.
 /// @param watch The watch given to affresco_motion_watch(), alive until affresco_motion_unwatch() returns.
 extern "C" EMSCRIPTEN_KEEPALIVE void affresco_motion_changed(const void* watch) {
 	static_cast<const affresco::platform::desktop::WebAppearanceWatch*>(watch)->announce();

@@ -571,7 +571,8 @@ void Panel::paint(Painter& painter) const {
 	const Color color = look.background.value_or(color_);
 	const float borderWidth = look.borderWidth.value_or(borderWidth_);
 	if(shadow_.isVisible()) painter.drawShadow(frame, radii, shadow_);
-	if(radii.isSquare()) painter.fillRect(look.box ? frame : bounds_, color);
+	if(material_) painter.drawMaterial(frame, radii, *material_); // in place of its colour
+	else if(radii.isSquare()) painter.fillRect(look.box ? frame : bounds_, color);
 	else painter.fillRoundedRect(frame, radii, color);
 	if(gradient_) painter.fillGradient(frame, radii, *gradient_);
 	if(borderWidth > 0.0f) painter.strokeRoundedRect(frame, radii, borderWidth, look.border.value_or(borderColor_));

@@ -500,6 +500,49 @@ void PaintRecorder::pushGradientPiece(const Rect& rect, const Quarter& quarter, 
 	else linearParts(quarter.piece, place, gradient.stops, add);
 }
 
+// Its own step, so its quads keep their places in the rectangle (fills take the white texel). Glass's step is a
+// backdrop step, recorded even when the rectangle is empty or clipped away: a panel with glass always has one, which
+// the frame counts (detail::GlassList)
+void PaintRecorder::drawMaterial(const Rect& rect, const CornerRadii& radii, const MaterialLook& look) {
+	if(look.kind == MaterialKind::None) return Painter::drawMaterial(rect, radii, look);
+	const bool glass = look.kind == MaterialKind::Glass;
+	if(glass) {
+		beginStep(PaintStep::backdrop);
+		record_.ops.back().page = static_cast<std::uint32_t>(record_.glass.size());
+		record_.glass.push_back({look.blur, look.saturation, look.refraction});
+	} else {
+		beginStep(PaintStep::material);
+	}
+	record_.materials = true;
+	if(!(rect.width() > 0.0f) || !(rect.height() > 0.0f)) return; // also drops NaN
+	for(Quarter quarter : quartersOf(rect, radii, 1.0f)) {
+		quarter.piece = intersect(quarter.piece, shapeClip_);
+		if(quarter.piece.right > quarter.piece.left && quarter.piece.bottom > quarter.piece.top)
+			pushMaterialQuarter(rect, quarter, look);
+	}
+}
+
+// As a shape's quarter, kept even when its tint is transparent (glass still shows what is behind it, and rims still
+// light); its colour and texture coordinates as QuadKind::material says
+void PaintRecorder::pushMaterialQuarter(const Rect& rect, const Quarter& quarter, const MaterialLook& look) {
+	const auto insideX = [&](float x) { return quarter.left ? x - rect.left : rect.right - x; };
+	const auto insideY = [&](float y) { return quarter.top ? y - rect.top : rect.bottom - y; };
+	const bool glass = look.kind == MaterialKind::Glass;
+	const auto [cr, cg, cb, ca] = (glass ? look.tint.withAlpha(1.0f) : look.tint).toBytes();
+	const std::uint16_t radius = toSixteenths(quarter.radius);
+	const auto rim = static_cast<std::uint16_t>(std::lround(look.rim * 4096.0f));
+	const auto grain = static_cast<std::uint16_t>(std::lround(look.grain * 4096.0f));
+	const std::uint16_t kind = materialQuadKind(look.kind);
+	const std::uint16_t opacity = toUnorm16(look.tint.a);
+	const auto corner = [&](float x, float y) {
+		const std::uint16_t u = glass ? opacity : toUnorm16((x - rect.left) / rect.width());
+		const std::uint16_t v = glass ? std::uint16_t{0} : toUnorm16((y - rect.top) / rect.height());
+		return Vertex{x, y, u, v, cr, cg, cb, ca, insideX(x), insideY(y), radius, rim, grain, kind};
+	};
+	const Rect& q = quarter.piece;
+	addQuad({corner(q.left, q.top), corner(q.right, q.top), corner(q.right, q.bottom), corner(q.left, q.bottom)});
+}
+
 void PaintRecorder::pushQuarter(const Rect& rect, const Quarter& quarter, const ShapeStyle& style, const Rect& clip) {
 	const Rect q = intersect(quarter.piece, clip);
 	if(q.right <= q.left || q.bottom <= q.top) return;

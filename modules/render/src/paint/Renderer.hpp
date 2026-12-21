@@ -7,6 +7,7 @@
 #include "platform/Platform.hpp"
 
 #include "affresco/render/Geometry.hpp"
+#include "affresco/render/Material.hpp"
 #include "affresco/render/Morph.hpp"
 
 #include <cstddef>
@@ -36,7 +37,16 @@ struct Frame {
 	/// A picture shows the presentations (Panel::presentation()) and the ghosts. Only pictures read it: draw()
 	/// always shows them, as the live frame does.
 	bool presented = false;
-	std::span<const Ghost> ghosts{}; ///< Pieces of the before picture a morph draws (Morph::ghosts()).
+	std::span<const Ghost> ghosts{};  ///< Pieces of the before picture a morph draws (Morph::ghosts()).
+	Light light{};                    ///< The window's light (Window::light()): it lights the materials.
+	bool reducedTransparency = false; ///< Glass draws its tint, opaque, and nothing behind it is blurred.
+};
+
+/// What a renderer's last frame did with the materials, for Window::frameStatistics().
+struct MaterialCounts {
+	std::size_t backdropPasses = 0;    ///< Glass parts it blurred what is behind for.
+	std::size_t backdropPixels = 0;    ///< Pixels it copied from behind glass to blur them.
+	std::size_t materialFallbacks = 0; ///< Glass parts it drew as their tint alone.
 };
 
 /// Draws a window's frames. Deciding whether a frame is needed, and laying it out, is the Window's job; the
@@ -88,6 +98,10 @@ public:
 	/// How many draw calls the last frame made, for Window::frameStatistics().
 	/// @return The count, or 0 if this renderer doesn't count them.
 	[[nodiscard]] virtual std::size_t drawCalls() const noexcept { return 0; }
+
+	/// What the last frame did with the materials, for Window::frameStatistics().
+	/// @return The counts, all 0 if this renderer doesn't count them.
+	[[nodiscard]] virtual MaterialCounts materialCounts() const noexcept { return {}; }
 
 	/// Sets where draw() copies each frame: the window's own framebuffer (0, the default), or one an embedding
 	/// owns (see affresco/render/Embedding.hpp).

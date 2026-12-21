@@ -289,7 +289,12 @@ bool Window::setClipboardImage(const std::shared_ptr<const Bitmap>& image) {
 }
 
 // Only materials read the light: a window without one draws the same frame whatever it is
-void Window::setLight(const Light& light) { light_ = light.clamped(); }
+void Window::setLight(const Light& light) {
+	const Light clamped = light.clamped();
+	if(clamped == light_) return;
+	light_ = clamped;
+	requestFrame(); // the materials are lit again
+}
 
 void Window::setDefaultFont(std::shared_ptr<const Font> font) {
 	defaultFont_ = std::move(font);
@@ -435,7 +440,9 @@ detail::Frame Window::frame() noexcept {
 	        damage_,
 	        damageAll_,
 	        false,
-	        morph_.ghosts()};
+	        morph_.ghosts(),
+	        light_,
+	        reducedTransparency_};
 }
 
 void Window::draw() {
@@ -546,6 +553,10 @@ void Window::drawAndPresent() {
 	statistics_.frameMilliseconds =
 	    std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 	statistics_.drawCalls = renderer_ ? renderer_->drawCalls() : 0;
+	const detail::MaterialCounts materials = renderer_ ? renderer_->materialCounts() : detail::MaterialCounts{};
+	statistics_.backdropPasses = materials.backdropPasses;
+	statistics_.backdropPixels = materials.backdropPixels;
+	statistics_.materialFallbacks = materials.materialFallbacks;
 }
 
 bool Window::saveScreenshot(const std::filesystem::path& path) {

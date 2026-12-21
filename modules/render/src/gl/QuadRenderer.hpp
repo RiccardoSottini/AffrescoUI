@@ -4,8 +4,10 @@
 /// gl::QuadRenderer: draws a panel tree as batched, textured quads, from the panels' retained geometry.
 
 #include "paint/GeometryCache.hpp"
+#include "paint/GlassParts.hpp"
 #include "paint/Renderer.hpp"
 #include "paint/RetainedGeometry.hpp"
+#include "gl/Backdrop.hpp"
 #include "gl/GlObjects.hpp"
 #include "gl/ImageTextures.hpp"
 #include "gl/Stencil.hpp"
@@ -64,6 +66,10 @@ namespace affresco::gl {
 /// transform, so it moves a drawing without recording it again; an opacity is multiplied into each quad's alpha as it
 /// is replayed; a panel in flight is replayed after its tree, clipped to the window only; and the ghosts (pieces of
 /// the before picture, detail::Frame::ghosts) are quads of that picture.
+///
+/// Materials (Painter::drawMaterial()) are drawn by a fifth shader, which a frame uses only when it has one, lit by the
+/// frame's light. Glass the frame blurs (detail::GlassParts) is a batch of its own: the batches before it are drawn,
+/// what they drew behind it is copied and blurred (Backdrop), and the glass samples that. Other glass draws its tint.
 class QuadRenderer final {
 public:
 	/// Compiles the shaders and sets up the vertex layout, in the current context.
@@ -83,7 +89,24 @@ public:
 	/// @param region Only what lies in it, in window units; std::nullopt for everything.
 	/// @param shapes Whether the frame has shapes (from refresh()).
 	/// @param color Whether the frame has colour glyphs (from refresh()).
-	void draw(const detail::Frame& frame, const std::optional<Rect>& region, bool shapes, bool color);
+	/// @param materials Whether the frame has materials (from refresh()).
+	/// @pre findGlass() found the frame's glass, if it has any.
+	void draw(const detail::Frame& frame, const std::optional<Rect>& region, bool shapes, bool color,
+	          bool materials = false);
+
+	/// Finds which of a refreshed frame's glass it blurs (detail::findGlass()), for draw() and glassReaches(), and
+	/// takes the frame's light.
+	/// @param frame The frame.
+	/// @param canvas Whether it is drawn into a canvas: drawn straight into the window, no glass is blurred.
+	/// @param glass Whether the frame has glass (from refresh()): if not, it has none to find.
+	void findGlass(const detail::Frame& frame, bool canvas, bool glass);
+
+	/// What the glass findGlass() found reaches: for each blurred part, its box on screen and what its blur reads
+	/// around it, within the window. Drawing any of it draws all of it, so that the blur reads only what the frame
+	/// drew afresh. A frame drawn in a region must hold each wholly or not touch it.
+	/// @param frame The frame, refreshed.
+	/// @return The reaches, in window units.
+	[[nodiscard]] std::vector<Rect> glassReaches(const detail::Frame& frame) const;
 
 	/// Draws a frame from nothing: records every shown panel afresh into records of its own, and keeps nothing.
 	/// What a frame drawn from the retained geometry must look like.
@@ -108,6 +131,8 @@ public:
 
 	/// How many draw calls the last frame made.
 	[[nodiscard]] std::size_t drawCalls() const noexcept { return drawCalls_; }
+	/// What the last frame did with the materials.
+	[[nodiscard]] const detail::MaterialCounts& materialCounts() const noexcept { return materialCounts_; }
 	/// How many quads the last frame drew.
 	[[nodiscard]] std::size_t quadsDrawn() const noexcept { return vertices_.size() / detail::verticesPerQuad; }
 	/// How many fonts have textures on the GPU now.
@@ -128,6 +153,25 @@ private:
 		const Font* colorFont = nullptr; ///< The font whose colour page colorTexture is; nullptr for an image.
 		std::uint32_t colorPage = 0;     ///< That colour page.
 		ClipStep clip = ClipStep::none;  ///< push or pop: its one quad is a stencil clip, not colour.
+		std::size_t backdrop = 0;        ///< Glass: 1 + its job in glassJobs_, run before it is drawn; 0: none.
+	};
+
+	/// What blurring a glass part needs when its batch is drawn.
+	struct GlassJob {
+		PixelRect area{};        ///< What is copied from behind it, in framebuffer pixels counted from the bottom.
+		float sigma = 0.0f;      ///< The blur's standard deviation, in framebuffer pixels.
+		int factor = 2;          ///< How much smaller the copy is made: 2, or 4 for a blur past 16 units.
+		float saturation = 1.0f; ///< The saturation of what is behind.
+		float refraction = 0.0f; ///< How much its rim bends what is behind.
+	};
+
+	/// The uniforms of the material shader.
+	struct MaterialUniforms {
+		GLint backdropArea = -1;  ///< uBackdropArea.
+		GLint backdropLimit = -1; ///< uBackdropLimit.
+		GLint glass = -1;         ///< uGlass.
+		GLint light = -1;         ///< uLight.
+		GLint pixelOrigin = -1;   ///< uPixelOrigin.
 	};
 
 	/// A font's atlas page on the GPU.
@@ -267,6 +311,18 @@ private:
 	/// @param step push or pop (only after a push that returned true).
 	/// @return Whether a clip was added.
 	bool stencilClip(const Rect& clip, const Affine2& world, ClipStep step);
+	/// Replays a glass step: a batch of its own over a blurred backdrop when the frame blurs it and draws it, else
+	/// its tint (opaque when transparency is reduced) in the current batch.
+	/// @param record The record.
+	/// @param op The step.
+	void replayBackdrop(const detail::PaintRecord& record, const detail::PaintOp& op);
+	/// What a glass step reaches on screen: its quads' box, and what its blur reads around it, within the window.
+	/// @param record The record.
+	/// @param op The step.
+	/// @param world Where the record goes on screen.
+	/// @return The box and the reach, in window units; nullopt when it has no quad or is outside the window.
+	[[nodiscard]] std::optional<std::array<Rect, 2>> glassReach(const detail::PaintRecord& record,
+	                                                            const detail::PaintOp& op, const Affine2& world) const;
 	/// Replays steps of a record into the frame's batches.
 	/// @param record The record.
 	/// @param first Its first step to replay.
@@ -298,7 +354,8 @@ private:
 	/// @param height Window height, in window units.
 	/// @param shapes Whether the frame has shapes.
 	/// @param color Whether the frame has colour glyphs.
-	void submit(int width, int height, bool shapes, bool color);
+	/// @param materials Whether the frame has materials: it uses the material shader.
+	void submit(int width, int height, bool shapes, bool color, bool materials = false);
 	/// Starts a new batch unless the current one uses the same texture.
 	/// @param texture The texture.
 	/// @param white Its white texel.
@@ -351,10 +408,19 @@ private:
 		int width = -1;           ///< The width uScale was last set for.
 		int height = -1;          ///< The height uScale was last set for.
 	};
+	/// Links the material shader the first time a frame needs it.
+	/// @return It.
+	/// @throws std::runtime_error If it fails to link.
+	Shader& materialShader();
 
-	/// By what a frame has: plain, shapes, colour glyphs, both. A frame uses the first that draws everything it
-	/// has, so frames without shapes or colour glyphs keep their pixels.
-	std::array<Shader, 4> shaders_;
+	/// By what a frame has: plain, shapes, colour glyphs, both, materials. A frame uses the first that draws
+	/// everything it has, so frames without shapes, colour glyphs or materials keep their pixels. The fifth is linked
+	/// the first time a frame has a material (materialShader()).
+	std::array<Shader, 5> shaders_;
+	MaterialUniforms materialUniforms_; ///< The fifth shader's uniforms.
+	/// Where the framebuffer's first pixel is in the window's, for the grain: a cached subtree's texture's place.
+	std::array<float, 2> pixelOrigin_{};
+	Backdrop backdrop_;                                            ///< Blurs what is behind glass.
 	detail::TextureLimits limits_;                                 ///< See limits().
 	VertexArray vertexArray_;                                      ///< Vertex layout and index buffer binding.
 	Buffer vertexBuffer_;                                          ///< Re-specified every frame (orphaning).
@@ -376,6 +442,13 @@ private:
 	std::deque<detail::PaintRecord> scratch_; ///< drawFromScratch()'s records, one per depth (deque: they stay put).
 	bool scratchShapes_ = false;              ///< drawFromScratch() recorded a shape.
 	bool scratchColor_ = false;               ///< drawFromScratch() recorded a colour glyph.
+	bool scratchMaterials_ = false;           ///< drawFromScratch() recorded a material.
+	detail::GlassParts glass_;                ///< The frame's glass (findGlass()).
+	std::vector<GlassJob> glassJobs_;         ///< The glass the frame blurs, as its batches meet it.
+	detail::MaterialCounts materialCounts_;   ///< See materialCounts().
+	Light light_{};                           ///< The frame's light.
+	bool reducedTransparency_ = false;        ///< The frame's glass draws its tint, opaque.
+	const Panel* replaying_ = nullptr;        ///< The panel whose record is being replayed.
 	std::size_t drawCalls_ = 0;               ///< See drawCalls().
 	Affine2 world_;                           ///< Where the record being replayed goes on screen.
 	std::size_t clipDepth_ = 0;               ///< Stencil clips pushed while replaying.

@@ -307,6 +307,7 @@ void Window::routeDisplay(const DisplayEvent& event) {
 	}
 	colorScheme_ = event.colorScheme;
 	reducedMotion_ = event.reducedMotion;
+	if(event.reducedTransparency != reducedTransparency_) requestFrame(); // glass draws its tint, or blurs again
 	reducedTransparency_ = event.reducedTransparency;
 	onDisplay(event);
 	runDeferred();

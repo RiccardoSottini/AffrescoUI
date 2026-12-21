@@ -149,8 +149,15 @@ bool reducedMotion() {
 	return SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations, 0) && !animations;
 }
 
-// Not read from the system yet: false, as where it can't be read
-bool reducedTransparency() { return false; }
+// "Transparency effects" off: the value is 0 (absent before Windows 10, where there are none to reduce)
+bool reducedTransparency() {
+	DWORD transparency = 1;
+	DWORD size = sizeof(transparency);
+	const LSTATUS status =
+	    RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+	                 L"EnableTransparency", RRF_RT_REG_DWORD, nullptr, &transparency, &size);
+	return status == ERROR_SUCCESS && transparency == 0;
+}
 
 // WM_SETTINGCHANGE reaches the window and wakes the event loop, which reads them again after every wake
 std::unique_ptr<AppearanceWatch> watchColorScheme(std::function<void()> changed) {
