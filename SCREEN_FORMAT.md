@@ -2804,7 +2804,8 @@ song or a photo the person attached. They are **assets**, kept with the screen's
 ### Catalog
 `getCatalog` (MCP: `get_catalog`) answers what this screen's host offers: node types and their properties, common
 properties, events, steps, control steps, operators, variables and sections, plus the custom types, native actions and
-native functions the application registered. Agents read it instead of guessing.
+native functions the application registered, and the kit's materials with what each is for (`materials`). Agents read
+it instead of guessing.
 
 ## Scenarios
 
@@ -2866,7 +2867,7 @@ question of its own (`evaluate`'s `confirm`), a role target is looked for in it 
 | `{ "data": "notes[0].title", "is": "Plan" }` | The records have that value there, as `data.` reads them (a collection or a declared query; a field without a value is null) |
 | `{ "node": "#menu", "exists": false }` | A node with that id was built (or not), shown or not |
 | `{ "node": "#title", "text": "Done" }` | Its text: a label's, a text area's or an editor's |
-| `{ "node": "#box", "property": "color", "is": "#ffffff" }` | A property: `text textColor color borderColor borderWidth shown visible focused hovered tooltip checked value x y width height scrollX scrollY role name description scrollMarks disabled` (positions and sizes in window units, within 0.01; `name` is the accessible name; `scrollMarks` is how many marks an editor's scroll bar has; `disabled` is whether it takes no input) |
+| `{ "node": "#box", "property": "color", "is": "#ffffff" }` | A property: `text textColor color borderColor borderWidth shown visible focused hovered tooltip checked value x y width height scrollX scrollY role name description scrollMarks disabled material mass` (positions and sizes in window units, within 0.01; `name` is the accessible name; `scrollMarks` is how many marks an editor's scroll bar has; `disabled` is whether it takes no input; `material` is its material's kind, `glass`, `paper`, `metal` or `matte`, and `mass` its weight's mass, each null without one) |
 | `{ "node": { "role": "checkbox", "name": "Dark mode" }, "property": "checked", "is": true }` | The same, for the first shown node with that role and name |
 | `{ "image": "first-frame" }` | The window, drawn, is pixel for pixel the golden image `<scenario>-first-frame.png` (`affrescoui test --goldens DIR`) |
 

@@ -242,7 +242,7 @@ class Host:
         with self.lock:
             if not self.sock:
                 raise RuntimeError("lost the connection to the host")
-            self.sock.sendall((json.dumps(message) + "\n").encode("utf-8"))
+            self.sock.sendall((json.dumps(message, allow_nan=False) + "\n").encode("utf-8"))  # the host's JSON has no NaN
 
     def request(self, message):
         """Sends a message and waits for the answer carrying the same id."""

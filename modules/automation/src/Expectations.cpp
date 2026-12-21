@@ -8,6 +8,7 @@
 #include <affresco/render/Accessibility.hpp>
 #include <affresco/render/Controls.hpp>
 #include <affresco/render/Label.hpp>
+#include <affresco/render/Material.hpp>
 #include <affresco/render/TextEditor.hpp>
 #include <affresco/render/Window.hpp>
 
@@ -95,12 +96,22 @@ bool isHovered(const Panel& panel) {
 	return false;
 }
 
+/// The kind of a panel's material as a document names a material's base (`glass`, `paper`, `metal`, `matte`).
+/// @param panel The node.
+/// @return The name, or null without a material.
+json materialOf(const Panel& panel) {
+	static constexpr std::array<std::string_view, 5> kinds = {"", "glass", "paper", "metal", "matte"};
+	const MaterialLook* look = panel.material();
+	const auto kind = look ? static_cast<std::size_t>(look->kind) : 0U;
+	return kind == 0U || kind >= kinds.size() ? json() : json(std::string(kinds.at(kind)));
+}
+
 /// Reads a property every panel has.
 using Reader = json (*)(const Panel&);
 
 /// The properties every panel has. Positions and sizes are the panel's whole area in window units, before
 /// clipping, from the last layout.
-constexpr std::array<std::pair<std::string_view, Reader>, 18> everyPanel = {{
+constexpr std::array<std::pair<std::string_view, Reader>, 20> everyPanel = {{
     {"color", [](const Panel& panel) { return json(panel.color().toHex()); }},
     {"borderColor", [](const Panel& panel) { return json(panel.borderColor().toHex()); }},
     {"borderWidth", [](const Panel& panel) { return json(panel.borderWidth()); }},
@@ -119,6 +130,8 @@ constexpr std::array<std::pair<std::string_view, Reader>, 18> everyPanel = {{
     {"name", [](const Panel& panel) { return json(accessibleName(panel)); }},
     {"description", [](const Panel& panel) { return json(panel.accessibleDescription()); }},
     {"disabled", [](const Panel& panel) { return json(panel.accessibleState().disabled); }},
+    {"material", materialOf},
+    {"mass", [](const Panel& panel) { return panel.weight() ? json(panel.weight()->mass) : json(); }},
 }};
 
 /// Reads a property that every panel has, or that its kind of panel has.

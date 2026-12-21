@@ -41,6 +41,14 @@ extern const char* const programFormRules;
 /// `portal` step, never by an agent, and never in what an agent reads.
 extern const char* const portalRules;
 
+/// What materials, weight and the light are (SCREEN_FORMAT.md, "Materials, light and weight"): the four kinds, the
+/// kit's names, a part's `material` as a name or `{use, ...}`, what "heavier" changes, the light's tokens, where glass
+/// shows, and that a material is values only, never a shader.
+extern const char* const materialRules;
+
+/// How a program writes a material (`:material`, `defmaterial`, the light in `deftokens`), after materialRules.
+extern const char* const programMaterialRules;
+
 /// How to work from what the person pointed at, when a request has picks.
 extern const char* const pickRules;
 

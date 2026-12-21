@@ -250,6 +250,35 @@ TEST_CASE("intelligence agent: the rules say a portal is the person's, opened wi
 	}
 }
 
+// Materials are the document's (SCREEN_FORMAT.md, "Materials, light and weight"): the assistant is told the kinds, the
+// kit's names, what "heavier" changes, where the light is and where glass shows, and a program its own spelling; its
+// answer is an ordinary revision of the part's material
+TEST_CASE("intelligence agent: the rules say how to ask for glass, weight and light, in both notations") {
+	const json program = {{"root", {{"id", "page"}}},
+	                      {"program", {{"app.lisp", {{"page", "(defscreen page (column#page (panel#card)))"}}}}}};
+	for(const bool isProgram : {false, true}) {
+		CAPTURE(isProgram);
+		Harness harness("claude-code", "opus");
+		if(isProgram) harness.document = program;
+		harness.claudeAnswers = {
+		    R"({"reply": "The card is heavier.", "revision": {"message": "A heavier card",
+		       "set": {"#card/material": {"use": "card", "mass": 3}}}})"};
+		harness.ask("Make the card feel heavier");
+		REQUIRE(harness.claudeRuns == 1);
+		const std::string& said = harness.claudeInputs[0];
+		CHECK(said.find("glass (frosted: it blurs what is drawn behind it), paper, metal or matte") !=
+		      std::string::npos);
+		CHECK(said.find("(glass, frost, paper, card, metal, matte)") != std::string::npos);
+		CHECK(said.find("\"Heavier\" raises mass on that part's material") != std::string::npos);
+		CHECK(said.find("kit.lightAngle") != std::string::npos);
+		CHECK(said.find("at most 8 glass parts are blurred") != std::string::npos);
+		CHECK(said.find("Never write a shader") != std::string::npos);
+		CHECK(said.contains("(defmaterial menu") == isProgram);
+		REQUIRE(harness.revisions.size() == 1);
+		CHECK(harness.revisions[0]["set"]["#card/material"] == json{{"use", "card"}, {"mass", 3}});
+	}
+}
+
 TEST_CASE("intelligence agent: at most six requests a minute are taken, the rest answered \"too many requests\"") {
 	Harness harness("claude-code", "haiku");
 	harness.claudeAnswers.assign(6, R"({"reply": "OK"})");

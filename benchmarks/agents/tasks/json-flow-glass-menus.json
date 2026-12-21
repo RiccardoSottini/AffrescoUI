@@ -1,0 +1,39 @@
+{
+	"id": "json-flow-glass-menus",
+	"level": "edit",
+	"screen": "examples/flow/json/index.screen.json",
+	"request": "Make Flow's menus glass: the filter menu (#filterMenu, opened with F) and the command palette (#quickPick, Cmd+Shift+P) should be made of the kit's glass. Change nothing else.",
+	"scenarios": [
+		{
+			"name": "filter-menu",
+			"steps": [
+				{ "key": "f" },
+				{ "wait": 50 },
+				{ "expect": { "node": "#filterMenu", "property": "material", "is": "glass" } }
+			]
+		},
+		{
+			"name": "palette",
+			"steps": [
+				{ "key": "mod+shift+p" },
+				{ "wait": 50 },
+				{ "expect": { "node": "#quickPick", "property": "material", "is": "glass" } }
+			]
+		}
+	],
+	"unchanged": [
+		"#topBar",
+		"#statusBar",
+		"#card",
+		"/tokens"
+	],
+	"reference": [
+		{
+			"message": "Glass menus",
+			"set": {
+				"#filterMenu/material": "glass",
+				"#quickPick/material": "glass"
+			}
+		}
+	]
+}

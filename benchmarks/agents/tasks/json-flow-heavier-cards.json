@@ -1,0 +1,28 @@
+{
+	"id": "json-flow-heavier-cards",
+	"level": "edit",
+	"screen": "examples/flow/json/index.screen.json",
+	"request": "Make Flow's cards (#card) feel heavier when dragged: give them the kit's card material at mass 3. Change nothing else.",
+	"scenarios": [
+		{
+			"name": "heavier",
+			"steps": [
+				{ "expect": { "node": "#card", "property": "mass", "is": 3 } }
+			]
+		}
+	],
+	"unchanged": [
+		"#topBar",
+		"#statusBar",
+		"#filterMenu",
+		"/tokens"
+	],
+	"reference": [
+		{
+			"message": "Heavier cards",
+			"set": {
+				"#card/material": { "use": "card", "mass": 3 }
+			}
+		}
+	]
+}

@@ -125,6 +125,23 @@ const char* const portalRules =
     "on their desktop with that, or with a revision adding such a button; never open a window yourself. Nothing you "
     "read shows a portal.";
 
+const char* const materialRules =
+    "A part may be made of a material instead of its colour: glass (frosted: it blurs what is drawn behind it), "
+    "paper, metal or matte. Name the kit's (glass, frost, paper, card, metal, matte) or one in the document's "
+    "\"materials\" ({\"menu\": {\"base\": \"glass\", \"about\": \"what it is for\", \"blur\": 24}}), or tune one "
+    "on the part: \"material\": \"frost\", or {\"use\": \"card\", \"mass\": 2}; null removes it. Values: tint, blur, "
+    "saturation, refraction, rim, grain and elevation (its look); mass, bounce and friction (its weight: a dragged "
+    "part is carried and settles on a spring). \"Heavier\" raises mass on that part's material (\"bouncier\": "
+    "bounce), written on the part as {\"use\": its material, \"mass\": ...}. The light is the tokens kit.lightAngle "
+    "(degrees, 315 the top left), kit.lightHeight and kit.lightWarmth, changed like any token. Glass shows only "
+    "over content (menus, overlays, parts drawn over others): beside the content it is only a tint, and at most 8 "
+    "glass parts are blurred. Never write a shader: a material is these values only.";
+
+const char* const programMaterialRules =
+    "In a program a material is a keyword of the part's form, :material :frost or :material {:use :card :mass 2}; "
+    "(defmaterial menu \"what it is for\" {:base :glass :blur 24}) defines one, and the light's tokens are in "
+    "deftokens.";
+
 const char* const pickRules =
     "The person pointed at an element on the screen: its record is given first, with the definition or the node that "
     "makes it. Start there, and read more of the screen only if the change needs it. In a program, change the "
