@@ -202,6 +202,12 @@ struct Engine : VersionObserver {
 	/// or one of its portals (Window::routingInput()). Control steps ask this (Steps::checkControl()).
 	/// @return Whether it is so.
 	[[nodiscard]] bool personRouting() const;
+	/// The proposal whose document runs now without having landed: the one previewed (VersionControl::previewing()),
+	/// or the top pending layer the person's view of the layers shows (ComposedVersions::shownProposal()). What a
+	/// preview's document may not do (a control step from a timer, a service's write, a program or command run) asks
+	/// this, so a proposal shown either way reaches no more than a preview does.
+	/// @return Its id, or std::nullopt when the document is main's.
+	[[nodiscard]] std::optional<int> previewing() const;
 	/// Whether the person, or the application's own code, starts what runs now: the host running an action
 	/// (hostRunning), or a press (Window::routingPress()) in the main window, a portal or a window of the "windows"
 	/// section. What changes the person's desktop (filling the display, ending the app) asks this.

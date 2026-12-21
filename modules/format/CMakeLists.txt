@@ -314,7 +314,7 @@ target_sources(affrescoui_format PRIVATE src/packages/Package.cpp src/packages/P
 	src/packages/PackageInstall.cpp)
 # composition: features merged into a screen and proven, contribution points, contributions (RFC 0001), versions
 target_sources(affrescoui_format PRIVATE src/composition/Composition.cpp src/composition/CompositionValues.cpp
-	src/composition/ComposedVersions.cpp
+	src/composition/ComposedVersions.cpp src/composition/RuntimeLayers.cpp
 	src/composition/CompositionProof.cpp src/composition/ContributionPoints.cpp src/composition/Contributions.cpp)
 # adapters: other UI formats (A2UI, Adaptive Cards) read into screens, and a feature's needs bound to an app
 target_sources(affrescoui_format PRIVATE src/adapters/Layout.cpp src/adapters/A2ui.cpp src/adapters/A2uiComponents.cpp

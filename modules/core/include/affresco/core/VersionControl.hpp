@@ -5,6 +5,7 @@
 
 #include "affresco/core/Assets.hpp"
 #include "affresco/core/Json.hpp"
+#include "affresco/core/Layers.hpp"
 #include "affresco/core/Signal.hpp"
 
 #include <cstddef>
@@ -494,6 +495,23 @@ public:
 	/// The commit of main shown by previewCommit(), if any.
 	/// @return Its id.
 	[[nodiscard]] virtual std::optional<std::string> previewedCommit() const { return std::nullopt; }
+
+	/// The app's layers (Layers.hpp): its history as a stack, bottom first, the base, the person's gestures and other
+	/// commits, each other author's, each installed feature and each open proposal. Read-only; listing them rebuilds no
+	/// document. The default keeps no history: it has none.
+	/// @return Them, in history order (bottom first); empty without history.
+	[[nodiscard]] virtual std::vector<LayerInfo> layers() const { return {}; }
+	/// The document a view of the layers gives: main's head without the hidden layers' runs, each taken out by one
+	/// three-way merge, the later layers' value kept at a conflict (an overlap), and the shown proposals merged on top.
+	/// Read-only: it never commits, runs no step, touches no live state and tells no peer. LayerView::fade is
+	/// ignored. The default keeps no history: it refuses.
+	/// @param view What to hide and show.
+	/// @return The document and its overlaps, or why it can't be composed.
+	[[nodiscard]] virtual LayerComposition composeLayers([[maybe_unused]] const LayerView& view) const {
+		LayerComposition refused;
+		refused.error = "layers are not built yet";
+		return refused;
+	}
 
 	/// Tells whether an author may review.
 	/// @param author The author's full name.

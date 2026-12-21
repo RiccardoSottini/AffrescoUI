@@ -13,9 +13,11 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <tuple>
 #include <vector>
 
 using affresco::detail::encodePng;
+using affresco::detail::encodeRgbaPng;
 
 namespace {
 
@@ -131,12 +133,13 @@ std::vector<std::uint8_t> inflate(const std::string& stream) {
 	return out;
 }
 
-/// Decodes a PNG the encoder wrote (8-bit RGB, one IDAT), checking every chunk's CRC.
+/// Decodes a PNG the encoder wrote (8-bit RGB or RGBA, one IDAT), checking every chunk's CRC.
 /// @param png The file.
 /// @param width Receives its width.
 /// @param height Receives its height.
+/// @param channels 3 for RGB, 4 for RGBA: the colour type its header must have.
 /// @return Its pixels, top row first.
-std::vector<std::uint8_t> decode(const std::string& png, int& width, int& height) {
+std::vector<std::uint8_t> decode(const std::string& png, int& width, int& height, std::size_t channels = 3) {
 	REQUIRE(png.substr(0, 8) == std::string("\x89PNG\r\n\x1a\n"));
 	std::string idat;
 	std::vector<std::string> types;
@@ -148,7 +151,8 @@ std::vector<std::uint8_t> decode(const std::string& png, int& width, int& height
 		if(type == "IHDR") {
 			width = static_cast<int>(bigEndian(data, 0));
 			height = static_cast<int>(bigEndian(data, 4));
-			CHECK(data.substr(8) == std::string("\x08\x02\x00\x00\x00", 5)); // 8-bit RGB, no interlace
+			const char colourType = channels == 4 ? '\x06' : '\x02';                          // RGBA or RGB
+			CHECK(data.substr(8) == std::string{'\x08', colourType, '\x00', '\x00', '\x00'}); // 8-bit, no interlace
 		}
 		if(type == "IDAT") idat += data;
 		types.push_back(type);
@@ -157,7 +161,7 @@ std::vector<std::uint8_t> decode(const std::string& png, int& width, int& height
 	CHECK(types == std::vector<std::string>{"IHDR", "IDAT", "IEND"});
 
 	const std::vector<std::uint8_t> filtered = inflate(idat);
-	const std::size_t stride = static_cast<std::size_t>(width) * 3;
+	const std::size_t stride = static_cast<std::size_t>(width) * channels;
 	REQUIRE(filtered.size() == (stride + 1) * static_cast<std::size_t>(height));
 	std::vector<std::uint8_t> rgb(stride * static_cast<std::size_t>(height));
 	const auto rows = static_cast<std::size_t>(height);
@@ -165,7 +169,7 @@ std::vector<std::uint8_t> decode(const std::string& png, int& width, int& height
 		const std::uint8_t filter = filtered[y * (stride + 1)];
 		if(filter > 2) throw std::runtime_error("a row filter other than None, Sub or Up");
 		for(std::size_t x = 0; x < stride; ++x) {
-			const std::uint8_t left = x >= 3 ? rgb[y * stride + x - 3] : 0;
+			const std::uint8_t left = x >= channels ? rgb[y * stride + x - channels] : 0;
 			const std::uint8_t up = y > 0 ? rgb[(y - 1) * stride + x] : 0;
 			const std::uint8_t predicted = filter == 1 ? left : filter == 2 ? up : 0;
 			rgb[y * stride + x] = static_cast<std::uint8_t>(filtered[y * (stride + 1) + 1 + x] + predicted);
@@ -228,4 +232,34 @@ TEST_CASE("png: pixels that don't match the size give no file") {
 	const std::vector<std::uint8_t> rgb(10 * 10 * 3 - 1);
 	CHECK(encodePng(10, 10, rgb).empty());
 	CHECK(encodePng(0, 10, {}).empty());
+}
+
+TEST_CASE("png: an RGBA image decodes to the same pixels, its alpha kept") {
+	// A layer's plane: a clear picture with a few opaque pixels, and noise in every channel
+	std::vector<std::uint8_t> plane(std::size_t{320} * 200 * 4, 0);
+	for(std::size_t y = 40; y < 60; ++y)
+		for(std::size_t x = 100; x < 180; ++x)
+			for(std::size_t c = 0; c < 4; ++c)
+				plane[(y * 320 + x) * 4 + c] = c == 3 ? 255 : static_cast<std::uint8_t>(x + c);
+	std::vector<std::uint8_t> noise(std::size_t{33} * 17 * 4);
+	std::mt19937 random(5); // NOLINT(bugprone-random-generator-seed): the same images on every run
+	for(std::uint8_t& byte : noise) byte = static_cast<std::uint8_t>(random());
+
+	for(const auto& [w, h, rgba] : {std::tuple{1, 1, std::vector<std::uint8_t>{1, 2, 3, 4}}, std::tuple{33, 17, noise},
+	                                std::tuple{320, 200, plane}}) {
+		CAPTURE(w);
+		const std::string png = encodeRgbaPng(w, h, rgba);
+		int width = 0, height = 0;
+		CHECK(decode(png, width, height, 4) == rgba);
+		CHECK(width == w);
+		CHECK(height == h);
+	}
+	// Mostly clear, it compresses to little: a fiftieth of its bytes at most
+	CHECK(encodeRgbaPng(320, 200, plane).size() * 50 < plane.size());
+}
+
+TEST_CASE("png: RGBA pixels that don't match the size give no file") {
+	const std::vector<std::uint8_t> rgba(std::size_t{10} * 10 * 3);
+	CHECK(encodeRgbaPng(10, 10, rgba).empty());
+	CHECK(encodeRgbaPng(10, 0, {}).empty());
 }

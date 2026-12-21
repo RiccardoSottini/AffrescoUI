@@ -76,6 +76,22 @@ hides it: the app, its timers and its sound keep running, and *Open the app*, th
 again. When the last portal closes with the window hidden, the app ends; Quit ends everything. An app has at most 8
 portals, the process 24, each at least 48×32 units. The Launcher has none.
 
+An app's history can be seen as a stack of layers ([`Layers.cpp`](Layers.cpp), VERSION_CONTROL.md, "Layers: the
+history as a stack"): the Toolbox's Layers (Mod+T, then Mod+Y) opens the Layers panel
+([`LayersWindow.cpp`](LayersWindow.cpp)), a host screen (`layers.screen.json` and its Lisp twin in
+[`../../examples/shared/host`](../../examples/shared/host)) in a window beside the app's that closes with it. Its eyes,
+solo and fade change only what the person sees (`Screen::setLayerView`, `fadeLayer`); Accept and Reject on a pending
+layer are the review's own calls, as the person, and Accept lands the proposal only at the head the panel listed
+(refused if an author pushed to it since); *Keep it this way* is one revision by the person through `commit()`,
+undone like any other. *Explode* opens [`Exploded.cpp`](Exploded.cpp): the host screen `exploded.screen.json` (and its
+Lisp twin), whose `scene` node shows a plane per layer (`Screen::drawLayerPictures`), in a borderless window exactly
+over the app's that takes no input for the app. The view is the person's: kept in `<data folder>/apps/<id>/layers.json`
+(`{version: 1, hidden: [keys], shown: [proposal heads]}`) beside the lenses, written on each change, and applied
+before the app's first frame; a damaged file, one over 16 KiB, or keys past 64 are ignored, and a key that names no
+layer now is left out. While the view isn't `main`'s head, the window's corner mark says how many layers are hidden
+(`Window::setLayerMarks`), and Sculpt, Wire, Cut out and Ask are not offered. No peer, agent or document opens the panel
+or changes the view, and the pictures drawn for them show `main`.
+
 The app may use nothing its `app.json` declares (origins, folders, programs, sound, the assistant) until the person
 allows it. The host asks in a window of its own
 ([`../../examples/shared/host`](../../examples/shared/host/permissions.screen.json), the `.screen.lisp` program for an app opened

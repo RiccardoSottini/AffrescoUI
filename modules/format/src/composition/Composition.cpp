@@ -43,7 +43,9 @@ class Composer {
 public:
 	/// Starts from a document: the screen without the sections only composition reads.
 	/// @param document The document.
-	explicit Composer(const json& document) : document_(document), screen_(document) {
+	/// @param leftOut The features to leave out, as if the document didn't have them (a view of its layers hides them).
+	Composer(const json& document, const std::set<std::string, std::less<>>& leftOut)
+	    : document_(document), screen_(document) {
 		screen_.erase("features");
 		screen_.erase("exports");
 		screen_.erase("imports");
@@ -53,6 +55,7 @@ public:
 		// Composition runs before the document is checked (the checker reads the composed screen), so it reads only
 		// the parts that pass their own checks: a revision can't stop the app with a malformed feature.
 		keepValidFeatures();
+		for(const std::string& name : leftOut) features_.erase(name);
 		exports_ = validSection("exports", checkExportsSection);
 		imports_ = validSection("imports", checkImportsSection);
 		// Only a feature that merges needs them: otherwise the document's check alone reports a malformed section.
@@ -545,7 +548,9 @@ bool needsComposition(const json& document) {
 	});
 }
 
-Composition compose(const json& document) { return Composer(document).run(); }
+Composition compose(const json& document, const std::set<std::string, std::less<>>& leftOut) {
+	return Composer(document, leftOut).run();
+}
 
 json composeOrFail(const json& document) {
 	Composition composed = compose(document);

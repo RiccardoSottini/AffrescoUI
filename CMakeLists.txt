@@ -188,7 +188,7 @@ if(AFFRESCOUI_BUILD_EXAMPLES)
 	add_executable(affrescoui_launcher apps/host/host.cpp apps/host/ChangesWindow.cpp apps/host/Permissions.cpp
 		apps/host/Forms.cpp apps/host/Lenses.cpp apps/host/Opened.cpp apps/host/PersonFiles.cpp apps/host/Sculpt.cpp
 		apps/host/Portals.cpp apps/host/Session.cpp apps/host/Toolbox.cpp apps/host/Wiring.cpp
-		apps/host/HostOptions.cpp)
+		apps/host/HostOptions.cpp apps/host/Layers.cpp apps/host/LayersWindow.cpp apps/host/Exploded.cpp)
 	target_link_libraries(affrescoui_launcher PRIVATE affrescoui::intelligence) # the assistant's providers
 	target_include_directories(affrescoui_launcher PRIVATE apps/shared)
 	target_include_directories(affrescoui_launcher SYSTEM PRIVATE external/glad/include)
@@ -322,7 +322,8 @@ if(AFFRESCOUI_BUILD_BENCHMARKS)
 		tests/perf/lenses.cpp
 		tests/perf/filter.cpp
 		tests/perf/forms.cpp
-		tests/perf/portals.cpp)
+		tests/perf/portals.cpp
+		tests/perf/layers.cpp)
 	# Expression.hpp and render's Headless.hpp (a frame drawn without presenting it) stay private
 	target_include_directories(affrescoui_bench PRIVATE examples/shared apps/shared
 		$<TARGET_PROPERTY:affrescoui_format,INCLUDE_DIRECTORIES> modules/render/src)

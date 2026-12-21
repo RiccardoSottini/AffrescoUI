@@ -58,7 +58,7 @@ void openUrlStep(const Running& s) {
 		engine.report("AffrescoUI screen: " + s.where + ": this host opens no web addresses");
 		return;
 	}
-	if(engine.versions.previewing()) {
+	if(engine.previewing()) {
 		engine.reportRefused("AffrescoUI screen: " + s.where + ": no web address opens while a proposal is previewed");
 		return;
 	}

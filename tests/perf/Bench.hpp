@@ -401,6 +401,13 @@ inline void layOut(Window& window) { static_cast<void>(window.panelAt({})); }
 /// @return The workloads.
 [[nodiscard]] std::vector<Workload> portalWorkloads(Context& context);
 
+/// The "layers" workloads (layers.cpp), on the Kanban template: a 10,000-commit history's layers listed, an agent's
+/// layer of three runs hidden 1,000 commits deep, a drag frame of its fade beside Morph's own, and an update with the
+/// empty view beside a twin never viewed. Registered in screenGroups().
+/// @param context The context.
+/// @return The workloads.
+[[nodiscard]] std::vector<Workload> layerWorkloads(Context& context);
+
 /* Allocation counting (allocations.cpp): every operator new in the process is counted */
 
 /// How many times operator new has been called since the program started.

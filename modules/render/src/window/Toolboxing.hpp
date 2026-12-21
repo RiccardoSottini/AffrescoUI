@@ -54,27 +54,29 @@ struct ToolKind {
 };
 
 /// Every tool, in the strip's order.
-inline constexpr std::array<ToolKind, 7> toolKinds{{{Tool::Use, "Use", "mouse-pointer-2", Key::V, "V"},
+inline constexpr std::array<ToolKind, 8> toolKinds{{{Tool::Use, "Use", "mouse-pointer-2", Key::V, "V"},
                                                     {Tool::Ask, "Ask", "sparkles", Key::A, "A"},
                                                     {Tool::Sculpt, "Sculpt", "move", Key::S, "S"},
                                                     {Tool::Wire, "Wire", "spline", Key::W, "W"},
                                                     {Tool::Lens, "Lens", "eye", Key::L, "L"},
                                                     {Tool::Forms, "Forms", "monitor-smartphone", Key::F, "F", false},
-                                                    {Tool::Cut, "Cut out", "scissors", Key::C, "C", false}}};
+                                                    {Tool::Cut, "Cut out", "scissors", Key::C, "C", false},
+                                                    {Tool::Layers, "Layers", "layers", Key::Y, "Y", false}}};
+static_assert(toolKinds.size() <= 16, "the hidden tools are a 16-bit mask (toolBit())");
 
 /// The bit of a tool in Window::Toolboxing::hidden.
 /// @param tool The tool.
 /// @return It.
-constexpr std::uint8_t toolBit(Tool tool) noexcept {
-	return static_cast<std::uint8_t>(1U << static_cast<unsigned>(std::to_underlying(tool)));
+constexpr std::uint16_t toolBit(Tool tool) noexcept {
+	return static_cast<std::uint16_t>(1U << static_cast<unsigned>(std::to_underlying(tool)));
 }
 
 /// The tools not offered until a host offers them (ToolKind::offered), a bit each.
 /// @return Their bits.
-constexpr std::uint8_t hiddenByDefault() noexcept {
-	std::uint8_t bits = 0;
+constexpr std::uint16_t hiddenByDefault() noexcept {
+	std::uint16_t bits = 0;
 	for(const ToolKind& kind : toolKinds)
-		if(!kind.offered) bits = static_cast<std::uint8_t>(bits | toolBit(kind.tool));
+		if(!kind.offered) bits = static_cast<std::uint16_t>(bits | toolBit(kind.tool));
 	return bits;
 }
 
@@ -109,7 +111,7 @@ private:
 /// The Toolbox: which tools are offered, whether the strip shows, the press and the key on their way, the pick a
 /// pointing tool runs, and what it draws. Made when first needed. Main thread only.
 struct Window::Toolboxing {
-	std::uint8_t hidden = detail::hiddenByDefault(); ///< A bit per tool not offered (detail::toolBit()).
+	std::uint16_t hidden = detail::hiddenByDefault(); ///< A bit per tool not offered (detail::toolBit()).
 	bool open = false;                          ///< See Window::toolboxOpen().
 	std::optional<Key> heldKey{};               ///< A key the Toolbox took on its press, until let go.
 	bool pressed = false;                       ///< A left press began on the strip or the mark, not let go yet.
