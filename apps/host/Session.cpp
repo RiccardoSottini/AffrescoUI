@@ -303,11 +303,13 @@ void Session::openTools(const Opened& opened, const Options& options, [[maybe_un
 	wiring_ = std::make_unique<Wiring>(*screen_, *window_);
 	sculpt_ = std::make_unique<Sculpt>(*screen_, *window_);
 	forms_ = openForms(*screen_, *window_, opened, options);
+	pigments_ = std::make_unique<Pigments>(*screen_, *window_);
 #ifndef __EMSCRIPTEN__                // a browser tab has one window
 	if(!options.file.empty()) // an app's, never the Launcher's (P7)
 		portals_ = openPortals(application_, *screen_, *window_, opened, options, portalCount);
 #endif
-	toolbox_ = std::make_unique<Toolbox>(*screen_, *window_, lenses_.get(), forms_.get(), portals_.get());
+	toolbox_ =
+	    std::make_unique<Toolbox>(*screen_, *window_, lenses_.get(), forms_.get(), portals_.get(), pigments_.get());
 	if(portals_) // reopened at their places once the loop runs, the app built
 		application_.post([this, alive = std::weak_ptr<bool>(alive_)] {
 			if(!alive.expired() && portals_) portals_->restore();
@@ -320,6 +322,7 @@ void Session::close() noexcept {
 #endif
 	toolbox_.reset(); // before the choosers it opens
 	portals_.reset(); // their portals before the screen, their windows before the main one they share
+	pigments_.reset();
 	forms_.reset();
 	sculpt_.reset();
 	wiring_.reset();

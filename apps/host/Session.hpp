@@ -9,6 +9,7 @@
 #include "Forms.hpp"
 #include "HostOptions.hpp"
 #include "Lenses.hpp"
+#include "Pigments.hpp"
 #include "Portals.hpp"
 #include "Sculpt.hpp"
 #include "Toolbox.hpp"
@@ -97,6 +98,7 @@ private:
 	std::unique_ptr<Lenses> lenses_;         ///< Its lens chooser, or nullptr on a screenshot run.
 	std::unique_ptr<Forms> forms_;           ///< Its form chooser, or nullptr on a screenshot run.
 	std::unique_ptr<Portals> portals_;       ///< Its portals, or nullptr where it has none (portals()).
+	std::unique_ptr<Pigments> pigments_;     ///< Its Pigments tool, or nullptr on a screenshot run.
 	std::unique_ptr<Toolbox> toolbox_;       ///< Its Toolbox's tools, or nullptr on a screenshot run.
 	std::unique_ptr<Wiring> wiring_;         ///< Its Wire tool's side, or nullptr on a screenshot run.
 	std::unique_ptr<Sculpt> sculpt_;         ///< Its sculpting, following the tool, or nullptr on a screenshot run.

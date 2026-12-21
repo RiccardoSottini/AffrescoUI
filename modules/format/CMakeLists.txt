@@ -124,8 +124,9 @@ target_sources(affrescoui_format PRIVATE src/materials/Materials.cpp src/materia
 target_include_directories(affrescoui_format PRIVATE src/materials)
 # src/wires/: what a wire between two parts can do (Wires.hpp): the catalogue, what its revision writes, the wires shown
 target_sources(affrescoui_format PRIVATE src/wires/Wires.cpp src/wires/WireRevision.cpp src/wires/WireLinks.cpp)
-# src/sculpt/: the edits a person's Sculpt and Wire gestures make, in a JSON document or a program (SculptEdits.hpp)
-target_sources(affrescoui_format PRIVATE src/sculpt/SculptEdits.cpp src/sculpt/SculptProgram.cpp)
+# src/sculpt/: the edits a person's Sculpt, Wire and Pigments gestures make, in a JSON document or a program
+target_sources(affrescoui_format PRIVATE src/sculpt/SculptEdits.cpp src/sculpt/SculptMaterial.cpp
+                                           src/sculpt/SculptProgram.cpp)
 target_include_directories(affrescoui_format PRIVATE src/sculpt)
 # src/lenses/: the lens layer: collections shown through a lens, the person's own view (LensLayer.hpp)
 target_sources(affrescoui_format PRIVATE

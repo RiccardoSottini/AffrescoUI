@@ -68,7 +68,10 @@ enum class GestureKind : std::uint8_t {
 	Untuck, ///< Brings tucked parts back to their place.
 	Wire,   ///< Connects one part to another with a behaviour (format::Wires).
 	/// Sets the material of parts (the node key `material`): a name, `{use, ...}` or null for none.
-	Material
+	Material,
+	/// Sets where the window's one light comes from (the token `kit.lightAngle`, Gesture::lightAngle); it names no
+	/// part.
+	Light
 };
 
 /// A wire a gesture draws: from one part to another, with what it does.
@@ -89,6 +92,9 @@ struct Gesture {
 	/// A material gesture's value for the parts' `material`: a name (`"glass"`), an object that tunes one
 	/// (`{"use": "paper", "mass": 2}`) or null for none; others ignore it.
 	json material{};
+	/// A light gesture's angle in degrees, the direction the light comes from (0 from the top, 90 from the right, as
+	/// Window::light()); others ignore it.
+	double lightAngle = 315.0;
 };
 
 /// How a gesture ended (SculptResult::outcome).
@@ -856,10 +862,12 @@ public:
 	/// @return The tile's root node.
 	[[nodiscard]] json tileForm(bool written = true) const;
 
-	/* Sculpt: the person changes the running app by hand (the Toolbox's Sculpt and Wire), each gesture one revision */
+	/* Sculpt: the person changes the running app by hand (the Toolbox's Sculpt, Wire and Pigments), each gesture one
+	   revision */
 
 	/// Turns a person's gesture into one revision of the document by `user`, the person, with the message
-	/// "Sculpt: moved …", "tucked …", "untucked …" or "wired …", written where each part is: compact operations on
+	/// "Sculpt: moved …", "tucked …", "untucked …" or "wired …" (a material or the light: "Pigments: made …" or
+	/// "Pigments: lit …"), written where each part is: compact operations on
 	/// a JSON document's nodes, or a program's definition text, re-built and checked to give the tree expected before
 	/// it lands. It lands as the person's other revisions do (an undo, a revert): not reviewed, as they review their
 	/// own app, but deny rules and what no revision may change still hold; in the Plan mode it waits as a proposal. A

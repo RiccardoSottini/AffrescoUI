@@ -1,7 +1,7 @@
 /// @file
 /// The seams of materials and weight: every value clamps into its range, NaN and infinities included; Tool::Pigments
 /// is declared but not offered, and every tool still fits the mask of those hidden; a panel keeps its material and
-/// weight and draws as before; a material gesture is refused, and the carry does nothing yet.
+/// weight and draws as before; a material gesture is one revision, and the carry does nothing yet.
 
 #include "Headless.hpp"
 #include "window/Toolboxing.hpp"
@@ -238,7 +238,7 @@ TEST_CASE("pigments: a window's light clamps, its carry does nothing yet, and it
 	CHECK(window->frameStatistics().materialFallbacks == 0);
 }
 
-TEST_CASE("pigments: a material gesture is refused, as materials are not built yet") {
+TEST_CASE("pigments: a material gesture is one revision, which sets the part's material") {
 	const ManualClock clock;
 	const std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock);
 	affresco::Screen screen = affresco::Screen::fromString(cardScreen);
@@ -246,7 +246,8 @@ TEST_CASE("pigments: a material gesture is refused, as materials are not built y
 	const int revision = screen.revision();
 	const affresco::SculptResult result =
 	    screen.sculpt({.kind = affresco::GestureKind::Material, .addresses = {"#card"}, .material = "glass"});
-	CHECK(result.outcome == affresco::SculptOutcome::Refused);
-	CHECK(result.reason == "materials are not built yet");
-	CHECK(screen.revision() == revision);
+	INFO(result.reason);
+	CHECK(result.outcome == affresco::SculptOutcome::Landed);
+	CHECK(screen.revision() == revision + 1);
+	CHECK(result.revision == screen.revision());
 }

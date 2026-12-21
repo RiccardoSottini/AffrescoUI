@@ -150,41 +150,6 @@ bool buildsAsExpected(const SculptDocuments& documents, const json& programPatch
 	}
 }
 
-/// A plan that asks the assistant, as the program can't take a gesture as written.
-/// @param asJson The gesture's JSON plan, for its message.
-/// @param parts The addresses it is about.
-/// @param why Why the program can't take it.
-/// @return The plan.
-SculptPlan askInstead(const SculptPlan& asJson, std::vector<std::string> parts, const std::string& why) {
-	std::string request = asJson.text;
-	if(!request.empty()) request[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(request[0])));
-	return {.step = SculptStep::Ask,
-	        .text = request + " (the program can't take it as written: " + why + ")",
-	        .parts = std::move(parts)};
-}
-
-/// The plan for definitions' new texts, if they build the tree expected.
-/// @param documents The document.
-/// @param texts The new texts, by file and definition.
-/// @param added Entries to add, by file and definition: a new state value's.
-/// @param asJson The gesture's JSON plan.
-/// @param parts The addresses the gesture is about, for a request.
-/// @return The plan, or a request.
-SculptPlan landed(const SculptDocuments& documents,
-                  const std::map<std::pair<std::string, std::string>, std::string>& texts,
-                  const std::map<std::pair<std::string, std::string>, std::string>& added, SculptPlan asJson,
-                  std::vector<std::string> parts) {
-	json patch = json::array();
-	for(const auto& [entry, text] : texts)
-		patch.push_back({{"op", "replace"}, {"path", entryPointer(entry.first, entry.second)}, {"value", text}});
-	for(const auto& [entry, text] : added)
-		patch.push_back({{"op", "add"}, {"path", entryPointer(entry.first, entry.second)}, {"value", text}});
-	if(!buildsAsExpected(documents, patch, asJson.patch))
-		return askInstead(asJson, std::move(parts), "the program builds something else from the edited text");
-	asJson.patch = std::move(patch);
-	return asJson;
-}
-
 /// One keyword edit of a part's form.
 struct KeywordEdit {
 	Written at{};        ///< The form.
@@ -216,6 +181,29 @@ std::string editKeywords(std::vector<KeywordEdit> edits,
 
 } // namespace
 
+SculptPlan askInstead(const SculptPlan& asJson, std::vector<std::string> parts, const std::string& why) {
+	std::string request = asJson.text;
+	if(!request.empty()) request[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(request[0])));
+	return {.step = SculptStep::Ask,
+	        .text = request + " (the program can't take it as written: " + why + ")",
+	        .parts = std::move(parts)};
+}
+
+SculptPlan landed(const SculptDocuments& documents,
+                  const std::map<std::pair<std::string, std::string>, std::string>& texts,
+                  const std::map<std::pair<std::string, std::string>, std::string>& added, SculptPlan asJson,
+                  std::vector<std::string> parts) {
+	json patch = json::array();
+	for(const auto& [entry, text] : texts)
+		patch.push_back({{"op", "replace"}, {"path", entryPointer(entry.first, entry.second)}, {"value", text}});
+	for(const auto& [entry, text] : added)
+		patch.push_back({{"op", "add"}, {"path", entryPointer(entry.first, entry.second)}, {"value", text}});
+	if(!buildsAsExpected(documents, patch, asJson.patch))
+		return askInstead(asJson, std::move(parts), "the program builds something else from the edited text");
+	asJson.patch = std::move(patch);
+	return asJson;
+}
+
 std::optional<std::string> findForm(const json& source, const Part& part) { return writtenAt(source, part).why; }
 
 SculptPlan programMove(const SculptDocuments& documents, const Part& part, std::size_t toIndex, SculptPlan asJson) {
@@ -242,13 +230,21 @@ SculptPlan programMove(const SculptDocuments& documents, const Part& part, std::
 
 SculptPlan programTuck(const SculptDocuments& documents, const std::vector<const Part*>& parts, bool tucked,
                        SculptPlan asJson) {
+	std::vector<KeywordValue> values;
+	values.reserve(parts.size());
+	for(const Part* part : parts) values.push_back({.part = part, .value = tucked ? "true" : ""});
+	return programKeyword(documents, values, "tucked", std::move(asJson));
+}
+
+SculptPlan programKeyword(const SculptDocuments& documents, const std::vector<KeywordValue>& values,
+                          const std::string& key, SculptPlan asJson) {
 	std::vector<std::string> addresses;
 	std::vector<KeywordEdit> edits;
-	for(const Part* part : parts) {
-		addresses.push_back(part->address);
-		Written written = writtenAt(*documents.source, *part);
-		if(written.why) return askInstead(asJson, {part->address}, *written.why);
-		edits.push_back({.at = std::move(written), .key = "tucked", .value = tucked ? "true" : ""});
+	for(const KeywordValue& value : values) {
+		addresses.push_back(value.part->address);
+		Written written = writtenAt(*documents.source, *value.part);
+		if(written.why) return askInstead(asJson, {value.part->address}, *written.why);
+		edits.push_back({.at = std::move(written), .key = key, .value = value.value});
 	}
 	std::map<std::pair<std::string, std::string>, std::string> texts;
 	if(const std::string why = editKeywords(std::move(edits), texts); !why.empty())

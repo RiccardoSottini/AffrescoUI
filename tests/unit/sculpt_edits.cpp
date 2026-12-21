@@ -1,8 +1,9 @@
 /// @file
-/// Sculpt and Wire's gestures as revisions (Screen::sculpt()): a part moved among its siblings, parts tucked and
-/// brought back, a text wired to a list's filter, each one revision by the person, in a JSON document as compact
-/// operations and in a program as its definitions' text; a part neither writes literally is a request for the
-/// assistant; and undo gives the document back byte for byte. Over a test screen in both notations and over Flow.
+/// Sculpt, Wire and Pigments' gestures as revisions (Screen::sculpt()): a part moved among its siblings, parts tucked
+/// and brought back, a text wired to a list's filter, a material set and the light turned, each one revision by the
+/// person, in a JSON document as compact operations and in a program as its definitions' text; a part neither writes
+/// literally is a request for the assistant; and undo gives the document back byte for byte. Over a test screen in
+/// both notations and over Flow.
 
 #include <affresco/affresco.hpp>
 #include <affresco/lisp/Document.hpp>
@@ -10,6 +11,7 @@
 #include "Headless.hpp"
 #include "Picks.hpp"
 #include "SculptEdits.hpp"
+#include "SculptMaterial.hpp"
 
 #include <doctest/doctest.h>
 
@@ -539,6 +541,122 @@ TEST_CASE("sculpt edits: in the Plan mode, a gesture's preview and merge keep an
 	REQUIRE_FALSE(refused.has_value());
 	CHECK(nodeOf(screen, "a")["tucked"] == true);
 	CHECK(mainAuthor(screen) == "agent/x");
+}
+
+TEST_CASE("pigments edits: a material lands on a literal part, as a name or tuned, in either notation, and undoes") {
+	for(const bool lisp : {false, true}) {
+		INFO((lisp ? "lisp" : "json"));
+		affresco::Screen screen = cardsScreen(lisp);
+		landsAndUndoes(screen, {.kind = GestureKind::Material, .addresses = {"#b"}, .material = "glass"},
+		               "Pigments: made the b glass", [&] {
+			               CHECK(nodeOf(screen, "b")["material"] == "glass");
+			               CHECK_FALSE(nodeOf(screen, "a").contains("material"));
+		               });
+		const json paper = {{"use", "paper"}, {"mass", 2}};
+		landsAndUndoes(screen, {.kind = GestureKind::Material, .addresses = {"#b", "#c", "#b"}, .material = paper},
+		               "Pigments: made the b and the c paper and heavy", [&] {
+			               CHECK(nodeOf(screen, "b")["material"] == paper);
+			               CHECK(nodeOf(screen, "c")["material"] == paper);
+		               });
+		// None takes it off; a part with none of its own, or already so, changes nothing.
+		REQUIRE(screen.sculpt({.kind = GestureKind::Material, .addresses = {"#b"}, .material = "glass"}).outcome ==
+		        SculptOutcome::Landed);
+		refused(screen, {.kind = GestureKind::Material, .addresses = {"#b"}, .material = "glass"});
+		refused(screen, {.kind = GestureKind::Material, .addresses = {"#a"}, .material = nullptr});
+		landsAndUndoes(screen, {.kind = GestureKind::Material, .addresses = {"#b"}, .material = nullptr},
+		               "Pigments: made the b plain", [&] { CHECK_FALSE(nodeOf(screen, "b").contains("material")); });
+	}
+}
+
+TEST_CASE("pigments edits: JSON writes one compact operation; a program writes the form's :material") {
+	affresco::Screen document = cardsScreen(false);
+	const affresco::format::SculptDocuments documents{.built = &document.versions().document(),
+	                                                  .source = &document.versions().sourceDocument()};
+	const std::vector<std::string> b{"#b"};
+	const affresco::format::SculptPlan glass = affresco::format::planMaterial(documents, b, "glass");
+	REQUIRE(glass.step == affresco::format::SculptStep::Edit);
+	CHECK(glass.patch ==
+	      json::parse(R"([{"op": "add", "path": "/root/children/0/children/1/material", "value": "glass"}])"));
+	CHECK(glass.text == "made the b glass");
+	const json frosted = {{"use", "glass"}, {"blur", 20}, {"mass", 0.5}};
+	CHECK(affresco::format::planMaterial(documents, b, frosted).text == "made the b glass, frosted and light");
+
+	affresco::Screen program = cardsScreen(true);
+	REQUIRE(program.sculpt({.kind = GestureKind::Material, .addresses = {"#b"}, .material = frosted}).outcome ==
+	        SculptOutcome::Landed);
+	const std::string text = program.versions().sourceDocument()["program"]["index.screen.lisp"]["main"];
+	CHECK(text.find("(label#b :material {:use \"glass\" :blur 20 :mass 0.5} :text \"B\")") != std::string::npos);
+	CHECK(text.find(";; the first button") != std::string::npos);
+}
+
+TEST_CASE("pigments edits: a repeat's node takes a material for every item; a part made by a call is a request") {
+	affresco::Screen document = cardsScreen(false);
+	landsAndUndoes(document, {.kind = GestureKind::Material, .addresses = {"#card"}, .material = "paper"},
+	               "Pigments: made the card paper", [&] { CHECK(nodeOf(document, "card")["material"] == "paper"); });
+	for(const bool lisp : {false, true}) {
+		INFO((lisp ? "lisp" : "json"));
+		affresco::Screen screen = cardsScreen(lisp);
+		const std::string request =
+		    asked(screen, {.kind = GestureKind::Material, .addresses = {"#made-at-run-time"}, .material = "metal"},
+			      {"#made-at-run-time"});
+		CHECK(request.starts_with("Make this part metal"));
+	}
+	// In the program, a view's call makes the tools' middle button: its form is written in the view, which takes it.
+	affresco::Screen program = cardsScreen(true);
+	const json heavyPaper = {{"use", "paper"}, {"mass", 2}};
+	landsAndUndoes(program, {.kind = GestureKind::Material, .addresses = {"#middle"}, .material = heavyPaper},
+	               "Pigments: made the middle paper and heavy", [&] {
+		               CHECK(nodeOf(program, "middle")["material"] == heavyPaper);
+		               const std::string text =
+		                   program.versions().sourceDocument()["program"]["index.screen.lisp"]["middle-button"];
+		               CHECK(text.find(":material {:use \"paper\" :mass 2}") != std::string::npos);
+	               });
+}
+
+TEST_CASE("pigments edits: what isn't a material is refused, and changes nothing") {
+	affresco::Screen screen = cardsScreen(false);
+	refused(screen, {.kind = GestureKind::Material, .material = "glass"});
+	refused(screen, {.kind = GestureKind::Material, .addresses = {"#a"}, .material = 3});
+	refused(screen, {.kind = GestureKind::Material, .addresses = {"#a"}, .material = "glass pane"});
+	refused(screen, {.kind = GestureKind::Material, .addresses = {"#a"}, .material = json{{"mass", 2}}});
+	refused(screen,
+	        {.kind = GestureKind::Material, .addresses = {"#a"}, .material = json{{"use", "paper"}, {"mass", "2"}}});
+	refused(screen, {.kind = GestureKind::Material, .addresses = {"/nowhere"}, .material = "glass"});
+	refused(screen,
+	        {.kind = GestureKind::Material, .addresses = std::vector<std::string>(300, "#a"), .material = "glass"});
+}
+
+TEST_CASE("pigments edits: the light turns by its token, added where none is written, in either notation") {
+	for(const bool lisp : {false, true}) {
+		INFO((lisp ? "lisp" : "json"));
+		affresco::Screen screen = cardsScreen(lisp);
+		const auto angle = [&] { return screen.versions().document()["tokens"]["kit.lightAngle"]; };
+		landsAndUndoes(screen, {.kind = GestureKind::Light, .lightAngle = 45},
+		               "Pigments: lit the window from the top right", [&] { CHECK(angle() == 45); });
+		REQUIRE(screen.sculpt({.kind = GestureKind::Light, .lightAngle = 270}).outcome == SculptOutcome::Landed);
+		refused(screen, {.kind = GestureKind::Light, .lightAngle = -90}); // the left already
+		landsAndUndoes(screen, {.kind = GestureKind::Light, .lightAngle = 0}, "Pigments: lit the window from the top",
+		               [&] { CHECK(angle() == 0); });
+		if(lisp) {
+			const json& files = screen.versions().sourceDocument()["program"];
+			CHECK(files["index.screen.lisp"]["tokens.light"].get<std::string>().contains(":kit.lightAngle 270"));
+		}
+	}
+}
+
+TEST_CASE("pigments edits: Flow's own tokens take the light beside them; a per-theme angle is asked about") {
+	for(const std::string notation : {"json", "lisp"}) {
+		INFO(notation);
+		affresco::Screen screen = flowScreen(notation);
+		landsAndUndoes(screen, {.kind = GestureKind::Light, .lightAngle = 90},
+		               "Pigments: lit the window from the right",
+		               [&] { CHECK(screen.versions().document()["tokens"]["kit.lightAngle"] == 90); });
+	}
+	affresco::Screen themed = affresco::Screen::fromString(R"({"format": "affrescoui-screen", "version": 2,
+		"tokens": {"kit.lightAngle": {"light": 315, "dark": 45}},
+		"root": {"id": "root", "type": "column"}})");
+	const SculptResult result = themed.sculpt({.kind = GestureKind::Light, .lightAngle = 90});
+	CHECK(result.outcome == SculptOutcome::Ask);
 }
 
 // NOLINTEND(bugprone-unchecked-optional-access)

@@ -295,6 +295,13 @@ json wirePatch(const json& built, const WireRevision& wire) {
 
 } // namespace
 
+std::variant<Part, SculptPlan> keyPart(const SculptDocuments& documents, std::string_view address,
+                                       const std::string& gesture) {
+	Located located = locate(documents, address, gesture, Reach::Key);
+	if(!located) return std::move(located.error());
+	return std::move(*located);
+}
+
 SculptPlan planMove(const SculptDocuments& documents, std::string_view address, std::size_t toIndex) {
 	const std::string gesture = "Move this part to place " + std::to_string(toIndex + 1) + " among its siblings";
 	const Located located = locate(documents, address, gesture);
