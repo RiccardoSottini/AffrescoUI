@@ -319,7 +319,7 @@ private:
 	/// @return It.
 	std::string failureText(std::string text) { return timedOut() ? tooLong().first : std::move(text); }
 
-	/// The system prompt: the rules, the way of working, how to add a form, what portals are, what materials are,
+	/// The system prompt: the rules, the way of working, how to add a form, what portals, materials and layers are,
 	/// the format's introduction and its revisions.
 	/// @param tools Whether the model has tools.
 	/// @return It.
@@ -331,6 +331,7 @@ private:
 		prompt += std::string("\n\n") + (isProgram() ? programFormRules : formRules) + "\n\n" + portalRules;
 		prompt += std::string("\n\n") + materialRules;
 		if(isProgram()) prompt += std::string(" ") + programMaterialRules;
+		prompt += std::string("\n\n") + layerRules;
 		if(!picks_.empty()) prompt += std::string("\n\n") + pickRules;
 		if(const auto intro = formatGuide(options_.guide)) prompt += "\n\n# The format\n\n" + cut(*intro, 8000);
 		if(const auto revisions = formatGuide(options_.guide, "Revisions")) prompt += "\n\n" + *revisions;

@@ -201,6 +201,20 @@ the part a cut at a panel takes, and whether a press there is the app's. `Portal
 step, a control step that asks the host through `onPortalRequested` or `onPortalCloseRequested` and runs only from the
 person's press. With no portal open nothing of this runs: the list of portals is empty, and nothing is allocated.
 
+## The layer view
+
+`ComposedVersions::setLayerView(view)` shows the app through the person's view of its layers (SCREEN_FORMAT.md,
+"Layers"; `core/Layers.hpp`). Inside `document()` the order is: the real document, then without the hidden layers
+and with the shown proposals (`VersionControl::composeLayers`), then the enabled features but the hidden ones, then
+the lenses and the form. A toggle notifies the observer as a lens does, so the app rebuilds and Morph animates it. A
+hidden feature leaves the composition with its live state kept aside, untouched, and put back when it shows again
+(disabling a feature drops it). While a proposal's or a past commit's preview is on, the view steps aside and comes
+back after. `submit`, `commit` and peers' revisions still go to the real version control, and the view is worked out
+again after each. Sources, history, diffs and pictures for peers read the document as written. `RuntimeLayers.cpp`
+gives the Runtime's calls (`layers`, `setLayerView`, `layerView`, `fadeLayer`, `endFade`, `onLayersChanged`); the fade
+holds Morph between the documents without and with the layer, both worked out when it starts. With the empty view
+nothing of this runs: `document()` returns what it returns without layers.
+
 ## Sculpt, wires, tucked and filter
 
 What the Toolbox's gestures write (SCREEN_FORMAT.md, "The Toolbox"), with nothing running until a person makes one.
@@ -530,6 +544,7 @@ src/
     Composition.*          the enabled features merged into the screen the runtime builds, with RFC 0004's checks;
                            CompositionProof.* the proof that a feature from another app fits a host
     ComposedVersions.*     the document's version control as the runtime sees it, with the enabled features merged in
+    RuntimeLayers.cpp      the Runtime's layer calls: the person's view of the layers, the fade
     ContributionPoints.*   the "points" section: where another app's views may go, and the contracts of exports
     Contributions.*        commands, keybindings and menus: what is one, enablement, the context, the commands,
                            keybindings and menus variables (built when read, DocumentContext::addVariable), and

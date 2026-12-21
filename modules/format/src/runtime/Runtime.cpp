@@ -48,6 +48,7 @@ Runtime::Runtime(VersionControl& versions, std::filesystem::path baseDirectory)
 	impl_->composed.setObserver(impl_.get());
 	impl_->lenses.onChanged([this] { onLensesChanged(); });
 	impl_->forms.onChanged([this] { onFormChanged(); });
+	impl_->composed.onLayersChanged([this] { onLayersChanged(); });
 }
 
 Runtime::~Runtime() {

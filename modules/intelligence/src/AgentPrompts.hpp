@@ -49,6 +49,10 @@ extern const char* const materialRules;
 /// How a program writes a material (`:material`, `defmaterial`, the light in `deftokens`), after materialRules.
 extern const char* const programMaterialRules;
 
+/// What layers are (VERSION_CONTROL.md, "Layers"): the person's view of the history, which can hide an agent's
+/// changes and shows its proposals as pending layers; never landed by a layer's eye, and never in what an agent reads.
+extern const char* const layerRules;
+
 /// How to work from what the person pointed at, when a request has picks.
 extern const char* const pickRules;
 

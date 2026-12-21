@@ -8,6 +8,7 @@
 #include "affresco/core/DataModel.hpp"
 #include "affresco/core/Executor.hpp"
 #include "affresco/core/Json.hpp"
+#include "affresco/core/Layers.hpp"
 #include "affresco/core/Signal.hpp"
 #include "affresco/core/VersionControl.hpp"
 #include "affresco/net/Client.hpp"
@@ -850,6 +851,49 @@ public:
 	/// @param listener Called with the part (its address and item); it decides, and closes it with closePortal().
 	/// @return The connection.
 	Connection onPortalCloseRequested(std::function<void(const format::PortalSpec&)> listener);
+
+	/* Layers: the app's history as a stack the person hides, fades and explodes (affresco/core/Layers.hpp), the
+	   person's view only, as lenses are: never a commit, a step, a change of the live state or a message to a peer */
+
+	/// The app's layers, bottom first: the base, the person's gestures and other changes, each other author's work,
+	/// each installed feature and each open proposal (VersionControl::layers()). Listing them rebuilds no document.
+	/// @return Them; empty without history.
+	[[nodiscard]] std::vector<LayerInfo> layers() const;
+	/// Shows the app through a view of its layers: without the hidden ones and with the shown proposals, the change
+	/// flying with Morph; the history, what agents read and the live state stay as they are. A key that names no layer
+	/// (a proposal that closed) is left out, a preview shows itself without the view, and each commit on main is
+	/// shown through it again. A fade going on ends first. Only the host calls it, from the person's own input.
+	/// @param view The view; the empty one for main's head.
+	/// @return Why it can't be shown (a layer that can't be hidden, layers that don't compose): nothing changed
+	///         then; std::nullopt when it is shown.
+	std::optional<std::string> setLayerView(LayerView view);
+	/// The view shown (setLayerView()), with the layer being faded, if any.
+	/// @return It; empty for main's head.
+	[[nodiscard]] const LayerView& layerView() const;
+	/// Fades a layer in or out by the person's hand, as a glaze: Morph is held between the app without it and with
+	/// it, both computed when the fade starts, so each later call only moves the progress. A preview, never kept:
+	/// endFade() settles it. Without Morph (off, or reduced motion) the app steps from one end to the other at 0.5.
+	/// @param key The layer (LayerInfo::key); another key starts a new fade.
+	/// @param progress 0 without the layer to 1 with it; clamped.
+	/// @return false if the layer can't be faded (no such layer, or it can't be hidden).
+	bool fadeLayer(std::string_view key, float progress);
+	/// Ends a fade: the layer settles shown at a progress of 0.5 or more, else hidden (at once under reduced motion),
+	/// and layerView() says which. Without a fade it does nothing.
+	void endFade();
+	/// Draws a picture per layer offscreen, at the window's size, for the exploded view: the base, then each layer
+	/// shown added in stack order, each keeping only the pixels it changed. The person's view is put back after;
+	/// nothing they see changes. At most maxLayerPictures, each at most maxLayerPictureSide a side. Not built yet: it
+	/// draws none.
+	/// @param view The view whose layers are drawn.
+	/// @param scale Pixels per window unit, 1 to ScreenImages::maxScale.
+	/// @param pictures Receives the pictures, bottom first.
+	/// @return Why they can't be drawn (no window, too many layers, ...), or std::nullopt.
+	[[nodiscard]] std::optional<std::string> drawLayerPictures(const LayerView& view, int scale,
+	                                                           std::vector<LayerPicture>& pictures);
+	/// Listens to the layers changing (layers()): a commit landing, a proposal opening or closing.
+	/// @param listener Called after each change.
+	/// @return The connection.
+	Connection onLayersChanged(std::function<void()> listener);
 
 	/* Tiles: what a launcher shows of an open app */
 

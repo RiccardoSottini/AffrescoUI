@@ -142,6 +142,12 @@ const char* const programMaterialRules =
     "(defmaterial menu \"what it is for\" {:base :glass :blur 24}) defines one, and the light's tokens are in "
     "deftokens.";
 
+const char* const layerRules =
+    "Layers are the person's own view of the app's history (the Toolbox's Layers, Mod+T, then Mod+Y): the person can "
+    "hide your changes as a layer to compare; your proposals show as pending layers; never ask them to land one by "
+    "its eye: a proposal lands only when a reviewer accepts it. Nothing you read shows their view, and no tool "
+    "changes it.";
+
 const char* const pickRules =
     "The person pointed at an element on the screen: its record is given first, with the definition or the node that "
     "makes it. Start there, and read more of the screen only if the change needs it. In a program, change the "

@@ -208,6 +208,7 @@ public:
 	/// history, each one's branch with it.
 	[[nodiscard]] std::vector<ClosedProposalInfo> closedProposals() const override;
 	[[nodiscard]] json proposalDiff(int proposal) const override;
+	/// @copydoc affresco::VersionControl::accept
 	std::optional<std::string> accept(int proposal, const Approval& approval) override;
 	bool reject(int proposal, std::string_view reason) override;
 	std::optional<std::string> resolveLeftOut(int proposal, std::string_view path, bool theirs,
@@ -221,6 +222,10 @@ public:
 	bool previewCommit(std::string_view revision) override;
 	/// @copydoc affresco::VersionControl::previewedCommit
 	[[nodiscard]] std::optional<std::string> previewedCommit() const override { return previewedCommit_; }
+	/// @copydoc affresco::VersionControl::layers
+	[[nodiscard]] std::vector<LayerInfo> layers() const override;
+	/// @copydoc affresco::VersionControl::composeLayers
+	[[nodiscard]] LayerComposition composeLayers(const LayerView& view) const override;
 	[[nodiscard]] bool mayReview(std::string_view author) const override;
 	/// Tells whether an author's undo that takes out or rebuilds later changes lands without a proposal: a
 	/// declared reviewer's, or the person's where the screen declares no permissions (there everyone may review,
@@ -1219,15 +1224,15 @@ private:
 	/// work out in full what they took a shorter way to, and log any difference ("store check:", "build check:").
 	bool verifyShortcuts_ = environmentVariable("AFFRESCOUI_VERIFY_UPDATES") == "1";
 
-	std::vector<Proposal> proposals_;   ///< Open proposals, oldest first.
+	std::vector<Proposal> proposals_;       ///< Open proposals, oldest first.
 	std::deque<ClosedProposalInfo> closed_; ///< Proposals closed without being merged, oldest first (keepClosed()).
-	int nextProposal_ = 1;              ///< Next proposal id.
-	std::optional<int> previewing_;     ///< Proposal shown in place of main's head.
+	int nextProposal_ = 1;                  ///< Next proposal id.
+	std::optional<int> previewing_;         ///< Proposal shown in place of main's head.
 	std::optional<std::string> previewedCommit_; ///< Commit of main shown in place of its head (previewCommit()).
-	json committedState_;               ///< The live state, kept aside during a preview.
-	json committedDocument_;            ///< main's head's document, kept aside during a preview.
-	json committedBuilt_;               ///< What that builds, kept aside during a preview.
-	Mode mode_ = Mode::Default;         ///< The mode in force: see setMode() and setModeForThisRun().
+	json committedState_;                        ///< The live state, kept aside during a preview.
+	json committedDocument_;                     ///< main's head's document, kept aside during a preview.
+	json committedBuilt_;                        ///< What that builds, kept aside during a preview.
+	Mode mode_ = Mode::Default;                  ///< The mode in force: see setMode() and setModeForThisRun().
 	Mode keptMode_ = Mode::Default;     ///< The mode the history keeps: the one a reviewer last chose (setMode()).
 	std::vector<Grant> grants_;         ///< "Don't ask again" rules.
 	bool importing_ = false;            ///< Commits are announced once the whole change set is in.
@@ -1248,6 +1253,16 @@ private:
 	/// programAuthors()'s last answer: a walk over the whole of main, asked for again on every reload of the
 	/// program. Forgotten when a preview begins and when a history is loaded (historyKey()).
 	mutable KnownAuthors knownAuthors_;
+	/// main's commits grouped into layers, and the last view of them composed (layers/LayerStack.hpp).
+	struct LayerStack;
+	/// Deletes a LayerStack where its type is complete, so this header needn't know it.
+	struct LayerStackDeleter {
+		/// Deletes it. @param stack The stack.
+		void operator()(LayerStack* stack) const noexcept;
+	};
+	/// The layers worked out so far: made at the first layers() or composeLayers() call, never before, and followed
+	/// up to main's head at each call after.
+	mutable std::unique_ptr<LayerStack, LayerStackDeleter> layerStack_;
 	/// The undo undoRevision() last worked out; checkUndo() takes it.
 	mutable std::optional<WorkedUndo> workedUndo_;
 	/// Verify mode (AFFRESCOUI_VERIFY_UPDATES=1 as the repository is made): checkUndo() works every undo out in

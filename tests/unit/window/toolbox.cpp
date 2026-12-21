@@ -277,6 +277,18 @@ TEST_CASE("toolbox: with the strip closed, Mod+C and Mod+V reach the app, even w
 	CHECK(f.tools == std::vector<Tool>{Tool::Cut, Tool::Use}); // no listener points: Use again at once
 }
 
+TEST_CASE("toolbox: Layers, once offered, is chosen by Mod+Y with the strip open and is Use again at once") {
+	Fixture f;
+	f.window->setToolboxOpen(true);
+	f.type(Key::Y, command); // not offered: nothing
+	CHECK(f.tools.empty());
+	f.window->setToolOffered(Tool::Layers, true);
+	CHECK(f.window->toolOffered(Tool::Layers));
+	CHECK(f.window->toolOffered(Tool::Cut) == false); // the bit next to it is its own
+	f.type(Key::Y, command);
+	CHECK(f.tools == std::vector<Tool>{Tool::Layers, Tool::Use}); // it points at nothing: its listener opens a panel
+}
+
 TEST_CASE("toolbox: with Sculpt or Wire on, the app hears none of the pointer, the keys or the characters") {
 	Fixture f;
 	f.window->routeMouseMove({50.0f, 50.0f}); // hovered, before
@@ -456,7 +468,7 @@ TEST_CASE("toolbox: a question has the keys first; the strip's keys wait for it"
 
 TEST_CASE("toolbox: the tools' names, icons and keys") {
 	using affresco::detail::toolKinds;
-	CHECK(toolKinds.size() == 8);
+	CHECK(toolKinds.size() == 9);
 	CHECK(toolKinds[0].tool == Tool::Use);
 	CHECK(toolKinds[0].key == Key::V);
 	CHECK(toolKinds[1].key == Key::A);
@@ -472,6 +484,9 @@ TEST_CASE("toolbox: the tools' names, icons and keys") {
 	CHECK(toolKinds[7].tool == Tool::Pigments);
 	CHECK(toolKinds[7].key == Key::P);
 	CHECK_FALSE(toolKinds[7].offered); // a host offers it where it changes materials
+	CHECK(toolKinds[8].tool == Tool::Layers);
+	CHECK(toolKinds[8].key == Key::Y);
+	CHECK_FALSE(toolKinds[8].offered); // a host offers it where it shows the app's layers
 	for(const affresco::detail::ToolKind& kind : toolKinds) CHECK_FALSE(kind.icon.empty());
 }
 

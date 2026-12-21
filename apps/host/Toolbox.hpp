@@ -6,6 +6,7 @@
 /// host's; Use needs nothing.
 
 #include "Forms.hpp"
+#include "Layers.hpp"
 #include "Lenses.hpp"
 #include "Pigments.hpp"
 #include "Portals.hpp"
@@ -33,7 +34,9 @@ inline constexpr std::string_view assistantPointAction = "assistant.point";
 /// opens the form chooser; it is offered only while the app has forms (checked each time the strip opens). Cut out
 /// lets the person point at a part, and lifts it out into a portal over it (Portals::cut()); it is offered only with
 /// the app's portals. Pigments lets the person point at a part and choose what it is made of (Pigments::start()); it
-/// is offered with the host's Pigments, in every app.
+/// is offered with the host's Pigments, in every app. Layers opens the layers panel; it is offered only with the app's
+/// layers. While the layers show anything but main's head, Sculpt, Wire, Cut out, Ask and Pigments pause, as they work
+/// from the drawn tree (the strip says why: Layers::atHead()).
 class Toolbox {
 public:
 	/// Listens for the tool and the strip.
@@ -43,8 +46,9 @@ public:
 	/// @param forms The app's form chooser, or nullptr for none (Forms isn't offered); must outlive this.
 	/// @param portals The app's portals, or nullptr for none (Cut out isn't offered); must outlive this.
 	/// @param pigments The app's Pigments tool, or nullptr for none (Pigments isn't offered); must outlive this.
+	/// @param layers The app's layers, or nullptr for none (Layers isn't offered, nothing pauses); must outlive this.
 	Toolbox(affresco::Screen& screen, affresco::Window& window, Lenses* lenses, Forms* forms = nullptr,
-	        Portals* portals = nullptr, Pigments* pigments = nullptr);
+	        Portals* portals = nullptr, Pigments* pigments = nullptr, Layers* layers = nullptr);
 	/// Stops listening, and returns the window to Use.
 	~Toolbox();
 	Toolbox(const Toolbox&) = delete;            ///< It holds connections to the window.

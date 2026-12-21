@@ -1,7 +1,8 @@
 /// @file
 /// host::Toolbox: Ask runs the app's assistant's pointing action, Lens points at a collection and opens the lens
 /// chooser over it, Forms opens the form chooser, Cut out points at a part and lifts it out into a portal, Pigments
-/// starts the host's Pigments.
+/// starts the host's Pigments. Layers opens the layers panel; the tools that edit by place pause while the layers show
+/// anything but main's head.
 
 #include "Toolbox.hpp"
 
@@ -23,17 +24,28 @@ struct Toolbox::State {
 	Forms* forms = nullptr;           ///< The app's form chooser, or nullptr.
 	Portals* portals = nullptr;       ///< The app's portals, or nullptr.
 	Pigments* pigments = nullptr;     ///< The app's Pigments tool, or nullptr.
+	Layers* layers = nullptr;         ///< The app's layers, or nullptr.
+	affresco::Connection viewed = 0;  ///< Listening for the layers' view.
 	affresco::Connection toggled = 0; ///< Listening for the strip opening.
 	affresco::Connection changed = 0; ///< Listening for the tool.
 
 	/// Offers Ask while the app has an assistant to ask, Lens while there is a chooser, Forms while the app has
-	/// forms, Cut out while it has portals, and Pigments while it has the tool.
+	/// forms, Cut out while it has portals, Pigments while it has the tool, and Layers while it has layers; Sculpt,
+	/// Wire, Cut out, Ask and Pigments pause while the layers show anything but main's head.
 	void offer() const {
 		window.setToolOffered(affresco::Tool::Ask, canAskAbout(screen));
 		window.setToolOffered(affresco::Tool::Lens, lenses != nullptr);
 		window.setToolOffered(affresco::Tool::Forms, forms != nullptr && forms->any());
 		window.setToolOffered(affresco::Tool::Cut, portals != nullptr);
 		window.setToolOffered(affresco::Tool::Pigments, pigments != nullptr);
+		window.setToolOffered(affresco::Tool::Layers, layers != nullptr);
+		if(!layers) return;
+		const bool paused = !layers->atHead(); // they work from the drawn tree, which isn't main's then
+		window.setToolOffered(affresco::Tool::Sculpt, !paused);
+		window.setToolOffered(affresco::Tool::Wire, !paused);
+		if(paused) window.setToolOffered(affresco::Tool::Cut, false);
+		if(paused) window.setToolOffered(affresco::Tool::Ask, false);
+		if(paused) window.setToolOffered(affresco::Tool::Pigments, false);
 	}
 
 	/// The collection a hit panel shows or is inside: the panel that shows it, or nullptr for none.
@@ -85,18 +97,20 @@ struct Toolbox::State {
 };
 
 Toolbox::Toolbox(affresco::Screen& screen, affresco::Window& window, Lenses* lenses, Forms* forms, Portals* portals,
-                 Pigments* pigments)
+                 Pigments* pigments, Layers* layers)
     : state_(std::make_shared<State>(State{.screen = screen,
 	                                       .window = window,
 	                                       .lenses = lenses,
 	                                       .forms = forms,
 	                                       .portals = portals,
-	                                       .pigments = pigments})) {
+	                                       .pigments = pigments,
+	                                       .layers = layers})) {
 	State& state = *state_;
 	state.offer();
 	state.toggled = window.onToolboxToggled.connect([&state](bool open) {
 		if(open) state.offer(); // the document may have gained or lost its assistant or its forms since
 	});
+	if(layers) state.viewed = layers->onViewChanged.connect([&state] { state.offer(); });
 	state.changed = window.onToolChanged.connect([&state, weak = std::weak_ptr<State>(state_)](affresco::Tool tool) {
 		if(tool == affresco::Tool::Ask) {
 			// From the person's own press or key, as its "pick" step asks; it starts the pick the tool lasts for
@@ -109,6 +123,8 @@ Toolbox::Toolbox(affresco::Screen& screen, affresco::Window& window, Lenses* len
 			state.pickPart(weak);
 		} else if(tool == affresco::Tool::Pigments) {
 			if(state.pigments) state.pigments->start();
+		} else if(tool == affresco::Tool::Layers && state.layers) {
+			state.layers->open(); // the tool is Use again once this returns, as Forms
 		}
 	});
 }
@@ -117,6 +133,7 @@ Toolbox::~Toolbox() {
 	State& state = *state_;
 	state.window.onToolboxToggled.disconnect(state.toggled);
 	state.window.onToolChanged.disconnect(state.changed);
+	if(state.layers) state.layers->onViewChanged.disconnect(state.viewed);
 	state.window.setTool(affresco::Tool::Use); // nothing is left to point with
 }
 

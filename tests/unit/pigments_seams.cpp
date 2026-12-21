@@ -146,10 +146,10 @@ TEST_CASE("pigments: a weight and the light clamp into their ranges, and NaN or 
 TEST_CASE("pigments: Tool::Pigments is declared but not offered, and every tool fits the mask") {
 	using affresco::detail::toolBit;
 	using affresco::detail::toolKinds;
-	REQUIRE(toolKinds.size() == 8);
-	CHECK(toolKinds.back().tool == Tool::Pigments);
-	CHECK(toolKinds.back().key == affresco::Key::P);
-	CHECK_FALSE(toolKinds.back().offered);
+	REQUIRE(toolKinds.size() == 9);
+	CHECK(toolKinds[7].tool == Tool::Pigments); // after Cut out, before Layers
+	CHECK(toolKinds[7].key == affresco::Key::P);
+	CHECK_FALSE(toolKinds[7].offered);
 	CHECK((affresco::detail::hiddenByDefault() & toolBit(Tool::Pigments)) != 0);
 
 	// Ten tools, as many as the packages after this one may add, each have a bit of their own

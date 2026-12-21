@@ -3,11 +3,12 @@
 /// @file
 /// host::Session: one app that affrescoui_launcher has open, or the Launcher itself, in a window of the process's
 /// one Application, with everything that is the app's own: its screen and grants, its assistant, its changes window,
-/// its lens chooser, its portals, and the peers on its own socket folder.
+/// its lens chooser, its portals, its layers, and the peers on its own socket folder.
 
 #include "ChangesWindow.hpp"
 #include "Forms.hpp"
 #include "HostOptions.hpp"
+#include "Layers.hpp"
 #include "Lenses.hpp"
 #include "Pigments.hpp"
 #include "Portals.hpp"
@@ -80,8 +81,9 @@ public:
 	void ask(std::string text);
 
 private:
-	/// Opens the person's tools on the app: its lenses, Wiring, Sculpt, forms, portals (an app's only, where it has
-	/// windows) and the Toolbox over them, then posts its portals' return to where they were.
+	/// Opens the person's tools on the app: its lenses, Wiring, Sculpt, forms, portals and layers (an app's only, where
+	/// it has windows; the layers kept shown before the first frame) and the Toolbox over them, then posts its portals'
+	/// return to where they were.
 	/// @param opened The app.
 	/// @param options The command line.
 	/// @param portalCount The portals the process has open.
@@ -99,6 +101,7 @@ private:
 	std::unique_ptr<Forms> forms_;           ///< Its form chooser, or nullptr on a screenshot run.
 	std::unique_ptr<Portals> portals_;       ///< Its portals, or nullptr where it has none (portals()).
 	std::unique_ptr<Pigments> pigments_;     ///< Its Pigments tool, or nullptr on a screenshot run.
+	std::unique_ptr<Layers> layers_;         ///< Its layers, or nullptr where it has none.
 	std::unique_ptr<Toolbox> toolbox_;       ///< Its Toolbox's tools, or nullptr on a screenshot run.
 	std::unique_ptr<Wiring> wiring_;         ///< Its Wire tool's side, or nullptr on a screenshot run.
 	std::unique_ptr<Sculpt> sculpt_;         ///< Its sculpting, following the tool, or nullptr on a screenshot run.

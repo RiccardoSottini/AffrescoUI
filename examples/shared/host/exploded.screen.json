@@ -1,0 +1,119 @@
+{
+	"$schema": "../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "The app's layers apart in 3D, a plane each, over the app's own window (apps/host/Exploded.cpp): the base at the back, then each layer shown, as a translucent plane that keeps only what that layer changed. The planes fly apart as it opens, at once under reduced motion; a drag with the right button turns them, the wheel zooms, and a click on a plane picks its layer in the Layers panel. Escape or Mod+E folds it back. A picture only: nothing here reaches the app. It is read from the host's assets and fed only by the host, through its native calls exploded.planes, exploded.pick and exploded.close.",
+
+	"window": { "title": "Layers", "width": 960, "height": 640 },
+
+	"theme": "{{window.colorScheme}}",
+	"onLoad": [{ "run": "loadPlanes" }],
+
+	"fonts": {
+		"default": { "file": "../fonts/Roboto-Regular.ttf", "size": 14 }
+	},
+
+	"tokens": {
+		"exploded.background": { "light": "#e9e8f1", "dark": "#0d0d14" },
+		"exploded.card": { "light": "#ffffffe6", "dark": "#1c1c26e6" },
+		"exploded.text": { "light": "#1b1a28", "dark": "#ececf4" },
+		"exploded.muted": { "light": "#5d5b72", "dark": "#a4a2b9" }
+	},
+
+	"strings": {
+		"default": "en",
+		"en": {
+			"exploded.hint": "Right-drag to turn · scroll to zoom · click a plane to find its layer · Esc to close",
+			"exploded.more": "{label} and {count} more"
+		},
+		"es": {
+			"exploded.hint": "Arrastra con el botón derecho para girar · desplaza para acercar · haz clic en un plano para ver su capa · Esc para cerrar",
+			"exploded.more": "{label} y {count} más"
+		},
+		"fr": {
+			"exploded.hint": "Glisser avec le bouton droit pour tourner · défiler pour zoomer · cliquer sur un plan pour trouver son calque · Échap pour fermer",
+			"exploded.more": "{label} et {count} de plus"
+		}
+	},
+
+	"state": {
+		"planes": { "scene": {}, "animations": [], "camera": {}, "planes": [] },
+		"view": null,
+		"spread": 0
+	},
+
+	"actions": {
+		"loadPlanes": [
+			{ "call": "exploded.planes", "into": "state.planes", "onError": [], "note": "Without the host (a check, a preview) there are no planes to show." },
+			{ "set": "state.view", "to": { "camera": "{{state.planes.camera}}" } },
+			{
+				"if": "{{window.reducedMotion}}",
+				"then": [{ "set": "state.spread", "to": 1 }],
+				"else": [{ "animate": "state.spread", "to": 1, "ms": 400, "easing": "out" }]
+			}
+		],
+		"pick": [{ "if": "{{(id ?? '') != ''}}", "then": [{ "call": "exploded.pick", "with": { "id": "{{id}}" } }] }],
+		"fold": [{ "call": "exploded.close" }]
+	},
+
+	"keys": {
+		"escape": "fold",
+		"mod+e": "fold"
+	},
+
+	"root": {
+		"id": "exploded",
+		"color": "@exploded.background",
+		"children": [
+			{
+				"type": "scene",
+				"id": "planes",
+				"fill": true,
+				"bind": "state.view",
+				"scene": "{{state.planes.scene}}",
+				"animations": "{{state.planes.animations}}",
+				"time": "{{state.spread}}",
+				"grid": false,
+				"axes": false,
+				"background": "@exploded.background",
+				"controls": { "orbit": "right", "pan": "none", "zoom": true, "select": "left", "selects": false },
+				"onSelect": { "run": "pick", "with": { "id": "{{event.id}}" } }
+			},
+			{
+				"type": "label",
+				"id": "hint",
+				"anchors": { "left": 16, "top": 12 },
+				"height": 28,
+				"padding": 6,
+				"fitText": true,
+				"radius": 6,
+				"color": "@exploded.card",
+				"textColor": "@exploded.muted",
+				"text": "{{t('exploded.hint')}}"
+			},
+			{
+				"type": "column",
+				"id": "legend",
+				"anchors": { "left": 16, "bottom": 16 },
+				"fitContent": true,
+				"padding": 6,
+				"radius": 8,
+				"color": "@exploded.card",
+				"children": [
+					{
+						"type": "label",
+						"id": "entry",
+						"repeat": { "for": "plane", "in": "state.planes.planes", "key": "{{plane.id}}" },
+						"height": 24,
+						"padding": 4,
+						"fitText": true,
+						"cursor": "hand",
+						"textColor": "@exploded.text",
+						"text": "{{plane.more > 0 ? t('exploded.more', { label: plane.label, count: plane.more }) : plane.label}}",
+						"onClick": { "run": "pick", "with": { "id": "{{plane.id}}" } }
+					}
+				]
+			}
+		]
+	}
+}

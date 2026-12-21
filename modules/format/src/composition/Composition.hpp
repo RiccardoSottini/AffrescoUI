@@ -12,6 +12,7 @@
 #include "affresco/core/Json.hpp"
 
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -43,8 +44,10 @@ struct Composition {
 /// Composes a document: merges its enabled features in order (then by name, after their dependencies),
 /// resolves its imports and drops the sections only composition reads. A feature with a problem is left out.
 /// @param document A document whose sections are valid (Rules::validate() checks them first).
+/// @param leftOut The features to leave out as if the document didn't have them (a view of its layers hides them):
+///        their records stay in the document, and a feature that needs one of them is left out too.
 /// @return The screen and the problems.
-[[nodiscard]] Composition compose(const json& document);
+[[nodiscard]] Composition compose(const json& document, const std::set<std::string, std::less<>>& leftOut = {});
 
 /// Composes a document whose features must all fit.
 /// @param document The document.

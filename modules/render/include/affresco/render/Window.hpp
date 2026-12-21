@@ -165,6 +165,16 @@ struct WireHandlers {
 	std::function<std::vector<WireEnds>()> wires{};
 };
 
+/// What the window marks of the person's view of the app's layers (Window::setLayerMarks()), above the app and drawn
+/// by the window, never by the document. Empty: nothing is drawn.
+struct LayerMarks {
+	std::string corner{};         ///< The corner mark's words ("2 layers hidden"); empty for none.
+	std::vector<Rect> overlaps{}; ///< The parts two layers both changed, outlined, in window coordinates.
+	/// A line the Toolbox's strip shows while it is open, saying why some tools are paused ("Show every layer to
+	/// change the app"); empty for none.
+	std::string toolbox{};
+};
+
 /// What the person's pointer and keys do to the app (Window::setTool()), chosen from the Toolbox the window draws
 /// itself, the same in every app. Only the person's own input changes it.
 enum class Tool : std::uint8_t {
@@ -176,7 +186,8 @@ enum class Tool : std::uint8_t {
 	Forms,  ///< Another form of the app is shown (its "forms"), chosen in a choice (choose()).
 	Cut,    ///< The part under the pointer is cut out: it opens, live, in a small window of its own (a portal).
 	/// The part under the pointer is given a material and a weight, chosen in a choice (choose()).
-	Pigments
+	Pigments,
+	Layers ///< The app's history is shown as a stack of layers to hide, fade or explode, in a panel of its own.
 };
 
 /// What Window::sculpt() needs from its caller: which panels are parts the person can move or tuck. It knows panels,
@@ -500,12 +511,12 @@ public:
 	/// or drops: its hover ends, a drag under way ends, and the pointer and keys go to onToolMouseMove,
 	/// onToolMouseButton and onToolKey instead (the wheel still scrolls, unheard). Tool::Ask, Tool::Lens, Tool::Cut and
 	/// Tool::Pigments point at one part through a pick (pick()) that a listener of onToolChanged starts: if none
-	/// starts, or once it ends, the tool is Tool::Use again. Tool::Forms points at nothing: a listener of onToolChanged
-	/// opens its choice (choose()), and the tool is Tool::Use again at once, as it is once a pointing tool's pick ends.
-	/// The person chooses one with the keys (Mod+T, then Mod and V, A, S, W, L, F, C or P, Mod being Cmd on macOS and
-	/// Ctrl elsewhere; Escape for Use, once a drag, a stroke or a wire under way is dropped) or the pointer on the
-	/// strip (setToolboxOpen()). A tool not offered (setToolOffered()) is ignored. Tool::Wire draws wires
-	/// (setWiring()).
+	/// starts, or once it ends, the tool is Tool::Use again. Tool::Forms and Tool::Layers point at nothing: a listener
+	/// of onToolChanged opens their choice (choose()) or panel, and the tool is Tool::Use again at once, as it is once
+	/// a pointing tool's pick ends. The person chooses one with the keys (Mod+T, then Mod and V, A, S, W, L, F, C, P or
+	/// Y, Mod being Cmd on macOS and Ctrl elsewhere; Escape for Use, once a drag, a stroke or a wire under way is
+	/// dropped) or the pointer on the strip (setToolboxOpen()). A tool not offered (setToolOffered()) is ignored.
+	/// Tool::Wire draws wires (setWiring()).
 	/// @param tool The tool.
 	void setTool(Tool tool);
 	/// Says what wires drawn with Tool::Wire can do, and which there are. With Tool::Wire, a press on a part and a
@@ -522,9 +533,9 @@ public:
 	/// @return The tool; Tool::Use until one is chosen.
 	[[nodiscard]] Tool tool() const noexcept { return tool_; }
 	/// Offers a tool on the strip, or not: a host hides one it can't serve (Tool::Ask for an app with no assistant).
-	/// Every tool but Tool::Forms, Tool::Cut and Tool::Pigments is offered until told otherwise (a host offers Forms to
-	/// an app that has forms, Cut where it opens portals and Pigments where it changes materials), and Tool::Use always
-	/// is. Hiding the tool on returns to Tool::Use.
+	/// Every tool but Tool::Forms, Tool::Cut, Tool::Pigments and Tool::Layers is offered until told otherwise (a host
+	/// offers Forms to an app that has forms, Cut where it opens portals, Pigments where it changes materials, and
+	/// Layers where it shows the app's layers), and Tool::Use always is. Hiding the tool on returns to Tool::Use.
 	/// @param tool The tool.
 	/// @param offered Whether the strip shows it and its key chooses it.
 	void setToolOffered(Tool tool, bool offered);
@@ -536,7 +547,7 @@ public:
 	/// question, holding a button per tool offered, with its chord ("⌘L" on macOS, "Ctrl+L" elsewhere), the tool on
 	/// marked. Mod is Cmd on macOS and Ctrl elsewhere. The person opens and closes it with Mod+T, when no binding of
 	/// the app takes it and no text field has the keys, or Mod+Shift+T always; while it is open Mod and V, A, S, W,
-	/// L, F or C choose a tool, unless a text field has the keys (Mod+C copies there). A bare letter never does
+	/// L, F, C or Y choose a tool, unless a text field has the keys (Mod+C copies there). A bare letter never does
 	/// anything to it. Escape returns to Tool::Use, or with Use on closes it. Closed by default; onToolboxToggled
 	/// hears it open and close. While a tool other than Tool::Use is on, a 6 px dot marks the window's bottom-right
 	/// corner, and "⌘T: tools" ("Ctrl+T: tools") shows when the pointer is over it.
@@ -545,6 +556,18 @@ public:
 	/// Whether the strip shows (setToolboxOpen()).
 	/// @return true if it does.
 	[[nodiscard]] bool toolboxOpen() const noexcept;
+	/// Marks the person's view of the app's layers above the app: the corner mark's words, beside the Toolbox's, so a
+	/// hidden layer is never forgotten, a thin outline over each overlap, and the strip's line (LayerMarks::toolbox).
+	/// Drawn by the window, never by the document, above the app and below the strip, while the pick layer is visible;
+	/// onLayerMarkPressed hears a press on the corner mark.
+	/// @param marks What to mark; empty marks nothing.
+	void setLayerMarks(const LayerMarks& marks);
+	/// The corner mark setLayerMarks() shows, for the accessibility tree and tests: a "button" named by its words.
+	/// @return It, or nullptr while the marks have no words.
+	[[nodiscard]] Panel* layerMark() const noexcept;
+	/// The outlines setLayerMarks() shows over the overlaps, for tests.
+	/// @return How many show.
+	[[nodiscard]] std::size_t layerOutlines() const noexcept;
 	/// The strip (setToolboxOpen()), for the accessibility tree and tests: a "toolbar" of "radio" buttons, the tool
 	/// on selected.
 	/// @return It, or nullptr while it is closed.
@@ -666,6 +689,7 @@ public:
 	Signal<const DropEvent&> onDrop;                   ///< Files were dropped from the OS.
 	Signal<Tool> onToolChanged;                        ///< The tool changed (setTool()), with the new one.
 	Signal<bool> onToolboxToggled;                     ///< The strip opened (true) or closed (setToolboxOpen()).
+	Signal<> onLayerMarkPressed;                       ///< The person pressed the layers' corner mark (setLayerMarks()).
 	Signal<const KeyEvent&> onToolKey;                 ///< A key the app doesn't hear, with a tool other than Use on.
 	Signal<const MouseMoveEvent&> onToolMouseMove;     ///< A pointer move the app doesn't hear, with a tool on.
 	Signal<const MouseButtonEvent&> onToolMouseButton; ///< A button the app doesn't hear, with a tool on.
@@ -937,6 +961,18 @@ private:
 	void finishChoose(bool chosen);
 	/// Ends the choice open without calling its callback (cancelChoose(), the window closing).
 	void endChoose();
+	/// Lays out the layer marks (setLayerMarks()), if there are any and the pick layer is visible, and adds them to
+	/// what is drawn: the outlines, the strip's line while the strip is open, then the corner mark (LayerMarks.cpp).
+	void layoutLayerMarks();
+	/// Takes a mouse button on the layer marks' corner mark: a click begun and ended on it, from the person's own
+	/// press, emits onLayerMarkPressed.
+	/// @param event The button.
+	/// @return Whether the mark took it: nothing else hears it.
+	bool layerMarksButton(const MouseButtonEvent& event);
+	/// Whether the layer marks' corner mark covers a point, as last laid out.
+	/// @param point The point, in window coordinates.
+	/// @return true if it does.
+	[[nodiscard]] bool overLayerMarks(Vec2 point) const noexcept;
 	/// Lays out the Toolbox's strip, its corner mark and the mark's hint, if they show and the pick layer is
 	/// visible, and adds them to what is drawn (Toolbox.cpp).
 	void layoutToolbox();
@@ -1008,11 +1044,11 @@ private:
 	/// @return Whether one took it: nothing else hears it.
 	bool overlaysKey(const KeyEvent& event);
 	/// Gives a mouse button to what is drawn above the app: the frame (frameButton()), then, outside a question, the
-	/// Toolbox (toolboxButton()).
+	/// Toolbox (toolboxButton()) and the layer marks (layerMarksButton()).
 	/// @param event The button.
 	/// @return Whether one took it: nothing else hears it.
 	bool overlaysButton(const MouseButtonEvent& event);
-	/// Whether the Toolbox or the frame covers a point, so no panel under it is hovered.
+	/// Whether the Toolbox, the frame or the layer marks' corner mark covers a point, so no panel under it is hovered.
 	/// @param point The point, in window coordinates.
 	/// @return true if one does.
 	[[nodiscard]] bool overOverlays(Vec2 point) const noexcept;
@@ -1314,6 +1350,9 @@ private:
 	std::unique_ptr<Toolboxing> toolbox_;    ///< It, made when first needed; nullptr until then.
 	struct Framing;                          ///< The frame's bar and what it holds (Frame.hpp).
 	std::unique_ptr<Framing> frame_;         ///< It, while set (setFrame()).
+
+	struct LayerMarking;                       ///< The layer marks and what draws them (LayerMarks.hpp).
+	std::unique_ptr<LayerMarking> layerMarks_; ///< Them, while there are any (setLayerMarks()).
 
 	Cursor currentCursor_ = Cursor::Arrow; ///< Shape shown now.
 	Panel root_;                           ///< Fills the window.

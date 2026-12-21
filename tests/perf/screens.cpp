@@ -548,7 +548,8 @@ std::vector<Group> screenGroups() {
 	        {"filter", filterWorkloads},
 	        {"forms", formWorkloads},
 	        {"portals", portalWorkloads},
-	        {"pigments", pigmentWorkloads}};
+	        {"pigments", pigmentWorkloads},
+	        {"layers", layerWorkloads}};
 }
 
 } // namespace affresco::bench

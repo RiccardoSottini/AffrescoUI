@@ -13,19 +13,25 @@
 #include <iterator>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 
 namespace host {
+
+/// The name of the host's Layers panel (layers.screen.json and its Lisp twin): a reserved name of the host's windows.
+inline constexpr std::string_view layersScreen = "layers";
+/// The name of the host's exploded view of an app's layers (exploded.screen.json and its Lisp twin): reserved too.
+inline constexpr std::string_view explodedScreen = "exploded";
 
 /// The file of one of the host's windows, in the notation of the screen the app opens from: an app's entry
 /// that is a `.lisp` file (an example opened from its lisp folder) gets the window's `.screen.lisp` twin.
 /// @param folder The host's windows' folder (examples/shared/host).
-/// @param name The window: "permissions" or "changes".
+/// @param name The window: "permissions", "changes", layersScreen or explodedScreen.
 /// @param entry The app's entry screen, or its bare screen file.
 /// @return The window's file.
-[[nodiscard]] inline std::filesystem::path hostScreenFile(const std::filesystem::path& folder, const std::string& name,
+[[nodiscard]] inline std::filesystem::path hostScreenFile(const std::filesystem::path& folder, std::string_view name,
                                                           const std::filesystem::path& entry) {
 	const bool lisp = affresco::notation::notationOf(entry) == affresco::notation::Notation::Lisp;
-	return folder / (name + (lisp ? ".screen.lisp" : ".screen.json"));
+	return folder / (std::string(name) + (lisp ? ".screen.lisp" : ".screen.json"));
 }
 
 /// Reads one of the host's windows, keeping nothing on disk: a JSON screen as it is, a Lisp one as the program

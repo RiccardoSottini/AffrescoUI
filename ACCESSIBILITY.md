@@ -84,7 +84,7 @@ While it shows:
 
 | Key | Does |
 |---|---|
-| Mod+V, Mod+A, Mod+S, Mod+W, Mod+L, Mod+F, Mod+C, Mod+P | Use, Ask, Sculpt, Wire, Lens, Forms, Cut out, Pigments (each only when the strip shows it; while a text field or editor has the keys, they are its own: Mod+C copies) |
+| Mod+V, Mod+A, Mod+S, Mod+W, Mod+L, Mod+F, Mod+C, Mod+P, Mod+Y | Use, Ask, Sculpt, Wire, Lens, Forms, Cut out, Pigments, Layers (each only when the strip shows it; while a text field or editor has the keys, they are its own: Mod+C copies) |
 | Escape | back to Use; from Use, closes the strip |
 | Mod+T | closes the strip |
 
@@ -197,6 +197,30 @@ Frost for glass; on the window's background, the one Light chip), Enter applies,
 Each choice is one revision with a message that says what it did ("Pigments: made the card paper"), read in the
 Changes window and reverted there. Mod+Z undoes the latest choice, unless the app binds Mod+Z itself. Like the other
 choosers, it is in the window's own layer, which a screen reader doesn't read yet.
+
+## Layers
+
+What an agent changed, or what a pending proposal would change, can be seen by turning it off and on, instead of
+reading a diff ([Layers](SCREEN_FORMAT.md#layers-the-app-as-a-stack)). The Toolbox's Layers (Mod+T, then Mod+Y)
+opens the panel in a window beside the app's: a host screen, read by a screen reader like any other, and the focus
+goes to it. Each layer is a list item whose name says the layer, who made it, how many changes it holds, whether it
+is hidden or shown, its overlaps, and why it can't hide, if it can't; its eye, solo, slider, and Accept, Reject or
+Keep it this way are its controls, each with its role and name.
+
+| Key | Does |
+|---|---|
+| Up, Down | moves between the layers |
+| Space | turns the layer's eye off or on |
+| Mod+Enter | solo: only that layer over the base |
+| Left, Right | moves the fade slider when it has the focus, then settles on release |
+| Mod+E | Explode, or folds it back |
+| Escape | folds the exploded view back, else closes the panel |
+
+Turning an eye animates the change ([Morph](SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)); under reduced
+motion it shows at once, while the slider still fades by the person's hand. While a layer is hidden, a mark in the
+app window's corner says how many ("2 layers hidden"); like the Toolbox it is in the window's own layer, which a
+screen reader doesn't read yet, and the panel says the same. The exploded view is a picture only: everything in it is
+also in the panel, and its keys are Escape (fold back) and the arrow keys (orbit).
 
 ## Reduced motion
 
