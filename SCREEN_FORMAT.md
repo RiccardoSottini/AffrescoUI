@@ -1870,6 +1870,93 @@ one, except an app's own `portal` step from the person's press. Asked to keep a 
 desktop"), an agent says to use Cut out, or proposes a pop-out button with a `portal` step
 ([mcp/README.md](mcp/README.md)). An app without portals is drawn and runs exactly as before: nothing of them runs.
 
+## Materials, light and weight
+
+Any part can be made of a material: frosted glass, paper, metal or matte. A material is a value of the document, like
+a colour: written by the app's author, asked of an agent ("make the menus glass") or chosen by hand with the Toolbox's
+Pigments, and reviewed, undone and read by agents as any other change. One light lights every material's edge and
+casts its shadow, and a material can give its parts a weight that their moves and drags obey. Nothing of this runs in
+an app that names no material.
+
+| Kind | Draws |
+|---|---|
+| `glass` | What is drawn behind the part in the app's own window, blurred and tinted, as frosted glass in modern desktop UIs; its rim catches the light and can bend what is behind it |
+| `paper` | The tint with a fine fibre, lit softly across its face from the light |
+| `metal` | A band of light across the face along the light's direction, fine brushing and a bright rim on the lit edges |
+| `matte` | The tint and a faint rim only |
+
+**`material` on any node:** a material's name (`"material": "glass"`), an object that tunes one
+(`{ "use": "paper", "mass": 2 }`: the named material with those values changed), or `null` for none. It replaces the
+node's `color` as its background; its border, children and text draw as before. It can be bound and set in `hover`
+and the other states.
+
+```json
+{ "id": "filterMenu", "material": "glass", "radius": 8, "children": [ ... ] }
+{ "id": "card", "material": { "use": "paper", "mass": 2 }, "repeat": { "for": "card", "in": "state.cards" } }
+```
+
+**The `materials` section:** `name → { "base", ...values, "about" }`, the app's own materials. `base` is one of the four
+kinds; the values left out come from that kind's defaults, never from another material; `about` says what it is for.
+
+```json
+"materials": {
+	"menuGlass": { "base": "glass", "blur": 28, "tint": "#ffffffb3", "about": "Menus and popovers." },
+	"heavyCard": { "base": "paper", "mass": 3, "bounce": 0.3, "about": "Cards that feel heavy in the hand." }
+}
+```
+
+| Value | Range | Means |
+|---|---|---|
+| `tint` | a colour or `@token` | The colour; glass shows what is behind through it, so its alpha is how much. Themed like any colour |
+| `blur` | 0 to 48 units | Glass: how much what is behind blurs |
+| `saturation` | 0 to 2 | Glass: the saturation of what is behind; 1 keeps it, 0 is grey |
+| `refraction` | 0 to 1 | Glass: how much the rim bends what is behind it |
+| `rim` | 0 to 1 | The edge light, brightest where the edge faces the light |
+| `grain` | 0 to 0.25 | Paper's fibre, metal's brushing |
+| `elevation` | 0 to 32 units | How high the part stands: the light casts its shadow |
+| `mass` | 0.25 to 8 | The weight: heavier parts move slower and trail the pointer further |
+| `bounce` | 0 to 0.9 | How far a part overshoots before it settles |
+| `friction` | 0 to 1 | How quickly a flicked part slows, so how far it goes |
+
+A name is looked up in the document's `materials`, then in the kit's: `glass`, `frost`, `paper`, `card`, `metal` and
+`matte` ([the kit's tokens](#the-kits-tokens) lists them); a name in neither is an error of the checker. Every value is checked (finite, in
+its range, a known base) and clamped again where it is drawn, so no value outside its range ever reaches the screen.
+
+**The light.** A window has one light, set by three kit tokens that a document changes like any token, per theme too:
+
+| Token | Default | Means |
+|---|---|---|
+| `kit.lightAngle` | 315 | Where the light comes from, in degrees: 0 above, clockwise, so 315 is the top left |
+| `kit.lightHeight` | 55 | How high it stands above the screen, 10 to 90 degrees: lower makes longer shadows |
+| `kit.lightWarmth` | 0 | Its colour, −1 cool to 1 warm |
+
+A part whose material has an `elevation` casts a shadow away from the light, `elevation / tan(height)` units long and
+blurred by its elevation. A node's own `shadow` always wins over it.
+
+**Weight.** A material with a `mass`, a `bounce` or a `friction` gives its parts a weight:
+- **Moves on a spring.** When a change moves the part ([Morph](#morph-changes-that-move-by-themselves)), it moves on a
+  damped spring instead of a curve: the heavier, the slower; the more `bounce`, the further it overshoots. A spring
+  ends within 2,000 ms, Morph's cap.
+- **A carry.** A dragged part with a weight lifts and trails the pointer on the same spring. Released over a drop
+  target, the drop runs as it does today, and the part flies from where it is drawn to its new place and settles.
+- **A flick.** Released moving fast (over 900 units a second over the pointer's last 80 ms), the part is thrown: its landing point is projected from
+  its speed, slowed by its `friction` and kept inside the window. The drop goes to the drop target under that point,
+  else the last one its path crossed, with `event.flick` true in `onDrop`; with no target, the part springs home and
+  nothing runs.
+- A part without a weight drags exactly as before.
+
+A material change cross-fades the part, as Morph does any change. With reduced motion the part follows the pointer
+exactly, with no spring and no flight, and a flick still lands: it is input, not animation.
+
+**Limits and fallbacks.** At most 8 glass parts are blurred in a frame, in drawing order; the others draw their tint,
+and so does glass inside a `cache`, `opacity` or `snapshot` subtree. When the person asks the system for reduced
+transparency, glass draws its tint opaque and nothing behind it is read (`window.reducedTransparency` says so). Glass
+reads only the app's own window, never the desktop or another app. The checker warns when a label's text on glass or
+a translucent tint, over a black and over a white backdrop, falls under a contrast of 4.5:1.
+
+In a program: `(defmaterial menu-glass "Menus and popovers." {:base glass :blur 28})` defines one, and `:material menu-glass` or
+`:material {:use paper :mass 2}` sets one on a form ([LISP.md](LISP.md)).
+
 ## The Toolbox: changing an app by hand
 
 The person using an app can change it by hand while it runs: move a button, put parts away, make a search field
@@ -1896,8 +1983,9 @@ chord the platform's way: "⌘L" on macOS, "Ctrl+L" elsewhere. The keys are in
 | Lens | L | The person points at a list, and the lens chooser opens over it ([Lenses](#lenses-any-list-seen-another-way)) |
 | Forms | F | The form chooser: Auto, each form with its note, Full ([Forms](#forms-one-app-many-shapes-of-itself)). Shown only when the app has forms |
 | Cut out | Mod+C | The person points at a part, and a click opens it in a window of its own, live ([Portals](#portals-any-part-in-a-window-of-its-own)) |
+| Pigments | P | The person points at a part, and the material chooser opens by it: None, the four kinds and the app's own materials, with Weight and Frost chips; the window's background offers the Light ([Pigments](#pigments-materials-by-hand)) |
 
-The strip shows only the tools the app can use. Ask, Lens and Cut out go back to Use once the pointing ends. While
+The strip shows only the tools the app can use. Ask, Lens, Cut out and Pigments go back to Use once the pointing ends. While
 Sculpt or Wire is on, the app hears none of the pointer and keys: it is clay to be shaped, and Use gives them back.
 While a tool other than Use is on, a small mark in the window's bottom-right corner says so; the pointer resting on it
 shows "⌘T: tools" ("Ctrl+T: tools" on Windows and Linux), and a click on it opens or closes the strip.
@@ -1972,6 +2060,24 @@ While Sculpt or Wire is on, each wire the screen has is drawn as a thin line fro
 
 **What agents read.** A gesture's revision is an ordinary one: in the history, diffs and blame, by the person, with
 its message. `tucked` and `filter` are plain keys, in the outline and in `get_screen` ([mcp/README.md](mcp/README.md)).
+
+### Pigments: materials by hand
+
+With Pigments on, the part under the pointer is outlined, as in Sculpt: any part with an address. A click opens the
+chooser by it:
+
+- **Options:** None, Glass, Paper, Metal and Matte, then the app's own `materials`; the part's current one is marked.
+- **Chips:** **Weight** (None, Light 0.5, Normal 1, Heavy 2, Heaviest 4) and, for glass, **Frost** (Clear 8, Frosted
+  20, Heavy 36).
+- The caption names what changes: "All 24 cards" when the part is a repeat's template, "Only the filter menu" otherwise.
+- On the window's background the chooser offers the **Light**: Top left, Top, Top right, Left and Right, which set
+  `kit.lightAngle`.
+
+One choice is one revision by the person, written where the part is written, as Sculpt's are: `material` on the
+part's node (an object when a chip tunes it), or `:material` on its form in a program; a part neither notation writes
+literally becomes a request for the app's assistant. The screen's permissions judge it, and its message says what
+was done: "Pigments: made the filter menu glass". Mod+Z undoes the latest choice, unless the app binds Mod+Z itself;
+any choice can be reverted from the history, as every revision can.
 
 ## Images
 

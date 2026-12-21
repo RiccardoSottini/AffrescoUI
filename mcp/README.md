@@ -200,6 +200,10 @@ is addressed by its JSON Pointer, `/forms/mini/node/children/0`, which revisions
 in no tool, outline or picture, and no tool opens or closes one; asked to keep a part at hand, an agent points to the
 Toolbox's Cut out (Mod+T, then Mod+C) or proposes a pop-out button with a `portal` step.
 
+**Materials are the document's.** Unlike lenses and portals, a part's `material`, the `materials` section and the light's
+`kit.light*` tokens (SCREEN_FORMAT.md, "Materials, light and weight") are in the outline, `get_source`, diffs and
+pictures, and an agent changes them with an ordinary revision ("make the menus glass", "make the cards heavier").
+
 ## Using the app
 
 An agent can use a running app, not only change it: `list_commands` lists what the app can already do for the person

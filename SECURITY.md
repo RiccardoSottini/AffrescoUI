@@ -771,6 +771,35 @@ The person can cut a part of a running app out into a window of its own that flo
   bounded (below, "Limits"). A file written by anyone else can name only parts of that same app, and a part that isn't
   there shows as gone.
 
+### Materials
+
+A part's material (glass, paper, metal, matte), the window's light and a part's weight are values of the document
+(SCREEN_FORMAT.md, "Materials, light and weight"): changed by revisions, judged by the permission rules, kept in the
+history and undone like a colour. They add no authority, and what a document can do with them is bounded:
+
+- **No code from documents.** A document gives names, numbers and colours. The shaders, the blur's weights and the
+  blend formulas are the library's own, and nothing from a document is put into GLSL. A material names one of four
+  kinds the engine draws; any other base is an error.
+- **Every value is bounded twice.** The checker refuses values that are not finite or are out of range, and the
+  renderer clamps them again where they are drawn (`MaterialLook::clamped()`, `Weight::clamped()`,
+  `Light::clamped()`), so a forged revision, a binding or a peer's message can't send NaN, an infinity or a huge blur
+  to the GPU: a value that is not finite becomes its default. Names are bounded, and so are a document's materials
+  and each one's keys (below, "Limits").
+- **GPU cost.** At most 8 glass parts are blurred in a frame, whatever the document holds (10,000 glass cards draw 8
+  blurs and tints); a blur is at most 48 units, always downsampled, two passes of a fixed kernel. The backdrop textures
+  are kept between frames and grow only up to the driver's limit. Paper, metal and matte read no backdrop: they add no pass and no texture.
+- **Time.** A spring ends within 2,000 ms; the carry steps only while a drag lasts or a part settles; a flick's reach
+  stops at the window's edge. Nothing a document sets keeps the window drawing once its parts have settled.
+- **Glass reads only the app's own window,** the canvas it draws into. No pixel of the desktop, another window or
+  another app is read, and a portal's glass reads only that portal's window. The desktop behind the window is out of
+  reach: there is no option for it.
+- **No spoofing.** The host's layers (the Toolbox, its choosers, portal frames, confirmations, the pick outline) are
+  drawn above every part of the document and never take a material, so glass can't imitate or dim them.
+- **A flick is the person's drop.** It happens in the release the person made, in the same window, and runs only the
+  drop target's own `onDrop`, as a drop under the pointer does.
+- **Accessibility as safety.** With reduced transparency glass is opaque, and the checker warns of text that a
+  backdrop could make unreadable.
+
 ### Commands run by peers
 
 A peer may run one of the app's commands (`Runtime::runCommandAs()`, `format/src/commands/CommandRuns.*`;
@@ -1275,6 +1304,7 @@ Input from peers, revisions and change sets is limited so that one message can't
 | The `export` step (`PdfLimits`) | Only after an event, through the OS's save dialog; 2,000 pages, a file of 256 MiB, 64 MiB of embedded fonts and of a page's drawing, 2^26 image pixels in all; a PNG is one node |
 | A screen's other windows (`windows`) | 4 windows, each only one the screen's `windows` section declares, showing a node of that screen; they close with the screen |
 | Portals (SCREEN_FORMAT.md, "Portals") | 8 per app and 24 per process; each at least 48 by 32 units and at most 80% of the display's work area (else no larger than the app's window); an address of at most 256 bytes and an item identity of at most 128 |
+| Materials (SCREEN_FORMAT.md, "Materials, light and weight") | 64 a document, a name of at most 64 bytes, an entry of at most 16 keys; 8 glass parts blurred a frame, a blur of at most 48 units; every value in its range (blur, saturation, refraction, rim, grain, elevation, mass, bounce, friction, the light); a spring of at most 2,000 ms |
 | An image of `modules/imaging` (`imaging::Limits`) | 32,768 pixels across and down, and a gigapixel; 256 layers and groups, groups 2 deep |
 | Memory of an image's tiles (`imaging::Limits`) | 512 MiB of loaded tiles and mips per image on the CPU (the least recently used go), 256 MiB of resident tiles per view on the GPU |
 | Tempera's undo history (`imaging::Limits`) | 200 steps and 512 MiB of changed tiles; the oldest steps go first |

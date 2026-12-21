@@ -1,0 +1,39 @@
+{
+	"$schema": "../../../schema/affrescoui-scenarios.schema.json",
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"note": "Materials and the light on screens made for the check: the four kinds under four light angles, and glass at three blurs, and turned.",
+	"screens": "../screens",
+	"scenarios": [
+		{
+			"name": "pigments-kinds-lisp",
+			"screen": "pigments-kinds.screen.lisp",
+			"note": "Glass, paper, metal and matte side by side, the light from the top left (315 degrees, the default), then from 45, 135 and 225: each rim and shadow follows it",
+			"steps": [
+				{"wait": 16},
+				{"expect": {"image": "light-315"}},
+				{"revision": {"message": "Light from 45 degrees", "set": {"/program/pigments-kinds.screen.lisp/tokens.light": "(deftokens light \"The window's one light: where it comes from, how high it stands and how warm it is.\"\n  {:kit.lightAngle 45 :kit.lightHeight 55 :kit.lightWarmth 0})"}}},
+				{"wait": 16},
+				{"expect": {"image": "light-45"}},
+				{"revision": {"message": "Light from 135 degrees", "set": {"/program/pigments-kinds.screen.lisp/tokens.light": "(deftokens light \"The window's one light: where it comes from, how high it stands and how warm it is.\"\n  {:kit.lightAngle 135 :kit.lightHeight 55 :kit.lightWarmth 0})"}}},
+				{"wait": 16},
+				{"expect": {"image": "light-135"}},
+				{"revision": {"message": "Light from 225 degrees", "set": {"/program/pigments-kinds.screen.lisp/tokens.light": "(deftokens light \"The window's one light: where it comes from, how high it stands and how warm it is.\"\n  {:kit.lightAngle 225 :kit.lightHeight 55 :kit.lightWarmth 0})"}}},
+				{"wait": 16},
+				{"expect": {"image": "light-225"}}
+			]
+		},
+		{
+			"name": "pigments-glass-lisp",
+			"screen": "pigments-glass.screen.lisp",
+			"note": "Glass at blur 8, 20 and 36 over stripes and text and a pane turned 8 degrees; then a line behind the panes changes, and the region drawn equals the frame drawn from scratch",
+			"steps": [
+				{"wait": 16},
+				{"expect": {"image": "first-frame"}},
+				{"revision": {"message": "Change a line behind the glass", "set": {"/state/lines/2": "THE FIVE BOXING WIZARDS JUMP QUICKLY"}}, "note": "a change under three panes: each glass box and its reach is drawn again"},
+				{"wait": 16},
+				{"expect": {"image": "changed"}}
+			]
+		}
+	]
+}

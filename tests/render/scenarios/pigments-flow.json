@@ -1,0 +1,61 @@
+{
+	"$schema": "../../../schema/affrescoui-scenarios.schema.json",
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"note": "Materials and weight on Flow, applied by revision (the example's files don't change): the filter menu as glass over the cards, the cards as heavy paper, a carry, a drop's spring, a flick, and back to flat.",
+	"screens": "../../../examples",
+	"scenarios": [
+		{
+			"name": "pigments-menu-lisp",
+			"screen": "flow/lisp/index.screen.lisp",
+			"note": "The filter menu made glass by a revision over the cards behind it, then the inverse revision",
+			"steps": [
+				{"click": "#filterButton", "note": "the filter menu opens over the first column"},
+				{"wait": 16},
+				{"expect": {"image": "flat"}},
+				{"revision": {"message": "Make the filter menu glass", "set": {"/program/toolbar.lisp/filter-button": "(defview filter-button \"The Filter button, which opens the Filter menu below it.\" []\n  `(node#filterButton :style toolButton\n     :icon list-filter\n     :text ~(if (> (count computed.activeFilters) 0) \"\" (str \" \" (t \"filter.button\")))\n     :label ~(t \"filter.button\")\n     :tooltip ~(t \"hint\" {:label (t \"filter.button\") :key (t \"key.f\")})\n     :isOpen ~state.filterOpen\n     :keys {:enter {:when ~(not context.textInputFocus) :do {:toggle state.filterOpen}}\n            :space {:when ~(not context.textInputFocus) :do {:toggle state.filterOpen}}}\n     :onClick [{:set state.filterProp :to \"\"} {:set state.filterQuery :to \"\"} {:toggle state.filterOpen}]\n     (node#filterMenu :overlay {:placement below :open state.filterOpen :dismiss outside}\n       :y 4\n       :width 220\n       :height ~(+ (* (if (= state.filterProp \"\")\n                          (count computed.filterPropsShown)\n                          (count computed.filterOptionsShown))\n                      30)\n                   48)\n       :radius @radius.card\n       :material glass\n       :shadow {:y 6 :blur 16 :color \"#0000002e\"}\n       :borderWidth 1\n       :borderColor @color.border\n       :color @color.menu\n       ~(filter-field)\n       (node#filterFieldLine :anchors {:left 0 :right 0 :top 38} :height 1 :color @color.border)\n       ~(filter-list))))"}}},
+				{"wait": 16},
+				{"expect": {"image": "glass"}},
+				{"revision": {"message": "Make the filter menu flat again", "set": {"/program/toolbar.lisp/filter-button": "(defview filter-button \"The Filter button, which opens the Filter menu below it.\" []\n  `(node#filterButton :style toolButton\n     :icon list-filter\n     :text ~(if (> (count computed.activeFilters) 0) \"\" (str \" \" (t \"filter.button\")))\n     :label ~(t \"filter.button\")\n     :tooltip ~(t \"hint\" {:label (t \"filter.button\") :key (t \"key.f\")})\n     :isOpen ~state.filterOpen\n     :keys {:enter {:when ~(not context.textInputFocus) :do {:toggle state.filterOpen}}\n            :space {:when ~(not context.textInputFocus) :do {:toggle state.filterOpen}}}\n     :onClick [{:set state.filterProp :to \"\"} {:set state.filterQuery :to \"\"} {:toggle state.filterOpen}]\n     (node#filterMenu :overlay {:placement below :open state.filterOpen :dismiss outside}\n       :y 4\n       :width 220\n       :height ~(+ (* (if (= state.filterProp \"\")\n                          (count computed.filterPropsShown)\n                          (count computed.filterOptionsShown))\n                      30)\n                   48)\n       :radius @radius.card\n       :shadow {:y 6 :blur 16 :color \"#0000002e\"}\n       :borderWidth 1\n       :borderColor @color.border\n       :color @color.menu\n       ~(filter-field)\n       (node#filterFieldLine :anchors {:left 0 :right 0 :top 38} :height 1 :color @color.border)\n       ~(filter-list))))"}}, "note": "the inverse revision: a scenario has no undo step"},
+				{"wait": 16},
+				{"expect": {"image": "flat-again"}}
+			]
+		},
+		{
+			"name": "pigments-cards-lisp",
+			"screen": "flow/lisp/index.screen.lisp",
+			"morph": true,
+			"note": "The cards made heavy paper by one revision of their template; one carried mid-drag and dropped (its spring at 48 and 128 ms, settled); one flicked to Done; the inverse revision",
+			"steps": [
+				{"wait": 16, "note": "the window draws its first frame"},
+				{"revision": {"message": "Make the cards heavy paper", "set": {"/program/columns.lisp/card-view": "(defview card-view\n  \"A card on the board: its id, title and chips; it is dragged to another column, and right-clicked for its menu.\"\n  [column c row]\n  `(node#card :let {:i ~row.at :card ~(get column.cards row.at)}\n     :when ~(contains computed.visibleRefs card.ref)\n     :anchors {:left 0 :right 0}\n     :height ~(if (> (count card.title) (/ (- (/ (- window.width 260) 4) 36) 5.8)) 96 82)\n     :radius @radius.card\n     :material {:use paper :mass 2}\n     :color ~(if (contains state.marked card.ref) \"@color.accentSoft\" \"@color.card\")\n     :borderWidth 1\n     :borderColor ~(if (or (and (some? state.selected) (= state.selected.c c) (= state.selected.i i))\n                           (contains state.marked card.ref))\n                       \"@color.accent\"\n                       \"@color.border\")\n     :shadow {:y 1 :blur 2 :color \"#0000000f\"}\n     :hover {:borderColor ~(if (and (some? state.selected) (= state.selected.c c) (= state.selected.i i))\n                               \"@color.accent\"\n                               \"@color.muted\")}\n     :cursor hand\n     :focusable true\n     :role button\n     :label ~(t \"card.label\"\n                {:title card.title\n                 :tag (t (str \"tag.\" card.tag))\n                 :who (or-else (:name (find #(= (:who %) card.who) state.members)) card.who)\n                 :column column.name})\n     :onFocus ~(handler select-card c i)\n     :keys {:enter editCard :space togglePeek}\n     :drag {:data {:from ~c :at ~i}}\n     :dragging {:color @color.column :borderColor @color.border :shadow {:y 0 :blur 0 :color \"#00000000\"}}\n     :onClick ~(handler select-card c i)\n     :onDoubleClick [~(handler select-card c i) ~(handler openIssue)]\n     :onContextMenu ~(handler open-card-menu c i)\n     ~(card-ref)\n     ~(card-owner)\n     ~(card-title)\n     ~(card-chips c)))"}}},
+				{"wait": 0, "note": "Morph's first frame: the cards cross-fade to paper"},
+				{"wait": 2000},
+				{"expect": {"image": "paper"}},
+				{"press": "#card", "note": "the first card is lifted: it has a weight, so it is carried"},
+				{"move": [420, 300]},
+				{"wait": 16},
+				{"move": [560, 300]},
+				{"wait": 48, "note": "the card trails the pointer on its spring"},
+				{"expect": {"image": "carried"}},
+				{"wait": 100, "note": "held still past the 80 ms a release's speed is measured over: a drop, not a flick"},
+				{"release": [560, 300], "note": "dropped on In progress: it flies from where it is drawn"},
+				{"wait": 0},
+				{"wait": 48},
+				{"expect": {"image": "drop-48ms"}},
+				{"wait": 80},
+				{"expect": {"image": "drop-128ms"}},
+				{"wait": 2000},
+				{"expect": {"image": "drop-settled"}},
+				{"drag": "#card", "to": [760, 300], "moves": 6, "ms": 96, "hold": 0, "note": "a flick towards Done: released moving fast, it lands on the column its path reaches"},
+				{"wait": 0},
+				{"wait": 2000},
+				{"expect": {"image": "flicked"}},
+				{"revision": {"message": "Make the cards flat and weightless again", "set": {"/program/columns.lisp/card-view": "(defview card-view\n  \"A card on the board: its id, title and chips; it is dragged to another column, and right-clicked for its menu.\"\n  [column c row]\n  `(node#card :let {:i ~row.at :card ~(get column.cards row.at)}\n     :when ~(contains computed.visibleRefs card.ref)\n     :anchors {:left 0 :right 0}\n     :height ~(if (> (count card.title) (/ (- (/ (- window.width 260) 4) 36) 5.8)) 96 82)\n     :radius @radius.card\n     :color ~(if (contains state.marked card.ref) \"@color.accentSoft\" \"@color.card\")\n     :borderWidth 1\n     :borderColor ~(if (or (and (some? state.selected) (= state.selected.c c) (= state.selected.i i))\n                           (contains state.marked card.ref))\n                       \"@color.accent\"\n                       \"@color.border\")\n     :shadow {:y 1 :blur 2 :color \"#0000000f\"}\n     :hover {:borderColor ~(if (and (some? state.selected) (= state.selected.c c) (= state.selected.i i))\n                               \"@color.accent\"\n                               \"@color.muted\")}\n     :cursor hand\n     :focusable true\n     :role button\n     :label ~(t \"card.label\"\n                {:title card.title\n                 :tag (t (str \"tag.\" card.tag))\n                 :who (or-else (:name (find #(= (:who %) card.who) state.members)) card.who)\n                 :column column.name})\n     :onFocus ~(handler select-card c i)\n     :keys {:enter editCard :space togglePeek}\n     :drag {:data {:from ~c :at ~i}}\n     :dragging {:color @color.column :borderColor @color.border :shadow {:y 0 :blur 0 :color \"#00000000\"}}\n     :onClick ~(handler select-card c i)\n     :onDoubleClick [~(handler select-card c i) ~(handler openIssue)]\n     :onContextMenu ~(handler open-card-menu c i)\n     ~(card-ref)\n     ~(card-owner)\n     ~(card-title)\n     ~(card-chips c)))"}}, "note": "the inverse revision: a scenario has no undo step"},
+				{"wait": 0},
+				{"wait": 2000},
+				{"expect": {"image": "flat"}}
+			]
+		}
+	]
+}
