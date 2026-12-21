@@ -15,6 +15,7 @@ add_library(affrescoui
 	src/ScreenLenses.cpp
 	src/ScreenForms.cpp
 	src/ScreenPortals.cpp
+	src/ScreenLayers.cpp
 	src/ScreenTile.cpp # the `tile` form, for launchers
 	src/ScreenSculpt.cpp
 	src/ScreenWires.cpp

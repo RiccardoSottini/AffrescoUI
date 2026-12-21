@@ -221,6 +221,10 @@ public:
 	bool previewCommit(std::string_view revision) override;
 	/// @copydoc affresco::VersionControl::previewedCommit
 	[[nodiscard]] std::optional<std::string> previewedCommit() const override { return previewedCommit_; }
+	/// @copydoc affresco::VersionControl::layers
+	[[nodiscard]] std::vector<LayerInfo> layers() const override;
+	/// @copydoc affresco::VersionControl::composeLayers
+	[[nodiscard]] LayerComposition composeLayers(const LayerView& view) const override;
 	[[nodiscard]] bool mayReview(std::string_view author) const override;
 	/// Tells whether an author's undo that takes out or rebuilds later changes lands without a proposal: a
 	/// declared reviewer's, or the person's where the screen declares no permissions (there everyone may review,

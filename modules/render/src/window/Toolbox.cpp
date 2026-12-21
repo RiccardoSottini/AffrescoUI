@@ -196,7 +196,7 @@ void Window::setTool(Tool tool) {
 	const bool wasPicking = picking_ != nullptr;
 	onToolChanged(tool);
 	if(tool_ != tool) return;
-	if(tool == Tool::Forms) { // its listener opened the choice: the tool has done its part
+	if(tool == Tool::Forms || tool == Tool::Layers) { // its listener opened the choice or panel: its part is done
 		setTool(Tool::Use);
 		return;
 	}
@@ -216,15 +216,15 @@ void Window::setToolOffered(Tool tool, bool offered) {
 	if(tool == Tool::Use || offered == toolOffered(tool)) return;
 	if(!toolbox_) toolbox_ = std::make_unique<Toolboxing>();
 	Toolboxing& box = *toolbox_;
-	box.hidden =
-	    offered ? static_cast<std::uint8_t>(box.hidden & ~detail::toolBit(tool)) : (box.hidden | detail::toolBit(tool));
+	box.hidden = offered ? static_cast<std::uint16_t>(box.hidden & ~detail::toolBit(tool))
+	                     : (box.hidden | detail::toolBit(tool));
 	if(!offered && tool_ == tool) setTool(Tool::Use);
 	if(box.open) buildToolStrip();
 	requestLayout();
 }
 
 bool Window::toolOffered(Tool tool) const noexcept {
-	const std::uint8_t hidden = toolbox_ ? toolbox_->hidden : detail::hiddenByDefault();
+	const std::uint16_t hidden = toolbox_ ? toolbox_->hidden : detail::hiddenByDefault();
 	return tool == Tool::Use || (hidden & detail::toolBit(tool)) == 0U;
 }
 

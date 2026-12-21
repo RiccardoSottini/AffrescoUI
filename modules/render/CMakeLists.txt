@@ -107,6 +107,8 @@ target_sources(affrescoui_render PRIVATE src/window/Accessibility.cpp src/window
 	src/window/WindowConfirm.cpp src/window/WindowInput.cpp src/window/WindowPick.cpp src/window/Choose.cpp
 	src/window/Toolbox.cpp src/window/Wires.cpp src/window/Sculpt.cpp src/window/SculptLayer.cpp)
 target_sources(affrescoui_render PRIVATE src/window/WindowOverlay.cpp)
+# The marks of the person's view of an app's layers: the corner mark and the overlaps' outlines (Window::setLayerMarks())
+target_sources(affrescoui_render PRIVATE src/window/LayerMarks.cpp)
 # Morph: changes to the tree animate by themselves, as a picture only
 target_sources(affrescoui_render PRIVATE src/morph/Morph.cpp src/morph/MorphCapture.cpp src/morph/MorphPlan.cpp
 	src/morph/MorphTick.cpp)

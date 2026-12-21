@@ -49,6 +49,11 @@ json ComposedVersions::setForm(std::string form) {
 	return before;
 }
 
+json ComposedVersions::setLayerView(LayerView view) {
+	layerView_ = std::move(view); // not built yet: the document stays as it is, so nothing it composed is replaced
+	return nullptr;
+}
+
 std::optional<json> ComposedVersions::documentAt(std::string_view revision) const {
 	std::optional<json> document = inner_.documentAt(revision);
 	if(!document || !needsComposition(*document)) return document;

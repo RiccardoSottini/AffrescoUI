@@ -188,7 +188,7 @@ if(AFFRESCOUI_BUILD_EXAMPLES)
 	add_executable(affrescoui_launcher apps/host/host.cpp apps/host/ChangesWindow.cpp apps/host/Permissions.cpp
 		apps/host/Forms.cpp apps/host/Lenses.cpp apps/host/Opened.cpp apps/host/PersonFiles.cpp apps/host/Sculpt.cpp
 		apps/host/Portals.cpp apps/host/Session.cpp apps/host/Toolbox.cpp apps/host/Wiring.cpp
-		apps/host/HostOptions.cpp)
+		apps/host/HostOptions.cpp apps/host/Layers.cpp apps/host/LayersWindow.cpp apps/host/Exploded.cpp)
 	target_link_libraries(affrescoui_launcher PRIVATE affrescoui::intelligence) # the assistant's providers
 	target_include_directories(affrescoui_launcher PRIVATE apps/shared)
 	target_include_directories(affrescoui_launcher SYSTEM PRIVATE external/glad/include)

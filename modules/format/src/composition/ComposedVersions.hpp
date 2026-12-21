@@ -71,6 +71,18 @@ public:
 	/// The form shown in place of "root".
 	/// @return Its name; empty for the root.
 	[[nodiscard]] const std::string& form() const noexcept { return form_; }
+	/// Shows the app through a view of its layers (affresco/core/Layers.hpp): the runtime's document is the inner
+	/// one without the hidden layers and with the shown proposals (composeLayers()), then the features but the hidden
+	/// ones, then the lenses and the form. The person's view only, as lenses are: the history, diffs, reviews and what
+	/// agents read stay as written, and the live state is never changed. Not built yet: the view is kept and the
+	/// document stays as it is.
+	/// @param view The view; the empty one for main's head.
+	/// @return The document before, its values where they were, for the caller to keep while it rebuilds; null when
+	///         nothing it composed was replaced.
+	[[nodiscard]] json setLayerView(LayerView view);
+	/// The view of the layers shown (setLayerView()).
+	/// @return It; empty for main's head.
+	[[nodiscard]] const LayerView& layerView() const noexcept { return layerView_; }
 	/// The document as versioned.
 	/// @return The inner one's.
 	[[nodiscard]] const json& sourceDocument() const override { return inner_.sourceDocument(); }
@@ -171,6 +183,12 @@ public:
 	bool previewCommit(std::string_view revision) override { return inner_.previewCommit(revision); }
 	/// @copydoc affresco::VersionControl::previewedCommit
 	[[nodiscard]] std::optional<std::string> previewedCommit() const override { return inner_.previewedCommit(); }
+	/// @copydoc affresco::VersionControl::layers
+	[[nodiscard]] std::vector<LayerInfo> layers() const override { return inner_.layers(); }
+	/// @copydoc affresco::VersionControl::composeLayers
+	[[nodiscard]] LayerComposition composeLayers(const LayerView& view) const override {
+		return inner_.composeLayers(view);
+	}
 	/// @copydoc affresco::VersionControl::mayReview
 	[[nodiscard]] bool mayReview(std::string_view author) const override { return inner_.mayReview(author); }
 	/// @copydoc affresco::VersionControl::setMode
@@ -229,6 +247,7 @@ private:
 	std::map<std::string, json, std::less<>> lenses_;     ///< See lenses().
 	std::map<std::string, json, std::less<>> identities_; ///< By address: each lens's collection as first given.
 	std::string form_;                                    ///< See form().
+	LayerView layerView_;                                 ///< See layerView().
 	json lensed_; ///< The document with the lenses and the form on, when either is; null for none.
 	std::function<void(const std::string&, const std::string&)> lensMoved_; ///< See onLensMoved().
 };

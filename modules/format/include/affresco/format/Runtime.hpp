@@ -12,6 +12,7 @@
 #include "affresco/core/ProgramConsole.hpp"
 #include "affresco/core/Services.hpp"
 #include "affresco/core/Json.hpp"
+#include "affresco/core/Layers.hpp"
 #include "affresco/core/Signal.hpp"
 #include "affresco/core/VersionControl.hpp"
 #include "affresco/format/Forms.hpp"
@@ -542,6 +543,33 @@ public:
 	/// @return The part, or std::nullopt where there is none to cut (the root, a list whose items have no identity).
 	[[nodiscard]] std::optional<PortalPart> portalPartAt(Panel* panel) const;
 
+	/* Layers: the app's history as a stack the person hides and fades (affresco/core/Layers.hpp), the person's view
+	   only: never a commit, a step, a change of the live state or a message to a peer */
+
+	/// The app's layers (VersionControl::layers()), bottom first.
+	/// @return Them; empty without history.
+	[[nodiscard]] std::vector<LayerInfo> layers() const;
+	/// Shows the app through a view of its layers: the document built is main's head without the hidden layers and
+	/// with the shown proposals, the features but the hidden ones, then the lenses and the form; the change flies with
+	/// Morph. A key that names no layer (a proposal that closed) is left out. Only the host calls it, from the
+	/// person's own input. Not built yet: only the empty view is taken, and the document stays as it is.
+	/// @param view The view; the empty one for main's head.
+	/// @return Why it can't be shown (nothing changed then), or std::nullopt.
+	std::optional<std::string> setLayerView(LayerView view);
+	/// The view shown (setLayerView()), with the layer being faded, if any.
+	/// @return It; empty for main's head.
+	[[nodiscard]] const LayerView& layerView() const;
+	/// Fades a layer in or out by the person's hand: Morph is held between the view without it and the view with it,
+	/// both computed when the fade starts; each later call only moves the progress. A preview, never kept: endFade()
+	/// settles it. Not built yet: it fades nothing.
+	/// @param key The layer (LayerInfo::key); another key starts a new fade.
+	/// @param progress 0 without the layer to 1 with it; clamped.
+	/// @return false if the layer can't be faded (no such layer, or it can't be hidden).
+	bool fadeLayer(std::string_view key, float progress);
+	/// Ends a fade: the layer settles shown at a progress of 0.5 or more, else hidden, at once under reduced motion,
+	/// and layerView() says which. Without a fade it does nothing.
+	void endFade();
+
 	/* Images */
 
 	/// Sets, replaces or removes an image the document can show by name (`"source"` of an image node), for example a
@@ -592,6 +620,7 @@ public:
 	Signal<> onUpdated;       ///< The panels were brought in line with the document and state.
 	Signal<> onLensesChanged; ///< setLens() or restoreLenses() chose or cleared a lens, or a revision removed one.
 	Signal<> onFormChanged;   ///< Another form is shown (form()): the window's size, a pin or a revision chose it.
+	Signal<> onLayersChanged; ///< The layers changed (layers()): a commit landed, a proposal opened or closed.
 	/// A "portal" step, run from the person's own press, asks the host to open a portal of the app's own part:
 	/// the host decides, and opens it with openPortal().
 	Signal<const PortalSpec&> onPortalRequested;
