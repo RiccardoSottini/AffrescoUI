@@ -199,10 +199,10 @@ of Sidebar\"); never what the app shows."
     (str item.type
          " · "
          (-> (or-else item.source.address item.node "")
-             (split "/")
+             (str/split "/" -1)
              (slice -1)
              first
-             (split "components.")
+             (str/split "components." -1)
              (slice -1)
              first))))
 
@@ -211,10 +211,10 @@ of Sidebar\"); never what the app shows."
 more than itself."
   [item name]
   (if (assistant-sketch? item)
-    (str name "\n" (str/join "\n" (map assistant-mark-words (or (:marks item) []))))
+    (->> (or (:marks item) []) (map assistant-mark-words) (str/join "\n") (str name "\n"))
     (str name
          (if (= item.exact false) (str "\n" (t "assistant.pointedNearest")) "")
-         (if (pos? (count (or-else item.repeat []))) (str "\n" (t "assistant.pointedRepeat")) "")
+         (if (seq (or-else item.repeat [])) (str "\n" (t "assistant.pointedRepeat")) "")
          (if (= item.source.shared true) (str "\n" (t "assistant.pointedShared")) ""))))
 
 (defcomponent assistantPointedChip
@@ -606,7 +606,7 @@ join the next message's first, four at most, so the request carries them."
   []
   (assistant-new)
   (let [given (filter assistant-kept-pick? (or event.picks []))]
-    (set "state.assistant.pointed" (vec (take 4 (concat state.assistant.pointed given)))))
+    (set "state.assistant.pointed" (->> given (concat state.assistant.pointed) (take 4) vec)))
   (assistant-open)
   (assistant-ask (str/trim (or event.text ""))))
 
@@ -761,7 +761,7 @@ the panel opens on the field."
   (when-some [record state.assistant.justDrawn]
     (let [earlier (filter assistant-sketch? state.assistant.pointed)]
       (when (seq earlier) (unpick (map :id earlier))))
-    (set "state.assistant.pointed" (vec (concat (remove assistant-sketch? state.assistant.pointed) [record]))))
+    (set "state.assistant.pointed" (-> (remove assistant-sketch? state.assistant.pointed) (concat [record]) vec)))
   (set "state.assistant.justDrawn" nil)
   (set "state.assistant.pointing" false)
   (assistant-open))
@@ -842,7 +842,9 @@ and, for a request with a drawing, whether it landed where the person drew."
                     :asked (assistant-asked event.request)})
       (let [opened (into #{} opened)]
         (doseq [proposal (filter #(opened (:id %)) (or state.assistant.simulate.proposals proposals))]
-          (assistant-add-card proposal event.time (get event.drawn (str (:id proposal))))))
+          (assistant-add-card proposal
+                              event.time
+                              (get event.drawn (str (:id proposal))))))
       (assistant-trim)
       (when-not state.assistant.open (increment "state.assistant.unread"))
       (scrollTo "#assistantEnd"))))
@@ -2618,7 +2620,7 @@ allow and don't run."
             :autofocus true
             :close assistant.escape
             :label ~(t "assistant.message")
-            :placeholder ~(if (some (fn [it] (= it.kind "sketch")) state.assistant.pointed)
+            :placeholder ~(if (some #(= (:kind %) "sketch") state.assistant.pointed)
                             (t "assistant.drawPlaceholder")
                             (t "assistant.placeholder"))
             :sendLabel ~(t (if (some? computed.assistantForm) "assistant.lisp.evaluate" "assistant.send"))
@@ -2656,7 +2658,7 @@ allow and don't run."
             :use assistantPointedChip
             :with {:item ~item
                    :removable true
-                   :showSource ~(and (= state.assistant.canReview true) (not (= item.kind "sketch")))})))
+                   :showSource ~(and (= state.assistant.canReview true) (not= item.kind "sketch"))})))
      (label#assistantPointedNote :runs [{:text ~(t "assistant.pointedNote") :size 12}]
        :textColor @assistant.dim
        :anchors {:left 14 :top 44}

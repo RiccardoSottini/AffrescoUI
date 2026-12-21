@@ -65,27 +65,34 @@ private:
 	bool started_;             ///< See started().
 };
 
-/// Shows a drawing's ink over a window while a picture is drawn (Window::showInk()), then hides it, whatever happens.
+/// Shows only the ink a picture asks for while it is drawn (Window::showInk()): none, or a drawing's. The ink the
+/// window showed before (a preview's, Window::shownInk()) is the person's view, never a peer's, so it is hidden for the
+/// picture and shown again after, whatever happens.
 class InkPicture {
 public:
-	/// Shows the ink, if there is any.
+	/// Shows the ink, if there is any, in place of the ink shown before.
 	/// @param window The window.
-	/// @param ink The ink, as SVG path data in window units; empty for none, and then nothing is shown or hidden.
-	InkPicture(Window& window, const std::string& ink) : window_(window), shown_(!ink.empty()) {
-		if(shown_) window_.showInk(ink, SketchOptions{}.color);
+	/// @param ink The ink, as SVG path data in window units; empty for none.
+	InkPicture(Window& window, const std::string& ink)
+	    : window_(window), before_(window.shownInk()), beforeColor_(window.shownInkColor()) {
+		if(!ink.empty()) window_.showInk(ink, SketchOptions{}.color);
+		else window_.hideInk();
 	}
 	InkPicture(const InkPicture&) = delete;
 	InkPicture& operator=(const InkPicture&) = delete;
 	InkPicture(InkPicture&&) = delete;
 	InkPicture& operator=(InkPicture&&) = delete;
-	/// Hides the ink.
+	/// Shows again the ink shown before, or none.
+	// NOLINTNEXTLINE(bugprone-exception-escape): showInk() throws only if memory runs out
 	~InkPicture() {
-		if(shown_) window_.hideInk();
+		if(before_.empty()) window_.hideInk();
+		else if(before_ != window_.shownInk()) window_.showInk(before_, beforeColor_);
 	}
 
 private:
-	Window& window_; ///< The window.
-	bool shown_;     ///< Whether ink is shown.
+	Window& window_;     ///< The window.
+	std::string before_; ///< The ink shown before, or empty.
+	Color beforeColor_;  ///< Its colour.
 };
 
 /// A drawing the engine keeps, by its pick id: among the person's picks (format::Runtime::picks()), else among the
@@ -158,7 +165,7 @@ public:
 		images.rendering_ = true;
 		images.runtime_.setHandlersSuspended(true); // until the screen is put back
 		unlensed = true;                            // before: put back even if leaving them out throws
-		images.runtime_.setLensesDrawn(false); // the form: FormPicture, around the drawing
+		images.runtime_.setLensesDrawn(false);      // the form: FormPicture, around the drawing
 	}
 
 private:

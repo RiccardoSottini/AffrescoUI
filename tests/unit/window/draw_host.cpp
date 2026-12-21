@@ -155,8 +155,8 @@ TEST_CASE("draw host: the Toolbox offers Draw only with the assistant's draw act
 
 TEST_CASE("draw host: a drawing's ink shows over the preview of a proposal that answers it, and goes after") {
 	affresco::Application app({nullptr, true});
+	affresco::test::MemoryChannel agent; // before the screen, which it must outlive
 	affresco::Screen screen = affresco::Screen::fromString(drawingScreen, {});
-	affresco::test::MemoryChannel agent;
 	screen.connect(agent, "agent");
 	Window& window = screen.createWindow(app);
 	window.morph().setEnabled(false); // the frames compared are settled ones

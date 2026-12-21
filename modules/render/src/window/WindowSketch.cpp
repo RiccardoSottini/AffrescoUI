@@ -311,12 +311,15 @@ void Window::showInk(std::string_view svgPath, Color color) {
 	ink->setStrokeStyle(std::move(style));
 	ink->attachTo(this);
 	shownInk_ = std::move(ink);
+	shownInkPath_ = svgPath;
+	shownInkColor_ = color;
 	requestLayout();
 }
 
 void Window::hideInk() {
 	if(!shownInk_) return;
 	shownInk_.reset();
+	shownInkPath_.clear();
 	requestLayout();
 }
 

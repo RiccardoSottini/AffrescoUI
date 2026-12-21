@@ -499,6 +499,12 @@ public:
 	void showInk(std::string_view svgPath, Color color);
 	/// Hides the ink showInk() shows; nothing if none is shown.
 	void hideInk();
+	/// The ink showInk() shows, as it was given, so a picture can hide it and show it again after.
+	/// @return Its SVG path data; empty if none is shown.
+	[[nodiscard]] const std::string& shownInk() const noexcept { return shownInkPath_; }
+	/// The colour of the ink showInk() shows.
+	/// @return It; meaningless if none is shown.
+	[[nodiscard]] Color shownInkColor() const noexcept { return shownInkColor_; }
 
 	/// Offers the person options by a part of the window, with choices under them, in a mode the window owns, as
 	/// pick() does: the person chooses or closes it.
@@ -1366,6 +1372,8 @@ private:
 	};
 	std::vector<SketchResult> sketchResults_; ///< Drawings that ended, whose callbacks are still to run.
 	std::unique_ptr<Panel> shownInk_;         ///< The ink showInk() shows, or nullptr.
+	std::string shownInkPath_;                ///< Its path data as given; empty while shownInk_ is nullptr.
+	Color shownInkColor_{};                   ///< Its colour.
 	struct Choosing;                          ///< The choice open (Choosing.hpp).
 	std::unique_ptr<Choosing> choosing_;      ///< It, while it is open.
 	struct Marking;                           ///< The mark shown (Choosing.hpp).

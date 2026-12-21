@@ -88,7 +88,7 @@ validate: passes
 == arcadia/lisp | a state key read renamed
 check: components.assistantProposal.node.children[4].opacity: 'state.renamed_assistant' doesn't exist (state has assistant, hubTab, hubPosts, hubShots, hubPost, hubShot, hubDraft, hubReplies, hubVoted, code, addGame, backup, ...)
 rules: components.assistantProposal.node.children[4].opacity: 'state.renamed_assistant' doesn't exist (state has assistant, hubTab, hubPosts, hubShots, hubPost, hubShot, hubDraft, hubReplies, hubVoted, code, addGame, backup, ...)
-== arcadia/lisp | actions.exitApp deleted
+== arcadia/lisp | actions.restore deleted
 == arcadia/lisp | components.offlinePage deleted
 check: root.children[0].children[2].children[4].use: unknown component 'offlinePage' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, hubPage, codeDialog, addGameDialog, ...)
 rules: root.children[0].children[2].children[4].use: unknown component 'offlinePage' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, hubPage, codeDialog, addGameDialog, ...)
@@ -148,8 +148,8 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: components.assistantProposal.node.children[4].opacity: 'state.renamed_assistant' doesn't exist (state has assistant, hubTab, hubPosts, hubShots, hubPost, hubShot, hubDraft, hubReplies, hubVoted, code, addGame, backup, ...)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: components.assistantProposal.node.children[4].opacity: 'state.renamed_assistant' doesn't exist (state has assistant, hubTab, hubPosts, hubShots, hubPost, hubShot, hubDraft, hubReplies, hubVoted, code, addGame, backup, ...)
 validate: throws: AffrescoUI lisp: "components.assistantProposal" is built by the program and written in the document differently: change its definition under /program
--- actions.exitApp deleted
-checkChange: passes
+-- actions.restore deleted
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
 checkOwnChange: passes
 validate: passes
 -- components.offlinePage deleted
@@ -172,7 +172,7 @@ validate: throws: AffrescoUI lisp: "strings.locale" is built by the program and 
 == calamaio/lisp | a state key read renamed
 check: root.children[0].dir: 'state.renamed_dir' doesn't exist (state has assistant, registers, regread, regTmp, rect, keyseq, kmacro, recenter, drag, home, files, bufs, ...)
 rules: root.children[0].dir: 'state.renamed_dir' doesn't exist (state has assistant, registers, regread, regTmp, rect, keyseq, kmacro, recenter, drag, home, files, bufs, ...)
-== calamaio/lisp | actions.yank deleted
+== calamaio/lisp | actions.tool-bar-mode deleted
 == calamaio/lisp | components.assistantPast deleted
 check: overlays.assistantPanel.children[2].children[0].children[2].use: unknown component 'assistantPast' (defined: assistantChip, assistantFile, assistantPointedChip, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, echoArea, completions, splash, frameMenuBar, ...)
 rules: overlays.assistantPanel.children[2].children[0].children[2].use: unknown component 'assistantPast' (defined: assistantChip, assistantFile, assistantPointedChip, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, echoArea, completions, splash, frameMenuBar, ...)
@@ -221,7 +221,7 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].dir: 'state.renamed_dir' doesn't exist (state has assistant, registers, regread, regTmp, rect, keyseq, kmacro, recenter, drag, home, files, bufs, ...)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].dir: 'state.renamed_dir' doesn't exist (state has assistant, registers, regread, regTmp, rect, keyseq, kmacro, recenter, drag, home, files, bufs, ...)
 validate: throws: AffrescoUI lisp: "root.children" is built by the program and written in the document differently: change its definition under /program
--- actions.yank deleted
+-- actions.tool-bar-mode deleted
 checkChange: passes
 checkOwnChange: passes
 validate: passes
@@ -241,7 +241,11 @@ validate: throws: AffrescoUI lisp: "strings.locale" is built by the program and 
 == code-editor/json | a state key read renamed
 check: computed.file: 'state.renamed_active' doesn't exist (state has assistant, dir, project, theme, zen, minimap, tabs, active, caret, command, expanded, sidebarOpen, ...)
 rules: computed.file: 'state.renamed_active' doesn't exist (state has assistant, dir, project, theme, zen, minimap, tabs, active, caret, command, expanded, sidebarOpen, ...)
-== code-editor/json | actions.assistant.denyRun deleted
+== code-editor/json | actions.assistant.keepCurrentPoints deleted
+check: actions.assistant.ask[1].run: unknown action 'assistant.keepCurrentPoints' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+check: actions.assistant.open[0].run: unknown action 'assistant.keepCurrentPoints' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+rules: actions.assistant.ask[1].run: unknown action 'assistant.keepCurrentPoints' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+rules: actions.assistant.open[0].run: unknown action 'assistant.keepCurrentPoints' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
 == code-editor/json | components.assistantPointedChip deleted
 check: overlays.assistantPanel.children[2].children[1].children[6].children[0].use: unknown component 'assistantPointedChip' (defined: assistantChip, assistantFile, assistantPast, assistantExtras)
 check: overlays.assistantPanel.children[3].children[0].children[0].children[0].children[0].use: unknown component 'assistantPointedChip' (defined: assistantChip, assistantFile, assistantPast, assistantExtras)
@@ -257,9 +261,9 @@ rules: root.children[2].children[9].style: unknown style 'findLabel' (defined: c
 == code-editor/json | a duplicate id
 check: root.children[16]: id 'panel-root' is taken by root (an id names one node: give this one another)
 rules: root.children[16]: id 'panel-root' is taken by root (an id names one node: give this one another)
-== code-editor/json | an unknown step in actions.assistant.denyRun
-check: actions.assistant.denyRun[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-rules: actions.assistant.denyRun[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+== code-editor/json | an unknown step in actions.assistant.keepCurrentPoints
+check: actions.assistant.keepCurrentPoints[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.assistant.keepCurrentPoints[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 == code-editor/json | an expression broken
 check: theme: in {{(computed.theme}}: expected ')' (at column 16)
 rules: theme: in {{(computed.theme}}: expected ')' (at column 16)
@@ -304,9 +308,9 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: computed.file: 'state.renamed_active' doesn't exist (state has assistant, dir, project, theme, zen, minimap, tabs, active, caret, command, expanded, sidebarOpen, ...)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: computed.file: 'state.renamed_active' doesn't exist (state has assistant, dir, project, theme, zen, minimap, tabs, active, caret, command, expanded, sidebarOpen, ...)
 validate: passes
--- actions.assistant.denyRun deleted
+-- actions.assistant.keepCurrentPoints deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
-checkOwnChange: passes
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.ask[1].run: unknown action 'assistant.keepCurrentPoints' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...); actions.assistant.open[0].run: unknown action 'assistant.keepCurrentPoints' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
 validate: passes
 -- components.assistantPointedChip deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
@@ -320,9 +324,9 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[16]: id 'panel-root' is taken by root (an id names one node: give this one another)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[16]: id 'panel-root' is taken by root (an id names one node: give this one another)
 validate: passes
--- an unknown step in actions.assistant.denyRun
-checkChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.denyRun[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.denyRun[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+-- an unknown step in actions.assistant.keepCurrentPoints
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.keepCurrentPoints[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.keepCurrentPoints[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 validate: passes
 -- an expression broken
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: in {{(computed.theme}}: expected ')' (at column 16)
@@ -332,7 +336,7 @@ validate: passes
 == code-editor/lisp | a state key read renamed
 check: root.children[0].dir: 'state.renamed_dir' doesn't exist (state has assistant, dir, project, theme, zen, minimap, tabs, active, caret, command, expanded, sidebarOpen, ...)
 rules: root.children[0].dir: 'state.renamed_dir' doesn't exist (state has assistant, dir, project, theme, zen, minimap, tabs, active, caret, command, expanded, sidebarOpen, ...)
-== code-editor/lisp | actions.paste deleted
+== code-editor/lisp | actions.toggleRuler deleted
 == code-editor/lisp | components.assistantExtras deleted
 check: overlays.assistantPanel.children[2].children[2].children[8].use: unknown component 'assistantExtras' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantProposal, assistantChange, assistantAction, assistantReviewRow)
 rules: overlays.assistantPanel.children[2].children[2].children[8].use: unknown component 'assistantExtras' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantProposal, assistantChange, assistantAction, assistantReviewRow)
@@ -390,7 +394,7 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].dir: 'state.renamed_dir' doesn't exist (state has assistant, dir, project, theme, zen, minimap, tabs, active, caret, command, expanded, sidebarOpen, ...)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].dir: 'state.renamed_dir' doesn't exist (state has assistant, dir, project, theme, zen, minimap, tabs, active, caret, command, expanded, sidebarOpen, ...)
 validate: throws: AffrescoUI lisp: "root.children" is built by the program and written in the document differently: change its definition under /program
--- actions.paste deleted
+-- actions.toggleRuler deleted
 checkChange: passes
 checkOwnChange: passes
 validate: passes
@@ -414,7 +418,11 @@ validate: throws: AffrescoUI lisp: "strings.locale" is built by the program and 
 == flow/json | a state key read renamed
 check: theme: 'state.renamed_theme' doesn't exist (state has assistant, shownColumn, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, milestoneDraft, ...)
 rules: theme: 'state.renamed_theme' doesn't exist (state has assistant, shownColumn, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, milestoneDraft, ...)
-== flow/json | actions.goToCard deleted
+== flow/json | actions.reorderCard deleted
+check: actions.moveDown.do[0].run: unknown action 'reorderCard' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+check: actions.moveUp.do[0].run: unknown action 'reorderCard' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+rules: actions.moveDown.do[0].run: unknown action 'reorderCard' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+rules: actions.moveUp.do[0].run: unknown action 'reorderCard' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
 == flow/json | components.barChart deleted
 check: root.children[2].children[1].children[0].children[1].use: unknown component 'barChart' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, pageHeader, progressBar, cycleStat, inboxPage, cyclesPage, projectsPage, issuePage, ...)
 rules: root.children[2].children[1].children[0].children[1].use: unknown component 'barChart' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, pageHeader, progressBar, cycleStat, inboxPage, cyclesPage, projectsPage, issuePage, ...)
@@ -424,9 +432,9 @@ rules: styles.chipOn.style: unknown style 'chip' (defined: propName, propValue, 
 == flow/json | a duplicate id
 check: root.children[19]: id 'panel-root' is taken by root (an id names one node: give this one another)
 rules: root.children[19]: id 'panel-root' is taken by root (an id names one node: give this one another)
-== flow/json | an unknown step in actions.goToCard
-check: actions.goToCard[11]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-rules: actions.goToCard[11]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+== flow/json | an unknown step in actions.reorderCard
+check: actions.reorderCard[5]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.reorderCard[5]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 == flow/json | an expression broken
 == flow/json | judged
 -- state.shownColumn set, the same shape
@@ -469,9 +477,9 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, shownColumn, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, milestoneDraft, ...)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, shownColumn, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, milestoneDraft, ...)
 validate: passes
--- actions.goToCard deleted
-checkChange: passes
-checkOwnChange: passes
+-- actions.reorderCard deleted
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.moveDown.do[0].run: unknown action 'reorderCard' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...); actions.moveUp.do[0].run: unknown action 'reorderCard' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
 validate: passes
 -- components.barChart deleted
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[2].children[1].children[0].children[1].use: unknown component 'barChart' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, pageHeader, progressBar, cycleStat, inboxPage, cyclesPage, projectsPage, issuePage, ...)
@@ -485,9 +493,9 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[19]: id 'panel-root' is taken by root (an id names one node: give this one another)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[19]: id 'panel-root' is taken by root (an id names one node: give this one another)
 validate: passes
--- an unknown step in actions.goToCard
-checkChange: throws: AffrescoUI screen: revision: the checker found: actions.goToCard[11]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.goToCard[11]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+-- an unknown step in actions.reorderCard
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.reorderCard[5]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.reorderCard[5]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 validate: passes
 -- an expression broken
 checkChange: passes
@@ -497,7 +505,7 @@ validate: passes
 == flow/lisp | a state key read renamed
 check: theme: 'state.renamed_theme' doesn't exist (state has assistant, shownColumn, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, milestoneDraft, ...)
 rules: theme: 'state.renamed_theme' doesn't exist (state has assistant, shownColumn, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, milestoneDraft, ...)
-== flow/lisp | actions.assistant.unattach deleted
+== flow/lisp | actions.assistant.openChanges deleted
 == flow/lisp | components.layoutChoice deleted
 check: root.children[1].children[1].children[0].children[1].children[0].use: unknown component 'layoutChoice' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, pageHeader, progressBar, cycleStat, ...)
 check: root.children[1].children[1].children[0].children[1].children[1].use: unknown component 'layoutChoice' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, pageHeader, progressBar, cycleStat, ...)
@@ -559,9 +567,9 @@ rules: root.children[18].children[0].children[5].style: unknown style 'propValue
 == flow/lisp | a duplicate id
 check: root.children[19]: id 'panel-root' is taken by root (an id names one node: give this one another)
 rules: root.children[19]: id 'panel-root' is taken by root (an id names one node: give this one another)
-== flow/lisp | an unknown step in actions.assistant.unattach
-check: actions.assistant.unattach[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-rules: actions.assistant.unattach[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+== flow/lisp | an unknown step in actions.assistant.openChanges
+check: actions.assistant.openChanges[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.assistant.openChanges[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 == flow/lisp | an expression broken
 == flow/lisp | judged
 -- state.shownColumn set, the same shape
@@ -604,8 +612,8 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, shownColumn, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, milestoneDraft, ...)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, shownColumn, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, milestoneDraft, ...)
 validate: throws: AffrescoUI lisp: "theme" is built by the program and written in the document differently: change its definition under /program
--- actions.assistant.unattach deleted
-checkChange: passes
+-- actions.assistant.openChanges deleted
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
 checkOwnChange: passes
 validate: passes
 -- components.layoutChoice deleted
@@ -620,10 +628,10 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[19]: id 'panel-root' is taken by root (an id names one node: give this one another)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[19]: id 'panel-root' is taken by root (an id names one node: give this one another)
 validate: throws: AffrescoUI lisp: "root.children" is built by the program and written in the document differently: change its definition under /program
--- an unknown step in actions.assistant.unattach
-checkChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.unattach[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.unattach[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-validate: throws: AffrescoUI lisp: "actions.assistant.unattach" is built by the program and written in the document differently: change its definition under /program
+-- an unknown step in actions.assistant.openChanges
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.openChanges[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.openChanges[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+validate: throws: AffrescoUI lisp: "actions.assistant.openChanges" is built by the program and written in the document differently: change its definition under /program
 -- an expression broken
 checkChange: passes
 checkOwnChange: passes
@@ -632,28 +640,28 @@ validate: throws: AffrescoUI lisp: "strings.locale" is built by the program and 
 == forge/json | a state key read renamed
 check: theme: 'state.renamed_theme' doesn't exist (state has assistant, closedTabs, editorMenu, outline, outlineSymbols, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, agent, ...)
 rules: theme: 'state.renamed_theme' doesn't exist (state has assistant, closedTabs, editorMenu, outline, outlineSymbols, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, agent, ...)
-== forge/json | actions.debugEnd deleted
-check: actions.debugEvent[6].then[0].run: unknown action 'debugEnd' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
-check: actions.debugOnDisconnect[0].run: unknown action 'debugEnd' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
-check: actions.debugRefused[2].else[0].then[0].run: unknown action 'debugEnd' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
-check: actions.debugRefused[2].then[0].run: unknown action 'debugEnd' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
-check: actions.debugSubscribe[0].else[0].onError[0].run: unknown action 'debugEnd' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
-check: actions.debugSubscribe[0].then[0].onError[0].run: unknown action 'debugEnd' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
-rules: actions.debugEvent[6].then[0].run: unknown action 'debugEnd' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
-rules: actions.debugOnDisconnect[0].run: unknown action 'debugEnd' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
-rules: actions.debugRefused[2].else[0].then[0].run: unknown action 'debugEnd' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
-rules: actions.debugRefused[2].then[0].run: unknown action 'debugEnd' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
-rules: actions.debugSubscribe[0].else[0].onError[0].run: unknown action 'debugEnd' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
-rules: actions.debugSubscribe[0].then[0].onError[0].run: unknown action 'debugEnd' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+== forge/json | actions.agentLog deleted
+check: actions.agentAccept.do[2].run: unknown action 'agentLog' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+check: actions.agentAsk.do[3].run: unknown action 'agentLog' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+check: actions.agentReject.do[1].then[1].run: unknown action 'agentLog' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+check: actions.forgeAgent:error[0].run: unknown action 'agentLog' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+check: actions.forgeAgent:reply[0].run: unknown action 'agentLog' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+check: actions.forgeAgent:review[0].then[0].run: unknown action 'agentLog' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+rules: actions.agentAccept.do[2].run: unknown action 'agentLog' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+rules: actions.agentAsk.do[3].run: unknown action 'agentLog' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+rules: actions.agentReject.do[1].then[1].run: unknown action 'agentLog' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+rules: actions.forgeAgent:error[0].run: unknown action 'agentLog' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+rules: actions.forgeAgent:reply[0].run: unknown action 'agentLog' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+rules: actions.forgeAgent:review[0].then[0].run: unknown action 'agentLog' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
 == forge/json | components.forgeLsp deleted
 check: root.children[5].use: unknown component 'forgeLsp' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, forgeConflictButton, forgeConflictBar, forgeEditorMenu, forgeSecondarySideBar, forgeBreadcrumbs, forgeSettingsJsonPage, forgeKeybindingsJsonPage, ...)
 rules: root.children[5].use: unknown component 'forgeLsp' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, forgeConflictButton, forgeConflictBar, forgeEditorMenu, forgeSecondarySideBar, forgeBreadcrumbs, forgeSettingsJsonPage, forgeKeybindingsJsonPage, ...)
 == forge/json | a duplicate id
 check: root.children[8]: id 'root' is taken by root (an id names one node: give this one another)
 rules: root.children[8]: id 'root' is taken by root (an id names one node: give this one another)
-== forge/json | an unknown step in actions.debugEnd
-check: actions.debugEnd[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-rules: actions.debugEnd[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+== forge/json | an unknown step in actions.agentLog
+check: actions.agentLog[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.agentLog[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 == forge/json | an expression broken
 check: theme: in {{(state.theme}}: expected ')' (at column 13)
 rules: theme: in {{(state.theme}}: expected ')' (at column 13)
@@ -698,9 +706,9 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, closedTabs, editorMenu, outline, outlineSymbols, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, agent, ...)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, closedTabs, editorMenu, outline, outlineSymbols, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, agent, ...)
 validate: passes
--- actions.debugEnd deleted
+-- actions.agentLog deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.debugEvent[6].then[0].run: unknown action 'debugEnd' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...); actions.debugOnDisconnect[0].run: unknown action 'debugEnd' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...); actions.debugRefused[2].else[0].then[0].run: unknown action 'debugEnd' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...); actions.debugRefused[2].then[0].run: unknown action 'debugEnd' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...); actions.debugSubscribe[0].else[0].onError[0].run: unknown action 'debugEnd' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...); actions.debugSubscribe[0].then[0].onError[0].run: unknown action 'debugEnd' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.agentAccept.do[2].run: unknown action 'agentLog' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...); actions.agentAsk.do[3].run: unknown action 'agentLog' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...); actions.agentReject.do[1].then[1].run: unknown action 'agentLog' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...); actions.forgeAgent:error[0].run: unknown action 'agentLog' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...); actions.forgeAgent:reply[0].run: unknown action 'agentLog' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...); actions.forgeAgent:review[0].then[0].run: unknown action 'agentLog' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
 validate: passes
 -- components.forgeLsp deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
@@ -710,9 +718,9 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[8]: id 'root' is taken by root (an id names one node: give this one another)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[8]: id 'root' is taken by root (an id names one node: give this one another)
 validate: passes
--- an unknown step in actions.debugEnd
-checkChange: throws: AffrescoUI screen: revision: the checker found: actions.debugEnd[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.debugEnd[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+-- an unknown step in actions.agentLog
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.agentLog[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.agentLog[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 validate: passes
 -- an expression broken
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: in {{(state.theme}}: expected ')' (at column 13)
@@ -722,7 +730,7 @@ validate: passes
 == forge/lisp | a state key read renamed
 check: theme: 'state.renamed_theme' doesn't exist (state has assistant, outline, outlineSymbols, closedTabs, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, agent, features, ...)
 rules: theme: 'state.renamed_theme' doesn't exist (state has assistant, outline, outlineSymbols, closedTabs, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, agent, features, ...)
-== forge/lisp | actions.scmDiscard deleted
+== forge/lisp | actions.debugContinue deleted
 == forge/lisp | components.forgeInset deleted
 check: components.forgeDebugView.node.children[1].children[1].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
 check: components.forgeDebugView.node.children[8].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
@@ -793,8 +801,8 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, outline, outlineSymbols, closedTabs, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, agent, features, ...)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, outline, outlineSymbols, closedTabs, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, agent, features, ...)
 validate: throws: AffrescoUI lisp: "theme" is built by the program and written in the document differently: change its definition under /program
--- actions.scmDiscard deleted
-checkChange: passes
+-- actions.debugContinue deleted
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
 checkOwnChange: passes
 validate: passes
 -- components.forgeInset deleted
@@ -813,9 +821,9 @@ validate: throws: AffrescoUI lisp: "window.menuBar" is built by the program and 
 == haven/json | a state key read renamed
 check: computed.sideWidth: 'state.renamed_sidebarCollapsed' doesn't exist (state has editing, dashMenu, cards, cardEdit, hiddenCards, addCardOpen, sidebarCollapsed, alarmCode, settingsView, langMenu, genMenu, devTab, ...)
 rules: computed.sideWidth: 'state.renamed_sidebarCollapsed' doesn't exist (state has editing, dashMenu, cards, cardEdit, hiddenCards, addCardOpen, sidebarCollapsed, alarmCode, settingsView, langMenu, genMenu, devTab, ...)
-== haven/json | actions.goHistory deleted
-check: keys.mod+6: unknown action 'goHistory' (defined: editDashboard, hideCard, addCard, doneEditing, editCard, showCardCode, showCardForm, saveCard, openEntity, searchEntities, toggleSidebar, armAlarm, ...)
-rules: keys.mod+6: unknown action 'goHistory' (defined: editDashboard, hideCard, addCard, doneEditing, editCard, showCardCode, showCardForm, saveCard, openEntity, searchEntities, toggleSidebar, armAlarm, ...)
+== haven/json | actions.assistant.unpoint deleted
+check: components.assistantPointedChip.node.children[4].onClick[0].run: unknown action 'assistant.unpoint' (did you mean 'assistant.point'?)
+rules: components.assistantPointedChip.node.children[4].onClick[0].run: unknown action 'assistant.unpoint' (did you mean 'assistant.point'?)
 == haven/json | components.simulator deleted
 check: root.children[0].children[19].use: unknown component 'simulator' (defined: editFrame, pill, cardEditor, sideItem, quickPick, popMenu, levelBar, snackbar, viewTab, alarmTile, alarmKeypad, newDeviceDialog, ...)
 rules: root.children[0].children[19].use: unknown component 'simulator' (defined: editFrame, pill, cardEditor, sideItem, quickPick, popMenu, levelBar, snackbar, viewTab, alarmTile, alarmKeypad, newDeviceDialog, ...)
@@ -825,6 +833,9 @@ rules: components.planPage.node.children[0].style: unknown style 'pageTitle' (de
 == haven/json | a duplicate id
 check: root.children[1]: id 'panel-root' is taken by root (an id names one node: give this one another)
 rules: root.children[1]: id 'panel-root' is taken by root (an id names one node: give this one another)
+== haven/json | an unknown step in actions.assistant.unpoint
+check: actions.assistant.unpoint[4]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.assistant.unpoint[4]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 == haven/json | an expression broken
 == haven/json | judged
 -- state.editing set, the same shape
@@ -867,9 +878,9 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: computed.sideWidth: 'state.renamed_sidebarCollapsed' doesn't exist (state has editing, dashMenu, cards, cardEdit, hiddenCards, addCardOpen, sidebarCollapsed, alarmCode, settingsView, langMenu, genMenu, devTab, ...)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: computed.sideWidth: 'state.renamed_sidebarCollapsed' doesn't exist (state has editing, dashMenu, cards, cardEdit, hiddenCards, addCardOpen, sidebarCollapsed, alarmCode, settingsView, langMenu, genMenu, devTab, ...)
 validate: passes
--- actions.goHistory deleted
+-- actions.assistant.unpoint deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: keys.mod+6: unknown action 'goHistory' (defined: editDashboard, hideCard, addCard, doneEditing, editCard, showCardCode, showCardForm, saveCard, openEntity, searchEntities, toggleSidebar, armAlarm, ...)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: components.assistantPointedChip.node.children[4].onClick[0].run: unknown action 'assistant.unpoint' (did you mean 'assistant.point'?)
 validate: passes
 -- components.simulator deleted
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[19].use: unknown component 'simulator' (defined: editFrame, pill, cardEditor, sideItem, quickPick, popMenu, levelBar, snackbar, viewTab, alarmTile, alarmKeypad, newDeviceDialog, ...)
@@ -883,6 +894,10 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'panel-root' is taken by root (an id names one node: give this one another)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'panel-root' is taken by root (an id names one node: give this one another)
 validate: passes
+-- an unknown step in actions.assistant.unpoint
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.unpoint[4]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.unpoint[4]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+validate: passes
 -- an expression broken
 checkChange: passes
 checkOwnChange: passes
@@ -891,7 +906,7 @@ validate: passes
 == haven/lisp | a state key read renamed
 check: root.children[0].children[0].children[3].children[1].isOpen: 'state.renamed_notificationsOpen' doesn't exist (state has assistant, security, securityModes, alarmCode, notifications, notificationsOpen, notifyCount, tick, settingsView, langMenu, genMenu, devTab, ...)
 rules: root.children[0].children[0].children[3].children[1].isOpen: 'state.renamed_notificationsOpen' doesn't exist (state has assistant, security, securityModes, alarmCode, notifications, notificationsOpen, notifyCount, tick, settingsView, langMenu, genMenu, devTab, ...)
-== haven/lisp | actions.goAutomations deleted
+== haven/lisp | actions.assistant.loadModels deleted
 == haven/lisp | components.assistantExtras deleted
 check: overlays.assistantPanel.children[2].children[2].children[8].use: unknown component 'assistantExtras' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantProposal, assistantChange, assistantAction, assistantReviewRow, alarmTile, alarmKeypad, notificationsPanel, simulator, ...)
 rules: overlays.assistantPanel.children[2].children[2].children[8].use: unknown component 'assistantExtras' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantProposal, assistantChange, assistantAction, assistantReviewRow, alarmTile, alarmKeypad, notificationsPanel, simulator, ...)
@@ -997,6 +1012,9 @@ rules: root.children[0].children[1].children[5].children[1].children[0].children
 == haven/lisp | a duplicate id
 check: root.children[1]: id 'panel-root' is taken by root (an id names one node: give this one another)
 rules: root.children[1]: id 'panel-root' is taken by root (an id names one node: give this one another)
+== haven/lisp | an unknown step in actions.assistant.loadModels
+check: actions.assistant.loadModels[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.assistant.loadModels[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 == haven/lisp | an expression broken
 == haven/lisp | judged
 -- state.security set, the same shape
@@ -1039,8 +1057,8 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[0].children[3].children[1].isOpen: 'state.renamed_notificationsOpen' doesn't exist (state has assistant, security, securityModes, alarmCode, notifications, notificationsOpen, notifyCount, tick, settingsView, langMenu, genMenu, devTab, ...)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[0].children[3].children[1].isOpen: 'state.renamed_notificationsOpen' doesn't exist (state has assistant, security, securityModes, alarmCode, notifications, notificationsOpen, notifyCount, tick, settingsView, langMenu, genMenu, devTab, ...)
 validate: throws: AffrescoUI lisp: "root.children" is built by the program and written in the document differently: change its definition under /program
--- actions.goAutomations deleted
-checkChange: passes
+-- actions.assistant.loadModels deleted
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
 checkOwnChange: passes
 validate: passes
 -- components.assistantExtras deleted
@@ -1055,6 +1073,10 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'panel-root' is taken by root (an id names one node: give this one another)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'panel-root' is taken by root (an id names one node: give this one another)
 validate: throws: AffrescoUI lisp: "root.children" is built by the program and written in the document differently: change its definition under /program
+-- an unknown step in actions.assistant.loadModels
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.loadModels[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.loadModels[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+validate: throws: AffrescoUI lisp: "actions.assistant.loadModels" is built by the program and written in the document differently: change its definition under /program
 -- an expression broken
 checkChange: passes
 checkOwnChange: passes
@@ -1245,9 +1267,13 @@ checkOwnChange: passes
 validate: throws: AffrescoUI lisp: "strings.locale" is built by the program and written in the document differently: change its definition under /program
 == modello/json
 == modello/json | a state key read renamed
-== modello/json | actions.toggleToolbar deleted
-check: keys.t.do: unknown action 'toggleToolbar' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
-rules: keys.t.do: unknown action 'toggleToolbar' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+== modello/json | actions.selectNode deleted
+check: actions.pick[10].run: unknown action 'selectNode' (did you mean 'selectNone'?)
+check: components.outlinerRow.node.onClick[0].then[0].run: unknown action 'selectNode' (did you mean 'selectNone'?)
+check: components.outlinerRow.node.onContextMenu[1].then[0].then[0].run: unknown action 'selectNode' (did you mean 'selectNone'?)
+rules: actions.pick[10].run: unknown action 'selectNode' (did you mean 'selectNone'?)
+rules: components.outlinerRow.node.onClick[0].then[0].run: unknown action 'selectNode' (did you mean 'selectNone'?)
+rules: components.outlinerRow.node.onContextMenu[1].then[0].then[0].run: unknown action 'selectNode' (did you mean 'selectNone'?)
 == modello/json | components.searchField deleted
 check: components.outlinerArea.node.children[0].children[3].with.bind: unknown parameter 'bind' of component 'searchField' (it takes name, placeholder, width, height, label, clearLabel, run, color, textColor, dimColor, borderColor, focusColor)
 check: components.propertiesArea.node.children[0].children[2].with.bind: unknown parameter 'bind' of component 'searchField' (it takes name, placeholder, width, height, label, clearLabel, run, color, textColor, dimColor, borderColor, focusColor)
@@ -1256,6 +1282,9 @@ rules: components.propertiesArea.node.children[0].children[2].with.bind: unknown
 == modello/json | a duplicate id
 check: root.children[7]: id 'root' is taken by root (an id names one node: give this one another)
 rules: root.children[7]: id 'root' is taken by root (an id names one node: give this one another)
+== modello/json | an unknown step in actions.selectNode
+check: actions.selectNode[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.selectNode[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 == modello/json | an expression broken
 check: theme: in {{(state.theme}}: expected ')' (at column 13)
 rules: theme: in {{(state.theme}}: expected ')' (at column 13)
@@ -1300,9 +1329,9 @@ validate: passes
 checkChange: passes
 checkOwnChange: passes
 validate: passes
--- actions.toggleToolbar deleted
+-- actions.selectNode deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: keys.t.do: unknown action 'toggleToolbar' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.pick[10].run: unknown action 'selectNode' (did you mean 'selectNone'?); components.outlinerRow.node.onClick[0].then[0].run: unknown action 'selectNode' (did you mean 'selectNone'?); components.outlinerRow.node.onContextMenu[1].then[0].then[0].run: unknown action 'selectNode' (did you mean 'selectNone'?)
 validate: passes
 -- components.searchField deleted
 checkChange: throws: AffrescoUI screen: revision: the checker found: components.outlinerArea.node.children[0].children[3].with.bind: unknown parameter 'bind' of component 'searchField' (it takes name, placeholder, width, height, label, clearLabel, run, color, textColor, dimColor, borderColor, focusColor); components.propertiesArea.node.children[0].children[2].with.bind: unknown parameter 'bind' of component 'searchField' (it takes name, placeholder, width, height, label, clearLabel, run, color, textColor, dimColor, borderColor, focusColor)
@@ -1312,6 +1341,10 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[7]: id 'root' is taken by root (an id names one node: give this one another)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[7]: id 'root' is taken by root (an id names one node: give this one another)
 validate: passes
+-- an unknown step in actions.selectNode
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.selectNode[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.selectNode[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+validate: passes
 -- an expression broken
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: in {{(state.theme}}: expected ')' (at column 13)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: in {{(state.theme}}: expected ')' (at column 13)
@@ -1320,7 +1353,7 @@ validate: passes
 == modello/lisp | a state key read renamed
 check: theme: 'state.renamed_theme' doesn't exist (state has scenes, activeScene, sceneStore, edit, proportional, proportionalSize, assistant, theme, workspace, menuBar, open, sizes, ...)
 rules: theme: 'state.renamed_theme' doesn't exist (state has scenes, activeScene, sceneStore, edit, proportional, proportionalSize, assistant, theme, workspace, menuBar, open, sizes, ...)
-== modello/lisp | actions.toggleProportional deleted
+== modello/lisp | actions.frameSelected deleted
 == modello/lisp | components.numberField deleted
 check: components.propertiesArea.node.children[2].children[13].children[1].use: unknown component 'numberField' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, imageArea, textArea, shaderArea, ...)
 check: components.propertiesArea.node.children[2].children[13].children[4].use: unknown component 'numberField' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, imageArea, textArea, shaderArea, ...)
@@ -1395,7 +1428,7 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has scenes, activeScene, sceneStore, edit, proportional, proportionalSize, assistant, theme, workspace, menuBar, open, sizes, ...)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has scenes, activeScene, sceneStore, edit, proportional, proportionalSize, assistant, theme, workspace, menuBar, open, sizes, ...)
 validate: throws: AffrescoUI lisp: "theme" is built by the program and written in the document differently: change its definition under /program
--- actions.toggleProportional deleted
+-- actions.frameSelected deleted
 checkChange: passes
 checkOwnChange: passes
 validate: passes
@@ -1417,10 +1450,10 @@ rules: features.slideSorter.provides: the namespace 'slideSorter' is taken: the 
 check: theme: 'state.renamed_theme' doesn't exist (state has assistant, skyMode, sky, skyGrab, skyLayers, constellations, constellationLines, skyTrack, time, duration, playing, speed, ...)
 rules: features.slideSorter.provides: the namespace 'slideSorter' is taken: the app's state has 'slideSorter'
 rules: theme: 'state.renamed_theme' doesn't exist (state has assistant, skyMode, sky, skyGrab, skyLayers, constellations, constellationLines, skyTrack, time, duration, playing, speed, ...)
-== orrery/json | actions.skyAbove deleted
-check: root.children[0].children[1].children[1].children[0].children[1].onClick: unknown action 'skyAbove' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+== orrery/json | actions.deleteBookmark deleted
+check: root.children[0].children[1].children[0].children[6].children[2].children[1].children[1].onClick: unknown action 'deleteBookmark' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
 rules: features.slideSorter.provides: the namespace 'slideSorter' is taken: the app's state has 'slideSorter'
-rules: root.children[0].children[1].children[1].children[0].children[1].onClick: unknown action 'skyAbove' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+rules: root.children[0].children[1].children[0].children[6].children[2].children[1].children[1].onClick: unknown action 'deleteBookmark' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
 == orrery/json | components.assistantFile deleted
 check: components.assistantExtras.node.children[0].children[1].use: unknown component 'assistantFile' (defined: assistantChip, assistantPointedChip, assistantPast, assistantExtras, skyFromGround)
 check: overlays.assistantPanel.children[2].children[1].children[5].children[0].use: unknown component 'assistantFile' (defined: assistantChip, assistantPointedChip, assistantPast, assistantExtras, skyFromGround)
@@ -1482,9 +1515,9 @@ validate: throws: AffrescoUI screen: features.slideSorter.provides: the namespac
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, skyMode, sky, skyGrab, skyLayers, constellations, constellationLines, skyTrack, time, duration, playing, speed, ...)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, skyMode, sky, skyGrab, skyLayers, constellations, constellationLines, skyTrack, time, duration, playing, speed, ...)
 validate: throws: AffrescoUI screen: features.slideSorter.provides: the namespace 'slideSorter' is taken: the app's state has 'slideSorter'
--- actions.skyAbove deleted
+-- actions.deleteBookmark deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].children[1].children[0].children[1].onClick: unknown action 'skyAbove' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[1].children[0].children[6].children[2].children[1].children[1].onClick: unknown action 'deleteBookmark' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
 validate: throws: AffrescoUI screen: features.slideSorter.provides: the namespace 'slideSorter' is taken: the app's state has 'slideSorter'
 -- components.assistantFile deleted
 checkChange: throws: AffrescoUI screen: revision: the checker found: components.assistantExtras.node.children[0].children[1].use: unknown component 'assistantFile' (defined: assistantChip, assistantPointedChip, assistantPast, assistantExtras, skyFromGround); overlays.assistantPanel.children[2].children[1].children[5].children[0].use: unknown component 'assistantFile' (defined: assistantChip, assistantPointedChip, assistantPast, assistantExtras, skyFromGround); overlays.assistantPanel.children[3].children[0].children[1].children[0].children[0].use: unknown component 'assistantFile' (defined: assistantChip, assistantPointedChip, assistantPast, assistantExtras, skyFromGround)
@@ -1508,7 +1541,7 @@ rules: features.slideSorter.provides: the namespace 'slideSorter' is taken: the 
 check: theme: 'state.renamed_theme' doesn't exist (state has assistant, skyMode, sky, skyGrab, skyLayers, constellations, constellationLines, skyTrack, time, duration, playing, speed, ...)
 rules: features.slideSorter.provides: the namespace 'slideSorter' is taken: the app's state has 'slideSorter'
 rules: theme: 'state.renamed_theme' doesn't exist (state has assistant, skyMode, sky, skyGrab, skyLayers, constellations, constellationLines, skyTrack, time, duration, playing, speed, ...)
-== orrery/lisp | actions.follow deleted
+== orrery/lisp | actions.assistant.history deleted
 rules: features.slideSorter.provides: the namespace 'slideSorter' is taken: the app's state has 'slideSorter'
 == orrery/lisp | components.assistantPast deleted
 check: overlays.assistantPanel.children[2].children[0].children[2].use: unknown component 'assistantPast' (defined: assistantChip, assistantFile, assistantPointedChip, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, skyFromGround)
@@ -1522,6 +1555,10 @@ rules: root.children[0].children[1].children[1].children[2].children[0].style: u
 check: root.children[3]: id 'root' is taken by root (an id names one node: give this one another)
 rules: features.slideSorter.provides: the namespace 'slideSorter' is taken: the app's state has 'slideSorter'
 rules: root.children[3]: id 'root' is taken by root (an id names one node: give this one another)
+== orrery/lisp | an unknown step in actions.assistant.history
+check: actions.assistant.history[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: features.slideSorter.provides: the namespace 'slideSorter' is taken: the app's state has 'slideSorter'
+rules: actions.assistant.history[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 == orrery/lisp | an expression broken
 check: window.title: in {{(t('app.title')}}: expected ')' (at column 16)
 rules: features.slideSorter.provides: the namespace 'slideSorter' is taken: the app's state has 'slideSorter'
@@ -1567,7 +1604,7 @@ validate: throws: AffrescoUI screen: features.slideSorter.provides: the namespac
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, skyMode, sky, skyGrab, skyLayers, constellations, constellationLines, skyTrack, time, duration, playing, speed, ...)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, skyMode, sky, skyGrab, skyLayers, constellations, constellationLines, skyTrack, time, duration, playing, speed, ...)
 validate: throws: AffrescoUI lisp: "theme" is built by the program and written in the document differently: change its definition under /program
--- actions.follow deleted
+-- actions.assistant.history deleted
 checkChange: passes
 checkOwnChange: passes
 validate: throws: AffrescoUI screen: features.slideSorter.provides: the namespace 'slideSorter' is taken: the app's state has 'slideSorter'
@@ -1583,6 +1620,10 @@ validate: throws: AffrescoUI screen: features.slideSorter.provides: the namespac
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[3]: id 'root' is taken by root (an id names one node: give this one another)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[3]: id 'root' is taken by root (an id names one node: give this one another)
 validate: throws: AffrescoUI lisp: "root.children" is built by the program and written in the document differently: change its definition under /program
+-- an unknown step in actions.assistant.history
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.history[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.history[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+validate: throws: AffrescoUI lisp: "actions.assistant.history" is built by the program and written in the document differently: change its definition under /program
 -- an expression broken
 checkChange: throws: AffrescoUI screen: revision: the checker found: window.title: in {{(t('app.title')}}: expected ')' (at column 16)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: window.title: in {{(t('app.title')}}: expected ')' (at column 16)
@@ -1591,9 +1632,9 @@ validate: throws: AffrescoUI lisp: "window.title" is built by the program and wr
 == sign-in/json | a state key read renamed
 check: theme: 'state.renamed_theme' doesn't exist (state has assistant, email, step, password, confirm, name, submitted, theme, locale, focus, showPassword, remember, ...)
 rules: theme: 'state.renamed_theme' doesn't exist (state has assistant, email, step, password, confirm, name, submitted, theme, locale, focus, showPassword, remember, ...)
-== sign-in/json | actions.removeEmail deleted
-check: screens.signedIn.children[0].children[5].children[1].children[1].children[1].children[4].onClick.run: unknown action 'removeEmail'
-rules: screens.signedIn.children[0].children[5].children[1].children[1].children[1].children[4].onClick.run: unknown action 'removeEmail'
+== sign-in/json | actions.saveProfile deleted
+check: screens.signedIn.children[0].children[5].children[1].children[0].children[5].children[0].onClick: unknown action 'saveProfile'
+rules: screens.signedIn.children[0].children[5].children[1].children[0].children[5].children[0].onClick: unknown action 'saveProfile'
 == sign-in/json | components.assistantPointedChip deleted
 check: overlays.assistantPanel.children[2].children[1].children[6].children[0].use: unknown component 'assistantPointedChip'
 check: overlays.assistantPanel.children[3].children[0].children[0].children[0].children[0].use: unknown component 'assistantPointedChip'
@@ -1605,9 +1646,9 @@ rules: screens.signedIn.children[0].style: unknown style 'accountCard'
 == sign-in/json | a duplicate id
 check: root.children[14]: id 'panel-root' is taken by root (an id names one node: give this one another)
 rules: root.children[14]: id 'panel-root' is taken by root (an id names one node: give this one another)
-== sign-in/json | an unknown step in actions.removeEmail
-check: actions.removeEmail[3]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-rules: actions.removeEmail[3]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+== sign-in/json | an unknown step in actions.saveProfile
+check: actions.saveProfile[3]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.saveProfile[3]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 == sign-in/json | an expression broken
 check: theme: in {{(state.theme}}: expected ')' (at column 13)
 rules: theme: in {{(state.theme}}: expected ')' (at column 13)
@@ -1652,9 +1693,9 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, email, step, password, confirm, name, submitted, theme, locale, focus, showPassword, remember, ...)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, email, step, password, confirm, name, submitted, theme, locale, focus, showPassword, remember, ...)
 validate: passes
--- actions.removeEmail deleted
+-- actions.saveProfile deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: screens.signedIn.children[0].children[5].children[1].children[1].children[1].children[4].onClick.run: unknown action 'removeEmail'
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: screens.signedIn.children[0].children[5].children[1].children[0].children[5].children[0].onClick: unknown action 'saveProfile'
 validate: passes
 -- components.assistantPointedChip deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
@@ -1668,9 +1709,9 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[14]: id 'panel-root' is taken by root (an id names one node: give this one another)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[14]: id 'panel-root' is taken by root (an id names one node: give this one another)
 validate: passes
--- an unknown step in actions.removeEmail
-checkChange: throws: AffrescoUI screen: revision: the checker found: actions.removeEmail[3]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.removeEmail[3]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+-- an unknown step in actions.saveProfile
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.saveProfile[3]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.saveProfile[3]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 validate: passes
 -- an expression broken
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: in {{(state.theme}}: expected ')' (at column 13)
@@ -1678,7 +1719,7 @@ checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: i
 validate: passes
 == sign-in/lisp
 == sign-in/lisp | a state key read renamed
-== sign-in/lisp | actions.assistant.copy deleted
+== sign-in/lisp | actions.assistant.reject deleted
 == sign-in/lisp | components.assistantFile deleted
 check: components.assistantExtras.node.children[0].children[1].use: unknown component 'assistantFile'
 check: overlays.assistantPanel.children[2].children[2].children[6].children[0].use: unknown component 'assistantFile'
@@ -1690,9 +1731,9 @@ rules: overlays.assistantPanel.children[3].children[0].children[1].children[0].c
 == sign-in/lisp | a duplicate id
 check: root.children[14]: id 'panel-root' is taken by root (an id names one node: give this one another)
 rules: root.children[14]: id 'panel-root' is taken by root (an id names one node: give this one another)
-== sign-in/lisp | an unknown step in actions.assistant.copy
-check: actions.assistant.copy[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-rules: actions.assistant.copy[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+== sign-in/lisp | an unknown step in actions.assistant.reject
+check: actions.assistant.reject[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.assistant.reject[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 == sign-in/lisp | an expression broken
 check: window.title: in {{(t('windowTitle')}}: expected ')' (at column 18)
 rules: window.title: in {{(t('windowTitle')}}: expected ')' (at column 18)
@@ -1737,8 +1778,8 @@ validate: passes
 checkChange: passes
 checkOwnChange: passes
 validate: throws: AffrescoUI lisp: "strings.locale" is built by the program and written in the document differently: change its definition under /program
--- actions.assistant.copy deleted
-checkChange: passes
+-- actions.assistant.reject deleted
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
 checkOwnChange: passes
 validate: passes
 -- components.assistantFile deleted
@@ -1753,10 +1794,10 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[14]: id 'panel-root' is taken by root (an id names one node: give this one another)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[14]: id 'panel-root' is taken by root (an id names one node: give this one another)
 validate: throws: AffrescoUI lisp: "root.children" is built by the program and written in the document differently: change its definition under /program
--- an unknown step in actions.assistant.copy
-checkChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.copy[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.copy[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-validate: throws: AffrescoUI lisp: "actions.assistant.copy" is built by the program and written in the document differently: change its definition under /program
+-- an unknown step in actions.assistant.reject
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.reject[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.reject[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+validate: throws: AffrescoUI lisp: "actions.assistant.reject" is built by the program and written in the document differently: change its definition under /program
 -- an expression broken
 checkChange: throws: AffrescoUI screen: revision: the checker found: window.title: in {{(t('windowTitle')}}: expected ')' (at column 18)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: window.title: in {{(t('windowTitle')}}: expected ')' (at column 18)
@@ -1765,7 +1806,13 @@ validate: throws: AffrescoUI lisp: "window.title" is built by the program and wr
 == sinopia/json | a state key read renamed
 check: theme: 'state.renamed_theme' doesn't exist (state has assistant, inkTool, inkColor, inkWidth, stroke, strokeFrom, sidePane, commentFocus, naming, drop, search, colors, ...)
 rules: theme: 'state.renamed_theme' doesn't exist (state has assistant, inkTool, inkColor, inkWidth, stroke, strokeFrom, sidePane, commentFocus, naming, drop, search, colors, ...)
-== sinopia/json | actions.togglePresenterView deleted
+== sinopia/json | actions.insertTextBox deleted
+check: components.tabHome.node.children[4].children[0].children[0].children[0].onClick[0].then[0].run: unknown action 'insertTextBox' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+check: components.tabInsert.node.children[6].children[0].onClick: unknown action 'insertTextBox' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+check: components.tabShapeFormat.node.children[0].children[0].children[0].children[0].onClick[0].then[0].run: unknown action 'insertTextBox' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+rules: components.tabHome.node.children[4].children[0].children[0].children[0].onClick[0].then[0].run: unknown action 'insertTextBox' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+rules: components.tabInsert.node.children[6].children[0].onClick: unknown action 'insertTextBox' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+rules: components.tabShapeFormat.node.children[0].children[0].children[0].children[0].onClick[0].then[0].run: unknown action 'insertTextBox' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
 == sinopia/json | components.rbBig deleted
 check: components.fadeOptions.node.use: unknown component 'rbBig' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, tabInk, inkLayer, tabRecord, tabCheck, tabHelp, sidePane, commentsList, ...)
 check: components.inkConvert.node.children[0].use: unknown component 'rbBig'
@@ -1907,9 +1954,9 @@ rules: root.children[0].children[0].children[5].style: unknown style 'tabOn' (di
 == sinopia/json | a duplicate id
 check: root.children[4]: id 'root' is taken by root (an id names one node: give this one another)
 rules: root.children[4]: id 'root' is taken by root (an id names one node: give this one another)
-== sinopia/json | an unknown step in actions.togglePresenterView
-check: actions.togglePresenterView[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-rules: actions.togglePresenterView[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+== sinopia/json | an unknown step in actions.insertTextBox
+check: actions.insertTextBox[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.insertTextBox[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 == sinopia/json | an expression broken
 check: theme: in {{(state.theme}}: expected ')' (at column 13)
 rules: theme: in {{(state.theme}}: expected ')' (at column 13)
@@ -1954,9 +2001,9 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, inkTool, inkColor, inkWidth, stroke, strokeFrom, sidePane, commentFocus, naming, drop, search, colors, ...)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, inkTool, inkColor, inkWidth, stroke, strokeFrom, sidePane, commentFocus, naming, drop, search, colors, ...)
 validate: passes
--- actions.togglePresenterView deleted
-checkChange: passes
-checkOwnChange: passes
+-- actions.insertTextBox deleted
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: components.tabHome.node.children[4].children[0].children[0].children[0].onClick[0].then[0].run: unknown action 'insertTextBox' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...); components.tabInsert.node.children[6].children[0].onClick: unknown action 'insertTextBox' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...); components.tabShapeFormat.node.children[0].children[0].children[0].children[0].onClick[0].then[0].run: unknown action 'insertTextBox' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
 validate: passes
 -- components.rbBig deleted
 checkChange: throws: AffrescoUI screen: revision: the checker found: components.fadeOptions.node.use: unknown component 'rbBig' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, tabInk, inkLayer, tabRecord, tabCheck, tabHelp, sidePane, commentsList, ...); components.inkConvert.node.children[0].use: unknown component 'rbBig'; components.inkConvert.node.children[1].use: unknown component 'rbBig'; components.tabCheck.node.children[0].children[0].use: unknown component 'rbBig'; components.tabCheck.node.children[0].children[1].use: unknown component 'rbBig'; components.tabCheck.node.children[1].children[0].use: unknown component 'rbBig'; components.tabCheck.node.children[1].children[1].use: unknown component 'rbBig'; components.tabCheck.node.children[1].children[3].use: unknown component 'rbBig'; components.tabDesign.node.children[2].children[0].use: unknown component 'rbBig' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, tabInk, inkLayer, tabRecord, tabCheck, tabHelp, sidePane, commentsList, ...); components.tabDesign.node.children[2].children[1].use: unknown component 'rbBig' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, tabInk, inkLayer, tabRecord, tabCheck, tabHelp, sidePane, commentsList, ...); and 57 more
@@ -1970,9 +2017,9 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[4]: id 'root' is taken by root (an id names one node: give this one another)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[4]: id 'root' is taken by root (an id names one node: give this one another)
 validate: passes
--- an unknown step in actions.togglePresenterView
-checkChange: throws: AffrescoUI screen: revision: the checker found: actions.togglePresenterView[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.togglePresenterView[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+-- an unknown step in actions.insertTextBox
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.insertTextBox[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.insertTextBox[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 validate: passes
 -- an expression broken
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: in {{(state.theme}}: expected ')' (at column 13)
@@ -1982,7 +2029,7 @@ validate: passes
 == sinopia/lisp | a state key read renamed
 check: theme: 'state.renamed_theme' doesn't exist (state has assistant, inkTool, inkColor, inkWidth, stroke, strokeFrom, sidePane, commentFocus, naming, drop, search, colors, ...)
 rules: theme: 'state.renamed_theme' doesn't exist (state has assistant, inkTool, inkColor, inkWidth, stroke, strokeFrom, sidePane, commentFocus, naming, drop, search, colors, ...)
-== sinopia/lisp | actions.assistant.retry deleted
+== sinopia/lisp | actions.assistant.open deleted
 == sinopia/lisp | components.presenter deleted
 check: components.showView.node.children[2].use: unknown component 'presenter' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, tabInk, inkLayer, tabRecord, ...)
 rules: components.showView.node.children[2].use: unknown component 'presenter' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, tabInk, inkLayer, tabRecord, ...)
@@ -1994,9 +2041,9 @@ rules: styles.tabOn.style: unknown style 'tab' (defined: presenterButton, presen
 == sinopia/lisp | a duplicate id
 check: root.children[4]: id 'root' is taken by root (an id names one node: give this one another)
 rules: root.children[4]: id 'root' is taken by root (an id names one node: give this one another)
-== sinopia/lisp | an unknown step in actions.assistant.retry
-check: actions.assistant.retry[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-rules: actions.assistant.retry[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+== sinopia/lisp | an unknown step in actions.assistant.open
+check: actions.assistant.open[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.assistant.open[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 == sinopia/lisp | an expression broken
 == sinopia/lisp | judged
 -- state.inkColor set, the same shape
@@ -2039,7 +2086,7 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, inkTool, inkColor, inkWidth, stroke, strokeFrom, sidePane, commentFocus, naming, drop, search, colors, ...)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, inkTool, inkColor, inkWidth, stroke, strokeFrom, sidePane, commentFocus, naming, drop, search, colors, ...)
 validate: throws: AffrescoUI lisp: "theme" is built by the program and written in the document differently: change its definition under /program
--- actions.assistant.retry deleted
+-- actions.assistant.open deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
 checkOwnChange: passes
 validate: passes
@@ -2055,17 +2102,17 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[4]: id 'root' is taken by root (an id names one node: give this one another)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[4]: id 'root' is taken by root (an id names one node: give this one another)
 validate: throws: AffrescoUI lisp: "root.children" is built by the program and written in the document differently: change its definition under /program
--- an unknown step in actions.assistant.retry
-checkChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.retry[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.retry[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-validate: throws: AffrescoUI lisp: "actions.assistant.retry" is built by the program and written in the document differently: change its definition under /program
+-- an unknown step in actions.assistant.open
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.open[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.open[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+validate: throws: AffrescoUI lisp: "actions.assistant.open" is built by the program and written in the document differently: change its definition under /program
 -- an expression broken
 checkChange: passes
 checkOwnChange: passes
 validate: throws: AffrescoUI lisp: "strings.locale" is built by the program and written in the document differently: change its definition under /program
 == streak/json
 == streak/json | a state key read renamed
-== streak/json | actions.assistant.pointCancelled deleted
+== streak/json | actions.assistant.denyRun deleted
 == streak/json | components.periodButton deleted
 check: root.children[0].children[2].children[0].children[4].children[1].use: unknown component 'periodButton' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, ring, prefRow, stat, switch, toggleRow)
 check: root.children[0].children[2].children[0].children[5].children[1].use: unknown component 'periodButton' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, ring, prefRow, stat, switch, toggleRow)
@@ -2081,9 +2128,9 @@ rules: styles.axis2.style: unknown style 'axis' (did you mean 'axis2'?)
 == streak/json | a duplicate id
 check: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
 rules: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
-== streak/json | an unknown step in actions.assistant.pointCancelled
-check: actions.assistant.pointCancelled[3]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-rules: actions.assistant.pointCancelled[3]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+== streak/json | an unknown step in actions.assistant.denyRun
+check: actions.assistant.denyRun[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.assistant.denyRun[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 == streak/json | an expression broken
 check: theme: in {{(computed.theme}}: expected ')' (at column 16)
 rules: theme: in {{(computed.theme}}: expected ')' (at column 16)
@@ -2128,7 +2175,7 @@ validate: passes
 checkChange: passes
 checkOwnChange: passes
 validate: passes
--- actions.assistant.pointCancelled deleted
+-- actions.assistant.denyRun deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
 checkOwnChange: passes
 validate: passes
@@ -2144,9 +2191,9 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
 validate: passes
--- an unknown step in actions.assistant.pointCancelled
-checkChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.pointCancelled[3]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.pointCancelled[3]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+-- an unknown step in actions.assistant.denyRun
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.denyRun[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.denyRun[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 validate: passes
 -- an expression broken
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: in {{(computed.theme}}: expected ')' (at column 16)
@@ -2154,7 +2201,7 @@ checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: i
 validate: passes
 == streak/lisp
 == streak/lisp | a state key read renamed
-== streak/lisp | actions.streakServer:hello deleted
+== streak/lisp | actions.assistant.keep deleted
 == streak/lisp | components.assistantChange deleted
 check: components.assistantProposal.node.children[1].children[0].use: unknown component 'assistantChange' (defined: ring, periodButton, prefRow, stat, switch, toggleRow, assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, ...)
 check: components.assistantReviewRow.node.children[1].children[0].use: unknown component 'assistantChange' (defined: ring, periodButton, prefRow, stat, switch, toggleRow, assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, ...)
@@ -2184,9 +2231,9 @@ rules: root.children[0].children[8].children[0].children[0].children[3].children
 == streak/lisp | a duplicate id
 check: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
 rules: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
-== streak/lisp | an unknown step in actions.streakServer:hello
-check: actions.streakServer:hello[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-rules: actions.streakServer:hello[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+== streak/lisp | an unknown step in actions.assistant.keep
+check: actions.assistant.keep[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.assistant.keep[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 == streak/lisp | an expression broken
 == streak/lisp | judged
 -- state.today set, the same shape
@@ -2229,7 +2276,7 @@ validate: passes
 checkChange: passes
 checkOwnChange: passes
 validate: throws: AffrescoUI lisp: "strings.locale" is built by the program and written in the document differently: change its definition under /program
--- actions.streakServer:hello deleted
+-- actions.assistant.keep deleted
 checkChange: passes
 checkOwnChange: passes
 validate: passes
@@ -2245,10 +2292,10 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
 validate: throws: AffrescoUI lisp: "root.children" is built by the program and written in the document differently: change its definition under /program
--- an unknown step in actions.streakServer:hello
-checkChange: throws: AffrescoUI screen: revision: the checker found: actions.streakServer:hello[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.streakServer:hello[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-validate: throws: AffrescoUI lisp: "actions.streakServer:hello" is built by the program and written in the document differently: change its definition under /program
+-- an unknown step in actions.assistant.keep
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.keep[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.keep[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+validate: throws: AffrescoUI lisp: "actions.assistant.keep" is built by the program and written in the document differently: change its definition under /program
 -- an expression broken
 checkChange: passes
 checkOwnChange: passes
@@ -2257,7 +2304,9 @@ validate: throws: AffrescoUI lisp: "strings.locale" is built by the program and 
 == tempera/json | a state key read renamed
 check: theme: 'state.renamed_theme' doesn't exist (state has assistant, theme, doc, tools, modeTools, brushHardness, brushes, gradients, blends, adjustments, profiles, swatches, ...)
 rules: theme: 'state.renamed_theme' doesn't exist (state has assistant, theme, doc, tools, modeTools, brushHardness, brushes, gradients, blends, adjustments, profiles, swatches, ...)
-== tempera/json | actions.distributeLayers deleted
+== tempera/json | actions.toggleProof deleted
+check: keys.mod+y: unknown action 'toggleProof' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+rules: keys.mod+y: unknown action 'toggleProof' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
 == tempera/json | components.tChoice deleted
 check: components.temperaOptionsBar.node.children[3].children[0].use: unknown component 'tChoice' (defined: lineChart, areaChart, barChart, assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, tNumberRow, temperaTransformDialog, temperaImageSizeDialog, temperaCanvasSizeDialog, ...)
 check: components.temperaOptionsBar.node.children[5].children[2].use: unknown component 'tChoice' (defined: lineChart, areaChart, barChart, assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, tNumberRow, temperaTransformDialog, temperaImageSizeDialog, temperaCanvasSizeDialog, ...)
@@ -2327,9 +2376,9 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, theme, doc, tools, modeTools, brushHardness, brushes, gradients, blends, adjustments, profiles, swatches, ...)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, theme, doc, tools, modeTools, brushHardness, brushes, gradients, blends, adjustments, profiles, swatches, ...)
 validate: passes
--- actions.distributeLayers deleted
+-- actions.toggleProof deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
-checkOwnChange: passes
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: keys.mod+y: unknown action 'toggleProof' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
 validate: passes
 -- components.tChoice deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
@@ -2351,7 +2400,7 @@ validate: passes
 == tempera/lisp | a state key read renamed
 check: theme: 'state.renamed_theme' doesn't exist (state has assistant, doc, docName, tools, modeTools, brushHardness, brushes, gradients, gradientEdit, blends, adjustments, filters, ...)
 rules: theme: 'state.renamed_theme' doesn't exist (state has assistant, doc, docName, tools, modeTools, brushHardness, brushes, gradients, gradientEdit, blends, adjustments, filters, ...)
-== tempera/lisp | actions.showFill deleted
+== tempera/lisp | actions.toggleRulers deleted
 == tempera/lisp | components.tSubmenu deleted
 check: components.tMenu.node.children[1].children[1].use: unknown component 'tSubmenu' (defined: lineChart, areaChart, barChart, assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, ...)
 rules: components.tMenu.node.children[1].children[1].use: unknown component 'tSubmenu' (defined: lineChart, areaChart, barChart, assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, ...)
@@ -2501,7 +2550,7 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, doc, docName, tools, modeTools, brushHardness, brushes, gradients, gradientEdit, blends, adjustments, filters, ...)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, doc, docName, tools, modeTools, brushHardness, brushes, gradients, gradientEdit, blends, adjustments, filters, ...)
 validate: throws: AffrescoUI lisp: "theme" is built by the program and written in the document differently: change its definition under /program
--- actions.showFill deleted
+-- actions.toggleRulers deleted
 checkChange: passes
 checkOwnChange: passes
 validate: passes
@@ -2525,9 +2574,11 @@ validate: throws: AffrescoUI lisp: "strings.locale" is built by the program and 
 == tempo/json | a state key read renamed
 check: theme: 'state.renamed_theme' doesn't exist (state has assistant, collection, collectionPick, search, searchPick, eq, eqOn, tileColors, bands, presets, lyrics, theme, ...)
 rules: theme: 'state.renamed_theme' doesn't exist (state has assistant, collection, collectionPick, search, searchPick, eq, eqOn, tileColors, bands, presets, lyrics, theme, ...)
-== tempo/json | actions.showSound deleted
-check: keys.mod+6: unknown action 'showSound' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
-rules: keys.mod+6: unknown action 'showSound' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+== tempo/json | actions.startRename deleted
+check: forms.compact.node.children[1].children[0].children[0].children[0].children[1].onDoubleClick: unknown action 'startRename' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+check: root.children[1].children[0].children[0].children[0].children[2].onDoubleClick: unknown action 'startRename' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+rules: forms.compact.node.children[1].children[0].children[0].children[0].children[1].onDoubleClick: unknown action 'startRename' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+rules: root.children[1].children[0].children[0].children[0].children[2].onDoubleClick: unknown action 'startRename' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
 == tempo/json | components.assistantPast deleted
 check: overlays.assistantPanel.children[2].children[0].children[2].use: unknown component 'assistantPast' (defined: assistantChip, assistantFile, assistantPointedChip, assistantExtras, browsePage, collectionPage, likedPage, searchPage, nowPlayingPage, soundPage, miniPlayer)
 rules: overlays.assistantPanel.children[2].children[0].children[2].use: unknown component 'assistantPast' (defined: assistantChip, assistantFile, assistantPointedChip, assistantExtras, browsePage, collectionPage, likedPage, searchPage, nowPlayingPage, soundPage, miniPlayer)
@@ -2541,6 +2592,9 @@ rules: components.soundPage.node.children[0].style: unknown style 'pageTitle' (d
 == tempo/json | a duplicate id
 check: root.children[9]: id 'panel-root' is taken by root (an id names one node: give this one another)
 rules: root.children[9]: id 'panel-root' is taken by root (an id names one node: give this one another)
+== tempo/json | an unknown step in actions.startRename
+check: actions.startRename[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.startRename[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 == tempo/json | an expression broken
 == tempo/json | judged
 -- state.search set, the same shape
@@ -2583,9 +2637,9 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, collection, collectionPick, search, searchPick, eq, eqOn, tileColors, bands, presets, lyrics, theme, ...)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, collection, collectionPick, search, searchPick, eq, eqOn, tileColors, bands, presets, lyrics, theme, ...)
 validate: passes
--- actions.showSound deleted
+-- actions.startRename deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: keys.mod+6: unknown action 'showSound' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: forms.compact.node.children[1].children[0].children[0].children[0].children[1].onDoubleClick: unknown action 'startRename' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...); root.children[1].children[0].children[0].children[0].children[2].onDoubleClick: unknown action 'startRename' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
 validate: passes
 -- components.assistantPast deleted
 checkChange: throws: AffrescoUI screen: revision: the checker found: overlays.assistantPanel.children[2].children[0].children[2].use: unknown component 'assistantPast' (defined: assistantChip, assistantFile, assistantPointedChip, assistantExtras, browsePage, collectionPage, likedPage, searchPage, nowPlayingPage, soundPage, miniPlayer)
@@ -2599,6 +2653,10 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[9]: id 'panel-root' is taken by root (an id names one node: give this one another)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[9]: id 'panel-root' is taken by root (an id names one node: give this one another)
 validate: passes
+-- an unknown step in actions.startRename
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.startRename[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.startRename[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+validate: passes
 -- an expression broken
 checkChange: passes
 checkOwnChange: passes
@@ -2607,11 +2665,7 @@ validate: throws: AffrescoUI screen: strings.en.songs: an argument needs a name 
 == tempo/lisp | a state key read renamed
 check: theme: 'state.renamed_theme' doesn't exist (state has assistant, isPlaying, playingList, playingTrack, elapsed, volume, muted, shuffle, shuffleSeed, repeat, order, source, ...)
 rules: theme: 'state.renamed_theme' doesn't exist (state has assistant, isPlaying, playingList, playingTrack, elapsed, volume, muted, shuffle, shuffleSeed, repeat, order, source, ...)
-== tempo/lisp | actions.assistant.askDraft deleted
-check: overlays.assistantPanel.children[3].children[0].children[2].children[0].onLink[0].run: unknown action 'assistant.askDraft' (defined: songPlay, songPause, songQueue, songLike, soundPreset, soundCrossfade, playPause, nextCommand, previousCommand, volumeUp, volumeDown, searchCommand, ...)
-check: overlays.assistantPanel.keys.mod+enter: unknown action 'assistant.askDraft' (defined: songPlay, songPause, songQueue, songLike, soundPreset, soundCrossfade, playPause, nextCommand, previousCommand, volumeUp, volumeDown, searchCommand, ...)
-rules: overlays.assistantPanel.children[3].children[0].children[2].children[0].onLink[0].run: unknown action 'assistant.askDraft' (defined: songPlay, songPause, songQueue, songLike, soundPreset, soundCrossfade, playPause, nextCommand, previousCommand, volumeUp, volumeDown, searchCommand, ...)
-rules: overlays.assistantPanel.keys.mod+enter: unknown action 'assistant.askDraft' (defined: songPlay, songPause, songQueue, songLike, soundPreset, soundCrossfade, playPause, nextCommand, previousCommand, volumeUp, volumeDown, searchCommand, ...)
+== tempo/lisp | actions.assistant.review deleted
 == tempo/lisp | components.likedPage deleted
 check: forms.compact.node.children[1].children[0].children[6].use: unknown component 'likedPage' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, nowPlayingPage, soundPage, browsePage, ...)
 check: root.children[1].children[0].children[6].use: unknown component 'likedPage' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, nowPlayingPage, soundPage, browsePage, ...)
@@ -2633,9 +2687,9 @@ rules: root.children[1].children[0].children[1].children[0].children[4].style: u
 == tempo/lisp | a duplicate id
 check: root.children[9]: id 'panel-root' is taken by root (an id names one node: give this one another)
 rules: root.children[9]: id 'panel-root' is taken by root (an id names one node: give this one another)
-== tempo/lisp | an unknown step in actions.assistant.askDraft
-check: actions.assistant.askDraft[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-rules: actions.assistant.askDraft[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+== tempo/lisp | an unknown step in actions.assistant.review
+check: actions.assistant.review[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.assistant.review[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 == tempo/lisp | an expression broken
 == tempo/lisp | judged
 -- state.isPlaying set, the same shape
@@ -2678,9 +2732,9 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, isPlaying, playingList, playingTrack, elapsed, volume, muted, shuffle, shuffleSeed, repeat, order, source, ...)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, isPlaying, playingList, playingTrack, elapsed, volume, muted, shuffle, shuffleSeed, repeat, order, source, ...)
 validate: throws: AffrescoUI lisp: "theme" is built by the program and written in the document differently: change its definition under /program
--- actions.assistant.askDraft deleted
+-- actions.assistant.review deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: overlays.assistantPanel.children[3].children[0].children[2].children[0].onLink[0].run: unknown action 'assistant.askDraft' (defined: songPlay, songPause, songQueue, songLike, soundPreset, soundCrossfade, playPause, nextCommand, previousCommand, volumeUp, volumeDown, searchCommand, ...); overlays.assistantPanel.keys.mod+enter: unknown action 'assistant.askDraft' (defined: songPlay, songPause, songQueue, songLike, soundPreset, soundCrossfade, playPause, nextCommand, previousCommand, volumeUp, volumeDown, searchCommand, ...)
+checkOwnChange: passes
 validate: passes
 -- components.likedPage deleted
 checkChange: throws: AffrescoUI screen: revision: the checker found: forms.compact.node.children[1].children[0].children[6].use: unknown component 'likedPage' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, nowPlayingPage, soundPage, browsePage, ...); root.children[1].children[0].children[6].use: unknown component 'likedPage' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, nowPlayingPage, soundPage, browsePage, ...)
@@ -2694,10 +2748,10 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[9]: id 'panel-root' is taken by root (an id names one node: give this one another)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[9]: id 'panel-root' is taken by root (an id names one node: give this one another)
 validate: throws: AffrescoUI lisp: "root.children" is built by the program and written in the document differently: change its definition under /program
--- an unknown step in actions.assistant.askDraft
-checkChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.askDraft[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.askDraft[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-validate: throws: AffrescoUI lisp: "actions.assistant.askDraft" is built by the program and written in the document differently: change its definition under /program
+-- an unknown step in actions.assistant.review
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.review[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.review[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+validate: throws: AffrescoUI lisp: "actions.assistant.review" is built by the program and written in the document differently: change its definition under /program
 -- an expression broken
 checkChange: passes
 checkOwnChange: passes
@@ -29172,6 +29226,31 @@ validate: passes
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[0].text: in {{(state.mode == 'split' ? 'Side by side' : 'Inline'}}: expected ')' (at column 51)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].children[0].text: in {{(state.mode == 'split' ? 'Side by side' : 'Inline'}}: expected ')' (at column 51)
 validate: passes
+== tests/render/screens/draw-loop.screen.json
+== tests/render/screens/draw-loop.screen.json | a duplicate id
+check: root.children[1]: id 'items' is taken by root.children[0] (an id names one node: give this one another)
+rules: root.children[1]: id 'items' is taken by root.children[0] (an id names one node: give this one another)
+== tests/render/screens/draw-loop.screen.json | judged
+-- a new state key
+checkChange: passes
+checkOwnChange: passes
+validate: throws: AffrescoUI screen: include: unknown section
+-- an image dialog under state
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: passes
+validate: throws: AffrescoUI screen: include: unknown section
+-- a label's text
+checkChange: passes
+checkOwnChange: passes
+validate: throws: AffrescoUI screen: include: unknown section
+-- a section that fails validation
+checkChange: passes
+checkOwnChange: passes
+validate: throws: AffrescoUI screen: include: unknown section
+-- a duplicate id
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'items' is taken by root.children[0] (an id names one node: give this one another)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'items' is taken by root.children[0] (an id names one node: give this one another)
+validate: throws: AffrescoUI screen: include: unknown section
 == tests/render/screens/forms-core.screen.json
 == tests/render/screens/forms-core.screen.json | a state key read renamed
 check: root.children[0].children[1].children[0].text: 'state.renamed_count' doesn't exist (state has count)

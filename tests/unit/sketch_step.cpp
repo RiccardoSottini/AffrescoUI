@@ -159,7 +159,7 @@ struct Drawing {
 	}
 
 	/// Starts a drawing from the "draw" button, boxes the sidebar's archive, and ends it with Enter.
-	/// @return false if the window doesn't draw yet (its draw mode is another package's).
+	/// @return false if the window didn't start a drawing.
 	bool drawAroundArchive() {
 		click("draw");
 		if(!window->sketching()) return false;
@@ -529,10 +529,7 @@ TEST_CASE("sketch step: keepPick keeps a host's part, sent as a pick is; sketchF
 TEST_CASE("sketch step: a drawing goes into the state and with a request without its ink; drawn says where it landed") {
 	Drawing drawing;
 	drawing.screen.connect(drawing.agent, "agent");
-	if(!drawing.drawAroundArchive()) {
-		MESSAGE("the window doesn't draw yet: the drawing's own package builds it");
-		return;
-	}
+	REQUIRE(drawing.drawAroundArchive());
 	const json into = drawing.state()["drawn"];
 	REQUIRE(affresco::format::isSketch(into));
 	CHECK_FALSE(into.contains("ink"));
@@ -581,10 +578,7 @@ TEST_CASE("sketch step: ask sends one drawing at most, and never one the documen
 	    json::array({{{"ask", "Here"}, {"picks", {{{"id", "pick-99"}, {"kind", "sketch"}, {"ink", "M0 0"}}}}}});
 	Drawing drawing(affresco::Screen::fromString(screen.dump()));
 	drawing.screen.connect(drawing.agent, "agent");
-	if(!drawing.drawAroundArchive()) {
-		MESSAGE("the window doesn't draw yet: the drawing's own package builds it");
-		return;
-	}
+	REQUIRE(drawing.drawAroundArchive());
 	REQUIRE(drawing.drawAroundArchive());
 	REQUIRE(drawing.screen.picks().size() == 2);
 	drawing.screen.runAction("two", drawing.window->root(), "{}");

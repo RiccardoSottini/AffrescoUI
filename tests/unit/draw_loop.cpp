@@ -97,7 +97,7 @@ struct Loop {
 
 	/// Types characters into the focused panel.
 	/// @param text The characters (ASCII).
-	void type(const std::string& text) {
+	void type(const std::string& text) const {
 		for(const char c : text) window->routeChar({static_cast<char32_t>(c)});
 		window->render();
 	}
@@ -245,6 +245,18 @@ TEST_CASE("draw to ask, end to end: a scripted agent reads the drawn place and p
 		const std::optional<json> drawing = loop.screen.sketchFor(proposed.proposal);
 		REQUIRE(drawing.has_value());
 		CHECK(drawing->contains("ink"));
+
+		// A peer's picture shows only the ink it asks for; the ink the person sees (a preview's) shows again after.
+		loop.window->showInk("M1 1L9 9", affresco::Color::hex(0x123456));
+		for(const json& render :
+		    {json{{"type", "render"}, {"id", 7}}, json{{"type", "render"}, {"sketch", sketch["id"]}, {"id", 8}}}) {
+			CAPTURE(render.dump());
+			loop.agent.receive(render.dump());
+			loop.settle();
+			CHECK(loop.window->shownInk() == "M1 1L9 9");
+		}
+		loop.window->hideInk();
+		CHECK(loop.window->shownInk().empty());
 
 		// The person accepts it (a reviewer's decision, as on the card): the label stands at the place's index.
 		const std::vector<affresco::ProposalInfo> waiting = loop.screen.proposals();
