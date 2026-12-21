@@ -468,6 +468,36 @@ class Forms(unittest.TestCase):
                          ("error: AffrescoUI screen: render: no form 'tile'", True))
 
 
+class Layers(unittest.TestCase):
+    """Layers are the person's view of the history: what agents read is the real document whatever layer the person
+    hides, and no tool asks for a view, names one or changes one."""
+
+    # The head, with the agent's change the person may hide as a layer: the host sends it as it is
+    SCREEN = {"root": {"id": "page", "type": "panel", "children": [
+        {"id": "title", "type": "label", "text": "Agent's title"}]}}
+
+    def test_no_tool_names_or_changes_a_view(self):
+        for tool in mcp.TOOLS:
+            words = [tool["name"]] + list(tool["inputSchema"].get("properties", {}))
+            self.assertFalse([word for word in words if "layer" in word.lower() or "view" == word.lower()],
+                             tool["name"])
+
+    def test_get_screen_and_render_screen_read_the_real_document(self):
+        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server.host = Evidence.FakeHost({"type": "document", "document": self.SCREEN, "state": {}, "revision": 5})
+        text, failed = server.call_tool("get_screen", {"outline": True})
+        self.assertFalse(failed)
+        self.assertEqual(server.host.asked, [{"type": "getDocument"}])  # nothing of a view asked for
+        self.assertIn("#title", text)
+        self.assertIn("Agent's title", text)  # the change shows, hidden or not
+        server.host = Evidence.FakeHost({"type": "image", "format": "png", "data": "iVBORw==", "width": 320,
+                                         "height": 200, "scale": 1, "proposal": None, "revision": 5})
+        blocks, failed = server.call_tool("render_screen", {})
+        self.assertFalse(failed)
+        self.assertEqual(server.host.asked, [{"type": "render"}])
+        self.assertEqual(blocks[1]["text"], "main at revision 5: 320x200 pixels, scale 1")
+
+
 class Models(unittest.TestCase):
     """The data layer: the models in the outline and from get_models, the impact of a diff; never a record."""
 

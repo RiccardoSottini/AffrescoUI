@@ -121,8 +121,8 @@ std::optional<std::string> keptInk(const format::Runtime& runtime, const Version
 
 } // namespace
 
-/// Shows what was shown before a picture, draws the person's lenses again, then lets the runtime run
-/// handlers again: when the picture is drawn, or when drawing it fails or throws.
+/// Shows what was shown before a picture, draws the person's view of the layers and lenses again, then lets the
+/// runtime run handlers again: when the picture is drawn, or when drawing it fails or throws.
 class OffscreenImages::PutBack {
 public:
 	/// Remembers what the person sees.
@@ -135,13 +135,19 @@ public:
 	PutBack& operator=(const PutBack&) = delete;
 	PutBack(PutBack&&) = delete;
 	PutBack& operator=(PutBack&&) = delete;
-	/// Shows what was shown before and the person's lenses, then lets the runtime run handlers again. Never throws:
+	/// Shows what was shown before, the person's view of the layers and lenses, then lets the runtime run handlers
+	/// again. Never throws:
 	/// an exception leaving a destructor ends the program.
 	~PutBack() {
 		try {
 			showAgain();
 		} catch(...) { // no memory even for the message
 			log(LogLevel::Error, "AffrescoUI screen: render: could not put the screen back");
+		}
+		try {
+			if(unlensed) images.runtime_.setLayersDrawn(true); // under the lenses: they are put on what it builds
+		} catch(...) { // e.g. the view failing to build again: the person's view is kept all the same
+			log(LogLevel::Error, "AffrescoUI screen: render: could not draw the view of the layers again");
 		}
 		try {
 			if(unlensed) images.runtime_.setLensesDrawn(true);
@@ -156,16 +162,17 @@ public:
 	std::optional<int> shown;          ///< The proposal previewed before, if any.
 	std::optional<std::string> commit; ///< The past commit shown before, if any: a picture shows main instead.
 	bool switched = false;             ///< Whether something else was shown.
-	bool unlensed = false;             ///< Whether the lenses were left out (unlens()).
+	bool unlensed = false;             ///< Whether the lenses and the view of the layers were left out (unlens()).
 
-	/// Suspends the handlers and leaves the person's lenses out: agents see the app as written, and FormPicture shows
-	/// the form the size picks, never a person's own view of it (SCREEN_FORMAT.md, "Lenses" and "Forms"). Before a
-	/// proposal is shown, so it drops no lens the person chose.
+	/// Suspends the handlers and leaves the person's lenses and view of the layers out: agents see the app as
+	/// written, and FormPicture shows the form the size picks, never a person's own view of it (SCREEN_FORMAT.md,
+	/// "Lenses" and "Forms"). Before a proposal is shown, so it drops no lens the person chose.
 	void unlens() {
 		images.rendering_ = true;
 		images.runtime_.setHandlersSuspended(true); // until the screen is put back
 		unlensed = true;                            // before: put back even if leaving them out throws
 		images.runtime_.setLensesDrawn(false);      // the form: FormPicture, around the drawing
+		images.runtime_.setLayersDrawn(false);      // main's head, as agents read it
 	}
 
 private:

@@ -198,7 +198,7 @@ void Window::setTool(Tool tool) {
 	const bool wasSketching = sketching_ != nullptr;
 	onToolChanged(tool);
 	if(tool_ != tool) return;
-	if(tool == Tool::Forms) { // its listener opened the choice: the tool has done its part
+	if(tool == Tool::Forms || tool == Tool::Layers) { // its listener opened the choice or panel: its part is done
 		setTool(Tool::Use);
 		return;
 	}

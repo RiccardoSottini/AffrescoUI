@@ -202,6 +202,9 @@ is addressed by its JSON Pointer, `/forms/mini/node/children/0`, which revisions
 in no tool, outline or picture, and no tool opens or closes one; asked to keep a part at hand, an agent points to the
 Toolbox's Cut out (Mod+T, then Mod+C) or proposes a pop-out button with a `portal` step.
 
+**Layers are the person's too.** The person may hide an agent's changes as a layer, or show its proposals as pending
+layers (SCREEN_FORMAT.md, "Layers"); every tool reads and draws `main` as it is, never that view, and no tool changes it.
+
 ## Using the app
 
 An agent can use a running app, not only change it: `list_commands` lists what the app can already do for the person

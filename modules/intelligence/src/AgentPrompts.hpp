@@ -41,6 +41,10 @@ extern const char* const programFormRules;
 /// `portal` step, never by an agent, and never in what an agent reads.
 extern const char* const portalRules;
 
+/// What layers are (VERSION_CONTROL.md, "Layers"): the person's view of the history, which can hide an agent's
+/// changes and shows its proposals as pending layers; never landed by a layer's eye, and never in what an agent reads.
+extern const char* const layerRules;
+
 /// How to work from what the person pointed at, when a request has picks.
 extern const char* const pickRules;
 

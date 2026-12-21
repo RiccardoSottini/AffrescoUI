@@ -1849,6 +1849,48 @@ one, except an app's own `portal` step from the person's press. Asked to keep a 
 desktop"), an agent says to use Cut out, or proposes a pop-out button with a `portal` step
 ([mcp/README.md](mcp/README.md)). An app without portals is drawn and runs exactly as before: nothing of them runs.
 
+## Layers: the app as a stack
+
+The person can see a running app as the stack of layers its history made, and play with it: the app as it was loaded,
+their own tweaks, their other changes, each other author's work, each installed feature and each pending proposal.
+Nobody writes it into the app. Like a lens, a form or a portal, it is the person's view: hiding a layer never changes
+the app, its history or its data. What a layer is, and how the document without it is worked out, is in
+[VERSION_CONTROL.md](VERSION_CONTROL.md#layers-the-history-as-a-stack).
+
+**The panel.** The Toolbox's Layers (Mod+T, then Mod+Y) opens a small window beside the app's, a host screen, and the
+tool goes back to Use. It has a row per layer, the top one first: its eye, its name, who made it, how many changes it
+holds, the overlaps it leaves, and why it can't hide, if it can't. A row offers **solo** (only it over the base) and a
+**fade** slider; a pending proposal's row offers **Accept** and **Reject**, the review's own; while landed layers are
+hidden, **Keep it this way** makes the view real. At the bottom, **Show all** and **Explode**. The keys are in
+[ACCESSIBILITY.md](ACCESSIBILITY.md#layers).
+
+**Hide, show, fade.** An eye turned off takes the layer out of what is drawn, and the app morphs without it
+([Morph](#morph-changes-that-move-by-themselves)); turned on, it morphs back. A pending proposal's eye shows it over
+the app, not landed, and proposals are hidden until the person shows them. The slider fades a layer in and out as a
+glaze; let go, it settles shown or hidden. Under reduced motion the slider still fades (it is the person's hand) and
+the settle is at once.
+
+**Explode.** The app comes apart into 3D, one translucent plane per layer holding what that layer painted, the base at
+the back, in a borderless window over the app's own (a host screen with a [`scene`](#scene) node). A drag orbits,
+the wheel zooms, a click on a plane picks its row in the panel, and Escape or Explode again folds it back. It is a
+picture: no input reaches the app, which keeps running behind it. At most 8 planes (the base and the 7 upper layers
+shown), each at most 2048 pixels a side.
+
+**While layers are hidden.** A mark in the window's corner says so ("2 layers hidden"), drawn by the window, never by
+the document; a click on it opens the panel. While the panel is open, each overlap (a part two layers changed, kept as
+the later one left it) has a thin outline. Sculpt, Wire, Cut out, Ask and Draw pause until every layer shows again
+("Show every layer to change the app"); Lens and Forms still work, on top. The app's own steps and peers' revisions land on
+the app as it is, and the view follows.
+
+**Kept for the person.** The view is kept per app beside its lenses, forms and portals (`layers.json`: the hidden
+layers' keys and the shown proposals), never in the document or its history, and applied before the app's first frame.
+A key that names no layer now (a proposal that closed) is left out.
+
+**What agents read.** The app as it is on `main`. The document, its outline, history and diffs, and the pictures
+agents ask for never show the view, and no protocol message, MCP tool, revision, timer or document step opens the
+panel, hides a layer or fades one. An agent's proposals show as pending layers by themselves. An app is drawn and runs
+exactly as before while nothing is hidden or shown: nothing of layers runs.
+
 ## The Toolbox: changing an app by hand
 
 The person using an app can change it by hand while it runs: move a button, put parts away, make a search field
@@ -1875,10 +1917,12 @@ chord the platform's way: "⌘L" on macOS, "Ctrl+L" elsewhere. The keys are in
 | Lens | L | The person points at a list, and the lens chooser opens over it ([Lenses](#lenses-any-list-seen-another-way)) |
 | Forms | F | The form chooser: Auto, each form with its note, Full ([Forms](#forms-one-app-many-shapes-of-itself)). Shown only when the app has forms |
 | Cut out | Mod+C | The person points at a part, and a click opens it in a window of its own, live ([Portals](#portals-any-part-in-a-window-of-its-own)) |
+| Layers | Y | The app's history as a stack of layers, in a panel beside the app: hide, fade or explode them ([Layers](#layers-the-app-as-a-stack)). Shown where the host shows layers |
 | Draw | D | The person draws on the app to ask for a change there: a box says where, an arrow from what, a cross not this (see Drawing to ask). Shown only when the app's assistant takes a drawing |
 
-The strip shows only the tools the app can use. Ask, Lens and Cut out go back to Use once the pointing ends, and Draw once the drawing does. While
-Sculpt or Wire is on, the app hears none of the pointer and keys: it is clay to be shaped, and Use gives them back.
+The strip shows only the tools the app can use. Ask, Lens and Cut out go back to Use once the pointing ends, and Draw
+once the drawing does; Forms and Layers open their chooser or panel and go back to Use at once. While Sculpt or Wire is
+on, the app hears none of the pointer and keys: it is clay to be shaped, and Use gives them back.
 While a tool other than Use is on, a small mark in the window's bottom-right corner says so; the pointer resting on it
 shows "⌘T: tools" ("Ctrl+T: tools" on Windows and Linux), and a click on it opens or closes the strip.
 

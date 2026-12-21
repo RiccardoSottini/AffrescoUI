@@ -92,7 +92,7 @@ std::optional<std::string> CommandRuns::startRefusal(const CommandRun& run) cons
 		return "a run executes under its runner's name, never the person's: \"" + run.author + "\" can't run commands";
 	if(!engine_.window) return std::string("this screen has no window");
 	if(running_) return std::string("a command is running already: runs run one at a time");
-	if(engine_.versions.previewing()) return std::string("a proposal is previewed: commands run when it ends");
+	if(engine_.previewing()) return std::string("a proposal is previewed: commands run when it ends");
 	if(engine_.versions.previewedCommit()) return std::string("a past version is shown: commands run when it ends");
 	const json& document = engine_.versions.document();
 	const auto actions = document.find("actions");
