@@ -23,17 +23,19 @@ namespace affresco::format {
 
 struct Engine;
 
-/// The pick records the person made and has neither removed ("unpick") nor sent ("ask" with "picks").
+/// The pick records the person made and has neither removed ("unpick") nor sent ("ask" with "picks"): the parts they
+/// pointed at, and the drawings they made (describeSketch(), whose ink only this table and the requests keep).
 ///
-/// The engine makes every record (describePick()); a document only names one by its id, so what agents get is never
-/// what a document wrote. Invariants: at most maxKept records, the oldest going first; ids are `pick-<n>`, counted
-/// from 1 in each run, never reused. Callers: the "pick", "unpick" and "ask" steps, Runtime::picks(). Main thread only.
+/// The engine makes every record (describePick(), describeSketch(), Runtime::keepPick()); a document only names one by
+/// its id, so what agents get is never what a document wrote. Invariants: at most maxKept records, the oldest going
+/// first; ids are `pick-<n>`, counted from 1 in each run, never reused. Callers: the "pick", "unpick" and "ask" steps,
+/// Runtime::picks(). Main thread only.
 class Picks {
 public:
 	static constexpr std::size_t maxKept = 16; ///< Records kept; the oldest goes when one more is made.
 
 	/// Gives a record its id and keeps it.
-	/// @param record What describePick() made.
+	/// @param record What describePick() or describeSketch() made.
 	/// @return The record as kept, with its "id".
 	const json& add(json record);
 	/// Forgets a record.
@@ -43,6 +45,10 @@ public:
 	/// @param id Its id.
 	/// @return Whether it is.
 	[[nodiscard]] bool holds(std::string_view id) const;
+	/// A record kept.
+	/// @param id Its id.
+	/// @return It, valid until the table changes; nullptr if it isn't kept.
+	[[nodiscard]] const json* find(std::string_view id) const;
 	/// The records for a request; the request forgets them once it is sent (remove()).
 	/// @param ids Their ids; one not held is left out.
 	/// @return Copies of the records, in the order of @p ids.
@@ -51,19 +57,24 @@ public:
 	/// @return `[record]`.
 	[[nodiscard]] json current() const;
 
-	/// Notes the window's pick a step started, so cancelRunning() can end it.
-	/// @param id Window::pick()'s id.
-	void started(std::uint64_t id) noexcept { running_ = id; }
+	/// Notes the window's pick or drawing a step started, so cancelRunning() can end it.
+	/// @param id Window::pick()'s or Window::sketch()'s id.
+	/// @param drawing Whether it is a drawing (Window::sketch()).
+	void started(std::uint64_t id, bool drawing = false) noexcept {
+		running_ = id;
+		drawing_ = drawing;
+	}
 	/// Notes that the pick ended (its callback ran).
 	void ended() noexcept { running_ = 0; }
-	/// Ends the pick a step started, if it still runs, without its callback: its runtime goes away.
+	/// Ends the pick or the drawing a step started, if it still runs, without its callback: its runtime goes away.
 	/// @param window The window it runs in, or nullptr.
 	void cancelRunning(Window* window) noexcept;
 
 private:
 	std::deque<json> records_;  ///< See current().
 	std::uint64_t made_ = 0;    ///< Records made in this run, for their ids.
-	std::uint64_t running_ = 0; ///< The window's pick a step started and that hasn't ended, or 0.
+	std::uint64_t running_ = 0; ///< The window's pick or drawing a step started and that hasn't ended, or 0.
+	bool drawing_ = false;      ///< Whether running_ is a drawing.
 };
 
 /// The record of a picked panel, without its id (SCREEN_FORMAT.md, "Pointing at a node"): the node as a

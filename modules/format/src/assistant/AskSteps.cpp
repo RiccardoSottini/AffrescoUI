@@ -3,6 +3,7 @@
 /// "cancelAsk", which stops one.
 
 #include "Engine.hpp"
+#include "draw/Sketches.hpp"
 
 namespace affresco::format {
 
@@ -30,11 +31,13 @@ json attachmentsOf(const Running& s) {
 }
 
 /// Reads an "ask" step's "picks": ids, or what a pick step wrote (objects with an "id"), each one the engine
-/// holds (Picks): the engine's records go with the request, never what the document wrote.
+/// holds (Picks), and at most one of them a drawing: the engine's records go with the request, never what the document
+/// wrote.
 /// @param s The step.
 /// @return The ids.
 std::vector<std::string> pickIdsOf(const Running& s) {
 	std::vector<std::string> ids;
+	std::size_t drawings = 0; // drawings among them: at most one
 	if(!s.step.contains("picks")) return ids;
 	const json given = s.value("picks");
 	if(!given.is_null() && !given.is_array()) fail(s.where + ".picks", "expected a list of picks");
@@ -44,8 +47,9 @@ std::vector<std::string> pickIdsOf(const Running& s) {
 		const json& id = item.is_object() ? item.value("id", json()) : item;
 		if(!id.is_string() || id.get_ref<const std::string&>().size() > maxPickId)
 			fail(s.where + ".picks", "expected pick ids, each at most " + std::to_string(maxPickId) + " bytes");
-		if(!s.steps.engine().picks.holds(id.get_ref<const std::string&>()))
-			fail(s.where + ".picks", "no pick '" + id.get<std::string>() + "'");
+		const json* record = s.steps.engine().picks.find(id.get_ref<const std::string&>());
+		if(!record) fail(s.where + ".picks", "no pick '" + id.get<std::string>() + "'");
+		if(isSketch(*record) && ++drawings > 1) fail(s.where + ".picks", "a request carries at most one drawing");
 		ids.push_back(id.get<std::string>());
 	}
 	return ids;
@@ -62,8 +66,8 @@ std::optional<bool> runAskStep(const Running& s) {
 	const json options = s.step.contains("options") ? s.value("options") : json();
 	const json attachments = attachmentsOf(s);
 	const std::vector<std::string> picks = pickIdsOf(s);
-	const std::string id =
-	    engine.asks.send(string(s.value("ask"), s.where + ".ask"), s.where, options, attachments, engine.picks.records(picks));
+	const std::string id = engine.asks.send(string(s.value("ask"), s.where + ".ask"), s.where, options, attachments,
+	                                        engine.picks.records(picks));
 	for(const std::string& pick : picks) engine.picks.remove(pick); // sent once: the request has them now
 	if(s.step.contains("into")) {
 		const json::json_pointer pointer = s.target("into");

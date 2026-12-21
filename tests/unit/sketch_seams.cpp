@@ -1,7 +1,7 @@
 /// @file
 /// The seams of drawing: Window::sketch() starts one drawing at a time and endSketch() ends it, Tool::Draw is declared
-/// but not offered (and its bit fits the Toolbox's mask), `"pick": "sketch"` passes a check and is refused when it
-/// runs, Screen::keepPick() and Screen::sketchFor() answer nothing, and showing ink without a drawing moves nothing.
+/// but not offered (and its bit fits the Toolbox's mask), `"pick": "sketch"` passes a check and reaches the window
+/// when it runs, Screen::sketchFor() answers nothing without a drawing, and showing ink without one moves nothing.
 /// The record a drawing will be kept as is fixed here, so that the packages that make it and read it agree.
 
 #include "Headless.hpp"
@@ -156,7 +156,7 @@ TEST_CASE("sketch seams: Tool::Draw is declared but not offered, after Cut, on D
 	CHECK((toolbox::hiddenByDefault() & toolbox::toolBit(Tool::Draw)) != 0);
 }
 
-TEST_CASE("sketch seams: \"pick\": \"sketch\" passes a check, and is refused when it runs") {
+TEST_CASE("sketch seams: \"pick\": \"sketch\" passes a check, and reaches the window when it runs") {
 	const json document = json::parse(drawingScreen);
 	const auto found = affresco::format::check(document, document["state"], {});
 	REQUIRE(found.has_value());
@@ -167,11 +167,15 @@ TEST_CASE("sketch seams: \"pick\": \"sketch\" passes a check, and is refused whe
 
 	Drawing drawing;
 	drawing.click("draw");
-	CHECK(drawing.lastSays("drawing is not built yet"));
-	CHECK_FALSE(drawing.window->sketching());
+	CHECK((drawing.window->sketching() || drawing.lastSays("a pick or a drawing is already in progress")));
 	const json state = json::parse(drawing.screen.stateJson());
 	CHECK(state["drawn"].is_null());
 	CHECK(state["cancelled"] == 0);
+	if(drawing.window->sketching()) { // Escape ends it, so the next click reaches the screen
+		drawing.window->routeKey({affresco::Key::Escape, 0, Action::Press, Mods{}});
+		drawing.window->routeKey({affresco::Key::Escape, 0, Action::Release, Mods{}});
+		drawing.settle();
+	}
 
 	// From a timer, it is refused as a pick is, before it is a drawing
 	drawing.errors.clear();
@@ -179,9 +183,9 @@ TEST_CASE("sketch seams: \"pick\": \"sketch\" passes a check, and is refused whe
 	CHECK(drawing.lastSays("a pick starts from the person's own input"));
 }
 
-TEST_CASE("sketch seams: keepPick and sketchFor answer nothing yet") {
+TEST_CASE("sketch seams: keepPick keeps a part, and sketchFor answers nothing without a drawing") {
 	Drawing drawing;
-	CHECK_FALSE(drawing.screen.keepPick(drawing.screen.get("draw")).has_value());
+	CHECK(drawing.screen.keepPick(drawing.screen.get("draw")) == std::optional<std::string>("pick-1"));
 	CHECK_FALSE(drawing.screen.sketchFor(0).has_value());
 	CHECK_FALSE(drawing.screen.sketchFor(1).has_value());
 }
