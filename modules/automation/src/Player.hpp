@@ -98,7 +98,7 @@ private:
 	/// @throws StepError If it can't be played.
 	void playStep(const json& step, std::size_t number);
 	/// Plays the steps that move the pointer or press its buttons: move, click, rightClick, press, release,
-	/// drag, scroll.
+	/// drag, stroke, scroll.
 	/// @param step The step.
 	/// @return Whether it was one of them.
 	/// @throws StepError If a target isn't there.
@@ -111,6 +111,10 @@ private:
 	/// @param step The step.
 	/// @throws StepError If a target isn't there.
 	void drag(const json& step);
+	/// Plays a stroke: press the left button at the first point, move through the others, release at the last.
+	/// @param points The points, [[x, y], ...] in window units, at least two (checked when the file was read).
+	/// @param mods The modifier keys the step holds.
+	void stroke(const json& points, Mods mods);
 	/// Types text, a character at a time (UTF-8, by code point).
 	/// @param text The text.
 	void type(const std::string& text);

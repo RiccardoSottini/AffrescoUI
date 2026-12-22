@@ -1,0 +1,12 @@
+{
+	"format": "affrescoui-screen",
+	"version": 2,
+	"root": { "id": "root", "children": [
+		{ "type": "grid", "id": "cells", "x": 16, "y": 16, "width": 200, "height": 150, "columns": [60, 60, 60],
+		  "rows": [40, 40], "gap": 10, "children": [
+			{ "type": "label", "id": "c0", "text": "0", "width": 60, "height": 40 },
+			{ "type": "label", "id": "c1", "text": "1", "width": 60, "height": 40 },
+			{ "type": "label", "id": "c2", "text": "2", "width": 60, "height": 40 },
+			{ "type": "label", "id": "c3", "text": "3", "width": 60, "height": 40 },
+			{ "type": "label", "id": "c4", "text": "4", "width": 60, "height": 40 }] }] }
+}

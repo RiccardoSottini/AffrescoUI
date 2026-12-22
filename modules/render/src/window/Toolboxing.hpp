@@ -54,14 +54,15 @@ struct ToolKind {
 };
 
 /// Every tool, in the strip's order.
-inline constexpr std::array<ToolKind, 8> toolKinds{{{Tool::Use, "Use", "mouse-pointer-2", Key::V, "V"},
+inline constexpr std::array<ToolKind, 9> toolKinds{{{Tool::Use, "Use", "mouse-pointer-2", Key::V, "V"},
                                                     {Tool::Ask, "Ask", "sparkles", Key::A, "A"},
                                                     {Tool::Sculpt, "Sculpt", "move", Key::S, "S"},
                                                     {Tool::Wire, "Wire", "spline", Key::W, "W"},
                                                     {Tool::Lens, "Lens", "eye", Key::L, "L"},
                                                     {Tool::Forms, "Forms", "monitor-smartphone", Key::F, "F", false},
                                                     {Tool::Cut, "Cut out", "scissors", Key::C, "C", false},
-                                                    {Tool::Layers, "Layers", "layers", Key::Y, "Y", false}}};
+                                                    {Tool::Layers, "Layers", "layers", Key::Y, "Y", false},
+                                                    {Tool::Draw, "Draw", "pencil-line", Key::D, "D", false}}};
 static_assert(toolKinds.size() <= 16, "the hidden tools are a 16-bit mask (toolBit())");
 
 /// The bit of a tool in Window::Toolboxing::hidden.
@@ -112,18 +113,18 @@ private:
 /// pointing tool runs, and what it draws. Made when first needed. Main thread only.
 struct Window::Toolboxing {
 	std::uint16_t hidden = detail::hiddenByDefault(); ///< A bit per tool not offered (detail::toolBit()).
-	bool open = false;                          ///< See Window::toolboxOpen().
-	std::optional<Key> heldKey{};               ///< A key the Toolbox took on its press, until let go.
-	bool pressed = false;                       ///< A left press began on the strip or the mark, not let go yet.
-	std::optional<Tool> pressedOn{};            ///< The tool's button that press began on, if any.
-	bool pressedOnMark = false;                 ///< Whether that press began on the corner mark.
-	bool overMark = false;                      ///< The pointer is over the corner mark: its hint shows.
-	std::uint64_t pick = 0;                     ///< The pick a pointing tool points with, or 0.
-	Rect stripArea{};                           ///< Where the strip was laid out; empty while closed.
-	Rect markArea{};                            ///< Where the corner mark and its hover area were laid out.
-	std::unique_ptr<detail::ToolStrip> strip{}; ///< The strip, while open.
-	std::unique_ptr<Panel> dot{};               ///< The corner mark, while a tool other than Use is on.
-	std::unique_ptr<Label> hint{};              ///< "⌘T: tools" (chordOf()), while the pointer is over the mark.
+	bool open = false;                                ///< See Window::toolboxOpen().
+	std::optional<Key> heldKey{};                     ///< A key the Toolbox took on its press, until let go.
+	bool pressed = false;                             ///< A left press began on the strip or the mark, not let go yet.
+	std::optional<Tool> pressedOn{};                  ///< The tool's button that press began on, if any.
+	bool pressedOnMark = false;                       ///< Whether that press began on the corner mark.
+	bool overMark = false;                            ///< The pointer is over the corner mark: its hint shows.
+	std::uint64_t pick = 0;                           ///< The pick (or drawing) a pointing tool points with, or 0.
+	Rect stripArea{};                                 ///< Where the strip was laid out; empty while closed.
+	Rect markArea{};                                  ///< Where the corner mark and its hover area were laid out.
+	std::unique_ptr<detail::ToolStrip> strip{};       ///< The strip, while open.
+	std::unique_ptr<Panel> dot{};                     ///< The corner mark, while a tool other than Use is on.
+	std::unique_ptr<Label> hint{};                    ///< "⌘T: tools" (chordOf()), while the pointer is over the mark.
 };
 
 } // namespace affresco

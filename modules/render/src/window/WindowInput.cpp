@@ -6,6 +6,7 @@
 #include "Confirmation.hpp"
 #include "Picking.hpp"
 #include "Sculpting.hpp"
+#include "Sketching.hpp"
 #include "Toolboxing.hpp"
 #include "WiresLayer.hpp"
 
@@ -104,7 +105,7 @@ void Window::routeKey(const KeyEvent& event) {
 	capsLock_ = event.mods.capsLock();
 	if(asking_) { // the question the window asks has every key; the screen hears none
 		confirmationKey(event);
-	} else if(overlaysKey(event)) { // then the frame a host draws and the Toolbox, whose keys reach nothing else
+	} else if(overlaysKey(event)) { // then the frame, the Toolbox and a drawing: their keys reach nothing else
 	} else if(picking_) {           // and while picking, the pick
 		pickKey(event);
 	} else if(choosing_) { // and while choosing, the choice
@@ -129,7 +130,7 @@ void Window::routeChar(const CharEvent& event) {
 	if((codepoint >= 0xD800U && codepoint <= 0xDFFFU) || codepoint > 0x10FFFFU) return;
 	if(std::exchange(keyTaken_, false)) return; // the character of a key a binding took
 	// The question's text is read only, and the screen hears nothing; nor with a tool on, or while sculpting
-	if(asking_ || picking_ || choosing_ || tool_ != Tool::Use || sculpting_) return;
+	if(asking_ || picking_ || sketching_ || choosing_ || tool_ != Tool::Use || sculpting_) return;
 	++routing_;
 	++pressing_;
 	if(focused_ && focused_->isShown()) focused_->charEvent(event);
@@ -142,7 +143,8 @@ void Window::routeChar(const CharEvent& event) {
 void Window::takeKey() noexcept { keyTaken_ = true; }
 
 void Window::pressKey(Panel& target, const KeyEvent& press, char32_t typed) {
-	if(picking_ || choosing_ || sculpting_) return; // while the person points, chooses or sculpts, no panel gets a key
+	// While the person points, draws, chooses or sculpts, no panel gets a key
+	if(picking_ || sketching_ || choosing_ || sculpting_) return;
 	if((typed >= 0xD800U && typed <= 0xDFFFU) || typed > 0x10FFFFU) typed = 0;
 	++routing_;
 	++pressedForScreen_;
@@ -165,8 +167,8 @@ void Window::routeMouseMove(Vec2 position) {
 	cursor_ = position;
 	frameShowing(true, std::nullopt); // a pointer that moves is in
 	toolboxPointerMoved(position);
-	if(frameDragged(position)) { // the window follows the frame's grip; nothing else hears the move
-	} else if(picking_) {        // the hover stays as it was, and no panel hears the move
+	if(frameDragged(position) || sketchMove(position)) { // the frame's grip moves the window, or a drawing takes it
+	} else if(picking_) {                                // the hover stays as it was, and no panel hears the move
 		pickAt(position);
 	} else if((tool_ != Tool::Use || sculpting_) && !choosing_) { // with a tool on, the tool hears it
 		toolMove(position);
@@ -191,8 +193,8 @@ void Window::routeMouseButton(const MouseButtonEvent& event) {
 	++pressing_;
 	cursor_ = event.position;
 	Panel* hit = panelAt(event.position);
-	if(overlaysButton(event)) { // the frame is above it all, then the Toolbox, but the question
-	} else if(picking_) {       // only the pick hears it: no focus, no capture, no hover
+	if(overlaysButton(event) || sketchButton(event)) { // the frame is above it all, then the Toolbox, then a drawing
+	} else if(picking_) {                              // only the pick hears it: no focus, no capture, no hover
 		pickButton(event, hit);
 	} else if(choosing_) { // and while choosing, only the choice
 		chooseButton(event);
@@ -246,7 +248,8 @@ void Window::routeScroll(const ScrollEvent& event) {
 	// The panel under the pointer hears it; the nearest scrollable one (it or an ancestor) scrolls
 	// While picking, it scrolls, so what is off screen can be reached, but no handler of the screen hears it
 	if(Panel* target = panelAt(event.position)) scrollFrom(*target, event);
-	if(picking_) pickAt(event.position); // what is under the pointer now
+	if(sketching_) sketchMove(event.position); // what is under the pointer now
+	else if(picking_) pickAt(event.position);
 	else if(sculpting_) sculptMove(event.position);
 	else if(!asking_ && tool_ == Tool::Use) onScroll(event);
 
@@ -256,7 +259,7 @@ void Window::routeScroll(const ScrollEvent& event) {
 void Window::scrollFrom(Panel& target, const ScrollEvent& event) {
 	const ForgottenWatch watch(*this);
 	// With a tool on, or while sculpting, unheard
-	if(!picking_ && !sculpting_ && tool_ == Tool::Use) target.scrollEvent(inSpaceOf(target, event));
+	if(!picking_ && !sketching_ && !sculpting_ && tool_ == Tool::Use) target.scrollEvent(inSpaceOf(target, event));
 	// A handler that destroyed a panel of the way ends it there: its ancestors may be gone with it
 	const Vec2 offset = event.offset;
 	for(Panel* panel = &target; panel && !watch.forgot(panel); panel = panel->parent_)
@@ -280,7 +283,7 @@ void Window::routeCursorEnter(bool entered) {
 
 void Window::routeDrop(const DropEvent& event) {
 	// Files dropped while picking, choosing or sculpting, or with a tool on, go nowhere
-	if(picking_ || choosing_ || sculpting_ || tool_ != Tool::Use) return;
+	if(picking_ || sketching_ || choosing_ || sculpting_ || tool_ != Tool::Use) return;
 	if(event.paths.size() > maxDropPaths || !std::ranges::all_of(event.paths, deliverable)) {
 		DropEvent kept{{}, event.position};
 		for(const std::string& path : event.paths)
@@ -311,7 +314,8 @@ void Window::routeDisplay(const DisplayEvent& event) {
 
 // NOLINTNEXTLINE(performance-unnecessary-value-param): the header's signature, kept as it is
 void Window::runChosen(std::function<void()> run) {
-	if(!run || asking_ || picking_ || choosing_) return; // the question is answered first, the pick or choice ended
+	// The question is answered first, the pick, the drawing or the choice ended
+	if(!run || asking_ || picking_ || sketching_ || choosing_) return;
 	++routing_;
 	++pressing_;
 	run();
@@ -334,6 +338,7 @@ void Window::forget(const Panel& panel) noexcept {
 	if(grabbed_ == &panel) grabbed_ = nullptr;
 	recordForgotten(panel);
 	if(picking_) forgetInPick(panel);
+	if(sketching_ || !sketchResults_.empty()) forgetInSketch(panel);
 	if(sculpting_) forgetInSculpt(panel);
 	if(wiring_ && wiring_->from == &panel) wiring_->from = nullptr; // the line being drawn is dropped
 	for(PickResult& result : pickResults_)
@@ -407,7 +412,7 @@ void Window::restartTooltip() {
 
 void Window::updateCursor() {
 	const Panel* owner = grabbed_ ? grabbed_ : hovered_;
-	const Cursor shape = picking_ ? Cursor::Crosshair : owner ? owner->cursor() : Cursor::Arrow;
+	const Cursor shape = picking_ || sketching_ ? Cursor::Crosshair : owner ? owner->cursor() : Cursor::Arrow;
 	if(shape == currentCursor_) return;
 	currentCursor_ = shape;
 	if(native_) native_->setCursor(shape);

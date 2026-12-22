@@ -10,6 +10,7 @@
 #include "LayerMarks.hpp"
 #include "Picking.hpp"
 #include "Sculpting.hpp"
+#include "Sketching.hpp"
 #include "Toolboxing.hpp"
 #include "WiresLayer.hpp"
 
@@ -90,6 +91,7 @@ Window::Window(std::unique_ptr<platform::NativeWindow> native, std::unique_ptr<d
 
 Window::~Window() {
 	picking_.reset();   // ends without its callback; its layer forgets itself while the window is whole
+	sketching_.reset(); // and so does a drawing
 	choosing_.reset();  // and so does a choice, and the mark
 	sculpting_.reset(); // and sculpting
 	marking_.reset();
@@ -147,8 +149,9 @@ void Window::setMinSize(int minWidth, int minHeight) {
 bool Window::isVisible() const { return native_ ? native_->isVisible() : visible_; }
 
 void Window::setVisible(bool visible) {
-	if(!visible) { // a pick or a choice ends with its window, without its callback
+	if(!visible) { // a pick or a choice ends with its window, without its callback; a drawing is cancelled
 		endPick();
+		finishSketch(std::nullopt);
 		endChoose();
 	}
 	if(native_) native_->setVisible(visible);
@@ -160,6 +163,7 @@ bool Window::shouldClose() const { return native_ ? native_->shouldClose() : clo
 void Window::setShouldClose(bool close) {
 	if(close) {
 		endPick();
+		finishSketch(std::nullopt);
 		endChoose();
 	} else {
 		closeAnnounced_ = false; // opened again: its next closing is announced too, even before the loop sees it open
@@ -351,6 +355,7 @@ void Window::updateLayout() {
 	layoutInspection();
 	layoutSculpt();  // above every overlay and the inspection layer, below a pick
 	layoutWires();   // above every overlay and the inspection layer, below the pick
+	layoutSketch();  // and a drawing, below the pick too
 	layoutPick();    // above every overlay and the inspection layer, below the question
 	layoutChoice();  // so is a choice, and the mark
 	layoutToolbox(); // and above them, the Toolbox

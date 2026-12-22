@@ -286,6 +286,7 @@ def session_seeds():
                             ">" + compact({"type": "reject", "proposal": 1, "reason": "No"}), compact({"type": "undo"}),
                             compact({"type": "request", "id": "r1", "text": "hi"}), ">{\"type\":\"reply\",\"request\":\"r1\"}"]))
     # getSource's other kinds of node: a JSON Pointer and a definition's address
+    seeds.append(compact({"type": "render", "id": 1, "sketch": "pick-1", "scale": 2}))  # a drawing's ink over it
     seeds.append("\n".join(compact({"type": "getSource", "id": i, "at": at})
                            for i, at in enumerate(["/root", "/program/app.lisp/main"], start=1)))
     # Over the agent's limits (session.cpp): more changes than its burst, then a message larger than 4 KiB
@@ -1364,10 +1365,10 @@ def step_words():
 def scenario_words():
     """The steps and keys of scenarios files (SCREEN_FORMAT.md, "Scenarios"), and the JSON template's ids."""
     scenarios = JSON_TOKENS + ["version", "screen", "scenarios", "name", "steps", "note", "nth", "toNth", "moves", "dx",
-                               "dy", "event", "capture", "move", "click", "press", "release", "drag", "to", "scroll",
-                               "type", "key", "revision", "action", "resize", "wait", "choose", "expect", "state",
-                               "node", "image", "is", "exists", "text", "property", "shown", "focused", "cmd+", "mod+",
-                               "shift+", "enter", "escape", ".length", "[0]"]
+                               "dy", "event", "capture", "move", "click", "press", "release", "drag", "stroke", "to",
+                               "scroll", "type", "key", "revision", "action", "resize", "wait", "choose", "expect",
+                               "state", "node", "image", "is", "exists", "text", "property", "shown", "focused", "cmd+",
+                               "mod+", "shift+", "enter", "escape", ".length", "[0]"]
     return scenarios + [f"#{node}" for node in template_ids()]
 
 

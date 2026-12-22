@@ -547,6 +547,24 @@ public:
 	/// @return The part, or std::nullopt where there is none to cut (the root, a list whose items have no identity).
 	[[nodiscard]] std::optional<PortalPart> portalPartAt(Panel* panel) const;
 
+	/* Drawings and kept picks: what a host asks of the engine's records ("pick" with "sketch", SCREEN_FORMAT.md) */
+
+	/// Makes and keeps an engine record for a part the host chose, as a pick would (picks() lists it): what the
+	/// host's own questions about a part send with a request.
+	/// @param panel A panel of the screen's window, a part partOf() gave.
+	/// @return The record's id (`pick-<n>`), or std::nullopt if no node built the panel.
+	[[nodiscard]] std::optional<std::string> keepPick(const Panel& panel);
+	/// A drawing's record, with its ink, by its id: while the picks table keeps it, then while a request that carried
+	/// it is one of the newest that did (Asks::maxSketches).
+	/// @param id The drawing's id (`pick-<n>`).
+	/// @return The record; std::nullopt for an id unknown or forgotten, or one of a record that is not a drawing.
+	[[nodiscard]] std::optional<json> sketch(std::string_view id) const;
+	/// The drawing a request carried, for a proposal that answers it: what the host shows over the preview
+	/// (Window::showInk()).
+	/// @param proposal The proposal's id (ProposalInfo::id).
+	/// @return The drawing's record, with its ink; std::nullopt if the proposal answers none, or it is forgotten.
+	[[nodiscard]] std::optional<json> sketchFor(int proposal) const;
+
 	/* Layers: the app's history as a stack the person hides and fades (affresco/core/Layers.hpp), the person's view
 	   only: never a commit, a step, a change of the live state or a message to a peer */
 

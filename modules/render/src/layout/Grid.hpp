@@ -6,6 +6,7 @@
 #include "affresco/render/Layout.hpp"
 
 #include <cstddef>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -54,5 +55,13 @@ void sizeTracks(std::span<const Track> tracks, std::size_t count, std::span<cons
 /// @param gap Between tracks.
 /// @param starts Receives each track's offset from the grid's edge.
 void trackStarts(std::span<const float> sizes, float gap, std::vector<float>& starts);
+
+/// The track at a coordinate: the one that holds it, or in the gap between two, the nearer (the earlier on a tie).
+/// @param starts Where each track starts (trackStarts()).
+/// @param sizes Each track's size; as many as @p starts.
+/// @param coordinate From the grid's edge, as the starts are.
+/// @return The track's index, or std::nullopt before the first track's start or past the last one's end.
+[[nodiscard]] std::optional<std::size_t> trackAt(std::span<const float> starts, std::span<const float> sizes,
+                                                 float coordinate) noexcept;
 
 } // namespace affresco::detail

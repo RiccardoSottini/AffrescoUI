@@ -29,18 +29,18 @@ void Picks::remove(std::string_view id) {
 	std::erase_if(records_, [id](const json& record) { return record["id"].get_ref<const std::string&>() == id; });
 }
 
-bool Picks::holds(std::string_view id) const {
-	return std::ranges::any_of(records_,
-	                           [id](const json& record) { return record["id"].get_ref<const std::string&>() == id; });
+bool Picks::holds(std::string_view id) const { return find(id) != nullptr; }
+
+const json* Picks::find(std::string_view id) const {
+	const auto record = std::ranges::find_if(
+	    records_, [id](const json& kept) { return kept["id"].get_ref<const std::string&>() == id; });
+	return record != records_.end() ? &*record : nullptr;
 }
 
 json Picks::records(std::span<const std::string> ids) const {
 	json found = json::array();
-	for(const std::string& id : ids) {
-		const auto record = std::ranges::find_if(
-		    records_, [&id](const json& kept) { return kept["id"].get_ref<const std::string&>() == id; });
-		if(record != records_.end()) found.push_back(*record);
-	}
+	for(const std::string& id : ids)
+		if(const json* record = find(id)) found.push_back(*record);
 	return found;
 }
 
@@ -51,8 +51,10 @@ json Picks::current() const {
 }
 
 void Picks::cancelRunning(Window* window) noexcept {
-	if(window && running_) window->cancelPick(running_);
+	if(window && running_ && drawing_) window->endSketch(running_);
+	else if(window && running_) window->cancelPick(running_);
 	running_ = 0;
+	drawing_ = false;
 }
 
 /* The record */

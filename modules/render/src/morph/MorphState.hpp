@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <span>
 #include <utility>
 #include <vector>
@@ -230,8 +231,9 @@ struct Morph::Impl {
 	int capturedHeight = 0;                  ///< The window's height at the capture.
 	double capturedSeconds = 0.0;            ///< The clock at the capture: when the change came, the flight's start.
 	std::uint64_t skippedKey = 0;            ///< The key of the focused text input at the capture; 0 for none.
-	detail::MorphSide previous{};            ///< The panels before the change.
-	detail::MorphSide current{};             ///< The panels after it.
+	std::optional<Rect> growArea{}; ///< See Morph::growFrom(); cleared when the next morph starts or is skipped.
+	detail::MorphSide previous{};   ///< The panels before the change.
+	detail::MorphSide current{};    ///< The panels after it.
 
 	/* The morph */
 	bool active = false;                              ///< A morph runs or is held (Morph::running()).

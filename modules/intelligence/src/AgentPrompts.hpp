@@ -48,6 +48,9 @@ extern const char* const layerRules;
 /// How to work from what the person pointed at, when a request has picks.
 extern const char* const pickRules;
 
+/// How to work from what the person drew on the app, when a request has a drawing (Picks.hpp, sketchesOf()).
+extern const char* const sketchRules;
+
 /// The tools an API model may call, mirroring the MCP server's (mcp/affrescoui_mcp/tools.py).
 /// @return Them.
 [[nodiscard]] std::vector<ToolSpec> agentTools();

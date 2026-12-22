@@ -144,6 +144,21 @@
 				{ "expect": { "state": "assistant.open", "is": false } },
 				{ "expect": { "image": "closed" } }
 			]
+		},
+		{
+			"name": "assistant-lisp-drawing",
+			"screen": "assistant-lisp.screen.lisp",
+			"note": "Drawing for the next message: the shortcut steps the panel aside, a box drawn around the title and Enter end the drawing, and the panel comes back with it as one chip, Drawing · 1 mark, the field focused and saying what goes there",
+			"steps": [
+				{ "action": "test.online" },
+				{ "key": "mod+alt+d" },
+				{ "wait": 250 },
+				{ "stroke": [[12, 10], [72, 10], [72, 44], [12, 44], [12, 10]] },
+				{ "key": "enter" },
+				{ "wait": 250 },
+				{ "expect": { "state": "assistant.pointed[0].kind", "is": "sketch" } },
+				{ "expect": { "image": "chip" } }
+			]
 		}
 	]
 }

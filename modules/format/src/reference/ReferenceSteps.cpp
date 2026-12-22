@@ -111,8 +111,8 @@ constexpr auto stepTable = std::to_array<KeyReference>({
     {"connect", "", R"(`{ "connect": "host" }`: connect a declared channel now)", "outsideSteps"},
     {"ask", "",
 	 "`{ \"ask\": \"{{state.draft}}\", \"into\": \"state.asked\" }`: asks the agents in plain words, with "
-	 "`options` (an object) passed on to them; replies run `ask:reply`, never as the person's decision (Asking the "
-	 "agents). A control step",
+	 "`options` (an object) passed on to them, and `picks` (at most one a drawing); replies run `ask:reply`, with "
+	 "`drawn` if a drawing went, never as the person's decision (Asking the agents). A control step",
 	 "outsideSteps"},
     {"cancelAsk", "",
 	 "`{ \"cancelAsk\": \"{{state.asked}}\" }`: stops requests of `ask` still in progress (an id or a list): they "
@@ -122,10 +122,11 @@ constexpr auto stepTable = std::to_array<KeyReference>({
 	 "`{ \"attach\": { \"accept\": [\"audio/*\"] }, \"into\": \"state.files\" }`: the person's files as "
 	 "attachments (Assets). A control step",
 	 "outsideSteps"},
-    {"pick", R"json({"const": "node"})json",
+    {"pick", R"json({"enum": ["node", "sketch"]})json",
 	 "`{ \"pick\": \"node\", \"hint\": \"Point at what to change\", \"into\": \"state.pointed\" }`: after the "
-	 "person's own press, they point at an element; the engine keeps its record (where it is written, never its data) "
-	 "and runs `onDone` with `result`, or `onCancel` (Pointing at a node). A control step",
+	 "person's own press, they point at an element, or draw on the window with `\"sketch\"`; the engine keeps its "
+	 "record (where it is written, never its data; a drawing's marks, places and parts, its ink kept apart) and runs "
+	 "`onDone` with `result`, or `onCancel` (Pointing at a node). A control step",
 	 "outsideSteps"},
     {"unpick", "",
 	 "`{ \"unpick\": \"{{state.pointed.id}}\" }`: forgets pick records (an id or a list); an unknown id is "

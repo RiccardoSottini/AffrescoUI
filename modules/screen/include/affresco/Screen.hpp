@@ -841,6 +841,17 @@ public:
 	/// @return The connection.
 	Connection onPortalCloseRequested(std::function<void(const format::PortalSpec&)> listener);
 
+	/* Drawings and kept picks: the engine's records a host asks for (format::Runtime, "Drawings and kept picks") */
+
+	/// Makes and keeps an engine record for a part the host chose, as a pick would (picks()).
+	/// @param panel A panel of the screen's window, a part partOf() gave.
+	/// @return The record's id, or std::nullopt if no node built the panel.
+	[[nodiscard]] std::optional<std::string> keepPick(const Panel& panel);
+	/// The drawing a request carried, for a proposal that answers it (Window::showInk()).
+	/// @param proposal The proposal's id.
+	/// @return The drawing's record, with its ink; std::nullopt if the proposal answers none, or it is forgotten.
+	[[nodiscard]] std::optional<json> sketchFor(int proposal) const;
+
 	/* Layers: the app's history as a stack the person hides, fades and explodes (affresco/core/Layers.hpp), the
 	   person's view only, as lenses are: never a commit, a step, a change of the live state or a message to a peer */
 
