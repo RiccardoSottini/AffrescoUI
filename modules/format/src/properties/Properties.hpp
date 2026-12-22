@@ -5,6 +5,7 @@
 /// node types registered, and the value a widget shows.
 
 #include "Record.hpp"
+#include "Styling.hpp"
 
 #include "affresco/render/Label.hpp"
 #include "affresco/render/Stack.hpp"
@@ -87,6 +88,9 @@ private:
 		std::optional<bool> overlayOpen = {};             ///< An overlay's "open", evaluated.
 		std::string snapshot = {};                        ///< "snapshot": the image's name (empty: none).
 		float snapshotScale = 1.0f;                       ///< Its pixels per layout pixel.
+		std::optional<Backdrop> backdrop = {};            ///< "backdrop", read (applyStyling()).
+		float elevation = 0.0f;                           ///< "elevation" (applyStyling()).
+		bool ownShadow = false;                           ///< "shadow" is set: it wins over the elevation's.
 		std::array<json, std::tuple_size_v<PropertySets>> values = {}; ///< For each of the record's property sets.
 	};
 	/// The properties shown now: the node at rest, with the active state blocks on top.
@@ -151,6 +155,10 @@ private:
 	/// @param panel The panel.
 	/// @param look The look.
 	static void finish(Panel& panel, const Look& look);
+	/// Applies the backdrop and, unless the node has a "shadow" of its own, the shadow of its elevation.
+	/// @param panel The panel.
+	/// @param look The look: its backdrop and elevation, if any, and whether a shadow was set.
+	static void applyStyling(Panel& panel, const Look& look);
 	/// Reads "gradient": a list of colours spread evenly from top to bottom, or {"kind": "linear" or "radial",
 	/// "angle": degrees (0 up, 90 right; 180 by default), "stops": colours, or {"at": 0..1, "color"}}.
 	/// @param value The value.
@@ -254,7 +262,8 @@ private:
 	/// @param slot The property.
 	/// @param value Its value.
 	/// @param at Its place, for errors.
-	/// @param look Collects values set at the end (the border colour, which may transition).
+	/// @param look Collects values set at the end (the border colour, which may transition, the backdrop and the
+	/// elevation) and whether the node has a shadow of its own.
 	/// @return false if it isn't one of these.
 	/// @throws DocumentError If the value is malformed.
 	bool shapeProperty(Panel& panel, Slot slot, const json& value, const std::string& at, Look& look) const;

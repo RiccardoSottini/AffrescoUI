@@ -97,8 +97,8 @@ over the app's that takes no input for the app. The view is the person's: kept i
 (`{version: 1, hidden: [keys], shown: [proposal heads]}`) beside the lenses, written on each change, and applied
 before the app's first frame; a damaged file, one over 16 KiB, or keys past 64 are ignored, and a key that names no
 layer now is left out. While the view isn't `main`'s head, the window's corner mark says how many layers are hidden
-(`Window::setLayerMarks`), and Sculpt, Wire, Cut out, Ask and Draw are not offered. No peer, agent or document opens
-the panel or changes the view, and the pictures drawn for them show `main`.
+(`Window::setLayerMarks`), and Sculpt, Wire, Cut out, Ask, Draw and Style are not offered. No peer, agent or
+document opens the panel or changes the view, and the pictures drawn for them show `main`.
 
 The app may use nothing its `app.json` declares (origins, folders, programs, sound, the assistant) until the person
 allows it. The host asks in a window of its own

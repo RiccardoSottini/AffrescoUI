@@ -30,6 +30,12 @@ enum class QuadKind : std::uint16_t {
 	plain = 0,      ///< A rectangle or a glyph of coverage.
 	shape = 1,      ///< A rounded rectangle, an outline or a shadow.
 	colorGlyph = 2, ///< A glyph from a colour page, or an image: its texels are its colours.
+	/// A quarter of a part's colour over its backdrop (Painter::drawBackdrop()), drawn as its colour alone: it takes
+	/// the colour opaque as its colour and the colour's opacity as its first texture coordinate (its colour's alpha is
+	/// then the presentations' opacity alone).
+	backdropColor = 8,
+	/// The same quarter over what is behind it, blurred (a batch of its own, gl::BackdropBlur).
+	backdrop = 9,
 };
 
 /// One vertex, 32 bytes, as the GPU reads it.
@@ -56,17 +62,26 @@ enum class PaintStep : std::uint8_t {
 	colorGlyph, ///< A colour glyph from one colour page of the text's font.
 	image,      ///< An image: its texture on the colour unit, next to the coverage page in use.
 	surface,    ///< A GPU surface: drawn into its framebuffer if it changed, whose texture is then used as an image's.
+	/// A colour over a backdrop (Painter::drawBackdrop()): its quads, drawn over a blurred copy of what the frame drew
+	/// behind it so far when the frame blurs it (PaintRecord::backdrops at the step's page), else as the colour alone.
+	backdrop,
 };
 
 /// One step of a recorded drawing, and the quads it adds.
 struct PaintOp {
 	PaintStep step = PaintStep::fill;     ///< What it does.
-	std::uint32_t page = 0;               ///< glyphs, colorGlyph: the atlas page.
+	std::uint32_t page = 0;               ///< glyphs, colorGlyph: the atlas page; backdrop: its PaintRecord::backdrops.
 	const Font* font = nullptr;           ///< text, glyphs, colorGlyph: the font (alive while the panel holds it).
 	std::uint32_t firstQuad = 0;          ///< Its first quad in the record's vertices.
 	std::uint32_t quads = 0;              ///< Its quads (0 when all were clipped away: the step still changes batches).
 	const Bitmap* bitmap = nullptr;       ///< image: the image (alive while the panel holds it).
 	const SurfaceView* surface = nullptr; ///< surface: the panel showing it (alive while the record is).
+};
+
+/// What blurring behind a part needs besides its quads (PaintStep::backdrop).
+struct BackdropStep {
+	float blur = 0.0f;       ///< How much what is behind blurs, in window units (Backdrop::blur).
+	float saturation = 1.0f; ///< The saturation of what is behind (Backdrop::saturation).
 };
 
 /// What a panel's paint() and paintOver() drew: the quads, already clipped, and the steps that place them in
@@ -79,6 +94,8 @@ struct PaintRecord {
 	std::optional<Rect> extent;   ///< What the quads cover, if any.
 	bool shapes = false;          ///< A shape quad is in it: the frame needs the shader with shapes.
 	bool color = false;           ///< A colour page or an image is in it: the frame needs the colour shader.
+	std::vector<BackdropStep> backdrops; ///< Its backdrops, in order: what each backdrop step blurs. The frame then
+	                                     ///< needs the backdrop shader.
 
 	/// Empties it, keeping its capacity.
 	void clear() noexcept {
@@ -87,6 +104,7 @@ struct PaintRecord {
 		overStart = 0;
 		extent.reset();
 		shapes = color = false;
+		backdrops.clear();
 	}
 };
 
@@ -128,6 +146,7 @@ struct PanelGeometry {
 	bool recorded = false;            ///< record and key hold a drawing (the panel was shown when last refreshed).
 	bool subtreeShapes = false;       ///< It or a descendant (not an overlay) is shown and has shapes.
 	bool subtreeColor = false;        ///< It or a descendant (not an overlay) is shown and uses colour pages.
+	bool subtreeBackdrops = false;    ///< It or a descendant (not an overlay) is shown and draws a backdrop.
 	bool cached = false;              ///< It is shown and cached (Panel::setCached()): drawn as one colour quad.
 	std::uint64_t id = 0;             ///< Unique among geometries: names its subtree's texture.
 	std::uint64_t subtreeVersion = 0; ///< For a cached panel: changes when its subtree's drawing may have.

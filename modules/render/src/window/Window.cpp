@@ -66,7 +66,7 @@ void platform::NativeWindow::refresh(Window& window) { window.refresh(); }
 void platform::NativeWindow::framebufferResized(Window& window) { window.requestFrame(); }
 
 void platform::NativeWindow::displayChanged(Window& window, float scale) {
-	window.routeDisplay({scale, window.colorScheme(), window.reducedMotion()});
+	window.routeDisplay({scale, window.colorScheme(), window.reducedMotion(), window.reducedTransparency()});
 }
 
 void platform::NativeWindow::dropped(Window& window, const DropEvent& event) { window.routeDrop(event); }
@@ -336,6 +336,7 @@ void Window::updateLayout() {
 	}
 	layoutAll_ = false;
 	morph_.afterLayout(); // plans a morph from a capture, once the change is laid out: before the window's own layers
+	carry_.refresh();     // the part carried, drawn where it was if its place moved
 
 	if(tooltipShown_ && tooltip_) {
 		const Vec2 size{tooltip_->measuredWidth(width), tooltip_->measuredHeight(height)};
@@ -440,7 +441,8 @@ detail::Frame Window::frame() noexcept {
 	        damage_,
 	        damageAll_,
 	        false,
-	        morph_.ghosts()};
+	        morph_.ghosts(),
+	        reducedTransparency_};
 }
 
 void Window::draw() {
@@ -551,6 +553,10 @@ void Window::drawAndPresent() {
 	statistics_.frameMilliseconds =
 	    std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 	statistics_.drawCalls = renderer_ ? renderer_->drawCalls() : 0;
+	const detail::BackdropCounts backdrops = renderer_ ? renderer_->backdropCounts() : detail::BackdropCounts{};
+	statistics_.backdropPasses = backdrops.passes;
+	statistics_.backdropPixels = backdrops.pixels;
+	statistics_.backdropFallbacks = backdrops.fallbacks;
 }
 
 bool Window::saveScreenshot(const std::filesystem::path& path) {

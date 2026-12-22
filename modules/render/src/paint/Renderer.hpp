@@ -36,7 +36,15 @@ struct Frame {
 	/// A picture shows the presentations (Panel::presentation()) and the ghosts. Only pictures read it: draw()
 	/// always shows them, as the live frame does.
 	bool presented = false;
-	std::span<const Ghost> ghosts{}; ///< Pieces of the before picture a morph draws (Morph::ghosts()).
+	std::span<const Ghost> ghosts{};  ///< Pieces of the before picture a morph draws (Morph::ghosts()).
+	bool reducedTransparency = false; ///< Backdrops draw their colour alone, opaque, and nothing behind is blurred.
+};
+
+/// What a renderer's last frame did with the backdrops (Panel::setBackdrop()), for Window::frameStatistics().
+struct BackdropCounts {
+	std::size_t passes = 0;    ///< Parts it blurred what is behind for.
+	std::size_t pixels = 0;    ///< Pixels it copied from behind them to blur them.
+	std::size_t fallbacks = 0; ///< Parts with a backdrop it drew as their colour alone.
 };
 
 /// Draws a window's frames. Deciding whether a frame is needed, and laying it out, is the Window's job; the
@@ -88,6 +96,10 @@ public:
 	/// How many draw calls the last frame made, for Window::frameStatistics().
 	/// @return The count, or 0 if this renderer doesn't count them.
 	[[nodiscard]] virtual std::size_t drawCalls() const noexcept { return 0; }
+
+	/// What the last frame did with the backdrops, for Window::frameStatistics().
+	/// @return The counts, all 0 if this renderer doesn't count them.
+	[[nodiscard]] virtual BackdropCounts backdropCounts() const noexcept { return {}; }
 
 	/// Sets where draw() copies each frame: the window's own framebuffer (0, the default), or one an embedding
 	/// owns (see affresco/render/Embedding.hpp).

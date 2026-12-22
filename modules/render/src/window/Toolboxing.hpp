@@ -54,15 +54,16 @@ struct ToolKind {
 };
 
 /// Every tool, in the strip's order.
-inline constexpr std::array<ToolKind, 9> toolKinds{{{Tool::Use, "Use", "mouse-pointer-2", Key::V, "V"},
-                                                    {Tool::Ask, "Ask", "sparkles", Key::A, "A"},
-                                                    {Tool::Sculpt, "Sculpt", "move", Key::S, "S"},
-                                                    {Tool::Wire, "Wire", "spline", Key::W, "W"},
-                                                    {Tool::Lens, "Lens", "eye", Key::L, "L"},
-                                                    {Tool::Forms, "Forms", "monitor-smartphone", Key::F, "F", false},
-                                                    {Tool::Cut, "Cut out", "scissors", Key::C, "C", false},
-                                                    {Tool::Layers, "Layers", "layers", Key::Y, "Y", false},
-                                                    {Tool::Draw, "Draw", "pencil-line", Key::D, "D", false}}};
+inline constexpr std::array<ToolKind, 10> toolKinds{{{Tool::Use, "Use", "mouse-pointer-2", Key::V, "V"},
+                                                     {Tool::Ask, "Ask", "sparkles", Key::A, "A"},
+                                                     {Tool::Sculpt, "Sculpt", "move", Key::S, "S"},
+                                                     {Tool::Wire, "Wire", "spline", Key::W, "W"},
+                                                     {Tool::Lens, "Lens", "eye", Key::L, "L"},
+                                                     {Tool::Forms, "Forms", "monitor-smartphone", Key::F, "F", false},
+                                                     {Tool::Cut, "Cut out", "scissors", Key::C, "C", false},
+                                                     {Tool::Layers, "Layers", "layers", Key::Y, "Y", false},
+                                                     {Tool::Draw, "Draw", "pencil-line", Key::D, "D", false},
+                                                     {Tool::Style, "Style", "palette", Key::P, "P", false}}};
 static_assert(toolKinds.size() <= 16, "the hidden tools are a 16-bit mask (toolBit())");
 
 /// The bit of a tool in Window::Toolboxing::hidden.

@@ -142,7 +142,7 @@ struct Side {
 		try {
 			screen = std::make_unique<affresco::Screen>(affresco::Screen::fromString(document));
 			listening = screen->onError([](const std::string& message) {
-				if(message.contains("update check"))
+				if(message.starts_with("update check: "))
 					affresco::fuzz::broken("a partial update gives what a full one gives");
 			});
 			window->morph().setEnabled(morph);

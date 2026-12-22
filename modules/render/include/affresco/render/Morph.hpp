@@ -6,6 +6,7 @@
 
 #include "affresco/render/Color.hpp"
 #include "affresco/render/Geometry.hpp"
+#include "affresco/render/Momentum.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -39,7 +40,8 @@ enum class MorphCause : std::uint8_t {
 	Navigation, ///< The app navigated to another screen.
 	Scrub,      ///< A person moves through the history: progress comes from outside (Morph::hold()).
 	Lens,       ///< A person chose another lens for a collection: always animates, whatever its parts' policies.
-	Form        ///< Another form of the app is shown (its size, the person's pin): always animates, as Lens does.
+	Form,       ///< Another form of the app is shown (its size, the person's pin): always animates, as Lens does.
+	Drop        ///< A part with momentum was dropped: animates whatever the parts' policies, as Lens does.
 };
 
 /// How a tween's progress follows time.
@@ -61,8 +63,12 @@ struct MorphTiming {
 struct MorphTimingOverride {
 	std::optional<std::uint16_t> ms{};   ///< Duration in milliseconds, 0 to 2,000; std::nullopt: the window's.
 	std::optional<MorphEasing> easing{}; ///< The curve of every tween of the part; std::nullopt: by kind.
+	/// The part's spring: its moves follow the spring of that momentum instead of the timing, so they last as long as
+	/// the spring takes to settle (at most 2 s: a slower spring is stiffened); its fades keep the timing.
+	/// std::nullopt: its own momentum's (Panel::momentum()), else its ancestors' spring, else none.
+	std::optional<Momentum> spring{};
 	/// Whether it overrides nothing.
-	[[nodiscard]] bool empty() const noexcept { return !ms && !easing; }
+	[[nodiscard]] bool empty() const noexcept { return !ms && !easing && !spring; }
 	/// Equal when every member is equal.
 	friend bool operator==(const MorphTimingOverride&, const MorphTimingOverride&) = default;
 };
@@ -81,6 +87,11 @@ struct MorphStatistics {
 	std::uint64_t crossFades = 0;   ///< Whole-window cross-fades.
 	std::uint64_t frames = 0;       ///< Frames drawn while a morph ran.
 	std::uint64_t skipped = 0;      ///< Changes captured that didn't morph (first build, scale changed, ...).
+	/// Parts whose backdrop changed, cross-faded from their before picture.
+	std::uint64_t backdropFades = 0;
+	/// Movers that followed their momentum's spring (MorphTimingOverride::spring, Panel::momentum()) instead of a
+	/// curve.
+	std::uint64_t springs = 0;
 };
 
 /// How a panel is drawn while a morph runs, instead of as laid out: a picture only, which layout and

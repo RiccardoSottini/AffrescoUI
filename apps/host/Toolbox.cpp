@@ -1,8 +1,8 @@
 /// @file
 /// host::Toolbox: Ask and Draw run the app's assistant's pointing and drawing actions, Lens points at a collection and
 /// opens the lens chooser over it, Forms opens the form chooser, Cut out points at a part and lifts it out into a
-/// portal. Layers opens the layers panel; the tools that edit by place pause while the layers show anything but
-/// main's head.
+/// portal, Style starts the host's Style tool. Layers opens the layers panel; the tools that edit by place pause while
+/// the layers show anything but main's head.
 
 #include "Toolbox.hpp"
 
@@ -25,20 +25,23 @@ struct Toolbox::State {
 	Lenses* lenses = nullptr;         ///< The app's lens chooser, or nullptr.
 	Forms* forms = nullptr;           ///< The app's form chooser, or nullptr.
 	Portals* portals = nullptr;       ///< The app's portals, or nullptr.
+	Style* style = nullptr;           ///< The app's Style tool, or nullptr.
 	Layers* layers = nullptr;         ///< The app's layers, or nullptr.
 	affresco::Connection viewed = 0;  ///< Listening for the layers' view.
 	affresco::Connection toggled = 0; ///< Listening for the strip opening.
 	affresco::Connection changed = 0; ///< Listening for the tool.
 
 	/// Offers Ask while the app has an assistant to ask, Draw while that assistant takes drawings, Lens while there
-	/// is a chooser, Forms while the app has forms, Cut out while it has portals, and Layers while it has layers;
-	/// Sculpt, Wire, Cut out, Ask and Draw pause while the layers show anything but main's head.
+	/// is a chooser, Forms while the app has forms, Cut out while it has portals, Style while it has the tool, and
+	/// Layers while it has layers; Sculpt, Wire, Cut out, Ask, Draw and Style pause while the layers show anything but
+	/// main's head.
 	void offer() const {
 		window.setToolOffered(affresco::Tool::Ask, canAskAbout(screen));
 		window.setToolOffered(affresco::Tool::Draw, hasAction(screen, assistantDrawAction));
 		window.setToolOffered(affresco::Tool::Lens, lenses != nullptr);
 		window.setToolOffered(affresco::Tool::Forms, forms != nullptr && forms->any());
 		window.setToolOffered(affresco::Tool::Cut, portals != nullptr);
+		window.setToolOffered(affresco::Tool::Style, style != nullptr);
 		window.setToolOffered(affresco::Tool::Layers, layers != nullptr);
 		if(!layers) return;
 		const bool paused = !layers->atHead(); // they work from the drawn tree, which isn't main's then
@@ -47,6 +50,7 @@ struct Toolbox::State {
 		if(paused) window.setToolOffered(affresco::Tool::Cut, false);
 		if(paused) window.setToolOffered(affresco::Tool::Ask, false);
 		if(paused) window.setToolOffered(affresco::Tool::Draw, false);
+		if(paused) window.setToolOffered(affresco::Tool::Style, false);
 	}
 
 	/// The collection a hit panel shows or is inside: the panel that shows it, or nullptr for none.
@@ -98,12 +102,13 @@ struct Toolbox::State {
 };
 
 Toolbox::Toolbox(affresco::Screen& screen, affresco::Window& window, Lenses* lenses, Forms* forms, Portals* portals,
-                 Layers* layers)
+                 Style* style, Layers* layers)
     : state_(std::make_shared<State>(State{.screen = screen,
 	                                       .window = window,
 	                                       .lenses = lenses,
 	                                       .forms = forms,
 	                                       .portals = portals,
+	                                       .style = style,
 	                                       .layers = layers})) {
 	State& state = *state_;
 	state.offer();
@@ -124,6 +129,8 @@ Toolbox::Toolbox(affresco::Screen& screen, affresco::Window& window, Lenses* len
 			state.pickCollection(weak);
 		} else if(tool == affresco::Tool::Cut) {
 			state.pickPart(weak);
+		} else if(tool == affresco::Tool::Style) {
+			if(state.style) state.style->start();
 		} else if(tool == affresco::Tool::Layers && state.layers) {
 			state.layers->open(); // the tool is Use again once this returns, as Forms
 		}

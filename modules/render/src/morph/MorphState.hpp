@@ -5,6 +5,7 @@
 /// MorphPlan.cpp matches the two records and plans the tweens, and MorphTick.cpp runs them until they settle.
 
 #include "affresco/render/Morph.hpp"
+#include "physics/Spring.hpp"
 
 #include <cstdint>
 #include <limits>
@@ -44,8 +45,12 @@ struct MorphKind {
 	static constexpr std::uint8_t fadesText = 1U << 4U;    ///< Its text changed: the old words fade out over it.
 	static constexpr std::uint8_t blendsLook = 1U << 5U;   ///< A colour, radius, border width or opacity changed.
 	static constexpr std::uint8_t exits = 1U << 6U;        ///< Gone (side before): a ghost dissolves where it was.
+	/// Its backdrop changed: its before picture fades out over it, as old words do.
+	static constexpr std::uint8_t fadesBackdrop = 1U << 7U;
+	/// The kinds that fade the part in over a ghost of its before picture.
+	static constexpr std::uint8_t fadesOver = fadesText | fadesBackdrop;
 	/// The kinds that make a part a participant.
-	static constexpr std::uint8_t participating = moves | enters | fadesText | blendsLook | exits;
+	static constexpr std::uint8_t participating = moves | enters | fadesText | blendsLook | exits | fadesBackdrop;
 };
 
 /// A panel as one side of a change shows it: recorded before (capture) and after (the next layout).
@@ -64,6 +69,7 @@ struct MorphRecord {
 	MorphLook look{};                ///< Its colours, radius and border width, as drawn.
 	float alpha = 1.0f;              ///< Its opacity, as drawn.
 	std::uint64_t text = 0;          ///< A hash of a label's text and icon; 0 for a panel without text.
+	std::uint64_t backdrop = 0;      ///< A hash of its backdrop (Panel::backdrop()); 0 for a panel without one.
 	MorphTimingOverride timing{};    ///< Its timing, each part inherited from the nearest ancestor that gives it.
 	MorphPolicy policy = MorphPolicy::Changes; ///< Its policy, inherited; never Inherit.
 	std::uint8_t kinds = 0;                    ///< What the plan does with it (MorphKind bits).
@@ -100,7 +106,9 @@ struct MorphEntry {
 	MorphLook lookFrom{};            ///< Its look before.
 	MorphLook lookTo{};              ///< Its look now.
 	float alphaFrom = 1.0f;          ///< Its opacity before, as a share of its opacity now (0 to 1).
-	double ms = 0.0;                 ///< How long its tweens take.
+	double ms = 0.0;                 ///< How long its fades and blends take, and its moves without a spring.
+	double moveMs = 0.0;             ///< How long its moves take: ms, or its spring's settling time.
+	std::optional<Spring> spring{};  ///< Its momentum's spring, which its moves follow instead of moveEasing.
 	MorphEasing moveEasing = MorphEasing::Settle; ///< The curve of its moves.
 	MorphEasing fadeEasing = MorphEasing::Out;    ///< The curve of its fades and blends.
 	std::uint8_t kinds = 0;                       ///< What it does (MorphKind bits).
@@ -137,10 +145,13 @@ struct Morph::Impl {
 	/// Records the panels of the window that are shown, by key.
 	/// @param side Where to record them; emptied first.
 	/// @param presented true to record them as drawn now (a morph in flight), false as laid out.
-	/// @param skip A panel whose subtree isn't recorded (a focused text input), or nullptr.
-	void recordSide(detail::MorphSide& side, bool presented, const Panel* skip);
+	/// @param input A panel whose subtree isn't recorded (a focused text input), or nullptr.
+	/// @param carried Another one (the part a drag carries, Carry::part()), or nullptr.
+	void recordSide(detail::MorphSide& side, bool presented, const Panel* input, const Panel* carried);
 	/// The window's focused panel when it takes typed text (a text field or an editor), else nullptr.
 	[[nodiscard]] const Panel* focusedInput() const noexcept;
+	/// The part the window's carry carries (Carry::part()), which a morph leaves to it, else nullptr.
+	[[nodiscard]] const Panel* carriedPart() const noexcept;
 
 	/* MorphPlan.cpp */
 
@@ -180,7 +191,8 @@ struct Morph::Impl {
 	void timeEntry(const MorphTimingOverride& own, detail::MorphEntry& entry) const noexcept;
 	/// Counts a planned part in the statistics.
 	/// @param kinds What it does (MorphKind bits).
-	void count(std::uint8_t kinds) noexcept;
+	/// @param entry Its tween, timed.
+	void count(std::uint8_t kinds, const detail::MorphEntry& entry) noexcept;
 	/// Plans one ghost of the whole window, instead of a tween per part.
 	void planCrossFade();
 	/// Counts the morph that starts, and runs it from its change: what time has passed since is already flown.
@@ -210,6 +222,8 @@ struct Morph::Impl {
 	void finish();
 	/// Clears every presentation the morph set.
 	void clearPresentations();
+	/// Gives up the entry of a part a drag carries now, whose presentation is the carry's from now on.
+	void leaveCarried() noexcept;
 	/// After the tree changed (panels came, went or moved): forgets the entries' panels that are no longer in it.
 	void relink();
 	/// How far the morph is, from the clock or the scrub.
@@ -231,6 +245,7 @@ struct Morph::Impl {
 	int capturedHeight = 0;                  ///< The window's height at the capture.
 	double capturedSeconds = 0.0;            ///< The clock at the capture: when the change came, the flight's start.
 	std::uint64_t skippedKey = 0;            ///< The key of the focused text input at the capture; 0 for none.
+	std::uint64_t carriedKey = 0;            ///< The key of the part carried at the capture; 0 for none.
 	std::optional<Rect> growArea{}; ///< See Morph::growFrom(); cleared when the next morph starts or is skipped.
 	detail::MorphSide previous{};   ///< The panels before the change.
 	detail::MorphSide current{};    ///< The panels after it.

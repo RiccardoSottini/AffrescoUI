@@ -3,6 +3,7 @@
 import collections
 import itertools
 import json
+import math
 import os
 import socket
 import subprocess
@@ -37,6 +38,22 @@ def attachments_of(value):
     keys = ("id", "name", "type", "size", "duration", "width", "height")
     return [{key: item[key] for key in keys if key in item and isinstance(item[key], (str, int, float))}
             for item in value[:32] if isinstance(item, dict) and isinstance(item.get("id"), str)]
+
+
+def non_finite(value, where=""):
+    """The first place in a value holding a number that isn't finite (infinity or not-a-number, which Python's JSON
+    reads and the host's can't), as a JSON pointer ("" for the value itself), or None when there is none. It walks
+    with a stack of its own, not by recursion, so no depth a client sends can exhaust Python's."""
+    pending = [(where, value)]
+    while pending:
+        place, item = pending.pop()
+        if isinstance(item, float) and not math.isfinite(item):
+            return place
+        children = item.items() if isinstance(item, dict) else enumerate(item) if isinstance(item, list) else ()
+        # Reversed onto the stack, so the first child is looked at first and the first such number is the one named.
+        pending.extend(reversed([(f"{place}/{str(key).replace('~', '~0').replace('/', '~1')}", child)
+                                 for key, child in children]))
+    return None
 
 
 def depth_of(args):
@@ -464,6 +481,9 @@ class Server:
         for key in ("patch", "set", "add", "remove", "move", "parent", "proposal", "assets", "run"):
             if key in fields:
                 revision[key] = fields[key]
+        place = non_finite(revision)
+        if place is not None:  # sent, the host couldn't read the line, and the call would wait for its timeout
+            return f"error: revision: {place} is not a finite number: JSON has no infinity or not-a-number", True
         return describe(self.host.request(revision))
 
     def get_history(self, args):

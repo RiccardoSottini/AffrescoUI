@@ -6,6 +6,7 @@
 
 #include "../../../apps/host/HostScreens.hpp"
 #include "../../../apps/host/Layers.hpp"
+#include "../../../apps/host/Style.hpp"
 #include "../../../apps/host/Toolbox.hpp"
 
 #include <affresco/affresco.hpp>
@@ -226,7 +227,7 @@ TEST_CASE("layers host: Layers is offered with the app's layers, and choosing it
 		const host::Toolbox toolbox(notes.screen, notes.main, nullptr);
 		CHECK_FALSE(notes.main.toolOffered(Tool::Layers));
 	}
-	const host::Toolbox toolbox(notes.screen, notes.main, nullptr, nullptr, nullptr, &*notes.layers);
+	const host::Toolbox toolbox(notes.screen, notes.main, nullptr, nullptr, nullptr, nullptr, &*notes.layers);
 	CHECK(notes.main.toolOffered(Tool::Layers));
 	notes.main.setTool(Tool::Layers);
 	CHECK(notes.main.tool() == Tool::Use); // as Forms: the panel is open, the strip back to Use
@@ -314,19 +315,22 @@ TEST_CASE("layers host: Keep it this way is one revision by the person, and can 
 	CHECK(shownText(notes.screen, 0) == "Studio's notes");
 }
 
-TEST_CASE("layers host: while the view isn't main's head, Sculpt, Wire, Cut out, Ask and Draw pause") {
+TEST_CASE("layers host: while the view isn't main's head, Sculpt, Wire, Cut out, Ask, Draw and Style pause") {
 	Notes notes;
 	change(notes.screen, "studio", 0, "Studio's notes");
-	const host::Toolbox toolbox(notes.screen, notes.main, nullptr, nullptr, nullptr, &*notes.layers);
+	host::Style style(notes.screen, notes.main);
+	const host::Toolbox toolbox(notes.screen, notes.main, nullptr, nullptr, nullptr, &style, &*notes.layers);
 	CHECK(notes.main.toolOffered(Tool::Sculpt));
 	CHECK(notes.main.toolOffered(Tool::Wire));
 	CHECK(notes.main.toolOffered(Tool::Ask));
+	CHECK(notes.main.toolOffered(Tool::Style));
 
 	REQUIRE_FALSE(notes.layers->setHidden("studio", true));
 	CHECK_FALSE(notes.main.toolOffered(Tool::Sculpt));
 	CHECK_FALSE(notes.main.toolOffered(Tool::Wire));
 	CHECK_FALSE(notes.main.toolOffered(Tool::Ask));
 	CHECK_FALSE(notes.main.toolOffered(Tool::Cut));
+	CHECK_FALSE(notes.main.toolOffered(Tool::Style));
 	CHECK_FALSE(notes.main.toolOffered(Tool::Draw));
 	CHECK(notes.main.toolOffered(Tool::Layers)); // the way back
 
@@ -334,6 +338,7 @@ TEST_CASE("layers host: while the view isn't main's head, Sculpt, Wire, Cut out,
 	CHECK(notes.main.toolOffered(Tool::Sculpt));
 	CHECK(notes.main.toolOffered(Tool::Wire));
 	CHECK(notes.main.toolOffered(Tool::Ask));
+	CHECK(notes.main.toolOffered(Tool::Style));
 }
 
 TEST_CASE("layers host: Accept from the panel needs the reviewer") {

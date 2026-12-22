@@ -3,12 +3,16 @@
 /// @file
 /// The program's half of Sculpt and Wire's edits (SculptEdits.hpp): the definition text that writes a part, edited
 /// as a person would edit it (lisp/Edit.hpp), re-built and checked against the tree the same gesture gives a JSON
-/// document before it is offered. Callers: SculptEdits.cpp only.
+/// document before it is offered. Callers: SculptEdits.cpp and SculptStyle.cpp.
 
 #include "SculptEdits.hpp"
 
+#include <map>
 #include <optional>
 #include <string>
+#include <string_view>
+#include <utility>
+#include <variant>
 #include <vector>
 
 namespace affresco::format {
@@ -30,6 +34,29 @@ struct WireChange {
 	std::string binding{};      ///< What the text writes, as its `bind` says ("state.search").
 	std::string filter{};       ///< The collection's `filter` ("{{state.search}}").
 };
+
+/// A keyword's new value on one part's form (programKeyword()).
+struct KeywordValue {
+	const Part* part = nullptr; ///< The part, found by findForm().
+	std::string value{};        ///< The value's text (lisp::keywordValueText()), or "" to remove the keyword.
+	std::string key{};          ///< The keyword, without ':'; empty for the one programKeyword() is given.
+};
+
+/// What a program writes as one keyword's value on a part's form (keywordText()).
+struct WrittenValue {
+	std::optional<std::string> text{}; ///< The value's text; std::nullopt when the form has no such keyword.
+	std::optional<std::string> why{};  ///< When the program doesn't write the part as a form of its own: why.
+};
+
+/// Finds a part a gesture sets a key of its own on (a node, a repeat's included), where an edit can reach it.
+/// Defined in SculptEdits.cpp, with the finding Sculpt's own gestures do.
+/// @param documents The document.
+/// @param address "#id" or a JSON Pointer to a node.
+/// @param gesture The gesture in a sentence, for a request ("Make this part translucent").
+/// @return The part, with no siblings when it is off a parent's children; or the refusal or request that ends the
+/// gesture.
+[[nodiscard]] std::variant<Part, SculptPlan> keyPart(const SculptDocuments& documents, std::string_view address,
+                                                     const std::string& gesture);
 
 /// Whether a program writes a part as a form of its own, among literal siblings.
 /// @param source The document as versioned, with its `program` section.
@@ -55,6 +82,50 @@ struct WireChange {
 /// @return The plan, or a request when the text can't take it.
 [[nodiscard]] SculptPlan programTuck(const SculptDocuments& documents, const std::vector<const Part*>& parts,
                                      bool tucked, SculptPlan asJson);
+
+/// Plans setting keywords on parts' forms, or removing them: Style's `:backdrop` and `:elevation`, as tucking sets
+/// `:tucked`.
+/// @param documents The document.
+/// @param values Each new value: a part may have several, each of its own keyword.
+/// @param key The keyword, without ':', of the values that name none.
+/// @param asJson The plan the gesture is in a JSON document: its patch gives the tree expected, its text the message.
+/// @return The plan, or a request when the text can't take it.
+[[nodiscard]] SculptPlan programKeyword(const SculptDocuments& documents, const std::vector<KeywordValue>& values,
+                                        const std::string& key, SculptPlan asJson);
+
+/// The text a program writes as one keyword's value on a part's form.
+/// @param source The document as versioned, with its `program` section.
+/// @param part The part.
+/// @param key The keyword, without ':'.
+/// @return The value's text, none when the form has no such keyword, or why the part isn't a form of its own.
+[[nodiscard]] WrittenValue keywordText(const json& source, const Part& part, std::string_view key);
+
+/// Where the form that starts at an offset of a text of Lisp ends, read by characters with nothing run: a list, a
+/// vector or a map to its closing bracket, a string to its closing quote, else a word; with its prefixes (`~`, `~@`,
+/// `'`, `` ` ``, `#`).
+/// @param text The text.
+/// @param at Where the form starts, past any space.
+/// @return The offset past its end, or std::nullopt if it doesn't end in the text.
+[[nodiscard]] std::optional<std::size_t> formEnd(std::string_view text, std::size_t at);
+
+/// A plan that asks the assistant, as the program can't take a gesture as written.
+/// @param asJson The gesture's JSON plan, for its message.
+/// @param parts The addresses it is about.
+/// @param why Why the program can't take it.
+/// @return The plan: the plan's text as a request, with why.
+[[nodiscard]] SculptPlan askInstead(const SculptPlan& asJson, std::vector<std::string> parts, const std::string& why);
+
+/// The plan for definitions' new texts, if the program they make builds the tree the gesture's JSON plan expects.
+/// @param documents The document.
+/// @param texts The new texts, by file and definition.
+/// @param added Entries to add, by file and definition: a new state value's, or new tokens.
+/// @param asJson The gesture's JSON plan.
+/// @param parts The addresses the gesture is about, for a request.
+/// @return The plan, its patch replacing the texts and adding the entries; or a request.
+[[nodiscard]] SculptPlan landed(const SculptDocuments& documents,
+                                const std::map<std::pair<std::string, std::string>, std::string>& texts,
+                                const std::map<std::pair<std::string, std::string>, std::string>& added,
+                                SculptPlan asJson, std::vector<std::string> parts);
 
 /// Plans a filter wire in a program: a `defstate` for the text when it writes none, its `:bind`, and the
 /// collection's `:filter`.

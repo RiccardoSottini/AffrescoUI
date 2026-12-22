@@ -1,0 +1,29 @@
+{
+	"id": "json-flow-heavier-cards",
+	"level": "edit",
+	"screen": "examples/flow/json/index.screen.json",
+	"request": "Make Flow's cards (#card) feel heavier when dragged: carried with momentum, on a gentle spring. Change nothing else.",
+	"scenarios": [
+		{
+			"name": "heavier",
+			"steps": [
+				{ "expect": { "node": "#card", "property": "momentum", "is": "gentle" } }
+			]
+		}
+	],
+	"unchanged": [
+		"#topBar",
+		"#statusBar",
+		"#filterMenu",
+		"/tokens"
+	],
+	"reference": [
+		{
+			"message": "Heavier cards",
+			"set": {
+				"#card/drag/momentum": true,
+				"#card/drag/spring": "gentle"
+			}
+		}
+	]
+}

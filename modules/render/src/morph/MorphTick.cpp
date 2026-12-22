@@ -5,6 +5,7 @@
 #include "morph/MorphCurves.hpp"
 #include "morph/MorphState.hpp"
 
+#include "affresco/render/Carry.hpp"
 #include "affresco/render/Panel.hpp"
 #include "affresco/render/Window.hpp"
 
@@ -31,6 +32,16 @@ constexpr float enterScale = 0.92f;
 /// @return 0 to 1.
 [[nodiscard]] double progressOf(double ms, double elapsedMs) noexcept {
 	return ms <= 0.0 ? 1.0 : std::clamp(elapsedMs / ms, 0.0, 1.0);
+}
+
+/// A move's progress: along its spring, or its curve.
+/// @param entry The tween.
+/// @param elapsedMs Milliseconds since the start.
+/// @return 0 at the start, exactly 1 once its moves end; between, it may pass 1 (a settle, a bouncing spring).
+[[nodiscard]] double moveProgressOf(const MorphEntry& entry, double elapsedMs) noexcept {
+	if(!entry.spring) return detail::ease(entry.moveEasing, progressOf(entry.moveMs, elapsedMs));
+	if(elapsedMs >= entry.moveMs) return 1.0; // settled: under 0.2% from its end, which it takes now
+	return entry.spring->progressAt(elapsedMs / 1000.0);
 }
 
 /// A number between two others.
@@ -87,16 +98,17 @@ Morph::Impl::~Impl() { disarm(); }
 
 void Morph::Impl::apply(double elapsedMs) {
 	if(generation != window.treeGeneration_) relink();
+	leaveCarried();
 	for(MorphEntry& entry : entries) applyEntry(entry, elapsedMs);
 	applyGhosts(elapsedMs);
+	window.carry().refresh(); // a part carried inside a mover stays under the pointer
 	++statistics.frames;
 	window.requestFrame();
 }
 
 void Morph::Impl::applyEntry(MorphEntry& entry, double elapsedMs) {
-	const double t = progressOf(entry.ms, elapsedMs);
-	const auto move = static_cast<float>(detail::ease(entry.moveEasing, t));
-	const auto fade = static_cast<float>(detail::ease(entry.fadeEasing, t));
+	const auto move = static_cast<float>(moveProgressOf(entry, elapsedMs));
+	const auto fade = static_cast<float>(detail::ease(entry.fadeEasing, progressOf(entry.ms, elapsedMs)));
 	const Vec2 carried = entry.carrier == noIndex ? Vec2{} : entries[entry.carrier].total;
 	Presentation shown;
 	entry.total = carried;
@@ -120,7 +132,7 @@ void Morph::Impl::applyEntry(MorphEntry& entry, double elapsedMs) {
 	}
 	shown.dx = entry.total.x - carried.x;
 	shown.dy = entry.total.y - carried.y;
-	if((entry.kinds & MorphKind::fadesText) != 0) shown.alpha *= fade;
+	if((entry.kinds & MorphKind::fadesOver) != 0) shown.alpha *= fade; // over the ghost of its old words or backdrop
 	if((entry.kinds & MorphKind::blendsLook) != 0) blendLook(entry, fade, shown);
 	shown.flight = (entry.kinds & MorphKind::flies) != 0;
 	if(entry.panel) entry.panel->presentation() = shown; // allocated at the plan: no allocation here
@@ -171,8 +183,17 @@ void Morph::Impl::finish() {
 
 void Morph::Impl::clearPresentations() {
 	if(generation != window.treeGeneration_) relink();
+	leaveCarried();
 	for(MorphEntry& entry : entries)
 		if(entry.panel) entry.panel->clearPresentation();
+	window.carry().refresh();
+}
+
+void Morph::Impl::leaveCarried() noexcept {
+	const Panel* carried = carriedPart();
+	if(!carried) return;
+	for(MorphEntry& entry : entries)
+		if(entry.panel == carried) entry.panel = nullptr; // its offset still adds up for its children's entries
 }
 
 void Morph::Impl::relink() {

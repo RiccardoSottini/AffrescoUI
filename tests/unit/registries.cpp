@@ -229,6 +229,8 @@ TEST_CASE("format: the catalog is built from the registries, and lists an applic
 	CHECK(catalog["sections"].back() == "forms"); // the other roots, after the root
 	CHECK(catalog["sections"][catalog["sections"].size() - 2U] == "root");
 	CHECK(std::ranges::find(catalog["sections"], json("include")) != catalog["sections"].end());
+	for(const char* key : {"backdrop", "elevation"}) // keys of every node
+		CHECK(std::ranges::find(catalog["common"], json(key)) != catalog["common"].end());
 }
 
 // The application's TextEditor subclass takes the editor's properties, and its own go to its apply function only

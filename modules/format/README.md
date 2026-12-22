@@ -105,6 +105,18 @@ part of `appearance()`, a theme switch or an edit to `tokens` applies every pane
 themes, aliases 16 deep (deeper, or circular, is an error). A token is a number in every theme or a colour in every
 theme, and a name can't be both a colour and a token.
 
+## Backdrop, elevation and momentum
+
+A node's `backdrop` and `elevation`, and its drag's `momentum` and `spring` (SCREEN_FORMAT.md, "Backdrop, elevation and
+momentum"), are read by `src/styling` and handed to the renderer as plain, bounded values. `format::resolveBackdrop()`
+turns `backdrop` into a `render::Backdrop`, clamped, or none for `null` or one that changes nothing;
+`format::elevationShadow()` turns `elevation` into a shadow, set only when the node has no `shadow` of its own; both are
+part of a node's look, so states and bindings set them like `color` (`Properties::applyStyling()`).
+`format::momentumOf()` reads `drag`, which is never computed, into a `render::Momentum` on one of the springs
+`format::namedSprings()` lists. The checker (`CheckerStyling.cpp`) reports values out of range, unknown keys and
+springs, and text under 4.5:1 on a translucent part with a backdrop. `window.reducedTransparency` reads the platform's
+setting. A document that uses none of them costs nothing: nothing is set and nothing is allocated.
+
 ## Morph keys and causes
 
 The format tells the window's `Morph` (`modules/render`, `Morph.hpp`) two things; the animation itself is the

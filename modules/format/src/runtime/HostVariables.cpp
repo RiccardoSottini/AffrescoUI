@@ -32,6 +32,7 @@ json windowOf(const Window* window, const json& document) {
 	        {"colorScheme", window->colorScheme() == ColorScheme::Dark ? "dark" : "light"},
 	        {"nativeMenuBar", window->nativeMenuBar()},
 	        {"reducedMotion", window->reducedMotion()},
+	        {"reducedTransparency", window->reducedTransparency()},
 	        {"menuBar", menuBarOf(document)},
 	        {"capsLock", window->capsLock()}};
 }

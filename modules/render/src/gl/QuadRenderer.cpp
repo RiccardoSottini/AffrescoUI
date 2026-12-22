@@ -116,6 +116,7 @@ QuadRenderer::QuadRenderer()
 	images_.setLargestSide(limits_.textureSide);
 	subtrees_.setLargestSide(limits_.textureSide);
 	for(Shader& shader : shaders_) {
+		if(!shader.program.id()) continue; // the backdrop shader, linked on first use
 		shader.scaleLocation = glGetUniformLocation(shader.program.id(), "uScale");
 		glUseProgram(shader.program.id());
 		glUniform1i(glGetUniformLocation(shader.program.id(), "uAtlas"), 0);
@@ -166,14 +167,19 @@ void QuadRenderer::startFrame(const detail::Frame& frame) {
 	clipDepth_ = 0;
 	alpha_ = 1.0f;
 	drewGhosts_ = false;
+	blurJobs_.clear();
+	backdropCounts_ = {};
+	replaying_ = nullptr;
 	std::erase_if(fontTextures_, [](const auto& entry) { return entry.second.font.expired(); });
 	images_.collect();
 	surfaces_.collect();
 }
 
 // The geometry holds the presentations (the live frame): this draws them, and the frame's ghosts
-void QuadRenderer::draw(const detail::Frame& frame, const std::optional<Rect>& region, bool shapes, bool color) {
+void QuadRenderer::draw(const detail::Frame& frame, const std::optional<Rect>& region, bool shapes, bool color,
+                        bool backdrops) {
 	startFrame(frame);
+	backdropCounts_.fallbacks = backdrops_.fallbacks;
 	region_ = region;
 	replayPresentedTree(frame.root, frame.ghosts);
 	for(const Panel* overlay : frame.overlays) replayPresentedTree(*overlay, {});
@@ -181,12 +187,44 @@ void QuadRenderer::draw(const detail::Frame& frame, const std::optional<Rect>& r
 	if(!frame.ghosts.empty()) addGhosts(frame.ghosts, true); // the before picture is the whole window as it was
 	if(!region_) subtrees_.collect(); // a region's frame may have skipped cached subtrees that are still there
 	region_.reset();
-	submit(frame.width, frame.height, shapes, color || drewGhosts_);
+	submit(frame.width, frame.height, shapes, color || drewGhosts_, backdrops);
+}
+
+void QuadRenderer::findBackdrops(const detail::Frame& frame, bool canvas, bool backdrops) {
+	reducedTransparency_ = frame.reducedTransparency;
+	if(backdrops) detail::findBackdrops(frame, canvas && !frame.reducedTransparency, backdrops_);
+	else backdrops_ = {};
+}
+
+// Each blurred panel's first backdrop step, as the frame replays it: its record where its geometry puts it
+std::vector<Rect> QuadRenderer::backdropReaches(const detail::Frame& frame) const {
+	std::vector<Rect> reaches;
+	const Rect window{0.0f, 0.0f, static_cast<float>(frame.width), static_cast<float>(frame.height)};
+	for(const Panel* panel : backdrops_.blurred) {
+		const detail::PanelGeometry* geometry = panel->geometry_.get();
+		if(!geometry || !geometry->recorded) continue;
+		const detail::PaintRecord& record = geometry->record;
+		const auto op = std::ranges::find_if(record.ops, [](const detail::PaintOp& step) {
+			return step.step == detail::PaintStep::backdrop && step.page == 0;
+		});
+		if(op == record.ops.end() || op->quads == 0) continue;
+		const Rect box = detail::boundsOf(
+		    std::span(record.vertices)
+		        .subspan(op->firstQuad * detail::verticesPerQuad, op->quads * detail::verticesPerQuad));
+		const Rect onScreen = geometry->world.isIdentity() ? box : geometry->world.boundingBox(box);
+		const float spread = record.backdrops.front().blur * 1.5f; // three standard deviations of blur / 2
+		const Rect reach = detail::intersect(
+		    {onScreen.left - spread, onScreen.top - spread, onScreen.right + spread, onScreen.bottom + spread}, window);
+		if(reach.right > reach.left && reach.bottom > reach.top) reaches.push_back(reach);
+	}
+	return reaches;
 }
 
 void QuadRenderer::drawFromScratch(const detail::Frame& frame) {
 	startFrame(frame);
-	scratchShapes_ = scratchColor_ = false;
+	scratchShapes_ = scratchColor_ = scratchBackdrops_ = false;
+	findBackdrops(frame, true, true);
+	backdropCounts_.fallbacks = backdrops_.fallbacks;
 	presented_ = frame.presented;
 	const Rect window{0.0f, 0.0f, static_cast<float>(frame.width), static_cast<float>(frame.height)};
 	scratchPresentedTree(frame.root, window, frame.presented ? frame.ghosts : std::span<const Ghost>{});
@@ -194,7 +232,7 @@ void QuadRenderer::drawFromScratch(const detail::Frame& frame) {
 	if(frame.tooltip) scratchPresentedTree(*frame.tooltip, window, {});
 	if(frame.presented && !frame.ghosts.empty()) addGhosts(frame.ghosts, true);
 	presented_ = true;
-	submit(frame.width, frame.height, scratchShapes_, scratchColor_ || drewGhosts_);
+	submit(frame.width, frame.height, scratchShapes_, scratchColor_ || drewGhosts_, scratchBackdrops_);
 }
 
 void QuadRenderer::draw(Panel& root, std::span<Panel* const> overlays, Panel* tooltip, int width, int height) {
@@ -204,16 +242,24 @@ void QuadRenderer::draw(Panel& root, std::span<Panel* const> overlays, Panel* to
 	glGetIntegerv(GL_VIEWPORT, viewport.data());
 	const detail::Refreshed refreshed =
 	    refresh(frame, width > 0 ? static_cast<float>(viewport[2]) / static_cast<float>(width) : 1.0f);
-	draw(frame, std::nullopt, refreshed.shapes, refreshed.color);
+	findBackdrops(frame, true, refreshed.backdrops);
+	draw(frame, std::nullopt, refreshed.shapes, refreshed.color, refreshed.backdrops);
 }
 
 // One program for the whole frame, so shapes and colour glyphs still never break a batch
-void QuadRenderer::submit(int width, int height, bool shapes, bool color) {
+void QuadRenderer::submit(int width, int height, bool shapes, bool color, bool backdrops) {
 	const std::size_t quads = vertices_.size() / detail::verticesPerQuad;
 	if(quads == 0) return;
 
-	Shader& shader = shaders_[(shapes ? 1u : 0u) + (color ? 2u : 0u)];
+	Shader& shader = backdrops ? backdropShader() : shaders_[(shapes ? 1u : 0u) + (color ? 2u : 0u)];
 	glUseProgram(shader.program.id());
+	if(backdrops) {
+		// Something on the backdrop's unit until a blurred batch binds what it blurred: a sampler on no texture is
+		// refused by some drivers, even unread
+		glActiveTexture(GL_TEXTURE2);
+		glBindTexture(GL_TEXTURE_2D, whiteTexture_.id());
+		glActiveTexture(GL_TEXTURE0);
+	}
 	if(width != shader.width || height != shader.height) {
 		glUniform2f(shader.scaleLocation, 2.0f / static_cast<float>(width), -2.0f / static_cast<float>(height));
 		shader.width = width;
@@ -236,7 +282,7 @@ void QuadRenderer::submit(int width, int height, bool shapes, bool color) {
 	             GL_STREAM_DRAW);
 
 	if(clips) stencil_.start();
-	drawBatches(color);
+	drawBatches(color || backdrops);
 	if(clips) stencil_.finish();
 	glBindVertexArray(0);
 }
@@ -245,6 +291,18 @@ void QuadRenderer::drawBatches(bool color) {
 	glActiveTexture(GL_TEXTURE0);
 	for(const Batch& batch : batches_) {
 		if(batch.quadCount == 0) continue;
+		// A backdrop: what the batches before drew behind it, blurred, before its own textures are bound (the blur
+		// binds its passes' on unit 0)
+		if(batch.backdrop != 0) {
+			const BlurJob& job = blurJobs_[batch.backdrop - 1];
+			const BackdropBlur::Blurred blurred = blur_.blur(job.area, job.sigma, job.factor);
+			glUniform4fv(backdropUniforms_.area, 1, blurred.area.data());
+			glUniform4fv(backdropUniforms_.limit, 1, blurred.limit.data());
+			glUniform1f(backdropUniforms_.saturation, job.saturation);
+			++backdropCounts_.passes;
+			backdropCounts_.pixels +=
+			    static_cast<std::size_t>(job.area.width) * static_cast<std::size_t>(job.area.height);
+		}
 		if(color) {
 			glActiveTexture(GL_TEXTURE1);
 			glBindTexture(GL_TEXTURE_2D, batch.colorTexture != 0 ? batch.colorTexture : whiteTexture_.id());
@@ -277,6 +335,7 @@ void QuadRenderer::replayTree(const Panel& panel) {
 void QuadRenderer::replayContent(const Panel& panel, const detail::PaintRecord& record) {
 	const Affine2 world = panel.geometry_->world;
 	world_ = world;
+	replaying_ = &panel;
 	replay(record, 0, record.overStart);
 	for(const auto& child : panel.children()) {
 		if(child->isOverlay()) continue; // overlays are drawn after the whole tree
@@ -289,6 +348,7 @@ void QuadRenderer::replayContent(const Panel& panel, const detail::PaintRecord& 
 		if(clipped) clipChild(panel, *child, world, ClipStep::pop);
 	}
 	world_ = world;
+	replaying_ = &panel;
 	replay(record, record.overStart, record.ops.size());
 }
 
@@ -419,12 +479,14 @@ detail::PaintRecord& QuadRenderer::scratchRecord(const Panel& panel, const Rect&
 	panel.paintOver(recorder);
 	scratchShapes_ = scratchShapes_ || record.shapes;
 	scratchColor_ = scratchColor_ || record.color;
+	scratchBackdrops_ = scratchBackdrops_ || !record.backdrops.empty();
 	return record;
 }
 
 void QuadRenderer::scratchReplay(const Panel& panel, const detail::PaintRecord& record, std::size_t depth,
                                  const Affine2& world) {
 	world_ = world;
+	replaying_ = &panel;
 	replay(record, 0, record.overStart);
 	for(const auto& child : panel.children()) {
 		if(child->isOverlay()) continue;
@@ -437,6 +499,7 @@ void QuadRenderer::scratchReplay(const Panel& panel, const detail::PaintRecord& 
 		if(clipped) clipChild(panel, *child, world, ClipStep::pop);
 	}
 	world_ = world;
+	replaying_ = &panel;
 	replay(record, record.overStart, record.ops.size());
 }
 
@@ -531,9 +594,88 @@ void QuadRenderer::replay(const detail::PaintRecord& record, std::size_t first, 
 		case PaintStep::surface:
 			replaySurface(record, op);
 			break;
+		case PaintStep::backdrop:
+			replayBackdrop(record, op);
+			break;
 		}
 	}
 }
+std::optional<std::array<Rect, 2>> QuadRenderer::backdropReach(const detail::PaintRecord& record,
+                                                               const detail::PaintOp& op, const Affine2& world) const {
+	if(op.quads == 0) return std::nullopt;
+	const Rect box = detail::boundsOf(
+	    std::span(record.vertices).subspan(op.firstQuad * detail::verticesPerQuad, op.quads * detail::verticesPerQuad));
+	const Rect onScreen = world.isIdentity() ? box : world.boundingBox(box);
+	const float spread = record.backdrops[op.page].blur * 1.5f; // three standard deviations of blur / 2
+	const Rect window{0.0f, 0.0f, static_cast<float>(frameWidth_), static_cast<float>(frameHeight_)};
+	const Rect reach = detail::intersect(
+	    {onScreen.left - spread, onScreen.top - spread, onScreen.right + spread, onScreen.bottom + spread}, window);
+	if(reach.right <= reach.left || reach.bottom <= reach.top) return std::nullopt;
+	return std::array<Rect, 2>{onScreen, reach};
+}
+
+// A blurred backdrop is a batch of its own, between copies of the batch it interrupts (as a stencil clip is), so the
+// batches before it are drawn when its backdrop is copied. Outside the region it is left out, as any quad is, and
+// breaks no batch: the frame draws the same batches as without it
+void QuadRenderer::replayBackdrop(const detail::PaintRecord& record, const detail::PaintOp& op) {
+	startBatch();
+	if(op.page == 0 && replaying_ && backdrops_.blurs(*replaying_)) {
+		if(const auto reach = backdropReach(record, op, world_);
+		   reach && (!region_ || detail::overlaps(*region_, (*reach)[1]))) {
+			const detail::BackdropStep& backdrop = record.backdrops[op.page];
+			const float scaleX = static_cast<float>(framebufferWidth_) / static_cast<float>(std::max(frameWidth_, 1));
+			const float scaleY = static_cast<float>(framebufferHeight_) / static_cast<float>(std::max(frameHeight_, 1));
+			const Rect& area = (*reach)[1];
+			const int left = std::max(static_cast<int>(std::floor(area.left * scaleX)), 0);
+			const int right = std::min(static_cast<int>(std::ceil(area.right * scaleX)), framebufferWidth_);
+			const int top = std::max(static_cast<int>(std::floor(area.top * scaleY)), 0);
+			const int bottom = std::min(static_cast<int>(std::ceil(area.bottom * scaleY)), framebufferHeight_);
+			if(right > left && bottom > top) {
+				blurJobs_.push_back({{left, framebufferHeight_ - bottom, right - left, bottom - top},
+				                     backdrop.blur * 0.5f * scaleX,
+				                     backdrop.blur > 16.0f ? 4 : 2,
+				                     backdrop.saturation});
+				Batch resume = batches_.back();
+				const std::size_t first = vertices_.size() / detail::verticesPerQuad;
+				batches_.push_back(resume);
+				batches_.back().firstQuad = first;
+				batches_.back().quadCount = 0;
+				batches_.back().backdrop = blurJobs_.size();
+				const std::size_t blurred = vertices_.size();
+				addQuads(record, op, false);
+				for(detail::Vertex& vertex : std::span(vertices_).subspan(blurred))
+					vertex.kind = static_cast<std::uint16_t>(detail::QuadKind::backdrop);
+				resume.firstQuad = vertices_.size() / detail::verticesPerQuad;
+				resume.quadCount = 0;
+				batches_.push_back(resume);
+				return;
+			}
+		}
+	}
+	// Its colour alone, as QuadKind::backdropColor says: opaque when transparency is reduced
+	const std::size_t first = vertices_.size();
+	addQuads(record, op, false);
+	if(reducedTransparency_)
+		for(detail::Vertex& vertex : std::span(vertices_).subspan(first)) vertex.u = 65535;
+}
+
+QuadRenderer::Shader& QuadRenderer::backdropShader() {
+	Shader& shader = shaders_[4];
+	if(shader.program.id()) return shader;
+	shader.program =
+	    linkQuadProgram({quadShaders::coverageFunctions, quadShaders::shapeInputs, quadShaders::shapeFunctions,
+		                 quadShaders::colorFunctions, quadShaders::backdropFunctions, quadShaders::backdropMain});
+	const GLuint program = shader.program.id();
+	shader.scaleLocation = glGetUniformLocation(program, "uScale");
+	glUseProgram(program);
+	glUniform1i(glGetUniformLocation(program, "uAtlas"), 0);
+	glUniform1i(glGetUniformLocation(program, "uColorAtlas"), 1);
+	glUniform1i(glGetUniformLocation(program, "uBackdrop"), 2);
+	backdropUniforms_ = {glGetUniformLocation(program, "uBackdropArea"),
+	                     glGetUniformLocation(program, "uBackdropLimit"), glGetUniformLocation(program, "uSaturation")};
+	return shader;
+}
+
 void QuadRenderer::startBatch() {
 	if(batches_.empty()) useTexture(whiteTexture_.id(), {0.5f, 0.5f});
 }

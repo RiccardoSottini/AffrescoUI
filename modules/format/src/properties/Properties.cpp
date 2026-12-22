@@ -178,6 +178,7 @@ Properties::Behaviour Properties::readBehaviour(Panel& panel, Record& record) co
 			readBehaviourKey(panel, record, property.key, {property.slot, value, at}, behaviour);
 		else if(!typeEvent(record, property.key)) readHandler(panel, record, property.key, value, at);
 	}
+	panel.setMomentum(momentumOf(record.drag, record.path + ".drag")); // carried on its spring when dragged
 	return behaviour;
 }
 
@@ -428,6 +429,7 @@ void Properties::applyVisual(Panel& panel, Record& record, const Visual& propert
 		             (removed.empty() ? "" : " (" + removed + ")"));
 	}
 
+	applyStyling(panel, look);
 	applySets(panel, record, look);
 	transitionLook(panel, record, look, shown);
 	finish(panel, look);

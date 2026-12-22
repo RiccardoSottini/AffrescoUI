@@ -34,8 +34,8 @@ constexpr auto sectionTable = std::to_array<KeyReference>({
 	 "holds is shown in place of `root`, else `root` (the form `full`); a form without `when` is shown only when "
 	 "chosen (the `form` step, or the person's pin). Its `node` follows `root`'s rules. An id may come once in `root` "
 	 "and once in each form: parts with the same id fly into each other as the form changes. At most 16 forms, "
-	 "named by a letter or `_` then letters, digits, `_` and `-`, at most 64 bytes; `full` and `auto` are reserved. The `form` variable names the form "
-	 "shown.",
+	 "named by a letter or `_` then letters, digits, `_` and `-`, at most 64 bytes; `full` and `auto` are reserved. "
+	 "The `form` variable names the form shown.",
 	 "sections"},
     {"format", R"json({"const": "affrescoui-screen"})json", "`\"affrescoui-screen\"`, for tools.", "sections"},
     {"note", R"json({"type": "string"})json", "A comment.", "sections"},
@@ -92,7 +92,7 @@ constexpr auto sectionTable = std::to_array<KeyReference>({
 		"decrease": {"type": "string"}}}, "wordPattern": {"type": "string"},
 		"patterns": {"type": "array", "items": {"type": "object"}},
 		"repository": {"type": "object", "additionalProperties": {"type": "object"}}}}})json",
-	 "`name → language`: the code languages an editor's `language` names (by name, alias or file name): their "
+	 "`name → language`: the code languages that an editor names in `language` (by name, alias or file name): their "
 	 "patterns, scopes and editing rules (see Code languages).",
 	 "sections"},
     {"colors", R"json({"type": "object",

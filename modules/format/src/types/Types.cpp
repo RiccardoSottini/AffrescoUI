@@ -49,6 +49,8 @@ std::shared_ptr<const PropertySet> commonProperties() {
 	                  {"borderColor", ValueKind::Color, true, true},
 	                  {"shadow"},
 	                  {"gradient"},
+	                  {"backdrop"},
+	                  {"elevation", ValueKind::Number},
 	                  {"cache", ValueKind::Boolean},
 	                  {"overflow", ValueKind::Text},
 	                  {"visible", ValueKind::Boolean},

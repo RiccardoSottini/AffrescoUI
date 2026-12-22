@@ -259,6 +259,8 @@ public:
 	[[nodiscard]] virtual ColorScheme colorScheme() const = 0;
 	/// Whether the system asks for less motion now (false where it can't be read).
 	[[nodiscard]] virtual bool reducedMotion() const = 0;
+	/// Whether the system asks for less transparency now. The default: false, as where it can't be read.
+	[[nodiscard]] virtual bool reducedTransparency() const { return false; }
 
 	/// How many events the windowing system has delivered to the windows (input, resizes, redraws), so the
 	/// event loop can tell what woke it (Application::lastWake()). The default counts none.

@@ -32,6 +32,11 @@ namespace platform::desktop {
 /// @return false where it can't be read.
 [[nodiscard]] bool reducedMotion();
 
+/// Whether the system asks for less transparency now (macOS "Reduce transparency", Windows "Transparency effects"
+/// off, the web's `prefers-reduced-transparency`).
+/// @return false where it can't be read.
+[[nodiscard]] bool reducedTransparency();
+
 /// What watchColorScheme() set up: the OS stops announcing the changes to it once it is destroyed.
 class AppearanceWatch {
 public:

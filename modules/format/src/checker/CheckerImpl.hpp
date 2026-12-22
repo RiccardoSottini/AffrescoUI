@@ -13,6 +13,8 @@
 #include "Record.hpp"
 #include "StateTypes.hpp"
 
+#include "affresco/render/Color.hpp"
+
 #include <cstdint>
 #include <deque>
 #include <initializer_list>
@@ -173,6 +175,13 @@ private:
 	/// @param scope The node's variables.
 	void walkProperty(const Prepared& node, const std::string& key, const json& value, const Layer& layer,
 	                  const Scope& scope);
+	/// Checks a "backdrop", an "elevation" or a "drag" (checkStyling()), and the text on a part with a backdrop
+	/// (checkBackdropContrast()).
+	/// @param node The node.
+	/// @param key The property.
+	/// @param value Its value, as written.
+	/// @param place Where it is.
+	void walkStyling(const Prepared& node, const std::string& key, const json& value, const std::string& place);
 	/// Checks "shape" (Shapes.hpp): `false` or known roles, each to a field name or an expression that may read the
 	/// item as `it`, on a node that holds a collection.
 	/// @param node The node.
@@ -282,6 +291,26 @@ private:
 	/// @param step The step's object.
 	/// @param place Where it is.
 	void walkAudioStep(const json& step, const std::string& place);
+
+	/* Styling (CheckerStyling.cpp) */
+
+	/// Checks a "backdrop", an "elevation" or a drag's "momentum" and "spring": their shapes and ranges.
+	/// @param key The property.
+	/// @param value Its value, as written.
+	/// @param place Where it is.
+	/// @return false if the key is none of these, so nothing was checked.
+	bool checkStyling(const std::string& key, const json& value, const std::string& place);
+	/// Reports text, the node's own or a child's, whose "textColor" has less than leastBackdropContrast on the node's
+	/// "color" laid over a black or a white backdrop, in either theme: a translucent part's text must stay readable
+	/// whatever is behind it.
+	/// @param node The node, which has a "backdrop".
+	void checkBackdropContrast(const Prepared& node);
+	/// A colour known before the app runs: a literal, or a name of "colors", "tokens" or the kit's tokens.
+	/// @param value The colour, as written.
+	/// @param theme "dark" or "light".
+	/// @param followsKit Whether the document takes the kit's light values (followsLibraryThemes()).
+	/// @return The colour, or std::nullopt for an expression or a name defined nowhere.
+	[[nodiscard]] std::optional<Color> staticColor(const json& value, const char* theme, bool followsKit) const;
 
 	/* Portals (CheckerPortals.cpp) */
 

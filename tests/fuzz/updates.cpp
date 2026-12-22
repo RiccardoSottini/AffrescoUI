@@ -5,7 +5,7 @@
 /// The input is a JSON object: "screen", a screen document, and "steps", a list of [action name, event value] pairs
 /// (at most 64), run one update each, except that a step whose third element is true joins the next one's update. A
 /// screen that loads is built into a headless window with AFFRESCOUI_VERIFY_UPDATES=1. Errors are DocumentErrors,
-/// reported through onError; an "update check" error is a finding.
+/// reported through onError; an error that starts "update check: " is a finding.
 
 #include "Fuzz.hpp"
 
@@ -64,7 +64,8 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 	try {
 		screen.emplace(affresco::Screen::fromString(input["screen"].dump()));
 		listening = screen->onError([](const std::string& message) {
-			if(message.contains("update check")) affresco::fuzz::broken("a partial update gives what a full one gives");
+			if(message.starts_with("update check: "))
+				affresco::fuzz::broken("a partial update gives what a full one gives");
 		});
 		screen->build(*window);
 		window->render();

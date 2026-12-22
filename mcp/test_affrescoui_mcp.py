@@ -617,6 +617,75 @@ class Notation(unittest.TestCase):
             self.assertEqual(tool["inputSchema"]["properties"]["notation"]["enum"], ["json", "lisp"])
 
 
+class Styling(unittest.TestCase):
+    """A part's backdrop, elevation and momentum are values of a revision like any other: sent as written, shown by
+    get_source, and a number that isn't finite is refused with the reason, in either notation."""
+
+    MENU = {"blur": 20}
+
+    def server_with(self, replies):
+        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server.host = Notation.ScriptedHost(replies)
+        return server
+
+    def test_styling_reaches_the_host_as_written_in_either_notation(self):
+        applied = {"type": "applied", "revision": 2, "commit": "abcdef0123"}
+        change = {"set": {"#filterMenu/backdrop": self.MENU, "#card/elevation": 8, "#card/drag/momentum": True}}
+        server = self.server_with({"revision": applied})
+        text, failed = server.call_tool("submit_revision", {"message": "Translucent menus", **change})
+        self.assertFalse(failed, text)
+        self.assertEqual(server.host.asked, [{"type": "revision", "author": server.client,
+                                              "message": "Translucent menus", **change}])
+        server = self.server_with({"convert": {"type": "converted", "notation": "lisp", "value": change},
+                                   "revision": applied})
+        text, failed = server.call_tool("submit_revision", {
+            "message": "Translucent menus", "notation": "lisp",
+            "revision": '{:set {"#filterMenu/backdrop" {:blur 20} "#card/elevation" 8 "#card/drag/momentum" true}}'})
+        self.assertFalse(failed, text)
+        self.assertEqual(server.host.asked[1]["set"], change["set"])
+
+    def test_get_source_shows_the_styling(self):
+        text = "(node#card :elevation 8 :drag {:data {:at ~i} :momentum true :spring gentle}\n  (label#cardTitle))"
+        source = {"address": "/program/app.lisp/card-view", "kind": "defview", "file": "app.lisp", "line": 4,
+                  "node": "#card", "notation": "lisp", "text": text}
+        server = self.server_with({"getSource": {"type": "source", "source": source}})
+        reply, failed = server.call_tool("get_source", {"at": "#card"})
+        self.assertFalse(failed)
+        self.assertTrue(reply.endswith(text))
+
+    def test_a_number_that_isnt_finite_is_refused_and_nothing_is_sent(self):
+        for value in (float("inf"), float("-inf"), float("nan")):
+            server = self.server_with({})
+            text, failed = server.call_tool("submit_revision", {
+                "message": "x", "set": {"#menu/backdrop": {"blur": value}}})
+            self.assertTrue(failed)
+            self.assertEqual(text, "error: revision: /set/#menu~1backdrop/blur is not a finite number: JSON has no "
+                                   "infinity or not-a-number")
+            self.assertEqual(server.host.asked, [])
+
+    def test_the_hosts_refusal_of_a_backdrop_is_relayed_as_it_says(self):
+        error = "line 1, column 35: JSON has no infinity or not-a-number"
+        server = self.server_with({"convert": {"type": "rejected", "error": error}})
+        text, failed = server.call_tool("submit_revision", {
+            "message": "x", "notation": "lisp", "revision": '{:set {"#menu/backdrop" {:blur ##Inf}}}'})
+        self.assertTrue(failed)
+        self.assertIn(error, text)
+        self.assertEqual([message["type"] for message in server.host.asked], ["convert"])
+        error = "AffrescoUI screen: root.children[0].backdrop.blur: expected a number, 0 to 48"
+        server = self.server_with({"revision": {"type": "rejected", "error": error}})
+        text, failed = server.call_tool("submit_revision", {"message": "x", "set": {"#menu/backdrop": {"blur": 80}}})
+        self.assertEqual((text, failed), (f"rejected, nothing changed: {error}", True))
+
+    def test_non_finite_names_the_first_number_that_isnt(self):
+        self.assertIsNone(mcp.non_finite({"set": {"#a/elevation": 2.5}, "add": {"#b/-": [1, "x", None]}}))
+        self.assertEqual(mcp.non_finite([{"a/b~c": [0, float("nan")]}]), "/0/a~1b~0c/1")
+        self.assertEqual(mcp.non_finite([float("inf"), float("nan")]), "/0")
+        deep = float("inf")
+        for _ in range(5000):  # deeper than Python's recursion limit
+            deep = [deep]
+        self.assertEqual(mcp.non_finite(deep), "/0" * 5000)
+
+
 class Composition(unittest.TestCase):
     """check_composition and install_feature return the proof's reasons, never the document, and install only what a
     passed proof made."""

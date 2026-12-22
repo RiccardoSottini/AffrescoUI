@@ -468,7 +468,7 @@ TEST_CASE("toolbox: a question has the keys first; the strip's keys wait for it"
 
 TEST_CASE("toolbox: the tools' names, icons and keys") {
 	using affresco::detail::toolKinds;
-	CHECK(toolKinds.size() == 9);
+	CHECK(toolKinds.size() == 10);
 	for(std::size_t index = 0; index < toolKinds.size(); ++index) // a tool's entry is at its value: tools only append
 		CHECK(static_cast<std::size_t>(std::to_underlying(toolKinds[index].tool)) == index);
 	CHECK(toolKinds[0].tool == Tool::Use);
@@ -489,6 +489,9 @@ TEST_CASE("toolbox: the tools' names, icons and keys") {
 	CHECK(toolKinds[8].tool == Tool::Draw);
 	CHECK(toolKinds[8].key == Key::D);
 	CHECK_FALSE(toolKinds[8].offered); // a host offers it to an app whose assistant takes drawings
+	CHECK(toolKinds[9].tool == Tool::Style);
+	CHECK(toolKinds[9].key == Key::P);
+	CHECK_FALSE(toolKinds[9].offered); // a host offers it where it styles parts
 	for(const affresco::detail::ToolKind& kind : toolKinds) CHECK_FALSE(kind.icon.empty());
 }
 

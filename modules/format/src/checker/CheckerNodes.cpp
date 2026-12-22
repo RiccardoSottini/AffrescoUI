@@ -371,6 +371,7 @@ void Checker::walkProperties(const Prepared& node, const Scope& scope) {
 void Checker::walkProperty(const Prepared& node, const std::string& key, const json& value, const Layer& layer,
                            const Scope& scope) {
 	if(key == "shape") return walkShape(node, value, scope, layer.place + "." + key);
+	if(key == "backdrop" || key == "elevation" || key == "drag") walkStyling(node, key, value, layer.place + "." + key);
 	if(!mayReferTo(key, value)) return; // most properties: no place is built for them
 	const std::string at = layer.place + "." + key;
 	if(walkBehaviour(key, value, scope, at)) return;
@@ -385,6 +386,10 @@ void Checker::walkProperty(const Prepared& node, const std::string& key, const j
 		read(value, scope, at);
 		references(key, value, at);
 	}
+}
+
+void Checker::walkStyling(const Prepared& node, const std::string& key, const json& value, const std::string& place) {
+	if(checkStyling(key, value, place) && key == "backdrop" && value.is_object()) checkBackdropContrast(node);
 }
 
 void Checker::walkShape(const Prepared& node, const json& value, const Scope& scope, const std::string& place) {
@@ -436,7 +441,8 @@ void Checker::walkDynamicStyle(const Prepared& node, const json& style, const st
 void Checker::references(const std::string& key, const json& value, const std::string& place) {
 	if(among(visualStates, key) && value.is_object()) {
 		for(const auto& [property, shown] : value.items())
-			references(property, shown, std::format("{}.{}", place, property));
+			if(!checkStyling(property, shown, std::format("{}.{}", place, property))) // a state's backdrop or elevation
+				references(property, shown, std::format("{}.{}", place, property));
 		return;
 	}
 	const std::optional<Reference> reference = referenceOf(key);

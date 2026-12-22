@@ -865,7 +865,7 @@ storage: nothing in a commit, a proposal or the history on disk changes for it, 
   as a restore builds one, with the message "Leave out <layers>". It goes through `commit()` and the deny rules, shows
   in the Changes window, and is undone like any other. It is refused, with the reason, while a hidden run changed a
   model.
-- **Changing the app while layers are hidden.** Sculpt, Wire, Cut out, Ask and Draw pause ("Show every layer to
+- **Changing the app while layers are hidden.** Sculpt, Wire, Cut out, Ask, Draw and Style pause ("Show every layer to
   change the app"): they place their changes by what is drawn, which isn't `main` then. Lenses and Forms still work,
   on top of the view. The app's own steps and peers' revisions land on `main`'s head as always, and the view is worked
   out again after each.

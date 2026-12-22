@@ -1,8 +1,9 @@
 #pragma once
 
 /// @file
-/// The GLSL of gl::QuadRenderer's programs: one vertex shader, and the parts its four fragment shaders are
-/// joined from (with or without shapes, with or without colour glyphs). Each starts after shaderPrelude().
+/// The GLSL of gl::QuadRenderer's programs: one vertex shader, and the parts its five fragment shaders are
+/// joined from (with or without shapes, with or without colour glyphs, with backdrops). Each starts after
+/// shaderPrelude().
 
 #include <string_view>
 
@@ -133,6 +134,60 @@ inline constexpr std::string_view colorMain = R"glsl(
 inline constexpr std::string_view shapeColorMain = R"glsl(
 	void main() {
 		if(colorGlyph()) return;
+		float alpha = vColor.a * textCoverage(texture(uAtlas, vTexCoord).r, vColor.rgb);
+		if(vShape.w > 0.0) alpha *= coverage();
+		fColor = vec4(vColor.rgb, alpha);
+	}
+)glsl";
+
+/// The backdrops of the fifth fragment shader (QuadKind::backdropColor and QuadKind::backdrop), which draws what the
+/// fourth does too. Every value it reads comes from a vertex or a uniform, clamped before: none from a document.
+inline constexpr std::string_view backdropFunctions = R"glsl(
+	uniform sampler2D uBackdrop;  // what is behind the batch's part, blurred (gl::BackdropBlur)
+	uniform vec4 uBackdropArea;   // the framebuffer pixel uBackdrop's first texel starts at; texture units per pixel
+	uniform vec4 uBackdropLimit;  // the first and last texel centres it holds, in texture units
+	uniform float uSaturation;    // the saturation of what is behind: 1 keeps it, 0 is grey
+
+	// A part's pixel: its colour over what is behind it (blurred), or alone, times its coverage and the
+	// presentations' opacity
+	void backdrop() {
+		float radius = vShape.x;
+
+		// Signed distance to the rounded edge, negative inside: the edge's coverage
+		vec2 corner = radius - vInside;
+		float distance = length(max(corner, 0.0)) + min(max(corner.x, corner.y), 0.0) - radius;
+		float pixel = max(length(vec2(dFdx(distance), dFdy(distance))), 1e-4);
+		float covered = clamp(0.5 - distance / pixel, 0.0, 1.0);
+
+		vec3 color = vColor.rgb;
+		float alpha = vTexCoord.x * vColor.a; // the colour's own opacity, then the presentations'
+		if(vShape.w > 8.5) {
+			vec2 at = clamp((gl_FragCoord.xy - uBackdropArea.xy) * uBackdropArea.zw, uBackdropLimit.xy, uBackdropLimit.zw);
+			vec3 behind = texture(uBackdrop, at).rgb;
+			behind = clamp(mix(vec3(dot(behind, vec3(0.2126, 0.7152, 0.0722))), behind, uSaturation), 0.0, 1.0);
+			color = mix(behind, vColor.rgb, vTexCoord.x);
+			alpha = vColor.a;
+		}
+		fColor = vec4(color, alpha * covered);
+	}
+
+	// As colorGlyph(), for the colour glyphs alone: backdrops are past them
+	bool backdropColorGlyph() {
+		if(vShape.w < 1.5 || vShape.w > 2.5) return false;
+		vec4 texel = texture(uColorAtlas, vTexCoord);
+		fColor = vec4(texel.rgb / max(texel.a, 1.0 / 255.0), texel.a * vColor.a);
+		return true;
+	}
+)glsl";
+
+/// The main of the fragment shader with backdrops: as shapeColorMain, backdrops first.
+inline constexpr std::string_view backdropMain = R"glsl(
+	void main() {
+		if(vShape.w > 7.5) {
+			backdrop();
+			return;
+		}
+		if(backdropColorGlyph()) return;
 		float alpha = vColor.a * textCoverage(texture(uAtlas, vTexCoord).r, vColor.rgb);
 		if(vShape.w > 0.0) alpha *= coverage();
 		fColor = vec4(vColor.rgb, alpha);

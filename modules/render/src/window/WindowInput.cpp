@@ -300,7 +300,9 @@ void Window::routeDrop(const DropEvent& event) {
 }
 
 void Window::routeDisplay(const DisplayEvent& event) {
-	if(event.scale == scale_ && event.colorScheme == colorScheme_ && event.reducedMotion == reducedMotion_) return;
+	if(event.scale == scale_ && event.colorScheme == colorScheme_ && event.reducedMotion == reducedMotion_ &&
+	   event.reducedTransparency == reducedTransparency_)
+		return;
 	if(event.scale != scale_) {
 		scale_ = event.scale;
 		damageAll_ = true; // the glyphs and edges land on other pixels
@@ -308,6 +310,9 @@ void Window::routeDisplay(const DisplayEvent& event) {
 	}
 	colorScheme_ = event.colorScheme;
 	reducedMotion_ = event.reducedMotion;
+	if(event.reducedTransparency != reducedTransparency_)
+		requestFrame(); // backdrops draw their colour alone, or blur again
+	reducedTransparency_ = event.reducedTransparency;
 	onDisplay(event);
 	runDeferred();
 }
@@ -336,6 +341,7 @@ void Window::forget(const Panel& panel) noexcept {
 	}
 	if(hovered_ == &panel) hovered_ = nullptr;
 	if(grabbed_ == &panel) grabbed_ = nullptr;
+	carry_.forget(panel); // a part carried, or one of its ancestors, leaving: it lets go
 	recordForgotten(panel);
 	if(picking_) forgetInPick(panel);
 	if(sketching_ || !sketchResults_.empty()) forgetInSketch(panel);

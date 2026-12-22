@@ -1,8 +1,9 @@
 /// @file
-/// Sculpt and Wire's gestures as revisions (Screen::sculpt()): a part moved among its siblings, parts tucked and
-/// brought back, a text wired to a list's filter, each one revision by the person, in a JSON document as compact
-/// operations and in a program as its definitions' text; a part neither writes literally is a request for the
-/// assistant; and undo gives the document back byte for byte. Over a test screen in both notations and over Flow.
+/// Sculpt, Wire and Style's gestures as revisions (Screen::sculpt()): a part moved among its siblings, parts tucked
+/// and brought back, a text wired to a list's filter, parts made translucent, raised or given momentum, each one
+/// revision by the person, in a JSON document as compact operations and in a program as its definitions' text; a
+/// part neither writes literally is a request for the assistant; and undo gives the document back byte for byte. Over
+/// test screens in both notations and over Flow.
 
 #include <affresco/affresco.hpp>
 #include <affresco/lisp/Document.hpp>
@@ -10,6 +11,7 @@
 #include "Headless.hpp"
 #include "Picks.hpp"
 #include "SculptEdits.hpp"
+#include "SculptStyle.hpp"
 
 #include <doctest/doctest.h>
 
@@ -539,6 +541,169 @@ TEST_CASE("sculpt edits: in the Plan mode, a gesture's preview and merge keep an
 	REQUIRE_FALSE(refused.has_value());
 	CHECK(nodeOf(screen, "a")["tucked"] == true);
 	CHECK(mainAuthor(screen) == "agent/x");
+}
+
+namespace {
+
+/// The Style test screen in JSON: a bar of a literal colour, a tile that can be dragged, and a chip of a named colour.
+constexpr std::string_view styledJson = R"({
+	"format": "affrescoui-screen", "version": 2,
+	"colors": { "accent": "#ff5500" },
+	"root": { "id": "root", "type": "column", "children": [
+		{ "id": "bar", "type": "panel", "height": 24, "color": "#336699" },
+		{ "id": "tile", "type": "panel", "height": 40, "drag": { "data": { "at": 1 } } },
+		{ "id": "chip", "type": "panel", "height": 20, "color": "@accent" }
+	] }
+})";
+
+/// The same screen as a program, but for the chip.
+constexpr std::string_view styledLisp = R"((ns styled.index)
+
+(defscreen main "A bar, a tile to drag."
+  (column#root
+    ;; the bar
+    (panel#bar :height 24 :color "#336699")
+    (panel#tile :height 40 :drag {:data {:at 1}})))
+)";
+
+/// The Style test screen in a notation.
+/// @param lisp Whether the program's.
+/// @return The screen, not built.
+affresco::Screen styledScreen(bool lisp) {
+	if(!lisp) return affresco::Screen::fromString(styledJson);
+	return affresco::Screen::fromString(affresco::lisp::jsonText(styledLisp, "index.screen.lisp"));
+}
+
+/// The program's text of the Style test screen.
+/// @param screen The screen, a program.
+/// @return Its main definition's text.
+std::string styledText(affresco::Screen& screen) {
+	return screen.versions().sourceDocument()["program"]["index.screen.lisp"]["main"].get<std::string>();
+}
+
+/// A Style gesture on parts.
+/// @param addresses The parts.
+/// @param style What it changes.
+/// @return The gesture.
+Gesture styled(std::vector<std::string> addresses, affresco::GestureStyle style) {
+	return {.kind = GestureKind::Style, .addresses = std::move(addresses), .style = std::move(style)};
+}
+
+} // namespace
+
+TEST_CASE("style edits: translucent writes the backdrop and a see-through colour, in either notation, and undoes") {
+	for(const bool lisp : {false, true}) {
+		INFO((lisp ? "lisp" : "json"));
+		affresco::Screen screen = styledScreen(lisp);
+		const json frosted = {{"blur", 20}};
+		landsAndUndoes(screen, styled({"#bar"}, {.backdrop = frosted}), "Style: made bar translucent", [&] {
+			CHECK(nodeOf(screen, "bar")["backdrop"] == frosted);
+			CHECK(nodeOf(screen, "bar")["color"] == "#336699cc");
+			if(lisp) {
+				CHECK(styledText(screen).contains(":backdrop {:blur 20}"));
+				CHECK(styledText(screen).contains(":color \"#336699cc\""));
+				CHECK(styledText(screen).contains(";; the bar"));
+			}
+		});
+		// Off takes it off, and the colour it made see-through is opaque again
+		REQUIRE(screen.sculpt(styled({"#bar"}, {.backdrop = frosted})).outcome == SculptOutcome::Landed);
+		refused(screen, styled({"#bar"}, {.backdrop = frosted})); // so already
+		landsAndUndoes(screen, styled({"#bar"}, {.backdrop = nullptr}), "Style: made bar opaque", [&] {
+			CHECK_FALSE(nodeOf(screen, "bar").contains("backdrop"));
+			CHECK(nodeOf(screen, "bar")["color"] == "#336699");
+		});
+		// A part with no colour lets what is behind show as it is: only the backdrop is written
+		landsAndUndoes(screen, styled({"#tile"}, {.backdrop = frosted}), "Style: made tile translucent", [&] {
+			CHECK(nodeOf(screen, "tile")["backdrop"] == frosted);
+			CHECK_FALSE(nodeOf(screen, "tile").contains("color"));
+		});
+	}
+}
+
+TEST_CASE("style edits: JSON writes compact operations; a colour from a theme or a binding is a request") {
+	affresco::Screen screen = styledScreen(false);
+	const affresco::format::SculptDocuments documents{.built = &screen.versions().document(),
+	                                                  .source = &screen.versions().sourceDocument()};
+	const std::vector<std::string> bar{"#bar"};
+	const affresco::format::SculptPlan plan =
+	    affresco::format::planStyle(documents, bar, {.backdrop = json{{"blur", 8}}, .elevation = 8.0});
+	REQUIRE(plan.step == affresco::format::SculptStep::Edit);
+	CHECK(plan.patch == json::parse(R"([
+		{"op": "add", "path": "/root/children/0/backdrop", "value": {"blur": 8}},
+		{"op": "add", "path": "/root/children/0/color", "value": "#336699cc"},
+		{"op": "add", "path": "/root/children/0/elevation", "value": 8}])"));
+	CHECK(plan.text == "made bar translucent and raised bar to 8");
+
+	const std::string request = asked(screen, styled({"#chip"}, {.backdrop = json{{"blur", 20}}}), {"#chip"});
+	CHECK(request.starts_with("Make this part translucent ("));
+	CHECK(request.contains("see-through colour of its own"));
+}
+
+TEST_CASE("style edits: elevation raises and lowers a part, in either notation") {
+	for(const bool lisp : {false, true}) {
+		INFO((lisp ? "lisp" : "json"));
+		affresco::Screen screen = styledScreen(lisp);
+		landsAndUndoes(screen, styled({"#bar"}, {.elevation = 8.0}), "Style: raised bar to 8", [&] {
+			CHECK(nodeOf(screen, "bar")["elevation"] == 8);
+			if(lisp) CHECK(styledText(screen).contains(":elevation 8"));
+		});
+		REQUIRE(screen.sculpt(styled({"#bar"}, {.elevation = 16.0})).outcome == SculptOutcome::Landed);
+		landsAndUndoes(screen, styled({"#bar"}, {.elevation = 0.0}), "Style: lowered bar flat",
+		               [&] { CHECK_FALSE(nodeOf(screen, "bar").contains("elevation")); });
+		refused(screen, styled({"#tile"}, {.elevation = 0.0})); // flat already
+	}
+}
+
+TEST_CASE("style edits: momentum is written in the drag, which keeps its data, in either notation") {
+	for(const bool lisp : {false, true}) {
+		INFO((lisp ? "lisp" : "json"));
+		affresco::Screen screen = styledScreen(lisp);
+		landsAndUndoes(screen, styled({"#tile"}, {.momentum = "gentle"}), "Style: gave tile gentle momentum", [&] {
+			CHECK(nodeOf(screen, "tile")["drag"] ==
+			      json{{"data", {{"at", 1}}}, {"momentum", true}, {"spring", "gentle"}});
+			if(lisp) CHECK(styledText(screen).contains(":drag {:data {:at 1} :momentum true :spring gentle}"));
+		});
+		landsAndUndoes(screen, styled({"#tile"}, {.momentum = "smooth"}), "Style: gave tile smooth momentum", [&] {
+			CHECK(nodeOf(screen, "tile")["drag"] == json{{"data", {{"at", 1}}}, {"momentum", true}});
+		});
+		REQUIRE(screen.sculpt(styled({"#tile"}, {.momentum = "bouncy"})).outcome == SculptOutcome::Landed);
+		landsAndUndoes(screen, styled({"#tile"}, {.momentum = ""}), "Style: took the momentum off tile",
+		               [&] { CHECK(nodeOf(screen, "tile")["drag"] == json{{"data", {{"at", 1}}}}); });
+		refused(screen, styled({"#bar"}, {.momentum = "gentle"})); // it can't be dragged
+	}
+}
+
+TEST_CASE("style edits: a repeat's node takes a style for every item; a part made at run time is a request") {
+	affresco::Screen document = cardsScreen(false);
+	landsAndUndoes(document, styled({"#card"}, {.elevation = 2.0}), "Style: raised card to 2",
+	               [&] { CHECK(nodeOf(document, "card")["elevation"] == 2); });
+	for(const bool lisp : {false, true}) {
+		INFO((lisp ? "lisp" : "json"));
+		affresco::Screen screen = cardsScreen(lisp);
+		const std::string request =
+		    asked(screen, styled({"#made-at-run-time"}, {.elevation = 8.0}), {"#made-at-run-time"});
+		CHECK(request.starts_with("Raise this part to 8"));
+	}
+	// In the program, a view's call makes the tools' middle button: its form is written in the view, which takes it
+	affresco::Screen program = cardsScreen(true);
+	landsAndUndoes(program, styled({"#middle"}, {.elevation = 4.0}), "Style: raised middle to 4", [&] {
+		const std::string text = program.versions().sourceDocument()["program"]["index.screen.lisp"]["middle-button"];
+		CHECK(text.contains(":elevation 4"));
+	});
+}
+
+TEST_CASE("style edits: what isn't a style is refused, and changes nothing") {
+	affresco::Screen screen = styledScreen(false);
+	refused(screen, styled({}, {.elevation = 8.0}));
+	refused(screen, styled({"#bar"}, {}));
+	refused(screen, styled({"#bar"}, {.backdrop = json{{"blur", 80}}}));
+	refused(screen, styled({"#bar"}, {.backdrop = json{{"tint", "#fff"}}}));
+	refused(screen, styled({"#bar"}, {.backdrop = json("glass")}));
+	refused(screen, styled({"#bar"}, {.elevation = 40.0}));
+	refused(screen, styled({"#bar"}, {.elevation = -1.0}));
+	refused(screen, styled({"#tile"}, {.momentum = "heavy"}));
+	refused(screen, styled({"/nowhere"}, {.elevation = 8.0}));
+	refused(screen, styled(std::vector<std::string>(300, "#bar"), {.elevation = 8.0}));
 }
 
 // NOLINTEND(bugprone-unchecked-optional-access)

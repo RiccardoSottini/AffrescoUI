@@ -45,7 +45,7 @@ from .host import (
 from .picks import SOURCE_DEPTH, picks_of, pick_lines, source_reply
 from .replies import scenarios_report, DENIALS, explain_denial, describe, screen_info, malformed, client_name
 from .repository import ROOT, guide_path, find_cli, repository_path, confined_path
-from .server import OUTSIDE, USAGE, PROTOCOLS, UnknownTool, coordination_tool, Server, main
+from .server import OUTSIDE, USAGE, PROTOCOLS, UnknownTool, coordination_tool, non_finite, Server, main
 from .tools import object_schema, TOOLS, COORDINATION_TOOLS, PROMPTS, SERVE_PROMPT, INSTRUCTIONS
 
 __all__ = [

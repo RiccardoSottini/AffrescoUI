@@ -81,7 +81,7 @@ void showIcon(Engine& engine) {
 }
 
 /// How strongly a morph's cause wins over another asked for before the same update: a revision over everything, the
-/// appearance over the app's own changes, a lens chosen over navigation, navigation over the state.
+/// appearance over the app's own changes, a lens chosen or a part dropped over navigation, navigation over the state.
 /// @param cause The cause.
 /// @return Its strength: higher wins.
 int strength(MorphCause cause) noexcept {
@@ -92,6 +92,7 @@ int strength(MorphCause cause) noexcept {
 		return 4;
 	case MorphCause::Lens:
 	case MorphCause::Form:
+	case MorphCause::Drop: // a person's own drop, as a lens chosen
 		return 3;
 	case MorphCause::Navigation:
 		return 2;
@@ -173,9 +174,9 @@ bool UpdateFrame::begin(StateChanges& changes) {
 	context.keepScreen(engine_.versions.document());
 	if(context.screen() != screen) context.markGlobalChanged("screen");
 	// What `window` holds, and what computed values that read it read
-	std::string windowNow = std::format("{}x{}@{}{}{}{}{}", window.width(), window.height(), window.contentScale(),
+	std::string windowNow = std::format("{}x{}@{}{}{}{}{}{}", window.width(), window.height(), window.contentScale(),
 	                                    window.colorScheme() == ColorScheme::Dark ? 'd' : 'l', window.nativeMenuBar(),
-	                                    window.reducedMotion(), window.capsLock());
+	                                    window.reducedMotion(), window.reducedTransparency(), window.capsLock());
 	bool resized = false;
 	if(windowNow != window_) {
 		resized = !window_.empty();

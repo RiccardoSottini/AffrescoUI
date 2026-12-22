@@ -64,7 +64,7 @@ Every part of the format follows these, and so should every extension:
 | `note` | A comment. |
 | `window` | `title`, `width`, `height`, `minWidth`, `minHeight` (integers); `menuBar`: the native menu bar, a list of `{ "menu": "file", "title": "File" }` naming menus of the `menus` section (macOS, Windows; elsewhere none, and `window.nativeMenuBar` is false so the screen can draw its own); `focusRing`: the ring around the node the keyboard focused: a colour, `{ "color": "#2563EB", "width": 2, "offset": 2 }` (the defaults), or `false` (none); `icon`: the window's icon (on macOS the app's, in the Dock; none on Wayland), a PNG, JPEG or SVG file under the rules of an image's `file`; `keyLabels`: the notation of `keyLabel`s, `"platform"` (the default), `"mac"`, `"pc"` or `"letters"` (`C-x`, `M-<`; `"emacs"` is its older name). |
 | `fonts` | `name → { "file", "size", "fallback", "bold", "italic" }`, paths relative to the screen file (TrueType or OpenType, a collection's first font). `default` is used by text without a `font`. Text is UTF-8, shaped per script (kerning, ligatures, Arabic, Indic; right-to-left runs), colour emoji from COLR fonts. `"fallback": ["symbols"]` names other fonts asked in order for a character this one lacks; a character none has shows as `?` (macOS menu key labels use ⌘ ⇧ ⌥ ⌃, which JetBrains Mono has). `"bold": true` and `"italic": true` thicken or slant the outlines, for headings from a file with one weight: `"heading": { "file": "Roboto-Regular.ttf", "size": 20, "bold": true }`; a label's `runs` keep its font's style unless they set their own. |
-| `languages` | `name → language`: the code languages an editor's `language` names (by name, alias or file name): their patterns, scopes and editing rules (see Code languages). |
+| `languages` | `name → language`: the code languages that an editor names in `language` (by name, alias or file name): their patterns, scopes and editing rules (see Code languages). |
 | `colors` | `name → "#rrggbb"`, or per theme `name → { "light": "#fff", "dark": "#111827" }`. Used as `"@name"`. |
 | `tokens` | `name → value`: a number (spacing, a radius, a type size), a colour (`"#rrggbb"`, `"transparent"`), an alias (`"@other"`, of a token or of `colors`), or per theme `{ "light": ..., "dark": ... }` of those. Used as `"@name"` wherever a number or a colour fits (`"padding": "@space.m"`, a font's `"size"`). Switched by `theme` like `colors`; a name in both is an error. Aliases go at most 16 deep. |
 | `theme` | Which variant of the colors and tokens is shown, usually bound: `"{{state.theme}}"`. Without a match, the first variant. |
@@ -166,6 +166,8 @@ parent, later siblings on top of earlier ones.
 | `radius` | Rounds the corners, in pixels: one number for all four (`8`), or `{ "topLeft", "topRight", "bottomRight", "bottomLeft" }` (corners left out are square). A radius larger than half the shorter side is clamped to it, so `999` makes a pill or a circle. Edges are anti-aliased. An `image`'s picture is drawn inside the rounded corners; other children are still clipped to the square bounds, and the corners still take clicks. Default: `0`. |
 | `borderWidth`, `borderColor` | A border drawn inside the node's edges (it doesn't change the layout), over the background and under the children, following `radius`. Default: no border; `borderColor` defaults to black. |
 | `shadow` | `{ "x": 0, "y": 4, "blur": 12, "color": "#00000040" }`, like CSS box-shadow: the node's shape, moved by `x` and `y` and blurred by `blur` (a Gaussian with a standard deviation of `blur / 2`), drawn under the node. Every key is optional; `color` defaults to `#00000040`. A shadow can fall outside the node, but it is clipped by the parent, like the node itself. |
+| `backdrop` | `{ "blur": 20, "saturation": 1.2 }`: what the app's window draws behind the node is blurred (`blur`, 0 to 48) and its saturation changed (`saturation`, 0 to 2, 1 keeps it), then covered by the node's `color`: a translucent colour (`"#1e293bcc"`) lets it show through, as CSS's `backdrop-filter`. A frame blurs at most 8 parts; the rest, and every part while the system asks for reduced transparency, draw their colour alone, opaque. `null` for none. Bindable, and in `hover` and the other states. `affrescoui check` reports text under 4.5:1 contrast on the node's colour. |
+| `elevation` | `8`: the node stands raised, casting a soft shadow straight down (half the elevation down, one and a half times it soft); 0 to 24, 0 for none. The node's own `shadow` wins. Bindable, and in `hover` and the other states (`"hover": { "elevation": 8 }` lifts a card under the pointer). |
 | `gradient` | The background as a gradient, painted over `color` within the corners, like CSS `linear-gradient()` and `radial-gradient()`: `["#1e3a5f", "#0b1220"]` (colours spread evenly from top to bottom), or `{ "kind": "linear", "angle": 90, "stops": ["@accent", { "at": 0.6, "color": "#00000000" }] }`. `angle` is in degrees (0 up, 90 right, 180 down, the default); the line reaches the corners, as in CSS. A `radial` gradient spreads from the centre to the farthest corner. A stop is a colour, spread evenly, or `{ "at": 0..1, "color" }`; two stops at one place change colour sharply. At most 32 stops. It can be set in `hover` and the other states. |
 | `visible` | `false` hides the node and its children. |
 | `cache` | `true` keeps the node and its children drawn in a texture, drawn as one quad each frame until something in them changes. Worth it for a large part of a screen that rarely changes (a sidebar, a chart); it looks the same (a pixel of its own translucent edge, such as a rounded corner, may be one level of 255 off). Default: `false`. |
@@ -224,7 +226,7 @@ only for the elements that changed.
 | `point` | `"point": "statusBar.right"`: features' views for that point become the node's last children. |
 | `check` | `{ "rule": "{{length(value) >= 3}}", "message": "Too short", "value": ... }`: `value` defaults to the node's bound value; gives the node and its children `valid` and `error`. |
 | `every` | `{ "ms": 1000, "do": steps }`: runs while the node exists. |
-| `drag` | `{ "data": {...} }`: the node can be dragged; a node with `onDrop` receives `event.data`. |
+| `drag` | `{ "data": {...} }`: the node can be dragged; a node with `onDrop` receives `event.data`. With `"momentum": true` it moves as a physical object: it is carried under the pointer on a spring, a quick throw (a flick) sends it on to land where it slows down (`event.flick`, and `event.at` where the pointer let go), and a drop that moves it springs it to its new place. `spring` gives the feel: `smooth` (the default), `gentle` (slower, heavier), `snappy` (quick, tight) or `bouncy` (overshoots). |
 | `context` | `{ "editorFocus": true }`: keys added to the `context` variable while the node or a child has the focus (an inner node wins); `when` clauses read them. |
 | `keys` | Shortcuts while the node or a child has the focus: `"enter" → handler`; `"*"` takes any other press (`event.key`). |
 | `locked` | `true`: no revision may change this node or anything inside it. Needs an `id`. |
@@ -1080,7 +1082,8 @@ Wherever a value is expected it can be computed:
 
 **Variables:** `state`; `computed`; `event` (what triggered a handler); `window` (`width`, `height`, `scale`: the
 display's pixels per unit, `colorScheme`: the system's `"light"` or `"dark"`, `menuBar`: the screen's `window.menuBar` list
-(or `[]`), `nativeMenuBar`: whether it is shown natively, `reducedMotion`, `capsLock`: whether caps lock was on at the
+(or `[]`), `nativeMenuBar`: whether it is shown natively, `reducedMotion`, `reducedTransparency`: whether the person
+asked the system for less transparency (a backdrop then draws its part's colour opaque), `capsLock`: whether caps lock was on at the
 latest key); `theme`; `screen` (the screen an outlet shows); `form` (the form shown: a name of `forms`, or
 `"full"` for the root); `nodes` (`nodes.sidebar.width`: a built node's `x`, `y`, `width`, `height`,
 `visible`, from the last layout); `revision` (the current commit: `number`, `id`, `short`, `author`, `committer`,
@@ -1849,6 +1852,70 @@ one, except an app's own `portal` step from the person's press. Asked to keep a 
 desktop"), an agent says to use Cut out, or proposes a pop-out button with a `portal` step
 ([mcp/README.md](mcp/README.md)). An app without portals is drawn and runs exactly as before: nothing of them runs.
 
+## Backdrop, elevation and momentum
+
+Three styling properties make an app feel layered and physical, and each is a plain value of the document, like a
+colour: written by the app's author, asked of an agent ("make the sidebar translucent", "give the cards a shadow",
+"make the cards feel heavier when dragged") or chosen by hand with the Toolbox's Style, and reviewed, undone and read
+by agents as any other change. Nothing of this runs in an app that uses none of them.
+
+**`backdrop` on any node:** what is drawn behind the part, blurred and saturated, then covered by the part's own
+`color`. The colour's alpha is how much shows through, so a translucent part pairs a backdrop with a colour such as
+`#ffffffcc`; an opaque colour hides it. `null` takes it away.
+
+```json
+{ "id": "sidebar", "color": "#ffffffb3", "backdrop": { "blur": 20 }, "children": [ ... ] }
+{ "id": "filterMenu", "color": "@kit.surface", "backdrop": { "blur": 36, "saturation": 1.4 }, "radius": 8 }
+```
+
+| Key | Range | Means |
+|---|---|---|
+| `blur` | 0 to 48 units | How much what is behind blurs |
+| `saturation` | 0 to 2 | The saturation of what is behind; 1 keeps it, 0 is grey |
+
+**`elevation` on any node:** 0 to 24, a preset shadow under the part that grows with it: moved down by half the
+elevation and blurred by one and a half times it, black at 30%. A node's own `shadow` always wins over it.
+
+```json
+{ "id": "card", "elevation": 8, "radius": 6, "repeat": { "for": "card", "in": "state.cards" } }
+```
+
+**Momentum on a part that can be dragged:** `"momentum": true` in its `drag` gives it a spring:
+
+```json
+{ "id": "card", "drag": { "data": "{{card.id}}", "momentum": true, "spring": "gentle" } }
+```
+
+| `spring` | Feels |
+|---|---|
+| `smooth` | The default: settles quickly with barely any overshoot |
+| `gentle` | Slow and soft: the part feels heavier, trails the pointer further and a flick goes less far |
+| `snappy` | Quick and tight: the part follows the pointer closely and stops fast |
+| `bouncy` | Lively: the part overshoots and bounces before it settles |
+
+- **A carry.** Dragged, the part lifts and trails the pointer on its spring. Released over a drop target, the drop runs
+  as it does without momentum, and the part flies from where it is drawn to its new place and settles.
+- **A flick.** Released moving fast (over 900 units a second over the pointer's last 80 ms), the part is thrown: its
+  landing point is projected from its speed, slowed by its spring and kept inside the window. The drop goes to the
+  drop target under that point, else the last one its path crossed, with `event.flick` true in `onDrop`; with no
+  target, the part springs home and nothing runs.
+- **Moves on a spring.** When a change moves the part ([Morph](#morph-changes-that-move-by-themselves)), it moves on
+  its spring instead of a curve. A spring ends within 2,000 ms, Morph's cap.
+- A part without momentum drags exactly as before. `momentum` and `spring` are read as written, never computed.
+
+A change of a backdrop cross-fades the part, as Morph does any change. With reduced motion the part follows the
+pointer exactly, with no spring and no flight, and a flick still lands: it is input, not animation.
+
+**Limits and fallbacks.** Every value is checked (finite, in its range, a known spring) and clamped again where it is
+drawn. At most 8 parts' backdrops are blurred in a frame, in drawing order; the others draw their colour alone, and so
+does a backdrop inside a `cache`, `opacity` or `snapshot` subtree. When the person asks the system for reduced
+transparency, a backdrop draws its part's colour opaque and nothing behind it is read (`window.reducedTransparency`
+says so). A backdrop reads only the app's own window, never the desktop or another app. The checker warns when text on
+a translucent part with a backdrop, over a black and over a white background, falls under a contrast of 4.5:1.
+
+In a program: `:backdrop {:blur 20}`, `:elevation 8` and `:drag {:data id :momentum true :spring gentle}` on a form
+([LISP.md](LISP.md)).
+
 ## Layers: the app as a stack
 
 The person can see a running app as the stack of layers its history made, and play with it: the app as it was loaded,
@@ -1878,9 +1945,9 @@ shown), each at most 2048 pixels a side.
 
 **While layers are hidden.** A mark in the window's corner says so ("2 layers hidden"), drawn by the window, never by
 the document; a click on it opens the panel. While the panel is open, each overlap (a part two layers changed, kept as
-the later one left it) has a thin outline. Sculpt, Wire, Cut out, Ask and Draw pause until every layer shows again
-("Show every layer to change the app"); Lens and Forms still work, on top. The app's own steps and peers' revisions land on
-the app as it is, and the view follows.
+the later one left it) has a thin outline. Sculpt, Wire, Cut out, Ask, Draw and Style pause until every layer shows
+again ("Show every layer to change the app"); Lens and Forms still work, on top. The app's own steps and peers'
+revisions land on the app as it is, and the view follows.
 
 **Kept for the person.** The view is kept per app beside its lenses, forms and portals (`layers.json`: the hidden
 layers' keys and the shown proposals), never in the document or its history, and applied before the app's first frame.
@@ -1919,10 +1986,11 @@ chord the platform's way: "⌘L" on macOS, "Ctrl+L" elsewhere. The keys are in
 | Cut out | Mod+C | The person points at a part, and a click opens it in a window of its own, live ([Portals](#portals-any-part-in-a-window-of-its-own)) |
 | Layers | Y | The app's history as a stack of layers, in a panel beside the app: hide, fade or explode them ([Layers](#layers-the-app-as-a-stack)). Shown where the host shows layers |
 | Draw | D | The person draws on the app to ask for a change there: a box says where, an arrow from what, a cross not this (see Drawing to ask). Shown only when the app's assistant takes a drawing |
+| Style | P | The person points at a part, and the style chooser opens by it: Translucent, Elevation and, for a part that can be dragged, Momentum ([Style](#style-backdrop-elevation-and-momentum-by-hand)) |
 
-The strip shows only the tools the app can use. Ask, Lens and Cut out go back to Use once the pointing ends, and Draw
-once the drawing does; Forms and Layers open their chooser or panel and go back to Use at once. While Sculpt or Wire is
-on, the app hears none of the pointer and keys: it is clay to be shaped, and Use gives them back.
+The strip shows only the tools the app can use. Ask, Lens, Cut out and Style go back to Use once the pointing ends,
+and Draw once the drawing does; Forms and Layers open their chooser or panel and go back to Use at once. While Sculpt
+or Wire is on, the app hears none of the pointer and keys: it is clay to be shaped, and Use gives them back.
 While a tool other than Use is on, a small mark in the window's bottom-right corner says so; the pointer resting on it
 shows "⌘T: tools" ("Ctrl+T: tools" on Windows and Linux), and a click on it opens or closes the strip.
 
@@ -1996,6 +2064,25 @@ While Sculpt or Wire is on, each wire the screen has is drawn as a thin line fro
 
 **What agents read.** A gesture's revision is an ordinary one: in the history, diffs and blame, by the person, with
 its message. `tucked` and `filter` are plain keys, in the outline and in `get_screen` ([mcp/README.md](mcp/README.md)).
+
+### Style: backdrop, elevation and momentum by hand
+
+With Style on, the part under the pointer is outlined, as in Sculpt: any part with an address. A click opens the
+chooser by it, with three chips, each at the part's value now (a value of its own is added as a choice, so it stays
+while that chip isn't turned):
+
+- **Translucent:** Off, Light (`blur` 8), Medium (20) and Strong (36).
+- **Elevation:** None, Low (2), Medium (8) and High (16).
+- **Momentum,** only for a part that can be dragged: Off, Smooth, Gentle, Snappy and Bouncy.
+- The caption names what changes: "All 24 cards" when the part is a repeat's template, "Only the filter menu" otherwise.
+
+Apply writes what the chips that were turned say, as one revision by the person, written where the part is written,
+as Sculpt's are: `backdrop`, `elevation` or `drag`'s `momentum` and `spring` on the part's node, or the same keywords
+on its form in a program. Turning Translucent on gives a part whose colour is a literal `#rrggbb` that colour 80%
+opaque (`#rrggbbcc`), so the blur shows, and Off makes it opaque again; a colour that comes from a theme or a binding,
+or a part neither notation writes literally, becomes a request for the app's assistant. The screen's permissions judge
+it, and its message says what was done: "Style: made filterMenu translucent". Mod+Z undoes the latest choice, unless
+the app binds Mod+Z itself; any choice can be reverted from the history, as every revision can.
 
 ## Images
 
@@ -2944,7 +3031,7 @@ flight: the clock moves on a 16 ms grid, so `{ "wait": 48 }` then a `capture` dr
 | Step | Does |
 |---|---|
 | `{ "click": target }` | Moves the pointer there, presses and releases the left button (`rightClick`: the right one, which opens a context menu). `move`, `press`, `release` do one part. `"mods": "shift+alt"` holds modifier keys over the step (`shift`, `ctrl`, `alt`, `cmd`, `mod`), on `drag` and `scroll` too |
-| `{ "drag": target, "to": target, "moves": 4 }` | Presses, moves there in steps, releases. `toNth` picks among the matches of `to` |
+| `{ "drag": target, "to": target, "moves": 4 }` | Presses, moves there in steps, releases. `toNth` picks among the matches of `to`. `"ms": 300` spreads the moves over that long, the clock moving on before each, and `"hold": 100` stays still that long before the release (both 0 to 10,000; without `ms` the drag takes no time, and a short `hold` after a fast drag makes a flick) |
 | `{ "stroke": [[x, y], ...] }` | Draws with the pointer: presses the left button at the first point, moves through the others, releases at the last. 2 to 512 points, in window units (-16384 to 16384); `mods` too |
 | `{ "scroll": target, "dx": 0, "dy": -3 }` | Scrolls there |
 | `{ "type": "text" }` | Types into the focused node, a character at a time |
@@ -2970,7 +3057,7 @@ question of its own (`evaluate`'s `confirm`), a role target is looked for in it 
 | `{ "data": "notes[0].title", "is": "Plan" }` | The records have that value there, as `data.` reads them (a collection or a declared query; a field without a value is null) |
 | `{ "node": "#menu", "exists": false }` | A node with that id was built (or not), shown or not |
 | `{ "node": "#title", "text": "Done" }` | Its text: a label's, a text area's or an editor's |
-| `{ "node": "#box", "property": "color", "is": "#ffffff" }` | A property: `text textColor color borderColor borderWidth shown visible focused hovered tooltip checked value x y width height scrollX scrollY role name description scrollMarks disabled` (positions and sizes in window units, within 0.01; `name` is the accessible name; `scrollMarks` is how many marks an editor's scroll bar has; `disabled` is whether it takes no input) |
+| `{ "node": "#box", "property": "color", "is": "#ffffff" }` | A property: `text textColor color borderColor borderWidth shown visible focused hovered tooltip checked value x y width height scrollX scrollY role name description scrollMarks disabled backdrop momentum` (positions and sizes in window units, within 0.01; `name` is the accessible name; `scrollMarks` is how many marks an editor's scroll bar has; `disabled` is whether it takes no input; `backdrop` is `{ "blur", "saturation" }` as the part draws it and `momentum` its spring's name, each null without one) |
 | `{ "node": { "role": "checkbox", "name": "Dark mode" }, "property": "checked", "is": true }` | The same, for the first shown node with that role and name |
 | `{ "image": "first-frame" }` | The window, drawn, is pixel for pixel the golden image `<scenario>-first-frame.png` (`affrescoui test --goldens DIR`) |
 

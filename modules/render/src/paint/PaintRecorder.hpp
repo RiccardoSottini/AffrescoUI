@@ -52,6 +52,13 @@ public:
 	void drawRoundedImage(const Bitmap& bitmap, const Rect& rect, const Rect& shape, const CornerRadii& radii) override;
 	void drawSurface(const SurfaceView& view, const Rect& rect) override;
 	void fillMesh(std::span<const MeshVertex> quads, Vec2 offset, Color color) override;
+	/// Records a colour over a backdrop as four quarters of QuadKind::backdropColor, in a backdrop step of its own
+	/// (even when nothing of it is shown, so a panel with a backdrop always has one).
+	/// @param rect In window units.
+	/// @param radii Its corners.
+	/// @param color The colour laid over what is behind.
+	/// @param backdrop The backdrop, clamped.
+	void drawBackdrop(const Rect& rect, const CornerRadii& radii, Color color, const Backdrop& backdrop) override;
 
 private:
 	/// How a shape is drawn.
@@ -115,6 +122,11 @@ private:
 	/// @param corners Its 4 corners, already moved to window units.
 	/// @param color Its colour, before the corners' coverage.
 	void pushMeshQuad(const std::array<MeshVertex, 4>& corners, Color color);
+	/// Adds a quarter of a colour over a backdrop.
+	/// @param rect The rectangle.
+	/// @param quarter The quarter, with room for its anti-aliased edge.
+	/// @param color The colour.
+	void pushBackdropQuarter(const Rect& rect, const Quarter& quarter, Color color);
 	/// Adds four vertices to the current step and its quad to the extent.
 	/// @param corners Top-left, top-right, bottom-right, bottom-left.
 	void addQuad(const std::array<Vertex, 4>& corners);

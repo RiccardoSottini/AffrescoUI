@@ -1,0 +1,117 @@
+{
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "A small board for tests/unit/window/flick.cpp: three columns that take drops, and cards with momentum (on the gentle spring) that can be dragged between them. board.screen.lisp is the same screen as a program.",
+	"window": {
+		"title": "Flick",
+		"width": 480,
+		"height": 300
+	},
+	"state": {
+		"columns": [
+			"To do",
+			"Doing",
+			"Done"
+		],
+		"cards": [
+			{
+				"id": "a",
+				"c": 0
+			},
+			{
+				"id": "b",
+				"c": 0
+			}
+		],
+		"drops": 0,
+		"to": -1,
+		"flick": "none",
+		"at": null
+	},
+	"actions": {
+		"land": [
+			{
+				"set": "state.cards",
+				"to": "{{map(state.cards, it.id == id ? merge(it, { c: to }) : it)}}"
+			},
+			{
+				"set": "state.drops",
+				"to": "{{state.drops + 1}}"
+			},
+			{
+				"set": "state.to",
+				"to": "{{to}}"
+			},
+			{
+				"set": "state.flick",
+				"to": "{{flick ?? 'none'}}"
+			},
+			{
+				"set": "state.at",
+				"to": "{{at}}"
+			}
+		]
+	},
+	"root": {
+		"color": "#f4f1ea",
+		"children": [
+			{
+				"type": "row",
+				"id": "board",
+				"anchors": {
+					"left": 0,
+					"top": 0,
+					"right": 0
+				},
+				"height": 160,
+				"alignItems": "start",
+				"gap": 20,
+				"children": [
+					{
+						"type": "column",
+						"id": "column",
+						"repeat": {
+							"for": "name",
+							"in": "state.columns",
+							"index": "c"
+						},
+						"width": 100,
+						"height": 140,
+						"padding": 10,
+						"gap": 6,
+						"color": "#e6e0d4",
+						"onDrop": {
+							"run": "land",
+							"with": {
+								"id": "{{event.data.id}}",
+								"to": "{{c}}",
+								"flick": "{{event.flick}}",
+								"at": "{{event.at}}"
+							}
+						},
+						"children": [
+							{
+								"id": "card",
+								"repeat": {
+									"for": "card",
+									"in": "filter(state.cards, it.c == c)",
+									"key": "{{card.id}}"
+								},
+								"width": 80,
+								"height": 30,
+								"color": "#2d7dd2",
+								"drag": {
+									"data": {
+										"id": "{{card.id}}"
+									},
+									"momentum": true,
+									"spring": "gentle"
+								}
+							}
+						]
+					}
+				]
+			}
+		]
+	}
+}

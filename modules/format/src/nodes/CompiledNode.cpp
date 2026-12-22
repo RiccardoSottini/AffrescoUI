@@ -50,6 +50,8 @@ constexpr auto namedSlots = std::to_array<NamedSlot>({
     {"borderColor", Slot::BorderColor},
     {"shadow", Slot::Shadow},
     {"gradient", Slot::Gradient},
+    {"backdrop", Slot::Backdrop},
+    {"elevation", Slot::Elevation},
     {"cache", Slot::Cache},
     {"overflow", Slot::Overflow},
     {"x", Slot::Layout},

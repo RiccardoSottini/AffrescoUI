@@ -107,7 +107,8 @@ private:
 	/// @param mods The modifiers.
 	/// @param action Press or Release.
 	void holdModifiers(Mods mods, affresco::Action action);
-	/// Plays a drag: press on a target, move to the other in steps, release.
+	/// Plays a drag: press on a target, move to the other in steps, release. With "ms" the moves are spread over that
+	/// long, the clock moving on (wait()) before each; "hold" waits that long, still, before the release.
 	/// @param step The step.
 	/// @throws StepError If a target isn't there.
 	void drag(const json& step);

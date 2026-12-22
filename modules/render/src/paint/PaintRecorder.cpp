@@ -500,6 +500,36 @@ void PaintRecorder::pushGradientPiece(const Rect& rect, const Quarter& quarter, 
 	else linearParts(quarter.piece, place, gradient.stops, add);
 }
 
+// A backdrop step, recorded even when the rectangle is empty or clipped away: a panel with a backdrop always has one,
+// which the frame counts (detail::BackdropParts)
+void PaintRecorder::drawBackdrop(const Rect& rect, const CornerRadii& radii, Color color, const Backdrop& backdrop) {
+	beginStep(PaintStep::backdrop);
+	record_.ops.back().page = static_cast<std::uint32_t>(record_.backdrops.size());
+	record_.backdrops.push_back({backdrop.blur, backdrop.saturation});
+	if(!(rect.width() > 0.0f) || !(rect.height() > 0.0f)) return; // also drops NaN
+	for(Quarter quarter : quartersOf(rect, radii, 1.0f)) {
+		quarter.piece = intersect(quarter.piece, shapeClip_);
+		if(quarter.piece.right > quarter.piece.left && quarter.piece.bottom > quarter.piece.top)
+			pushBackdropQuarter(rect, quarter, color);
+	}
+}
+
+// As a shape's quarter, kept even when its colour is transparent (what is behind still shows, blurred); its colour
+// and texture coordinates as QuadKind::backdropColor says
+void PaintRecorder::pushBackdropQuarter(const Rect& rect, const Quarter& quarter, Color color) {
+	const auto insideX = [&](float x) { return quarter.left ? x - rect.left : rect.right - x; };
+	const auto insideY = [&](float y) { return quarter.top ? y - rect.top : rect.bottom - y; };
+	const auto [cr, cg, cb, ca] = color.withAlpha(1.0f).toBytes();
+	const std::uint16_t radius = toSixteenths(quarter.radius);
+	constexpr auto kind = static_cast<std::uint16_t>(QuadKind::backdropColor);
+	const std::uint16_t opacity = toUnorm16(color.a);
+	const auto corner = [&](float x, float y) {
+		return Vertex{x, y, opacity, 0, cr, cg, cb, ca, insideX(x), insideY(y), radius, 0, 0, kind};
+	};
+	const Rect& q = quarter.piece;
+	addQuad({corner(q.left, q.top), corner(q.right, q.top), corner(q.right, q.bottom), corner(q.left, q.bottom)});
+}
+
 void PaintRecorder::pushQuarter(const Rect& rect, const Quarter& quarter, const ShapeStyle& style, const Rect& clip) {
 	const Rect q = intersect(quarter.piece, clip);
 	if(q.right <= q.left || q.bottom <= q.top) return;

@@ -250,6 +250,35 @@ TEST_CASE("intelligence agent: the rules say a portal is the person's, opened wi
 	}
 }
 
+// Styling is the document's (SCREEN_FORMAT.md, "Backdrop, elevation and momentum"): the assistant is told how
+// "translucent", "a shadow" and "heavier when dragged" map onto backdrop, elevation and the drag's momentum, and a
+// program its own spelling; its answer is an ordinary revision of the part
+TEST_CASE("intelligence agent: the rules say how to make a part translucent, raised or heavier, in both notations") {
+	const json program = {{"root", {{"id", "page"}}},
+	                      {"program", {{"app.lisp", {{"page", "(defscreen page (column#page (panel#card)))"}}}}}};
+	for(const bool isProgram : {false, true}) {
+		CAPTURE(isProgram);
+		Harness harness("claude-code", "opus");
+		if(isProgram) harness.document = program;
+		harness.claudeAnswers = {
+		    R"({"reply": "The card is heavier.", "revision": {"message": "A heavier card",
+		       "set": {"#card/drag/momentum": true, "#card/drag/spring": "gentle"}}})"};
+		harness.ask("Make the card feel heavier when dragged");
+		REQUIRE(harness.claudeRuns == 1);
+		const std::string& said = harness.claudeInputs[0];
+		CHECK(said.contains("\"backdrop\": {\"blur\": 20}"));
+		CHECK(said.contains("give it an alpha"));
+		CHECK(said.contains("\"elevation\": 8 (0 to 24)"));
+		CHECK(said.contains("\"momentum\": true"));
+		CHECK(said.contains("\"spring\": \"gentle\" (heavier, slower)"));
+		CHECK(said.contains("at most 8"));
+		CHECK(said.contains("Never write a shader"));
+		CHECK(said.contains(":drag {:data ... :momentum true :spring gentle}") == isProgram);
+		REQUIRE(harness.revisions.size() == 1);
+		CHECK(harness.revisions[0]["set"]["#card/drag/spring"] == "gentle");
+	}
+}
+
 // Layers are the person's view (VERSION_CONTROL.md, "Layers"): the assistant is told, in both notations, that the
 // person may hide its changes to compare, that its proposals show as pending layers, and that an eye lands nothing
 TEST_CASE("intelligence agent: the rules say layers are the person's view, and an eye lands no proposal") {

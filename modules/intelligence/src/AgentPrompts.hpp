@@ -41,6 +41,14 @@ extern const char* const programFormRules;
 /// `portal` step, never by an agent, and never in what an agent reads.
 extern const char* const portalRules;
 
+/// How a part is styled (SCREEN_FORMAT.md, "Backdrop, elevation and momentum"): "translucent" as `backdrop` under a
+/// see-through `color`, "a shadow" as `elevation`, and "heavier when dragged" as the drag's `momentum` and `spring`;
+/// where a backdrop shows, and that these are values only, never a shader.
+extern const char* const styleRules;
+
+/// How a program writes them (`:backdrop`, `:elevation`, the drag's map), after styleRules.
+extern const char* const programStyleRules;
+
 /// What layers are (VERSION_CONTROL.md, "Layers"): the person's view of the history, which can hide an agent's
 /// changes and shows its proposals as pending layers; never landed by a layer's eye, and never in what an agent reads.
 extern const char* const layerRules;

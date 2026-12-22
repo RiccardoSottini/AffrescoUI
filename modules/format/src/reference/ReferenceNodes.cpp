@@ -113,7 +113,8 @@ constexpr auto commonTable = std::to_array<KeyReference>({
 		"bottomLeft": {"$ref": "#/$defs/v2/pixels"}}}]})json",
 	 "Rounds the corners, in pixels: one number for all four (`8`), or `{ \"topLeft\", \"topRight\", \"bottomRight\", "
 	 "\"bottomLeft\" }` (corners left out are square). A radius larger than half the shorter side is clamped to it, so "
-	 "`999` makes a pill or a circle. Edges are anti-aliased. An `image`'s picture is drawn inside the rounded corners; "
+	 "`999` makes a pill or a circle. Edges are anti-aliased. An `image`'s picture is drawn inside the rounded "
+	 "corners; "
 	 "other children are still clipped to the square bounds, and the corners still take clicks. Default: `0`.",
 	 "look"},
     {"borderWidth", R"json({"description": "A border inside the node's edges; it doesn't change the layout",
@@ -133,6 +134,24 @@ constexpr auto commonTable = std::to_array<KeyReference>({
 	 "by `x` and `y` and blurred by `blur` (a Gaussian with a standard deviation of `blur / 2`), drawn under the node. "
 	 "Every key is optional; `color` defaults to `#00000040`. A shadow can fall outside the node, but it is clipped by "
 	 "the parent, like the node itself.",
+	 "look"},
+    {"backdrop", R"json({"anyOf": [{"type": "null"}, {"$ref": "#/$defs/v2/dynamic"}, {"type": "object",
+		"additionalProperties": false, "properties": {
+		"blur": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 48}, {"$ref": "#/$defs/v2/dynamic"}]},
+		"saturation": {"anyOf": [{"type": "number", "minimum": 0, "maximum": 2}, {"$ref": "#/$defs/v2/dynamic"}]}}}],
+		"description": "Blurs what the window draws behind the node, under its color: {blur, saturation} or null"})json",
+	 "`{ \"blur\": 20, \"saturation\": 1.2 }`: what the app's window draws behind the node is blurred (`blur`, 0 to "
+	 "48) and its saturation changed (`saturation`, 0 to 2, 1 keeps it), then covered by the node's `color`: a "
+	 "translucent colour (`\"#1e293bcc\"`) lets it show through, as CSS's `backdrop-filter`. A frame blurs at most 8 "
+	 "parts; the rest, and every part while the system asks for reduced transparency, draw their colour alone, "
+	 "opaque. `null` for none. Bindable, and in `hover` and the other states. `affrescoui check` reports text under "
+	 "4.5:1 contrast on the node's colour.",
+	 "look"},
+    {"elevation", R"json({"anyOf": [{"type": "number", "minimum": 0, "maximum": 24}, {"$ref": "#/$defs/v2/tokenName"},
+		{"$ref": "#/$defs/v2/dynamic"}], "description": "How raised the node looks, 0 to 24: a shadow under it"})json",
+	 "`8`: the node stands raised, casting a soft shadow straight down (half the elevation down, one and a half times "
+	 "it soft); 0 to 24, 0 for none. The node's own `shadow` wins. Bindable, and in `hover` and the other states "
+	 "(`\"hover\": { \"elevation\": 8 }` lifts a card under the pointer).",
 	 "look"},
     {"gradient",
 	 R"json({"anyOf": [{"type": "array", "minItems": 1, "maxItems": 32, "items": {"$ref": "#/$defs/v2/color"}},
@@ -344,8 +363,14 @@ constexpr auto commonTable = std::to_array<KeyReference>({
 		"properties": {"ms": {"anyOf": [{"type": "number"}, {"$ref": "#/$defs/v2/dynamic"}]},
 		"do": {"$ref": "#/$defs/v2/handler"}}})json",
 	 R"(`{ "ms": 1000, "do": steps }`: runs while the node exists.)", "behaviour"},
-    {"drag", R"json({"type": "object", "additionalProperties": false, "properties": {"data": {}}})json",
-	 "`{ \"data\": {...} }`: the node can be dragged; a node with `onDrop` receives `event.data`.", "behaviour"},
+    {"drag", R"json({"type": "object", "additionalProperties": false, "properties": {"data": {},
+		"momentum": {"type": "boolean"}, "spring": {"enum": ["smooth", "gentle", "snappy", "bouncy"]}}})json",
+	 "`{ \"data\": {...} }`: the node can be dragged; a node with `onDrop` receives `event.data`. With "
+	 "`\"momentum\": true` it moves as a physical object: it is carried under the pointer on a spring, a quick "
+	 "throw (a flick) sends it on to land where it slows down (`event.flick`, and `event.at` where the pointer let "
+	 "go), and a drop that moves it springs it to its new place. `spring` gives the feel: `smooth` (the default), "
+	 "`gentle` (slower, heavier), `snappy` (quick, tight) or `bouncy` (overshoots).",
+	 "behaviour"},
     {"context",
 	 R"json({"type": "object", "description": "Keys this node adds to the context variable while it or a child has the focus"})json",
 	 "`{ \"editorFocus\": true }`: keys added to the `context` variable while the node or a child has the focus "

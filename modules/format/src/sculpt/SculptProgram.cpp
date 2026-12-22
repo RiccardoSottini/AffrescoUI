@@ -150,41 +150,6 @@ bool buildsAsExpected(const SculptDocuments& documents, const json& programPatch
 	}
 }
 
-/// A plan that asks the assistant, as the program can't take a gesture as written.
-/// @param asJson The gesture's JSON plan, for its message.
-/// @param parts The addresses it is about.
-/// @param why Why the program can't take it.
-/// @return The plan.
-SculptPlan askInstead(const SculptPlan& asJson, std::vector<std::string> parts, const std::string& why) {
-	std::string request = asJson.text;
-	if(!request.empty()) request[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(request[0])));
-	return {.step = SculptStep::Ask,
-	        .text = request + " (the program can't take it as written: " + why + ")",
-	        .parts = std::move(parts)};
-}
-
-/// The plan for definitions' new texts, if they build the tree expected.
-/// @param documents The document.
-/// @param texts The new texts, by file and definition.
-/// @param added Entries to add, by file and definition: a new state value's.
-/// @param asJson The gesture's JSON plan.
-/// @param parts The addresses the gesture is about, for a request.
-/// @return The plan, or a request.
-SculptPlan landed(const SculptDocuments& documents,
-                  const std::map<std::pair<std::string, std::string>, std::string>& texts,
-                  const std::map<std::pair<std::string, std::string>, std::string>& added, SculptPlan asJson,
-                  std::vector<std::string> parts) {
-	json patch = json::array();
-	for(const auto& [entry, text] : texts)
-		patch.push_back({{"op", "replace"}, {"path", entryPointer(entry.first, entry.second)}, {"value", text}});
-	for(const auto& [entry, text] : added)
-		patch.push_back({{"op", "add"}, {"path", entryPointer(entry.first, entry.second)}, {"value", text}});
-	if(!buildsAsExpected(documents, patch, asJson.patch))
-		return askInstead(asJson, std::move(parts), "the program builds something else from the edited text");
-	asJson.patch = std::move(patch);
-	return asJson;
-}
-
 /// One keyword edit of a part's form.
 struct KeywordEdit {
 	Written at{};        ///< The form.
@@ -216,6 +181,29 @@ std::string editKeywords(std::vector<KeywordEdit> edits,
 
 } // namespace
 
+SculptPlan askInstead(const SculptPlan& asJson, std::vector<std::string> parts, const std::string& why) {
+	std::string request = asJson.text;
+	if(!request.empty()) request[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(request[0])));
+	return {.step = SculptStep::Ask,
+	        .text = request + " (the program can't take it as written: " + why + ")",
+	        .parts = std::move(parts)};
+}
+
+SculptPlan landed(const SculptDocuments& documents,
+                  const std::map<std::pair<std::string, std::string>, std::string>& texts,
+                  const std::map<std::pair<std::string, std::string>, std::string>& added, SculptPlan asJson,
+                  std::vector<std::string> parts) {
+	json patch = json::array();
+	for(const auto& [entry, text] : texts)
+		patch.push_back({{"op", "replace"}, {"path", entryPointer(entry.first, entry.second)}, {"value", text}});
+	for(const auto& [entry, text] : added)
+		patch.push_back({{"op", "add"}, {"path", entryPointer(entry.first, entry.second)}, {"value", text}});
+	if(!buildsAsExpected(documents, patch, asJson.patch))
+		return askInstead(asJson, std::move(parts), "the program builds something else from the edited text");
+	asJson.patch = std::move(patch);
+	return asJson;
+}
+
 std::optional<std::string> findForm(const json& source, const Part& part) { return writtenAt(source, part).why; }
 
 SculptPlan programMove(const SculptDocuments& documents, const Part& part, std::size_t toIndex, SculptPlan asJson) {
@@ -242,18 +230,119 @@ SculptPlan programMove(const SculptDocuments& documents, const Part& part, std::
 
 SculptPlan programTuck(const SculptDocuments& documents, const std::vector<const Part*>& parts, bool tucked,
                        SculptPlan asJson) {
+	std::vector<KeywordValue> values;
+	values.reserve(parts.size());
+	for(const Part* part : parts) values.push_back({.part = part, .value = tucked ? "true" : ""});
+	return programKeyword(documents, values, "tucked", std::move(asJson));
+}
+
+SculptPlan programKeyword(const SculptDocuments& documents, const std::vector<KeywordValue>& values,
+                          const std::string& key, SculptPlan asJson) {
 	std::vector<std::string> addresses;
 	std::vector<KeywordEdit> edits;
-	for(const Part* part : parts) {
-		addresses.push_back(part->address);
-		Written written = writtenAt(*documents.source, *part);
-		if(written.why) return askInstead(asJson, {part->address}, *written.why);
-		edits.push_back({.at = std::move(written), .key = "tucked", .value = tucked ? "true" : ""});
+	for(const KeywordValue& value : values) {
+		addresses.push_back(value.part->address);
+		Written written = writtenAt(*documents.source, *value.part);
+		if(written.why) return askInstead(asJson, {value.part->address}, *written.why);
+		edits.push_back({.at = std::move(written), .key = value.key.empty() ? key : value.key, .value = value.value});
 	}
 	std::map<std::pair<std::string, std::string>, std::string> texts;
 	if(const std::string why = editKeywords(std::move(edits), texts); !why.empty())
 		return askInstead(asJson, std::move(addresses), why);
 	return landed(documents, texts, {}, std::move(asJson), std::move(addresses));
+}
+
+WrittenValue keywordText(const json& source, const Part& part, std::string_view key) {
+	const Written written = writtenAt(source, part);
+	if(written.why) return {.why = written.why};
+	const std::string_view text = *written.text;
+	const std::optional<std::size_t> open = offsetOf(text, written.place);
+	if(!open || text[*open] != '(') return {.why = "not written as a form"};
+	const auto spaced = [&text](std::size_t at) {
+		while(at < text.size() && (std::isspace(static_cast<unsigned char>(text[at])) != 0 || text[at] == ',')) ++at;
+		return at;
+	};
+	// The form's own items, each read whole: a keyword among them that is the key gives the next item's text
+	for(std::size_t at = spaced(*open + 1); at < text.size() && text[at] != ')'; at = spaced(at)) {
+		if(text[at] == ';') {
+			at = pastCommentOrString(text, at, text.size());
+			continue;
+		}
+		const std::optional<std::size_t> end = formEnd(text, at);
+		if(!end) return {.why = "not written as a form"};
+		const std::string_view item = text.substr(at, *end - at);
+		at = *end;
+		if(!item.starts_with(':') || item.substr(1) != key) continue;
+		const std::size_t start = spaced(at);
+		const std::optional<std::size_t> valueEnd = start < text.size() ? formEnd(text, start) : std::nullopt;
+		if(!valueEnd) return {.why = "its :" + std::string(key) + " isn't written whole"};
+		return {.text = std::string(text.substr(start, *valueEnd - start))};
+	}
+	return {};
+}
+
+namespace {
+
+/// Whether a character opens a form: '(', '[' or '{'.
+/// @param c The character.
+/// @return true if so.
+bool opensForm(char c) { return c == '(' || c == '[' || c == '{'; }
+
+/// Whether a character closes a form: ')', ']' or '}'.
+/// @param c The character.
+/// @return true if so.
+bool closesForm(char c) { return c == ')' || c == ']' || c == '}'; }
+
+/// Past a form's prefixes ('~', '@', a quote, a backquote, '#' before a bracket or a string): the form is what
+/// follows them.
+/// @param text The text.
+/// @param at Where the form starts.
+/// @return Where what they prefix starts.
+std::size_t pastPrefixes(std::string_view text, std::size_t at) {
+	for(; at < text.size(); ++at) {
+		const char c = text[at];
+		const bool dispatch = c == '#' && at + 1 < text.size() && (opensForm(text[at + 1]) || text[at + 1] == '"');
+		if(c != '~' && c != '@' && c != '\'' && c != '`' && !dispatch) break;
+	}
+	return at;
+}
+
+/// The end of a word: up to a space, a comma, a bracket, a string or a comment.
+/// @param text The text.
+/// @param at Where the word starts.
+/// @return Just past it, or std::nullopt if no word starts there.
+std::optional<std::size_t> wordEnd(std::string_view text, std::size_t at) {
+	const auto ends = [](char c) {
+		return std::isspace(static_cast<unsigned char>(c)) != 0 || c == ',' || opensForm(c) || closesForm(c) ||
+		       c == '"' || c == ';';
+	};
+	std::size_t end = at;
+	while(end < text.size() && !ends(text[end])) ++end;
+	return end > at ? std::optional<std::size_t>(end) : std::nullopt;
+}
+
+} // namespace
+
+std::optional<std::size_t> formEnd(std::string_view text, std::size_t at) {
+	at = pastPrefixes(text, at);
+	if(at >= text.size()) return std::nullopt;
+	if(text[at] == '"') {
+		const std::size_t close = pastCommentOrString(text, at, text.size());
+		return close < text.size() ? std::optional<std::size_t>(close + 1) : std::nullopt;
+	}
+	if(!opensForm(text[at])) return wordEnd(text, at);
+	std::size_t depth = 0;
+	for(; at < text.size(); ++at) {
+		const char c = text[at];
+		if(c == ';' || c == '"') {
+			at = pastCommentOrString(text, at, text.size());
+		} else if(opensForm(c)) {
+			++depth;
+		} else if(closesForm(c) && --depth == 0) {
+			return at + 1;
+		}
+	}
+	return std::nullopt;
 }
 
 SculptPlan programWire(const SculptDocuments& documents, const WireChange& change, SculptPlan asJson) {

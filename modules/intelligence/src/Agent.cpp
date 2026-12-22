@@ -319,8 +319,8 @@ private:
 	/// @return It.
 	std::string failureText(std::string text) { return timedOut() ? tooLong().first : std::move(text); }
 
-	/// The system prompt: the rules, the way of working, how to add a form, what portals and layers are, the
-	/// format's introduction and its revisions.
+	/// The system prompt: the rules, the way of working, how to add a form, what portals, styling and layers are,
+	/// the format's introduction and its revisions.
 	/// @param tools Whether the model has tools.
 	/// @return It.
 	[[nodiscard]] std::string systemPrompt(bool tools) const {
@@ -328,8 +328,10 @@ private:
 		                     (tools ? std::string(toolRules) + "\n\n" + commandToolRules : std::string(jsonRules));
 		prompt += std::string("\n\n") + undoRules + (tools ? "" : std::string(" ") + undoAnswerRules);
 		if(isProgram()) prompt += std::string("\n\n") + programRules;
-		prompt += std::string("\n\n") + (isProgram() ? programFormRules : formRules) + "\n\n" + portalRules + "\n\n" +
-		          layerRules;
+		prompt += std::string("\n\n") + (isProgram() ? programFormRules : formRules) + "\n\n" + portalRules;
+		prompt += std::string("\n\n") + styleRules;
+		if(isProgram()) prompt += std::string(" ") + programStyleRules;
+		prompt += std::string("\n\n") + layerRules;
 		if(!picks_.empty()) prompt += std::string("\n\n") + pickRules;
 		if(holdsSketch(picks_)) prompt += std::string("\n\n") + sketchRules;
 		if(const auto intro = formatGuide(options_.guide)) prompt += "\n\n# The format\n\n" + cut(*intro, 8000);

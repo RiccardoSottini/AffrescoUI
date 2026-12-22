@@ -146,9 +146,12 @@ ColorScheme colorScheme() {
 
 bool reducedMotion() { return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion; }
 
+bool reducedTransparency() { return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceTransparency; }
+
 namespace {
 
-/// The two observers of the appearance: the interface style's and the accessibility options'. Removed when
+/// The two observers of the appearance: the interface style's and the accessibility options' (motion and
+/// transparency). Removed when
 /// destroyed, so no notification reaches a platform that has gone.
 class MacAppearanceWatch final : public AppearanceWatch {
 public:
@@ -181,7 +184,7 @@ public:
 
 private:
 	id theme_;  ///< The interface style's observer.
-	id motion_; ///< The accessibility display options' observer.
+	id motion_; ///< The accessibility display options' observer: reduced motion and reduced transparency.
 };
 
 } // namespace

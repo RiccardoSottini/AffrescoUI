@@ -117,7 +117,7 @@ void QuadRenderer::submitInto(const detail::PanelGeometry& geometry, SubtreeText
 	glClear(GL_COLOR_BUFFER_BIT);
 	// Colour as the frame blends it; coverage added up, so the texels come out premultiplied
 	glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-	submit(area.frameWidth, area.frameHeight, geometry.subtreeShapes, geometry.subtreeColor);
+	submit(area.frameWidth, area.frameHeight, geometry.subtreeShapes, geometry.subtreeColor, geometry.subtreeBackdrops);
 
 	if(passDepth_ == 1) glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); // else back in an outer subtree's pass
 	glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(framebuffer));

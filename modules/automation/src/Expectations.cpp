@@ -95,12 +95,30 @@ bool isHovered(const Panel& panel) {
 	return false;
 }
 
+/// A panel's backdrop as a document writes it.
+/// @param panel The node.
+/// @return `{"blur", "saturation"}`, or null without one.
+json backdropOf(const Panel& panel) {
+	const Backdrop* backdrop = panel.backdrop();
+	return backdrop ? json{{"blur", backdrop->blur}, {"saturation", backdrop->saturation}} : json();
+}
+
+/// The spring of a panel's momentum, as its drag names it (`smooth`, `gentle`, `snappy`, `bouncy`).
+/// @param panel The node.
+/// @return The name, or null without momentum.
+json momentumOf(const Panel& panel) {
+	static constexpr std::array<std::string_view, 4> springs = {"smooth", "gentle", "snappy", "bouncy"};
+	const Momentum* momentum = panel.momentum();
+	const auto spring = momentum ? static_cast<std::size_t>(momentum->spring) : springs.size();
+	return spring < springs.size() ? json(std::string(springs.at(spring))) : json();
+}
+
 /// Reads a property every panel has.
 using Reader = json (*)(const Panel&);
 
 /// The properties every panel has. Positions and sizes are the panel's whole area in window units, before
 /// clipping, from the last layout.
-constexpr std::array<std::pair<std::string_view, Reader>, 18> everyPanel = {{
+constexpr std::array<std::pair<std::string_view, Reader>, 20> everyPanel = {{
     {"color", [](const Panel& panel) { return json(panel.color().toHex()); }},
     {"borderColor", [](const Panel& panel) { return json(panel.borderColor().toHex()); }},
     {"borderWidth", [](const Panel& panel) { return json(panel.borderWidth()); }},
@@ -119,6 +137,8 @@ constexpr std::array<std::pair<std::string_view, Reader>, 18> everyPanel = {{
     {"name", [](const Panel& panel) { return json(accessibleName(panel)); }},
     {"description", [](const Panel& panel) { return json(panel.accessibleDescription()); }},
     {"disabled", [](const Panel& panel) { return json(panel.accessibleState().disabled); }},
+    {"backdrop", backdropOf},
+    {"momentum", momentumOf},
 }};
 
 /// Reads a property that every panel has, or that its kind of panel has.

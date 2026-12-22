@@ -158,7 +158,7 @@ struct Group {
 };
 
 /// The groups that need a window: load, update, revision, layout and frame (screens.cpp), editor (editor.cpp),
-/// forge (forge.cpp), morph (morph.cpp), shapes and lens (lenses.cpp).
+/// forge (forge.cpp), morph (morph.cpp), shapes and lens (lenses.cpp), style (style.cpp).
 /// @return The groups.
 [[nodiscard]] std::vector<Group> screenGroups();
 
@@ -400,6 +400,14 @@ inline void layOut(Window& window) { static_cast<void>(window.panelAt({})); }
 /// @param context The context.
 /// @return The workloads.
 [[nodiscard]] std::vector<Workload> portalWorkloads(Context& context);
+
+/// The "style" workloads (style.cpp), on the Kanban template filled to 400 cards: a frame with no style, with raised
+/// cards and under a translucent menu that blurs what is behind it, a scroll under that menu, a spring's tick and a
+/// pointer move while a card is carried, each with its draw calls and backdrop counters. Registered in
+/// screenGroups().
+/// @param context The context.
+/// @return The workloads.
+[[nodiscard]] std::vector<Workload> styleWorkloads(Context& context);
 
 /// The "draw" workloads of the recogniser (sketch.cpp): 32 strokes of 256 points recognised as marks, as a drawing
 /// ends. Registered in engineGroups().

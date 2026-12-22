@@ -6,6 +6,7 @@
 #include "ScreenImpl.hpp"
 
 #include "SculptEdits.hpp"
+#include "SculptStyle.hpp"
 #include "affresco/format/Wires.hpp"
 
 #include <algorithm>
@@ -57,6 +58,11 @@ format::SculptPlan planOf(const Gesture& gesture, const format::SculptDocuments&
 			return {.step = format::SculptStep::Refuse, .text = "A wire can only filter a list by a text for now."};
 		return format::planFilterWire(documents, gesture.wire.from, gesture.wire.to,
 		                              filterOffered(runtime, gesture.wire.to));
+	case GestureKind::Style:
+		return format::planStyle(documents, gesture.addresses,
+		                         {.backdrop = gesture.style.backdrop,
+		                          .elevation = gesture.style.elevation,
+		                          .momentum = gesture.style.momentum});
 	}
 	return {.step = format::SculptStep::Refuse, .text = "Nothing does that gesture."};
 }
@@ -92,8 +98,9 @@ SculptResult Screen::sculpt(const Gesture& gesture) {
 		for(const std::string& part : plan.parts) picks.push_back(pickOf(impl_->runtime, part));
 		return {.outcome = SculptOutcome::Ask, .request = std::move(plan.text), .picks = std::move(picks)};
 	}
-	const json revision = {
-	    {"author", personAuthor}, {"message", "Sculpt: " + plan.text}, {"patch", std::move(plan.patch)}};
+	const json revision = {{"author", personAuthor},
+	                       {"message", (gesture.kind == GestureKind::Style ? "Style: " : "Sculpt: ") + plan.text},
+	                       {"patch", std::move(plan.patch)}};
 	if(repository.mode() == Mode::Plan) { // the person asked to look at every change before it lands
 		RevisionResult result = repository.proposeGesture(revision);
 		if(result.status == RevisionStatus::Rejected)

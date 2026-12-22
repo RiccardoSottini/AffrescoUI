@@ -1635,6 +1635,63 @@
 							}
 						}
 					},
+					"backdrop": {
+						"anyOf": [
+							{
+								"type": "null"
+							},
+							{
+								"$ref": "#/$defs/v2/dynamic"
+							},
+							{
+								"type": "object",
+								"additionalProperties": false,
+								"properties": {
+									"blur": {
+										"anyOf": [
+											{
+												"type": "number",
+												"minimum": 0,
+												"maximum": 48
+											},
+											{
+												"$ref": "#/$defs/v2/dynamic"
+											}
+										]
+									},
+									"saturation": {
+										"anyOf": [
+											{
+												"type": "number",
+												"minimum": 0,
+												"maximum": 2
+											},
+											{
+												"$ref": "#/$defs/v2/dynamic"
+											}
+										]
+									}
+								}
+							}
+						],
+						"description": "Blurs what the window draws behind the node, under its color: {blur, saturation} or null"
+					},
+					"elevation": {
+						"anyOf": [
+							{
+								"type": "number",
+								"minimum": 0,
+								"maximum": 24
+							},
+							{
+								"$ref": "#/$defs/v2/tokenName"
+							},
+							{
+								"$ref": "#/$defs/v2/dynamic"
+							}
+						],
+						"description": "How raised the node looks, 0 to 24: a shadow under it"
+					},
 					"gradient": {
 						"anyOf": [
 							{
@@ -2166,7 +2223,18 @@
 						"type": "object",
 						"additionalProperties": false,
 						"properties": {
-							"data": {}
+							"data": {},
+							"momentum": {
+								"type": "boolean"
+							},
+							"spring": {
+								"enum": [
+									"smooth",
+									"gentle",
+									"snappy",
+									"bouncy"
+								]
+							}
 						}
 					},
 					"context": {

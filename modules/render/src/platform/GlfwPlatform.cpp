@@ -34,6 +34,14 @@ namespace affresco::platform {
 
 namespace {
 
+/// Looks an OpenGL function up in the current context: GLFW's lookup returns a function pointer, so glad calls this
+/// one, of the loader's own type, and not GLFW's through a cast (a call through the wrong type is undefined).
+/// @param name The function's name.
+/// @return Its address, or nullptr.
+void* glFunction(const char* name) {
+	return reinterpret_cast<void*>(glfwGetProcAddress(name)); // NOLINT(*-reinterpret-cast): GLFW's own type
+}
+
 #ifdef AFFRESCOUI_GLES3
 constexpr const char* contextName = "OpenGL ES 3.0 context"; ///< What windows ask for, for errors.
 #else
@@ -196,9 +204,7 @@ public:
 		if(glfwGetCurrentContext() != handle_) glfwMakeContextCurrent(handle_);
 	}
 	void present() override { glfwSwapBuffers(handle_); }
-	[[nodiscard]] ProcAddressLoader procAddressLoader() const override {
-		return reinterpret_cast<ProcAddressLoader>(glfwGetProcAddress);
-	}
+	[[nodiscard]] ProcAddressLoader procAddressLoader() const override { return glFunction; }
 	// Outside the wait, the loop works out how long it may sleep before it sleeps: an empty event would only turn it
 	// once more for nothing
 	void wake() override {
@@ -526,6 +532,7 @@ public:
 
 	[[nodiscard]] ColorScheme colorScheme() const override { return desktop::colorScheme(); }
 	[[nodiscard]] bool reducedMotion() const override { return desktop::reducedMotion(); }
+	[[nodiscard]] bool reducedTransparency() const override { return desktop::reducedTransparency(); }
 	[[nodiscard]] std::uint64_t eventsDelivered() const noexcept override { return loop_.events; }
 	[[nodiscard]] std::optional<std::uint64_t> appearanceChanges() const noexcept override {
 		return appearance_ ? std::optional(appearanceChanges_) : std::nullopt;

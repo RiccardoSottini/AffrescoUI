@@ -67,7 +67,19 @@ enum class GestureKind : std::uint8_t {
 	Move,   ///< Moves a part to another place among its siblings, in its row or column.
 	Tuck,   ///< Tucks parts away into their parent's "More" drawer (the node key `tucked`); nothing is removed.
 	Untuck, ///< Brings tucked parts back to their place.
-	Wire    ///< Connects one part to another with a behaviour (format::Wires).
+	Wire,   ///< Connects one part to another with a behaviour (format::Wires).
+	/// Styles parts (Gesture::style): makes them translucent (`backdrop`), raises them (`elevation`) or gives their
+	/// drag momentum, or takes any of these off.
+	Style
+};
+
+/// What a Style gesture changes; each value left unset stays as the parts have it.
+struct GestureStyle {
+	/// Their `backdrop` (`{"blur": 20}`), or null to take it off. A literal opaque `color` becomes 80% opaque with it
+	/// (and opaque again without it); a colour from a theme or a binding makes the gesture a request.
+	std::optional<json> backdrop{};
+	std::optional<double> elevation{};     ///< Their `elevation`, 0 to 24; 0 takes it off.
+	std::optional<std::string> momentum{}; ///< Their drag's spring ("gentle") for momentum, or "" to take it off.
 };
 
 /// A wire a gesture draws: from one part to another, with what it does.
@@ -85,6 +97,7 @@ struct Gesture {
 	std::vector<std::string> addresses{};
 	std::size_t toIndex = 0; ///< A move's place among the part's siblings, counted without it; others ignore it.
 	GestureWire wire{};      ///< A wire's ends and behaviour; others ignore it.
+	GestureStyle style{};    ///< A Style gesture's change; others ignore it.
 };
 
 /// How a gesture ended (SculptResult::outcome).
@@ -906,10 +919,12 @@ public:
 	/// @return The tile's root node.
 	[[nodiscard]] json tileForm(bool written = true) const;
 
-	/* Sculpt: the person changes the running app by hand (the Toolbox's Sculpt and Wire), each gesture one revision */
+	/* Sculpt: the person changes the running app by hand (the Toolbox's Sculpt, Wire and Style), each gesture one
+	   revision */
 
 	/// Turns a person's gesture into one revision of the document by `user`, the person, with the message
-	/// "Sculpt: moved …", "tucked …", "untucked …" or "wired …", written where each part is: compact operations on
+	/// "Sculpt: moved …", "tucked …", "untucked …" or "wired …" (a style: "Style: made … translucent", "raised …",
+	/// "gave … momentum"), written where each part is: compact operations on
 	/// a JSON document's nodes, or a program's definition text, re-built and checked to give the tree expected before
 	/// it lands. It lands as the person's other revisions do (an undo, a revert): not reviewed, as they review their
 	/// own app, but deny rules and what no revision may change still hold; in the Plan mode it waits as a proposal. A

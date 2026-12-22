@@ -76,10 +76,10 @@ add_executable(affrescoui_window_tests ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp ${af
 	${CMAKE_CURRENT_SOURCE_DIR}/second_window.cpp ${PROJECT_SOURCE_DIR}/apps/host/ChangesWindow.cpp
 	${PROJECT_SOURCE_DIR}/apps/host/Draw.cpp
 	${PROJECT_SOURCE_DIR}/apps/host/Forms.cpp ${PROJECT_SOURCE_DIR}/apps/host/Lenses.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/PersonFiles.cpp ${PROJECT_SOURCE_DIR}/apps/host/Portals.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/Sculpt.cpp ${PROJECT_SOURCE_DIR}/apps/host/Toolbox.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/Layers.cpp ${PROJECT_SOURCE_DIR}/apps/host/LayersWindow.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/Exploded.cpp)
+	${PROJECT_SOURCE_DIR}/apps/host/PersonFiles.cpp ${PROJECT_SOURCE_DIR}/apps/host/Style.cpp
+	${PROJECT_SOURCE_DIR}/apps/host/Portals.cpp ${PROJECT_SOURCE_DIR}/apps/host/Sculpt.cpp
+	${PROJECT_SOURCE_DIR}/apps/host/Toolbox.cpp ${PROJECT_SOURCE_DIR}/apps/host/Layers.cpp
+	${PROJECT_SOURCE_DIR}/apps/host/LayersWindow.cpp ${PROJECT_SOURCE_DIR}/apps/host/Exploded.cpp)
 # glyphs.cpp draws with render's private gl::QuadRenderer, so it sees render's src and glad
 target_include_directories(affrescoui_window_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
 	${PROJECT_SOURCE_DIR}/modules/render/src ${PROJECT_SOURCE_DIR}/apps/shared # idle.cpp: Templates.hpp

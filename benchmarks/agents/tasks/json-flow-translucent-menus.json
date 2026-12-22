@@ -1,0 +1,40 @@
+{
+	"id": "json-flow-translucent-menus",
+	"level": "edit",
+	"screen": "examples/flow/json/index.screen.json",
+	"request": "Make Flow's menus translucent, so the board shows through them blurred: the filter menu (#filterMenu, opened with F) and the command palette (#quickPick, Cmd+Shift+P) should blur what is behind them by 20, under a see-through colour. Change nothing else.",
+	"scenarios": [
+		{
+			"name": "filter-menu",
+			"steps": [
+				{ "key": "f" },
+				{ "wait": 50 },
+				{ "expect": { "node": "#filterMenu", "property": "backdrop", "is": { "blur": 20, "saturation": 1 } } }
+			]
+		},
+		{
+			"name": "palette",
+			"steps": [
+				{ "key": "mod+shift+p" },
+				{ "wait": 50 },
+				{ "expect": { "node": "#quickPick", "property": "backdrop", "is": { "blur": 20, "saturation": 1 } } }
+			]
+		}
+	],
+	"unchanged": [
+		"#topBar",
+		"#statusBar",
+		"#card"
+	],
+	"reference": [
+		{
+			"message": "Translucent menus",
+			"set": {
+				"#filterMenu/backdrop": { "blur": 20 },
+				"#filterMenu/color": "#ffffffcc",
+				"#quickPick/backdrop": { "blur": 20 },
+				"#quickPick/color": "#ffffffcc"
+			}
+		}
+	]
+}

@@ -1,5 +1,5 @@
 /// @file
-/// The properties every panel has (format::Properties::commonProperty(), shapeProperty(), overlay(),
+/// The properties every panel has (format::Properties::commonProperty(), shapeProperty(), applyStyling(), overlay(),
 /// snapshot()), and those of the core widget types: labels, text areas, rows, columns and grids (widgetProperty()).
 
 #include "Engine.hpp"
@@ -212,6 +212,13 @@ bool Properties::shapeProperty(Panel& panel, Slot slot, const json& value, const
 		break; // set last, as it may transition
 	case Slot::Shadow:
 		panel.setShadow(engine_.document.shadow(value, at));
+		look.ownShadow = true;
+		break;
+	case Slot::Backdrop:
+		look.backdrop = resolveBackdrop(value, at);
+		break;
+	case Slot::Elevation:
+		look.elevation = number(value, at);
 		break;
 	case Slot::Gradient:
 		panel.setGradient(gradient(value, at));
@@ -226,6 +233,11 @@ bool Properties::shapeProperty(Panel& panel, Slot slot, const json& value, const
 		return false;
 	}
 	return true;
+}
+
+void Properties::applyStyling(Panel& panel, const Look& look) {
+	panel.setBackdrop(look.backdrop);
+	if(!look.ownShadow && look.elevation > 0.0f) panel.setShadow(elevationShadow(look.elevation));
 }
 
 void Properties::overlay(Panel& panel, Record& record, const json& value, const std::string& at, Look& look) const {

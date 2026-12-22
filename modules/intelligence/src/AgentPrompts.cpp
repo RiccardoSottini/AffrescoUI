@@ -125,6 +125,22 @@ const char* const portalRules =
     "on their desktop with that, or with a revision adding such a button; never open a window yourself. Nothing you "
     "read shows a portal.";
 
+const char* const styleRules =
+    "Three properties style a part as people expect. \"Translucent\", \"frosted\" or \"see-through\": "
+    "\"backdrop\": {\"blur\": 20} (0 to 48; \"saturation\" 0 to 2) blurs what the window draws behind the part, "
+    "under its own \"color\", which must be see-through to show it: give it an alpha (\"#1e293bcc\"), as CSS's "
+    "backdrop-filter. It shows only where content is behind (menus, overlays, a header over a list), at most 8 "
+    "parts a frame, and is drawn opaque when the person asks the system for reduced transparency. \"A shadow\", "
+    "\"raised\" or \"lifted\": \"elevation\": 8 (0 to 24), a soft shadow straight down; a part's own \"shadow\" "
+    "wins; \"hover\": {\"elevation\": 8} lifts it under the pointer. \"Heavier\", \"physical\" or \"bouncier\" "
+    "when dragged: in the part's \"drag\", \"momentum\": true (carried on a spring, a quick throw flies on) and "
+    "\"spring\": \"gentle\" (heavier, slower), \"snappy\" (quick), \"bouncy\" (overshoots) or \"smooth\" (the "
+    "default); only a part with \"drag\" can have it. Never write a shader for these.";
+
+const char* const programStyleRules =
+    "In a program they are keywords of the part's form: :backdrop {:blur 20} with :color \"#1e293bcc\", :elevation "
+    "8, and :drag {:data ... :momentum true :spring gentle}.";
+
 const char* const layerRules =
     "Layers are the person's own view of the app's history (the Toolbox's Layers, Mod+T, then Mod+Y): the person can "
     "hide your changes as a layer to compare; your proposals show as pending layers; never ask them to land one by "

@@ -37,6 +37,13 @@ void addSubtree(PanelGeometry& into, const PanelGeometry& below, bool transforme
 	into.subtreePresented = into.subtreePresented || below.subtreePresented || below.presented;
 }
 
+/// Adds where a child's subtree draws backdrops to its parent's.
+/// @param into The parent's geometry.
+/// @param below The child's.
+void addBackdrops(PanelGeometry& into, const PanelGeometry& below) noexcept {
+	into.subtreeBackdrops = into.subtreeBackdrops || below.subtreeBackdrops;
+}
+
 /// Whether a panel is drawn in a box of its presentation's, which clips its children (childrenClip()).
 /// @param geometry The panel's geometry.
 /// @return Whether its look has a box.
@@ -124,6 +131,7 @@ void GeometryCache::addShaders(Refreshed& result, const Panel& root) noexcept {
 	if(const PanelGeometry* geometry = root.geometry_.get()) {
 		result.shapes = result.shapes || geometry->subtreeShapes;
 		result.color = result.color || geometry->subtreeColor || geometry->cached;
+		result.backdrops = result.backdrops || geometry->subtreeBackdrops;
 		result.transformed = result.transformed || geometry->subtreeTransformed || !geometry->world.isIdentity();
 		// A presented subtree may clip a child drawn moved with the stencil
 		const bool presented = geometry->presented || geometry->subtreePresented;
@@ -159,6 +167,7 @@ void GeometryCache::refreshTree(Panel& panel, const Rect& outerClip, const Affin
 
 	// A hidden panel draws no child: it was damage where it reached, which holds its children
 	geometry.subtreeShapes = geometry.subtreeColor = geometry.subtreeTransformed = geometry.subtreePresented = false;
+	geometry.subtreeBackdrops = false;
 	if(panel.shown_) refreshChildren(panel, geometry, moved || reclipped);
 	// A cached subtree is drawn again into its texture when anything in it was recorded again or marked
 	if(panel.isComposited() && (all_ || marked || changes_ != changesBefore)) ++geometry.subtreeVersion;
@@ -185,6 +194,13 @@ void GeometryCache::refreshChildren(Panel& panel, PanelGeometry& geometry, bool 
 		if(const PanelGeometry* below = child->geometry_.get())
 			addSubtree(geometry, *below, child->isTransformed());
 	}
+	// Until a panel records a backdrop, every subtree's flag for them stays false: a window without one pays a branch
+	// (read after the children, which may have recorded the first)
+	if(!backdrops_) return;
+	geometry.subtreeBackdrops = geometry.recorded && !geometry.record.backdrops.empty();
+	for(const auto& child : panel.children_)
+		if(const PanelGeometry* below = child->geometry_.get(); below && !child->isOverlay())
+			addBackdrops(geometry, *below);
 }
 
 void GeometryCache::refreshChild(const Panel& parent, Panel& child, const Affine2& parentWorld, bool moved) {
@@ -255,6 +271,7 @@ void GeometryCache::refreshPanel(Panel& panel, const Rect& outerClip, PanelGeome
 	panel.paintOver(recorder);
 	geometry.key = key;
 	geometry.recorded = true;
+	backdrops_ = backdrops_ || !geometry.record.backdrops.empty();
 	addTo(damage_, screenReachOf(geometry));
 }
 

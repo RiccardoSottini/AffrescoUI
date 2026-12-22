@@ -68,8 +68,9 @@ void Events::connect(Window& window) {
 	// The display's scale or the system's colour scheme changed: bindings can use them
 	windowHooks_.display = window.onDisplay.connect([windowChanged](const DisplayEvent&) { windowChanged(); });
 	// Files dropped from the OS: the node under the pointer with "onDrop" (or an ancestor) gets their paths
-	// The window's tool: Sculpt opens every drawer, so the parts tucked away show, ghosted
+	// The window's tool: a carried drag ends, and Sculpt opens every drawer, so the parts tucked away show, ghosted
 	windowHooks_.tool = window.onToolChanged.connect([this](Tool tool) {
+		if(tool != Tool::Use) static_cast<void>(cancelCarriedDrag()); // the tool hears the pointer from now on
 		if(engine_.window) openDrawers(engine_.window->root(), tool == Tool::Sculpt);
 	});
 	windowHooks_.drop = window.onDrop.connect([this](const DropEvent& event) {
@@ -282,7 +283,12 @@ void Events::disconnectAll() {
 }
 
 void Events::forget(const Panel& panel) noexcept {
-	if(press_.panel == &panel) press_ = {};
+	if(press_.panel == &panel) {
+		// The press lost its panel, so no release comes: a part still carried springs home
+		if(press_.carried && press_.source != &panel)
+			if(Window* window = windowOf(press_.source)) window->carry().cancel();
+		press_ = {};
+	}
 	if(press_.source == &panel) press_.source = nullptr;
 	if(press_.over == &panel) press_.over = nullptr;
 	if(lastClick_.owner == &panel) lastClick_.owner = nullptr;

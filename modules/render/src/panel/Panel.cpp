@@ -462,6 +462,21 @@ void Panel::setBorder(float width, Color color) {
 
 void Panel::setShadow(const Shadow& shadow) { setLook(shadow_, shadow); }
 
+// A backdrop that changes nothing is none, so that backdrop() is nullptr exactly when nothing behind is read
+void Panel::setBackdrop(std::optional<Backdrop> backdrop) {
+	if(backdrop) backdrop = backdrop->clamped();
+	if(backdrop && backdrop->isIdentity()) backdrop.reset();
+	const bool same = backdrop_ ? backdrop == *backdrop_ : !backdrop;
+	if(same) return;
+	backdrop_ = backdrop ? std::make_unique<const Backdrop>(*backdrop) : nullptr;
+	invalidatePaint();
+}
+
+// Momentum changes how the panel moves, never how it is drawn: nothing to repaint
+void Panel::setMomentum(std::optional<Momentum> momentum) {
+	momentum_ = momentum ? std::make_unique<const Momentum>(*momentum) : nullptr;
+}
+
 void Panel::setGradient(std::shared_ptr<const Gradient> gradient) {
 	const bool same = gradient_ == gradient || (gradient_ && gradient && *gradient_ == *gradient);
 	if(same) return;
@@ -554,7 +569,8 @@ void Panel::paint(Painter& painter) const {
 	const Color color = look.background.value_or(color_);
 	const float borderWidth = look.borderWidth.value_or(borderWidth_);
 	if(shadow_.isVisible()) painter.drawShadow(frame, radii, shadow_);
-	if(radii.isSquare()) painter.fillRect(look.box ? frame : bounds_, color);
+	if(backdrop_) painter.drawBackdrop(frame, radii, color, *backdrop_); // its colour over what is behind
+	else if(radii.isSquare()) painter.fillRect(look.box ? frame : bounds_, color);
 	else painter.fillRoundedRect(frame, radii, color);
 	if(gradient_) painter.fillGradient(frame, radii, *gradient_);
 	if(borderWidth > 0.0f) painter.strokeRoundedRect(frame, radii, borderWidth, look.border.value_or(borderColor_));

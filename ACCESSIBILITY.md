@@ -84,7 +84,7 @@ While it shows:
 
 | Key | Does |
 |---|---|
-| Mod+V, Mod+A, Mod+S, Mod+W, Mod+L, Mod+F, Mod+C, Mod+Y, Mod+D | Use, Ask, Sculpt, Wire, Lens, Forms, Cut out, Layers, Draw (each only when the strip shows it; while a text field or editor has the keys, they are its own: Mod+C copies) |
+| Mod+V, Mod+A, Mod+S, Mod+W, Mod+L, Mod+F, Mod+C, Mod+Y, Mod+D, Mod+P | Use, Ask, Sculpt, Wire, Lens, Forms, Cut out, Layers, Draw, Style (each only when the strip shows it; while a text field or editor has the keys, they are its own: Mod+C copies) |
 | Escape | back to Use; from Use, closes the strip |
 | Mod+T | closes the strip |
 
@@ -181,6 +181,42 @@ The frame's bar, with the app's and the part's names, "Keep on top", "Open the a
 rests on the portal or it has the focus; each control has its role and name. Like the Toolbox, it is in the window's own
 layer, which a screen reader doesn't read yet; the keys above reach its actions without it. A part that is gone from the
 app (a revision removed it, or its record left the list) says so in its portal: "This part is no longer in the app".
+
+## Backdrop, elevation and momentum
+
+A part can blur what is behind it, stand raised on a shadow, or move on a spring when it is dragged
+([Backdrop, elevation and momentum](SCREEN_FORMAT.md#backdrop-elevation-and-momentum)). Each is chosen so that it
+never costs anyone the app:
+
+- **Reduced transparency.** When the system asks for less transparency, a part with a backdrop draws its colour
+  opaque: nothing behind it shows through. A screen reads the same setting as `window.reducedTransparency`, and the
+  window follows it while it runs.
+
+  | Where | The setting read |
+  |---|---|
+  | macOS | System Settings, Accessibility, Display, "Reduce transparency" |
+  | Windows | Settings, Personalization, Colors, "Transparency effects" off |
+  | The web | the browser's `prefers-reduced-transparency: reduce` |
+  | Linux, BSDs | none, as for reduced motion: a backdrop stays translucent |
+
+- **Contrast.** The checker warns when text on a translucent part with a backdrop falls under a contrast of 4.5:1
+  (WCAG AA) over a black and over a white background, the two extremes of what can be behind it. The Style tool makes
+  a part 80% opaque, so text on it stays readable over anything.
+- **Momentum and reduced motion.** With reduced motion (below), a part with momentum follows the pointer exactly while
+  it is dragged, and lands at once, with no spring, lag or flight. A flick still lands where it is thrown: it is the
+  person's input, not an animation. Momentum changes no key: a card moved with the keyboard moves as it does without.
+- **Styling is a picture.** The accessibility tree, roles, names, bounds and focus are the same with any backdrop,
+  elevation or momentum, or none.
+
+**Style by hand.** The Toolbox's Style (Mod+T, then Mod+P) outlines the part under the pointer, and a click opens its
+chooser. Both are the window's own: the keyboard points as in
+[Pointing with the keyboard](#pointing-with-the-keyboard), and the chooser has the lens chooser's keys: Tab and
+Shift+Tab move between Apply and the chips (Translucent, Elevation, and Momentum for a part that can be dragged), Left
+and Right change the chip, Enter on Apply applies, Escape closes changing nothing.
+
+Each choice is one revision with a message that says what it did ("Style: made card translucent"), read in the
+Changes window and reverted there. Mod+Z undoes the latest choice, unless the app binds Mod+Z itself. Like the other
+choosers, it is in the window's own layer, which a screen reader doesn't read yet.
 
 ## Layers
 
