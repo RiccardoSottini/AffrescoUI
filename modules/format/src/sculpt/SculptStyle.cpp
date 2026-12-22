@@ -56,19 +56,30 @@ json numberJson(double value) {
 	return value;
 }
 
+/// Whether a backdrop asked for is one: null (none), or an object of numbers in their ranges.
+/// @param backdrop The backdrop.
+/// @return true if so.
+bool backdropAllowed(const json& backdrop) {
+	if(backdrop.is_null()) return true;
+	return backdrop.is_object() && !backdropProblem(backdrop) &&
+	       std::ranges::all_of(backdrop.items(), [](const auto& item) { return item.value().is_number(); });
+}
+
+/// Whether an elevation asked for is in its range, 0 to maxElevation.
+/// @param elevation The elevation.
+/// @return true if so.
+bool elevationAllowed(double elevation) {
+	return std::isfinite(elevation) && elevation >= 0.0 && elevation <= static_cast<double>(maxElevation);
+}
+
 /// Why a change can't be made, if it can't: its values in their ranges, a spring that exists.
 /// @param change The change.
 /// @return std::nullopt if it can be; else why not, for the person.
 std::optional<std::string> notAStyle(const StyleChange& change) {
 	if(!change.backdrop && !change.elevation && !change.momentum) return "Nothing to change.";
-	if(change.backdrop &&
-	   (!(change.backdrop->is_null() || change.backdrop->is_object()) || backdropProblem(*change.backdrop) ||
-	    (change.backdrop->is_object() &&
-	     std::ranges::any_of(change.backdrop->items(), [](const auto& item) { return !item.value().is_number(); }))))
+	if(change.backdrop && !backdropAllowed(*change.backdrop))
 		return "A backdrop is a blur from 0 to 48 and a saturation from 0 to 2.";
-	if(change.elevation && !(std::isfinite(*change.elevation) && *change.elevation >= 0.0 &&
-	                         *change.elevation <= static_cast<double>(maxElevation)))
-		return "An elevation is from 0 to 24.";
+	if(change.elevation && !elevationAllowed(*change.elevation)) return "An elevation is from 0 to 24.";
 	if(change.momentum && !change.momentum->empty() && !springNamed(*change.momentum))
 		return "A drag's spring is smooth, gentle, snappy or bouncy.";
 	return std::nullopt;
@@ -152,34 +163,48 @@ void planElevation(const Part& part, double elevation, PartStyle& style) {
 	style.values.push_back({.part = &part, .value = value.is_null() ? "" : value.dump(), .key = "elevation"});
 }
 
+/// Past the spaces and commas from a place in a text.
+/// @param text The text.
+/// @param at The place.
+/// @return The first place after it that is neither.
+std::size_t pastSpaces(std::string_view text, std::size_t at) {
+	while(at < text.size() && (std::isspace(static_cast<unsigned char>(text[at])) != 0 || text[at] == ',')) ++at;
+	return at;
+}
+
+/// A drag map's entries but its momentum and spring, each a key and a value as written, joined by spaces.
+/// @param map The map's text, `{...}`.
+/// @return The entries, or std::nullopt if they aren't written as keys and values.
+std::optional<std::string> entriesButMomentum(std::string_view map) {
+	std::string kept;
+	for(std::size_t at = pastSpaces(map, 1); at < map.size() - 1;) {
+		const std::optional<std::size_t> keyEnd = formEnd(map, at);
+		const std::size_t valueStart = keyEnd ? pastSpaces(map, *keyEnd) : map.size();
+		const std::optional<std::size_t> valueEnd =
+		    valueStart < map.size() - 1 ? formEnd(map, valueStart) : std::nullopt;
+		if(!keyEnd || !valueEnd || *valueEnd > map.size() - 1) return std::nullopt;
+		const std::string_view key = map.substr(at, *keyEnd - at);
+		if(key != ":momentum" && key != ":spring")
+			kept.append(kept.empty() ? "" : " ").append(map.substr(at, *valueEnd - at));
+		at = pastSpaces(map, *valueEnd);
+	}
+	return kept;
+}
+
 /// A program's drag map with its momentum and spring as asked, every other entry as written.
 /// @param map The map's text, `{...}`.
 /// @param spring The spring's name, or "" for no momentum.
 /// @return The new text, or std::nullopt if the map isn't written as one.
 std::optional<std::string> withMomentum(std::string_view map, const std::string& spring) {
 	if(map.size() < 2 || map.front() != '{' || map.back() != '}') return std::nullopt;
-	const auto spaced = [&map](std::size_t at) {
-		while(at < map.size() && (std::isspace(static_cast<unsigned char>(map[at])) != 0 || map[at] == ',')) ++at;
-		return at;
-	};
-	std::string kept = "{";
-	std::size_t at = spaced(1);
-	while(at < map.size() - 1) { // its entries, a key and a value each: those of momentum and spring go
-		const std::optional<std::size_t> keyEnd = formEnd(map, at);
-		const std::size_t valueStart = keyEnd ? spaced(*keyEnd) : map.size();
-		const std::optional<std::size_t> valueEnd =
-		    valueStart < map.size() - 1 ? formEnd(map, valueStart) : std::nullopt;
-		if(!keyEnd || !valueEnd || *valueEnd > map.size() - 1) return std::nullopt;
-		const std::string_view key = map.substr(at, *keyEnd - at);
-		if(key != ":momentum" && key != ":spring")
-			kept.append(kept.size() > 1 ? " " : "").append(map.substr(at, *valueEnd - at));
-		at = spaced(*valueEnd);
-	}
+	const std::optional<std::string> kept = entriesButMomentum(map);
+	if(!kept) return std::nullopt;
+	std::string text = "{" + *kept;
 	if(!spring.empty()) {
-		kept.append(kept.size() > 1 ? " " : "").append(":momentum true");
-		if(spring != namedSprings().front().name) kept.append(" :spring ").append(spring);
+		text.append(kept->empty() ? "" : " ").append(":momentum true");
+		if(spring != namedSprings().front().name) text.append(" :spring ").append(spring);
 	}
-	return kept + "}";
+	return text + "}";
 }
 
 /// Plans a part's momentum: its drag's `momentum` and `spring`.
@@ -195,14 +220,12 @@ void planMomentum(const SculptDocuments& documents, const Part& part, const std:
 	}
 	const json momentum = spring.empty() ? json() : json(true);
 	const json named = spring.empty() || spring == namedSprings().front().name ? json() : json(spring);
-	const bool same = drag.value("momentum", json()) == momentum && drag.value("spring", json()) == named;
-	if(same || (spring.empty() && !drag.contains("momentum") && !drag.contains("spring"))) return;
-	if(drag.value("momentum", json()) != momentum)
-		if(!(momentum.is_null() && !drag.contains("momentum")))
-			style.operations.push_back(operation(part, "/drag/momentum", momentum));
-	if(drag.value("spring", json()) != named)
-		if(!(named.is_null() && !drag.contains("spring")))
-			style.operations.push_back(operation(part, "/drag/spring", named));
+	// A key that is missing reads as null, so a null asked for where none is written changes nothing
+	const bool momentumChanges = drag.value("momentum", json()) != momentum;
+	const bool springChanges = drag.value("spring", json()) != named;
+	if(!momentumChanges && !springChanges) return;
+	if(momentumChanges) style.operations.push_back(operation(part, "/drag/momentum", momentum));
+	if(springChanges) style.operations.push_back(operation(part, "/drag/spring", named));
 	if(!documents.source->contains("program")) return;
 	const WrittenValue written = keywordText(*documents.source, part, "drag");
 	if(written.why || !written.text) {
@@ -217,6 +240,26 @@ void planMomentum(const SculptDocuments& documents, const Part& part, const std:
 	style.values.push_back({.part = &part, .value = std::move(*map), .key = "drag"});
 }
 
+/// An elevation's change in words: "raised filterMenu to 8", "lower this part flat".
+/// @param elevation The elevation; 0 is flat.
+/// @param names The parts, by name.
+/// @param asked Whether the words ask for it, rather than tell what was done.
+/// @return The words.
+std::string elevationWords(double elevation, const std::string& names, bool asked) {
+	if(elevation <= 0.0) return (asked ? "lower " : "lowered ") + names + " flat";
+	return (asked ? "raise " : "raised ") + names + " to " + numberJson(elevation).dump();
+}
+
+/// A momentum's change in words: "gave card gentle momentum", "take the momentum off this part".
+/// @param spring The spring's name, or "" for none.
+/// @param names The parts, by name.
+/// @param asked Whether the words ask for it, rather than tell what was done.
+/// @return The words.
+std::string momentumWords(const std::string& spring, const std::string& names, bool asked) {
+	if(spring.empty()) return (asked ? "take the momentum off " : "took the momentum off ") + names;
+	return (asked ? "give " : "gave ") + names + " " + spring + " momentum";
+}
+
 /// What a change does, in words: "made filterMenu translucent and raised it to 8" for the revision's message, or
 /// "make this part translucent" for a request.
 /// @param change The change.
@@ -228,17 +271,8 @@ std::string changeWords(const StyleChange& change, const std::string& names, boo
 	if(change.backdrop)
 		phrases.push_back((asked ? "make " : "made ") + names +
 		                  (change.backdrop->is_null() ? " opaque" : " translucent"));
-	if(change.elevation) {
-		const bool raised = *change.elevation > 0.0;
-		const std::string verb = raised ? (asked ? "raise " : "raised ") : (asked ? "lower " : "lowered ");
-		phrases.push_back(verb + names + (raised ? " to " + numberJson(*change.elevation).dump() : " flat"));
-	}
-	if(change.momentum) {
-		const bool off = change.momentum->empty();
-		const std::string verb =
-		    off ? (asked ? "take the momentum off " : "took the momentum off ") : (asked ? "give " : "gave ");
-		phrases.push_back(verb + names + (off ? "" : " " + *change.momentum + " momentum"));
-	}
+	if(change.elevation) phrases.push_back(elevationWords(*change.elevation, names, asked));
+	if(change.momentum) phrases.push_back(momentumWords(*change.momentum, names, asked));
 	std::string text;
 	for(std::size_t i = 0; i < phrases.size(); ++i)
 		text.append(i == 0 ? "" : i + 1 == phrases.size() ? " and " : ", ").append(phrases[i]);
@@ -277,6 +311,37 @@ styleParts(const SculptDocuments& documents, std::span<const std::string> addres
 	return parts;
 }
 
+/// Every part's change, together.
+struct PartsStyle {
+	json patch = json::array();          ///< The operations on the JSON document.
+	std::vector<KeywordValue> values{};  ///< The keyword values on the program's forms.
+	std::string names{};                 ///< The parts changed, by name, for the message.
+	std::optional<std::string> ask{};    ///< Why a request is made instead, if one is.
+	std::optional<std::string> refuse{}; ///< Why it is refused, if it is.
+};
+
+/// Plans a change on each part, and gathers the plans.
+/// @param documents The document.
+/// @param parts The parts.
+/// @param change The change.
+/// @return The parts' operations, values and names, or why it is refused or asked.
+PartsStyle planParts(const SculptDocuments& documents, const std::vector<Part>& parts, const StyleChange& change) {
+	PartsStyle all;
+	for(const Part& part : parts) {
+		PartStyle style;
+		if(change.backdrop) planBackdrop(part, *change.backdrop, style);
+		if(change.elevation) planElevation(part, *change.elevation, style);
+		if(change.momentum) planMomentum(documents, part, *change.momentum, style);
+		if(style.refuse) return {.refuse = std::move(style.refuse)};
+		if(style.ask && !all.ask) all.ask = std::move(style.ask);
+		if(style.operations.empty()) continue;
+		all.names.append(all.names.empty() ? "" : ", ").append(nameOf(*part.node));
+		for(json& op : style.operations) all.patch.push_back(std::move(op));
+		for(KeywordValue& value : style.values) all.values.push_back(std::move(value));
+	}
+	return all;
+}
+
 } // namespace
 
 SculptPlan planStyle(const SculptDocuments& documents, std::span<const std::string> addresses,
@@ -288,28 +353,14 @@ SculptPlan planStyle(const SculptDocuments& documents, std::span<const std::stri
 	gesture[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(gesture[0])));
 	std::variant<std::vector<Part>, SculptPlan> found = styleParts(documents, addresses, gesture);
 	if(SculptPlan* ended = std::get_if<SculptPlan>(&found)) return std::move(*ended);
-	const std::vector<Part>& parts = std::get<std::vector<Part>>(found);
-	json patch = json::array();
-	std::vector<KeywordValue> values;
-	std::string names;
-	std::optional<std::string> ask;
-	for(const Part& part : parts) {
-		PartStyle style;
-		if(change.backdrop) planBackdrop(part, *change.backdrop, style);
-		if(change.elevation) planElevation(part, *change.elevation, style);
-		if(change.momentum) planMomentum(documents, part, *change.momentum, style);
-		if(style.refuse) return refusal(std::move(*style.refuse));
-		if(style.ask && !ask) ask = std::move(style.ask);
-		if(style.operations.empty()) continue;
-		names.append(names.empty() ? "" : ", ").append(nameOf(*part.node));
-		for(json& op : style.operations) patch.push_back(std::move(op));
-		for(KeywordValue& value : style.values) values.push_back(std::move(value));
-	}
-	if(ask) return request(change, addresses, *ask);
-	if(patch.empty()) return refusal("It is styled so already.");
-	SculptPlan plan{.step = SculptStep::Edit, .patch = std::move(patch), .text = changeWords(change, names, false)};
+	PartsStyle all = planParts(documents, std::get<std::vector<Part>>(found), change);
+	if(all.refuse) return refusal(std::move(*all.refuse));
+	if(all.ask) return request(change, addresses, *all.ask);
+	if(all.patch.empty()) return refusal("It is styled so already.");
+	SculptPlan plan{
+	    .step = SculptStep::Edit, .patch = std::move(all.patch), .text = changeWords(change, all.names, false)};
 	if(!documents.source->contains("program")) return plan;
-	return programKeyword(documents, values, {}, std::move(plan)); // the drag's whole map is one of them
+	return programKeyword(documents, all.values, {}, std::move(plan)); // the drag's whole map is one of them
 }
 
 } // namespace affresco::format

@@ -281,33 +281,64 @@ WrittenValue keywordText(const json& source, const Part& part, std::string_view 
 	return {};
 }
 
+namespace {
+
+/// Whether a character opens a form: '(', '[' or '{'.
+/// @param c The character.
+/// @return true if so.
+bool opensForm(char c) { return c == '(' || c == '[' || c == '{'; }
+
+/// Whether a character closes a form: ')', ']' or '}'.
+/// @param c The character.
+/// @return true if so.
+bool closesForm(char c) { return c == ')' || c == ']' || c == '}'; }
+
+/// Past a form's prefixes ('~', '@', a quote, a backquote, '#' before a bracket or a string): the form is what
+/// follows them.
+/// @param text The text.
+/// @param at Where the form starts.
+/// @return Where what they prefix starts.
+std::size_t pastPrefixes(std::string_view text, std::size_t at) {
+	for(; at < text.size(); ++at) {
+		const char c = text[at];
+		const bool dispatch = c == '#' && at + 1 < text.size() && (opensForm(text[at + 1]) || text[at + 1] == '"');
+		if(c != '~' && c != '@' && c != '\'' && c != '`' && !dispatch) break;
+	}
+	return at;
+}
+
+/// The end of a word: up to a space, a comma, a bracket, a string or a comment.
+/// @param text The text.
+/// @param at Where the word starts.
+/// @return Just past it, or std::nullopt if no word starts there.
+std::optional<std::size_t> wordEnd(std::string_view text, std::size_t at) {
+	const auto ends = [](char c) {
+		return std::isspace(static_cast<unsigned char>(c)) != 0 || c == ',' || opensForm(c) || closesForm(c) ||
+		       c == '"' || c == ';';
+	};
+	std::size_t end = at;
+	while(end < text.size() && !ends(text[end])) ++end;
+	return end > at ? std::optional<std::size_t>(end) : std::nullopt;
+}
+
+} // namespace
+
 std::optional<std::size_t> formEnd(std::string_view text, std::size_t at) {
-	const auto closes = [](char c) { return c == ')' || c == ']' || c == '}'; };
-	const auto opens = [](char c) { return c == '(' || c == '[' || c == '{'; };
-	while(at < text.size() &&
-	      (text[at] == '~' || text[at] == '@' || text[at] == '\'' || text[at] == '`' ||
-	       (text[at] == '#' && at + 1 < text.size() && (opens(text[at + 1]) || text[at + 1] == '"'))))
-		++at; // a prefix: the form is what follows it
+	at = pastPrefixes(text, at);
 	if(at >= text.size()) return std::nullopt;
 	if(text[at] == '"') {
 		const std::size_t close = pastCommentOrString(text, at, text.size());
 		return close < text.size() ? std::optional<std::size_t>(close + 1) : std::nullopt;
 	}
-	if(!opens(text[at])) { // a word: up to a space, a bracket, a string or a comment
-		std::size_t end = at;
-		while(end < text.size() && std::isspace(static_cast<unsigned char>(text[end])) == 0 && text[end] != ',' &&
-		      !opens(text[end]) && !closes(text[end]) && text[end] != '"' && text[end] != ';')
-			++end;
-		return end > at ? std::optional<std::size_t>(end) : std::nullopt;
-	}
+	if(!opensForm(text[at])) return wordEnd(text, at);
 	std::size_t depth = 0;
 	for(; at < text.size(); ++at) {
 		const char c = text[at];
 		if(c == ';' || c == '"') {
 			at = pastCommentOrString(text, at, text.size());
-		} else if(opens(c)) {
+		} else if(opensForm(c)) {
 			++depth;
-		} else if(closes(c) && --depth == 0) {
+		} else if(closesForm(c) && --depth == 0) {
 			return at + 1;
 		}
 	}

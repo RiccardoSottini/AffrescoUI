@@ -153,8 +153,8 @@ TEST_CASE("backdrop: the blur shows, a sharp edge behind comes out soft") {
 	affresco::Application app;
 	const Look clear{affresco::Color{1.0f, 1.0f, 1.0f, 0.2f}, {}};
 	const Look frosted{clear.color, {16.0f, 1.0f}};
-	Scene plain(app, clear);
-	Scene blurred(app, frosted);
+	const Scene plain(app, clear);
+	const Scene blurred(app, frosted);
 	const std::vector<std::uint8_t> sharp = affresco::detail::drawFromScratch(*plain.window, 1.0f);
 	const std::vector<std::uint8_t> soft = affresco::detail::drawFromScratch(*blurred.window, 1.0f);
 	// The light gap between the green and the blue stripes (x 130 to 140), under the part (x 60 to 210)

@@ -51,7 +51,7 @@ std::filesystem::path boardFolder() {
 affresco::Screen boardOf(std::string_view notation, bool momentum) {
 	const std::filesystem::path file = boardFolder() / ("board.screen." + std::string(notation));
 	if(momentum) return affresco::Screen::fromFile(file);
-	std::ifstream in(file);
+	const std::ifstream in(file);
 	std::stringstream read;
 	read << in.rdbuf();
 	std::string text = read.str();

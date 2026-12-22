@@ -124,8 +124,8 @@ std::optional<Momentum> momentumOf(const json& drag, const std::string& at) {
 	if(const auto problem = momentumProblem(drag)) expect::fail(at + problem->first, problem->second);
 	if(!drag.is_object() || !drag.value("momentum", false)) return std::nullopt;
 	const auto spring = drag.find("spring");
-	return Momentum{.spring = spring == drag.end() ? DragSpring::Smooth
-	                                               : *springNamed(spring->get_ref<const std::string&>())};
+	if(spring == drag.end()) return Momentum{};
+	return Momentum{.spring = springNamed(spring->get_ref<const std::string&>()).value_or(DragSpring::Smooth)};
 }
 
 Shadow elevationShadow(float elevation) noexcept {

@@ -175,6 +175,13 @@ private:
 	/// @param scope The node's variables.
 	void walkProperty(const Prepared& node, const std::string& key, const json& value, const Layer& layer,
 	                  const Scope& scope);
+	/// Checks a "backdrop", an "elevation" or a "drag" (checkStyling()), and the text on a part with a backdrop
+	/// (checkBackdropContrast()).
+	/// @param node The node.
+	/// @param key The property.
+	/// @param value Its value, as written.
+	/// @param place Where it is.
+	void walkStyling(const Prepared& node, const std::string& key, const json& value, const std::string& place);
 	/// Checks "shape" (Shapes.hpp): `false` or known roles, each to a field name or an expression that may read the
 	/// item as `it`, on a node that holds a collection.
 	/// @param node The node.
