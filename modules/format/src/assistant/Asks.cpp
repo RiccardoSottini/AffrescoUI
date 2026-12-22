@@ -3,9 +3,12 @@
 
 #include "Asks.hpp"
 #include "Engine.hpp"
+#include "draw/Sketches.hpp"
 
 #include <algorithm>
 #include <chrono>
+#include <ranges>
+#include <vector>
 
 namespace affresco::format {
 
@@ -49,6 +52,45 @@ bool replyDone(const json& reply) {
 	return done == reply.end() || !done->is_boolean() || done->get<bool>();
 }
 
+/// Checks a request's text and options before it is sent.
+/// @param text The request in words.
+/// @param where The step's place, for errors.
+/// @param options The options for the agents, or null.
+/// @throws DocumentError If the text is empty or too long, or the options aren't a small object.
+void checkRequest(const std::string& text, const std::string& where, const json& options) {
+	if(text.find_first_not_of(" \t\r\n") == std::string::npos) fail(where + ".ask", "a request needs some text");
+	if(text.size() > Asks::maxAsk)
+		fail(where + ".ask",
+		     "a request is at most " + std::to_string(Asks::maxAsk) + " bytes, not " + std::to_string(text.size()));
+	if(!options.is_null() && !options.is_object()) fail(where + ".options", "expected an object");
+	if(!options.is_null() && options.dump().size() > Asks::maxOptions)
+		fail(where + ".options", "a request's options are at most " + std::to_string(Asks::maxOptions) + " bytes");
+}
+
+/// The picks a request sends, each without its ink, and the one drawing among them.
+/// @param picks The records the step named, or null.
+/// @param where The step's place, for errors.
+/// @param drawn Set to the drawing, with its ink, if one is among them.
+/// @return The records to send.
+/// @throws DocumentError If more than one is a drawing.
+json picksToSend(const json& picks, const std::string& where, json& drawn) {
+	json sent = json::array();
+	for(const json& pick : picks.is_array() ? picks : json::array()) {
+		if(isSketch(pick) && !drawn.is_null()) fail(where + ".picks", "a request carries at most one drawing");
+		if(isSketch(pick)) drawn = pick;
+		sent.push_back(withoutInk(pick)); // the ink never leaves the engine
+	}
+	return sent;
+}
+
+/// Adds the ids a reply brought that a list doesn't hold yet.
+/// @param into The list.
+/// @param ids The ids.
+void addNew(json& into, const json& ids) {
+	for(const json& id : ids)
+		if(std::ranges::find(into, id) == into.end()) into.push_back(id);
+}
+
 /// Sets a flag for as long as it lives.
 class Raised {
 public:
@@ -68,29 +110,27 @@ private:
 
 } // namespace
 
-std::string Asks::send(const std::string& text, const std::string& where, const json& options,
-                       const json& attachments, const json& picks) {
-	if(text.find_first_not_of(" \t\r\n") == std::string::npos) fail(where + ".ask", "a request needs some text");
-	if(text.size() > maxAsk)
-		fail(where + ".ask",
-		     "a request is at most " + std::to_string(maxAsk) + " bytes, not " + std::to_string(text.size()));
-	if(!options.is_null() && !options.is_object()) fail(where + ".options", "expected an object");
-	if(!options.is_null() && options.dump().size() > maxOptions)
-		fail(where + ".options", "a request's options are at most " + std::to_string(maxOptions) + " bytes");
+std::string Asks::send(const std::string& text, const std::string& where, const json& options, const json& attachments,
+                       const json& picks) {
+	checkRequest(text, where, options);
+	json drawn;
+	json sent = picksToSend(picks, where, drawn);
 	makeRoom();
 	Request request;
 	request.time = millisecondsNow();
 	request.id = "ask-" + std::to_string(request.time) + "-" + std::to_string(++sent_);
 	request.text = text;
 	for(const ProposalInfo& proposal : engine_.versions.proposals()) request.heads[proposal.id] = proposal.head;
+	request.sketch = std::move(drawn);
 	requests_.push_back(std::move(request));
+	forgetOldSketches();
 	engine_.document.markVariableChanged("requests");
 
 	json message = {
 	    {"type", "request"}, {"id", requests_.back().id}, {"text", text}, {"from", "user"}, {"source", "screen"}};
 	if(options.is_object() && !options.empty()) message["options"] = options; // for the agents, passed on as is
 	if(attachments.is_array() && !attachments.empty()) message["attachments"] = attachments;
-	if(picks.is_array() && !picks.empty()) message["picks"] = picks;
+	if(!sent.empty()) message["picks"] = std::move(sent);
 	const std::string id = requests_.back().id;
 	relay(std::move(message));
 	return id;
@@ -139,8 +179,8 @@ bool Asks::receive(const json& reply) {
 	event["request"] = request->id;
 	event["error"] = error;
 	event["proposals"] = newProposals(*request, from);
-	for(const json& id : event["proposals"])
-		if(std::ranges::find(request->proposals, id) == request->proposals.end()) request->proposals.push_back(id);
+	if(isSketch(request->sketch)) event["drawn"] = drawnFor(*request, event["proposals"]);
+	addNew(request->proposals, event["proposals"]);
 	engine_.document.markVariableChanged("requests");
 	engine_.reconciler.requestStateUpdate();
 
@@ -178,6 +218,37 @@ json Asks::newProposals(Request& request, std::string_view from) const {
 		found.push_back(proposal.id);
 	}
 	return found;
+}
+
+json Asks::drawnFor(const Request& request, const json& proposals) const {
+	json drawn = json::object();
+	const std::vector<ProposalInfo> open = engine_.versions.proposals();
+	const BuiltTree tree = builtTree(engine_);
+	for(const json& id : proposals) {
+		const auto proposal = std::ranges::find(open, id.get<int>(), &ProposalInfo::id);
+		if(proposal != open.end())
+			drawn[std::to_string(proposal->id)] = landed(request.sketch, proposal->touches, tree);
+	}
+	return drawn;
+}
+
+void Asks::forgetOldSketches() {
+	std::size_t kept = 0;
+	for(Request& request : requests_ | std::views::reverse)
+		if(!request.sketch.is_null() && ++kept > maxSketches) request.sketch = nullptr;
+}
+
+std::optional<json> Asks::sketchFor(int proposal) const {
+	for(const Request& request : requests_ | std::views::reverse)
+		if(!request.sketch.is_null() && std::ranges::find(request.proposals, json(proposal)) != request.proposals.end())
+			return request.sketch;
+	return std::nullopt;
+}
+
+std::optional<json> Asks::sketch(std::string_view id) const {
+	for(const Request& request : requests_ | std::views::reverse)
+		if(!request.sketch.is_null() && request.sketch.value("id", std::string()) == id) return request.sketch;
+	return std::nullopt;
 }
 
 void Asks::makeRoom() {

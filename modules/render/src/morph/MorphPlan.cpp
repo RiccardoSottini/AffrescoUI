@@ -231,7 +231,7 @@ void Morph::Impl::classifyNew(MorphRecord& record) {
 	}
 	// A new part has no policy captured: its parent's is, which it inherits unless it says its own
 	const MorphPolicy policy = parent ? previous.records[parent->match].policy : record.policy;
-	if(allows(policy)) record.kinds |= MorphKind::enters;
+	if(allows(policy)) record.kinds |= growArea ? MorphKind::moves : MorphKind::enters; // growFrom(): from its area
 }
 
 std::uint64_t Morph::Impl::classifyGone() {
@@ -281,7 +281,7 @@ MorphEntry Morph::Impl::entryOf(const MorphRecord& record) const {
 	entry.panel = record.panel;
 	entry.key = record.key;
 	entry.carrier = record.carrier;
-	entry.from = old ? old->drawn : record.drawn;
+	entry.from = old ? old->drawn : growArea.value_or(record.drawn);
 	entry.to = record.drawn;
 	entry.lookFrom = old ? old->look : record.look;
 	entry.lookTo = record.look;
@@ -335,6 +335,7 @@ void Morph::Impl::planCrossFade() {
 }
 
 void Morph::Impl::start() {
+	growArea.reset(); // growFrom() is for one morph
 	active = true;
 	heldProgress = 0.0;
 	startSeconds = capturedSeconds; // the flight runs from the change: a layout that comes late doesn't hold it back
@@ -350,6 +351,7 @@ void Morph::Impl::start() {
 }
 
 void Morph::Impl::skip() {
+	growArea.reset(); // growFrom() is for one morph
 	++statistics.skipped;
 	current.clear();
 }

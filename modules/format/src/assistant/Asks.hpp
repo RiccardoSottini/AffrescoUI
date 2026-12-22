@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <deque>
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -33,6 +34,7 @@ public:
 	static constexpr std::size_t maxOptions = 8192;         ///< The most bytes of a request's options, as JSON.
 	static constexpr std::size_t maxText = 65536;           ///< A reply's text and error are cut to this many bytes.
 	static constexpr std::size_t maxFrom = 256;             ///< A replier's name is cut to this many bytes.
+	static constexpr std::size_t maxSketches = 8;           ///< Requests whose drawing is kept, the newest.
 	static constexpr std::string_view action = "ask:reply"; ///< The action a reply runs, if the screen has it.
 
 	/// A ledger for an engine.
@@ -51,11 +53,12 @@ public:
 	/// @param options What the agents are told with it (`options`: e.g. the model to use), an object or null.
 	/// @param attachments What the person attached for it: the attachments' metadata (VersionControl::attachment()),
 	/// sent as the request's "attachments"; never their bytes.
-	/// @param picks What the person pointed at for it: the engine's pick records (Picks), sent as the request's
-	/// "picks".
+	/// @param picks What the person pointed at or drew for it: the engine's pick records (Picks), sent as the request's
+	/// "picks", a drawing's without its ink. The drawing, with its ink, is kept for the landed check (receive()) while
+	/// the request is one of the newest maxSketches that had one.
 	/// @return The request's id, unique across runs ("ask-<milliseconds>-<n>").
-	/// @throws DocumentError If the text is empty or longer than maxAsk, or the options aren't an object of at most
-	/// maxOptions bytes.
+	/// @throws DocumentError If the text is empty or longer than maxAsk, the options aren't an object of at most
+	/// maxOptions bytes, or the picks hold more than one drawing.
 	std::string send(const std::string& text, const std::string& where, const json& options = json(),
 	                 const json& attachments = json::array(), const json& picks = json::array());
 
@@ -67,7 +70,8 @@ public:
 	bool cancel(const std::string& id);
 
 	/// Takes a reply to one of the screen's requests: records it, finds the proposals its replier made since
-	/// the request, and runs "ask:reply" with `{"request", "from", "text", "done", "error", "proposals", "time"}`.
+	/// the request, and runs "ask:reply" with `{"request", "from", "text", "done", "error", "proposals", "time"}`, and
+	/// `"drawn": {"<proposal id>": {"inside", "outside"}}` (landed()) if the request carried a drawing still kept.
 	/// @param reply `{"request": id, "from"?, "text"?, "done"? (true), "error"?}`; fields of the wrong type are
 	/// ignored. One not done, with no text and no error, only marks the request "working".
 	/// @return false if it answers no request of the screen's (it is for another peer). A reply to a cancelled request
@@ -79,6 +83,16 @@ public:
 	/// 1970.
 	/// @return The "requests" variable.
 	[[nodiscard]] json list() const;
+
+	/// The drawing a request carried, with its ink, for the proposals made in reply to it.
+	/// @param proposal A proposal's id.
+	/// @return The newest kept drawing of a request the proposal was reported for, or std::nullopt.
+	[[nodiscard]] std::optional<json> sketchFor(int proposal) const;
+
+	/// A drawing a request carried, with its ink, by the id the picks table gave it.
+	/// @param id The drawing's id ("pick-3").
+	/// @return It, or std::nullopt if no kept request carried it.
+	[[nodiscard]] std::optional<json> sketch(std::string_view id) const;
 
 	/// Whether a reply's action is running: the steps that decide for the person are refused.
 	/// @return It.
@@ -95,7 +109,17 @@ private:
 		json proposals = json::array();      ///< The ids of the proposals its repliers made since.
 		std::map<int, std::string> heads;    ///< The open proposals when it was sent: id to head.
 		std::map<int, std::string> reported; ///< The proposals reported for it: id to the head reported.
+		json sketch = nullptr;               ///< The drawing it carried, with its ink, while kept; else null.
 	};
+
+	/// Where a request's proposals landed against the drawing it carried (landed()).
+	/// @param request The request; its sketch is a drawing.
+	/// @param proposals The proposals' ids.
+	/// @return `{"<id>": {"inside", "outside"}}`.
+	json drawnFor(const Request& request, const json& proposals) const;
+
+	/// Keeps the drawing of the newest maxSketches requests that carried one; the older ones' go.
+	void forgetOldSketches();
 
 	/// Finds the proposals a replier opened or pushed to since a request, not reported for it yet.
 	/// @param request The request.

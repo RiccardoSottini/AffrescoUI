@@ -1,0 +1,11 @@
+{
+	"format": "affrescoui-screen",
+	"version": 2,
+	"state": { "tasks": [{ "id": "t1", "title": "One" }, { "id": "t2", "title": "Two" }, { "id": "t3", "title": "Three" }] },
+	"root": { "id": "root", "children": [
+		{ "type": "column", "id": "page", "x": 16, "y": 16, "width": 300, "height": 260, "gap": 8, "children": [
+			{ "type": "label", "id": "heading", "text": "Tasks", "width": 200, "height": 24 },
+			{ "type": "column", "id": "tasks", "width": 200, "height": 120, "gap": 4, "children": [
+				{ "type": "label", "id": "task", "repeat": { "for": "task", "in": "state.tasks", "key": "id" },
+				  "text": "{{task.title}}", "width": 120, "height": 20 }] }] }] }
+}

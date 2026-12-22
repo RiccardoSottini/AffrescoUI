@@ -238,7 +238,7 @@ void Window::Framing::run(detail::FrameControl control, Window& window) const {
 	}
 }
 
-bool Window::overlaysKey(const KeyEvent& event) { return frameKey(event) || toolboxKey(event); }
+bool Window::overlaysKey(const KeyEvent& event) { return frameKey(event) || toolboxKey(event) || sketchKey(event); }
 
 bool Window::overlaysButton(const MouseButtonEvent& event) {
 	return frameButton(event) || (!asking_ && (toolboxButton(event) || layerMarksButton(event)));

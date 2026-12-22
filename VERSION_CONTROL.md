@@ -395,6 +395,13 @@ gets it back as `evidence`:
 `evidence` or `behaviour` is refused, so an author can never supply or forge it. Gathering draws two pictures, so it
 counts against the same rate as `render`.
 
+**A proposal that answers a drawing** (SCREEN_FORMAT.md, "Drawing to ask") says where it landed: when a reply
+brings proposals for a request that carried a drawing, the host compares what each one touches with the drawing's
+places and parts, and the reply's `drawn` says whether it is inside them and how many of its touches are not. The
+card shows it in one line ("Where you drew", "Also changes 2 other parts", "Not where you drew"), and its preview
+shows the drawing faintly over the app. It is the host's own comparison, never the author's, and it changes nothing in
+the review: the proposal waits for the same rules, mode and grants as any other, and its author still can't accept it.
+
 ### Inspector
 A reviewer can turn on the host's **inspector** (`{"type": "inspect", "on": true}`): a
 debug overlay on the screen's window. For the panel under the pointer it shows its node, bounds, bindings as written
@@ -858,10 +865,10 @@ storage: nothing in a commit, a proposal or the history on disk changes for it, 
   as a restore builds one, with the message "Leave out <layers>". It goes through `commit()` and the deny rules, shows
   in the Changes window, and is undone like any other. It is refused, with the reason, while a hidden run changed a
   model.
-- **Changing the app while layers are hidden.** Sculpt, Wire, Cut out, Ask and Style pause ("Show every layer to
-  change the app"): they place their changes by what is drawn, which isn't `main` then. Lenses and Forms still work, on top of the
-  view. The app's own steps and peers' revisions land on `main`'s head as always, and the view is worked out again
-  after each.
+- **Changing the app while layers are hidden.** Sculpt, Wire, Cut out, Ask, Draw and Style pause ("Show every layer to
+  change the app"): they place their changes by what is drawn, which isn't `main` then. Lenses and Forms still work,
+  on top of the view. The app's own steps and peers' revisions land on `main`'s head as always, and the view is worked
+  out again after each.
 - **Kept per app, for the person:** `layers.json` in the app's data folder (`apps/host/README.md`), applied before the
   first frame. While the view isn't `main`'s head, a mark in the window's corner says so ("2 layers hidden").
 - **Only the person.** No protocol message, MCP tool, revision, timer or document opens the panel or changes the view,

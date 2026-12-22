@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace affresco {
@@ -312,7 +313,95 @@ void Stack::place(Panel& child, const detail::FlexPlacement& placement, bool row
 	else arrangeSize(child, placement.crossSize, placement.mainSize);
 }
 
+namespace {
+
+/// Whether a container places a child, as Drawer::placeChildren() does, its Drawer left out: what indexAt() and
+/// cellAt() count.
+/// @param child The child.
+/// @return true if it is visible, neither an overlay nor tucked, and not a Drawer.
+bool shownChild(const Panel& child) {
+	return child.isVisible() && !child.isOverlay() && !child.isTucked() && !dynamic_cast<const Drawer*>(&child);
+}
+
+/// A panel's content box in its layout space, scrolled: where its children's anchors start.
+/// @param panel The panel.
+/// @return The box.
+Rect contentOrigin(const Panel& panel) noexcept {
+	const Rect& frame = panel.frame();
+	const Rect& inset = panel.contentInset();
+	const Vec2 scroll = panel.scrollOffset();
+	return {frame.left + inset.left - scroll.x, frame.top + inset.top - scroll.y, frame.right - inset.right - scroll.x,
+	        frame.bottom - inset.bottom - scroll.y};
+}
+
+/// How a stack's children are read in order around a point (Stack::indexAt()).
+struct Reading {
+	bool row = false;         ///< Along x (lines are rows), else along y (lines are columns).
+	bool wraps = false;       ///< Whether lines wrap.
+	bool rightToLeft = false; ///< Whether x runs from the right.
+};
+
+/// Whether a child comes before a point in a stack's order: on an earlier line, or along the point's line before it
+/// (Sculpt's rule, with the writing direction).
+/// @param rect The child's frame.
+/// @param point The point, in the same space.
+/// @param reading How the stack reads.
+/// @return true if it does.
+bool comesBefore(const Rect& rect, Vec2 point, Reading reading) noexcept {
+	const float centreX = (rect.left + rect.right) / 2.0f, centreY = (rect.top + rect.bottom) / 2.0f;
+	const bool beforeAlongX = reading.rightToLeft ? centreX > point.x : centreX < point.x;
+	if(reading.row) {
+		if(!reading.wraps) return beforeAlongX;
+		return rect.bottom < point.y || (rect.top <= point.y && beforeAlongX);
+	}
+	if(!reading.wraps) return centreY < point.y;
+	const bool earlierLine = reading.rightToLeft ? rect.left > point.x : rect.right < point.x;
+	const bool sameLine = rect.left <= point.x && point.x <= rect.right;
+	return earlierLine || (sameLine && centreY < point.y);
+}
+
+} // namespace
+
+std::size_t Stack::indexAt(Vec2 point) const {
+	const std::optional<Vec2> local = toLocal(point);
+	if(!local) return 0;
+	const Reading reading{direction_ == Direction::Row, wrap_, rightToLeft()};
+	std::size_t index = 0;
+	for(const auto& child : children())
+		if(shownChild(*child) && comesBefore(child->frame(), *local, reading)) ++index;
+	return index;
+}
+
 Grid::Grid() : columns_(2, Track::fraction(1.0f)) { setColor(colors::transparent); }
+
+std::optional<Grid::Cell> Grid::cellAt(Vec2 point) const {
+	const std::optional<Vec2> local = toLocal(point);
+	if(!local) return std::nullopt;
+	const Rect origin = contentOrigin(*this);
+	const float x = rightToLeft() ? origin.right - local->x : local->x - origin.left;
+	const std::optional<std::size_t> column = detail::trackAt(columnStarts_, columnSizes_, x);
+	const std::optional<std::size_t> row = detail::trackAt(rowStarts_, rowSizes_, local->y - origin.top);
+	if(!column || !row) return std::nullopt;
+
+	// The cell in the layout space, mirrored as the children are in a right-to-left grid
+	const float left = origin.left + columnStarts_[*column], top = origin.top + rowStarts_[*row];
+	Rect cell{left, top, left + columnSizes_[*column], top + rowSizes_[*row]};
+	if(rightToLeft())
+		cell = {origin.left + origin.right - cell.right, cell.top, origin.left + origin.right - cell.left, cell.bottom};
+	Cell found{*row, *column, nullptr};
+	float most = 0.0f;
+	for(const auto& child : children()) {
+		if(!shownChild(*child)) continue;
+		const Rect& frame = child->frame();
+		const float overlap = std::max(std::min(frame.right, cell.right) - std::max(frame.left, cell.left), 0.0f) *
+		                      std::max(std::min(frame.bottom, cell.bottom) - std::max(frame.top, cell.top), 0.0f);
+		if(overlap > most) {
+			most = overlap;
+			found.child = child.get();
+		}
+	}
+	return found;
+}
 
 void Grid::setColumns(int columns) {
 	setColumns(std::vector<Track>(static_cast<std::size_t>(std::clamp(columns, 1, static_cast<int>(maxGridTracks))),
@@ -426,7 +515,8 @@ void Grid::arrange() {
 		own[i].x = children[i]->measuredWidth(size.x);
 		contents.push_back({areas[i].column, areas[i].columnSpan, own[i].x});
 	}
-	std::vector<float> columnSizes, columnStarts;
+	std::vector<float>& columnSizes = columnSizes_;
+	std::vector<float>& columnStarts = columnStarts_;
 	detail::sizeTracks(columns_, columnCount, contents, size.x, columnGap, columnSizes);
 	detail::trackStarts(columnSizes, columnGap, columnStarts);
 
@@ -438,7 +528,8 @@ void Grid::arrange() {
 		own[i].y = children[i]->measuredHeight(size.y);
 		contents.push_back({areas[i].row, areas[i].rowSpan, own[i].y});
 	}
-	std::vector<float> rowSizes, rowStarts;
+	std::vector<float>& rowSizes = rowSizes_;
+	std::vector<float>& rowStarts = rowStarts_;
 	detail::sizeTracks(rows_, std::max(rowsUsed, rows_.size()), contents, size.y, rowGap, rowSizes);
 	detail::trackStarts(rowSizes, rowGap, rowStarts);
 

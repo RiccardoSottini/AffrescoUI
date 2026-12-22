@@ -63,6 +63,14 @@ over the app's card while it is open. The tile is built from the app's look and 
 that runs: no `onLoad`, `watch`, keys, menus, channels or data, and no input. The Launcher receives the picture only,
 never the app's state or tree, and no tile is made of an app it didn't open.
 
+The Toolbox offers Draw (D) while the app's document has the action `assistant.draw`, and choosing it runs that
+action from the person's own press, as Ask runs `assistant.point`: the person draws on the app, and the drawing goes to
+its assistant ([`Toolbox.cpp`](Toolbox.cpp)). While a proposal that answers a drawing is previewed, the drawing's ink
+shows faintly over the app, and what the proposal adds grows out of the drawing's first box, ellipse or place; the ink
+goes when the preview ends ([`Draw.cpp`](Draw.cpp), `Screen::sketchFor()`). The ink stays in the host: it never enters
+the state or a request. A gesture Sculpt can't make a plain edit goes to the assistant (`assistant.start`) with its
+parts kept as the engine's own picks (`Screen::keepPick()`), which show as chips and go with the request.
+
 A part of an app can be cut out into a portal ([`Portals.cpp`](Portals.cpp)): the Toolbox's Cut out (Mod+T, then Mod+C)
 lets the person point at a part, the nearest one with an `id` (inside a list, the row, which follows its item by its
 `id` or `ref`), and Alt-drag on a part that takes no press itself (no `onClick`, `onPress`, drag or control in the way)
@@ -89,8 +97,8 @@ over the app's that takes no input for the app. The view is the person's: kept i
 (`{version: 1, hidden: [keys], shown: [proposal heads]}`) beside the lenses, written on each change, and applied
 before the app's first frame; a damaged file, one over 16 KiB, or keys past 64 are ignored, and a key that names no
 layer now is left out. While the view isn't `main`'s head, the window's corner mark says how many layers are hidden
-(`Window::setLayerMarks`), and Sculpt, Wire, Cut out, Ask and Style are not offered. No peer, agent or document
-opens the panel or changes the view, and the pictures drawn for them show `main`.
+(`Window::setLayerMarks`), and Sculpt, Wire, Cut out, Ask, Draw and Style are not offered. No peer, agent or
+document opens the panel or changes the view, and the pictures drawn for them show `main`.
 
 The app may use nothing its `app.json` declares (origins, folders, programs, sound, the assistant) until the person
 allows it. The host asks in a window of its own

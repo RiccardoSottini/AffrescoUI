@@ -333,6 +333,7 @@ private:
 		if(isProgram()) prompt += std::string(" ") + programStyleRules;
 		prompt += std::string("\n\n") + layerRules;
 		if(!picks_.empty()) prompt += std::string("\n\n") + pickRules;
+		if(holdsSketch(picks_)) prompt += std::string("\n\n") + sketchRules;
 		if(const auto intro = formatGuide(options_.guide)) prompt += "\n\n# The format\n\n" + cut(*intro, 8000);
 		if(const auto revisions = formatGuide(options_.guide, "Revisions")) prompt += "\n\n" + *revisions;
 		if(isProgram())
@@ -349,7 +350,8 @@ private:
 	}
 
 	/// The first message: the request and the screen (whole when small, else its outline), or, when the person
-	/// pointed at something, the request, what they pointed at and one line about the rest (Picks.hpp).
+	/// pointed at something or drew on the app, the request, what they pointed at or drew and one line about the rest
+	/// (Picks.hpp).
 	/// @return It.
 	[[nodiscard]] std::string context() const {
 		std::string screen;
@@ -1152,7 +1154,7 @@ void ProviderAgent::queue(const json& in) {
 		return;
 	}
 	const json attached = attachmentsOf(in.value("attachments", json::array()));
-	json picks = picksOf(in.value("picks", json::array()));
+	json picks = pointedAt(in.value("picks", json::array()));
 	std::string conversation = textOption(in, "conversation", maxConversationId);
 	json resumed = conversation.empty() ? json::array() : resumedTurns(in);
 	bool busy = false;

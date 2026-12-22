@@ -1,0 +1,9 @@
+{
+	"format": "affrescoui-screen",
+	"version": 2,
+	"root": { "id": "root", "children": [
+		{ "type": "column", "id": "form", "x": 16, "y": 16, "width": 200, "height": 200, "gap": 8, "children": [
+			{ "type": "label", "id": "name", "text": "Name", "width": 120, "height": 24 },
+			{ "type": "label", "id": "email", "text": "Email", "width": 120, "height": 24 },
+			{ "type": "label", "id": "phone", "text": "Phone", "width": 120, "height": 24 }] }] }
+}

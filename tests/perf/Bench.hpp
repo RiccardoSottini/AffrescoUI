@@ -409,6 +409,12 @@ inline void layOut(Window& window) { static_cast<void>(window.panelAt({})); }
 /// @return The workloads.
 [[nodiscard]] std::vector<Workload> styleWorkloads(Context& context);
 
+/// The "draw" workloads of the recogniser (sketch.cpp): 32 strokes of 256 points recognised as marks, as a drawing
+/// ends. Registered in engineGroups().
+/// @param context The context (unused: the drawing is generated).
+/// @return The workloads.
+[[nodiscard]] std::vector<Workload> sketchWorkloads(Context& context);
+
 /// The "layers" workloads (layers.cpp), on the Kanban template: a 10,000-commit history's layers listed, an agent's
 /// layer of three runs hidden 1,000 commits deep, a drag frame of its fade beside Morph's own, and an update with the
 /// empty view beside a twin never viewed. Registered in screenGroups().

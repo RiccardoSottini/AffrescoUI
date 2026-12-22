@@ -160,6 +160,12 @@ public:
 	/// Navigation one, so a form that the app's own change switched still flies every part.
 	/// @param cause Why the tree is about to change.
 	void capture(MorphCause cause);
+	/// Makes the parts that enter in the next morph grow from an area rather than from their own centre: a change
+	/// that answers a drawing grows from where it was drawn (Window::sketch()). They move and grow from it to their
+	/// place, with no fade, and what is inside them rides with them. It holds for the next morph only (planned or
+	/// skipped). A picture only: the settled frame is the same.
+	/// @param area The area, in window units; nullopt for their own centres again.
+	void growFrom(std::optional<Rect> area);
 	/// Plans a morph from the last capture, once the window has laid the change out (Window calls it after
 	/// each layout pass). Returns at once when nothing was captured.
 	void afterLayout();

@@ -58,6 +58,10 @@
 					"toNth": { "$ref": "#/$defs/nth" }, "moves": { "type": "integer", "minimum": 1, "maximum": 100 },
 					"ms": { "type": "number", "minimum": 0, "maximum": 10000, "description": "Milliseconds of the scenario's clock the moves are spread over; without it the drag takes no time." },
 					"hold": { "type": "number", "minimum": 0, "maximum": 10000, "description": "Milliseconds still before the release; a short hold after a fast drag makes a flick." }, "mods": { "$ref": "#/$defs/mods" }, "note": { "type": "string" }, "error": { "$ref": "#/$defs/stepError" } } },
+				{ "type": "object", "required": ["stroke"], "additionalProperties": false, "properties": {
+					"stroke": { "type": "array", "minItems": 2, "maxItems": 512, "description": "The points the pointer goes through with the left button down, in window units: pressed at the first, released at the last.",
+						"items": { "type": "array", "prefixItems": [{ "type": "number", "minimum": -16384, "maximum": 16384 }, { "type": "number", "minimum": -16384, "maximum": 16384 }], "minItems": 2, "maxItems": 2 } },
+					"mods": { "$ref": "#/$defs/mods" }, "note": { "type": "string" }, "error": { "$ref": "#/$defs/stepError" } } },
 				{ "type": "object", "required": ["scroll"], "additionalProperties": false, "properties": {
 					"scroll": { "$ref": "#/$defs/target" }, "dx": { "type": "number" }, "dy": { "type": "number" },
 					"nth": { "$ref": "#/$defs/nth" }, "mods": { "$ref": "#/$defs/mods" }, "note": { "type": "string" }, "error": { "$ref": "#/$defs/stepError" } } },

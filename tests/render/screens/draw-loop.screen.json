@@ -1,0 +1,28 @@
+{
+	"$schema": "../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "Draw to ask's end-to-end loop (tests/unit/draw_loop.cpp): a page that includes the assistant add-on and holds a column of three written labels, so a scripted agent can add a label at the exact place a drawing names. draw-loop.screen.lisp is the same page as a program.",
+	"include": ["../../../examples/shared/addons/assistant/assistant.json"],
+
+	"window": { "title": "Draw loop", "width": 800, "height": 700 },
+
+	"fonts": {
+		"default": { "file": "../../../examples/shared/fonts/Roboto-Regular.ttf", "size": 14, "fallback": ["icons"] },
+		"icons": { "file": "../../../examples/shared/fonts/Lucide.ttf", "size": 14 }
+	},
+
+	"permissions": { "allow": ["studio"], "reviewers": ["studio"] },
+
+	"root": {
+		"color": "#eef1f4",
+		"children": [
+			{ "type": "column", "id": "items", "anchors": { "left": 24, "top": 40 }, "width": 320, "height": 300, "gap": 8,
+			  "children": [
+				{ "type": "label", "id": "first", "text": "First", "height": 32, "textColor": "#1f2328" },
+				{ "type": "label", "id": "second", "text": "Second", "height": 32, "textColor": "#1f2328" },
+				{ "type": "label", "id": "third", "text": "Third", "height": 32, "textColor": "#1f2328" }
+			] }
+		]
+	}
+}

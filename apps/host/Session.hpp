@@ -6,6 +6,7 @@
 /// its lens chooser, its portals, its layers, and the peers on its own socket folder.
 
 #include "ChangesWindow.hpp"
+#include "Draw.hpp"
 #include "Forms.hpp"
 #include "HostOptions.hpp"
 #include "Layers.hpp"
@@ -81,9 +82,9 @@ public:
 	void ask(std::string text);
 
 private:
-	/// Opens the person's tools on the app: its lenses, Wiring, Sculpt, forms, portals and layers (an app's only, where
-	/// it has windows; the layers kept shown before the first frame) and the Toolbox over them, then posts its portals'
-	/// return to where they were.
+	/// Opens the person's tools on the app: its lenses, Wiring, Sculpt, a drawing's ink over a preview, forms,
+	/// portals and layers (an app's only, where it has windows; the layers kept shown before the first frame) and the
+	/// Toolbox over them, then posts its portals' return to where they were.
 	/// @param opened The app.
 	/// @param options The command line.
 	/// @param portalCount The portals the process has open.
@@ -105,6 +106,7 @@ private:
 	std::unique_ptr<Toolbox> toolbox_;       ///< Its Toolbox's tools, or nullptr on a screenshot run.
 	std::unique_ptr<Wiring> wiring_;         ///< Its Wire tool's side, or nullptr on a screenshot run.
 	std::unique_ptr<Sculpt> sculpt_;         ///< Its sculpting, following the tool, or nullptr on a screenshot run.
+	std::unique_ptr<Draw> draw_; ///< A drawing's ink over the proposal previewed, or nullptr on a screenshot run.
 #ifndef __EMSCRIPTEN__
 	std::unique_ptr<EditorPort> editorPort_; ///< Its nREPL port file, with --nrepl; goes before the screen.
 #endif

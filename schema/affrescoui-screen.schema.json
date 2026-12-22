@@ -4752,7 +4752,10 @@
 					"cancelAsk": {},
 					"attach": {},
 					"pick": {
-						"const": "node"
+						"enum": [
+							"node",
+							"sketch"
+						]
 					},
 					"unpick": {},
 					"chooseFolder": {},

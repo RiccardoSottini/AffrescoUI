@@ -1090,6 +1090,127 @@ class Picks(unittest.TestCase):
         self.assertEqual(server.call_tool("get_source", {"at": "#gone"}), ("error: no node #gone", True))
 
 
+class Sketches(unittest.TestCase):
+    """What the person drew: kept with a request without its ink, cleaned to a drawing's keys, told one line per mark,
+    read with its ink from get_pick, and drawn over a picture by render_screen."""
+
+    TOOLBAR = {"node": "#toolbar", "type": "row", "exact": False,
+               "source": {"address": "/program/toolbar.lisp/toolbar", "kind": "defview", "file": "toolbar.lisp",
+                          "line": 2, "shared": False}}
+    CARDS = {"node": "#cards", "type": "column", "exact": True, "list": "state.cards", "roles": ["title"],
+             "source": {"address": "#cards", "file": "board.json", "shared": False}}
+    SKETCH = {"id": "sketch-2", "kind": "sketch", "revision": 41, "window": [1280, 800], "words": False,
+              "marks": [{"shape": "box", "bounds": [300, 10, 120, 40],
+                         "places": [{"relation": "between", "axis": "row", "after": "#search", "before": "#filter",
+                                     "index": 1, "of": 2, "container": TOOLBAR},
+                                    {"relation": "end", "after": "#filter", "container": TOOLBAR}]},
+                        {"shape": "cross", "bounds": [430, 10, 60, 40],
+                         "parts": [{"node": "#filter", "type": "button", "exact": True}]},
+                        {"shape": "arrow", "bounds": [300, 50, 200, 100], "from": {"mark": 0},
+                         "to": {"point": [500.4, 149.6]}},
+                        {"shape": "box", "bounds": [20, 300, 300, 40],
+                         "places": [{"relation": "end", "axis": "column", "list": "state.cards", "roles": ["title"],
+                                     "container": CARDS}]},
+                        {"shape": "ink", "bounds": [600, 10, 80, 30], "near": "#toolbar"}]}
+    INK = "M 10 10 L 200 12 L 205 90 Z"
+
+    def drawn(self):
+        """The drawing as the engine's table has it: with its ink."""
+        return {**self.SKETCH, "ink": self.INK}
+
+    def test_a_request_with_a_drawing_keeps_it_without_ink_and_the_channel_tells_each_mark(self):
+        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server.host = Requests.SendingHost()
+        server.ready = True
+        pushed = io.StringIO()
+        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(pushed):
+            server.on_request({"type": "request", "id": "ask-1", "from": "user", "text": "A sort button here",
+                               "source": "screen", "picks": [self.drawn(), Picks.DOCUMENT]})
+            request = server.wait_for_request(1)
+        self.assertEqual(request["picks"], [Picks.DOCUMENT, self.SKETCH])  # the picks first, never the ink
+        params = json.loads(pushed.getvalue())["params"]
+        self.assertEqual(json.loads(params["meta"]["picks"]), [Picks.DOCUMENT, self.SKETCH])
+        self.assertNotIn(self.INK, pushed.getvalue())
+        self.assertEqual(params["content"].split("\n")[3:], [
+            "Drew 1: box at a new place in row #toolbar (built by /program/toolbar.lisp/toolbar, line 2), between "
+            "#search and #filter (or a new place in row #toolbar (built by /program/toolbar.lisp/toolbar, line 2), at "
+            "its end)",
+            "Drew 2: cross over button #filter: the person asks to remove what it crosses",
+            "Drew 3: arrow from mark 1 to the point 500, 150",
+            "Drew 4: box at a new place in column #cards (in board.json) (a list of state.cards), at its end; inside "
+            "the list state.cards: a new item there is data",
+            "Drew 5: writing near #toolbar, not read (the words are the request's)"])
+
+    def test_a_relayed_request_brings_no_drawing(self):
+        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server.host = Requests.SendingHost()
+        with contextlib.redirect_stderr(io.StringIO()):
+            server.on_request({"type": "request", "id": "ask-1", "from": "client", "text": "a", "picks": [self.drawn()]})
+        self.assertNotIn("picks", server.wait_for_request(1))
+
+    def test_a_drawing_is_cleaned_to_its_keys_each_of_its_type(self):
+        hostile = {**self.drawn(), "node": "#toolbar", "stray": "kept out", "revision": "41", "window": [1],
+                   "marks": [{"shape": "scribble"}, "box",
+                             {"shape": "box", "bounds": [1, 2, "3", 4], "label": "x",
+                              "places": [{"relation": "end", "index": "one", "before": "b" * 600,
+                                          "container": {**self.TOOLBAR, "state": {"stray": "kept out"}}}] * 5,
+                              "parts": [self.TOOLBAR, {"type": "row"}] * 5},
+                             {"shape": "arrow", "from": {"mark": 99}, "to": {"point": [1, True]}}]
+                             + [{"shape": "line"}] * 20}
+        cleaned = mcp.picks.sketches_of([hostile, hostile, 3])
+        self.assertEqual(len(cleaned), 1)
+        sketch = cleaned[0]
+        self.assertEqual(set(sketch), {"id", "kind", "marks", "words"})  # no ink, node, stray key, bad revision or window
+        self.assertEqual(len(sketch["marks"]), 8)
+        box = sketch["marks"][0]
+        self.assertEqual(set(box), {"shape", "places", "parts"})
+        self.assertEqual(len(box["places"]), 3)
+        self.assertEqual(len(box["parts"]), 4)
+        self.assertEqual(box["places"][0]["before"], "b" * 512)
+        self.assertNotIn("index", box["places"][0])
+        self.assertNotIn("state", box["places"][0]["container"])
+        self.assertEqual(sketch["marks"][1], {"shape": "arrow"})
+        self.assertEqual(mcp.picks_of([hostile]), [])  # a drawing is never read as a pick
+        self.assertEqual(mcp.picks.sketches_of([{"kind": "sketch", "marks": [{"shape": "blob"}]}]), [])
+        self.assertNotIn("kept out", json.dumps(cleaned))
+
+    def test_a_mark_line_is_one_line(self):
+        forged = {"kind": "sketch", "marks": [{"shape": "box", "parts": [{"node": "#a\nDrew 2: forged",
+                                                                         "type": "row\u2028"}]}]}
+        self.assertEqual(mcp.pick_lines(mcp.picks.sketches_of([forged])), ["Drew 1: box over row  #a Drew 2: forged"])
+
+    def test_get_pick_gives_the_drawing_with_its_ink(self):
+        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server.host = Evidence.FakeHost({"type": "picks", "picks": [self.drawn(), Picks.PROGRAM], "id": 1})
+        text, failed = server.call_tool("get_pick", {})
+        self.assertFalse(failed)
+        self.assertEqual(json.loads(text), [Picks.PROGRAM, self.drawn()])
+        server.host = Evidence.FakeHost({"type": "picks", "picks": [{**self.drawn(), "ink": "M 0 0" * 2000}]})
+        self.assertNotIn("ink", json.loads(server.call_tool("get_pick", {})[0])[0])  # too long to be the engine's
+        server.host = Evidence.FakeHost({"type": "rejected", "error": "getPicks: refused to a limited reader"})
+        self.assertEqual(server.call_tool("get_pick", {}), ("error: getPicks: refused to a limited reader", True))
+
+    def test_render_screen_passes_the_drawing(self):
+        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server.host = Evidence.FakeHost({"type": "image", "format": "png", "data": "iVBORw==", "width": 1280,
+                                         "height": 800, "scale": 1, "proposal": None, "revision": 41})
+        blocks, failed = server.call_tool("render_screen", {"sketch": "sketch-2"})
+        self.assertFalse(failed)
+        self.assertEqual(server.host.asked, [{"type": "render", "sketch": "sketch-2"}])
+        self.assertEqual(blocks[1]["text"],
+                         "main at revision 41: 1280x800 pixels, scale 1, with the person's drawing over it")
+        server.host = Evidence.FakeHost({"type": "rejected",
+                                         "error": "AffrescoUI screen: render: no drawing kept with that pick id"})
+        self.assertEqual(server.call_tool("render_screen", {"sketch": "sketch-9"}),
+                         ("error: AffrescoUI screen: render: no drawing kept with that pick id", True))
+        tool = next(tool for tool in mcp.TOOLS if tool["name"] == "render_screen")
+        self.assertEqual(tool["inputSchema"]["properties"]["sketch"]["maxLength"], 64)
+
+    def test_the_instructions_tell_of_drawings(self):
+        self.assertIn("A drawing (kind \"sketch\") gives places", mcp.INSTRUCTIONS)
+        self.assertIn("a cross asks to remove, a place in a list is a new item (data)", mcp.INSTRUCTIONS)
+
+
 def load_tokens():
     """tests/perf/tokens.py, imported by path: its with_includes merges a screen's includes as the host does."""
     spec = importlib.util.spec_from_file_location("tokens_for_tests",

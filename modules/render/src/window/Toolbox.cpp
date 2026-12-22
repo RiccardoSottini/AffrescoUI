@@ -5,6 +5,7 @@
 
 #include "Picking.hpp"
 #include "Sculpting.hpp"
+#include "Sketching.hpp"
 #include "Toolboxing.hpp"
 #include "WiresLayer.hpp"
 
@@ -36,9 +37,10 @@ constexpr Color ink = Color::hex(0x111827); ///< The strip's text, as the choose
 
 /// Whether a tool points at one part of the app, with a pick a listener of Window::onToolChanged starts.
 /// @param tool The tool.
-/// @return true for Tool::Ask, Tool::Lens, Tool::Cut and Tool::Style.
+/// @return true for Tool::Ask, Tool::Lens, Tool::Cut, Tool::Style and Tool::Draw (which points with a drawing:
+/// Window::sketch()).
 constexpr bool pointsAtAPart(Tool tool) noexcept {
-	return tool == Tool::Ask || tool == Tool::Lens || tool == Tool::Cut || tool == Tool::Style;
+	return tool == Tool::Ask || tool == Tool::Lens || tool == Tool::Cut || tool == Tool::Draw || tool == Tool::Style;
 }
 
 /// A tool's entry in detail::toolKinds.
@@ -182,7 +184,7 @@ void Window::setTool(Tool tool) {
 	Toolboxing& box = *toolbox_; // never goes before the window does
 	const std::uint64_t pointing = std::exchange(box.pick, 0);
 	tool_ = tool;
-	if(pointing != 0 && picking_ && picking_->id == pointing) finishPick(nullptr); // its caller hears a cancel
+	endPointing(pointing);
 	if(tool == Tool::Use) {
 		box.dot.reset();
 		box.hint.reset();
@@ -194,15 +196,18 @@ void Window::setTool(Tool tool) {
 	requestLayout();
 	updateCursor();
 	const bool wasPicking = picking_ != nullptr;
+	const bool wasSketching = sketching_ != nullptr;
 	onToolChanged(tool);
 	if(tool_ != tool) return;
 	if(tool == Tool::Forms || tool == Tool::Layers) { // its listener opened the choice or panel: its part is done
 		setTool(Tool::Use);
 		return;
 	}
-	// A pointing tool lasts as long as the pick a listener started for it; with none, it was nothing to point with
+	// A pointing tool lasts as long as the pick (or, for Draw, the drawing) a listener started for it; with none, it
+	// was nothing to point with
 	if(!pointsAtAPart(tool)) return;
 	if(picking_ && !wasPicking) box.pick = picking_->id;
+	else if(sketching_ && !wasSketching) box.pick = sketching_->id;
 	else setTool(Tool::Use);
 }
 
@@ -210,6 +215,12 @@ void Window::toolPickEnded(std::uint64_t pick) {
 	if(!toolbox_ || pick == 0 || toolbox_->pick != pick) return;
 	toolbox_->pick = 0;
 	setTool(Tool::Use);
+}
+
+void Window::endPointing(std::uint64_t pointing) {
+	if(pointing == 0) return;
+	if(picking_ && picking_->id == pointing) finishPick(nullptr);
+	if(sketching_ && sketching_->id == pointing) finishSketch(std::nullopt);
 }
 
 void Window::setToolOffered(Tool tool, bool offered) {
@@ -336,7 +347,7 @@ void Window::becomeClay(Tool tool) {
 
 bool Window::toolboxPress(const KeyEvent& event) {
 	if(event.key == Key::T && commandShift(event.mods)) return toolboxShortcut();
-	if(picking_ || choosing_) return false;
+	if(picking_ || sketching_ || choosing_) return false;
 	if(event.key == Key::Escape) return (event.mods.bits & modifierBits) == 0 && toolboxEscape();
 	if(!commandOnly(event.mods)) return false; // a bare letter is never the Toolbox's: typing never switches a tool
 	if(toolboxOpen() && chooseToolByKey(event.key)) return true;
@@ -347,7 +358,7 @@ bool Window::toolboxPress(const KeyEvent& event) {
 
 bool Window::toolboxShortcut() {
 	// With no tool on, the app hears it first: an app that binds it keeps it (toolboxAfterApp())
-	if(tool_ == Tool::Use && !sculpting_ && !picking_ && !choosing_) return false;
+	if(tool_ == Tool::Use && !sculpting_ && !picking_ && !sketching_ && !choosing_) return false;
 	setToolboxOpen(!toolboxOpen());
 	return true;
 }
@@ -379,7 +390,7 @@ void Window::toolboxAfterApp(const KeyEvent& event) {
 	// Mod+Shift+T works even while typing; Mod+T is the text's then, as when a pick or a choice is open
 	const bool shortcut = commandShift(event.mods);
 	if(!shortcut && !commandOnly(event.mods)) return;
-	if(!shortcut && (picking_ || choosing_ || asking_ || typing(focused_))) return;
+	if(!shortcut && (picking_ || sketching_ || choosing_ || asking_ || typing(focused_))) return;
 	if(!toolbox_) toolbox_ = std::make_unique<Toolboxing>();
 	toolbox_->heldKey = event.key; // its repeats and its release are the Toolbox's too
 	takeKey();

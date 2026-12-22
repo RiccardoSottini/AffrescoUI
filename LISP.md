@@ -168,6 +168,21 @@ shows only the items whose title, description or tags contain its text:
 A part a `repeat`, a `map` or a view call builds isn't written as a form of its own, so a gesture on it changes
 nothing: it becomes a request for the app's assistant, with the parts picked.
 
+**Drawing to ask.** The person can draw on the app to ask for a change there, with the Toolbox's Draw (Mod+T, then
+Mod+D) when the app's assistant takes a drawing ([Drawing to ask](SCREEN_FORMAT.md#drawing-to-ask)). Nothing is
+written into the program: the drawing is a request, and the agent's answer is a proposal reviewed as any other. An app
+asks for one with the `pick` step's other value, from the person's own click or key only, and sends it with `ask`
+among its picks, as the record without its ink:
+
+```clojure
+(defn draw-here "The person draws where the change goes." []
+  (pick "sketch" :hint "Draw where, then Enter" :into "state.drawn"))
+
+(defn send-drawn "Sends the words with the drawing." []
+  (ask state.draft :picks [(:id state.drawn)])
+  (set "state.drawn" nil))
+```
+
 **Cut out.** The person can also cut any part out into a window of its own that floats on the desktop and stays live,
 with the Toolbox's Cut out (Mod+T, then Mod+C) or by dragging it with Alt held
 ([Portals](SCREEN_FORMAT.md#portals-any-part-in-a-window-of-its-own)). Nothing is written into the program. An app

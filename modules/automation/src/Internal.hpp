@@ -25,6 +25,7 @@ inline constexpr std::size_t maxTypedBytes = 100000;  ///< Bytes one `type` step
 inline constexpr double maxWaitMs = 600000.0;         ///< Longest `wait`: ten minutes of the scenario's clock.
 inline constexpr int maxDragMoves = 100;              ///< Moves of the pointer in one `drag`.
 inline constexpr double maxDragMs = 10000.0;          ///< Longest `drag` `ms` and `hold`, on the scenario's clock.
+inline constexpr std::size_t maxStrokePoints = 512;   ///< Points of one `stroke`, its press and release included.
 inline constexpr int maxScale = 4;                    ///< Largest scale of a scenario's pictures.
 inline constexpr int maxWindowSide = 16384;           ///< Largest side of a `resize`, in window units.
 inline constexpr std::size_t maxCommandNameBytes = 1024; ///< The name a `command` step runs, as a peer may send it.

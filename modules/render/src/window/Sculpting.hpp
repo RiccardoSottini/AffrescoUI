@@ -19,6 +19,14 @@ namespace affresco {
 
 namespace detail {
 
+/// Where the drop line goes for a place among parts: between the one before and the one after, across the axis.
+/// Sculpt's drop line; a drawing's keyboard path shows its place with it too.
+/// @param others The parts' rectangles, in order; not empty.
+/// @param place The place: an index of @p others, or its size for after the last.
+/// @param horizontal Whether they run along x.
+/// @return The line, in the parts' units.
+[[nodiscard]] Rect dropLineAt(const std::vector<Rect>& others, std::size_t place, bool horizontal);
+
 /// Where each part of what sculpting draws goes, in window units.
 struct SculptLook {
 	std::optional<Rect> halo{};     ///< The halo's part, outlined; none for no halo.

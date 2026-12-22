@@ -18,7 +18,7 @@ from .document import (apply_patch, changes_since, compact, find_nodes, first_ou
                        source_of)
 from .guide import format_guide
 from .host import NO_UNIX_SOCKETS, Host, default_socket_dir, log
-from .picks import pick_lines, picks_of
+from .picks import pick_lines, pointed_at
 from .replies import client_name, describe, host_failure, malformed, scenarios_report, screen_info
 from .repository import ROOT, confined_path, find_cli, guide_path
 from .tools import INSTRUCTIONS, PROMPTS, SERVE_PROMPT, TOOLS
@@ -66,7 +66,7 @@ def depth_of(args):
 def request_of(message, unnamed):
     """A request the host relays, as wait_for_request gives it: its id (or "r" and the next of the counter
     `unnamed`), who sent it, its text and where from, and, when given, its options, attachments (metadata only),
-    picks (only on a request the screen sent: a peer's relayed request has none) and repair."""
+    picks and the drawing (only on a request the screen sent: a peer's relayed request has none) and repair."""
     # Only the screen itself says "screen": the host drops the field from what its peers relay
     request = {"request_id": str(message.get("id") or f"r{next(unnamed)}"),
                "from": str(message.get("from") or "unknown"), "text": str(message.get("text", "")),
@@ -76,8 +76,8 @@ def request_of(message, unnamed):
     attachments = attachments_of(message.get("attachments"))
     if attachments:  # files the person attached: metadata only; name one in submit_revision's assets
         request["attachments"] = attachments
-    picks = picks_of(message.get("picks")) if request["origin"] == "app" else []
-    if picks:  # what the person pointed at: start from each one's source.address
+    picks = pointed_at(message.get("picks")) if request["origin"] == "app" else []
+    if picks:  # what the person pointed at or drew (never the ink): start from each one's source.address, or place
         request["picks"] = picks
     if message.get("kind") == "repair":  # a change set whose template changed: answer with answer_repair
         request["kind"], request["repair"] = "repair", message.get("repair")
@@ -85,8 +85,8 @@ def request_of(message, unnamed):
 
 
 def channel_event(request):
-    """A request as the channel event pushed to an agent that listens: its text, with a line per pick and the
-    attachments said after it, and its id, sender, origin, chosen model, picks and attachments in the meta."""
+    """A request as the channel event pushed to an agent that listens: its text, with a line per pick and per mark
+    drawn and the attachments said after it, and its id, sender, origin, chosen model, picks and attachments in the meta."""
     meta = {"request_id": request["request_id"], "sender": request["from"], "origin": request["origin"]}
     if isinstance(request.get("options", {}).get("model"), str):  # the model the chat chose
         meta["model"] = request["options"]["model"]
@@ -226,13 +226,16 @@ class Server:
         return None
 
     def render_screen(self, args):
-        """A picture of main, or of an open proposal applied, as an MCP image block and a caption."""
-        asked = {k: args[k] for k in ("proposal", "scale", "width", "form") if k in args}
+        """A picture of main, or of an open proposal applied, perhaps with a drawing's ink over it, as an MCP image block
+        and a caption."""
+        asked = {k: args[k] for k in ("proposal", "scale", "width", "form", "sketch") if k in args}
         reply = self.host.request({"type": "render", **asked})
         if reply.get("type") != "image":
             return host_failure(reply)
         shown = "main" if reply.get("proposal") is None else f"proposal {reply['proposal']} applied to main"
         laid = "".join(f", {key} {asked[key]}" for key in ("form", "width") if asked.get(key) is not None)
+        if asked.get("sketch") is not None:
+            laid += ", with the person's drawing over it"
         caption = (f"{shown} at revision {reply.get('revision')}: {reply.get('width')}x{reply.get('height')} pixels, "
                    f"scale {reply.get('scale')}{laid}")
         return [{"type": "image", "data": reply.get("data", ""), "mimeType": "image/png"},
@@ -504,11 +507,12 @@ class Server:
         return compact(reply.get("patch")) + (f"\nimpact: {compact(impact)}" if impact else ""), False
 
     def get_pick(self, args):
-        """The get_pick tool: what the person pointed at and has not sent yet, or that nothing is."""
+        """The get_pick tool: what the person pointed at or drew and has not sent yet (a drawing with its ink), or that
+        nothing is."""
         reply = self.host.request({"type": "getPicks"})
         if reply.get("type") != "picks":
             return host_failure(reply)
-        picks = picks_of(reply.get("picks"), most=16)
+        picks = pointed_at(reply.get("picks"), most=16, ink=True)
         return (compact(picks) if picks else "nothing is pointed at"), False
 
     def get_source(self, args):

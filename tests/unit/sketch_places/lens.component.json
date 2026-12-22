@@ -1,0 +1,8 @@
+{
+	"lens.list": {
+		"params": { "items": [], "map": {}, "group": null, "onSet": "" },
+		"node": { "type": "column", "id": "lensRows", "gap": 4, "children": [
+			{ "type": "label", "id": "lensRow", "repeat": { "for": "it", "in": "{{items}}" }, "text": "{{it.title}}",
+			  "height": 20, "width": 200 }] }
+	}
+}

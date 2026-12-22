@@ -186,6 +186,8 @@ bool Player::playPointer(const json& step) {
 		button(step["release"], Action::Release, MouseButton::Left);
 	} else if(step.contains("drag")) {
 		drag(step);
+	} else if(step.contains("stroke")) {
+		stroke(step["stroke"], mods);
 	} else if(step.contains("scroll")) {
 		const Vec2 at = pointOf(step["scroll"], nth);
 		window.routeMouseMove(at);
@@ -218,6 +220,18 @@ void Player::drag(const json& step) {
 	}
 	if(const double hold = std::clamp(step.value("hold", 0.0), 0.0, detail::maxDragMs); hold > 0.0) wait(hold);
 	window.routeMouseButton({MouseButton::Left, affresco::Action::Release, mods, to});
+}
+
+void Player::stroke(const json& points, Mods mods) {
+	Window& window = stage_.window;
+	const auto pointAt = [&points](std::size_t index) {
+		return Vec2{points[index][0].get<float>(), points[index][1].get<float>()};
+	};
+	const Vec2 from = pointAt(0);
+	window.routeMouseMove(from);
+	window.routeMouseButton({MouseButton::Left, affresco::Action::Press, mods, from});
+	for(std::size_t index = 1; index < points.size(); ++index) window.routeMouseMove(pointAt(index));
+	window.routeMouseButton({MouseButton::Left, affresco::Action::Release, mods, pointAt(points.size() - 1)});
 }
 
 void Player::type(const std::string& text) {

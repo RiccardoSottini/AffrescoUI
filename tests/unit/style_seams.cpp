@@ -109,16 +109,16 @@ TEST_CASE("style: a backdrop's values clamp into their ranges, and NaN or infini
 TEST_CASE("style: Tool::Style is declared but not offered, and every tool fits the mask") {
 	using affresco::detail::toolBit;
 	using affresco::detail::toolKinds;
-	REQUIRE(toolKinds.size() == 9);
-	CHECK(toolKinds[7].tool == Tool::Style); // after Cut out, before Layers
-	CHECK(toolKinds[7].key == affresco::Key::P);
-	CHECK(toolKinds[7].name == std::string_view("Style"));
-	CHECK_FALSE(toolKinds[7].offered);
+	REQUIRE(toolKinds.size() == 10);
+	CHECK(toolKinds[9].tool == Tool::Style); // last: tools only append
+	CHECK(toolKinds[9].key == affresco::Key::P);
+	CHECK(toolKinds[9].name == std::string_view("Style"));
+	CHECK_FALSE(toolKinds[9].offered);
 	CHECK((affresco::detail::hiddenByDefault() & toolBit(Tool::Style)) != 0);
 
-	// Ten tools, as many as later tools may add, each have a bit of their own
+	// Every tool, and as many more as the mask holds, has a bit of its own
 	std::uint16_t bits = 0;
-	for(int tool = 0; tool < 10; ++tool) {
+	for(int tool = 0; tool < 16; ++tool) {
 		const auto bit = toolBit(static_cast<Tool>(tool));
 		CHECK(bit != 0);
 		CHECK((bits & bit) == 0);

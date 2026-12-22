@@ -212,7 +212,7 @@ bool Window::Picking::offer(Panel* panel) {
 /* The mode */
 
 std::uint64_t Window::pick(PickOptions options, std::function<void(Panel* picked)> done) {
-	if(picking_ || asking_) return 0;
+	if(picking_ || sketching_ || asking_) return 0;
 	auto picking = std::make_unique<Picking>();
 	picking->id = nextPick_++;
 	picking->done = std::move(done);

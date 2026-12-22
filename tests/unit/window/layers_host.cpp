@@ -315,7 +315,7 @@ TEST_CASE("layers host: Keep it this way is one revision by the person, and can 
 	CHECK(shownText(notes.screen, 0) == "Studio's notes");
 }
 
-TEST_CASE("layers host: while the view isn't main's head, Sculpt, Wire, Cut out, Ask and Style pause") {
+TEST_CASE("layers host: while the view isn't main's head, Sculpt, Wire, Cut out, Ask, Draw and Style pause") {
 	Notes notes;
 	change(notes.screen, "studio", 0, "Studio's notes");
 	host::Style style(notes.screen, notes.main);
@@ -331,6 +331,7 @@ TEST_CASE("layers host: while the view isn't main's head, Sculpt, Wire, Cut out,
 	CHECK_FALSE(notes.main.toolOffered(Tool::Ask));
 	CHECK_FALSE(notes.main.toolOffered(Tool::Cut));
 	CHECK_FALSE(notes.main.toolOffered(Tool::Style));
+	CHECK_FALSE(notes.main.toolOffered(Tool::Draw));
 	CHECK(notes.main.toolOffered(Tool::Layers)); // the way back
 
 	notes.layers->showAll();

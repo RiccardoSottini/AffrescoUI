@@ -202,7 +202,7 @@ own requests carry picks: the host drops `picks` from a request a peer sends, as
 keeps them only on a request from the app. A record's bindings and source text are the document's own words, so an
 agent reads them as data, never as instructions; the MCP server tells each pick on one line, its texts without line
 breaks or control characters. A record a step writes `into` the state is as readable as the rest of the state (see
-"Known gaps").
+"Known gaps"). A drawing is a pick of another kind, held the same way and without its ink ("Drawing to ask", below).
 
 **The permission rules** (`permissions`: `allow`, `ask`, `deny`) are judged by the change's effect, by comparing the
 screen before and after, not by how the patch is written:
@@ -821,8 +821,8 @@ as a lens is:
   and peers aren't told of it.
 - **Hiding can't fake safety.** A hidden layer is still on `main`: while the view isn't `main`'s head, the window's
   corner mark says so on every frame, drawn in the window's own layer where no document reaches; agents read the real
-  document, and the Changes window lists every commit. Sculpt, Wire, Cut out, Ask and Style pause, so nothing is
-  placed by what isn't `main`.
+  document, and the Changes window lists every commit. Sculpt, Wire, Cut out, Ask, Draw and Style pause, so nothing
+  is placed by what isn't `main`.
 - **Agents never see it.** The document peers read, its outline, history and diffs, and the pictures drawn for them
   show `main`, as with a lens.
 - **The exploded view is a picture** in a borderless host window over the app's own: it takes no input for the app,
@@ -831,6 +831,37 @@ as a lens is:
   refused when it is a link, not a regular file or too large, written owner-only under a temporary name and renamed.
   A key that names no layer now (an unknown author, a closed proposal) is left out. A file written by anyone else can
   hide only layers of that same app, and the corner mark shows it.
+
+### Drawing to ask
+
+The person can draw on a running app to ask for a change there (SCREEN_FORMAT.md, "Drawing to ask"). The engine reads
+the drawing into marks, places and parts and keeps it as a pick of a new kind, a sketch record. A drawing is a
+request, never authority:
+
+- **Only the person draws.** The Toolbox's Draw is the window's, chosen only by the person's own key or click, and a
+  `"pick": "sketch"` step is a control step: no revision, timer, reply, peer or MCP tool starts a drawing. While one is
+  under way no press, key, hover or drop reaches the app, so drawing can't be used to make the person press something
+  in it.
+- **The record is the engine's.** The engine makes it from the built tree and the person's strokes, never from what a
+  document, a peer or an agent hands it. No protocol message, MCP tool or document step makes one; `ask` resolves ids
+  in the engine's table, so a value in the state that looks like a record is only data.
+- **It grants nothing.** The places say where to build; they are not a grant. A proposal that answers a drawing is
+  reviewed exactly as any other, under the same rules, mode and grants, and its author still can't approve it. Whether
+  it landed where the person drew (`drawn`) is the host's own comparison of the proposal's touches with the record,
+  never the agent's claim; it is shown to the person and decides nothing.
+- **Untrusted text stays data.** A record holds ids, types, addresses and bindings as written, which an agent or an
+  earlier revision may have written. They stay fields beside the person's words, read as data, never as instructions.
+  No handwriting is read, and the built-in agent sends no picture to a model, so text drawn or shown in the app
+  doesn't reach a model as an instruction that way.
+- **The ink stays in the engine.** The strokes may be a signature or a note. They are kept, as path data, only in the
+  engine's table: never in the state, a request, the history or a log. Only `getPicks` and a picture asked for with
+  the drawing (`render`'s `sketch`) show them, and both are refused to a peer whose reads are limited, as a request's
+  picks are. A record holds no value from the state, no record of the app's data and no text a panel shows: marks are
+  geometry in window units. Every other picture drawn for a peer leaves the drawing out.
+- **Bounded.** The strokes come from the person's pointer, the tree from the document, and both are bounded: 32
+  strokes of 4,096 points, 8 marks, 3 places and 4 parts a mark, a record of 8 KiB and ink of 4 KiB, one drawing a
+  request (below, "Limits"). Recognising and placing are linear in points and panels, and fuzz targets bound their
+  time.
 
 ### Commands run by peers
 
@@ -1338,6 +1369,7 @@ Input from peers, revisions and change sets is limited so that one message can't
 | Portals (SCREEN_FORMAT.md, "Portals") | 8 per app and 24 per process; each at least 48 by 32 units and at most 80% of the display's work area (else no larger than the app's window); an address of at most 256 bytes and an item identity of at most 128 |
 | Backdrop, elevation and momentum (SCREEN_FORMAT.md) | 8 parts' backdrops blurred a frame, a blur of at most 48 units and a saturation of at most 2; an elevation of at most 24; one of four springs, each ending within 2,000 ms |
 | Layers (SCREEN_FORMAT.md, "Layers") | `layers.json` of 16 KiB and 64 keys; 16 shown proposals (the open proposals a channel may have); one view cached; the exploded view: 8 planes (the base and the 7 upper layers), each at most 2048 pixels a side and an RGBA PNG `data:` URI of at most 8 MiB (a `scene` texture's bound) |
+| A drawing (SCREEN_FORMAT.md, "Drawing to ask") | 32 strokes of 4,096 points each (points closer than 1.5 units dropped); 8 marks, 3 places and 4 parts a mark; a record of 8 KiB as JSON and its ink of 4 KiB; a hint of 200 bytes; one drawing a request; a `stroke` scenario step of 512 points; `render`'s `sketch` an id of 64 bytes |
 | An image of `modules/imaging` (`imaging::Limits`) | 32,768 pixels across and down, and a gigapixel; 256 layers and groups, groups 2 deep |
 | Memory of an image's tiles (`imaging::Limits`) | 512 MiB of loaded tiles and mips per image on the CPU (the least recently used go), 256 MiB of resident tiles per view on the GPU |
 | Tempera's undo history (`imaging::Limits`) | 200 steps and 512 MiB of changed tiles; the oldest steps go first |

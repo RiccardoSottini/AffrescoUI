@@ -1,8 +1,8 @@
 /// @file
-/// host::Toolbox: Ask runs the app's assistant's pointing action, Lens points at a collection and opens the lens
-/// chooser over it, Forms opens the form chooser, Cut out points at a part and lifts it out into a portal, Style
-/// starts the host's Style tool. Layers opens the layers panel; the tools that edit by place pause while the layers
-/// show anything but main's head.
+/// host::Toolbox: Ask and Draw run the app's assistant's pointing and drawing actions, Lens points at a collection and
+/// opens the lens chooser over it, Forms opens the form chooser, Cut out points at a part and lifts it out into a
+/// portal, Style starts the host's Style tool. Layers opens the layers panel; the tools that edit by place pause while
+/// the layers show anything but main's head.
 
 #include "Toolbox.hpp"
 
@@ -10,11 +10,13 @@
 
 namespace host {
 
-bool canAskAbout(affresco::Screen& screen) {
+bool hasAction(affresco::Screen& screen, std::string_view action) {
 	const affresco::json& document = screen.versions().document();
 	const auto actions = document.find("actions");
-	return actions != document.end() && actions->is_object() && actions->contains(assistantPointAction);
+	return actions != document.end() && actions->is_object() && actions->contains(action);
 }
+
+bool canAskAbout(affresco::Screen& screen) { return hasAction(screen, assistantPointAction); }
 
 /// What a Toolbox holds, shared with the pick's callback so that one ending after it went is harmless.
 struct Toolbox::State {
@@ -29,11 +31,13 @@ struct Toolbox::State {
 	affresco::Connection toggled = 0; ///< Listening for the strip opening.
 	affresco::Connection changed = 0; ///< Listening for the tool.
 
-	/// Offers Ask while the app has an assistant to ask, Lens while there is a chooser, Forms while the app has
-	/// forms, Cut out while it has portals, Style while it has the tool, and Layers while it has layers; Sculpt,
-	/// Wire, Cut out, Ask and Style pause while the layers show anything but main's head.
+	/// Offers Ask while the app has an assistant to ask, Draw while that assistant takes drawings, Lens while there
+	/// is a chooser, Forms while the app has forms, Cut out while it has portals, Style while it has the tool, and
+	/// Layers while it has layers; Sculpt, Wire, Cut out, Ask, Draw and Style pause while the layers show anything but
+	/// main's head.
 	void offer() const {
 		window.setToolOffered(affresco::Tool::Ask, canAskAbout(screen));
+		window.setToolOffered(affresco::Tool::Draw, hasAction(screen, assistantDrawAction));
 		window.setToolOffered(affresco::Tool::Lens, lenses != nullptr);
 		window.setToolOffered(affresco::Tool::Forms, forms != nullptr && forms->any());
 		window.setToolOffered(affresco::Tool::Cut, portals != nullptr);
@@ -45,6 +49,7 @@ struct Toolbox::State {
 		window.setToolOffered(affresco::Tool::Wire, !paused);
 		if(paused) window.setToolOffered(affresco::Tool::Cut, false);
 		if(paused) window.setToolOffered(affresco::Tool::Ask, false);
+		if(paused) window.setToolOffered(affresco::Tool::Draw, false);
 		if(paused) window.setToolOffered(affresco::Tool::Style, false);
 	}
 
@@ -115,6 +120,9 @@ Toolbox::Toolbox(affresco::Screen& screen, affresco::Window& window, Lenses* len
 		if(tool == affresco::Tool::Ask) {
 			// From the person's own press or key, as its "pick" step asks; it starts the pick the tool lasts for
 			state.screen.runAction(assistantPointAction, state.window.root());
+		} else if(tool == affresco::Tool::Draw) {
+			// The same for a drawing: its "pick" step ("sketch") starts the drawing the tool lasts for
+			state.screen.runAction(assistantDrawAction, state.window.root());
 		} else if(tool == affresco::Tool::Forms) {
 			if(state.forms) state.forms->open(); // the tool is Use again once this returns (Window::setTool())
 		} else if(tool == affresco::Tool::Lens) {

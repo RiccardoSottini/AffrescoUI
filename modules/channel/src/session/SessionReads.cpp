@@ -47,6 +47,9 @@ int renderOption(const json& message, const char* key, int low, int high, int fa
 	return value;
 }
 
+/// The most bytes of the pick id a "render" message's "sketch" names.
+constexpr std::size_t maxSketchId = 64;
+
 /// What a "render" message asks for, checked.
 /// @param message The message.
 /// @return The request.
@@ -60,6 +63,12 @@ ImageRequest imageRequest(const json& message) {
 	if(message.contains("form") && !message["form"].is_null()) {
 		request.form = expect::string(message["form"], "render.form");
 		if(!isFormName(request.form)) expect::fail("render.form", R"(expected "auto", "full" or a form's name)");
+	}
+	if(message.contains("sketch") && !message["sketch"].is_null()) {
+		request.sketch = expect::string(message["sketch"], "render.sketch");
+		if(request.sketch.empty() || request.sketch.size() > maxSketchId)
+			expect::fail("render.sketch",
+			             "expected a drawing's pick id, 1 to " + std::to_string(maxSketchId) + " bytes");
 	}
 	return request;
 }

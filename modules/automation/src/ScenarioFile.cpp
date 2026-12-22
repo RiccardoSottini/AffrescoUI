@@ -219,6 +219,28 @@ void checkDrag(const json& step, const std::string& place) {
 			     "expected milliseconds from 0 to " + std::to_string(static_cast<int>(detail::maxDragMs)));
 }
 
+/// Checks a stroke: the points the pointer goes through with the left button down, [x, y] each in window units.
+/// @param step The step.
+/// @param place Its place.
+/// @throws DocumentError If it is malformed.
+void checkStroke(const json& step, const std::string& place) {
+	onlyKeys(step, {"stroke", "mods", "note"}, place);
+	checkModifiers(step, place);
+	const json& points = step["stroke"];
+	if(!points.is_array() || points.size() < 2 || points.size() > detail::maxStrokePoints)
+		fail(place + ".stroke",
+		     "expected 2 to " + std::to_string(detail::maxStrokePoints) + " points, [[x, y], ...] in window units");
+	const auto coordinate = [](const json& value) {
+		return value.is_number() && std::isfinite(value.get<double>()) &&
+		       std::abs(value.get<double>()) <= detail::maxWindowSide;
+	};
+	for(std::size_t index = 0; index < points.size(); ++index)
+		if(!points[index].is_array() || points[index].size() != 2 || !std::ranges::all_of(points[index], coordinate))
+			fail(std::format("{}.stroke[{}]", place, index),
+			     "expected [x, y], numbers from -" + std::to_string(detail::maxWindowSide) + " to " +
+			         std::to_string(detail::maxWindowSide) + " (window units)");
+}
+
 /// Checks a scroll: a target, and dx and dy.
 /// @param step The step.
 /// @param place Its place.
@@ -367,9 +389,9 @@ void checkValueStep(const json& step, std::string_view kind, const std::string& 
 }
 
 /// The step kinds: the key that says what a step does. Every step has exactly one, or is only a "note".
-constexpr std::array<std::string_view, 18> stepKinds = {
-    "capture", "move",   "click",  "rightClick", "press",  "release", "drag",   "scroll",  "type",
-    "key",     "revision", "propose", "action", "command", "resize", "wait", "choose", "expect"};
+constexpr std::array<std::string_view, 19> stepKinds = {
+    "capture", "move",     "click",   "rightClick", "press",   "release", "drag", "stroke", "scroll", "type",
+    "key",     "revision", "propose", "action",     "command", "resize",  "wait", "choose", "expect"};
 
 /// Finds what a step does: the one key of stepKinds it has.
 /// @param step The step.
@@ -384,8 +406,8 @@ std::optional<std::string_view> kindOf(const json& step, const std::string& plac
 	if(kinds.empty()) {
 		if(step.size() == 1 && step.contains("note")) return std::nullopt;
 		fail(place, "unknown step " + toText(step).substr(0, 80) +
-		                ": expected one of capture, move, click, rightClick, press, release, drag, scroll, type, key, "
-		                "revision, propose, action, command, resize, wait, choose, expect");
+		                ": expected one of capture, move, click, rightClick, press, release, drag, stroke, scroll, "
+		                "type, key, revision, propose, action, command, resize, wait, choose, expect");
 	}
 	if(kinds.size() > 1)
 		fail(place, "one step does one thing: '" + std::string(kinds[0]) + "' and '" + std::string(kinds[1]) + "'");
@@ -401,6 +423,7 @@ void checkKind(const json& step, std::string_view kind, const std::string& place
 	if(kind == "move" || kind == "click" || kind == "rightClick" || kind == "press" || kind == "release")
 		checkPointer(step, kind, place);
 	else if(kind == "drag") checkDrag(step, place);
+	else if(kind == "stroke") checkStroke(step, place);
 	else if(kind == "scroll") checkScroll(step, place);
 	else if(kind == "action") checkAction(step, place);
 	else if(kind == "command") checkCommand(step, place);
