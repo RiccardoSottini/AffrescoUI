@@ -15,8 +15,8 @@ namespace affresco {
 namespace backdropLimits {
 /// Parts whose backdrop a frame blurs, in drawing order; the rest draw their colour alone.
 inline constexpr std::size_t maxBlurredPerFrame = 8U;
-inline constexpr float maxBlur = 48.0f;       ///< The largest blur, in window units.
-inline constexpr float maxSaturation = 2.0f;  ///< The largest saturation of what is behind (1 keeps it).
+inline constexpr float maxBlur = 48.0f;      ///< The largest blur, in window units.
+inline constexpr float maxSaturation = 2.0f; ///< The largest saturation of what is behind (1 keeps it).
 } // namespace backdropLimits
 
 namespace detail {

@@ -601,7 +601,7 @@ void QuadRenderer::replay(const detail::PaintRecord& record, std::size_t first, 
 	}
 }
 std::optional<std::array<Rect, 2>> QuadRenderer::backdropReach(const detail::PaintRecord& record,
-                                                            const detail::PaintOp& op, const Affine2& world) const {
+                                                               const detail::PaintOp& op, const Affine2& world) const {
 	if(op.quads == 0) return std::nullopt;
 	const Rect box = detail::boundsOf(
 	    std::span(record.vertices).subspan(op.firstQuad * detail::verticesPerQuad, op.quads * detail::verticesPerQuad));

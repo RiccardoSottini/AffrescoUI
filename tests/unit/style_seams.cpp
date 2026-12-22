@@ -203,8 +203,8 @@ TEST_CASE("style: a Style gesture is one revision, which sets the part's keys") 
 	affresco::Screen screen = affresco::Screen::fromString(cardScreen);
 	screen.build(*window);
 	const int revision = screen.revision();
-	const affresco::SculptResult result = screen.sculpt(
-	    {.kind = affresco::GestureKind::Style, .addresses = {"#card"}, .style = {.elevation = 8.0}});
+	const affresco::SculptResult result =
+	    screen.sculpt({.kind = affresco::GestureKind::Style, .addresses = {"#card"}, .style = {.elevation = 8.0}});
 	INFO(result.reason);
 	CHECK(result.outcome == affresco::SculptOutcome::Landed);
 	CHECK(screen.revision() == revision + 1);

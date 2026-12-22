@@ -2,9 +2,9 @@
 /// Drops with momentum (format::Events with Window::carry()), on a small board in both notations
 /// (tests/unit/fixtures/flick, whose cards' drag has momentum on the gentle spring): a part without momentum (the same
 /// board, its drag's momentum taken out) drags and drops as it always has, with no carry and no morph of its own; a
-/// part with momentum is carried, a slow drop lands under the pointer and flies there, a flick lands in the column its path reaches with
-/// `event.flick` and `event.at`, a flick past every column springs home with no event, and Escape cancels a carried
-/// drag. The scenario player's timed `drag` (`ms`, `hold`) plays the same flick.
+/// part with momentum is carried, a slow drop lands under the pointer and flies there, a flick lands in the column its
+/// path reaches with `event.flick` and `event.at`, a flick past every column springs home with no event, and Escape
+/// cancels a carried drag. The scenario player's timed `drag` (`ms`, `hold`) plays the same flick.
 
 #include "Headless.hpp"
 
@@ -71,10 +71,10 @@ affresco::Screen boardOf(std::string_view notation, bool momentum) {
 
 /// How a drag is played: the player's `drag` step, by hand.
 struct Stroke {
-	Vec2 from;        ///< Where it presses.
-	Vec2 to;          ///< Where it lets go.
-	double ms = 0.0;  ///< How long the moves take, spread over them; 0 for no time (an untimed drag).
-	int moves = 4;    ///< How many moves.
+	Vec2 from;         ///< Where it presses.
+	Vec2 to;           ///< Where it lets go.
+	double ms = 0.0;   ///< How long the moves take, spread over them; 0 for no time (an untimed drag).
+	int moves = 4;     ///< How many moves.
 	double hold = 0.0; ///< How long it stays still before the release.
 };
 
@@ -252,12 +252,14 @@ TEST_CASE("flick: a flick past every column springs home, and nothing runs") {
 		board.window->routeMouseButton({MouseButton::Left, Action::Press, {}, from});
 		for(int i = 1; i <= 10; ++i) {
 			board.advance(30.0);
-			board.window->routeMouseMove({from.x + 35.0f * static_cast<float>(i), from.y + 18.0f * static_cast<float>(i)});
+			board.window->routeMouseMove(
+			    {from.x + 35.0f * static_cast<float>(i), from.y + 18.0f * static_cast<float>(i)});
 		}
 		board.advance(200.0); // still: what follows is the throw alone
 		for(int i = 1; i <= 4; ++i) {
 			board.advance(5.0);
-			board.window->routeMouseMove({400.0f + 10.0f * static_cast<float>(i), 205.0f + 10.0f * static_cast<float>(i)});
+			board.window->routeMouseMove(
+			    {400.0f + 10.0f * static_cast<float>(i), 205.0f + 10.0f * static_cast<float>(i)});
 		}
 		board.window->routeMouseButton({MouseButton::Left, Action::Release, {}, {440.0f, 245.0f}});
 		CHECK(board.window->carry().statistics().flicks == 1U);
@@ -293,7 +295,8 @@ TEST_CASE("flick: Escape cancels a carried drag: no drop and no click, and the n
 
 TEST_CASE("flick: the player's timed drag throws a card, and its untimed drag drops it as before") {
 	const std::filesystem::path folder = boardFolder();
-	const affresco::automation::ScenarioFile file = affresco::automation::ScenarioFile::parse(R"({"version": 2,
+	const affresco::automation::ScenarioFile file =
+	    affresco::automation::ScenarioFile::parse(R"({"version": 2,
 		"screen": "board.screen.json",
 		"scenarios": [
 			{ "name": "untimed", "steps": [ { "drag": "#card", "to": [170, 70] },
@@ -303,7 +306,7 @@ TEST_CASE("flick: the player's timed drag throws a card, and its untimed drag dr
 			{ "name": "held", "steps": [ { "drag": "#card", "to": [105, 25], "moves": 8, "ms": 40, "hold": 300 },
 				{ "expect": { "state": "drops", "is": 0 } } ] }
 		]})",
-	                                                                      folder / "board.scenarios.json");
+		                                          folder / "board.scenarios.json");
 	affresco::automation::Options options;
 	options.pictures = false;
 	const affresco::automation::Report report = affresco::automation::run(file, options);
@@ -320,15 +323,16 @@ TEST_CASE("flick: the player's timed drag throws a card, and its untimed drag dr
 TEST_CASE("flick: the scenario reader checks a drag's ms and hold") {
 	const auto read = [](std::string_view step) {
 		return affresco::automation::ScenarioFile::parse(R"({"version": 2, "screen": "board.screen.json", "scenarios": [
-			{ "name": "one", "steps": [)" + std::string(step) + "] }]}",
-		                                       boardFolder() / "board.scenarios.json");
+			{ "name": "one", "steps": [)" + std::string(step) +
+		                                                     "] }]}",
+		                                                 boardFolder() / "board.scenarios.json");
 	};
 	CHECK_NOTHROW(static_cast<void>(read(R"({ "drag": "#card", "to": "#column", "ms": 0, "hold": 10000 })")));
 	CHECK_NOTHROW(static_cast<void>(read(R"({ "drag": "#card", "to": "#column", "ms": 250.5 })")));
-	for(const std::string_view wrong : {R"({ "drag": "#card", "to": "#column", "ms": -1 })",
-	                                    R"({ "drag": "#card", "to": "#column", "ms": 10001 })",
-	                                    R"({ "drag": "#card", "to": "#column", "hold": "long" })",
-	                                    R"({ "drag": "#card", "to": "#column", "hold": 20000 })"}) {
+	for(const std::string_view wrong :
+	    {R"({ "drag": "#card", "to": "#column", "ms": -1 })", R"({ "drag": "#card", "to": "#column", "ms": 10001 })",
+	     R"({ "drag": "#card", "to": "#column", "hold": "long" })",
+	     R"({ "drag": "#card", "to": "#column", "hold": 20000 })"}) {
 		CAPTURE(wrong);
 		CHECK_THROWS_WITH_AS(static_cast<void>(read(wrong)), doctest::Contains("expected milliseconds from 0 to 10000"),
 		                     affresco::DocumentError);

@@ -667,9 +667,8 @@ TEST_CASE("style edits: momentum is written in the drag, which keeps its data, i
 			CHECK(nodeOf(screen, "tile")["drag"] == json{{"data", {{"at", 1}}}, {"momentum", true}});
 		});
 		REQUIRE(screen.sculpt(styled({"#tile"}, {.momentum = "bouncy"})).outcome == SculptOutcome::Landed);
-		landsAndUndoes(screen, styled({"#tile"}, {.momentum = ""}), "Style: took the momentum off tile", [&] {
-			CHECK(nodeOf(screen, "tile")["drag"] == json{{"data", {{"at", 1}}}});
-		});
+		landsAndUndoes(screen, styled({"#tile"}, {.momentum = ""}), "Style: took the momentum off tile",
+		               [&] { CHECK(nodeOf(screen, "tile")["drag"] == json{{"data", {{"at", 1}}}}); });
 		refused(screen, styled({"#bar"}, {.momentum = "gentle"})); // it can't be dragged
 	}
 }
@@ -681,8 +680,8 @@ TEST_CASE("style edits: a repeat's node takes a style for every item; a part mad
 	for(const bool lisp : {false, true}) {
 		INFO((lisp ? "lisp" : "json"));
 		affresco::Screen screen = cardsScreen(lisp);
-		const std::string request = asked(screen, styled({"#made-at-run-time"}, {.elevation = 8.0}),
-		                                  {"#made-at-run-time"});
+		const std::string request =
+		    asked(screen, styled({"#made-at-run-time"}, {.elevation = 8.0}), {"#made-at-run-time"});
 		CHECK(request.starts_with("Raise this part to 8"));
 	}
 	// In the program, a view's call makes the tools' middle button: its form is written in the view, which takes it

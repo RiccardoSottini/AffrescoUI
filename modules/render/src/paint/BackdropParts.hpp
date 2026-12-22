@@ -18,8 +18,9 @@ namespace affresco::detail {
 /// The panels of a frame with a backdrop (Panel::backdrop()), by whether the frame blurs what is behind them. The
 /// same for a frame drawn in a region and from scratch: it depends on the panels, not on what is drawn.
 struct BackdropParts {
-	std::vector<const Panel*> blurred; ///< Those blurred: the first backdropLimits::maxBlurredPerFrame, in drawing order.
-	std::size_t fallbacks = 0;         ///< Those drawn as their colour alone.
+	std::vector<const Panel*>
+	    blurred;               ///< Those blurred: the first backdropLimits::maxBlurredPerFrame, in drawing order.
+	std::size_t fallbacks = 0; ///< Those drawn as their colour alone.
 
 	/// Whether the frame blurs what is behind a panel.
 	/// @param panel The panel.

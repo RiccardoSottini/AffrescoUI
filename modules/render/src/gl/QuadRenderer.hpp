@@ -319,8 +319,8 @@ private:
 	/// @param op The step.
 	/// @param world Where the record goes on screen.
 	/// @return The box and the reach, in window units; nullopt when it has no quad or is outside the window.
-	[[nodiscard]] std::optional<std::array<Rect, 2>> backdropReach(const detail::PaintRecord& record,
-	                                                            const detail::PaintOp& op, const Affine2& world) const;
+	[[nodiscard]] std::optional<std::array<Rect, 2>>
+	backdropReach(const detail::PaintRecord& record, const detail::PaintOp& op, const Affine2& world) const;
 	/// Replays steps of a record into the frame's batches.
 	/// @param record The record.
 	/// @param first Its first step to replay.

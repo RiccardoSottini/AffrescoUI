@@ -236,9 +236,9 @@ Workload backdropScrollWorkload(Context& context) {
 		});
 		const double scale = window.contentScale();
 		const float spread = menuBackdrop.blur * 1.5f; // what the blur reads around the box: three of its deviations
-		const double menuPixels = static_cast<double>((menuBounds.width() + 2.0f * spread) *
-		                                              (menuBounds.height() + 2.0f * spread)) *
-		                          scale * scale;
+		const double menuPixels =
+		    static_cast<double>((menuBounds.width() + 2.0f * spread) * (menuBounds.height() + 2.0f * spread)) * scale *
+		    scale;
 		result["menuPixels"] = menuPixels;
 		result["backdropOverMenu"] = result["backdropPixels"].get<double>() / menuPixels * 100.0;
 	};

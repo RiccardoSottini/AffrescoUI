@@ -186,8 +186,8 @@ TEST_CASE("styling: a drag's momentum and spring reach the panel") {
 	SUBCASE("each spring by its name") {
 		for(const affresco::format::NamedSpring& named : affresco::format::namedSprings()) {
 			CAPTURE(named.name);
-			Built built(withPart(std::string(R"("drag": {"momentum": true, "spring": ")") + std::string(named.name) +
-			                     "\"}"));
+			Built built(
+			    withPart(std::string(R"("drag": {"momentum": true, "spring": ")") + std::string(named.name) + "\"}"));
 			const affresco::Momentum* momentum = built.panel("part").momentum();
 			REQUIRE(momentum != nullptr);
 			CHECK(momentum->spring == named.spring);

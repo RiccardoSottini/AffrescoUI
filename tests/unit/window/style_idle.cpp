@@ -78,9 +78,10 @@ bool moving(const affresco::Window& window) { return window.morph().running() ||
 
 } // namespace
 
-// A carry steps on a timer and a spring on Morph's: once both have run out, the blurred menu over the board draws nothing
-// more and nothing wakes the window
-TEST_CASE("style idle: after a carry, a flick and a spring settle, with blurred parts on screen, a window draws nothing") {
+// A carry steps on a timer and a spring on Morph's: once both have run out, the blurred menu over the board draws
+// nothing more and nothing wakes the window
+TEST_CASE(
+    "style idle: after a carry, a flick and a spring settle, with blurred parts on screen, a window draws nothing") {
 	affresco::detail::ManualClock clock;
 	const std::unique_ptr<affresco::Window> window = affresco::detail::createHeadlessWindow(320, 200, clock);
 	affresco::Screen screen = affresco::Screen::fromString(boardScreen);
@@ -114,7 +115,7 @@ TEST_CASE("style idle: after a carry, a flick and a spring settle, with blurred 
 	std::string error; // a spring: the bouncy card moves, and Morph springs it
 	REQUIRE(
 	    screen.applyRevision(R"({"author": "user", "message": "Move the card", "set": { "#card/y": 140 }})", &error));
-	frame(16.0); // the revision's frame: its morph starts here
+	frame(16.0);                                                       // the revision's frame: its morph starts here
 	for(int run = 0; run < 250 && moving(*window); ++run) frame(16.0); // a spring ends within 2 s, the landing too
 	REQUIRE_FALSE(moving(*window));
 

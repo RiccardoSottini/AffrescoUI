@@ -1,8 +1,8 @@
 /// @file
 /// host::Toolbox: Ask runs the app's assistant's pointing action, Lens points at a collection and opens the lens
 /// chooser over it, Forms opens the form chooser, Cut out points at a part and lifts it out into a portal, Style
-/// starts the host's Style tool. Layers opens the layers panel; the tools that edit by place pause while the layers show
-/// anything but main's head.
+/// starts the host's Style tool. Layers opens the layers panel; the tools that edit by place pause while the layers
+/// show anything but main's head.
 
 #include "Toolbox.hpp"
 

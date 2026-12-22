@@ -82,10 +82,10 @@ struct Carry::Impl {
 	/// Where the part is drawn now: its target and the spring's displacement.
 	[[nodiscard]] Vec2 position() const noexcept;
 
-	Window& window;               ///< The window carried in; it outlives the carry.
-	CarryStatistics statistics{}; ///< See Carry::statistics().
-	Panel* part = nullptr;        ///< See Carry::part(); in the window's tree while set.
-	detail::SpringValues values{}; ///< The numbers of the part's spring, at the lift.
+	Window& window;                         ///< The window carried in; it outlives the carry.
+	CarryStatistics statistics{};           ///< See Carry::statistics().
+	Panel* part = nullptr;                  ///< See Carry::part(); in the window's tree while set.
+	detail::SpringValues values{};          ///< The numbers of the part's spring, at the lift.
 	std::optional<detail::Spring> spring{}; ///< Its spring, while a part is carried.
 	Vec2 grab{};                            ///< The pointer's offset from the part's drawn top left, at the lift.
 	Vec2 target{};                          ///< Where its top left goes: the pointer less the grab, in window units.

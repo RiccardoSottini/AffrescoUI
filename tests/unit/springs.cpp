@@ -75,7 +75,8 @@ TEST_CASE("Spring: a named spring and how long it takes to settle") {
 		const Spring spring = Spring::of(Momentum{.spring = DragSpring::Bouncy});
 		const double zeta = spring.damping();
 		const double peak = std::numbers::pi / (spring.frequency() * std::sqrt(1.0 - zeta * zeta)); // first overshoot
-		CHECK(spring.progressAt(peak) == doctest::Approx(1.0 + std::exp(-zeta * std::numbers::pi / std::sqrt(1.0 - zeta * zeta))));
+		CHECK(spring.progressAt(peak) ==
+		      doctest::Approx(1.0 + std::exp(-zeta * std::numbers::pi / std::sqrt(1.0 - zeta * zeta))));
 		CHECK(spring.progressAt(peak) == doctest::Approx(1.205).epsilon(1e-3));
 		for(const DragSpring calm : {DragSpring::Smooth, DragSpring::Gentle, DragSpring::Snappy}) {
 			const Spring other = Spring::of(Momentum{.spring = calm});

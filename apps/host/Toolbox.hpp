@@ -34,9 +34,9 @@ inline constexpr std::string_view assistantPointAction = "assistant.point";
 /// opens the form chooser; it is offered only while the app has forms (checked each time the strip opens). Cut out
 /// lets the person point at a part, and lifts it out into a portal over it (Portals::cut()); it is offered only with
 /// the app's portals. Style lets the person point at a part and make it translucent, raised or moving with momentum
-/// (Style::start()); it is offered with the host's Style tool, in every app. Layers opens the layers panel; it is offered only with the app's
-/// layers. While the layers show anything but main's head, Sculpt, Wire, Cut out, Ask and Style pause, as they work
-/// from the drawn tree (the strip says why: Layers::atHead()).
+/// (Style::start()); it is offered with the host's Style tool, in every app. Layers opens the layers panel; it is
+/// offered only with the app's layers. While the layers show anything but main's head, Sculpt, Wire, Cut out, Ask and
+/// Style pause, as they work from the drawn tree (the strip says why: Layers::atHead()).
 class Toolbox {
 public:
 	/// Listens for the tool and the strip.

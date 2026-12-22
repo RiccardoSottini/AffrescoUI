@@ -334,8 +334,8 @@ void Session::openTools(const Opened& opened, const Options& options, [[maybe_un
 		layers_->restore(); // before the first frame
 	}
 #endif
-	toolbox_ = std::make_unique<Toolbox>(*screen_, *window_, lenses_.get(), forms_.get(), portals_.get(),
-	                                     style_.get(), layers_.get());
+	toolbox_ = std::make_unique<Toolbox>(*screen_, *window_, lenses_.get(), forms_.get(), portals_.get(), style_.get(),
+	                                     layers_.get());
 	if(portals_) // reopened at their places once the loop runs, the app built
 		application_.post([this, alive = std::weak_ptr<bool>(alive_)] {
 			if(!alive.expired() && portals_) portals_->restore();

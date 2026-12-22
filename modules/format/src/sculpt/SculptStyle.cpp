@@ -42,8 +42,9 @@ std::string nameOf(const json& node) {
 /// @param length Its length, '#' included.
 /// @return true if so.
 bool hexOf(std::string_view text, std::size_t length) {
-	return text.size() == length && text.front() == '#' &&
-	       std::ranges::all_of(text.substr(1), [](char c) { return std::isxdigit(static_cast<unsigned char>(c)) != 0; });
+	return text.size() == length && text.front() == '#' && std::ranges::all_of(text.substr(1), [](char c) {
+		       return std::isxdigit(static_cast<unsigned char>(c)) != 0;
+	       });
 }
 
 /// A number as the document keeps it: an integer when it is one, so that `8` is written, not `8.0`.
@@ -62,9 +63,8 @@ std::optional<std::string> notAStyle(const StyleChange& change) {
 	if(!change.backdrop && !change.elevation && !change.momentum) return "Nothing to change.";
 	if(change.backdrop &&
 	   (!(change.backdrop->is_null() || change.backdrop->is_object()) || backdropProblem(*change.backdrop) ||
-	    (change.backdrop->is_object() && std::ranges::any_of(change.backdrop->items(), [](const auto& item) {
-		     return !item.value().is_number();
-	     }))))
+	    (change.backdrop->is_object() &&
+	     std::ranges::any_of(change.backdrop->items(), [](const auto& item) { return !item.value().is_number(); }))))
 		return "A backdrop is a blur from 0 to 48 and a saturation from 0 to 2.";
 	if(change.elevation && !(std::isfinite(*change.elevation) && *change.elevation >= 0.0 &&
 	                         *change.elevation <= static_cast<double>(maxElevation)))
@@ -76,9 +76,9 @@ std::optional<std::string> notAStyle(const StyleChange& change) {
 
 /// The operations, keyword values and words of one part's change.
 struct PartStyle {
-	std::vector<json> operations{};    ///< On the JSON document.
-	std::vector<KeywordValue> values{}; ///< On the program's form; "drag" holds its whole new map.
-	std::optional<std::string> ask{};  ///< Why a request is made instead, if one is.
+	std::vector<json> operations{};      ///< On the JSON document.
+	std::vector<KeywordValue> values{};  ///< On the program's form; "drag" holds its whole new map.
+	std::optional<std::string> ask{};    ///< Why a request is made instead, if one is.
 	std::optional<std::string> refuse{}; ///< Why it is refused, if it is.
 };
 
@@ -98,7 +98,10 @@ json operation(const Part& part, const std::string& key, const json& value) {
 std::string backdropText(const json& backdrop) {
 	std::string text = "{";
 	for(const auto& [key, value] : backdrop.items())
-		text.append(text.size() > 1 ? " :" : ":").append(key).append(" ").append(numberJson(value.get<double>()).dump());
+		text.append(text.size() > 1 ? " :" : ":")
+		    .append(key)
+		    .append(" ")
+		    .append(numberJson(value.get<double>()).dump());
 	return text + "}";
 }
 
@@ -164,7 +167,8 @@ std::optional<std::string> withMomentum(std::string_view map, const std::string&
 	while(at < map.size() - 1) { // its entries, a key and a value each: those of momentum and spring go
 		const std::optional<std::size_t> keyEnd = formEnd(map, at);
 		const std::size_t valueStart = keyEnd ? spaced(*keyEnd) : map.size();
-		const std::optional<std::size_t> valueEnd = valueStart < map.size() - 1 ? formEnd(map, valueStart) : std::nullopt;
+		const std::optional<std::size_t> valueEnd =
+		    valueStart < map.size() - 1 ? formEnd(map, valueStart) : std::nullopt;
 		if(!keyEnd || !valueEnd || *valueEnd > map.size() - 1) return std::nullopt;
 		const std::string_view key = map.substr(at, *keyEnd - at);
 		if(key != ":momentum" && key != ":spring")
@@ -224,14 +228,17 @@ std::string changeWords(const StyleChange& change, const std::string& names, boo
 	if(change.backdrop)
 		phrases.push_back((asked ? "make " : "made ") + names +
 		                  (change.backdrop->is_null() ? " opaque" : " translucent"));
-	if(change.elevation)
-		phrases.push_back(*change.elevation > 0.0
-		                      ? (asked ? "raise " : "raised ") + names + " to " + numberJson(*change.elevation).dump()
-		                      : (asked ? "lower " : "lowered ") + names + " flat");
-	if(change.momentum)
-		phrases.push_back(change.momentum->empty()
-		                      ? (asked ? "take the momentum off " : "took the momentum off ") + names
-		                      : (asked ? "give " : "gave ") + names + " " + *change.momentum + " momentum");
+	if(change.elevation) {
+		const bool raised = *change.elevation > 0.0;
+		const std::string verb = raised ? (asked ? "raise " : "raised ") : (asked ? "lower " : "lowered ");
+		phrases.push_back(verb + names + (raised ? " to " + numberJson(*change.elevation).dump() : " flat"));
+	}
+	if(change.momentum) {
+		const bool off = change.momentum->empty();
+		const std::string verb =
+		    off ? (asked ? "take the momentum off " : "took the momentum off ") : (asked ? "give " : "gave ");
+		phrases.push_back(verb + names + (off ? "" : " " + *change.momentum + " momentum"));
+	}
 	std::string text;
 	for(std::size_t i = 0; i < phrases.size(); ++i)
 		text.append(i == 0 ? "" : i + 1 == phrases.size() ? " and " : ", ").append(phrases[i]);

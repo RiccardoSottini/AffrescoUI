@@ -38,7 +38,7 @@ std::array<affresco::Panel*, 6> addStripes(affresco::Panel& parent) {
 
 /// A translucent part's look: its colour and its backdrop.
 struct Look {
-	affresco::Color color{};     ///< The part's colour.
+	affresco::Color color{};       ///< The part's colour.
 	affresco::Backdrop backdrop{}; ///< What it does to what is behind.
 };
 

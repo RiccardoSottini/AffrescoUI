@@ -322,8 +322,7 @@ struct Style::State {
 	}
 };
 
-Style::Style(affresco::Screen& screen, affresco::Window& window)
-    : state_(std::make_shared<State>(screen, window)) {
+Style::Style(affresco::Screen& screen, affresco::Window& window) : state_(std::make_shared<State>(screen, window)) {
 	state_->keys = window.onKey.connect([state = state_.get()](const affresco::KeyEvent& event) { state->key(event); });
 }
 

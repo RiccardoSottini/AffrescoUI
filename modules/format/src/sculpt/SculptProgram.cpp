@@ -259,8 +259,7 @@ WrittenValue keywordText(const json& source, const Part& part, std::string_view 
 	const std::optional<std::size_t> open = offsetOf(text, written.place);
 	if(!open || text[*open] != '(') return {.why = "not written as a form"};
 	const auto spaced = [&text](std::size_t at) {
-		while(at < text.size() && (std::isspace(static_cast<unsigned char>(text[at])) != 0 || text[at] == ','))
-			++at;
+		while(at < text.size() && (std::isspace(static_cast<unsigned char>(text[at])) != 0 || text[at] == ',')) ++at;
 		return at;
 	};
 	// The form's own items, each read whole: a keyword among them that is the key gives the next item's text
@@ -285,8 +284,9 @@ WrittenValue keywordText(const json& source, const Part& part, std::string_view 
 std::optional<std::size_t> formEnd(std::string_view text, std::size_t at) {
 	const auto closes = [](char c) { return c == ')' || c == ']' || c == '}'; };
 	const auto opens = [](char c) { return c == '(' || c == '[' || c == '{'; };
-	while(at < text.size() && (text[at] == '~' || text[at] == '@' || text[at] == '\'' || text[at] == '`' ||
-	                           (text[at] == '#' && at + 1 < text.size() && (opens(text[at + 1]) || text[at + 1] == '"'))))
+	while(at < text.size() &&
+	      (text[at] == '~' || text[at] == '@' || text[at] == '\'' || text[at] == '`' ||
+	       (text[at] == '#' && at + 1 < text.size() && (opens(text[at + 1]) || text[at + 1] == '"'))))
 		++at; // a prefix: the form is what follows it
 	if(at >= text.size()) return std::nullopt;
 	if(text[at] == '"') {

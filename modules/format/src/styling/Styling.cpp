@@ -26,7 +26,9 @@ constexpr std::array<NamedSpring, 4> springs{{{"smooth", DragSpring::Smooth},
 std::string springList() {
 	std::string text;
 	for(std::size_t i = 0; i < springs.size(); ++i)
-		text.append(i == 0 ? "" : i + 1 < springs.size() ? ", " : " or ")
+		text.append(i == 0                   ? ""
+		            : i + 1 < springs.size() ? ", "
+		                                     : " or ")
 		    .append("\"")
 		    .append(springs[i].name)
 		    .append("\"");
@@ -112,7 +114,8 @@ std::optional<Backdrop> resolveBackdrop(const json& value, const std::string& at
 		const auto found = value.find(key);
 		return found != value.end() && found->is_number() ? found->get<float>() : fallback;
 	};
-	const Backdrop backdrop = Backdrop{.blur = number("blur", 0.0f), .saturation = number("saturation", 1.0f)}.clamped();
+	const Backdrop backdrop =
+	    Backdrop{.blur = number("blur", 0.0f), .saturation = number("saturation", 1.0f)}.clamped();
 	if(backdrop.isIdentity()) return std::nullopt;
 	return backdrop;
 }

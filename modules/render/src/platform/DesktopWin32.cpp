@@ -155,7 +155,7 @@ bool reducedTransparency() {
 	DWORD size = sizeof(transparency);
 	const LSTATUS status =
 	    RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
-	                 L"EnableTransparency", RRF_RT_REG_DWORD, nullptr, &transparency, &size);
+		             L"EnableTransparency", RRF_RT_REG_DWORD, nullptr, &transparency, &size);
 	return status == ERROR_SUCCESS && transparency == 0;
 }
 

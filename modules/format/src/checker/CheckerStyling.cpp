@@ -84,7 +84,8 @@ void Checker::checkBackdropContrast(const Prepared& node) {
 			const float worst =
 			    std::min(contrastRatio(*text, *under, colors::black), contrastRatio(*text, *under, colors::white));
 			if(worst >= leastBackdropContrast) continue;
-			const bool themed = std::ranges::any_of(themes, [&](const char* other) { return colorsIn(other) != colorsIn(theme); });
+			const bool themed =
+			    std::ranges::any_of(themes, [&](const char* other) { return colorsIn(other) != colorsIn(theme); });
 			report(at,
 			       std::format("text has {:.1f}:1 contrast on its translucent part{}, under {:.1f}:1", worst,
 			                   themed ? std::format(" in the {} theme", theme) : std::string(), leastBackdropContrast),

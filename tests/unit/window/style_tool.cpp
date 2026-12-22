@@ -254,9 +254,9 @@ TEST_CASE("style tool: a card's momentum reaches the repeat's template; Mod+Z un
 	const Panel* const cards = &panelWithId(app.window, "cards"); // a pointer: GCC 13 reads a reference as dangling
 	app.point(centre(*cards->children()[2]));
 	type(app.window, Key::Tab, shift); // the last chip: Momentum
-	type(app.window, Key::Right);                                 // Smooth
-	type(app.window, Key::Right);                                 // Gentle
-	type(app.window, Key::Tab);                                   // the options
+	type(app.window, Key::Right);      // Smooth
+	type(app.window, Key::Right);      // Gentle
+	type(app.window, Key::Tab);        // the options
 	type(app.window, Key::Enter);
 	REQUIRE(app.screen.log().size() == before + 1);
 	CHECK(lastMessage(app.screen) == "Style: gave card gentle momentum");

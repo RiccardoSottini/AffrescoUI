@@ -20,11 +20,11 @@
 #include <utility>
 
 using affresco::CarryLanding;
+using affresco::DragSpring;
+using affresco::Momentum;
 using affresco::Panel;
 using affresco::px;
 using affresco::Vec2;
-using affresco::DragSpring;
-using affresco::Momentum;
 using affresco::detail::createHeadlessWindow;
 using affresco::detail::ManualClock;
 
@@ -100,7 +100,7 @@ TEST_CASE("Carry: a part trails the pointer on its spring, reaches it, and its f
 
 	const int frames = rig.runOut();
 	CHECK(frames > 10);
-	CHECK(frames < 70); // the smooth spring settles 100 units to a hundredth in about 0.8 s
+	CHECK(frames < 70);                         // the smooth spring settles 100 units to a hundredth in about 0.8 s
 	CHECK(rig.offset() == Vec2{100.0f, 30.0f}); // exactly at the pointer, less the grab
 	CHECK_FALSE(rig.window->secondsToNextTimer());
 
@@ -171,7 +171,7 @@ TEST_CASE("Carry: a release's velocity, and where a flick lands") {
 		rig.carry().start(*rig.part, {120.0f, 120.0f});
 		rig.clock.advance(20.0);
 		rig.carry().move({320.0f, 120.0f}); // a jump, long before the release
-		for(int i = 1; i <= 10; ++i) { // then 500 units/s for 100 ms
+		for(int i = 1; i <= 10; ++i) {      // then 500 units/s for 100 ms
 			rig.clock.advance(10.0);
 			rig.carry().move({320.0f - static_cast<float>(i) * 5.0f, 120.0f});
 		}
@@ -187,7 +187,7 @@ TEST_CASE("Carry: a release's velocity, and where a flick lands") {
 		rig.carry().start(*rig.part, {120.0f, 120.0f});
 		rig.clock.advance(8.0);
 		rig.carry().move({130.0f, 120.0f});
-		rig.clock.advance(200.0); // still: a pointer sends no event while it stands
+		rig.clock.advance(200.0);     // still: a pointer sends no event while it stands
 		for(int i = 1; i <= 4; ++i) { // then 2000 units/s for 20 ms
 			rig.clock.advance(5.0);
 			rig.carry().move({130.0f + static_cast<float>(i) * 10.0f, 120.0f});
@@ -218,7 +218,7 @@ TEST_CASE("Carry: with reduced motion the part follows the pointer exactly") {
 	rig.carry().move({180.0f, 140.0f});
 	CHECK(rig.offset() == Vec2{60.0f, 20.0f});
 	CHECK_FALSE(rig.window->secondsToNextTimer()); // no spring to step
-	for(int i = 1; i <= 10; ++i) { // the landing is measured all the same
+	for(int i = 1; i <= 10; ++i) {                 // the landing is measured all the same
 		rig.clock.advance(8.0);
 		rig.carry().move({180.0f + static_cast<float>(i) * 10.0f, 140.0f});
 		CHECK(rig.offset() == Vec2{60.0f + static_cast<float>(i) * 10.0f, 20.0f});
@@ -245,7 +245,7 @@ TEST_CASE("Carry: let go, the part flies home on its spring through Morph") {
 	rig.step(0.0); // the layout after the capture plans the flight home
 	CHECK(rig.window->morph().statistics().springs == 1U);
 	CHECK(rig.offset().x == doctest::Approx(100.0f).epsilon(0.01)); // from where it was drawn
-	bool passed = false; // the bouncy spring passes its place on the way
+	bool passed = false;                                            // the bouncy spring passes its place on the way
 	for(int i = 0; i < 120 && rig.window->morph().running(); ++i) {
 		rig.step(16.0);
 		passed = passed || rig.offset().x < -0.5f;

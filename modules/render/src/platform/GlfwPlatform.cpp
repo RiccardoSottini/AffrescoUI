@@ -204,9 +204,7 @@ public:
 		if(glfwGetCurrentContext() != handle_) glfwMakeContextCurrent(handle_);
 	}
 	void present() override { glfwSwapBuffers(handle_); }
-	[[nodiscard]] ProcAddressLoader procAddressLoader() const override {
-		return glFunction;
-	}
+	[[nodiscard]] ProcAddressLoader procAddressLoader() const override { return glFunction; }
 	// Outside the wait, the loop works out how long it may sleep before it sleeps: an empty event would only turn it
 	// once more for nothing
 	void wake() override {

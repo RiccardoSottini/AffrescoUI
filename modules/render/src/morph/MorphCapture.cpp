@@ -81,7 +81,8 @@ struct Inherited {
 	const Backdrop* backdrop = panel.backdrop();
 	if(!backdrop) return 0;
 	std::uint64_t hash = 0xcbf29ce484222325ULL;
-	for(const float value : {backdrop->blur, backdrop->saturation}) hash = mixed(hash, std::bit_cast<std::uint32_t>(value));
+	for(const float value : {backdrop->blur, backdrop->saturation})
+		hash = mixed(hash, std::bit_cast<std::uint32_t>(value));
 	return hash == 0 ? 1 : hash;
 }
 

@@ -50,8 +50,8 @@ class Spring {
 public:
 	static constexpr double stiffness = 200.0;    ///< Its stiffness, per unit of mass: ω² = 200 / mass.
 	static constexpr double leastDamping = 0.1;   ///< The lowest damping ratio it is given (a bounce of 0.9).
-	static constexpr double settledShare = 0.002;  ///< Its envelope under this share of the distance: settled.
-	static constexpr double longestSeconds = 2.0;  ///< The longest a spring lasts (Morph's longest morph).
+	static constexpr double settledShare = 0.002; ///< Its envelope under this share of the distance: settled.
+	static constexpr double longestSeconds = 2.0; ///< The longest a spring lasts (Morph's longest morph).
 
 	/// A spring of a frequency and a damping ratio, as it is: no cap on its duration.
 	/// @param frequency Its natural frequency ω, in radians per second; above 0.

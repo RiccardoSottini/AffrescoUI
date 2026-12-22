@@ -64,7 +64,8 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 	try {
 		screen.emplace(affresco::Screen::fromString(input["screen"].dump()));
 		listening = screen->onError([](const std::string& message) {
-			if(message.starts_with("update check: ")) affresco::fuzz::broken("a partial update gives what a full one gives");
+			if(message.starts_with("update check: "))
+				affresco::fuzz::broken("a partial update gives what a full one gives");
 		});
 		screen->build(*window);
 		window->render();

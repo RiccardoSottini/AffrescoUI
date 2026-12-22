@@ -44,8 +44,7 @@ struct NamedSpring {
 /// gave, which is clamped instead.
 /// @return {the place after the backdrop's own (".blur", or "" for the backdrop), what is wrong}, or std::nullopt
 /// if it is well formed.
-[[nodiscard]] std::optional<std::pair<std::string, std::string>> backdropProblem(const json& value,
-                                                                                 bool ranges = true);
+[[nodiscard]] std::optional<std::pair<std::string, std::string>> backdropProblem(const json& value, bool ranges = true);
 
 /// The first problem of a drag's "momentum" and "spring".
 /// @param drag The "drag" value, as written.

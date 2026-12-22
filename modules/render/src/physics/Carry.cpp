@@ -1,7 +1,7 @@
 /// @file
 /// Carry: its calls and its spring. The part's top left trails a target (the pointer less where it was grabbed) on
-/// its momentum's spring, evaluated in closed form at fixed steps of the window's clock, so every frame is a pure function
-/// of that clock and of the pointer's moves; a timer draws it while it moves, and stops once it settles.
+/// its momentum's spring, evaluated in closed form at fixed steps of the window's clock, so every frame is a pure
+/// function of that clock and of the pointer's moves; a timer draws it while it moves, and stops once it settles.
 
 #include "physics/Carry.hpp"
 

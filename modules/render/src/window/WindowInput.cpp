@@ -307,7 +307,8 @@ void Window::routeDisplay(const DisplayEvent& event) {
 	}
 	colorScheme_ = event.colorScheme;
 	reducedMotion_ = event.reducedMotion;
-	if(event.reducedTransparency != reducedTransparency_) requestFrame(); // backdrops draw their colour alone, or blur again
+	if(event.reducedTransparency != reducedTransparency_)
+		requestFrame(); // backdrops draw their colour alone, or blur again
 	reducedTransparency_ = event.reducedTransparency;
 	onDisplay(event);
 	runDeferred();
