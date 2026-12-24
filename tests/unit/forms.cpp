@@ -377,4 +377,60 @@ TEST_CASE("forms: defform builds the section in Lisp, and the screen switches as
 	CHECK(shown.errors.empty());
 }
 
+namespace {
+
+/// Which of the parts with an id the focused one is, in the order of the tree; -1 if none of them has the focus.
+/// @param shown The screen.
+/// @param id The id its copies share.
+/// @return Its place among them.
+int focusedCopy(Shown& shown, std::string_view id) {
+	int seen = 0;
+	int found = -1;
+	const auto walk = [&](const auto& self, affresco::Panel& panel) -> void {
+		if(panel.id() == id) {
+			if(panel.hasFocus()) found = seen;
+			++seen;
+		}
+		for(const std::unique_ptr<affresco::Panel>& child : panel.children()) self(self, *child);
+	};
+	walk(walk, shown.window->root());
+	return found;
+}
+
+} // namespace
+
+TEST_CASE("forms: a repeat's copy keeps the focus across a switch, through a form without it, not its first copy") {
+	Shown shown(affresco::Screen::fromString(R"json({
+	"format": "affrescoui-screen", "version": 2,
+	"state": { "items": ["a", "b", "c"] },
+	"actions": { "pinTile": [{ "form": "tile" }], "unpin": [{ "form": "auto" }] },
+	"root": { "type": "column", "children": [
+		{ "type": "label", "id": "item", "repeat": { "for": "it", "in": "state.items" }, "text": "{{it}}", "height": 20 }
+	] },
+	"forms": {
+		"mini": { "when": "{{window.width <= 380}}", "node": { "type": "row", "children": [
+			{ "type": "label", "id": "item", "repeat": { "for": "it", "in": "state.items" }, "text": "{{it}}", "width": 40 }
+		] } },
+		"tile": { "node": { "type": "label", "id": "tileOnly", "text": "Tile" } }
+	}
+})json"));
+	affresco::Panel* second = nullptr;
+	int seen = 0;
+	for(const std::unique_ptr<affresco::Panel>& child : shown.window->root().children())
+		if(child->id() == "item" && seen++ == 1) second = child.get();
+	REQUIRE(second);
+	shown.window->setFocus(second);
+	REQUIRE(focusedCopy(shown, "item") == 1);
+	shown.resize(360);
+	REQUIRE(shown.screen.form() == "mini");
+	CHECK(focusedCopy(shown, "item") == 1); // the second copy, as before; not the first of the id
+	shown.run("pinTile");
+	REQUIRE(shown.screen.form() == "tile");
+	CHECK(focusedCopy(shown, "item") == -1);
+	shown.run("unpin");
+	REQUIRE(shown.screen.form() == "mini");
+	CHECK(focusedCopy(shown, "item") == 1); // and back, through a form without it
+	CHECK(shown.errors.empty());
+}
+
 // NOLINTEND(bugprone-unchecked-optional-access)
