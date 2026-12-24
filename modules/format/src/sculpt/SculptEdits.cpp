@@ -7,6 +7,7 @@
 #include "Picks.hpp"
 #include "SculptProgram.hpp"
 
+#include <affresco/format/NodeIds.hpp>
 #include <affresco/lisp/Document.hpp>
 
 #include <algorithm>
@@ -122,6 +123,23 @@ enum class Reach : std::uint8_t {
 	Key    ///< Sets a key of its own (a style's): any node, a repeat's included.
 };
 
+/// Why "#id" can't name one part of a JSON document: the id is written on another node the screen shows with the one
+/// found, and the gesture may be on that other one. A program writes the nodes of a view used twice from one text, so
+/// its repeated ids are one part (SculptProgram.cpp edits that text).
+/// @param documents The document.
+/// @param id The id, without '#'.
+/// @param pointer The node "#id" finds (nodePointer()).
+/// @return The refusal's reason, or std::nullopt when the id names one node.
+std::optional<std::string> writtenTwice(const SculptDocuments& documents, std::string_view id,
+                                        const std::string& pointer) {
+	if(documents.source->contains("program")) return std::nullopt;
+	for(const DuplicateId& duplicate : duplicateIds(*documents.built))
+		if(duplicate.id == id && std::ranges::find(duplicate.pointers, pointer) != duplicate.pointers.end())
+			return "The id " + duplicate.id + " is written on " + std::to_string(duplicate.pointers.size()) +
+			       " parts: give each its own id, then sculpt it.";
+	return std::nullopt;
+}
+
 /// Finds a part's node, its parent's children and, in a program, the form that writes it.
 /// @param documents The document.
 /// @param address "#id" or a JSON Pointer to a node.
@@ -139,6 +157,8 @@ Located locate(const SculptDocuments& documents, std::string_view address, const
 		std::optional<std::string> found = nodePointer(*documents.built, std::string_view(at).substr(1));
 		if(!found)
 			return ended(request(gesture + " (" + at + ", built by the app, not written in the document)", {at}));
+		if(std::optional<std::string> twice = writtenTwice(documents, std::string_view(at).substr(1), *found))
+			return ended(refusal(std::move(*twice)));
 		pointer = std::move(*found);
 	}
 	const json* node = objectAt(*documents.built, pointer);
@@ -603,6 +623,8 @@ SculptPlan planMove(const SculptDocuments& documents, std::string_view address, 
 	const Part& part = *located;
 	const std::optional<std::string> target = into.empty() ? std::nullopt : pointerOf(*documents.built, into);
 	if(!into.empty() && !target) return refusal("No part is written at " + std::string(into) + ".");
+	if(target && into.starts_with('#'))
+		if(std::optional<std::string> twice = writtenTwice(documents, into.substr(1), *target)) return refusal(*twice);
 	if(target && *target != parentOf(part)) return planMoveInto(documents, part, *target, toIndex);
 	const std::size_t places = part.siblings->size();
 	if(places < 2U) return refusal(nameOf(*part.node) + " is alone in its " + parentKind(documents, part) + ".");

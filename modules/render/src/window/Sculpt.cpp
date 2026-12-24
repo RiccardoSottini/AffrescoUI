@@ -83,6 +83,28 @@ Rect gripOf(const Rect& part, bool horizontal) {
 	return {centre.x - length, part.top - half, centre.x + length, part.top + half};
 }
 
+/// A panel's whole box in the window, as its parent lays it out: not cut to what a scrolled or clipping parent
+/// shows of it, as screenBounds() is.
+/// @param panel The panel.
+/// @return The box, in window units.
+Rect wholeBox(const Panel& panel) {
+	const Affine2 world = panel.worldTransform();
+	return world.isIdentity() ? panel.frame() : world.boundingBox(panel.frame());
+}
+
+/// The room a panel lays its children out in, in the window: its box inside its content inset, moved by its scroll,
+/// where an offset of 0 and a percentage of 100 are.
+/// @param holder The panel.
+/// @return The room, in window units.
+Rect roomOf(const Panel& holder) {
+	const Rect frame = holder.frame();
+	const Rect& inset = holder.contentInset();
+	const Vec2 scroll = holder.scrollOffset();
+	const Vec2 inner = holder.contentSize();
+	const Vec2 origin = holder.worldTransform().apply({frame.left + inset.left - scroll.x, frame.top + inset.top - scroll.y});
+	return {origin.x, origin.y, origin.x + inner.x, origin.y + inner.y};
+}
+
 /// Moves a rectangle.
 /// @param rect The rectangle.
 /// @param by How far.
@@ -179,6 +201,7 @@ std::optional<std::size_t> Window::Sculpting::stepped(Key key, Mods mods) const 
 
 SculptGesture Window::Sculpting::movedTo(std::size_t place) const {
 	const std::vector<Panel*> rest = among();
+	place = std::min(place, rest.size());
 	SculptGesture gesture{SculptAction::Move,
 	                      {part},
 	                      place < rest.size() ? rest[place] : nullptr,
@@ -235,6 +258,21 @@ bool Window::Sculpting::setPart(Panel* panel) {
 	return true;
 }
 
+void Window::Sculpting::refresh(std::uint64_t generation) {
+	if(siblingsOf == generation || pressed || erasing) return;
+	siblingsOf = generation;
+	if(Panel* const kept = std::exchange(part, nullptr)) static_cast<void>(setPart(kept));
+}
+
+bool Window::Sculpting::onHalo(Vec2 at) const {
+	if(!part || !parent) return false;
+	if(layer->bar().isShown() && layer->bar().screenBounds().contains(at)) return true;
+	if(layer->grip().isShown() && layer->grip().screenBounds().contains(at)) return true;
+	return std::ranges::any_of(handles(), [&](const std::pair<Rect, unsigned>& handle) {
+		return handle.first.contains(at);
+	});
+}
+
 std::vector<Panel*> Window::Sculpting::others() const {
 	std::vector<Panel*> list;
 	list.reserve(siblings.size());
@@ -279,7 +317,7 @@ void Window::Sculpting::setInto(Panel* container) {
 std::pair<Rect, Vec2> Window::Sculpting::relative(const Rect& box) const {
 	const Panel* holder = part ? part->parent() : nullptr;
 	if(!holder) return {box, Vec2{}};
-	const Rect room = holder->screenBounds();
+	const Rect room = roomOf(*holder);
 	return {shifted(box, Vec2{-room.left, -room.top}), Vec2{room.right - room.left, room.bottom - room.top}};
 }
 
@@ -288,7 +326,7 @@ void Window::Sculpting::place(Vec2 travel) {
 	guides.clear();
 	const Panel* holder = part->parent();
 	if(!shift && holder) {
-		const Rect room = holder->screenBounds();
+		const Rect room = roomOf(*holder);
 		std::vector<float> xs{room.left, (room.left + room.right) / 2.0f, room.right};
 		std::vector<float> ys{room.top, (room.top + room.bottom) / 2.0f, room.bottom};
 		for(const Panel* other : others()) {
@@ -491,6 +529,8 @@ void Window::sculptMove(Vec2 position) {
 	}
 	if(!sculpting.pressed) {
 		if(overOverlays(position)) return; // the Toolbox and the frame are the window's, not parts: the halo stays
+		sculpting.refresh(treeGeneration_);
+		if(sculpting.onHalo(position)) return; // its bar and handles stand out of its part: the press lands on them
 		if(sculpting.setPart(over)) requestLayout();
 		return;
 	}
@@ -537,6 +577,7 @@ void Window::sculptButton(const MouseButtonEvent& event) {
 
 void Window::sculptPress(const MouseButtonEvent& event) {
 	Sculpting& sculpting = *sculpting_;
+	sculpting.refresh(treeGeneration_);
 	if(sculpting.part && sculpting.parent) {
 		if(const std::optional<SculptAction> action =
 		       sculpting.layer->barActionAt(event.position, sculpting.part->isGhosted())) {
@@ -547,7 +588,7 @@ void Window::sculptPress(const MouseButtonEvent& event) {
 			if(rect.contains(event.position)) {
 				sculpting.grab = Sculpting::Grab::Resize;
 				sculpting.edges = dragged;
-				sculpting.from = sculpting.part->screenBounds();
+				sculpting.from = wholeBox(*sculpting.part);
 				sculpting.pressed = sculpting.part;
 				sculpting.pressedAt = event.position;
 				requestLayout();
@@ -566,7 +607,7 @@ void Window::sculptPress(const MouseButtonEvent& event) {
 	sculpting.pressed = over;
 	sculpting.pressedAt = event.position;
 	sculpting.grab = sculpting.traits.placed ? Sculpting::Grab::Place : Sculpting::Grab::Move;
-	if(over) sculpting.from = over->screenBounds();
+	if(over) sculpting.from = wholeBox(*over);
 }
 
 void Window::sculptRelease(const MouseButtonEvent& event) {
@@ -606,7 +647,7 @@ void Window::sculptRelease(const MouseButtonEvent& event) {
 
 void Window::sculptBoxed(bool resized, std::optional<Rect> landed, unsigned edges) {
 	Sculpting& sculpting = *sculpting_;
-	const Rect was = sculpting.part->screenBounds();
+	const Rect was = wholeBox(*sculpting.part);
 	if(!landed || (landed->left == was.left && landed->top == was.top && landed->right == was.right &&
 	               landed->bottom == was.bottom)) {
 		noteSculpt(resized ? "It keeps its size." : "It stays where it was.");
@@ -674,9 +715,12 @@ void Window::sculptKey(const KeyEvent& event) {
 		return;
 	}
 	if(event.action != Action::Press) return;
+	sculpting.refresh(treeGeneration_);
 	if(key == Key::Escape) {
 		sculpting.cancel();
 		requestLayout();
+	} else if(sculpting.pressed || sculpting.erasing) {
+		return; // a press under way keeps its part and its place: only Escape drops it
 	} else if(key == Key::Tab) {
 		if(sculpting.setPart(sculpting.cycled(root_, !event.mods.shift()))) requestLayout();
 	} else if(sculpting.part) {

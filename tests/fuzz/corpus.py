@@ -8,6 +8,8 @@
 - delta:      the JSON template and changed copies of it (keys reordered, a node added), with deltas to apply;
 - undo:       a few revisions on the JSON template and on a program, later ones changing again what earlier ones did,
               and the undo of one of them with each kind of choice (drop, keep, then);
+- sculpt:     each gesture on each kind of part of Sculpt's own screen (tests/fuzz/sculpt.cpp), and a few on a
+              program of the input's own;
 - merge:      the JSON template as base, and two changed copies of it (a node added, a key added in the middle, a
               definition changed on both sides);
 - session:    every message a peer may send (the table in SCREEN_FORMAT.md, "Peers and the live protocol"), alone
@@ -329,6 +331,35 @@ def delta_seeds():
              for to, delta in zip([renamed, reordered, added, {}, [template], 1, template], deltas)]
     seeds += [compact({"from": [1, 2, 3], "to": [3, 1.0, -0.0], "delta": [{"op": "add", "path": "/0/x", "value": 1}]}),
               compact({"from": {"a/b": {"~": 1}, "c": [1]}, "to": {"c": [], "a/b": None}, "delta": []})]
+    return seeds
+
+
+def sculpt_seeds():
+    """The sculpt target's seeds (tests/fuzz/sculpt.cpp): each gesture on each kind of part of its screen, the root,
+    a repeat's part, a view's, a tucked one, one a handler names, one in a hidden dialog and the only child included,
+    then a few on a program the input writes, with a comment and strings holding parentheses."""
+    parts = ["#body", "#toolbar", "#open", "#save", "#more", "#keep", "#sidebar", "#main", "#board", "#note", "#pin",
+             "#list", "#item", "#go", "#dialog", "#only", "/root", "/root/children/0", "#nowhere", ""]
+    intos = ["", "#toolbar", "#sidebar", "#main", "#board", "#dialog", "#list", "#open"]
+    box = [5, 7, 33, 21, 200, 100]
+    seeds = []
+    for part in parts:
+        for kind in ["remove", "tuck", "untuck"]:
+            seeds.append(compact({"gestures": [{"kind": kind, "addresses": [part]}]}))
+        for into in intos:
+            seeds.append(compact({"gestures": [{"kind": "move", "address": part, "to": 1, "into": into}]}))
+        seeds.append(compact({"gestures": [{"kind": "place", "address": part, "box": box}]}))
+        seeds.append(compact({"gestures": [{"kind": "resize", "address": part, "box": box, "width": True,
+                                            "height": True}]}))
+    seeds.append(compact({"gestures": [{"kind": "move", "address": "#save", "to": 0},
+                                       {"kind": "move", "address": "#save", "to": 2},
+                                       {"kind": "remove", "addresses": ["#save", "#toolbar", "#save"]}]}))
+    program = ('(defscreen app\n  (row#top ; a comment (with parentheses)\n    (label#a :text "a ) (")\n'
+               '    (label#b :text "b" :width 10)) (column#c))\n')
+    for gesture in [{"kind": "move", "address": "#a", "to": 1}, {"kind": "move", "address": "#b", "into": "#c"},
+                    {"kind": "remove", "addresses": ["#a"]}, {"kind": "tuck", "addresses": ["#b"]},
+                    {"kind": "resize", "address": "#b", "box": box}]:
+        seeds.append(compact({"program": program, "gestures": [gesture]}))
     return seeds
 
 
@@ -1573,6 +1604,9 @@ def document_targets(words):
         ("delta", delta_seeds(), words["delta"]),
         ("merge", merge_seeds(), words["merge"]),
         ("undo", undo_seeds(), words["revision"] + ["revisions", "target", "drop", "keep", "then", "all", "HEAD"]),
+        ("sculpt", sculpt_seeds(), ["gestures", "kind", "move", "remove", "tuck", "untuck", "place", "resize",
+                                    "address", "addresses", "to", "into", "box", "width", "height", "program", "#",
+                                    "/root/children/"]),
         ("policy", policy_seeds(), words["revision"] + ["budgets", "data", "read", "write", "never", "over", "role:"]),
     ]
 

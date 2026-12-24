@@ -86,7 +86,23 @@ std::string labelOf(const json& item) {
 	return " '" + label + "'";
 }
 
-/// The stored record an item is: the one record of all collections with its id whose fields the item has as well.
+/// Whether an item shows a stored record: each of its keys is one of the record's, with its value, and one at least is
+/// a field of the record's own, not only its id or times.
+/// @param item The item, an object.
+/// @param record The record.
+/// @return true if it does.
+bool shows(const json& item, const data::Record& record) {
+	const json held = record.toJson();
+	bool field = false;
+	for(const auto& [key, value] : item.items()) {
+		const auto its = held.find(key);
+		if(its == held.end() || *its != value) return false;
+		field = field || record.fields.contains(key);
+	}
+	return field;
+}
+
+/// The stored record an item is: the one record of all collections with its id that the item shows (shows()).
 /// @param store The records.
 /// @param item The item.
 /// @param collection Set to the record's collection.
@@ -98,13 +114,7 @@ std::optional<data::Record> recordOfItem(const data::Store& store, const json& i
 	std::optional<data::Record> found;
 	for(const auto& [name, model] : store.models()) {
 		std::optional<data::Record> record = store.get(name, id->get<std::string>());
-		if(!record) continue;
-		bool agrees = true;
-		for(const auto& [key, value] : record->fields.items()) {
-			const auto mine = item.find(key);
-			agrees = agrees && (mine == item.end() || *mine == value);
-		}
-		if(!agrees) continue;
+		if(!record || !shows(item, *record)) continue;
 		if(found) return std::nullopt; // two collections hold it: it can't tell which
 		found = std::move(record);
 		collection = name;
@@ -128,7 +138,8 @@ std::string orderFieldOf(const data::Store& store, const std::string& collection
 	return {};
 }
 
-/// Runs steps as the row's own handler would, with a value they write.
+/// Runs steps as the row's own handler would, with a value they write. A step the app refuses is reported, not thrown
+/// out of the person's gesture: what it left is read back after.
 /// @param engine The runtime.
 /// @param row The row's panel, their sender.
 /// @param locals The row's variables.
@@ -136,7 +147,11 @@ std::string orderFieldOf(const data::Store& store, const std::string& collection
 /// @param value The value.
 void runAsRow(Engine& engine, Panel& row, const SharedScope& locals, const json& steps, json value) {
 	const SharedScope scope = extend(locals, json{{"sculptValue", std::move(value)}});
-	static_cast<void>(engine.runner.runSteps(steps, row, emptyObject(), *scope, "sculpt"));
+	try {
+		static_cast<void>(engine.runner.runSteps(steps, row, emptyObject(), *scope, "sculpt"));
+	} catch(const DocumentError& error) {
+		engine.report(error.what());
+	}
 }
 
 /// A gesture on a repeat's row, as Runtime::sculptRow() works it out.

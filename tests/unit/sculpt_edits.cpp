@@ -852,3 +852,41 @@ TEST_CASE("style edits: what isn't a style is refused, and changes nothing") {
 }
 
 // NOLINTEND(bugprone-unchecked-optional-access)
+
+TEST_CASE("sculpt edits: in a JSON document, an id written on two parts names neither, so it is refused") {
+	affresco::Screen screen = affresco::Screen::fromString(R"({
+		"format": "affrescoui-screen", "version": 2,
+		"root": { "id": "root", "type": "column", "children": [
+			{ "id": "top", "type": "row", "children": [
+				{ "id": "save", "type": "button", "text": "Save" }, { "id": "x", "type": "button", "text": "X" }] },
+			{ "id": "bottom", "type": "row", "children": [
+				{ "id": "y", "type": "button", "text": "Y" }, { "id": "save", "type": "button", "text": "Save" }] },
+			{ "id": "box", "type": "column", "children": [{ "id": "z", "type": "label", "text": "Z" }] },
+			{ "id": "box", "type": "column", "children": [] }] }
+	})");
+	refused(screen, {.kind = GestureKind::Move, .addresses = {"#save"}, .toIndex = 1});
+	refused(screen, {.kind = GestureKind::Remove, .addresses = {"#save"}});
+	refused(screen, {.kind = GestureKind::Tuck, .addresses = {"#save"}});
+	refused(screen, boxed(GestureKind::Resize, "#save", {.width = 10, .height = 10, .changesWidth = true}));
+	refused(screen, {.kind = GestureKind::Move, .addresses = {"#x"}, .toIndex = 0, .into = "#box"});
+	// The part a pointer names is one, so it still lands.
+	landsAndUndoes(screen, {.kind = GestureKind::Tuck, .addresses = {"/root/children/1/children/1"}},
+	               "Sculpt: tucked save", [&] {
+		               CHECK(screen.versions()
+					             .sourceDocument()
+					             .at("root")
+					             .at("children")
+					             .at(1)
+					             .at("children")
+					             .at(1)
+					             .value("tucked", false));
+		               CHECK_FALSE(screen.versions()
+					                   .sourceDocument()
+					                   .at("root")
+					                   .at("children")
+					                   .at(0)
+					                   .at("children")
+					                   .at(0)
+					                   .value("tucked", false));
+	               });
+}

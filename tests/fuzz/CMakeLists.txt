@@ -43,6 +43,7 @@ affrescoui_fuzzer(expression affrescoui::format) # Expression.hpp
 affrescoui_fuzzer(diff_functions affrescoui::format) # diffLines, atPointer, applyPatch, formatJson
 affrescoui_fuzzer(revision affrescoui::format affrescoui::vcs affrescoui::lisp)
 affrescoui_fuzzer(undo affrescoui::format affrescoui::vcs affrescoui::lisp)
+affrescoui_fuzzer(sculpt affrescoui::format affrescoui::vcs affrescoui::lisp) # Sculpt's planners, both notations
 affrescoui_fuzzer(judge affrescoui::format affrescoui::vcs affrescoui::lisp) # the rules' shortcuts against the full judge
 affrescoui_fuzzer(migrate affrescoui::format) # version 1 files (SCREEN_FORMAT.md, "Migrating from version 1")
 affrescoui_fuzzer(session affrescoui::format affrescoui::vcs affrescoui::channel)

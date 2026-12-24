@@ -204,3 +204,66 @@ TEST_CASE("sculpt rows: records without an order field, and values the app compu
 
 	CHECK_FALSE(rows.screen.sculptRow(rows.row("plain", 0), nullptr, nullptr, true).has_value()); // not a row
 }
+
+TEST_CASE("sculpt rows: after the app takes an item out of its list, a row's gesture writes the item it shows") {
+	for(const std::string_view key : {R"(, "key": "id")", ""}) {
+		CAPTURE(key);
+		Rows rows(std::string(R"json({
+			"format": "affrescoui-screen", "version": 2,
+			"state": { "todos": [{ "id": "a", "title": "A" }, { "id": "b", "title": "B" }, { "id": "c", "title": "C" },
+			                     { "id": "d", "title": "D" }] },
+			"actions": { "drop": [{ "remove": "state.todos", "at": 0 }] },
+			"root": { "id": "root", "type": "column", "children": [
+				{ "type": "label", "id": "todo", "repeat": { "for": "todo", "in": "state.todos")json") +
+		          std::string(key) + R"json( },
+				  "text": "{{todo.title}}", "height": 20, "width": 200 }] }
+		})json");
+		rows.screen.runAction("drop", rows.window->root());
+		rows.settle();
+		REQUIRE(rows.titles("todos") == std::vector<std::string>{"B", "C", "D"});
+		SculptResult result = rows.sculpt(rows.row("todo", 0), nullptr, &rows.row("todo", 1), false);
+		CHECK(result.request == "Sculpt: moved todo 'B' to place 2 (its list)");
+		CHECK(rows.titles("todos") == std::vector<std::string>{"C", "B", "D"});
+		rows.settle();
+		result = rows.sculpt(rows.row("todo", 2), nullptr, nullptr, true);
+		CHECK(result.request == "Sculpt: removed todo 'D' (its list)");
+		CHECK(rows.titles("todos") == std::vector<std::string>{"C", "B"});
+		CHECK(rows.errors.empty());
+	}
+}
+
+TEST_CASE("sculpt rows: an item that only shares a stored record's id isn't that record") {
+	Rows rows(R"json({
+		"format": "affrescoui-screen", "version": 2,
+		"models": { "tasks": { "version": 1, "fields": { "title": { "type": "string" }, "rank": { "type": "integer" } },
+		                       "seed": [{ "id": "t1", "title": "One", "rank": 10 }, { "id": "t2", "title": "Two", "rank": 20 }] } },
+		"state": { "notes": [{ "id": "t1", "text": "hi" }, { "id": "t2", "text": "there" }] },
+		"root": { "id": "root", "type": "column", "children": [
+			{ "type": "label", "id": "note", "repeat": { "for": "note", "in": "{{map(state.notes, it)}}" },
+			  "text": "{{note.text}}", "height": 20, "width": 200 }] }
+	})json");
+	SculptResult result = rows.sculpt(rows.row("note", 0), nullptr, nullptr, true);
+	CHECK(result.outcome == SculptOutcome::Ask);
+	CHECK(rows.screen.data().get("tasks", "t1").has_value());
+	result = rows.sculpt(rows.row("note", 0), nullptr, &rows.row("note", 1), false);
+	CHECK(result.outcome == SculptOutcome::Ask);
+	CHECK(rows.rank("t1") == 10);
+	CHECK(rows.rank("t2") == 20);
+}
+
+TEST_CASE("sculpt rows: a write the app refuses is reported, not thrown out of the gesture") {
+	Rows rows(R"json({
+		"format": "affrescoui-screen", "version": 2,
+		"settings": { "theme": { "type": "string", "default": "light" } },
+		"state": { "settings": { "tags": ["x", "y"] } },
+		"root": { "id": "root", "type": "column", "children": [
+			{ "type": "label", "id": "tag", "repeat": { "for": "tag", "in": "state.settings.tags" },
+			  "text": "{{tag}}", "height": 20, "width": 200 }] }
+	})json");
+	std::optional<SculptResult> result;
+	CHECK_NOTHROW(result = rows.screen.sculptRow(rows.row("tag", 0), nullptr, nullptr, true));
+	REQUIRE(result.has_value());
+	CHECK(result.value_or(SculptResult{}).outcome == SculptOutcome::Refused);
+	CHECK(rows.screen.versions().state()["settings"]["tags"] == json::array({"x", "y"}));
+	CHECK_FALSE(rows.errors.empty());
+}

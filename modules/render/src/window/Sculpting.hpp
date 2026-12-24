@@ -144,6 +144,7 @@ struct Window::Sculpting {
 	Panel* part = nullptr;                              ///< The halo's part, or nullptr.
 	Panel* parent = nullptr;                            ///< Its parent part, or nullptr.
 	std::vector<Panel*> siblings;                       ///< The parts right below parent, part among them.
+	std::uint64_t siblingsOf = 0;                       ///< The tree's generation siblings were found in.
 	bool horizontal = true;                             ///< Whether the siblings run along x.
 	Panel* pressed = nullptr;                           ///< The part a left press began on, until let go.
 	Vec2 pressedAt{};                                   ///< Where that press began.
@@ -186,6 +187,15 @@ struct Window::Sculpting {
 	bool setPart(Panel* panel);
 	/// The siblings but the halo's part: the places a move among them drops between.
 	[[nodiscard]] std::vector<Panel*> others() const;
+	/// Finds the halo's part's parent and siblings again when the tree changed since (a revision may reorder them
+	/// in place), unless a press is under way: its drag counts among what it found.
+	/// @param generation The tree's generation now (Window::treeGeneration_).
+	void refresh(std::uint64_t generation);
+	/// Whether a point is on what the halo draws to be pressed (its bar, grip or handles), which lie partly outside
+	/// its part: the pointer going there keeps the halo where it is.
+	/// @param at The point, in window units.
+	/// @return true if it is.
+	[[nodiscard]] bool onHalo(Vec2 at) const;
 	/// The parts a drag drops among now: intoParts with an into, others() without.
 	[[nodiscard]] std::vector<Panel*> among() const;
 	/// What a part lets the person do (options.traits).

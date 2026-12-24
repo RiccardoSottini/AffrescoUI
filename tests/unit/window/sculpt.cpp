@@ -866,3 +866,84 @@ TEST_CASE("sculpt: the halo drawn over a screen") {
 	CHECK(window.saveScreenshot(folder / "affrescoui-sculpt-drop.ppm", 2.0f));
 	window.routeMouseButton({MouseButton::Left, Action::Release, Mods{}, {three.screenBounds().right - 5.0f, 40.0f}});
 }
+
+TEST_CASE("sculpt: a press under way keeps its part and its place; Alt+arrows, Tab and Delete wait for the release") {
+	Fixture f;
+	Panel& empty = f.window->root().add<Panel>();
+	empty.setId("empty-shelf");
+	empty.setPosition(px(150.0f), px(110.0f));
+	empty.setSize(px(200.0f), px(80.0f));
+	f.window->render();
+	f.withTraits();
+	f.window->routeMouseMove(Fixture::at(*f.a));
+	f.window->routeMouseButton({MouseButton::Left, Action::Press, Mods{}, Fixture::at(*f.a)});
+	f.window->routeMouseMove({Fixture::at(*f.a).x, 100.0f});
+	f.window->routeMouseMove(Fixture::at(empty)); // over an empty column: nothing to count a place among
+	f.type(Key::Right, altKey);
+	f.type(Key::Left, altKey);
+	f.type(Key::Tab);
+	f.type(Key::Delete);
+	CHECK(f.gestures.empty());
+	CHECK(f.window->sculptedPart() == f.a);
+	f.window->routeMouseButton({MouseButton::Left, Action::Release, Mods{}, Fixture::at(empty)});
+	REQUIRE(f.gestures.size() == 1);
+	CHECK(f.gestures[0].action == SculptAction::Move);
+	CHECK(f.gestures[0].parts == std::vector<Panel*>{f.a});
+	CHECK(f.gestures[0].into == &empty);
+}
+
+TEST_CASE("sculpt: when the parts are reordered under the halo, its places are counted as they are now") {
+	Fixture f;
+	f.window->routeMouseMove(Fixture::at(*f.a));
+	REQUIRE(f.window->sculptedPart() == f.a);
+	f.row->moveChild(0, 1); // as a revision reorders keyed parts in place: b, a, c
+	f.window->render();
+	f.type(Key::Left, altKey);
+	REQUIRE(f.gestures.size() == 1);
+	CHECK(f.gestures[0].toIndex == 0);
+	CHECK(f.gestures[0].before == f.b);
+	CHECK(f.gestures[0].after == nullptr);
+}
+
+TEST_CASE("sculpt: the pointer going onto the halo's bar keeps the halo, so a click on it acts") {
+	Fixture f;
+	f.window->routeMouseMove(Fixture::at(*f.b));
+	const Rect bar = f.layer().bar().screenBounds();
+	std::optional<Vec2> remove;
+	for(int step = 0; !remove && bar.left + static_cast<float>(step) < bar.right; ++step) {
+		const Vec2 at{bar.left + static_cast<float>(step), centre(bar).y};
+		if(f.layer().barActionAt(at, false) == SculptAction::Remove) remove = at;
+	}
+	REQUIRE(remove.has_value());
+	const Vec2 on = remove.value_or(Vec2{});
+	f.window->routeMouseMove({Fixture::at(*f.b).x, f.b->screenBounds().top + 1.0f});
+	f.window->routeMouseMove(on); // as a pointer goes, and as the player's click does, before the press
+	CHECK(f.window->sculptedPart() == f.b);
+	f.window->routeMouseButton({MouseButton::Left, Action::Press, Mods{}, on});
+	f.window->routeMouseButton({MouseButton::Left, Action::Release, Mods{}, on});
+	REQUIRE(f.gestures.size() == 1);
+	CHECK(f.gestures[0].action == SculptAction::Remove);
+	CHECK(f.gestures[0].parts == std::vector<Panel*>{f.b});
+}
+
+TEST_CASE("sculpt: a placement counts from where the parent lays its parts out, inside its padding") {
+	Fixture f;
+	f.column->setContentInset({16.0f, 8.0f, 16.0f, 8.0f});
+	f.window->render();
+	f.withTraits();
+	REQUIRE(f.d->screenBounds().left == doctest::Approx(f.column->screenBounds().left + 26.0f)); // 16 + its 10
+	const Vec2 from = Fixture::at(*f.d);
+	f.window->routeMouseMove(from);
+	f.window->routeMouseButton({MouseButton::Left, Action::Press, Mods{}, from});
+	f.window->routeMouseMove({from.x + 4.0f, from.y + 4.0f});
+	f.window->routeKey({Key::LeftShift, 0, Action::Press, Mods{shiftKey}}); // no snapping
+	f.window->routeMouseMove({from.x + 7.0f, from.y + 5.0f});
+	f.window->routeMouseButton({MouseButton::Left, Action::Release, Mods{shiftKey}, {from.x + 7.0f, from.y + 5.0f}});
+	f.window->routeKey({Key::LeftShift, 0, Action::Release, Mods{}});
+	REQUIRE(f.gestures.size() == 1);
+	CHECK(f.gestures[0].action == SculptAction::Place);
+	CHECK(f.gestures[0].box.left == doctest::Approx(17.0f)); // its offset of 10, and the 7 it moved
+	CHECK(f.gestures[0].box.top == doctest::Approx(15.0f));
+	CHECK(f.gestures[0].room.x == doctest::Approx(88.0f)); // 120 less the padding: what 100% is
+	CHECK(f.gestures[0].room.y == doctest::Approx(164.0f));
+}
