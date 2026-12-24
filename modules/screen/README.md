@@ -11,7 +11,7 @@ modules directly. `affresco/affresco.hpp` is the umbrella header. Target: `affre
 
 | Header | Offers |
 |---|---|
-| `Screen.hpp` | `Screen`: load (`fromFile`, `fromString`), build (`createWindow`, also as a second window sharing another's context, `build`, `instantiate`), extend (`registerType`, `onAction`, `onCall`, `setModel`, `services`, `network`, `setSignInOptions`), records (`setDataFile`, `data`, `dataJson`, `allowDataDirectory`), change (`submit`, `commit`, proposals, history, change sets, `installChanges` and `repairs` for self-repairing ones), peers (`connect`, `listen`, `listenWebSocket`, `startChannels`, `listenEditor`), lookup (`find`, `get<T>`, colours, fonts); images (`setImage`, `allowImageDirectory`, `waitForImages`); audio (`audio`, `setAudio`, `setAudioSource`, `allowAudioDirectory`); lenses (`collections`, `collectionAt`, `setLens`, `lenses`, `lensesJson`, `restoreLenses`, `onLensesChanged`); layers, the person's view (`layers`, `setLayerView`, `layerView`, `fadeLayer`, `endFade`, `drawLayerPictures`, `onLayersChanged`); `defaultDataDirectory`, `defaultSocketDirectory` |
+| `Screen.hpp` | `Screen`: load (`fromFile`, `fromString`), build (`createWindow`, also as a second window sharing another's context, `build`, `instantiate`), extend (`registerType`, `onAction`, `onCall`, `setModel`, `services`, `network`, `setSignInOptions`), records (`setDataFile`, `data`, `dataJson`, `allowDataDirectory`), change (`submit`, `commit`, proposals, history, change sets, `installChanges` and `repairs` for self-repairing ones), peers (`connect`, `listen`, `listenWebSocket`, `startChannels`, `listenEditor`), lookup (`find`, `get<T>`, colours, fonts); images (`setImage`, `allowImageDirectory`, `waitForImages`); audio (`audio`, `setAudio`, `setAudioSource`, `allowAudioDirectory`); lenses (`collections`, `collectionAt`, `setLens`, `lenses`, `lensesJson`, `restoreLenses`, `onLensesChanged`); `defaultDataDirectory`, `defaultSocketDirectory` |
 | `affresco.hpp` | Every public header of every module |
 
 **Assets** (VERSION_CONTROL.md, "Assets"): `assets()` (the version shown, `{name, type, size, sha256}`),
@@ -71,21 +71,16 @@ without including nlohmann/json; `versions()` gives the `VersionControl` to code
   collection for a kit lens in what is drawn, while the repository, the history, diffs, `get_screen` and the pictures
   for peers keep the document as written. The host chooses lenses for the person and keeps them (`lensesJson`);
   nothing a peer sends can set one, and `restoreLenses` reads its text as untrusted (at most 64 entries, 64 KiB).
-- **Layers are the person's view** (SCREEN_FORMAT.md, "Layers"): `layers()` lists them, `setLayerView` shows the
-  app through a view of them and `fadeLayer` and `endFade` fade one, as lenses do: the repository, the history, diffs,
-  `get_screen` and the pictures for peers keep `main`. Only the host calls them, from the person's own input; nothing a
-  peer sends reaches them. `drawLayerPictures` draws the base and each visible layer offscreen, each keeping the pixels
-  it changed (RGBA PNG, at most 8 pictures of 2048 pixels a side), then puts the person's view back.
 - **A form is a view of the same state** (SCREEN_FORMAT.md, "Forms"): `forms()` lists the document's forms in the
   order written (`FormInfo`: name, `when`, note), `form()` names the one shown (`"full"` for the root), `setForm(name)`
   pins one, `"full"` or `"auto"` (false for a name the document hasn't), and `onFormChanged` hears a switch. The
   switch changes what is built, never the document, its history or what peers read.
 - **The window must outlive the `Screen`.** A screen destroyed first takes back its timers, deferred tasks, native menu bar and
   signal connections, so the window can go on receiving input (its panels stay, inert).
-- **Only the person sculpts.** `Screen::sculpt()` turns a person's own gesture (a move, a tuck or a wire) into one
-  revision authored `user`, planned where the part is written and landed as their other revisions are (deny rules
-  holding, a proposal in the Plan mode), or refused with a reason, or handed back as a request for the app's
-  assistant. No peer, protocol message or document step reaches it.
+- **Only the person sculpts.** `Screen::sculpt()` turns a person's own gesture (a move or a tuck) into one revision
+  authored `user`, planned where the part is written and landed as their other revisions are (deny rules holding, a
+  proposal in the Plan mode), or refused with a reason, or handed back as a request for the app's assistant. No peer,
+  protocol message or document step reaches it.
 
 ## Threads and ownership
 
@@ -132,7 +127,6 @@ src/
                          feature files add to one menu), the data and socket folders, building, lookups
   ScreenImpl.hpp / .cpp  Screen::Impl: the parts put together, the "persist" state file, the peers
   ScreenSculpt.cpp       Screen::sculpt(): a person's gesture as one revision, a refusal or a request to ask
-  ScreenWires.cpp        the wires a person can draw and the wires there are, from the runtime, for the Toolbox
   ScreenChannels.cpp     the channels a file declares, and the peers the screen connects or listens for
   ScreenVersions.cpp     revisions, proposals, history, change sets and modes, forwarded to the repository
   ScreenData.cpp         the records' database file, importFrom, and persisted values that no longer fit
@@ -140,7 +134,6 @@ src/
                          restoreLenses), over the runtime's lens layer
   ScreenCollections.cpp  the collections as peers read them (getDocument's "collections", with the lens seen)
   ScreenForms.cpp        the forms, the form shown, setForm and onFormChanged, over the runtime's form layer
-  ScreenLayers.cpp       the layers, the layer view and the fade, over the runtime's; the layers' pictures
   ScratchFolder.hpp      a new folder only this user can open, removed with what is in it
   Png.hpp / .cpp         a small PNG encoder and a PPM reader
   pictures/              what peers see of the screen

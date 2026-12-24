@@ -84,7 +84,7 @@ While it shows:
 
 | Key | Does |
 |---|---|
-| Mod+V, Mod+A, Mod+S, Mod+W, Mod+L, Mod+F, Mod+C, Mod+Y, Mod+D, Mod+P | Use, Ask, Sculpt, Wire, Lens, Forms, Cut out, Layers, Draw, Style (each only when the strip shows it; while a text field or editor has the keys, they are its own: Mod+C copies) |
+| Mod+V, Mod+A, Mod+S, Mod+L, Mod+F, Mod+C, Mod+D, Mod+P | Use, Ask, Sculpt, Lens, Forms, Cut out, Draw, Style (each only when the strip shows it; while a text field or editor has the keys, they are its own: Mod+C copies) |
 | Escape | back to Use; from Use, closes the strip |
 | Mod+T | closes the strip |
 
@@ -100,18 +100,14 @@ In Sculpt, every gesture has its keys:
 | Delete, Backspace | tucks the haloed part into its parent's More drawer |
 | Escape | drops a drag or a stroke under way |
 
-Wire is drawn with the pointer only for now: there is no key yet to start a wire, and Escape drops a line being drawn.
-The menu a wire offers is the window's chooser, with the lens chooser's keys.
-
 A tucked part stays reachable: its parent's More button is an ordinary button in the focus order, and its menu lists
-each tucked part by its name. While Sculpt or Wire is on, the app hears no key or pointer, so a key meant for the
-Toolbox never reaches the app by mistake; Use gives them back. The strip is a `toolbar` named "Tools", of `radio`
-buttons named by their tool with the description "Command S" (macOS) or "Control S" and the like, the current one
-checked; the corner mark is a `status` that says which tool is on ("Sculpt is on. Command T: tools"), and Sculpt's
-note, which says why a gesture was refused, is a live region. Like the lens chooser, they are in the window's own
-layer, which a screen reader doesn't read yet.
-Each gesture is a revision with a message that says what it did ("Sculpt: moved …"), read in the Changes window and
-undone there.
+each tucked part by its name. While Sculpt is on, the app hears no key or pointer, so a key meant for the Toolbox never
+reaches the app by mistake; Use gives them back. The strip is a `toolbar` named "Tools", of `radio` buttons named by
+their tool with the description "Command S" (macOS) or "Control S" and the like, the current one checked; the corner
+mark is a `status` that says which tool is on ("Sculpt is on. Command T: tools"), and Sculpt's note, which says why a
+gesture was refused, is a live region. Like the lens chooser, they are in the window's own layer, which a screen reader
+doesn't read yet. Each gesture is a revision with a message that says what it did ("Sculpt: moved …"), read in the
+Changes window and undone there.
 
 ## Drawing with the keyboard
 
@@ -217,30 +213,6 @@ and Right change the chip, Enter on Apply applies, Escape closes changing nothin
 Each choice is one revision with a message that says what it did ("Style: made card translucent"), read in the
 Changes window and reverted there. Mod+Z undoes the latest choice, unless the app binds Mod+Z itself. Like the other
 choosers, it is in the window's own layer, which a screen reader doesn't read yet.
-
-## Layers
-
-What an agent changed, or what a pending proposal would change, can be seen by turning it off and on, instead of
-reading a diff ([Layers](SCREEN_FORMAT.md#layers-the-app-as-a-stack)). The Toolbox's Layers (Mod+T, then Mod+Y)
-opens the panel in a window beside the app's: a host screen, read by a screen reader like any other, and the focus
-goes to it. Each layer is a list item whose name says the layer, who made it, how many changes it holds, whether it
-is hidden or shown, its overlaps, and why it can't hide, if it can't; its eye, solo, slider, and Accept, Reject or
-Keep it this way are its controls, each with its role and name.
-
-| Key | Does |
-|---|---|
-| Up, Down | moves between the layers |
-| Space | turns the layer's eye off or on |
-| Mod+Enter | solo: only that layer over the base |
-| Left, Right | moves the fade slider when it has the focus, then settles on release |
-| Mod+E | Explode, or folds it back |
-| Escape | folds the exploded view back, else closes the panel |
-
-Turning an eye animates the change ([Morph](SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)); under reduced
-motion it shows at once, while the slider still fades by the person's hand. While a layer is hidden, a mark in the
-app window's corner says how many ("2 layers hidden"); like the Toolbox it is in the window's own layer, which a
-screen reader doesn't read yet, and the panel says the same. The exploded view is a picture only: everything in it is
-also in the panel, and its keys are Escape (fold back) and the arrow keys (orbit).
 
 ## Reduced motion
 

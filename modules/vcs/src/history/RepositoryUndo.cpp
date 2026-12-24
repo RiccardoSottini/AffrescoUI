@@ -9,7 +9,6 @@
 
 #include "history/HistoryStore.hpp"
 #include "history/UndoCheck.hpp"
-#include "layers/TakeOut.hpp"
 #include "permissions/Permissions.hpp"
 #include "review/Merge.hpp"
 #include "revisions/Deltas.hpp"
@@ -75,6 +74,30 @@ bool isChoice(const json& value) {
 /// @return true if the list holds it (not for "all").
 bool names(const json& choice, const std::string& path) {
 	return choice.is_array() && std::ranges::find(choice, json(path)) != choice.end();
+}
+
+/// Finds a model the commit changed that a later commit changed too: its records follow its fields and its
+/// migrations, so it is never undone part of the way.
+/// @param then The commit's document.
+/// @param now main's head's.
+/// @param before The commit's first parent's.
+/// @return The model's name, or "" if there is none.
+std::string changedModel(const json& then, const json& now, const json& before) {
+	const auto modelOf = [](const json& document, const std::string& name) {
+		const auto models = document.find("models");
+		if(models == document.end() || !models->is_object() || !models->contains(name)) return json();
+		return (*models)[name];
+	};
+	std::set<std::string> names;
+	for(const json* side : {&then, &before})
+		if(const auto models = side->find("models"); models != side->end() && models->is_object())
+			for(const auto& [name, model] : models->items()) names.insert(name);
+	for(const std::string& name : names) {
+		const json was = modelOf(then, name), is = modelOf(now, name), had = modelOf(before, name);
+		if(was == had || is.is_null()) continue; // the commit left it alone, or a later change removed it
+		if(!detail::merge(was, is, had).clean()) return name;
+	}
+	return {};
 }
 
 /// Finds what is wrong with the choices themselves, before any merge.
@@ -216,13 +239,12 @@ Repository::UndoWork Repository::workOutUndo(const json& revision, std::string_v
 	json thenStorage, beforeStorage; // only where the document is rebuilt: a snapshot and main's head are read in place
 	const json& then = documentAt(target, thenStorage);
 	const json& before = documentAt(objects_.at(target.parents.front()), beforeStorage);
-	detail::TakenOut taken = detail::takeOut(then, mainDocument(), before);
-	if(const std::string& model = taken.model; !model.empty()) {
+	if(const std::string model = changedModel(then, mainDocument(), before); !model.empty()) {
 		const int number = newestChange("/models/" + detail::escapeKey(model), target);
 		return blocked((number > 0 ? "revision " + std::to_string(number) : std::string("a later revision")) +
 		               " changed the model '" + model + "' after it: undo that first");
 	}
-	MergeResult& merged = taken.merged;
+	MergeResult merged = detail::merge(then, mainDocument(), before);
 	sortConflicts(work, merged.conflicts);
 	traceLater(work);
 	if(const std::string unknown = unknownChoice(options, work.conflicts); !unknown.empty()) return blocked(unknown);
@@ -234,8 +256,8 @@ Repository::UndoWork Repository::workOutUndo(const json& revision, std::string_v
 	for(const json& path : work.dropped) dropped.insert(path.get<std::string>());
 	MergeOptions settle;
 	settle.takeProposal = [&dropped](const std::string& path) { return dropped.contains(path); };
-	work.document = dropped.empty() ? std::move(merged.merged)
-	                                : detail::takeOut(then, mainDocument(), before, settle).merged.merged;
+	work.document =
+	    dropped.empty() ? std::move(merged.merged) : detail::merge(then, mainDocument(), before, settle).merged;
 	work.patch = detail::delta(mainDocument(), work.document);
 	undoState(work);
 	if(options.then.is_array()) {

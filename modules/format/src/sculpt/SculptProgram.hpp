@@ -1,9 +1,9 @@
 #pragma once
 
 /// @file
-/// The program's half of Sculpt and Wire's edits (SculptEdits.hpp): the definition text that writes a part, edited
-/// as a person would edit it (lisp/Edit.hpp), re-built and checked against the tree the same gesture gives a JSON
-/// document before it is offered. Callers: SculptEdits.cpp and SculptStyle.cpp.
+/// The program's half of Sculpt's edits (SculptEdits.hpp): the definition text that writes a part, edited as a person
+/// would edit it (lisp/Edit.hpp), re-built and checked against the tree the same gesture gives a JSON document before
+/// it is offered. Callers: SculptEdits.cpp and SculptStyle.cpp.
 
 #include "SculptEdits.hpp"
 
@@ -24,15 +24,6 @@ struct Part {
 	const json* node = nullptr;     ///< Its node there.
 	const json* siblings = nullptr; ///< Its parent's children there, itself among them; null for a key's part off them.
 	std::size_t index = 0;          ///< Its place among them.
-};
-
-/// What a filter wire writes (planFilterWire()).
-struct WireChange {
-	const Part* text = nullptr; ///< The text's part.
-	const Part* list = nullptr; ///< The collection's part.
-	std::string state{};        ///< The state value it adds for the text to write, or "" when the text writes one.
-	std::string binding{};      ///< What the text writes, as its `bind` says ("state.search").
-	std::string filter{};       ///< The collection's `filter` ("{{state.search}}").
 };
 
 /// A keyword's new value on one part's form (programKeyword()).
@@ -118,21 +109,11 @@ struct WrittenValue {
 /// The plan for definitions' new texts, if the program they make builds the tree the gesture's JSON plan expects.
 /// @param documents The document.
 /// @param texts The new texts, by file and definition.
-/// @param added Entries to add, by file and definition: a new state value's, or new tokens.
 /// @param asJson The gesture's JSON plan.
 /// @param parts The addresses the gesture is about, for a request.
-/// @return The plan, its patch replacing the texts and adding the entries; or a request.
+/// @return The plan, its patch replacing the texts; or a request.
 [[nodiscard]] SculptPlan landed(const SculptDocuments& documents,
                                 const std::map<std::pair<std::string, std::string>, std::string>& texts,
-                                const std::map<std::pair<std::string, std::string>, std::string>& added,
                                 SculptPlan asJson, std::vector<std::string> parts);
-
-/// Plans a filter wire in a program: a `defstate` for the text when it writes none, its `:bind`, and the
-/// collection's `:filter`.
-/// @param documents The document.
-/// @param change What the wire writes.
-/// @param asJson The plan the gesture is in a JSON document: its patch gives the tree expected, its text the message.
-/// @return The plan, or a request when the text can't take it.
-[[nodiscard]] SculptPlan programWire(const SculptDocuments& documents, const WireChange& change, SculptPlan asJson);
 
 } // namespace affresco::format

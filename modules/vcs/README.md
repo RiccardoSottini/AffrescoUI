@@ -99,14 +99,6 @@ Everything else a user needs is in `core/VersionControl.hpp` (the interface and 
   Objects and packs are verified against their hashes when they are loaded, a file larger than 64 MiB is refused,
   and one program at a time writes a history folder (a lock the system releases if the program dies). Version 1
   histories still load.
-- **Layers are a view, never storage** (`src/layers/`, VERSION_CONTROL.md, "Layers: the history as a stack").
-  `layers()` groups `main`'s commits by author (the person's gestures apart from their other commits, a merge counted
-  as its proposal's author's, an undo joined to what it undid), then adds a layer per open proposal; it is worked out
-  once from `main`, then one step per new commit, and rebuilds no document. `composeLayers(view)` takes each hidden
-  layer out run by run, newest first, each run one three-way merge through the same merge core as an undo, keeping
-  the later value at a conflict (an overlap), then merges the shown proposals on top. It is read-only: no commit, no
-  state change, no message. A run that changed a model makes its layer unhideable. The result is cached by `main`'s
-  head and the view; the empty view does nothing.
 
 ## Assets, run steps and attachments
 
@@ -224,8 +216,6 @@ src/
     RepositoryHistory.cpp   writing and loading objects and refs, every hash checked
     RepositoryChanges.cpp   the log, and exporting, checking and importing change sets
     RepositoryUndo.cpp      undoing an earlier commit: the plan, the choices, the undo mark
-  layers/                   the history seen as a stack of layers (VERSION_CONTROL.md, "Layers")
-    RepositoryLayers.cpp    layers() and composeLayers(): the layers by author, the document without hidden runs
   CompositionProofRevision.hpp / .cpp   the revision that installs a feature from another app
   Reasons.hpp               an error's reason without its prefix, for messages that wrap it
   Sha256.hpp                SHA-256 (forwards to core's Sha256.hpp)

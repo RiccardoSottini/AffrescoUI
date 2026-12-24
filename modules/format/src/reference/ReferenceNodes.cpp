@@ -342,7 +342,7 @@ constexpr auto commonTable = std::to_array<KeyReference>({
     {"filter", R"json({"type": "string", "description": "Text, or a {{binding}} to one"})json",
 	 "On a repeat, or a `list`, `table` or `tree` (or the node a repeat fills): a text, usually bound to an input "
 	 "(`\"{{state.search}}\"`); when not empty, only the items whose title, description or tags (their `shape`) "
-	 "contain it, ignoring case, are shown (a person's Wire gesture writes it).",
+	 "contain it, ignoring case, are shown.",
 	 "behaviour"},
     {"when", R"json({"description": "Build the node only if truthy"})json",
 	 "Build the node only if the value is truthy.", "behaviour"},

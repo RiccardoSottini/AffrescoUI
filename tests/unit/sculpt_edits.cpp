@@ -1,23 +1,19 @@
 /// @file
-/// Sculpt, Wire and Style's gestures as revisions (Screen::sculpt()): a part moved among its siblings, parts tucked
-/// and brought back, a text wired to a list's filter, parts made translucent, raised or given momentum, each one
-/// revision by the person, in a JSON document as compact operations and in a program as its definitions' text; a
-/// part neither writes literally is a request for the assistant; and undo gives the document back byte for byte. Over
-/// test screens in both notations and over Flow.
+/// Sculpt and Style's gestures as revisions (Screen::sculpt()): a part moved among its siblings, parts tucked and
+/// brought back, parts made translucent, raised or given momentum, each one revision by the person, in a JSON document
+/// as compact operations and in a program as its definitions' text; a part neither writes literally is a request for
+/// the assistant; and undo gives the document back byte for byte. Over test screens in both notations and over Flow.
 
 #include <affresco/affresco.hpp>
 #include <affresco/lisp/Document.hpp>
 
-#include "Headless.hpp"
 #include "Picks.hpp"
 #include "SculptEdits.hpp"
 #include "SculptStyle.hpp"
 
 #include <doctest/doctest.h>
 
-#include <algorithm>
 #include <filesystem>
-#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -114,39 +110,6 @@ json nodeOf(affresco::Screen& screen, std::string_view id) {
 	REQUIRE(pointer.has_value());
 	return document.at(json::json_pointer(pointer.value_or(std::string())));
 }
-
-/// Where the test screen's repeat of cards is written, as the host's Wire names a collection (Runtime::wireAt()).
-constexpr std::string_view cardsRepeat = "/root/children/3/children/0";
-
-/// The node a wire to the cards filters: the repeat's own in JSON; in the program, which makes the repeat by a
-/// call, the column it is the only child of.
-/// @param screen The screen.
-/// @param lisp Whether it is the program.
-/// @return The node.
-json filteredNode(affresco::Screen& screen, bool lisp) { return nodeOf(screen, lisp ? "cards" : "card"); }
-
-/// An address as a wire's message quotes it: cut at 64 bytes, then "...".
-/// @param address The address.
-/// @return It, quoted.
-std::string quoted(const std::string& address) {
-	return address.size() <= 64 ? address : address.substr(0, 64) + "...";
-}
-
-/// A screen built in a headless window, as the host shows it: its collections, which a wire is checked against,
-/// are there.
-struct Shown {
-	affresco::detail::ManualClock clock{};    ///< The window's clock.
-	std::unique_ptr<affresco::Window> window; ///< The window.
-	affresco::Screen screen;                  ///< The screen, built in it.
-
-	/// Builds the screen in a new window, and draws once.
-	/// @param made The screen.
-	explicit Shown(affresco::Screen made)
-	    : window(affresco::detail::createHeadlessWindow(400, 300, clock)), screen(std::move(made)) {
-		screen.build(*window);
-		window->render();
-	}
-};
 
 /// The ids of a node's children in the document as built.
 /// @param screen The screen.
@@ -284,47 +247,6 @@ TEST_CASE("sculpt edits: tuck and untuck set and remove the key, in either notat
 	}
 }
 
-TEST_CASE("sculpt edits: a wire binds the text to a new state value when it writes none, and filters the list") {
-	for(const bool lisp : {false, true}) {
-		INFO((lisp ? "lisp" : "json"));
-		Shown shown(cardsScreen(lisp));
-		affresco::Screen& screen = shown.screen;
-		const Gesture wire{.kind = GestureKind::Wire,
-		                   .wire = {.from = "#search", .to = std::string(cardsRepeat), .behaviour = "filter"}};
-		landsAndUndoes(screen, wire, "Sculpt: wired #search to " + std::string(cardsRepeat) + " (filter)", [&] {
-			CHECK(nodeOf(screen, "search")["bind"] == "state.search2"); // "search" is taken
-			CHECK(filteredNode(screen, lisp)["filter"] == "{{state.search2}}");
-			CHECK(screen.versions().state().value("search2", json()) == "");
-		});
-		REQUIRE(screen.sculpt(wire).outcome == SculptOutcome::Landed);
-		refused(screen, wire); // wired so already
-		Gesture sort = wire;
-		sort.wire.behaviour = "sort";
-		refused(screen, sort);
-		refused(screen, {.kind = GestureKind::Wire, .wire = {.from = "#cards", .to = "#cards", .behaviour = "filter"}});
-		refused(screen, {.kind = GestureKind::Wire,
-		                 .wire = {.from = "#a",
-		                          .to = std::string(cardsRepeat),
-		                          .behaviour = "filter"}}); // a label isn't a text input
-		refused(screen,
-		        {.kind = GestureKind::Wire, .wire = {.from = "#search", .to = "#buttons", .behaviour = "filter"}});
-	}
-}
-
-TEST_CASE("sculpt edits: a wire from a text that writes a value filters by it, and adds nothing else") {
-	std::string text(cardsJson);
-	text.replace(text.find(R"("type": "textarea")"), 18, R"("type": "textarea", "bind": "state.search")");
-	Shown shown(affresco::Screen::fromString(text));
-	affresco::Screen& screen = shown.screen;
-	landsAndUndoes(
-	    screen,
-	    {.kind = GestureKind::Wire, .wire = {.from = "#search", .to = std::string(cardsRepeat), .behaviour = "filter"}},
-	    "Sculpt: wired #search to " + std::string(cardsRepeat) + " (filter)", [&] {
-		    CHECK(nodeOf(screen, "card")["filter"] == "{{state.search}}");
-		    CHECK_FALSE(screen.versions().state().contains("search2"));
-	    });
-}
-
 TEST_CASE("sculpt edits: a part not written literally is a request for the assistant, with its pick") {
 	for(const bool lisp : {false, true}) {
 		INFO((lisp ? "lisp" : "json"));
@@ -390,25 +312,6 @@ TEST_CASE("sculpt edits: in the Plan mode a gesture waits as a proposal, and mai
 	CHECK(screen.versions().sourceDocument().dump() == before);
 }
 
-TEST_CASE("sculpt edits: a wire writes what the format describes, its new state named apart from the live state") {
-	for(const bool lisp : {false, true}) {
-		INFO((lisp ? "lisp" : "json"));
-		Shown shown(cardsScreen(lisp));
-		affresco::Screen& screen = shown.screen;
-		std::string error;
-		REQUIRE_MESSAGE(screen.applyRevision(R"({"message": "a live value", "set": {"/state/search2": "x"}})", &error),
-		                error);
-		landsAndUndoes(screen,
-		               {.kind = GestureKind::Wire,
-		                .wire = {.from = "#search", .to = std::string(cardsRepeat), .behaviour = "filter"}},
-		               "Sculpt: wired #search to " + std::string(cardsRepeat) + " (filter)", [&] {
-			               CHECK(nodeOf(screen, "search")["bind"] == "state.search3"); // search2 is live
-			               CHECK(filteredNode(screen, lisp)["filter"] == "{{state.search3}}");
-			               CHECK(screen.versions().state().value("search2", json()) == "x");
-		               });
-	}
-}
-
 TEST_CASE("sculpt edits: Flow, in both notations: move and tuck a detail action, and undo") {
 	for(const std::string notation : {"json", "lisp"}) {
 		INFO(notation);
@@ -423,50 +326,6 @@ TEST_CASE("sculpt edits: Flow, in both notations: move and tuck a detail action,
 		} else {
 			asked(screen, move, {"#detailMore"}); // views' calls make some of its siblings
 		}
-	}
-}
-
-TEST_CASE(
-    "sculpt edits: Flow, as the host does: a wire drawn from the search to a card filters the cards, and undoes") {
-	for(const std::string notation : {"json", "lisp"}) {
-		INFO(notation);
-		const affresco::detail::ManualClock clock;
-		const std::unique_ptr<affresco::Window> window = affresco::detail::createHeadlessWindow(1200, 800, clock);
-		affresco::Screen screen = flowScreen(notation);
-		screen.build(*window);
-		window->render();
-		screen.runAction("focusSearch", window->root()); // as its button does: the search shows
-		window->render();
-		const affresco::Panel* search = screen.find("search");
-		const affresco::Panel* cards = screen.find("cards");
-		REQUIRE(search);
-		REQUIRE(cards);
-		REQUIRE_FALSE(cards->children().empty());
-		const std::optional<affresco::format::WireAt> wire = screen.wireAt(*search, *cards->children().front());
-		REQUIRE(wire.has_value());
-		const affresco::format::WireAt& ends = wire.value();
-		INFO(std::string("from " + ends.from + " to " + ends.to));
-		REQUIRE(std::ranges::any_of(ends.offers, [](const auto& offer) { return offer.behaviour == "filter"; }));
-		const Gesture gesture{.kind = GestureKind::Wire,
-		                      .wire = {.from = ends.from, .to = ends.to, .behaviour = "filter"}};
-		if(notation == "lisp") {
-			// Flow's program makes the cards in one view shared by the board and the compact form (column-body): a
-			// filter written there would filter both, more than the gesture shows, so it is asked about, not dropped
-			const SculptResult asked = screen.sculpt(gesture);
-			CHECK(asked.outcome == SculptOutcome::Ask);
-			CHECK(asked.request.find("builds something else") != std::string::npos);
-			continue;
-		}
-		// The search writes state.query already: only a filter is set, on the cards' repeat (the host may name the
-		// columns' one, the cards grouped by column), or in the program on the stack the repeat's call is the only
-		// child of
-		landsAndUndoes(screen, gesture, "Sculpt: wired " + quoted(ends.from) + " to " + quoted(ends.to) + " (filter)",
-		               [&] {
-			               const json filtered = nodeOf(screen, "cards");
-			               const json& repeat = filtered["children"][0];
-			               CHECK((notation == "json" ? repeat : filtered)["filter"] == "{{state.query}}");
-			               CHECK_FALSE(screen.versions().state().contains("search2"));
-		               });
 	}
 }
 

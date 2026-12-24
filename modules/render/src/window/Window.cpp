@@ -7,12 +7,10 @@
 #include "Confirmation.hpp"
 #include "Frame.hpp"
 #include "Headless.hpp"
-#include "LayerMarks.hpp"
 #include "Picking.hpp"
 #include "Sculpting.hpp"
 #include "Sketching.hpp"
 #include "Toolboxing.hpp"
-#include "WiresLayer.hpp"
 
 #include "paint/GeometryCache.hpp"
 #include "paint/Renderer.hpp"
@@ -95,10 +93,8 @@ Window::~Window() {
 	choosing_.reset();  // and so does a choice, and the mark
 	sculpting_.reset(); // and sculpting
 	marking_.reset();
-	toolbox_.reset(); // and so does the Toolbox
-	frame_.reset();   // and the frame
-	layerMarks_.reset();
-	wiring_.reset();
+	toolbox_.reset();       // and so does the Toolbox
+	frame_.reset();         // and the frame
 	accessibility_.reset(); // before the panels it reads go
 	// GL objects owned by the renderer are deleted in this window's context
 	if(native_) native_->makeCurrent();
@@ -352,10 +348,8 @@ void Window::updateLayout() {
 		fullscreenHint_->layout(Rect{left, 24.0f, left + size.x, 24.0f + size.y}, area, Vec2{width, height}, true);
 		drawn_.push_back(fullscreenHint_.get());
 	}
-	layoutLayerMarks(); // the layer marks, above the app and below every tool
 	layoutInspection();
 	layoutSculpt();  // above every overlay and the inspection layer, below a pick
-	layoutWires();   // above every overlay and the inspection layer, below the pick
 	layoutSketch();  // and a drawing, below the pick too
 	layoutPick();    // above every overlay and the inspection layer, below the question
 	layoutChoice();  // so is a choice, and the mark

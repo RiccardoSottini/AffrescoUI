@@ -8,7 +8,6 @@
 #include "Sculpting.hpp"
 #include "Sketching.hpp"
 #include "Toolboxing.hpp"
-#include "WiresLayer.hpp"
 
 #include "paint/GeometryCache.hpp"
 #include "paint/RetainedGeometry.hpp"
@@ -111,8 +110,7 @@ void Window::routeKey(const KeyEvent& event) {
 	} else if(choosing_) { // and while choosing, the choice
 		chooseKey(event);
 	} else if(tool_ != Tool::Use || sculpting_) { // with a tool on, the app is clay: its keys go to the tool
-		if(wireKey(event)) {
-		} else if(sculpting_) sculptKey(event); // sculpting's own: no panel and no binding of the screen hears it
+		if(sculpting_) sculptKey(event);          // sculpting's own: no panel and no binding of the screen hears it
 		else onToolKey(event);
 	} else {
 		if(focused_ && focused_->isShown()) focused_->keyEvent(event);
@@ -183,7 +181,7 @@ void Window::routeMouseMove(Vec2 position) {
 }
 
 void Window::toolMove(Vec2 position) {
-	if(wireMove(position) || asking_) return;
+	if(asking_) return;
 	if(sculpting_) sculptMove(position); // only sculpting hears the move
 	else onToolMouseMove(MouseMoveEvent{position});
 }
@@ -199,8 +197,7 @@ void Window::routeMouseButton(const MouseButtonEvent& event) {
 	} else if(choosing_) { // and while choosing, only the choice
 		chooseButton(event);
 	} else if(!asking_ && (tool_ != Tool::Use || sculpting_)) { // with a tool on, the tool hears it: no focus, no hover
-		if(wireButton(event, hit)) {                            // a wire drawn reaches no panel
-		} else if(sculpting_) sculptButton(event);              // and while sculpting, only sculpting
+		if(sculpting_) sculptButton(event);                     // and while sculpting, only sculpting
 		else onToolMouseButton(event);
 	} else if(asking_ || !markButton(event)) { // the mark's own click reaches no panel
 		const ForgottenWatch watch(*this);
@@ -346,7 +343,6 @@ void Window::forget(const Panel& panel) noexcept {
 	if(picking_) forgetInPick(panel);
 	if(sketching_ || !sketchResults_.empty()) forgetInSketch(panel);
 	if(sculpting_) forgetInSculpt(panel);
-	if(wiring_ && wiring_->from == &panel) wiring_->from = nullptr; // the line being drawn is dropped
 	for(PickResult& result : pickResults_)
 		if(result.panel == &panel) result.panel = nullptr;
 	std::erase(overlays_, &panel);

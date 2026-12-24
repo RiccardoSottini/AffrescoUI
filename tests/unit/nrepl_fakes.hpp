@@ -122,7 +122,7 @@ struct FakeHost {
 	affresco::net::EditorServerOptions options;     ///< The limits.
 	affresco::net::EditorShared shared;             ///< What the connections share.
 
-	/// Wires the host to this.
+	/// Connects the host to this.
 	FakeHost() {
 		options.version = "1.2.3";
 		host.console = &console;

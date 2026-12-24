@@ -3,7 +3,7 @@
 /// stand-in screen: the tool loop reads, revises and replies within its bounds, only the provider's origin is allowed,
 /// a missing key or a refused one is a reply without the key, claude-code retries a rejected revision once, and only
 /// the screen's own requests are taken; an undo of an earlier change reads its plan first, with tools or without, and
-/// a refused one comes back to the model; the rules say portals and layers are the person's. No real API is called.
+/// a refused one comes back to the model; the rules say portals are the person's. No real API is called.
 
 #include "AgentHarness.hpp"
 #include "Helpers.hpp"
@@ -276,29 +276,6 @@ TEST_CASE("intelligence agent: the rules say how to make a part translucent, rai
 		CHECK(said.contains(":drag {:data ... :momentum true :spring gentle}") == isProgram);
 		REQUIRE(harness.revisions.size() == 1);
 		CHECK(harness.revisions[0]["set"]["#card/drag/spring"] == "gentle");
-	}
-}
-
-// Layers are the person's view (VERSION_CONTROL.md, "Layers"): the assistant is told, in both notations, that the
-// person may hide its changes to compare, that its proposals show as pending layers, and that an eye lands nothing
-TEST_CASE("intelligence agent: the rules say layers are the person's view, and an eye lands no proposal") {
-	const json program = {
-	    {"root", {{"id", "page"}}},
-	    {"program", {{"app.lisp", {{"page", "(defscreen page (column#page (label#title :text \"Title\")))"}}}}}};
-	for(const bool isProgram : {false, true}) {
-		CAPTURE(isProgram);
-		Harness harness("claude-code", "opus");
-		if(isProgram) harness.document = program;
-		harness.claudeAnswers = {R"({"reply": "Your proposal is waiting for a reviewer."})"};
-		const json reply = harness.ask("Why can't I see your change?");
-		CHECK(reply["text"] == "Your proposal is waiting for a reviewer.");
-		REQUIRE(harness.claudeRuns == 1);
-		const std::string& said = harness.claudeInputs[0];
-		CHECK(said.find("the person can hide your changes as a layer to compare") != std::string::npos);
-		CHECK(said.find("your proposals show as pending layers") != std::string::npos);
-		CHECK(said.find("never ask them to land one by its eye") != std::string::npos);
-		CHECK(said.find("no tool changes it") != std::string::npos);
-		CHECK(harness.revisions.empty()); // an answer, not a change
 	}
 }
 

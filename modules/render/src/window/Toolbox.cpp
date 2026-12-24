@@ -1,13 +1,12 @@
 /// @file
 /// Window::setTool(): the Toolbox, what the person's own pointer and keys do to the app; detail::ToolStrip, the strip
 /// the window draws for it, its keys and clicks, and the corner mark that says a tool is on. Where the app hears
-/// nothing while a tool is on is WindowInput.cpp's routing; what Wire draws and does is Wires.cpp's.
+/// nothing while a tool is on is WindowInput.cpp's routing.
 
 #include "Picking.hpp"
 #include "Sculpting.hpp"
 #include "Sketching.hpp"
 #include "Toolboxing.hpp"
-#include "WiresLayer.hpp"
 
 #include "affresco/render/TextArea.hpp"
 #include "affresco/render/TextEditor.hpp"
@@ -199,7 +198,7 @@ void Window::setTool(Tool tool) {
 	const bool wasSketching = sketching_ != nullptr;
 	onToolChanged(tool);
 	if(tool_ != tool) return;
-	if(tool == Tool::Forms || tool == Tool::Layers) { // its listener opened the choice or panel: its part is done
+	if(tool == Tool::Forms) { // its listener opened the choice: the tool has done its part
 		setTool(Tool::Use);
 		return;
 	}
@@ -364,8 +363,8 @@ bool Window::toolboxShortcut() {
 }
 
 bool Window::toolboxEscape() {
-	// A drag or a stroke in Sculpt, or a wire being drawn, hears Escape first: it drops that, not the tool
-	const bool underWay = (sculpting_ && (sculpting_->pressed || sculpting_->erasing)) || (wiring_ && wiring_->from);
+	// A drag or a stroke in Sculpt hears Escape first: it drops that, not the tool
+	const bool underWay = sculpting_ && (sculpting_->pressed || sculpting_->erasing);
 	if(underWay || (tool_ == Tool::Use && !toolboxOpen())) return false;
 	if(tool_ != Tool::Use) setTool(Tool::Use);
 	else setToolboxOpen(false);

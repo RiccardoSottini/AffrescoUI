@@ -195,26 +195,6 @@ std::unique_ptr<Portals> openPortals(affresco::Application& application, affresc
 	return portals;
 }
 
-/// The app's layers, their view kept beside its lenses (layersFile()), their panel and exploded view the host's own
-/// screens.
-/// @param application The application.
-/// @param screen The app's screen.
-/// @param window Its main window.
-/// @param opened The app.
-/// @param options The command line (its data folder).
-/// @return Them, the view kept not shown yet (Layers::restore()).
-std::unique_ptr<Layers> openLayers(affresco::Application& application, affresco::Screen& screen,
-                                   affresco::Window& window, const Opened& opened, const Options& options) {
-	const std::filesystem::path screens = assetsDirectory() / "shared" / "host";
-	return std::make_unique<Layers>(
-	    Layers::Link{.application = application,
-		             .screen = screen,
-		             .main = window,
-		             .file = layersFile(options.dataDir, opened.manifest.id, opened.location), // beside its portals
-		             .panel = hostScreenFile(screens, layersScreen, opened.entry),
-		             .exploded = hostScreenFile(screens, explodedScreen, opened.entry)});
-}
-
 /// With --nrepl, lets nREPL clients connect to the app's program (Screen::listenEditor()), and keeps the port
 /// in .nrepl-port in the app's folder while it runs.
 /// @param screen The app's screen, with its window.
@@ -320,7 +300,6 @@ Session::~Session() { close(); }
 
 void Session::openTools(const Opened& opened, const Options& options, [[maybe_unused]] PortalCount& portalCount) {
 	lenses_ = openLenses(*screen_, *window_, opened, options);
-	wiring_ = std::make_unique<Wiring>(*screen_, *window_);
 	sculpt_ = std::make_unique<Sculpt>(*screen_, *window_);
 	draw_ = std::make_unique<Draw>(*screen_, *window_);
 	forms_ = openForms(*screen_, *window_, opened, options);
@@ -329,14 +308,7 @@ void Session::openTools(const Opened& opened, const Options& options, [[maybe_un
 	if(!options.file.empty()) // an app's, never the Launcher's (P7)
 		portals_ = openPortals(application_, *screen_, *window_, opened, options, portalCount);
 #endif
-#ifndef __EMSCRIPTEN__          // the panel is a window of its own
-	if(!options.file.empty()) { // an app's, never the Launcher's, which has no history of its own
-		layers_ = openLayers(application_, *screen_, *window_, opened, options);
-		layers_->restore(); // before the first frame
-	}
-#endif
-	toolbox_ = std::make_unique<Toolbox>(*screen_, *window_, lenses_.get(), forms_.get(), portals_.get(), style_.get(),
-	                                     layers_.get());
+	toolbox_ = std::make_unique<Toolbox>(*screen_, *window_, lenses_.get(), forms_.get(), portals_.get(), style_.get());
 	if(portals_) // reopened at their places once the loop runs, the app built
 		application_.post([this, alive = std::weak_ptr<bool>(alive_)] {
 			if(!alive.expired() && portals_) portals_->restore();
@@ -348,13 +320,11 @@ void Session::close() noexcept {
 	editorPort_.reset(); // the port file first, then the server with the screen
 #endif
 	toolbox_.reset(); // before the choosers it opens
-	layers_.reset();  // their windows before the main one they share
 	portals_.reset(); // their portals before the screen, their windows before the main one they share
 	style_.reset();
 	forms_.reset();
 	draw_.reset();
 	sculpt_.reset();
-	wiring_.reset();
 	lenses_.reset();
 	changes_.reset();
 	screen_.reset();

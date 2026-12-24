@@ -5,24 +5,15 @@
 #include "Composition.hpp"
 #include "FormSection.hpp"
 #include "LensNodes.hpp"
-#include "rules/ProgramRules.hpp"
 
-#include "affresco/core/Log.hpp"
-#include <affresco/lisp/Document.hpp>
-
-#include <algorithm>
 #include <cstddef>
-#include <exception>
 #include <utility>
 
 namespace affresco::format {
 
 ComposedVersions::ComposedVersions(VersionControl& inner) : inner_(inner) {
 	forwarded_ = {inner_.onDecision.connect([this](const Decision& decision) { onDecision(decision); }),
-	              inner_.onCommit.connect([this](const CommitInfo& commit) {
-		              onCommit(commit);
-		              if(layersChanged_) layersChanged_();
-	              }),
+	              inner_.onCommit.connect([this](const CommitInfo& commit) { onCommit(commit); }),
 	              inner_.onReviewChanged.connect([this] { onReviewChanged(); })};
 	recompose();
 	static_cast<void>(syncState());
@@ -56,91 +47,6 @@ json ComposedVersions::setForm(std::string form) {
 	form_ = std::move(form);
 	relens();
 	return before;
-}
-
-// A toggle is built as a revision is: the observer reads everything again, and what moved flies with Morph
-std::optional<std::string> ComposedVersions::setLayerView(LayerView view) {
-	// Only the fade moved: the documents were built when it started
-	if(view.hidden == layerView_.hidden && view.shown == layerView_.shown) {
-		layerView_ = std::move(view);
-		return std::nullopt;
-	}
-	Layering layers = layering(view, true);
-	if(layers.error) return layers.error;
-	const bool before = layered();
-	std::optional<LayerFade> fade = std::move(view.fade);
-	layerView_ = std::move(layers.view);
-	layerView_.fade = std::move(fade);
-	recompose(std::move(layers));
-	if(observer_ && (before || layered())) observer_->documentChanged();
-	return std::nullopt;
-}
-
-void ComposedVersions::setLayersDrawn(bool drawn) {
-	if(layersDrawn_ == drawn) return;
-	layersDrawn_ = drawn;
-	const bool before = layered();
-	recompose();
-	if(observer_ && (before || layered())) observer_->documentChanged();
-}
-
-// The models stay main's: the records are the live state, and following other models would change it
-ComposedVersions::Layering ComposedVersions::layering(const LayerView& view, bool strict) const {
-	Layering layers;
-	if(view.hidden.empty() && view.shown.empty()) return layers; // main's head: nothing listed, nothing merged
-	if(!layersDrawn_ || inner_.previewing() || inner_.previewedCommit()) { // a preview steps aside, the view kept
-		layers.view = view;
-		return layers;
-	}
-	const std::vector<LayerInfo> known = inner_.layers();
-	LayerView asked = keepHidden(view, known, strict, layers);
-	for(const int id : view.shown) {
-		const bool open = std::ranges::any_of(
-		    known, [id](const LayerInfo& layer) { return layer.kind == LayerKind::Proposal && layer.proposal == id; });
-		if(!open || std::ranges::find(layers.view.shown, id) != layers.view.shown.end()) continue;
-		layers.view.shown.push_back(id);
-		asked.shown.push_back(id);
-	}
-	if(!layers.error && (!asked.hidden.empty() || !asked.shown.empty())) buildLayers(asked, layers);
-	return layers;
-}
-
-// A layer the person can't hide is refused when they ask, and only left out once a revision made it so (it can't be
-// undone then)
-LayerView ComposedVersions::keepHidden(const LayerView& view, const std::vector<LayerInfo>& known, bool strict,
-                                       Layering& layers) {
-	LayerView asked; // what composeLayers() takes: the features hidden are composition's to leave out
-	for(const std::string& key : view.hidden) {
-		const auto found = std::ranges::find(known, key, &LayerInfo::key);
-		if(found == known.end() || found->kind == LayerKind::Proposal) continue; // a proposal is hidden unless shown
-		if(!found->hideable || found->kind == LayerKind::Base) {
-			if(strict) layers.error = found->why.empty() ? "\"" + key + "\" can't be hidden" : found->why;
-			continue;
-		}
-		if(std::ranges::find(layers.view.hidden, key) != layers.view.hidden.end()) continue;
-		layers.view.hidden.push_back(key);
-		if(key.starts_with(featureLayerPrefix)) layers.leftOut.insert(key.substr(featureLayerPrefix.size()));
-		else asked.hidden.push_back(key);
-	}
-	return asked;
-}
-
-void ComposedVersions::buildLayers(const LayerView& asked, Layering& layers) const {
-	LayerComposition composed = inner_.composeLayers(asked);
-	if(composed.error) {
-		layers.error = std::move(composed.error);
-		return;
-	}
-	try {
-		if(lisp::hasProgram(composed.document)) layers.document = *builtTree(composed.document);
-		else layers.document = std::move(composed.document);
-	} catch(const std::exception& error) {
-		layers.error = error.what();
-		return;
-	}
-	const json& main = inner_.document();
-	if(const auto models = main.find("models"); models != main.end()) layers.document["models"] = *models;
-	else layers.document.erase("models");
 }
 
 std::optional<json> ComposedVersions::documentAt(std::string_view revision) const {
@@ -179,49 +85,19 @@ void ComposedVersions::documentChangedWith(const DocumentChange& change) {
 	if(observer_) observer_->documentChangedWith(passed);
 }
 
-// A shown proposal that closed (accepted or rejected) goes from the view: rejecting one changes no document, so the
-// view is built again here
 void ComposedVersions::proposalsChanged() {
-	if(!layerView_.shown.empty()) {
-		const std::vector<ProposalInfo> open = inner_.proposals();
-		if(!std::ranges::all_of(layerView_.shown,
-		                        [&open](int id) { return std::ranges::contains(open, id, &ProposalInfo::id); })) {
-			const bool before = layered();
-			recompose();
-			if(observer_ && (before || layered())) observer_->documentChanged();
-		}
-	}
 	if(observer_) observer_->proposalsChanged();
-	if(layersChanged_) layersChanged_();
-}
-
-// The view follows main: each new head is shown through it, a layer that went away (a proposal accepted) left out
-void ComposedVersions::recompose() {
-	Layering layers = layering(layerView_, false);
-	if(layers.error) { // the layers don't compose on this head: main's head is shown, the features hidden still hidden
-		affresco::log(LogLevel::Warning, "AffrescoUI layers: the view can't be shown: " + *layers.error);
-		layers.document = json();
-	} else {
-		layerView_.shown = layers.view.shown; // only the proposals still open, so the view never names a closed one
-	}
-	recompose(std::move(layers));
 }
 
 // The rules refuse a revision whose features don't fit, so the problems here are only ever of a document loaded
 // from disk: its features that don't fit are left out, and the checker's findings say why
-void ComposedVersions::recompose(Layering layers) {
-	layered_ = std::move(layers.document);
-	leftOut_ = std::move(layers.leftOut);
-	const json& source = layered_.is_null() ? inner_.document() : layered_;
-	const bool composes = needsComposition(source);
-	composing_ = composes || layered();
+void ComposedVersions::recompose() {
+	composing_ = needsComposition(inner_.document());
 	merged_.clear();
 	if(!composing_) {
 		composed_ = json();
-	} else if(!composes) {
-		composed_ = source;
 	} else {
-		Composition composition = compose(source, leftOut_);
+		Composition composition = compose(inner_.document());
 		composed_ = std::move(composition.screen);
 		merged_ = std::move(composition.merged);
 	}
@@ -235,9 +111,7 @@ void ComposedVersions::recompose(Layering layers) {
 void ComposedVersions::relens() {
 	lensed_ = json();
 	if(lenses_.empty() && form_.empty()) return;
-	// Through a view of the layers too: a collection a hidden layer took out or moved comes back with it, so its lens
-	// keeps its address and waits, not drawn
-	const bool shown = inner_.previewing().has_value() || inner_.previewedCommit().has_value() || layered();
+	const bool shown = inner_.previewing().has_value() || inner_.previewedCommit().has_value();
 	using Moves = std::vector<std::pair<std::string, std::string>>;
 	const Moves moved = shown ? Moves{} : refind();
 	lensed_ = withLenses();

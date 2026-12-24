@@ -26,9 +26,6 @@
 - portals:    scripts over the target's own small app, and the templates' screens: portals opened and closed on
               parts, rows (by `id` and by `ref`) and a component's use, under list changes and revisions that move,
               wrap, delete and restore their parts.
-- layers:     scripts over the target's own small app: commits by the person, their gestures and an agent, proposals
-              opened, accepted and rejected, undos, layers hidden, shown and faded, and views as a forged layers file
-              writes them (keys that name no layer, closed proposals).
 - forms:      scripts over the target's own small app (three forms sharing their parts' ids): widths across each
               form's bound, forms added, changed and removed by revisions (reserved, long and odd names, nodes that
               aren't roots), pins of forms, of "auto" and of none, actions that pin, waits mid-morph; and a Tempo-like
@@ -508,26 +505,6 @@ def portals_seeds():
                                                      {"close": 0}]
         seeds.append(compact({"screen": screen, "steps": steps}).encode())
     return seeds
-
-
-def layers_seeds():
-    """Scripts for the layers target, over its built-in app (tests/fuzz/layers.cpp): the person's edits and gestures,
-    an agent's changes applied on its part and proposed elsewhere, proposals accepted and rejected, undos, and views:
-    layers hidden then shown, faded and released, and views as a forged layers file writes them."""
-    history = [{"person": ["title", "Hello"]}, {"agent": ["a", "Agent A"]}, {"agent": ["b", "Agent B"]},
-               {"gesture": ["c", 0]}, {"agent": ["statusBar", "Busy"]}, {"propose": ["note", "Proposed"]}]
-    scripts = [
-        history + [{"hide": 1}, {"hide": 2}, {"show": 1}, {"view": {}}],
-        history + [{"view": {"hidden": [1, 2, 3], "shown": [0]}}, {"person": ["d", "While hidden"]},
-                   {"accept": 0}, {"view": {}}],
-        history + [{"view": {"shown": [0, 1]}}, {"reject": 0}, {"wait": 16}, {"view": {"shown": [99, -1]}}],
-        history + [{"fade": [1, 0.2]}, {"fade": [1, 0.7]}, {"release": True}, {"fade": [2, 0.4]}, {"release": 0}],
-        history + [{"undo": 2}, {"hide": 1}, {"undo": 0}, {"tuck": "e"}, {"untuck": "e"}, {"view": {}}],
-        history + [{"view": {"hidden": ["revision:0", "gestures:user", "user", "agent", "feature:x", "proposal:1",
-                                        "", "\u0000", "x" * 300]}}, {"hide": 0}],
-        [{"view": {"hidden": [0]}}, {"fade": [0, 1]}, {"release": 1}, {"undo": 0}, {"accept": 0}],
-    ]
-    return [compact({"steps": steps}).encode() for steps in scripts]
 
 
 def forms_seeds():
@@ -1608,10 +1585,6 @@ def screen_targets(words):
         ("portals", portals_seeds(), words["layout"] + ["steps", "screen", "open", "close", "action", "event",
                                                         "revision", "move", "wrap", "delete", "undo", "restore",
                                                         "wait", "\"#task\"", "\"#ticket\"", "\"#counter\""]),
-        ("layers", layers_seeds(), words["layout"] + ["steps", "person", "agent", "propose", "gesture", "tuck",
-                                                      "untuck", "accept", "reject", "undo", "view", "hidden", "shown",
-                                                      "hide", "show", "fade", "release", "wait", "\"revision:0\"",
-                                                      "\"gestures:\"", "\"feature:\"", "\"proposal:\""]),
         ("forms", forms_seeds(), words["layout"] + ["steps", "screen", "revision", "action", "event", "width",
                                                     "height", "form", "drop", "pin", "wait", "when", "node",
                                                     "\"auto\"", "\"full\"", "\"tile\"", "\"mini\"",

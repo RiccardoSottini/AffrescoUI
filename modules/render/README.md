@@ -74,11 +74,11 @@ header exposes OpenGL, GLFW, FreeType, HarfBuzz or stb_image. Target: `affrescou
   (`routingOwnPress()`), and no panel and no window signal hears a key, a character, a move, a button or a drop; a
   scroll only scrolls. Points closer than 1.5 units to the last are dropped, and at most `maxSketchStrokes` strokes of
   `maxStrokePoints` points are kept. Enter or Done hands the drawing back; Escape, a right click, a question
-  (`confirm`), another tool and the window closing cancel it; `endSketch` ends it without calling back. One mode runs
-  at a time: `sketch()` returns 0 while a pick, a choice, sculpting or a question runs. Its layer lies above the wires
-  and below the pick, the Toolbox and the question, is never hit, and belongs to the pick layer, so pictures for agents
-  and tools never show it. The caller's previews are asked once per mark. Ink shown with `showInk` is the caller's:
-  never hit, and shown in pictures too.
+  (`confirm`), another tool and the window closing cancel it; `endSketch` ends it without calling back. One mode runs at
+  a time: `sketch()` returns 0 while a pick, a choice, sculpting or a question runs. Its layer lies above the tree and
+  below the pick, the Toolbox and the question, is never hit, and belongs to the pick layer, so pictures for agents and
+  tools never show it. The caller's previews are asked once per mark. Ink shown with `showInk` is the caller's: never
+  hit, and shown in pictures too.
 - **A parent owns its children** (`std::unique_ptr`); `parent()` and `window()` never own. Destroying a panel
   clears the window's focus, hover and capture if they point at it.
 - **Setters only mark what changed.** A setter stores a value only when it differs (`Panel::setProperty`), and then
@@ -91,9 +91,9 @@ header exposes OpenGL, GLFW, FreeType, HarfBuzz or stb_image. Target: `affrescou
   sizes (`measuredSize`) are kept until the panel changes. `Window::invalidate()` lays out and measures everything
   again. **A widget whose size or arrangement depends on anything else must call `invalidate()` when it changes.**
 - **The Toolbox is the person's.** `Window::setTool()` and the strip answer only the person's own keys and pointer;
-  while the tool is Sculpt or Wire no panel and no binding of the screen hears any input, and with `Tool::Use` the
-  window routes and draws exactly as without a Toolbox. A tucked panel (`Panel::setTucked()`) isn't laid out, drawn
-  or hit; with its drawer open it is placed after the drawer, ghosted.
+  while the tool is Sculpt no panel and no binding of the screen hears any input, and with `Tool::Use` the window routes
+  and draws exactly as without a Toolbox. A tucked panel (`Panel::setTucked()`) isn't laid out, drawn or hit; with its
+  drawer open it is placed after the drawer, ghosted.
 - **Layout costs what moved.** A container of 16 or more children keeps marks (`panel/ChildMarks.hpp`): the children
   marked since its last pass (a change at or below them, a child-list edit, a new arranged size), and what it gave
   them. When it gives them the same and none of them anchors to another panel, a pass visits only the marked children.
@@ -392,7 +392,6 @@ src/
   window/Toolbox.cpp       the Toolbox (Window::setTool()): its strip (Toolboxing.hpp), its keys, and the corner mark
   window/WindowPlacement.cpp where a window is on the desktop and whether it stays on top
   window/Frame.cpp         the frame a host draws around a window (Frame.hpp: its bar), its grip, controls and keys
-  window/Wires.cpp         the Wire tool's drag and its menu, and the wires drawn with Sculpt or Wire (WiresLayer.hpp)
   window/WindowInput.cpp   input routing (each event checked first), hover, capture, tooltips, the cursor
   window/Accessibility.cpp roles, accessible names, the tree, values, states, actions, finding by role or id
   Headless.hpp / .cpp      a headless window and a manual clock, for tests (internal)

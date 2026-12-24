@@ -107,13 +107,11 @@ affrescoui_file_dialogs(affrescoui_render)
 target_sources(affrescoui_render PRIVATE src/window/Accessibility.cpp src/window/Application.cpp src/window/Window.cpp
 	src/window/WindowPlacement.cpp src/window/Frame.cpp
 	src/window/WindowConfirm.cpp src/window/WindowInput.cpp src/window/WindowPick.cpp src/window/Choose.cpp
-	src/window/Toolbox.cpp src/window/Wires.cpp src/window/Sculpt.cpp src/window/SculptLayer.cpp
+	src/window/Toolbox.cpp src/window/Sculpt.cpp src/window/SculptLayer.cpp
 	src/window/WindowSketch.cpp src/window/SketchLayer.cpp)
 # Sketch: what strokes drawn with the Toolbox's Draw say, recognised on the device
 target_sources(affrescoui_render PRIVATE src/sketch/Measures.cpp src/sketch/Recognise.cpp src/sketch/Tidy.cpp)
 target_sources(affrescoui_render PRIVATE src/window/WindowOverlay.cpp)
-# The marks of the person's view of an app's layers: the corner mark and the overlaps' outlines (Window::setLayerMarks())
-target_sources(affrescoui_render PRIVATE src/window/LayerMarks.cpp)
 # Morph: changes to the tree animate by themselves, as a picture only
 target_sources(affrescoui_render PRIVATE src/morph/Morph.cpp src/morph/MorphCapture.cpp src/morph/MorphPlan.cpp
 	src/morph/MorphTick.cpp)

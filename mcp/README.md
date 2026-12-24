@@ -180,12 +180,11 @@ app as written, edits go to the app as written, and no tool applies or clears a 
 assistant writes the same text (`tests/intelligence/collections.json`, read by both tests).
 
 **Changes the person made by hand.** The person can change the app with the Toolbox while it runs: Sculpt moves a part
-or tucks parts away, Wire makes a text input filter a list (SCREEN_FORMAT.md, "The Toolbox"). Each gesture is an
-ordinary revision by the person (author `user`), with a message that says what it did ("Sculpt: moved save to place 1
-of its row", "Sculpt: tucked archive", "Sculpt: wired #search to #cards (filter)"), so an agent reads it the way it
-reads any other change: in `get_history`, a diff, blame, and the keys `tucked` and `filter` in the document
-`get_screen` returns. No tool makes a gesture or opens the Toolbox. A gesture the source can't take as a plain edit,
-on a part a `repeat`, a `map` or a view call builds, changes nothing: it goes to the app's built-in assistant as a
+or tucks parts away (SCREEN_FORMAT.md, "The Toolbox"). Each gesture is an ordinary revision by the person (author
+`user`), with a message that says what it did ("Sculpt: moved save to place 1 of its row", "Sculpt: tucked archive"), so
+an agent reads it the way it reads any other change: in `get_history`, a diff, blame, and the key `tucked` in the
+document `get_screen` returns. No tool makes a gesture or opens the Toolbox. A gesture the source can't take as a plain
+edit, on a part a `repeat`, a `map` or a view call builds, changes nothing: it goes to the app's built-in assistant as a
 request, a sentence with the parts' addresses ("Move this part to place 1 among its siblings (#delete, whose items a
 repeat makes from a list)"), and what the assistant writes is a proposal the person reviews.
 
@@ -201,9 +200,6 @@ is addressed by its JSON Pointer, `/forms/mini/node/children/0`, which revisions
 **Portals are the person's.** A part the person cut out into a window of its own (SCREEN_FORMAT.md, "Portals") shows
 in no tool, outline or picture, and no tool opens or closes one; asked to keep a part at hand, an agent points to the
 Toolbox's Cut out (Mod+T, then Mod+C) or proposes a pop-out button with a `portal` step.
-
-**Layers are the person's too.** The person may hide an agent's changes as a layer, or show its proposals as pending
-layers (SCREEN_FORMAT.md, "Layers"); every tool reads and draws `main` as it is, never that view, and no tool changes it.
 
 **Styling is the document's.** Unlike lenses, portals and layers, a part's `backdrop`, `elevation` and its drag's
 `momentum` and `spring` (SCREEN_FORMAT.md, "Backdrop, elevation and momentum") are in the outline, `get_source`, diffs

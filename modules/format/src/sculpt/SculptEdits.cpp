@@ -1,12 +1,11 @@
 /// @file
-/// The edits of Sculpt and Wire gestures (SculptEdits.hpp): finding each part where it is written, and the JSON
-/// document's half, compact RFC 6902 operations on its nodes. A program's half is SculptProgram.cpp.
+/// The edits of Sculpt gestures (SculptEdits.hpp): finding each part where it is written, and the JSON document's half,
+/// compact RFC 6902 operations on its nodes. A program's half is SculptProgram.cpp.
 
 #include "SculptEdits.hpp"
 
 #include "Picks.hpp"
 #include "SculptProgram.hpp"
-#include "affresco/format/Wires.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -20,7 +19,6 @@ namespace affresco::format {
 namespace {
 
 constexpr std::string_view programPrefix = "/program/"; ///< How a definition's address starts.
-constexpr std::size_t maxQuotedAddress = 64;            ///< The most bytes of an address a message quotes.
 
 /// A plan that does nothing, and says why.
 /// @param why The reason, a sentence for the person.
@@ -63,66 +61,6 @@ const json* objectAt(const json& document, const std::string& pointer) {
 std::string nameOf(const json& node) {
 	const std::string id = node.value("id", std::string());
 	return id.empty() ? node.value("type", std::string("part")) : id;
-}
-
-/// An address as a revision's message quotes it: cut at maxQuotedAddress bytes, as format::describeWire() does.
-/// @param address The address.
-/// @return It, or its start and "...".
-std::string quotedAddress(std::string_view address) {
-	return address.size() <= maxQuotedAddress ? std::string(address)
-	                                          : std::string(address.substr(0, maxQuotedAddress)) + "...";
-}
-
-/// The repeat whose rows a list shows: the repeat named, or, when it holds repeats, the nearest of them (the host
-/// names a list grouped by an outer repeat's rows, such as cards by column, where the outer one is written).
-/// @param documents The document.
-/// @param address The list: "#id" or a JSON Pointer.
-/// @return The address to filter: the inner repeat's JSON Pointer, or the address as given.
-std::string rowsRepeat(const SculptDocuments& documents, std::string_view address) {
-	std::optional<std::string> pointer = std::string(address);
-	if(address.starts_with('#')) pointer = nodePointer(*documents.built, address.substr(1));
-	if(!pointer) return std::string(address);
-	const json* node = objectAt(*documents.built, *pointer);
-	if(!node || !node->contains("repeat")) return std::string(address);
-	std::vector<std::pair<std::string, const json*>> level{{*pointer, node}};
-	while(!level.empty()) { // breadth first: the nearest repeat inside
-		std::vector<std::pair<std::string, const json*>> next;
-		for(const auto& [at, holder] : level) {
-			const auto children = holder->find("children");
-			if(children == holder->end() || !children->is_array()) continue;
-			for(std::size_t i = 0; i < children->size(); ++i) {
-				const json& child = (*children)[i];
-				if(!child.is_object()) continue;
-				const std::string childAt = at + "/children/" + std::to_string(i);
-				if(child.contains("repeat")) return childAt;
-				next.emplace_back(childAt, &child);
-			}
-		}
-		level = std::move(next);
-	}
-	return std::string(address);
-}
-
-/// The node a repeat is the only child of, for a filter a program can't write on the repeat itself (made by a
-/// `(repeat ...)` call, whose form is the rows', not the list's): the parent's `filter` narrows the rows the repeat
-/// makes there.
-/// @param documents The document.
-/// @param address The repeat's node: "#id" or a JSON Pointer.
-/// @return The parent's JSON Pointer, or std::nullopt if the node is no repeat or has siblings.
-std::optional<std::string> repeatsParent(const SculptDocuments& documents, std::string_view address) {
-	std::optional<std::string> pointer = std::string(address);
-	if(address.starts_with('#')) pointer = nodePointer(*documents.built, address.substr(1));
-	if(!pointer) return std::nullopt;
-	const json* node = objectAt(*documents.built, *pointer);
-	if(!node || !node->contains("repeat")) return std::nullopt;
-	const std::size_t slash = pointer->rfind('/');
-	const std::string children = pointer->substr(0, slash);
-	if(!children.ends_with("/children")) return std::nullopt;
-	std::string parent = children.substr(0, children.rfind('/'));
-	const json* holder = objectAt(*documents.built, parent);
-	const auto kids = holder ? holder->find("children") : json::const_iterator();
-	if(!holder || kids == holder->end() || !kids->is_array() || kids->size() != 1) return std::nullopt;
-	return parent;
 }
 
 /// The plan that ends a gesture, returned where a part was looked for (Found).
@@ -174,7 +112,7 @@ using Located = Found<Part>;
 /// What a gesture does to the part it finds (locate()).
 enum class Reach : std::uint8_t {
 	Place, ///< Moves or tucks it among its siblings: it must be one of a parent's children, and not a repeat's.
-	Key    ///< Sets a key of its own (a wire's `bind` or `filter`): any node, a repeat's included.
+	Key    ///< Sets a key of its own (a style's): any node, a repeat's included.
 };
 
 /// Finds a part's node, its parent's children and, in a program, the form that writes it.
@@ -267,32 +205,6 @@ std::string_view tuckRequest(std::size_t count, bool tucked) {
 	              : "Bring these parts back from their parents' More drawers";
 }
 
-/// Where a wire's filter goes for the list a gesture names: the nearest repeat inside it, or for a program, the node
-/// that repeat is the only child of (a call's repeat has the rows' form, not the list's).
-/// @param documents The document.
-/// @param to The list's address, as the gesture gives it.
-/// @return The address to locate.
-std::string wiredRows(const SculptDocuments& documents, std::string_view to) {
-	std::string rows = rowsRepeat(documents, to);
-	if(documents.source->contains("program"))
-		if(std::optional<std::string> parent = repeatsParent(documents, rows)) rows = std::move(*parent);
-	return rows;
-}
-
-/// The patch a filter wire writes: its new state value, if any, then its keys.
-/// @param built The built document.
-/// @param wire What the format says the wire writes (describeWire()).
-/// @return The JSON Patch.
-json wirePatch(const json& built, const WireRevision& wire) {
-	json patch = json::array();
-	if(!wire.state.empty() && !built.value("state", json()).is_object())
-		patch.push_back({{"op", "add"}, {"path", "/state"}, {"value", json::object()}});
-	if(!wire.state.empty()) patch.push_back({{"op", "add"}, {"path", "/state/" + wire.state}, {"value", ""}});
-	for(const WireKey& key : wire.keys)
-		patch.push_back({{"op", "add"}, {"path", key.address + "/" + key.key}, {"value", key.value}});
-	return patch;
-}
-
 } // namespace
 
 std::variant<Part, SculptPlan> keyPart(const SculptDocuments& documents, std::string_view address,
@@ -339,37 +251,6 @@ SculptPlan planTuck(const SculptDocuments& documents, std::span<const std::strin
 	SculptPlan plan{.step = SculptStep::Edit, .patch = std::move(patch), .text = std::move(text)};
 	if(documents.source->contains("program")) return programTuck(documents, changing, tucked, std::move(plan));
 	return plan;
-}
-
-SculptPlan planFilterWire(const SculptDocuments& documents, std::string_view from, std::string_view to,
-                          const WireOffered& offered) {
-	const std::string gesture =
-	    "Narrow the list " + std::string(to) + " to the items that contain what " + std::string(from) + " holds";
-	const Located text = locate(documents, from, gesture, Reach::Key);
-	if(!text) return text.error();
-	const Located list = locate(documents, wiredRows(documents, to), gesture, Reach::Key);
-	if(!list) return list.error();
-	if(text->pointer == list->pointer) return refusal("A wire joins two different parts.");
-	if(!offered || !offered(*text->node, *list->node))
-		return refusal("A wire filters a list by a text input, and these aren't one.");
-	// What the wire writes is the format's (Wires.hpp), on the parts found here: by their pointers, found once.
-	auto described = describeWire(*documents.built, text->pointer, list->pointer, "filter",
-	                              documents.liveState ? *documents.liveState : json());
-	if(const auto* why = std::get_if<std::string>(&described)) return refusal(*why);
-	const WireRevision& wire = std::get<WireRevision>(described);
-	const WireKey& filter = wire.keys.back();
-	if(list->node->value("filter", json()) == filter.value) return refusal("They are wired so already.");
-	SculptPlan plan{.step = SculptStep::Edit,
-	                .patch = wirePatch(*documents.built, wire),
-	                .text = "wired " + quotedAddress(from) + " to " + quotedAddress(to) + " (filter)"};
-	if(!documents.source->contains("program")) return plan;
-	const std::string binding = filter.form.substr(1); // `~state.search`: what the text writes
-	const WireChange change{.text = &*text,
-	                        .list = &*list,
-	                        .state = wire.state,
-	                        .binding = binding,
-	                        .filter = filter.value.get<std::string>()};
-	return programWire(documents, change, std::move(plan));
 }
 
 } // namespace affresco::format

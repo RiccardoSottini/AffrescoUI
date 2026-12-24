@@ -74,11 +74,6 @@ target_include_directories(affrescoui_fuzz_places PRIVATE ${PROJECT_SOURCE_DIR}/
 affrescoui_fuzzer(portals affrescoui)
 target_include_directories(affrescoui_fuzz_portals PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src # Headless.hpp
 	${PROJECT_SOURCE_DIR}/tests/unit ${PROJECT_SOURCE_DIR}/apps/shared) # MorphTwins.hpp, and the Templates.hpp it uses
-# Layers: scripts of commits by three authors, proposals, undos and views of the layers, beside a twin never viewed;
-# a view never moves the history, and the empty view shows main's head
-affrescoui_fuzzer(layers affrescoui)
-target_include_directories(affrescoui_fuzz_layers PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src # Headless.hpp
-	${PROJECT_SOURCE_DIR}/tests/unit ${PROJECT_SOURCE_DIR}/apps/shared) # MorphTwins.hpp, and the Templates.hpp it uses
 # Forms: scripts of widths, forms added, changed and removed by revisions, pins and actions, beside a twin kept at
 # its size; the choice stable for a size, and settled at the twin's size, the same panels
 affrescoui_fuzzer(forms affrescoui)

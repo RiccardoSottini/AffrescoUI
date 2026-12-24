@@ -1,8 +1,8 @@
 /// @file
-/// The program's half of Sculpt and Wire's edits (SculptProgram.hpp). A part is found by its id's origin
-/// (lisp::nodeOrigins()), its form edited in its definition's text (lisp/Edit.hpp), and the new section re-built: the
-/// gesture lands only if the tree it builds is the one the same gesture gives the tree as built, so a form a macro
-/// rewrites, or one built twice, is asked about instead of guessed.
+/// The program's half of Sculpt's edits (SculptProgram.hpp). A part is found by its id's origin (lisp::nodeOrigins()),
+/// its form edited in its definition's text (lisp/Edit.hpp), and the new section re-built: the gesture lands only if
+/// the tree it builds is the one the same gesture gives the tree as built, so a form a macro rewrites, or one built
+/// twice, is asked about instead of guessed.
 
 #include "SculptProgram.hpp"
 
@@ -190,14 +190,11 @@ SculptPlan askInstead(const SculptPlan& asJson, std::vector<std::string> parts, 
 }
 
 SculptPlan landed(const SculptDocuments& documents,
-                  const std::map<std::pair<std::string, std::string>, std::string>& texts,
-                  const std::map<std::pair<std::string, std::string>, std::string>& added, SculptPlan asJson,
+                  const std::map<std::pair<std::string, std::string>, std::string>& texts, SculptPlan asJson,
                   std::vector<std::string> parts) {
 	json patch = json::array();
 	for(const auto& [entry, text] : texts)
 		patch.push_back({{"op", "replace"}, {"path", entryPointer(entry.first, entry.second)}, {"value", text}});
-	for(const auto& [entry, text] : added)
-		patch.push_back({{"op", "add"}, {"path", entryPointer(entry.first, entry.second)}, {"value", text}});
 	if(!buildsAsExpected(documents, patch, asJson.patch))
 		return askInstead(asJson, std::move(parts), "the program builds something else from the edited text");
 	asJson.patch = std::move(patch);
@@ -224,7 +221,7 @@ SculptPlan programMove(const SculptDocuments& documents, const Part& part, std::
 	if(!literal || !aligned) return askInstead(asJson, {part.address}, "its siblings aren't all written out");
 	lisp::TextEdit moved = lisp::reorderChild(text, parentPlace, part.index, toIndex);
 	if(!moved.made()) return askInstead(asJson, {part.address}, moved.refusal);
-	return landed(documents, {{{written.file, written.definition}, std::move(moved.text)}}, {}, std::move(asJson),
+	return landed(documents, {{{written.file, written.definition}, std::move(moved.text)}}, std::move(asJson),
 	              {part.address});
 }
 
@@ -249,7 +246,7 @@ SculptPlan programKeyword(const SculptDocuments& documents, const std::vector<Ke
 	std::map<std::pair<std::string, std::string>, std::string> texts;
 	if(const std::string why = editKeywords(std::move(edits), texts); !why.empty())
 		return askInstead(asJson, std::move(addresses), why);
-	return landed(documents, texts, {}, std::move(asJson), std::move(addresses));
+	return landed(documents, texts, std::move(asJson), std::move(addresses));
 }
 
 WrittenValue keywordText(const json& source, const Part& part, std::string_view key) {
@@ -343,25 +340,6 @@ std::optional<std::size_t> formEnd(std::string_view text, std::size_t at) {
 		}
 	}
 	return std::nullopt;
-}
-
-SculptPlan programWire(const SculptDocuments& documents, const WireChange& change, SculptPlan asJson) {
-	std::vector<std::string> addresses{change.text->address, change.list->address};
-	Written list = writtenAt(*documents.source, *change.list);
-	if(list.why) return askInstead(asJson, addresses, *list.why);
-	std::vector<KeywordEdit> edits;
-	std::map<std::pair<std::string, std::string>, std::string> added;
-	if(!change.state.empty()) {
-		Written text = writtenAt(*documents.source, *change.text);
-		if(text.why) return askInstead(asJson, addresses, *text.why);
-		added[{text.file, "state." + change.state}] = "(defstate " + change.state + " \"\")";
-		edits.push_back({.at = std::move(text), .key = "bind", .value = change.binding});
-	}
-	edits.push_back({.at = std::move(list), .key = "filter", .value = "~" + change.binding});
-	std::map<std::pair<std::string, std::string>, std::string> texts;
-	if(const std::string why = editKeywords(std::move(edits), texts); !why.empty())
-		return askInstead(asJson, addresses, why);
-	return landed(documents, texts, added, std::move(asJson), std::move(addresses));
 }
 
 } // namespace affresco::format

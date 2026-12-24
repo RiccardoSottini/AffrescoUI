@@ -219,7 +219,7 @@ Confirmation questionAbout(const std::string& text) {
 /// @return What it gave.
 Programs::Evaluated answered(Engine& engine, bool accepted, const Pending& pending, const json& shown) {
 	if(!accepted) return nothingRan("you said no, so nothing ran");
-	if(engine.previewing()) return nothingRan("a proposal is being previewed, so nothing ran: end that first");
+	if(engine.versions.previewing()) return nothingRan("a proposal is being previewed, so nothing ran: end that first");
 	// What it calls is what the person saw it call: a program changed meanwhile could make it mean something else
 	if(engine.versions.sourceDocument().value("program", json()) != shown)
 		return nothingRan("the program changed while you were asked, so nothing ran: evaluate it again");
@@ -582,7 +582,7 @@ Programs::Evaluated Programs::evaluateFileForms(const std::string& text, const s
 
 std::optional<std::string> Programs::refusalToEvaluate() const {
 	if(engine_.asks.deciding()) return "an agent's reply runs this action: a reply is never the person's input";
-	if(engine_.previewing()) return "a proposal is being previewed: end that first";
+	if(engine_.versions.previewing()) return "a proposal is being previewed: end that first";
 	if(!hasProgram()) return "this screen has no program, so there is nothing to evaluate in";
 	return std::nullopt;
 }

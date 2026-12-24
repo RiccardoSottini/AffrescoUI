@@ -121,9 +121,7 @@ target_include_directories(affrescoui_format PRIVATE src/forms)
 # src/styling/: a node's "backdrop" and "elevation", and the momentum of its "drag" (Styling.hpp)
 target_sources(affrescoui_format PRIVATE src/styling/Styling.cpp)
 target_include_directories(affrescoui_format PRIVATE src/styling)
-# src/wires/: what a wire between two parts can do (Wires.hpp): the catalogue, what its revision writes, the wires shown
-target_sources(affrescoui_format PRIVATE src/wires/Wires.cpp src/wires/WireRevision.cpp src/wires/WireLinks.cpp)
-# src/sculpt/: the edits a person's Sculpt, Wire and Style gestures make, in a JSON document or a program
+# src/sculpt/: the edits a person's Sculpt and Style gestures make, in a JSON document or a program
 target_sources(affrescoui_format PRIVATE src/sculpt/SculptEdits.cpp src/sculpt/SculptStyle.cpp
                                            src/sculpt/SculptProgram.cpp)
 target_include_directories(affrescoui_format PRIVATE src/sculpt)
@@ -322,7 +320,7 @@ target_sources(affrescoui_format PRIVATE src/packages/Package.cpp src/packages/P
 	src/packages/PackageInstall.cpp)
 # composition: features merged into a screen and proven, contribution points, contributions (RFC 0001), versions
 target_sources(affrescoui_format PRIVATE src/composition/Composition.cpp src/composition/CompositionValues.cpp
-	src/composition/ComposedVersions.cpp src/composition/RuntimeLayers.cpp
+	src/composition/ComposedVersions.cpp
 	src/composition/CompositionProof.cpp src/composition/ContributionPoints.cpp src/composition/Contributions.cpp)
 # adapters: other UI formats (A2UI, Adaptive Cards) read into screens, and a feature's needs bound to an app
 target_sources(affrescoui_format PRIVATE src/adapters/Layout.cpp src/adapters/A2ui.cpp src/adapters/A2uiComponents.cpp

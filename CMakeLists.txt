@@ -187,9 +187,8 @@ if(AFFRESCOUI_BUILD_EXAMPLES)
 	# affrescoui_launcher, the stock host: renders any screen and accepts peers; without a file it opens the Launcher
 	add_executable(affrescoui_launcher apps/host/host.cpp apps/host/ChangesWindow.cpp apps/host/Permissions.cpp
 		apps/host/Forms.cpp apps/host/Lenses.cpp apps/host/Opened.cpp apps/host/PersonFiles.cpp apps/host/Sculpt.cpp
-		apps/host/Style.cpp apps/host/Portals.cpp apps/host/Session.cpp apps/host/Toolbox.cpp apps/host/Wiring.cpp
-		apps/host/HostOptions.cpp apps/host/Draw.cpp apps/host/Layers.cpp apps/host/LayersWindow.cpp
-		apps/host/Exploded.cpp)
+		apps/host/Style.cpp apps/host/Portals.cpp apps/host/Session.cpp apps/host/Toolbox.cpp
+		apps/host/HostOptions.cpp apps/host/Draw.cpp)
 	target_link_libraries(affrescoui_launcher PRIVATE affrescoui::intelligence) # the assistant's providers
 	target_include_directories(affrescoui_launcher PRIVATE apps/shared)
 	target_include_directories(affrescoui_launcher SYSTEM PRIVATE external/glad/include)
@@ -325,8 +324,7 @@ if(AFFRESCOUI_BUILD_BENCHMARKS)
 		tests/perf/forms.cpp
 		tests/perf/portals.cpp
 		tests/perf/style.cpp
-		tests/perf/sketch.cpp
-		tests/perf/layers.cpp)
+		tests/perf/sketch.cpp)
 	# Expression.hpp and render's Headless.hpp (a frame drawn without presenting it) stay private
 	target_include_directories(affrescoui_bench PRIVATE examples/shared apps/shared
 		$<TARGET_PROPERTY:affrescoui_format,INCLUDE_DIRECTORIES> modules/render/src)

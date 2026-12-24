@@ -1,9 +1,8 @@
 /// @file
-/// The seams of Sculpt and Wire, before either does anything: the node keys `tucked` and `filter` read in JSON and in
-/// a program, kept as written and refused when wrong or misplaced (what `tucked` does in a row, a column or a grid is
-/// in tucked.cpp; `filter` narrows a collection: filter.cpp), and the API around them (Window::setTool() changes the
-/// tool and tells once, Screen::sculpt() refuses a gesture on nothing, format::Wires offers only what is registered;
-/// wires.cpp has the format's own "filter", sculpt_edits.cpp the gestures that land).
+/// The seams of Sculpt, before it does anything: the node keys `tucked` and `filter` read in JSON and in a program,
+/// kept as written and refused when wrong or misplaced (what `tucked` does in a row, a column or a grid is in
+/// tucked.cpp; `filter` narrows a collection: filter.cpp), and the API around them (Window::setTool() changes the tool
+/// and tells once, Screen::sculpt() refuses a gesture on nothing; sculpt_edits.cpp has the gestures that land).
 
 #include "Checker.hpp"
 #include "Headless.hpp"
@@ -11,7 +10,6 @@
 #include <affresco/affresco.hpp>
 #include <affresco/format/Rules.hpp>
 #include <affresco/format/Runtime.hpp>
-#include <affresco/format/Wires.hpp>
 #include <affresco/lisp/Document.hpp>
 #include <affresco/vcs/Repository.hpp>
 
@@ -182,33 +180,6 @@ TEST_CASE("sculpt seams: a program's :tucked and :filter lower to the keys") {
 	CHECK(findings(document).empty());
 }
 
-TEST_CASE("sculpt seams: the wires catalogue offers only what is registered, by name") {
-	affresco::format::Wires wires;
-	const affresco::format::Shape list;
-	CHECK(wires.offers(nullptr, &list, "textarea", "list").empty());
-
-	wires.registerWire({.behaviour = "filter", .label = "Filter the list"},
-	                   [](const affresco::format::WireEnd& from, const affresco::format::WireEnd& to) {
-		                   return from.kind == "textarea" && to.shape != nullptr;
-	                   });
-	wires.registerWire({.behaviour = "never", .label = "Never"}, {}); // no matcher: never applies
-	const std::vector<affresco::format::WireOffer> offered = wires.offers(nullptr, &list, "textarea", "list");
-	REQUIRE(offered.size() == 1u);
-	CHECK(offered.front().behaviour == "filter");
-	CHECK(offered.front().label == "Filter the list");
-	CHECK(wires.offers(nullptr, nullptr, "textarea", "label").empty());
-	CHECK(wires.offers(&list, &list, "list", "list").empty());
-
-	wires.registerWire({.behaviour = "filter", .label = "Narrow"},
-	                   [](const affresco::format::WireEnd&, const affresco::format::WireEnd&) { return true; });
-	const std::vector<affresco::format::WireOffer> replaced = wires.offers(nullptr, nullptr, "row", "row");
-	REQUIRE(replaced.size() == 1u); // replaced in place, not added
-	CHECK(replaced.front().label == "Narrow");
-
-	Built built(cardsScreen(""));
-	CHECK(built.runtime.wires().offers(nullptr, &list, "textarea", "list").empty()); // a filter needs fields to match
-}
-
 TEST_CASE("sculpt seams: setTool changes the tool and tells once, and a gesture on nothing is refused without a "
           "change") {
 	const ManualClock clock;
@@ -216,12 +187,12 @@ TEST_CASE("sculpt seams: setTool changes the tool and tells once, and a gesture 
 	CHECK(window->tool() == affresco::Tool::Use);
 	std::vector<affresco::Tool> told;
 	window->onToolChanged.connect([&](affresco::Tool tool) { told.push_back(tool); });
-	for(const affresco::Tool tool : {affresco::Tool::Sculpt, affresco::Tool::Wire, affresco::Tool::Use}) {
+	for(const affresco::Tool tool : {affresco::Tool::Sculpt, affresco::Tool::Use}) {
 		window->setTool(tool);
 		CHECK(window->tool() == tool);
 		window->setTool(tool); // the same tool again: no change, nothing told
 	}
-	CHECK(told == std::vector<affresco::Tool>{affresco::Tool::Sculpt, affresco::Tool::Wire, affresco::Tool::Use});
+	CHECK(told == std::vector<affresco::Tool>{affresco::Tool::Sculpt, affresco::Tool::Use});
 	told.clear();
 	for(const affresco::Tool tool : {affresco::Tool::Ask, affresco::Tool::Lens}) {
 		window->setTool(tool); // a pointing tool with no listener starting a pick: nothing to point with, back to Use
@@ -233,11 +204,9 @@ TEST_CASE("sculpt seams: setTool changes the tool and tells once, and a gesture 
 	affresco::Screen screen = affresco::Screen::fromString(cardsScreen("").dump());
 	const json before = screen.versions().document();
 	const int revision = screen.revision();
-	const std::vector<affresco::Gesture> gestures{
-	    {.kind = affresco::GestureKind::Move, .toIndex = 0},
-	    {.kind = affresco::GestureKind::Tuck},
-	    {.kind = affresco::GestureKind::Untuck},
-	    {.kind = affresco::GestureKind::Wire, .wire = {.from = "#search", .to = "#cards", .behaviour = "sort"}}};
+	const std::vector<affresco::Gesture> gestures{{.kind = affresco::GestureKind::Move, .toIndex = 0},
+	                                              {.kind = affresco::GestureKind::Tuck},
+	                                              {.kind = affresco::GestureKind::Untuck}};
 	for(const affresco::Gesture& gesture : gestures) {
 		const affresco::SculptResult result = screen.sculpt(gesture);
 		CHECK(result.outcome == affresco::SculptOutcome::Refused);

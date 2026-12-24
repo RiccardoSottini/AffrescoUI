@@ -12,13 +12,11 @@
 #include "affresco/core/ProgramConsole.hpp"
 #include "affresco/core/Services.hpp"
 #include "affresco/core/Json.hpp"
-#include "affresco/core/Layers.hpp"
 #include "affresco/core/Signal.hpp"
 #include "affresco/core/VersionControl.hpp"
 #include "affresco/format/Forms.hpp"
 #include "affresco/format/Portals.hpp"
 #include "affresco/format/Shapes.hpp"
-#include "affresco/format/Wires.hpp"
 #include "affresco/format/Usage.hpp"
 #include "affresco/render/Application.hpp"
 #include "affresco/render/Bitmap.hpp"
@@ -440,21 +438,6 @@ public:
 	/// The roles this screen's shapes give fields, for the application to register its own (Shapes::registerRole()).
 	/// @return Them, owned by the runtime.
 	[[nodiscard]] Shapes& shapes() noexcept;
-	/// What a wire between two parts can do, for the application to register its own behaviours
-	/// (Wires::registerWire()).
-	/// @return The catalogue, owned by the runtime.
-	[[nodiscard]] Wires& wires() noexcept;
-	/// The wires the screen shows now, for the Toolbox to draw while Sculpt or Wire is on: each list whose `filter`
-	/// is the state a text input writes (`"{{state.search}}"`, the input's `"bind": "state.search"`), once per pair.
-	/// Reads the built nodes only; changes nothing.
-	/// @return Them, in document order of their lists; empty before build().
-	[[nodiscard]] std::vector<WireLink> wireLinks() const;
-	/// What a wire a person drew from one panel to another names and can do, for the Toolbox's Wire to offer: each
-	/// end is the nearest built node at or above its panel, the ending one the collection it shows if it shows one.
-	/// @param from The panel the wire starts at, one of this runtime's window.
-	/// @param to The panel it ends at.
-	/// @return The ends and their offers; std::nullopt before build(), off the built nodes, or if both ends are one.
-	[[nodiscard]] std::optional<WireAt> wireAt(const Panel& from, const Panel& to) const;
 
 	/* Lenses: a person's own view of a collection (a board, a calendar), never a change of the document: its
 	   history, diffs and what agents read stay as written */
@@ -489,10 +472,6 @@ public:
 	/// (setHandlersSuspended()), so the panels it builds again run nothing and start no morph.
 	/// @param drawn false to draw the document as written, true to draw the lenses again.
 	void setLensesDrawn(bool drawn);
-	/// Draws the view of the layers, or main's head while a picture for agents is drawn: the view is kept, and
-	/// onLayersChanged doesn't fire. Call it with the handlers suspended (setHandlersSuspended()), as setLensesDrawn().
-	/// @param drawn false to draw main's head, true to draw the view again.
-	void setLayersDrawn(bool drawn);
 
 	/* Forms: other roots of the same screen ("forms"), each a view of the same state, never a copy of it */
 
@@ -565,35 +544,6 @@ public:
 	/// @return The drawing's record, with its ink; std::nullopt if the proposal answers none, or it is forgotten.
 	[[nodiscard]] std::optional<json> sketchFor(int proposal) const;
 
-	/* Layers: the app's history as a stack the person hides and fades (affresco/core/Layers.hpp), the person's view
-	   only: never a commit, a step, a change of the live state or a message to a peer */
-
-	/// The app's layers (VersionControl::layers()), bottom first.
-	/// @return Them; empty without history.
-	[[nodiscard]] std::vector<LayerInfo> layers() const;
-	/// Shows the app through a view of its layers: the document built is main's head without the hidden layers and
-	/// with the shown proposals, the features but the hidden ones, then the lenses and the form; the change flies with
-	/// Morph. A key that names no layer (a proposal that closed) is left out, a preview (a proposal's, a past
-	/// commit's) shows itself without the view, and each commit on main is shown through it again. A fade going on
-	/// ends first (endFade()); the view's own fade is ignored. Only the host calls it, from the person's own input.
-	/// @param view The view; the empty one for main's head.
-	/// @return Why it can't be shown (a layer that can't be hidden, layers that don't compose): nothing changed
-	///         then; std::nullopt when it is shown.
-	std::optional<std::string> setLayerView(LayerView view);
-	/// The view shown (setLayerView()), with the layer being faded, if any.
-	/// @return It; empty for main's head.
-	[[nodiscard]] const LayerView& layerView() const;
-	/// Fades a layer in or out by the person's hand: Morph is held between the view without it and the view with it,
-	/// both computed when the fade starts; each later call only moves the progress. A preview, never kept: endFade()
-	/// settles it. Without Morph (none, off, or reduced motion) the view steps from one end to the other at 0.5.
-	/// @param key The layer (LayerInfo::key); another key starts a new fade.
-	/// @param progress 0 without the layer to 1 with it; clamped.
-	/// @return false if the layer can't be faded (no such layer, or it can't be hidden).
-	bool fadeLayer(std::string_view key, float progress);
-	/// Ends a fade: the layer settles shown at a progress of 0.5 or more, else hidden, at once under reduced motion,
-	/// and layerView() says which. Without a fade it does nothing.
-	void endFade();
-
 	/* Images */
 
 	/// Sets, replaces or removes an image the document can show by name (`"source"` of an image node), for example a
@@ -644,7 +594,6 @@ public:
 	Signal<> onUpdated;       ///< The panels were brought in line with the document and state.
 	Signal<> onLensesChanged; ///< setLens() or restoreLenses() chose or cleared a lens, or a revision removed one.
 	Signal<> onFormChanged;   ///< Another form is shown (form()): the window's size, a pin or a revision chose it.
-	Signal<> onLayersChanged; ///< The layers changed (layers()): a commit landed, a proposal opened or closed.
 	/// A "portal" step, run from the person's own press, asks the host to open a portal of the app's own part:
 	/// the host decides, and opens it with openPortal().
 	Signal<const PortalSpec&> onPortalRequested;

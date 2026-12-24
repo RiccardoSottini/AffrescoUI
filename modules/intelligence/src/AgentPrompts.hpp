@@ -49,10 +49,6 @@ extern const char* const styleRules;
 /// How a program writes them (`:backdrop`, `:elevation`, the drag's map), after styleRules.
 extern const char* const programStyleRules;
 
-/// What layers are (VERSION_CONTROL.md, "Layers"): the person's view of the history, which can hide an agent's
-/// changes and shows its proposals as pending layers; never landed by a layer's eye, and never in what an agent reads.
-extern const char* const layerRules;
-
 /// How to work from what the person pointed at, when a request has picks.
 extern const char* const pickRules;
 
