@@ -738,7 +738,7 @@
 				{ "insert": "songs", "values": "{{map(range(3000), { id: text(index), number: index + 1, title: state.words.adjectives[index % 16] + ' ' + state.words.nouns[floor(index / 16) % 20] + (index < 320 ? '' : ' (' + state.words.versions[floor(index / 320) - 1] + ')'), artist: state.words.artists[(index * 7) % 12], album: state.words.albums[floor(index / 5) % 18], time: floor((150 + (index * 37) % 210) / 60) + ':' + pad((150 + (index * 37) % 210) % 60, 2) })}}" }
 			] }
 		],
-		"playPause": { "title": "Play or pause", "category": "Playback", "icon": "play", "do": [
+		"playPause": { "title": "{{t('command.playPause')}}", "description": "{{t('command.playPause.about')}}", "category": "{{t('category.playback')}}", "icon": "play", "do": [
 			{ "note": "Tempo opens playing, silently: the first press starts the song's sound; without sound (a host that gives none) it pauses" },
 			{ "if": "{{state.isPlaying && state.soundOn == ''}}",
 			  "then": [{ "run": "startSound" }, { "if": "{{state.soundOn == ''}}", "then": [{ "toggle": "state.isPlaying" }] }],
@@ -797,23 +797,23 @@
 				  "else": [{ "audio": "volume", "of": "{{state.soundOn}}", "to": "{{computed.loudness}}", "onError": [] }] }
 			] }
 		],
-		"nextCommand": { "title": "Next song", "category": "Playback", "icon": "skip-forward", "do": [{ "run": "next" }] },
-		"previousCommand": { "title": "Previous song", "category": "Playback", "icon": "skip-back", "do": [{ "run": "previous" }] },
-		"volumeUp": { "title": "Volume up", "category": "Playback", "icon": "volume-2", "enablement": "{{state.volume < 100}}",
+		"nextCommand": { "title": "{{t('command.nextCommand')}}", "description": "{{t('command.nextCommand.about')}}", "category": "{{t('category.playback')}}", "icon": "skip-forward", "do": [{ "run": "next" }] },
+		"previousCommand": { "title": "{{t('command.previousCommand')}}", "description": "{{t('command.previousCommand.about')}}", "category": "{{t('category.playback')}}", "icon": "skip-back", "do": [{ "run": "previous" }] },
+		"volumeUp": { "title": "{{t('command.volumeUp')}}", "description": "{{t('command.volumeUp.about')}}", "category": "{{t('category.playback')}}", "icon": "volume-2", "enablement": "{{state.volume < 100}}",
 			"do": [{ "set": "state.volume", "to": "{{min(state.volume + 10, 100)}}" }] },
-		"volumeDown": { "title": "Volume down", "category": "Playback", "icon": "volume-1", "enablement": "{{state.volume > 0}}",
+		"volumeDown": { "title": "{{t('command.volumeDown')}}", "description": "{{t('command.volumeDown.about')}}", "category": "{{t('category.playback')}}", "icon": "volume-1", "enablement": "{{state.volume > 0}}",
 			"do": [{ "set": "state.volume", "to": "{{max(state.volume - 10, 0)}}" }] },
-		"searchCommand": { "title": "Find a song…", "category": "Go", "icon": "search",
+		"searchCommand": { "title": "{{t('command.searchCommand')}}", "description": "{{t('command.searchCommand.about')}}", "category": "{{t('category.go')}}", "icon": "search",
 			"do": [{ "set": "state.quickPick.query", "to": "" }, { "set": "state.quickPick.open", "to": true }] },
-		"commandPalette": { "title": "Show all commands", "category": "Go", "icon": "command",
+		"commandPalette": { "title": "{{t('command.commandPalette')}}", "description": "{{t('command.commandPalette.about')}}", "category": "{{t('category.go')}}", "icon": "command",
 			"do": [{ "set": "state.quickPick.query", "to": ">" }, { "set": "state.quickPick.open", "to": true }] },
-		"showLibrary": { "title": "Show the library", "category": "View", "icon": "music", "do": [{ "set": "state.page", "to": "library" }] },
-		"showAlbums": { "title": "Show the albums", "category": "View", "icon": "disc-3", "do": [{ "set": "state.page", "to": "albums" }] },
-		"showArtists": { "title": "Show the artists", "category": "View", "icon": "users", "do": [{ "set": "state.page", "to": "artists" }] },
-		"showSearch": { "title": "Search the library", "category": "View", "icon": "search", "do": [{ "set": "state.page", "to": "search" }, { "focus": "#searchField" }] },
-		"showLiked": { "title": "Show the liked songs", "category": "View", "icon": "heart", "do": [{ "set": "state.page", "to": "liked" }] },
-		"likeSong": { "title": "Like the song playing", "category": "Playback", "icon": "heart", "do": [{ "run": "toggleLike", "with": { "key": "{{computed.playingKey}}" } }] },
-		"songPlay": { "title": "{{t('command.songPlay')}}", "description": "{{t('command.songPlay.about')}}", "category": "Playback", "icon": "play",
+		"showLibrary": { "title": "{{t('command.showLibrary')}}", "description": "{{t('command.showLibrary.about')}}", "category": "{{t('category.view')}}", "icon": "music", "do": [{ "set": "state.page", "to": "library" }] },
+		"showAlbums": { "title": "{{t('command.showAlbums')}}", "description": "{{t('command.showAlbums.about')}}", "category": "{{t('category.view')}}", "icon": "disc-3", "do": [{ "set": "state.page", "to": "albums" }] },
+		"showArtists": { "title": "{{t('command.showArtists')}}", "description": "{{t('command.showArtists.about')}}", "category": "{{t('category.view')}}", "icon": "users", "do": [{ "set": "state.page", "to": "artists" }] },
+		"showSearch": { "title": "{{t('command.showSearch')}}", "description": "{{t('command.showSearch.about')}}", "category": "{{t('category.view')}}", "icon": "search", "do": [{ "set": "state.page", "to": "search" }, { "focus": "#searchField" }] },
+		"showLiked": { "title": "{{t('command.showLiked')}}", "description": "{{t('command.showLiked.about')}}", "category": "{{t('category.view')}}", "icon": "heart", "do": [{ "set": "state.page", "to": "liked" }] },
+		"likeSong": { "title": "{{t('command.likeSong')}}", "description": "{{t('command.likeSong.about')}}", "category": "{{t('category.playback')}}", "icon": "heart", "do": [{ "run": "toggleLike", "with": { "key": "{{computed.playingKey}}" } }] },
+		"songPlay": { "title": "{{t('command.songPlay')}}", "description": "{{t('command.songPlay.about')}}", "category": "{{t('category.playback')}}", "icon": "play",
 			"arguments": { "title": { "type": ["string", "null"], "description": "The song's title, like Golden Rivers; the paused song when left out" }, "artist": { "type": ["string", "null"], "description": "Its artist, when two songs share a title" } },
 			"do": [
 				{ "note": "a song, a playlist's or the library's, by its title (and artist), plays; without a title, the song again where it paused; a song that isn't there changes nothing but the page: the search shows what its title finds" },
@@ -821,63 +821,63 @@
 				{ "if": "{{find(computed.namedSongs, lower(it.title) == lower(trim(title)) && (artist == null || lower(it.artist) == lower(trim(artist)))) == null}}", "then": [{ "set": "state.search", "to": "{{trim(title)}}" }, { "set": "state.page", "to": "search" }, { "stop": true }] },
 				{ "run": "play", "with": { "list": "{{number(split(find(computed.namedSongs, lower(it.title) == lower(trim(title)) && (artist == null || lower(it.artist) == lower(trim(artist)))).key, ':')[0])}}", "track": "{{number(split(find(computed.namedSongs, lower(it.title) == lower(trim(title)) && (artist == null || lower(it.artist) == lower(trim(artist)))).key, ':')[1])}}" } }
 			] },
-		"songPause": { "title": "{{t('command.songPause')}}", "description": "{{t('command.songPause.about')}}", "category": "Playback", "icon": "pause", "do": [{ "set": "state.isPlaying", "to": false }] },
-		"songQueue": { "title": "{{t('command.songQueue')}}", "description": "{{t('command.songQueue.about')}}", "category": "Playback", "icon": "list-plus",
+		"songPause": { "title": "{{t('command.songPause')}}", "description": "{{t('command.songPause.about')}}", "category": "{{t('category.playback')}}", "icon": "pause", "do": [{ "set": "state.isPlaying", "to": false }] },
+		"songQueue": { "title": "{{t('command.songQueue')}}", "description": "{{t('command.songQueue.about')}}", "category": "{{t('category.playback')}}", "icon": "list-plus",
 			"arguments": { "title": { "type": "string", "description": "The song's title, like Golden Rivers" }, "artist": { "type": ["string", "null"], "description": "Its artist, when two songs share a title" } },
 			"do": [
 				{ "note": "a song, a playlist's or the library's, by its title (and artist), goes to the end of the queue" },
 				{ "if": "{{find(computed.namedSongs, lower(it.title) == lower(trim(title)) && (artist == null || lower(it.artist) == lower(trim(artist)))) == null}}", "then": [{ "set": "state.search", "to": "{{trim(title)}}" }, { "set": "state.page", "to": "search" }, { "stop": true }] },
 				{ "run": "addToQueue", "with": { "key": "{{find(computed.namedSongs, lower(it.title) == lower(trim(title)) && (artist == null || lower(it.artist) == lower(trim(artist)))).key}}" } }
 			] },
-		"songLike": { "title": "{{t('command.songLike')}}", "description": "{{t('command.songLike.about')}}", "category": "Playback", "icon": "heart",
+		"songLike": { "title": "{{t('command.songLike')}}", "description": "{{t('command.songLike.about')}}", "category": "{{t('category.playback')}}", "icon": "heart",
 			"arguments": { "title": { "type": "string", "description": "The song's title, like Golden Rivers" }, "artist": { "type": ["string", "null"], "description": "Its artist, when two songs share a title" } },
 			"do": [
 				{ "note": "a song, a playlist's or the library's, by its title (and artist), is liked; a liked song stays liked" },
 				{ "if": "{{find(computed.namedSongs, lower(it.title) == lower(trim(title)) && (artist == null || lower(it.artist) == lower(trim(artist)))) == null}}", "then": [{ "set": "state.search", "to": "{{trim(title)}}" }, { "set": "state.page", "to": "search" }, { "stop": true }] },
 				{ "if": "{{!contains(state.liked, find(computed.namedSongs, lower(it.title) == lower(trim(title)) && (artist == null || lower(it.artist) == lower(trim(artist)))).key)}}", "then": [{ "run": "toggleLike", "with": { "key": "{{find(computed.namedSongs, lower(it.title) == lower(trim(title)) && (artist == null || lower(it.artist) == lower(trim(artist)))).key}}" } }] }
 			] },
-		"soundPreset": { "title": "{{t('command.soundPreset')}}", "description": "{{t('command.soundPreset.about')}}", "category": "Playback", "icon": "sliders-horizontal",
+		"soundPreset": { "title": "{{t('command.soundPreset')}}", "description": "{{t('command.soundPreset.about')}}", "category": "{{t('category.playback')}}", "icon": "sliders-horizontal",
 			"arguments": { "preset": { "type": "string", "enum": ["flat", "bass", "vocal", "treble"], "description": "The preset: flat, bass (a bass boost), vocal or treble" } },
 			"do": [{ "run": "setPreset", "with": { "preset": "{{preset}}" } }] },
-		"soundCrossfade": { "title": "{{t('command.soundCrossfade')}}", "description": "{{t('command.soundCrossfade.about')}}", "category": "Playback", "icon": "blend",
+		"soundCrossfade": { "title": "{{t('command.soundCrossfade')}}", "description": "{{t('command.soundCrossfade.about')}}", "category": "{{t('category.playback')}}", "icon": "blend",
 			"arguments": { "seconds": { "type": "number", "minimum": 0, "maximum": 12, "description": "The seconds, from 0 (off) to 12" } },
 			"do": [{ "set": "settings.playback.crossfade", "to": "{{clamp(round(seconds), 0, 12)}}" }] },
-		"showNowPlaying": { "title": "Show now playing", "category": "View", "icon": "radio", "do": [{ "set": "state.page", "to": "nowPlaying" }] },
-		"showSound": { "title": "Show the equaliser and crossfade", "category": "View", "icon": "sliders-horizontal", "do": [{ "set": "state.page", "to": "sound" }] },
-		"cancelRename": { "title": "Leave the playlist's name", "category": "View", "icon": "x", "enablement": "{{state.renaming}}",
+		"showNowPlaying": { "title": "{{t('command.showNowPlaying')}}", "description": "{{t('command.showNowPlaying.about')}}", "category": "{{t('category.view')}}", "icon": "radio", "do": [{ "set": "state.page", "to": "nowPlaying" }] },
+		"showSound": { "title": "{{t('command.showSound')}}", "description": "{{t('command.showSound.about')}}", "category": "{{t('category.view')}}", "icon": "sliders-horizontal", "do": [{ "set": "state.page", "to": "sound" }] },
+		"cancelRename": { "title": "{{t('command.cancelRename')}}", "description": "{{t('command.cancelRename.about')}}", "category": "{{t('category.view')}}", "icon": "x", "enablement": "{{state.renaming}}",
 			"do": [{ "set": "state.renaming", "to": false }] },
-		"clearQueue": { "title": "{{t('command.clearQueue')}}", "description": "{{t('command.clearQueue.about')}}", "category": "Playback", "icon": "list-x",
+		"clearQueue": { "title": "{{t('command.clearQueue')}}", "description": "{{t('command.clearQueue.about')}}", "category": "{{t('category.playback')}}", "icon": "list-x",
 			"enablement": "{{length(state.queue) > 0}}", "do": [{ "set": "state.queue", "to": [] }, { "set": "state.queuePick", "to": null }] },
-		"toggleQueue": { "title": "Show or hide the queue", "category": "View", "icon": "list-ordered", "do": [{ "toggle": "state.queueOpen" }] },
-		"toggleShuffle": { "title": "Shuffle", "category": "Playback", "icon": "shuffle", "do": [
+		"toggleQueue": { "title": "{{t('command.toggleQueue')}}", "description": "{{t('command.toggleQueue.about')}}", "category": "{{t('category.view')}}", "icon": "list-ordered", "do": [{ "toggle": "state.queueOpen" }] },
+		"toggleShuffle": { "title": "{{t('command.toggleShuffle')}}", "description": "{{t('command.toggleShuffle.about')}}", "category": "{{t('category.playback')}}", "icon": "shuffle", "do": [
 			{ "toggle": "state.shuffle" },
 			{ "set": "state.shuffleSeed", "to": "{{now() % 1009}}" },
 			{ "note": "The songs up next, shuffled, or back in their order (the songs added to the queue after them)" },
 			{ "set": "state.queue", "to": "{{state.shuffle ? sort(state.queue, (number(split(it, ':')[1]) * 7919 + state.shuffleSeed) % 1009) : concat(filter(state.order, contains(state.queue, it)), filter(state.queue, !contains(state.order, it)))}}" },
 			{ "set": "state.queuePick", "to": null }
 		] },
-		"cycleRepeat": { "title": "Repeat: off, all, this song", "category": "Playback", "icon": "repeat",
+		"cycleRepeat": { "title": "{{t('command.cycleRepeat')}}", "description": "{{t('command.cycleRepeat.about')}}", "category": "{{t('category.playback')}}", "icon": "repeat",
 			"do": [{ "set": "state.repeat", "to": "{{state.repeat == 'off' ? 'all' : state.repeat == 'all' ? 'one' : 'off'}}" }] },
-		"toggleMute": { "title": "Mute", "category": "Playback", "icon": "volume-x", "do": [{ "toggle": "state.muted" }] },
-		"goBack": { "title": "Go back", "category": "View", "icon": "chevron-left", "enablement": "{{length(state.backStack) > 0}}", "do": [
+		"toggleMute": { "title": "{{t('command.toggleMute')}}", "description": "{{t('command.toggleMute.about')}}", "category": "{{t('category.playback')}}", "icon": "volume-x", "do": [{ "toggle": "state.muted" }] },
+		"goBack": { "title": "{{t('command.goBack')}}", "description": "{{t('command.goBack.about')}}", "category": "{{t('category.view')}}", "icon": "chevron-left", "enablement": "{{length(state.backStack) > 0}}", "do": [
 			{ "if": "{{length(state.backStack) == 0}}", "then": [{ "stop": true }] },
 			{ "set": "state.forwardStack", "to": "{{concat([state.where], slice(state.forwardStack, 0, 49))}}" },
 			{ "run": "goTo", "with": { "place": "{{state.backStack[length(state.backStack) - 1]}}" } },
 			{ "set": "state.backStack", "to": "{{slice(state.backStack, 0, length(state.backStack) - 1)}}" }
 		] },
-		"goForward": { "title": "Go forward", "category": "View", "icon": "chevron-right", "enablement": "{{length(state.forwardStack) > 0}}", "do": [
+		"goForward": { "title": "{{t('command.goForward')}}", "description": "{{t('command.goForward.about')}}", "category": "{{t('category.view')}}", "icon": "chevron-right", "enablement": "{{length(state.forwardStack) > 0}}", "do": [
 			{ "if": "{{length(state.forwardStack) == 0}}", "then": [{ "stop": true }] },
 			{ "set": "state.backStack", "to": "{{slice(concat(state.backStack, [state.where]), max(length(state.backStack) - 49, 0))}}" },
 			{ "run": "goTo", "with": { "place": "{{state.forwardStack[0]}}" } },
 			{ "set": "state.forwardStack", "to": "{{slice(state.forwardStack, 1)}}" }
 		] },
-		"toggleMini": { "title": "Switch the mini player", "category": "View", "icon": "minimize-2", "do": [{ "toggle": "state.mini" }] },
-		"toggleTheme": { "title": "Switch light and dark", "category": "View", "icon": "moon",
+		"toggleMini": { "title": "{{t('command.toggleMini')}}", "description": "{{t('command.toggleMini.about')}}", "category": "{{t('category.view')}}", "icon": "minimize-2", "do": [{ "toggle": "state.mini" }] },
+		"toggleTheme": { "title": "{{t('command.toggleTheme')}}", "description": "{{t('command.toggleTheme.about')}}", "category": "{{t('category.view')}}", "icon": "moon",
 			"do": [{ "set": "state.theme", "to": "{{state.theme == 'dark' ? 'light' : 'dark'}}" }] },
-		"switchLanguage": { "title": "Change the language", "category": "View", "icon": "languages",
+		"switchLanguage": { "title": "{{t('command.switchLanguage')}}", "description": "{{t('command.switchLanguage.about')}}", "category": "{{t('category.view')}}", "icon": "languages",
 			"do": [{ "set": "settings.ui.language", "to": "{{settings.ui.language == 'en' ? 'es' : settings.ui.language == 'es' ? 'fr' : 'en'}}" }] },
-		"flatEqualiser": { "title": "Reset the equaliser", "category": "Sound", "icon": "sliders-horizontal", "do": [{ "run": "setPreset", "with": { "preset": "flat" } }] },
-		"playLibrary": { "title": "Play the library", "category": "Playback", "icon": "disc-3", "do": [{ "run": "play", "with": { "list": -1, "track": 0 } }] }
+		"flatEqualiser": { "title": "{{t('command.flatEqualiser')}}", "description": "{{t('command.flatEqualiser.about')}}", "category": "{{t('category.sound')}}", "icon": "sliders-horizontal", "do": [{ "run": "setPreset", "with": { "preset": "flat" } }] },
+		"playLibrary": { "title": "{{t('command.playLibrary')}}", "description": "{{t('command.playLibrary.about')}}", "category": "{{t('category.playback')}}", "icon": "disc-3", "do": [{ "run": "play", "with": { "list": -1, "track": 0 } }] }
 	},
 
 	"keys": {
@@ -1046,7 +1046,7 @@
 				"anchors": { "left": 248, "right": 0, "top": 0, "bottom": "{{settings.window.statusBar ? 112 : 84}}" },
 				"bind": "state.sizes",
 				"defaultSizes": [744],
-				"minSize": [480, 240],
+				"minSize": "{{[min(480, window.width - 492), 240]}}",
 				"sashSize": 4,
 				"sashColor": "@border",
 				"sashActiveColor": "@accent",
@@ -1070,7 +1070,7 @@
 										"color": "@surface",
 										"gradient": { "kind": "linear", "angle": 90, "stops": ["@accentSoft", "@surface"] },
 										"children": [
-											{ "type": "image", "id": "cover", "file": "{{computed.list.cover}}", "fit": "cover", "color": "@button", "radius": 24, "anchors": { "right": 40, "top": 48 }, "width": 168, "height": 168,
+											{ "type": "image", "id": "cover", "when": "{{computed.contentWidth >= 600}}", "file": "{{computed.list.cover}}", "fit": "cover", "color": "@button", "radius": 24, "anchors": { "right": 40, "top": 48 }, "width": 168, "height": 168,
 												"role": "img", "label": "{{computed.list.name}}" },
 											{ "id": "label-playlist", "style": "caption", "text": "{{t('playlist.caption')}}", "anchors": { "left": 40, "top": 62 } },
 											{ "type": "label", "id": "listName", "when": "{{!state.renaming}}", "text": "{{computed.list.name}}", "font": "title", "textColor": "@text", "anchors": { "left": 36, "top": 80 }, "fitText": true,
@@ -1111,7 +1111,7 @@
 										"children": [
 											{ "id": "label-caption", "style": "caption", "text": "{{t('column.number')}}", "anchors": { "left": 12, "top": 6 } },
 											{ "id": "label-title", "style": "caption", "text": "{{upper(t('column.title'))}}", "anchors": { "left": 52, "top": 6 } },
-											{ "id": "label-album", "style": "caption", "text": "{{upper(t('column.album'))}}", "x": "55%", "y": 6 },
+											{ "id": "label-album", "when": "{{computed.contentWidth >= 480}}", "style": "caption", "text": "{{upper(t('column.album'))}}", "x": "55%", "y": 6 },
 											{ "id": "label-time", "style": "caption", "text": "{{upper(t('column.time'))}}", "anchors": { "right": 16, "top": 6 } },
 											{ "id": "panel-columns", "anchors": { "left": 0, "right": 0, "bottom": 0 }, "height": 1, "color": "@border" }
 										]
@@ -1145,7 +1145,7 @@
 													{ "type": "label", "id": "label-t-1", "icon": "{{playing && state.isPlaying ? 'audio-lines' : ''}}", "text": "{{playing && state.isPlaying ? '' : t + 1}}", "textColor": "{{playing ? '@accent' : '@muted'}}", "anchors": { "left": 12, "top": 0, "bottom": 0 }, "width": 30, "align": { "horizontal": "start", "vertical": "center" } },
 													{ "type": "label", "id": "label-track-title", "text": "{{track.title}}", "textColor": "{{playing ? '@accent' : '@text'}}", "anchors": { "left": 52, "top": 3 }, "fitText": true },
 													{ "id": "label-track-artist", "style": "caption", "text": "{{track.artist}}", "anchors": { "left": 52, "top": 22 } },
-													{ "type": "label", "id": "label-track-album", "text": "{{track.album}}", "textColor": "@muted", "x": "55%", "y": 11, "fitText": true },
+													{ "type": "label", "id": "label-track-album", "when": "{{computed.contentWidth >= 480}}", "text": "{{track.album}}", "textColor": "@muted", "x": "55%", "y": 11, "fitText": true },
 													{ "type": "label", "id": "label-track-time", "text": "{{track.time}}", "textColor": "@muted", "anchors": { "right": 16, "top": 11 }, "fitText": true }
 												]
 											}
@@ -1303,7 +1303,7 @@
 					{
 						"id": "nowCard",
 						"dir": "auto",
-						"anchors": { "left": 224, "right": 304, "top": 0, "bottom": 0 },
+						"anchors": { "left": 224, "right": "{{window.width < 900 ? 264 : 304}}", "top": 0, "bottom": 0 },
 						"color": "transparent",
 						"children": [
 							{ "type": "image", "id": "playingCover", "file": "{{computed.playing.cover}}", "fit": "cover", "color": "@button", "radius": 10, "anchors": { "left": 0, "top": 10 }, "width": 44, "height": 44,
@@ -1333,7 +1333,7 @@
 							{ "id": "label-track-time-2", "style": "caption", "text": "{{computed.track.time}}", "anchors": { "right": 4, "top": 37 } }
 						]
 					},
-					{ "type": "path", "id": "levelMeter", "d": "{{computed.meter}}", "viewBox": "0 0 32 20", "fit": "fill", "anchors": { "right": 264, "top": 22 }, "width": 32, "height": 20, "stroke": "@accent", "strokeWidth": 2,
+					{ "type": "path", "id": "levelMeter", "when": "{{window.width >= 900}}", "d": "{{computed.meter}}", "viewBox": "0 0 32 20", "fit": "fill", "anchors": { "right": 264, "top": 22 }, "width": 32, "height": 20, "stroke": "@accent", "strokeWidth": 2,
 						"role": "img", "label": "{{t('player.level')}}", "tooltip": "{{t('player.level')}}" },
 					{ "id": "popOutButton", "style": "control", "icon": "picture-in-picture-2", "anchors": { "right": 224, "top": 16 }, "width": 32, "radius": 10,
 						"textColor": "@muted", "label": "{{t('player.popOut')}}", "tooltip": "{{t('player.popOut')}}", "onClick": [{ "portal": "#player" }] },
@@ -1374,7 +1374,7 @@
 					{
 						"type": "label",
 						"id": "statusText",
-						"text": "Revision {{revision.number}}  ·  {{revision.author}}: {{revision.message}}",
+						"text": "{{t('status.revision', { number: revision.number, author: revision.author, message: revision.message })}}",
 						"font": "small",
 						"textColor": "@muted",
 						"anchors": { "left": 24, "top": 0, "bottom": 0, "right": 200 },

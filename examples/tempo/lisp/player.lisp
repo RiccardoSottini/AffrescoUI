@@ -76,8 +76,8 @@
      :tooltip ~(t (str "player.repeat." state.repeat))
      :onClick cycleRepeat))
 
-(defview now-card "The song playing: its cover (a click shows its list), title and artist, like, and the seek bar." []
-  (now-card-to 304))
+(defview now-card "The song playing: its cover (a click shows its list), title and artist, like, and the seek bar; below 900 pixels it takes the level meter's room." []
+  (now-card-to `~(if (< window.width 900) 264 304)))
 
 (defview now-card-to "The song playing, its card ending `right` pixels from the player's right edge." [right]
   `(node#nowCard :dir auto :anchors {:left 224 :right ~right :top 0 :bottom 0} :color transparent
@@ -150,8 +150,9 @@
      :tooltip ~(t "player.popOut")
      :onClick pop-out))
 
-(defview level-meter "The level meter: the sound's level as a line, while it plays." []
-  `(path#levelMeter :d ~computed.meter
+(defview level-meter "The level meter: the sound's level as a line, while it plays, in a window 900 pixels wide or more." []
+  `(path#levelMeter :when ~(>= window.width 900)
+     :d ~computed.meter
      :viewBox "0 0 32 20"
      :fit fill
      :anchors {:right 264 :top 22}

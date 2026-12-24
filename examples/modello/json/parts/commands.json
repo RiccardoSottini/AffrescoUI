@@ -8,10 +8,10 @@
 		"centre": "{{ { x: nodes.viewport.x + nodes.viewport.width / 2 - 100, y: nodes.viewport.y + nodes.viewport.height / 2 - 60 } }}",
 		"lastCentre": "{{state.lastOp == null || length(state.lastOp.base) == 0 ? [0, 0, 0] : map([sum(map(state.lastOp.base, it.translation[0])), sum(map(state.lastOp.base, it.translation[1])), sum(map(state.lastOp.base, it.translation[2]))], it / length(state.lastOp.base))}}",
 		"searchItems": "{{map(filter(commands, it.enabled && it.name != 'search'), { title: it.title, detail: it.keyLabel ?? it.category, icon: it.icon, run: it.name })}}",
-		"pieItems": "{{state.pie.menu == 'shading' ? [{ title: 'Wireframe', icon: 'globe', run: 'setOption', with: { args: { key: 'shading', value: 'wireframe' } }, checked: state.shading == 'wireframe' }, { title: 'Rendered', icon: 'sun', run: 'setOption', with: { args: { key: 'shading', value: 'rendered' } }, checked: state.shading == 'rendered' }, { title: 'Solid', icon: 'circle', run: 'setOption', with: { args: { key: 'shading', value: 'solid' } }, checked: state.shading == 'solid' }, { title: 'Material Preview', icon: 'circle-dot', run: 'setOption', with: { args: { key: 'shading', value: 'material' } }, checked: state.shading == 'material' }, { title: 'Toggle X-Ray', icon: 'square-dashed-bottom', run: 'toggleXray', checked: state.xray }] : state.pie.menu == 'view' ? [{ title: 'Left', run: 'viewLeft' }, { title: 'Right', run: 'viewRight' }, { title: 'Bottom', run: 'viewBottom' }, { title: 'Top', run: 'viewTop' }, { title: 'Front', run: 'viewFront' }, { title: 'Back', run: 'viewBack' }, { title: 'Camera', icon: 'video', run: 'viewCamera', enabled: computed.cameraNode != null }, { title: 'View Selected', icon: 'scan', run: 'frameSelected', enabled: length(state.view.selection) > 0 }] : []}}",
+		"pieItems": "{{state.pie.menu == 'shading' ? [{ title: t('shading.wireframe'), icon: 'globe', run: 'setOption', with: { args: { key: 'shading', value: 'wireframe' } }, checked: state.shading == 'wireframe' }, { title: t('shading.rendered'), icon: 'sun', run: 'setOption', with: { args: { key: 'shading', value: 'rendered' } }, checked: state.shading == 'rendered' }, { title: t('shading.solid'), icon: 'circle', run: 'setOption', with: { args: { key: 'shading', value: 'solid' } }, checked: state.shading == 'solid' }, { title: t('shading.material'), icon: 'circle-dot', run: 'setOption', with: { args: { key: 'shading', value: 'material' } }, checked: state.shading == 'material' }, { title: t('command.toggleXray'), icon: 'square-dashed-bottom', run: 'toggleXray', checked: state.xray }] : state.pie.menu == 'view' ? [{ title: t('command.viewLeft'), run: 'viewLeft' }, { title: t('command.viewRight'), run: 'viewRight' }, { title: t('command.viewBottom'), run: 'viewBottom' }, { title: t('command.viewTop'), run: 'viewTop' }, { title: t('command.viewFront'), run: 'viewFront' }, { title: t('command.viewBack'), run: 'viewBack' }, { title: t('menu.camera'), icon: 'video', run: 'viewCamera', enabled: computed.cameraNode != null }, { title: t('menu.viewSelected'), icon: 'scan', run: 'frameSelected', enabled: length(state.view.selection) > 0 }] : []}}",
 		"cameraNode": "{{find(state.scene.nodes, it.kind == 'camera')}}",
 		"cameraView": "{{computed.cameraNode == null ? null : { target: [computed.cameraNode.translation[0] - sin(radians(computed.cameraNode.rotationDegrees[0])) * sin(radians(computed.cameraNode.rotationDegrees[2])) * 10, computed.cameraNode.translation[1] + sin(radians(computed.cameraNode.rotationDegrees[0])) * cos(radians(computed.cameraNode.rotationDegrees[2])) * 10, computed.cameraNode.translation[2] - cos(radians(computed.cameraNode.rotationDegrees[0])) * 10], yaw: radians(computed.cameraNode.rotationDegrees[2]), pitch: pi() / 2 - radians(computed.cameraNode.rotationDegrees[0]), distance: 10, fieldOfView: computed.cameraNode.camera.fieldOfView ?? 0.69, orthographic: false } }}",
-		"modalName": "{{state.modal ? (state.modal.mode == 'translate' ? 'Move' : state.modal.mode == 'rotate' ? 'Rotate' : 'Resize') : ''}}"
+		"modalName": "{{state.modal ? (state.modal.mode == 'translate' ? t('op.move') : state.modal.mode == 'rotate' ? t('op.rotate') : t('op.resize')) : ''}}"
 	},
 	"actions": {
 		"pick": [
@@ -54,11 +54,11 @@
 				  "to": "{{merge(state.tmp, { translation: map(m.translation, state.tmp.lock_translation[index] == true ? state.tmp.translation[index] : round(it * 10000) / 10000), rotationDegrees: map(m.rotationDegrees, state.tmp.lock_rotationDegrees[index] == true ? state.tmp.rotationDegrees[index] : round(it * 1000) / 1000), scale: map(m.scale, state.tmp.lock_scale[index] == true ? state.tmp.scale[index] : round(it * 10000) / 10000) })}}" }
 			] },
 			{ "set": "state.last", "to": "{{event.text}}" },
-			{ "set": "state.lastOp", "to": "{{ { title: event.mode == 'translate' ? 'Move' : event.mode == 'rotate' ? 'Rotate' : 'Resize', kind: event.mode, base: state.lastBase, values: event.mode == 'translate' ? map(event.nodes[0].translation, round((it - state.lastBase[0].translation[index]) * 10000) / 10000) : event.mode == 'scale' ? map(event.nodes[0].scale, state.lastBase[0].scale[index] == 0 ? 1 : round(it / state.lastBase[0].scale[index] * 10000) / 10000) : length(state.lastBase) == 1 ? map(event.nodes[0].rotationDegrees, round((it - state.lastBase[0].rotationDegrees[index]) * 100) / 100) : null } }}" },
+			{ "set": "state.lastOp", "to": "{{ { title: event.mode == 'translate' ? t('op.move') : event.mode == 'rotate' ? t('op.rotate') : t('op.resize'), kind: event.mode, base: state.lastBase, values: event.mode == 'translate' ? map(event.nodes[0].translation, round((it - state.lastBase[0].translation[index]) * 10000) / 10000) : event.mode == 'scale' ? map(event.nodes[0].scale, state.lastBase[0].scale[index] == 0 ? 1 : round(it / state.lastBase[0].scale[index] * 10000) / 10000) : length(state.lastBase) == 1 ? map(event.nodes[0].rotationDegrees, round((it - state.lastBase[0].rotationDegrees[index]) * 100) / 100) : null } }}" },
 			{ "run": "autoKey" }
 		],
-		"search": { "title": "Search…", "category": "Edit", "icon": "search", "do": [{ "dismiss": true }, { "set": "state.quickPick", "to": { "open": true, "query": "" } }] },
-		"adjustLastPanel": { "title": "Adjust Last Operation", "category": "Edit", "do": [{ "set": "state.redoOpen", "to": true }] },
+		"search": { "title": "{{t('command.search')}}", "category": "{{t('category.edit')}}", "icon": "search", "do": [{ "dismiss": true }, { "set": "state.quickPick", "to": { "open": true, "query": "" } }] },
+		"adjustLastPanel": { "title": "{{t('command.adjustLastPanel')}}", "category": "{{t('category.edit')}}", "do": [{ "set": "state.redoOpen", "to": true }] },
 		"adjustLast": [
 			{ "if": "{{state.lastOp == null || state.lastOp.values == null}}", "then": [{ "stop": true }] },
 			{ "set": "state.lastOp.values[args.axis]", "to": "{{round(args.value * 10000) / 10000}}" },
@@ -75,7 +75,7 @@
 			{ "set": "state.redoStack", "to": [] }
 		],
 		"undo": {
-			"title": "Undo", "category": "Edit", "icon": "undo-2", "enablement": "{{length(state.undoStack) > 0}}",
+			"title": "{{t('command.undo')}}", "category": "{{t('category.edit')}}", "icon": "undo-2", "enablement": "{{length(state.undoStack) > 0}}",
 			"do": [
 				{ "set": "state.lastOp", "to": null },
 				{ "push": "state.redoStack", "value": "{{state.scene}}" },
@@ -85,7 +85,7 @@
 			]
 		},
 		"redo": {
-			"title": "Redo", "category": "Edit", "icon": "redo-2", "enablement": "{{length(state.redoStack) > 0}}",
+			"title": "{{t('command.redo')}}", "category": "{{t('category.edit')}}", "icon": "redo-2", "enablement": "{{length(state.redoStack) > 0}}",
 			"do": [
 				{ "push": "state.undoStack", "value": "{{state.scene}}" },
 				{ "set": "state.scene", "to": "{{state.redoStack[length(state.redoStack) - 1]}}" },
@@ -98,9 +98,9 @@
 			{ "set": "state.modalText", "to": "{{computed.modalName}}" },
 			{ "transform": "#viewport", "mode": "{{args.mode}}" }
 		],
-		"grab": { "title": "Move", "category": "Object", "icon": "move", "do": [{ "run": "startTransform", "with": { "args": { "mode": "translate" } } }] },
-		"rotate": { "title": "Rotate", "category": "Object", "icon": "rotate-cw", "do": [{ "run": "startTransform", "with": { "args": { "mode": "rotate" } } }] },
-		"resize": { "title": "Scale", "category": "Object", "icon": "scale-3-d", "do": [{ "run": "startTransform", "with": { "args": { "mode": "scale" } } }] },
+		"grab": { "title": "{{t('command.grab')}}", "category": "{{t('category.object')}}", "icon": "move", "do": [{ "run": "startTransform", "with": { "args": { "mode": "translate" } } }] },
+		"rotate": { "title": "{{t('command.rotate')}}", "category": "{{t('category.object')}}", "icon": "rotate-cw", "do": [{ "run": "startTransform", "with": { "args": { "mode": "rotate" } } }] },
+		"resize": { "title": "{{t('command.resize')}}", "category": "{{t('category.object')}}", "icon": "scale-3-d", "do": [{ "run": "startTransform", "with": { "args": { "mode": "scale" } } }] },
 		"lockAxis": [
 			{ "set": "state.modal.axis", "to": "{{state.modal.axis == args.axis ? 'view' : args.axis}}" },
 			{ "transform": "#viewport", "axis": "{{state.modal.axis}}" }
@@ -118,8 +118,8 @@
 			{ "if": "{{state.modal != null || state.areas[state.hoverSlot ?? 'a'] != 'viewport'}}", "then": [{ "stop": true }] },
 			{ "set": "state.pie", "to": { "open": true, "menu": "{{args.menu}}", "x": "{{nodes.viewport.x + nodes.viewport.width / 2}}", "y": "{{nodes.viewport.y + nodes.viewport.height / 2}}" } }
 		],
-		"addMenu": { "title": "Add", "category": "Object", "icon": "plus", "do": [{ "run": "openPopup", "with": { "args": { "menu": "{{state.areas[state.hoverSlot] == 'shader' ? 'shaderAdd' : 'add'}}", "x": null, "y": null } } }] },
-		"deleteMenu": { "title": "Delete…", "category": "Object", "do": [{ "if": "{{length(state.view.selection) > 0}}", "then": [{ "run": "openPopup", "with": { "args": { "menu": "delete", "x": null, "y": null } } }] }] },
+		"addMenu": { "title": "{{t('command.addMenu')}}", "category": "{{t('category.object')}}", "icon": "plus", "do": [{ "run": "openPopup", "with": { "args": { "menu": "{{state.areas[state.hoverSlot] == 'shader' ? 'shaderAdd' : 'add'}}", "x": null, "y": null } } }] },
+		"deleteMenu": { "title": "{{t('command.deleteMenu')}}", "category": "{{t('category.object')}}", "do": [{ "if": "{{length(state.view.selection) > 0}}", "then": [{ "run": "openPopup", "with": { "args": { "menu": "delete", "x": null, "y": null } } }] }] },
 		"uniqueName": [
 			{ "set": "state.tmp", "to": { "n": 0, "name": "{{args.name}}" } },
 			{ "while": "{{some(state.scene.nodes, it.name == state.tmp.name)}}", "do": [
@@ -141,11 +141,11 @@
 				"translation": "{{args.at ?? state.cursor}}", "rotationDegrees": [0, 0, 0], "scale": [1, 1, 1] } },
 			{ "set": "state.view.selection", "to": "{{[lower(args.kind) + '-' + state.added]}}" },
 			{ "set": "state.active", "to": "{{lower(args.kind) + '-' + state.added}}" },
-			{ "set": "state.last", "to": "Add {{args.name}}" },
-			{ "set": "state.lastOp", "to": "{{ { title: 'Add ' + args.name, kind: 'translate', label: 'Location', base: [merge(state.scene.nodes[length(state.scene.nodes) - 1], { translation: [0, 0, 0] })], values: args.at ?? state.cursor } }}" }
+			{ "set": "state.last", "to": "{{t('op.add', { name: args.name })}}" },
+			{ "set": "state.lastOp", "to": "{{ { title: t('op.add', { name: args.name }), kind: 'translate', label: t('op.location'), base: [merge(state.scene.nodes[length(state.scene.nodes) - 1], { translation: [0, 0, 0] })], values: args.at ?? state.cursor } }}" }
 		],
 		"deleteSelected": {
-			"title": "Delete", "category": "Object", "icon": "trash-2", "enablement": "{{length(state.view.selection) > 0}}",
+			"title": "{{t('command.deleteSelected')}}", "category": "{{t('category.object')}}", "icon": "trash-2", "enablement": "{{length(state.view.selection) > 0}}",
 			"do": [
 				{ "dismiss": true },
 				{ "if": "{{state.mode == 'edit'}}", "then": [{ "run": "deleteEditElements" }, { "stop": true }] },
@@ -157,11 +157,11 @@
 				{ "set": "state.scene.meshes", "to": "{{filter(state.scene.meshes ?? [], contains(map(state.scene.nodes, it.mesh), it.id))}}" },
 				{ "set": "state.view.selection", "to": [] },
 				{ "set": "state.active", "to": null },
-				{ "set": "state.last", "to": "Delete" }
+				{ "set": "state.last", "to": "{{t('command.deleteSelected')}}" }
 			]
 		},
 		"duplicate": {
-			"title": "Duplicate Objects", "category": "Object", "icon": "copy", "enablement": "{{length(state.view.selection) > 0}}",
+			"title": "{{t('command.duplicate')}}", "category": "{{t('category.object')}}", "icon": "copy", "enablement": "{{length(state.view.selection) > 0}}",
 			"do": [
 				{ "run": "snapshot" },
 				{ "set": "state.dupes", "to": [] },
@@ -177,28 +177,28 @@
 			]
 		},
 		"hideSelected": {
-			"title": "Hide Selected", "category": "Object", "icon": "eye-off",
+			"title": "{{t('command.hideSelected')}}", "category": "{{t('category.object')}}", "icon": "eye-off",
 			"do": [
 				{ "set": "state.scene.nodes", "to": "{{map(state.scene.nodes, contains(state.view.selection, it.id) ? merge(it, { visible: false }) : it)}}" },
 				{ "set": "state.view.selection", "to": [] }
 			]
 		},
 		"hideUnselected": {
-			"title": "Hide Unselected", "category": "Object",
+			"title": "{{t('command.hideUnselected')}}", "category": "{{t('category.object')}}",
 			"do": [{ "set": "state.scene.nodes", "to": "{{map(state.scene.nodes, contains(state.view.selection, it.id) ? it : merge(it, { visible: false }))}}" }]
 		},
 		"revealHidden": {
-			"title": "Show Hidden Objects", "category": "Object", "icon": "eye",
+			"title": "{{t('command.revealHidden')}}", "category": "{{t('category.object')}}", "icon": "eye",
 			"do": [
 				{ "set": "state.view.selection", "to": "{{map(filter(state.scene.nodes, it.visible == false), it.id)}}" },
 				{ "set": "state.scene.nodes", "to": "{{map(state.scene.nodes, merge(it, { visible: true }))}}" }
 			]
 		},
-		"selectAll": { "title": "Select All", "category": "Select", "do": [{ "if": "{{state.mode == 'edit'}}", "then": [{ "run": "selectAllElements", "with": { "args": { "all": true } } }],
+		"selectAll": { "title": "{{t('command.selectAll')}}", "category": "{{t('category.select')}}", "do": [{ "if": "{{state.mode == 'edit'}}", "then": [{ "run": "selectAllElements", "with": { "args": { "all": true } } }],
 		               "else": [{ "set": "state.view.selection", "to": "{{computed.pickable}}" }] }] },
-		"selectNone": { "title": "Select None", "category": "Select", "do": [{ "if": "{{state.mode == 'edit'}}", "then": [{ "run": "selectAllElements", "with": { "args": { "all": false } } }],
+		"selectNone": { "title": "{{t('command.selectNone')}}", "category": "{{t('category.select')}}", "do": [{ "if": "{{state.mode == 'edit'}}", "then": [{ "run": "selectAllElements", "with": { "args": { "all": false } } }],
 		                "else": [{ "set": "state.view.selection", "to": [] }] }] },
-		"selectInvert": { "title": "Invert Selection", "category": "Select", "do": [{ "set": "state.view.selection", "to": "{{filter(computed.pickable, !contains(state.view.selection, it))}}" }] },
+		"selectInvert": { "title": "{{t('command.selectInvert')}}", "category": "{{t('category.select')}}", "do": [{ "set": "state.view.selection", "to": "{{filter(computed.pickable, !contains(state.view.selection, it))}}" }] },
 		"selectNode": [
 			{ "if": "{{!args.shift}}", "then": [{ "set": "state.view.selection", "to": "{{[args.id]}}" }, { "set": "state.active", "to": "{{args.id}}" }, { "stop": true }] },
 			{ "if": "{{contains(state.view.selection, args.id) && state.active == args.id}}",
@@ -260,7 +260,7 @@
 			{ "run": "snapshot" },
 			{ "set": "state.scene.nodes[indexOf(map(state.scene.nodes, it.id), args.id ?? state.active)].name", "to": "{{slice(trim(args.name), 0, 63)}}" }
 		],
-		"startRename": { "title": "Rename", "category": "Object", "icon": "pencil", "do": [
+		"startRename": { "title": "{{t('command.startRename')}}", "category": "{{t('category.object')}}", "icon": "pencil", "do": [
 			{ "dismiss": true },
 			{ "if": "{{state.active == null || !contains(state.view.selection, state.active)}}", "then": [{ "stop": true }] },
 			{ "if": "{{!contains(values(state.areas), 'outliner')}}", "then": [{ "run": "swapEditor", "with": { "args": { "from": "properties", "to": "outliner" } } }] },
@@ -281,16 +281,16 @@
 			] }
 		],
 		"newCollection": {
-			"title": "New Collection", "category": "Collection", "icon": "folder-plus",
+			"title": "{{t('command.newCollection')}}", "category": "{{t('category.collection')}}", "icon": "folder-plus",
 			"do": [
 				{ "dismiss": true },
 				{ "run": "snapshot" },
 				{ "if": "{{state.scene.collections == null}}", "then": [{ "set": "state.scene.collections", "to": "{{computed.collections}}" }] },
 				{ "increment": "state.added", "by": 1 },
-				{ "set": "state.tmp", "to": "{{ { n: 1, name: 'Collection 1', id: 'collection-' + state.added } }}" },
+				{ "set": "state.tmp", "to": "{{ { n: 1, name: t('collection.numbered', { n: 1 }), id: 'collection-' + state.added } }}" },
 				{ "while": "{{some(state.scene.collections, it.name == state.tmp.name)}}", "do": [
 					{ "increment": "state.tmp.n", "by": 1 },
-					{ "set": "state.tmp.name", "to": "{{'Collection ' + state.tmp.n}}" }
+					{ "set": "state.tmp.name", "to": "{{t('collection.numbered', { n: state.tmp.n })}}" }
 				] },
 				{ "push": "state.scene.collections", "value": "{{ { id: state.tmp.id, name: state.tmp.name } }}" },
 				{ "set": "state.outlinerOpen[state.tmp.id]", "to": true },
@@ -306,7 +306,7 @@
 			{ "set": "state.scene.collections[indexOf(computed.collectionIds, args.id)].name", "to": "{{slice(trim(args.name), 0, 63)}}" }
 		],
 		"startCollectionRename": {
-			"title": "Rename Collection", "category": "Collection", "icon": "pencil", "enablement": "{{contains(values(state.areas), 'outliner')}}",
+			"title": "{{t('command.startCollectionRename')}}", "category": "{{t('category.collection')}}", "icon": "pencil", "enablement": "{{contains(values(state.areas), 'outliner')}}",
 			"do": [
 				{ "dismiss": true },
 				{ "if": "{{!contains(values(state.areas), 'outliner')}}", "then": [{ "stop": true }] },
@@ -317,7 +317,7 @@
 			]
 		},
 		"deleteCollection": {
-			"title": "Delete Collection", "category": "Collection", "icon": "trash-2", "enablement": "{{length(computed.collections) > 1}}",
+			"title": "{{t('command.deleteCollection')}}", "category": "{{t('category.collection')}}", "icon": "trash-2", "enablement": "{{length(computed.collections) > 1}}",
 			"do": [
 				{ "dismiss": true },
 				{ "if": "{{length(computed.collections) < 2}}", "then": [{ "stop": true }] },
@@ -326,7 +326,7 @@
 				{ "set": "state.scene.nodes", "to": "{{map(state.scene.nodes, (it.collection ?? 'collection') == state.tmp.gone ? merge(it, { collection: state.tmp.to }) : it)}}" },
 				{ "set": "state.scene.collections", "to": "{{filter(computed.collections, it.id != state.tmp.gone)}}" },
 				{ "set": "state.activeCollection", "to": "{{state.tmp.to}}" },
-				{ "set": "state.last", "to": "Delete Collection" }
+				{ "set": "state.last", "to": "{{t('command.deleteCollection')}}" }
 			]
 		},
 		"moveToCollection": [
@@ -335,14 +335,14 @@
 			{ "if": "{{args.snapshot == true}}", "then": [{ "run": "snapshot" }] },
 			{ "set": "state.scene.nodes", "to": "{{map(state.scene.nodes, contains(state.view.selection, it.id) ? merge(it, { collection: args.id }) : it)}}" },
 			{ "set": "state.outlinerOpen[args.id]", "to": true },
-			{ "set": "state.last", "to": "Move to Collection" }
+			{ "set": "state.last", "to": "{{t('command.moveToCollectionMenu')}}" }
 		],
 		"moveToCollectionMenu": {
-			"title": "Move to Collection", "category": "Object", "icon": "package", "enablement": "{{length(state.view.selection) > 0}}",
+			"title": "{{t('command.moveToCollectionMenu')}}", "category": "{{t('category.object')}}", "icon": "package", "enablement": "{{length(state.view.selection) > 0}}",
 			"do": [{ "if": "{{length(state.view.selection) > 0 && state.modal == null}}", "then": [{ "set": "state.ctx", "to": { "open": true, "menu": "moveTo", "x": "{{computed.centre.x}}", "y": "{{computed.centre.y}}",
-				"items": "{{concat(map(computed.collections, { title: it.name, icon: 'package', run: 'moveToCollection', with: { args: { id: it.id, snapshot: true } } }), [{ separator: true }, { title: 'New Collection', icon: 'plus', run: 'newCollection', with: { args: { move: true } } }])}}" } }] }]
+				"items": "{{concat(map(computed.collections, { title: it.name, icon: 'package', run: 'moveToCollection', with: { args: { id: it.id, snapshot: true } } }), [{ separator: true }, { title: t('command.newCollection'), icon: 'plus', run: 'newCollection', with: { args: { move: true } } }])}}" } }] }]
 		},
-		"setMode": { "title": "Set Mode", "category": "Object", "do": [{ "dismiss": true }, { "if": "{{args.mode == 'edit'}}", "then": [{ "run": "enterEdit" }], "else": [{ "run": "leaveEdit" }] }] },
+		"setMode": { "title": "{{t('command.setMode')}}", "category": "{{t('category.object')}}", "do": [{ "dismiss": true }, { "if": "{{args.mode == 'edit'}}", "then": [{ "run": "enterEdit" }], "else": [{ "run": "leaveEdit" }] }] },
 		"setOption": [{ "dismiss": true }, { "set": "state[args.key]", "to": "{{args.value}}" }],
 		"toggleOption": [{ "toggle": "state[args.key]" }],
 		"swapEditor": [
@@ -355,7 +355,7 @@
 		],
 		"setWorkspace": [
 			{ "dismiss": true },
-			{ "set": "state.workspace", "to": "{{args.title}}" },
+			{ "set": "state.workspace", "to": "{{args.name}}" },
 			{ "set": "state.areas", "to": { "a": "viewport", "b": "{{args.id == 'surface' ? 'shader' : 'timeline'}}", "c": "outliner", "d": "properties" } },
 			{ "set": "state.sizes.left", "to": "{{[args.id == 'motion' ? 520 : args.id == 'surface' ? 470 : args.id == 'shape' ? 790 : 720]}}" },
 			{ "set": "state.shading", "to": "{{args.id == 'surface' ? 'material' : args.id == 'shot' ? 'rendered' : 'solid'}}" },
@@ -369,34 +369,36 @@
 			{ "set": "state.view.selection", "to": "{{filter(state.view.selection, contains(computed.pickable, it))}}" }
 		],
 		"setObjectGizmo": [{ "set": "state.objectGizmo", "to": "{{state.objectGizmo == args.mode ? null : args.mode}}" }],
-		"toggleXray": { "title": "Toggle X-Ray", "category": "View", "icon": "square-dashed-bottom", "do": [{ "toggle": "state.xray" }] },
-		"toggleSnap": { "title": "Toggle Snapping", "category": "Object", "icon": "magnet", "do": [{ "toggle": "state.snap" }] },
-		"toggleOverlays": { "title": "Toggle Overlays", "category": "View", "do": [{ "toggle": "state.overlays" }] },
+		"toggleXray": { "title": "{{t('command.toggleXray')}}", "category": "{{t('category.view')}}", "icon": "square-dashed-bottom", "do": [{ "toggle": "state.xray" }] },
+		"toggleSnap": { "title": "{{t('command.toggleSnap')}}", "category": "{{t('category.object')}}", "icon": "magnet", "do": [{ "toggle": "state.snap" }] },
+		"toggleOverlays": { "title": "{{t('command.toggleOverlays')}}", "category": "{{t('category.view')}}", "do": [{ "toggle": "state.overlays" }] },
 		"setTool": [
 			{ "set": "state.tool", "to": "{{args.tool}}" },
 			{ "set": "state.measure", "to": { "points": [], "screen": [], "camera": null } }
 		],
-		"toggleSidebar": { "title": "Sidebar", "category": "View", "do": [{ "toggle": "state.sidebar" }] },
-		"toggleToolbar": { "title": "Toolbar", "category": "View", "do": [{ "set": "state.toolbar", "to": "{{state.toolbar == false}}" }] },
-		"toggleTheme": { "title": "Toggle Light and Dark Theme", "category": "Window", "icon": "sun-moon", "do": [{ "set": "state.theme", "to": "{{state.theme == 'dark' ? 'light' : 'dark'}}" }] },
+		"toggleSidebar": { "title": "{{t('command.toggleSidebar')}}", "category": "{{t('category.view')}}", "do": [{ "toggle": "state.sidebar" }] },
+		"toggleToolbar": { "title": "{{t('command.toggleToolbar')}}", "category": "{{t('category.view')}}", "do": [{ "set": "state.toolbar", "to": "{{state.toolbar == false}}" }] },
+		"toggleTheme": { "title": "{{t('command.toggleTheme')}}", "category": "{{t('category.window')}}", "icon": "sun-moon", "do": [{ "set": "state.theme", "to": "{{state.theme == 'dark' ? 'light' : 'dark'}}" }] },
+		"changeLanguage": { "title": "{{t('command.changeLanguage')}}", "description": "{{t('command.changeLanguage.about')}}", "category": "{{t('category.window')}}", "icon": "languages",
+			"do": [{ "set": "settings.appearance.language", "to": "{{settings.appearance.language == 'en' ? 'es' : settings.appearance.language == 'es' ? 'fr' : 'en'}}" }] },
 		"viewAxis": [{ "set": "state.inCamera", "to": false }, { "camera": "#viewport", "view": "{{args.view}}" }],
-		"viewFront": { "title": "Front", "category": "View", "do": [{ "run": "viewAxis", "with": { "args": { "view": "front" } } }] },
-		"viewBack": { "title": "Back", "category": "View", "do": [{ "run": "viewAxis", "with": { "args": { "view": "back" } } }] },
-		"viewRight": { "title": "Right", "category": "View", "do": [{ "run": "viewAxis", "with": { "args": { "view": "right" } } }] },
-		"viewLeft": { "title": "Left", "category": "View", "do": [{ "run": "viewAxis", "with": { "args": { "view": "left" } } }] },
-		"viewTop": { "title": "Top", "category": "View", "do": [{ "run": "viewAxis", "with": { "args": { "view": "top" } } }] },
-		"viewBottom": { "title": "Bottom", "category": "View", "do": [{ "run": "viewAxis", "with": { "args": { "view": "bottom" } } }] },
+		"viewFront": { "title": "{{t('command.viewFront')}}", "category": "{{t('category.view')}}", "do": [{ "run": "viewAxis", "with": { "args": { "view": "front" } } }] },
+		"viewBack": { "title": "{{t('command.viewBack')}}", "category": "{{t('category.view')}}", "do": [{ "run": "viewAxis", "with": { "args": { "view": "back" } } }] },
+		"viewRight": { "title": "{{t('command.viewRight')}}", "category": "{{t('category.view')}}", "do": [{ "run": "viewAxis", "with": { "args": { "view": "right" } } }] },
+		"viewLeft": { "title": "{{t('command.viewLeft')}}", "category": "{{t('category.view')}}", "do": [{ "run": "viewAxis", "with": { "args": { "view": "left" } } }] },
+		"viewTop": { "title": "{{t('command.viewTop')}}", "category": "{{t('category.view')}}", "do": [{ "run": "viewAxis", "with": { "args": { "view": "top" } } }] },
+		"viewBottom": { "title": "{{t('command.viewBottom')}}", "category": "{{t('category.view')}}", "do": [{ "run": "viewAxis", "with": { "args": { "view": "bottom" } } }] },
 		"viewCamera": {
-			"title": "Camera", "category": "View", "icon": "video", "enablement": "{{computed.cameraNode != null}}",
+			"title": "{{t('command.viewCamera')}}", "category": "{{t('category.view')}}", "icon": "video", "enablement": "{{computed.cameraNode != null}}",
 			"do": [
 				{ "if": "{{state.inCamera}}", "then": [{ "set": "state.inCamera", "to": false }, { "stop": true }] },
 				{ "set": "state.view.camera", "to": "{{computed.cameraView}}" },
 				{ "set": "state.inCamera", "to": true }
 			]
 		},
-		"toggleProjection": { "title": "Perspective/Orthographic", "category": "View", "do": [{ "camera": "#viewport", "projection": "toggle" }] },
-		"frameSelected": { "title": "Frame Selected", "category": "View", "do": [{ "set": "state.inCamera", "to": false }, { "camera": "#viewport", "frame": "selection" }] },
-		"frameAll": { "title": "Frame All", "category": "View", "do": [{ "set": "state.inCamera", "to": false }, { "camera": "#viewport", "frame": "all" }] },
+		"toggleProjection": { "title": "{{t('command.toggleProjection')}}", "category": "{{t('category.view')}}", "do": [{ "camera": "#viewport", "projection": "toggle" }] },
+		"frameSelected": { "title": "{{t('command.frameSelected')}}", "category": "{{t('category.view')}}", "do": [{ "set": "state.inCamera", "to": false }, { "camera": "#viewport", "frame": "selection" }] },
+		"frameAll": { "title": "{{t('command.frameAll')}}", "category": "{{t('category.view')}}", "do": [{ "set": "state.inCamera", "to": false }, { "camera": "#viewport", "frame": "all" }] },
 		"orbitView": [{ "set": "state.inCamera", "to": false }, { "camera": "#viewport", "orbit": "{{args.orbit}}" }],
 		"zoomView": [{ "camera": "#viewport", "zoom": "{{args.steps}}" }],
 		"navDrag": [
@@ -408,8 +410,8 @@
 			{ "if": "{{args.id == 'ortho'}}", "then": [{ "run": "toggleProjection" }] }
 		],
 		"insertKeyframe": {
-			"title": "Insert Keyframe", "category": "Animation", "icon": "diamond", "enablement": "{{length(state.view.selection) > 0}}",
-			"do": [{ "dismiss": true }, { "run": "snapshot" }, { "run": "keySelected" }, { "set": "state.last", "to": "Insert Keyframe" }]
+			"title": "{{t('command.insertKeyframe')}}", "category": "{{t('category.animation')}}", "icon": "diamond", "enablement": "{{length(state.view.selection) > 0}}",
+			"do": [{ "dismiss": true }, { "run": "snapshot" }, { "run": "keySelected" }, { "set": "state.last", "to": "{{t('command.insertKeyframe')}}" }]
 		},
 		"keySelected": [
 			{ "forEach": "{{state.view.selection}}", "as": "id", "do": [
@@ -420,23 +422,23 @@
 		],
 		"autoKey": [{ "if": "{{state.autoKey == true}}", "then": [{ "run": "keySelected" }] }],
 		"deleteKeyframe": {
-			"title": "Delete Keyframes", "category": "Animation", "icon": "diamond-minus", "enablement": "{{contains(computed.keyFrames, state.frame)}}",
+			"title": "{{t('command.deleteKeyframe')}}", "category": "{{t('category.animation')}}", "icon": "diamond-minus", "enablement": "{{contains(computed.keyFrames, state.frame)}}",
 			"do": [
 				{ "dismiss": true },
 				{ "if": "{{!contains(computed.keyFrames, state.frame)}}", "then": [{ "stop": true }] },
 				{ "run": "snapshot" },
 				{ "set": "state.scene.nodes", "to": "{{map(state.scene.nodes, contains(state.view.selection, it.id) && it.keyframes != null ? merge(it, { keyframes: filter(it.keyframes, it.frame != state.frame) }) : it)}}" },
-				{ "set": "state.last", "to": "Delete Keyframes" }
+				{ "set": "state.last", "to": "{{t('command.deleteKeyframe')}}" }
 			]
 		},
 		"clearKeyframes": {
-			"title": "Clear Keyframes", "category": "Animation", "enablement": "{{length(computed.keyFrames) > 0}}",
+			"title": "{{t('command.clearKeyframes')}}", "category": "{{t('category.animation')}}", "enablement": "{{length(computed.keyFrames) > 0}}",
 			"do": [
 				{ "dismiss": true },
 				{ "if": "{{length(computed.keyFrames) == 0}}", "then": [{ "stop": true }] },
 				{ "run": "snapshot" },
 				{ "set": "state.scene.nodes", "to": "{{map(state.scene.nodes, contains(state.view.selection, it.id) && it.keyframes != null ? merge(it, { keyframes: [] }) : it)}}" },
-				{ "set": "state.last", "to": "Clear Keyframes" }
+				{ "set": "state.last", "to": "{{t('command.clearKeyframes')}}" }
 			]
 		},
 		"moveKeyframe": [
@@ -465,18 +467,18 @@
 			{ "if": "{{args.key == 'start'}}", "then": [{ "set": "{{'state.' + computed.rangeKeys[0]}}", "to": "{{min(state.tmp, computed.range[1])}}" }],
 			  "else": [{ "set": "{{'state.' + computed.rangeKeys[1]}}", "to": "{{max(state.tmp, computed.range[0])}}" }] }
 		],
-		"play": { "title": "Play Animation", "category": "Playback", "icon": "play", "do": [{ "dismiss": true }, { "set": "state.playing", "to": "{{state.playing != 'forward' ? 'forward' : false}}" }] },
-		"playReverse": { "title": "Play Animation in Reverse", "category": "Playback", "do": [{ "dismiss": true }, { "set": "state.playing", "to": "{{state.playing != 'reverse' ? 'reverse' : false}}" }] },
+		"play": { "title": "{{t('command.play')}}", "category": "{{t('category.playback')}}", "icon": "play", "do": [{ "dismiss": true }, { "set": "state.playing", "to": "{{state.playing != 'forward' ? 'forward' : false}}" }] },
+		"playReverse": { "title": "{{t('command.playReverse')}}", "category": "{{t('category.playback')}}", "do": [{ "dismiss": true }, { "set": "state.playing", "to": "{{state.playing != 'reverse' ? 'reverse' : false}}" }] },
 		"tick": [
 			{ "set": "state.frame", "to": "{{state.playing == 'reverse' ? (state.frame <= computed.range[0] ? computed.range[1] : state.frame - 1) : (state.frame >= computed.range[1] ? computed.range[0] : state.frame + 1)}}" },
 			{ "run": "poseFrame" }
 		],
-		"jumpStart": { "title": "Jump to Start", "category": "Playback", "do": [{ "dismiss": true }, { "run": "setFrame", "with": { "args": { "value": "{{computed.range[0]}}" } } }] },
-		"jumpEnd": { "title": "Jump to End", "category": "Playback", "do": [{ "dismiss": true }, { "run": "setFrame", "with": { "args": { "value": "{{computed.range[1]}}" } } }] },
-		"prevKey": { "title": "Jump to Previous Keyframe", "category": "Playback", "do": [{ "dismiss": true }, { "run": "setFrame", "with": { "args": { "value": "{{max(concat([computed.range[0]], filter(computed.keyFrames, it < state.frame)))}}" } } }] },
-		"nextKey": { "title": "Jump to Next Keyframe", "category": "Playback", "do": [{ "dismiss": true }, { "run": "setFrame", "with": { "args": { "value": "{{min(concat([computed.range[1]], filter(computed.keyFrames, it > state.frame)))}}" } } }] },
+		"jumpStart": { "title": "{{t('command.jumpStart')}}", "category": "{{t('category.playback')}}", "do": [{ "dismiss": true }, { "run": "setFrame", "with": { "args": { "value": "{{computed.range[0]}}" } } }] },
+		"jumpEnd": { "title": "{{t('command.jumpEnd')}}", "category": "{{t('category.playback')}}", "do": [{ "dismiss": true }, { "run": "setFrame", "with": { "args": { "value": "{{computed.range[1]}}" } } }] },
+		"prevKey": { "title": "{{t('command.prevKey')}}", "category": "{{t('category.playback')}}", "do": [{ "dismiss": true }, { "run": "setFrame", "with": { "args": { "value": "{{max(concat([computed.range[0]], filter(computed.keyFrames, it < state.frame)))}}" } } }] },
+		"nextKey": { "title": "{{t('command.nextKey')}}", "category": "{{t('category.playback')}}", "do": [{ "dismiss": true }, { "run": "setFrame", "with": { "args": { "value": "{{min(concat([computed.range[1]], filter(computed.keyFrames, it > state.frame)))}}" } } }] },
 		"togglePreviewRange": {
-			"title": "Use Preview Range", "category": "Playback", "icon": "clock-3",
+			"title": "{{t('command.togglePreviewRange')}}", "category": "{{t('category.playback')}}", "icon": "clock-3",
 			"do": [
 				{ "dismiss": true },
 				{ "if": "{{state.previewRange == null}}", "then": [{ "set": "state.previewRange", "to": "{{ { start: state.start, end: state.end } }}" }],
@@ -484,7 +486,7 @@
 			]
 		},
 		"addMarker": {
-			"title": "Add Marker", "category": "Marker", "icon": "bookmark",
+			"title": "{{t('command.addMarker')}}", "category": "{{t('category.marker')}}", "icon": "bookmark",
 			"do": [
 				{ "dismiss": true },
 				{ "if": "{{some(state.markers, it.frame == state.frame)}}", "then": [{ "stop": true }] },
@@ -492,18 +494,18 @@
 			]
 		},
 		"deleteMarker": {
-			"title": "Delete Marker", "category": "Marker", "enablement": "{{some(state.markers, it.frame == state.frame)}}",
+			"title": "{{t('command.deleteMarker')}}", "category": "{{t('category.marker')}}", "enablement": "{{some(state.markers, it.frame == state.frame)}}",
 			"do": [{ "dismiss": true }, { "set": "state.markers", "to": "{{filter(state.markers, it.frame != state.frame)}}" }]
 		},
 		"prevMarker": {
-			"title": "Jump to Previous Marker", "category": "Marker", "enablement": "{{some(state.markers, it.frame < state.frame)}}",
+			"title": "{{t('command.prevMarker')}}", "category": "{{t('category.marker')}}", "enablement": "{{some(state.markers, it.frame < state.frame)}}",
 			"do": [{ "dismiss": true }, { "if": "{{some(state.markers, it.frame < state.frame)}}", "then": [{ "run": "setFrame", "with": { "args": { "value": "{{max(map(filter(state.markers, it.frame < state.frame), it.frame))}}" } } }] }]
 		},
 		"nextMarker": {
-			"title": "Jump to Next Marker", "category": "Marker", "enablement": "{{some(state.markers, it.frame > state.frame)}}",
+			"title": "{{t('command.nextMarker')}}", "category": "{{t('category.marker')}}", "enablement": "{{some(state.markers, it.frame > state.frame)}}",
 			"do": [{ "dismiss": true }, { "if": "{{some(state.markers, it.frame > state.frame)}}", "then": [{ "run": "setFrame", "with": { "args": { "value": "{{min(map(filter(state.markers, it.frame > state.frame), it.frame))}}" } } }] }]
 		},
-		"frameCurrent": { "title": "Go to Current Frame", "category": "View", "do": [{ "dismiss": true }, { "set": "state.timelineOffset", "to": "{{round(((state.frame - 1) / computed.fps - 4) * 1000) / 1000}}" }] },
+		"frameCurrent": { "title": "{{t('command.frameCurrent')}}", "category": "{{t('category.view')}}", "do": [{ "dismiss": true }, { "set": "state.timelineOffset", "to": "{{round(((state.frame - 1) / computed.fps - 4) * 1000) / 1000}}" }] },
 		"reparent": [
 			{ "if": "{{indexOf(map(state.scene.nodes, it.id), args.id) >= 0 && args.parent != args.id && (computed.parentOf[args.id] ?? '') != (args.parent ?? '') && (args.parent == null || !contains(computed.ancestors[args.parent] ?? [], args.id))}}", "then": [
 				{ "set": "state.tmpOrigins", "to": "{{[computed.origins[args.id], args.parent == null ? [0, 0, 0] : computed.origins[args.parent]]}}" },
@@ -517,7 +519,7 @@
 			] }
 		],
 		"parentToActive": {
-			"title": "Parent to Active", "category": "Object", "icon": "git-branch-plus", "enablement": "{{state.active != null && length(state.view.selection) > 1}}",
+			"title": "{{t('command.parentToActive')}}", "category": "{{t('category.object')}}", "icon": "git-branch-plus", "enablement": "{{state.active != null && length(state.view.selection) > 1}}",
 			"do": [
 				{ "dismiss": true },
 				{ "if": "{{state.active != null && length(state.view.selection) > 1}}", "then": [
@@ -525,12 +527,12 @@
 					{ "forEach": "{{filter(state.view.selection, it != state.active)}}", "as": "c", "do": [
 						{ "run": "reparent", "with": { "args": { "id": "{{c}}", "parent": "{{state.active}}" } } }
 					] },
-					{ "set": "state.last", "to": "Parent to Active" }
+					{ "set": "state.last", "to": "{{t('command.parentToActive')}}" }
 				] }
 			]
 		},
 		"clearParent": {
-			"title": "Clear Parent", "category": "Object", "icon": "unlink", "enablement": "{{length(filter(computed.selectedNodes, (it.parent ?? '') != '')) > 0}}",
+			"title": "{{t('command.clearParent')}}", "category": "{{t('category.object')}}", "icon": "unlink", "enablement": "{{length(filter(computed.selectedNodes, (it.parent ?? '') != '')) > 0}}",
 			"do": [
 				{ "dismiss": true },
 				{ "if": "{{length(filter(computed.selectedNodes, (it.parent ?? '') != '')) > 0}}", "then": [
@@ -538,7 +540,7 @@
 					{ "forEach": "{{state.view.selection}}", "as": "c", "do": [
 						{ "run": "reparent", "with": { "args": { "id": "{{c}}", "parent": null } } }
 					] },
-					{ "set": "state.last", "to": "Clear Parent" }
+					{ "set": "state.last", "to": "{{t('command.clearParent')}}" }
 				] }
 			]
 		},
@@ -549,9 +551,9 @@
 				{ "run": "reparent", "with": { "args": { "id": "{{state.active}}", "parent": "{{args.parent}}" } } }
 			] }
 		],
-		"clearLocation": { "title": "Clear Location", "category": "Object", "enablement": "{{length(state.view.selection) > 0}}", "do": [{ "run": "clearTransform", "with": { "args": { "key": "translation", "value": 0, "title": "Clear Location" } } }] },
-		"clearRotation": { "title": "Clear Rotation", "category": "Object", "enablement": "{{length(state.view.selection) > 0}}", "do": [{ "run": "clearTransform", "with": { "args": { "key": "rotationDegrees", "value": 0, "title": "Clear Rotation" } } }] },
-		"clearScale": { "title": "Clear Scale", "category": "Object", "enablement": "{{length(state.view.selection) > 0}}", "do": [{ "run": "clearTransform", "with": { "args": { "key": "scale", "value": 1, "title": "Clear Scale" } } }] },
+		"clearLocation": { "title": "{{t('command.clearLocation')}}", "category": "{{t('category.object')}}", "enablement": "{{length(state.view.selection) > 0}}", "do": [{ "run": "clearTransform", "with": { "args": { "key": "translation", "value": 0, "title": "{{t('command.clearLocation')}}" } } }] },
+		"clearRotation": { "title": "{{t('command.clearRotation')}}", "category": "{{t('category.object')}}", "enablement": "{{length(state.view.selection) > 0}}", "do": [{ "run": "clearTransform", "with": { "args": { "key": "rotationDegrees", "value": 0, "title": "{{t('command.clearRotation')}}" } } }] },
+		"clearScale": { "title": "{{t('command.clearScale')}}", "category": "{{t('category.object')}}", "enablement": "{{length(state.view.selection) > 0}}", "do": [{ "run": "clearTransform", "with": { "args": { "key": "scale", "value": 1, "title": "{{t('command.clearScale')}}" } } }] },
 		"clearTransform": [
 			{ "dismiss": true },
 			{ "if": "{{state.modal != null || length(state.view.selection) == 0}}", "then": [{ "stop": true }] },
@@ -562,9 +564,9 @@
 			{ "set": "state.last", "to": "{{args.title}}" },
 			{ "run": "autoKey" }
 		],
-		"snapMenu": { "title": "Snap", "category": "Object", "do": [{ "if": "{{state.modal == null}}", "then": [{ "run": "openPopup", "with": { "args": { "menu": "snap", "x": null, "y": null } } }] }] },
+		"snapMenu": { "title": "{{t('command.snapMenu')}}", "category": "{{t('category.object')}}", "do": [{ "if": "{{state.modal == null}}", "then": [{ "run": "openPopup", "with": { "args": { "menu": "snap", "x": null, "y": null } } }] }] },
 		"selectionToCursor": {
-			"title": "Selection to Cursor", "category": "Object", "enablement": "{{length(state.view.selection) > 0}}",
+			"title": "{{t('command.selectionToCursor')}}", "category": "{{t('category.object')}}", "enablement": "{{length(state.view.selection) > 0}}",
 			"do": [
 				{ "dismiss": true },
 				{ "if": "{{length(state.view.selection) == 0}}", "then": [{ "stop": true }] },
@@ -572,12 +574,12 @@
 				{ "forEach": "{{filter(state.scene.nodes, contains(state.view.selection, it.id))}}", "as": "n", "do": [
 					{ "set": "state.scene.nodes[indexOf(map(state.scene.nodes, it.id), n.id)].translation", "to": "{{map(state.cursor, n.lock_translation[index] == true ? n.translation[index] : it)}}" }
 				] },
-				{ "set": "state.last", "to": "Selection to Cursor" },
+				{ "set": "state.last", "to": "{{t('command.selectionToCursor')}}" },
 				{ "run": "autoKey" }
 			]
 		},
 		"cursorToSelected": {
-			"title": "Cursor to Selected", "category": "Object", "enablement": "{{length(state.view.selection) > 0}}",
+			"title": "{{t('command.cursorToSelected')}}", "category": "{{t('category.object')}}", "enablement": "{{length(state.view.selection) > 0}}",
 			"do": [
 				{ "dismiss": true },
 				{ "set": "state.tmp", "to": "{{filter(state.scene.nodes, contains(state.view.selection, it.id))}}" },
@@ -586,24 +588,24 @@
 			]
 		},
 		"cursorToActive": {
-			"title": "Cursor to Active", "category": "Object", "enablement": "{{computed.activeNode != null}}",
+			"title": "{{t('command.cursorToActive')}}", "category": "{{t('category.object')}}", "enablement": "{{computed.activeNode != null}}",
 			"do": [{ "dismiss": true }, { "if": "{{computed.activeNode != null}}", "then": [{ "set": "state.cursor", "to": "{{computed.activeNode.translation}}" }] }]
 		},
-		"cursorToOrigin": { "title": "Cursor to World Origin", "category": "Object", "do": [{ "dismiss": true }, { "set": "state.cursor", "to": [0, 0, 0] }] },
+		"cursorToOrigin": { "title": "{{t('command.cursorToOrigin')}}", "category": "{{t('category.object')}}", "do": [{ "dismiss": true }, { "set": "state.cursor", "to": [0, 0, 0] }] },
 		"toggleMaximize": {
-			"title": "Toggle Maximize Area", "category": "View",
+			"title": "{{t('command.toggleMaximize')}}", "category": "{{t('category.view')}}",
 			"do": [{ "dismiss": true }, { "set": "state.maximized", "to": "{{state.maximized != null ? null : state.hoverSlot ?? 'a'}}" }]
 		},
 		"copyObjects": {
-			"title": "Copy Objects", "category": "Edit", "icon": "copy", "enablement": "{{length(state.view.selection) > 0}}",
+			"title": "{{t('command.copyObjects')}}", "category": "{{t('category.edit')}}", "icon": "copy", "enablement": "{{length(state.view.selection) > 0}}",
 			"do": [
 				{ "if": "{{length(state.view.selection) == 0}}", "then": [{ "stop": true }] },
 				{ "set": "state.copied", "to": "{{computed.selectedNodes}}" },
-				{ "set": "state.last", "to": "{{'Copied ' + plural(length(state.copied), 'selected object', 'selected objects')}}" }
+				{ "set": "state.last", "to": "{{t('op.copied', { count: length(state.copied) })}}" }
 			]
 		},
 		"pasteObjects": {
-			"title": "Paste Objects", "category": "Edit", "icon": "clipboard-paste", "enablement": "{{length(state.copied) > 0}}",
+			"title": "{{t('command.pasteObjects')}}", "category": "{{t('category.edit')}}", "icon": "clipboard-paste", "enablement": "{{length(state.copied) > 0}}",
 			"do": [
 				{ "dismiss": true },
 				{ "if": "{{length(state.copied) == 0}}", "then": [{ "stop": true }] },
@@ -617,34 +619,34 @@
 				] },
 				{ "set": "state.view.selection", "to": "{{state.dupes}}" },
 				{ "set": "state.active", "to": "{{state.dupes[length(state.dupes) - 1]}}" },
-				{ "set": "state.last", "to": "Paste Objects" }
+				{ "set": "state.last", "to": "{{t('command.pasteObjects')}}" }
 			]
 		},
 		"renderImage": {
-			"title": "Render Image", "category": "Render", "icon": "image", "enablement": "{{computed.cameraNode != null}}",
+			"title": "{{t('command.renderImage')}}", "category": "{{t('category.render')}}", "icon": "image", "enablement": "{{computed.cameraNode != null}}",
 			"do": [{ "dismiss": true }, { "if": "{{computed.cameraNode != null && state.modal == null}}", "then": [{ "set": "state.rendering", "to": true }] }]
 		},
 		"nextWorkspace": {
-			"title": "Next Workspace", "category": "Window", "icon": "arrow-right",
+			"title": "{{t('command.nextWorkspace')}}", "category": "{{t('category.window')}}", "icon": "arrow-right",
 			"do": [{ "set": "state.tmp", "to": "{{computed.workspaces}}" },
-			       { "run": "setWorkspace", "with": { "args": "{{state.tmp[(indexOf(map(state.tmp, it.title), state.workspace) + 1) % length(state.tmp)]}}" } }]
+			       { "run": "setWorkspace", "with": { "args": "{{state.tmp[(indexOf(map(state.tmp, it.name), state.workspace) + 1) % length(state.tmp)]}}" } }]
 		},
 		"previousWorkspace": {
-			"title": "Previous Workspace", "category": "Window", "icon": "arrow-left",
+			"title": "{{t('command.previousWorkspace')}}", "category": "{{t('category.window')}}", "icon": "arrow-left",
 			"do": [{ "set": "state.tmp", "to": "{{computed.workspaces}}" },
-			       { "run": "setWorkspace", "with": { "args": "{{state.tmp[(indexOf(map(state.tmp, it.title), state.workspace) + length(state.tmp) - 1) % length(state.tmp)]}}" } }]
+			       { "run": "setWorkspace", "with": { "args": "{{state.tmp[(indexOf(map(state.tmp, it.name), state.workspace) + length(state.tmp) - 1) % length(state.tmp)]}}" } }]
 		},
 		"saveRender": {
-			"title": "Save Render As…", "category": "Render", "icon": "save", "enablement": "{{state.rendering}}",
+			"title": "{{t('command.saveRender')}}", "category": "{{t('category.render')}}", "icon": "save", "enablement": "{{state.rendering}}",
 			"do": [
-				{ "export": "png", "pages": ["render-image"], "title": "Save the render", "name": "render.png",
-				  "onDone": [{ "set": "state.fileStatus", "to": "{{'Saved ' + result.name}}" }],
-				  "onError": [{ "set": "state.fileStatus", "to": "{{'Not saved: ' + error.message}}" }] }
+				{ "export": "png", "pages": ["render-image"], "title": "{{t('file.renderTitle')}}", "name": "render.png",
+				  "onDone": [{ "set": "state.fileStatus", "to": "{{t('file.saved', { name: result.name })}}" }],
+				  "onError": [{ "set": "state.fileStatus", "to": "{{t('file.notSaved', { reason: error.message })}}" }] }
 			]
 		},
-		"about": { "title": "About Modello", "category": "Help", "icon": "info", "do": [{ "dismiss": true }, { "set": "state.about", "to": true }] },
+		"about": { "title": "{{t('command.about')}}", "category": "{{t('category.help')}}", "icon": "info", "do": [{ "dismiss": true }, { "set": "state.about", "to": true }] },
 		"newScene": {
-			"title": "New", "category": "File", "icon": "file-plus",
+			"title": "{{t('command.newScene')}}", "category": "{{t('category.file')}}", "icon": "file-plus",
 			"do": [
 				{ "dismiss": true },
 				{ "run": "snapshot" },
@@ -652,33 +654,33 @@
 			]
 		},
 		"saveScene": {
-			"title": "Save", "category": "File", "icon": "save",
+			"title": "{{t('command.saveScene')}}", "category": "{{t('category.file')}}", "icon": "save",
 			"do": [
 				{ "dismiss": true },
 				{ "saveFile": "{{ { format: 'modello-scene', version: 1, scene: state.scene, added: state.added } }}", "name": "scene.json",
-				  "title": "Save the scene",
-				  "onDone": [{ "set": "state.fileStatus", "to": "{{'Saved ' + result.name}}" }],
-				  "onError": [{ "set": "state.fileStatus", "to": "{{'Not saved: ' + error.message}}" }] }
+				  "title": "{{t('file.saveTitle')}}",
+				  "onDone": [{ "set": "state.fileStatus", "to": "{{t('file.saved', { name: result.name })}}" }],
+				  "onError": [{ "set": "state.fileStatus", "to": "{{t('file.notSaved', { reason: error.message })}}" }] }
 			]
 		},
 		"exportGltf": {
-			"title": "Export glTF…", "category": "File", "icon": "file-output", "enablement": "{{contains(values(state.areas), 'viewport')}}",
+			"title": "{{t('command.exportGltf')}}", "category": "{{t('category.file')}}", "icon": "file-output", "enablement": "{{contains(values(state.areas), 'viewport')}}",
 			"do": [
 				{ "dismiss": true },
 				{ "run": "leaveEdit" },
 				{ "if": "{{!contains(values(state.areas), 'viewport')}}", "then": [{ "stop": true }] },
 				{ "export": "gltf", "pages": ["viewport"], "animations": "{{computed.gltfClips}}", "name": "scene",
-				  "onDone": [{ "set": "state.fileStatus", "to": "{{'Exported ' + result.name}}" }],
-				  "onError": [{ "set": "state.fileStatus", "to": "{{'Not exported: ' + error.message}}" }] }
+				  "onDone": [{ "set": "state.fileStatus", "to": "{{t('file.exported', { name: result.name })}}" }],
+				  "onError": [{ "set": "state.fileStatus", "to": "{{t('file.notExported', { reason: error.message })}}" }] }
 			]
 		},
 		"openScene": {
-			"title": "Open…", "category": "File", "icon": "folder-open",
+			"title": "{{t('command.openScene')}}", "category": "{{t('category.file')}}", "icon": "folder-open",
 			"do": [
 				{ "dismiss": true },
-				{ "openFile": "state.opened", "extensions": ["json"], "title": "Open a scene",
+				{ "openFile": "state.opened", "extensions": ["json"], "title": "{{t('file.openTitle')}}",
 				  "onDone": [{ "set": "state.openedName", "to": "{{result.name}}" }, { "run": "sceneOpened" }],
-				  "onError": [{ "set": "state.fileStatus", "to": "{{'Not opened: ' + error.message}}" }] }
+				  "onError": [{ "set": "state.fileStatus", "to": "{{t('file.notOpened', { reason: error.message })}}" }] }
 			]
 		},
 		"sceneOpened": [
@@ -690,9 +692,9 @@
 				{ "set": "state.added", "to": "{{max(state.added, state.opened.added)}}" },
 				{ "set": "state.view.selection", "to": [] },
 				{ "set": "state.active", "to": null },
-				{ "set": "state.fileStatus", "to": "{{'Opened ' + state.openedName}}" }
+				{ "set": "state.fileStatus", "to": "{{t('file.opened', { name: state.openedName })}}" }
 			  ],
-			  "else": [{ "set": "state.fileStatus", "to": "{{'Not opened: ' + (state.openedName ?? 'the file') + ' is not a Modello scene'}}" }] },
+			  "else": [{ "set": "state.fileStatus", "to": "{{t('file.notAScene', { name: state.openedName ?? t('file.theFile') })}}" }] },
 			{ "set": "state.opened", "to": null },
 			{ "set": "state.openedName", "to": null }
 		]
@@ -812,7 +814,7 @@
 		},
 		"render": {
 			"image": { "run": "renderImage", "group": "1_render" },
-			"camera": { "run": "viewCamera", "title": "View Camera", "group": "2_view" }
+			"camera": { "run": "viewCamera", "title": "{{t('menu.viewCamera')}}", "group": "2_view" }
 		},
 		"window": {
 			"next": { "run": "nextWorkspace", "group": "0_workspace", "order": 1 },
@@ -820,7 +822,7 @@
 			"theme": { "run": "toggleTheme", "group": "1_theme" },
 			"sidebar": { "run": "toggleSidebar", "group": "2_regions", "order": 1 },
 			"toolbar": { "run": "toggleToolbar", "group": "2_regions", "order": 2 },
-			"assistant": { "run": "assistant.toggle", "title": "Assistant", "group": "3_assistant" }
+			"assistant": { "run": "assistant.toggle", "title": "{{t('menu.assistant')}}", "group": "3_assistant" }
 		},
 		"help": {
 			"about": { "run": "about", "group": "1_help" }
@@ -832,7 +834,7 @@
 			"projection": { "run": "toggleProjection", "group": "2_frame", "order": 2 },
 			"frameSelected": { "run": "frameSelected", "group": "3_frame", "order": 1 },
 			"frameAll": { "run": "frameAll", "group": "3_frame", "order": 2 },
-			"viewpoint": { "submenu": "viewpoint", "title": "Viewpoint", "group": "4_view" },
+			"viewpoint": { "submenu": "viewpoint", "title": "{{t('menu.viewpoint')}}", "group": "4_view" },
 			"maximize": { "run": "toggleMaximize", "group": "5_area" }
 		},
 		"viewpoint": {
@@ -844,51 +846,51 @@
 			"left": { "run": "viewLeft", "group": "3", "order": 2 }
 		},
 		"select": {
-			"all": { "run": "selectAll", "title": "All", "group": "1_all", "order": 1 },
-			"none": { "run": "selectNone", "title": "None", "group": "1_all", "order": 2 },
-			"invert": { "run": "selectInvert", "title": "Invert", "group": "1_all", "order": 3 }
+			"all": { "run": "selectAll", "title": "{{t('menu.all')}}", "group": "1_all", "order": 1 },
+			"none": { "run": "selectNone", "title": "{{t('menu.none')}}", "group": "1_all", "order": 2 },
+			"invert": { "run": "selectInvert", "title": "{{t('menu.invert')}}", "group": "1_all", "order": 3 }
 		},
 		"add": {
-			"mesh": { "submenu": "addMesh", "title": "Mesh", "icon": "triangle", "group": "1_add", "order": 1 },
-			"light": { "submenu": "addLight", "title": "Light", "icon": "lightbulb", "group": "2_add", "order": 1 },
-			"camera": { "run": "addObject", "with": { "args": { "kind": "camera", "name": "Camera" } }, "title": "Camera", "icon": "video", "group": "2_add", "order": 2 },
-			"empty": { "run": "addObject", "with": { "args": { "kind": "empty", "name": "Empty" } }, "title": "Empty", "icon": "axis-3-d", "group": "2_add", "order": 3 }
+			"mesh": { "submenu": "addMesh", "title": "{{t('menu.mesh')}}", "icon": "triangle", "group": "1_add", "order": 1 },
+			"light": { "submenu": "addLight", "title": "{{t('menu.light')}}", "icon": "lightbulb", "group": "2_add", "order": 1 },
+			"camera": { "run": "addObject", "with": { "args": { "kind": "camera", "name": "Camera" } }, "title": "{{t('menu.camera')}}", "icon": "video", "group": "2_add", "order": 2 },
+			"empty": { "run": "addObject", "with": { "args": { "kind": "empty", "name": "Empty" } }, "title": "{{t('menu.empty')}}", "icon": "axis-3-d", "group": "2_add", "order": 3 }
 		},
 		"shaderAdd": {
-			"color": { "run": "addShaderNode", "with": { "args": { "op": "color" } }, "title": "Color", "icon": "palette", "group": "1_input", "order": 1 },
-			"number": { "run": "addShaderNode", "with": { "args": { "op": "number" } }, "title": "Value", "icon": "hash", "group": "1_input", "order": 2 },
-			"fresnel": { "run": "addShaderNode", "with": { "args": { "op": "fresnel" } }, "title": "Fresnel", "icon": "aperture", "group": "1_input", "order": 3 },
-			"height": { "run": "addShaderNode", "with": { "args": { "op": "height" } }, "title": "Height", "icon": "arrow-up-down", "group": "1_input", "order": 4 },
-			"checker": { "run": "addShaderNode", "with": { "args": { "op": "checker" } }, "title": "Checker Texture", "icon": "grid-3x3", "group": "2_texture", "order": 1 },
-			"noise": { "run": "addShaderNode", "with": { "args": { "op": "noise" } }, "title": "Noise Texture", "icon": "waves", "group": "2_texture", "order": 2 },
-			"mix": { "run": "addShaderNode", "with": { "args": { "op": "mix" } }, "title": "Mix", "icon": "blend", "group": "3_color", "order": 1 },
-			"multiply": { "run": "addShaderNode", "with": { "args": { "op": "multiply" } }, "title": "Multiply", "icon": "x", "group": "3_color", "order": 2 },
-			"add": { "run": "addShaderNode", "with": { "args": { "op": "add" } }, "title": "Add", "icon": "plus", "group": "3_color", "order": 3 },
-			"scale": { "run": "addShaderNode", "with": { "args": { "op": "scale" } }, "title": "Scale", "icon": "scaling", "group": "3_color", "order": 4 },
-			"invert": { "run": "addShaderNode", "with": { "args": { "op": "invert" } }, "title": "Invert", "icon": "contrast", "group": "4_converter", "order": 1 }
+			"color": { "run": "addShaderNode", "with": { "args": { "op": "color" } }, "title": "{{t('shader.color')}}", "icon": "palette", "group": "1_input", "order": 1 },
+			"number": { "run": "addShaderNode", "with": { "args": { "op": "number" } }, "title": "{{t('shader.number')}}", "icon": "hash", "group": "1_input", "order": 2 },
+			"fresnel": { "run": "addShaderNode", "with": { "args": { "op": "fresnel" } }, "title": "{{t('shader.fresnel')}}", "icon": "aperture", "group": "1_input", "order": 3 },
+			"height": { "run": "addShaderNode", "with": { "args": { "op": "height" } }, "title": "{{t('shader.height')}}", "icon": "arrow-up-down", "group": "1_input", "order": 4 },
+			"checker": { "run": "addShaderNode", "with": { "args": { "op": "checker" } }, "title": "{{t('shader.checker')}}", "icon": "grid-3x3", "group": "2_texture", "order": 1 },
+			"noise": { "run": "addShaderNode", "with": { "args": { "op": "noise" } }, "title": "{{t('shader.noise')}}", "icon": "waves", "group": "2_texture", "order": 2 },
+			"mix": { "run": "addShaderNode", "with": { "args": { "op": "mix" } }, "title": "{{t('shader.mix')}}", "icon": "blend", "group": "3_color", "order": 1 },
+			"multiply": { "run": "addShaderNode", "with": { "args": { "op": "multiply" } }, "title": "{{t('shader.multiply')}}", "icon": "x", "group": "3_color", "order": 2 },
+			"add": { "run": "addShaderNode", "with": { "args": { "op": "add" } }, "title": "{{t('shader.add')}}", "icon": "plus", "group": "3_color", "order": 3 },
+			"scale": { "run": "addShaderNode", "with": { "args": { "op": "scale" } }, "title": "{{t('shader.scale')}}", "icon": "scaling", "group": "3_color", "order": 4 },
+			"invert": { "run": "addShaderNode", "with": { "args": { "op": "invert" } }, "title": "{{t('shader.invert')}}", "icon": "contrast", "group": "4_converter", "order": 1 }
 		},
 		"addMesh": {
-			"plane": { "run": "addObject", "with": { "args": { "kind": "mesh", "mesh": "plane", "name": "Plane" } }, "title": "Plane", "icon": "square", "order": 1 },
-			"cube": { "run": "addObject", "with": { "args": { "kind": "mesh", "mesh": "cube", "name": "Cube" } }, "title": "Cube", "icon": "box", "order": 2 },
-			"sphere": { "run": "addObject", "with": { "args": { "kind": "mesh", "mesh": "sphere", "name": "Sphere" } }, "title": "UV Sphere", "icon": "globe", "order": 3 },
-			"cylinder": { "run": "addObject", "with": { "args": { "kind": "mesh", "mesh": "cylinder", "name": "Cylinder" } }, "title": "Cylinder", "icon": "cylinder", "order": 4 },
-			"cone": { "run": "addObject", "with": { "args": { "kind": "mesh", "mesh": "cone", "name": "Cone" } }, "title": "Cone", "icon": "cone", "order": 5 },
-			"torus": { "run": "addObject", "with": { "args": { "kind": "mesh", "mesh": "torus", "name": "Torus" } }, "title": "Torus", "icon": "torus", "order": 6 }
+			"plane": { "run": "addObject", "with": { "args": { "kind": "mesh", "mesh": "plane", "name": "Plane" } }, "title": "{{t('mesh.plane')}}", "icon": "square", "order": 1 },
+			"cube": { "run": "addObject", "with": { "args": { "kind": "mesh", "mesh": "cube", "name": "Cube" } }, "title": "{{t('mesh.cube')}}", "icon": "box", "order": 2 },
+			"sphere": { "run": "addObject", "with": { "args": { "kind": "mesh", "mesh": "sphere", "name": "Sphere" } }, "title": "{{t('mesh.sphere')}}", "icon": "globe", "order": 3 },
+			"cylinder": { "run": "addObject", "with": { "args": { "kind": "mesh", "mesh": "cylinder", "name": "Cylinder" } }, "title": "{{t('mesh.cylinder')}}", "icon": "cylinder", "order": 4 },
+			"cone": { "run": "addObject", "with": { "args": { "kind": "mesh", "mesh": "cone", "name": "Cone" } }, "title": "{{t('mesh.cone')}}", "icon": "cone", "order": 5 },
+			"torus": { "run": "addObject", "with": { "args": { "kind": "mesh", "mesh": "torus", "name": "Torus" } }, "title": "{{t('mesh.torus')}}", "icon": "torus", "order": 6 }
 		},
 		"addLight": {
-			"point": { "run": "addObject", "with": { "args": { "kind": "light", "name": "Point", "light": { "type": "point", "intensity": 60 } } }, "title": "Point", "icon": "lightbulb", "order": 1 },
-			"sun": { "run": "addObject", "with": { "args": { "kind": "light", "name": "Sun", "light": { "type": "directional", "intensity": 3 } } }, "title": "Sun", "icon": "sun", "order": 2 },
-			"spot": { "run": "addObject", "with": { "args": { "kind": "light", "name": "Spot", "light": { "type": "spot", "intensity": 60 } } }, "title": "Spot", "icon": "cone", "order": 3 }
+			"point": { "run": "addObject", "with": { "args": { "kind": "light", "name": "Point", "light": { "type": "point", "intensity": 60 } } }, "title": "{{t('light.point')}}", "icon": "lightbulb", "order": 1 },
+			"sun": { "run": "addObject", "with": { "args": { "kind": "light", "name": "Sun", "light": { "type": "directional", "intensity": 3 } } }, "title": "{{t('light.sun')}}", "icon": "sun", "order": 2 },
+			"spot": { "run": "addObject", "with": { "args": { "kind": "light", "name": "Spot", "light": { "type": "spot", "intensity": 60 } } }, "title": "{{t('light.spot')}}", "icon": "cone", "order": 3 }
 		},
 		"object": {
-			"transform": { "submenu": "objectTransform", "title": "Transform", "group": "1_transform", "order": 1 },
-			"snap": { "submenu": "snap", "title": "Snap", "group": "1_transform", "order": 2 },
+			"transform": { "submenu": "objectTransform", "title": "{{t('menu.transform')}}", "group": "1_transform", "order": 1 },
+			"snap": { "submenu": "snap", "title": "{{t('menu.snap')}}", "group": "1_transform", "order": 2 },
 			"duplicate": { "run": "duplicate", "group": "2_edit", "order": 1 },
 			"delete": { "run": "deleteSelected", "group": "2_edit", "order": 2 },
 			"parent": { "run": "parentToActive", "group": "2_edit", "order": 3 },
 			"clearParent": { "run": "clearParent", "group": "2_edit", "order": 4 },
 			"keyframe": { "run": "insertKeyframe", "group": "3_anim" },
-			"show": { "submenu": "objectShowHide", "title": "Show/Hide", "group": "4_show" }
+			"show": { "submenu": "objectShowHide", "title": "{{t('menu.showHide')}}", "group": "4_show" }
 		},
 		"objectTransform": {
 			"move": { "run": "grab", "order": 1 },
@@ -934,13 +936,13 @@
 			"delete": { "run": "deleteSelected", "group": "4_delete" }
 		},
 		"delete": {
-			"delete": { "run": "deleteSelected", "title": "Delete", "group": "1" }
+			"delete": { "run": "deleteSelected", "title": "{{t('menu.delete')}}", "group": "1" }
 		},
 		"shading": {
-			"wireframe": { "run": "setOption", "with": { "args": { "key": "shading", "value": "wireframe" } }, "title": "Wireframe", "icon": "globe", "order": 1 },
-			"solid": { "run": "setOption", "with": { "args": { "key": "shading", "value": "solid" } }, "title": "Solid", "icon": "circle", "order": 2 },
-			"material": { "run": "setOption", "with": { "args": { "key": "shading", "value": "material" } }, "title": "Material Preview", "icon": "circle-dot", "order": 3 },
-			"rendered": { "run": "setOption", "with": { "args": { "key": "shading", "value": "rendered" } }, "title": "Rendered", "icon": "sun", "order": 4 }
+			"wireframe": { "run": "setOption", "with": { "args": { "key": "shading", "value": "wireframe" } }, "title": "{{t('shading.wireframe')}}", "icon": "globe", "order": 1 },
+			"solid": { "run": "setOption", "with": { "args": { "key": "shading", "value": "solid" } }, "title": "{{t('shading.solid')}}", "icon": "circle", "order": 2 },
+			"material": { "run": "setOption", "with": { "args": { "key": "shading", "value": "material" } }, "title": "{{t('shading.material')}}", "icon": "circle-dot", "order": 3 },
+			"rendered": { "run": "setOption", "with": { "args": { "key": "shading", "value": "rendered" } }, "title": "{{t('shading.rendered')}}", "icon": "sun", "order": 4 }
 		}
 	}
 }

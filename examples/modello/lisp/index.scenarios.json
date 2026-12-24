@@ -1269,6 +1269,36 @@
 				{ "click": "#custom-remove-0" },
 				{ "expect": { "state": "scene.nodes[1].props", "is": [{ "name": "prop.001", "value": "1.0" }] } }
 			]
+		},
+		{
+			"name": "modello-narrow-header",
+			"note": "At 720 pixels the viewport's header doesn't fit: it scrolls sideways to its last button, the shading menu, inside the window",
+			"steps": [
+				{ "resize": [720, 900] },
+				{ "scroll": "#viewport-header", "dx": -400 },
+				{ "wait": 50 },
+				{ "expect": { "node": "#shading-menu", "property": "x", "is": 692 } },
+				{ "click": "#shading-menu" },
+				{ "expect": { "state": "open.shading", "is": true } }
+			]
+		},
+		{
+			"name": "modello-languages",
+			"note": "The palette's Change Language command switches to Spanish, to French, and back to English",
+			"steps": [
+				{ "key": "numpad7" },
+				{ "wait": 20 },
+				{ "expect": { "node": "#view-name", "text": "Top Perspective" } },
+				{ "action": "changeLanguage" },
+				{ "wait": 20 },
+				{ "expect": { "node": "#view-name", "text": "Perspectiva (Arriba)" } },
+				{ "action": "changeLanguage" },
+				{ "wait": 20 },
+				{ "expect": { "node": "#view-name", "text": "Perspective (Dessus)" } },
+				{ "action": "changeLanguage" },
+				{ "wait": 20 },
+				{ "expect": { "node": "#view-name", "text": "Top Perspective" } }
+			]
 		}
 	]
 }

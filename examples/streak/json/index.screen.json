@@ -1205,6 +1205,7 @@
 		],
 		"addYesNo": {
 			"title": "{{t('action.addYesNo.title')}}",
+			"description": "{{t('action.addYesNo.about')}}",
 			"category": "{{t('action.addYesNo.category')}}",
 			"do": [
 				{
@@ -1218,6 +1219,7 @@
 		},
 		"addMeasurable": {
 			"title": "{{t('action.addMeasurable.title')}}",
+			"description": "{{t('action.addMeasurable.about')}}",
 			"category": "{{t('action.addMeasurable.category')}}",
 			"do": [
 				{
@@ -1231,6 +1233,7 @@
 		},
 		"editHabit": {
 			"title": "{{t('action.editHabit.title')}}",
+			"description": "{{t('action.editHabit.about')}}",
 			"category": "{{t('action.editHabit.category')}}",
 			"do": [
 				{
@@ -1307,6 +1310,7 @@
 		],
 		"archiveHabit": {
 			"title": "{{t('action.archiveHabit.title')}}",
+			"description": "{{t('action.archiveHabit.about')}}",
 			"category": "{{t('action.archiveHabit.category')}}",
 			"do": [
 				{
@@ -1326,6 +1330,7 @@
 		},
 		"confirmDelete": {
 			"title": "{{t('action.confirmDelete.title')}}",
+			"description": "{{t('action.confirmDelete.about')}}",
 			"category": "{{t('action.confirmDelete.category')}}",
 			"do": [
 				{
@@ -1437,6 +1442,7 @@
 		],
 		"exportHabit": {
 			"title": "{{t('action.exportHabit.title')}}",
+			"description": "{{t('action.exportHabit.about')}}",
 			"category": "{{t('action.exportHabit.category')}}",
 			"do": [
 				{
@@ -1452,6 +1458,7 @@
 		},
 		"exportAll": {
 			"title": "{{t('action.exportAll.title')}}",
+			"description": "{{t('action.exportAll.about')}}",
 			"category": "{{t('action.exportAll.category')}}",
 			"do": [
 				{
@@ -1466,6 +1473,7 @@
 		},
 		"backupAll": {
 			"title": "{{t('action.backupAll.title')}}",
+			"description": "{{t('action.backupAll.about')}}",
 			"category": "{{t('action.backupAll.category')}}",
 			"icon": "hard-drive-download",
 			"do": [
@@ -1489,6 +1497,7 @@
 		},
 		"restoreAll": {
 			"title": "{{t('action.restoreAll.title')}}",
+			"description": "{{t('action.restoreAll.about')}}",
 			"category": "{{t('action.restoreAll.category')}}",
 			"icon": "hard-drive-upload",
 			"do": [
@@ -1596,6 +1605,7 @@
 		],
 		"openSettings": {
 			"title": "{{t('action.openSettings.title')}}",
+			"description": "{{t('action.openSettings.about')}}",
 			"category": "Streak",
 			"do": [
 				{
@@ -1607,6 +1617,7 @@
 		},
 		"toggleTheme": {
 			"title": "{{t('action.toggleTheme.title')}}",
+			"description": "{{t('action.toggleTheme.about')}}",
 			"category": "Streak",
 			"do": [
 				{
@@ -1618,6 +1629,7 @@
 		},
 		"toggleHideCompleted": {
 			"title": "{{t('action.toggleHideCompleted.title')}}",
+			"description": "{{t('action.toggleHideCompleted.about')}}",
 			"category": "Streak",
 			"do": [
 				{
@@ -1628,6 +1640,7 @@
 		},
 		"toggleShowArchived": {
 			"title": "{{t('action.toggleShowArchived.title')}}",
+			"description": "{{t('action.toggleShowArchived.about')}}",
 			"category": "Streak",
 			"do": [
 				{
@@ -1638,6 +1651,7 @@
 		},
 		"nextHabit": {
 			"title": "{{t('action.nextHabit.title')}}",
+			"description": "{{t('action.nextHabit.about')}}",
 			"category": "{{t('action.nextHabit.category')}}",
 			"do": [
 				{
@@ -1648,6 +1662,7 @@
 		},
 		"prevHabit": {
 			"title": "{{t('action.prevHabit.title')}}",
+			"description": "{{t('action.prevHabit.about')}}",
 			"category": "{{t('action.prevHabit.category')}}",
 			"do": [
 				{
@@ -1818,6 +1833,7 @@
 		},
 		"checkToday": {
 			"title": "{{t('action.checkToday.title')}}",
+			"description": "{{t('action.checkToday.about')}}",
 			"category": "{{t('action.checkToday.category')}}",
 			"do": [
 				{
@@ -1948,6 +1964,7 @@
 		],
 		"syncNow": {
 			"title": "{{t('action.syncNow.title')}}",
+			"description": "{{t('action.syncNow.about')}}",
 			"category": "{{t('action.syncNow.category')}}",
 			"do": [
 				{
@@ -1969,6 +1986,7 @@
 		},
 		"signIn": {
 			"title": "{{t('action.signIn.title')}}",
+			"description": "{{t('action.signInToServer.about')}}",
 			"category": "{{t('action.signIn.category')}}",
 			"do": [
 				{
@@ -1992,6 +2010,7 @@
 		},
 		"signOut": {
 			"title": "{{t('action.signOut.title')}}",
+			"description": "{{t('action.signOutOfServer.about')}}",
 			"category": "{{t('action.signOut.category')}}",
 			"do": [
 				{
@@ -2103,6 +2122,7 @@
 		],
 		"commandPalette": {
 			"title": "{{t('action.commandPalette.title')}}",
+			"description": "{{t('action.commandPalette.about')}}",
 			"category": "Streak",
 			"do": [
 				{

@@ -94,8 +94,8 @@
 			}
 		],
 		"toggleEditMode": {
-			"title": "Toggle Edit Mode",
-			"category": "Object",
+			"title": "{{t('command.toggleEditMode')}}",
+			"category": "{{t('category.object')}}",
 			"icon": "pen-tool",
 			"enablement": "{{state.mode == 'edit' || computed.activeEditable}}",
 			"do": [
@@ -118,8 +118,8 @@
 			]
 		},
 		"setSelectMode": {
-			"title": "Select Mode",
-			"category": "Select",
+			"title": "{{t('command.setSelectMode')}}",
+			"category": "{{t('category.select')}}",
 			"do": [
 				{
 					"dismiss": true
@@ -333,8 +333,8 @@
 			}
 		],
 		"extrudeFaces": {
-			"title": "Extrude Faces",
-			"category": "Mesh",
+			"title": "{{t('command.extrudeFaces')}}",
+			"category": "{{t('category.mesh')}}",
 			"enablement": "{{state.mode == 'edit' && length(state.edit.faces) > 0}}",
 			"do": [
 				{
@@ -348,7 +348,7 @@
 							"mesh": "{{state.tmpMesh}}",
 							"faces": "{{state.edit.faces}}",
 							"vertices": "{{meshFaceVertices(state.tmpMesh, state.edit.faces)}}",
-							"title": "Extrude Faces"
+							"title": "{{t('command.extrudeFaces')}}"
 						}
 					}
 				},
@@ -378,8 +378,8 @@
 			}
 		],
 		"insetFaces": {
-			"title": "Inset Faces",
-			"category": "Mesh",
+			"title": "{{t('command.insetFaces')}}",
+			"category": "{{t('category.mesh')}}",
 			"enablement": "{{state.mode == 'edit' && length(state.edit.faces) > 0}}",
 			"do": [
 				{
@@ -393,15 +393,15 @@
 							"mesh": "{{state.tmpMesh}}",
 							"faces": "{{state.edit.faces}}",
 							"vertices": "{{meshFaceVertices(state.tmpMesh, state.edit.faces)}}",
-							"title": "Inset Faces"
+							"title": "{{t('command.insetFaces')}}"
 						}
 					}
 				}
 			]
 		},
 		"loopCut": {
-			"title": "Loop Cut",
-			"category": "Mesh",
+			"title": "{{t('command.loopCut')}}",
+			"category": "{{t('category.mesh')}}",
 			"enablement": "{{state.mode == 'edit' && state.edit.edge != null}}",
 			"do": [
 				{
@@ -411,15 +411,15 @@
 							"mesh": "{{meshLoopCut(computed.editMesh, state.edit.edge)}}",
 							"faces": [],
 							"vertices": [],
-							"title": "Loop Cut"
+							"title": "{{t('command.loopCut')}}"
 						}
 					}
 				}
 			]
 		},
 		"bevelEdge": {
-			"title": "Bevel Edge",
-			"category": "Mesh",
+			"title": "{{t('command.bevelEdge')}}",
+			"category": "{{t('category.mesh')}}",
 			"enablement": "{{state.mode == 'edit' && state.edit.edge != null}}",
 			"do": [
 				{
@@ -433,15 +433,15 @@
 							"mesh": "{{state.tmpMesh}}",
 							"faces": "{{[length(state.tmpMesh.faces) - 1]}}",
 							"vertices": "{{meshFaceVertices(state.tmpMesh, [length(state.tmpMesh.faces) - 1])}}",
-							"title": "Bevel Edge"
+							"title": "{{t('command.bevelEdge')}}"
 						}
 					}
 				}
 			]
 		},
 		"deleteElements": {
-			"title": "Delete Vertices or Faces",
-			"category": "Mesh",
+			"title": "{{t('command.deleteElements')}}",
+			"category": "{{t('category.mesh')}}",
 			"icon": "trash-2",
 			"enablement": "{{state.mode == 'edit' && length(state.edit.vertices) > 0}}",
 			"do": [
@@ -466,14 +466,14 @@
 						"mesh": "{{length(state.edit.faces) > 0 ? meshDeleteFaces(computed.editMesh, state.edit.faces) : meshDeleteVertices(computed.editMesh, state.edit.vertices)}}",
 						"faces": [],
 						"vertices": [],
-						"title": "Delete Vertices or Faces"
+						"title": "{{t('command.deleteElements')}}"
 					}
 				}
 			}
 		],
 		"toggleProportional": {
-			"title": "Proportional Editing",
-			"category": "Mesh",
+			"title": "{{t('command.toggleProportional')}}",
+			"category": "{{t('category.mesh')}}",
 			"icon": "circle-dot-dashed",
 			"do": [
 				{
@@ -636,8 +636,8 @@
 			}
 		],
 		"importGltf": {
-			"title": "Import glTF…",
-			"category": "File",
+			"title": "{{t('command.importGltf')}}",
+			"category": "{{t('category.file')}}",
 			"icon": "file-input",
 			"do": [
 				{
@@ -649,7 +649,7 @@
 				{
 					"openFile": "state.importing",
 					"extensions": ["gltf"],
-					"title": "Import glTF",
+					"title": "{{t('file.importTitle')}}",
 					"onDone": [
 						{
 							"run": "gltfOpened",
@@ -663,7 +663,7 @@
 					"onError": [
 						{
 							"set": "state.fileStatus",
-							"to": "{{'Not opened: ' + error.message}}"
+							"to": "{{t('file.notOpened', { reason: error.message })}}"
 						}
 					]
 				}
@@ -679,7 +679,7 @@
 				"then": [
 					{
 						"set": "state.fileStatus",
-						"to": "{{'Not imported: ' + args.name + \" isn't a glTF file with its data inside\"}}"
+						"to": "{{t('file.notImported', { name: args.name })}}"
 					}
 				],
 				"else": [
@@ -704,7 +704,7 @@
 					},
 					{
 						"set": "state.fileStatus",
-						"to": "{{'Imported ' + args.name + ': ' + length(state.tmpPart.nodes) + ' objects'}}"
+						"to": "{{t('file.imported', { name: args.name, objects: length(state.tmpPart.nodes) })}}"
 					}
 				]
 			},
@@ -718,8 +718,8 @@
 			}
 		],
 		"openTexture": {
-			"title": "Open Image…",
-			"category": "Material",
+			"title": "{{t('command.openTexture')}}",
+			"category": "{{t('category.material')}}",
 			"icon": "image-plus",
 			"enablement": "{{computed.activeMaterialIndex >= 0}}",
 			"do": [
@@ -729,7 +729,7 @@
 				{
 					"openFile": "state.textureImage",
 					"as": "image",
-					"title": "Open Image Texture",
+					"title": "{{t('file.textureTitle')}}",
 					"onDone": [
 						{
 							"run": "textureOpened",
@@ -743,7 +743,7 @@
 					"onError": [
 						{
 							"set": "state.fileStatus",
-							"to": "{{'Not opened: ' + error.message}}"
+							"to": "{{t('file.notOpened', { reason: error.message })}}"
 						}
 					]
 				}
@@ -775,7 +775,7 @@
 			},
 			{
 				"set": "state.fileStatus",
-				"to": "{{'Texture: ' + args.name}}"
+				"to": "{{t('file.textured', { name: args.name })}}"
 			},
 			{
 				"set": "state.textureImage",
@@ -783,8 +783,8 @@
 			}
 		],
 		"removeTexture": {
-			"title": "Remove Image",
-			"category": "Material",
+			"title": "{{t('command.removeTexture')}}",
+			"category": "{{t('category.material')}}",
 			"icon": "image-off",
 			"enablement": "{{computed.activeTexture != null}}",
 			"do": [

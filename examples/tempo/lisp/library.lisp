@@ -6,7 +6,7 @@
 ;;; The main area
 
 (defview main-area "The page shown (state.page), and the queue beside it; hidden in the mini player." []
-  (main-area-from 248 [480 240] (playlist-page)))
+  (main-area-from 248 `~[(min 480 (- window.width 492)) 240] (playlist-page)))
 
 (defview main-area-from
   "The main area from `left` pixels, the page and the queue each at least as wide as `smallest`, and `playlist` the
@@ -83,8 +83,9 @@
        :onClick ~(handler play state.current 0))
      ~(list-more-button)))
 
-(defview playlist-cover "The playlist's cover, on the right of the header." []
+(defview playlist-cover "The playlist's cover, on the right of the header, while the page is wide enough to hold it beside the name." []
   `(image#cover
+     :when ~(>= computed.contentWidth 600)
      :file ~computed.list.cover
      :fit cover :color @button
      :radius 24
@@ -138,7 +139,7 @@
   `(node#columns :anchors {:left 40 :right 40 :top 284} :height 28 :color transparent
      (node#label-caption :style caption :text ~(t "column.number") :anchors {:left 12 :top 6})
      (node#label-title :style caption :text ~(str/upper-case (t "column.title")) :anchors {:left 52 :top 6})
-     (node#label-album :style caption :text ~(str/upper-case (t "column.album")) :x "55%" :y 6)
+     (node#label-album :when ~(>= computed.contentWidth 480) :style caption :text ~(str/upper-case (t "column.album")) :x "55%" :y 6)
      (node#label-time :style caption :text ~(str/upper-case (t "column.time")) :anchors {:right 16 :top 6})
      (node#panel-columns :anchors {:left 0 :right 0 :bottom 0} :height 1 :color @border)))
 
@@ -169,7 +170,7 @@
        :anchors {:left 52 :top 3}
        :fitText true)
      (node#label-track-artist :style caption :text ~track.artist :anchors {:left 52 :top 22})
-     (label#label-track-album :text ~track.album :textColor @muted :x "55%" :y 11 :fitText true)
+     (label#label-track-album :when ~(>= computed.contentWidth 480) :text ~track.album :textColor @muted :x "55%" :y 11 :fitText true)
      (label#label-track-time :text ~track.time :textColor @muted :anchors {:right 16 :top 11} :fitText true)))
 
 ;;; The library
