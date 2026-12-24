@@ -379,6 +379,12 @@ void Panel::setScrollable(bool horizontal, bool vertical) {
 	if(!scrollY_) setProperty(scroll_.y, 0.0f);
 }
 
+void Panel::scrollToStart() {
+	if(scroll_ == Vec2{}) return;
+	scroll_ = {};
+	invalidate();
+}
+
 // Within the content laid out last time: the offset ranges over the part that doesn't fit
 bool Panel::scrollBy(Vec2 delta) {
 	const Vec2 before = scroll_;

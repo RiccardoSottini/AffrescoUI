@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <memory>
@@ -60,6 +61,11 @@ void Player::play() {
 	const auto errors = std::make_shared<std::vector<std::string>>(); // shared: the screen may outlive the player
 	stage_.screen.onError([errors](const std::string& message) { errors->push_back(message); });
 	for(std::size_t i = 0; i < steps.size(); ++i) {
+		const auto started = std::chrono::steady_clock::now(); // the computer's time, which the scenario's clock isn't
+		const auto timed = [&] {
+			result_.stepMilliseconds.push_back(
+			    std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
+		};
 		try {
 			// Time moves only on `wait`: what a handler leaves for the next frame (a focus step, a timer of 0 ms) runs
 			// at the next wait, `{"wait": 0}` included. Running a frame after every step instead would change what
@@ -74,10 +80,12 @@ void Player::play() {
 			}
 			if(!expected.empty()) errors->erase(raised);
 			if(!errors->empty()) throw StepError(errors->front());
+			timed();
 		} catch(const std::exception& error) { // StepError, or what the screen threw (a DocumentError)
 			// A command's refusal names the command itself: "'addCard' would ask (...)"
 			const std::string kind = kindOf(steps[i]);
 			result_.failures.push_back({i + 1, (kind == "command" ? "" : kind + ": ") + error.what()});
+			timed();
 			return;
 		}
 		result_.stepsPlayed = i + 1;

@@ -155,7 +155,15 @@ json Report::toJson() const {
 	for(const ScenarioResult& scenario : scenarios)
 		for(const Failure& failure : scenario.failures)
 			failures.push_back({{"scenario", scenario.name}, {"step", failure.step}, {"problem", failure.problem}});
-	return {{"file", file.filename().string()}, {"passed", passed()}, {"failed", failed()}, {"failures", failures}};
+	json played = json::array();
+	for(const ScenarioResult& scenario : scenarios)
+		played.push_back(
+		    {{"name", scenario.name}, {"passed", scenario.passed()}, {"stepMilliseconds", scenario.stepMilliseconds}});
+	return {{"file", file.filename().string()},
+	        {"passed", passed()},
+	        {"failed", failed()},
+	        {"failures", failures},
+	        {"scenarios", played}};
 }
 
 namespace {
@@ -172,8 +180,10 @@ std::string sourceJson(Screen& screen) {
 } // namespace
 
 std::string screenDocument(const std::filesystem::path& screen) {
-	const std::filesystem::path manifest = Screen::appOf(screen);
-	if(manifest.empty()) return lisp::jsonText(readText(screen), screen); // JSON, Lisp or a program
+	std::error_code error;
+	const bool wholeApp = std::filesystem::is_directory(screen, error) || notation::isNamedDocument(screen, "app");
+	const std::filesystem::path manifest = wholeApp ? screen : Screen::appOf(screen); // fromApp() takes a folder
+	if(manifest.empty()) return lisp::jsonText(readText(screen), screen);             // JSON, Lisp or a program
 	Screen app = Screen::fromApp(manifest, {}, Screen::History::InMemory);
 	return sourceJson(app);
 }
@@ -203,6 +213,7 @@ void buildHeadless(Screen screen) {
 	    affresco::detail::createHeadlessWindow(sizeIn(settings, "width", 800), sizeIn(settings, "height", 600), clock);
 	Screen built = std::move(screen);
 	built.setPlaceholderTypes(true); // as affrescoui_launcher does
+	built.setPlaceholderCalls(true); // the natives are its host's, and no host is here (a host's own window)
 	built.build(*window);
 	window->render();
 }

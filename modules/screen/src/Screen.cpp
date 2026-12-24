@@ -224,6 +224,8 @@ void Screen::registerSurface(std::string name, SurfaceFactory factory, SurfaceOp
 
 void Screen::setPlaceholderTypes(bool enabled) { impl_->runtime.setPlaceholderTypes(enabled); }
 
+void Screen::setPlaceholderCalls(bool enabled) { impl_->runtime.setPlaceholderCalls(enabled); }
+
 void Screen::allowFileDialogs(bool allowed) { impl_->runtime.allowFileDialogs(allowed); }
 
 void Screen::allowOtherWindows(bool allowed) { impl_->runtime.allowOtherWindows(allowed); }

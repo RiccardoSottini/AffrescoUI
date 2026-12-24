@@ -1526,24 +1526,16 @@
 						"additionalProperties": false,
 						"properties": {
 							"column": {
-								"type": "integer",
-								"minimum": 1,
-								"maximum": 1000
+								"$ref": "#/$defs/v2/cellIndex"
 							},
 							"row": {
-								"type": "integer",
-								"minimum": 1,
-								"maximum": 1000
+								"$ref": "#/$defs/v2/cellIndex"
 							},
 							"columnSpan": {
-								"type": "integer",
-								"minimum": 1,
-								"maximum": 1000
+								"$ref": "#/$defs/v2/cellIndex"
 							},
 							"rowSpan": {
-								"type": "integer",
-								"minimum": 1,
-								"maximum": 1000
+								"$ref": "#/$defs/v2/cellIndex"
 							}
 						}
 					},
@@ -2334,8 +2326,15 @@
 								"additionalProperties": false,
 								"properties": {
 									"maxWidth": {
-										"type": "number",
-										"exclusiveMinimum": 0
+										"anyOf": [
+											{
+												"type": "number",
+												"exclusiveMinimum": 0
+											},
+											{
+												"$ref": "#/$defs/v2/dynamic"
+											}
+										]
 									}
 								}
 							}
@@ -3176,12 +3175,18 @@
 						]
 					},
 					"defaultSizes": {
-						"type": "array",
-						"maxItems": 1000,
-						"items": {
-							"type": "number",
-							"minimum": 0
-						},
+						"anyOf": [
+							{
+								"type": "array",
+								"maxItems": 1000,
+								"items": {
+									"$ref": "#/$defs/v2/paneSize"
+								}
+							},
+							{
+								"$ref": "#/$defs/v2/dynamic"
+							}
+						],
 						"description": "split: the sizes a double click on a sash (or Home) goes back to"
 					},
 					"minSize": {
@@ -3194,8 +3199,7 @@
 								"type": "array",
 								"maxItems": 1000,
 								"items": {
-									"type": "number",
-									"minimum": 0
+									"$ref": "#/$defs/v2/paneSize"
 								}
 							},
 							{
@@ -5516,6 +5520,31 @@
 					},
 					{
 						"$ref": "#/$defs/v2/tokenName"
+					}
+				]
+			},
+			"cellIndex": {
+				"description": "A grid cell's place or span, counted from 1, or a binding that gives one",
+				"anyOf": [
+					{
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 1000
+					},
+					{
+						"$ref": "#/$defs/v2/dynamic"
+					}
+				]
+			},
+			"paneSize": {
+				"description": "A split pane's size in pixels, or a binding that gives one",
+				"anyOf": [
+					{
+						"type": "number",
+						"minimum": 0
+					},
+					{
+						"$ref": "#/$defs/v2/dynamic"
 					}
 				]
 			},

@@ -110,6 +110,8 @@ struct ScenarioResult {
 	                                ///< ends the scenario; a failed expectation doesn't).
 	std::vector<Picture> pictures;  ///< Its pictures, in order.
 	std::size_t stepsPlayed = 0;    ///< Steps played to their end.
+	std::vector<double> stepMilliseconds{}; ///< How long each step played took, the one that failed included, in
+	                                        ///< the computer's milliseconds (a `wait` moves only the scenario's clock).
 
 	/// Whether it passed: no failure.
 	/// @return true if every step played and every expectation held.
@@ -132,7 +134,8 @@ struct Report {
 	/// `index.scenarios.json: 6 passed, 1 failed` then `FAILED add-card, step 5: state cards.length is 6, expected 7`.
 	/// @return The text, ending with a line break.
 	[[nodiscard]] std::string text() const;
-	/// The same as JSON: `{"file", "passed", "failed", "failures": [{"scenario", "step", "problem"}]}`.
+	/// The same as JSON: `{"file", "passed", "failed", "failures": [{"scenario", "step", "problem"}], "scenarios":
+	/// [{"name", "passed", "stepMilliseconds"}]}`, where the times find the slow steps.
 	/// @return The object.
 	[[nodiscard]] json toJson() const;
 };
@@ -150,8 +153,8 @@ struct Report {
 /// The document of a screen file as the host opens it: an app's entry screen (an app.json beside it names it:
 /// Screen::appOf()) with its app's themes, models and seed records merged in (Screen::fromApp(), keeping nothing on
 /// disk); any other screen as written (a file in the Lisp notation as the JSON of its tree). Scenarios play it, and
-/// `affrescoui render` draws it.
-/// @param screen The screen file.
+/// `affrescoui render` draws it. An app's folder or its manifest is read as its app.
+/// @param screen The screen file, or an app's folder or manifest.
 /// @return Its document, as JSON text.
 /// @throws std::runtime_error If it can't be read; ScreenError if its app's files can't be read or aren't valid.
 [[nodiscard]] std::string screenDocument(const std::filesystem::path& screen);
@@ -170,8 +173,8 @@ struct Report {
 
 /// Builds a loaded screen in a headless window (no display, no OpenGL) at its "window" size, and lays out its
 /// first frame, as a host shows it: what only building rejects (a property a node's type doesn't have, a layout
-/// property on the root) throws. Other apps' types build as plain panels; no channel is started. `affrescoui check`
-/// runs it after loading.
+/// property on the root) throws. Other apps' types build as plain panels, a call of a native nobody registered (its
+/// host's) does nothing, and no channel is started. `affrescoui check` runs it after loading.
 /// @param screen The screen, which is built and then dropped.
 /// @throws std::exception What building rejected.
 void buildHeadless(Screen screen);

@@ -1,8 +1,13 @@
 /// @file
 /// The format's reference (Reference.hpp): the JSON Schema and SCREEN_FORMAT.md's tables generated from the
-/// registries, and the reference covering every key the registries have.
+/// registries, and the reference covering every key the registries have; the schema takes a binding wherever the
+/// library evaluates one.
 
 #include "Reference.hpp"
+
+// The tool's schema checker, which `affrescoui check` uses; its definitions are compiled into this binary by
+// packages_format.cpp
+#include "../../tools/affrescoui/Schema.hpp"
 
 #include <affresco/affresco.hpp>
 
@@ -103,4 +108,22 @@ TEST_CASE("reference: a key two node types read differently takes either meaning
 	REQUIRE(rulers.contains("anyOf"));
 	CHECK(rulers.dump().contains(R"("type":"array")"));
 	CHECK(rulers.dump().contains("#/$defs/v2/flag"));
+}
+
+TEST_CASE("reference: the schema takes a binding in fitText's maxWidth, a grid cell and a split's size lists") {
+	// Regressions: the library evaluates each of these, but `check` refused a binding in them
+	const json screen = json::parse(R"({"format": "affrescoui-screen", "version": 2, "root": {"type": "column",
+		"children": [
+		{"type": "label", "text": "a", "fitText": {"maxWidth": "{{window.width - 116}}"}},
+		{"type": "grid", "children": [{"type": "panel", "cell": {"column": 1, "row": "{{1 + 1}}",
+			"columnSpan": "{{2}}", "rowSpan": 1}}]},
+		{"type": "split", "minSize": ["{{min(480, window.width - 492)}}", 240],
+			"defaultSizes": [200, "{{window.width / 2}}"], "children": [{"type": "panel"}, {"type": "panel"}]}]}})");
+	const auto problems = affresco::cli::Schema(emptyScreen().schema()).check(screen);
+	std::string found;
+	for(const auto& problem : problems) found += problem.place + ": " + problem.problem + "\n";
+	CHECK(found.empty());
+	const json wrong = json::parse(R"({"format": "affrescoui-screen", "version": 2, "root": {"type": "grid",
+		"children": [{"type": "panel", "cell": {"row": 0}}, {"type": "panel", "cell": {"row": "two"}}]}})");
+	CHECK(affresco::cli::Schema(emptyScreen().schema()).check(wrong).size() == 2); // still refused
 }

@@ -283,7 +283,10 @@ void ChildList::rebuild(Panel& child, Item& item, int depth, MorphSiblings& sibl
 	record.locals = item.locals;
 	record.key = item.key;
 	record.morph = item.morph; // it may show another node now: that node's key
+	const std::string before = child.id();
 	reconciler_.applyValues(child, record, item, std::move(values), std::move(reads), false);
+	// Another id: another node in its place (a page `when` swapped in), which starts unscrolled as if built new
+	if(!before.empty() && child.id() != before) child.scrollToStart();
 	static_cast<void>(keyPanel(child, record, siblings));
 	reconcileChildren(*item.node, child, record, item.path, depth); // other variables: everything below
 }

@@ -104,6 +104,7 @@ struct Engine : VersionObserver {
 	std::map<std::string, Runtime::AsyncCall, std::less<>> asyncCalls; ///< Slow native functions, on workers.
 	Runtime::UnhandledAction unhandled;                                ///< Actions nobody handles.
 	bool placeholderTypes = false;                                     ///< Unknown types become plain panels.
+	bool placeholderCalls = false;                                     ///< See Runtime::setPlaceholderCalls().
 	bool handlersSuspended = false;                                    ///< See Runtime::setHandlersSuspended().
 	bool fileDialogsAllowed = true;                                    ///< See Runtime::allowFileDialogs().
 	bool otherWindowsAllowed = true;                                   ///< See Runtime::allowOtherWindows().

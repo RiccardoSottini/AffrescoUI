@@ -315,7 +315,8 @@ private:
 	/// @return The panel.
 	/// @throws DocumentError If the screen already has maxPanels panels, or it can't be built.
 	Panel& build(Panel& panel, std::size_t index, Item& item, int depth, MorphSiblings& siblings);
-	/// Builds a kept panel again: its values, its morph key, and everything below it.
+	/// Builds a kept panel again: its values, its morph key, and everything below it. Given another id, it shows
+	/// another node: it starts unscrolled.
 	/// @param child The panel.
 	/// @param item The child it is built from now.
 	/// @param depth Its depth.

@@ -116,8 +116,11 @@ void Split::arrange() {
 	const std::vector<Panel*> panes = panesOf(*this);
 	const Vec2 size = resolvedSize();
 	const float sashes = panes.empty() ? 0.0f : thickness_ * static_cast<float>(panes.size() - 1);
-	laidOut_ =
+	std::vector<float> laidOut =
 	    fit(wanted_.empty() ? defaults_ : wanted_, panes.size(), std::max((row ? size.x : size.y) - sashes, 0.0f));
+	// The sashes are this panel's own paint: a pane that appears or moves moves them, so the record is redrawn
+	if(laidOut != laidOut_) invalidatePaint();
+	laidOut_ = std::move(laidOut);
 
 	float position = 0.0f;
 	for(std::size_t i = 0; i < panes.size(); ++i) {

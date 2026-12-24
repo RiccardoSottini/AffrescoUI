@@ -18,6 +18,9 @@
 - policy test judges command runs without running them: allow, ask, person or deny, and why;
 - render connects to no channel the screen declares, even by an absolute path;
 - render draws a code editor whose "insert" has no "text";
+- render draws an app's folder as its entry screen;
+- check sends a part to the screen that includes it, and names text that has no font;
+- test plays a screen in the language --locale names, and --json times each step;
 - pack, inspect and install: a package's texts don't steer the terminal, and an app's files that aren't its base
   write nothing.
 
@@ -40,6 +43,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 EXAMPLES = os.path.join(ROOT, "examples")
+FONT = os.path.join(EXAMPLES, "shared", "fonts", "JetBrainsMono-Regular.ttf")  # for the screens the checks write
 with open(os.path.join(EXAMPLES, "templates.json"), encoding="utf-8") as templates_file:
     TEMPLATE_FOLDERS = {os.path.join(EXAMPLES, folder) for folder in json.load(templates_file)["templates"].values()}
 KANBAN = os.path.join(EXAMPLES, "flow", "lisp")  # the Kanban template's folder: a program (RFC 0005)
@@ -172,6 +176,8 @@ class Checker:
         # Without OpenGL (AFFRESCOUI_NO_OPENGL=1) the scenarios that draw are left out: some files have only those
         least = 0 if os.environ.get("AFFRESCOUI_NO_OPENGL") == "1" else 5
         self.expect(report["failed"] == 0 and report["passed"] >= least, f"test --json {path}: {report}")
+        self.expect(all(played["stepMilliseconds"] and min(played["stepMilliseconds"]) >= 0
+                        for played in report["scenarios"]), f"test --json {path}: no time for each step")
         wrong = os.path.join(self.scratch, "wrong.scenarios.json")
         with open(wrong, "w", encoding="utf-8") as file:
             json.dump({"version": 2, "screens": KANBAN, "screen": KANBAN_SCREEN, "scenarios": [
@@ -183,6 +189,21 @@ class Checker:
             json.dump({"version": 2, "screens": KANBAN, "screen": KANBAN_SCREEN,
                        "scenarios": [{"name": "a", "steps": [{"clik": "#card"}]}]}, file)
         self.run("test", wrong, expect=1)
+
+    def test_locale(self):
+        """`test --locale` plays a screen in that language, as on a computer set to it (a scenario had no way to)."""
+        screen = os.path.join(self.scratch, "locale.screen.json")
+        with open(screen, "w", encoding="utf-8") as file:
+            json.dump({"format": "affrescoui-screen", "version": 2, "window": {"width": 200, "height": 100},
+                       "strings": {"default": "en", "en": {"hello": "Hello"}, "es": {"hello": "Hola"}},
+                       "root": {"id": "root", "children": [{"type": "label", "id": "greeting",
+                                                            "text": "{{t('hello')}}"}]}}, file)
+        scenarios = os.path.join(self.scratch, "locale.scenarios.json")
+        with open(scenarios, "w", encoding="utf-8") as file:
+            json.dump({"format": "affrescoui-scenarios", "version": 2, "screen": "locale.screen.json", "scenarios": [
+                {"name": "spanish", "steps": [{"expect": {"node": "#greeting", "text": "Hola"}}]}]}, file)
+        self.run("test", scenarios, "--locale", "es")
+        self.run("test", scenarios, expect=1)
 
     def history(self, path):
         """`import` applies a change set once and not twice, and `export` gives the revisions back."""
@@ -218,6 +239,55 @@ class Checker:
         except BlockingIOError:
             self.expect(True, "")
         listener.close()
+
+    def render_app_folder(self):
+        """An app's folder renders as its entry screen does (render read the folder as a file, and said its JSON was
+        broken)."""
+        folder = os.path.join(EXAMPLES, "flow", "json")
+        by_folder = os.path.join(self.scratch, "folder.png")
+        by_entry = os.path.join(self.scratch, "entry.png")
+        self.run("render", folder, "-o", by_folder)
+        self.run("render", os.path.join(folder, "index.screen.json"), "-o", by_entry)
+        self.expect(pngfile.read(by_folder)[:3] == pngfile.read(by_entry)[:3],
+                    "render: an app's folder draws another picture than its entry screen")
+
+    def render_size_images(self):
+        """At --size, a form only that size shows draws its images (they were drawn before they were asked for, so
+        only their place showed)."""
+        with open(os.path.join(self.scratch, "red.svg"), "w") as svg:
+            svg.write('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">'
+                      '<rect width="8" height="8" fill="#ff0000"/></svg>')
+        narrow = {"id": "root", "color": "#ffffff", "children": [
+            {"type": "image", "id": "red", "file": "red.svg", "x": 0, "y": 0, "width": 100, "height": 100}]}
+        screen = {"format": "affrescoui-screen", "version": 2, "window": {"width": 400, "height": 200},
+                  "root": {"id": "root", "color": "#ffffff"},
+                  "forms": {"narrow": {"when": "{{window.width <= 300}}", "node": narrow}}}
+        path = os.path.join(self.scratch, "narrow.screen.json")
+        with open(path, "w") as file:
+            json.dump(screen, file)
+        out = os.path.join(self.scratch, "narrow.png")
+        self.run("render", path, "--size", "250x200", "-o", out)
+        width, _, pixels, _ = pngfile.read(out)
+        at = (50 * width + 50) * 3
+        shown = pixels[at : at + 3]
+        self.expect(shown == b"\xff\x00\x00", f"render --size: the narrow form's image: {shown}")
+
+    def check_part(self):
+        """A part, a file without a root, is sent to the screen that includes it (check reported every name it uses
+        as unknown, and its missing root twice)."""
+        found = self.run("check", os.path.join(EXAMPLES, "modello", "json", "parts", "viewport.json"), expect=1)
+        self.expect("a part is checked with the screen that includes it" in found and "unknown" not in found,
+                    f"check: a part alone: {found}")
+
+    def fontless_text(self):
+        """A screen whose text has no font is a problem check names (it drew nothing, and check said nothing)."""
+        path = os.path.join(self.scratch, "fontless.screen.json")
+        screen = {"format": "affrescoui-screen", "version": 2, "window": {"width": 200, "height": 100},
+                  "root": {"id": "root", "children": [{"type": "label", "id": "hello", "text": "Hello"}]}}
+        with open(path, "w", encoding="utf-8") as file:
+            json.dump(screen, file)
+        found = self.run("check", path, expect=1)
+        self.expect('no "default" font' in found, f"check: text without a font: {found}")
 
     def insert_without_text(self):
         """An editor whose "insert" has no "text": render draws it and inserts nothing (the code editor this replaced
@@ -348,7 +418,9 @@ class Checker:
             """Writes `value` as JSON to the file `name` in the folder."""
             with open(os.path.join(folder, name), "w", encoding="utf-8") as file:
                 json.dump(value, file, indent="\t")
+        shutil.copy(FONT, folder)  # its text draws, so check has nothing to say of it
         write("index.screen.json", {"format": "affrescoui-screen", "version": 2, "include": ["texts.json", "part.json"],
+                                    "fonts": {"default": {"file": os.path.basename(FONT), "size": 14}},
                                     "root": {"id": "a", "type": "label", "text": "{{t('a')}}"}})
         write("texts.json", {"note": "text", "strings": {"default": "es", "en": {"a": "A"}, "es": {"a": "B"}}})
         write("part.json", {"components": {"c": {"node": {"id": "c"}}}, "strings": {"en": {"b": "C"}, "es": {"b": "D"}}})
@@ -383,10 +455,12 @@ class Checker:
         folder = os.path.join(self.scratch, "strings")
         os.makedirs(folder)
         path = os.path.join(folder, "index.screen.json")
+        shutil.copy(FONT, folder)  # its text draws, so check has nothing to say of it
         with open(path, "w", encoding="utf-8") as file:
             file.write('''{
   "format": "affrescoui-screen", "version": 2,
   "state": { "name": "" },
+  "fonts": { "default": { "file": "JetBrainsMono-Regular.ttf", "size": 14 } },
   "strings": { "default": "en", "required": true, "keep": ["Brand"] },
   "components": { "note": { "params": { "words": "", "tag": "" },
     "node": { "id": "noteLabel", "type": "label", "text": "{{words}}", "tooltip": "{{t(tag)}}" } } },
@@ -613,6 +687,11 @@ def main():
         if not headless:
             checker.render_reaches_nobody()
             checker.insert_without_text()
+            checker.render_app_folder()
+            checker.render_size_images()
+            checker.check_part()
+            checker.test_locale()
+            checker.fontless_text()
             large = os.path.join(scratch, "large.png")  # 9000 x 2 = 18,000 pixels: refused before it allocates
             checker.run("render", templates[0], "-o", large, "--size", "9000x100", "--scale", "2", expect=3)
             checker.expect(not os.path.exists(large), "render: a frame too large to draw left a file")

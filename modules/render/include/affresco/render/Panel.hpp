@@ -351,6 +351,8 @@ public:
 	/// @param delta Pixels; positive scrolls towards the end.
 	/// @return true if the offset changed.
 	bool scrollBy(Vec2 delta);
+	/// Scrolls back to the start, as a new panel is: for a panel kept to show another node.
+	void scrollToStart();
 	/// Scrolls every scrollable ancestor so this panel's frame is inside their visible area.
 	void scrollIntoView();
 

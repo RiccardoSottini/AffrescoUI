@@ -31,6 +31,11 @@ automation::Options optionsOf(const Arguments& arguments) {
 		    screen, window, [&screen](const Panel& panel) { return screen.collectionAt(panel); },
 		    std::filesystem::path{}, false);
 	};
+	if(const std::optional<std::string> locale = arguments.value("--locale")) // the computer's, as a person's would be
+		options.prepare = [tag = *locale](Screen& screen) {
+			registerApplicationTypes(screen);
+			screen.setLocale(tag);
+		};
 	if(const std::optional<std::string> goldens = arguments.value("--goldens")) options.goldens = *goldens;
 	if(arguments.flag("--update")) options.policy = automation::Goldens::Update;
 	if(const std::optional<std::string> only = arguments.value("--only")) options.only.push_back(*only);
@@ -79,7 +84,8 @@ automation::Report playScenarios(const std::string& file, const automation::Opti
 } // namespace
 
 Exit testScreen(std::span<const std::string_view> args) {
-	static constexpr std::array<std::string_view, 4> valued = {"--only", "--goldens", "--out", "--document"};
+	static constexpr std::array<std::string_view, 5> valued = {"--only", "--goldens", "--out", "--document",
+	                                                           "--locale"};
 	static constexpr std::array<std::string_view, 3> flags = {"--json", "--update", "--verbose"};
 	const Arguments arguments(args, valued, flags);
 	if(arguments.positional().empty()) throw UsageError("expected one scenarios file or more");

@@ -263,6 +263,10 @@ public:
 	/// Makes unknown types plain panels instead of an error.
 	/// @param enabled true to allow them.
 	void setPlaceholderTypes(bool enabled);
+	/// Makes a `call` of a native nobody registered do nothing instead of an error: for a check of a screen
+	/// without the host that registers its natives (a host's own window). Off by default.
+	/// @param enabled true to allow them.
+	void setPlaceholderCalls(bool enabled);
 	/// Lets the screen show the open and save dialogs (`saveFile`, `openFile`, `export`, an image's open and
 	/// save), or not: a step refused runs its "onError" with the code "notAllowed". On by default; a host that asks
 	/// the person (the stock host's "files" capability) turns it off until they allow it.

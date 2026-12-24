@@ -1,7 +1,7 @@
 /// @file
 /// What apps kept meeting in the library: modifier keys on pointer events, the clipboard's text read by a
 /// "paste" step, a warning for two includes that give the same name, and what only building a screen rejects
-/// (automation::buildHeadless(), which `affrescoui check` runs).
+/// (automation::buildHeadless(), which `affrescoui check` runs), but for the natives its host registers.
 
 #include "Headless.hpp"
 #include "HistoryFiles.hpp"
@@ -156,6 +156,20 @@ TEST_CASE("building headless rejects what loading alone lets through") {
 	                  doctest::Contains("root.children[0].gap"));
 	CHECK_NOTHROW(affresco::automation::buildHeadless(affresco::Screen::fromString(
 	    R"({"format": "affrescoui-screen", "version": 2, "root": {"id": "r", "children": [{"id": "a"}]}})")));
+}
+
+TEST_CASE("a check builds a host's own window, whose onLoad calls a native only that host registers") {
+	// A regression: `affrescoui check` reported the host's native as missing
+	const char* window = R"({"format": "affrescoui-screen", "version": 2,
+		"onLoad": [{"call": "host.describe", "into": "state.described"}, {"call": "host.ready"}],
+		"root": {"id": "r"}})";
+	std::string errors; // the call fails as a logged error, which is what check reports
+	affresco::setLogSink([&errors](affresco::LogLevel level, std::string_view line) {
+		if(level == affresco::LogLevel::Error) errors.append(line).append("\n");
+	});
+	CHECK_NOTHROW(affresco::automation::buildHeadless(affresco::Screen::fromString(window)));
+	affresco::setLogSink({});
+	CHECK(errors.empty());
 }
 
 TEST_CASE("Cmd+A in a text area selects the whole text, which what is typed next replaces") {

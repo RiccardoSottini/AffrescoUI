@@ -70,6 +70,33 @@ void containerRoot(const json& document, std::vector<Problem>& problems) {
 		                        "the window; put the " + type + " inside it, with \"fill\": true"});
 }
 
+/// Tells whether a node, or one inside it, may show text: it has a "text" or a "placeholder", or uses a component
+/// (the kit's show text).
+/// @param node The node.
+/// @param depth Nodes inside each other so far.
+/// @return true if it may.
+bool showsText(const json& node, int depth = 0) {
+	constexpr int deepest = 64;
+	if(!node.is_object() || depth > deepest) return false;
+	if(node.contains("text") || node.contains("placeholder") || node.contains("use")) return true;
+	const auto children = node.find("children");
+	return children != node.end() && children->is_array() &&
+	       std::ranges::any_of(*children, [depth](const json& child) { return showsText(child, depth + 1); });
+}
+
+/// Reports a screen that shows text without a "default" font: text without a font of its own draws nothing, and
+/// nothing else says so.
+/// @param document The document, as loaded.
+/// @param problems Receives the finding, if there is one.
+void fontlessText(const json& document, std::vector<Problem>& problems) {
+	const auto fonts = document.find("fonts");
+	if(fonts != document.end() && fonts->is_object() && fonts->contains("default")) return;
+	if(const auto root = document.find("root"); root != document.end() && showsText(*root))
+		problems.push_back({"checker", "fonts",
+		                    "no \"default\" font: text without a \"font\" of its own draws nothing; add one, "
+		                    "as \"fonts\": {\"default\": {\"file\": \"Roboto-Regular.ttf\", \"size\": 14}}"});
+}
+
 /// Loads a screen as the library does, keeping its log quiet: the checker's warnings on load are reported by
 /// the check itself.
 /// @param text The file.
@@ -109,6 +136,13 @@ std::vector<Problem> problemsOf(const std::filesystem::path& path) {
 		problems.push_back({std::string(notation::nameOf(spelling)), "", error.what()});
 		return problems;
 	}
+	// A file without a root is a part: its names are the including screen's, so alone it would report them all
+	if(document.is_object() && !document.contains("root") && !lisp::hasProgram(document)) {
+		problems.push_back({"format", "",
+		                    "missing \"root\": a part is checked with the screen that includes it "
+		                    "(check that screen, or the app's folder)"});
+		return problems;
+	}
 
 	Schema schema(json::parse(embeddedSchema()));
 	// A program that includes its other files builds only with them, and they are included parts, which the schema
@@ -124,6 +158,7 @@ std::vector<Problem> problemsOf(const std::filesystem::path& path) {
 	    rules.findings(checked, loaded ? loaded->second : document.value("state", json::object())))
 		problems.push_back({"checker", "", std::move(finding)});
 	containerRoot(checked, problems);
+	fontlessText(checked, problems);
 	return problems;
 }
 
@@ -163,6 +198,7 @@ std::vector<Problem> appProblems(const std::filesystem::path& manifest) {
 		for(std::string& finding : format::Rules().findings(document, json::parse(screen.stateJson())))
 			problems.push_back({"checker", app.entry, std::move(finding)});
 		containerRoot(document, problems);
+		fontlessText(document, problems);
 		for(const std::string& key : format::undeclaredCapabilities(app, document))
 			problems.push_back({"capabilities", app.entry,
 			                    "the screen uses " + key + ", which app.json doesn't declare: it is never granted"});

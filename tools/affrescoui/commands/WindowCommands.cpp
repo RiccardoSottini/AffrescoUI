@@ -230,7 +230,9 @@ Exit renderScreen(std::span<const std::string_view> args) {
 
 	Application app(ApplicationOptions{nullptr, true}); // never on screen
 	const std::filesystem::path frame = std::filesystem::path(*out).concat(".ppm");
-	Screen screen = automation::unconnectedScreen(automation::screenDocument(file), file.parent_path(),
+	// An app's folder is drawn as its app, its relative paths found in it
+	const std::filesystem::path folder = appLocation(file).value_or(file.parent_path());
+	Screen screen = automation::unconnectedScreen(automation::screenDocument(file), folder,
 	                                              frame.parent_path() / "affrescoui-render-no-host");
 	registerApplicationTypes(screen);
 	Window& window = screen.createWindow(app);
@@ -239,6 +241,8 @@ Exit renderScreen(std::span<const std::string_view> args) {
 		if(x == std::string::npos) throw UsageError("--size: expected WIDTHxHEIGHT, e.g. 1280x800");
 		window.setSize(wholeNumber(std::string_view(*size).substr(0, x), "--size"),
 		               wholeNumber(std::string_view(*size).substr(x + 1), "--size"));
+		// A frame at the new size first: a form that only it shows asks for its images then, so they're waited for
+		window.render();
 	}
 	// The window's size comes from --size or the file. In double, so a huge one can't overflow, rounded as the
 	// picture's sides are
