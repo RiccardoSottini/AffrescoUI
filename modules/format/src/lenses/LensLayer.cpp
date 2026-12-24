@@ -219,8 +219,9 @@ bool isMapping(const json& mapping) {
 	if(!mapping.is_object() || mapping.size() > shapeRoles.size()) return false;
 	return std::ranges::all_of(mapping.items(), [](const auto& entry) {
 		const json& field = entry.value();
-		return isShapeRole(entry.key()) && field.is_string() &&
-		       (field == rowViewField || data::isName(field.get_ref<const std::string&>()));
+		if(!isShapeRole(entry.key()) || !field.is_string()) return false;
+		const std::string& name = field.get_ref<const std::string&>();
+		return name == rowViewField || data::isName(name);
 	});
 }
 
