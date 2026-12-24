@@ -95,6 +95,16 @@ set_target_properties(affrescoui_window_tests PROPERTIES CXX_EXTENSIONS OFF
 	RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR}) # build/, where the docs and tools/quality run it
 target_compile_options(affrescoui_window_tests PRIVATE ${AFFRESCOUI_WARNINGS})
 add_test(NAME window COMMAND affrescoui_window_tests WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
+# GLFW loads the GLX library at each glfwInit() and unloads it, with Mesa's driver, at each glfwTerminate(); after
+# about 190 of those in one process Mesa's GLX finds no framebuffer configuration ("GLX: No GLXFBConfigs returned"),
+# and the window tests start an Application per case. Linked, the library stays loaded for the whole run.
+if(UNIX AND NOT APPLE AND NOT EMSCRIPTEN)
+	find_library(AFFRESCOUI_GLX_LIBRARY NAMES libGLX.so.0 GLX)
+	if(AFFRESCOUI_GLX_LIBRARY)
+		target_link_libraries(affrescoui_window_tests PRIVATE "-Wl,--no-as-needed" "${AFFRESCOUI_GLX_LIBRARY}"
+			"-Wl,--as-needed")
+	endif()
+endif()
 # window/accessibility_*.cpp read a window's tree through the platform's API: on macOS, NSAccessibility (Objective-C++),
 # on Windows, UI Automation, and on Linux, AT-SPI when libatspi is installed
 if(TARGET affrescoui_accesskit)
