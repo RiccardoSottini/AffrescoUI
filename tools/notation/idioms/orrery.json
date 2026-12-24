@@ -2,7 +2,9 @@
 	"folders": [
 		"orrery/lisp"
 	],
-	"allowed": {},
+	"allowed": {
+		"four-nested-calls": 2
+	},
 	"kept": {
 		"camel-case-name": 14,
 		"cond-one-value": 1,
