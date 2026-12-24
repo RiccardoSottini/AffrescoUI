@@ -79,8 +79,8 @@ public:
 	/// @param full Whether the update is a full one (a revision, a request).
 	/// @return Whether it switched: the update must then build everything again (a full pass).
 	bool follow(StateChanges& changes, bool full);
-	/// After the walk of an update that switched: the focus by id, the scroll positions of the form shown, and
-	/// Runtime::onFormChanged.
+	/// After the walk of an update that switched: the focus by id (remembered when the form shown has no node of it),
+	/// the scroll positions of the form shown, and Runtime::onFormChanged.
 	void afterSwitch();
 	/// Listens to another form being shown (after the update that shows it).
 	/// @param listener Called with nothing; empty for none.
@@ -101,8 +101,9 @@ private:
 	/// @param changes The change.
 	/// @return true if one of its places overlaps one read, or they read what no change announces.
 	[[nodiscard]] bool touched(const StateChanges& changes) const;
-	/// Shows another form: keeps the focus's id and the scroll positions of the form shown, captures the window for
-	/// Morph, puts the form on the runtime's document and drops what was compiled for the one before.
+	/// Shows another form: keeps the focus's id (still the one a switch before lost, if nothing has the focus since)
+	/// and the scroll positions of the form shown, captures the window for Morph, puts the form on the runtime's
+	/// document and drops what was compiled for the one before.
 	/// @param next The form; "full" for the root.
 	void show(const std::string& next);
 	/// The form to show now: the picture's while one is drawn, else the pin (dropped if a revision removed its form),
@@ -127,6 +128,7 @@ private:
 	bool quiet_ = false;            ///< The switches are a picture's: to its form, or back after it.
 	bool switched_ = false;         ///< The update running switched (afterSwitch() runs).
 	std::string focused_;           ///< The id of the node focused before the switch, or empty.
+	bool focusLost_ = false;        ///< The last switch found no node of focused_'s id: the next one looks again.
 	json before_;                   ///< The runtime's document before the switch, until it is built (setForm()).
 	std::function<void()> changed_; ///< See onChanged().
 	std::map<std::string, std::vector<Scroll>, std::less<>> scrolls_; ///< Each form's scroll positions, by id.

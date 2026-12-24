@@ -1169,6 +1169,24 @@ class Sketches(unittest.TestCase):
         server.host = Evidence.FakeHost({"type": "rejected", "error": "getPicks: refused to a limited reader"})
         self.assertEqual(server.call_tool("get_pick", {}), ("error: getPicks: refused to a limited reader", True))
 
+    def test_a_tick_is_kept_and_told_and_the_marks_after_it_keep_their_numbers(self):
+        ticked = {**self.SKETCH, "marks": [{"shape": "tick", "bounds": [430, 10, 60, 40],
+                                             "parts": [{"node": "#filter", "type": "button", "exact": True}]},
+                                            {"shape": "arrow", "bounds": [300, 50, 200, 100], "from": {"mark": 0},
+                                             "to": {"point": [500.4, 149.6]}}]}
+        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server.host = Requests.SendingHost()
+        server.ready = True
+        pushed = io.StringIO()
+        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(pushed):
+            server.on_request({"type": "request", "id": "ask-1", "from": "user", "text": "Keep this",
+                               "source": "screen", "picks": [ticked]})
+            request = server.wait_for_request(1)
+        self.assertEqual(request["picks"], [ticked])
+        self.assertEqual(json.loads(pushed.getvalue())["params"]["content"].split("\n")[-2:], [
+            "Drew 1: tick over button #filter: the person asks to keep what it ticks as it is",
+            "Drew 2: arrow from mark 1 to the point 500, 150"])
+
     def test_render_screen_passes_the_drawing(self):
         server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
         server.host = Evidence.FakeHost({"type": "image", "format": "png", "data": "iVBORw==", "width": 1280,

@@ -629,7 +629,7 @@ public:
 	/// Puts the strip where the person left it (a host restores it): 0 to 1 across the room the window leaves it on
 	/// each axis, so it keeps its corner as the window resizes. The person drags the strip by any part of it (a press
 	/// that moves more than 4 px chooses no tool); onToolboxMoved hears where it ends.
-	/// @param place Where; none: the bottom's middle, the default.
+	/// @param place Where; none (or a coordinate that isn't finite): the bottom's middle, the default.
 	void setToolboxPlace(std::optional<Vec2> place);
 	/// Where the strip is put (setToolboxPlace()).
 	/// @return It; none: the default.

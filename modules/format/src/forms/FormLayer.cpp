@@ -175,8 +175,9 @@ void FormLayer::keepScrolls() {
 
 void FormLayer::show(const std::string& next) {
 	if(!quiet_ && engine_.window) {
-		focused_.clear();
+		// A form a switch took the focus from keeps the id to give it back: a look at a form and back again
 		if(const Panel* focused = engine_.window->focusedPanel()) focused_ = focused->id();
+		else if(!focusLost_) focused_.clear();
 		keepScrolls();
 		engine_.frame.captureNow(MorphCause::Form); // the panels still show the form before
 	}
@@ -194,6 +195,7 @@ void FormLayer::afterSwitch() {
 	const bool quiet = std::exchange(quiet_, false);
 	Window& window = *engine_.window;
 	Panel* focused = focused_.empty() ? nullptr : window.root().findById(focused_);
+	focusLost_ = focused == nullptr;                               // an empty id kept is the same as one cleared
 	if(focused || window.focusedPanel()) window.setFocus(focused); // the node with its id, else none
 	// The scroll positions come back once the new form is laid out (its content's size bounds them)
 	engine_.scheduler.once(0.0, [this, form = shown_] {

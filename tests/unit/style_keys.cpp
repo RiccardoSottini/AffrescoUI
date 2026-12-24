@@ -181,3 +181,19 @@ TEST_CASE("style keys: a view the screen and a form both build takes the style i
 	CHECK(title.request.contains("a form writes the same id in another place, and the edit took that one"));
 	CHECK(screen.versions().sourceDocument().dump() == before);
 }
+
+TEST_CASE("style keys: undoing a Reset puts back every key it took, the program's text exactly") {
+	for(const bool lisp : {false, true}) {
+		INFO((lisp ? "lisp" : "json"));
+		affresco::Screen screen = keyedScreen(lisp);
+		lands(screen, styled("#bar", {.elevation = 4.0, .keys = {{"radius", 8}, {"opacity", 0.5}}}),
+		      "Style: raised bar to 4, set bar's opacity to 0.5 and set bar's radius to 8");
+		const std::string before = screen.versions().sourceDocument().dump();
+		lands(screen, styled("#bar", {.reset = true}), "Style: reset bar's style");
+		CHECK_FALSE(nodeOf(screen, "bar").contains("radius"));
+		CHECK(nodeOf(screen, "bar")["height"] == 24); // not a key of style: kept
+		std::string error;
+		REQUIRE(screen.undo(&error));
+		CHECK(screen.versions().sourceDocument().dump() == before);
+	}
+}

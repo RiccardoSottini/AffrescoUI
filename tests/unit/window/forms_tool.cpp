@@ -467,13 +467,14 @@ TEST_CASE("forms tool: each form is named with the sizes it is shown at, those b
 	REQUIRE(forms.size() == 6);
 	CHECK(forms[0].size == "\u2264 380 wide");
 	CHECK(forms[1].size == "381\u2013700 wide"); // a window up to 380 wide shows mini
-	CHECK(forms[2].size.empty());                 // shown only when chosen
+	CHECK(forms[2].size.empty());                // shown only when chosen
 	CHECK(forms[3].size == "\u2265 701 wide, \u2265 900 tall");
 	CHECK(forms[4].size.empty()); // its "when" says more than sizes...
 	CHECK(forms[5].size.empty()); // ...so no size after it is sure
 }
 
-TEST_CASE("forms tool: the keys show each form for a look; Escape puts the pin back, Enter keeps it, and Mod+Alt steps") {
+TEST_CASE(
+    "forms tool: the keys show each form for a look; Escape puts the pin back, Enter keeps it, and Mod+Alt steps") {
 	const Folder folder("look");
 	const std::filesystem::path file = folder.path / "forms.json";
 	affresco::Application app({nullptr, true});
@@ -535,4 +536,35 @@ TEST_CASE("forms tool: the corner mark's note names the form pinned, Full by nam
 	CHECK(host::pinnedFormNote("mini") == "Pinned form: mini");
 	CHECK(host::pinnedFormNote("full") == "Pinned form: Full");
 	CHECK(host::pinnedFormNote("auto").empty());
+}
+
+TEST_CASE("forms tool: Escape after a look at a form without the focused part gives the focus back") {
+	affresco::Application app({nullptr, true});
+	Screen screen = Screen::fromString(R"json({ "format": "affrescoui-screen", "version": 2,
+		"window": { "title": "t", "width": 400, "height": 300 },
+		"root": { "type": "column", "id": "fullOnly", "children": [ { "type": "toggle", "id": "go", "text": "Go" } ] },
+		"forms": { "tile": { "node": { "type": "label", "id": "tileOnly", "text": "Tile" } },
+		           "mini": { "node": { "type": "label", "id": "miniOnly", "text": "Mini" } } }
+	})json",
+	                                   {});
+	affresco::Window& window = screen.createWindow(app);
+	host::Forms forms(window, screenLink(screen), {});
+	const auto settle = [&window] {
+		window.runDeferredTasks();
+		window.render();
+	};
+	settle();
+	REQUIRE(screen.find("go"));
+	window.setFocus(screen.find("go"));
+	REQUIRE(forms.open());
+	type(window, Key::Right); // a look at the first form, which hasn't the toggle
+	settle();
+	REQUIRE(screen.find("tileOnly"));
+	type(window, Key::Right); // and at the next
+	settle();
+	type(window, Key::Escape);
+	settle();
+	CHECK(screen.form() == "full");
+	REQUIRE(window.focusedPanel() != nullptr);
+	CHECK(window.focusedPanel()->id() == "go");
 }

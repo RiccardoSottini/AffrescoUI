@@ -70,6 +70,7 @@ template <class Offered> std::string keysText(const Offered& offered) {
 
 void Window::setToolboxPlace(std::optional<Vec2> place) {
 	if(!toolbox_) toolbox_ = std::make_unique<Toolboxing>();
+	if(place && !(std::isfinite(place->x) && std::isfinite(place->y))) place.reset(); // NaN or infinity: the default
 	if(place) place = Vec2{std::clamp(place->x, 0.0f, 1.0f), std::clamp(place->y, 0.0f, 1.0f)};
 	toolbox_->place = place;
 	requestLayout();
@@ -94,7 +95,8 @@ void Window::layoutToolCards() {
 	const auto put = [&](Label& card, float anchor) {
 		const Vec2 extent{std::ceil(card.measuredWidth(width)), std::ceil(card.measuredHeight(height))};
 		const float left = std::clamp(anchor - extent.x / 2.0f, 0.0f, std::max(width - extent.x, 0.0f));
-		const float top = below ? under + cardGap : std::max(above - cardGap - extent.y, 0.0f);
+		const float wanted = below ? under + cardGap : std::max(above - cardGap - extent.y, 0.0f);
+		const float top = std::min(wanted, std::max(height - extent.y, 0.0f)); // a short window: inside it still
 		card.layout(Rect{std::round(left), std::round(top), std::round(left) + extent.x, std::round(top) + extent.y},
 		            area, size, true);
 		drawn_.push_back(&card);

@@ -6,12 +6,15 @@
 #include "window/Toolboxing.hpp"
 
 #include <affresco/render/Accessibility.hpp>
+#include <affresco/render/Font.hpp>
 #include <affresco/render/Label.hpp>
 #include <affresco/render/Window.hpp>
 
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <filesystem>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <string>
@@ -134,7 +137,7 @@ TEST_CASE("toolbox cards: once the app takes Mod+T, the corner mark names Mod+Sh
 	f.window->routeMouseButton({MouseButton::Left, Action::Release, Mods{}, {395.0f, 295.0f}});
 	CHECK(f.window->toolboxOpen());
 	CHECK(f.window->toolMark() == nullptr); // the person found the chord: the mark has said what it had to
-	f.window->setTool(Tool::Sculpt); // a tool on: the mark says so, and Mod+T works again
+	f.window->setTool(Tool::Sculpt);        // a tool on: the mark says so, and Mod+T works again
 	CHECK(f.window->toolMark()->accessibleLabel().starts_with("Sculpt is on."));
 	f.window->setTool(Tool::Use);
 	CHECK(f.window->toolMark() == nullptr);
@@ -188,4 +191,49 @@ TEST_CASE("toolbox cards: a place set keeps the strip's corner as the window res
 	f.window->setToolboxPlace(std::nullopt);
 	f.window->render();
 	CHECK(f.window->toolbox()->frame().left == doctest::Approx(centred.left));
+}
+
+TEST_CASE("toolbox cards: in a short window, the cards under a strip put at the top stay inside it") {
+	ManualClock clock;
+	const std::unique_ptr<Window> window = createHeadlessWindow(320, 90, clock);
+	// A headless window has no font, and a card of no text has no height: give it one
+	window->setDefaultFont(
+	    affresco::Font::load(std::filesystem::path(AFFRESCOUI_FONTS_DIR) / "Roboto-Regular.ttf", 14.0f));
+	window->setToolboxPlace(Vec2{0.5f, 0.0f});
+	window->setToolboxOpen(true);
+	window->render();
+	const std::vector<Panel*> found = affresco::findByRole(*window->toolbox(), "radio", "Sculpt");
+	REQUIRE(found.size() == 1);
+	const Rect button = found.front()->frame();
+	window->routeKey({Key::Slash, 0, Action::Press, Mods{command}});
+	window->routeKey({Key::Slash, 0, Action::Release, Mods{command}});
+	window->routeMouseMove({(button.left + button.right) / 2.0f, (button.top + button.bottom) / 2.0f});
+	window->render();
+	window->render(); // the cards are laid out once they show
+	const affresco::detail::Frame frame = affresco::detail::takeFrame(*window);
+	std::size_t cards = 0;
+	for(const Panel* panel : frame.overlays) {
+		const auto* label = dynamic_cast<const affresco::Label*>(panel);
+		if(!label || !(label->text().contains("while the strip is open") || label->text().contains("Esc: back")))
+			continue;
+		++cards;
+		CAPTURE(label->text());
+		CHECK(label->frame().top >= 0.0f);
+		CHECK(label->frame().bottom <= 90.0f);
+	}
+	CHECK(cards == 2U);
+}
+
+TEST_CASE("toolbox cards: a place that isn't finite puts the strip at the default") {
+	Fixture f;
+	f.window->setToolboxOpen(true);
+	f.window->render();
+	const Rect centred = f.window->toolbox()->frame();
+	f.window->setToolboxPlace(Vec2{std::numeric_limits<float>::quiet_NaN(), 0.0f});
+	CHECK(f.window->toolboxPlace() == std::nullopt);
+	f.window->setToolboxPlace(Vec2{0.0f, std::numeric_limits<float>::infinity()});
+	CHECK(f.window->toolboxPlace() == std::nullopt);
+	f.window->render();
+	CHECK(f.window->toolbox()->frame().left == doctest::Approx(centred.left));
+	CHECK(f.window->toolbox()->frame().top == doctest::Approx(centred.top));
 }
