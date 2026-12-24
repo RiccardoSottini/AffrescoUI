@@ -33,6 +33,7 @@ struct Engine;
 class Picks {
 public:
 	static constexpr std::size_t maxKept = 16; ///< Records kept; the oldest goes when one more is made.
+	static constexpr std::size_t maxMany = 4; ///< Records one pick of several keeps, the first: what a request carries.
 
 	/// Gives a record its id and keeps it.
 	/// @param record What describePick() or describeSketch() made.

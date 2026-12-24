@@ -309,6 +309,32 @@ TEST_CASE("pick step: a keyed repeat's item is named by its key, in the record a
 	CHECK_FALSE(plain.state()["pointed"].contains("item"));
 }
 
+TEST_CASE("pick step: \"many\" keeps the first four parts added, what a request can carry, never pushing others out") {
+	// Regression: each part added was kept, so one long pick pushed the records before it out of the engine's table
+	json many = json::parse(pointingScreen);
+	many["actions"]["point"][0]["many"] = true;
+	Pointing p(affresco::Screen::fromString(many.dump()));
+	const auto shiftClick = [&](const Panel* target) {
+		const affresco::Rect& frame = target->frame();
+		const affresco::Vec2 at{(frame.left + frame.right) / 2.0f, (frame.top + frame.bottom) / 2.0f};
+		p.window->routeMouseButton({MouseButton::Left, Action::Press, Mods{0x0001}, at});
+		p.window->routeMouseButton({MouseButton::Left, Action::Release, Mods{0x0001}, at});
+		p.settle();
+	};
+	p.click(p.panel("pointButton"));
+	REQUIRE(p.window->picking());
+	for(const Panel* added : {p.panel("title"), p.panel("item", 0), p.panel("item", 1), p.panel("item", 2)})
+		shiftClick(added);
+	REQUIRE(p.window->picking());
+	p.click(p.panel("chipText"));
+	const json pointed = p.state()["pointed"];
+	REQUIRE(pointed.is_array());
+	CHECK(pointed.size() == 4);
+	CHECK(pointed[0]["node"] == "#title");
+	CHECK(p.state()["last"] == pointed);
+	CHECK(p.screen.picks().size() == 4);
+}
+
 TEST_CASE("pick step: \"many\" gives a list of records, Shift adding each; it is for nodes, and true or false") {
 	json many = json::parse(pointingScreen);
 	many["actions"]["point"][0]["many"] = true;

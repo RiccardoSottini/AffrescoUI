@@ -2849,7 +2849,8 @@ they picked with their words.
   One pick at a time.
 - With `"many": true` the person can point at several: Shift with a click, Enter or Space adds the element offered,
   outlined, and the pick goes on (again takes it off); a plain click, Enter or Space ends it with those added and the
-  one offered last. `result` (and what goes `into` the state) is then the list of records, in that order.
+  one offered last. `result` (and what goes `into` the state) is then the list of records, in that order: the first
+  four, as many as a request carries.
 - A pick offers the nearest panel a node built, and describes the nearest node a revision can address: one with an
   id, or the root. Its record goes `into` a state path and `onDone` runs with `result`; a cancel runs `onCancel`.
 - The engine keeps the records (at most 16, the oldest going first) until `unpick` forgets them or `ask` sends them.

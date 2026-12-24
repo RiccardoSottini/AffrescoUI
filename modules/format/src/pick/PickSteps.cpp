@@ -62,8 +62,9 @@ void writeInto(Engine& engine, const std::optional<json::json_pointer>& into, js
 	}
 }
 
-/// Keeps a record the engine made, or each of a list of them (`"many"`), and writes its copy without ink "into" a
-/// state path.
+/// Keeps a record the engine made, or each of the first Picks::maxMany of a list of them (`"many"`), and writes its
+/// copy without ink "into" a state path. More would push the records before them out of the table, and a request
+/// carries no more.
 /// @param engine The runtime.
 /// @param record What describePick() or describeSketch() made, a list of what describePick() made, or null for none.
 /// @param into The state path, or std::nullopt.
@@ -74,7 +75,8 @@ json keep(Engine& engine, json record, const std::optional<json::json_pointer>& 
 	json copy;
 	if(record.is_array()) {
 		copy = json::array();
-		for(json& each : record) copy.push_back(engine.picks.add(std::move(each)));
+		for(std::size_t i = 0; i < record.size() && i < Picks::maxMany; ++i)
+			copy.push_back(engine.picks.add(std::move(record[i])));
 	} else {
 		copy = withoutInk(engine.picks.add(std::move(record))); // the ink stays in the table
 	}
