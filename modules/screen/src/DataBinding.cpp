@@ -27,13 +27,16 @@ namespace {
 
 constexpr std::size_t longestRecord = 64 * 1024; ///< A location record, at most 64 KiB.
 
-/// A place as its record keeps it: absolute, with its links followed, as UTF-8.
+/// A place as its record keeps it: absolute, with its links followed, as UTF-8. It never throws: an empty place is
+/// the working folder on every system, and one with no absolute form stays as given.
 /// @param location The app's folder or the screen file.
 /// @return The text.
 std::string recordedText(const std::filesystem::path& location) {
 	std::error_code error;
-	std::filesystem::path canonical = std::filesystem::weakly_canonical(std::filesystem::absolute(location), error);
-	if(error) canonical = std::filesystem::absolute(location).lexically_normal();
+	std::filesystem::path absolute = std::filesystem::absolute(location.empty() ? "." : location, error);
+	if(error) absolute = location;
+	std::filesystem::path canonical = std::filesystem::weakly_canonical(absolute, error);
+	if(error) canonical = absolute.lexically_normal();
 	const std::u8string text = canonical.u8string();
 	return {text.begin(), text.end()};
 }
