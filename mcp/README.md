@@ -201,7 +201,7 @@ is addressed by its JSON Pointer, `/forms/mini/node/children/0`, which revisions
 in no tool, outline or picture, and no tool opens or closes one; asked to keep a part at hand, an agent points to the
 Sculpt's Cut out (Mod+T, then Mod+S, then Mod+Enter on the part) or proposes a pop-out button with a `portal` step.
 
-**Styling is the document's.** Unlike lenses, portals and layers, a part's `backdrop`, `elevation` and its drag's
+**Styling is the document's.** Unlike lenses and portals, a part's `backdrop`, `elevation` and its drag's
 `momentum` and `spring` (SCREEN_FORMAT.md, "Backdrop, elevation and momentum") are in the outline, `get_source`, diffs
 and pictures, and an agent changes them with an ordinary revision ("make the menus translucent", "give the cards a
 shadow", "make the cards feel heavier when dragged").
