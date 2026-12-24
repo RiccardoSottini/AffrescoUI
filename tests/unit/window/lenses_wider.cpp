@@ -172,6 +172,8 @@ TEST_CASE("lenses wider: the root of a presentations app, and the slides it draw
 	}
 }
 
+// NOLINTBEGIN(bugprone-unchecked-optional-access): REQUIRE checks each optional first, and a missed one
+// throws, failing the test
 TEST_CASE("lenses wider: a presentations app's slide list offers a gallery and a table, titled and pictured as its "
           "rows draw") {
 	for(const std::string notation : {"json", "lisp"}) {
@@ -227,6 +229,7 @@ TEST_CASE("lenses wider: a presentations app's slide list offers a gallery and a
 		CHECK(seen.items[0].value("__title", json()) == "Slide 1");
 	}
 }
+// NOLINTEND(bugprone-unchecked-optional-access)
 
 TEST_CASE("lenses wider: a gallery can picture each item as the app's own row, drawn into an image") {
 	Shown shown(example("sinopia", "json"));

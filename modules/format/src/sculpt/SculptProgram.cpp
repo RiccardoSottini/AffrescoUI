@@ -625,7 +625,8 @@ std::optional<Insertion> insertionAt(std::string_view text, std::size_t parent,
 	}
 	if(!children.empty()) { // after the last
 		const std::optional<std::size_t> last = offset(children.back());
-		const std::optional<std::size_t> end = last ? formEnd(text, *last) : std::nullopt;
+		if(!last) return std::nullopt;
+		const std::optional<std::size_t> end = formEnd(text, *last);
 		if(!end) return std::nullopt;
 		const std::size_t start = lineStart(text, *last);
 		if(!blank(text, start, *last)) return Insertion{*end, " " + std::string(form)};
@@ -807,7 +808,8 @@ Forms parentFormsOf(const json& source, const Part& part, std::size_t& start) {
 		    .file = form.file, .definition = form.definition, .text = form.text, .place = placeOf(*form.text, form.at)};
 		at = form.at;
 	}
-	const std::optional<std::size_t> parent = at ? enclosingList(*written.text, *at) : std::nullopt;
+	if(!at) return {.why = "its parent is written in another definition"};
+	const std::optional<std::size_t> parent = enclosingList(*written.text, *at);
 	if(!parent) return {.why = "its parent is written in another definition"};
 	start = *at;
 	Forms forms{.written = written, .open = *parent};
@@ -841,8 +843,8 @@ SculptPlan programMove(const SculptDocuments& documents, const Part& part, std::
 	std::vector<lisp::ChildForm> others = parent.children;
 	others.erase(others.begin() + static_cast<std::ptrdiff_t>(part.index));
 	const std::optional<Cut> cut = cutChild(text, start);
-	const std::optional<Insertion> insertion =
-	    cut ? insertionAt(text, parent.open, others, toIndex, cut->form, cut->column) : std::nullopt;
+	if(!cut) return askInstead(asJson, {part.address}, "its form isn't written whole");
+	const std::optional<Insertion> insertion = insertionAt(text, parent.open, others, toIndex, cut->form, cut->column);
 	if(!insertion) return askInstead(asJson, {part.address}, "its form isn't written whole");
 	return landed(documents, {{entry, spliced(text, *cut, *insertion)}}, std::move(asJson), {part.address});
 }

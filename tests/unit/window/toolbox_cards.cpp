@@ -194,7 +194,7 @@ TEST_CASE("toolbox cards: a place set keeps the strip's corner as the window res
 }
 
 TEST_CASE("toolbox cards: in a short window, the cards under a strip put at the top stay inside it") {
-	ManualClock clock;
+	const ManualClock clock;
 	const std::unique_ptr<Window> window = createHeadlessWindow(320, 90, clock);
 	// A headless window has no font, and a card of no text has no height: give it one
 	window->setDefaultFont(

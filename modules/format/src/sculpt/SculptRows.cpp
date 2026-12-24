@@ -340,8 +340,10 @@ RowSculpt sculptRecordRow(const RowGesture& gesture) {
 RowSculpt Runtime::sculptRow(Panel& row, const Panel* before, const Panel* after, bool remove) {
 	Engine& engine = this->engine();
 	const Record* record = engine.reconciler.recordOf(&row);
-	if(!record || !record->node || !record->node->repeat || !record->locals || !row.parent()) return {};
-	const CompiledRepeat& repeat = *record->node->repeat;
+	if(!record || !record->node || !record->locals || !row.parent()) return {};
+	const std::optional<CompiledRepeat>& repeated = record->node->repeat;
+	if(!repeated) return {};
+	const CompiledRepeat& repeat = *repeated;
 	std::string prefix;
 	if(!rowNumber(record->path, prefix)) return {};
 	RowGesture gesture{
