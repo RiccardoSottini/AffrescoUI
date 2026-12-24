@@ -641,7 +641,7 @@ app's own file shipped of a feature it never installed, which is the app's own c
 - **`describe-*`, `apropos` and `program-file`** give no value, and obey read masks: for code with a limited reader among its authors, what its `read` doesn't name isn't there.
 - **A history on disk with `ownInput` commits** is held to what a person's revision may do, not to the scan: a commit so marked must be by the person's channel and only touch the program, or the history is refused, but anyone who can write that folder can write such a commit (below, "A history on disk is only as safe as its folder"). Treat a history you didn't make as you would a screen file.
   **Decided: the mark isn't signed.** It relies on the trust of the app's history folder, as everything else in it does: anyone who can write that folder can claim the person's typing, as they can already change anything in it. A signature would need a key that same folder's owner holds, so it would protect nothing more.
-- **A person's Sculpt gesture never makes a definition's code theirs** (`tests/unit/sculpt_edits.cpp`): a move or a tuck rewrites the text of the definition holding the part, in the person's name, and lands marked `gesture`, which the commit's hash covers. The history says the person did it, but the definition keeps the author it had, so an agent's code beside the part stays the agent's. The mark is honoured only on the person's commits, in a proposal's preview and merge too, and it only keeps an earlier author.
+- **A person's Sculpt gesture never makes a definition's code theirs** (`tests/unit/sculpt_edits.cpp`): a gesture rewrites the text of the definition holding the part, in the person's name, and lands marked `gesture`, which the commit's hash covers. The history says the person did it, but the definition keeps the author it had, so an agent's code beside the part stays the agent's. The mark is honoured only on the person's commits, in a proposal's preview and merge too, and it only keeps an earlier author.
 
 **Hooks and advice** (`tests/unit/lisp_hooks.cpp`):
 
@@ -703,6 +703,27 @@ the running interpreter instead of a new one. Neither is a way around a rule:
 - **What follows a panel follows its change.** The keybindings list is built again when any panel's keys change, even to
   as many keys, so a key a revision rebinds is never shown or run with its former action.
 
+### The Toolbox and Sculpt
+
+The Toolbox (Use, Ask, Sculpt, Lens, Forms, Draw, Style) is the window's own layer, drawn above every part of the
+document. It adds no authority: each tool is the person changing their own app, as their editor would.
+
+- **Only the person gestures.** A tool is chosen, and a gesture made, only by the person's own key or pointer
+  (`Window::routingOwnPress()`); no document step, timer, peer, MCP tool, agent or revision starts Sculpt, a lens,
+  Style, Forms or Ask.
+- **A gesture is one revision by the person, through the rules.** A move, a put away (`tucked`), a removal, a place,
+  a resize, a cut out and a Style change each become one revision in the person's name, marked `gesture`
+  (`Screen::sculpt()`). The deny rules, what no revision may change and the checker judge it as any other revision's,
+  a removal included, and in Plan mode it is a proposal the person reviews. A gesture that would need more than a
+  patch is a request to an agent instead, with the parts as picks.
+- **A row is the app's data.** Moving or removing a repeat's row writes the list it shows, as the app's own steps would
+  (`Runtime::sculptRow()`): a `set` of a list in the state, an `update` of the field that orders stored records, or a
+  `delete` of one. These go through the app's data rules, as a lens's edit does: they are not revisions, so they have
+  no Undo and Plan mode doesn't hold them for review. The template is never changed.
+- **`toolbox.json` is the person's file,** read and written as the lenses file is: bound to the app's data folder,
+  refused when it is a link, not a regular file or over 4,096 bytes, and written owner-only under a temporary name and
+  renamed. It holds only where the strip sits, two numbers from 0 to 1; anything else is ignored.
+
 ### Shapes and lenses
 
 The runtime infers what each list of the screen holds (its shape: fields, types, roles) and the person can see a list
@@ -732,6 +753,9 @@ through a lens of the kit (a table, a board, a calendar, a gallery). A lens is t
   by an object its row's `let` or `with` holds. The edit is an ordinary `update` or `set` of the record under the
   app's data rules; a record is written only in the one list that holds it, never in another that holds a record with
   the same id.
+- **A collection written out node by node is read-only.** Three or more like siblings written in the document read
+  as a list (`"written": true`): a lens shows them, and its edits are refused, since changing them is a revision of
+  the document, not a write of the app's data.
 - **Inferring is bounded.** A list's shape expressions run within the screen's work budget (once it is spent, the rest
   of the items read as null without being evaluated), items are typed by their first 256 fields, and what peers read
   of the lists (getDocument's `collections`) gives at most 64 lists, 32 fields, 16 roles and 32 group labels each,
@@ -1337,6 +1361,9 @@ Input from peers, revisions and change sets is limited so that one message can't
 | A screen's other windows (`windows`) | 4 windows, each only one the screen's `windows` section declares, showing a node of that screen; they close with the screen |
 | Portals (SCREEN_FORMAT.md, "Portals") | 8 per app and 24 per process; each at least 48 by 32 units and at most 80% of the display's work area (else no larger than the app's window); an address of at most 256 bytes and an item identity of at most 128 |
 | Backdrop, elevation and momentum (SCREEN_FORMAT.md) | 8 parts' backdrops blurred a frame, a blur of at most 48 units and a saturation of at most 2; an elevation of at most 24; one of four springs, each ending within 2,000 ms |
+| Picks (SCREEN_FORMAT.md, "Pointing at a node") | 16 records kept, the oldest going first; a pick of several (`"many"`) keeps its first 4, as many as a request carries |
+| A lens's written collection (SCREEN_FORMAT.md, "Shapes: what a collection holds") | 3 or more like siblings; found in time linear in the document |
+| The Toolbox's file (`toolbox.json`) | 4,096 bytes; the strip's place as two numbers from 0 to 1 |
 | A drawing (SCREEN_FORMAT.md, "Drawing to ask") | 32 strokes of 4,096 points each (points closer than 1.5 units dropped); 8 marks, 3 places and 4 parts a mark; a record of 8 KiB as JSON and its ink of 4 KiB; a hint of 200 bytes; one drawing a request; a `stroke` scenario step of 512 points; `render`'s `sketch` an id of 64 bytes |
 | An image of `modules/imaging` (`imaging::Limits`) | 32,768 pixels across and down, and a gigapixel; 256 layers and groups, groups 2 deep |
 | Memory of an image's tiles (`imaging::Limits`) | 512 MiB of loaded tiles and mips per image on the CPU (the least recently used go), 256 MiB of resident tiles per view on the GPU |
