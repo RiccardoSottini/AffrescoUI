@@ -1111,6 +1111,15 @@ class Sketches(unittest.TestCase):
             "the list state.cards: a new item there is data",
             "Drew 5: writing near #toolbar, not read (the words are the request's)"])
 
+    def test_a_tick_is_kept_and_told_as_a_request_to_keep(self):
+        """Draw's tick reaches the agent like a cross: kept by the cleaning and told with what it asks."""
+        tick = {"shape": "tick", "bounds": [430, 10, 30, 30], "parts": [{"node": "#filter", "type": "button",
+                                                                           "exact": True}]}
+        drawing = {**self.SKETCH, "marks": [tick]}
+        self.assertEqual(mcp.picks.sketches_of([drawing]), [drawing])
+        self.assertEqual(mcp.pick_lines([drawing]),
+                         ["Drew 1: tick over button #filter: the person asks to keep what it ticks as it is"])
+
     def test_a_relayed_request_brings_no_drawing(self):
         server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
         server.host = Requests.SendingHost()
@@ -1179,6 +1188,11 @@ class Sketches(unittest.TestCase):
     def test_the_instructions_tell_of_drawings(self):
         self.assertIn("A drawing (kind \"sketch\") gives places", mcp.INSTRUCTIONS)
         self.assertIn("a cross asks to remove, a tick to keep, a place in a list is a new item (data)", mcp.INSTRUCTIONS)
+
+    def test_the_instructions_tell_of_several_picks_and_written_collections(self):
+        for instructions in (mcp.INSTRUCTIONS, mcp.tools.SERVE_PROMPT):
+            self.assertIn("a request keeps at most 4 picks", instructions)
+            self.assertIn("\"written out\" holds parts written one by one", instructions)
 
 
 def load_tokens():

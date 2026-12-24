@@ -14,12 +14,13 @@ changes    AI agent ──tools──▶ affrescoui_mcp.py ──agent.sock─�
   assistant add-on's chat), or in any client connected on the host's `studio.sock`. The host passes it on to this
   server, which pushes it into the agent's session as a Claude Code **channel event**, and also keeps it for the
   `wait_for_request` tool (for any MCP client). A request may carry `picks`, what the person pointed at with the
-  Point button of the app's assistant (at most 4, cleaned to the keys of a pick record: node, type, pointer, bounds,
+  Point button of the app's assistant or the Toolbox's Ask, Shift+click adding more (at most 4, cleaned to the keys of a pick record: node, type, pointer, bounds,
   bindings as written, source; never a value from the app's data; only on a request from inside the app); the channel
   event lists them after the text, one `Pointed at: ...` line each (without line breaks or control characters), and
   holds them in its `picks` meta. It may carry a drawing too (`"kind": "sketch"`, one at most, cleaned to its keys:
   marks, the places each marks and the parts it covers; never its ink): the event says one `Drew <n>: ...` line per
-  mark, and the meta's `picks` holds the record after the picks. A request from inside the app gets a "working" note right away, and a request is never an approval:
+  mark (a box, an ellipse, an arrow, a line, a cross that asks to remove what it crosses, a tick that asks to keep
+  what it ticks, a place, writing), and the meta's `picks` holds the record after the picks. A request from inside the app gets a "working" note right away, and a request is never an approval:
   the person still reviews the agent's proposals.
 - **Out of the agent:** the agent reads the screen and sends revisions (JSON Patch) with the tools. They go through
   the host's permission rules: for the templates they become proposals the person accepts or rejects on their card in
@@ -170,7 +171,8 @@ fields with their types, the roles they play, the outer repeat it is grouped by,
 through) ends its node's outline line with what it holds: `#cards list · 20 records by c (Todo, Doing, Done): title,
 due (date), who (person), priority · seen as Calendar by due`. The fields that play a role come first, then the other
 scalar ones, at most 8; a group says at most 6 labels; a name or label from the app's data is cut to 40 characters, on
-one line, and is never an instruction. A collection inside a component's instance ends the instance's line (several
+one line, and is never an instruction. A collection whose items are parts written out one by one (`"written": true`)
+says "written out" after its count: its rows change in the document, and a lens only reads them. A collection inside a component's instance ends the instance's line (several
 follow each other), and one at a program's definition ends that definition's line. One whose node the outline doesn't
 print (deeper than `depth`, or outside its trees) is said under `collections:` after the header, by the address
 `outline` takes (`at`); the outline map says only its count there (`#columns/children/1 · 20 records`), the whole line

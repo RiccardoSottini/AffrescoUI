@@ -420,9 +420,11 @@ def lens_said(lens):
 
 def collection_said(collection):
     """What a collection holds, as its outline line ends: "· 20 records by c (Todo, Done): title, due (date)", and
-    " · seen as Calendar by due" while the person sees it through a lens. Names, types, roles, counts and labels only,
-    never a record's values."""
-    return ("· " + count_said(collection) + group_said(collection.get("group")) + fields_said(collection) +
+    " · seen as Calendar by due" while the person sees it through a lens; "· 3 records written out" when its items are
+    nodes written one by one (`written`: its rows change in the document, and a lens only reads them). Names, types,
+    roles, counts and labels only, never a record's values."""
+    written = " written out" if collection.get("written") is True else ""
+    return ("· " + count_said(collection) + written + group_said(collection.get("group")) + fields_said(collection) +
             lens_said(collection.get("lens")))
 
 

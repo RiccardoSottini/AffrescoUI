@@ -71,6 +71,12 @@ goes when the preview ends ([`Draw.cpp`](Draw.cpp), `Screen::sketchFor()`). The 
 the state or a request. A gesture Sculpt can't make a plain edit goes to the assistant (`assistant.start`) with its
 parts kept as the engine's own picks (`Screen::keepPick()`), which show as chips and go with the request.
 
+Where the person drags the Toolbox's strip is kept per app in `<data folder>/apps/<id>/toolbox.json` (`{"strip": [x,
+y]}`, each 0 to 1 across the room the window leaves it), beside the lenses, and the strip goes there again when the app
+opens ([`Toolbox.cpp`](Toolbox.cpp)). A damaged file, one over 4 KiB, a place out of range, a folder or a link is
+ignored, and the strip opens where it always does. No tool is kept: each app opens with Use. A `layers.json` that a
+host with the Layers tool kept there is neither read nor removed.
+
 A part of an app can be cut out into a portal ([`Portals.cpp`](Portals.cpp)): Sculpt's Cut out (its bar's button, or
 Mod+Enter, on the haloed part, and a drag past the window's edge) takes a part, the nearest one with an `id` (inside a
 list, the row, which follows its item by its `id` or `ref`), and Alt-drag on a part that takes no press itself (no

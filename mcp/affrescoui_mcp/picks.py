@@ -15,7 +15,7 @@ MOST_PLACES = 3
 MOST_PARTS = 4
 MOST_ROLES = 8  # role names a place or a part keeps: the shape of the list it is in
 INK_BYTES = 4096  # bytes of a drawing's ink (SVG path data) get_pick gives; longer ink is dropped, never cut
-MARK_SHAPES = ("box", "ellipse", "arrow", "cross", "line", "ink", "place")
+MARK_SHAPES = ("box", "ellipse", "arrow", "cross", "tick", "line", "ink", "place")
 SOURCE_DEPTH = None  # levels of a JSON node get_source writes (compact, deeper ones by address); None: as sent
 
 
@@ -289,6 +289,8 @@ def mark_line(mark, number):
             line += f" (or {place_line(places[1])})"
         if shape == "cross":
             line += ": the person asks to remove what it crosses"
+        if shape == "tick":
+            line += ": the person asks to keep what it ticks as it is"
     return line
 
 

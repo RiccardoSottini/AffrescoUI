@@ -468,12 +468,14 @@ std::string lensSaid(const json& lens) {
 }
 
 /// What a collection holds, as its outline line ends: "· 20 records by c (Todo, Done): title, due (date)", and
-/// " · seen as Calendar by due" while the person sees it through a lens. Names, types, roles, counts and labels
-/// only, never a record's values.
+/// " · seen as Calendar by due" while the person sees it through a lens; "· 3 records written out" when its items
+/// are nodes written one by one (`written`: its rows change in the document, and a lens only reads them). Names,
+/// types, roles, counts and labels only, never a record's values.
 /// @param collection The collection (an object).
 /// @return It.
 std::string collectionSaid(const json& collection) {
-	return "\u00b7 " + countSaid(collection) + groupSaid(collection.value("group", json())) +
+	const std::string written = collection.value("written", json()) == true ? " written out" : "";
+	return "\u00b7 " + countSaid(collection) + written + groupSaid(collection.value("group", json())) +
 	       collectionFieldsSaid(collection) + lensSaid(collection.value("lens", json()));
 }
 

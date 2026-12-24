@@ -12,9 +12,9 @@
 			"steps": [
 				{ "wait": 0 },
 				{ "wait": 800 },
-				{ "note": "T: the Toolbox's strip, Use, Ask, Sculpt, Lens, each with its key", "key": "t" },
+				{ "note": "Mod+T: the Toolbox's strip, Use, Ask, Sculpt, Lens, Forms, Draw and Style, each with its chord", "key": "mod+t" },
 				{ "wait": 900 },
-				{ "note": "S: Sculpt, the app is clay and hears no pointer or key", "key": "s" },
+				{ "note": "Mod+S: Sculpt, the app is clay and hears no pointer or key", "key": "mod+s" },
 				{ "wait": 500 },
 				{ "note": "The Display button's halo: its box, its grip, its row's other parts outlined", "move": "#displayButton" },
 				{ "wait": 900 },

@@ -90,8 +90,9 @@ bool writePersonFile(const std::filesystem::path& file, std::string_view text) {
 		}
 	}
 	fs::rename(written, file, error);
-	if(error) fs::remove(written, error);
-	return !error;
+	if(!error) return true;
+	fs::remove(written, error); // its own error code: removing the copy must not make the rename look done
+	return false;
 }
 
 } // namespace host
