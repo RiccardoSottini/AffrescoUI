@@ -460,7 +460,9 @@ std::string spoken(const json& value) { return value.is_string() ? value.get<std
 bool ownSize(const json& node, std::string_view key) {
 	const auto size = node.find(key);
 	if(size == node.end() || !lengthOf(*size) || node.contains("grow")) return false;
-	if(const auto fit = node.find("fitContent"); fit != node.end() && (*fit == true || *fit == key)) return false;
+	if(const auto fit = node.find("fitContent");
+	   fit != node.end() && (*fit == true || (fit->is_string() && fit->get_ref<const std::string&>() == key)))
+		return false;
 	const auto anchors = node.find("anchors");
 	if(anchors == node.end() || !anchors->is_object()) return true;
 	const auto [from, to] = key == "width" ? std::pair("left", "right") : std::pair("top", "bottom");
