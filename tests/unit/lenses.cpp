@@ -812,13 +812,16 @@ TEST_CASE("lenses: a document, a program or a revision that names the layer's ow
 	                           &error)); // a word that only starts like one is not one
 }
 
-TEST_CASE("lenses: a document can't define the kit's own lens, shown as the one a person chose") {
+TEST_CASE("lenses: a document can't define the kit's own lens or its header, shown as the one a person chose") {
 	affresco::Screen screen = affresco::Screen::fromString(listsScreen().dump()); // installs the kit
 	const affresco::format::Rules rules;
 	json table = listsScreen();
 	table["components"]["lens.table"] = table["components"]["lens.list"]; // its own, writing through lensSet
 	CHECK_THROWS_WITH_AS(rules.validate(table), doctest::Contains("components.lens.table"), affresco::DocumentError);
 	CHECK_NOTHROW(rules.validate(listsScreen())); // a lens of its own name, which the kit doesn't have
+	json header = listsScreen(); // the header every lens of the kit shows, the person's filter in it
+	header["components"]["lensHeader"] = {{"node", {{"type", "label"}, {"text", "Not the kit's"}}}};
+	CHECK_THROWS_WITH_AS(rules.validate(header), doctest::Contains("components.lensHeader"), affresco::DocumentError);
 	std::string error;
 	CHECK_FALSE(screen.applyRevision(
 	    json{{"author", "agent"},

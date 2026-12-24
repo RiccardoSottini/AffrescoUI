@@ -610,17 +610,18 @@ std::string lensBuiltPath(std::string_view address) {
 
 namespace {
 
-/// Finds a component of a document named like one of the kit's lenses. A document's own component wins over the
-/// library's, so it would be shown, and could write, as the lens a person chose.
+/// Finds a component of a document named like one of the kit's lenses, or the header each of them shows. A document's
+/// own component wins over the library's, so it would be shown, and could write, as the lens a person chose.
 /// @param document The document.
 /// @return The problem, or nothing.
 std::optional<LensNameProblem> definesKitLens(const json& document) {
 	const auto components = document.is_object() ? document.find("components") : document.end();
 	if(components == document.end() || !components->is_object()) return std::nullopt;
 	for(const auto& [name, component] : components->items())
-		if(name.starts_with("lens.") && libraryComponent(name))
+		if((name.starts_with("lens.") || name == "lensHeader") && libraryComponent(name))
 			return LensNameProblem{"components." + name,
-			                       "'" + name + "' is the kit's lens, a person's own view: a document can't define it"};
+			                       "'" + name +
+			                           "' is the kit's, part of a person's own view: a document can't define it"};
 	return std::nullopt;
 }
 

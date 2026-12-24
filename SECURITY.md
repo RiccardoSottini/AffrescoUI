@@ -715,7 +715,8 @@ through a lens of the kit (a table, a board, a calendar, a gallery). A lens is t
   is written owner-only, in an owner-only folder, under a temporary name of its own (random per process, counted per
   write) renamed over the old file, and each write merges with the file as it is then, so two windows never undo each
   other's choices. The file of the form the person pins is read and written the same way. A document can't define a
-  component named as the kit's lens (`lens.table`, ...): what the person chose is always the kit's. Pictures for
+  component named as the kit's lens (`lens.table`, ...) or the header each of them shows (`lensHeader`): what the
+  person chose is always the kit's. Pictures for
   peers and agents leave both out: the app as written, in the form the window's size picks.
 - **A lens shows a node of the document's own trees.** A list is lensed only at an address under `root`, `screens`
   or `overlays`, never inside a component's definition, a quote, the state or another list's rows; a lens the screen
