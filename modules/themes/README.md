@@ -49,20 +49,29 @@ app's theme, and every one takes the same parameters:
 
 | Parameter | Meaning |
 |---|---|
-| `items` | The records, each an object with its fields, plus `__identity` (the record's key: what `onSet` names) and `__group` (the outer row it belongs to) when they are known. |
+| `items` | The records, each an object with its fields, plus `__identity` (the record's key: what `onSet` names), `__group` (the outer row it belongs to) when they are known, `__writable` (true when `onSet` may change it: not for values the app computes, items written out in the document or a list node's own `items`) and `__row` (the app's own row drawn as a picture, when asked). |
 | `map` | Role to field name: `{"title": "name", "date": "due", "person": "owner"}`, the roles of `shape` (`SCREEN_FORMAT.md`, Every type: behaviour). The title, date and image roles left out fall back to the field of their own name. |
 | `group` | `{field, labels, values}` or null: the field the items are grouped by, the groups' titles in order and, when known, their values (an enum's, or the outer rows'). |
 | `onSet` | The action that changes a record, run with `{item, field, value}`: `item` is its `__identity`. A lens changes nothing else: it never `set`s or `update`s an app's data. |
-| `name` | Where the lens keeps its own view state, `state[name]` (the month shown, the sort column), as the kits do. |
+| `name` | Where the lens keeps its own view state, `state[name]` (the filter, the sort, the month shown, the columns hidden), as the kits do. By default each lens's own name (`lensTable`, `lensBoard`, ...). |
 | `labels` | Its texts, `{en, es, fr}`, chosen by `locale`'s language (English when it has none). |
 
 Each record a lens draws as a node is repeated with `__identity` as its key, so a change of lens can follow a record
 from one picture to the next (a table's rows aren't nodes: its items' ids are the identities). A lens
 calls no service, connection or native, and declares `onSet` in `runsActions`, so the control scan holds its uses to it.
+Each one draws `lensHeader` (`lenses/header.json`) above its items: a text field that keeps only the items with a
+field holding the text (ignoring case), "N of M" while it hides some, and a chip that sorts them by any field, an arrow
+turning the order (the table sorts by its column headers instead). A lens whose room is written under 120 pixels
+high (the node holding it says `height`, a strip of tabs or tiles) is told `short` and leaves the header out, filtering
+nothing: its items need the room.
 
 ```
+lenses/header.json    lensHeader: the filter field, "N of M", the sort chip and its direction; `sortable`, `fields`
 lenses/table.json     lens.table: a column per mapped role, then the other scalar fields; sorts by a header on the
-                      items' own values; no edits; at most `most` rows (100,000)
+                      items' own values; a Columns chip hides and shows columns; the selected row's fields can be
+                      edited below the table, each Enter running onSet (a number typed for a number, yes or no for
+                      a yes-or-no, nothing for an empty field) where `__writable` is true, else it says the app
+                      writes it; at most `most` rows (100,000)
 lenses/board.json     lens.board: a column per value of the group field (group.values, the labels, or each value the
                       items have); dragging a card to a column runs onSet; at most `most` cards (2,000), shared by the columns, then
                       "+N more"

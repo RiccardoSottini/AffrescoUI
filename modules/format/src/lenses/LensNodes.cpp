@@ -7,6 +7,10 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdio>
+#include <exception>
+#include <functional>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -16,12 +20,15 @@ namespace affresco::format {
 namespace {
 
 /// The keys a replacement keeps from the node it replaces: its id and where it is placed. Its sizes and position are
-/// each item's, not the collection's, so they go, as does a place that reads the repeat's item or index.
+/// each item's, not the collection's, so they go, as does a place that reads the repeat's item or index, or an id
+/// computed from them (each row's, which the lens has none of).
 constexpr auto keptKeys = std::to_array<std::string_view>(
     {"id", "slot", "cell", "anchors", "fill", "grow", "shrink", "alignSelf", "justifySelf"});
 
-/// The most columns a grid has: a span of them all, which a grid clamps to its own.
+/// The most columns a grid has: the span of a lens over a grid whose `columns` it can't read.
 constexpr int maxGridColumns = 1000;
+/// The height under which a lens leaves its header out: its items need the room.
+constexpr double shortRoom = 120.0;
 
 /// The keys that say how much room a node takes in its parent.
 constexpr auto roomKeys = std::to_array<std::string_view>({"anchors", "fill", "grow"});
@@ -185,11 +192,32 @@ constexpr std::size_t shortText = 16;
 	return false;
 }
 
+/// Whether a lens's room is written to be under shortRoom pixels high: a lens fills the node that holds it
+/// (takeRoom()), so that node's `height` says.
+/// @param parent The node that holds the lens, or null for none.
+/// @return true if it is.
+bool isShortRoom(const json& parent) {
+	const auto height = parent.is_object() ? parent.find("height") : parent.end();
+	return parent.is_object() && height != parent.end() && height->is_number() && height->get<double>() < shortRoom;
+}
+
+/// How many columns a grid has, as its `columns` says: a number (or an expression giving one), or a list of tracks.
+/// @param grid The grid node.
+/// @return The number, or the expression as written.
+json gridColumns(const json& grid) {
+	const auto columns = grid.find("columns");
+	if(columns == grid.end()) return 2;
+	if(columns->is_array()) return columns->size();
+	if(columns->is_number_integer() || columns->is_string()) return *columns;
+	return maxGridColumns;
+}
+
 /// Gives a replacement the room the items left, unless it says how much room it takes: it grows in a row, a column or
 /// a stack (unless it grows already), takes every column and the whole height of a grid, else it fills.
 /// @param replacement The replacement, with the keys it kept from the node it replaces.
-/// @param parentType The type of the node that holds it.
-void takeRoom(json& replacement, std::string_view parentType) {
+/// @param parent The node that holds it (null for none).
+void takeRoom(json& replacement, const json& parent) {
+	const std::string parentType = parent.is_object() ? parent.value("type", "") : "";
 	const auto holds = [&](std::string_view key) { return replacement.contains(key); };
 	if(parentType == "row" || parentType == "column" || parentType == "stack") {
 		if(holds("grow")) return; // anchors and fill place a child across only: along, the parent does
@@ -200,7 +228,8 @@ void takeRoom(json& replacement, std::string_view parentType) {
 	if(std::ranges::any_of(roomKeys, holds)) return;
 	if(parentType == "grid") { // one item's cell would hold the whole lens: it takes every column instead
 		if(!replacement.contains("cell"))
-			replacement["cell"] = {{"column", 1}, {"row", 1}, {"columnSpan", maxGridColumns}};
+			replacement["cell"] = {{"column", 1}, {"row", 1}, {"columnSpan", gridColumns(parent)}};
+		replacement["width"] = "100%"; // auto tracks would be as wide as the lens: it has no width of its own
 		replacement["height"] = "100%";
 	} else {
 		replacement["fill"] = true;
@@ -243,7 +272,139 @@ bool isNodeAddress(std::string_view address) {
 	return true;
 }
 
+/// How deep writtenKind() reads a node's children: a deeper part is told by its depth alone.
+constexpr std::size_t kindDepth = 8;
+
+/// The keys writtenKind() leaves out: each node's own, not its kind.
+constexpr auto ownKeys = std::to_array<std::string_view>({"id", "note", "when", "children"});
+
+/// Adds a node's kind to a text (writtenKind()).
+/// @param node The node, as written.
+/// @param depth How deep it lies below the node whose kind is told.
+/// @param kind Gets it.
+void addKind(const json& node, std::size_t depth, std::string& kind) {
+	if(!node.is_object()) {
+		kind += node.is_string() ? "\"\"" : node.dump(); // a child written as a text
+		return;
+	}
+	if(const auto use = node.find("use"); use != node.end() && use->is_string()) {
+		kind += "use " + use->get<std::string>();
+		return;
+	}
+	if(node.contains("repeat")) {
+		kind += "repeat";
+		return;
+	}
+	kind += node.value("type", json("panel")).dump();
+	std::vector<std::string_view> keys;
+	for(const auto& [key, value] : node.items())
+		if(std::ranges::find(ownKeys, key) == ownKeys.end()) keys.emplace_back(key);
+	std::ranges::sort(keys);
+	kind += '(';
+	for(const std::string_view key : keys) kind.append(key).append(",");
+	kind += ')';
+	const auto children = node.find("children");
+	if(children == node.end() || !children->is_array()) return;
+	kind += '[';
+	if(depth < kindDepth)
+		for(const json& child : *children) {
+			addKind(child, depth + 1U, kind);
+			kind += ',';
+		}
+	kind += ']';
+}
+
 } // namespace
+
+std::string writtenKind(const json& node) {
+	if(!node.is_object() || node.contains("repeat") || node.contains("slot") || isListed(node)) return {};
+	std::string kind;
+	addKind(node, 0, kind);
+	return kind;
+}
+
+bool isListed(const json& node) {
+	if(!node.is_object() || node.contains("repeat") || !node.contains("items")) return false;
+	const json type = node.value("type", json());
+	return type == "list" || type == "table" || type == "tree";
+}
+
+namespace {
+
+/// What tells nodes of one kind (writtenKind()) at a glance, before their kinds are read whole: the component a node
+/// uses, else its type, how many keys it has (but its own: ownKeys) and how many children.
+/// @param node The node, as written.
+/// @return The same text for any two nodes of one kind, or empty for a node that is none.
+std::string glanceKind(const json& node) {
+	if(!node.is_object() || node.contains("repeat") || node.contains("slot") || isListed(node)) return {};
+	if(const auto use = node.find("use"); use != node.end() && use->is_string())
+		return "use " + use->get<std::string>();
+	const auto type = node.find("type");
+	const auto children = node.find("children");
+	std::string glance = type == node.end() ? std::string("panel") : type->dump();
+	const auto kindKeys = std::ranges::count_if(
+	    node.items(), [](const auto& item) { return std::ranges::find(ownKeys, item.key()) == ownKeys.end(); });
+	glance.append(" ").append(std::to_string(kindKeys));
+	glance.append(" ").append(children != node.end() && children->is_array() ? std::to_string(children->size()) : "-");
+	return glance;
+}
+
+/// Adds the runs of siblings of one kind among some children (writtenRuns()).
+/// @param children The children.
+/// @param first The first one to read.
+/// @param last One past the last.
+/// @param runs Gets them.
+void addRuns(const json& children, std::size_t first, std::size_t last, std::vector<WrittenRun>& runs) {
+	std::string previous;
+	WrittenRun run;
+	const auto end = [&] {
+		if(run.count >= fewestWritten) runs.push_back(run);
+	};
+	for(std::size_t i = first; i < last; ++i) {
+		std::string kind = writtenKind(children[i]);
+		if(kind.empty() || kind != previous) {
+			end();
+			run = WrittenRun{i, kind.empty() ? 0U : 1U};
+		} else {
+			++run.count;
+		}
+		previous = std::move(kind);
+	}
+	end();
+}
+
+} // namespace
+
+std::vector<WrittenRun> writtenRuns(const json& children) {
+	std::vector<WrittenRun> runs;
+	if(!children.is_array() || children.size() < fewestWritten) return runs;
+	// Their kinds are read whole only where enough siblings in a row look alike: most children don't
+	std::vector<std::string> glances;
+	glances.reserve(children.size());
+	for(const json& child : children) glances.push_back(glanceKind(child));
+	for(std::size_t i = 0; i < glances.size();) {
+		std::size_t last = i + 1U;
+		while(!glances[i].empty() && last < glances.size() && glances[last] == glances[i]) ++last;
+		if(last - i >= fewestWritten) addRuns(children, i, last, runs);
+		i = last;
+	}
+	return runs;
+}
+
+std::size_t writtenCount(const json& document, std::string_view address) {
+	if(!isNodeAddress(address)) return 0;
+	try {
+		const json::json_pointer pointer{std::string(address)};
+		const json::json_pointer list = pointer.parent_pointer();
+		if(list.empty() || !isIndex(pointer.back()) || !document.contains(list)) return 0;
+		const std::size_t index = std::stoul(pointer.back());
+		for(const WrittenRun& run : writtenRuns(document.at(list)))
+			if(run.first == index) return run.count;
+	} catch(const std::exception&) {
+		return 0; // not a pointer, or one through a value that has no such key
+	}
+	return 0;
+}
 
 json* lensTarget(json& document, std::string_view address) {
 	if(!isNodeAddress(address)) return nullptr;
@@ -251,7 +412,8 @@ json* lensTarget(json& document, std::string_view address) {
 		const json::json_pointer pointer{std::string(address)};
 		if(!document.contains(pointer)) return nullptr;
 		json& node = document.at(pointer);
-		if(!node.is_object() || !node.contains("repeat")) return nullptr;
+		if(!node.is_object() || (!node.contains("repeat") && !isListed(node) && writtenCount(document, address) == 0))
+			return nullptr;
 		// One inside another's rows is shown once per row, and each would be changed as the last: the outer one is
 		// what a lens shows, grouped
 		for(json::json_pointer outer = pointer.parent_pointer(); !outer.empty(); outer = outer.parent_pointer())
@@ -302,7 +464,8 @@ std::string findCollection(const json& document, const json& identity) {
 	while(!pending.empty()) {
 		auto [node, at] = std::move(pending.back());
 		pending.pop_back();
-		if(node->is_object() && node->contains("repeat") && node->value("id", json()) == *id) return at.to_string();
+		if(node->is_object() && node->value("id", json()) == *id && lensTarget(document, at.to_string()))
+			return at.to_string();
 		if(node->is_object())
 			for(const auto& [key, value] : node->items())
 				if(value.is_structured()) pending.emplace_back(&value, at / key);
@@ -313,14 +476,105 @@ std::string findCollection(const json& document, const json& identity) {
 	return {};
 }
 
-json lensReplacement(const json& node, const json& use, std::string_view parentType) {
-	json replacement = use;
+namespace {
+
+/// Takes the ids out of a node and the nodes inside it, so a copy of it builds no part another has.
+/// @param node The node, changed.
+void dropIds(json& node) {
+	if(!node.is_object()) return;
+	node.erase("id");
+	if(const auto children = node.find("children"); children != node.end() && children->is_array())
+		for(json& child : *children) dropIds(child);
+}
+
+} // namespace
+
+std::string rowViewImage(std::string_view address, std::size_t index) {
+	std::array<char, 17> hex{};
+	const unsigned long long hashed = std::hash<std::string_view>{}(address) & 0xffffffffULL;
+	std::snprintf(hex.data(), hex.size(), "%08llx", hashed);
+	return "lens-row-" + std::string(hex.data()) + "-" + std::to_string(index);
+}
+
+namespace {
+
+/// A repeat's `in` cut to the first mostRowViews items: a list written out, or one expression whose value is sliced.
+/// @param in The repeat's `in`, as written.
+/// @return The cut one, or null where it is neither.
+json firstRows(const json& in) {
+	if(in.is_array()) {
+		json capped = json::array();
+		for(std::size_t i = 0; i < in.size() && i < mostRowViews; ++i) capped.push_back(in[i]);
+		return capped;
+	}
+	const std::string inner = in.is_string() ? in.get<std::string>() : std::string();
+	if(inner.size() <= 4 || !inner.starts_with("{{") || !inner.ends_with("}}") ||
+	   inner.find("{{", 2) != std::string::npos)
+		return nullptr;
+	return "{{slice(" + inner.substr(2, inner.size() - 4) + ", 0, " + std::to_string(mostRowViews) + ")}}";
+}
+
+/// Lays a copy of a repeat out at its own size, out of the layout it was in: no anchors, no growing, and a number for
+/// its width and height.
+/// @param rows The copy, changed.
+void ownSize(json& rows) {
+	for(const char* key : {"anchors", "grow", "fill"}) rows.erase(key);
+	if(!rows.contains("width") || !rows["width"].is_number()) rows["width"] = 240;
+	if(!rows.contains("height") || !rows["height"].is_number()) rows["height"] = 120;
+}
+
+} // namespace
+
+json rowViews(const json& node, std::string_view address) {
+	if(!node.is_object() || !node.contains("repeat") || !node["repeat"].is_object()) return nullptr;
+	json rows = node;
+	json& repeat = rows["repeat"];
+	json capped = firstRows(repeat.value("in", json()));
+	if(capped.is_null()) return nullptr;
+	repeat["in"] = std::move(capped);
+	if(!repeat.contains("index") || !repeat["index"].is_string()) repeat["index"] = "__lensRow";
+	const std::string index = repeat["index"].get<std::string>();
+	dropIds(rows);
+	ownSize(rows);
+	const std::string prefix = rowViewImage(address, 0);
+	rows["snapshot"] = "{{'" + prefix.substr(0, prefix.size() - 1) + "' + text(" + index + ")}}";
+	return rows;
+}
+
+json lensSkipped() { return json{{"when", false}}; }
+
+namespace {
+
+/// Gives a lens the place its collection's node is written at (keptKeys): a place that reads the item is each item's,
+/// so it goes with the sizes, and an id each row computes from its item is no id of the collection's.
+/// @param node The collection's node.
+/// @param run Whether the node is the first of a written run: the room one item takes isn't the run's.
+/// @param replacement The lens, changed.
+void keepPlace(const json& node, bool run, json& replacement) {
+	const auto isEachRows = [](const json& id, const json& repeat) {
+		return (!id.is_string() || id.get_ref<const std::string&>().contains("{{")) && readsItem(id, repeat);
+	};
 	const json noRepeat = json::object();
 	const json& repeat = node.contains("repeat") ? node["repeat"] : noRepeat;
-	for(const std::string_view key : keptKeys) // a place that reads the item is each item's: it goes with the sizes
-		if(const auto found = node.find(key); found != node.end() && (key == "id" || !readsItem(*found, repeat)))
+	for(const std::string_view key : keptKeys) {
+		const auto found = node.find(key);
+		if(found == node.end() || (run && key != "id" && key != "slot")) continue;
+		if(key == "id" ? !isEachRows(*found, repeat) : !readsItem(*found, repeat))
 			replacement[std::string(key)] = *found;
-	takeRoom(replacement, parentType);
+	}
+}
+
+} // namespace
+
+json lensReplacement(const json& node, const json& use, const json& parent, bool run) {
+	json replacement = use;
+	keepPlace(node, run, replacement);
+	takeRoom(replacement, parent);
+	if(replacement.contains("with") && isShortRoom(parent)) replacement["with"]["short"] = true;
+	const json& map = use.contains("with") ? use["with"].value("map", json::object()) : json::object();
+	if(map.is_object() && map.value("image", json()) == json(rowViewField) && use.contains(lensOfKey))
+		if(json rows = rowViews(node, use[lensOfKey].get<std::string>()); !rows.is_null())
+			replacement["children"] = json::array({std::move(rows)});
 	return replacement;
 }
 

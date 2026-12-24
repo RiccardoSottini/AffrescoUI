@@ -6,7 +6,9 @@
 
 #include "PersonFiles.hpp"
 
+#include <memory>
 #include <utility>
+#include <vector>
 
 namespace host {
 
@@ -55,6 +57,26 @@ bool hasAction(affresco::Screen& screen, std::string_view action) {
 
 bool canAskAbout(affresco::Screen& screen) { return hasAction(screen, assistantPointAction); }
 
+namespace {
+
+/// A panel inside another, found by its address alone, so one that is gone is never read.
+/// @param holder The panel to look in, itself included.
+/// @param wanted The panel, which may be gone.
+/// @return It, if it is the holder or inside it; nullptr otherwise.
+[[nodiscard]] const affresco::Panel* inside(const affresco::Panel& holder, const affresco::Panel* wanted) {
+	if(!wanted) return nullptr;
+	std::vector<const affresco::Panel*> pending{&holder};
+	while(!pending.empty()) {
+		const affresco::Panel* at = pending.back();
+		pending.pop_back();
+		if(at == wanted) return at;
+		for(const std::unique_ptr<affresco::Panel>& child : at->children()) pending.push_back(child.get());
+	}
+	return nullptr;
+}
+
+} // namespace
+
 /// What a Toolbox holds, shared with the pick's callback so that one ending after it went is harmless.
 struct Toolbox::State {
 	affresco::Screen& screen;         ///< The app's screen.
@@ -66,6 +88,8 @@ struct Toolbox::State {
 	affresco::Connection changed = 0; ///< Listening for the tool.
 	affresco::Connection moved = 0;   ///< Listening for the strip being dragged.
 	std::filesystem::path file{};     ///< Where the strip's place is kept; empty for nowhere.
+	/// The panel Lens's pick last offered a list for, never read through: it may be gone, so it is only compared.
+	const affresco::Panel* pointed = nullptr;
 
 	/// Offers Ask while the app has an assistant to ask, Draw while that assistant takes drawings, Lens while there
 	/// is a chooser, Forms while the app has forms, and Style while it has the tool.
@@ -77,16 +101,17 @@ struct Toolbox::State {
 		window.setToolOffered(affresco::Tool::Style, style != nullptr);
 	}
 
-	/// The collection a hit panel shows or is inside: the panel that shows it, or nullptr for none.
+	/// The collection a hit panel is inside, as the person sees it: the panel that shows it, or nullptr for none.
 	/// @param hit The panel under the pointer.
-	/// @return The collection's panel, or nullptr.
+	/// @return The collection's panel (the hit panel or an ancestor), else the hit panel when the collection is drawn
+	/// in another instance's panel; nullptr for none.
 	[[nodiscard]] affresco::Panel* collectionPanel(affresco::Panel* hit) const {
-		for(affresco::Panel* panel = hit; panel; panel = panel->parent()) {
-			const std::optional<affresco::format::Collection> collection = screen.collectionAt(*panel);
-			if(!collection) return nullptr;
-			if(collection->panel == panel) return panel;
-		}
-		return nullptr;
+		if(!hit) return nullptr;
+		const std::optional<affresco::format::Collection> collection = screen.collectionAt(*hit);
+		if(!collection) return nullptr;
+		for(affresco::Panel* panel = hit; panel; panel = panel->parent())
+			if(panel == collection->panel) return panel;
+		return hit;
 	}
 
 	/// Starts Lens's pick: the person points at a collection, and the lens chooser opens over it.
@@ -94,13 +119,20 @@ struct Toolbox::State {
 	void pickCollection(const std::weak_ptr<State>& weak) {
 		affresco::PickOptions options;
 		options.hint = "Point at a list to see it another way";
-		options.candidate = [weak](affresco::Panel* hit) {
+		options.none = "No list here";
+		options.candidate = [weak](affresco::Panel* hit) -> affresco::Panel* {
 			const std::shared_ptr<State> alive = weak.lock();
-			return alive ? alive->collectionPanel(hit) : nullptr;
+			if(!alive) return nullptr;
+			alive->pointed = hit;
+			return alive->collectionPanel(hit);
 		};
 		window.pick(std::move(options), [weak](affresco::Panel* picked) {
 			const std::shared_ptr<State> alive = weak.lock();
-			if(alive && picked && alive->lenses) alive->lenses->open(picked);
+			if(!alive || !picked || !alive->lenses) return;
+			// The list the pointer was in, when that part is still inside the one picked: the panel picked may hold
+			// other lists too
+			const affresco::Panel* over = inside(*picked, std::exchange(alive->pointed, nullptr));
+			if(!over || !alive->lenses->open(over)) alive->lenses->open(picked);
 		});
 	}
 };

@@ -9,7 +9,7 @@
 			"note": "The table lens: the mapped roles first, then the other scalar fields, dates in the locale; a header click sorts by the raw values (numbers as numbers); then dark, with the rows capped and how many are shown",
 			"steps": [
 				{ "expect": { "image": "first-frame" } },
-				{ "click": [680, 14] },
+				{ "click": [680, 50] },
 				{ "expect": { "state": "tableView.sort.column", "is": "points" } },
 				{ "expect": { "image": "sorted" } },
 				{ "revision": { "message": "Dark, capped", "set": { "/state/theme": "dark", "/state/most": 5 } } },
@@ -22,7 +22,7 @@
 			"note": "The board lens: one column per group value (the given ones, then a value the group doesn't name), a count on each; dragging a card to another column runs onSet, whose effect moves it; then dark, with the cards capped and how many more there are",
 			"steps": [
 				{ "expect": { "image": "first-frame" } },
-				{ "drag": [140, 85], "to": [690, 300], "moves": 4 },
+				{ "drag": [140, 121], "to": [690, 336], "moves": 4 },
 				{ "expect": { "state": "items[4].status", "is": "done" } },
 				{ "expect": { "state": "lastSet", "is": "t5 status = done" } },
 				{ "expect": { "image": "dragged" } },
@@ -36,10 +36,10 @@
 			"note": "The calendar lens: a month from the locale's first day (Monday), today marked, three items on a day and how many more, the items without a date under the grid; dragging an item with a time to another day keeps its time; then the next month, dark",
 			"steps": [
 				{ "expect": { "image": "first-frame" } },
-				{ "drag": [480, 311], "to": [610, 320], "moves": 4 },
+				{ "drag": [480, 335], "to": [610, 344], "moves": 4 },
 				{ "expect": { "state": "items[2].due", "is": "2026-03-13T14:30" } },
 				{ "expect": { "image": "dragged" } },
-				{ "click": [933, 29] },
+				{ "click": [933, 65] },
 				{ "expect": { "state": "calendarView.month", "is": "2026-04-01" } },
 				{ "revision": { "message": "Dark theme", "set": { "/state/theme": "dark" } } },
 				{ "expect": { "image": "next-month-dark" } }

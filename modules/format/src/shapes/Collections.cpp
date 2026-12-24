@@ -25,8 +25,11 @@
 
 #include <algorithm>
 #include <exception>
+#include <optional>
+#include <set>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 
 namespace affresco::format::shapes {
 
@@ -93,10 +96,20 @@ struct NodeFound {
 	std::size_t order = 0;          ///< When the walk found it.
 };
 
+/// A run of siblings of one kind the walk found: a collection written out item by item (writtenRuns()).
+struct WrittenFound {
+	const Panel* panel = nullptr; ///< The panel they are built in.
+	std::string address{};        ///< Where its first node is written.
+	/// Its nodes that are built, each with its index in the children as written.
+	std::vector<std::pair<std::size_t, const ListEntry*>> members{};
+	std::size_t order = 0; ///< When the walk found it.
+};
+
 /// What the walk finds: the instances of repeats, and the `list`, `table` and `tree` nodes, in document order.
 struct Walk {
 	std::vector<Instance> instances{};              ///< The repeats' instances.
 	std::vector<NodeFound> nodes{};                 ///< The list, table and tree nodes.
+	std::vector<WrittenFound> written{};            ///< The runs of siblings of one kind.
 	std::vector<NodeFound> lensed{};                ///< The roots of the lenses the person put in collections' place.
 	std::unordered_map<const Panel*, RowOf> rows{}; ///< The rows built, by panel.
 	std::size_t found = 0;                          ///< How many it has found so far.
@@ -122,12 +135,113 @@ json shownItems(const Instance& instance) {
 	return items;
 }
 
+/// Adds the panels of a repeated element's shown rows.
+/// @param entry The element.
+/// @param rows Gets them, in order.
+void addRows(const ListEntry& entry, std::vector<const Panel*>& rows) {
+	for(const ListRow& row : entry.rows)
+		if(row.shown && row.panel) rows.push_back(row.panel);
+}
+
 /// Tells whether a panel's record is a lens's root, which a walk tells as the collection written in its place.
 /// @param engine The runtime.
 /// @param record The record.
 /// @return true when a lens is chosen and the record's node is one's root.
 bool isLensRoot(const Engine& engine, const Record& record) {
 	return engine.lenses.active() && record.node && record.node->own.contains(lensOfKey);
+}
+
+/// A built child's place as written: the list it lies in (a JSON Pointer) and its index there.
+using WrittenPlace = std::pair<std::string, std::size_t>;
+
+/// Where a child a panel builds is written, when it is a node of the document's own trees (addWritten()).
+/// @param engine The runtime.
+/// @param entry The child.
+/// @return Its place, or std::nullopt for a repeat's, a text's or one with no place in a list.
+std::optional<WrittenPlace> placeOf(const Engine& engine, const ListEntry& entry) {
+	if(entry.repeat || !entry.node) return std::nullopt;
+	const std::string pointer = engine.forms.writtenPointer(writtenAt(entry.at));
+	const std::size_t slash = pointer.rfind('/');
+	if(slash == std::string::npos) return std::nullopt;
+	const std::string_view index = std::string_view(pointer).substr(slash + 1);
+	if(index.empty() || !std::ranges::all_of(index, [](char c) { return c >= '0' && c <= '9'; })) return std::nullopt;
+	return WrittenPlace{pointer.substr(0, slash), std::stoul(std::string(index))};
+}
+
+/// The list the first child of a panel that is written in the document's own trees lies in (placeOf()).
+/// @param engine The runtime.
+/// @param entries The panel's children.
+/// @return The list, a JSON Pointer, or empty for none.
+std::string firstList(const Engine& engine, const std::vector<ListEntry>& entries) {
+	for(const ListEntry& entry : entries)
+		if(std::optional<WrittenPlace> place = placeOf(engine, entry)) return std::move(place->first);
+	return {};
+}
+
+/// The list of children a document writes at a place.
+/// @param written The document, as written.
+/// @param list The place, a JSON Pointer.
+/// @return The list, or nullptr where none is written.
+const json* childrenAt(const json& written, const std::string& list) {
+	try {
+		const json::json_pointer at{list};
+		return written.contains(at) ? &written.at(at) : nullptr;
+	} catch(const json::exception&) {
+		return nullptr; // no place of the document's own
+	}
+}
+
+/// Adds the runs of siblings of one kind a panel's children are built from, where they are written in the document's
+/// own trees (writtenRuns()) and no repeat's rows hold them.
+/// @param engine The runtime.
+/// @param record The panel's record.
+/// @param panel The panel.
+/// @param walk Gets them.
+void addWritten(const Engine& engine, const Record& record, const Panel& panel, Walk& walk) {
+	const std::vector<ListEntry>& entries = record.list.entries;
+	if(entries.size() < fewestWritten) return;
+	const std::string list = firstList(engine, entries); // they all lie in one written list, the first one's
+	if(list.empty()) return;
+	const json& written = engine.lenses.written();
+	const json* children = childrenAt(written, list);
+	if(!children) return;
+	const std::vector<WrittenRun> runs = writtenRuns(*children); // most lists have none: their entries aren't read
+	if(runs.empty()) return;
+	std::vector<std::pair<std::size_t, const ListEntry*>> built;
+	for(const ListEntry& entry : entries)
+		if(const std::optional<WrittenPlace> place = placeOf(engine, entry); place && place->first == list)
+			built.emplace_back(place->second, &entry);
+	if(built.size() < fewestWritten) return;
+	for(const WrittenRun& run : runs) {
+		WrittenFound found{&panel, list + "/" + std::to_string(run.first)};
+		if(!lensTarget(written, found.address)) continue; // inside a repeat's rows, or no node of the screen's trees
+		for(const auto& [index, entry] : built)
+			if(index >= run.first && index < run.first + run.count) found.members.emplace_back(index, entry);
+		found.order = walk.found++;
+		walk.written.push_back(std::move(found));
+	}
+}
+
+/// Adds the repeats a panel's children are built from, each with the row of the repeat around it.
+/// @param engine The runtime.
+/// @param record The panel's record.
+/// @param panel The panel.
+/// @param around The row of the nearest repeat around it, or nullptr.
+/// @param walk Gets them, and their rows' panels.
+void addRepeats(const Engine& engine, const Record& record, const Panel& panel, const RowOf* around, Walk& walk) {
+	for(const ListEntry& entry : record.list.entries) {
+		if(!entry.repeat || !entry.node || !entry.node->repeat) continue;
+		Instance instance{&entry, &record, &panel, engine.forms.writtenPointer(writtenAt(entry.at))};
+		instance.order = walk.found++;
+		if(around) {
+			instance.outer = around->entry;
+			instance.outerRow = around->row;
+			instance.outerAddress = around->address;
+		}
+		for(std::size_t k = 0; k < entry.rows.size(); ++k)
+			if(entry.rows[k].panel) walk.rows[entry.rows[k].panel] = {&entry, k, instance.address};
+		walk.instances.push_back(std::move(instance));
+	}
 }
 
 /// Goes over a panel and what lies below it, in document order.
@@ -145,19 +259,8 @@ void walkPanel(Engine& engine, const Panel& panel, const RowOf* around, Walk& wa
 		}
 		if(record->type == "list" || record->type == "table" || record->type == "tree")
 			walk.nodes.push_back({record, &panel, walk.found++});
-		for(const ListEntry& entry : record->list.entries) {
-			if(!entry.repeat || !entry.node || !entry.node->repeat) continue;
-			Instance instance{&entry, record, &panel, engine.forms.writtenPointer(writtenAt(entry.at))};
-			instance.order = walk.found++;
-			if(around) {
-				instance.outer = around->entry;
-				instance.outerRow = around->row;
-				instance.outerAddress = around->address;
-			}
-			for(std::size_t k = 0; k < entry.rows.size(); ++k)
-				if(entry.rows[k].panel) walk.rows[entry.rows[k].panel] = {&entry, k, instance.address};
-			walk.instances.push_back(std::move(instance));
-		}
+		addRepeats(engine, *record, panel, around, walk);
+		if(!around) addWritten(engine, *record, panel, walk);
 	}
 	for(const std::unique_ptr<Panel>& child : panel.children()) {
 		const auto row = walk.rows.find(child.get());
@@ -289,6 +392,56 @@ void applyOverride(const Engine& engine, const json& shape, const SharedScope& l
 	}
 }
 
+/// Keeps in an item what its row draws for each role read from the view (applyViewRoles()), under the expression.
+/// @param engine The runtime.
+/// @param row The item's row, whose variables the expressions are evaluated in.
+/// @param roles Role to the expression its row draws it with.
+/// @param address The collection's address, for the evaluation's place.
+/// @param item The item, changed.
+void addViewValues(const Engine& engine, const ListRow& row, const json& roles, const std::string& address,
+                   json& item) {
+	for(const auto& [role, expression] : roles.items()) {
+		json value;
+		try {
+			if(row.scope && !budgetSpent(engine)) {
+				const Scope scope{row.scope.get(), row.scope, json{{"it", item}}, {}, {}};
+				value = engine.document.evaluate(expression, scope, emptyObject(), address + ".view");
+			}
+		} catch(const std::exception&) {
+			value = nullptr;
+		}
+		item[viewRoleText(expression)] = std::move(value);
+	}
+}
+
+/// Gives a repeat's collection of records the roles its rows draw (viewRoles()), when its fields name no title and no
+/// image and its node writes no shape: each evaluated in its row's variables and kept in the item under the expression,
+/// which the role then names, as an override's is.
+/// @param engine The runtime.
+/// @param parts The repeat's instances, whose shown rows are the items in order.
+/// @param found The collection; its shape and items get the roles.
+void applyViewRoles(const Engine& engine, std::span<const Instance* const> parts, Collection& found) {
+	Shape& shape = found.shape;
+	if(shape.kind != ShapeKind::Records || shape.roles.contains("title") || shape.roles.contains("image")) return;
+	const json* written = lensTarget(engine.lenses.written(), found.address);
+	if(!written) return;
+	const json roles = viewRoles(*written);
+	if(roles.empty()) return;
+	const DocumentContext::ReadScope quiet(engine.document, nullptr);
+	std::size_t k = 0;
+	for(const Instance* part : parts)
+		for(const ListRow& row : part->entry->rows) {
+			if(!row.shown) continue;
+			if(k >= found.items.size()) return;
+			json& item = found.items[k++];
+			if(item.is_object()) addViewValues(engine, row, roles, found.address, item);
+		}
+	for(const auto& [role, expression] : roles.items()) {
+		shape.roles[role] = viewRoleText(expression);
+		shape.fromView.push_back(role);
+	}
+}
+
 /// Types a collection's items, gives their fields roles and resolves their records.
 /// @param engine The runtime.
 /// @param records The records the inference read.
@@ -404,6 +557,8 @@ std::optional<Found> grouped(const Engine& engine, Records& records, const Insta
 	collection.shape.address = collection.address;
 	found.holders.push_back(outer.panel);
 	for(const Instance* part : inner) found.holders.push_back(part->panel);
+	addRows(*outer.entry, found.rows);
+	for(const Instance* part : inner) addRows(*part->entry, found.rows);
 	if(shape && shape->is_object()) applyOverride(engine, *shape, entry.locals, collection);
 	return found;
 }
@@ -424,6 +579,7 @@ std::optional<Found> ungrouped(const Engine& engine, Records& records, std::span
 	for(const Instance* part : parts) {
 		for(json& item : shownItems(*part)) collection.items.push_back(std::move(item));
 		found.holders.push_back(part->panel);
+		addRows(*part->entry, found.rows);
 	}
 	if(!isCollection(collection.items)) return std::nullopt;
 	const ListEntry& entry = *parts.front()->entry;
@@ -436,6 +592,7 @@ std::optional<Found> ungrouped(const Engine& engine, Records& records, std::span
 	collection.shape = shapeOf(engine, records, collection.items, keyOf(entry), stateItemType(engine, entry));
 	collection.shape.address = collection.address;
 	if(shape && shape->is_object()) applyOverride(engine, *shape, entry.locals, collection);
+	else if(!shape) applyViewRoles(engine, parts, collection);
 	return found;
 }
 
@@ -463,7 +620,96 @@ std::optional<Found> ofNode(const Engine& engine, Records& records, const Record
 	if(record.type == "tree") collection.shape.kind = ShapeKind::Tree;
 	collection.shape.address = collection.address;
 	found.holders.push_back(&panel);
+	found.rows.push_back(&panel);
 	if(shape && shape->is_object()) applyOverride(engine, *shape, record.locals, collection);
+	return found;
+}
+
+/// Tells whether a panel is visible, and every panel around it: what a layout shows, whatever its size.
+/// @param panel The panel.
+/// @return Whether it is.
+bool isVisibleUp(const Panel& panel) {
+	for(const Panel* at = &panel; at; at = at->parent())
+		if(!at->isVisible()) return false;
+	return true;
+}
+
+/// One item of a written run: what writtenItem() reads of its node, each value evaluated in its parent's variables. A
+/// value it can't compute now, or an empty one, is left out.
+/// @param engine The runtime.
+/// @param entry The node as built.
+/// @param read What writtenItem() reads of it.
+/// @param address The run's address, for the evaluation's place.
+/// @return The item.
+json writtenValues(const Engine& engine, const ListEntry& entry, const WrittenItem& read, const std::string& address) {
+	json item = json::object();
+	for(const auto& [field, value] : read.fields.items()) {
+		json evaluated;
+		try {
+			if(!budgetSpent(engine)) {
+				const Scope scope{entry.locals.get(), entry.locals, json::object(), {}, {}};
+				evaluated = engine.document.evaluate(value, scope, emptyObject(), address);
+			}
+		} catch(const std::exception&) {
+			evaluated = nullptr;
+		}
+		if(!evaluated.is_null() && evaluated != json("")) item[field] = std::move(evaluated);
+	}
+	return item;
+}
+
+/// Takes out of a written run's items the values every one has alike: the app's look (a colour, a size), not what
+/// tells the items apart.
+/// @param items The items, changed.
+/// @return Whether they still tell themselves apart: each holds something, and they hold two fields in all.
+bool dropAlike(json& items) {
+	std::vector<std::string> alike;
+	for(const auto& [field, value] : items.front().items())
+		if(std::ranges::all_of(items, [&](const json& item) { return item.value(field, json()) == value; }))
+			alike.push_back(field);
+	std::set<std::string> fields;
+	for(json& item : items) {
+		for(const std::string& field : alike) item.erase(field);
+		if(item.empty()) return false;
+		for(const auto& [field, value] : item.items()) fields.insert(field);
+	}
+	return fields.size() >= 2U; // lines of one text each: the parts of one thing, not a list
+}
+
+/// Makes the collection of a run of siblings of one kind: each built one an item (writtenItem()), its values evaluated
+/// in its parent's variables and identified by its place, read only.
+/// @param engine The runtime.
+/// @param records The records the inference read.
+/// @param run The run.
+/// @return The collection, or std::nullopt if fewer than fewestWritten of its nodes are shown, if one of them shows
+/// nothing but what every one shows alike, if they hold one field in all, or if they are the app's commands
+/// (isCommandItem()).
+std::optional<Found> ofWritten(const Engine& engine, Records& records, const WrittenFound& run) {
+	const json& written = engine.lenses.written();
+	const json& children = written.at(json::json_pointer(run.address).parent_pointer());
+	Found found;
+	Collection& collection = found.collection;
+	collection.address = run.address;
+	collection.panel = run.panel;
+	collection.items = json::array();
+	found.holders.push_back(run.panel);
+	const DocumentContext::ReadScope quiet(engine.document, nullptr);
+	bool commands = true;
+	for(const auto& [index, entry] : run.members) {
+		const ListRow* row = entry->rows.empty() ? nullptr : &entry->rows.front();
+		if(!row || !row->shown || !row->panel || !isVisibleUp(*row->panel)) continue; // a hidden one is no item
+		const WrittenItem read = writtenItem(children.at(index), written);
+		json item = writtenValues(engine, *entry, read, collection.address);
+		if(item.empty()) return std::nullopt; // a node that shows nothing of its own: no item, no list
+		commands = commands && isCommandItem(item, read.acts);
+		collection.items.push_back(std::move(item));
+		found.rows.push_back(row->panel);
+	}
+	if(collection.items.size() < fewestWritten || commands || !dropAlike(collection.items)) return std::nullopt;
+	collection.shape = shapeOf(engine, records, collection.items, {}, nullptr);
+	collection.shape.written = true;
+	collection.shape.address = collection.address;
+	nameWrittenRoles(collection.shape);
 	return found;
 }
 
@@ -484,7 +730,15 @@ std::optional<Found> ofLens(const Engine& engine, Records& records, const Panel&
 	collection.shape.group = std::move(shown->group);
 	collection.shape.address = collection.address;
 	found.holders.push_back(&panel);
+	found.rows.push_back(&panel);
+	found.lens = true;
+	collection.shape.written = shown->written;
+	if(shown->written) nameWrittenRoles(collection.shape);
 	if(shown->shape && shown->shape->is_object()) applyOverride(engine, *shown->shape, shown->locals, collection);
+	for(std::string& role : shown->fromView) { // the lens's items hold them, computed: as the rows drew them
+		collection.shape.roles[role] = "__" + role;
+		collection.shape.fromView.push_back(std::move(role));
+	}
 	return found;
 }
 
@@ -555,6 +809,8 @@ std::vector<Found> findCollections(Engine& engine) {
 	for(const auto& [record, panel, order] : walk.nodes)
 		if(std::optional<Found> one = ofNode(engine, records, *record, *panel))
 			ordered.emplace_back(order, std::move(*one));
+	for(const WrittenFound& run : walk.written)
+		if(std::optional<Found> one = ofWritten(engine, records, run)) ordered.emplace_back(run.order, std::move(*one));
 	for(const auto& [record, panel, order] : walk.lensed)
 		if(std::optional<Found> one = ofLens(engine, records, *panel)) ordered.emplace_back(order, std::move(*one));
 	std::ranges::stable_sort(ordered, {}, &std::pair<std::size_t, Found>::first);

@@ -131,9 +131,9 @@ constexpr std::array<Command, 3> upkeepCommands() {
 		 "Print where a node is written: for a program the definition that built it, for a JSON document the node; "
 		 "what an agent reads with getSource",
 		 printNodeSource},
-	    {"shapes", "<file | app> [--json]",
+	    {"shapes", "<file | app> [--json] [--time]",
 		 "Print what each collection of a screen holds, as lenses read it: its address, count, kind, roles, group "
-		 "and the data collection its records are in",
+		 "and the data collection its records are in; --time: how long finding them takes",
 		 printShapes},
 	}};
 }

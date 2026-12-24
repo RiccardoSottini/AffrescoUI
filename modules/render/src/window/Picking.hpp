@@ -80,6 +80,7 @@ struct Window::Picking {
 	bool pressedAdds = false;                      ///< The key or the click on its way had Shift: it adds.
 	Panel* candidate = nullptr;               ///< The panel offered now, or nullptr.
 	std::string caption;                      ///< Its caption, asked of options.caption when it changes.
+	bool nothing = false;                     ///< The pointer is over a part that offers nothing (options.none).
 	Panel* pressedOn = nullptr;               ///< The panel offered where a left press began, while it lasts.
 	std::optional<Key> pressedKey;            ///< The key that picks or cancels, pressed while picking, until let go.
 	bool rightPressed = false;                ///< The right button was pressed while picking, and not let go yet.
@@ -89,6 +90,11 @@ struct Window::Picking {
 	/// @param panel The panel, or nullptr to offer none.
 	/// @return Whether it changed, so the layer is laid out again.
 	bool offer(Panel* panel);
+	/// Offers what the pointer is over, noting when that is nothing.
+	/// @param hit The panel under the pointer, or nullptr for none.
+	/// @param panel The panel offered for it, or nullptr to offer none.
+	/// @return Whether what is shown changed.
+	bool point(const Panel* hit, Panel* panel);
 };
 
 } // namespace affresco

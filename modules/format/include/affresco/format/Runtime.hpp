@@ -449,8 +449,11 @@ public:
 	/// their node writes a `shape` object.
 	/// @return Them; empty before build() and for a screen with none.
 	[[nodiscard]] std::vector<Collection> collections() const;
-	/// The collection a panel shows or is inside that a lens can show (setLens()): the innermost one whose panel is it
-	/// or one of its ancestors and that is written in the document's own tree, not inside a component's instance.
+	/// The collection a panel is inside that a lens can show (setLens()), as the person sees it: the nearest, from the
+	/// panel up, one of whose items (a row, or a `list`, `table` or `tree` node) is the panel or holds it, else the one
+	/// whose rows the panel itself holds (the room between them). It is written in the document's own tree, not
+	/// inside a component's instance, and holds two items or more, one of them on screen (or a lens is chosen for
+	/// it). A part beside the rows or around them, the root say, is inside none: nor is a panel that isn't shown.
 	/// @param panel A panel of this runtime's window.
 	/// @return It, or std::nullopt if the panel is in none.
 	[[nodiscard]] std::optional<Collection> collectionAt(const Panel& panel) const;

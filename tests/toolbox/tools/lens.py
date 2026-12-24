@@ -18,17 +18,24 @@ def scenarios(app):
     for target in app.targets:
         steps = choose_tool(NAME, app.opener) + [target.step("move"), {"wait": 16}, target.step("click"), {"wait": 32},
                                      {"key": "right"}, {"key": "enter"}, {"wait": 64}] + leave()
+        keys = sum(step.get("wait", 0) for step in steps[:steps.index({"key": "right"})])
         found.append({"name": f"point-{target.selector[1:]}-{target.nth}", "steps": steps,
                       "meta": {"target": target.selector, "depth": target.depth, "kind": target.kind,
-                               "inside": target.collection or target.holds, "type": target.type}})
+                               "inside": target.collection or target.holds, "type": target.type, "keys": keys}})
     return found
 
 
 def judge(app, meta, run, expected=None):
-    """Whether the chooser opened where it should, with sensible options, and no revision landed."""
+    """Whether the chooser opened where it should, with sensible options, and no revision landed. Only a chooser
+    the click opened counts: one that opens with the keys after it is the keyboard's pointing."""
     if run.unplayable():
         return Verdict("unplayable", run.unplayable())
     choosers = run.choosers()
+    opened = next((entry.get("ms", 0) for entry in run.timeline if entry.get("choosing")), None)
+    if choosers and opened is not None and opened >= meta.get("keys", float("inf")):
+        # The click offered nothing ("No list here") and the pick stayed: Right and Enter were the keyboard's, which
+        # points at the first list on screen
+        choosers = []
     verdict = Verdict("chooser" if choosers else "nothing", " / ".join(", ".join(c) for c in choosers))
     standard_checks(run, NAME, verdict)
     verdict.checks.append(Check(not run.commits, "a lens chosen lands no revision", must=True))

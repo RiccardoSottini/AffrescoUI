@@ -1,5 +1,5 @@
 {
-	"note": "What tests/unit/shapes_examples.cpp expects of each example's collections, in both notations, written by hand. Each collection is the first of its kind whose fields have the types listed; its identity, data collection and group are empty or absent when it has none, and its roles are all its roles. An app's state takes the values in `state` first.",
+	"note": "What tests/unit/shapes_examples.cpp expects of each example's collections, in both notations, written by hand. Each collection is the first of its kind whose fields have the types listed; its identity, data collection and group are empty or absent when it has none, and its roles are all its roles but those read from what its rows draw, which `fromView` names (none when absent). An app's state takes the values in `state` first.",
 	"apps": {
 		"arcadia": { "collections": [
 			{ "note": "The library's games, records of the games collection.", "kind": "records",
@@ -64,7 +64,8 @@
 		] },
 		"streak": { "collections": [
 			{ "note": "The longest streaks.", "kind": "records", "count": 6,
-			  "fields": { "len": "integer", "from": "date", "to": "date" }, "roles": { "start": "from", "end": "to" } }
+			  "fields": { "len": "integer", "from": "date", "to": "date" }, "roles": { "start": "from", "end": "to" },
+			  "fromView": ["title"] }
 		] },
 		"tempera": { "collections": [
 			{ "note": "A series of plain numbers.", "kind": "series", "fields": {}, "roles": {} },

@@ -108,6 +108,8 @@ struct PickOptions {
 	std::function<Panel*(Panel*)> candidate{}; ///< The panel offered for a hit panel (it, an ancestor, ...), or
 	                                           ///< nullptr to offer nothing there; empty offers the hit panel.
 	std::function<std::string(const Panel&)> caption{}; ///< The text beside the panel offered; empty shows none.
+	std::string none{}; ///< Shown in the hint's place while the pointer is over a part that offers nothing; empty
+	                    ///< keeps the hint.
 	Panel* start = nullptr;                             ///< Where the keyboard starts; nullptr: the focused panel, else
 	                                                    ///< the hovered one, else the first offered in tree order.
 	Color color = Color::hex(0x3b82f6);                 ///< The outline; the tint over the panel is it at 15%.

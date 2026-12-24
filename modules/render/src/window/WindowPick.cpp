@@ -231,6 +231,13 @@ bool Window::Picking::offer(Panel* panel) {
 	return true;
 }
 
+bool Window::Picking::point(const Panel* hit, Panel* panel) {
+	const bool none = hit != nullptr && panel == nullptr;
+	const bool changed = offer(panel) || none != nothing;
+	nothing = none;
+	return changed;
+}
+
 /* The mode */
 
 std::uint64_t Window::pick(PickOptions options, std::function<void(Panel* picked)> done) {
@@ -284,15 +291,17 @@ void Window::layoutPick() {
 	const auto width = static_cast<float>(width_), height = static_cast<float>(height_);
 	// Below the full-screen hint, when both are shown
 	const float top = fullscreenHintShown_ && fullscreenHint_ ? fullscreenHint_->frame().bottom + hintGap : topMargin;
-	picking_->layer->place(picking_->candidate, picking_->caption, picking_->options.hint, top, Vec2{width, height},
-	                       picking_->added);
+	const PickOptions& options = picking_->options;
+	const std::string& hint = picking_->nothing && !options.none.empty() ? options.none : options.hint;
+	picking_->layer->place(picking_->candidate, picking_->caption, hint, top, Vec2{width, height}, picking_->added);
 	const Rect area{0.0f, 0.0f, width, height};
 	picking_->layer->layout(area, area, Vec2{width, height}, true);
 	drawn_.push_back(picking_->layer.get());
 }
 
 void Window::pickAt(Vec2 position) {
-	if(picking_->offer(offered(picking_->options, panelAt(position)))) requestLayout();
+	Panel* const hit = panelAt(position);
+	if(picking_->point(hit, offered(picking_->options, hit))) requestLayout();
 }
 
 // A key that picks or cancels acts when it is let go, if it was pressed while picking: so the key that started the
@@ -308,7 +317,7 @@ void Window::pickKey(const KeyEvent& event) {
 	if(event.action == Action::Release) return;
 	Picking& picking = *picking_;
 	if(const std::optional<Panel*> next = movedTo(picking.options, root_, picking.candidate, event))
-		if(picking.offer(*next)) requestLayout();
+		if(picking.point(nullptr, *next)) requestLayout(); // the keys move from what is offered, never to nothing
 }
 
 void Window::pickAnswerKey(const KeyEvent& event) {
@@ -335,7 +344,7 @@ void Window::pickButton(const MouseButtonEvent& event, Panel* hit) {
 		return;
 	}
 	if(event.button != MouseButton::Left) return;
-	if(picking.offer(offered(picking.options, hit))) requestLayout();
+	if(picking.point(hit, offered(picking.options, hit))) requestLayout();
 	if(event.action == Action::Press) {
 		picking.pressedOn = picking.candidate;
 		picking.pressedAdds = picking.many && event.mods.shift();

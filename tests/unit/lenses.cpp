@@ -439,6 +439,25 @@ TEST_CASE("lenses: a lens over a grid's items takes the whole grid, not the firs
 	CHECK(lensed.panels("note").size() == 2u);
 }
 
+TEST_CASE("lenses: a lens over a grid takes its columns, however the grid counts them") {
+	for(const json& columns : {json("{{1 + 1}}"), json::array({"1fr", "1fr"}), json::array({"auto", "auto"})}) {
+		CAPTURE(columns.dump());
+		json document = listsScreen();
+		json& notesGrid = document["root"]["children"][0]["children"][2];
+		notesGrid["type"] = "grid";
+		notesGrid["columns"] = columns;
+		Lensed lensed(affresco::Screen::fromString(document.dump()));
+		REQUIRE(lensed.screen.setLens(notes, "lens.list"));
+		lensed.settle();
+		CHECK(lensed.errors.empty());
+		const std::vector<Panel*> shown = lensed.panels("note");
+		REQUIRE(shown.size() == 1u);
+		const affresco::Rect grid = lensed.panels("notes").front()->bounds(); // auto tracks fit what they hold
+		CHECK(shown.front()->bounds().left == grid.left);
+		CHECK(shown.front()->bounds().right == grid.right); // no columns of its own past the grid's
+	}
+}
+
 TEST_CASE("lenses: a lens over a column's items stretched across by anchors takes the column's height too") {
 	json document = listsScreen();
 	document["root"]["children"][0]["children"][2]["children"][0]["anchors"] = {{"left", 0}, {"right", 0}};
@@ -995,9 +1014,11 @@ TEST_CASE("lenses: a collection inside another's rows is no lens's: a lens would
 	CHECK(lensed.screen.lenses().empty());
 	const std::vector<Panel*> shown = lensed.panels("card");
 	REQUIRE(shown.size() == 3u);
-	const std::optional<affresco::format::Collection> offered = lensed.screen.collectionAt(*shown.back());
+	REQUIRE(shown.front()->isShown()); // the last card is cut off below its lane: only what is seen offers a lens
+	const std::optional<affresco::format::Collection> offered = lensed.screen.collectionAt(*shown.front());
 	REQUIRE(offered);
 	CHECK(offered->address == lanes); // a card offers its lanes' lens, never its own
+	CHECK_FALSE(lensed.screen.collectionAt(*shown.back()));
 	CHECK(lensed.errors.empty());
 }
 

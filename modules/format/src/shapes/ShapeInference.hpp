@@ -182,4 +182,48 @@ private:
 /// @param identity The items' identity.
 void mergeRecords(Records& records, json& items, const std::string& collection, std::string_view identity);
 
+/* Roles.cpp: the roles of what rows draw */
+
+/// The roles a repeated node's rows play by what they draw, for a collection whose fields name no title and no image
+/// ("as the app shows it"): the first text a row shows that changes with it is its title, and the first image that
+/// does its image (a named image, `source`, as the object `{source}`). The row is read as written, depth first: a
+/// node shown for some rows only is read for its children, and one that repeats, uses a component or is drawn
+/// elsewhere is left out.
+/// @param node The repeated node, as written.
+/// @return Role to the value to evaluate in a row's variables: an expression (`{"title": "{{'Slide ' + (i + 1)}}"}`),
+/// an operator as a program writes it, or an object of them; empty when it draws neither.
+[[nodiscard]] json viewRoles(const json& node);
+/// The text a role read from what rows draw is named by (viewRoles()), the field its items hold its value in: the
+/// expression, or the operator written inside `{{ }}`.
+/// @param value The role's value.
+/// @return The text, which always holds `{{`.
+[[nodiscard]] std::string viewRoleText(const json& value);
+
+/* Roles.cpp: what a collection written out item by item holds */
+
+/// What a node written out as one of a collection's items holds (writtenItem()).
+struct WrittenItem {
+	json fields = json::object(); ///< Field to the value to evaluate in its parent's variables.
+	bool acts = false;            ///< Whether it runs something of its own when used (a handler, `onClick`).
+};
+
+/// The item a node written out as one of a collection's items is: for a component's use, its `with` values (but its
+/// handlers); else the texts and the picture it draws, in order: the first text as `title`, the second as
+/// `description`, the first image as `image` (a named image as the object `{source}`). It acts when it, or the root of
+/// the component it uses, has a handler.
+/// @param node The node, as written.
+/// @param document The document it is written in, for the component it uses (or the installed library's).
+/// @return The values to evaluate, and whether it acts.
+[[nodiscard]] WrittenItem writtenItem(const json& node, const json& document);
+/// Gives the fields of a collection written out (Shape::written) that writtenItem() names after a role that role, when
+/// no other field plays it.
+/// @param shape The collection's shape.
+void nameWrittenRoles(Shape& shape);
+/// Tells whether an item written out is one of the app's commands: it acts (writtenItem()) and holds no more than an
+/// entry of a menu or a bar does: a title, an icon and whether it is on.
+/// @param item The item, evaluated.
+/// @param acts Whether its node acts.
+/// @return Whether it is.
+[[nodiscard]] bool isCommandItem(const json& item, bool acts);
+
 } // namespace affresco::format::shapes

@@ -188,24 +188,28 @@ void asGroup(json& value, const json& now, const std::vector<std::string>& label
 		value = labels[value.get<std::size_t>()];
 }
 
-/// Whether a person's mapping is well formed: an object of at most one field per role, each a field's name.
+/// Whether a person's mapping is well formed: an object of at most one field per role, each a field's name or the
+/// app's own row (rowViewField).
 /// @param mapping The mapping.
 /// @return Whether it is.
 bool isMapping(const json& mapping) {
 	if(!mapping.is_object() || mapping.size() > shapeRoles.size()) return false;
 	return std::ranges::all_of(mapping.items(), [](const auto& entry) {
 		const json& field = entry.value();
-		return isShapeRole(entry.key()) && field.is_string() && data::isName(field.get_ref<const std::string&>());
+		return isShapeRole(entry.key()) && field.is_string() &&
+		       (field == rowViewField || data::isName(field.get_ref<const std::string&>()));
 	});
 }
 
-/// Whether a mapping names only fields the collection's items were read to hold (any, when none were read).
+/// Whether a mapping names only fields the collection's items were read to hold (any, when none were read), or the
+/// app's own row (rowViewField).
 /// @param mapping The mapping, well formed (isMapping()).
 /// @param fields The fields read.
 /// @return Whether it does.
 bool namesRead(const json& mapping, const std::vector<std::string>& fields) {
 	return fields.empty() || std::ranges::all_of(mapping.items(), [&](const auto& entry) {
-		       return std::ranges::find(fields, entry.value().template get<std::string>()) != fields.end();
+		       const auto& field = entry.value().template get_ref<const std::string&>();
+		       return field == rowViewField || std::ranges::find(fields, field) != fields.end();
 	       });
 }
 

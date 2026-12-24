@@ -149,12 +149,16 @@ TEST_CASE("lenses: with no status, priority, tags or group, a board fits an enum
 	apps.shape.roles = {{"title", "name"}};
 	const host::LensOffer offer = host::offerFor(apps, {});
 	CHECK(offer.lenses == std::vector<std::string>{"", "lens.table", "lens.board"});
-	REQUIRE(offer.roles == std::vector<std::string>{"status", "title"});
+	REQUIRE(offer.roles == std::vector<std::string>{"status", "title", "image"});
 	CHECK(offer.options.chips[0].choices == std::vector<std::string>{"category", "kind"}); // not 13 values, not text
 	CHECK(offer.options.chips[0].selected == 0);
-	const LensChoice board = host::choiceOf(offer, ChooseResult{false, 2, {0, 0}});
+	// No image of their own: the cards show none, or the app's own row when the person asks
+	CHECK(offer.options.chips[2].choices == std::vector<std::string>{"none", "the app's own row"});
+	const LensChoice board = host::choiceOf(offer, ChooseResult{false, 2, {0, 0, 0}});
 	CHECK(board.mapping == json{{"status", "category"}}); // the first, by default
-	CHECK(host::choiceOf(offer, ChooseResult{false, 2, {1, 0}}).mapping == json{{"status", "kind"}});
+	CHECK(host::choiceOf(offer, ChooseResult{false, 2, {1, 0, 0}}).mapping == json{{"status", "kind"}});
+	CHECK(host::choiceOf(offer, ChooseResult{false, 2, {0, 0, 1}}).mapping ==
+	      json{{"status", "category"}, {"image", "__row"}});
 
 	Collection notes = apps;
 	notes.shape.fields = {{"name", ShapeFieldType::Text, {}, "title"}, {"body", ShapeFieldType::Text, {}, ""}};

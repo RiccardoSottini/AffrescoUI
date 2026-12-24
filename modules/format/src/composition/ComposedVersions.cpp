@@ -136,9 +136,14 @@ json ComposedVersions::withLenses() const {
 		if(known == identities_.end() || !isCollection(lensTarget(unlensed(), address), known->second)) continue;
 		json* node = lensTarget(lensed, address);
 		if(!node) continue; // inside the place of a lens put on before it
-		const json::json_pointer holder = json::json_pointer(address).parent_pointer().parent_pointer();
-		const json& parent = lensed.at(holder);
-		*node = lensReplacement(*node, use, parent.is_object() ? parent.value("type", "") : "");
+		const json::json_pointer at(address);
+		const json& parent = lensed.at(at.parent_pointer().parent_pointer());
+		// A collection written out node by node: the lens takes the first one's place, and the others build nothing
+		const std::size_t run = node->contains("repeat") ? 0U : writtenCount(unlensed(), address);
+		*node = lensReplacement(*node, use, parent, run != 0U);
+		json& children = lensed.at(at.parent_pointer());
+		const std::size_t first = std::stoul(at.back());
+		for(std::size_t i = first + 1U; i < first + run && i < children.size(); ++i) children[i] = lensSkipped();
 		on = true;
 	}
 	if(!on) return json();

@@ -129,11 +129,13 @@ public:
 	[[nodiscard]] std::optional<Hit> hitAt(const Panel& panel) const;
 	/// The collection a lens is put in place of, as the screen's collections tell it (shapes::findCollections()).
 	struct Shown {
-		std::string address{};             ///< Where it is written.
-		json items = json::array();        ///< Its items now, each merged with its record, without the lens's marks.
-		std::optional<ShapeGroup> group{}; ///< How an outer repeat groups them, when a field of theirs says which.
-		const json* shape = nullptr;       ///< The written node's `shape`, or nullptr for none.
-		SharedScope locals{};              ///< The variables the written node is built in.
+		std::string address{};               ///< Where it is written.
+		json items = json::array();          ///< Its items now, each merged with its record, without the lens's marks.
+		std::optional<ShapeGroup> group{};   ///< How an outer repeat groups them, when a field of theirs says which.
+		const json* shape = nullptr;         ///< The written node's `shape`, or nullptr for none.
+		SharedScope locals{};                ///< The variables the written node is built in.
+		std::vector<std::string> fromView{}; ///< The roles its rows draw (Shape::fromView), each in `__<role>`.
+		bool written = false;                ///< Its items are written out node by node (Shape::written).
 	};
 	/// The collection shown by the lens a panel is the root of: read as the lens reads it, at most mostDrawn items.
 	/// @param panel A panel of the window.
@@ -172,8 +174,9 @@ private:
 		Known known{};                                  ///< What they can change.
 		std::vector<std::string>
 		    fields{}; ///< Their fields, in first-seen order (of the first sampled), mostFields at most.
-		json computed = json::object(); ///< Role to the expression its `shape` computes it with.
-		std::optional<json> group;      ///< Their group, as a walk of the sampled ones gives it.
+		json computed = json::object();      ///< Role to the expression its `shape` computes it with.
+		std::vector<std::string> fromView{}; ///< The computed roles read from what its rows draw (viewRoles()).
+		std::optional<json> group;           ///< Their group, as a walk of the sampled ones gives it.
 		/// Each collection's records by id as the data layer holds them, read once per walk; nullopt: ask the store.
 		std::map<std::string, std::optional<std::unordered_map<std::string, const json*>>, std::less<>> stored{};
 		/// The records the store gave (where stored is nullopt), by collection and id.
@@ -222,6 +225,41 @@ private:
 	/// @return What it holds.
 	/// @throws DocumentError If it can't be read.
 	[[nodiscard]] Walk walk(std::string_view address, const SharedScope& locals, std::size_t most) const;
+	/// Reads the items of a collection written out node by node (writtenRuns()): one per shown node of its run, what
+	/// shapes::writtenItem() reads of it, evaluated around it, identified by the node's id (or its place in the run)
+	/// and never writable. Fields every item holds alike are left out, as the shape leaves them.
+	/// @param result Gets the items and their fields.
+	/// @param address The address of the run's first node.
+	/// @param locals The variables around the run.
+	/// @param most The most items to read.
+	void walkWritten(Walk& result, std::string_view address, const SharedScope& locals, std::size_t most) const;
+	/// Reads the items of a collection a repeat builds, for walk(): one per shown row, or per row of an inner repeat
+	/// grouped by the outer row's label. Each item maps to the image its row is drawn into where the lens shows the
+	/// app's rows (rowViews()).
+	/// @param result Gets the items, their fields and groups.
+	/// @param address The repeat's address.
+	/// @param written The repeat's node, as written.
+	/// @param locals The variables around it.
+	/// @param at Where it is built.
+	/// @param most The most items to read.
+	void walkRepeat(Walk& result, std::string_view address, const json& written, const SharedScope& locals,
+	                const std::string& at, std::size_t most) const;
+	/// Reads the items of a `list`, `table` or `tree` that holds them itself (isListed()): its `items` evaluated around
+	/// it, each identified by its `id` (or its place) and never writable. One that isn't a record is the item's
+	/// `value`.
+	/// @param result Gets the items and their fields.
+	/// @param node The node, as written.
+	/// @param locals The variables around it.
+	/// @param at Where it is built.
+	/// @param most The most items to read.
+	void walkListed(Walk& result, const json& node, const SharedScope& locals, const std::string& at,
+	                std::size_t most) const;
+	/// Adds to a walk the roles its collection's rows draw (shapes::viewRoles()) that the chosen lens is given as
+	/// computed fields (`__title`): the shape named them because the items' own fields name no title and no image.
+	/// @param written The collection's node, as written.
+	/// @param address Its address.
+	/// @param read The walk: gets them in `computed` and `fromView`.
+	void addViewRoles(const json& written, std::string_view address, Walk& read) const;
 	/// Reads the items of one outer row's inner repeat, for walk().
 	/// @param result Gets them.
 	/// @param inner The inner repeat.

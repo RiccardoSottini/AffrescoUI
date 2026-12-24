@@ -63,6 +63,12 @@ std::string firstOf(const Shape& shape, std::initializer_list<std::string_view> 
 	return {};
 }
 
+/// Whether a lens can show an item's picture as the app's own row (rowViewField): the items are rows a repeat writes,
+/// ungrouped.
+/// @param shape The collection's shape.
+/// @return true if it can.
+bool hasRowView(const Shape& shape) { return !shape.written && !shape.group; }
+
 /// Whether a field can make a board's columns when no role or group says which: an enum of a few values.
 /// @param field The field.
 /// @return true if it can.
@@ -83,19 +89,24 @@ std::optional<std::vector<std::string>> rolesOf(std::string_view lens, const Sha
 		return std::vector<std::string>{};
 	}
 	std::string role;
+	const bool pictured = has(shape, "image");
 	if(lens == "lens.board") {
 		role = firstOf(shape, {"status", "priority", "tags"});
 		if(role.empty() && !shape.group) {
 			if(std::ranges::none_of(shape.fields, makesColumns)) return std::nullopt;
 			role = "status"; // the enum fields that make columns, the first by default
 		}
-	} else {
-		role = lens == "lens.calendar" ? firstOf(shape, {"date", "start"}) : firstOf(shape, {"image"});
+	} else if(lens == "lens.calendar") {
+		role = firstOf(shape, {"date", "start"});
 		if(role.empty()) return std::nullopt;
+	} else {
+		if(!pictured) return std::nullopt;
+		role = "image";
 	}
 	std::vector<std::string> roles;
 	if(!role.empty()) roles.push_back(std::move(role));
 	roles.emplace_back("title");
+	if(lens == "lens.board" && (pictured || hasRowView(shape))) roles.emplace_back("image"); // its cards' pictures
 	return roles;
 }
 
@@ -134,6 +145,35 @@ std::string mappedTo(const LensChoice* current, const std::string& role) {
 	return field.is_string() ? field.get<std::string>() : std::string();
 }
 
+/// Adds to a chip the field its shape gives the role, as its first choice. An expression is the app's own way to fill
+/// it ("as the app says", or "as the app shows it" for a role read from what its rows draw), and maps to no field.
+/// @param shape The shape.
+/// @param role The role.
+/// @param own The shape's field or expression for it; emptied for an expression.
+/// @param choices The chip's choices, as shown.
+/// @param fields The field each choice maps the role to.
+void addOwn(const Shape& shape, const std::string& role, std::string& own, std::vector<std::string>& choices,
+            std::vector<std::string>& fields) {
+	const bool expression = own.contains("{{");
+	const bool drawn = std::ranges::find(shape.fromView, role) != shape.fromView.end();
+	choices.push_back(drawn ? "as the app shows it" : expression ? "as the app says" : own);
+	fields.push_back(expression ? std::string() : own);
+	if(expression) own.clear();
+}
+
+/// Adds to an image chip the app's own row as a choice (rowViewField), after "none" where the chip has no field: a
+/// board's cards then show no picture unless the person asks (a gallery needs one).
+/// @param choices The chip's choices, as shown.
+/// @param fields The field each choice maps the role to.
+void addRowView(std::vector<std::string>& choices, std::vector<std::string>& fields) {
+	if(fields.empty()) {
+		choices.emplace_back("none");
+		fields.emplace_back();
+	}
+	choices.emplace_back("the app's own row");
+	fields.emplace_back(affresco::format::rowViewField);
+}
+
 /// Adds the chip for a role to an offer, unless no field can play it. A status with no field of its own (a board's
 /// columns where the shape names none) offers only the enum fields that make columns.
 /// @param offer The offer.
@@ -146,17 +186,13 @@ void addChip(LensOffer& offer, const Shape& shape, const std::string& role, cons
 	affresco::ChooseChip chip{role, roleLabel(role), {}, 0};
 	const bool columnsOnly = role == "status" && own.empty();
 	std::vector<std::string> fields;
-	if(!own.empty()) { // the shape's own first; an expression is the app's own way to fill it
-		const bool expression = own.contains("{{");
-		chip.choices.push_back(expression ? "as the app says" : own);
-		fields.push_back(expression ? std::string() : own);
-		if(expression) own.clear();
-	}
+	if(!own.empty()) addOwn(shape, role, own, chip.choices, fields); // the shape's own first
 	for(const ShapeField& field : shape.fields)
 		if(field.name != own && canPlay(role, field.type) && (!columnsOnly || makesColumns(field))) {
 			chip.choices.push_back(field.name);
 			fields.push_back(field.name);
 		}
+	if(role == "image" && hasRowView(shape)) addRowView(chip.choices, fields);
 	if(fields.empty()) return;
 	const std::string mapped = mappedTo(current, role);
 	const auto at = mapped.empty() ? fields.end() : std::ranges::find(fields, mapped);
@@ -165,6 +201,17 @@ void addChip(LensOffer& offer, const Shape& shape, const std::string& role, cons
 	offer.roles.push_back(role);
 	offer.fields.push_back(std::move(fields));
 	offer.own.push_back(own);
+}
+
+/// What the chooser says of a collection: how many items it holds and what they were read from.
+/// @param shape Its shape.
+/// @return The text ("12 items, from the tasks records.").
+std::string readFrom(const Shape& shape) {
+	const std::string count = shape.count == 1 ? "1 item" : std::to_string(shape.count) + " items";
+	if(shape.written) return count + ", from the parts the app writes one by one.";
+	if(!shape.record.empty()) return count + ", from the " + shape.record + " records.";
+	if(!shape.fromView.empty()) return count + ", from its data and what each row shows.";
+	return count + ", from its data.";
 }
 
 /// Whether a lenses file's entry is well formed: a short address, a lens's name and a mapping of roles to fields.
@@ -225,8 +272,10 @@ LensOffer offerFor(const affresco::format::Collection& collection,
 			if(std::ranges::find(chips, role) == chips.end()) chips.push_back(role);
 		offer.uses.push_back(std::move(*roles));
 	}
+	// The pictures' chip last: a board's cards take one only when the person asks
+	std::ranges::stable_partition(chips, [](const std::string& role) { return role != "image"; });
 	for(const std::string& role : chips) addChip(offer, shape, role, choice);
-	offer.options.caption = "Show it another way, for you alone: the app stays as written.";
+	offer.options.caption = "Show it another way, for you alone: the app stays as written. " + readFrom(shape);
 	return offer;
 }
 
@@ -333,7 +382,11 @@ bool Lenses::State::open(const affresco::Panel* over) {
 	if(!over || window.choosing() || !collectionAt) return false;
 	const std::optional<Collection> collection = collectionAt(*over);
 	if(!collection || !collection->panel) return false;
-	LensOffer offer = offerFor(*collection, screen.lenses());
+	const std::vector<LensChoice> shown = screen.lenses();
+	LensOffer offer = offerFor(*collection, shown);
+	// Only the app as written, and no lens chosen to leave: nothing to choose
+	if(offer.lenses.size() < 2 && std::ranges::find(shown, collection->address, &LensChoice::address) == shown.end())
+		return false;
 	offer.options.area = collection->panel->screenBounds();
 	hideMark();
 	rested = nullptr; // once it closes, the mark waits for the pointer again

@@ -1,10 +1,10 @@
 {
-	"note": "lens.board: a collection as a board of cards, one column per value of the group field (group.field, else the status role, else the priority role). The columns are group.values when given (with group.labels as their titles); else, with labels only, the labels themselves, or their positions when the items hold numbers; else each value the items have, in the order it first comes. Values no column has get one at the end, and a card with no value goes in None. A card shows its title, person and date; dragging it to another column runs onSet with {item, field, value}. At most `most` cards (2,000) are drawn, shared evenly by the columns, each saying how many more it has. The lens contract is in the module's README (Lenses).",
+	"note": "lens.board: a collection as a board of cards, one column per value of the group field (group.field, else the status role, else the priority role). The columns are group.values when given (with group.labels as their titles); else, with labels only, the labels themselves, or their positions when the items hold numbers; else each value the items have, in the order it first comes. Values no column has get one at the end, and a card with no value goes in None. A card shows its picture (the image role: a file, or `{source}`, a named image such as the app's own row drawn into one by the slot of its children), title, person and date; dragging it to another column runs onSet with {item, field, value}. At most `most` cards (2,000) are drawn, shared evenly by the columns, each saying how many more it has. Above them, the lensHeader filters the items by a text and sorts them by any field, rising or falling, kept at state[name].filter and state[name].sort. The lens contract is in the module's README (Lenses).",
 	"components": {
 		"lens.board": {
 			"runsActions": "onSet",
 			"params": {
-				"name": "lensBoard", "items": [], "map": {}, "group": null, "onSet": "", "most": 2000,
+				"name": "lensBoard", "items": [], "short": false, "map": {}, "group": null, "onSet": "", "most": 2000,
 				"columnWidth": 264, "smallSize": 12, "label": "Board",
 				"labels": {
 					"en": { "none": "None", "more": "+{count} more", "untitled": "Untitled" },
@@ -16,86 +16,108 @@
 			},
 			"node": {
 				"let": {
+					"base": "{{'state.' + name}}",
+					"view": "{{state[name] ?? {} }}",
+					"q": "{{short ? '' : lower(trim(text(view.filter ?? '')))}}",
+					"kept": "{{q == '' ? items : filter(items, contains(lower(join(map(filter(entries(it), it.value != null && type(it.value) != 'list' && type(it.value) != 'object' && !contains(['__identity', '__writable', '__group', '__row'], it.key)), text(it.value)), ' ')), q))}}",
+					"fields": "{{filter(distinct(flat(map(slice(items, 0, 200), map(filter(entries(it), type(it.value) != 'list' && type(it.value) != 'object'), it.key)))), !contains(['__identity', '__writable', '__group', '__row'], it))}}",
+					"sortBy": "{{contains(fields, view.sort.column) ? view.sort.column : null}}",
+					"down": "{{view.sort.descending == true}}",
+					"ordered": "{{sortBy == null ? kept : down ? sort(kept, it[sortBy], 'desc') : sort(kept, it[sortBy])}}",
 					"words": "{{labels[split(locale ?? 'en', '-')[0]] ?? labels.en}}",
 					"roles": "{{merge({title: null, description: null, date: null, start: null, end: null, status: null, priority: null, person: null, place: null, image: null, amount: null, progress: null, tags: null, reference: null}, map ?? {})}}",
 					"grp": "{{merge({field: null, labels: null, values: null}, group ?? {})}}",
 					"field": "{{grp.field ?? roles.status ?? roles.priority ?? 'status'}}",
 					"titleField": "{{roles.title ?? 'title'}}",
 					"personField": "{{roles.person}}",
+					"imageField": "{{roles.image}}",
 					"dateField": "{{roles.date ?? roles.start}}",
 					"found": "{{distinct(items, it[field])}}",
 					"numbered": "{{grp.labels != null && length(found) > 0 && every(found, it == null || type(it) == 'number')}}",
 					"given": "{{grp.values ?? (grp.labels != null ? (numbered ? range(length(grp.labels)) : grp.labels) : filter(found, it != null))}}",
 					"cols": "{{concat(given, filter(found, !contains(given, it) && it != null), some(found, it == null) ? [null] : [])}}",
-					"all": "{{groupBy(items, it[field])}}",
-					"each": "{{length(items) > most ? max(1, floor(most / max(1, length(cols)))) : most}}"
+					"all": "{{groupBy(ordered, it[field])}}",
+					"each": "{{length(ordered) > most ? max(1, floor(most / max(1, length(cols)))) : most}}"
 				},
-				"type": "row", "color": "{{color}}", "gap": 12, "padding": 12, "scroll": "horizontal",
-				"role": "region", "label": "{{label}}",
-				"children": [{
-					"repeat": { "for": "col", "in": "{{cols}}", "index": "ci" },
-					"let": {
-						"inColumn": "{{find(all, it.key == col).items ?? []}}",
-						"cards": "{{slice(inColumn, 0, each)}}",
-						"total": "{{length(inColumn)}}",
-						"heading": "{{col == null ? words.none : grp.labels != null && ci < length(given) && ci < length(grp.labels) ? text(grp.labels[ci]) : text(col)}}"
-					},
-					"type": "column", "width": "{{columnWidth}}", "anchors": { "top": 0, "bottom": 0 },
-					"color": "{{columnColor}}", "radius": "@kit.cardRadius", "borderWidth": "@kit.borderWidth",
-					"borderColor": "transparent", "dragOver": { "borderColor": "{{accentColor}}" },
-					"role": "list", "label": "{{heading}}",
-					"onDrop": [{
-						"if": "{{event.data.item != null && event.data.from != ci && onSet != ''}}",
-						"then": [{ "run": "{{onSet}}", "with": "{{ {item: event.data.item, field: field, value: col} }}" }]
-					}],
-					"children": [
-						{ "type": "row", "height": 40, "padding": [0, 12], "gap": 8, "alignItems": "center",
-						  "anchors": { "left": 0, "right": 0 },
-						  "children": [
-							{ "type": "label", "grow": 1, "height": 20, "textColor": "{{textColor}}",
-							  "runs": [{ "text": "{{heading}}", "bold": true }] },
-							{ "type": "row", "height": 20, "fitContent": "width", "padding": [0, 8], "alignItems": "center", "radius": 10,
-							  "color": "@kit.secondary", "children": [
-								{ "type": "label", "fitText": true, "textColor": "{{dimColor}}",
-								  "runs": [{ "text": "{{formatNumber(total)}}", "size": "{{smallSize}}" }] }
-							  ] }
-						  ] },
-						{ "type": "column", "grow": 1, "anchors": { "left": 0, "right": 0 }, "gap": 8,
-						  "padding": [0, 8, 8, 8], "alignItems": "stretch", "scroll": "vertical",
-						  "children": [
-							{
-								"repeat": { "for": "card", "in": "{{cards}}", "key": "{{card.__identity}}" },
-																"let": { "due": "{{dateField != null ? text(card[dateField] ?? '') : ''}}" },
-								"type": "column", "fitContent": "height", "padding": [10, 12], "gap": 6,
-								"color": "{{cardColor}}", "radius": "@kit.cardRadius", "borderWidth": "@kit.borderWidth",
-								"borderColor": "{{borderColor}}", "cursor": "hand", "role": "listitem",
-								"label": "{{text(card[titleField] ?? words.untitled)}}",
-								"shadow": { "x": 0, "y": 1, "blur": 2, "color": "#0000001a" },
-								"hover": { "borderColor": "{{accentColor}}" }, "dragging": { "opacity": 0.5 },
-								"drag": { "data": "{{ {item: card.__identity, from: ci} }}" },
-								"children": [
-									{ "type": "label", "height": 20, "anchors": { "left": 0, "right": 0 },
-									  "textColor": "{{textColor}}", "text": "{{text(card[titleField] ?? words.untitled)}}" },
-									{ "when": "{{(personField != null && card[personField] != null) || isDate(slice(due, 0, 10))}}",
-									  "type": "row", "height": 18, "gap": 12, "anchors": { "left": 0, "right": 0 },
-									  "children": [
-										{ "when": "{{personField != null && card[personField] != null}}", "type": "label",
-										  "height": 18, "fitText": true, "textColor": "{{dimColor}}",
-										  "runs": [{ "icon": "user", "size": "{{smallSize}}" },
-										           { "text": "{{' ' + text(card[personField])}}", "size": "{{smallSize}}" }] },
-										{ "when": "{{isDate(slice(due, 0, 10))}}", "type": "label", "height": 18,
-										  "fitText": true, "textColor": "{{dimColor}}",
-										  "runs": [{ "icon": "calendar", "size": "{{smallSize}}" },
-										           { "text": "{{' ' + formatDate(dateMs(slice(due, 0, 10)), 'MMM d', 'utc')}}", "size": "{{smallSize}}" }] }
-									  ] }
-								]
+				"type": "column", "color": "{{color}}", "alignItems": "stretch", "role": "region", "label": "{{label}}",
+				"children": [
+					{ "use": "lensHeader", "when": "{{!short}}", "with": { "name": "{{name}}", "fields": "{{fields}}", "count": "{{length(items)}}",
+					           "matched": "{{length(kept)}}" } },
+					{
+						"type": "row", "grow": 1, "width": "100%", "gap": 12, "padding": 12, "scroll": "horizontal", "role": "group",
+						"label": "{{label}}",
+						"children": [{
+							"repeat": { "for": "col", "in": "{{cols}}", "index": "ci" },
+							"let": {
+								"inColumn": "{{find(all, it.key == col).items ?? []}}",
+								"cards": "{{slice(inColumn, 0, each)}}",
+								"total": "{{length(inColumn)}}",
+								"heading": "{{col == null ? words.none : grp.labels != null && ci < length(given) && ci < length(grp.labels) ? text(grp.labels[ci]) : text(col)}}"
 							},
-							{ "when": "{{total > length(cards)}}", "type": "label", "height": 24, "align": "center",
-							  "textColor": "{{dimColor}}",
-							  "text": "{{join(split(words.more, '{count}'), formatNumber(total - length(cards)))}}" }
-						  ] }
-					]
-				}]
+							"type": "column", "width": "{{columnWidth}}", "anchors": { "top": 0, "bottom": 0 },
+							"color": "{{columnColor}}", "radius": "@kit.cardRadius", "borderWidth": "@kit.borderWidth",
+							"borderColor": "transparent", "dragOver": { "borderColor": "{{accentColor}}" },
+							"role": "list", "label": "{{heading}}",
+							"onDrop": [{
+								"if": "{{event.data.item != null && event.data.from != ci && onSet != ''}}",
+								"then": [{ "run": "{{onSet}}", "with": "{{ {item: event.data.item, field: field, value: col} }}" }]
+							}],
+							"children": [
+								{ "type": "row", "height": 40, "padding": [0, 12], "gap": 8, "alignItems": "center",
+								  "anchors": { "left": 0, "right": 0 },
+								  "children": [
+									{ "type": "label", "grow": 1, "height": 20, "textColor": "{{textColor}}",
+									  "runs": [{ "text": "{{heading}}", "bold": true }] },
+									{ "type": "row", "height": 20, "fitContent": "width", "padding": [0, 8], "alignItems": "center", "radius": 10,
+									  "color": "@kit.secondary", "children": [
+										{ "type": "label", "fitText": true, "textColor": "{{dimColor}}",
+										  "runs": [{ "text": "{{formatNumber(total)}}", "size": "{{smallSize}}" }] }
+									  ] }
+								  ] },
+								{ "type": "column", "grow": 1, "anchors": { "left": 0, "right": 0 }, "gap": 8,
+								  "padding": [0, 8, 8, 8], "alignItems": "stretch", "scroll": "vertical",
+								  "children": [
+									{
+										"repeat": { "for": "card", "in": "{{cards}}", "key": "{{card.__identity}}" },
+																		"let": { "due": "{{dateField != null ? text(card[dateField] ?? '') : ''}}" },
+										"type": "column", "fitContent": "height", "padding": [10, 12], "gap": 6,
+										"color": "{{cardColor}}", "radius": "@kit.cardRadius", "borderWidth": "@kit.borderWidth",
+										"borderColor": "{{borderColor}}", "cursor": "hand", "role": "listitem",
+										"label": "{{text(card[titleField] ?? words.untitled)}}",
+										"shadow": { "x": 0, "y": 1, "blur": 2, "color": "#0000001a" },
+										"hover": { "borderColor": "{{accentColor}}" }, "dragging": { "opacity": 0.5 },
+										"drag": { "data": "{{ {item: card.__identity, from: ci} }}" },
+										"children": [
+											{ "when": "{{imageField != null && type(card[imageField]) == 'object' && type(card[imageField].source) == 'string'}}",
+											  "type": "image", "height": 120, "anchors": { "left": 0, "right": 0 },
+											  "source": "{{card[imageField].source}}", "fit": "contain", "radius": "@kit.cardRadius" },
+											{ "when": "{{imageField != null && type(card[imageField]) == 'string' && card[imageField] != ''}}",
+											  "type": "image", "height": 120, "anchors": { "left": 0, "right": 0 },
+											  "file": "{{card[imageField]}}", "fit": "cover", "radius": "@kit.cardRadius" },
+											{ "type": "label", "height": 20, "anchors": { "left": 0, "right": 0 },
+											  "textColor": "{{textColor}}", "text": "{{text(card[titleField] ?? words.untitled)}}" },
+											{ "when": "{{(personField != null && card[personField] != null) || isDate(slice(due, 0, 10))}}",
+											  "type": "row", "height": 18, "gap": 12, "anchors": { "left": 0, "right": 0 },
+											  "children": [
+												{ "when": "{{personField != null && card[personField] != null}}", "type": "label",
+												  "height": 18, "fitText": true, "textColor": "{{dimColor}}",
+												  "runs": [{ "icon": "user", "size": "{{smallSize}}" },
+												           { "text": "{{' ' + text(card[personField])}}", "size": "{{smallSize}}" }] },
+												{ "when": "{{isDate(slice(due, 0, 10))}}", "type": "label", "height": 18,
+												  "fitText": true, "textColor": "{{dimColor}}",
+												  "runs": [{ "icon": "calendar", "size": "{{smallSize}}" },
+												           { "text": "{{' ' + formatDate(dateMs(slice(due, 0, 10)), 'MMM d', 'utc')}}", "size": "{{smallSize}}" }] }
+											  ] }
+										]
+									},
+									{ "when": "{{total > length(cards)}}", "type": "label", "height": 24, "align": "center",
+									  "textColor": "{{dimColor}}",
+									  "text": "{{join(split(words.more, '{count}'), formatNumber(total - length(cards)))}}" }
+								  ] }
+							]
+						}, { "slot": true }]
+					}
+				]
 			}
 		}
 	}

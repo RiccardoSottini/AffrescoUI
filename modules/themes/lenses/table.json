@@ -1,54 +1,181 @@
 {
-	"note": "lens.table: a collection as a table. One column per mapped role (map's fields, in its order), then the item's other scalar fields, read from its first 200 items. A click on a title sorts by that column, on the items' own values (so dates and numbers sort by value, not by their text), again descending; the order is kept at state[name].sort. Dates show in the locale; the table edits nothing, and shows at most `most` rows (100,000), saying how many there are. The lens contract is in the module's README (Lenses).",
+	"note": "lens.table: a collection as a table. One column per mapped role (map's fields, in its order; a role the lens computes, `__title`, is titled by its name), then the item's other scalar fields, read from its first 200 items; the Columns chip lists them all, and a click on one hides or shows it (kept at state[name].hidden). The header's field filters the rows (lensHeader). A click on a title sorts by that column, on the items' own values (so dates and numbers sort by value, not by their text), again descending; the order is kept at state[name].sort. Dates show in the locale. When the selected row is one the lens may change (`__writable`), a strip under the table holds a field per column of the item's own: Enter runs onSet with {item, field, value}: a number for a number (a text that is none goes as typed), yes or no for a yes-or-no, nothing for an empty field, and the app's own rules take it or refuse it; it shows at most `most` rows (100,000), saying how many there are. The lens contract is in the module's README (Lenses).",
 	"components": {
 		"lens.table": {
 			"runsActions": "onSet",
 			"params": {
-				"name": "lensTable", "items": [], "map": {}, "group": null, "onSet": "", "most": 100000,
+				"name": "lensTable", "items": [], "short": false, "map": {}, "group": null, "onSet": "", "most": 100000,
 				"columnWidth": 140, "firstWidth": 220, "rowHeight": 28, "label": "Table",
 				"labels": {
-					"en": { "showing": "Showing {shown} of {count}", "yes": "Yes", "no": "No", "empty": "Nothing here yet" },
-					"es": { "showing": "Se muestran {shown} de {count}", "yes": "Sí", "no": "No", "empty": "Aún no hay nada" },
-					"fr": { "showing": "{shown} sur {count} affichés", "yes": "Oui", "no": "Non", "empty": "Rien pour l’instant" }
+					"en": {
+						"showing": "Showing {shown} of {count}", "yes": "Yes", "no": "No", "empty": "Nothing here yet",
+						"columns": "Columns", "edit": "Change",
+						"readOnly": "This one is written by the app: the lens can't change it"
+					},
+					"es": {
+						"showing": "Se muestran {shown} de {count}", "yes": "Sí", "no": "No",
+						"empty": "Aún no hay nada", "columns": "Columnas", "edit": "Cambiar",
+						"readOnly": "Lo escribe la app: la lente no puede cambiarlo"
+					},
+					"fr": {
+						"showing": "{shown} sur {count} affichés", "yes": "Oui", "no": "Non",
+						"empty": "Rien pour l’instant", "columns": "Colonnes", "edit": "Modifier",
+						"readOnly": "L’app l’écrit : la lentille ne peut pas le changer"
+					}
 				},
-				"color": "@kit.surface", "textColor": "@kit.text", "dimColor": "@kit.dim", "borderColor": "@kit.border",
-				"accentColor": "@kit.accent", "selectionColor": "@kit.selection"
+				"color": "@kit.surface", "textColor": "@kit.text", "dimColor": "@kit.dim",
+				"borderColor": "@kit.border", "accentColor": "@kit.accent", "selectionColor": "@kit.selection",
+				"fieldColor": "@kit.background", "barColor": "@kit.bar"
 			},
 			"node": {
 				"let": {
-					"base": "{{'state.' + name}}",
-					"words": "{{labels[split(locale ?? 'en', '-')[0]] ?? labels.en}}",
-					"view": "{{state[name] ?? {} }}",
+					"base": "{{'state.' + name}}", "words": "{{labels[split(locale ?? 'en', '-')[0]] ?? labels.en}}",
+					"view": "{{state[name] ?? {} }}", "q": "{{short ? '' : lower(trim(text(view.filter ?? '')))}}",
+					"kept": "{{q == '' ? items : filter(items, contains(lower(join(map(filter(entries(it), it.value != null && type(it.value) != 'list' && type(it.value) != 'object' && !contains(['__identity', '__writable', '__group', '__row'], it.key)), text(it.value)), ' ')), q))}}",
 					"mapped": "{{filter(distinct(values(map ?? {})), type(it) == 'string')}}",
 					"scalar": "{{flat(map(slice(items, 0, 200), map(filter(entries(it), type(it.value) != 'list' && type(it.value) != 'object'), it.key)))}}",
-					"cols": "{{concat(mapped, filter(distinct(scalar), !contains(mapped, it) && it != '__identity' && it != '__group'))}}",
+					"all": "{{concat(mapped, filter(distinct(scalar), !contains(mapped, it) && !contains(['__identity', '__writable', '__group', '__row'], it)))}}",
+					"hidden": "{{type(view.hidden) == 'list' ? view.hidden : []}}",
+					"shownCols": "{{filter(all, !contains(hidden, it))}}",
+					"cols": "{{length(shownCols) > 0 ? shownCols : slice(all, 0, 1)}}",
 					"sortBy": "{{contains(cols, view.sort.column) ? view.sort.column : null}}",
 					"down": "{{view.sort.descending == true}}",
-					"ordered": "{{sortBy == null ? items : down ? sort(items, it[sortBy], 'desc') : sort(items, it[sortBy])}}",
+					"ordered": "{{sortBy == null ? kept : down ? sort(kept, it[sortBy], 'desc') : sort(kept, it[sortBy])}}",
 					"blank": "{{fromEntries(map(cols, {key: it, value: null}))}}",
-					"rows": "{{map(slice(ordered, 0, most), {id: text(it.__identity ?? index), cells: map(slice(values(merge(blank, it)), 0, length(cols)), it == null ? '' : type(it) == 'boolean' ? (it ? words.yes : words.no) : type(it) == 'string' && isDate(slice(it, 0, 10)) ? formatDate(dateMs(slice(it, 0, 10)), 'medium', 'utc') + (length(it) >= 16 ? ' ' + slice(it, 11, 16) : '') : text(it))})}}"
+					"rows": "{{map(slice(ordered, 0, most), {id: text(it.__identity ?? index), cells: map(slice(values(merge(blank, it)), 0, length(cols)), it == null ? '' : type(it) == 'boolean' ? (it ? words.yes : words.no) : type(it) == 'string' && isDate(slice(it, 0, 10)) ? formatDate(dateMs(slice(it, 0, 10)), 'medium', 'utc') + (length(it) >= 16 ? ' ' + slice(it, 11, 16) : '') : text(it))})}}",
+					"chosen": "{{view.selected == null ? null : find(slice(ordered, 0, most), text(it.__identity ?? index) == text(view.selected))}}",
+					"editable": "{{chosen == null ? [] : filter(cols, slice(it, 0, 2) != '__')}}"
 				},
 				"type": "column", "color": "{{color}}", "role": "region", "label": "{{label}}",
 				"children": [
 					{
-						"type": "table", "grow": 1, "anchors": { "left": 0, "right": 0 }, "items": "{{rows}}",
+						"type": "row", "when": "{{!short}}", "height": 36, "padding": [0, 12, 0, 0], "gap": 8, "alignItems": "center",
+						"color": "{{barColor}}", "anchors": {"left": 0, "right": 0},
+						"children": [
+							{
+								"use": "lensHeader", "grow": 1, "height": 36,
+								"with": {
+									"name": "{{name}}", "fields": "{{all}}", "sortable": false,
+									"count": "{{length(items)}}", "matched": "{{length(kept)}}",
+									"color": "{{barColor}}"
+								}
+							},
+							{
+								"type": "row", "height": 24, "fitContent": "width", "padding": [0, 10],
+								"alignItems": "center", "radius": 12,
+								"color": "{{view.columnsOpen == true ? selectionColor : fieldColor}}",
+								"borderWidth": 1, "borderColor": "{{borderColor}}",
+								"hover": {"borderColor": "{{accentColor}}"}, "role": "button", "focusable": true,
+								"cursor": "hand", "label": "{{words.columns}}",
+								"onClick": [{"set": "{{base + '.columnsOpen'}}", "to": "{{view.columnsOpen != true}}"}],
+								"children": [
+									{
+										"type": "label", "fitText": true, "textColor": "{{textColor}}",
+										"text": "{{words.columns}}"
+									}
+								]
+							}
+						]
+					},
+					{
+						"when": "{{view.columnsOpen == true}}", "type": "row", "wrap": true, "fitContent": "height",
+						"gap": 6, "padding": [6, 12], "anchors": {"left": 0, "right": 0}, "role": "group",
+						"label": "{{words.columns}}",
+						"children": [
+							{
+								"repeat": {"for": "col", "in": "{{all}}", "key": "{{col}}"}, "type": "row",
+								"height": 24, "fitContent": "width", "padding": [0, 10], "alignItems": "center",
+								"radius": 12, "color": "{{contains(hidden, col) ? 'transparent' : selectionColor}}",
+								"borderWidth": 1, "borderColor": "{{borderColor}}",
+								"hover": {"borderColor": "{{accentColor}}"}, "role": "checkbox",
+								"checked": "{{!contains(hidden, col)}}", "focusable": true, "cursor": "hand",
+								"label": "{{slice(col, 0, 2) == '__' ? slice(col, 2) : col}}",
+								"onClick": [
+									{
+										"set": "{{base + '.hidden'}}",
+										"to": "{{contains(hidden, col) ? filter(hidden, it != col) : concat(hidden, [col])}}"
+									}
+								],
+								"children": [
+									{
+										"type": "label", "fitText": true,
+										"textColor": "{{contains(hidden, col) ? dimColor : textColor}}",
+										"text": "{{slice(col, 0, 2) == '__' ? slice(col, 2) : col}}"
+									}
+								]
+							}
+						]
+					},
+					{
+						"type": "table", "grow": 1, "anchors": {"left": 0, "right": 0}, "items": "{{rows}}",
 						"rowHeight": "{{rowHeight}}", "selection": "single", "color": "{{color}}",
-						"textColor": "{{textColor}}", "selectedBackground": "{{selectionColor}}", "accentColor": "{{accentColor}}",
-						"columns": "{{map(cols, {id: it, width: index == 0 ? firstWidth : columnWidth, title: upper(slice(it, 0, 1)) + slice(it, 1) + (it == sortBy ? (down ? '  ↓' : '  ↑') : '')})}}",
+						"textColor": "{{textColor}}", "selectedBackground": "{{selectionColor}}",
+						"accentColor": "{{accentColor}}",
+						"columns": "{{map(cols, {id: it, width: index == 0 ? firstWidth : columnWidth, title: upper(slice(it, slice(it, 0, 2) == '__' ? 2 : 0, slice(it, 0, 2) == '__' ? 3 : 1)) + slice(it, slice(it, 0, 2) == '__' ? 3 : 1) + (it == sortBy ? (down ? '  ↓' : '  ↑') : '')})}}",
 						"note": "The lens sorts the items itself; the table is given a different empty sort after each click, so it shows them in the lens's order.",
 						"sort": "{{ {column: '', descending: view.flip == true} }}",
 						"onSort": [
-							{ "set": "{{base + '.sort'}}", "to": "{{ {column: event.column, descending: event.column == sortBy && !down} }}" },
-							{ "set": "{{base + '.flip'}}", "to": "{{view.flip != true}}" }
+							{
+								"set": "{{base + '.sort'}}",
+								"to": "{{ {column: event.column, descending: event.column == sortBy && !down} }}"
+							},
+							{"set": "{{base + '.flip'}}", "to": "{{view.flip != true}}"}
+						],
+						"bind": "{{base + '.selected'}}"
+					},
+					{
+						"when": "{{chosen != null}}", "type": "row", "height": 44, "gap": 8, "padding": [0, 12],
+						"alignItems": "center", "scroll": "horizontal", "anchors": {"left": 0, "right": 0},
+						"role": "group", "label": "{{words.edit}}",
+						"children": [
+							{
+								"when": "{{chosen.__writable != true || onSet == ''}}", "type": "label", "grow": 1,
+								"height": 20, "textColor": "{{dimColor}}", "text": "{{words.readOnly}}"
+							},
+							{
+								"repeat": {
+									"for": "col", "in": "{{chosen.__writable == true && onSet != '' ? editable : []}}",
+									"key": "{{col}}"
+								},
+								"type": "row", "fitContent": "width", "height": 28, "gap": 6, "alignItems": "center",
+								"children": [
+									{
+										"type": "label", "fitText": true, "height": 20, "textColor": "{{dimColor}}",
+										"text": "{{col}}"
+									},
+									{
+										"type": "textarea", "width": "{{columnWidth}}", "height": 24, "padding": 6,
+										"radius": 6, "color": "{{fieldColor}}", "borderWidth": 1,
+										"borderColor": "{{borderColor}}",
+										"focused": {"borderColor": "{{accentColor}}"}, "textColor": "{{textColor}}",
+										"label": "{{col}}",
+										"text": "{{chosen[col] == null ? '' : type(chosen[col]) == 'boolean' ? (chosen[col] ? words.yes : words.no) : text(chosen[col])}}",
+										"onSubmit": [
+											{
+												"run": "{{onSet}}",
+												"with": "{{ {item: chosen.__identity, field: col, value: trim(event.text) == '' ? null : type(chosen[col]) == 'number' ? number(event.text) ?? event.text : type(chosen[col]) == 'boolean' ? contains(['true', 'yes', lower(words.yes)], lower(trim(event.text))) : event.text} }}"
+											}
+										]
+									}
+								]
+							}
 						]
 					},
-					{ "when": "{{length(items) == 0}}", "type": "label", "text": "{{words.empty}}", "textColor": "{{dimColor}}",
-					  "align": "center", "height": 40, "anchors": { "left": 0, "right": 0 } },
-					{ "when": "{{length(items) > most}}", "type": "row", "height": 28, "padding": [0, 12], "alignItems": "center",
-					  "anchors": { "left": 0, "right": 0 }, "children": [
-						{ "type": "label", "grow": 1, "height": 20, "textColor": "{{dimColor}}",
-						  "text": "{{join(split(join(split(words.showing, '{shown}'), formatNumber(most)), '{count}'), formatNumber(length(items)))}}" }
-					  ] }
+					{
+						"when": "{{length(kept) == 0}}", "type": "label", "text": "{{words.empty}}",
+						"textColor": "{{dimColor}}", "align": "center", "height": 40,
+						"anchors": {"left": 0, "right": 0}
+					},
+					{
+						"when": "{{length(kept) > most}}", "type": "row", "height": 28, "padding": [0, 12],
+						"alignItems": "center", "anchors": {"left": 0, "right": 0},
+						"children": [
+							{
+								"type": "label", "grow": 1, "height": 20, "textColor": "{{dimColor}}",
+								"text": "{{join(split(join(split(words.showing, '{shown}'), formatNumber(most)), '{count}'), formatNumber(length(kept)))}}"
+							}
+						]
+					}
 				]
 			}
 		}

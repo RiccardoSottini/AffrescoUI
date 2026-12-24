@@ -23,6 +23,10 @@ namespace shapes {
 struct Found {
 	Collection collection{};             ///< The collection.
 	std::vector<const Panel*> holders{}; ///< The panels its items are built in (each instance's parent, or the node).
+	/// The panels that are its items as built: each shown row's (an outer row's too, for a grouped one), or the
+	/// node's own for a `list`, `table` or `tree` and a lens's root, which draw their items themselves.
+	std::vector<const Panel*> rows{};
+	bool lens = false; ///< Whether it is seen through the lens a person chose.
 };
 
 /// Finds the collections of the screen as it is now, in document order, with their shapes. Reads the records and

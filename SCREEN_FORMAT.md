@@ -1681,6 +1681,14 @@ roles with `Shapes::registerRole` (`Runtime::shapes()`), each a test of a field'
 - **Records.** Items are identified by `id`, else `ref`, else the repeat's key. When every item sampled is a record of
   one data collection (one record holds its id, and every field they share is equal), the collection is *records of*
   it, and its items carry the record's other fields too. It is found by id, never by a search through the data.
+- **From what the rows draw.** A repeat of records with no title and no image field, whose node writes no `shape`,
+  takes them from its row: the first text that changes with the row is the title, the first picture (a file or a
+  named image) the image. The chooser says "as the app shows it" for them, and a lens writes neither.
+- **Written out one by one.** Three or more siblings that use one component, or that are of one type with the same
+  keys and children, are a collection when the person sees them: its items are the uses' `with` values, or the texts
+  and the picture each draws, identified by the node's id (else its place), and read-only. Siblings that hold one
+  field in all, that show only what every one shows alike, or that are the app's commands are not. A lens takes the
+  place of the first, and the others build nothing.
 - **The app's commands.** A list whose every item is a separator (`"separator": true`), an item of a menu or a bar
   (it runs an action, `run`, or opens a `submenu`), a command of the `commands` variable or a key of the
   `keybindings` variable, or holds them (a menu of a bar, whose `items` are such; a match of a palette, whose `item`
@@ -1756,12 +1764,26 @@ field that can play it. Enter or a click chooses, Escape closes; the keys are in
 mark at its corner says a lens is there to choose; it takes only a press on itself, and a scroll, a resize or a key
 hides it.
 
+Only a list the person sees is offered: one of its rows is the part pointed at or holds it, or the part pointed at is
+a `list`, `table` or `tree`, a lens, or the panel the rows are built in. It holds two items or more, one of them shown.
+A hidden repeat, a list drawn into an image and the parts around a list (a window's root, a split, a sidebar) offer
+nothing: the Toolbox's Lens says "No list here", and the chooser doesn't open with nothing to choose but *Original*.
+The strip says how many items there are and what they were read from ("12 items, from the tasks records."). For a
+gallery, and a board's cards, the picture chip also offers "the app's own row": each row as the app draws it.
+
 | Lens | Offered when the collection has | Shows | Edits |
 |---|---|---|---|
-| Table | records | a column per role, then the other plain fields; a header click sorts by the items' own values | none |
+| Table | records | a column per role, then the other plain fields; a header click sorts by the items' own values; a Columns chip hides and shows columns | a field of the selected row, typed below the table: a number for a number, yes or no for a yes-or-no, nothing for an empty field |
 | Board | a status, priority or tags role, or a group | a column per value, each card with its title, person and date | a card dragged to another column |
 | Calendar | a date or start role | a month from the locale's first day; each item on its day, three a day then "+N more"; Previous, Today, Next; the items with no date under the month | an item dragged to another day, keeping its time |
 | Gallery | an image role (found, or named by `shape`) | each item's picture with its title, or its title's first letter | none |
+
+Above its items, every lens has a filter field, which keeps the items with a field holding the text (ignoring
+case) and says "2 of 12" while it hides some, and a chip that sorts them by any field, an arrow beside it turning the
+order (a table sorts by its column headers). The filter, the sort, a table's hidden columns and a calendar's month
+are the lens's own view state, `state.lensTable` and the like: one each for the lens kinds a screen shows. In a room
+written under 120 pixels high (the node that holds the list says so in its `height`: a strip of tabs or tiles), a
+lens leaves the header out and filters nothing, so that its items keep the room.
 
 *Original* takes the lens away. A board, a calendar or a gallery draws at most 2,000 items and says how many more there
 are; a table, 100,000 rows.
@@ -1776,8 +1798,10 @@ morphs as before. The pointer over a lensed list opens the chooser again, on the
 - **A stored record** (the shape's *records of*): the ordinary `update` of that one field, by the person, under every
   check and data rule of its model. What the app would refuse, the lens can't write.
 - **An item of a state list** that has an identity: a `set` of that field where the item lies.
-- **Anything else is read-only.** A value the app computes, an item with no identity, a system field or a value of the
-  wrong type is refused, and the reason goes where the screen's errors go.
+- **Anything else is read-only.** A value the app computes, a list written out one by one, the items a `list`,
+  `table` or `tree` holds in its own `items`, an item with no identity, a system field or a value of the wrong type is
+  refused, and the reason goes where the screen's errors go. A table says so under the selected row, and offers no
+  field to type in.
 
 A card dragged to another column writes the group's field: the column's label, or its position, as that field holds
 it. An item dragged to another day keeps its time of day.
@@ -1789,7 +1813,7 @@ chooser or chooses a lens: only the person's own keys and clicks do.
 
 **What agents read.** The app as written: `get_screen`, `get_source`, the history, diffs and the pictures agents ask
 for show no lens. getDocument's `collections` lists each collection's address, count, kind, fields, roles and group,
-and adds the lens the person sees it through, so an agent's outline notes `· seen as Calendar by due` and knows why the
+`"written": true` for a list written out one by one, and adds the lens the person sees it through, so an agent's outline notes `· seen as Calendar by due` and knows why the
 person speaks of days ([mcp/README.md](mcp/README.md)). `lensItems`, `lensSet` and the marks `lensOf` and `lensItem`
 belong to the lenses: the checker refuses them in a document, a feature or a revision, in either notation, and in
 what a program builds.
