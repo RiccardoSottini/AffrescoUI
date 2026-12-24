@@ -60,6 +60,13 @@ struct WrittenRun {
 /// @return The run's length, or 0 if no run starts there.
 [[nodiscard]] std::size_t writtenCount(const json& document, std::string_view address);
 
+/// Whether a lens may replace the run of siblings of one kind (writtenRuns()) known to start at an address:
+/// lensTarget() for it, without reading the list's runs again.
+/// @param document The document.
+/// @param address A JSON Pointer to the run's first node.
+/// @return false if the address is no node of the root, a screen or an overlay, or one inside another repeat's rows.
+[[nodiscard]] bool takesLens(const json& document, std::string_view address);
+
 /// The node a lens may replace: the object written at an address, when it repeats, holds its own items (isListed())
 /// or starts a run of siblings of one kind (writtenRuns()), and no node around it repeats.
 /// @param document The document.

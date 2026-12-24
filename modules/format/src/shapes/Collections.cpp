@@ -214,7 +214,9 @@ void addWritten(const Engine& engine, const Record& record, const Panel& panel, 
 	if(built.size() < fewestWritten) return;
 	for(const WrittenRun& run : runs) {
 		WrittenFound found{&panel, list + "/" + std::to_string(run.first)};
-		if(!lensTarget(written, found.address)) continue; // inside a repeat's rows, or no node of the screen's trees
+		// Inside a repeat's rows, or no node of the screen's trees. Not lensTarget(): it reads the list's runs again,
+		// and once per run that would cost the square of the list's length
+		if(!takesLens(written, found.address)) continue;
 		for(const auto& [index, entry] : built)
 			if(index >= run.first && index < run.first + run.count) found.members.emplace_back(index, entry);
 		found.order = walk.found++;

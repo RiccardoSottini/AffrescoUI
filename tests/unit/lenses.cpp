@@ -626,6 +626,27 @@ TEST_CASE("lenses: what a collection's shape computes runs within a work budget,
 	CHECK(lensed.panels("task").size() == 3u); // the collection as it was shown
 }
 
+TEST_CASE("lenses: the collections written out node by node are found in a time that grows with the list, not faster") {
+	// Regression: each run of like siblings read the whole list's runs again; 6000 of them in runs of 3 took seconds
+	json children = json::array();
+	for(int i = 0; i < 6000; ++i) {
+		json inner = {{"type", "label"}, {"text", "Item"}};
+		inner[(i / 3) % 2 != 0 ? "color" : "align"] = (i / 3) % 2 != 0 ? "#ffffff" : "start";
+		children.push_back({{"type", "column"},
+		                    {"id", "item" + std::to_string(i)},
+		                    {"width", 10},
+		                    {"height", 2},
+		                    {"children", json::array({inner})}});
+	}
+	const json document = {{"version", 1}, {"root", {{"type", "column"}, {"id", "root"}, {"children", children}}}};
+	const Lensed lensed(affresco::Screen::fromString(document.dump()));
+	const auto started = std::chrono::steady_clock::now();
+	static_cast<void>(lensed.screen.collections());
+	const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+	CHECK(took < affresco::test::timeLimit(1));
+	CHECK(lensed.errors.empty());
+}
+
 TEST_CASE("lenses: the items follow the data, and a lens writes one field through the app's update") {
 	Lensed lensed(affresco::Screen::fromString(listsScreen().dump()));
 	REQUIRE(lensed.screen.setLens(tasks, "lens.list"));

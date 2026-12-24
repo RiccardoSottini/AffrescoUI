@@ -272,6 +272,22 @@ bool isNodeAddress(std::string_view address) {
 	return true;
 }
 
+/// Tells whether a node lies inside a repeat's rows: one there is shown once per row, and each would be changed as the
+/// last, so the outer one is what a lens shows, grouped.
+/// @param document The document.
+/// @param address A JSON Pointer to the node.
+/// @return true if a node around it repeats, or the address is no pointer into the document.
+bool inRepeatRows(const json& document, std::string_view address) {
+	try {
+		for(json::json_pointer outer = json::json_pointer{std::string(address)}.parent_pointer(); !outer.empty();
+		    outer = outer.parent_pointer())
+			if(const json& around = document.at(outer); around.is_object() && around.contains("repeat")) return true;
+		return false;
+	} catch(const json::exception&) {
+		return true; // not a pointer, or one through a value that has no such key
+	}
+}
+
 /// How deep writtenKind() reads a node's children: a deeper part is told by its depth alone.
 constexpr std::size_t kindDepth = 8;
 
@@ -414,14 +430,14 @@ json* lensTarget(json& document, std::string_view address) {
 		json& node = document.at(pointer);
 		if(!node.is_object() || (!node.contains("repeat") && !isListed(node) && writtenCount(document, address) == 0))
 			return nullptr;
-		// One inside another's rows is shown once per row, and each would be changed as the last: the outer one is
-		// what a lens shows, grouped
-		for(json::json_pointer outer = pointer.parent_pointer(); !outer.empty(); outer = outer.parent_pointer())
-			if(const json& around = document.at(outer); around.is_object() && around.contains("repeat")) return nullptr;
-		return &node;
+		return inRepeatRows(document, address) ? nullptr : &node;
 	} catch(const json::exception&) {
 		return nullptr; // not a pointer, or one through a value that has no such key
 	}
+}
+
+bool takesLens(const json& document, std::string_view address) {
+	return isNodeAddress(address) && !inRepeatRows(document, address);
 }
 
 const json* lensTarget(const json& document, std::string_view address) {
