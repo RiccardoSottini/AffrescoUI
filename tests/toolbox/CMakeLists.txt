@@ -20,5 +20,6 @@ if(Python3_FOUND)
 	# Smoke mode: two apps, both notations, every tool; the invariants marked "must" hold (findings are reported)
 	add_test(NAME toolbox_sweep COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/sweep.py --smoke --build
 	         ${PROJECT_BINARY_DIR} --out ${PROJECT_BINARY_DIR}/toolbox-sweep WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
-	set_tests_properties(toolbox_sweep PROPERTIES TIMEOUT 300)
+	# 135 s on a busy 8-core Mac: twice the room of a 2-core runner's, beside the other tests
+	set_tests_properties(toolbox_sweep PROPERTIES TIMEOUT 600)
 endif()

@@ -14,6 +14,7 @@ behaviour, never pixels. Exits with 1 when an invariant marked "must" fails, or 
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -32,6 +33,8 @@ SMOKE_APPS = ["flow", "haven"]
 SMOKE_TARGETS = 6
 # How long a scenario may go without the runner writing its line before it counts as a hang, in seconds
 HANG_SECONDS = 30
+# What a program's file is named after (Windows adds .exe)
+EXECUTABLE_SUFFIX = ".exe" if os.name == "nt" else ""
 
 
 def entry_screen(folder, notation):
@@ -43,7 +46,7 @@ def entry_screen(folder, notation):
     """
     manifest = folder / "app.json"
     if notation == "json" and manifest.exists():
-        entry = json.loads(manifest.read_text()).get("entry")
+        entry = json.loads(manifest.read_text(encoding="utf-8")).get("entry")
         if entry and (folder / entry).exists():
             return folder / entry
     screens = sorted(folder.glob(f"*.screen.{notation}"))
@@ -51,12 +54,22 @@ def entry_screen(folder, notation):
     return index if index in screens else (screens[0] if screens else None)
 
 
+def program(build, name):
+    """The path of one of the build's programs, with the platform's suffix.
+
+    :param build: the build folder.
+    :param name: the program's name (affrescoui).
+    """
+    return build / f"{name}{EXECUTABLE_SUFFIX}"
+
+
 def cli(build, *args):
     """Runs the affrescoui tool.
 
     :return: its output, or None if it failed.
     """
-    done = subprocess.run([str(build / "affrescoui"), *args], capture_output=True, text=True, timeout=120)
+    done = subprocess.run([str(program(build, "affrescoui")), *args], capture_output=True, text=True,
+                          encoding="utf-8", errors="replace", timeout=120)
     return done.stdout if done.returncode == 0 else None
 
 
@@ -233,7 +246,7 @@ def write_file(path, app, scenarios):
     document = {"format": "affrescoui-scenarios", "version": 2, "screens": str(app.screen.parent),
                 "note": f"The Toolbox sweep on {app.label} (tests/toolbox/sweep.py writes it)",
                 "scenarios": [{"name": s["name"], "screen": app.screen.name, "steps": s["steps"]} for s in scenarios]}
-    path.write_text(json.dumps(document, indent=1))
+    path.write_text(json.dumps(document, indent=1), encoding="utf-8")
 
 
 def play(build, app, scenarios, out, kind="sweep"):
@@ -249,18 +262,20 @@ def play(build, app, scenarios, out, kind="sweep"):
         file, results = out / "scenarios" / f"{stem}.json", out / "lines" / f"{stem}.jsonl"
         write_file(file, app, left)
         results.unlink(missing_ok=True)
-        process = subprocess.Popen([str(build / "affrescoui_toolbox_runner"), "--out", str(results), str(file)],
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        # Its errors go to a file beside its lines: a pipe nobody reads while it plays would fill and stop it
+        with results.with_suffix(".stderr").open("w", encoding="utf-8") as errors:
+            process = subprocess.Popen([str(program(build, "affrescoui_toolbox_runner")), "--out", str(results),
+                                        str(file)], stdout=subprocess.DEVNULL, stderr=errors)
         count, since = 0, time.monotonic()
         while process.poll() is None:
             time.sleep(0.2)
-            now = len(results.read_text().splitlines()) if results.exists() else 0
+            now = len(results.read_text(encoding="utf-8").splitlines()) if results.exists() else 0
             if now != count:
                 count, since = now, time.monotonic()
             elif time.monotonic() - since > HANG_SECONDS:
                 process.kill()
                 process.wait()
-        written = [json.loads(line) for line in results.read_text().splitlines()] if results.exists() else []
+        written = [json.loads(line) for line in results.read_text(encoding="utf-8").splitlines()] if results.exists() else []
         for line in written:
             lines[line["scenario"]] = line
         done = {line["scenario"] for line in written}
@@ -301,7 +316,7 @@ def pictures(build, apps, plans, entries, out, most=60):
         file, lines = out / "scenarios" / f"{app.name}-{app.notation}-pictures.json", folder / "lines.jsonl"
         write_file(file, app, chosen)
         try:
-            subprocess.run([str(build / "affrescoui_toolbox_runner"), "--out", str(lines), "--pictures", str(folder),
+            subprocess.run([str(program(build, "affrescoui_toolbox_runner")), "--out", str(lines), "--pictures", str(folder),
                             str(file)], capture_output=True, timeout=HANG_SECONDS * len(chosen))
         except subprocess.TimeoutExpired:
             pass
@@ -388,7 +403,7 @@ def write_report(out, apps, entries, rows, problems, seconds):
              for a in apps if a.left_out]
     text += [f"- {a.label}: {a.under_strip} parts under the strip where it opens (a click there is the strip's)"
              for a in apps if a.under_strip]
-    (out / "report.md").write_text("\n".join(text) + "\n")
+    (out / "report.md").write_text("\n".join(text) + "\n", encoding="utf-8")
 
 
 def main():
@@ -403,7 +418,7 @@ def main():
     parser.add_argument("--out", default=str(ROOT / "out" / "toolbox-sweep"), help="where the report goes")
     args = parser.parse_args()
     build, out = Path(args.build).resolve(), Path(args.out).resolve()
-    if not (build / "affrescoui_toolbox_runner").exists() or not (build / "affrescoui").exists():
+    if not program(build, "affrescoui_toolbox_runner").exists() or not program(build, "affrescoui").exists():
         print(f"sweep: build affrescoui and affrescoui_toolbox_runner in {build} first")
         return 1
     names = SMOKE_APPS if args.smoke else (args.app if args.app else None)

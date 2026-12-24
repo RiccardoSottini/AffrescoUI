@@ -211,7 +211,9 @@ void dropAlike(json& items) {
 json writtenFields(const Engine& engine, const json& node, const json& document, const Scope& locals,
                    const std::string& at) {
 	json item = json::object();
-	for(const auto& [field, value] : shapes::writtenItem(node, document).fields.items()) {
+	// Named, as in addViewRoles(): items() keeps a pointer to the fields, which a temporary wouldn't keep for the loop
+	const shapes::WrittenItem written = shapes::writtenItem(node, document);
+	for(const auto& [field, value] : written.fields.items()) {
 		json evaluated;
 		try {
 			evaluated = engine.document.evaluate(value, locals, emptyObject(), at);
@@ -286,7 +288,10 @@ void LensLayer::addViewRoles(const json& written, std::string_view address, Walk
 	const json& use = choice->second.use;
 	if(!use.contains("with") || !use["with"].contains("map") || !use["with"]["map"].is_object()) return;
 	const json& map = use["with"]["map"];
-	for(const auto& [role, expression] : shapes::viewRoles(written).items()) {
+	// Named: items() keeps a pointer to the roles, and before C++23's range-for lifetime rule (GCC 13 doesn't have it)
+	// a temporary would be gone before the loop reads it
+	const json roles = shapes::viewRoles(written);
+	for(const auto& [role, expression] : roles.items()) {
 		if(read.computed.contains(role) || map.value(role, json()) != json(computedField(role))) continue;
 		read.computed[role] = expression;
 		read.fromView.push_back(role);

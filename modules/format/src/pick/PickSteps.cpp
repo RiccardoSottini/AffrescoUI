@@ -9,6 +9,7 @@
 
 #include "affresco/render/Window.hpp"
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
