@@ -380,9 +380,9 @@ void Window::finishPick(Panel* picked) {
 	defer([this, id = ended->id, done = std::move(ended->done)] {
 		const auto found = std::ranges::find(pickResults_, id, &PickResult::id);
 		if(found == pickResults_.end()) return; // cancelled since (cancelPick())
-		std::vector<Panel*> panels = std::move(found->panels);
+		std::vector<Panel*> picks = std::move(found->panels);
 		pickResults_.erase(found);
-		done(std::move(panels));
+		done(std::move(picks));
 	});
 }
 
