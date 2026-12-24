@@ -38,4 +38,5 @@ Add `tools/<tool>.py` with `NAME` (as the strip shows it), `offered(app)`, `scen
 `common.KEYS`, and list the module in `tools/__init__.py`. `common.choose_tool()` and `common.leave()` choose the tool
 and leave it; `common.standard_checks()` adds the invariants every tool holds.
 
-Not checked: text drawn outside its box, and Cut out (the runner has the window, not the application a portal needs).
+Not checked: text drawn outside its box, and the portal Sculpt's Cut out opens (the runner has the window, not the
+application a portal needs, so Sculpt notes that it can't cut out there).

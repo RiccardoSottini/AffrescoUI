@@ -300,15 +300,15 @@ Session::~Session() { close(); }
 
 void Session::openTools(const Opened& opened, const Options& options, [[maybe_unused]] PortalCount& portalCount) {
 	lenses_ = openLenses(*screen_, *window_, opened, options);
-	sculpt_ = std::make_unique<Sculpt>(*screen_, *window_);
 	draw_ = std::make_unique<Draw>(*screen_, *window_);
 	forms_ = openForms(*screen_, *window_, opened, options);
 	style_ = std::make_unique<Style>(*screen_, *window_);
-#ifndef __EMSCRIPTEN__                // a browser tab has one window
+#ifndef __EMSCRIPTEN__        // a browser tab has one window
 	if(!options.file.empty()) // an app's, never the Launcher's (P7)
 		portals_ = openPortals(application_, *screen_, *window_, opened, options, portalCount);
 #endif
-	toolbox_ = std::make_unique<Toolbox>(*screen_, *window_, lenses_.get(), forms_.get(), portals_.get(), style_.get(),
+	sculpt_ = std::make_unique<Sculpt>(*screen_, *window_, portals_.get());
+	toolbox_ = std::make_unique<Toolbox>(*screen_, *window_, lenses_.get(), forms_.get(), style_.get(),
 	                                     toolboxFile(options.dataDir, opened.manifest.id, opened.location));
 	if(portals_) // reopened at their places once the loop runs, the app built
 		application_.post([this, alive = std::weak_ptr<bool>(alive_)] {
@@ -321,11 +321,11 @@ void Session::close() noexcept {
 	editorPort_.reset(); // the port file first, then the server with the screen
 #endif
 	toolbox_.reset(); // before the choosers it opens
+	sculpt_.reset();  // before the portals it cuts out into
 	portals_.reset(); // their portals before the screen, their windows before the main one they share
 	style_.reset();
 	forms_.reset();
 	draw_.reset();
-	sculpt_.reset();
 	lenses_.reset();
 	changes_.reset();
 	screen_.reset();

@@ -229,6 +229,19 @@ json withStateOf(json view, const json& document) {
 	return view;
 }
 
+/// How many of a revision's first operations put back what an earlier document held: an undo's, but for the
+/// operations it was given to run after it ("then").
+/// @param revision The revision.
+/// @param changes Its operations.
+/// @return Their count, or 0 for a revision that is no undo.
+std::size_t restoringOf(const json& revision, const json& changes) {
+	const auto undo = revision.find("undo");
+	if(undo == revision.end() || !undo->is_object() || !changes.is_array()) return 0;
+	const auto then = undo->find("then");
+	const std::size_t after = then != undo->end() && then->is_number_unsigned() ? then->get<std::size_t>() : 0U;
+	return after < changes.size() ? changes.size() - after : 0U;
+}
+
 } // namespace
 
 testing::StoreCount testing::lastStore() noexcept { return lastStoreCount(); }
@@ -433,9 +446,9 @@ const json& Repository::rewriteProgramEdit(const json& operation, const json& vi
 
 // Main's head's tree is kept (built_, committedBuilt_), so it isn't built again for each revision on it
 const json& Repository::treeOf(const json& document, json& storage) const {
-	const json* kept = &document == &document_                           ? &built_
+	const json* kept = &document == &document_                              ? &built_
 	                   : showsPreview() && &document == &committedDocument_ ? &committedBuilt_
-	                                                                     : nullptr;
+	                                                                        : nullptr;
 	if(!kept) return judged(document, storage);
 	const json& tree = kept->is_null() ? document : *kept;
 	if(verifyShortcuts_) {
@@ -513,14 +526,15 @@ void Repository::checkParent(const json& revision) const {
 }
 
 // "set" becomes "replace" or "add"; nodes added without an id get one, in the commit too, so history and diffs
-// always show it
-json Repository::normalise(json& op, const json& written, const json& view) const {
+// always show it. An undo's put nodes back as they were: one that had no id gets none, nor the id of the node it
+// takes the place of
+json Repository::normalise(json& op, const json& written, const json& view, bool names) const {
 	std::string kind = op.value("op", "");
 	if(kind == "set") {
 		kind = detail::locate(view, op["path"].get<std::string>()) ? "replace" : "add";
 		op["op"] = kind;
 	}
-	if((kind == "add" || kind == "replace") && op.contains("value") && op["path"].is_string())
+	if(names && (kind == "add" || kind == "replace") && op.contains("value") && op["path"].is_string())
 		rules_.nameNodes(view, op["path"].get<std::string>(), kind == "replace", op["value"]);
 
 	json stored = written;
@@ -557,7 +571,7 @@ void Repository::resolvePaths(json& op, const std::string& kind, const json& vie
 // One operation at a time, on the document as rules see it ("/state" is the live state), so "#id" paths find nodes
 // that earlier operations added or moved
 void Repository::applyPatch(const json& patch, Prepared& result, json& after, detail::RevisionBudget& budget,
-                            json& places) const {
+                            json& places, std::size_t restoring) const {
 	for(std::size_t i = 0; i < patch.size(); ++i) {
 		const std::string at = std::format("revision.patch[{}]", i);
 		json rewritten;
@@ -573,7 +587,7 @@ void Repository::applyPatch(const json& patch, Prepared& result, json& after, de
 		if(op.contains("path") && op["path"].is_string() && op["path"].get<std::string>().starts_with("/assets/") &&
 		   !after.contains("assets"))
 			after["assets"] = json::object();
-		result.patch.push_back(normalise(op, asWritten, after));
+		result.patch.push_back(normalise(op, asWritten, after, i >= restoring));
 		json place = {{"op", op.value("op", "")}};
 		for(const char* key : {"path", "from"})
 			if(op.contains(key)) place[key] = op[key];
@@ -627,7 +641,7 @@ Repository::Prepared Repository::prepare(const json& patch, const json& document
 	result.before = detail::view(document, state);
 	json after = result.before;
 	json places = json::array();
-	applyPatch(patch, result, after, budget, places);
+	applyPatch(patch, result, after, budget, places, options.restoring);
 	finishPrepared(result, document, after, places, options);
 	return result;
 }
@@ -752,7 +766,9 @@ std::optional<std::string> Repository::commit(const json& revision) {
 		checkParent(revision);
 		StagedBlobs staged(blobs_);
 		const json run = runOf(revision);
-		Prepared next = prepare(changesOf(revision, staged), mainDocument(), committedState(), {.keepUnchanged = true});
+		const json changes = changesOf(revision, staged);
+		Prepared next = prepare(changes, mainDocument(), committedState(),
+		                        {.keepUnchanged = true, .restoring = restoringOf(revision, changes)});
 		if(!run.is_null()) rules_.checkRun(next.after, run);
 		if(const Verdict verdict = evaluate(next.before, next.after, author, false);
 		   verdict.kind == Verdict::Kind::Deny)
@@ -849,7 +865,8 @@ RevisionResult Repository::submitRevision(const json& revision, bool alwaysRevie
 
 		checkParent(revision);
 		const json run = runOf(revision);
-		Prepared next = prepare(changes, mainDocument(), committedState(), {.keepUnchanged = true});
+		Prepared next = prepare(changes, mainDocument(), committedState(),
+		                        {.keepUnchanged = true, .restoring = restoringOf(revision, changes)});
 		if(!run.is_null()) rules_.checkRun(next.after, run);
 		const Verdict verdict = evaluate(next.before, next.after, author, true, run);
 

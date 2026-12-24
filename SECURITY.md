@@ -748,7 +748,7 @@ The person can cut a part of a running app out into a window of its own that flo
   person is pressing (`Engine::personPressing()`, `personRouting()`, `personStarted()`) count the app's own portal
   windows, the windows its host made for that app (`Engine::portalWindows`), and nothing else: no other app's window,
   peer, timer, agent or revision counts as the person.
-- **Only the person opens one.** The Toolbox's Cut out and Alt-drag are the person's own pointer, outside the app's
+- **Only the person opens one.** Sculpt's Cut out and Alt-drag are the person's own pointer or keys, outside the app's
   tree. An app's `portal` step is a control step: it runs only from the person's own click or key, like `openWindow`,
   and a revision can't add it or move it to another trigger. No timer, `onLoad`, watch, peer message, MCP tool, agent
   or revision opens a portal; when the app starts, its host reopens only those the person left open (`portals.json`,

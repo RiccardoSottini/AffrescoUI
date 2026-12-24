@@ -249,7 +249,6 @@ TEST_CASE("toolbox: with the strip open, Mod+C copies in a text field") {
 	auto& field = f.window->root().add<affresco::TextArea>();
 	field.setText("words");
 	f.window->setFocus(&field);
-	f.window->setToolOffered(Tool::Cut, true);
 	f.window->setToolboxOpen(true);
 	f.window->render();
 	field.selectAll(); // Mod+A would choose Ask: the strip's chords beat the text's while it is open
@@ -260,9 +259,8 @@ TEST_CASE("toolbox: with the strip open, Mod+C copies in a text field") {
 	CHECK(f.window->clipboardText() == "words");
 }
 
-TEST_CASE("toolbox: with the strip closed, Mod+C and Mod+V reach the app, even with Cut out offered") {
+TEST_CASE("toolbox: Mod+C and Mod+V reach the app, the strip open or closed: no tool is on C or V") {
 	Fixture f;
-	f.window->setToolOffered(Tool::Cut, true);
 	std::vector<Key> heard;
 	f.window->onKey.connect([&heard](const KeyEvent& event) {
 		if(event.action == Action::Press) heard.push_back(event.key);
@@ -271,10 +269,10 @@ TEST_CASE("toolbox: with the strip closed, Mod+C and Mod+V reach the app, even w
 	f.type(Key::V, command);
 	CHECK(heard == std::vector<Key>{Key::C, Key::V});
 	CHECK(f.tools.empty());
-	f.window->setToolboxOpen(true); // open, the same chords choose a tool and the app hears nothing of them
+	f.window->setToolboxOpen(true);
 	f.type(Key::C, command);
-	CHECK(heard.size() == 2);
-	CHECK(f.tools == std::vector<Tool>{Tool::Cut, Tool::Use}); // no listener points: Use again at once
+	CHECK(heard == std::vector<Key>{Key::C, Key::V, Key::C});
+	CHECK(f.tools.empty());
 }
 
 TEST_CASE("toolbox: with Sculpt on, the app hears none of the pointer, the keys or the characters") {
@@ -454,7 +452,7 @@ TEST_CASE("toolbox: a question has the keys first; the strip's keys wait for it"
 
 TEST_CASE("toolbox: the tools' names, icons and keys") {
 	using affresco::detail::toolKinds;
-	CHECK(toolKinds.size() == 8);
+	CHECK(toolKinds.size() == 7);
 	for(std::size_t index = 0; index < toolKinds.size(); ++index) // a tool's entry is at its value: tools only append
 		CHECK(static_cast<std::size_t>(std::to_underlying(toolKinds[index].tool)) == index);
 	CHECK(toolKinds[0].tool == Tool::Use);
@@ -464,16 +462,13 @@ TEST_CASE("toolbox: the tools' names, icons and keys") {
 	CHECK(toolKinds[3].key == Key::L);
 	CHECK(toolKinds[4].tool == Tool::Forms);
 	CHECK(toolKinds[4].key == Key::F);
-	CHECK_FALSE(toolKinds[4].offered); // a host offers it to an app with forms
-	CHECK(toolKinds[5].tool == Tool::Cut);
-	CHECK(toolKinds[5].key == Key::C);
-	CHECK_FALSE(toolKinds[5].offered); // a host offers it where it opens portals
-	CHECK(toolKinds[6].tool == Tool::Draw);
-	CHECK(toolKinds[6].key == Key::D);
-	CHECK_FALSE(toolKinds[6].offered); // a host offers it to an app whose assistant takes drawings
-	CHECK(toolKinds[7].tool == Tool::Style);
-	CHECK(toolKinds[7].key == Key::P);
-	CHECK_FALSE(toolKinds[7].offered); // a host offers it where it styles parts
+	CHECK_FALSE(toolKinds[4].offered);      // a host offers it to an app with forms
+	CHECK(toolKinds[5].tool == Tool::Draw); // Cut out is Sculpt's, on the haloed part (Mod+Enter)
+	CHECK(toolKinds[5].key == Key::D);
+	CHECK_FALSE(toolKinds[5].offered); // a host offers it to an app whose assistant takes drawings
+	CHECK(toolKinds[6].tool == Tool::Style);
+	CHECK(toolKinds[6].key == Key::P);
+	CHECK_FALSE(toolKinds[6].offered); // a host offers it where it styles parts
 	for(const affresco::detail::ToolKind& kind : toolKinds) CHECK_FALSE(kind.icon.empty());
 }
 

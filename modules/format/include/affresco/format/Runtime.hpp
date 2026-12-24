@@ -80,6 +80,15 @@ struct UpdateStatistics {
 	std::optional<MorphCause> morphCause{};
 };
 
+/// What became of a Sculpt gesture on a repeat's row (Runtime::sculptRow()).
+struct RowSculpt {
+	bool row = false;     ///< The panel is a repeat's row: else nothing was tried, and the gesture is the document's.
+	bool written = false; ///< The list or its records were written.
+	bool ask = false;     ///< Not written because only the app's own code can change it: a request for the assistant.
+	/// Written: what, for the person ("moved card 'Fix login' to place 1 (its list)"); else why not, or the request.
+	std::string text{};
+};
+
 /// Brings a screen document to life: builds it into panels, keeps them in line with it, and runs actions.
 ///
 /// The document and the state come from a VersionControl (which must outlive the runtime). The runtime observes it:
@@ -352,6 +361,16 @@ public:
 	/// @param panel A panel of the window, or nullptr.
 	/// @return It, an ancestor, or nullptr if none.
 	[[nodiscard]] Panel* partOf(Panel* panel) const;
+	/// Moves the item a repeat's row shows to another place of its list, or takes it out, as the app's own steps do
+	/// (as a lens writes): a `set` of the whole list when it lies in the state; for stored records, an `update` of
+	/// the field that orders them (order, position, rank or index, when the rows are shown in its order) or a
+	/// `delete`. The template is left as written. Only the person's Sculpt gesture calls it.
+	/// @param row A panel a repeat built, a part partOf() gave.
+	/// @param before The row it goes before, or nullptr.
+	/// @param after The row it goes after, when @p before is nullptr.
+	/// @param remove Whether to take it out instead.
+	/// @return What became of it.
+	RowSculpt sculptRow(Panel& row, const Panel* before, const Panel* after, bool remove);
 	/// The record of a part, as a pick makes one (SCREEN_FORMAT.md, "Pointing at a node"), not added to picks().
 	/// @param panel A panel of the window, a part partOf() gave.
 	/// @return The record, or null if no node built it.

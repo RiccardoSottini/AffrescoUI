@@ -4,7 +4,8 @@
 /// hidden on close while the app keeps running, "Open the app", the last portal ending the app, and the limits.
 
 #include "../../../apps/host/Portals.hpp"
-#include "../../../apps/host/Toolbox.hpp"
+#include "../../../apps/host/Sculpt.hpp"
+#include "window/Toolboxing.hpp"
 
 #include <affresco/affresco.hpp>
 
@@ -18,6 +19,7 @@
 
 using affresco::Action;
 using affresco::json;
+using affresco::Key;
 using affresco::Mods;
 using affresco::MouseButton;
 using affresco::Panel;
@@ -29,6 +31,8 @@ using affresco::Vec2;
 // throws, failing the test
 
 namespace {
+
+constexpr int command = affresco::detail::commandModifier; ///< The command modifier's bit.
 
 /// A folder of its own for a test's files, removed when it goes.
 struct Folder {
@@ -144,6 +148,14 @@ struct Player {
 		main.routeMouseButton({MouseButton::Left, Action::Release, Mods{0x0004}, {at.x + by.x, at.y + by.y}});
 	}
 
+	/// Presses and lets go of a key.
+	/// @param key The key.
+	/// @param mods The modifiers.
+	void type(affresco::Key key, int mods) {
+		main.routeKey({key, 0, Action::Press, Mods{mods}});
+		main.routeKey({key, 0, Action::Release, Mods{mods}});
+	}
+
 	/// A click of the person's at a point.
 	/// @param at Where.
 	void click(Vec2 at) {
@@ -254,17 +266,21 @@ TEST_CASE(
 	CHECK_FALSE(player.screen.portalPartAt(nullptr).has_value());
 }
 
-TEST_CASE("portals host: Cut out is offered with the app's portals, and points at a part") {
+TEST_CASE("portals host: Sculpt offers Cut out on its bar with the app's portals, and only then") {
 	Player player;
+	const Vec2 at = corner(player.panel("transport"));
 	{
-		const host::Toolbox toolbox(player.screen, player.main, nullptr);
-		CHECK_FALSE(player.main.toolOffered(Tool::Cut));
+		const host::Sculpt sculpt(player.screen, player.main);
+		player.main.setTool(Tool::Sculpt);
+		player.main.routeMouseMove(at);
+		player.type(Key::Enter, command); // nothing to cut out into: the note says so
+		CHECK(player.portals->places().empty());
+		player.main.setTool(Tool::Use);
 	}
-	const host::Toolbox toolbox(player.screen, player.main, nullptr, nullptr, &*player.portals);
-	CHECK(player.main.toolOffered(Tool::Cut));
-	player.main.setTool(Tool::Cut);
-	CHECK(player.main.picking());
-	CHECK(player.main.tool() == Tool::Cut);
+	const host::Sculpt sculpt(player.screen, player.main, &*player.portals);
+	player.main.setTool(Tool::Sculpt);
+	player.main.routeMouseMove(at);
+	CHECK(player.main.sculptedPart() == &player.panel("transport"));
 }
 
 TEST_CASE("portals host: an Alt-press on a part whose press is the app's starts no cut") {
@@ -275,21 +291,20 @@ TEST_CASE("portals host: an Alt-press on a part whose press is the app's starts 
 	CHECK(player.state("n") == 1); // the press was the app's
 }
 
-TEST_CASE("portals host: Cut out opens a portal exactly over the part") {
+TEST_CASE("portals host: Sculpt's Cut out (Mod+Enter) opens a portal exactly over the part") {
 	Player player;
-	const host::Toolbox toolbox(player.screen, player.main, nullptr, nullptr, &*player.portals);
-	player.main.setTool(Tool::Cut);
+	const host::Sculpt sculpt(player.screen, player.main, &*player.portals);
+	player.main.setTool(Tool::Sculpt);
 	const Vec2 at = corner(player.panel("transport"));
 	player.main.routeMouseMove(at);
-	player.main.routeMouseButton({MouseButton::Left, Action::Press, Mods{}, at});
-	player.main.routeMouseButton({MouseButton::Left, Action::Release, Mods{}, at});
+	player.type(Key::Enter, command);
 	INFO(player.portals->error());
 	const std::vector<host::PortalPlace> places = player.portals->places();
 	REQUIRE(places.size() == 1);
 	CHECK(places[0].spec.address == "#transport");
 	CHECK(places[0].size == Vec2{200.0f, 60.0f});
 	CHECK(player.count.open == 1);
-	CHECK(player.main.tool() == Tool::Use);
+	CHECK(player.main.tool() == Tool::Sculpt); // the person goes on sculpting
 	REQUIRE(player.screen.portals().size() == 1);
 	CHECK(player.screen.portals()[0].spec.address == "#transport");
 }

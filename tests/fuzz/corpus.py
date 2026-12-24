@@ -475,7 +475,7 @@ def portals_seeds():
     """Scripts for the portals target (tests/fuzz/portals.cpp): over its built-in app, portals of a plain part, of
     rows known by `id` and by `ref`, of a component's use and of a list with no identity, under list changes (sort,
     insert, remove, move between lists) and revisions that move, wrap, delete and restore their parts; and the
-    templates' screens, with portals on their first ids."""
+    templates' screens, with portals on their first ids; and the person's Sculpt gestures among them."""
     card = {"open": ["#counter"]}
     row = {"open": ["#task", "b", [140, 22]]}
     ticket = {"open": ["#ticket", "T-2", [140, 22]]}
@@ -497,6 +497,17 @@ def portals_seeds():
          {"restore": 1}, {"wait": 300}],
         [{"close": 0}, row, {"revision": {"author": "user", "set": {"/state/todo": []}}}, {"wait": 16},
          {"revision": {"author": "user", "set": {"/state/todo": [{"id": "b", "title": "Back", "n": 9}]}}}],
+        # The person's Sculpt gestures beside portals: moves among siblings and into another container, removals
+        # (some refused), tucks, a free placement and a resize, some undone at once
+        [card, {"sculpt": [0, "#counter"], "to": 1}, {"sculpt": [0, "#done"], "into": "header", "to": 0, "then": 1},
+         {"sculpt": [3, "#tags"]}, {"sculpt": [3, "#root"]}, {"sculpt": [1, "#counter"]}, {"sculpt": [2, "#counter"]},
+         {"sculpt": [5, "#done"], "box": [0, 0, 200, 40], "then": 1}, {"sculpt": [4, "#tags"], "box": [10, 10, 60, 20]},
+         {"undo": 1}, {"close": 0}],
+        [row, ticket, {"sculpt": [0, "#task"], "to": 2}, {"sculpt": [3, "#ticket"], "then": 1},
+         {"sculpt": [0, "#tickets"], "into": "lists", "to": 0}, {"sculpt": [0, 3, 5], "into": 2}, {"wait": 16}],
+        # A part put away while its portal is open is still the whole of its portal's
+        [card, {"sculpt": [1, "#counter"]}, {"wait": 16}, {"sculpt": [2, "#counter"]}, {"sculpt": [1, "#counter"]},
+         {"open": ["#counter"]}, {"undo": 1}],
     ]
     seeds = [compact({"steps": steps}).encode() for steps in scripts]
     for path in templates("*.screen.json")[:6]:
@@ -1584,7 +1595,7 @@ def screen_targets(words):
                                                       "lensItems", "lensSet", "lensOf", "lensItem"]),
         ("portals", portals_seeds(), words["layout"] + ["steps", "screen", "open", "close", "action", "event",
                                                         "revision", "move", "wrap", "delete", "undo", "restore",
-                                                        "wait", "\"#task\"", "\"#ticket\"", "\"#counter\""]),
+                                                        "wait", "sculpt", "to", "into", "box", "then", "\"#task\"", "\"#ticket\"", "\"#counter\""]),
         ("forms", forms_seeds(), words["layout"] + ["steps", "screen", "revision", "action", "event", "width",
                                                     "height", "form", "drop", "pin", "wait", "when", "node",
                                                     "\"auto\"", "\"full\"", "\"tile\"", "\"mini\"",

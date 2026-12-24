@@ -1,0 +1,33 @@
+{
+	"$schema": "../../../schema/affrescoui-scenarios.schema.json",
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"note": "Sculpt, the one hand tool, on a Lisp screen made for the check: the halo's bar, a drag into another column, and the resize handles of a part whose width the document writes. The check has no host, so what is drawn is the window's side: no gesture lands.",
+	"screens": "../screens",
+	"scenarios": [
+		{
+			"name": "sculpt-hand-lisp",
+			"screen": "sculpt-hand.screen.lisp",
+			"note": "Sculpt on (Mod+T, Mod+S, the strip closed); the halo on Save with its bar (the name, Put away, Remove); Write pressed and dragged into the other column, under Ship, its insertion line shown there; Escape drops the drag; the halo on the sidebar, 180 wide as written, with its handles on its edges and corners",
+			"steps": [
+				{"wait": 16},
+				{"key": "mod+t"},
+				{"key": "mod+s"},
+				{"key": "mod+t", "note": "the strip closes; Sculpt stays on"},
+				{"move": [52, 24], "note": "over Save"},
+				{"wait": 16},
+				{"expect": {"image": "bar"}},
+				{"press": [254, 90], "note": "Write, in the first column"},
+				{"move": [300, 120]},
+				{"move": [474, 132], "note": "into the second column, under Ship"},
+				{"wait": 16},
+				{"expect": {"image": "drop-line"}},
+				{"key": "escape", "note": "the drag under way is dropped: nothing moves"},
+				{"release": [474, 132]},
+				{"move": [90, 250], "note": "over the sidebar, below its buttons"},
+				{"wait": 16},
+				{"expect": {"image": "handles"}}
+			]
+		}
+	]
+}

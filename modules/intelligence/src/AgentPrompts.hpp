@@ -37,7 +37,7 @@ extern const char* const formRules;
 /// How to add a form to a program: a `defform` definition, in place of formRules.
 extern const char* const programFormRules;
 
-/// What portals are (SCREEN_FORMAT.md, "Portals"): the person's, opened with the Toolbox's Cut out or an app's own
+/// What portals are (SCREEN_FORMAT.md, "Portals"): the person's, opened with Sculpt's Cut out or an app's own
 /// `portal` step, never by an agent, and never in what an agent reads.
 extern const char* const portalRules;
 

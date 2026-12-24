@@ -1,9 +1,11 @@
 /// @file
 /// The seams of portals: Screen::openPortal() refuses a part that isn't there and says why, and opens one that is;
-/// Tool::Cut is declared but not offered, a second window asked for with WindowOptions shares the first one's font,
-/// and the person's own input means what it meant (the checks now ask Engine::personPressing() and its two neighbours).
+/// Cut out is Sculpt's, with no tool of its own, a second window asked for with WindowOptions shares the first one's
+/// font, and the person's own input means what it meant (the checks now ask Engine::personPressing() and its two
+/// neighbours).
 
 #include "Headless.hpp"
+#include "window/Toolboxing.hpp"
 
 #include <affresco/affresco.hpp>
 
@@ -112,12 +114,12 @@ TEST_CASE("portals: openPortal refuses a part that isn't there and opens one tha
 	CHECK(asked.empty()); // no step asks for one yet
 }
 
-TEST_CASE("portals: Tool::Cut is declared but not offered, so choosing it keeps Use") {
+TEST_CASE("portals: the Toolbox has no tool of its own for Cut out: it is Sculpt's, and no chord is on C") {
 	const ManualClock clock;
 	const std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock);
-	CHECK_FALSE(window->toolOffered(Tool::Cut));
-	window->setTool(Tool::Cut);
-	CHECK(window->tool() == Tool::Use);
+	for(const affresco::detail::ToolKind& kind : affresco::detail::toolKinds) CHECK(kind.key != affresco::Key::C);
+	window->setTool(Tool::Sculpt);
+	CHECK(window->tool() == Tool::Sculpt);
 }
 
 TEST_CASE("portals: the person's own input is what it was: a press, never a timer, and the host's code only starts") {

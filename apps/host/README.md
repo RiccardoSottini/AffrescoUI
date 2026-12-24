@@ -71,18 +71,18 @@ goes when the preview ends ([`Draw.cpp`](Draw.cpp), `Screen::sketchFor()`). The 
 the state or a request. A gesture Sculpt can't make a plain edit goes to the assistant (`assistant.start`) with its
 parts kept as the engine's own picks (`Screen::keepPick()`), which show as chips and go with the request.
 
-A part of an app can be cut out into a portal ([`Portals.cpp`](Portals.cpp)): the Toolbox's Cut out (Mod+T, then Mod+C)
-lets the person point at a part, the nearest one with an `id` (inside a list, the row, which follows its item by its
-`id` or `ref`), and Alt-drag on a part that takes no press itself (no `onClick`, `onPress`, drag or control in the way)
-does the same, the portal following the pointer until the release. The part opens live in a borderless window exactly
-over it, above other apps' windows until its pin is turned off, with a frame showing the app's name and the part's, the
-pin, *Open the app* and Close. Portals are the person's: kept in `<data folder>/apps/<id>/portals.json` (where, which
-item, the window's place and size, the pin), written as they open, are dragged, resize, pin and close, and as the app
-ends, and reopened at their places with the app; a damaged file, or one over 16 KiB, is ignored. No peer, agent or
-document opens one, and the pictures drawn for them never show one. While portals are open, closing the app's window
-hides it: the app, its timers and its sound keep running, and *Open the app*, the Dock icon or the Launcher show it
-again. When the last portal closes with the window hidden, the app ends; Quit ends everything. An app has at most 8
-portals, the process 24, each at least 48×32 units. The Launcher has none.
+A part of an app can be cut out into a portal ([`Portals.cpp`](Portals.cpp)): Sculpt's Cut out (its bar's button, or
+Mod+Enter, on the haloed part, and a drag past the window's edge) takes a part, the nearest one with an `id` (inside a
+list, the row, which follows its item by its `id` or `ref`), and Alt-drag on a part that takes no press itself (no
+`onClick`, `onPress`, drag or control in the way) does the same, the portal following the pointer until the release. The
+part opens live in a borderless window exactly over it, above other apps' windows until its pin is turned off, with a
+frame showing the app's name and the part's, the pin, *Open the app* and Close. Portals are the person's: kept in `<data
+folder>/apps/<id>/portals.json` (where, which item, the window's place and size, the pin), written as they open, are
+dragged, resize, pin and close, and as the app ends, and reopened at their places with the app; a damaged file, or one
+over 16 KiB, is ignored. No peer, agent or document opens one, and the pictures drawn for them never show one. While
+portals are open, closing the app's window hides it: the app, its timers and its sound keep running, and *Open the app*,
+the Dock icon or the Launcher show it again. When the last portal closes with the window hidden, the app ends; Quit ends
+everything. An app has at most 8 portals, the process 24, each at least 48×32 units. The Launcher has none.
 
 The app may use nothing its `app.json` declares (origins, folders, programs, sound, the assistant) until the person
 allows it. The host asks in a window of its own

@@ -6,6 +6,7 @@
 #include "Headless.hpp"
 #include "../../../apps/host/Sculpt.hpp"
 #include "window/Sculpting.hpp"
+#include "window/Toolboxing.hpp"
 
 #include <affresco/affresco.hpp>
 
@@ -16,6 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <fstream>
 #include <memory>
 #include <optional>
@@ -43,8 +45,9 @@ using affresco::detail::SculptLayer;
 
 namespace {
 
-constexpr int shiftKey = 0x0001; ///< Mods::shift()'s bit.
-constexpr int altKey = 0x0004;   ///< Mods::alt()'s bit.
+constexpr int shiftKey = 0x0001;                              ///< Mods::shift()'s bit.
+constexpr int altKey = 0x0004;                                ///< Mods::alt()'s bit.
+constexpr int commandKey = affresco::detail::commandModifier; ///< The command key's bit: Cmd on Apple, else Ctrl.
 
 /// The centre of a rectangle.
 /// @param rect The rectangle.
@@ -75,6 +78,8 @@ struct Fixture {
 	/// Builds the tree, lays it out and starts sculpting.
 	/// @return The mode's id.
 	std::uint64_t build() {
+		window->setDefaultFont( // the bar's buttons fit their text, as in an app
+		    affresco::Font::load(std::filesystem::path(AFFRESCOUI_FONTS_DIR) / "Roboto-Regular.ttf", 14.0f));
 		row->setId("row");
 		row->setPosition(px(10.0f), px(10.0f));
 		row->setSize(px(380.0f), px(80.0f));
@@ -113,9 +118,11 @@ struct Fixture {
 	}
 
 	/// Starts sculpting: a panel with an id is a part.
+	/// @param traits What each part lets the person do; empty for the window's default.
 	/// @return Its id.
-	std::uint64_t start() {
+	std::uint64_t start(std::function<affresco::SculptTraits(Panel&)> traits = {}) {
 		SculptOptions options;
+		options.traits = std::move(traits);
 		options.part = [](Panel* panel) {
 			for(; panel; panel = panel->parent())
 				if(!panel->id().empty()) return panel;
@@ -123,6 +130,38 @@ struct Fixture {
 		};
 		return window->sculpt(std::move(options),
 		                      [this](const SculptGesture& gesture) { gestures.push_back(gesture); });
+	}
+
+	/// Sculpts again, the parts telling what they let the person do: the row and the column lay out parts ("row",
+	/// "column"), and so does any other part named "empty-..." (a column); each item may be cut out; b's size is the
+	/// document's to write; d and e are placed by their parent's offsets.
+	void withTraits() {
+		window->endSculpt(id);
+		id = start([this](Panel& panel) {
+			affresco::SculptTraits traits{.name = panel.id(), .cuttable = &panel != row && &panel != column};
+			if(&panel == row || &panel == column || panel.id().starts_with("empty")) {
+				traits.holds = true;
+				traits.kind = &panel == row ? "row" : "column";
+				traits.cuttable = false;
+			}
+			traits.width = traits.height = &panel == b;
+			traits.placed = &panel == d || &panel == e;
+			return traits;
+		});
+	}
+
+	/// The actions the halo's bar offers, read along its middle from left to right.
+	/// @return Them, each once, in order.
+	[[nodiscard]] std::vector<SculptAction> barActions() const {
+		const SculptLayer& shown = layer();
+		std::vector<SculptAction> actions;
+		const Rect bar = shown.bar().screenBounds();
+		for(int step = 0; bar.left + static_cast<float>(step) < bar.right; ++step) {
+			const float x = bar.left + static_cast<float>(step);
+			const std::optional<SculptAction> action = shown.barActionAt({x, centre(bar).y}, false);
+			if(action && (actions.empty() || actions.back() != *action)) actions.push_back(*action);
+		}
+		return actions;
 	}
 
 	/// The centre of a part, in the window.
@@ -186,6 +225,15 @@ TEST_CASE("sculpt: the halo goes on the part under the pointer, its siblings fai
 	CHECK(f.window->sculptedPart() == nullptr);
 	CHECK_FALSE(f.layer().halo().isShown());
 	CHECK(f.layer().outlined() == 0);
+
+	// The Toolbox's corner mark is the window's, not a part: over it, the halo stays where it was
+	f.window->setTool(affresco::Tool::Sculpt);
+	REQUIRE(f.window->toolMark() != nullptr);
+	f.window->render();
+	f.window->routeMouseMove(Fixture::at(*f.b));
+	REQUIRE(f.window->sculptedPart() == f.b);
+	f.window->routeMouseMove(centre(f.window->toolMark()->screenBounds()));
+	CHECK(f.window->sculptedPart() == f.b);
 }
 
 TEST_CASE("sculpt: the grip sits on the axis the parent lays its parts out on") {
@@ -293,7 +341,7 @@ TEST_CASE("sculpt: Shift+drag paints over parts, and the release tucks them") {
 	CHECK(f.gestures.size() == 2);
 }
 
-TEST_CASE("sculpt: Delete tucks the halo's part, Alt+arrows move it, and Tab moves the halo") {
+TEST_CASE("sculpt: Shift+Delete tucks the halo's part, Alt+arrows move it, and Tab moves the halo") {
 	Fixture f;
 	f.window->routeMouseMove(Fixture::at(*f.b));
 	f.type(Key::Right, altKey);
@@ -307,21 +355,192 @@ TEST_CASE("sculpt: Delete tucks the halo's part, Alt+arrows move it, and Tab mov
 	CHECK(f.gestures[1].toIndex == 0);
 	CHECK(f.gestures[1].before == f.a);
 	f.type(Key::Right); // without Alt: nothing
-	f.type(Key::Delete);
+	f.type(Key::Delete, shiftKey);
 	REQUIRE(f.gestures.size() == 3);
 	CHECK(f.gestures[2].action == SculptAction::Tuck);
 	CHECK(f.gestures[2].parts == std::vector<Panel*>{f.b});
 
 	f.window->routeMouseMove(Fixture::at(*f.a));
-	f.type(Key::Left, altKey); // the first already
+	f.type(Key::Left, altKey); // the first already, and the note says so
 	CHECK(f.gestures.size() == 3);
+	CHECK(f.layer().note().text() == "Already first in its row."); // a parent with no kind is named by its axis
 	f.type(Key::Tab);
 	CHECK(f.window->sculptedPart() == f.b);
 	f.type(Key::Tab, shiftKey);
 	f.type(Key::Tab, shiftKey);
 	CHECK(f.window->sculptedPart() == f.row);
-	f.type(Key::Backspace); // the top part: never tucked
+	f.type(Key::Backspace); // the top part: never removed, and the note says why
 	CHECK(f.gestures.size() == 3);
+	CHECK_FALSE(f.layer().note().text().empty());
+}
+
+TEST_CASE("sculpt: the halo's bar offers Put away, Remove and, where it can be, Cut out; its presses act") {
+	Fixture f;
+	f.window->routeMouseMove(Fixture::at(*f.b));
+	REQUIRE(f.layer().bar().isShown());
+	CHECK(f.layer().bar().accessibleLabel() == "Sculpt");
+	CHECK(f.barActions() == std::vector<SculptAction>{SculptAction::Tuck, SculptAction::Remove});
+	f.type(Key::Enter, commandKey); // no Cut out here
+	CHECK(f.gestures.empty());
+	CHECK(f.layer().note().text() == "This part can't be cut out.");
+
+	f.withTraits();
+	f.window->routeMouseMove(Fixture::at(*f.b));
+	const std::vector<SculptAction> offered = f.barActions();
+	CHECK(offered == std::vector<SculptAction>{SculptAction::Tuck, SculptAction::Remove, SculptAction::CutOut});
+	const Rect bar = f.layer().bar().screenBounds();
+	for(int step = 0; bar.left + static_cast<float>(step) < bar.right; ++step) { // a press on Remove removes
+		const float x = bar.left + static_cast<float>(step);
+		if(f.layer().barActionAt({x, centre(bar).y}, false) == SculptAction::Remove) {
+			f.window->routeMouseButton({MouseButton::Left, Action::Press, Mods{}, {x, centre(bar).y}});
+			f.window->routeMouseButton({MouseButton::Left, Action::Release, Mods{}, {x, centre(bar).y}});
+			break;
+		}
+	}
+	REQUIRE(f.gestures.size() == 1);
+	CHECK(f.gestures[0].action == SculptAction::Remove);
+	CHECK(f.gestures[0].parts == std::vector<Panel*>{f.b});
+	f.type(Key::Delete);
+	f.type(Key::Enter, commandKey);
+	REQUIRE(f.gestures.size() == 3);
+	CHECK(f.gestures[1].action == SculptAction::Remove);
+	CHECK(f.gestures[2].action == SculptAction::CutOut);
+	CHECK(f.gestures[2].at.x == doctest::Approx(f.b->screenBounds().left));
+	CHECK(f.gestures[2].at.y == doctest::Approx(f.b->screenBounds().top));
+
+	f.drag(Fixture::at(*f.a), {Fixture::at(*f.a).x, -40.0f}); // past the window's top edge: cut out there
+	REQUIRE(f.gestures.size() == 4);
+	CHECK(f.gestures[3].action == SculptAction::CutOut);
+	CHECK(f.gestures[3].parts == std::vector<Panel*>{f.a});
+	f.window->routeMouseMove({f.row->screenBounds().right - 2.0f, 15.0f}); // a part with no parent part has none
+	REQUIRE(f.window->sculptedPart() == f.row);
+	CHECK_FALSE(f.layer().bar().isShown());
+}
+
+TEST_CASE("sculpt: a drag over another row or column shows where it lands there; an empty one lights up") {
+	Fixture f;
+	Panel& empty = f.window->root().add<Panel>();
+	empty.setId("empty-shelf");
+	empty.setPosition(px(150.0f), px(110.0f));
+	empty.setSize(px(200.0f), px(80.0f));
+	f.window->render();
+	f.withTraits();
+	const Vec2 between{60.0f, (f.d->screenBounds().bottom + f.e->screenBounds().top) / 2.0f}; // between d and e
+	f.window->routeMouseMove(Fixture::at(*f.a));
+	f.window->routeMouseButton({MouseButton::Left, Action::Press, Mods{}, Fixture::at(*f.a)});
+	f.window->routeMouseMove({60.0f, 100.0f});
+	f.window->routeMouseMove(between);
+	REQUIRE(f.layer().dropLine().isShown());
+	const Rect line = f.layer().dropLine().screenBounds();
+	CHECK(line.right - line.left > line.bottom - line.top); // across the column
+	CHECK_FALSE(f.layer().target().isShown());
+	f.window->routeMouseButton({MouseButton::Left, Action::Release, Mods{}, between});
+	REQUIRE(f.gestures.size() == 1);
+	CHECK(f.gestures[0].action == SculptAction::Move);
+	CHECK(f.gestures[0].into == f.column);
+	CHECK(f.gestures[0].toIndex == 1);
+	CHECK(f.gestures[0].before == f.e);
+	CHECK(f.gestures[0].after == f.d);
+
+	const Vec2 shelf = Fixture::at(empty);
+	f.window->routeMouseMove(Fixture::at(*f.c));
+	f.window->routeMouseButton({MouseButton::Left, Action::Press, Mods{}, Fixture::at(*f.c)});
+	f.window->routeMouseMove(shelf); // one move: the frame after it shows the target it chose, not the one before
+	CHECK(f.layer().target().isShown());
+	CHECK_FALSE(f.layer().dropLine().isShown());
+	f.window->routeMouseButton({MouseButton::Left, Action::Release, Mods{}, shelf});
+	REQUIRE(f.gestures.size() == 2);
+	CHECK(f.gestures[1].into == &empty);
+	CHECK(f.gestures[1].toIndex == 0);
+	CHECK_FALSE(f.layer().target().isShown());
+}
+
+TEST_CASE("sculpt: Alt+Shift+arrows move the part into the next or previous container of its kind") {
+	Fixture f;
+	Panel& empty = f.window->root().add<Panel>();
+	empty.setId("empty-shelf");
+	empty.setPosition(px(150.0f), px(110.0f));
+	empty.setSize(px(200.0f), px(80.0f));
+	f.window->render();
+	f.withTraits();
+	f.window->routeMouseMove({Fixture::at(*f.d).x, Fixture::at(*f.d).y + 20.0f});
+	REQUIRE(f.window->sculptedPart() == f.d);
+	f.type(Key::Right, altKey | shiftKey);
+	REQUIRE(f.gestures.size() == 1);
+	CHECK(f.gestures[0].action == SculptAction::Move);
+	CHECK(f.gestures[0].into == &empty);
+	CHECK(f.gestures[0].toIndex == 0);
+	f.type(Key::Left, altKey | shiftKey); // no column before its own
+	CHECK(f.gestures.size() == 1);
+	CHECK(f.layer().note().text() == "No earlier column to move it into.");
+	f.window->routeMouseMove(Fixture::at(*f.b));
+	f.type(Key::Down, altKey | shiftKey); // no other row
+	CHECK(f.gestures.size() == 1);
+	CHECK(f.layer().note().text() == "No later row to move it into.");
+}
+
+TEST_CASE("sculpt: handles show only where the size is the document's; a drag of one resizes, Shift keeps the ratio") {
+	Fixture f;
+	f.withTraits();
+	f.window->routeMouseMove(Fixture::at(*f.a));
+	CHECK(f.layer().handled() == 0); // its size is its content's
+	f.window->routeMouseMove(Fixture::at(*f.b));
+	REQUIRE(f.layer().handled() == 8);
+	const Rect box = f.b->screenBounds();
+	const Vec2 right{box.right - 2.0f, centre(box).y}; // on the right edge's handle, inside the part
+	f.drag(right, {right.x + 30.0f, right.y + 7.0f});
+	REQUIRE(f.gestures.size() == 1);
+	CHECK(f.gestures[0].action == SculptAction::Resize);
+	CHECK(f.gestures[0].parts == std::vector<Panel*>{f.b});
+	CHECK(f.gestures[0].width);
+	CHECK_FALSE(f.gestures[0].height);
+	CHECK(f.gestures[0].box.right - f.gestures[0].box.left == doctest::Approx(130.0f));
+	CHECK(f.gestures[0].box.bottom - f.gestures[0].box.top == doctest::Approx(60.0f));
+	CHECK(f.gestures[0].room.x == doctest::Approx(380.0f)); // its parent's size
+	const Vec2 corner{box.right - 2.0f, box.bottom - 2.0f};
+	f.drag(corner, {corner.x + 50.0f, corner.y + 6.0f}, shiftKey); // the ratio kept: 150 by 90
+	REQUIRE(f.gestures.size() == 2);
+	CHECK(f.gestures[1].width);
+	CHECK(f.gestures[1].height);
+	CHECK(f.gestures[1].box.right - f.gestures[1].box.left == doctest::Approx(150.0f));
+	CHECK(f.gestures[1].box.bottom - f.gestures[1].box.top == doctest::Approx(90.0f));
+	f.drag(right, {right.x + 1.0f, right.y}); // too short to be a drag
+	CHECK(f.gestures.size() == 2);
+}
+
+TEST_CASE("sculpt: a part its parent places by offsets goes anywhere, snapping to edges unless Shift is held") {
+	Fixture f;
+	f.withTraits();
+	const Vec2 from = Fixture::at(*f.d);
+	f.window->routeMouseMove(from);
+	f.window->routeMouseButton({MouseButton::Left, Action::Press, Mods{}, from});
+	f.window->routeMouseMove({from.x - 4.0f, from.y + 20.0f});
+	f.window->routeMouseMove({from.x - 7.0f, from.y + 33.0f}); // 3 from the column's left edge: it snaps there
+	CHECK(f.layer().guided() >= 1);
+	CHECK_FALSE(f.layer().dropLine().isShown());
+	f.window->routeMouseButton({MouseButton::Left, Action::Release, Mods{}, {from.x - 7.0f, from.y + 33.0f}});
+	REQUIRE(f.gestures.size() == 1);
+	CHECK(f.gestures[0].action == SculptAction::Place);
+	CHECK(f.gestures[0].parts == std::vector<Panel*>{f.d});
+	CHECK(f.gestures[0].box.left == doctest::Approx(0.0f));
+	CHECK(f.gestures[0].box.top == doctest::Approx(43.0f));
+	CHECK(f.gestures[0].room.x == doctest::Approx(120.0f));
+	CHECK(f.gestures[0].room.y == doctest::Approx(180.0f));
+	f.window->routeMouseButton({MouseButton::Left, Action::Press, Mods{}, from}); // Shift held in the drag: no snap
+	f.window->routeMouseMove({from.x - 4.0f, from.y + 20.0f});
+	f.window->routeKey({Key::LeftShift, 0, Action::Press, Mods{shiftKey}});
+	f.window->routeMouseMove({from.x - 7.0f, from.y + 33.0f});
+	f.window->routeMouseButton({MouseButton::Left, Action::Release, Mods{shiftKey}, {from.x - 7.0f, from.y + 33.0f}});
+	f.window->routeKey({Key::LeftShift, 0, Action::Release, Mods{}});
+	REQUIRE(f.gestures.size() == 2);
+	CHECK(f.gestures[1].action == SculptAction::Place);
+	CHECK(f.gestures[1].box.left == doctest::Approx(3.0f));                       // where it was let go
+	f.window->routeMouseButton({MouseButton::Left, Action::Press, Mods{}, from}); // out and back: no gesture, a note
+	f.window->routeMouseMove({from.x + 30.0f, from.y});
+	f.window->routeMouseMove(from);
+	f.window->routeMouseButton({MouseButton::Left, Action::Release, Mods{}, from});
+	CHECK(f.gestures.size() == 2);
+	CHECK(f.layer().note().text() == "It stays where it was.");
 }
 
 TEST_CASE("sculpt: the screen hears no input while it is on, and pressKey() makes no gesture") {
@@ -630,11 +849,11 @@ TEST_CASE("sculpt: the halo drawn over a screen") {
 		return std::array<int, 3>{pixels[index], pixels[index + 1U], pixels[index + 2U]};
 	};
 	const Rect part = two.screenBounds();
-	const std::array<int, 3> edge = pixel({(part.left + part.right) / 2.0f, part.top + 0.5f}); // the halo
-	CHECK(edge[2] > edge[1] + 60); // violet: more blue than green
+	const std::array<int, 3> edge = pixel({part.left + 25.0f, part.top + 0.5f}); // the halo, between two handles
+	CHECK(edge[2] > edge[1] + 60);                                               // violet: more blue than green
 	CHECK(edge[0] > edge[1] + 30);
-	const std::array<int, 3> grip = pixel({part.left, (part.top + part.bottom) / 2.0f}); // the grip on its left edge
-	CHECK(grip == edge);
+	const std::array<int, 3> handle = pixel({part.left, (part.top + part.bottom) / 2.0f}); // its width's, no grip
+	CHECK(handle == std::array<int, 3>{255, 255, 255});
 
 	// The pictures, to look at: the halo, then a drag of "two" past "three" with its drop line
 	const std::filesystem::path folder = std::filesystem::temp_directory_path();

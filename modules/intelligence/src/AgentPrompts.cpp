@@ -108,7 +108,7 @@ const char* const formRules =
     "\"note\": \"what it is for\", \"node\": {...}}, a panel filling the window that reads the same state and runs "
     "the same actions. Give its parts the ids the same parts have in the full form (so they move into each other), "
     "and never add state for it. Inside a form, a node's address is its JSON Pointer, \"/forms/mini/node/children/0\": "
-	"a plain \"#play\" "
+    "a plain \"#play\" "
     "names the full form's copy. "
     "Without \"when\" a form shows only when chosen; \"full\" (the root) and \"auto\" are not names for one.";
 
@@ -120,7 +120,8 @@ const char* const programFormRules =
 
 const char* const portalRules =
     "Portals are the person's own view, like lenses: to keep a part of the app at hand in a small window of its own, "
-    "the person uses the Toolbox's Cut out (Mod+T, then Mod+C), or the app gets a button whose click runs a portal "
+    "the person uses Sculpt's Cut out (Mod+T, then Mod+S, then Mod+Enter on the part), or the app gets a button whose "
+	"click runs a portal "
     "step naming the part ({\"portal\": \"#id\"}; in a program (portal \"#id\")). Answer a request to put a part "
     "on their desktop with that, or with a revision adding such a button; never open a window yourself. Nothing you "
     "read shows a portal.";

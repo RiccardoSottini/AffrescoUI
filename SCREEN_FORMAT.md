@@ -1809,10 +1809,11 @@ writes it into the app. A portal is a second root of the same app, built from th
 scope: the same state, the same handlers, the same rules. It is the person's view, never a copy, a picture or a
 revision: Pause pressed in a portal pauses the song in the app, and a card moved in the app moves in its portal.
 
-**Cutting a part out.** The Toolbox's Cut out (Mod+T, then Mod+C) is a pointing tool. The part under the pointer is
-outlined: inside a repeat, the row the repeat makes, when its node has an `id` and its item an `id` or a `ref`; else
-the nearest part with an `id` outside every repeat. A click opens the portal over the part, at its place and its
-size, and the tool goes back to Use. Dragging a part with Alt held, in Use, does the same, and the portal follows the
+**Cutting a part out.** Cut out is Sculpt's (Mod+T, then Mod+S): the button "Cut out" on the halo's bar, or
+Mod+Enter, opens the portal of the haloed part over it, at its place and its size, and a part dragged past the
+window's edge in Sculpt opens there instead. The part a portal takes is, inside a repeat, the row the repeat makes,
+when its node has an `id` and its item an `id` or a `ref`; else the nearest part with an `id` outside every repeat.
+The bar offers Cut out only on a part that can be cut out, and only in a host with portals. Dragging a part with Alt held, in Use, does the same, and the portal follows the
 pointer until it is let go. Alt-drag applies only where the press is not the app's: no part from the pointer up to
 the one cut out has a press, click or drag handler or is a control (a button, a slider, a text field), so it never
 takes a gesture from the app. A part has one portal: cutting it out again brings that one forward.
@@ -1944,8 +1945,8 @@ where the part is written (a JSON document or a program), and undone like any ot
 draws above everything the app draws, and Mod+T again hides it. Mod+T goes to the app first: it opens the strip only
 when the app takes no Mod+T itself and no text field or editor has the keys. Mod+Shift+T opens or closes it too,
 unless the app binds that key itself (with a tool on, it always does). While the strip shows, Mod and a tool's key
-(Mod+L for Lens), or a click on it, chooses it; while a text field or editor has the keys, those chords stay its own
-(Mod+C copies), and outside the strip they keep their usual meaning. A bare letter never does anything to the
+(Mod+L for Lens), or a click on it, chooses it, even while a text field or editor has the keys (no tool is on C, so
+Mod+C always copies), and outside the strip they keep their usual meaning. A bare letter never does anything to the
 Toolbox, so typing never switches a tool. Escape goes back to Use, and from Use closes the strip. The strip shows each
 chord the platform's way: "⌘L" on macOS, "Ctrl+L" elsewhere. The keys are in
 [ACCESSIBILITY.md](ACCESSIBILITY.md#changing-an-app-by-hand).
@@ -1954,14 +1955,13 @@ chord the platform's way: "⌘L" on macOS, "Ctrl+L" elsewhere. The keys are in
 |---|---|---|
 | Use | V | The app as it is: it hears its pointer and keys. The default |
 | Ask | A | The person points at a part, and the app's assistant opens with it picked ([Pointing at a node](#pointing-at-a-node)); Shift with a click adds a part and goes on, each outlined, and the assistant opens with them all. Shown only when the app has an assistant |
-| Sculpt | S | Moves parts within their row or column, and tucks them away ([Sculpt](#sculpt-move-and-tuck)) |
+| Sculpt | S | The one hand tool: moves parts anywhere, places and resizes them, puts them away, removes them and cuts them out ([Sculpt](#sculpt-move-resize-remove-and-cut-out)) |
 | Lens | L | The person points at a list, and the lens chooser opens over it ([Lenses](#lenses-any-list-seen-another-way)) |
 | Forms | F | The form chooser: Auto, each form with its note and the window sizes it is shown at, Full ([Forms](#forms-one-app-many-shapes-of-itself)); the window shows each option as the keys reach it, and Escape puts the form back. Shown only when the app has forms |
-| Cut out | Mod+C | The person points at a part, and a click opens it in a window of its own, live ([Portals](#portals-any-part-in-a-window-of-its-own)) |
 | Draw | D | The person draws on the app to ask for a change there: a box says where, an arrow from what, a cross not this, a tick keep this (see Drawing to ask). Shown only when the app's assistant takes a drawing |
 | Style | P | The person points at a part, and the style chooser opens by it: Translucent, Elevation, Momentum for a part that can be dragged, and the theme's corners, padding, gap, opacity, text size and text colour, with Reset ([Style](#style-backdrop-elevation-and-momentum-by-hand)) |
 
-The strip shows only the tools the app can use. Ask, Lens, Cut out and Style go back to Use once the pointing ends, and
+The strip shows only the tools the app can use. Ask, Lens and Style go back to Use once the pointing ends, and
 Draw once the drawing does; Forms opens its chooser and goes back to Use at once. While Sculpt is on, the app hears none
 of the pointer and keys: it is clay to be shaped, and Use gives them back. While a tool other than Use is on, a small
 mark in the window's bottom-right corner says so; the pointer resting on it shows "⌘T: tools" ("Ctrl+T: tools" on
@@ -1980,32 +1980,50 @@ pointer do. What a gesture writes lands as the person's other revisions do: the 
 Plan mode it becomes a proposal. While the person looks at an earlier change, a gesture is refused ("Close the change
 you are looking at to sculpt the app.").
 
-### Sculpt: move and tuck
+### Sculpt: move, resize, remove and cut out
 
-With Sculpt on, the part under the pointer gets a halo: its box outlined, a grip on the edge it moves along, and its
-row's or column's other parts faintly outlined. The app's top part has no siblings, so it is neither moved nor tucked.
+With Sculpt on, the part under the pointer gets a halo: its box outlined, a grip on the edge it moves along, its
+siblings faintly outlined, and a bar the window draws above it with the part's name and three buttons: **Put away**,
+**Remove** and, when the part can be cut out, **Cut out**. Tab and Shift+Tab move the halo from part to part.
 
-- **Move.** Dragging a part shows a line between its siblings where it would go; letting go moves it there. With the
-  keyboard, Tab and Shift+Tab move the halo from part to part, and Alt with an arrow moves the haloed part one place
-  (Left or Up earlier, Right or Down later).
-- **Tuck.** The eraser, Shift and a drag across parts, or Delete (or Backspace) on the haloed part, puts the parts
-  away: they leave their place for a "More" drawer at the end of their parent ([`tucked`](#tucked-put-away-not-removed)).
-  Nothing is removed. In Sculpt the drawers are open: their parts are placed after the More button, ghosted.
-- Escape drops a drag or a stroke under way.
+- **Move anywhere.** Dragging a part shows where it would go: a line between the parts of any row, column or stack, a
+  cell in a grid, and the outline of an empty container lit. Letting go moves it there, into another container too.
+  With the keyboard, Alt and an arrow move the haloed part one place among its siblings (Left or Up earlier, Right or
+  Down later), and Alt+Shift and an arrow move it into the previous or the next container of the same kind. Dragged
+  past the window's edge, the part is cut out into a portal there instead.
+- **Place freely.** In a container that places its parts by offsets (an `anchors` stack), dragging sets the part's
+  offsets, in the units it already uses. The part snaps within 6 units to the container's edges and centre and to its
+  siblings' edges; Shift held turns snapping off.
+- **Resize.** A part whose size the document writes (in pixels or `%`) has handles on its edges and corners; a part
+  that fills, grows or takes its content's size has none. Shift keeps the ratio on a corner. Letting go writes the size,
+  in the unit it had.
+- **Put away.** Shift+Delete, the bar's Put away, or the eraser (Shift and a drag across parts) puts parts away into a
+  "More" drawer at the end of their parent ([`tucked`](#tucked-put-away-not-removed)). In Sculpt the drawers are open:
+  their parts are placed after the More button, ghosted, and Delete on one brings it back.
+- **Remove.** Delete (or Backspace), or the bar's Remove, removes the part: a real removal, undone like any revision.
+  It is refused, with the reason, for the app's top part, for a part another part still names (the note says where), and where the deny rules protect it.
+- **Cut out.** Mod+Enter, or the bar's Cut out, opens the part in a window of its own
+  ([Portals](#portals-any-part-in-a-window-of-its-own)).
+- Escape drops a drag, a resize or a stroke under way.
 
-**Where a gesture lands.** One gesture is one revision, written where the part is written:
+**Where a gesture lands.** One gesture (one drop, one release, one key) is one revision, written where the part is
+written:
 
 | The part is written | The revision |
 |---|---|
-| As a node of a JSON document | A `move` within the same children list, or an `add` of the node's `tucked` |
-| As a form of a program ([The Lisp notation](#the-lisp-notation)) | The definition's text, with its sibling forms in the new order, or with `:tucked true` on the part's form; the program must read back to the same tree but for the change, or nothing lands |
-| By a `repeat`, a `map` or a view call, so not written literally | Nothing changes: the gesture becomes a request for the app's assistant, with the parts picked and a sentence ("Move this part to place 1 among its siblings (#delete, whose items a repeat makes from a list)") |
+| As a node of a JSON document | A `move` that keeps the node and its id, within its list or into another container; a `replace` of its offsets (`anchors`) or of its `width` and `height`; a `remove`; an `add` of its `tucked` |
+| As a form of a program ([The Lisp notation](#the-lisp-notation)) | The definition's text: its sibling forms in the new order, the form cut from one definition and written into the other, the offsets or size written on the form, the form deleted, or `:tucked true` on it. The program is read back and must build the same tree as the JSON change would; otherwise nothing lands and the note says why |
+| As a row a `repeat` makes from a list of the state | The list's items in the new order, or without the removed one: one change of the state, through the app's rules, as a lens writes it ("Sculpt: moved note 'Fix login' to place 1 (its list)") |
+| As a row of stored records, shown in the order of a field named `order`, `position`, `rank` or `index` | An `update` of the records whose order value changes (the values the rows had, given out again in the new order), or a `delete` of the removed one ("... (its records)") |
+| By a `repeat` over a value the app computes, a `map` or a view call, so not written literally | Nothing changes: the gesture becomes a request for the app's assistant, with the parts picked and a sentence that says why ("Moved word 'y!' to place 1 (its rows come from a value the app computes)") |
 
-Its author is the person, and its message says what was done: "Sculpt: moved save to place 1 of its row" or "Sculpt:
-tucked archive, share". A tuck is undone like any revision, in the Changes window. A gesture refused (a part not among a
-row's, column's, grid's or stack's children, a move to where it is already, a revision the deny rules refuse) changes
-nothing, and a note in the window says why. When the app has no assistant, an asked gesture's sentence shows in that
-note instead.
+Its author is the person, and its message says what was done: "Sculpt: moved save into the toolbar, place 2",
+"Sculpt: moved save to place 1 of its row", "Sculpt: placed badge at 12, 40", "Sculpt: resized sidebar to 280",
+"Sculpt: removed archive", "Sculpt: tucked archive, share". A gesture is undone like any revision, in the Changes window;
+a change of a list of the state or of records is the app's data, as a lens's edit is, not a revision of the app. A gesture refused (a part not
+among a container's children, a move to where it is already, a revision the deny rules refuse) changes nothing, and
+the note in the window says why ("Already last in its row.", "The top part can't move: it is the app itself."). When
+the app has no assistant, an asked gesture's sentence shows in that note instead.
 
 ### `tucked`: put away, not removed
 

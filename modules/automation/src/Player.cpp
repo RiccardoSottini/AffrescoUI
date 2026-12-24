@@ -38,13 +38,16 @@ std::string kindOf(const json& step) {
 }
 
 /// Where a target is looked for: the question the window asks (Window::confirm()), when it is shown and holds a
-/// node of that role and name, as a person sees it on top; else the screen.
+/// node of that role and name, as a person sees it on top; then Sculpt's bar and handles (Window::sculptLayer()), the
+/// same way; else the screen.
 /// @param window The window.
 /// @param target "#id" or { "role", "name"? }.
 /// @return The panel to look in.
 Panel& whereToFind(Window& window, const json& target) {
 	Panel* asked = window.confirmation();
 	if(asked && target.is_object() && findTarget(*asked, target, 0, true)) return *asked;
+	Panel* sculpted = window.sculptLayer(); // Sculpt's bar and handles, by their roles
+	if(sculpted && target.is_object() && findTarget(*sculpted, target, 0, true)) return *sculpted;
 	return window.root();
 }
 

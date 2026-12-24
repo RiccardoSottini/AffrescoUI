@@ -367,7 +367,8 @@ def write_report(out, apps, entries, rows, problems, seconds):
                "failed", "must failed", "findings", "errors"]
     text = ["# Toolbox sweep", "",
             f"{len(entries)} scenarios on {len(apps)} apps and notations in {seconds:.0f} s. "
-            "Not checked here: text drawn outside its box; Cut out (no portals in the runner); pixels.", ""]
+            "Not checked here: text drawn outside its box; a portal opened by Cut out (no portals in the runner: "
+            "Sculpt notes it can't cut out); pixels.", ""]
     text += [f"- {p}" for p in problems]
     text += ["", "| " + " | ".join(columns) + " |", "|" + "---|" * len(columns)]
     for row in rows:

@@ -56,7 +56,8 @@ struct WrittenValue {
 /// view's call").
 [[nodiscard]] std::optional<std::string> findForm(const json& source, const Part& part);
 
-/// Plans a move in a program: the part's form takes its sibling's slot in the parent form.
+/// Plans a move in a program: the part's form takes its sibling's slot in the parent form, or, among siblings a call
+/// or a map makes, is cut and written again at its place among them.
 /// @param documents The document.
 /// @param part The part, found by findForm().
 /// @param toIndex Its place among its siblings, counted without it.
@@ -65,6 +66,24 @@ struct WrittenValue {
 [[nodiscard]] SculptPlan programMove(const SculptDocuments& documents, const Part& part, std::size_t toIndex,
                                      SculptPlan asJson);
 
+/// Plans a move in a program into another node: the part's form cut from its parent's text, its line with it when it
+/// is alone on one, and written among the node's child forms, laid out as they are; in one definition or across two.
+/// @param documents The document.
+/// @param part The part, found by findForm().
+/// @param into The node it goes into, its children as built in Part::siblings (null for none).
+/// @param toIndex Its place among the node's children.
+/// @param asJson The plan the gesture is in a JSON document: its patch gives the tree expected, its text the message.
+/// @return The plan: the definitions' texts replaced, or a request when the text can't take it.
+[[nodiscard]] SculptPlan programMoveInto(const SculptDocuments& documents, const Part& part, const Part& into,
+                                         std::size_t toIndex, SculptPlan asJson);
+/// Plans removing parts in a program: each one's form deleted from its parent's text, with its line when it is alone
+/// on one.
+/// @param documents The document.
+/// @param parts The parts, found by findForm(), none inside another.
+/// @param asJson The plan the gesture is in a JSON document: its patch gives the tree expected, its text the message.
+/// @return The plan, or a request when the text can't take it.
+[[nodiscard]] SculptPlan programRemove(const SculptDocuments& documents, const std::vector<const Part*>& parts,
+                                       SculptPlan asJson);
 /// Plans tucking parts in a program, or bringing them back: `:tucked true` set on each part's form, or removed.
 /// @param documents The document.
 /// @param parts The parts that change, found by findForm().

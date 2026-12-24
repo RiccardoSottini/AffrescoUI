@@ -9,8 +9,9 @@
 /// a failure, for a person to look at); without, they play headless and draw nothing.
 ///
 /// Each window gets the host's lens chooser, Sculpt, Draw, form chooser, Style and the Toolbox that offers them
-/// (apps/host/Session.cpp, Session::openTools()), with no data folder, so nothing is kept between scenarios. Cut out
-/// isn't offered: the automation module gives the window, not the application that would open a portal's window.
+/// (apps/host/Session.cpp, Session::openTools()), with no data folder, so nothing is kept between scenarios. Sculpt
+/// has no portals to cut out into: the automation module gives the window, not the application that would open a
+/// portal's window.
 ///
 /// A line is `{"file", "scenario", "failures": [{"step", "problem"}], "steps", "timeline": [...], "commits": [...],
 /// "proposals": [...], "log": [...], "undo": {...}}`. The timeline is what the window showed, each time it changed:
@@ -203,7 +204,7 @@ public:
 	                 [&screen] { return screen.pinnedForm(); },
 	                 [&screen](std::function<void()> changed) { screen.onFormChanged(std::move(changed)); }},
 		         std::filesystem::path{}),
-	      style_(screen, window), toolbox_(screen, window, &lenses_, &forms_, nullptr, &style_) {
+	      style_(screen, window), toolbox_(screen, window, &lenses_, &forms_, &style_) {
 		keys_ = window.onKey.connect([this](const affresco::KeyEvent&) { note(record_, screen_, window_); });
 		buttons_ = window.onMouseButton.connect(
 		    [this](const affresco::MouseButtonEvent&) { note(record_, screen_, window_); });

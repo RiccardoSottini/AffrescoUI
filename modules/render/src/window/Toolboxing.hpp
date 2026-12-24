@@ -58,14 +58,13 @@ struct ToolKind {
 };
 
 /// Every tool, in the strip's order.
-inline constexpr std::array<ToolKind, 8> toolKinds{
+inline constexpr std::array<ToolKind, 7> toolKinds{
     {{Tool::Use, "Use", "mouse-pointer-2", Key::V, "V", "The app as it is: your pointer and keys go to it."},
 	 {Tool::Ask, "Ask", "sparkles", Key::A, "A", "Point at a part to ask the assistant about it; Shift adds more."},
-	 {Tool::Sculpt, "Sculpt", "move", Key::S, "S", "Move, resize or remove a part: each change is one revision."},
+	 {Tool::Sculpt, "Sculpt", "move", Key::S, "S", "Move, resize, remove or cut out a part: one revision each."},
 	 {Tool::Lens, "Lens", "eye", Key::L, "L", "Point at a collection to see it another way, for you alone."},
 	 {Tool::Forms, "Forms", "monitor-smartphone", Key::F, "F", "Show the app in another of its forms, for you alone.",
 	  false},
-	 {Tool::Cut, "Cut out", "scissors", Key::C, "C", "Point at a part to open it in a window of its own.", false},
 	 {Tool::Draw, "Draw", "pencil-line", Key::D, "D", "Draw marks over the app to show the assistant what you mean.",
 	  false},
 	 {Tool::Style, "Style", "palette", Key::P, "P", "Point at a part to change its look: one revision.", false}}};

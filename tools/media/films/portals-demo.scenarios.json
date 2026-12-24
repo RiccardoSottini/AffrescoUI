@@ -8,17 +8,17 @@
 	"scenarios": [
 		{
 			"name": "portals-demo",
-			"note": "Tempo, about 16 s: a song plays; the person opens the Toolbox, chooses Cut out, points at the transport and clicks, and the transport lifts out into a window of its own, live. The portal is dragged to a corner, the app's window is closed and the app runs on: the progress keeps moving in the portal, and Pause pressed there pauses the song. Nobody wrote a portal into Tempo. The film tool (affrescoui test) has no host and records the app's window only, so until it can record a portal window this film shows the main window's side of each step",
+			"note": "Tempo, about 16 s: a song plays; the person opens the Toolbox, chooses Sculpt, points at the transport and presses Mod+Enter (Cut out), and the transport lifts out into a window of its own, live. The portal is dragged to a corner, the app's window is closed and the app runs on: the progress keeps moving in the portal, and Pause pressed there pauses the song. Nobody wrote a portal into Tempo. The film tool (affrescoui test) has no host and records the app's window only, so until it can record a portal window this film shows the main window's side of each step",
 			"steps": [
 				{ "wait": 0 },
 				{ "note": "A song is playing: the progress moves", "wait": 1200 },
-				{ "note": "Mod+T: the Toolbox's strip, with Cut out among its tools", "key": "mod+t" },
+				{ "note": "Mod+T: the Toolbox's strip", "key": "mod+t" },
 				{ "wait": 700 },
-				{ "note": "Mod+C: Cut out, a pointing tool", "key": "mod+c" },
+				{ "note": "Mod+S: Sculpt, the hand tool", "key": "mod+s" },
 				{ "wait": 500 },
-				{ "note": "The transport under the pointer is outlined: play, the progress, the title", "move": "#player" },
+				{ "note": "The transport under the pointer gets the halo and its bar: Put away, Remove, Cut out", "move": "#player" },
 				{ "wait": 900 },
-				{ "note": "A click: the transport lifts out, in place, into a borderless window of its own that floats above everything; the tool goes back to Use", "click": "#player" },
+				{ "note": "Mod+Enter, Cut out: the transport lifts out, in place, into a borderless window of its own that floats above everything", "key": "mod+enter" },
 				{ "wait": 1500 },
 				{ "note": "The portal's bar, dragged, takes it to a corner of the desktop (in the portal's window)", "wait": 1500 },
 				{ "note": "The app's window is closed: it hides, and the app runs on behind its portal", "wait": 1200 },

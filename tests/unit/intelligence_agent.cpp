@@ -237,13 +237,13 @@ TEST_CASE("intelligence agent: the rules say a portal is the person's, opened wi
 		CAPTURE(isProgram);
 		Harness harness("claude-code", "opus");
 		if(isProgram) harness.document = program;
-		harness.claudeAnswers = {R"({"reply": "Press Mod+T, then Mod+C, and click the player."})"};
+		harness.claudeAnswers = {R"({"reply": "Press Mod+T, then Mod+S, and Mod+Enter on the player."})"};
 		const json reply = harness.ask("Put the player on my desktop");
-		CHECK(reply["text"] == "Press Mod+T, then Mod+C, and click the player.");
+		CHECK(reply["text"] == "Press Mod+T, then Mod+S, and Mod+Enter on the player.");
 		REQUIRE(harness.claudeRuns == 1);
 		const std::string& said = harness.claudeInputs[0];
 		CHECK(said.find("Portals are the person's own view") != std::string::npos);
-		CHECK(said.find("the Toolbox's Cut out (Mod+T, then Mod+C)") != std::string::npos);
+		CHECK(said.find("Sculpt's Cut out (Mod+T, then Mod+S, then Mod+Enter on the part)") != std::string::npos);
 		CHECK(said.find("{\"portal\": \"#id\"}; in a program (portal \"#id\")") != std::string::npos);
 		CHECK(said.find("never open a window yourself") != std::string::npos);
 		CHECK(harness.revisions.empty()); // an answer, not a change

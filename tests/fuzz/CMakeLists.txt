@@ -67,8 +67,8 @@ target_include_directories(affrescoui_fuzz_morph PRIVATE ${PROJECT_SOURCE_DIR}/m
 affrescoui_fuzzer(lenses affrescoui)
 target_include_directories(affrescoui_fuzz_lenses PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src # Headless.hpp
 	${PROJECT_SOURCE_DIR}/tests/unit ${PROJECT_SOURCE_DIR}/apps/shared) # MorphTwins.hpp, and the Templates.hpp it uses
-# Portals: scripts of portals opened and closed, revisions and list changes, beside a twin with none; each portal
-# shows what a fresh one of its part shows, and closed, none leaves a reader behind
+# Portals: scripts of portals opened and closed, revisions, Sculpt gestures and list changes, beside a twin with none;
+# each portal shows what a fresh one of its part shows, and closed, none leaves a reader behind
 affrescoui_fuzzer(places affrescoui affrescoui::format) # where a drawn region lands (format/src/draw/Places.hpp)
 target_include_directories(affrescoui_fuzz_places PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src) # Headless.hpp
 affrescoui_fuzzer(portals affrescoui)

@@ -337,18 +337,21 @@ struct Portals::State {
 		link.main.focus();
 	}
 
-	/// Opens a portal of a part, exactly over it.
+	/// Opens a portal of a part, exactly over it or at a place of the main window.
 	/// @param part The part, in the main window.
+	/// @param at Where its top-left corner goes, in the main window's units; std::nullopt: over the part.
 	/// @return Its id, or std::nullopt with the reason in error.
-	std::optional<affresco::format::PortalId> cut(const affresco::format::PortalPart& part) {
+	std::optional<affresco::format::PortalId> cut(const affresco::format::PortalPart& part,
+	                                              std::optional<affresco::Vec2> at) {
 		if(part.panel == nullptr) {
 			error = "There is no part here to cut out";
 			return std::nullopt;
 		}
 		const affresco::Rect bounds = part.panel->screenBounds();
 		const affresco::Vec2 corner = link.main.position();
+		const affresco::Vec2 from = at.value_or(affresco::Vec2{bounds.left, bounds.top});
 		PortalPlace place{.spec = part.spec,
-		                  .position = {corner.x + bounds.left, corner.y + bounds.top},
+		                  .position = {corner.x + from.x, corner.y + from.y},
 		                  .size = {bounds.width(), bounds.height()}};
 		return openAt(std::move(place));
 	}
@@ -360,7 +363,7 @@ struct Portals::State {
 		std::optional<affresco::format::PortalId> id;
 		if(affresco::Panel* panel = shownPart(spec, link.main.root())) {
 			if(const std::optional<affresco::format::PortalPart> part = link.screen.portalPartAt(panel))
-				id = cut(*part);
+				id = cut(*part, std::nullopt);
 		} else {
 			id = openAt({.spec = spec, .position = link.main.position(), .size = spec.frame});
 		}
@@ -395,7 +398,7 @@ struct Portals::State {
 		    link.screen.portalPartAt(link.main.panelAt(event.position));
 		if(!part || part->takesPress) return;                // the press is the app's (P10)
 		const bool had = findPart(part->spec) != open.end(); // it comes forward, where it is
-		const std::optional<affresco::format::PortalId> id = cut(*part);
+		const std::optional<affresco::format::PortalId> id = cut(*part, std::nullopt);
 		if(id && !had) drag = Drag{.id = *id, .grab = event.position, .origin = find(*id)->place.position};
 	}
 
@@ -449,7 +452,9 @@ Portals::~Portals() {
 	state.open.clear();
 }
 
-bool Portals::cut(const affresco::format::PortalPart& part) { return state_->cut(part).has_value(); }
+bool Portals::cut(const affresco::format::PortalPart& part, std::optional<affresco::Vec2> at) {
+	return state_->cut(part, at).has_value();
+}
 
 void Portals::restore() {
 	std::string refused;

@@ -35,10 +35,10 @@ constexpr Color ink = Color::hex(0x111827); ///< The strip's text, as the choose
 
 /// Whether a tool points at one part of the app, with a pick a listener of Window::onToolChanged starts.
 /// @param tool The tool.
-/// @return true for Tool::Ask, Tool::Lens, Tool::Cut, Tool::Style and Tool::Draw (which points with a drawing:
+/// @return true for Tool::Ask, Tool::Lens, Tool::Style and Tool::Draw (which points with a drawing:
 /// Window::sketch()).
 constexpr bool pointsAtAPart(Tool tool) noexcept {
-	return tool == Tool::Ask || tool == Tool::Lens || tool == Tool::Cut || tool == Tool::Draw || tool == Tool::Style;
+	return tool == Tool::Ask || tool == Tool::Lens || tool == Tool::Draw || tool == Tool::Style;
 }
 
 /// A tool's entry in detail::toolKinds.
@@ -459,7 +459,7 @@ bool Window::toolboxEscape() {
 }
 
 bool Window::chooseToolByKey(Key key) {
-	// While the strip shows, its chords are its own, even with a text field's keys; but Mod+C copies there
+	// While the strip shows, its chords are its own, even with a text field's keys; C is no tool's: Mod+C copies there
 	if(key == Key::C && typing(focused_)) return false;
 	std::optional<Tool> chosen;
 	for(const detail::ToolKind& kind : detail::toolKinds)

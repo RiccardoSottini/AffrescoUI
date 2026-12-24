@@ -1,14 +1,13 @@
 #pragma once
 
 /// @file
-/// The host's side of the Toolbox the window draws (Window::setToolboxOpen()): what Ask, Draw, Lens and Cut out point
+/// The host's side of the Toolbox the window draws (Window::setToolboxOpen()): what Ask, Draw and Lens point
 /// at, the chooser Forms opens, Style's start, and which tools the strip offers. Sculpt is another part of the host's;
 /// Use needs nothing.
 
 #include "Forms.hpp"
 #include "Lenses.hpp"
 #include "Style.hpp"
-#include "Portals.hpp"
 
 #include <affresco/affresco.hpp>
 
@@ -65,8 +64,7 @@ bool saveToolboxPlace(const std::filesystem::path& file, affresco::Vec2 place);
 /// the app has one: the person draws on the window, and the drawing goes to the assistant. Lens lets the person point
 /// at a collection, and opens the lens chooser over it; it is offered only with a chooser. Each is Use again once the
 /// pointing or the drawing ends (Window::setTool()). Forms opens the form chooser; it is offered only while the app
-/// has forms (checked each time the strip opens). Cut out lets the person point at a part, and lifts it out into a
-/// portal over it (Portals::cut()); it is offered only with the app's portals. Style lets the person point at a part
+/// has forms (checked each time the strip opens). Style lets the person point at a part
 /// and change its look (Style::start()); it is offered with the host's Style tool, in every app. Where the person drags
 /// the strip is kept in a file of theirs (toolboxFile()), and the strip goes there again when the app opens.
 class Toolbox {
@@ -76,11 +74,10 @@ public:
 	/// @param window The app's window; must outlive this.
 	/// @param lenses The app's lens chooser, or nullptr for none (Lens isn't offered); must outlive this.
 	/// @param forms The app's form chooser, or nullptr for none (Forms isn't offered); must outlive this.
-	/// @param portals The app's portals, or nullptr for none (Cut out isn't offered); must outlive this.
 	/// @param style The app's Style tool, or nullptr for none (Style isn't offered); must outlive this.
 	/// @param file Where the strip's place is kept (toolboxFile()); empty to keep nothing.
 	Toolbox(affresco::Screen& screen, affresco::Window& window, Lenses* lenses, Forms* forms = nullptr,
-	        Portals* portals = nullptr, Style* style = nullptr, std::filesystem::path file = {});
+	        Style* style = nullptr, std::filesystem::path file = {});
 	/// Stops listening, and returns the window to Use.
 	~Toolbox();
 	Toolbox(const Toolbox&) = delete;            ///< It holds connections to the window.

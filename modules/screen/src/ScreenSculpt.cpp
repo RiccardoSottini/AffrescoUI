@@ -8,6 +8,7 @@
 #include "SculptEdits.hpp"
 #include "SculptStyle.hpp"
 
+#include <cctype>
 #include <exception>
 #include <optional>
 
@@ -26,7 +27,23 @@ format::SculptPlan planOf(const Gesture& gesture, const format::SculptDocuments&
 	switch(gesture.kind) {
 	case GestureKind::Move:
 		if(gesture.addresses.size() != 1) return {.step = format::SculptStep::Refuse, .text = "A move names one part."};
-		return format::planMove(documents, gesture.addresses.front(), gesture.toIndex);
+		return format::planMove(documents, gesture.addresses.front(), gesture.toIndex, gesture.into);
+	case GestureKind::Remove:
+		return format::planRemove(documents, gesture.addresses);
+	case GestureKind::Place:
+	case GestureKind::Resize: {
+		if(gesture.addresses.size() != 1)
+			return {.step = format::SculptStep::Refuse, .text = "A gesture places or resizes one part."};
+		const GestureBox& box = gesture.box;
+		const format::SculptBox inParent{.left = box.left,
+		                                 .top = box.top,
+		                                 .width = box.width,
+		                                 .height = box.height,
+		                                 .parentWidth = box.parentWidth,
+		                                 .parentHeight = box.parentHeight};
+		if(gesture.kind == GestureKind::Place) return format::planPlace(documents, gesture.addresses.front(), inParent);
+		return format::planResize(documents, gesture.addresses.front(), inParent, box.changesWidth, box.changesHeight);
+	}
 	case GestureKind::Tuck:
 	case GestureKind::Untuck:
 		return format::planTuck(documents, gesture.addresses, gesture.kind == GestureKind::Tuck);
@@ -87,6 +104,31 @@ SculptResult Screen::sculpt(const Gesture& gesture) {
 	if(std::optional<std::string> error = repository.commitGesture(revision))
 		return {.outcome = SculptOutcome::Refused, .reason = std::move(*error)};
 	return {.outcome = SculptOutcome::Landed, .revision = repository.head().number};
+}
+
+std::optional<SculptResult> Screen::sculptRow(Panel& row, const Panel* before, const Panel* after, bool remove) {
+	const vcs::Repository& repository = impl_->repository;
+	if(repository.previewing() || repository.previewedCommit())
+		return SculptResult{.outcome = SculptOutcome::Refused,
+		                    .reason = "Close the change you are looking at to sculpt the app."};
+	format::RowSculpt made = impl_->runtime.sculptRow(row, before, after, remove);
+	if(!made.row) return std::nullopt;
+	if(made.written) return SculptResult{.outcome = SculptOutcome::Landed, .request = "Sculpt: " + made.text};
+	if(!made.ask) return SculptResult{.outcome = SculptOutcome::Refused, .reason = std::move(made.text)};
+	if(!made.text.empty()) made.text[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(made.text[0])));
+	json picks = json::array();
+	if(const json record = impl_->runtime.describePart(row); record.is_object()) picks.push_back(record);
+	return SculptResult{.outcome = SculptOutcome::Ask, .request = std::move(made.text), .picks = std::move(picks)};
+}
+
+SculptReach Screen::sculptReach(std::string_view address) const {
+	const format::SculptReach reach = format::sculptReach(impl_->repository.document(), address);
+	return {.name = reach.name,
+	        .kind = reach.kind,
+	        .holds = reach.holds,
+	        .width = reach.width,
+	        .height = reach.height,
+	        .placed = reach.placed};
 }
 
 } // namespace affresco

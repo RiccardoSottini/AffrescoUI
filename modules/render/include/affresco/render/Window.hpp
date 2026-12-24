@@ -170,43 +170,72 @@ struct ChooseResult {
 /// What the person's pointer and keys do to the app (Window::setTool()), chosen from the Toolbox the window draws
 /// itself, the same in every app. Only the person's own input changes it.
 enum class Tool : std::uint8_t {
-	Use,    ///< The app as its author made it: every event goes to it (the default).
-	Ask,    ///< The part under the pointer goes to the app's assistant as a pick.
-	Sculpt, ///< Parts are clay: moved within their row or column, or tucked away.
-	Lens,   ///< The collection under the pointer is shown another way (choose()).
-	Forms,  ///< Another form of the app is shown (its "forms"), chosen in a choice (choose()).
-	Cut,    ///< The part under the pointer is cut out: it opens, live, in a small window of its own (a portal).
-	Draw,   ///< The person draws on the app (sketch()): where a box, an arrow or a cross lands is a request's place.
+	Use, ///< The app as its author made it: every event goes to it (the default).
+	Ask, ///< The part under the pointer goes to the app's assistant as a pick.
+	/// Parts are clay: moved anywhere, placed, resized, put away, removed or cut out into a small window of their own
+	/// (a portal), by hand (Window::sculpt()).
+	Sculpt,
+	Lens,  ///< The collection under the pointer is shown another way (choose()).
+	Forms, ///< Another form of the app is shown (its "forms"), chosen in a choice (choose()).
+	Draw,  ///< The person draws on the app (sketch()): where a box, an arrow or a cross lands is a request's place.
 	/// The part under the pointer is styled: translucent over what is behind it, raised by a shadow, or given momentum
 	/// when it can be dragged, chosen in a choice (choose()).
 	Style
 };
 
-/// What Window::sculpt() needs from its caller: which panels are parts the person can move or tuck. It knows panels,
-/// not what built them.
+/// What the document lets the person do to a part in Window::sculpt(), told by its caller (SculptOptions::traits).
+struct SculptTraits {
+	std::string name{};    ///< What the halo's bar calls it ("save", "the toolbar"); empty: "this part".
+	std::string kind{};    ///< What lays out its parts ("row", "column"): Alt+Shift with an arrow moves among these.
+	bool holds = false;    ///< It lays out parts: a drag can drop a part among them, or into it while it is empty.
+	bool width = false;    ///< Its width is the document's to write: handles on its left and right edges.
+	bool height = false;   ///< Its height is the document's to write: handles on its top and bottom edges.
+	bool placed = false;   ///< Its parent places it by offsets: a drag puts it anywhere in its parent.
+	bool cuttable = false; ///< It can be cut out into a portal: the bar offers Cut out.
+};
+
+/// What Window::sculpt() needs from its caller: which panels are parts the person can sculpt, and what each lets them
+/// do. It knows panels, not what built them.
 struct SculptOptions {
 	/// The part a hit panel is or is inside (it or an ancestor), or nullptr for none; empty: no panel is a part. A
 	/// part's siblings are the parts right below its nearest ancestor part, in tree order.
 	std::function<Panel*(Panel*)> part{};
+	/// What a part lets the person do, asked when the halo lands on it and for the parts a drag passes over; empty:
+	/// every part is moved among its siblings, put away and removed, and nothing more.
+	std::function<SculptTraits(Panel&)> traits{};
 	Color color = Color::hex(0x8b5cf6); ///< The halo and its grip; the siblings' outlines are it at 35%.
 };
 
 /// What a gesture in Window::sculpt() does (SculptGesture::action).
 enum class SculptAction : std::uint8_t {
-	Move,  ///< A part moves to another place among its siblings.
-	Tuck,  ///< Parts are tucked away.
-	Untuck ///< A tucked part, shown ghosted in its parent's drawer (Panel::isGhosted()), comes back.
+	Move,   ///< A part moves to another place among its siblings, or into another part (SculptGesture::into).
+	Tuck,   ///< Parts are tucked away (put away).
+	Untuck, ///< A tucked part, shown ghosted in its parent's drawer (Panel::isGhosted()), comes back.
+	Remove, ///< Parts are removed.
+	CutOut, ///< A part is cut out into a portal (SculptGesture::at).
+	Place,  ///< A part its parent places by offsets moves to another spot in it (SculptGesture::box).
+	Resize  ///< A part's width, height or both change (SculptGesture::box).
 };
 
 /// A person's gesture in Window::sculpt(), for its caller to turn into a change.
 struct SculptGesture {
 	SculptAction action = SculptAction::Move; ///< What it does.
-	/// Move: the part moved; Tuck: the parts painted over, none inside another and none without a parent part, in
-	/// tree order. Valid until the callback returns.
+	/// Move, Untuck, CutOut, Place and Resize: the part; Tuck and Remove: the parts, none inside another and none
+	/// without a parent part, in tree order. Valid until the callback returns.
 	std::vector<Panel*> parts{};
-	Panel* before = nullptr; ///< Move: the sibling it goes before now, or nullptr for after the last.
-	Panel* after = nullptr;  ///< Move: the sibling it goes after now, or nullptr for before the first.
-	std::size_t toIndex = 0; ///< Move: its place among its siblings, counted without it.
+	Panel* before = nullptr; ///< Move: the part it goes before now, or nullptr for after the last.
+	Panel* after = nullptr;  ///< Move: the part it goes after now, or nullptr for before the first.
+	std::size_t toIndex = 0; ///< Move: its place among the parts it goes among, counted without it.
+	/// Move: the part it goes into, when that is not its parent part; before, after and toIndex are then among the
+	/// parts right below it. nullptr: among its siblings.
+	Panel* into = nullptr;
+	/// Place and Resize: its box now, from its parent panel's top-left corner, in window units; rounded to whole
+	/// units.
+	Rect box{};
+	Vec2 room{};         ///< Place and Resize: the size of its parent panel, in window units.
+	bool width = false;  ///< Resize: whether its width changes.
+	bool height = false; ///< Resize: whether its height changes.
+	Vec2 at{};           ///< CutOut: where the portal opens, in window units: its top-left corner.
 };
 
 /// A small mark Window::showMark() draws at the top-right corner of a part of the window: a way into a choice.
@@ -550,12 +579,12 @@ public:
 	/// Chooses what the person's pointer and keys do; onToolChanged hears a change, at once. With Tool::Use every event
 	/// goes to the app as before. With any other, the app hears none of the person's pointer, keys, characters or
 	/// drops: its hover ends, a drag under way ends, and the pointer and keys go to onToolMouseMove, onToolMouseButton
-	/// and onToolKey instead (the wheel still scrolls, unheard). Tool::Ask, Tool::Lens, Tool::Cut and Tool::Style point
-	/// at one part through a pick (pick()), and Tool::Draw at places through a drawing (sketch()), that a listener of
+	/// and onToolKey instead (the wheel still scrolls, unheard). Tool::Ask, Tool::Lens and Tool::Style point at one
+	/// part through a pick (pick()), and Tool::Draw at places through a drawing (sketch()), that a listener of
 	/// onToolChanged starts: if none starts, or once it ends, the tool is Tool::Use again. Tool::Forms points at
 	/// nothing: a listener of onToolChanged opens its choice (choose()), and the tool is Tool::Use again at once, as it
-	/// is once a pointing tool's pick ends. The person chooses one with the keys (Mod+T, then Mod and V, A, S, L, F, C,
-	/// D or P, Mod being Cmd on macOS and Ctrl elsewhere; Escape for Use, once a drag or a stroke under way is dropped)
+	/// is once a pointing tool's pick ends. The person chooses one with the keys (Mod+T, then Mod and V, A, S, L, F, D
+	/// or P, Mod being Cmd on macOS and Ctrl elsewhere; Escape for Use, once a drag or a stroke under way is dropped)
 	/// or the pointer on the strip (setToolboxOpen()). A tool not offered (setToolOffered()) is ignored.
 	/// @param tool The tool.
 	void setTool(Tool tool);
@@ -563,9 +592,9 @@ public:
 	/// @return The tool; Tool::Use until one is chosen.
 	[[nodiscard]] Tool tool() const noexcept { return tool_; }
 	/// Offers a tool on the strip, or not: a host hides one it can't serve (Tool::Ask for an app with no assistant).
-	/// Every tool but Tool::Forms, Tool::Cut, Tool::Draw and Tool::Style is offered until told otherwise (a host
-	/// offers Forms to an app that has forms, Cut where it opens portals, Draw to an app whose assistant takes
-	/// drawings, and Style where it styles parts), and Tool::Use always is. Hiding the tool on returns to Tool::Use.
+	/// Every tool but Tool::Forms, Tool::Draw and Tool::Style is offered until told otherwise (a host offers Forms
+	/// to an app that has forms, Draw to an app whose assistant takes drawings, and Style where it styles parts), and
+	/// Tool::Use always is. Hiding the tool on returns to Tool::Use.
 	/// @param tool The tool.
 	/// @param offered Whether the strip shows it and its key chooses it.
 	void setToolOffered(Tool tool, bool offered);
@@ -577,7 +606,7 @@ public:
 	/// question, holding a button per tool offered, with its chord ("⌘L" on macOS, "Ctrl+L" elsewhere), the tool on
 	/// marked. Mod is Cmd on macOS and Ctrl elsewhere. The person opens and closes it with Mod+T, when no binding of
 	/// the app takes it and no text field has the keys, or Mod+Shift+T always; while it is open Mod and V, A, S, L,
-	/// F, C, D or P choose a tool, even while a text field has the keys (but Mod+C copies there), and Mod+/ shows or
+	/// F, D or P choose a tool, even while a text field has the keys (no tool is on C: Mod+C copies), and Mod+/ shows or
 	/// hides a line of every chord above it. A bare letter never does anything to it. Escape returns to Tool::Use, or
 	/// with Use on closes it. Closed by default; onToolboxToggled hears it open and close. The pointer over a tool's
 	/// button shows a card with its name, its chord and what it does. While a tool other than Tool::Use is on, a 6 px
@@ -611,15 +640,25 @@ public:
 
 	/// Lets the person sculpt the window's parts, in a mode the window owns (the Toolbox's Sculpt), until endSculpt().
 	///
-	/// The part under the pointer gets a halo: its box outlined, a grip on the side it moves along when it has
-	/// siblings (the axis they are laid out on, told by where they are), and its siblings faintly outlined. Dragging
-	/// the part (from its grip or anywhere on it) shows a drop line between its siblings; the release there is a move.
-	/// Shift+drag is the eraser: the parts it paints over are tinted, and the release tucks them; Escape drops a drag
-	/// or a stroke. With the keyboard, the halo starts on the focused part; Tab and Shift+Tab move it through the
-	/// parts, Alt with an arrow moves its part one place (Left or Up earlier, Right or Down later), and Delete or
-	/// Backspace tucks it. A click, Delete or Backspace on a tucked part (ghosted in its parent's open drawer) brings
-	/// it back. A part without a parent part (the top one) is outlined but neither moved nor tucked. Escape, which
-	/// otherwise returns to Tool::Use, first drops a drag or a stroke under way.
+	/// The part under the pointer gets a halo: its box outlined, a grip on the side it moves along, its siblings
+	/// faintly outlined, and above it a bar with its name and Put away (Bring back on a tucked part), Remove and, when
+	/// it can be cut out (SculptTraits::cuttable), Cut out; a press on a button is that gesture. Dragging the part
+	/// shows where it lands among the parts of any part under the pointer that lays out parts (SculptTraits::holds),
+	/// its own parent among them: a drop line, or the target lit when it is empty; the release there is a move, and
+	/// one past the window's edge cuts it out there. A part its parent places by offsets (SculptTraits::placed) is
+	/// dragged to any spot instead, snapping to its parent's edges and centre and to its siblings' edges within 6
+	/// units (Shift: no snap); the release is a placement. Handles on the edges whose size the document writes
+	/// (SculptTraits::width, SculptTraits::height) resize it, a corner with Shift keeping the ratio; the release is a
+	/// resize. Shift+drag is the eraser: the parts it paints over are tinted, and the release tucks them.
+	///
+	/// With the keyboard, the halo starts on the focused part; Tab and Shift+Tab move it through the parts, Alt with an
+	/// arrow moves its part one place (Left or Up earlier, Right or Down later), Alt+Shift with an arrow moves it into
+	/// the earlier or later part of the same kind (SculptTraits::kind), Delete or Backspace removes it, Shift with
+	/// either tucks it, and Mod+Enter cuts it out (Mod being Cmd on macOS and Ctrl elsewhere). A click, Delete or
+	/// Backspace on a tucked part (ghosted in its parent's open drawer) brings it back. A part without a parent part
+	/// (the top one) is outlined but neither moved, tucked, removed nor cut out. A gesture that would change nothing
+	/// (a drop at its own place, Alt with an arrow at the end of its row) shows a note saying so instead. Escape,
+	/// which otherwise returns to Tool::Use, first drops a drag, a placement, a resize or a stroke under way.
 	///
 	/// Meanwhile the screen hears no input, as while picking: no panel gets a move, a button, a key, a character or a
 	/// drop, the focus, hover and capture stay as they were, and none of the window's signals fire but onResize and
@@ -638,9 +677,12 @@ public:
 	[[nodiscard]] bool sculpting() const noexcept { return sculpting_ != nullptr; }
 	/// The part the halo is on, or nullptr: what the keyboard's gestures act on.
 	[[nodiscard]] Panel* sculptedPart() const noexcept;
-	/// What sculpting draws (the halo, the grip, the siblings' outlines, the drop line, the eraser's tint and the
-	/// note), or nullptr when it is off: for tests and automation.
+	/// What sculpting draws (the halo, its grip, its bar and handles, the siblings' outlines, the drop line, the lit
+	/// target, the guides, the eraser's tint and the note), or nullptr when it is off: for tests and automation.
 	[[nodiscard]] const Panel* sculptLayer() const noexcept;
+	/// What sculpting draws, to act on: automation presses the bar's buttons and drags the handles by their roles.
+	/// @return The layer, or nullptr when sculpting is off.
+	[[nodiscard]] Panel* sculptLayer() noexcept;
 	/// Shows a short note to the person at the bottom of the window while sculpting (why a gesture was refused, say),
 	/// in place of the one shown, for noteMs; a polite live region. Ignored when sculpting is off.
 	/// @param text The note; empty hides it.
@@ -1019,8 +1061,8 @@ private:
 	/// hovered, and the corner mark names the tool.
 	/// @param tool The tool turned on (not Tool::Use).
 	void becomeClay(Tool tool);
-	/// Chooses the offered tool a key's letter stands for, pressed with Mod while the strip shows; C stays a text
-	/// field's (Mod+C copies) while one has the focus.
+	/// Chooses the offered tool a key's letter stands for, pressed with Mod while the strip shows; C is never a tool's,
+	/// and stays a text field's (Mod+C copies) while one has the focus.
 	/// @param key The key.
 	/// @return Whether a tool has that key.
 	bool chooseToolByKey(Key key);
@@ -1092,7 +1134,7 @@ private:
 	bool dragToolbox(Vec2 position);
 	/// Makes the strip again from the tools offered, the tool on marked (setToolboxOpen(), setToolOffered()).
 	void buildToolStrip();
-	/// Returns to Tool::Use once the pick Tool::Ask, Tool::Lens, Tool::Cut or Tool::Style points with ends
+	/// Returns to Tool::Use once the pick Tool::Ask, Tool::Lens or Tool::Style points with ends
 	/// (WindowPick.cpp), or the drawing Tool::Draw points with (WindowSketch.cpp).
 	/// @param pick The pick or the drawing that ended (their ids are counted together).
 	void toolPickEnded(std::uint64_t pick);
@@ -1255,17 +1297,53 @@ private:
 	/// Follows the pointer while sculpting: the halo, a drag's drop line, or the eraser's stroke.
 	/// @param position In window units.
 	void sculptMove(Vec2 position);
+	/// Follows a drag under way while sculpting: a placement, a resize, or a move's drop target and place, or past the
+	/// window's edge.
+	/// @param position The pointer, in window units.
+	/// @param travel How far it moved since the press.
+	void sculptDrag(Vec2 position, Vec2 travel);
 	/// Gives a pointer move to the tool that is on (routeMouseMove()): sculpting, else onToolMouseMove; while a
 	/// question is asked, neither. The hover stays as it was.
 	/// @param position In window units.
 	void toolMove(Vec2 position);
-	/// Takes a mouse button while sculpting: a left press starts a drag (Shift: a stroke), its release ends it; a
-	/// click on a tucked part brings it back.
+	/// Takes a mouse button while sculpting: a left press starts a drag, a placement or a resize (Shift: a stroke),
+	/// or runs a button of the halo's bar; its release ends it; a click on a tucked part brings it back.
 	/// @param event The button.
 	void sculptButton(const MouseButtonEvent& event);
-	/// Takes a key while sculpting: Tab, Alt+arrows, Delete, Backspace and Escape (sculpt()).
+	/// Takes a left press while sculpting: a button of the halo's bar, a resize handle, a stroke with Shift, else a
+	/// drag or a placement of the part under the pointer.
+	/// @param event The press.
+	void sculptPress(const MouseButtonEvent& event);
+	/// Takes a left release while sculpting: it ends a stroke, a drag, a placement or a resize with its gesture, or
+	/// the note saying why there is none.
+	/// @param event The release.
+	void sculptRelease(const MouseButtonEvent& event);
+	/// Ends a placement or a resize of the halo's part: its gesture, or a note when it lands where it was.
+	/// @param resized Whether it was a resize, else a placement.
+	/// @param landed Where the part's box lands, in window units; std::nullopt for nowhere.
+	/// @param edges The edges a resize dragged (edgeBit()).
+	void sculptBoxed(bool resized, std::optional<Rect> landed, unsigned edges);
+	/// Ends a drag that moves the halo's part: past the window's edge a cut out there, else the move to its drop.
+	/// @param gesture The move to the drop, if there is one.
+	/// @param drop Where it drops among the parts a drag drops among, or std::nullopt.
+	/// @param outside Whether the release is past the window's edge.
+	/// @param travel How far the pointer moved since the press.
+	void sculptDropped(SculptGesture gesture, std::optional<std::size_t> drop, bool outside, Vec2 travel);
+	/// Takes a key while sculpting: Tab, Alt+arrows, Alt+Shift+arrows, Delete, Backspace, Mod+Enter, Escape and Shift
+	/// (sculpt()).
 	/// @param event The key.
 	void sculptKey(const KeyEvent& event);
+	/// Takes a key pressed on the halo's part: Delete and Backspace (with Shift, put away), Mod+Enter, Alt+arrows.
+	/// @param event The key.
+	void sculptPartKey(const KeyEvent& event);
+	/// Moves the halo's part by an Alt+arrow: among its siblings, or with Shift into the next container of their
+	/// kind; or notes why it stays.
+	/// @param event The key.
+	void sculptArrow(const KeyEvent& event);
+	/// Gives the gesture of the halo's bar or a key on the halo's part (Tuck, Untuck, Remove or CutOut), or the note
+	/// saying why not: the top part, a part that can't be cut out.
+	/// @param action The gesture's action.
+	void sculptAct(SculptAction action);
 	/// Lays out what sculpting draws, if it is on and the pick layer is visible, and adds it to what is drawn.
 	void layoutSculpt();
 	/// Gives a gesture to sculpting's caller once the event is delivered, if it comes from the person's own input.

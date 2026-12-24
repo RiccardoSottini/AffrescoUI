@@ -85,7 +85,7 @@ While it shows:
 
 | Key | Does |
 |---|---|
-| Mod+V, Mod+A, Mod+S, Mod+L, Mod+F, Mod+C, Mod+D, Mod+P | Use, Ask, Sculpt, Lens, Forms, Cut out, Draw, Style (each only when the strip shows it; while a text field or editor has the keys, they are its own: Mod+C copies) |
+| Mod+V, Mod+A, Mod+S, Mod+L, Mod+F, Mod+D, Mod+P | Use, Ask, Sculpt, Lens, Forms, Draw, Style (each only when the strip shows it, even while a text field or editor has the keys). No tool is on C, so Mod+C always copies |
 | Escape | back to Use; from Use, closes the strip |
 | Mod+/ | shows or hides the line of every chord the strip takes |
 | Mod+T | closes the strip |
@@ -99,8 +99,17 @@ In Sculpt, every gesture has its keys:
 |---|---|
 | Tab, Shift+Tab | moves the halo to the next or the previous part |
 | Alt and an arrow | moves the haloed part one place among its siblings: Left or Up earlier, Right or Down later |
-| Delete, Backspace | tucks the haloed part into its parent's More drawer |
-| Escape | drops a drag or a stroke under way |
+| Alt+Shift and an arrow | moves the haloed part into the previous or the next container of the same kind (row, column, grid or stack) |
+| Delete, Backspace | removes the haloed part (a tucked one comes back instead) |
+| Shift+Delete | puts the haloed part away into its parent's More drawer |
+| Mod+Enter | cuts the haloed part out into a window of its own |
+| Escape | drops a drag, a resize or a stroke under way |
+
+The halo carries a bar with the part's name and three buttons, "Put away", "Remove" and "Cut out" (the last only when
+the part can be cut out), each a `button` named with the part ("Remove sidebar") and described by its keys, in a
+`toolbar` named "Sculpt". A part whose size the document sets has resize handles at its edges and corners, each a
+`separator` named by its edge ("Resize from the right edge", "Resize from the bottom right corner"). A gesture Sculpt can't make, or one with nothing
+to do, says why in the note ("Already last in its row.", "The top part can't move: it is the app itself.").
 
 A tucked part stays reachable: its parent's More button is an ordinary button in the focus order, and its menu lists
 each tucked part by its name. While Sculpt is on, the app hears no key or pointer, so a key meant for the Toolbox never
@@ -163,9 +172,9 @@ and parts fly to their new places with Morph; with reduced motion (below) the ne
 
 The control a person uses most can sit in a small window of its own, always at hand, instead of in a large window they
 must find, scroll and zoom: a player's transport, one card, the lights of one room
-([Portals](SCREEN_FORMAT.md#portals-any-part-in-a-window-of-its-own)). The Toolbox's Cut out (Mod+T, then Mod+C)
-outlines the part under the pointer, and a click opens it in a portal, live: the same part, with the same roles, names
-and keys.
+([Portals](SCREEN_FORMAT.md#portals-any-part-in-a-window-of-its-own)). In Sculpt (Mod+T, then Mod+S), the halo
+outlines a part, and Cut out on its bar, or Mod+Enter, opens it in a portal, live: the same part, with the same roles,
+names and keys.
 The app's window can then be closed: the app runs on behind its portals.
 
 A portal is a window with its own accessibility tree, whose root is the part, and its own focus: Tab moves through the

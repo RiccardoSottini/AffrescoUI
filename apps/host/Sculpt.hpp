@@ -2,9 +2,10 @@
 
 /// @file
 /// The host's sculpting: while the person's tool is Sculpt (Window::setTool()), the window's halo (Window::sculpt())
-/// shows on the parts of the app with an address of their own, and each move or tuck the person makes by hand becomes
-/// one revision (Screen::sculpt()). A gesture refused shows why in a small note; one the source can't take as a plain
-/// edit goes to the app's assistant as a request.
+/// shows on the parts of the app with an address of their own, and each move, placement, resize, tuck or removal the
+/// person makes by hand becomes one revision (Screen::sculpt()); a cut out opens a portal (Portals::cut()). A gesture
+/// refused shows why in a small note; one the source can't take as a plain edit goes to the app's assistant as a
+/// request.
 
 #include <affresco/affresco.hpp>
 
@@ -16,6 +17,8 @@
 #include <vector>
 
 namespace host {
+
+class Portals;
 
 /// What gestureFor() makes of a window's gesture.
 struct MadeGesture {
@@ -31,6 +34,14 @@ struct MadeGesture {
 /// @return The gesture for Screen::sculpt(); or else why not, for the person to read, or an empty reason if a part
 /// has no record (its node went) and there is nothing to say.
 [[nodiscard]] MadeGesture gestureFor(const affresco::Screen& screen, const affresco::SculptGesture& gesture);
+
+/// What the halo's bar and handles offer on a part: its name and kind, whether a move can go into it, whether its
+/// size and spot are the document's to write (Screen::sculptReach()), and whether it can be cut out
+/// (Screen::portalPartAt()).
+/// @param screen The window's screen.
+/// @param part A part (Screen::partOf()).
+/// @return Its traits; none for a part with no record.
+[[nodiscard]] affresco::SculptTraits traitsOf(const affresco::Screen& screen, affresco::Panel& part);
 
 /// The place a move goes among the siblings as the document holds them, counted without the part: before one
 /// sibling, or else right after another.
@@ -55,7 +66,8 @@ public:
 	/// Follows the window's tool from now on.
 	/// @param screen The app's screen; must outlive this.
 	/// @param window The app's window; must outlive this.
-	Sculpt(affresco::Screen& screen, affresco::Window& window);
+	/// @param portals The app's portals, which Cut out opens; nullptr: nothing is cut out. Must outlive this.
+	Sculpt(affresco::Screen& screen, affresco::Window& window, Portals* portals = nullptr);
 	/// Ends sculpting, and stops following.
 	~Sculpt();
 

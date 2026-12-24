@@ -108,11 +108,11 @@ std::vector<std::string> choicesOf(const host::StyleOffer& offer, std::size_t ch
 
 /// The Toolbox, its Style tool and the window of one app.
 struct App {
-	affresco::Application app{{nullptr, true}};                               ///< A headless application.
-	Screen screen = Screen::fromString(boardScreen, {});                      ///< The board.
-	affresco::Window& window = screen.createWindow(app);                      ///< Its window.
-	host::Style style{screen, window};                                        ///< The tool.
-	host::Toolbox toolbox{screen, window, nullptr, nullptr, nullptr, &style}; ///< The strip's host side.
+	affresco::Application app{{nullptr, true}};                      ///< A headless application.
+	Screen screen = Screen::fromString(boardScreen, {});             ///< The board.
+	affresco::Window& window = screen.createWindow(app);             ///< Its window.
+	host::Style style{screen, window};                               ///< The tool.
+	host::Toolbox toolbox{screen, window, nullptr, nullptr, &style}; ///< The strip's host side.
 
 	/// Lays the window out.
 	App() { window.render(); }
@@ -159,7 +159,7 @@ TEST_CASE("style tool: offered in every app with the host's Style tool, never wi
 		CHECK_FALSE(window.toolOffered(Tool::Style));
 	}
 	host::Style style(screen, window);
-	const host::Toolbox toolbox(screen, window, nullptr, nullptr, nullptr, &style);
+	const host::Toolbox toolbox(screen, window, nullptr, nullptr, &style);
 	CHECK(window.toolOffered(Tool::Style)); // no assistant, no forms, no portals: offered all the same
 	CHECK_FALSE(window.toolOffered(Tool::Ask));
 	CHECK_FALSE(window.toolOffered(Tool::Forms));

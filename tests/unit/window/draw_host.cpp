@@ -232,7 +232,7 @@ TEST_CASE("draw host: a gesture Sculpt hands to the assistant carries its parts 
 	const Panel& card = panelWithId(window, "card");
 	window.routeMouseMove(centre(card.screenBounds()));
 	REQUIRE(window.sculptedPart() != nullptr);
-	type(window, Key::Delete); // tucking a card the state makes is a question
+	type(window, Key::Delete, 0x0001); // Shift+Delete: putting away a card the state makes is a question
 
 	const json started = screen.versions().state().value("started", json());
 	REQUIRE(started.is_object());

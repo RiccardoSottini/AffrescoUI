@@ -248,6 +248,7 @@ void PortalRoots::build(Portal& portal, const Found& found) {
 		clear(portal);
 		throw;
 	}
+	portal.part->setTucked(false); // put away in the app's own window, it is still the whole of its portal's
 	const Record& record = *engine_.reconciler.recordOf(found.panel);
 	portal.source = found.panel;
 	portal.node = record.node;

@@ -63,12 +63,37 @@ using ScreenError = DocumentError;
 
 /// What a person's gesture on a part does (Gesture::kind).
 enum class GestureKind : std::uint8_t {
-	Move,   ///< Moves a part to another place among its siblings, in its row or column.
+	Move,   ///< Moves a part to another place among its siblings, or into another node (Gesture::into).
 	Tuck,   ///< Tucks parts away into their parent's "More" drawer (the node key `tucked`); nothing is removed.
 	Untuck, ///< Brings tucked parts back to their place.
 	/// Styles parts (Gesture::style): makes them translucent (`backdrop`), raises them (`elevation`) or gives their
 	/// drag momentum, changes their corners, padding, gap, opacity, font or text colour, or takes any of these off.
-	Style
+	Style,
+	Remove, ///< Removes parts from the document; refused for the top part and for a part something still names.
+	Place,  ///< Places a part at a spot of a parent that places its children by their offsets (Gesture::box).
+	Resize  ///< Resizes a part whose size the document writes (Gesture::box).
+};
+
+/// A part's new box in its parent, in pixels, for a Place or Resize gesture.
+struct GestureBox {
+	double left = 0.0;          ///< Its left edge, from its parent's left.
+	double top = 0.0;           ///< Its top edge, from its parent's top.
+	double width = 0.0;         ///< Its width.
+	double height = 0.0;        ///< Its height.
+	double parentWidth = 0.0;   ///< Its parent's width: a percentage and a right anchor are of it.
+	double parentHeight = 0.0;  ///< Its parent's height: a percentage and a bottom anchor are of it.
+	bool changesWidth = false;  ///< Resize: whether the width changes.
+	bool changesHeight = false; ///< Resize: whether the height changes.
+};
+
+/// What Sculpt may do to a part beyond moving it among its siblings (Screen::sculptReach()).
+struct SculptReach {
+	std::string name{};  ///< What Sculpt's messages call it: its id, else its type; empty when no node is there.
+	std::string kind{};  ///< Its type ("row", "column", "panel"); empty when no node is there.
+	bool holds = false;  ///< It lays out children the document writes (no repeat makes them): a move can go in.
+	bool width = false;  ///< Its width is the document's to write (a length in pixels or a percentage): it resizes.
+	bool height = false; ///< Its height is, so.
+	bool placed = false; ///< Its parent places it by its own offsets: it goes to any spot (GestureKind::Place).
 };
 
 /// What a Style gesture changes; each value left unset stays as the parts have it.
@@ -90,8 +115,12 @@ struct Gesture {
 	/// The parts it acts on, each where it is written (SCREEN_FORMAT.md, "Pointing at a node"): "#id", a JSON Pointer
 	/// to a node, or a definition's address (`/program/<file>/<name>`). One for a move; those tucked or untucked.
 	std::vector<std::string> addresses{};
-	std::size_t toIndex = 0; ///< A move's place among the part's siblings, counted without it; others ignore it.
-	GestureStyle style{};    ///< A Style gesture's change; others ignore it.
+	/// A move's place among the part's siblings, counted without it, or among the children of Gesture::into; others
+	/// ignore it.
+	std::size_t toIndex = 0;
+	std::string into{};   ///< A move's new parent, "#id" or a JSON Pointer; empty for its own.
+	GestureBox box{};     ///< A Place or Resize gesture's box; others ignore it.
+	GestureStyle style{}; ///< A Style gesture's change; others ignore it.
 };
 
 /// How a gesture ended (SculptResult::outcome).
@@ -105,9 +134,11 @@ enum class SculptOutcome : std::uint8_t {
 struct SculptResult {
 	SculptOutcome outcome = SculptOutcome::Refused; ///< How it ended.
 	int revision = 0;                               ///< Landed: the revision's number (Screen::revision()).
-	int proposal = 0;      ///< Landed as a proposal, in the Plan mode: its id; 0 when it is on main.
-	std::string reason{};  ///< Refused: why, in a sentence for the person.
-	std::string request{}; ///< Ask: the gesture in a sentence ("move this card's Delete button to the start").
+	int proposal = 0;     ///< Landed as a proposal, in the Plan mode: its id; 0 when it is on main.
+	std::string reason{}; ///< Refused: why, in a sentence for the person.
+	/// Ask: the gesture in a sentence ("move this card's Delete button to the start"); landed in a row's list
+	/// (Screen::sculptRow()): what it wrote ("Sculpt: moved card 'Fix login' to place 1 (its list)").
+	std::string request{};
 	/// Ask: the parts it is about, as pick records (SCREEN_FORMAT.md, "Pointing at a node").
 	json picks = json::array();
 };
@@ -877,7 +908,8 @@ public:
 	/* Sculpt: the person changes the running app by hand (the Toolbox's Sculpt and Style), each gesture one revision */
 
 	/// Turns a person's gesture into one revision of the document by `user`, the person, with the message
-	/// "Sculpt: moved …", "tucked …" or "untucked …" (a style: "Style: made … translucent", "raised …",
+	/// "Sculpt: moved …", "removed …", "placed …", "resized …", "tucked …" or "untucked …" (a style: "Style: made …
+	/// translucent", "raised …",
 	/// "gave … momentum"), written where each part is: compact operations on
 	/// a JSON document's nodes, or a program's definition text, re-built and checked to give the tree expected before
 	/// it lands. It lands as the person's other revisions do (an undo, a revert): not reviewed, as they review their
@@ -889,6 +921,23 @@ public:
 	/// @return It landed, with the revision's number (and the proposal's, if it waits); it was refused, with why; or
 	/// it is a request for the assistant, with a pick record of each part.
 	SculptResult sculpt(const Gesture& gesture);
+	/// Moves or removes the item a repeat's row shows, in the list it reads (format::Runtime::sculptRow()): a `set`
+	/// of a list of the state, or an `update` or a `delete` of stored records, through the app's rules as its own
+	/// steps; the document stays as written. Refused while a change is looked at, as sculpt() is. Only the host
+	/// calls it, from the person's own input.
+	/// @param row A part partOf() gave, built by a repeat.
+	/// @param before The row it goes before, or nullptr.
+	/// @param after The row it goes after, when @p before is nullptr.
+	/// @param remove Whether to take its item out instead.
+	/// @return std::nullopt when @p row isn't a repeat's row; else it landed (no revision: SculptResult::revision is
+	/// 0, and SculptResult::request says what it wrote), it was refused, with why, or it is a request for the
+	/// assistant.
+	std::optional<SculptResult> sculptRow(Panel& row, const Panel* before, const Panel* after, bool remove);
+	/// What Sculpt may do to a part beyond moving it, for the window's handles: resize it where the document writes
+	/// its size, place it anywhere where its parent places its children by their offsets.
+	/// @param address The part, "#id" or a JSON Pointer to a node as built.
+	/// @return Its reach; nothing for an address that names no node.
+	[[nodiscard]] SculptReach sculptReach(std::string_view address) const;
 
 	/* Peers: programs that read and change the screen over the live protocol (SCREEN_FORMAT.md, "Live screens").
 	   A peer's changes are authored by the name it was connected with, whatever name it gives itself. Every peer hears

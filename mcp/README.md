@@ -199,7 +199,7 @@ is addressed by its JSON Pointer, `/forms/mini/node/children/0`, which revisions
 
 **Portals are the person's.** A part the person cut out into a window of its own (SCREEN_FORMAT.md, "Portals") shows
 in no tool, outline or picture, and no tool opens or closes one; asked to keep a part at hand, an agent points to the
-Toolbox's Cut out (Mod+T, then Mod+C) or proposes a pop-out button with a `portal` step.
+Sculpt's Cut out (Mod+T, then Mod+S, then Mod+Enter on the part) or proposes a pop-out button with a `portal` step.
 
 **Styling is the document's.** Unlike lenses, portals and layers, a part's `backdrop`, `elevation` and its drag's
 `momentum` and `spring` (SCREEN_FORMAT.md, "Backdrop, elevation and momentum") are in the outline, `get_source`, diffs

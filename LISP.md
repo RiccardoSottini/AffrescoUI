@@ -182,7 +182,8 @@ among its picks, as the record without its ink:
 ```
 
 **Cut out.** The person can also cut any part out into a window of its own that floats on the desktop and stays live,
-with the Toolbox's Cut out (Mod+T, then Mod+C) or by dragging it with Alt held
+with Sculpt's Cut out (Mod+T, then Mod+S, then Cut out on the part's bar or Mod+Enter), by dragging it past the
+window's edge in Sculpt, or by dragging it with Alt held
 ([Portals](SCREEN_FORMAT.md#portals-any-part-in-a-window-of-its-own)). Nothing is written into the program. An app
 offers its own pop-out with the `portal` step, from the person's own click or key only: `(portal "#player")` opens the
 part with that id, `(portal "#card" :item (:id card))` the row of that item, and `(portal-close "#player")` closes it.

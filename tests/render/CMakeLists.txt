@@ -5,8 +5,9 @@
 # and trusts the example catalogue's publisher.
 cmake_language(DEFER CALL affrescoui_hide_test_windows) # AFFRESCOUI_HIDDEN=1 for its tests
 set(forge_dir ${PROJECT_SOURCE_DIR}/examples/forge/json)
-# The host's lens chooser (apps/host/Lenses.cpp) is attached to each window, as the host does, and its Toolbox with
-# Style (Toolbox.cpp and what it calls) where a scenario asks for them
+# The host's lens chooser (apps/host/Lenses.cpp) and Sculpt (apps/host/Sculpt.cpp, with no portals) are attached to
+# each window, as the host does, and its Toolbox with Style (Toolbox.cpp and what it calls) where a scenario asks for
+# them
 add_executable(affrescoui_render_runner runner.cpp ${CMAKE_CURRENT_SOURCE_DIR}/surfaces/Surfaces.cpp
 	${PROJECT_SOURCE_DIR}/apps/host/Lenses.cpp ${PROJECT_SOURCE_DIR}/apps/host/PersonFiles.cpp
 	${PROJECT_SOURCE_DIR}/apps/host/Forms.cpp ${PROJECT_SOURCE_DIR}/apps/host/Portals.cpp

@@ -453,6 +453,9 @@ private:
 		/// Leave Prepared::document (and built) null when the operations changed only the live state, instead of
 		/// a copy of the document prepare() started from (Prepared::documentKept): for callers that land it on main.
 		bool keepUnchanged = false;
+		/// How many of the first operations put back what an earlier document held (an undo's): the nodes they
+		/// add are as they were, so none gets an id (DocumentRules::nameNodes), nor a replaced node's.
+		std::size_t restoring = 0;
 	};
 
 	/// What the permission rules say about a change.
@@ -516,9 +519,10 @@ private:
 	/// @param after The view, changed in place.
 	/// @param budget The revision's budget.
 	/// @param places Gets each applied operation as {"op", "path", "from"?}, its paths resolved.
+	/// @param restoring How many of the first operations put back what an earlier document held: they name no node.
 	/// @throws DocumentError If an operation can't apply.
-	void applyPatch(const json& patch, Prepared& result, json& after, detail::RevisionBudget& budget,
-	                json& places) const;
+	void applyPatch(const json& patch, Prepared& result, json& after, detail::RevisionBudget& budget, json& places,
+	                std::size_t restoring) const;
 	/// Checks the document after a patch and fills in the rest of the result (prepare()'s second part).
 	/// @param result The revision so far.
 	/// @param document The document prepare() started from.
@@ -826,12 +830,13 @@ private:
 	/// @return " (<hint>)", or "" if there is none.
 	[[nodiscard]] std::string hintFor(const json& view, const std::string& path) const;
 	/// Makes an operation, its paths resolved, ready to apply and to store: "set" becomes "replace" or "add",
-	/// and the nodes it adds get ids (DocumentRules::nameNodes).
+	/// and the nodes it adds get ids (DocumentRules::nameNodes), unless it puts back what was there.
 	/// @param op The operation, changed in place.
 	/// @param written The operation as the revision wrote it.
 	/// @param view The document as it is when the operation runs.
+	/// @param names Whether the nodes it adds get ids: false for an undo's, which puts nodes back as they were.
 	/// @return The operation to store in the commit: as written, with its kind and its value as applied.
-	[[nodiscard]] json normalise(json& op, const json& written, const json& view) const;
+	[[nodiscard]] json normalise(json& op, const json& written, const json& view, bool names) const;
 	/// Applies one operation to a view.
 	/// @param view The document, changed in place.
 	/// @param op The operation, its paths resolved.
@@ -1219,15 +1224,15 @@ private:
 	/// work out in full what they took a shorter way to, and log any difference ("store check:", "build check:").
 	bool verifyShortcuts_ = environmentVariable("AFFRESCOUI_VERIFY_UPDATES") == "1";
 
-	std::vector<Proposal> proposals_;   ///< Open proposals, oldest first.
+	std::vector<Proposal> proposals_;       ///< Open proposals, oldest first.
 	std::deque<ClosedProposalInfo> closed_; ///< Proposals closed without being merged, oldest first (keepClosed()).
-	int nextProposal_ = 1;              ///< Next proposal id.
-	std::optional<int> previewing_;     ///< Proposal shown in place of main's head.
+	int nextProposal_ = 1;                  ///< Next proposal id.
+	std::optional<int> previewing_;         ///< Proposal shown in place of main's head.
 	std::optional<std::string> previewedCommit_; ///< Commit of main shown in place of its head (previewCommit()).
-	json committedState_;               ///< The live state, kept aside during a preview.
-	json committedDocument_;            ///< main's head's document, kept aside during a preview.
-	json committedBuilt_;               ///< What that builds, kept aside during a preview.
-	Mode mode_ = Mode::Default;         ///< The mode in force: see setMode() and setModeForThisRun().
+	json committedState_;                        ///< The live state, kept aside during a preview.
+	json committedDocument_;                     ///< main's head's document, kept aside during a preview.
+	json committedBuilt_;                        ///< What that builds, kept aside during a preview.
+	Mode mode_ = Mode::Default;                  ///< The mode in force: see setMode() and setModeForThisRun().
 	Mode keptMode_ = Mode::Default;     ///< The mode the history keeps: the one a reviewer last chose (setMode()).
 	std::vector<Grant> grants_;         ///< "Don't ask again" rules.
 	bool importing_ = false;            ///< Commits are announced once the whole change set is in.

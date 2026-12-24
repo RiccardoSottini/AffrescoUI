@@ -1,7 +1,6 @@
 /// @file
 /// host::Toolbox: Ask and Draw run the app's assistant's pointing and drawing actions, Lens points at a collection and
-/// opens the lens chooser over it, Forms opens the form chooser, Cut out points at a part and lifts it out into a
-/// portal, Style starts the host's Style tool.
+/// opens the lens chooser over it, Forms opens the form chooser, Style starts the host's Style tool.
 
 #include "Toolbox.hpp"
 
@@ -62,7 +61,6 @@ struct Toolbox::State {
 	affresco::Window& window;         ///< The app's window.
 	Lenses* lenses = nullptr;         ///< The app's lens chooser, or nullptr.
 	Forms* forms = nullptr;           ///< The app's form chooser, or nullptr.
-	Portals* portals = nullptr;       ///< The app's portals, or nullptr.
 	Style* style = nullptr;           ///< The app's Style tool, or nullptr.
 	affresco::Connection toggled = 0; ///< Listening for the strip opening.
 	affresco::Connection changed = 0; ///< Listening for the tool.
@@ -70,14 +68,12 @@ struct Toolbox::State {
 	std::filesystem::path file{};     ///< Where the strip's place is kept; empty for nowhere.
 
 	/// Offers Ask while the app has an assistant to ask, Draw while that assistant takes drawings, Lens while there
-	/// is a chooser, Forms while the app has forms, Cut out while it has portals, and Style while it has the
-	/// tool.
+	/// is a chooser, Forms while the app has forms, and Style while it has the tool.
 	void offer() const {
 		window.setToolOffered(affresco::Tool::Ask, canAskAbout(screen));
 		window.setToolOffered(affresco::Tool::Draw, hasAction(screen, assistantDrawAction));
 		window.setToolOffered(affresco::Tool::Lens, lenses != nullptr);
 		window.setToolOffered(affresco::Tool::Forms, forms != nullptr && forms->any());
-		window.setToolOffered(affresco::Tool::Cut, portals != nullptr);
 		window.setToolOffered(affresco::Tool::Style, style != nullptr);
 	}
 
@@ -107,35 +103,14 @@ struct Toolbox::State {
 			if(alive && picked && alive->lenses) alive->lenses->open(picked);
 		});
 	}
-
-	/// Starts Cut out's pick: the person points at a part, and it opens in a portal.
-	/// @param weak The state, which may be gone when the pick asks or ends.
-	void pickPart(const std::weak_ptr<State>& weak) {
-		affresco::PickOptions options;
-		options.hint = "Point at a part to cut it out";
-		options.candidate = [weak](affresco::Panel* hit) -> affresco::Panel* {
-			const std::shared_ptr<State> alive = weak.lock();
-			if(!alive) return nullptr;
-			const std::optional<affresco::format::PortalPart> part = alive->screen.portalPartAt(hit);
-			return part ? part->panel : nullptr;
-		};
-		window.pick(std::move(options), [weak](affresco::Panel* picked) {
-			const std::shared_ptr<State> alive = weak.lock();
-			if(!alive || !picked || !alive->portals) return;
-			// The candidate is a part already: its own part is itself
-			if(const std::optional<affresco::format::PortalPart> part = alive->screen.portalPartAt(picked))
-				alive->portals->cut(*part);
-		});
-	}
 };
 
-Toolbox::Toolbox(affresco::Screen& screen, affresco::Window& window, Lenses* lenses, Forms* forms, Portals* portals,
-                 Style* style, std::filesystem::path file)
+Toolbox::Toolbox(affresco::Screen& screen, affresco::Window& window, Lenses* lenses, Forms* forms, Style* style,
+                 std::filesystem::path file)
     : state_(std::make_shared<State>(State{.screen = screen,
 	                                       .window = window,
 	                                       .lenses = lenses,
 	                                       .forms = forms,
-	                                       .portals = portals,
 	                                       .style = style,
 	                                       .file = std::move(file)})) {
 	State& state = *state_;
@@ -160,8 +135,6 @@ Toolbox::Toolbox(affresco::Screen& screen, affresco::Window& window, Lenses* len
 			if(state.forms) state.forms->open(); // the tool is Use again once this returns (Window::setTool())
 		} else if(tool == affresco::Tool::Lens) {
 			state.pickCollection(weak);
-		} else if(tool == affresco::Tool::Cut) {
-			state.pickPart(weak);
 		} else if(tool == affresco::Tool::Style) {
 			if(state.style) state.style->start();
 		}

@@ -18,8 +18,8 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-# The keys that choose each tool (with Mod), as the strip offers them after the Layers and Wire removal
-KEYS = {"Use": "v", "Ask": "a", "Sculpt": "s", "Lens": "l", "Forms": "f", "Cut out": "c", "Draw": "d", "Style": "p"}
+# The keys that choose each tool (with Mod), as the strip offers them (Cut out is Sculpt's: Mod+Enter on a part)
+KEYS = {"Use": "v", "Ask": "a", "Sculpt": "s", "Lens": "l", "Forms": "f", "Draw": "d", "Style": "p"}
 # The person's name in the history: the author of a gesture's revision
 PERSON = "user"
 # The most parts a tool points at in one app and notation: past it, the rest are named in the report as left out

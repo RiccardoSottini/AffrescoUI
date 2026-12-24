@@ -123,7 +123,7 @@ target_sources(affrescoui_format PRIVATE src/styling/Styling.cpp)
 target_include_directories(affrescoui_format PRIVATE src/styling)
 # src/sculpt/: the edits a person's Sculpt and Style gestures make, in a JSON document or a program
 target_sources(affrescoui_format PRIVATE src/sculpt/SculptEdits.cpp src/sculpt/SculptStyle.cpp
-                                           src/sculpt/SculptProgram.cpp)
+                                           src/sculpt/SculptProgram.cpp src/sculpt/SculptRows.cpp)
 target_include_directories(affrescoui_format PRIVATE src/sculpt)
 # src/lenses/: the lens layer: collections shown through a lens, the person's own view (LensLayer.hpp)
 target_sources(affrescoui_format PRIVATE

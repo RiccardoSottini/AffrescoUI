@@ -1,9 +1,9 @@
 /// @file
 /// Fuzzes portals: a script of portals opened and closed on parts and rows, revisions that move, wrap, delete and
-/// restore nodes, list changes (sort, insert, remove, move between lists) and time steps, over a small app or the
-/// input's own screen, run on two headless windows: one whose parts the script cuts out into portals, each in a
-/// headless window of its own, and a twin that never has a portal. A portal is the person's view only. So, after
-/// each step:
+/// restore nodes, the person's Sculpt gestures (moves, removals, placements and resizes), list changes (sort, insert,
+/// remove, move between lists) and time steps, over a small app or the input's own screen, run on two headless windows:
+/// one whose parts the script cuts out into portals, each in a headless window of its own, and a twin that never has a
+/// portal. A portal is the person's view only. So, after each step:
 /// - nothing crashes, and every update gives what a full pass gives (AFFRESCOUI_VERIFY_UPDATES=1);
 /// - the two documents are the same, and so are the two main windows' panels: a portal changes neither;
 /// - Runtime::portals() lists the portals the script holds open, in order, each with the part it asked for, and no
@@ -21,6 +21,11 @@
 /// - "action": a name, with "event" its event (an object), run on both screens;
 /// - "revision": a revision, applied to both;
 /// - "move": [id, parent, at], "wrap": id, "delete": id: revisions built from the document's ids, applied to both;
+/// - "sculpt": [kind, part, ...]: the person's Sculpt gesture on both screens (Screen::sculpt()), each part an index
+///   into the ids or an address. Kind 0 to 5 is Move, Tuck, Untuck, Remove, Place or Resize. With "to" a move's
+///   place, "into" its new parent and "box" [left, top, width, height] a Place or Resize's box, with "then" an undo
+///   right after a gesture that lands. Both screens answer alike, and one that doesn't land changes nothing. One
+///   that lands is one revision by the person, and its undo gives the document back;
 /// - "undo": any value, "restore": a revision number: both screens' history;
 /// - "wait": milliseconds, 0 to 300: the clocks advance and every window draws a frame per 16 ms.
 
@@ -352,6 +357,84 @@ affresco::json structural(const Twins& twins, const affresco::json& step) {
 	return {{"author", "user"}, {"message", "Move"}, {"move", {{"#" + id, "#" + parent + "/children/" + at}}}};
 }
 
+/// The number in a step's key, clamped to a range.
+/// @param step The step.
+/// @param key The key.
+/// @param most The largest value.
+/// @return The number, 0 when there is none.
+double numberOf(const affresco::json& step, const char* key, double most) {
+	if(!step.contains(key) || !step[key].is_number()) return 0.0;
+	return std::clamp(step[key].get<double>(), -most, most);
+}
+
+/// A part's address from an id or an address the step gave: an address ("#id", a JSON Pointer) as it is.
+/// @param id The id or address.
+/// @return The address; empty for none.
+std::string addressOf(const std::string& id) {
+	if(id.empty() || id.starts_with('#') || id.starts_with('/')) return id;
+	return "#" + id;
+}
+
+/// A Sculpt gesture from a step: its kind, its parts, and a move's place and parent or a box.
+/// @param twins The screens, whose ids the step's indices name.
+/// @param step The step, its "sculpt" an array.
+/// @return The gesture.
+affresco::Gesture gestureOf(const Twins& twins, const affresco::json& step) {
+	const affresco::json& sculpt = step["sculpt"];
+	affresco::Gesture gesture;
+	gesture.kind = static_cast<affresco::GestureKind>(
+	    std::min<std::uint64_t>(sculpt[0].is_number_unsigned() ? sculpt[0].get<std::uint64_t>() : 0u, 6u));
+	if(gesture.kind == affresco::GestureKind::Style) gesture.kind = affresco::GestureKind::Remove; // Style's target
+	for(std::size_t i = 1; i < std::min<std::size_t>(sculpt.size(), 5u); ++i) {
+		const std::string part = addressOf(idOf(twins, sculpt[i]));
+		if(!part.empty()) gesture.addresses.push_back(part);
+	}
+	gesture.toIndex = static_cast<std::size_t>(std::max(0.0, numberOf(step, "to", 64.0)));
+	if(step.contains("into")) gesture.into = addressOf(idOf(twins, step["into"]));
+	const affresco::json box = step.value("box", affresco::json::array());
+	const auto side = [&](std::size_t i) {
+		return box.is_array() && i < box.size() && box[i].is_number()
+		           ? std::clamp(box[i].get<double>(), -4096.0, 4096.0)
+				   : 0.0;
+	};
+	gesture.box = {.left = side(0u),
+	               .top = side(1u),
+	               .width = side(2u),
+	               .height = side(3u),
+	               .parentWidth = 480.0,
+	               .parentHeight = 360.0,
+	               .changesWidth = side(2u) != 0.0,
+	               .changesHeight = side(3u) != 0.0};
+	return gesture;
+}
+
+/// Runs the person's Sculpt gesture on both screens: they answer alike; one that doesn't land changes nothing, and
+/// one that lands is one revision by the person, which undo takes back to the document as it was.
+/// @param twins The screens.
+/// @param step The step, its "sculpt" an array.
+void sculpt(const Twins& twins, const affresco::json& step) {
+	if(!step["sculpt"].is_array() || step["sculpt"].empty()) return;
+	const affresco::Gesture gesture = gestureOf(twins, step);
+	const std::string before = twins.cut.screen->versions().sourceDocument().dump();
+	const int revision = twins.cut.screen->revision();
+	const affresco::SculptResult one = twins.cut.screen->sculpt(gesture);
+	const affresco::SculptResult other = twins.twin.screen->sculpt(gesture);
+	if(one.outcome != other.outcome || one.reason != other.reason || one.request != other.request)
+		affresco::fuzz::broken("a portal changes no gesture's answer");
+	const std::string after = twins.cut.screen->versions().sourceDocument().dump();
+	if(one.outcome != affresco::SculptOutcome::Landed) {
+		if(after != before || twins.cut.screen->revision() != revision)
+			affresco::fuzz::broken("a gesture that doesn't land changes nothing");
+		return;
+	}
+	if(one.revision != revision + 1 || twins.cut.screen->versions().head().author != "user")
+		affresco::fuzz::broken("a gesture that lands is one revision by the person");
+	if(!step.contains("then")) return;
+	if(twins.cut.screen->undo() != twins.twin.screen->undo()) affresco::fuzz::broken("both screens undo alike");
+	if(twins.cut.screen->versions().sourceDocument().dump() != before)
+		affresco::fuzz::broken("undoing a gesture gives the document back");
+}
+
 /// Runs an undo or a restore on both screens.
 /// @param twins The screens.
 /// @param step The step.
@@ -369,7 +452,8 @@ bool goBack(const Twins& twins, const affresco::json& step) {
 	return true;
 }
 
-/// Runs a change on both screens: an action, a revision, a move, wrap or delete, an undo or a restore.
+/// Runs a change on both screens: an action, a revision, a move, wrap or delete, a Sculpt gesture, an undo or a
+/// restore.
 /// @param twins The screens.
 /// @param step The step.
 /// @return Whether the step was one of these.
@@ -379,6 +463,10 @@ bool change(const Twins& twins, const affresco::json& step) {
 		const std::string event = step.contains("event") && step["event"].is_object() ? step["event"].dump() : "{}";
 		twins.cut.act(name, event);
 		twins.twin.act(name, event);
+		return true;
+	}
+	if(step.contains("sculpt")) {
+		sculpt(twins, step);
 		return true;
 	}
 	if(!step.contains("revision") && !step.contains("move") && !step.contains("wrap") && !step.contains("delete"))
