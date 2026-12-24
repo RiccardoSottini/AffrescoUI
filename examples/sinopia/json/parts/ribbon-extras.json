@@ -17,7 +17,7 @@
 		"ribbonTabs": {
 			"params": { "rowId": "ribbon-body" },
 			"note": "The commands of the tab chosen, in the pinned ribbon or over the slide: rowId names their row.",
-			"node": { "id": "{{rowId}}", "y": 2, "anchors": { "left": 8, "right": 8 }, "height": 92, "color": "transparent",
+			"node": { "id": "{{rowId}}", "y": 2, "anchors": { "left": 8, "right": 8 }, "height": 92, "color": "transparent", "scroll": "horizontal",
 				  "children": [
 					{ "use": "tabHome", "when": "{{state.tab == 'home'}}" },
 					{ "use": "tabInsert", "when": "{{state.tab == 'insert'}}" },

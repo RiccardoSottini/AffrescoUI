@@ -278,7 +278,7 @@
 
 (defview ribbon-tabs "The commands of the tab chosen, in the pinned ribbon or over the slide: `id` names their row."
   [id]
-  `(node :id ~id :y 2 :anchors {:left 8 :right 8} :height 92 :color transparent
+  `(node :id ~id :y 2 :anchors {:left 8 :right 8} :height 92 :color transparent :scroll horizontal
      (node :use tabHome :when ~(= state.tab "home"))
      (node :use tabInsert :when ~(= state.tab "insert"))
      (node :use tabDesign :when ~(= state.tab "design"))

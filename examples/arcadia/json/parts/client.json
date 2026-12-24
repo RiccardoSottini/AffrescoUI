@@ -386,7 +386,7 @@
 			"params": { "title": "", "key": "", "current": null, "options": [], "top": 0 },
 			"node": {
 				"anchors": { "left": 0, "right": 0, "top": "{{top}}" },
-				"height": 56,
+				"height": 60,
 				"color": "transparent",
 				"children": [
 					{ "style": "sectionCaps", "text": "{{upper(title)}}" },

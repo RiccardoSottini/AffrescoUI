@@ -124,6 +124,23 @@
 
 (defkey "mod+t" freeTransformHandles)
 
+;; Enter and Escape end a box on a layer or a selection, as its Done does, unless a dialog or a menu has them.
+(defkey "enter"
+  [{:when ~(and (= state.doc.tool "free-transform") (not context.textInputFocus) (not context.overlay))
+    :do setTool
+    :with {:args {:tool move}}}
+   {:when ~(and (= state.doc.tool "transform-selection") (not context.textInputFocus) (not context.overlay))
+    :do setTool
+    :with {:args {:tool marquee}}}])
+
+(defkey "escape"
+  [{:when ~(and (= state.doc.tool "free-transform") (not context.textInputFocus) (not context.overlay))
+    :do setTool
+    :with {:args {:tool move}}}
+   {:when ~(and (= state.doc.tool "transform-selection") (not context.textInputFocus) (not context.overlay))
+    :do setTool
+    :with {:args {:tool marquee}}}])
+
 ;;; Image
 
 (defkey "mod+alt+i" showImageSize)

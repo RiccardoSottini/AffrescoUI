@@ -127,7 +127,7 @@ with its slide show, presenter view, audience window and files on library capabi
 | Files | Save in its own format | done | done | save-and-open |
 | Files | Open its own format | partial | done | save-and-open |
 | Always | Light and dark | done | done | dark-mode |
-| Always | Locales (English, Spanish, French) | missing | missing | |
+| Always | Locales (English, Spanish, French) | missing | partial | the Lisp edition, from `lisp/locales/` through the setting `appearance.language`; the JSON edition is English only, and no control in the app picks the language yet |
 | Always | Keyboard access to every command | partial | partial | |
 | Always | Accessibility (names, roles, focus order) | partial | partial | |
 | Always | Assistant chat add-on | missing | missing | |
