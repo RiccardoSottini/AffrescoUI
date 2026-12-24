@@ -1178,7 +1178,7 @@ class Sketches(unittest.TestCase):
 
     def test_the_instructions_tell_of_drawings(self):
         self.assertIn("A drawing (kind \"sketch\") gives places", mcp.INSTRUCTIONS)
-        self.assertIn("a cross asks to remove, a place in a list is a new item (data)", mcp.INSTRUCTIONS)
+        self.assertIn("a cross asks to remove, a tick to keep, a place in a list is a new item (data)", mcp.INSTRUCTIONS)
 
 
 def load_tokens():

@@ -1,7 +1,7 @@
 /// @file
-/// Style's edits (SculptStyle.hpp): a part's `backdrop`, `color`, `elevation` and its drag's `momentum` and `spring`,
-/// in a JSON document as `add`, `replace` or `remove` operations, in a program as the form's keywords (the drag's map
-/// edited in place, every other byte kept).
+/// Style's edits (SculptStyle.hpp): a part's `backdrop`, `color`, `elevation`, its drag's `momentum` and `spring`
+/// and its other keys of style (styleKeys), in a JSON document as `add`, `replace` or `remove` operations, in a
+/// program as the form's keywords (the drag's map edited in place, every other byte kept).
 
 #include "SculptStyle.hpp"
 
@@ -72,11 +72,42 @@ bool elevationAllowed(double elevation) {
 	return std::isfinite(elevation) && elevation >= 0.0 && elevation <= static_cast<double>(maxElevation);
 }
 
+/// Whether a value is a number from 0 to a most, or a token (`"@space.m"`).
+/// @param value The value.
+/// @param most The largest number.
+/// @return true if so.
+bool sizeOrToken(const json& value, double most) {
+	if(value.is_string()) return value.get<std::string>().starts_with('@');
+	return value.is_number() && value.get<double>() >= 0.0 && value.get<double>() <= most;
+}
+
+/// Why a key of style can't take a value, if it can't: a key of styleKeys, and a value of its kind (null takes it off).
+/// @param key The key.
+/// @param value The value.
+/// @return std::nullopt if it can; else why not, for the person.
+std::optional<std::string> notAKey(const std::string& key, const json& value) {
+	if(std::ranges::find(styleKeys, key) == styleKeys.end()) return "Style doesn't set " + key + ".";
+	if(value.is_null()) return std::nullopt;
+	constexpr double mostPixels = 999.0; // a pill's radius, as the format clamps it
+	bool fits = false;
+	if(key == "opacity") fits = sizeOrToken(value, 1.0);
+	else if(key == "font" || key == "textColor") fits = value.is_string() && !value.get<std::string>().empty();
+	else if(key == "padding" && value.is_array())
+		fits = (value.size() == 2 || value.size() == 4) &&
+		       std::ranges::all_of(value, [&](const json& side) { return sizeOrToken(side, mostPixels); });
+	else fits = sizeOrToken(value, mostPixels);
+	if(fits) return std::nullopt;
+	return key == "opacity" ? "An opacity is from 0 to 1." : "That isn't a value " + key + " takes.";
+}
+
 /// Why a change can't be made, if it can't: its values in their ranges, a spring that exists.
 /// @param change The change.
 /// @return std::nullopt if it can be; else why not, for the person.
 std::optional<std::string> notAStyle(const StyleChange& change) {
-	if(!change.backdrop && !change.elevation && !change.momentum) return "Nothing to change.";
+	if(change.reset) return std::nullopt;
+	if(!change.backdrop && !change.elevation && !change.momentum && change.keys.empty()) return "Nothing to change.";
+	for(const auto& [key, value] : change.keys)
+		if(std::optional<std::string> why = notAKey(key, value)) return why;
 	if(change.backdrop && !backdropAllowed(*change.backdrop))
 		return "A backdrop is a blur from 0 to 48 and a saturation from 0 to 2.";
 	if(change.elevation && !elevationAllowed(*change.elevation)) return "An elevation is from 0 to 24.";
@@ -161,6 +192,25 @@ void planElevation(const Part& part, double elevation, PartStyle& style) {
 	if(current == value) return;
 	style.operations.push_back(operation(part, "/elevation", value));
 	style.values.push_back({.part = &part, .value = value.is_null() ? "" : value.dump(), .key = "elevation"});
+}
+
+/// A key's value as a program writes it: a token bare (`@accent`), anything else as the notation does.
+/// @param value The value.
+/// @return The text.
+std::string keyText(const json& value) {
+	if(value.is_string() && value.get<std::string>().starts_with('@')) return value.get<std::string>();
+	return lisp::keywordValueText(value);
+}
+
+/// Plans one key of style on a part.
+/// @param part The part.
+/// @param key The key.
+/// @param value Its value, or null to take it off.
+/// @param style Gets the operations and values.
+void planKey(const Part& part, const std::string& key, const json& value, PartStyle& style) {
+	if(part.node->value(key, json()) == value) return;
+	style.operations.push_back(operation(part, "/" + key, value));
+	style.values.push_back({.part = &part, .value = value.is_null() ? "" : keyText(value), .key = key});
 }
 
 /// Past the spaces and commas from a place in a text.
@@ -260,6 +310,19 @@ std::string momentumWords(const std::string& spring, const std::string& names, b
 	return (asked ? "give " : "gave ") + names + " " + spring + " momentum";
 }
 
+/// A key's change in words: "set card's radius to 8", "take the text colour off this part".
+/// @param key The key.
+/// @param value Its value, or null for none.
+/// @param names The parts, by name.
+/// @param asked Whether the words ask for it, rather than tell what was done.
+/// @return The words.
+std::string keyWords(const std::string& key, const json& value, const std::string& names, bool asked) {
+	const std::string spoken = key == "textColor" ? "text colour" : key;
+	if(value.is_null()) return (asked ? "take the " : "took the ") + spoken + " off " + names;
+	const std::string shown = value.is_string() ? value.get<std::string>() : value.dump();
+	return "set " + names + "'s " + spoken + " to " + shown;
+}
+
 /// What a change does, in words: "made filterMenu translucent and raised it to 8" for the revision's message, or
 /// "make this part translucent" for a request.
 /// @param change The change.
@@ -267,12 +330,14 @@ std::string momentumWords(const std::string& spring, const std::string& names, b
 /// @param asked Whether the words ask for it, rather than tell what was done.
 /// @return The words.
 std::string changeWords(const StyleChange& change, const std::string& names, bool asked) {
+	if(change.reset) return "reset " + names + "'s style";
 	std::vector<std::string> phrases;
 	if(change.backdrop)
 		phrases.push_back((asked ? "make " : "made ") + names +
 		                  (change.backdrop->is_null() ? " opaque" : " translucent"));
 	if(change.elevation) phrases.push_back(elevationWords(*change.elevation, names, asked));
 	if(change.momentum) phrases.push_back(momentumWords(*change.momentum, names, asked));
+	for(const auto& [key, value] : change.keys) phrases.push_back(keyWords(key, value, names, asked));
 	std::string text;
 	for(std::size_t i = 0; i < phrases.size(); ++i)
 		text.append(i == 0 ? "" : i + 1 == phrases.size() ? " and " : ", ").append(phrases[i]);
@@ -320,6 +385,20 @@ struct PartsStyle {
 	std::optional<std::string> refuse{}; ///< Why it is refused, if it is.
 };
 
+/// What a reset takes off a part: each key of style it has of its own, its backdrop, elevation and momentum.
+/// @param node The part's node.
+/// @return The change.
+StyleChange resetOf(const json& node) {
+	StyleChange change;
+	if(node.contains("backdrop")) change.backdrop = json();
+	if(node.contains("elevation")) change.elevation = 0.0;
+	const json drag = node.value("drag", json());
+	if(drag.is_object() && (drag.contains("momentum") || drag.contains("spring"))) change.momentum = "";
+	for(const std::string_view key : styleKeys)
+		if(node.contains(key)) change.keys.emplace(key, json());
+	return change;
+}
+
 /// Plans a change on each part, and gathers the plans.
 /// @param documents The document.
 /// @param parts The parts.
@@ -329,9 +408,11 @@ PartsStyle planParts(const SculptDocuments& documents, const std::vector<Part>& 
 	PartsStyle all;
 	for(const Part& part : parts) {
 		PartStyle style;
-		if(change.backdrop) planBackdrop(part, *change.backdrop, style);
-		if(change.elevation) planElevation(part, *change.elevation, style);
-		if(change.momentum) planMomentum(documents, part, *change.momentum, style);
+		const StyleChange own = change.reset ? resetOf(*part.node) : change;
+		if(own.backdrop) planBackdrop(part, *own.backdrop, style);
+		if(own.elevation) planElevation(part, *own.elevation, style);
+		if(own.momentum) planMomentum(documents, part, *own.momentum, style);
+		for(const auto& [key, value] : own.keys) planKey(part, key, value, style);
 		if(style.refuse) return {.refuse = std::move(style.refuse)};
 		if(style.ask && !all.ask) all.ask = std::move(style.ask);
 		if(style.operations.empty()) continue;
@@ -356,7 +437,7 @@ SculptPlan planStyle(const SculptDocuments& documents, std::span<const std::stri
 	PartsStyle all = planParts(documents, std::get<std::vector<Part>>(found), change);
 	if(all.refuse) return refusal(std::move(*all.refuse));
 	if(all.ask) return request(change, addresses, *all.ask);
-	if(all.patch.empty()) return refusal("It is styled so already.");
+	if(all.patch.empty()) return refusal(change.reset ? "It has no style of its own." : "It is styled so already.");
 	SculptPlan plan{
 	    .step = SculptStep::Edit, .patch = std::move(all.patch), .text = changeWords(change, all.names, false)};
 	if(!documents.source->contains("program")) return plan;

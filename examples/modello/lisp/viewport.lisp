@@ -51,7 +51,7 @@
      :controls {:selects false}
      :label ~(t "editor.viewport")
      :role img
-     :onSelect pick
+     :onSelect viewport-pick
      :onTransform transformed))
 
 ;;; What is written over the scene

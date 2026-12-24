@@ -22,6 +22,7 @@ constexpr float hintGap = 8.0f;        ///< The room between the full-screen hin
 constexpr float captionGap = 4.0f;     ///< The room between the panel offered and its caption.
 constexpr float outlineWidth = 2.0f;   ///< How thick the outline is.
 constexpr float tintAlpha = 0.15f;     ///< How strong the tint over the panel offered is.
+constexpr float addedAlpha = 0.25f;    ///< How strong the tint over a panel added is (Window::pickMany()).
 constexpr float captionWidth = 360.0f; ///< The widest the caption is before it wraps.
 constexpr float hintWidth = 480.0f;    ///< The widest the hint is before it wraps.
 
@@ -158,7 +159,8 @@ Label& note(Panel& layer, Color background, float maxWidth) {
 
 detail::PickLayer::PickLayer(Color color)
 	: highlight_(&add<Panel>()), caption_(&note(*this, color, captionWidth)),
-	  hint_(&note(*this, Color::hex(0x111827), hintWidth)) { // the hint's colour as the full-screen hint's
+	  hint_(&note(*this, Color::hex(0x111827), hintWidth)), // the hint's colour as the full-screen hint's
+	  color_(color) {
 	setColor(colors::transparent);
 	highlight_->setColor(color.withAlpha(tintAlpha));
 	highlight_->setBorder(outlineWidth, color);
@@ -170,8 +172,9 @@ detail::PickLayer::PickLayer(Color color)
 }
 
 void detail::PickLayer::place(const Panel* target, const std::string& caption, const std::string& hint, float hintTop,
-                              Vec2 window) {
+                              Vec2 window, std::span<Panel* const> added) {
 	setSize(px(window.x), px(window.y));
+	placeAdded(added);
 	const bool outlined = target && target->isShown();
 	highlight_->setVisible(outlined);
 	caption_->setVisible(outlined && !caption.empty());
@@ -190,6 +193,25 @@ void detail::PickLayer::place(const Panel* target, const std::string& caption, c
 		hint_->setText(hint);
 		const float width = hint_->measuredWidth(window.x);
 		hint_->setPosition(px(std::round(std::max((window.x - width) / 2.0f, 0.0f))), px(hintTop));
+	}
+}
+
+void detail::PickLayer::placeAdded(std::span<Panel* const> added) {
+	while(addedOutlines_.size() < added.size()) {
+		Panel& outline = add<Panel>();
+		outline.setColor(color_.withAlpha(addedAlpha));
+		outline.setBorder(outlineWidth, color_);
+		addedOutlines_.push_back(&outline);
+	}
+	for(std::size_t index = 0; index < addedOutlines_.size(); ++index) {
+		Panel& outline = *addedOutlines_[index];
+		const Panel* const panel = index < added.size() ? added[index] : nullptr;
+		outline.setVisible(panel && panel->isShown());
+		if(!outline.isVisible()) continue;
+		const Rect& frame = panel->frame();
+		outline.setPosition(px(frame.left), px(frame.top));
+		outline.setSize(px(frame.right - frame.left), px(frame.bottom - frame.top));
+		outline.setCornerRadii(panel->cornerRadii());
 	}
 }
 
@@ -212,10 +234,28 @@ bool Window::Picking::offer(Panel* panel) {
 /* The mode */
 
 std::uint64_t Window::pick(PickOptions options, std::function<void(Panel* picked)> done) {
+	std::function<void(std::vector<Panel*>)> one;
+	if(done) one = [done = std::move(done)](const std::vector<Panel*>& picked) {
+		done(picked.empty() ? nullptr : picked.back());
+	};
+	return startPick(std::move(options), false, std::move(one));
+}
+
+std::uint64_t Window::pickMany(PickOptions options, std::function<void(std::vector<Panel*> picked)> done) {
+	std::function<void(std::vector<Panel*>)> some;
+	if(done) some = [done = std::move(done)](std::vector<Panel*> picked) {
+		std::erase(picked, nullptr); // destroyed since
+		done(std::move(picked));
+	};
+	return startPick(std::move(options), true, std::move(some));
+}
+
+std::uint64_t Window::startPick(PickOptions options, bool many, std::function<void(std::vector<Panel*>)> done) {
 	if(picking_ || sketching_ || asking_) return 0;
 	auto picking = std::make_unique<Picking>();
 	picking->id = nextPick_++;
 	picking->done = std::move(done);
+	picking->many = many;
 	picking->layer = std::make_unique<detail::PickLayer>(options.color);
 	picking->layer->attachTo(this);
 	picking->options = std::move(options);
@@ -244,7 +284,8 @@ void Window::layoutPick() {
 	const auto width = static_cast<float>(width_), height = static_cast<float>(height_);
 	// Below the full-screen hint, when both are shown
 	const float top = fullscreenHintShown_ && fullscreenHint_ ? fullscreenHint_->frame().bottom + hintGap : topMargin;
-	picking_->layer->place(picking_->candidate, picking_->caption, picking_->options.hint, top, Vec2{width, height});
+	picking_->layer->place(picking_->candidate, picking_->caption, picking_->options.hint, top, Vec2{width, height},
+	                       picking_->added);
 	const Rect area{0.0f, 0.0f, width, height};
 	picking_->layer->layout(area, area, Vec2{width, height}, true);
 	drawn_.push_back(picking_->layer.get());
@@ -258,7 +299,7 @@ void Window::pickAt(Vec2 position) {
 // mode can't end it, and nothing of the key reaches the screen
 void Window::pickKey(const KeyEvent& event) {
 	const Mods mods = event.mods;
-	const bool plain = !mods.shift() && !mods.control() && !mods.alt() && !mods.super();
+	const bool plain = (!mods.shift() || picking_->many) && !mods.control() && !mods.alt() && !mods.super();
 	const bool picks = plain && (event.key == Key::Enter || event.key == Key::KeypadEnter || event.key == Key::Space);
 	if(picks || event.key == Key::Escape) {
 		pickAnswerKey(event);
@@ -272,10 +313,14 @@ void Window::pickKey(const KeyEvent& event) {
 
 void Window::pickAnswerKey(const KeyEvent& event) {
 	Picking& picking = *picking_;
-	if(event.action == Action::Press) picking.pressedKey = event.key;
+	if(event.action == Action::Press) {
+		picking.pressedKey = event.key;
+		picking.pressedAdds = picking.many && event.mods.shift();
+	}
 	if(event.action != Action::Release || std::exchange(picking.pressedKey, std::nullopt) != event.key) return;
 	if(!routingOwnPress()) return;
 	if(event.key == Key::Escape) finishPick(nullptr);
+	else if(picking.candidate && picking.pressedAdds) addPick(picking.candidate);
 	else if(picking.candidate) finishPick(picking.candidate);
 }
 
@@ -291,10 +336,21 @@ void Window::pickButton(const MouseButtonEvent& event, Panel* hit) {
 	}
 	if(event.button != MouseButton::Left) return;
 	if(picking.offer(offered(picking.options, hit))) requestLayout();
-	if(event.action == Action::Press) picking.pressedOn = picking.candidate;
+	if(event.action == Action::Press) {
+		picking.pressedOn = picking.candidate;
+		picking.pressedAdds = picking.many && event.mods.shift();
+	}
 	if(event.action != Action::Release) return;
 	const Panel* const pressedOn = std::exchange(picking.pressedOn, nullptr);
-	if(picking.candidate && picking.candidate == pressedOn && routingOwnPress()) finishPick(picking.candidate);
+	if(!picking.candidate || picking.candidate != pressedOn || !routingOwnPress()) return;
+	if(picking.pressedAdds) addPick(picking.candidate);
+	else finishPick(picking.candidate);
+}
+
+void Window::addPick(Panel* panel) {
+	std::vector<Panel*>& added = picking_->added;
+	if(std::erase(added, panel) == 0) added.push_back(panel); // added again: taken off
+	requestLayout();
 }
 
 void Window::finishPick(Panel* picked) {
@@ -304,13 +360,20 @@ void Window::finishPick(Panel* picked) {
 	toolPickEnded(ended->id); // a pointing tool ends with its pick
 	if(!ended->done) return;
 	// The callback runs once the event is delivered; what was picked may go before (forget())
-	pickResults_.push_back({ended->id, picked});
+	std::vector<Panel*> panels = std::move(ended->added);
+	if(picked) {
+		std::erase(panels, picked); // the one that ends it comes last
+		panels.push_back(picked);
+	} else {
+		panels.clear(); // a cancel picks nothing
+	}
+	pickResults_.push_back({ended->id, std::move(panels)});
 	defer([this, id = ended->id, done = std::move(ended->done)] {
 		const auto found = std::ranges::find(pickResults_, id, &PickResult::id);
 		if(found == pickResults_.end()) return; // cancelled since (cancelPick())
-		Panel* const panel = found->panel;
+		std::vector<Panel*> panels = std::move(found->panels);
 		pickResults_.erase(found);
-		done(panel);
+		done(std::move(panels));
 	});
 }
 

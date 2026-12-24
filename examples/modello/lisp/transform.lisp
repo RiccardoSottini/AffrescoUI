@@ -16,7 +16,7 @@
   (when-not (contains state.view.selection state.active)
     (set "state.active" (last state.view.selection))))
 
-(defn pick "A click or a box in the viewport: selects, opens the menu, places the 3D cursor, measures or adds, by the tool."
+(defn viewport-pick "A click or a box in the viewport: selects, opens the menu, places the 3D cursor, measures or adds, by the tool."
   []
   (cond (some? state.modal) nil
         (= event.type :boxSelect) (when-not (= state.mode :edit) (box-select))

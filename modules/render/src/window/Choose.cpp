@@ -3,6 +3,7 @@
 /// input; detail::ChooseStrip, what the mode draws; and Window::showMark(), the small mark that leads to it.
 
 #include "Choosing.hpp"
+#include "Toolboxing.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -75,6 +76,17 @@ bool endsChoice(const KeyEvent& event, bool onOptions) noexcept {
 	const Mods mods = event.mods;
 	const bool plain = !mods.shift() && !mods.control() && !mods.alt() && !mods.super();
 	return onOptions && plain && (event.key == Key::Enter || event.key == Key::KeypadEnter);
+}
+
+/// Whether a key steps through a choice's options from anywhere in it: Mod+Alt with an arrow.
+/// @param event The key.
+/// @return true for Mod+Alt and Left, Right, Up or Down, with no other modifier.
+bool stepsWithMod(const KeyEvent& event) noexcept {
+	constexpr int modifierBits = 0x000F; // Shift, Control, Alt and Super (Mods::bits)
+	constexpr int alt = 0x0004;
+	const bool arrow =
+	    event.key == Key::Left || event.key == Key::Right || event.key == Key::Up || event.key == Key::Down;
+	return arrow && (event.mods.bits & modifierBits) == (detail::commandModifier | alt);
 }
 
 } // namespace
@@ -213,6 +225,7 @@ std::uint64_t Window::choose(ChooseOptions options, std::function<void(ChooseRes
 	choosing->id = nextChoice_++;
 	choosing->area = options.area;
 	choosing->done = std::move(done);
+	choosing->marked = std::move(options.marked);
 	choosing->count = options.options.size();
 	choosing->option = std::min(options.selected, options.options.size() - 1U);
 	for(const ChooseChip& chip : options.chips) {
@@ -269,9 +282,14 @@ void Window::chooseKey(const KeyEvent& event) {
 			finishChoose(event.key != Key::Escape);
 		return;
 	}
+	const std::size_t before = choosing.option;
 	if(event.action != Action::Release && chooseMoveKey(event)) {
 		choosing.layer->mark(choosing.option, choosing.chips, choosing.focus);
 		requestLayout();
+		if(choosing.option != before && choosing.marked)
+			defer([this, id = choosing.id, option = choosing.option] { // once the key is delivered, if still open
+				if(choosing_ && choosing_->id == id && choosing_->marked) choosing_->marked(option);
+			});
 	}
 }
 
@@ -279,6 +297,10 @@ bool Window::chooseMoveKey(const KeyEvent& event) {
 	Choosing& choosing = *choosing_;
 	const bool onChip = choosing.focus != detail::ChooseStrip::onOptions;
 	const auto chip = static_cast<std::size_t>(std::max(choosing.focus, 0));
+	if(stepsWithMod(event)) { // the options, wherever the keys are
+		choosing.option = stepped(choosing.option, choosing.count, event.key == Key::Right || event.key == Key::Down);
+		return true;
+	}
 	switch(event.key) {
 	case Key::Tab: { // the options, then each chip, wrapping
 		const auto places = static_cast<int>(choosing.chips.size()) + 1;

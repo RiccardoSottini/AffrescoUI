@@ -34,7 +34,9 @@ format::SculptPlan planOf(const Gesture& gesture, const format::SculptDocuments&
 		return format::planStyle(documents, gesture.addresses,
 		                         {.backdrop = gesture.style.backdrop,
 		                          .elevation = gesture.style.elevation,
-		                          .momentum = gesture.style.momentum});
+		                          .momentum = gesture.style.momentum,
+		                          .keys = gesture.style.keys,
+		                          .reset = gesture.style.reset});
 	}
 	return {.step = format::SculptStep::Refuse, .text = "Nothing does that gesture."};
 }

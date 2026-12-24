@@ -1,6 +1,6 @@
 /// @file
 /// host::Style (Style.hpp): the pick, the chooser it opens by the part picked, the gesture a choice makes, and what
-/// a refused or asked one tells the person.
+/// a refused or asked one (or one that changes nothing) tells the person.
 
 #include "Style.hpp"
 
@@ -158,11 +158,127 @@ void offerMomentum(StyleOffer& offer, const affresco::json& node) {
 	offer.options.chips.push_back(std::move(chip));
 }
 
+/// A choice of a chip that sets a key of style: what it shows, and the value it gives the key (null takes it off).
+struct KeyChoice {
+	std::string label{};       ///< What it shows.
+	affresco::json value = {}; ///< The key's value.
+};
+
+/// The choices of a chip of pixels: None, then three sizes, and for corners a pill.
+/// @param round Whether to end with Round, a pill's radius (the format clamps it to half the shorter side).
+/// @return The choices.
+std::vector<KeyChoice> pixelChoices(bool round) {
+	std::vector<KeyChoice> choices{{"None", nullptr}, {"Small", 4}, {"Medium", 8}, {"Large", 16}};
+	if(round) choices.push_back({"Round", 999}); // NOLINT(*-magic-numbers): a pill, as SCREEN_FORMAT.md has it
+	return choices;
+}
+
+/// The Text size chip's choices: the screen's own fonts, each by its name and size, after Default.
+/// @param document The document as built.
+/// @return The choices.
+std::vector<KeyChoice> fontChoices(const affresco::json& document) {
+	std::vector<KeyChoice> choices{{"Default", nullptr}};
+	const affresco::json fonts = document.value("fonts", affresco::json::object());
+	if(!fonts.is_object()) return choices;
+	for(const auto& [name, font] : fonts.items()) {
+		if(name == "default" || !font.is_object() || !font.contains("file")) continue;
+		const affresco::json size = font.value("size", affresco::json());
+		choices.push_back({labelOf(name) + (size.is_number() ? " " + size.dump() : std::string()), name});
+	}
+	return choices;
+}
+
+/// Whether a token's value is a colour: "#..." itself, or a colour for each theme.
+/// @param value The token's value.
+/// @return true if so.
+bool colorToken(const affresco::json& value) {
+	const auto hex = [](const affresco::json& text) {
+		return text.is_string() && text.get<std::string>().starts_with('#');
+	};
+	if(hex(value)) return true;
+	return value.is_object() && !value.empty() && std::ranges::all_of(value, hex);
+}
+
+/// The Text colour chip's choices: Default, then the screen's colour tokens (its `colors` and `tokens`, a colour or
+/// another token), a few: the theme's first (a name in the group "color"), then the rest, each by the last part of its
+/// name ("Text" for `color.text`; the whole name where two would read the same).
+/// @param document The document as built.
+/// @return The choices.
+std::vector<KeyChoice> colorChoices(const affresco::json& document) {
+	constexpr std::size_t mostTokens = 10; // a chip is turned through: past a few, the assistant is the way
+	std::vector<KeyChoice> choices{{"Default", nullptr}};
+	std::vector<std::string> labels;
+	for(const bool themed : {true, false})
+		for(const char* const table : {"colors", "tokens"}) {
+			const affresco::json tokens = document.value(table, affresco::json::object());
+			if(!tokens.is_object()) continue;
+			for(const auto& [name, value] : tokens.items()) {
+				const bool alias = value.is_string() && value.get<std::string>().starts_with('@');
+				if(choices.size() > mostTokens || name.starts_with("color.") != themed || !(colorToken(value) || alias))
+					continue;
+				const std::size_t dot = name.rfind('.');
+				std::string label = labelOf(dot == std::string::npos ? name : name.substr(dot + 1U));
+				if(std::ranges::find(labels, label) != labels.end()) label = name;
+				labels.push_back(label);
+				choices.push_back({std::move(label), "@" + name});
+			}
+		}
+	return choices;
+}
+
+/// Offers a chip that sets a key of style, marked at the part's value now (that value added as a choice of its own
+/// when none is it, so that it stays when the chip isn't turned).
+/// @param offer The offer; gets the chip and its values.
+/// @param label The chip's name.
+/// @param key The key, which is also the chip's role.
+/// @param choices Its choices.
+/// @param node The part's node as written.
+void offerKey(StyleOffer& offer, std::string label, std::string key, std::vector<KeyChoice> choices,
+              const affresco::json& node) {
+	const affresco::json now = node.value(key, affresco::json());
+	if(choices.size() < 2 && now.is_null()) return; // the screen has nothing to choose from: no fonts, no tokens
+	affresco::ChooseChip chip{.role = key, .label = std::move(label), .choices = {}, .selected = 0};
+	StyleKeyChip keyChip{.chip = offer.options.chips.size(), .key = std::move(key), .values = {}};
+	for(KeyChoice& choice : choices) {
+		chip.choices.push_back(std::move(choice.label));
+		keyChip.values.push_back(std::move(choice.value));
+	}
+	const auto found = std::ranges::find(keyChip.values, now);
+	if(found == keyChip.values.end()) {
+		chip.choices.push_back(now.is_string() ? now.get<std::string>() : now.dump());
+		keyChip.values.push_back(now);
+	}
+	chip.selected = static_cast<std::size_t>(std::ranges::find(keyChip.values, now) - keyChip.values.begin());
+	offer.options.chips.push_back(std::move(chip));
+	offer.keyChips.push_back(std::move(keyChip));
+}
+
+/// Offers the chips of the other keys of style a part takes: Corners and Opacity on any, Padding on one with text or
+/// children, Gap on one with children, Text size and Text colour on one with text.
+/// @param offer The offer.
+/// @param document The document as built: its fonts and colour tokens.
+/// @param node The part's node as written.
+void offerKeys(StyleOffer& offer, const affresco::json& document, const affresco::json& node) {
+	const std::string type = node.value("type", std::string());
+	const bool text = node.contains("text") || node.contains("runs") || node.contains("font") ||
+	                  node.contains("textColor") || type == "label" || type == "button";
+	const bool children = node.contains("children") || node.contains("gap");
+	offerKey(offer, "Corners", "radius", pixelChoices(true), node);
+	if(text || children) offerKey(offer, "Padding", "padding", pixelChoices(false), node);
+	if(children) offerKey(offer, "Gap", "gap", pixelChoices(false), node);
+	offerKey(offer, "Opacity", "opacity", {{"Full", nullptr}, {"75%", 0.75}, {"50%", 0.5}, {"25%", 0.25}}, node);
+	if(!text) return;
+	offerKey(offer, "Text size", "font", fontChoices(document), node);
+	offerKey(offer, "Text colour", "textColor", colorChoices(document), node);
+}
+
 } // namespace
 
 std::string styleReach(const std::string& name, std::size_t count) {
 	if(count <= 1) return "Only " + name;
 	std::string many = name.starts_with("the ") ? name.substr(4) : name; // NOLINT(*-magic-numbers): "the "
+	const bool plural = many.ends_with('s') && !many.ends_with("ss") && !many.ends_with("us") && !many.ends_with("is");
+	if(plural) return "All " + std::to_string(count) + " " + many; // named in the plural already: "the cards"
 	if(many.ends_with('s') || many.ends_with('x') || many.ends_with("ch") || many.ends_with("sh")) many += "e";
 	return "All " + std::to_string(count) + " " + many + "s";
 }
@@ -178,13 +294,15 @@ StyleOffer styleOffer(affresco::Screen& screen, const affresco::Panel& part) {
 	const std::string address = record.is_object() ? record.value("node", std::string()) : std::string();
 	offer.address = address.starts_with('#') ? address : pointer;
 	offer.options.area = part.screenBounds();
-	offer.options.options = {{.id = "apply", .label = "Apply", .icon = {}, .note = {}}};
+	offer.options.options = {{.id = "apply", .label = "Apply", .icon = {}, .note = {}},
+	                         {.id = "reset", .label = "Reset", .icon = {}, .note = "Takes its own style off"}};
 	const affresco::json written = node.is_object() ? node : affresco::json::object();
 	offerTranslucent(offer, written);
 	const affresco::json elevation = written.value("elevation", affresco::json());
 	offer.options.chips.push_back(chipOf("elevation", "Elevation", elevationChoices,
 	                                     elevation.is_number() ? elevation.get<double>() : 0.0, offer.elevations));
 	offerMomentum(offer, written);
+	offerKeys(offer, document, written);
 	for(const affresco::ChooseChip& chip : offer.options.chips) offer.shownChoices.push_back(chip.selected);
 	const auto repeat = record.is_object() ? record.find("repeat") : record.end();
 	const bool repeated = record.is_object() && repeat != record.end() && repeat->is_array() && !repeat->empty();
@@ -195,17 +313,34 @@ StyleOffer styleOffer(affresco::Screen& screen, const affresco::Panel& part) {
 
 std::optional<affresco::Gesture> styleGesture(const StyleOffer& offer, const affresco::ChooseResult& chosen) {
 	if(chosen.closed || chosen.chips.size() != offer.shownChoices.size() || offer.address.empty()) return std::nullopt;
-	const auto turned = [&](std::size_t chip) { return chosen.chips[chip] != offer.shownChoices[chip]; };
 	affresco::GestureStyle style;
+	if(chosen.option == resetOption) {
+		style.reset = true;
+		return affresco::Gesture{.kind = affresco::GestureKind::Style, .addresses = {offer.address}, .style = style};
+	}
+	const auto turned = [&](std::size_t chip) { return chosen.chips[chip] != offer.shownChoices[chip]; };
 	if(turned(translucentChip))
 		style.backdrop = offer.backdrops[std::min(chosen.chips[translucentChip], offer.backdrops.size() - 1U)];
 	if(turned(elevationChip))
 		style.elevation = offer.elevations[std::min(chosen.chips[elevationChip], offer.elevations.size() - 1U)];
 	if(offer.momentumChip && turned(*offer.momentumChip))
 		style.momentum = offer.springs[std::min(chosen.chips[*offer.momentumChip], offer.springs.size() - 1U)];
-	if(!style.backdrop && !style.elevation && !style.momentum) return std::nullopt;
+	for(const StyleKeyChip& keyChip : offer.keyChips)
+		if(keyChip.chip < chosen.chips.size() && turned(keyChip.chip) && !keyChip.values.empty())
+			style.keys[keyChip.key] = keyChip.values[std::min(chosen.chips[keyChip.chip], keyChip.values.size() - 1U)];
+	if(!style.backdrop && !style.elevation && !style.momentum && style.keys.empty()) return std::nullopt;
 	return affresco::Gesture{
 	    .kind = affresco::GestureKind::Style, .addresses = {offer.address}, .style = std::move(style)};
+}
+
+/// Why a choice changed nothing, as a refusal to tell the person: the part isn't written where a gesture reaches, or
+/// no chip was turned.
+/// @param offer What was offered.
+/// @return The refusal.
+affresco::SculptResult unchanged(const StyleOffer& offer) {
+	return {.outcome = affresco::SculptOutcome::Refused,
+	        .reason = offer.address.empty() ? "Style can't reach this part: nothing in the document writes it alone."
+	                                        : "Nothing changed: turn a chip first, then Apply."};
 }
 
 /// What a Style tool holds, shared weakly with its pick's and chooser's callbacks.
@@ -255,7 +390,10 @@ struct Style::State {
 			    if(!alive) return;
 			    alive->choosing = 0;
 			    const std::optional<affresco::Gesture> gesture = styleGesture(offer, chosen);
-			    if(!gesture) return;
+			    if(!gesture) {
+				    if(!chosen.closed) alive->tell(offer.options.area, unchanged(offer), affresco::Gesture{}, weak);
+				    return;
+			    }
 			    const affresco::SculptResult result = alive->screen.sculpt(*gesture);
 			    if(result.outcome == affresco::SculptOutcome::Landed && result.revision > 0)
 				    alive->revisions.push_back(result.revision);

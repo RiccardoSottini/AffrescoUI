@@ -2,9 +2,10 @@
 
 /// @file
 /// The recogniser's corpus: strokes drawn by a generator with fixed seeds, the way a hand draws each family of mark.
-/// Each sample is one mark's strokes (a box, an ellipse, an arrow, a line, a cross, or ink), at a scale of 20 to 600
-/// window units, turned up to 20° (lines and arrows any way), with a hand's jitter and wobble, its points as far apart
-/// as a pointer's moves, and hurried variants: an open circle, a box with a tail, a stroke drawn on past its start.
+/// Each sample is one mark's strokes (a box, an ellipse, an arrow, a line, a cross, a tick, or ink), at a scale of 20
+/// to 600 window units, turned up to 20° (lines and arrows any way), with a hand's jitter and wobble, its points as far
+/// apart as a pointer's moves, and hurried variants: an open circle, a box with a tail, a stroke drawn on past its
+/// start.
 ///
 /// The test (sketch_recognise.cpp) and the benchmark (tests/perf/sketch.cpp) read it. Everything is derived from the
 /// seed with a counter-based generator (splitmix64), so the corpus is the same on every run; the trigonometry is the
@@ -25,17 +26,17 @@
 namespace affresco::sketch::corpus {
 
 /// The families of marks, as the test's confusion table lists them.
-enum class Family : std::uint8_t { Box, Ellipse, Arrow, Cross, Line, Ink };
+enum class Family : std::uint8_t { Box, Ellipse, Arrow, Cross, Line, Tick, Ink };
 
 /// The families, in order.
-inline constexpr std::array families = {Family::Box,   Family::Ellipse, Family::Arrow,
-                                        Family::Cross, Family::Line,    Family::Ink};
+inline constexpr std::array families = {Family::Box,  Family::Ellipse, Family::Arrow, Family::Cross,
+                                        Family::Line, Family::Tick,    Family::Ink};
 
 /// A family's name.
 /// @param family The family.
 /// @return E.g. "box".
 inline const char* nameOf(Family family) {
-	constexpr std::array names = {"box", "ellipse", "arrow", "cross", "line", "ink"};
+	constexpr std::array names = {"box", "ellipse", "arrow", "cross", "line", "tick", "ink"};
 	return names[static_cast<std::size_t>(family)];
 }
 
@@ -340,6 +341,25 @@ inline Sample cross(Random& random) {
 	return sample;
 }
 
+/// A tick: a short leg down, then one 1.6 to 3 times as long up, mostly to the right, mirrored now and then.
+/// @param random The generator.
+/// @return The sample.
+inline Sample tick(Random& random) {
+	const double size = scaleFor(random);
+	const double down = size * random.uniform(0.3, 0.45);
+	const double up = down * random.uniform(1.6, 3.0);
+	const double fall = random.uniform(35.0, 65.0) * std::numbers::pi / 180.0;
+	const double rise = random.uniform(45.0, 75.0) * std::numbers::pi / 180.0;
+	const double across = random.chance(0.2) ? -1.0 : 1.0;
+	const Hand hand = handFor(random, size, 10.0);
+	const Point corner{across * down * std::cos(fall), down * std::sin(fall)};
+	Sample sample{Family::Tick, across > 0 ? "tick" : "mirrored tick", {}};
+	sample.strokes.push_back(draw(
+	    random, hand,
+	    polyline({{0.0, 0.0}, corner, {corner.x + across * up * std::cos(rise), corner.y - up * std::sin(rise)}})));
+	return sample;
+}
+
 /// Ink: cursive loops, a word printed in strokes, a scribble, a wave or a spiral. Never read: each must stay ink.
 /// @param random The generator.
 /// @return The sample.
@@ -444,6 +464,9 @@ inline std::vector<Sample> generate(std::uint64_t seed, std::size_t each) {
 				break;
 			case Family::Line:
 				samples.push_back(line(random));
+				break;
+			case Family::Tick:
+				samples.push_back(tick(random));
 				break;
 			case Family::Ink:
 				samples.push_back(ink(random));

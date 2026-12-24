@@ -219,26 +219,29 @@ TEST_CASE("toolbox: while open, Mod and V, A, S or L choose a tool; Escape retur
 	CHECK_FALSE(f.window->toolboxOpen());
 }
 
-// Regression (review M1): with the strip open, typing into a field switched tools, and "a" ran the app's Ask
-TEST_CASE("toolbox: with a text field focused, the tools' chords are the text's; Mod+Shift+T and Escape work") {
+// The strip is a mode the person opened: its chords are its own even while a text field has the keys (an editor that
+// always has them, as a code editor's, could choose no tool by key otherwise). A bare letter still types
+TEST_CASE("toolbox: with a text field focused and the strip open, the tools' chords choose; bare letters type") {
 	Fixture f;
 	f.type(Key::T, command);
 	REQUIRE(f.window->toolboxOpen());
 	auto& field = f.window->root().add<affresco::TextArea>();
 	f.window->setFocus(&field);
 	const int before = f.windowSignals;
-	for(const Key key : {Key::V, Key::A, Key::S, Key::W, Key::L}) f.type(key, command);
+	f.type(Key::S);
 	CHECK(f.window->tool() == Tool::Use);
-	CHECK(f.tools.empty());
-	CHECK(f.window->toolboxOpen());
-	CHECK(f.windowSignals == before + 15); // each key's press, character and release reach the app
-	f.type(Key::Escape);
-	CHECK_FALSE(f.window->toolboxOpen());
-	f.type(Key::T, commandShift);
-	CHECK(f.window->toolboxOpen());
-	f.window->setFocus(nullptr);
+	CHECK(f.windowSignals == before + 3); // its press, character and release reach the app
 	f.type(Key::S, command);
 	CHECK(f.window->tool() == Tool::Sculpt);
+	CHECK(f.windowSignals == before + 3); // the chord was the strip's, whole
+	f.type(Key::Escape);
+	CHECK(f.window->tool() == Tool::Use);
+	f.type(Key::Escape);
+	CHECK_FALSE(f.window->toolboxOpen());
+	f.type(Key::S, command); // closed: the text's
+	CHECK(f.window->tool() == Tool::Use);
+	f.type(Key::T, commandShift);
+	CHECK(f.window->toolboxOpen());
 }
 
 TEST_CASE("toolbox: with the strip open, Mod+C copies in a text field") {
@@ -249,10 +252,9 @@ TEST_CASE("toolbox: with the strip open, Mod+C copies in a text field") {
 	f.window->setToolOffered(Tool::Cut, true);
 	f.window->setToolboxOpen(true);
 	f.window->render();
-	for(const Key key : {Key::A, Key::C}) { // selects it all, then copies: a chord with Mod types no character
-		f.window->routeKey({key, 0, Action::Press, Mods{command}});
-		f.window->routeKey({key, 0, Action::Release, Mods{command}});
-	}
+	field.selectAll(); // Mod+A would choose Ask: the strip's chords beat the text's while it is open
+	f.window->routeKey({Key::C, 0, Action::Press, Mods{command}});
+	f.window->routeKey({Key::C, 0, Action::Release, Mods{command}});
 	CHECK(f.window->tool() == Tool::Use);
 	CHECK(f.tools.empty());
 	CHECK(f.window->clipboardText() == "words");

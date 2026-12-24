@@ -5,9 +5,48 @@
 
 #include "Toolbox.hpp"
 
+#include "PersonFiles.hpp"
+
 #include <utility>
 
 namespace host {
+
+namespace {
+
+constexpr std::size_t maxToolboxFileBytes = 4096; ///< The most a toolbox file may hold.
+
+} // namespace
+
+std::filesystem::path toolboxFile(const std::filesystem::path& dataDirectory, std::string_view id,
+                                  const std::filesystem::path& location) {
+	if(dataDirectory.empty()) return {};
+	try {
+		return affresco::Screen::appDataDirectory(dataDirectory, id, location) / "toolbox.json";
+	} catch(const affresco::ScreenError&) {
+		return {}; // no folder can be this place's: nothing is kept
+	}
+}
+
+bool saveToolboxPlace(const std::filesystem::path& file, affresco::Vec2 place) {
+	if(file.empty()) return false;
+	return writePersonFile(file, affresco::json{{"strip", {place.x, place.y}}}.dump(1, '\t') + "\n");
+}
+
+std::optional<affresco::Vec2> loadToolboxPlace(const std::filesystem::path& file) {
+	if(file.empty()) return std::nullopt;
+	std::error_code error;
+	if(!std::filesystem::exists(file, error)) return std::nullopt;
+	const std::optional<std::string> text = readPersonFile(file, maxToolboxFileBytes);
+	if(!text) return std::nullopt;
+	const affresco::json parsed = affresco::json::parse(*text, nullptr, false);
+	const auto strip = parsed.is_object() ? parsed.find("strip") : parsed.end();
+	if(strip == parsed.end() || !strip->is_array() || strip->size() != 2U || !(*strip)[0].is_number() ||
+	   !(*strip)[1].is_number())
+		return std::nullopt;
+	const auto x = (*strip)[0].get<float>(), y = (*strip)[1].get<float>();
+	if(!(x >= 0.0f && x <= 1.0f && y >= 0.0f && y <= 1.0f)) return std::nullopt; // NaN too
+	return affresco::Vec2{x, y};
+}
 
 bool hasAction(affresco::Screen& screen, std::string_view action) {
 	const affresco::json& document = screen.versions().document();
@@ -27,6 +66,8 @@ struct Toolbox::State {
 	Style* style = nullptr;           ///< The app's Style tool, or nullptr.
 	affresco::Connection toggled = 0; ///< Listening for the strip opening.
 	affresco::Connection changed = 0; ///< Listening for the tool.
+	affresco::Connection moved = 0;   ///< Listening for the strip being dragged.
+	std::filesystem::path file{};     ///< Where the strip's place is kept; empty for nowhere.
 
 	/// Offers Ask while the app has an assistant to ask, Draw while that assistant takes drawings, Lens while there
 	/// is a chooser, Forms while the app has forms, Cut out while it has portals, and Style while it has the
@@ -89,15 +130,22 @@ struct Toolbox::State {
 };
 
 Toolbox::Toolbox(affresco::Screen& screen, affresco::Window& window, Lenses* lenses, Forms* forms, Portals* portals,
-                 Style* style)
+                 Style* style, std::filesystem::path file)
     : state_(std::make_shared<State>(State{.screen = screen,
 	                                       .window = window,
 	                                       .lenses = lenses,
 	                                       .forms = forms,
 	                                       .portals = portals,
-	                                       .style = style})) {
+	                                       .style = style,
+	                                       .file = std::move(file)})) {
 	State& state = *state_;
 	state.offer();
+	if(const std::optional<affresco::Vec2> place = loadToolboxPlace(state.file)) window.setToolboxPlace(place);
+	state.moved = window.onToolboxMoved.connect([&state](affresco::Vec2 place) {
+		if(!state.file.empty() && !saveToolboxPlace(state.file, place))
+			affresco::log(affresco::LogLevel::Warning,
+			              "AffrescoUI host: could not keep where the tools were put in " + state.file.string());
+	});
 	state.toggled = window.onToolboxToggled.connect([&state](bool open) {
 		if(open) state.offer(); // the document may have gained or lost its assistant or its forms since
 	});
@@ -124,6 +172,7 @@ Toolbox::~Toolbox() {
 	State& state = *state_;
 	state.window.onToolboxToggled.disconnect(state.toggled);
 	state.window.onToolChanged.disconnect(state.changed);
+	state.window.onToolboxMoved.disconnect(state.moved);
 	state.window.setTool(affresco::Tool::Use); // nothing is left to point with
 }
 

@@ -92,8 +92,8 @@ private:
 /// @return It, an ancestor, or nullptr.
 [[nodiscard]] Panel* pickCandidate(Engine& engine, Panel* panel);
 
-/// The caption beside a panel offered: its type, its id, and for a program the definition that wrote it
-/// (`label #cardTitle · card-title`).
+/// The caption beside a panel offered: its type, its id, for a program the definition that wrote it, and inside a
+/// repeat the item, by its key or else its place counted from 1 (`label #cardTitle · card-title · item 3`).
 /// @param engine The runtime.
 /// @param panel A panel pickCandidate() gave.
 /// @return The caption.

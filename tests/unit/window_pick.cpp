@@ -421,3 +421,74 @@ TEST_CASE("pick: a scroll still scrolls, no handler hears it, and the panel unde
 	CHECK(f.windowSignals == 0);
 	CHECK(f.offeredById() == &tall);
 }
+
+TEST_CASE("pick many: Shift+click adds each panel, outlined; again takes it off; a plain click ends with them all") {
+	Fixture f;
+	std::vector<std::vector<Panel*>> got;
+	CHECK(f.window->pickMany(captioned(), [&got](std::vector<Panel*> picked) { got.push_back(std::move(picked)); }) !=
+	      0);
+	const Mods shift{shiftKey};
+	const auto shiftClick = [&f, shift](Vec2 at) {
+		f.window->routeMouseButton({MouseButton::Left, Action::Press, shift, at});
+		f.window->routeMouseButton({MouseButton::Left, Action::Release, shift, at});
+	};
+	shiftClick({30.0f, 20.0f}); // a1
+	shiftClick({30.0f, 80.0f}); // a2
+	shiftClick({230.0f, 30.0f}); // b1
+	shiftClick({30.0f, 80.0f}); // a2 again: taken off
+	CHECK(f.window->picking());
+	CHECK(got.empty());
+	f.window->render();
+	const PickLayer* layer = f.layer();
+	REQUIRE(layer != nullptr);
+	const auto shown = std::ranges::count_if(layer->addedOutlines(), [](const Panel* outline) {
+		return outline->isVisible();
+	});
+	CHECK(shown == 2);
+	CHECK(layer->addedOutlines()[0]->frame().left == doctest::Approx(f.a1->frame().left));
+	f.click({30.0f, 80.0f}); // a plain click on a2 ends it
+	CHECK_FALSE(f.window->picking());
+	REQUIRE(got.size() == 1);
+	CHECK(got[0] == std::vector<Panel*>{f.a1, f.b1, f.a2});
+	CHECK(f.clicks == 0);
+}
+
+TEST_CASE("pick many: Shift+Enter adds by keyboard, Enter on one added ends once, and Escape picks nothing") {
+	Fixture f;
+	std::vector<std::vector<Panel*>> got;
+	const auto start = [&f, &got] {
+		return f.window->pickMany(captioned(), [&got](std::vector<Panel*> picked) { got.push_back(std::move(picked)); });
+	};
+	f.window->setFocus(f.a1);
+	start();
+	f.type(Key::Enter, shiftKey); // a1, added
+	f.type(Key::Enter);           // a1 again ends it: once
+	REQUIRE(got.size() == 1);
+	CHECK(got[0] == std::vector<Panel*>{f.a1});
+
+	start();
+	f.type(Key::Enter, shiftKey);
+	f.type(Key::Escape);
+	REQUIRE(got.size() == 2);
+	CHECK(got[1].empty());
+}
+
+TEST_CASE("pick many: a panel added and destroyed is left out; pick() ignores Shift and picks the one clicked") {
+	Fixture f;
+	std::vector<std::vector<Panel*>> got;
+	f.window->pickMany({}, [&got](std::vector<Panel*> picked) { got.push_back(std::move(picked)); });
+	f.window->routeMouseButton({MouseButton::Left, Action::Press, Mods{shiftKey}, {30.0f, 20.0f}});
+	f.window->routeMouseButton({MouseButton::Left, Action::Release, Mods{shiftKey}, {30.0f, 20.0f}});
+	f.a->moveChild(0, 1); // a1 goes
+	f.a->removeChildren(1);
+	f.click({230.0f, 30.0f});
+	REQUIRE(got.size() == 1);
+	CHECK(got[0] == std::vector<Panel*>{f.b1});
+
+	f.start();
+	f.window->routeMouseButton({MouseButton::Left, Action::Press, Mods{shiftKey}, {230.0f, 30.0f}});
+	f.window->routeMouseButton({MouseButton::Left, Action::Release, Mods{shiftKey}, {230.0f, 30.0f}});
+	CHECK_FALSE(f.window->picking());
+	REQUIRE(f.results.size() == 1);
+	CHECK(f.results[0] == f.b1);
+}

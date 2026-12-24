@@ -343,8 +343,7 @@ void Window::forget(const Panel& panel) noexcept {
 	if(picking_) forgetInPick(panel);
 	if(sketching_ || !sketchResults_.empty()) forgetInSketch(panel);
 	if(sculpting_) forgetInSculpt(panel);
-	for(PickResult& result : pickResults_)
-		if(result.panel == &panel) result.panel = nullptr;
+	for(PickResult& result : pickResults_) std::ranges::replace(result.panels, &panel, nullptr);
 	std::erase(overlays_, &panel);
 	std::erase(drawn_, &panel);
 	std::erase(snapshots_, &panel);
@@ -361,6 +360,7 @@ void Window::recordForgotten(const Panel& panel) noexcept {
 
 void Window::forgetInPick(const Panel& panel) noexcept {
 	if(picking_->candidate == &panel && picking_->offer(nullptr)) requestLayout(); // the next move finds one
+	if(std::erase(picking_->added, &panel) > 0) requestLayout();
 	if(picking_->pressedOn == &panel) picking_->pressedOn = nullptr;
 	if(picking_->options.start == &panel) picking_->options.start = nullptr;
 }

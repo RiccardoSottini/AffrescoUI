@@ -1,6 +1,6 @@
 /// @file
-/// The engine's record of a drawing (sketchRecord(), describeSketch()), what a place reads as while the person draws
-/// (placeCaption(), previewOf()), the landed check (landed()), and Runtime::keepPick(), Runtime::sketch() and
+/// The engine's record of a drawing (sketchRecord(), describeSketch()), the landed check (landed()), and
+/// Runtime::keepPick(), Runtime::sketch() and
 /// Runtime::sketchFor(), what a host asks of the engine's records. Nothing here evaluates a binding, reads the state
 /// or copies what a panel shows: a record says where the person drew, in the terms the document is written in.
 
@@ -24,7 +24,6 @@ namespace affresco::format {
 namespace {
 
 constexpr std::size_t maxIdBytes = 32;   ///< Room kept in a record for the id the table gives it ("id": "pick-<n>").
-constexpr std::size_t maxNameBytes = 80; ///< A name in a caption is cut to this many bytes.
 
 /// A rectangle as a record gives it: `[left, top, width, height]`, in whole window units.
 /// @param rect The rectangle.
@@ -113,15 +112,15 @@ void addRegion(const Mark& mark, const SketchReader& reader, json& described) {
 	addListed(described, "parts", partsOf(reader.parts(mark.bounds)));
 }
 
-/// The parts a cross strikes: those it covers at least half of, or else the one under its middle.
-/// @param mark The cross.
+/// The parts a cross or a tick strikes: those it covers at least half of, or else the one under its middle (a tick's
+/// corner).
+/// @param mark The cross or the tick.
 /// @param reader What it reads of the tree.
 /// @return `[part]`.
 json struckParts(const Mark& mark, const SketchReader& reader) {
 	json parts = partsOf(reader.parts(mark.bounds));
 	if(!parts.empty()) return parts;
-	const Vec2 middle{(mark.bounds.left + mark.bounds.right) / 2.0f, (mark.bounds.top + mark.bounds.bottom) / 2.0f};
-	if(json part = reader.partAt(middle); part.is_object()) parts.push_back(asPart(std::move(part)));
+	if(json part = reader.partAt(struckPoint(mark)); part.is_object()) parts.push_back(asPart(std::move(part)));
 	return parts;
 }
 
@@ -161,6 +160,7 @@ json markRecord(const Sketch& drawn, std::size_t index, const SketchReader& read
 			addListed(described, "places", placesOf(reader.places(regionAt(mark.to))));
 		break;
 	case MarkShape::Cross:
+	case MarkShape::Tick:
 		addListed(described, "parts", struckParts(mark, reader));
 		break;
 	case MarkShape::Ink:
@@ -225,140 +225,6 @@ json fitted(json record) {
 	return fits(record) ? record : json();
 }
 
-/* Captions and previews */
-
-/// An id in words for a caption: "doneColumn" and "done-column" read "Done column".
-/// @param id The id.
-/// @return The words.
-std::string idInWords(std::string_view id) {
-	std::string words;
-	for(std::size_t i = 0; i < id.size(); ++i) {
-		const auto c = static_cast<unsigned char>(id[i]);
-		const bool upper = std::isupper(c) != 0, afterLower = i > 0 && std::islower(id[i - 1]) != 0;
-		if(c == '-' || c == '_') words += ' ';
-		else if(upper && afterLower) words += ' ' + std::string(1, static_cast<char>(std::tolower(c)));
-		else words += static_cast<char>(c);
-	}
-	if(!words.empty()) words[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(words[0])));
-	return cutToCharacter(std::move(words), maxNameBytes);
-}
-
-/// A node's name for a caption: its id in words, or else its type.
-/// @param node "#id" or anything else.
-/// @param type The node's type, or empty.
-/// @return The name.
-std::string nameOf(const json& node, std::string_view type) {
-	if(node.is_string() && node.get_ref<const std::string&>().starts_with('#'))
-		return idInWords(std::string_view(node.get_ref<const std::string&>()).substr(1));
-	if(type.empty()) return "the screen";
-	return idInWords(type);
-}
-
-/// A number of a place, read as a count from 1.
-/// @param place The place.
-/// @param key The key ("index", "of", "row", "column").
-/// @return The count, or std::nullopt if the place has no such number.
-std::optional<long long> counted(const json& place, const char* key) {
-	const auto found = place.find(key);
-	if(found == place.end() || !found->is_number_integer()) return std::nullopt;
-	return found->get<long long>() + 1;
-}
-
-/// A place's relation to the parts beside it, in words: "after X", "at the start", "between two items" and so on.
-/// @param place The place.
-/// @param relation Its relation ("start", "end", "between", "beside"); any other gives none.
-/// @return The words; empty for none.
-std::string besideWords(const json& place, std::string_view relation) {
-	const json after = place.value("after", json()), before = place.value("before", json());
-	if(relation == "end") return after.is_string() ? "after " + nameOf(after, {}) : "at the end";
-	if(relation == "start") return before.is_string() ? "before " + nameOf(before, {}) : "at the start";
-	if(relation == "between")
-		return after.is_string() && before.is_string() ? "after " + nameOf(after, {}) + ", before " + nameOf(before, {})
-		                                               : "between two items"; // a new item of a list names no node
-	if(relation == "beside") return "beside " + nameOf(place.value("beside", after), {});
-	return {};
-}
-
-/// Where in its container a place is, in words: next to which parts, which of how many, or which corner.
-/// @param place The place.
-/// @return The words; empty for none.
-std::string whereIn(const json& place) {
-	const std::string relation = place.value("relation", std::string());
-	if(relation == "anchor") return place.value("edges", std::string());
-	std::string where = besideWords(place, relation);
-	if(const auto row = counted(place, "row"), column = counted(place, "column"); row && column)
-		return (where.empty() ? "" : where + ", ") + "row " + std::to_string(*row) + ", column " +
-		       std::to_string(*column);
-	if(const auto index = counted(place, "index"), of = counted(place, "of"); !where.empty() && index && of)
-		where += " (" + std::to_string(*index) + " of " + std::to_string(*of) + ")"; // with the one to come
-	return where;
-}
-
-/// The panel a node is built as, in the engine's window.
-/// @param engine The runtime.
-/// @param node "#id"; anything else names none.
-/// @return The panel, or nullptr.
-Panel* panelOf(const Engine& engine, std::string_view node) {
-	if(!engine.window || !node.starts_with('#') || node.size() == 1) return nullptr;
-	return engine.window->root().findById(node.substr(1));
-}
-
-/// The shown panel with this id whose frame holds a point, depth first: a repeat builds one panel per item, all with
-/// the node's id, and the one the person drew in is the one under the drawing.
-/// @param panel Where to look (it and its descendants).
-/// @param id The id.
-/// @param at The point, in window units.
-/// @return The panel, or nullptr.
-const Panel* panelWithIdAt(const Panel& panel, std::string_view id, Vec2 at) {
-	if(!panel.isVisible() || !panel.frame().contains(at)) return nullptr;
-	if(panel.id() == id) return &panel;
-	for(const auto& child : panel.children())
-		if(const Panel* found = panelWithIdAt(*child, id, at)) return found;
-	return nullptr;
-}
-
-/// A place's container's frame: the bounds its record gives, or else its panel's (the one under the drawing when
-/// several have its id).
-/// @param engine The runtime.
-/// @param container The container's record.
-/// @param at A point of the region the place was read from, in window units.
-/// @return The frame; empty for none.
-Rect outlineOf(const Engine& engine, const json& container, Vec2 at) {
-	const json bounds = container.value("bounds", json());
-	if(bounds.is_array() && bounds.size() == 4 && std::ranges::all_of(bounds, &json::is_number)) {
-		const auto corner = [&bounds](std::size_t i) { return bounds[i].get<float>(); };
-		return {corner(0), corner(1), corner(0) + corner(2), corner(1) + corner(3)};
-	}
-	const std::string node = container.value("node", std::string());
-	const Panel* panel = engine.window && node.starts_with('#') && node.size() > 1
-	                         ? panelWithIdAt(engine.window->root(), std::string_view(node).substr(1), at)
-	                         : nullptr;
-	if(!panel) panel = panelOf(engine, node);
-	return panel ? panel->frame() : Rect{};
-}
-
-/// The line a place lands on between two parts of a row or a column: across the container, between the part it
-/// comes after and the one it comes before.
-/// @param engine The runtime.
-/// @param place The place.
-/// @param outline The container's frame.
-/// @return The line, 2 units thick; empty for a place of another kind.
-Rect insertionLine(const Engine& engine, const json& place, Rect outline) {
-	const std::string axis = place.value("axis", std::string());
-	if(axis != "column" && axis != "row") return {};
-	const Panel* after = panelOf(engine, place.value("after", std::string()));
-	const Panel* before = panelOf(engine, place.value("before", std::string()));
-	if(!after && !before) return {};
-	const bool column = axis == "column";
-	const auto end = [column](const Rect& frame) { return column ? frame.bottom : frame.right; };
-	const auto start = [column](const Rect& frame) { return column ? frame.top : frame.left; };
-	const float at = after && before ? (end(after->frame()) + start(before->frame())) / 2.0f
-	                 : after         ? end(after->frame())
-	                                 : start(before->frame());
-	if(column) return {outline.left, at - 1.0f, outline.right, at + 1.0f};
-	return {at - 1.0f, outline.top, at + 1.0f, outline.bottom};
-}
-
 /* The landed check */
 
 /// What a drawing named: the places' containers and the parts, each by node and by a program's definition.
@@ -412,6 +278,8 @@ std::string_view shapeName(MarkShape shape) {
 		return "cross";
 	case MarkShape::Line:
 		return "line";
+	case MarkShape::Tick:
+		return "tick";
 	case MarkShape::Ink:
 		return "ink";
 	case MarkShape::Place:
@@ -437,10 +305,7 @@ json describeSketch(Engine& engine, const Sketch& drawn) {
 	SketchReader reader;
 	reader.places = [&engine](Rect region) { return placesFor(engine, region); };
 	reader.parts = [&engine](Rect region) { return partsUnder(engine, region); };
-	reader.partAt = [&engine](Vec2 point) -> json {
-		const Panel* const part = engine.window ? pickCandidate(engine, engine.window->panelAt(point)) : nullptr;
-		return part ? describePick(engine, *part) : json();
-	};
+	reader.partAt = [&engine](Vec2 point) { return partAt(engine, point); };
 	reader.containerOf = [&engine](const Mark& mark) -> std::string {
 		if(mark.shape != MarkShape::Place || !mark.container) return {};
 		const json record = describePick(engine, *mark.container);
@@ -458,37 +323,14 @@ json withoutInk(json record) {
 
 bool isSketch(const json& record) { return record.is_object() && record.value("kind", json()) == "sketch"; }
 
-std::string placeCaption(const json& place) {
-	if(!place.is_object() || !place.value("container", json()).is_object()) return {};
-	const json& container = place["container"];
-	std::string caption = "In " + nameOf(container.value("node", json()), container.value("type", std::string()));
-	if(const std::string where = whereIn(place); !where.empty()) caption += " · " + where;
-	return caption;
+Panel* panelOfNode(const Engine& engine, std::string_view node) {
+	if(!engine.window || !node.starts_with('#') || node.size() == 1) return nullptr;
+	return engine.window->root().findById(node.substr(1));
 }
 
-std::optional<PlacePreview> previewOf(Engine& engine, const Mark& mark) {
-	if(mark.shape == MarkShape::Cross || mark.shape == MarkShape::Ink) return std::nullopt;
-	const Rect region = mark.shape == MarkShape::Arrow ? regionAt(mark.to) : mark.bounds;
-	const json places = placesFor(engine, region);
-	if(!places.is_array() || places.empty() || !places[0].is_object()) return std::nullopt;
-	const json& place = places[0];
-	PlacePreview preview;
-	preview.caption = placeCaption(place);
-	preview.outline = outlineOf(engine, place.value("container", json::object()),
-	                            {(region.left + region.right) / 2.0f, (region.top + region.bottom) / 2.0f});
-	preview.line = insertionLine(engine, place, preview.outline);
-	return preview;
-}
-
-Panel* placeContainer(Engine& engine, Panel* panel) {
-	for(; panel; panel = panel->parent()) {
-		if(!engine.reconciler.recordOf(panel)) continue;
-		const auto children = panel->children();
-		if(std::ranges::any_of(children,
-		                       [&engine](const auto& child) { return engine.reconciler.recordOf(child.get()); }))
-			return panel;
-	}
-	return nullptr;
+Vec2 struckPoint(const Mark& mark) {
+	if(mark.shape == MarkShape::Tick) return mark.from;
+	return {(mark.bounds.left + mark.bounds.right) / 2.0f, (mark.bounds.top + mark.bounds.bottom) / 2.0f};
 }
 
 json landed(const json& record, std::span<const std::string> touches, const BuiltTree& tree) {
@@ -520,15 +362,15 @@ json landed(const json& record, std::span<const std::string> touches, const Buil
 BuiltTree builtTree(Engine& engine) {
 	BuiltTree tree;
 	tree.inside = [&engine](std::string_view node, std::string_view container) {
-		const Panel* panel = panelOf(engine, node);
-		const Panel* outer = panelOf(engine, container);
+		const Panel* panel = panelOfNode(engine, node);
+		const Panel* outer = panelOfNode(engine, container);
 		if(!panel || !outer) return false;
 		for(panel = panel->parent(); panel; panel = panel->parent())
 			if(panel == outer) return true;
 		return false;
 	};
 	tree.holder = [&engine](std::string_view node) -> std::string {
-		const Panel* panel = panelOf(engine, node);
+		const Panel* panel = panelOfNode(engine, node);
 		for(panel = panel ? panel->parent() : nullptr; panel; panel = panel->parent())
 			if(!panel->id().empty() && engine.reconciler.recordOf(panel)) return "#" + panel->id();
 		return {};

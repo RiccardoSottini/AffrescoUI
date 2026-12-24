@@ -87,6 +87,7 @@ struct Window::Choosing {
 	std::size_t count = 0;                      ///< The number of options.
 	std::vector<std::size_t> choices{};         ///< Each chip's number of choices.
 	std::function<void(ChooseResult)> done{};   ///< Gets what was chosen.
+	std::function<void(std::size_t)> marked{};  ///< See ChooseOptions::marked.
 	std::size_t option = 0;                     ///< The option chosen now.
 	std::vector<std::size_t> chips{};           ///< Each chip's choice now.
 	int focus = detail::ChooseStrip::onOptions; ///< Where the keyboard is: the options, or a chip.

@@ -95,7 +95,8 @@ screen without meeting the app's own names.
 - **Pointing**: *Point at something* (the arrow after *Attach*, or `Ctrl+Alt+A`, `Cmd+Alt+A` on macOS, from anywhere)
   lets the person show the agent what they mean. The panel steps aside, a hint says to click what they want to change
   (Escape cancels), and the element under the pointer is outlined; the keyboard walks the elements too (Tab, the
-  arrows, Enter). The click picks, and doesn't reach the app. The panel comes back with the element as a chip above
+  arrows, Enter). The click picks, and doesn't reach the app; Shift+click (or Shift+Enter) adds an element, outlined,
+  and goes on, so a plain click picks the last of several. The panel comes back with each element as a chip above
   the field (its type and where it is written: a program's definition, or a document's node), up to four, each with a
   remove button and, on a host with a changes window, *Show source*. The chips go with the next message, which shows
   them in the conversation. The record says where the element is written, never what it shows (the `pick` step,
@@ -169,7 +170,7 @@ All in `state.assistant`:
 | `attachments` | The files attached to the next message |
 | `pointed` | The elements pointed at for the next message: the `pick` step's records (`id`, `node`, `type`, `source`, `revision`, ...), and at most one drawing's (`kind: "sketch"`, `marks`) |
 | `pointing` | Whether the person is pointing now |
-| `justPointed`, `justDrawn`, `wasOpen` | The record just picked or drawn, and whether the panel was open, while pointing or drawing |
+| `justPointed`, `justDrawn`, `wasOpen` | The records just picked (a list) or the drawing just made, and whether the panel was open, while pointing or drawing |
 | `copied` | The place of the message just copied, for a moment, or `null` |
 | `conversation` | The id of the conversation shown, or `""` for a new one until it is kept (in the Lisp version, until its first request) (persisted) |
 | `conversations` | The past conversations, newest first, 50 at most: `{ id, title, time, count, messages }`, `time` being its last message's and `count` its messages with words (persisted) |

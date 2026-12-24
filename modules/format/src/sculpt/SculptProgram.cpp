@@ -13,6 +13,7 @@
 #include <cctype>
 #include <exception>
 #include <map>
+#include <string_view>
 #include <tuple>
 
 namespace affresco::format {
@@ -132,21 +133,50 @@ std::optional<std::size_t> enclosingList(std::string_view text, std::size_t offs
 	return open.back();
 }
 
-/// Whether the program's section, with a patch, builds the tree the same gesture gives the tree as built.
+/// Whether each change a patch makes is one the plan makes too: the same key set to the same value, or taken off.
+/// @param changes The patch, from json::diff().
+/// @param plan The plan's patch.
+/// @return true if so.
+bool sameChanges(const json& changes, const json& plan) {
+	const auto key = [](const json& op) { return json::json_pointer(op.at("path").get<std::string>()).back(); };
+	return std::ranges::all_of(changes, [&](const json& change) {
+		return std::ranges::any_of(plan, [&](const json& planned) {
+			return key(change) == key(planned) && change.value("op", "") == planned.value("op", "") &&
+			       change.value("value", json()) == planned.value("value", json());
+		});
+	});
+}
+
+/// Why the program's section, with a patch, doesn't build the tree the same gesture gives the tree as built.
 /// @param documents The document.
 /// @param programPatch The patch on the versioned document.
 /// @param expectedPatch The JSON plan's patch, on the document as built.
-/// @return true if so; false if either doesn't apply or build, or the trees differ. The program's texts are left
-/// out, and members are compared in any order: a new state value may come in another place of its section.
-bool buildsAsExpected(const SculptDocuments& documents, const json& programPatch, const json& expectedPatch) {
+/// @return "" if it does; else why, a phrase for the request: either doesn't apply or build, or the trees differ.
+/// The program's texts are left out, and members are compared in any order: a new state value may come in another
+/// place of its section. A form (`forms`) built from the same definition may change as the part does: the same keys
+/// to the same values.
+std::string buildsOtherwise(const SculptDocuments& documents, const json& programPatch, const json& expectedPatch) {
+	constexpr std::string_view otherwise = "the program builds something else from the edited text";
 	try {
-		nlohmann::json expected = lisp::buildDocument(*documents.source).patch(expectedPatch);
+		const nlohmann::json built = lisp::buildDocument(*documents.source);
+		nlohmann::json expected = built.patch(expectedPatch);
 		nlohmann::json rebuilt = lisp::buildDocument(documents.source->patch(programPatch));
 		expected.erase("program"); // the texts, which differ by the edit itself: what they build is compared
 		rebuilt.erase("program");
-		return rebuilt == expected;
+		if(rebuilt == expected) return "";
+		const json expectedForms = expected.value("forms", json::object());
+		const json rebuiltForms = rebuilt.value("forms", json::object());
+		expected.erase("forms");
+		rebuilt.erase("forms");
+		if(rebuilt == expected)
+			return sameChanges(json::diff(expectedForms, rebuiltForms), expectedPatch) ? "" : std::string(otherwise);
+		json before = built;
+		before.erase("program");
+		before.erase("forms");
+		return rebuilt == before ? "a form writes the same id in another place, and the edit took that one"
+		                         : std::string(otherwise);
 	} catch(const std::exception&) { // the new text doesn't build, or the patch doesn't apply: ask, never land
-		return false;
+		return std::string(otherwise);
 	}
 }
 
@@ -195,8 +225,8 @@ SculptPlan landed(const SculptDocuments& documents,
 	json patch = json::array();
 	for(const auto& [entry, text] : texts)
 		patch.push_back({{"op", "replace"}, {"path", entryPointer(entry.first, entry.second)}, {"value", text}});
-	if(!buildsAsExpected(documents, patch, asJson.patch))
-		return askInstead(asJson, std::move(parts), "the program builds something else from the edited text");
+	if(const std::string why = buildsOtherwise(documents, patch, asJson.patch); !why.empty())
+		return askInstead(asJson, std::move(parts), why);
 	asJson.patch = std::move(patch);
 	return asJson;
 }

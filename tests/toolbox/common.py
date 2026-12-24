@@ -64,6 +64,7 @@ class App:
     collections: list  # what `affrescoui shapes --json` lists
     targets: list  # the parts to point at
     left_out: int = 0  # parts not shown, or past MAX_TARGETS
+    under_strip: int = 0  # parts shown under the strip where it opens: left out too
     load_errors: list = field(default_factory=list)  # errors logged as it loads, before any tool: not a tool's
     opener: str = "mod+t"  # the chord that opens the strip there ("mod+shift+t" where the app takes Mod+T)
 

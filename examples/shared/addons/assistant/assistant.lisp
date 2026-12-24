@@ -192,10 +192,13 @@ of Sidebar\"); never what the app shows."
           (some? part) (t "assistant.markOn" {:shape shape :name (or-else (:node part) (or-else (:type part) ""))})
           :else shape)))
 
-(defn assistant-chip-name "What an element's chip says: a drawing's marks, or a part's type and where it is written."
+(defn assistant-chip-name
+  "What an element's chip says: a drawing's marks, a part's type and id, or its type and the definition that wrote it."
   [item]
-  (if (assistant-sketch? item)
-    (t "assistant.drawing" {:n (count (or (:marks item) []))})
+  (cond
+    (assistant-sketch? item) (t "assistant.drawing" {:n (count (or (:marks item) []))})
+    (str/starts-with? (or-else item.node "") "#") (str item.type " " item.node)
+    :else
     (str item.type
          " · "
          (-> (or-else item.source.address item.node "")
@@ -214,7 +217,9 @@ more than itself."
     (->> (or (:marks item) []) (map assistant-mark-words) (str/join "\n") (str name "\n"))
     (str name
          (if (= item.exact false) (str "\n" (t "assistant.pointedNearest")) "")
-         (if (seq (or-else item.repeat [])) (str "\n" (t "assistant.pointedRepeat")) "")
+         (if (seq (or-else item.repeat []))
+           (str "\n" (if (some? item.item) (t "assistant.pointedItem" {:item item.item}) (t "assistant.pointedRepeat")))
+           "")
          (if (= item.source.shared true) (str "\n" (t "assistant.pointedShared")) ""))))
 
 (defcomponent assistantPointedChip
@@ -716,16 +721,17 @@ modal), the focus staying where it was, and comes back when they pick or cancel.
     (set "state.assistant.closing" false)
     (set "state.assistant.shown" false)
     (pick "node"
+          :many true
           :hint (t "assistant.pointHint")
           :into "state.assistant.justPointed"
           :onDone assistant-pointed
           :onCancel assistant-point-cancelled)))
 
 (defn assistant-pointed
-  "When the person picked: the element joins the next message's (once: one already there, or the assistant's own, is
-forgotten again), and the panel opens on the field."
+  "When the person picked, one element or several (Shift adds one): each joins the next message's (once: one already
+there, the assistant's own, or one past four, is forgotten again), and the panel opens on the field with them all."
   []
-  (when-some [record state.assistant.justPointed]
+  (doseq [record (or state.assistant.justPointed [])]
     (if (or (some #(= (:node %) (:node record)) state.assistant.pointed)
             (str/starts-with? (or-else (:node record) "") "#assistant")
             (>= (count state.assistant.pointed) 4))

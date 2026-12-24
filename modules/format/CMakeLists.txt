@@ -220,7 +220,7 @@ target_include_directories(affrescoui_format PRIVATE src/assistant)
 target_sources(affrescoui_format PRIVATE src/pick/Picks.cpp src/pick/PickSteps.cpp src/pick/NodeSource.cpp)
 target_include_directories(affrescoui_format PRIVATE src/pick)
 # src/draw/: the person drawing on the app ("pick": "sketch"): what the marks mean in the tree, and the record
-target_sources(affrescoui_format PRIVATE src/draw/Places.cpp src/draw/Sketches.cpp)
+target_sources(affrescoui_format PRIVATE src/draw/Places.cpp src/draw/SketchPreviews.cpp src/draw/Sketches.cpp)
 target_include_directories(affrescoui_format PRIVATE src/draw)
 # src/commands/: the app's commands as tools for peers
 target_sources(affrescoui_format PRIVATE

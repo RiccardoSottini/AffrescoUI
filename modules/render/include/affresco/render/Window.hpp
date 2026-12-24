@@ -147,13 +147,17 @@ struct ChooseChip {
 	std::size_t selected = 0;           ///< The one chosen when it opens (an index of choices).
 };
 
-/// What Window::choose() offers, and where.
+/// What Window::choose() offers, and where, and who hears the person move between its options.
 struct ChooseOptions {
 	Rect area{};                         ///< The part of the window it is about, in window coordinates; it shows by it.
 	std::vector<ChooseOption> options{}; ///< The options, in order.
 	std::size_t selected = 0;            ///< The one chosen when it opens (an index of options).
 	std::vector<ChooseChip> chips{};     ///< The choices under the options; none for none.
 	std::string caption{};               ///< A line under it all, but a marked option's note; empty for none.
+	/// Hears each option the person marks with the keys as they move (Left and Right, or Mod+Alt with an arrow,
+	/// Up and Left going back), after the key is delivered; never at open, for a chip, or for a click, which chooses.
+	/// None for none.
+	std::function<void(std::size_t option)> marked{};
 };
 
 /// What the person chose in Window::choose().
@@ -440,6 +444,14 @@ public:
 	/// delivered (defer()), and never after cancelPick(). A panel picked but destroyed before then comes as nullptr.
 	/// @return An id for cancelPick(), or 0 if one is running or a question is shown (this one doesn't start).
 	std::uint64_t pick(PickOptions options, std::function<void(Panel* picked)> done);
+	/// Asks the person to point at one or more panels, as pick() does, but Shift with a click, Enter or Space adds
+	/// the panel offered and the pick goes on: each panel added stays outlined, and adding one again takes it off. A
+	/// plain click, Enter or Space ends it with the panels added and the one offered last.
+	/// @param options What it offers and shows.
+	/// @param done Gets the panels picked, in the order they were added (none if the person cancelled), as pick()'s
+	/// callback is called; a panel destroyed before then is left out.
+	/// @return An id for cancelPick(), or 0 if one is running or a question is shown (this one doesn't start).
+	std::uint64_t pickMany(PickOptions options, std::function<void(std::vector<Panel*> picked)> done);
 	/// Ends a pick without calling its callback: its caller cancelled it.
 	/// @param id From pick(); an unknown or ended one is ignored.
 	void cancelPick(std::uint64_t id);
@@ -498,7 +510,8 @@ public:
 	/// chosen marked, the chips ("label: choice ▾") and the caption (the marked option's note instead, if it has one),
 	/// above everything a screen draws but the question confirm() asks. Meanwhile the screen hears no input, as while
 	/// picking, and the hover stays as it was. Left and Right move between the options (on a chip, they cycle its
-	/// choices), Tab and Shift+Tab move between the options and the chips, Space or Enter on a chip cycles its choices,
+	/// choices), Mod+Alt with an arrow moves between the options wherever the keys are (ChooseOptions::marked hears
+	/// each move), Tab and Shift+Tab move between the options and the chips, Space or Enter on a chip cycles its choices,
 	/// Enter on the options chooses and Escape closes: those two act when let go, if pressed while the strip is open. A
 	/// click on an option chooses it, a click on a chip cycles it, and a click outside the strip closes it, each when
 	/// the click ends where it began. Only the person's own press chooses or closes it (routingOwnPress()). The options
@@ -563,11 +576,13 @@ public:
 	/// Opens or closes the Toolbox: a strip at the bottom of the window, above everything a screen draws but a
 	/// question, holding a button per tool offered, with its chord ("⌘L" on macOS, "Ctrl+L" elsewhere), the tool on
 	/// marked. Mod is Cmd on macOS and Ctrl elsewhere. The person opens and closes it with Mod+T, when no binding of
-	/// the app takes it and no text field has the keys, or Mod+Shift+T always; while it is open Mod and V, A, S, W,
-	/// L, F or C choose a tool, unless a text field has the keys (Mod+C copies there). A bare letter never does
-	/// anything to it. Escape returns to Tool::Use, or with Use on closes it. Closed by default; onToolboxToggled
-	/// hears it open and close. While a tool other than Tool::Use is on, a 6 px dot marks the window's bottom-right
-	/// corner, and "⌘T: tools" ("Ctrl+T: tools") shows when the pointer is over it.
+	/// the app takes it and no text field has the keys, or Mod+Shift+T always; while it is open Mod and V, A, S, L,
+	/// F, C, D or P choose a tool, even while a text field has the keys (but Mod+C copies there), and Mod+/ shows or
+	/// hides a line of every chord above it. A bare letter never does anything to it. Escape returns to Tool::Use, or
+	/// with Use on closes it. Closed by default; onToolboxToggled hears it open and close. The pointer over a tool's
+	/// button shows a card with its name, its chord and what it does. While a tool other than Tool::Use is on, a 6 px
+	/// dot marks the window's bottom-right corner, and "⌘T: tools" ("Ctrl+T: tools") shows when the pointer is over
+	/// it; a click on it opens or closes the strip.
 	/// @param open Whether the strip shows.
 	void setToolboxOpen(bool open);
 	/// Whether the strip shows (setToolboxOpen()).
@@ -578,8 +593,21 @@ public:
 	/// @return It, or nullptr while it is closed.
 	[[nodiscard]] Panel* toolbox() const noexcept;
 	/// The corner mark (setToolboxOpen()).
-	/// @return It, or nullptr while the tool is Tool::Use.
+	/// @return It, or nullptr while the tool is Tool::Use and no note (setToolNote()) or taken chord shows it.
 	[[nodiscard]] Panel* toolMark() const noexcept;
+	/// Puts the strip where the person left it (a host restores it): 0 to 1 across the room the window leaves it on
+	/// each axis, so it keeps its corner as the window resizes. The person drags the strip by any part of it (a press
+	/// that moves more than 4 px chooses no tool); onToolboxMoved hears where it ends.
+	/// @param place Where; none: the bottom's middle, the default.
+	void setToolboxPlace(std::optional<Vec2> place);
+	/// Where the strip is put (setToolboxPlace()).
+	/// @return It; none: the default.
+	[[nodiscard]] std::optional<Vec2> toolboxPlace() const noexcept;
+	/// Gives the corner mark a note to show with Tool::Use on (a host names the form it pinned): the mark shows, and
+	/// its hint reads the note, then the Toolbox's chord. The mark also shows, with no note, once the app took Mod+T,
+	/// its hint naming Mod+Shift+T, and a click on it opens the strip.
+	/// @param note The note; empty: none.
+	void setToolNote(std::string note);
 
 	/// Lets the person sculpt the window's parts, in a mode the window owns (the Toolbox's Sculpt), until endSculpt().
 	///
@@ -684,17 +712,18 @@ public:
 
 	/* Signals, fired after the focused or hovered panel handled the event */
 
-	Signal<const KeyEvent&> onKey;                     ///< Every key event.
-	Signal<const CharEvent&> onChar;                   ///< Every typed character.
-	Signal<const MouseMoveEvent&> onMouseMove;         ///< Every pointer move.
-	Signal<const MouseButtonEvent&> onMouseButton;     ///< Every button press or release.
-	Signal<const ScrollEvent&> onScroll;               ///< Every scroll.
-	Signal<const CursorEnterEvent&> onCursorEnter;     ///< The pointer entered or left.
-	Signal<const ResizeEvent&> onResize;               ///< The window was resized.
-	Signal<const DropEvent&> onDrop;                   ///< Files were dropped from the OS.
-	Signal<Tool> onToolChanged;                        ///< The tool changed (setTool()), with the new one.
-	Signal<bool> onToolboxToggled;                     ///< The strip opened (true) or closed (setToolboxOpen()).
-	Signal<const KeyEvent&> onToolKey;                 ///< A key the app doesn't hear, with a tool other than Use on.
+	Signal<const KeyEvent&> onKey;                 ///< Every key event.
+	Signal<const CharEvent&> onChar;               ///< Every typed character.
+	Signal<const MouseMoveEvent&> onMouseMove;     ///< Every pointer move.
+	Signal<const MouseButtonEvent&> onMouseButton; ///< Every button press or release.
+	Signal<const ScrollEvent&> onScroll;           ///< Every scroll.
+	Signal<const CursorEnterEvent&> onCursorEnter; ///< The pointer entered or left.
+	Signal<const ResizeEvent&> onResize;           ///< The window was resized.
+	Signal<const DropEvent&> onDrop;               ///< Files were dropped from the OS.
+	Signal<Tool> onToolChanged;                    ///< The tool changed (setTool()), with the new one.
+	Signal<bool> onToolboxToggled;                 ///< The strip opened (true) or closed (setToolboxOpen()).
+	Signal<Vec2> onToolboxMoved;       ///< The person dragged the strip, with where it ended (setToolboxPlace()).
+	Signal<const KeyEvent&> onToolKey; ///< A key the app doesn't hear, with a tool other than Use on.
 	Signal<const MouseMoveEvent&> onToolMouseMove;     ///< A pointer move the app doesn't hear, with a tool on.
 	Signal<const MouseButtonEvent&> onToolMouseButton; ///< A button the app doesn't hear, with a tool on.
 	Signal<const DisplayEvent&>
@@ -967,8 +996,8 @@ private:
 	void layoutToolbox();
 	/// Takes a key the Toolbox acts on before anything else but a question: Mod+Shift+T (Cmd+Shift+T on macOS,
 	/// Ctrl+Shift+T elsewhere) with a tool on, a pick or a choice open (with no tool on, the app hears it first:
-	/// toolboxAfterApp()); and, unless a pick or a choice is open, Mod and a tool's letter while the strip shows and no
-	/// text field has the focus, Escape while the strip shows, Escape with a tool on, and Mod+T with a tool on. A key
+	/// toolboxAfterApp()); and, unless a pick or a choice is open, Mod and a tool's letter (or /) while the strip
+	/// shows, Escape while the strip shows, Escape with a tool on, and Mod+T with a tool on. A key
 	/// taken is taken whole: its repeats and its release too, and its character.
 	/// @param event The key.
 	/// @return Whether it took it: nothing else hears it.
@@ -990,14 +1019,15 @@ private:
 	/// hovered, and the corner mark names the tool.
 	/// @param tool The tool turned on (not Tool::Use).
 	void becomeClay(Tool tool);
-	/// Chooses the offered tool a key's letter stands for, pressed with Mod while the strip shows and no text field has
-	/// the focus.
+	/// Chooses the offered tool a key's letter stands for, pressed with Mod while the strip shows; C stays a text
+	/// field's (Mod+C copies) while one has the focus.
 	/// @param key The key.
 	/// @return Whether a tool has that key.
 	bool chooseToolByKey(Key key);
 	/// Takes Mod+T (Cmd+T on macOS, Ctrl+T elsewhere) after the app heard it, with Tool::Use on: unless a binding took
 	/// it, a text field has the keys, or a pick or a choice is open, it opens or closes the strip. Mod+Shift+T does the
-	/// same unless a binding took it, so an app that binds either keeps it. A bare T is the app's.
+	/// same unless a binding took it, so an app that binds either keeps it. A bare T is the app's. Once a binding or a
+	/// text field kept Mod+T, the corner mark shows, naming Mod+Shift+T, and a click on it opens the strip.
 	/// @param event The key.
 	void toolboxAfterApp(const KeyEvent& event);
 	/// Takes a mouse button on the strip or the corner mark: a click begun and ended on a tool's button chooses it,
@@ -1049,9 +1079,17 @@ private:
 	/// @param point The point, in window coordinates.
 	/// @return true if it is.
 	[[nodiscard]] bool overToolbox(Vec2 point) const noexcept;
-	/// Follows the pointer for the corner mark's hint.
+	/// Follows the pointer for the corner mark's hint and the strip's hover card, and drags the strip.
 	/// @param position Where the pointer is.
 	void toolboxPointerMoved(Vec2 position);
+	/// Shows the corner mark with Tool::Use on, or not, as its note and the taken chord ask (setToolNote()).
+	void showUseMark();
+	/// Lays out the strip's hover card and its line of chords above it, if they show (ToolboxCards.cpp).
+	void layoutToolCards();
+	/// Moves the strip with a press on it that became a drag (setToolboxPlace()).
+	/// @param position Where the pointer is.
+	/// @return Whether the press is a drag now.
+	bool dragToolbox(Vec2 position);
 	/// Makes the strip again from the tools offered, the tool on marked (setToolboxOpen(), setToolOffered()).
 	void buildToolStrip();
 	/// Returns to Tool::Use once the pick Tool::Ask, Tool::Lens, Tool::Cut or Tool::Style points with ends
@@ -1092,18 +1130,27 @@ private:
 	/// Takes a key while picking: it moves between the panels offered, picks or cancels; nothing else hears it.
 	/// @param event The key.
 	void pickKey(const KeyEvent& event);
-	/// Takes a key that picks (Enter or Space, without modifiers) or cancels (Escape) while picking: it acts
-	/// when let go, if it was pressed while picking.
+	/// Takes a key that picks (Enter or Space, without modifiers), adds (with Shift, pickMany()) or cancels (Escape)
+	/// while picking: it acts when let go, if it was pressed while picking.
 	/// @param event The key.
 	void pickAnswerKey(const KeyEvent& event);
-	/// Takes a mouse button while picking: a left click begun and ended on one panel picks it, a right click
-	/// cancels; nothing else hears it.
+	/// Takes a mouse button while picking: a left click begun and ended on one panel picks it (or adds it, with
+	/// Shift, pickMany()), a right click cancels; nothing else hears it.
 	/// @param event The button.
 	/// @param hit The panel under the pointer.
 	void pickButton(const MouseButtonEvent& event, Panel* hit);
 	/// Ends the pick running, and gives its callback what was picked once the event is delivered.
 	/// @param picked The panel, or nullptr for a cancel.
 	void finishPick(Panel* picked);
+	/// Adds the panel offered to the pick running, or takes it off if it was added (pickMany()); the pick goes on.
+	/// @param panel The panel.
+	void addPick(Panel* panel);
+	/// Starts a pick (pick(), pickMany()).
+	/// @param options What it offers and shows.
+	/// @param many Whether Shift adds a panel (pickMany()).
+	/// @param done Gets the panels picked, nullptr for one destroyed since; none for a cancel.
+	/// @return Its id, or 0 if it doesn't start.
+	std::uint64_t startPick(PickOptions options, bool many, std::function<void(std::vector<Panel*>)> done);
 	/// Ends the pick running without calling its callback (cancelPick(), the window closing).
 	void endPick();
 	/// Takes a mouse button while drawing: a left press starts a stroke, its release ends it; nothing else hears it.
@@ -1332,7 +1379,8 @@ private:
 	/// A pick that ended, until its callback runs.
 	struct PickResult {
 		std::uint64_t id = 0;   ///< The pick's id.
-		Panel* panel = nullptr; ///< What was picked; nullptr once destroyed (forget()), or for a cancel.
+		std::vector<Panel*> panels{}; ///< What was picked, in order; each nullptr once destroyed (forget()); none for a
+		                              ///< cancel.
 	};
 	std::vector<PickResult> pickResults_; ///< Picks that ended, whose callbacks are still to run.
 	/// A drawing that ended, until its callback runs.

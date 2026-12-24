@@ -37,6 +37,7 @@ It starts on the focused panel (else the first one offered), outlined with its n
 | Left, Right | the panel before or after it, at the same level (it stops at the ends) |
 | Tab, Shift+Tab | the next or previous panel in the screen's order (it wraps) |
 | Enter, Space | picks it (when let go) |
+| Shift+Enter, Shift+Space | adds it and goes on, when the app lets the person point at several (`Window::pickMany()`); again takes it off |
 | Escape, right click | cancels (when let go) |
 
 The caption is a polite live region, read as it changes; for now only the window's own layer carries it, so a screen
@@ -86,6 +87,7 @@ While it shows:
 |---|---|
 | Mod+V, Mod+A, Mod+S, Mod+L, Mod+F, Mod+C, Mod+D, Mod+P | Use, Ask, Sculpt, Lens, Forms, Cut out, Draw, Style (each only when the strip shows it; while a text field or editor has the keys, they are its own: Mod+C copies) |
 | Escape | back to Use; from Use, closes the strip |
+| Mod+/ | shows or hides the line of every chord the strip takes |
 | Mod+T | closes the strip |
 
 Outside the strip, Mod and a letter keep their usual meaning (copy, paste, save, find). The strip and the corner mark
@@ -145,10 +147,13 @@ chooser:
 | Key | Does |
 |---|---|
 | Left, Right | the choice before or after: *Auto* (by size), each form, *Full*, wrapping at either end |
+| Mod+Alt+Left, Mod+Alt+Right | the same, in any chooser, even while a text field has the keys; the form chosen shows at once, a look |
 | Enter | shows the app in the chosen form, and keeps it for this app |
-| Escape, a click outside | closes the chooser, changing nothing |
+| Escape, a click outside | closes the chooser and puts back the form that was showing, changing nothing |
 
-Each form is listed with its note, which says what it keeps. As with the lens strip, keys act when they are let go,
+Each form is listed with its note, which says what it keeps, and the window sizes it is shown at ("compact · ≤ 640
+wide") when its `when` asks only for sizes. While the window shows a pinned form, the corner mark names it ("Pinned
+form: compact"), and the option marked in the chooser is the pinned one. As with the lens strip, keys act when they are let go,
 and the app hears no key or pointer while the chooser is open. The choice is kept for the app, on this computer, and
 comes back when it opens; *Auto* gives the choice back to the window's size. A form is made of ordinary nodes, with
 the roles and names of any screen. When the form changes, the focus stays on the same part if the new form has it,
@@ -207,8 +212,10 @@ never costs anyone the app:
 **Style by hand.** The Toolbox's Style (Mod+T, then Mod+P) outlines the part under the pointer, and a click opens its
 chooser. Both are the window's own: the keyboard points as in
 [Pointing with the keyboard](#pointing-with-the-keyboard), and the chooser has the lens chooser's keys: Tab and
-Shift+Tab move between Apply and the chips (Translucent, Elevation, and Momentum for a part that can be dragged), Left
-and Right change the chip, Enter on Apply applies, Escape closes changing nothing.
+Shift+Tab move between Apply and the chips (Translucent, Elevation, Momentum for a part that can be dragged, Corners,
+Opacity, and the theme's padding, gap, text size and text colour where they apply), Left and Right change the chip,
+Enter on Apply applies, Reset takes the part's own style off, Escape closes changing nothing. The caption names what
+a choice changes, and how many parts it reaches ("All 12 cards").
 
 Each choice is one revision with a message that says what it did ("Style: made card translucent"), read in the
 Changes window and reverted there. Mod+Z undoes the latest choice, unless the app binds Mod+Z itself. Like the other

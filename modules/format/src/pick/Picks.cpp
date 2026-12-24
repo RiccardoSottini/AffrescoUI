@@ -149,8 +149,17 @@ json indexOf(const Record& record, const CompiledRepeat& repeat) {
 	return index && index->is_number_integer() ? *index : json();
 }
 
-/// The repeats a panel is an item of, from it up: `[{for, in, index}]`, outermost first, the innermost
-/// maxRepeats only. Neither the item nor its key: the list is never evaluated.
+/// The key a keyed repeat gave an item, as a record names the item by: a text (cut to maxWritten bytes) or a number,
+/// never what the item shows.
+/// @param record The item's record.
+/// @return The key, or null for none (an unkeyed repeat, or a key of another kind).
+json keyOf(const Record& record) {
+	if(record.key.is_string()) return cutToCharacter(record.key.get<std::string>(), maxWritten);
+	return record.key.is_number() ? record.key : json();
+}
+
+/// The repeats a panel is an item of, outermost first, the innermost maxRepeats only: each with its `for`, `in`,
+/// `index` and, where the repeat has one, the item's `key`. Never the item itself: the list is never evaluated.
 /// @param engine The runtime.
 /// @param panel The panel picked.
 /// @return The list; empty outside any repeat.
@@ -163,7 +172,9 @@ json repeatsOf(Engine& engine, const Panel* panel) {
 		if(!repeat) continue;
 		const json& written = record->node->own["repeat"];
 		const json in = written.is_object() ? written.value("in", json()) : json();
-		found.push_back({{"for", repeat->item}, {"in", writtenText(in)}, {"index", indexOf(*record, *repeat)}});
+		json each = {{"for", repeat->item}, {"in", writtenText(in)}, {"index", indexOf(*record, *repeat)}};
+		if(json key = keyOf(*record); !key.is_null()) each["key"] = std::move(key);
+		found.push_back(std::move(each));
 	}
 	std::ranges::reverse(found);
 	return json(found);
@@ -322,7 +333,10 @@ json describePick(Engine& engine, const Panel& panel) {
 	described["bounds"] = {std::lround(frame.left), std::lround(frame.top), std::lround(frame.right - frame.left),
 	                       std::lround(frame.bottom - frame.top)};
 	addWritten(record, described);
-	if(json repeats = repeatsOf(engine, hit.panel); !repeats.empty()) described["repeat"] = std::move(repeats);
+	if(json repeats = repeatsOf(engine, hit.panel); !repeats.empty()) {
+		if(const auto key = repeats.back().find("key"); key != repeats.back().end()) described["item"] = *key;
+		described["repeat"] = std::move(repeats);
+	}
 	addComponent(engine, document, *addressed, described);
 	described["exact"] = addressed->built.panel == hit.panel;
 	if(addressed->built.panel != hit.panel) described["hitType"] = hit.record->type;
@@ -347,12 +361,34 @@ Panel* pickCandidate(Engine& engine, Panel* panel) {
 	return nullptr;
 }
 
+namespace {
+
+/// The item of the innermost repeat a panel is in, as a caption names it: its key, or else its place, counted from 1.
+/// @param engine The runtime.
+/// @param panel The panel.
+/// @return `item t-12` or `item 3`, or empty outside a repeat.
+std::string itemName(Engine& engine, const Panel& panel) {
+	const json repeats = repeatsOf(engine, &panel);
+	if(repeats.empty()) return {};
+	const json& innermost = repeats.back();
+	if(const auto key = innermost.find("key"); key != innermost.end())
+		return "item " + (key->is_string() ? key->get<std::string>() : key->dump());
+	const json& index = innermost["index"];
+	return index.is_number_unsigned() || index.is_number_integer() ? "item " + std::to_string(index.get<long long>() + 1)
+	                                                              : "an item";
+}
+
+} // namespace
+
 std::string pickCaption(Engine& engine, const Panel& panel) {
 	const Record* record = engine.reconciler.recordOf(&panel);
 	std::string caption = record ? record->type : std::string();
-	if(panel.id().empty()) return caption;
-	caption += " #" + panel.id();
-	if(const std::optional<std::string> definition = definitionName(engine, panel.id())) caption += " · " + *definition;
+	if(!panel.id().empty()) {
+		caption += " #" + panel.id();
+		if(const std::optional<std::string> definition = definitionName(engine, panel.id()))
+			caption += " · " + *definition;
+	}
+	if(const std::string item = itemName(engine, panel); !item.empty()) caption += " · " + item;
 	return caption;
 }
 

@@ -6,6 +6,7 @@
 
 #include "Headless.hpp"
 #include "Helpers.hpp"
+#include "window/Picking.hpp"
 
 #include <affresco/affresco.hpp>
 
@@ -266,6 +267,83 @@ TEST_CASE("pick step: a repeat's item, a component's node and a kit's, and a nod
 	record = p.state()["pointed"];
 	CHECK(record["node"] == "#find");
 	CHECK(record["component"] == json{{"name", "searchField"}, {"kit", true}, {"usedAt", "#find"}});
+}
+
+namespace {
+
+/// The caption the pick shows beside the panel under a point, as the person reads it.
+/// @param p The screen, picking.
+/// @param target The panel the pointer moves to.
+/// @return The caption, or empty if none is shown.
+std::string captionAt(Pointing& p, const Panel* target) {
+	REQUIRE(target);
+	const affresco::Rect& frame = target->frame();
+	p.window->routeMouseMove({(frame.left + frame.right) / 2.0f, (frame.top + frame.bottom) / 2.0f});
+	p.settle();
+	for(Panel* drawn : affresco::detail::takeFrame(*p.window).overlays)
+		if(const auto* layer = dynamic_cast<const affresco::detail::PickLayer*>(drawn))
+			return layer->caption().isVisible() ? layer->caption().text() : std::string();
+	return {};
+}
+
+} // namespace
+
+TEST_CASE("pick step: a keyed repeat's item is named by its key, in the record and the caption; else by its place") {
+	json keyed = json::parse(pointingScreen);
+	keyed["root"]["children"][0]["children"][2]["repeat"]["key"] = "{{item}}";
+	Pointing p(affresco::Screen::fromString(keyed.dump()));
+	p.click(p.panel("pointButton"));
+	REQUIRE(p.window->picking());
+	CHECK(captionAt(p, p.panel("item", 1)) == "label #item · item b");
+	p.click(p.panel("item", 1));
+	const json record = p.state()["pointed"];
+	CHECK(record["item"] == "b");
+	CHECK(record["repeat"][0]["key"] == "b");
+	CHECK(record["repeat"][0]["index"] == 1);
+
+	Pointing plain(affresco::Screen::fromString(pointingScreen));
+	plain.click(plain.panel("pointButton"));
+	CHECK(captionAt(plain, plain.panel("item", 2)) == "label #item · item 3");
+	CHECK(captionAt(plain, plain.panel("title")) == "label #title");
+	plain.click(plain.panel("item", 2));
+	CHECK_FALSE(plain.state()["pointed"].contains("item"));
+}
+
+TEST_CASE("pick step: \"many\" gives a list of records, Shift adding each; it is for nodes, and true or false") {
+	json many = json::parse(pointingScreen);
+	many["actions"]["point"][0]["many"] = true;
+	Pointing p(affresco::Screen::fromString(many.dump()));
+	p.click(p.panel("pointButton"));
+	REQUIRE(p.window->picking());
+	const affresco::Rect& title = p.panel("title")->frame();
+	const affresco::Vec2 at{(title.left + title.right) / 2.0f, (title.top + title.bottom) / 2.0f};
+	p.window->routeMouseButton({MouseButton::Left, Action::Press, Mods{0x0001}, at});
+	p.window->routeMouseButton({MouseButton::Left, Action::Release, Mods{0x0001}, at});
+	p.settle();
+	CHECK(p.window->picking());
+	p.click(p.panel("chipText"));
+	const json pointed = p.state()["pointed"];
+	REQUIRE(pointed.is_array());
+	REQUIRE(pointed.size() == 2);
+	CHECK(pointed[0]["node"] == "#title");
+	CHECK(pointed[1]["node"] == "#chipText");
+	CHECK(p.state()["last"] == pointed);
+	CHECK(p.screen.picks().size() == 2);
+	CHECK(pointed[0]["id"] != pointed[1]["id"]);
+
+	for(const json& wrong : {json("yes"), json(1)}) {
+		json bad = json::parse(pointingScreen);
+		bad["actions"]["point"][0]["many"] = wrong;
+		Pointing q(affresco::Screen::fromString(bad.dump()));
+		q.click(q.panel("pointButton"));
+		CHECK_FALSE(q.window->picking());
+	}
+	json drawing = json::parse(pointingScreen);
+	drawing["actions"]["point"][0]["many"] = true;
+	drawing["actions"]["point"][0]["pick"] = "sketch";
+	Pointing r(affresco::Screen::fromString(drawing.dump()));
+	r.click(r.panel("pointButton"));
+	CHECK_FALSE(r.window->sketching());
 }
 
 TEST_CASE("pick step: Escape runs onCancel; a second pick, a timer and a missing window start none") {

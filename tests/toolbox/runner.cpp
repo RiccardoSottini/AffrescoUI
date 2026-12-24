@@ -127,7 +127,7 @@ json offeredTools(const affresco::Window& window) {
 	return names;
 }
 
-/// What the window shows of the Toolbox and the app now.
+/// What the window shows of the Toolbox and the app now, and whether the pointer is on the strip.
 /// @param screen The app's screen.
 /// @param window Its window.
 /// @return The entry, without its time.
@@ -136,7 +136,10 @@ json readWindow(const affresco::Screen& screen, const affresco::Window& window) 
 	           {"picking", window.picking()},     {"choosing", window.choosing()},
 	           {"sketching", window.sketching()}, {"sculpting", window.sculpting()},
 	           {"revision", screen.revision()},   {"proposals", screen.proposals().size()}};
-	if(window.toolboxOpen() && window.toolbox()) entry["offered"] = offeredTools(window);
+	if(window.toolboxOpen() && window.toolbox()) {
+		entry["offered"] = offeredTools(window);
+		entry["overStrip"] = window.toolbox()->screenBounds().contains(window.pointer()); // a click there is the strip's
+	}
 	if(affresco::Panel* const chooser = window.chooser()) {
 		json elements = json::array();
 		flatten(affresco::accessibilityTree(*chooser), elements);
@@ -146,6 +149,11 @@ json readWindow(const affresco::Screen& screen, const affresco::Window& window) 
 		std::string shown; // the note, a live region in the layer, and any caption the halo has
 		namesIn(*layer, shown);
 		if(!shown.empty()) entry["sculptNote"] = shown;
+	}
+	if(const affresco::Panel* const layer = window.sketchLayer()) {
+		std::string shown; // the hint, and the caption of the place the mark under way resolved to
+		namesIn(*layer, shown);
+		if(!shown.empty()) entry["sketchShown"] = shown;
 	}
 	if(const affresco::Panel* const question = window.confirmation())
 		entry["question"] = affresco::accessibleName(*question);

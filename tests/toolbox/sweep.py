@@ -174,20 +174,27 @@ def discover(build, names, most):
 
 def probe(build, app, most, out):
     """Keeps an app's first parts the window shows: each candidate is pointed at once, and one not shown (a hidden
-    branch, a tab not chosen) is left out, so the tools' scenarios spend their time on parts that are there.
+    branch, a tab not chosen) is left out, so the tools' scenarios spend their time on parts that are there. Each is
+    pointed at with the strip open, and one under it is left out too: a click there is the strip's.
 
     :param most: the most parts to keep.
     """
-    scenarios = [{"name": f"probe-{i}", "steps": [t.step("move")]} for i, t in enumerate(app.targets)]
-    scenarios.append({"name": "probe-opener", "steps": [{"wait": 16}, {"key": "mod+t"}, {"wait": 16}]})
-    lines = play(build, app, scenarios, out, "probe")
-    if not Run(lines.get("probe-opener")).ever("strip"):
+    opener = play(build, app, [{"name": "probe-opener", "steps": [{"wait": 16}, {"key": "mod+t"}, {"wait": 16}]}],
+                  out, "probe-opener")
+    if not Run(opener.get("probe-opener")).ever("strip"):
         app.opener = "mod+shift+t"
+    scenarios = [{"name": f"probe-{i}", "steps": [{"key": app.opener}, {"wait": 16}, t.step("move"), {"wait": 16}]}
+                 for i, t in enumerate(app.targets)]  # with the strip open: a part under it is left out
+    lines = play(build, app, scenarios, out, "probe")
     app.load_errors = sorted({entry for line in lines.values() if line for entry in line["log"]
                               if entry.startswith("error:")})
     shown = [t for i, t in enumerate(app.targets)
              if lines.get(f"probe-{i}") is not None and not lines[f"probe-{i}"]["failures"]]
-    app.left_out = len(app.targets) - min(len(shown), most)
+    covered = [t for i, t in enumerate(app.targets)
+               if t in shown and (Run(lines.get(f"probe-{i}")).timeline or [{}])[-1].get("overStrip")]
+    shown = [t for t in shown if t not in covered]  # under the strip a click is the strip's: left out, and counted
+    app.under_strip = len(covered)
+    app.left_out = len(app.targets) - min(len(shown), most) - len(covered)
     app.targets = shown[:most]
 
 
@@ -378,6 +385,8 @@ def write_report(out, apps, entries, rows, problems, seconds):
     text += ["", "## Parts left out", ""]
     text += [f"- {a.label}: {a.left_out} parts left out (not shown, or past the first {len(a.targets)})"
              for a in apps if a.left_out]
+    text += [f"- {a.label}: {a.under_strip} parts under the strip where it opens (a click there is the strip's)"
+             for a in apps if a.under_strip]
     (out / "report.md").write_text("\n".join(text) + "\n")
 
 

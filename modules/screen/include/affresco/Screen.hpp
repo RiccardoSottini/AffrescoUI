@@ -35,6 +35,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <span>
@@ -66,7 +67,7 @@ enum class GestureKind : std::uint8_t {
 	Tuck,   ///< Tucks parts away into their parent's "More" drawer (the node key `tucked`); nothing is removed.
 	Untuck, ///< Brings tucked parts back to their place.
 	/// Styles parts (Gesture::style): makes them translucent (`backdrop`), raises them (`elevation`) or gives their
-	/// drag momentum, or takes any of these off.
+	/// drag momentum, changes their corners, padding, gap, opacity, font or text colour, or takes any of these off.
 	Style
 };
 
@@ -77,6 +78,10 @@ struct GestureStyle {
 	std::optional<json> backdrop{};
 	std::optional<double> elevation{};     ///< Their `elevation`, 0 to 24; 0 takes it off.
 	std::optional<std::string> momentum{}; ///< Their drag's spring ("gentle") for momentum, or "" to take it off.
+	/// Their `radius`, `padding`, `gap`, `opacity`, `font` or `textColor`, each set to a value (a token as
+	/// `"@accent"`) or taken off (null).
+	std::map<std::string, json> keys{};
+	bool reset = false; ///< Takes off every one of these the parts have of their own; the rest is then ignored.
 };
 
 /// A person's own gesture on the running app (Screen::sculpt()): one revision of the document, in their name.

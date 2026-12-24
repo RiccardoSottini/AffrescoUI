@@ -1,8 +1,8 @@
 /// @file
 /// Marks: strokes recognised on the device (render's Sketch.hpp). The generated corpus (sketch_corpus/Corpus.hpp)
 /// must be read as its families, at least 95% of each, never a box as an arrow or an arrow as a box; exact strokes
-/// give exact marks; the caps hold for any input; tidy() gives each mark's clean shape; inkPath() is compact,
-/// within its bytes and always parses.
+/// give exact marks (a tick among them); the caps hold for any input; tidy() gives each mark's clean shape; inkPath()
+/// is compact, within its bytes and always parses.
 
 #include "sketch/Measures.hpp"
 #include "sketch_corpus/Corpus.hpp"
@@ -39,7 +39,7 @@ constexpr std::size_t corpusEach = 60;
 
 /// The columns of the confusion table: each shape a sample can be read as, then "split" (not one mark of all its
 /// strokes).
-constexpr std::size_t columns = 7;
+constexpr std::size_t columns = 8;
 
 /// A shape's column.
 /// @param shape The shape.
@@ -56,11 +56,13 @@ std::size_t columnOf(MarkShape shape) {
 		return 3;
 	case MarkShape::Line:
 		return 4;
+	case MarkShape::Tick:
+		return 5;
 	case MarkShape::Ink:
 	case MarkShape::Place:
-		return 5;
+		return 6;
 	}
-	return 6;
+	return 7;
 }
 
 /// What a sample was read as: one mark holding all its strokes (ink: only ink marks, all its strokes in them).
@@ -73,9 +75,9 @@ std::size_t readAs(const corpus::Sample& sample, const std::vector<Mark>& marks)
 	if(sample.family == corpus::Family::Ink) {
 		for(const Mark& mark : marks)
 			if(mark.shape != MarkShape::Ink) return columnOf(mark.shape);
-		return strokes == sample.strokes.size() && !marks.empty() ? 5 : 6;
+		return strokes == sample.strokes.size() && !marks.empty() ? 6 : 7;
 	}
-	if(marks.size() != 1 || strokes != sample.strokes.size()) return 6;
+	if(marks.size() != 1 || strokes != sample.strokes.size()) return 7;
 	return columnOf(marks.front().shape);
 }
 
@@ -141,7 +143,7 @@ bool strokesOnce(const std::vector<Mark>& marks, std::size_t strokes) {
 TEST_CASE("sketch recognise: the corpus is read as its families") {
 	const std::vector<corpus::Sample> samples = corpus::generate(corpusSeed, corpusEach);
 	std::size_t strokes = 0;
-	std::array<std::array<std::size_t, columns>, 6> table{};
+	std::array<std::array<std::size_t, columns>, corpus::families.size()> table{};
 	std::vector<std::string> misread;
 	for(const corpus::Sample& sample : samples) {
 		strokes += sample.strokes.size();
@@ -152,7 +154,7 @@ TEST_CASE("sketch recognise: the corpus is read as its families") {
 		if(column != columnOf(sample.family)) misread.push_back(sample.variant);
 	}
 	CHECK(strokes >= 300);
-	std::string report = "read as:  box ellipse arrow cross line ink split\n";
+	std::string report = "read as:  box ellipse arrow cross line tick ink split\n";
 	for(const corpus::Family family : corpus::families) {
 		report += corpus::nameOf(family);
 		for(const std::size_t count : table[columnOf(family)]) {
@@ -294,6 +296,33 @@ TEST_CASE("sketch recognise: exact strokes give exact arrows, crosses and ink") 
 	}
 }
 
+TEST_CASE("sketch recognise: a tick, one stroke down then longer up, and what reads as no tick") {
+	SUBCASE("a tick: down, then longer up; its corner and top") {
+		const std::vector<Mark> marks =
+		    affresco::recognise(std::vector<Stroke>{traced({{100, 100}, {120, 120}, {160, 60}})});
+		REQUIRE(marks.size() == 1);
+		CHECK(marks[0].shape == MarkShape::Tick);
+		CHECK(marks[0].from == Vec2{120, 120});
+		CHECK(marks[0].to == Vec2{160, 60});
+		CHECK(marks[0].bounds == Rect{100, 60, 160, 120});
+	}
+	SUBCASE("a mirrored tick reads too; a V of even legs, or one going up first, does not") {
+		CHECK(affresco::recognise(std::vector<Stroke>{traced({{160, 100}, {140, 120}, {100, 60}})})[0].shape ==
+		      MarkShape::Tick);
+		CHECK(affresco::recognise(std::vector<Stroke>{traced({{100, 60}, {130, 120}, {160, 60}})})[0].shape ==
+		      MarkShape::Ink);
+		CHECK(affresco::recognise(std::vector<Stroke>{traced({{100, 120}, {120, 100}, {160, 160}})})[0].shape ==
+		      MarkShape::Ink);
+	}
+	SUBCASE("a tick drawn after a line, at its tip, is the arrow's head") {
+		const std::vector<Stroke> strokes{traced({{100, 300}, {400, 300}}),
+		                                  traced({{370, 285}, {400, 300}, {360, 330}})};
+		const std::vector<Mark> marks = affresco::recognise(strokes);
+		REQUIRE(marks.size() == 1);
+		CHECK(marks[0].shape == MarkShape::Arrow);
+	}
+}
+
 TEST_CASE("sketch recognise: any input stays within the caps") {
 	SUBCASE("nothing, an empty stroke, one point, points that aren't numbers") {
 		CHECK(affresco::recognise({}).empty());
@@ -397,6 +426,12 @@ TEST_CASE("sketch recognise: tidy gives each mark its clean shape") {
 	CHECK(arrow.bottom >= 150.0f); // a barb may reach a little past the tip
 	CHECK(arrow.bottom <= 155.0f);
 	CHECK(arrow.left == doctest::Approx(100));
+	mark.shape = MarkShape::Tick;
+	mark.from = {160, 150};
+	mark.to = {300, 50};
+	CHECK(affresco::tidy(mark).bounds() == std::optional<Rect>(Rect{100, 50, 300, 150}));
+	mark.to = {100, 50}; // mirrored: it starts from the right
+	CHECK(affresco::tidy(mark).bounds() == std::optional<Rect>(Rect{100, 50, 300, 150}));
 	mark.shape = MarkShape::Ink;
 	CHECK(affresco::tidy(mark).empty());
 	mark.shape = MarkShape::Place;

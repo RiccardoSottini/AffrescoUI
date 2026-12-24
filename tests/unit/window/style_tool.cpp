@@ -11,6 +11,9 @@
 
 #include <doctest/doctest.h>
 
+#include <filesystem>
+#include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -129,6 +132,19 @@ struct App {
 	}
 };
 
+/// Every name and description a panel's accessibility tree speaks, joined.
+/// @param panel The panel.
+/// @return The words.
+std::string spoken(Panel& panel) {
+	std::string words;
+	const auto walk = [&](const auto& self, const affresco::AccessibleNode& node) -> void {
+		words.append(node.name).append(" ").append(node.description).append(" ");
+		for(const affresco::AccessibleNode& child : node.children) self(self, child);
+	};
+	walk(walk, affresco::accessibilityTree(panel));
+	return words;
+}
+
 } // namespace
 
 // NOLINTBEGIN(bugprone-unchecked-optional-access): REQUIRE checks each optional first, and a missed one
@@ -160,11 +176,13 @@ TEST_CASE("style tool: the chooser's chips start at the part's values; Momentum 
 	window.render();
 
 	const host::StyleOffer offer = host::styleOffer(screen, panelWithId(window, "filterMenu"));
-	REQUIRE(offer.options.options.size() == 1);
+	REQUIRE(offer.options.options.size() == 2);
 	CHECK(offer.options.options[0].label == "Apply");
+	CHECK(offer.options.options[host::resetOption].label == "Reset");
 	CHECK(offer.address == "#filterMenu");
 	CHECK(offer.options.caption == "Only the filter menu");
-	REQUIRE(offer.options.chips.size() == 2); // it can't be dragged: no Momentum
+	// It can't be dragged: no Momentum; a label: Corners, Padding and Opacity; the screen has no fonts or tokens
+	REQUIRE(offer.options.chips.size() == 5);
 	CHECK_FALSE(offer.momentumChip.has_value());
 	CHECK(offer.options.chips[host::translucentChip].label == "Translucent");
 	CHECK(choicesOf(offer, host::translucentChip) == std::vector<std::string>{"Off", "Light", "Medium", "Strong"});
@@ -175,20 +193,36 @@ TEST_CASE("style tool: the chooser's chips start at the part's values; Momentum 
 	CHECK(offer.options.chips[host::elevationChip].selected == 4);
 
 	// Applying it as it is changes nothing; closing it changes nothing
-	CHECK_FALSE(host::styleGesture(offer, ChooseResult{false, 0, {2, 4}}));
-	CHECK_FALSE(host::styleGesture(offer, ChooseResult{true, 0, {3, 1}}));
-	const std::optional<affresco::Gesture> stronger = host::styleGesture(offer, ChooseResult{false, 0, {3, 4}});
+	CHECK_FALSE(host::styleGesture(offer, ChooseResult{false, 0, {2, 4, 0, 0, 0}}));
+	CHECK_FALSE(host::styleGesture(offer, ChooseResult{true, 0, {3, 1, 0, 0, 0}}));
+	const std::optional<affresco::Gesture> stronger =
+	    host::styleGesture(offer, ChooseResult{false, 0, {3, 4, 0, 0, 0}});
 	REQUIRE(stronger);
 	CHECK(stronger->kind == affresco::GestureKind::Style);
 	CHECK(stronger->addresses == std::vector<std::string>{"#filterMenu"});
 	CHECK(stronger->style.backdrop == json{{"blur", 36}});
 	CHECK_FALSE(stronger->style.elevation.has_value()); // a chip not turned stays as written
 	CHECK_FALSE(stronger->style.momentum.has_value());
-	const std::optional<affresco::Gesture> off = host::styleGesture(offer, ChooseResult{false, 0, {0, 1}});
+	const std::optional<affresco::Gesture> off = host::styleGesture(offer, ChooseResult{false, 0, {0, 1, 0, 0, 0}});
 	REQUIRE(off);
 	REQUIRE(off->style.backdrop.has_value());
 	CHECK(off->style.backdrop->is_null()); // Off takes the backdrop away
 	CHECK(off->style.elevation == 2.0);
+
+	// Corners Medium and Opacity 50%: the keys the chips turned; Reset whatever the chips say
+	REQUIRE(offer.keyChips.size() == 3);
+	CHECK(offer.options.chips[offer.keyChips[0].chip].label == "Corners");
+	CHECK(choicesOf(offer, offer.keyChips[0].chip) ==
+	      std::vector<std::string>{"None", "Small", "Medium", "Large", "Round"});
+	const std::optional<affresco::Gesture> keyed = host::styleGesture(offer, ChooseResult{false, 0, {2, 4, 2, 0, 2}});
+	REQUIRE(keyed);
+	CHECK(keyed->style.keys == std::map<std::string, json>{{"radius", 8}, {"opacity", 0.5}});
+	CHECK_FALSE(keyed->style.backdrop.has_value());
+	const std::optional<affresco::Gesture> reset =
+	    host::styleGesture(offer, ChooseResult{false, host::resetOption, {2, 4, 2, 0, 2}});
+	REQUIRE(reset);
+	CHECK(reset->style.reset);
+	CHECK(reset->style.keys.empty());
 }
 
 TEST_CASE("style tool: a repeat's part names every item it reaches, and drags: Momentum is offered") {
@@ -200,16 +234,19 @@ TEST_CASE("style tool: a repeat's part names every item it reaches, and drags: M
 	REQUIRE(cards->children().size() == 3);
 	const host::StyleOffer card = host::styleOffer(screen, *cards->children()[1]);
 	CHECK(card.options.caption == "All 3 cards");
-	REQUIRE(card.options.chips.size() == 3);
+	REQUIRE(card.options.chips.size() == 6); // Momentum third, then Corners, Padding and Opacity
 	REQUIRE(card.momentumChip == std::optional<std::size_t>{2});
 	CHECK(card.options.chips[2].label == "Momentum");
 	CHECK(choicesOf(card, 2) == std::vector<std::string>{"Off", "Smooth", "Gentle", "Snappy", "Bouncy"});
 	CHECK(card.options.chips[2].selected == 0);
-	const std::optional<affresco::Gesture> gentle = host::styleGesture(card, ChooseResult{false, 0, {0, 0, 2}});
+	const std::optional<affresco::Gesture> gentle =
+	    host::styleGesture(card, ChooseResult{false, 0, {0, 0, 2, 0, 0, 0}});
 	REQUIRE(gentle);
 	CHECK(gentle->style.momentum == std::optional<std::string>{"gentle"});
 
 	CHECK(host::styleReach("the box", 2) == "All 2 boxes");
+	CHECK(host::styleReach("the cards", 4) == "All 4 cards"); // named in the plural already
+	CHECK(host::styleReach("the class", 2) == "All 2 classes");
 	CHECK(host::styleReach("the menu", 1) == "Only the menu");
 }
 
@@ -217,12 +254,13 @@ TEST_CASE("style tool: Mod+T, Mod+P, a part, a choice: one revision by the perso
 	App app;
 	const std::size_t before = app.screen.log().size();
 	app.point(centre(panelWithId(app.window, "filterMenu")));
-	type(app.window, Key::Tab);   // the Translucent chip
-	type(app.window, Key::Right); // Light
-	type(app.window, Key::Tab);   // the Elevation chip
-	type(app.window, Key::Right); // Low
-	type(app.window, Key::Right); // Medium
-	type(app.window, Key::Tab);   // the options: Apply
+	type(app.window, Key::Tab);        // the Translucent chip
+	type(app.window, Key::Right);      // Light
+	type(app.window, Key::Tab);        // the Elevation chip
+	type(app.window, Key::Right);      // Low
+	type(app.window, Key::Right);      // Medium
+	type(app.window, Key::Tab, shift); // the Translucent chip
+	type(app.window, Key::Tab, shift); // the options: Apply
 	type(app.window, Key::Enter);
 	CHECK_FALSE(app.window.choosing());
 	REQUIRE(app.screen.log().size() == before + 1);
@@ -253,10 +291,10 @@ TEST_CASE("style tool: a card's momentum reaches the repeat's template; Mod+Z un
 	const std::size_t before = app.screen.log().size();
 	const Panel* const cards = &panelWithId(app.window, "cards"); // a pointer: GCC 13 reads a reference as dangling
 	app.point(centre(*cards->children()[2]));
-	type(app.window, Key::Tab, shift); // the last chip: Momentum
-	type(app.window, Key::Right);      // Smooth
-	type(app.window, Key::Right);      // Gentle
-	type(app.window, Key::Tab);        // the options
+	for(int chip = 0; chip < 3; ++chip) type(app.window, Key::Tab);        // the third chip: Momentum
+	type(app.window, Key::Right);                                          // Smooth
+	type(app.window, Key::Right);                                          // Gentle
+	for(int chip = 0; chip < 3; ++chip) type(app.window, Key::Tab, shift); // back to the options
 	type(app.window, Key::Enter);
 	REQUIRE(app.screen.log().size() == before + 1);
 	CHECK(lastMessage(app.screen) == "Style: gave card gentle momentum");
@@ -281,6 +319,57 @@ TEST_CASE("style tool: the window's background is no part: the pick offers nothi
 	app.window.render();
 	CHECK_FALSE(app.window.choosing());
 	CHECK(app.screen.log().size() == before);
+}
+
+TEST_CASE("style tool: Apply with no chip turned says so, by the part, and changes nothing") {
+	App app;
+	const std::size_t before = app.screen.log().size();
+	app.point(centre(panelWithId(app.window, "filterMenu")));
+	type(app.window, Key::Enter);   // Apply, every chip as it opened
+	REQUIRE(app.window.choosing()); // the note
+	app.window.render();
+	CHECK(spoken(*app.window.chooser()).contains("Nothing changed: turn a chip first, then Apply."));
+	CHECK(app.screen.log().size() == before);
+	type(app.window, Key::Enter); // OK
+	CHECK_FALSE(app.window.choosing());
+}
+
+TEST_CASE("style tool: a part with text offers the screen's fonts and colour tokens; Reset takes its style off") {
+	affresco::Application application({nullptr, true});
+	std::string text(boardScreen);
+	const std::string font = (std::filesystem::path(AFFRESCOUI_FONTS_DIR) / "Roboto-Regular.ttf").generic_string();
+	text.insert(text.find(R"("state")"), R"("colors": { "accent": "#ff5500", "ink": "#111111" },
+		"tokens": { "color.text": "@ink", "color.muted": "#777777" },
+		"fonts": {
+		"default": { "file": ")" + font + R"(", "size": 13 }, "small": { "file": ")" +
+	                                         font + R"(", "size": 11 } },
+		)");
+	Screen screen = Screen::fromString(text, {});
+	affresco::Window& window = screen.createWindow(application);
+	window.render();
+	const host::StyleOffer offer = host::styleOffer(screen, panelWithId(window, "filterMenu"));
+	REQUIRE(offer.keyChips.size() == 5); // Corners, Padding, Opacity, Text size, Text colour
+	CHECK(choicesOf(offer, offer.keyChips[3].chip) == std::vector<std::string>{"Default", "Small 11"});
+	CHECK(choicesOf(offer, offer.keyChips[4].chip) ==
+	      std::vector<std::string>{"Default", "Text", "Muted", "Accent", "Ink"}); // the theme's colour tokens first
+	std::vector<std::size_t> chips = offer.shownChoices;
+	chips[offer.keyChips[3].chip] = 1;
+	chips[offer.keyChips[4].chip] = 4; // Ink
+	const std::optional<affresco::Gesture> gesture = host::styleGesture(offer, ChooseResult{false, 0, chips});
+	REQUIRE(gesture);
+	const affresco::SculptResult result = screen.sculpt(*gesture);
+	INFO(result.reason);
+	REQUIRE(result.outcome == affresco::SculptOutcome::Landed);
+	CHECK(screen.log().back().message ==
+	      "Style: set filterMenu's font to small and set filterMenu's text colour to @ink");
+	CHECK(filterMenu(screen)["textColor"] == "@ink");
+	const std::optional<affresco::Gesture> reset =
+	    host::styleGesture(offer, ChooseResult{false, host::resetOption, offer.shownChoices});
+	REQUIRE(reset);
+	REQUIRE(screen.sculpt(*reset).outcome == affresco::SculptOutcome::Landed);
+	CHECK_FALSE(filterMenu(screen).contains("font"));
+	CHECK_FALSE(filterMenu(screen).contains("textColor"));
+	CHECK(filterMenu(screen)["color"] == "#336699"); // not a key Style sets: kept
 }
 
 // NOLINTEND(bugprone-unchecked-optional-access)
