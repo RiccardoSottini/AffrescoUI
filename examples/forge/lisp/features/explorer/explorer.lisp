@@ -222,7 +222,7 @@
   (explorer-show to))
 
 (defn explorer-show "Lists and opens the folders holding a path, then selects it." [id]
-  (when (some? id)
+  (when-some [_ id]
     (let [parts (str/split id "/" -1)
           folders (map #(str/join "/" (take % parts)) (range (count parts)))
           opened (rest folders)]
