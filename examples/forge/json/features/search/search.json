@@ -31,16 +31,16 @@
 	},
 
 	"computed": {
-		"searchEditorRows": "{{concat([{text: (empty(computed.searchSummary) ? 'No search yet' : computed.searchSummary) + (empty(state.search.query) ? '' : ' for ' + state.search.query), id: ''}, {text: '', id: ''}], reduce(state.search.result ? state.search.result.tree : [], concat(acc, [{text: slice(it.id, 5), id: it.id}], map(it.children ?? [], {text: '  ' + it.label, id: it.id}), [{text: '', id: ''}]), []))}}",
+		"searchEditorRows": "{{concat([{text: (empty(computed.searchSummary) ? t('search.notYet') : computed.searchSummary) + (empty(state.search.query) ? '' : t('search.for', { query: state.search.query })), id: ''}, {text: '', id: ''}], reduce(state.search.result ? state.search.result.tree : [], concat(acc, [{text: slice(it.id, 5), id: it.id}], map(it.children ?? [], {text: '  ' + it.label, id: it.id}), [{text: '', id: ''}]), []))}}",
 		"searchEditorText": "{{join(map(computed.searchEditorRows, it.text), '\n')}}",
 		"searchExpanded": "{{state.search.result ? filter(map(state.search.result.tree, it.id), !contains(state.search.collapsed, it)) : []}}",
-		"searchSummary": "{{!empty(state.search.error) ? state.search.error : state.search.result ? (state.search.result.matches == 0 ? 'No results' : plural(state.search.result.matches, 'result') + ' in ' + plural(state.search.result.files, 'file')) + (state.search.result.truncated ? ', capped' : '') + (state.search.result.done ? '' : '...') : ''}}"
+		"searchSummary": "{{!empty(state.search.error) ? state.search.error : state.search.result ? (state.search.result.matches == 0 ? t('search.none') : t('search.found', { matches: state.search.result.matches, files: state.search.result.files })) + (state.search.result.truncated ? t('search.capped') : '') + (state.search.result.done ? '' : '...') : ''}}"
 	},
 
 	"actions": {
 		"findInFiles": {
-			"title": "Find in Files",
-			"category": "Search",
+			"title": "{{t('command.findInFiles')}}",
+			"category": "{{t('activity.search')}}",
 			"icon": "search",
 			"do": [{ "set": "state.sideView", "to": "search" }, { "set": "state.layout.sidebar", "to": true }, { "after": 0, "do": [{ "focus": "#search-query" }] }]
 		},
@@ -89,7 +89,7 @@
 					},
 					{
 						"run": "log",
-						"with": { "text": "{{'Search: ' + plural(state.search.result.matches, 'result') + ' in ' + plural(state.search.result.files, 'file')}}" }
+						"with": { "text": "{{t('log.search', { matches: state.search.result.matches, files: state.search.result.files })}}" }
 					}
 				]
 			}
@@ -101,12 +101,12 @@
 				"to": "{{merge(state.search.result, {tree: concat(state.search.result.tree, [{id: 'file:' + found.file, label: reverse(split(found.file, '/'))[0] + (contains(found.file, '/') ? '  ' + slice(found.file, 0, length(found.file) - length(reverse(split(found.file, '/'))[0]) - 1) : '') + '  (' + length(found.matches) + ')', icon: 'file', children: map(found.matches, {id: 'hit:' + (length(state.search.result.hits) + index), label: it.line + ': ' + trim(it.text), marks: [[length(it.line + ': ') + max(0, (it.first ?? it.at) - (length(it.text) + 1 - length(trim(it.text + 'x')))), it.count ?? it.length]]})}]), hits: concat(state.search.result.hits, map(found.matches, {file: found.file, label: reverse(split(found.file, '/'))[0], line: it.line, column: it.column})), files: state.search.result.files + 1, matches: state.search.result.matches + length(found.matches)})}}"
 			}
 		],
-		"searchCollapseAll": { "title": "Collapse All", "category": "Search", "icon": "list-collapse",
-			"description": "Collapse every file of the results, or open them all again when they are.",
+		"searchCollapseAll": { "title": "{{t('command.searchCollapseAll')}}", "category": "{{t('activity.search')}}", "icon": "list-collapse",
+			"description": "{{t('command.searchCollapseAll.about')}}",
 			"enablement": "{{state.search.result != null}}",
 			"do": [{ "set": "state.search.collapsed", "to": "{{empty(state.search.collapsed) ? map(state.search.result.tree, it.id) : []}}" }] },
-		"searchClear": { "title": "Clear Search Results", "category": "Search", "icon": "list-x",
-			"description": "Clear the query and the results, cancelling a search running.",
+		"searchClear": { "title": "{{t('command.searchClear')}}", "category": "{{t('activity.search')}}", "icon": "list-x",
+			"description": "{{t('command.searchClear.about')}}",
 			"enablement": "{{state.search.result != null || !empty(state.search.query)}}",
 			"do": [
 				{ "cancel": "forge-search" },
@@ -118,8 +118,8 @@
 				{ "focus": "#search-query" }
 			] },
 		"cancelSearch": {
-			"title": "Cancel Search",
-			"category": "Search",
+			"title": "{{t('command.cancelSearch')}}",
+			"category": "{{t('activity.search')}}",
 			"icon": "close",
 			"enablement": "{{state.search.busy}}",
 			"do": [{ "cancel": "forge-search" }]
@@ -147,12 +147,12 @@
 			}
 		],
 		"openSearchEditor": {
-			"title": "Open Results in Editor",
-			"category": "Search",
+			"title": "{{t('command.openSearchEditor')}}",
+			"category": "{{t('activity.search')}}",
 			"icon": "file-text",
-			"description": "Show the search's results as text in an editor tab; Enter or a double click on a line opens it.",
+			"description": "{{t('command.openSearchEditor.about')}}",
 			"enablement": "{{state.search.result != null}}",
-			"do": [{ "run": "openPage", "with": { "id": "forge:search-results", "label": "Search Results", "kind": "searchResults" } }]
+			"do": [{ "run": "openPage", "with": { "id": "forge:search-results", "label": "{{t('page.searchResults')}}", "kind": "searchResults" } }]
 		},
 		"openSearchEditorLine": [
 			{ "run": "openSearchRow", "with": { "row": "{{computed.searchEditorRows[(state.searchEditor.caret.line ?? 1) - 1] ?? {id: ''} }}" } }
@@ -170,10 +170,10 @@
 			}
 		],
 		"searchDismiss": {
-			"title": "Dismiss",
-			"category": "Search",
+			"title": "{{t('command.searchDismiss')}}",
+			"category": "{{t('activity.search')}}",
 			"icon": "close",
-			"description": "Take the selected file or match out of the results; the files stay as they are.",
+			"description": "{{t('command.searchDismiss.about')}}",
 			"enablement": "{{state.search.result != null && state.search.result.done && !empty(state.search.selected ?? '')}}",
 			"do": [
 				{
@@ -289,7 +289,7 @@
 				"run": "notify",
 				"with": {
 					"severity": "{{length(done.failed) > 0 || length(done.skipped) > 0 ? 'warning' : 'info'}}",
-					"message": "{{'Replaced ' + plural(done.replaced, 'match', 'matches') + ' in ' + plural(length(done.changed), 'file') + (length(done.skipped) > 0 ? ', skipped ' + plural(length(done.skipped), 'unsaved file') : '') + (length(done.failed) > 0 ? ', ' + plural(length(done.failed), 'file') + ' failed' : '')}}"
+					"message": "{{t('notify.replaced', { matches: done.replaced, files: length(done.changed) }) + (length(done.skipped) > 0 ? t('notify.replacedSkipped', { n: length(done.skipped) }) : '') + (length(done.failed) > 0 ? t('notify.replacedFailed', { n: length(done.failed) }) : '')}}"
 				}
 			},
 			{ "run": "runSearch" }
@@ -310,7 +310,7 @@
 	"components": {
 		"forgeSearchEditor": {
 			"node": {
-				"type": "editor", "id": "search-editor", "label": "Search Results", "font": "code", "width": "100%", "grow": 1,
+				"type": "editor", "id": "search-editor", "label": "{{t('page.searchResults')}}", "font": "code", "width": "100%", "grow": 1,
 				"text": "{{computed.searchEditorText}}", "readOnly": true, "lineNumbers": false, "caret": "state.searchEditor.caret",
 				"color": "@color.editor", "textColor": "@color.editorText", "selectionColor": "@color.selection",
 				"lineColor": "@color.hover", "caretColor": "@color.text", "scrollMarks": true,
@@ -322,45 +322,45 @@
 			"node": {
 				"type": "column", "id": "search-page", "width": "100%", "grow": 1, "gap": 4,
 				"children": [
-					{ "use": "forgeViewTitle", "with": { "text": "Search" } },
+					{ "use": "forgeViewTitle", "with": { "text": "{{t('searchPage.search')}}" } },
 					{
 						"id": "search-query-row", "use": "forgeInset", "height": 26,
 						"children": [
 							{ "type": "row", "id": "search-query-box", "grow": 1, "height": 26, "color": "@color.input", "alignItems": "center", "children": [
-								{ "use": "forgeSearchField", "with": { "field": "query", "hint": "Search" }, "onSubmit": { "run": "runSearch" } },
-								{ "use": "forgeSearchOption", "with": { "option": "case", "bind": "caseSensitive", "icon": "case-sensitive", "tip": "Match Case" } },
-								{ "use": "forgeSearchOption", "with": { "option": "word", "bind": "wholeWord", "icon": "whole-word", "tip": "Match Whole Word" } },
-								{ "use": "forgeSearchOption", "with": { "option": "regex", "bind": "regex", "icon": "regex", "tip": "Use Regular Expression" } }
+								{ "use": "forgeSearchField", "with": { "field": "query", "hint": "{{t('searchPage.search.hint')}}" }, "onSubmit": { "run": "runSearch" } },
+								{ "use": "forgeSearchOption", "with": { "option": "case", "bind": "caseSensitive", "icon": "case-sensitive", "tip": "{{t('searchPage.matchCase.tip')}}" } },
+								{ "use": "forgeSearchOption", "with": { "option": "word", "bind": "wholeWord", "icon": "whole-word", "tip": "{{t('searchPage.matchWholeWord.tip')}}" } },
+								{ "use": "forgeSearchOption", "with": { "option": "regex", "bind": "regex", "icon": "regex", "tip": "{{t('searchPage.useRegularExpression.tip')}}" } }
 							] }
 						]
 					},
 					{
 						"id": "search-replace-row", "use": "forgeInset", "height": 26, "alignItems": "center",
 						"children": [
-							{ "use": "forgeSearchField", "with": { "field": "replace", "hint": "Replace" } },
-							{ "type": "label", "id": "search-replace-all", "role": "button", "label": "Replace All", "icon": "replace-all", "font": "icons",
-							  "width": 26, "height": 26, "align": "center", "cursor": "hand", "tooltip": "Replace All", "textColor": "@color.text",
+							{ "use": "forgeSearchField", "with": { "field": "replace", "hint": "{{t('command.openReplace')}}" } },
+							{ "type": "label", "id": "search-replace-all", "role": "button", "label": "{{t('command.replaceAllInFile')}}", "icon": "replace-all", "font": "icons",
+							  "width": 26, "height": 26, "align": "center", "cursor": "hand", "tooltip": "{{t('command.replaceAllInFile')}}", "textColor": "@color.text",
 							  "hover": { "color": "@color.hover" }, "onClick": { "run": "askReplace" } }
 						]
 					},
-					{ "use": "forgeSearchFilter", "with": { "title": "files to include", "filter": "include", "example": "e.g. src/**, *.cpp" } },
-					{ "use": "forgeSearchFilter", "with": { "title": "files to exclude", "filter": "exclude", "example": "e.g. build, *.md" } },
+					{ "use": "forgeSearchFilter", "with": { "title": "{{t('searchPage.filesToInclude')}}", "filter": "include", "example": "{{t('searchPage.eGSrc.example')}}" } },
+					{ "use": "forgeSearchFilter", "with": { "title": "{{t('searchPage.filesToExclude')}}", "filter": "exclude", "example": "{{t('searchPage.eGBuild.example')}}" } },
 					{
 						"use": "forgeInset", "height": 22,
 						"children": [
-							{ "type": "label", "id": "search-summary", "text": "{{state.search.busy ? 'Searching... ' + computed.searchSummary : computed.searchSummary}}",
+							{ "type": "label", "id": "search-summary", "text": "{{state.search.busy ? t('search.searching', { summary: computed.searchSummary }) : computed.searchSummary}}",
 							  "textColor": "@color.muted", "grow": 1, "height": 22 },
 							{ "type": "label", "id": "search-collapse-all", "when": "{{state.search.result != null}}", "role": "button",
-							  "label": "Collapse All", "icon": "list-collapse", "font": "icons", "width": 22, "height": 22, "align": "center",
-							  "cursor": "hand", "radius": 3, "tooltip": "Collapse All", "textColor": "@color.text",
+							  "label": "{{t('command.searchCollapseAll')}}", "icon": "list-collapse", "font": "icons", "width": 22, "height": 22, "align": "center",
+							  "cursor": "hand", "radius": 3, "tooltip": "{{t('command.searchCollapseAll')}}", "textColor": "@color.text",
 							  "hover": { "color": "@color.hover" }, "onClick": { "run": "searchCollapseAll" } },
 							{ "type": "label", "id": "search-clear", "when": "{{state.search.result != null}}", "role": "button",
-							  "label": "Clear Search Results", "icon": "list-x", "font": "icons", "width": 22, "height": 22, "align": "center",
-							  "cursor": "hand", "radius": 3, "tooltip": "Clear Search Results", "textColor": "@color.text",
+							  "label": "{{t('command.searchClear')}}", "icon": "list-x", "font": "icons", "width": 22, "height": 22, "align": "center",
+							  "cursor": "hand", "radius": 3, "tooltip": "{{t('command.searchClear')}}", "textColor": "@color.text",
 							  "hover": { "color": "@color.hover" }, "onClick": { "run": "searchClear" } },
 							{ "type": "label", "id": "search-open-editor", "when": "{{state.search.result != null}}", "role": "button",
-							  "label": "Open Results in Editor", "icon": "file-text", "font": "icons", "width": 22, "height": 22, "align": "center",
-							  "cursor": "hand", "radius": 3, "tooltip": "Open Results in Editor", "textColor": "@color.text",
+							  "label": "{{t('command.openSearchEditor')}}", "icon": "file-text", "font": "icons", "width": 22, "height": 22, "align": "center",
+							  "cursor": "hand", "radius": 3, "tooltip": "{{t('command.openSearchEditor')}}", "textColor": "@color.text",
 							  "hover": { "color": "@color.hover" }, "onClick": { "run": "openSearchEditor" } }
 						]
 					},
@@ -391,9 +391,9 @@
 						"use": "dialog",
 						"with": {
 							"open": "state.search.confirm",
-							"title": "Replace All",
-							"message": "{{state.search.result ? 'Replace ' + plural(state.search.result.matches, 'match', 'matches') + ' in ' + plural(state.search.result.files, 'file') + ' with \"' + state.search.replace + '\"? Files with unsaved edits are skipped.' : ''}}",
-							"buttons": [{ "title": "Replace", "run": "replaceAll" }, { "title": "Cancel" }]
+							"title": "{{t('command.replaceAllInFile')}}",
+							"message": "{{state.search.result ? t('search.confirmReplace', { matches: state.search.result.matches, files: state.search.result.files, replacement: state.search.replace }) : ''}}",
+							"buttons": [{ "title": "{{t('command.openReplace')}}", "run": "replaceAll" }, { "title": "{{t('searchPage.cancel')}}" }]
 						}
 					}
 				]

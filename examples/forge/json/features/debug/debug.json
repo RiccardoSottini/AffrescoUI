@@ -32,25 +32,25 @@
 		"debugConfiguration": "{{state.debug.configurations[number(state.debug.selected)] ?? null}}",
 		"debugMarks": "{{concat(map(state.debug.breakpoints, {path: it.path, mark: {line: it.line - 1, kind: 'gutter', text: !it.enabled ? '○' : !empty(it.logMessage) ? '◆' : '●', color: !it.enabled || (state.debug.status != 'inactive' && !it.verified) ? '#848484' : '#e51400'}}), state.debug.status == 'stopped' && state.debug.current.line > 0 ? [{path: state.debug.current.path, mark: {line: state.debug.current.line - 1, kind: 'background', color: '#ffcc0040'}}] : [], state.debug.status == 'stopped' && !empty(state.debug.exception) && state.debug.current.line > 0 ? [{path: state.debug.current.path, mark: {line: state.debug.current.line - 1, kind: 'inline', color: '#f85149', text: state.debug.exception}}] : [], state.debug.status == 'stopped' && !empty(state.debug.hover.value) ? [{path: state.debug.hover.path, mark: {line: state.debug.hover.line, kind: 'inline', color: '#3794ff', text: state.debug.hover.word + ' = ' + state.debug.hover.value}}] : [])}}",
 		"debugConfigurationRows": "{{map(state.debug.configurations, {id: text(index), label: it.name, icon: it.type == 'python' ? 'file-code' : 'cpu'})}}",
-		"debugStackRows": "{{concat(map(slice(state.debug.threads, 0, indexOf(map(state.debug.threads, it.id), state.debug.threadId) + 1), {id: 't:' + it.id, label: it.name + (it.id == state.debug.threadId && state.debug.status == 'stopped' ? '  paused on ' + state.debug.reason : ''), icon: 'list-tree'}), map(state.debug.frames, {id: 'f:' + it.id, label: '    ' + it.name + '  ' + (empty(it.path) ? 'unknown source' : reverse(split(it.path, '/'))[0]) + ':' + it.line, icon: it.id == state.debug.frameId ? 'arrow-right' : '', iconColor: it.inside ? '#e5c07b' : '#848484'}), map(slice(state.debug.threads, indexOf(map(state.debug.threads, it.id), state.debug.threadId) + 1), {id: 't:' + it.id, label: it.name, icon: 'list-tree'}))}}",
+		"debugStackRows": "{{concat(map(slice(state.debug.threads, 0, indexOf(map(state.debug.threads, it.id), state.debug.threadId) + 1), {id: 't:' + it.id, label: it.name + (it.id == state.debug.threadId && state.debug.status == 'stopped' ? '  paused on ' + state.debug.reason : ''), icon: 'list-tree'}), map(state.debug.frames, {id: 'f:' + it.id, label: '    ' + it.name + '  ' + (empty(it.path) ? t('debug.unknownSource') : reverse(split(it.path, '/'))[0]) + ':' + it.line, icon: it.id == state.debug.frameId ? 'arrow-right' : '', iconColor: it.inside ? '#e5c07b' : '#848484'}), map(slice(state.debug.threads, indexOf(map(state.debug.threads, it.id), state.debug.threadId) + 1), {id: 't:' + it.id, label: it.name, icon: 'list-tree'}))}}",
 		"debugVariableRows": "{{map(state.debug.variables, {id: it.path, label: pad('', it.depth * 2) + (it.kind == 'more' ? '  … ' + it.value : (it.ref > 0 ? (it.expanded ? '▾ ' : '▸ ') : '  ') + it.name + (it.kind == 'scope' ? '' : ' = ' + it.value))})}}",
-		"debugWatchRows": "{{map(state.debug.watches, {id: it.id, label: it.expression + ' = ' + (empty(it.error) ? (state.debug.status == 'stopped' ? it.value : 'not available') : it.error), icon: 'eye', iconColor: empty(it.error) ? '#848484' : '#f85149'})}}",
+		"debugWatchRows": "{{map(state.debug.watches, {id: it.id, label: it.expression + ' = ' + (empty(it.error) ? (state.debug.status == 'stopped' ? it.value : t('debug.notAvailable')) : it.error), icon: 'eye', iconColor: empty(it.error) ? '#848484' : '#f85149'})}}",
 		"debugBreakpointRows": "{{map(state.debug.breakpoints, {id: it.id, label: reverse(split(it.path, '/'))[0] + ':' + it.line + (empty(it.condition) ? '' : '  if ' + it.condition) + (empty(it.hitCondition) ? '' : '  hits ' + it.hitCondition) + (empty(it.logMessage) ? '' : '  log ' + it.logMessage) + (state.debug.status != 'inactive' && !it.verified && !empty(it.message) ? '  (' + it.message + ')' : ''), icon: !it.enabled ? 'circle-off' : !empty(it.logMessage) ? 'diamond' : 'circle', iconColor: !it.enabled || (state.debug.status != 'inactive' && !it.verified) ? '#848484' : '#e51400'})}}",
 		"debugConsoleRows": "{{map(state.debug.console, {id: it.id, label: it.text, icon: it.kind == 'input' ? 'chevron-right' : it.kind == 'error' || it.kind == 'stderr' ? 'circle-x' : '', iconColor: it.kind == 'input' ? '#3794ff' : '#f85149'})}}"
 	},
 
 	"actions": {
-		"showDebug": { "title": "Show Debugger", "category": "View", "icon": "bug",
+		"showDebug": { "title": "{{t('command.showDebug')}}", "category": "{{t('category.view')}}", "icon": "bug",
 			"do": [{ "run": "forgeShowView", "with": { "view": "debug" } },
 			       { "if": "{{state.sideView == 'debug' && state.debug.status == 'inactive'}}", "then": [{ "run": "debugLoadConfigurations" }] }] },
-		"debugLoadConfigurations": { "title": "Reload Launch Configurations", "category": "Debug", "icon": "refresh-cw",
-			"description": "Read the open folder's .forge/launch.json again.",
+		"debugLoadConfigurations": { "title": "{{t('command.debugLoadConfigurations')}}", "category": "{{t('category.debug')}}", "icon": "refresh-cw",
+			"description": "{{t('command.debugLoadConfigurations.about')}}",
 			"do": [{ "if": "{{empty(state.folder.root)}}",
 				"then": [{ "run": "debugApplyConfigurations", "with": { "found": { "configurations": [], "skipped": 0 } } }],
 				"else": [{ "invoke": "files.read", "with": { "path": ".forge/launch.json" },
 					"onError": [{ "if": "{{error.code == 'notFound'}}",
 						"then": [{ "run": "debugApplyConfigurations", "with": { "found": { "configurations": [], "skipped": 0 } } }],
-						"else": [{ "set": "state.debug.error", "to": "{{'Cannot read .forge/launch.json: ' + error.message}}" }] }],
+						"else": [{ "set": "state.debug.error", "to": "{{t('debug.cannotRead', { reason: error.message })}}" }] }],
 					"onDone": [{ "run": "debugReadLaunchFile", "with": { "launch": "{{parseJsonc(result.text)}}" } }] }] }] },
 		"debugReadLaunchFile": [
 			{ "if": "{{launch == null}}",
@@ -72,17 +72,17 @@
 		],
 		"debugApplyLaunchFile": [{ "run": "debugReadLaunchFile", "with": { "launch": "{{event}}" } }],
 
-		"debugContinueOrStart": { "title": "Start Debugging or Continue", "category": "Debug", "icon": "play",
+		"debugContinueOrStart": { "title": "{{t('command.debugContinueOrStart')}}", "category": "{{t('category.debug')}}", "icon": "play",
 			"do": [{ "if": "{{state.debug.status == 'stopped'}}", "then": [{ "run": "debugContinue" }],
 			         "else": [{ "if": "{{state.debug.status == 'inactive'}}", "then": [{ "run": "debugStart" }] }] }] },
-		"debugStart": { "title": "Start Debugging", "category": "Debug", "icon": "play",
+		"debugStart": { "title": "{{t('command.debugStart')}}", "category": "{{t('category.debug')}}", "icon": "play",
 			"enablement": "{{state.debug.status == 'inactive'}}",
 			"do": [{ "if": "{{computed.debugConfiguration == null}}",
-				"then": [{ "run": "notify", "with": { "severity": "info", "message": "No launch configuration: add one of type lldb or python to the open folder's .forge/launch.json, then reload." } }],
+				"then": [{ "run": "notify", "with": { "severity": "info", "message": "{{t('debug.noConfiguration')}}" } }],
 				"else": [{ "run": "debugBegin", "with": { "configuration": "{{computed.debugConfiguration}}" } },
 				         { "run": "debugSubscribe" },
 				         { "run": "debugRequest", "with": { "command": "initialize", "answer": "debugOnInitialize", "context": {}, "refused": "",
-				           "arguments": "{{ {clientID: 'forge', clientName: 'Forge', adapterID: state.debug.type == 'python' ? 'debugpy' : 'lldb-dap', locale: 'en', linesStartAt1: true, columnsStartAt1: true, pathFormat: 'path', supportsVariableType: true, supportsVariablePaging: true, supportsRunInTerminalRequest: true} }}" } }] }] },
+				           "arguments": "{{ {clientID: 'forge', clientName: t('welcome-title'), adapterID: state.debug.type == 'python' ? 'debugpy' : 'lldb-dap', locale: 'en', linesStartAt1: true, columnsStartAt1: true, pathFormat: 'path', supportsVariableType: true, supportsVariablePaging: true, supportsRunInTerminalRequest: true} }}" } }] }] },
 		"debugBegin": [
 			{ "set": "state.debug.type", "to": "{{configuration.type}}" },
 			{ "set": "state.debug.status", "to": "starting" },
@@ -94,7 +94,7 @@
 			{ "set": "state.debug.threadId", "to": null },
 			{ "run": "debugResumed" },
 			{ "set": "state.debug.breakpoints", "to": "{{map(state.debug.breakpoints, merge(it, {verified: false, message: '', adapterId: null}))}}" },
-			{ "run": "debugPrint", "with": { "text": "{{'Starting ' + configuration.name}}", "kind": "console" } },
+			{ "run": "debugPrint", "with": { "text": "{{t('debug.starting', { name: configuration.name })}}", "kind": "console" } },
 			{ "set": "state.layout.panel", "to": true },
 			{ "set": "state.panelTab", "to": "debugConsole" }
 		],
@@ -172,7 +172,7 @@
 			{ "if": "{{error.code == 'ended'}}", "then": [{ "stop": true }] },
 			{ "if": "{{!empty(refused)}}", "then": [{ "run": "{{refused}}", "with": { "message": "{{error.message}}", "context": "{{context}}" } }, { "stop": true }] },
 			{ "if": "{{command == 'initialize' || command == 'launch' || command == 'attach'}}",
-			  "then": [{ "run": "debugEnd", "with": { "message": "{{'The debugger could not ' + command + ': ' + error.message}}" } }],
+			  "then": [{ "run": "debugEnd", "with": { "message": "{{t('debug.couldNot', { command: command, error: error.message })}}" } }],
 			  "else": [{ "if": "{{command == 'disconnect'}}", "then": [{ "run": "debugEnd", "with": { "message": "" } }],
 			             "else": [{ "run": "debugPrint", "with": { "text": "{{command + ': ' + error.message}}", "kind": "error" } }] }] }
 		],
@@ -224,7 +224,7 @@
 			{ "if": "{{message.event == 'breakpoint'}}",
 			  "then": [{ "set": "state.debug.breakpoints", "to": "{{map(state.debug.breakpoints, it.adapterId != null && it.adapterId == message.body.breakpoint.id ? merge(it, {verified: message.body.breakpoint.verified ?? it.verified, message: text(message.body.breakpoint.message ?? '')}) : it)}}" }] },
 			{ "if": "{{message.event == 'exited'}}",
-			  "then": [{ "run": "debugPrint", "with": { "text": "{{'The program exited with code ' + (message.body.exitCode ?? 0)}}", "kind": "console" } }] },
+			  "then": [{ "run": "debugPrint", "with": { "text": "{{t('debug.exited', { code: (message.body.exitCode ?? 0) })}}", "kind": "console" } }] },
 			{ "if": "{{message.event == 'terminated'}}", "then": [{ "run": "debugEnd", "with": { "message": "" } }] }
 		],
 		"debugApplyEvent": [{ "run": "debugEvent", "with": { "message": "{{event}}" } }],
@@ -285,21 +285,21 @@
 				{ "if": "{{!empty(message)}}",
 				  "then": [{ "run": "debugPrint", "with": { "text": "{{message}}", "kind": "error" } },
 				           { "run": "notify", "with": { "severity": "error", "message": "{{message}}" } }],
-				  "else": [{ "run": "debugPrint", "with": { "text": "The debug session ended.", "kind": "console" } }] },
+				  "else": [{ "run": "debugPrint", "with": { "text": "{{t('debug.ended')}}", "kind": "console" } }] },
 				{ "if": "{{state.debug.restartAfter}}", "then": [{ "set": "state.debug.restartAfter", "to": false }, { "run": "debugStart" }] }
 			  ] }
 		],
 
-		"debugContinue": { "title": "Continue", "category": "Debug", "icon": "play",
+		"debugContinue": { "title": "{{t('command.debugContinue')}}", "category": "{{t('category.debug')}}", "icon": "play",
 			"enablement": "{{state.debug.status == 'stopped'}}",
 			"do": [{ "run": "debugStep", "with": { "command": "continue" } }] },
-		"debugStepOver": { "title": "Step Over", "category": "Debug", "icon": "redo-dot",
+		"debugStepOver": { "title": "{{t('command.debugStepOver')}}", "category": "{{t('category.debug')}}", "icon": "redo-dot",
 			"enablement": "{{state.debug.status == 'stopped'}}",
 			"do": [{ "run": "debugStep", "with": { "command": "next" } }] },
-		"debugStepInto": { "title": "Step Into", "category": "Debug", "icon": "arrow-down-to-dot",
+		"debugStepInto": { "title": "{{t('command.debugStepInto')}}", "category": "{{t('category.debug')}}", "icon": "arrow-down-to-dot",
 			"enablement": "{{state.debug.status == 'stopped'}}",
 			"do": [{ "run": "debugStep", "with": { "command": "stepIn" } }] },
-		"debugStepOut": { "title": "Step Out", "category": "Debug", "icon": "arrow-up-from-dot",
+		"debugStepOut": { "title": "{{t('command.debugStepOut')}}", "category": "{{t('category.debug')}}", "icon": "arrow-up-from-dot",
 			"enablement": "{{state.debug.status == 'stopped'}}",
 			"do": [{ "run": "debugStep", "with": { "command": "stepOut" } }] },
 		"debugStep": [
@@ -307,7 +307,7 @@
 			  "then": [{ "set": "state.debug.status", "to": "running" }, { "run": "debugResumed" },
 			           { "run": "debugRequest", "with": { "command": "{{command}}", "arguments": "{{ {threadId: state.debug.threadId} }}", "answer": "", "context": {}, "refused": "" } }] }
 		],
-		"debugPause": { "title": "Pause", "category": "Debug", "icon": "pause",
+		"debugPause": { "title": "{{t('command.debugPause')}}", "category": "{{t('category.debug')}}", "icon": "pause",
 			"enablement": "{{state.debug.status == 'running'}}",
 			"do": [{ "run": "debugRequest", "with": { "command": "threads", "arguments": {}, "answer": "debugOnThreadsPause", "context": {}, "refused": "" } }] },
 		"debugOnThreadsPause": [
@@ -315,12 +315,12 @@
 			{ "if": "{{length(state.debug.threads) > 0}}",
 			  "then": [{ "run": "debugRequest", "with": { "command": "pause", "arguments": "{{ {threadId: state.debug.threads[0].id} }}", "answer": "", "context": {}, "refused": "" } }] }
 		],
-		"debugStop": { "title": "Stop", "category": "Debug", "icon": "square",
+		"debugStop": { "title": "{{t('command.debugStop')}}", "category": "{{t('category.debug')}}", "icon": "square",
 			"enablement": "{{state.debug.status != 'inactive'}}",
 			"do": [{ "if": "{{state.debug.status != 'inactive'}}",
 				"then": [{ "run": "debugRequest", "with": { "command": "disconnect", "arguments": { "terminateDebuggee": true }, "answer": "debugOnDisconnect", "context": {}, "refused": "" } }] }] },
 		"debugOnDisconnect": [{ "run": "debugEnd", "with": { "message": "" } }],
-		"debugRestart": { "title": "Restart", "category": "Debug", "icon": "rotate-ccw",
+		"debugRestart": { "title": "{{t('command.debugRestart')}}", "category": "{{t('category.debug')}}", "icon": "rotate-ccw",
 			"enablement": "{{state.debug.status != 'inactive'}}",
 			"do": [{ "if": "{{state.debug.capabilities.supportsRestartRequest ?? false}}",
 				"then": [{ "set": "state.debug.status", "to": "running" }, { "run": "debugResumed" },
@@ -383,13 +383,13 @@
 		"debugInsertRows": [
 			{ "set": "state.debug.variables", "to": "{{concat(slice(state.debug.variables, 0, at), rows, slice(state.debug.variables, at + skip))}}" }
 		],
-		"debugEditValue": { "title": "Set Value", "category": "Debug", "icon": "pencil",
+		"debugEditValue": { "title": "{{t('command.debugEditValue')}}", "category": "{{t('category.debug')}}", "icon": "pencil",
 			"enablement": "{{state.debug.status == 'stopped'}}",
 			"do": [{ "run": "debugEditValueOf", "with": { "row": "{{find(state.debug.variables, it.path == state.debug.selectedVariable)}}" } }] },
 		"debugEditValueOf": [
 			{ "if": "{{row != null && row.kind == 'variable' && (state.debug.capabilities.supportsSetVariable ?? false)}}",
 			  "then": [{ "set": "state.debug.setValue", "to": "{{ {open: true, path: row.path, name: row.name, value: row.value} }}" }],
-			  "else": [{ "run": "notify", "with": { "severity": "info", "message": "Select a variable: the debugger can set the value of variables only." } }] }
+			  "else": [{ "run": "notify", "with": { "severity": "info", "message": "{{t('debug.variablesOnly')}}" } }] }
 		],
 		"debugSetValue": [
 			{ "set": "state.debug.setValue.open", "to": false },
@@ -439,7 +439,7 @@
 				{ "set": "state.debug.historyAt", "to": "{{length(state.debug.history)}}" },
 				{ "set": "state.debug.completions", "to": [] },
 				{ "if": "{{state.debug.status == 'inactive'}}",
-				  "then": [{ "run": "debugPrint", "with": { "text": "Start a debug session to evaluate expressions.", "kind": "error" } }],
+				  "then": [{ "run": "debugPrint", "with": { "text": "{{t('debug.noSession')}}", "kind": "error" } }],
 				  "else": [{ "run": "debugRequest", "with": { "command": "evaluate", "answer": "debugOnEvaluate", "refused": "debugOnEvaluateError", "context": {},
 					"arguments": "{{merge({expression: state.debug.input, context: 'repl'}, state.debug.frameId == null ? {} : {frameId: state.debug.frameId})}}" } }] },
 				{ "set": "state.debug.input", "to": "" }
@@ -468,9 +468,9 @@
 			             "then": [{ "set": "state.debug.input", "to": "{{slice(state.debug.input, 0, length(state.debug.input) - length(reverse(split(state.debug.input, ' '))[0])) + state.debug.completions[0]}}" },
 			                      { "set": "state.debug.completions", "to": [] }] }] }
 		],
-		"debugClearConsole": { "title": "Clear Console", "category": "Debug", "icon": "eraser",
+		"debugClearConsole": { "title": "{{t('command.debugClearConsole')}}", "category": "{{t('category.debug')}}", "icon": "eraser",
 			"do": [{ "set": "state.debug.console", "to": [] }] },
-		"showDebugConsole": { "title": "Show Debug Console", "category": "View", "icon": "terminal",
+		"showDebugConsole": { "title": "{{t('command.showDebugConsole')}}", "category": "{{t('category.view')}}", "icon": "terminal",
 			"do": [{ "set": "state.layout.panel", "to": true }, { "set": "state.panelTab", "to": "debugConsole" }] },
 
 		"debugHover": [
@@ -498,7 +498,7 @@
 			  "then": [{ "push": "state.debug.breakpoints", "value": "{{ {id: 'b' + state.debug.breakpointNext, path: path, line: line, enabled: true, condition: '', hitCondition: '', logMessage: '', verified: false, message: '', adapterId: null} }}" },
 			           { "increment": "state.debug.breakpointNext", "by": 1 }] }
 		],
-		"debugToggleBreakpointAtCaret": { "title": "Toggle Breakpoint", "category": "Debug", "icon": "circle-dot",
+		"debugToggleBreakpointAtCaret": { "title": "{{t('command.debugToggleBreakpointAtCaret')}}", "category": "{{t('category.debug')}}", "icon": "circle-dot",
 			"enablement": "{{computed.activeDoc != null && computed.activeDoc.kind == 'file'}}",
 			"do": [{ "if": "{{computed.activeDoc != null && computed.activeDoc.kind == 'file'}}",
 				"then": [{ "run": "debugToggleBreakpoint", "with": { "path": "{{computed.activeDoc.id}}", "line": "{{state.caret.line}}" } }] }] },
@@ -518,7 +518,7 @@
 			{ "if": "{{find(state.debug.breakpoints, it.id == id) != null}}",
 			  "then": [{ "set": "state.debug.edit", "to": "{{merge({open: true, id: id}, find(state.debug.breakpoints, it.id == id) ?? {})}}" }] }
 		],
-		"debugEditSelectedBreakpoint": { "title": "Edit Breakpoint", "category": "Debug", "icon": "pencil",
+		"debugEditSelectedBreakpoint": { "title": "{{t('command.debugEditSelectedBreakpoint')}}", "category": "{{t('category.debug')}}", "icon": "pencil",
 			"enablement": "{{state.debug.selectedBreakpoint != null}}",
 			"do": [{ "run": "debugEditBreakpoint", "with": { "id": "{{state.debug.selectedBreakpoint ?? ''}}" } }] },
 		"debugSaveBreakpoint": [
@@ -555,7 +555,7 @@
 			           { "set": "state.debug.selectedBreakpoint", "to": null },
 			           { "run": "debugSendBreakpoints", "with": { "path": "{{breakpoint.path}}" } }] }
 		],
-		"debugRemoveAllBreakpoints": { "title": "Remove All Breakpoints", "category": "Debug", "icon": "list-x",
+		"debugRemoveAllBreakpoints": { "title": "{{t('command.debugRemoveAllBreakpoints')}}", "category": "{{t('category.debug')}}", "icon": "list-x",
 			"do": [{ "forEach": "{{filter(map(state.debug.breakpoints, it.path), indexOf(map(state.debug.breakpoints, it.path), it) == index)}}", "as": "path",
 				"do": [{ "set": "state.debug.breakpoints", "to": "{{filter(state.debug.breakpoints, it.path != path)}}" },
 				       { "run": "debugSendBreakpoints", "with": { "path": "{{path}}" } }] },

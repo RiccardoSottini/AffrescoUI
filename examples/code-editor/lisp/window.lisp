@@ -29,17 +29,17 @@
 (defview menu-bar "The menu bar: File, Edit, Selection, View, Find, Go, Tools, Project, Window and Help." []
   `(node#menuBar :use menuBar
      :anchors {:left 4 :top 0}
-     :width 500
-     :with {:menus [{:name file :title ~(t "bar.file") :width 40 :items ~menus.file}
-                    {:name edit :title ~(t "bar.edit") :width 40 :items ~menus.edit}
-                    {:name selection :title ~(t "bar.selection") :width 70 :items ~menus.selection}
-                    {:name find :title ~(t "bar.find") :width 40 :items ~menus.find}
-                    {:name view :title ~(t "bar.view") :width 44 :items ~menus.view}
-                    {:name go :title ~(t "bar.go") :width 32 :items ~menus.go}
-                    {:name terminal :title ~(t "bar.tools") :width 46 :items ~menus.terminal}
-                    {:name project :title ~(t "bar.project") :width 58 :items ~menus.project}
-                    {:name window :title ~(t "bar.window") :width 62 :items ~menus.window}
-                    {:name help :title ~(t "bar.help") :width 42 :items ~menus.help}]
+     :width 700
+     :with {:menus [{:name file :title ~(t "bar.file") :width ~(max 40 (+ 14 (* 6.2 (count (t "bar.file"))))) :items ~menus.file}
+                    {:name edit :title ~(t "bar.edit") :width ~(max 40 (+ 14 (* 6.2 (count (t "bar.edit"))))) :items ~menus.edit}
+                    {:name selection :title ~(t "bar.selection") :width ~(max 70 (+ 14 (* 6.2 (count (t "bar.selection"))))) :items ~menus.selection}
+                    {:name find :title ~(t "bar.find") :width ~(max 40 (+ 14 (* 6.2 (count (t "bar.find"))))) :items ~menus.find}
+                    {:name view :title ~(t "bar.view") :width ~(max 44 (+ 14 (* 6.2 (count (t "bar.view"))))) :items ~menus.view}
+                    {:name go :title ~(t "bar.go") :width ~(max 32 (+ 14 (* 6.2 (count (t "bar.go"))))) :items ~menus.go}
+                    {:name terminal :title ~(t "bar.tools") :width ~(max 46 (+ 14 (* 6.2 (count (t "bar.tools"))))) :items ~menus.terminal}
+                    {:name project :title ~(t "bar.project") :width ~(max 58 (+ 14 (* 6.2 (count (t "bar.project"))))) :items ~menus.project}
+                    {:name window :title ~(t "bar.window") :width ~(max 62 (+ 14 (* 6.2 (count (t "bar.window"))))) :items ~menus.window}
+                    {:name help :title ~(t "bar.help") :width ~(max 42 (+ 14 (* 6.2 (count (t "bar.help"))))) :items ~menus.help}]
             :open state.menuBar
             :width 260
             :color @chrome
@@ -84,7 +84,7 @@
        :tooltip ~(t "command.selectIndentation")
        :onClick selectIndentation)
      (node#statusSyntax :style statusItem
-       :text ~(if computed.file (or computed.file.language "Plain Text") "")
+       :text ~(if computed.file (or computed.file.language (t "ui.plainText")) "")
        :hover {:textColor @text}
        :anchors {:right 16}
        :cursor hand

@@ -2,10 +2,10 @@
 	"note": "Flow's board logic, included by index.screen.json: undo, the activity feed, work-in-progress limits, moves by keyboard and between swimlanes, the card drawer's edits, the timeline's tracks, presence from the host's channel, and the settings.",
 
 	"settings": {
-		"appearance.language": { "type": "string", "enum": ["en", "es", "fr"], "default": "en", "title": "Language", "description": "English, Spanish or French." },
-		"board.wipWarnings": { "type": "boolean", "default": true, "title": "Warn over a column's limit", "description": "Show a notice when a move puts a column over its work-in-progress limit." },
-		"window.statusBar": { "type": "boolean", "default": false, "title": "Developer status bar", "description": "Show the revision on screen and the window's size in a bar at the bottom of the window: for developers." },
-		"board.weekStart": { "type": "number", "minimum": 0, "maximum": 6, "default": 1, "title": "First day of the week", "description": "0 for Sunday, 1 for Monday, up to 6 for Saturday, in the date picker." }
+		"appearance.language": { "type": "string", "enum": ["en", "es", "fr"], "default": "en", "title": "{{t('settings.language')}}", "description": "{{t('settings.language.about')}}" },
+		"board.wipWarnings": { "type": "boolean", "default": true, "title": "{{t('settings.wipWarnings')}}", "description": "{{t('settings.wipWarnings.about')}}" },
+		"window.statusBar": { "type": "boolean", "default": false, "title": "{{t('settings.developerStatusBar')}}", "description": "Show the revision on screen and the window's size in a bar at the bottom of the window: for developers." },
+		"board.weekStart": { "type": "number", "minimum": 0, "maximum": 6, "default": 1, "title": "{{t('settings.weekStart')}}", "description": "{{t('settings.weekStart.about')}}" }
 	},
 
 	"state": {
@@ -71,7 +71,7 @@
 			{ "if": "{{settings.board.wipWarnings && computed.columns[c].limit != null && length(computed.columns[c].cards) > computed.columns[c].limit}}",
 				"then": [{ "run": "notify", "with": { "message": "{{t('toast.wip', { column: computed.columns[c].name, limit: computed.columns[c].limit })}}" } }] }
 		],
-		"undoChange": {"title": "Undo", "category": "Issue", "icon": "undo-2", "do": [{"if": "{{length(state.undoStack) == 0}}", "then": [{"run": "notify", "with": {"message": "{{t('toast.nothingToUndo')}}"}}, {"stop": true}]}, {"undoData": true}, {"remove": "state.undoStack", "at": "{{length(state.undoStack) - 1}}"}, {"set": "state.selected", "to": null}, {"run": "logActivity", "with": {"key": "undone", "title": "", "column": ""}}, {"run": "notify", "with": {"message": "{{t('toast.undone')}}"}}]},
+		"undoChange": {"title": "{{t('toast.undo')}}", "category": "{{t('table.card')}}", "icon": "undo-2", "do": [{"if": "{{length(state.undoStack) == 0}}", "then": [{"run": "notify", "with": {"message": "{{t('toast.nothingToUndo')}}"}}, {"stop": true}]}, {"undoData": true}, {"remove": "state.undoStack", "at": "{{length(state.undoStack) - 1}}"}, {"set": "state.selected", "to": null}, {"run": "logActivity", "with": {"key": "undone", "title": "", "column": ""}}, {"run": "notify", "with": {"message": "{{t('toast.undone')}}"}}]},
 		"reorderCard": [
 			{"note": "with: c, i, by (-1 or 1): swaps the card with its neighbour in the column"},
 			{"if": "{{i + by < 0 || i + by >= length(computed.columns[c].cards)}}", "then": [{"stop": true}]},
@@ -79,9 +79,9 @@
 			{"forEach": "{{[{ id: computed.columns[c].cards[i].id, order: computed.columns[c].cards[i + by].order }, { id: computed.columns[c].cards[i + by].id, order: computed.columns[c].cards[i].order }]}}", "as": "swap", "do": [{"update": "issues", "id": "{{swap.id}}", "fields": {"order": "{{swap.order}}"}}]},
 			{"set": "state.selected", "to": {"c": "{{c}}", "i": "{{i + by}}"}}
 		],
-		"moveUp": { "title": "Move issue up", "category": "Issue", "icon": "arrow-up", "enablement": "{{computed.card != null && state.selected.i > 0}}",
+		"moveUp": { "title": "{{t('command.moveUp')}}", "category": "{{t('table.card')}}", "icon": "arrow-up", "enablement": "{{computed.card != null && state.selected.i > 0}}",
 			"do": [{ "run": "reorderCard", "with": { "c": "{{state.selected.c}}", "i": "{{state.selected.i}}", "by": -1 } }] },
-		"moveDown": { "title": "Move issue down", "category": "Issue", "icon": "arrow-down",
+		"moveDown": { "title": "{{t('command.moveDown')}}", "category": "{{t('table.card')}}", "icon": "arrow-down",
 			"enablement": "{{computed.card != null && state.selected.i < length(computed.columns[state.selected.c].cards) - 1}}",
 			"do": [{ "run": "reorderCard", "with": { "c": "{{state.selected.c}}", "i": "{{state.selected.i}}", "by": 1 } }] },
 		"moveToLane": [
@@ -167,14 +167,14 @@
 			{ "set": "state.presence[event.data.who]", "to": "{{event.data.card ?? ''}}" }
 		],
 		"team:closed": [{ "set": "state.presence", "to": {} }],
-		"showTimeline": { "title": "Show the timeline", "category": "View", "icon": "chart-gantt", "do": [{ "set": "state.view", "to": "timeline" }] },
-		"toggleSwimlanes": { "title": "Swimlanes by member", "category": "View", "icon": "rows-2",
+		"showTimeline": { "title": "{{t('command.showTimeline')}}", "category": "{{t('display.button')}}", "icon": "chart-gantt", "do": [{ "set": "state.view", "to": "timeline" }] },
+		"toggleSwimlanes": { "title": "{{t('view.lanes')}}", "category": "{{t('display.button')}}", "icon": "rows-2",
 			"do": [{ "set": "state.view", "to": "board" }, { "toggle": "state.swimlanes" }] },
-		"openSettings": { "title": "Settings…", "category": "View", "icon": "settings", "do": [{ "set": "state.settingsOpen", "to": true }] },
+		"openSettings": { "title": "{{t('command.openSettings')}}", "category": "{{t('display.button')}}", "icon": "settings", "do": [{ "set": "state.settingsOpen", "to": true }] },
 		"closeSettings": [{ "set": "state.settingsOpen", "to": false }],
-		"changeLanguage": { "title": "Change the language", "category": "View", "icon": "languages",
+		"changeLanguage": { "title": "{{t('command.changeLanguage')}}", "category": "{{t('display.button')}}", "icon": "languages",
 			"do": [{ "set": "settings.appearance.language", "to": "{{settings.appearance.language == 'en' ? 'es' : settings.appearance.language == 'es' ? 'fr' : 'en'}}" }] },
-		"focusSearch": { "title": "Search issues", "category": "Go", "icon": "search", "do": [{ "set": "state.searchOpen", "to": true }, { "focus": "#search" }] }
+		"focusSearch": { "title": "{{t('search.placeholder')}}", "category": "{{t('category.go')}}", "icon": "search", "do": [{ "set": "state.searchOpen", "to": true }, { "focus": "#search" }] }
 	},
 
 	"keys": {

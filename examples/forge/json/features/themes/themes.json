@@ -115,22 +115,22 @@
 	},
 
 	"actions": {
-		"pickTheme": { "title": "Color Theme", "category": "Preferences", "icon": "palette",
-			"description": "Choose the workbench's colour theme.",
+		"pickTheme": { "title": "{{t('command.pickTheme')}}", "category": "{{t('category.preferences')}}", "icon": "palette",
+			"description": "{{t('command.pickTheme.about')}}",
 			"do": [{ "set": "state.quickPick.open", "to": true }, { "set": "state.quickPick.query", "to": "theme " }] },
 		"setTheme": [{ "set": "state.theme", "to": "{{item.id}}" }],
-		"importTheme": { "title": "Import Color Theme...", "category": "Preferences", "icon": "palette",
-			"description": "Read a colour theme (.json) and add it as a theme.",
-			"do": [{ "openFile": "state.imported", "comments": true, "title": "Import Color Theme", "extensions": ["json"],
+		"importTheme": { "title": "{{t('command.importTheme')}}", "category": "{{t('category.preferences')}}", "icon": "palette",
+			"description": "{{t('command.importTheme.about')}}",
+			"do": [{ "openFile": "state.imported", "comments": true, "title": "{{t('importTheme.dialog')}}", "extensions": ["json"],
 				"onDone": [{ "set": "state.importedFile", "to": "{{result.name}}" }, { "run": "readTheme" }],
-				"onError": [{ "run": "notify", "with": { "severity": "info", "message": "{{'Theme not imported: ' + error.message}}" } }] }] },
+				"onError": [{ "run": "notify", "with": { "severity": "info", "message": "{{t('notify.themeNotImported', { error: error.message })}}" } }] }] },
 		"readTheme": [
 			{ "note": "The colour theme read into state.imported: its name (else its file's), its type and its colours" },
 			{ "run": "readThemeOf", "with": { "theme": "{{state.imported}}", "file": "{{state.importedFile}}" } }
 		],
 		"readThemeOf": [
 			{ "if": "{{type(theme) != 'object'}}",
-				"then": [{ "run": "notify", "with": { "severity": "info", "message": "Theme not imported: not a colour theme: the file isn't a JSON object" } }],
+				"then": [{ "run": "notify", "with": { "severity": "info", "message": "{{t('notify.themeNotObject')}}" } }],
 				"else": [{ "run": "addTheme", "with": {
 					"name": "{{type(theme.name) == 'string' ? theme.name : (slice(file, -5) == '.json' ? slice(file, 0, -5) : file)}}",
 					"kind": "{{type(theme.type) != 'string' ? 'dark' : theme.type == 'light' || theme.type == 'vs' ? 'light' : slice(theme.type, 0, 2) == 'hc' || theme.type == 'high-contrast' ? 'hc' : 'dark'}}",
@@ -143,19 +143,19 @@
 				"values": "{{map(state.themeSources, {token: it.token, value: find(map(it.keys, hexColor(colors[it])), it != null) ?? it[kind]})}}" } }
 		],
 		"addThemeAs": [
-			{ "patch": "{{map(values, {op: 'add', path: '/tokens/color.' + it.token + '/' + id, value: it.value})}}", "message": "{{'Import the ' + name + ' theme'}}" },
+			{ "patch": "{{map(values, {op: 'add', path: '/tokens/color.' + it.token + '/' + id, value: it.value})}}", "message": "{{t('revision.importTheme', { name: name })}}" },
 			{ "set": "state.themes", "to": "{{concat(filter(state.themes, it.id != id), [{id: id, name: name, type: type}])}}" },
 			{ "set": "state.theme", "to": "{{id}}" },
-			{ "run": "notify", "with": { "severity": "info", "message": "{{'Imported the ' + name + ' theme'}}" } }
+			{ "run": "notify", "with": { "severity": "info", "message": "{{t('notify.themeImported', { name: name })}}" } }
 		],
-		"toggleIcons": { "title": "Toggle File Icons", "category": "Preferences", "icon": "file",
+		"toggleIcons": { "title": "{{t('command.toggleIcons')}}", "category": "{{t('category.preferences')}}", "icon": "file",
 			"do": [{ "set": "settings.workbench.fileIcons", "to": "{{!settings.workbench.fileIcons}}" },
 			       { "run": "reindex" }] }
 	},
 
 	"settings": {
-		"workbench.fileIcons": { "type": "boolean", "default": true, "title": "File icons",
-			"description": "Show the file icon theme's icons in the explorer." }
+		"workbench.fileIcons": { "type": "boolean", "default": true, "title": "{{t('settings.workbench.fileIcons')}}",
+			"description": "{{t('settings.workbench.fileIcons.about')}}" }
 	},
 
 	"menus": {

@@ -49,7 +49,7 @@
 	},
 
 	"actions": {
-		"addProject": { "title": "New project", "category": "Go", "icon": "plus",
+		"addProject": { "title": "{{t('projects.new')}}", "category": "{{t('category.go')}}", "icon": "plus",
 			"do": [
 				{ "insert": "projects", "value": { "name": "{{t('projects.untitled', { n: length(data.projects) + 1 })}}", "icon": "box", "color": "#0d9488", "health": "onTrack",
 					"lead": "{{state.me}}", "start": "{{state.today}}", "target": "{{state.cycle.end}}", "progress": 0, "issues": 0, "milestones": [], "updates": [] } },
@@ -62,11 +62,11 @@
 			{ "set": "state.page", "to": "{{page}}" },
 			{ "set": "state.issueOpen", "to": false }
 		],
-		"goToInbox": { "title": "Go to inbox", "category": "Go", "icon": "inbox", "do": [{ "run": "showPage", "with": { "page": "inbox" } }] },
-		"goToIssues": { "title": "Go to issues", "category": "Go", "icon": "copy", "do": [{ "run": "showPage", "with": { "page": "issues" } }] },
-		"goToCycles": { "title": "Go to sprints", "category": "Go", "icon": "timer", "do": [{ "run": "showPage", "with": { "page": "cycles" } }] },
-		"goToProjects": { "title": "Go to projects", "category": "Go", "icon": "box", "do": [{ "set": "state.projectOpen", "to": -1 }, { "run": "showPage", "with": { "page": "projects" } }] },
-		"showRoadmap": { "title": "{{t('command.showRoadmap')}}", "description": "{{t('command.showRoadmap.about')}}", "category": "Go", "icon": "chart-gantt",
+		"goToInbox": { "title": "{{t('command.goToInbox')}}", "category": "{{t('category.go')}}", "icon": "inbox", "do": [{ "run": "showPage", "with": { "page": "inbox" } }] },
+		"goToIssues": { "title": "{{t('command.goToIssues')}}", "category": "{{t('category.go')}}", "icon": "copy", "do": [{ "run": "showPage", "with": { "page": "issues" } }] },
+		"goToCycles": { "title": "{{t('command.goToCycles')}}", "category": "{{t('category.go')}}", "icon": "timer", "do": [{ "run": "showPage", "with": { "page": "cycles" } }] },
+		"goToProjects": { "title": "{{t('command.goToProjects')}}", "category": "{{t('category.go')}}", "icon": "box", "do": [{ "set": "state.projectOpen", "to": -1 }, { "run": "showPage", "with": { "page": "projects" } }] },
+		"showRoadmap": { "title": "{{t('command.showRoadmap')}}", "description": "{{t('command.showRoadmap.about')}}", "category": "{{t('category.go')}}", "icon": "chart-gantt",
 			"do": [{ "set": "state.projectLayout", "to": "roadmap" }, { "set": "state.projectOpen", "to": -1 }, { "run": "showPage", "with": { "page": "projects" } }] },
 		"openProjectPage": [
 			{ "note": "with: at, the project's index: its own page, with its properties, milestones and updates" },
@@ -117,7 +117,7 @@
 			{ "if": "{{data.projects[number(event.id)] == null}}", "then": [{ "stop": true }] },
 			{ "update": "projects", "id": "{{data.projects[number(event.id)].id}}", "fields": { "start": "{{addDays(state.roadmapStart, round(event.start))}}", "target": "{{addDays(state.roadmapStart, round(event.start + event.duration))}}" } }
 		],
-		"projectUpdate": { "title": "{{t('command.projectUpdate')}}", "description": "{{t('command.projectUpdate.about')}}", "category": "Project", "icon": "megaphone",
+		"projectUpdate": { "title": "{{t('command.projectUpdate')}}", "description": "{{t('command.projectUpdate.about')}}", "category": "{{t('category.project')}}", "icon": "megaphone",
 			"arguments": { "project": { "type": "string", "description": "The project's name, like Label palette" }, "health": { "type": "string", "description": "on track, at risk, off track or completed" }, "text": { "type": "string", "description": "What changed, in a sentence or two" } },
 			"do": [
 				{ "note": "an update on the project with that name, in any case; a project or a health that isn't there changes nothing, and the notice says so" },
@@ -135,21 +135,21 @@
 			{ "set": "state.inboxAt", "to": "{{at}}" },
 			{ "update": "inbox", "id": "{{computed.inboxShown[at].id}}", "fields": { "read": true } }
 		],
-		"nextNotification": { "title": "Next notification", "category": "Inbox", "icon": "arrow-down", "enablement": "{{state.page == 'inbox' && state.inboxAt + 1 < length(computed.inboxShown)}}",
+		"nextNotification": { "title": "{{t('command.nextNotification')}}", "category": "{{t('nav.inbox')}}", "icon": "arrow-down", "enablement": "{{state.page == 'inbox' && state.inboxAt + 1 < length(computed.inboxShown)}}",
 			"do": [{ "run": "pickNotification", "with": { "at": "{{state.inboxAt + 1}}" } }] },
-		"previousNotification": { "title": "Previous notification", "category": "Inbox", "icon": "arrow-up", "enablement": "{{state.page == 'inbox' && state.inboxAt > 0}}",
+		"previousNotification": { "title": "{{t('command.previousNotification')}}", "category": "{{t('nav.inbox')}}", "icon": "arrow-up", "enablement": "{{state.page == 'inbox' && state.inboxAt > 0}}",
 			"do": [{ "run": "pickNotification", "with": { "at": "{{state.inboxAt - 1}}" } }] },
-		"toggleRead": { "title": "Mark read or unread", "category": "Inbox", "icon": "mail-check", "enablement": "{{computed.notification != null}}",
+		"toggleRead": { "title": "{{t('command.toggleRead')}}", "category": "{{t('nav.inbox')}}", "icon": "mail-check", "enablement": "{{computed.notification != null}}",
 			"do": [{ "update": "inbox", "id": "{{computed.notification.id}}", "fields": { "read": "{{!computed.notification.read}}" } }] },
-		"markAllRead": { "title": "Mark all notifications read", "category": "Inbox", "icon": "check-check",
+		"markAllRead": { "title": "{{t('command.markAllRead')}}", "category": "{{t('nav.inbox')}}", "icon": "check-check",
 			"do": [{ "update": "inbox", "where": { "read": false }, "fields": { "read": true } }] },
-		"snoozeNotification": { "title": "Snooze notification", "category": "Inbox", "icon": "alarm-clock", "enablement": "{{computed.notification != null}}",
+		"snoozeNotification": { "title": "{{t('command.snoozeNotification')}}", "category": "{{t('nav.inbox')}}", "icon": "alarm-clock", "enablement": "{{computed.notification != null}}",
 			"do": [
 				{ "update": "inbox", "id": "{{computed.notification.id}}", "fields": { "snoozed": true } },
 				{ "set": "state.inboxAt", "to": "{{max(min(state.inboxAt, length(computed.inboxShown) - 2), 0)}}" },
 				{ "run": "notify", "with": { "message": "{{t('inbox.snoozed')}}" } }
 			] },
-		"openNotification": { "title": "Open the notification's issue", "category": "Inbox", "icon": "maximize-2", "enablement": "{{computed.notificationCard != null}}",
+		"openNotification": { "title": "{{t('command.openNotification')}}", "category": "{{t('nav.inbox')}}", "icon": "maximize-2", "enablement": "{{computed.notificationCard != null}}",
 			"do": [
 				{ "run": "selectCard", "with": { "c": "{{computed.notificationCard.c}}", "i": "{{computed.notificationCard.at}}" } },
 				{ "set": "state.page", "to": "issues" },
@@ -277,10 +277,10 @@
 								{ "id": "inboxTag", "style": "cardChip", "textColor": "@color.text", "runs": [{ "text": "●", "font": "symbols", "size": 10, "color": "@{{card.tag}}" }, "\u00a0{{t('tag.' + card.tag)}}"] }
 							] },
 							{ "type": "row", "id": "inboxActions", "gap": 8, "anchors": { "left": 40, "right": 40, "top": 224 }, "height": 28, "children": [
-								{ "id": "inboxOpen", "style": "propValue", "icon": "maximize-2", "text": " {{t('inbox.open')}}", "onClick": "openNotification", "tooltip": "Enter" },
-								{ "id": "inboxSnooze", "style": "propValue", "icon": "alarm-clock", "text": " {{t('inbox.snooze')}}", "onClick": "snoozeNotification", "tooltip": "H" },
+								{ "id": "inboxOpen", "style": "propValue", "icon": "maximize-2", "text": " {{t('inbox.open')}}", "onClick": "openNotification", "tooltip": "{{t('key.enter')}}" },
+								{ "id": "inboxSnooze", "style": "propValue", "icon": "alarm-clock", "text": " {{t('inbox.snooze')}}", "onClick": "snoozeNotification", "tooltip": "{{t('key.h')}}" },
 								{ "id": "inboxRead", "style": "propValue", "icon": "{{computed.notification.read ? 'mail' : 'mail-check'}}",
-									"text": " {{t(computed.notification.read ? 'inbox.markUnread' : 'inbox.markRead')}}", "onClick": "toggleRead", "tooltip": "U" }
+									"text": " {{t(computed.notification.read ? 'inbox.markUnread' : 'inbox.markRead')}}", "onClick": "toggleRead", "tooltip": "{{t('key.u')}}" }
 							] }
 						]
 					}

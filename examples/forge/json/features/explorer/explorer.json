@@ -21,7 +21,7 @@
 	},
 
 	"actions": {
-		"explorerRefresh": { "title": "Refresh Explorer", "category": "Files", "icon": "refresh-cw",
+		"explorerRefresh": { "title": "{{t('command.explorerRefresh')}}", "category": "{{t('category.files')}}", "icon": "refresh-cw",
 			"do": [{ "if": "{{!empty(state.folder.root)}}", "then": [
 				{ "subscribe": "fileChanges.changes", "id": "explorer-changes", "do": [{ "run": "explorerChanged", "with": { "batch": "{{event}}" } }] },
 				{ "forEach": "{{concat([''], sortText(state.explorerTree.listed))}}", "as": "folder", "do": [{ "run": "explorerList", "with": { "folder": "{{folder}}" } }] }] }] },
@@ -51,13 +51,13 @@
 			{ "set": "state.explorer.expanded", "to": "{{event.expanded ? concat(state.explorer.expanded, [event.id]) : filter(state.explorer.expanded, it != event.id)}}" },
 			{ "if": "{{event.expanded && !contains(state.explorerTree.listed, event.id)}}", "then": [{ "run": "explorerList", "with": { "folder": "{{event.id}}" } }] }
 		],
-		"explorerNewFile": { "title": "New File...", "category": "Files", "icon": "file-plus",
+		"explorerNewFile": { "title": "{{t('command.explorerNewFile')}}", "category": "{{t('category.files')}}", "icon": "file-plus",
 			"enablement": "{{!empty(state.folder.root)}}",
 			"do": [{ "run": "explorerAskName", "with": { "mode": "newFile", "name": "" } }] },
-		"explorerNewFolder": { "title": "New Folder...", "category": "Files", "icon": "folder-plus",
+		"explorerNewFolder": { "title": "{{t('command.explorerNewFolder')}}", "category": "{{t('category.files')}}", "icon": "folder-plus",
 			"enablement": "{{!empty(state.folder.root)}}",
 			"do": [{ "run": "explorerAskName", "with": { "mode": "newFolder", "name": "" } }] },
-		"explorerRename": { "title": "Rename...", "category": "Files", "icon": "pencil",
+		"explorerRename": { "title": "{{t('command.explorerRename')}}", "category": "{{t('category.files')}}", "icon": "pencil",
 			"enablement": "{{!empty(computed.explorerTarget)}}",
 			"do": [{ "run": "explorerAskName", "with": { "mode": "rename", "name": "{{computed.explorerTargetName}}" } }] },
 		"explorerAskName": [
@@ -72,19 +72,19 @@
 		"explorerMake": [
 			{ "note": "edit: state.explorerEdit; to: the path it names" },
 			{ "if": "{{empty(trim(edit.name)) || contains(split(edit.name, '/'), '..')}}",
-			  "then": [{ "run": "notify", "with": { "severity": "error", "message": "{{'A file or folder name must be given'}}" } }],
+			  "then": [{ "run": "notify", "with": { "severity": "error", "message": "{{t('notify.nameMissing')}}" } }],
 			  "else": [{ "if": "{{edit.mode == 'rename'}}",
 				"then": [{ "invoke": "files.rename", "with": { "path": "{{edit.id}}", "to": "{{to}}" },
-				  "onError": [{ "run": "notify", "with": { "severity": "error", "message": "{{'Cannot rename: ' + error.message}}" } }],
+				  "onError": [{ "run": "notify", "with": { "severity": "error", "message": "{{t('notify.cannotRename', { error: error.message })}}" } }],
 				  "onDone": [{ "run": "explorerMoved", "with": { "from": "{{edit.id}}", "to": "{{to}}" } }] }],
 				"else": [{ "invoke": "files.stat", "with": { "path": "{{to}}" }, "onDone": [{ "if": "{{result.exists}}",
-				  "then": [{ "run": "notify", "with": { "severity": "error", "message": "{{'A file or folder ' + edit.name + ' already exists at this location'}}" } }],
+				  "then": [{ "run": "notify", "with": { "severity": "error", "message": "{{t('notify.nameTaken', { name: edit.name })}}" } }],
 				  "else": [{ "if": "{{edit.mode == 'newFolder'}}",
 				    "then": [{ "invoke": "files.mkdir", "with": { "path": "{{to}}" },
-				               "onError": [{ "run": "notify", "with": { "severity": "error", "message": "{{'Cannot create: ' + error.message}}" } }],
+				               "onError": [{ "run": "notify", "with": { "severity": "error", "message": "{{t('notify.cannotCreate', { error: error.message })}}" } }],
 				               "onDone": [{ "run": "explorerShow", "with": { "id": "{{to}}" } }] }],
 				    "else": [{ "invoke": "files.write", "with": { "path": "{{to}}", "text": "" },
-				               "onError": [{ "run": "notify", "with": { "severity": "error", "message": "{{'Cannot create: ' + error.message}}" } }],
+				               "onError": [{ "run": "notify", "with": { "severity": "error", "message": "{{t('notify.cannotCreate', { error: error.message })}}" } }],
 				               "onDone": [{ "run": "explorerShow", "with": { "id": "{{to}}" } },
 				                          { "run": "openPath", "with": { "path": "{{to}}", "label": "{{reverse(split(to, '/'))[0]}}" } }] }] }] }] }] }] }
 		],
@@ -102,25 +102,25 @@
 			{ "set": "state.explorer.expanded", "to": "{{concat(filter(state.explorer.expanded, !contains(map(range(length(split(id, '/')) - 1), join(slice(split(id, '/'), 0, it + 1), '/')), it)), map(range(length(split(id, '/')) - 1), join(slice(split(id, '/'), 0, it + 1), '/')))}}" },
 			{ "set": "state.explorer.selected", "to": "{{id}}" }
 		],
-		"explorerDelete": { "title": "Delete...", "category": "Files", "icon": "trash-2",
+		"explorerDelete": { "title": "{{t('command.explorerDelete')}}", "category": "{{t('category.files')}}", "icon": "trash-2",
 			"enablement": "{{!empty(computed.explorerTarget)}}",
 			"do": [{ "set": "state.layout.sidebar", "to": true },
 			       { "set": "state.explorerEdit", "to": "{{merge(state.explorerEdit, {id: computed.explorerTarget, name: computed.explorerTargetName, mode: computed.explorerTargetKind, menu: false, confirm: true})}}" }] },
 		"explorerDeleteConfirmed": [
 			{ "set": "state.explorerEdit.confirm", "to": false },
 			{ "invoke": "files.delete", "with": { "path": "{{state.explorerEdit.id}}" },
-			  "onError": [{ "run": "notify", "with": { "severity": "error", "message": "{{'Cannot delete: ' + error.message}}" } }],
+			  "onError": [{ "run": "notify", "with": { "severity": "error", "message": "{{t('notify.cannotDelete', { error: error.message })}}" } }],
 			  "onDone": [{ "set": "state.explorer.selected", "to": null },
 			             { "run": "explorerList", "with": { "folder": "{{join(slice(split(state.explorerEdit.id, '/'), 0, -1), '/')}}" } }] }
 		],
-		"explorerCopy": { "title": "Copy", "category": "Files", "icon": "copy",
+		"explorerCopy": { "title": "{{t('command.explorerCopy')}}", "category": "{{t('category.files')}}", "icon": "copy",
 			"enablement": "{{!empty(computed.explorerTarget)}}",
 			"do": [{ "set": "state.explorerEdit.clipboard", "to": "{{computed.explorerTarget}}" }] },
-		"explorerPaste": { "title": "Paste", "category": "Files", "icon": "clipboard-paste",
+		"explorerPaste": { "title": "{{t('command.explorerPaste')}}", "category": "{{t('category.files')}}", "icon": "clipboard-paste",
 			"enablement": "{{!empty(state.explorerEdit.clipboard)}}",
 			"do": [{ "invoke": "files.copy", "with": { "path": "{{state.explorerEdit.clipboard}}", "free": true,
 				"to": "{{join(filter([computed.explorerTargetFolder, reverse(split(state.explorerEdit.clipboard, '/'))[0]], !empty(it)), '/')}}" },
-				"onError": [{ "run": "notify", "with": { "severity": "error", "message": "{{'Cannot paste: ' + error.message}}" } }],
+				"onError": [{ "run": "notify", "with": { "severity": "error", "message": "{{t('notify.cannotPaste', { error: error.message })}}" } }],
 				"onDone": [{ "run": "explorerShow", "with": { "id": "{{result.path}}" } }] }] },
 		"explorerDrop": [
 			{ "note": "event: {data: {ids}, id, place}. Moves the files and folders dragged into the folder dropped on (or the one holding the file)" },
@@ -129,16 +129,16 @@
 		],
 		"explorerMove": [
 			{ "if": "{{into == from || indexOf(into, from + '/') == 0}}",
-			  "then": [{ "run": "notify", "with": { "severity": "error", "message": "{{'Cannot move ' + reverse(split(from, '/'))[0] + ' into itself'}}" } }],
+			  "then": [{ "run": "notify", "with": { "severity": "error", "message": "{{t('notify.moveIntoItself', { name: reverse(split(from, '/'))[0] })}}" } }],
 			  "else": [{ "if": "{{into != join(slice(split(from, '/'), 0, -1), '/')}}", "then": [
 				{ "invoke": "files.rename", "with": { "path": "{{from}}", "to": "{{join(filter([into, reverse(split(from, '/'))[0]], !empty(it)), '/')}}" },
-				  "onError": [{ "run": "notify", "with": { "severity": "error", "message": "{{'Cannot move: ' + error.message}}" } }],
+				  "onError": [{ "run": "notify", "with": { "severity": "error", "message": "{{t('notify.cannotMove', { error: error.message })}}" } }],
 				  "onDone": [{ "run": "explorerMoved", "with": { "from": "{{from}}", "to": "{{result.path}}" } }] }] }] }
 		],
-		"explorerCollapseAll": { "title": "Collapse Folders in Explorer", "category": "Files", "icon": "copy-minus",
+		"explorerCollapseAll": { "title": "{{t('command.explorerCollapseAll')}}", "category": "{{t('category.files')}}", "icon": "copy-minus",
 			"enablement": "{{!empty(state.explorer.expanded)}}",
 			"do": [{ "set": "state.explorer.expanded", "to": [] }] },
-		"explorerReveal": { "title": "Reveal Active File in Explorer", "category": "Files", "icon": "locate",
+		"explorerReveal": { "title": "{{t('command.explorerReveal')}}", "category": "{{t('category.files')}}", "icon": "locate",
 			"enablement": "{{computed.activeDoc != null && computed.activeDoc.kind == 'file'}}",
 			"do": [{ "set": "state.layout.sidebar", "to": true }, { "set": "state.sideView", "to": "explorer" },
 			       { "run": "explorerShow", "with": { "id": "{{computed.activeDoc.id}}" } }] }
@@ -173,15 +173,15 @@
 			"node": {
 				"type": "row", "id": "side-bar-title", "width": "100%", "height": 35, "alignItems": "center", "gap": 2,
 				"children": [
-					{ "type": "label", "id": "side-bar-title-text", "text": "Files", "textColor": "@color.muted", "grow": 1, "height": 35, "padding": 12 },
+					{ "type": "label", "id": "side-bar-title-text", "text": "{{t('category.files')}}", "textColor": "@color.muted", "grow": 1, "height": 35, "padding": 12 },
 					{ "id": "explorer-new-file", "when": "{{!empty(state.folder.root)}}", "use": "forgeExplorerAction",
-					  "with": { "icon": "file-plus", "tip": "New File...", "run": "explorerNewFile" } },
+					  "with": { "icon": "file-plus", "tip": "{{t('command.explorerNewFile')}}", "run": "explorerNewFile" } },
 					{ "id": "explorer-new-folder", "when": "{{!empty(state.folder.root)}}", "use": "forgeExplorerAction",
-					  "with": { "icon": "folder-plus", "tip": "New Folder...", "run": "explorerNewFolder" } },
+					  "with": { "icon": "folder-plus", "tip": "{{t('command.explorerNewFolder')}}", "run": "explorerNewFolder" } },
 					{ "id": "explorer-refresh", "when": "{{!empty(state.folder.root)}}", "use": "forgeExplorerAction",
-					  "with": { "icon": "refresh-cw", "tip": "Refresh Explorer", "run": "explorerRefresh" } },
+					  "with": { "icon": "refresh-cw", "tip": "{{t('command.explorerRefresh')}}", "run": "explorerRefresh" } },
 					{ "id": "explorer-collapse", "when": "{{!empty(state.folder.root)}}", "use": "forgeExplorerAction",
-					  "with": { "icon": "copy-minus", "tip": "Collapse Folders in Explorer", "run": "explorerCollapseAll",
+					  "with": { "icon": "copy-minus", "tip": "{{t('command.explorerCollapseAll')}}", "run": "explorerCollapseAll",
 					            "enabled": "{{!empty(state.explorer.expanded)}}" } },
 					{ "id": "side-bar-title-end", "width": 6 }
 				]
@@ -191,7 +191,7 @@
 			"node": {
 				"type": "column", "id": "explorer-view", "width": "100%", "grow": 1,
 				"children": [
-					{ "type": "tree", "id": "explorer", "role": "tree", "label": "Files Explorer", "width": "100%", "grow": 1, "drag": {},
+					{ "type": "tree", "id": "explorer", "role": "tree", "label": "{{t('explorer.label')}}", "width": "100%", "grow": 1, "drag": {},
 					  "items": "{{computed.explorerItems}}", "expanded": "{{state.explorer.expanded}}", "bind": "state.explorer.selected",
 					  "rowHeight": 22, "color": "@color.sideBar", "textColor": "@color.text", "selectedTextColor": "@color.text",
 					  "selectedBackground": "@color.selection", "accentColor": "@color.accent",
@@ -205,19 +205,19 @@
 					            "y": "{{state.explorerEdit.y}}" } },
 					{ "id": "explorer-name-dialog", "use": "dialog",
 					  "with": { "open": "state.explorerEdit.naming", "height": 150,
-					            "title": "{{state.explorerEdit.mode == 'rename' ? 'Rename' : state.explorerEdit.mode == 'newFolder' ? 'New Folder' : 'New File'}}",
+					            "title": "{{state.explorerEdit.mode == 'rename' ? t('lsp-rename-dialog.rename') : state.explorerEdit.mode == 'newFolder' ? t('explorer-name-dialog.newFolder') : t('explorer-name-dialog.newFile')}}",
 					            "message": "",
-					            "buttons": [{ "title": "OK", "run": "explorerSubmitName" }, { "title": "Cancel" }] },
+					            "buttons": [{ "title": "{{t('about.ok')}}", "run": "explorerSubmitName" }, { "title": "{{t('explorer-name-dialog.cancel')}}" }] },
 					  "children": [
-						{ "type": "textarea", "id": "explorer-name", "label": "Name", "bind": "state.explorerEdit.name", "autofocus": true,
+						{ "type": "textarea", "id": "explorer-name", "label": "{{t('explorer-name.label')}}", "bind": "state.explorerEdit.name", "autofocus": true,
 						  "anchors": { "left": 20, "right": 20, "top": 48 }, "height": 28, "padding": 7, "color": "@color.input",
-						  "textColor": "@color.text", "placeholderColor": "@color.muted", "placeholder": "Name",
+						  "textColor": "@color.text", "placeholderColor": "@color.muted", "placeholder": "{{t('explorer-name.label')}}",
 						  "onSubmit": { "run": "explorerSubmitName" } }
 					  ] },
 					{ "id": "explorer-delete-dialog", "use": "dialog",
-					  "with": { "open": "state.explorerEdit.confirm", "title": "{{'Delete ' + state.explorerEdit.name + '?'}}",
-					            "message": "{{state.explorerEdit.mode == 'folder' ? 'The folder and everything in it will be deleted. This cannot be undone.' : 'The file will be deleted. This cannot be undone.'}}",
-					            "buttons": [{ "title": "Delete", "run": "explorerDeleteConfirmed" }, { "title": "Cancel" }] } }
+					  "with": { "open": "state.explorerEdit.confirm", "title": "{{t('explorer-delete-dialog.title', { name: state.explorerEdit.name })}}",
+					            "message": "{{state.explorerEdit.mode == 'folder' ? t('explorer-delete-dialog.folder') : t('explorer-delete-dialog.file')}}",
+					            "buttons": [{ "title": "{{t('explorer-delete-dialog.delete')}}", "run": "explorerDeleteConfirmed" }, { "title": "{{t('explorer-delete-dialog.cancel')}}" }] } }
 				]
 			}
 		}

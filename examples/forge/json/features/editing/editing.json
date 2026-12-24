@@ -22,42 +22,42 @@
 	"computed": {
 		"findQuery": "{{state.findBar.open && !empty(state.findBar.text) ? {text: state.findBar.text, regex: state.findBar.regex, wholeWord: state.findBar.wholeWord, caseSensitive: state.findBar.caseSensitive, inSelection: state.findBar.inSelection, replace: state.findBar.replace, step: state.findBar.step, request: state.findBar.request} : null}}",
 		"findMatches": "{{merge({matches: 0}, state.caret).matches}}",
-		"findSummary": "{{empty(state.findBar.text) ? '' : computed.findMatches == 0 ? 'No results' : plural(computed.findMatches, 'match', 'matches')}}"
+		"findSummary": "{{empty(state.findBar.text) ? '' : computed.findMatches == 0 ? t('search.none') : plural(computed.findMatches, 'match', 'matches')}}"
 	},
 
 	"settings": {
-		"editor.tabSize": { "type": "integer", "minimum": 1, "maximum": 16, "default": 4, "title": "Tab size",
-			"description": "Spaces per indentation level: what Tab inserts and an opened file's tabs become." },
-		"editor.wordWrap": { "type": "boolean", "default": false, "title": "Word wrap",
-			"description": "Wrap lines that don't fit the editor's width." },
-		"editor.bracketMatching": { "type": "boolean", "default": true, "title": "Bracket matching",
-			"description": "Highlight the bracket that pairs with the one at the caret." },
-		"editor.guides.indentation": { "type": "boolean", "default": true, "title": "Indentation guides",
-			"description": "Draw a line at each indentation level." }
+		"editor.tabSize": { "type": "integer", "minimum": 1, "maximum": 16, "default": 4, "title": "{{t('settings.editor.tabSize')}}",
+			"description": "{{t('settings.editor.tabSize.about')}}" },
+		"editor.wordWrap": { "type": "boolean", "default": false, "title": "{{t('settings.editor.wordWrap')}}",
+			"description": "{{t('settings.editor.wordWrap.about')}}" },
+		"editor.bracketMatching": { "type": "boolean", "default": true, "title": "{{t('settings.editor.bracketMatching')}}",
+			"description": "{{t('settings.editor.bracketMatching.about')}}" },
+		"editor.guides.indentation": { "type": "boolean", "default": true, "title": "{{t('settings.editor.guides.indentation')}}",
+			"description": "{{t('settings.editor.guides.indentation.about')}}" }
 	},
 
 	"actions": {
-		"openFind": { "title": "Find", "category": "Edit", "icon": "search",
+		"openFind": { "title": "{{t('command.openFind')}}", "category": "{{t('category.edit')}}", "icon": "search",
 			"do": [{ "set": "state.findBar.open", "to": true }, { "set": "state.findBar.replacing", "to": false },
 			       { "focus": "#find-text" }] },
-		"openReplace": { "title": "Replace", "category": "Edit", "icon": "replace",
+		"openReplace": { "title": "{{t('command.openReplace')}}", "category": "{{t('category.edit')}}", "icon": "replace",
 			"do": [{ "set": "state.findBar.open", "to": true }, { "set": "state.findBar.replacing", "to": true },
 			       { "focus": "#find-text" }] },
-		"closeFind": { "title": "Close Find", "category": "Edit", "enablement": "{{state.findBar.open}}",
+		"closeFind": { "title": "{{t('command.closeFind')}}", "category": "{{t('category.edit')}}", "enablement": "{{state.findBar.open}}",
 			"do": [{ "set": "state.findBar.open", "to": false }, { "set": "state.findBar.inSelection", "to": false },
 			       { "after": 0, "do": [{ "focus": "#editor" }] }] },
 		"findStep": [{ "set": "state.findBar.step", "to": "{{step}}" }, { "increment": "state.findBar.request", "by": 1 }],
-		"findNext": { "title": "Find Next", "category": "Edit", "enablement": "{{state.findBar.open}}",
+		"findNext": { "title": "{{t('command.findNext')}}", "category": "{{t('category.edit')}}", "enablement": "{{state.findBar.open}}",
 			"do": [{ "run": "findStep", "with": { "step": "next" } }] },
-		"findPrevious": { "title": "Find Previous", "category": "Edit", "enablement": "{{state.findBar.open}}",
+		"findPrevious": { "title": "{{t('command.findPrevious')}}", "category": "{{t('category.edit')}}", "enablement": "{{state.findBar.open}}",
 			"do": [{ "run": "findStep", "with": { "step": "previous" } }] },
-		"replaceOne": { "title": "Replace", "category": "Edit", "enablement": "{{state.findBar.open}}",
+		"replaceOne": { "title": "{{t('command.openReplace')}}", "category": "{{t('category.edit')}}", "enablement": "{{state.findBar.open}}",
 			"do": [{ "run": "findStep", "with": { "step": "replace" } }] },
-		"replaceAllInFile": { "title": "Replace All", "category": "Edit", "enablement": "{{state.findBar.open}}",
+		"replaceAllInFile": { "title": "{{t('command.replaceAllInFile')}}", "category": "{{t('category.edit')}}", "enablement": "{{state.findBar.open}}",
 			"do": [{ "run": "findStep", "with": { "step": "replaceAll" } }] },
-		"toggleFindInSelection": { "title": "Toggle Find in Selection", "category": "Edit",
+		"toggleFindInSelection": { "title": "{{t('command.toggleFindInSelection')}}", "category": "{{t('category.edit')}}",
 			"do": [{ "set": "state.findBar.inSelection", "to": "{{!state.findBar.inSelection}}" }] },
-		"toggleWordWrap": { "title": "Toggle Word Wrap", "category": "View",
+		"toggleWordWrap": { "title": "{{t('command.toggleWordWrap')}}", "category": "{{t('category.view')}}",
 			"do": [{ "set": "settings.editor.wordWrap", "to": "{{!settings.editor.wordWrap}}" }] }
 	},
 
@@ -103,20 +103,20 @@
 								"color": "@color.input",
 								"textColor": "@color.text",
 								"placeholderColor": "@color.muted",
-								"placeholder": "Find",
+								"placeholder": "{{t('command.openFind')}}",
 								"autofocus": true,
 								"onChange": { "run": "findStep", "with": { "step": "first" } },
 								"onSubmit": { "run": "findNext" }
 							},
-							{ "use": "forgeFindOption", "with": { "option": "case", "bind": "state.findBar.caseSensitive", "text": "Aa" } },
-							{ "use": "forgeFindOption", "with": { "option": "word", "bind": "state.findBar.wholeWord", "text": "Word" } },
+							{ "use": "forgeFindOption", "with": { "option": "case", "bind": "state.findBar.caseSensitive", "text": "{{t('findBar.aa')}}" } },
+							{ "use": "forgeFindOption", "with": { "option": "word", "bind": "state.findBar.wholeWord", "text": "{{t('findBar.word')}}" } },
 							{ "use": "forgeFindOption", "with": { "option": "regex", "bind": "state.findBar.regex", "text": ".*" } },
-							{ "use": "forgeFindOption", "with": { "option": "selection", "bind": "state.findBar.inSelection", "text": "Sel" } },
+							{ "use": "forgeFindOption", "with": { "option": "selection", "bind": "state.findBar.inSelection", "text": "{{t('findBar.sel')}}" } },
 							{ "type": "label", "id": "find-count", "text": "{{computed.findSummary}}", "width": 80,
 							  "textColor": "@color.muted" },
-							{ "use": "forgeFindButton", "with": { "name": "previous", "icon": "arrow-up", "label": "Previous Match", "run": "findPrevious" } },
-							{ "use": "forgeFindButton", "with": { "name": "next", "icon": "arrow-down", "label": "Next Match", "run": "findNext" } },
-							{ "use": "forgeFindButton", "with": { "name": "close", "icon": "x", "label": "Close", "run": "closeFind" } }
+							{ "use": "forgeFindButton", "with": { "name": "previous", "icon": "arrow-up", "label": "{{t('findBar.previousMatch.label')}}", "run": "findPrevious" } },
+							{ "use": "forgeFindButton", "with": { "name": "next", "icon": "arrow-down", "label": "{{t('findBar.nextMatch.label')}}", "run": "findNext" } },
+							{ "use": "forgeFindButton", "with": { "name": "close", "icon": "x", "label": "{{t('findBar.close.label')}}", "run": "closeFind" } }
 						]
 					},
 					{
@@ -138,11 +138,11 @@
 								"color": "@color.input",
 								"textColor": "@color.text",
 								"placeholderColor": "@color.muted",
-								"placeholder": "Replace",
+								"placeholder": "{{t('command.openReplace')}}",
 								"onSubmit": { "run": "replaceOne" }
 							},
-							{ "use": "forgeFindButton", "with": { "name": "replace", "icon": "replace", "label": "Replace", "run": "replaceOne" } },
-							{ "use": "forgeFindButton", "with": { "name": "replace-all", "icon": "replace-all", "label": "Replace All", "run": "replaceAllInFile" } }
+							{ "use": "forgeFindButton", "with": { "name": "replace", "icon": "replace", "label": "{{t('command.openReplace')}}", "run": "replaceOne" } },
+							{ "use": "forgeFindButton", "with": { "name": "replace-all", "icon": "replace-all", "label": "{{t('command.replaceAllInFile')}}", "run": "replaceAllInFile" } }
 						]
 					}
 				]

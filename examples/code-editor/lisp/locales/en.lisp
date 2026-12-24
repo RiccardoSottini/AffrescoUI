@@ -27,6 +27,8 @@
                 :ui.paperAndVioletInk "Paper and violet ink"
                 :ui.system "System"
                 :ui.noResults "No results"
+                :ui.plainText "Plain Text"
+                :ui.matches "{n, plural, one {# match} other {# matches}}"
                 :bar.lightOrDarkSelectTheme "Light or dark (Select Theme…: Cmd+K Cmd+T)"
                 :bar.file "File"
                 :bar.edit "Edit"

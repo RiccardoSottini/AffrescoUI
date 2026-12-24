@@ -10,31 +10,31 @@
 		"conflictBlocks": "{{filter(map(computed.conflictMarkers, it.kind != 'start' ? null : (computed.conflictMarkers[index + 1] ?? {}).kind == 'mid' && (computed.conflictMarkers[index + 2] ?? {}).kind == 'end' ? {start: it.line, base: -1, mid: computed.conflictMarkers[index + 1].line, end: computed.conflictMarkers[index + 2].line} : (computed.conflictMarkers[index + 1] ?? {}).kind == 'base' && (computed.conflictMarkers[index + 2] ?? {}).kind == 'mid' && (computed.conflictMarkers[index + 3] ?? {}).kind == 'end' ? {start: it.line, base: computed.conflictMarkers[index + 1].line, mid: computed.conflictMarkers[index + 2].line, end: computed.conflictMarkers[index + 3].line} : null), it != null)}}",
 		"conflictAtCaret": "{{find(computed.conflictBlocks, (state.caret.line ?? 1) - 1 >= it.start && (state.caret.line ?? 1) - 1 <= it.end) ?? computed.conflictBlocks[0]}}",
 		"conflictNext": "{{find(computed.conflictBlocks, it.start > (state.caret.line ?? 1) - 1) ?? computed.conflictBlocks[0]}}",
-		"conflictSummary": "{{some(computed.conflictBlocks, (state.caret.line ?? 1) - 1 >= it.start && (state.caret.line ?? 1) - 1 <= it.end) ? 'Merge conflict ' + count(computed.conflictBlocks, it.start <= (state.caret.line ?? 1) - 1) + ' of ' + length(computed.conflictBlocks) : plural(length(computed.conflictBlocks), 'merge conflict')}}",
+		"conflictSummary": "{{some(computed.conflictBlocks, (state.caret.line ?? 1) - 1 >= it.start && (state.caret.line ?? 1) - 1 <= it.end) ? t('conflict.at', { n: count(computed.conflictBlocks, it.start <= (state.caret.line ?? 1) - 1), of: length(computed.conflictBlocks) }) : t('conflict.count', { n: length(computed.conflictBlocks) })}}",
 		"conflictDecorations": "{{filter(flat(map(computed.conflictBlocks, [{line: it.start, kind: 'background', color: '#7f7f7f40'}, {line: it.start + 1, endLine: (it.base >= 0 ? it.base : it.mid) - 1, kind: 'background', color: '#3fa66b40'}, {line: it.base, endLine: it.mid, kind: 'background', color: '#7f7f7f40'}, {line: it.mid, kind: 'background', color: '#7f7f7f40'}, {line: it.mid + 1, endLine: it.end - 1, kind: 'background', color: '#3f86d640'}, {line: it.end, kind: 'background', color: '#7f7f7f40'}])), it.line >= 0 && (it.endLine ?? it.line) >= it.line)}}"
 	},
 
 	"actions": {
 		"acceptCurrentChange": {
-			"title": "Accept Current Change", "category": "Merge Conflict", "icon": "arrow-up",
-			"description": "Keep the lines above the conflict's =======, the file's own, and drop the markers.",
+			"title": "{{t('command.acceptCurrentChange')}}", "category": "{{t('category.mergeConflict')}}", "icon": "arrow-up",
+			"description": "{{t('command.acceptCurrentChange.about')}}",
 			"enablement": "{{computed.conflictAtCaret != null}}",
 			"do": [{ "run": "acceptConflict", "with": { "keep": "current" } }]
 		},
 		"acceptIncomingChange": {
-			"title": "Accept Incoming Change", "category": "Merge Conflict", "icon": "arrow-down",
-			"description": "Keep the lines below the conflict's =======, the ones being merged in, and drop the markers.",
+			"title": "{{t('command.acceptIncomingChange')}}", "category": "{{t('category.mergeConflict')}}", "icon": "arrow-down",
+			"description": "{{t('command.acceptIncomingChange.about')}}",
 			"enablement": "{{computed.conflictAtCaret != null}}",
 			"do": [{ "run": "acceptConflict", "with": { "keep": "incoming" } }]
 		},
 		"acceptBothChanges": {
-			"title": "Accept Both Changes", "category": "Merge Conflict", "icon": "list-plus",
-			"description": "Keep both sides, the current one first, and drop the markers.",
+			"title": "{{t('command.acceptBothChanges')}}", "category": "{{t('category.mergeConflict')}}", "icon": "list-plus",
+			"description": "{{t('command.acceptBothChanges.about')}}",
 			"enablement": "{{computed.conflictAtCaret != null}}",
 			"do": [{ "run": "acceptConflict", "with": { "keep": "both" } }]
 		},
 		"nextConflict": {
-			"title": "Next Conflict", "category": "Merge Conflict", "icon": "chevron-down",
+			"title": "{{t('command.nextConflict')}}", "category": "{{t('category.mergeConflict')}}", "icon": "chevron-down",
 			"enablement": "{{computed.conflictNext != null}}",
 			"do": [
 				{ "set": "state.goTo.line", "to": "{{computed.conflictNext.start + 1}}" },
@@ -80,10 +80,10 @@
 				"type": "row", "id": "conflict-bar", "width": "100%", "height": 28, "gap": 2, "alignItems": "center", "color": "@color.tabs",
 				"children": [
 					{ "type": "label", "id": "conflict-summary", "text": "{{computed.conflictSummary}}", "textColor": "@color.muted", "grow": 1, "height": 22, "padding": 8 },
-					{ "id": "conflict-accept-current", "use": "forgeConflictButton", "with": { "run": "acceptCurrentChange", "text": "Accept Current" } },
-					{ "id": "conflict-accept-incoming", "use": "forgeConflictButton", "with": { "run": "acceptIncomingChange", "text": "Accept Incoming" } },
-					{ "id": "conflict-accept-both", "use": "forgeConflictButton", "with": { "run": "acceptBothChanges", "text": "Accept Both" } },
-					{ "id": "conflict-next", "use": "forgeConflictButton", "with": { "run": "nextConflict", "text": "Next" } }
+					{ "id": "conflict-accept-current", "use": "forgeConflictButton", "with": { "run": "acceptCurrentChange", "text": "{{t('conflict-accept-current')}}" } },
+					{ "id": "conflict-accept-incoming", "use": "forgeConflictButton", "with": { "run": "acceptIncomingChange", "text": "{{t('conflict-accept-incoming')}}" } },
+					{ "id": "conflict-accept-both", "use": "forgeConflictButton", "with": { "run": "acceptBothChanges", "text": "{{t('conflict-accept-both')}}" } },
+					{ "id": "conflict-next", "use": "forgeConflictButton", "with": { "run": "nextConflict", "text": "{{t('conflict-next')}}" } }
 				]
 			}
 		}

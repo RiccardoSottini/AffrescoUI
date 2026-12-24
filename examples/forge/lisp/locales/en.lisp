@@ -162,7 +162,7 @@
                 :welcome-title "Forge"
                 :group-split.tip "Split Editor Right"
                 :group-more.tip "More Actions..."
-                :welcome-subtitle "A workbench made of live documents, written in Lisp: change any part of it while it runs."
+                :welcome-subtitle "A workbench made of live documents: change any part of it while it runs."
                 :welcome-start "Start"
                 :welcome-new-file.label "New File..."
                 :welcome-new-file.tip "Create a file in the open folder"

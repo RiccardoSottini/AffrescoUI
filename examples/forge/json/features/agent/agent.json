@@ -32,24 +32,24 @@
 	},
 
 	"actions": {
-		"showAgent": { "title": "Show Agent", "category": "View", "icon": "bot",
+		"showAgent": { "title": "{{t('command.showAgent')}}", "category": "{{t('category.view')}}", "icon": "bot",
 			"do": [{ "run": "forgeShowView", "with": { "view": "agent" } }] },
-		"showFeatures": { "title": "Show Features", "category": "View", "icon": "blocks",
+		"showFeatures": { "title": "{{t('command.showFeatures')}}", "category": "{{t('category.view')}}", "icon": "blocks",
 			"do": [{ "run": "forgeShowView", "with": { "view": "features" } }, { "run": "featuresRefresh" }] },
 		"agentLog": [
 			{ "push": "state.agent.log", "value": "{{ {kind: kind, text: slice(text(message), 0, 4000)} }}" },
 			{ "if": "{{length(state.agent.log) > 200}}",
 			  "then": [{ "set": "state.agent.log", "to": "{{slice(state.agent.log, length(state.agent.log) - 200)}}" }] }
 		],
-		"agentAsk": { "title": "Ask the Agent", "category": "Agent", "icon": "send",
-			"description": "Send the request to the connected agents; what they change comes back as a proposal to review.",
+		"agentAsk": { "title": "{{t('command.agentAsk')}}", "category": "{{t('activity.agent')}}", "icon": "send",
+			"description": "{{t('command.agentAsk.about')}}",
 			"enablement": "{{!empty(trim(state.agent.draft))}}",
 			"do": [
 				{ "if": "{{empty(trim(state.agent.draft))}}", "then": [{ "stop": true }] },
 				{ "send": "forgeAgent",
 				  "data": { "type": "request", "id": "{{'forge-' + state.agent.asked}}", "text": "{{slice(trim(state.agent.draft), 0, 8000)}}" } },
 				{ "increment": "state.agent.asked", "by": 1 },
-				{ "run": "agentLog", "with": { "kind": "you", "message": "{{'You: ' + trim(state.agent.draft)}}" } },
+				{ "run": "agentLog", "with": { "kind": "you", "message": "{{t('agent.you', { text: trim(state.agent.draft) })}}" } },
 				{ "set": "state.agent.draft", "to": "" }
 			] },
 		"forgeAgent:open": [{ "set": "state.agent.status", "to": "Connected, waiting for the host" }],
@@ -65,15 +65,15 @@
 			{ "run": "agentLog", "with": { "kind": "agent",
 				"message": "{{slice(text(event.from ?? 'agent'), 0, 80) + ': ' + text(event.text ?? '')}}" } }
 		],
-		"forgeAgent:error": [{ "run": "agentLog", "with": { "kind": "error", "message": "{{event.message ?? 'The request was not sent'}}" } }],
+		"forgeAgent:error": [{ "run": "agentLog", "with": { "kind": "error", "message": "{{event.message ?? t('agent.notSent')}}" } }],
 		"forgeAgent:review": [
 			{ "if": "{{length(event.proposals ?? []) > state.agent.seen}}",
 			  "then": [{ "run": "agentLog", "with": { "kind": "review",
-				"message": "{{'Proposal #' + text(event.proposals[length(event.proposals) - 1].id) + ' from ' + text(event.proposals[length(event.proposals) - 1].author) + ' is waiting for review'}}" } }] },
+				"message": "{{t('agent.waitingReview', { id: text(event.proposals[length(event.proposals) - 1].id), author: text(event.proposals[length(event.proposals) - 1].author) })}}" } }] },
 			{ "set": "state.agent.seen", "to": "{{length(event.proposals ?? [])}}" }
 		],
-		"agentPreview": { "title": "Preview Proposal", "category": "Agent", "icon": "eye",
-			"description": "Show the chosen proposal live, as accepting it would, until the preview ends.",
+		"agentPreview": { "title": "{{t('command.agentPreview')}}", "category": "{{t('activity.agent')}}", "icon": "eye",
+			"description": "{{t('command.agentPreview.about')}}",
 			"enablement": "{{computed.agentCurrent != null}}",
 			"do": [
 				{ "if": "{{computed.agentCurrent == null}}", "then": [{ "stop": true }] },
@@ -81,34 +81,34 @@
 				  "then": [{ "endPreview": true }],
 				  "else": [{ "preview": "{{computed.agentCurrent.id}}" }] }
 			] },
-		"agentAccept": { "title": "Accept Proposal", "category": "Agent", "icon": "check",
-			"description": "Merge the chosen proposal at the head reviewed here; refused if it changed since.",
+		"agentAccept": { "title": "{{t('command.agentAccept')}}", "category": "{{t('activity.agent')}}", "icon": "check",
+			"description": "{{t('command.agentAccept.about')}}",
 			"enablement": "{{computed.agentCurrent != null}}",
 			"do": [
 				{ "if": "{{computed.agentCurrent == null}}", "then": [{ "stop": true }] },
 				{ "accept": "{{computed.agentCurrent.id}}", "head": "{{computed.agentCurrent.head}}" },
-				{ "run": "agentLog", "with": { "kind": "review", "message": "{{'Accepting proposal #' + computed.agentCurrent.id}}" } },
+				{ "run": "agentLog", "with": { "kind": "review", "message": "{{t('agent.accepting', { id: computed.agentCurrent.id })}}" } },
 				{ "set": "state.agent.rejecting", "to": null }
 			] },
-		"agentReject": { "title": "Reject Proposal", "category": "Agent", "icon": "x",
-			"description": "Drop the chosen proposal; the first click asks, the second rejects.",
+		"agentReject": { "title": "{{t('command.agentReject')}}", "category": "{{t('activity.agent')}}", "icon": "x",
+			"description": "{{t('command.agentReject.about')}}",
 			"enablement": "{{computed.agentCurrent != null}}",
 			"do": [
 				{ "if": "{{computed.agentCurrent == null}}", "then": [{ "stop": true }] },
 				{ "if": "{{state.agent.rejecting == computed.agentCurrent.id}}",
 				  "then": [
 					{ "reject": "{{computed.agentCurrent.id}}", "reason": "Rejected in Forge" },
-					{ "run": "agentLog", "with": { "kind": "review", "message": "{{'Rejected proposal #' + computed.agentCurrent.id}}" } },
+					{ "run": "agentLog", "with": { "kind": "review", "message": "{{t('agent.rejected', { id: computed.agentCurrent.id })}}" } },
 					{ "set": "state.agent.rejecting", "to": null }],
 				  "else": [{ "set": "state.agent.rejecting", "to": "{{computed.agentCurrent.id}}" }] }
 			] },
-		"agentOpenChanges": { "title": "Open Proposal Changes", "category": "Agent", "icon": "git-compare",
+		"agentOpenChanges": { "title": "{{t('command.agentOpenChanges')}}", "category": "{{t('activity.agent')}}", "icon": "git-compare",
 			"enablement": "{{computed.agentCurrent != null}}",
 			"do": [
 				{ "forEach": "{{filter([computed.agentCurrent], it != null)}}", "as": "proposal", "do": [
 					{ "set": "state.docs", "to": "{{filter(state.docs, it.id != 'proposal:' + proposal.id)}}" },
-					{ "push": "state.docs", "value": "{{ {id: 'proposal:' + proposal.id, label: 'Proposal #' + proposal.id, kind: 'diff', text: '', dirty: false, language: '', diff: {path: '#' + proposal.id + '  ' + proposal.message, added: length(computed.agentChangeRows), removed: 0, truncated: length(proposal.changes ?? []) > 200, items: computed.agentChangeRows}} }}" },
-					{ "run": "showTab", "with": { "id": "{{'proposal:' + proposal.id}}", "label": "{{'Proposal #' + proposal.id}}" } }
+					{ "push": "state.docs", "value": "{{ {id: 'proposal:' + proposal.id, label: t('agent.proposal', { id: proposal.id }), kind: 'diff', text: '', dirty: false, language: '', diff: {path: '#' + proposal.id + '  ' + proposal.message, added: length(computed.agentChangeRows), removed: 0, truncated: length(proposal.changes ?? []) > 200, items: computed.agentChangeRows}} }}" },
+					{ "run": "showTab", "with": { "id": "{{'proposal:' + proposal.id}}", "label": "{{t('agent.proposal', { id: proposal.id })}}" } }
 				] }
 			] },
 		"featuresStore": [
@@ -117,34 +117,34 @@
 			{ "set": "state.features.error", "to": "" }
 		],
 		"featuresApplyCatalog": [{ "run": "featuresStore", "with": { "list": "{{event.features}}" } }],
-		"featuresRefresh": { "title": "Refresh Features", "category": "Features", "icon": "refresh-cw",
+		"featuresRefresh": { "title": "{{t('command.featuresRefresh')}}", "category": "{{t('activity.features')}}", "icon": "refresh-cw",
 			"do": [
 				{ "invoke": "features.catalog", "id": "features-catalog", "loading": "state.features.busy", "with": {},
-				  "onError": [{ "set": "state.features.error", "to": "{{'The feature catalogue is not available: ' + error.message}}" }],
+				  "onError": [{ "set": "state.features.error", "to": "{{t('features.unavailable', { error: error.message })}}" }],
 				  "onDone": [{ "run": "featuresStore", "with": { "list": "{{result}}" } }] }
 			] },
-		"featuresInstall": { "title": "Install Feature", "category": "Features", "icon": "download",
-			"description": "Ask the host to install the chosen feature from its catalogue; the install is a revision to review.",
+		"featuresInstall": { "title": "{{t('command.featuresInstall')}}", "category": "{{t('activity.features')}}", "icon": "download",
+			"description": "{{t('command.featuresInstall.about')}}",
 			"enablement": "{{computed.featureCurrent != null && !computed.featureCurrent.installed}}",
 			"do": [
 				{ "forEach": "{{filter([computed.featureCurrent], it != null && !it.installed)}}", "as": "feature", "do": [
 					{ "invoke": "features.install", "loading": "state.features.busy",
 					  "with": { "name": "{{feature.name}}", "version": "{{feature.release}}" },
-					  "onError": [{ "set": "state.features.error", "to": "{{'Not installed: ' + error.message}}" }],
+					  "onError": [{ "set": "state.features.error", "to": "{{t('features.notInstalled', { error: error.message })}}" }],
 					  "onDone": [{ "run": "featuresRefresh" }] }
 				] }
 			] },
 		"featuresSwitch": [
 			{ "forEach": "{{filter([computed.featureCurrent], it != null && it.installed && it.enabled != on)}}", "as": "feature", "do": [
 				{ "patch": [{ "op": "replace", "path": "{{'/features/' + feature.name + '/enabled'}}", "value": "{{on}}" }],
-				  "message": "{{(on ? 'Enable' : 'Disable') + ' the feature ' + feature.name}}" },
+				  "message": "{{t(on ? 'revision.enableFeature' : 'revision.disableFeature', { name: feature.name })}}" },
 				{ "set": "state.features.catalog", "to": "{{map(state.features.catalog, it.name == feature.name ? merge(it, {enabled: on}) : it)}}" }
 			] }
 		],
-		"featuresEnable": { "title": "Enable Feature", "category": "Features", "icon": "circle-check",
+		"featuresEnable": { "title": "{{t('command.featuresEnable')}}", "category": "{{t('activity.features')}}", "icon": "circle-check",
 			"enablement": "{{computed.featureCurrent != null && computed.featureCurrent.installed && !computed.featureCurrent.enabled}}",
 			"do": [{ "run": "featuresSwitch", "with": { "on": true } }] },
-		"featuresDisable": { "title": "Disable Feature", "category": "Features", "icon": "circle-pause",
+		"featuresDisable": { "title": "{{t('command.featuresDisable')}}", "category": "{{t('activity.features')}}", "icon": "circle-pause",
 			"enablement": "{{computed.featureCurrent != null && computed.featureCurrent.installed && computed.featureCurrent.enabled}}",
 			"do": [{ "run": "featuresSwitch", "with": { "on": false } }] }
 	},
@@ -175,7 +175,7 @@
 			"node": {
 				"type": "column", "id": "agent-view", "width": "100%", "grow": 1, "color": "@color.sideBar", "gap": 4,
 				"children": [
-					{ "type": "label", "id": "agent-title", "text": "Agent", "textColor": "@color.muted", "width": "100%", "height": 32,
+					{ "type": "label", "id": "agent-title", "text": "{{t('activity.agent')}}", "textColor": "@color.muted", "width": "100%", "height": 32,
 					  "padding": 12 },
 					{ "type": "label", "id": "agent-status", "icon": "{{state.agent.connected ? 'plug' : 'unplug'}}",
 					  "text": "{{state.agent.status}}", "wrap": true, "width": "100%", "height": 36, "padding": 8, "textColor": "@color.muted" },
@@ -184,28 +184,28 @@
 					  "children": [
 						{ "type": "label", "id": "agent-empty-icon", "icon": "bot", "font": "iconsLarge", "textColor": "@color.accent",
 						  "fitText": true },
-						{ "type": "label", "id": "agent-empty-title", "text": "No conversation yet", "textColor": "@color.text",
+						{ "type": "label", "id": "agent-empty-title", "text": "{{t('agent-empty-title')}}", "textColor": "@color.text",
 						  "fitText": true },
 						{ "type": "label", "id": "agent-empty-text", "wrap": true, "width": "100%", "height": 72, "padding": 12, "align": "center",
 						  "textColor": "@color.muted",
-						  "text": "{{state.agent.connected ? 'Ask for a change below. The agent edits the documents of this window, and each change waits under Review until you accept it.' : 'An agent joins through the socket of the host, for example with the MCP server. Once it is connected, ask for a change below; each change it makes waits under Review.'}}" }
+						  "text": "{{state.agent.connected ? t('agent-empty.connected') : t('agent-empty.notConnected')}}" }
 					  ] },
 					{ "type": "list", "id": "agent-log", "when": "{{length(state.agent.log) > 0}}", "width": "100%", "grow": 2, "items": "{{computed.agentLogRows}}",
 					  "selection": "none", "rowHeight": 22, "color": "@color.sideBar", "textColor": "@color.text",
 					  "accentColor": "@color.accent" },
 					{ "type": "textarea", "id": "agent-draft", "width": "100%", "height": 52, "padding": 6, "wrap": true,
 					  "color": "@color.input", "textColor": "@color.text", "placeholderColor": "@color.muted",
-					  "bind": "state.agent.draft", "placeholder": "Ask for a change (Enter to send)",
+					  "bind": "state.agent.draft", "placeholder": "{{t('agent-draft.placeholder')}}",
 					  "onSubmit": { "run": "agentAsk" } },
 					{ "type": "row", "id": "agent-ask-row", "width": "100%", "height": 30, "justify": "end",
 					  "children": [
-						{ "use": "forgeAgentButton", "with": { "id": "agent-ask", "text": "Ask", "icon": "send", "action": "agentAsk",
+						{ "use": "forgeAgentButton", "with": { "id": "agent-ask", "text": "{{t('agentView.ask')}}", "icon": "send", "action": "agentAsk",
 							"on": "{{!empty(trim(state.agent.draft))}}" } }
 					  ] },
-					{ "type": "label", "id": "agent-review-title", "text": "{{'REVIEW  ' + length(proposals)}}", "textColor": "@color.muted",
+					{ "type": "label", "id": "agent-review-title", "text": "{{t('agent-review-title', { n: length(proposals) })}}", "textColor": "@color.muted",
 					  "width": "100%", "height": 22, "padding": 8 },
 					{ "type": "label", "id": "agent-review-empty", "when": "{{length(proposals) == 0}}", "wrap": true, "width": "100%", "height": 44,
-					  "padding": 8, "textColor": "@color.muted", "text": "No proposals to review. An agent's change waits here." },
+					  "padding": 8, "textColor": "@color.muted", "text": "{{t('agent-review-empty')}}" },
 					{ "type": "list", "id": "agent-proposals", "when": "{{length(proposals) > 0}}", "width": "100%", "grow": 1,
 					  "items": "{{computed.agentProposalRows}}", "bind": "state.agent.selected", "rowHeight": 22,
 					  "color": "@color.sideBar", "textColor": "@color.text", "selectedTextColor": "@color.text",
@@ -221,13 +221,13 @@
 				"children": [
 					{ "type": "label", "id": "agent-proposal-message", "wrap": true, "width": "100%", "padding": 8,
 					  "textColor": "@color.text",
-					  "text": "{{computed.agentCurrent.message + '  (' + computed.agentCurrent.operations + ' changes by ' + computed.agentCurrent.author + ')'}}" },
+					  "text": "{{t('agent-proposal-message', { message: computed.agentCurrent.message, n: computed.agentCurrent.operations, author: computed.agentCurrent.author })}}" },
 					{ "type": "list", "id": "agent-changes", "width": "100%", "grow": 1, "items": "{{computed.agentChangeRows}}",
 					  "selection": "none", "rowHeight": 20, "font": "code", "color": "@color.sideBar", "textColor": "@color.text",
 					  "accentColor": "@color.accent" },
 					{ "type": "label", "id": "agent-evidence-none", "when": "{{computed.agentEvidence == null}}", "wrap": true,
 					  "width": "100%", "padding": 8, "textColor": "@color.muted",
-					  "text": "No evidence came with this proposal: preview it before accepting." },
+					  "text": "{{t('agent-evidence-none')}}" },
 					{ "type": "label", "id": "agent-evidence-behaviour", "when": "{{computed.agentEvidence != null && !empty(computed.agentEvidence.behaviour)}}",
 					  "icon": "activity", "wrap": true, "width": "100%", "padding": 8, "textColor": "@color.text",
 					  "text": "{{slice(text(computed.agentEvidence.behaviour), 0, 2000)}}" },
@@ -236,9 +236,9 @@
 					  "width": "100%", "height": 120, "gap": 4,
 					  "children": [
 						{ "type": "image", "id": "agent-evidence-before", "source": "{{computed.agentEvidence.before}}", "grow": 1,
-						  "height": "100%", "fit": "contain", "label": "Before" },
+						  "height": "100%", "fit": "contain", "label": "{{t('agent-evidence-before.label')}}" },
 						{ "type": "image", "id": "agent-evidence-after", "source": "{{computed.agentEvidence.after}}", "grow": 1,
-						  "height": "100%", "fit": "contain", "label": "After" }
+						  "height": "100%", "fit": "contain", "label": "{{t('agent-evidence-after.label')}}" }
 					  ] },
 					{ "type": "list", "id": "agent-scenarios", "when": "{{length(computed.agentScenarioRows) > 0}}", "width": "100%",
 					  "height": 88, "items": "{{computed.agentScenarioRows}}", "selection": "none", "rowHeight": 22,
@@ -247,11 +247,11 @@
 					  "children": [
 						{ "use": "forgeAgentButton", "with": { "id": "agent-preview", "action": "agentPreview", "on": false,
 							"icon": "{{computed.agentCurrent.id == preview ? 'eye-off' : 'eye'}}",
-							"text": "{{computed.agentCurrent.id == preview ? 'End Preview' : 'Preview'}}" } },
-						{ "use": "forgeAgentButton", "with": { "id": "agent-accept", "text": "Accept", "icon": "check",
+							"text": "{{computed.agentCurrent.id == preview ? t('agent-preview.end') : t('agent-preview')}}" } },
+						{ "use": "forgeAgentButton", "with": { "id": "agent-accept", "text": "{{t('agentReview.accept')}}", "icon": "check",
 							"action": "agentAccept" } },
 						{ "use": "forgeAgentButton", "with": { "id": "agent-reject", "icon": "x", "action": "agentReject", "on": false,
-							"text": "{{state.agent.rejecting == computed.agentCurrent.id ? 'Confirm Reject' : 'Reject'}}" } }
+							"text": "{{state.agent.rejecting == computed.agentCurrent.id ? t('agent-reject.confirm') : t('agent-reject')}}" } }
 					  ] }
 				]
 			}
@@ -262,22 +262,22 @@
 				"children": [
 					{ "type": "row", "id": "features-head", "width": "100%", "height": 35, "alignItems": "center",
 					  "children": [
-						{ "type": "label", "id": "features-title", "text": "Features", "textColor": "@color.muted", "grow": 1, "height": 35, "padding": 12 },
+						{ "type": "label", "id": "features-title", "text": "{{t('activity.features')}}", "textColor": "@color.muted", "grow": 1, "height": 35, "padding": 12 },
 						{ "type": "label", "id": "features-refresh", "icon": "refresh-cw", "padding": 6, "fitText": true, "cursor": "hand",
-						  "textColor": "{{state.features.busy ? '@color.accent' : '@color.muted'}}", "tooltip": "Refresh",
+						  "textColor": "{{state.features.busy ? '@color.accent' : '@color.muted'}}", "tooltip": "{{t('command.scmRefresh')}}",
 						  "hover": { "textColor": "@color.text" }, "onClick": { "run": "featuresRefresh" } }
 					  ] },
 					{ "id": "features-filter-row", "use": "forgeInset", "height": 26, "children": [
 						{ "type": "textarea", "id": "features-filter", "grow": 1, "height": 26, "padding": 6, "color": "@color.input",
 						  "textColor": "@color.text", "placeholderColor": "@color.muted", "bind": "state.features.filter",
-						  "placeholder": "Search the catalogue" }
+						  "placeholder": "{{t('features-filter.placeholder')}}" }
 					] },
 					{ "type": "label", "id": "features-error", "when": "{{!empty(state.features.error)}}", "icon": "circle-x", "wrap": true,
 					  "width": "100%", "padding": 8, "textColor": "@color.text", "text": "{{state.features.error}}" },
 					{ "type": "label", "id": "features-empty", "when": "{{length(state.features.catalog) == 0 && empty(state.features.error)}}",
 					  "wrap": true, "width": "100%", "padding": 8, "textColor": "@color.muted",
-					  "text": "The host's catalogue lists no features." },
-					{ "type": "column", "id": "features-list", "role": "listbox", "label": "Features", "width": "100%", "grow": 1, "scroll": "vertical",
+					  "text": "{{t('features-empty')}}" },
+					{ "type": "column", "id": "features-list", "role": "listbox", "label": "{{t('activity.features')}}", "width": "100%", "grow": 1, "scroll": "vertical",
 					  "children": [
 						{ "type": "row", "id": "{{'feature-' + f.name}}",
 						  "repeat": { "for": "f", "in": "{{computed.featureCards}}", "index": "fi", "key": "{{f.name}}" }, "role": "option", "label": "{{f.title + '. ' + f.description}}", "width": "100%", "height": 56,
@@ -299,17 +299,17 @@
 					{ "type": "column", "id": "features-detail", "when": "{{computed.featureCurrent != null}}", "width": "100%", "gap": 4,
 					  "children": [
 						{ "type": "label", "id": "features-detail-title", "width": "100%", "padding": 4, "textColor": "@color.text",
-						  "text": "{{computed.featureCurrent.title + (computed.featureCurrent.installed ? (computed.featureCurrent.enabled ? '  (enabled)' : '  (disabled)') : '')}}" },
+						  "text": "{{computed.featureCurrent.title + (computed.featureCurrent.installed ? (computed.featureCurrent.enabled ? t('features.enabled') : t('features.disabled')) : '')}}" },
 						{ "type": "label", "id": "features-detail-description", "wrap": true, "width": "100%", "padding": 4,
 						  "textColor": "@color.muted", "text": "{{computed.featureCurrent.description}}" },
 						{ "type": "row", "id": "features-actions", "width": "100%", "gap": 4,
 						  "children": [
 							{ "use": "forgeAgentButton", "when": "{{!computed.featureCurrent.installed}}",
-							  "with": { "id": "features-install", "text": "Install", "icon": "download", "action": "featuresInstall" } },
+							  "with": { "id": "features-install", "text": "{{t('featuresView.install')}}", "icon": "download", "action": "featuresInstall" } },
 							{ "use": "forgeAgentButton", "when": "{{computed.featureCurrent.installed && !computed.featureCurrent.enabled}}",
-							  "with": { "id": "features-enable", "text": "Enable", "icon": "circle-check", "action": "featuresEnable" } },
+							  "with": { "id": "features-enable", "text": "{{t('featuresView.enable')}}", "icon": "circle-check", "action": "featuresEnable" } },
 							{ "use": "forgeAgentButton", "when": "{{computed.featureCurrent.installed && computed.featureCurrent.enabled}}",
-							  "with": { "id": "features-disable", "text": "Disable", "icon": "circle-pause", "action": "featuresDisable",
+							  "with": { "id": "features-disable", "text": "{{t('featuresView.disable')}}", "icon": "circle-pause", "action": "featuresDisable",
 								"on": false } }
 						  ] }
 					  ] }

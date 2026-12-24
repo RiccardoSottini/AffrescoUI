@@ -736,6 +736,18 @@
 			]
 		},
 		{
+			"name": "compact-cards-fit-their-titles",
+			"note": "In the compact form a card is as tall as its title: one line in the one wide column, where a narrow board column wraps it on two",
+			"steps": [
+				{ "resize": [640, 800] },
+				{ "wait": 50 },
+				{ "expect": { "node": "#card", "nth": 0, "property": "height", "is": 82 } },
+				{ "resize": [1040, 640] },
+				{ "wait": 50 },
+				{ "expect": { "node": "#card", "nth": 0, "property": "height", "is": 96 } }
+			]
+		},
+		{
 			"name": "small-window-dark",
 			"note": "At the minimum size, in dark, the filters and drawer buttons become icons with names; a regression for clipped buttons",
 			"steps": [

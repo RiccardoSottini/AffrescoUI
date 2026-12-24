@@ -7,7 +7,7 @@ reference; Quaderno keeps its own name, palette, icons, text and sample project.
 | Area | Workflow | Status | Gap |
 |---|---|---|---|
 | Look | Dark theme, warm accent, muted chrome | done | |
-| Look | Menu bar: File, Edit, Selection, Find, View, Go, Tools, Help | done | no Project or Window menus, no submenus |
+| Look | Menu bar: File, Edit, Selection, Find, View, Go, Tools, Project, Window, Help | done | no submenus |
 | Look | Syntax colours by role (keywords, strings, comments, types, numbers, functions) | done | method calls stay plain |
 | Look | Tab strip: active tab joins the editor, a dot on unsaved tabs (× on hover) | done | Quaderno's own card tabs (rounded tops, a gap between them, the active one raised); right-click or Shift+F10 for Close, Close Others, Close Tabs to the Right, Reopen |
 | Look | Side bar with Open Files and Project | done | no indent guide lines, as in the reference |

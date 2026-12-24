@@ -123,6 +123,10 @@
 				{ "type": "affresco" },
 				{ "wait": 50 },
 				{ "expect": { "node": "#findCount", "text": "5 matches" } },
+				{ "key": "mod+a" },
+				{ "type": "Station station" },
+				{ "wait": 50 },
+				{ "expect": { "node": "#findCount", "text": "1 match" } },
 				{ "key": "escape" },
 				{ "wait": 50 },
 				{ "expect": { "state": "findBar.open", "is": false } }
