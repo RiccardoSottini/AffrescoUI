@@ -141,9 +141,12 @@ json ComposedVersions::withLenses() const {
 		// A collection written out node by node: the lens takes the first one's place, and the others build nothing
 		const std::size_t run = node->contains("repeat") ? 0U : writtenCount(unlensed(), address);
 		*node = lensReplacement(*node, use, parent, run != 0U);
-		json& children = lensed.at(at.parent_pointer());
-		const std::size_t first = std::stoul(at.back());
-		for(std::size_t i = first + 1U; i < first + run && i < children.size(); ++i) children[i] = lensSkipped();
+		if(run !=
+		   0U) { // a run lies in a list of children, so its address ends in an index (a screen's own node doesn't)
+			json& children = lensed.at(at.parent_pointer());
+			const std::size_t first = std::stoul(at.back());
+			for(std::size_t i = first + 1U; i < first + run && i < children.size(); ++i) children[i] = lensSkipped();
+		}
 		on = true;
 	}
 	if(!on) return json();

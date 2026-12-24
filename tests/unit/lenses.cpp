@@ -512,6 +512,35 @@ TEST_CASE("lenses: what a lens is refused") {
 	CHECK(lensed.changes == 1);
 }
 
+TEST_CASE("lenses: a list that is a screen's or an overlay's own node takes a lens, and keeps it through a revision") {
+	// Regression: its address ends in the screen's name, not an index, and reading a run's place from it threw
+	json items = json::array();
+	for(const char* title : {"One", "Two", "Three"}) items.push_back({{"id", title}, {"title", title}});
+	for(const char* trees : {"screens", "overlays"}) {
+		CAPTURE(trees);
+		const json list = {
+		    {"type", "list"}, {"id", "list"}, {"items", "{{state.items}}"}, {"width", 100}, {"height", 100}};
+		const json document = {{"version", 1},
+		                       {"state", {{"items", items}, {"seen", 0}}},
+		                       {"root", {{"type", "column"}, {"id", "root"}}},
+		                       {trees, {{"main", list}}}};
+		Lensed lensed(affresco::Screen::fromString(document.dump()));
+		const std::string address = std::string("/") + trees + "/main";
+		CHECK(lensed.screen.setLens(address, "lens.table"));
+		lensed.settle();
+		const affresco::RevisionResult result = lensed.screen.submitRevision(
+		    json{{"author", "agent"},
+			     {"message", "Change"},
+			     {"patch", json::array({{{"op", "replace"}, {"path", "/state/seen"}, {"value", 1}}})}}
+		        .dump());
+		CHECK(result.status == affresco::RevisionStatus::Applied);
+		lensed.settle();
+		REQUIRE(lensed.screen.lenses().size() == 1u);
+		CHECK(lensed.screen.lenses().front().address == address);
+		CHECK(lensed.errors.empty());
+	}
+}
+
 TEST_CASE("lenses: only a node of the document's own trees, never the state, a component or a quote") {
 	json document = listsScreen();
 	document["state"]["box"] = {{"type", "column"}, {"children", {{{"repeat", {{"for", "x"}, {"in", "{{[1]}}"}}}}}}};
