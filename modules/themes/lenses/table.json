@@ -40,7 +40,7 @@
 					"cols": "{{length(shownCols) > 0 ? shownCols : slice(all, 0, 1)}}",
 					"sortBy": "{{contains(cols, view.sort.column) ? view.sort.column : null}}",
 					"down": "{{view.sort.descending == true}}",
-					"ordered": "{{sortBy == null ? kept : down ? sort(kept, it[sortBy], 'desc') : sort(kept, it[sortBy])}}",
+					"ordered": "{{sortBy == null ? kept : concat(sort(filter(kept, it[sortBy] != null), type(it[sortBy]) == 'string' ? lower(it[sortBy]) : it[sortBy], down ? 'desc' : 'asc'), filter(kept, it[sortBy] == null))}}",
 					"blank": "{{fromEntries(map(cols, {key: it, value: null}))}}",
 					"rows": "{{map(slice(ordered, 0, most), {id: text(it.__identity ?? index), cells: map(slice(values(merge(blank, it)), 0, length(cols)), it == null ? '' : type(it) == 'boolean' ? (it ? words.yes : words.no) : type(it) == 'string' && isDate(slice(it, 0, 10)) ? formatDate(dateMs(slice(it, 0, 10)), 'medium', 'utc') + (length(it) >= 16 ? ' ' + slice(it, 11, 16) : '') : text(it))})}}",
 					"chosen": "{{view.selected == null ? null : find(slice(ordered, 0, most), text(it.__identity ?? index) == text(view.selected))}}",

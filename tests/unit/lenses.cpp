@@ -678,6 +678,12 @@ TEST_CASE("lenses: the items follow the data, and a lens writes one field throug
 	REQUIRE(at.is_number_integer());
 	CHECK(at.get<std::int64_t>() % 86400000 == 1796126400000 % 86400000); // noon
 	CHECK(at.get<std::int64_t>() / 86400000 == (1796126400000 / 86400000) + 23);
+	// A number typed as a text, as a table sends it for an item without the field, is read as the model's number
+	lensed.change(0, "status", "2");
+	CHECK(taskField(store, "t1", "status") == 2);
+	lensed.change(0, "status", "2.5"); // not whole
+	CHECK(taskField(store, "t1", "status") == 2);
+	CHECK(lensed.errors.size() == 4u);
 }
 
 TEST_CASE("lenses: a record is written in its own collection, never another that holds its id") {

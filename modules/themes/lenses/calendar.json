@@ -30,7 +30,7 @@
 					"fields": "{{filter(distinct(flat(map(slice(items, 0, 200), map(filter(entries(it), type(it.value) != 'list' && type(it.value) != 'object'), it.key)))), !contains(['__identity', '__writable', '__group', '__row'], it))}}",
 					"sortBy": "{{contains(fields, view.sort.column) ? view.sort.column : null}}",
 					"down": "{{view.sort.descending == true}}",
-					"ordered": "{{sortBy == null ? kept : down ? sort(kept, it[sortBy], 'desc') : sort(kept, it[sortBy])}}",
+					"ordered": "{{sortBy == null ? kept : concat(sort(filter(kept, it[sortBy] != null), type(it[sortBy]) == 'string' ? lower(it[sortBy]) : it[sortBy], down ? 'desc' : 'asc'), filter(kept, it[sortBy] == null))}}",
 					"day0": "{{isDate(today) ? today : today()}}",
 					"region": "{{upper(split(locale ?? 'en', '-')[1] ?? '')}}",
 					"first": "{{firstDayOfWeek ?? (contains(['US', 'CA', 'MX', 'BR', 'JP', 'KR', 'TW', 'HK', 'IL', 'PH', 'IN', 'ZA'], region) ? 0 : contains(['AE', 'AF', 'BH', 'DJ', 'DZ', 'EG', 'IQ', 'IR', 'JO', 'KW', 'LY', 'OM', 'QA', 'SD', 'SY'], region) ? 6 : 1)}}",

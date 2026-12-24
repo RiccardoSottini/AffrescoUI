@@ -583,3 +583,56 @@ TEST_CASE("lenses wider: a list that holds the items the app works out is offere
 		CHECK(shown.panels("queue").size() == 1U);
 	}
 }
+
+TEST_CASE("lenses wider: a lens sorts texts ignoring case, and the items missing the field last either way") {
+	json document = json::parse(recordsScreen());
+	json& seed = document["models"]["tasks"]["seed"];
+	seed[0]["title"] = "fast"; // small letters: never after every capital
+	seed[1].erase("points");   // no points: last, rising or falling
+	for(const bool descending : {false, true}) {
+		CAPTURE(descending);
+		document["state"] = {{"lensBoard", {{"sort", {{"column", "points"}, {"descending", descending}}}}}};
+		Shown shown(affresco::Screen::fromString(document.dump(), {}));
+		REQUIRE(shown.screen.setLens(records, "lens.board", json::object()));
+		shown.settle();
+		const auto above = [&shown](std::string_view title) {
+			const affresco::Label* label = shown.labelled(title);
+			REQUIRE(label != nullptr);
+			return label->frame().top;
+		};
+		CHECK(above("Live") < above("Small"));
+		CHECK(above("fast") < above("Small"));
+		CHECK(above("Open") < above("Small"));
+	}
+	document["state"] = {{"lensBoard", {{"sort", {{"column", "title"}, {"descending", false}}}}}};
+	Shown shown(affresco::Screen::fromString(document.dump(), {}));
+	REQUIRE(shown.screen.setLens(records, "lens.board", json::object()));
+	shown.settle();
+	const affresco::Label* fast = shown.labelled("fast");
+	const affresco::Label* live = shown.labelled("Live");
+	REQUIRE(fast != nullptr);
+	REQUIRE(live != nullptr);
+	CHECK(fast->frame().top < live->frame().top); // f before L, whatever their case
+}
+
+TEST_CASE("lenses wider: a table over 10,000 records shows, filters and sorts them all") {
+	json document = json::parse(recordsScreen());
+	json seed = json::array();
+	for(int i = 0; i < 10000; ++i)
+		seed.push_back({{"id", "r" + std::to_string(i)},
+		                {"title", "Record " + std::to_string(i)},
+		                {"points", 10000 - i},
+		                {"status", "todo"},
+		                {"due", "2026-12-01"}});
+	document["models"]["tasks"]["seed"] = std::move(seed);
+	document["state"] = {{"lensTable", {{"filter", "record 999"}, {"sort", {{"column", "points"}}}}}};
+	Shown shown(affresco::Screen::fromString(document.dump(), {}));
+	REQUIRE(shown.screen.setLens(records, "lens.table", json::object()));
+	shown.settle();
+	const std::vector<affresco::TableView*> tables = shown.all<affresco::TableView>();
+	REQUIRE(tables.size() == 1U);
+	const std::vector<std::string> titles = titlesOf(*tables.front());
+	REQUIRE(titles.size() == 11U); // 999 and 9990 to 9999
+	CHECK(titles.front() == "Record 9999");
+	CHECK(titles.back() == "Record 999");
+}

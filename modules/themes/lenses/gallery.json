@@ -23,7 +23,7 @@
 					"fields": "{{filter(distinct(flat(map(slice(items, 0, 200), map(filter(entries(it), type(it.value) != 'list' && type(it.value) != 'object'), it.key)))), !contains(['__identity', '__writable', '__group', '__row'], it))}}",
 					"sortBy": "{{contains(fields, view.sort.column) ? view.sort.column : null}}",
 					"down": "{{view.sort.descending == true}}",
-					"ordered": "{{sortBy == null ? kept : down ? sort(kept, it[sortBy], 'desc') : sort(kept, it[sortBy])}}",
+					"ordered": "{{sortBy == null ? kept : concat(sort(filter(kept, it[sortBy] != null), type(it[sortBy]) == 'string' ? lower(it[sortBy]) : it[sortBy], down ? 'desc' : 'asc'), filter(kept, it[sortBy] == null))}}",
 					"words": "{{labels[split(locale ?? 'en', '-')[0]] ?? labels.en}}",
 					"roles": "{{merge({title: null, description: null, date: null, start: null, end: null, status: null, priority: null, person: null, place: null, image: null, amount: null, progress: null, tags: null, reference: null}, map ?? {})}}",
 					"imageField": "{{roles.image ?? 'image'}}",

@@ -9,6 +9,7 @@
 #include <array>
 #include <cctype>
 #include <cstdint>
+#include <functional>
 #include <iterator>
 #include <string_view>
 #include <system_error>
@@ -352,6 +353,7 @@ struct Lenses::State {
 	affresco::Connection scrolls = 0;        ///< The window's scrolls, which move what the mark is over.
 	affresco::Connection resizes = 0;        ///< The window's sizes, which move it too.
 	std::uint64_t choice = 0;                ///< The chooser open, or 0.
+	std::size_t chosenOver = 0;              ///< The document the chooser opened over, hashed (writtenNow()).
 	std::uint64_t timer = 0;                 ///< The mark's wait, or 0.
 	std::uint64_t mark = 0;                  ///< The mark shown, or 0.
 	affresco::Rect markArea{};               ///< Where the mark's collection is, while it shows.
@@ -363,6 +365,10 @@ struct Lenses::State {
 	/// @param over The panel, or nullptr.
 	/// @return Whether it opened.
 	bool open(const affresco::Panel* over);
+	/// The document as written now, hashed: a revision or an undo that lands while the chooser is open changes it,
+	/// and may move the collection's address to another node.
+	/// @return The hash.
+	[[nodiscard]] std::size_t writtenNow() const { return std::hash<std::string>{}(screen.documentJson()); }
 	/// Opens the chooser on its shortcut, Mod+Shift+L.
 	/// @param event The key.
 	void key(const affresco::KeyEvent& event);
@@ -390,12 +396,15 @@ bool Lenses::State::open(const affresco::Panel* over) {
 	offer.options.area = collection->panel->screenBounds();
 	hideMark();
 	rested = nullptr; // once it closes, the mark waits for the pointer again
+	chosenOver = writtenNow();
 	affresco::ChooseOptions options = offer.options;
 	choice = window.choose(std::move(options), [weak = self, offer = std::move(offer)](affresco::ChooseResult result) {
 		const std::shared_ptr<State> state = weak.lock();
 		if(!state) return;
 		state->choice = 0;
-		if(result.closed) return;
+		// The address names a place in the document: once the document changed, it may name another list, or the
+		// shape the offer was made for may be gone. The person chooses again, over the list as it is now
+		if(result.closed || state->writtenNow() != state->chosenOver) return;
 		const LensChoice chosen = choiceOf(offer, result);
 		state->screen.setLens(chosen.address, chosen.lens, chosen.mapping);
 	});

@@ -447,3 +447,53 @@ TEST_CASE("lenses: an oversized, malformed or overfull file is refused whole") {
 	CHECK_FALSE(host::loadLenses(file).has_value()); // a link isn't followed
 #endif
 }
+
+TEST_CASE("lenses: a choice made after the document changed under the chooser lands on no list") {
+	// Lists side by side: a list put in front of them moves each to the next one's address
+	const std::string items = R"([{"id": "1", "name": "One", "due": "2026-12-01"},
+		{"id": "2", "name": "Two", "due": "2026-12-02"}])";
+	const auto column = [](const std::string& id, const std::string& in) {
+		return R"({ "id": ")" + id + R"(", "type": "column", "width": 120, "height": 100, "children": [
+			{ "repeat": { "for": "item", "in": ")" +
+		       in + R"(", "key": "id" }, "type": "label", "text": "{{item.name}}", "height": 20 } ] })";
+	};
+	affresco::Application app({nullptr, true});
+	Screen screen = Screen::fromString(
+	    R"({ "format": "affrescoui-screen", "version": 2, "state": { "first": )" + items + R"(, "second": )" + items +
+	        R"( }, "window": { "title": "t", "width": 400, "height": 300 },
+		"root": { "id": "root", "type": "row", "children": [ )" +
+	        column("first", "state.first") + ", " + column("second", "state.second") + " ] } }",
+	    {});
+	affresco::Window& window = screen.createWindow(app);
+	const host::Lenses lenses(
+	    screen, window, [&screen](const Panel& panel) { return screen.collectionAt(panel); }, {}, false);
+	window.render();
+	const Panel* first = window.root().findById("first");
+	REQUIRE(first != nullptr);
+	REQUIRE(!first->children().empty());
+
+	window.routeMouseMove(centre(*first->children().front()));
+	type(window, Key::L, commandShift);
+	REQUIRE(window.choosing());
+	std::string error;
+	REQUIRE(screen.applyRevision(R"({"author": "peer", "message": "a list in front", "patch": [{"op": "add",
+		"path": "/root/children/0", "value": )" +
+	                                 column("third", "state.second") + "}]}",
+	                             &error));
+	window.render();
+	REQUIRE(window.choosing()); // still open: the lens the person picks is for the list as it was
+	type(window, Key::Right);
+	type(window, Key::Enter);
+	window.render(); // the choice is told once its event is delivered
+	CHECK_FALSE(window.choosing());
+	CHECK(screen.lenses().empty()); // never the list that now has the address the chooser was opened for
+
+	// Chosen again, over the list as it is now, the same keys give it the lens
+	window.routeMouseMove(centre(*first->children().front()));
+	type(window, Key::L, commandShift);
+	REQUIRE(window.choosing());
+	type(window, Key::Right);
+	type(window, Key::Enter);
+	window.render();
+	CHECK(screen.lenses().size() == 1);
+}

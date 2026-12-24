@@ -61,7 +61,8 @@ from one picture to the next (a table's rows aren't nodes: its items' ids are th
 calls no service, connection or native, and declares `onSet` in `runsActions`, so the control scan holds its uses to it.
 Each one draws `lensHeader` (`lenses/header.json`) above its items: a text field that keeps only the items with a
 field holding the text (ignoring case), "N of M" while it hides some, and a chip that sorts them by any field, an arrow
-turning the order (the table sorts by its column headers instead). A lens whose room is written under 120 pixels
+turning the order (the table sorts by its column headers instead). Texts sort ignoring case, numbers before texts,
+and the items missing the field come last whichever way the order turns. A lens whose room is written under 120 pixels
 high (the node holding it says `height`, a strip of tabs or tiles) is told `short` and leaves the header out, filtering
 nothing: its items need the room.
 
