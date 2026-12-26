@@ -38,9 +38,14 @@ void Events::mouseButton(Panel& panel, const MouseButtonEvent& event) {
 		if(event.action != affresco::Action::Release || !panel.bounds().contains(at)) return;
 		// The item under the pointer (a tab, a row), as a drag from there would carry it
 		json fields = {{"type", "contextMenu"}};
-		if(const DragHooks* hooks = dragHooks(engine_.reconciler.recordOf(&panel)); hooks && hooks->data)
-			if(json data = hooks->data(panel, at); !data.is_null()) fields["data"] = std::move(data);
-		bubble(panel, "onContextMenu", std::move(fields), &at);
+		MarkedParts parts; // of the panel that shows it, whichever handles the event
+		const Record* const record = engine_.reconciler.recordOf(&panel);
+		if(const DragHooks* hooks = dragHooks(record); hooks && hooks->data)
+			if(json data = hooks->data(panel, at); !data.is_null()) {
+				fields["data"] = std::move(data);
+				parts = partsOf(panel, *record, fields);
+			}
+		bubble(panel, "onContextMenu", std::move(fields), &at, parts);
 		return;
 	}
 	if(event.button != MouseButton::Left) return;
@@ -81,6 +86,7 @@ void Events::dropped(const Press& ended, Vec2 at) {
 		hooks->dropAt(*over, nullptr);
 		if(own) return;
 	}
+	MarkedParts parts = partsOf(*over, *target, drop); // what the target gave; the data is the source's
 	drop["data"] = ended.data;
 	if(landing.flick) { // where the pointer let go; x and y are where it landed
 		const Vec2 released = over->toLocal(window->pointer()).value_or(at);
@@ -88,7 +94,6 @@ void Events::dropped(const Press& ended, Vec2 at) {
 		drop["at"] = {{"x", released.x}, {"y", released.y}};
 	}
 	addModifiers(drop);
-	MarkedParts parts = partsOf(*over, *target, drop);
 	addParts(parts, ended.parts, "/data");
 	fire(*over, "onDrop", drop, parts);
 }

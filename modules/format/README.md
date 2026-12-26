@@ -137,8 +137,11 @@ of what they were given (`Scope::marks`), and what a step writes is marked when 
 from none takes the mark off. A step asks for a value that decides with `Running::deciding()`, or
 `Running::decidingTarget()` for a place, which refuse a marked one: **every new step that runs something by name, or
 reaches something, does so.** A service's method says which of its arguments are names (`MethodSpec::names`; all of them
-by default). What only chooses (a condition, a key, the earlier operands of `&&`, `||` and `??`) marks nothing. Until the
-first mark nothing is traced.
+by default). What only chooses (a condition, a key, the earlier operands of `&&`, `||` and `??`) marks nothing, except
+the member a key makes: its name is the device's (`DeviceMarks::placed()`, which `Running::target()` and
+`DocumentContext::writtenPlace()` call: every write of the state gets its place from one of them). An event's fields
+count as what the panel shows unless `EventMarks.cpp` names them as the person's gesture. Until the first mark nothing
+is traced.
 
 ## Morph keys and causes
 

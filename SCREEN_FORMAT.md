@@ -1966,9 +1966,16 @@ what is reached, whoever acts: the person's press, a key, a timer, `onLoad`. A s
   request's body, a message, the text or pattern searched;
 - what a host's own function (`call`) is given, a change of the app (`patch`), text run as a program or typed into a
   terminal, the file of an `importCsv`, the key of a `press` or the command of an `edit`;
-- the place `listen` writes to, or its language.
+- the place `listen` writes to, or its language, and the name a `propose` step proposes in (`as`).
 
-The desktop's own value written over it, by a step or by typing, ends that; an undo doesn't.
+The desktop's own value written over it, by a step or by typing, ends that; an undo doesn't. A member's key is a word
+too: a member a device added, or that the app makes at a key a device wrote (`state.boxes[state.word]`), is a device's
+with its key, and stays so when the app writes there by such a key again. In a program, all the keys of a map that holds
+something of a device's count as a device's. So does all of a record with such a field, once a migration changed its
+collection. What an event carries of a row (`event.data`, `event.id`) is whose the row's is.
+
+A change of the app that a device proposed is different: accepting it is the person's decision, so from then on what it
+says is the app's own, its actions and first values as well. What the state and the records held stays whose it was.
 
 What a device wrote may still *choose* among what the app wrote: an `if` step or a program's `if`, a condition
 (`c ? a : b`), a key (`state.feeds[state.wanted]`), what comes before the last of `&&`, `||` and `??`. And these steps

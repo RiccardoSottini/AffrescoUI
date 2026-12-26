@@ -12,11 +12,16 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <set>
 #include <string>
 #include <string_view>
+
+namespace affresco::data {
+struct FollowReport;
+} // namespace affresco::data
 
 namespace affresco::format {
 
@@ -92,6 +97,20 @@ public:
 	/// @param parts The marked parts of what it holds now; empty takes its marks off.
 	/// @return Whether a mark went, or came.
 	bool wrote(const std::string& place, const MarkedParts& parts);
+	/// The place a path leads to, about to be written. A member that isn't there yet and that another device's words
+	/// name on the way is kept as named by them: its key is theirs, so it is marked whatever is written there. So is a
+	/// place already marked that they lead to.
+	/// @param find Works the place out; called again to tell what it read.
+	/// @return The place.
+	[[nodiscard]] json::json_pointer placed(const std::function<json::json_pointer()>& find);
+	/// Whether a place lies at or in a member another device's words named (placed()).
+	/// @param place The place.
+	/// @return It.
+	[[nodiscard]] bool named(std::string_view place) const;
+	/// Marks a place if another device's words named it, after a write there that failed: what lies on the way may be
+	/// made.
+	/// @param place The place.
+	void keepNamed(const std::string& place);
 	/// Marks a place whole.
 	/// @param place The place.
 	void mark(const std::string& place);
@@ -122,6 +141,10 @@ public:
 	void addMarks(const json& marks);
 	/// Writes the records' marks to their store, if they changed.
 	void keepRecords();
+	/// Records were changed to fit another version of their models: a field may have gone into any other, so those
+	/// with a marked one are marked whole.
+	/// @param report What happened.
+	void migrated(const data::FollowReport& report);
 	/// Reads the records' marks from their store, which was just set.
 	void readRecords();
 
@@ -192,6 +215,7 @@ private:
 	Places marks_;                ///< The marked places.
 	Places recent_;               ///< Those that went or moved since the last update ended.
 	Places past_;                 ///< Those that went: what held them may come back (restored()).
+	Places named_;                ///< Members other devices' words named (placed()).
 	std::optional<Places> main_;  ///< Main's marks, while another version is shown.
 	bool active_ = false;         ///< See active().
 	bool recordsChanged_ = false; ///< The records' marks aren't those of their store.

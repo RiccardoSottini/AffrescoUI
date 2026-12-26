@@ -209,8 +209,8 @@ struct AudioPlayers::Impl {
 		                    {"underruns", player.underruns},
 		                    {"error", player.error ? json(*player.error) : json(nullptr)}};
 		try {
-			const json::json_pointer pointer = statePointer(player.spec["into"].get<std::string>(),
-			                                                runtime.document.context(Scope{}, emptyObject()), at);
+			const json::json_pointer pointer =
+			    runtime.document.writtenPlace(player.spec["into"].get<std::string>(), Scope{}, at);
 			json& placed = statePlace(runtime.versions.state(), pointer, at) = state;
 			if(player.spec.contains("bands")) placed["spectrum"] = spectrumOf(player);
 			runtime.document.markStateChanged(pointer);

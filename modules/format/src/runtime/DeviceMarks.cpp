@@ -358,7 +358,41 @@ void DeviceMarks::mark(const std::string& place) {
 	note(place);
 }
 
-bool DeviceMarks::wrote(const std::string& place, const MarkedParts& parts) {
+json::json_pointer DeviceMarks::placed(const std::function<json::json_pointer()>& find) {
+	json::json_pointer place = find();
+	if(!active_) return place;
+	MarkedReads reads{.marks = this, .choices = true};
+	{
+		const DocumentContext::MarkedScope apart(engine_.document, nullptr); // a choice says nothing of what is written
+		const DocumentContext::MarkedScope scope(engine_.document, &reads);
+		static_cast<void>(find());
+	}
+	if(!reads.any) return place;
+	const json& state = engine_.versions.state();
+	if(findInState(state, place)) {
+		if(!parts(place.to_string()).empty()) add(named_, place.to_string());
+		return place;
+	}
+	json::json_pointer made = place; // the first member on the way that isn't there
+	while(made.parent_pointer() != json::json_pointer() && !findInState(state, made.parent_pointer()))
+		made = made.parent_pointer();
+	add(named_, made.to_string());
+	return place;
+}
+
+bool DeviceMarks::named(std::string_view place) const {
+	if(named_.empty()) return false;
+	for(std::size_t end = place.size(); end != 0 && end != std::string_view::npos; end = place.rfind('/', end - 1))
+		if(named_.contains(place.substr(0, end))) return true;
+	return false;
+}
+
+void DeviceMarks::keepNamed(const std::string& place) {
+	if(named(place)) mark(place);
+}
+
+bool DeviceMarks::wrote(const std::string& place, const MarkedParts& written) {
+	const MarkedParts parts = named(place) ? MarkedParts{std::string()} : written;
 	if(parts.empty()) split(place);
 	const Places gone = take(marks_, place);
 	for(const std::string& old : gone) {
@@ -497,6 +531,24 @@ void DeviceMarks::keepRecords() {
 	if(!std::exchange(recordsChanged_, false)) return;
 	const Places& marks = main_ ? *main_ : marks_;
 	engine_.data.mainStore().keep("deviceMarks", {{"marks", listOf(marks, true)}, {"past", listOf(past_, true)}});
+}
+
+void DeviceMarks::migrated(const data::FollowReport& report) {
+	if(!active_) return;
+	for(const data::CollectionReport& one : report.collections) {
+		if(one.from == one.to) continue;
+		const std::string collection = recordPlace(one.collection, {}); // with the '/' the ids follow
+		for(Places* places : {&marks_, &recent_, &past_}) {
+			Places whole;
+			for(auto it = places->lower_bound(collection); it != places->end() && it->starts_with(collection); ++it)
+				whole.insert(it->substr(0, it->find('/', collection.size())));
+			for(const std::string& record : whole) {
+				take(*places, record);
+				places->insert(record);
+			}
+		}
+		note(collection);
+	}
 }
 
 void DeviceMarks::readRecords() {

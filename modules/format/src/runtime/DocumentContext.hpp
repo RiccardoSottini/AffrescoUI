@@ -243,6 +243,14 @@ public:
 
 	/* What came from another device */
 
+	/// The state place a node's or a definition's path leads to, about to be written (DeviceMarks::placed()).
+	/// @param path The path.
+	/// @param locals The variables it may use.
+	/// @param where Its place, for errors.
+	/// @return The pointer into the state.
+	[[nodiscard]] json::json_pointer writtenPlace(std::string_view path, const Scope& locals,
+	                                              const std::string& where) const;
+
 	/// Has every value evaluated while it lives tell what it reads of what another device wrote (MarkedReads). An
 	/// enclosing scope is told whether any was read, once this ends.
 	class MarkedScope {

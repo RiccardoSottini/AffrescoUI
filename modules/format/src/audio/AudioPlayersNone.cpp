@@ -40,10 +40,10 @@ std::optional<std::string> AudioPlayers::run(const std::string& name, const std:
 	const auto sounds = document.find("audio");
 	if(sounds != document.end() && sounds->contains(name) && (*sounds)[name].contains("into")) {
 		const std::string at = "audio." + name + ".into";
-		const json::json_pointer pointer = statePointer((*sounds)[name]["into"].get<std::string>(),
-		                                                impl_->runtime.document.context(Scope{}, emptyObject()), at);
-		statePlace(impl_->runtime.versions.state(), pointer, at) = {{"status", "error"}, {"playing", false},
-		                                                             {"error", problem}};
+		const json::json_pointer pointer =
+		    impl_->runtime.document.writtenPlace((*sounds)[name]["into"].get<std::string>(), Scope{}, at);
+		statePlace(impl_->runtime.versions.state(), pointer,
+		           at) = {{"status", "error"}, {"playing", false}, {"error", problem}};
 		impl_->runtime.document.markStateChanged(pointer);
 		impl_->runtime.reconciler.requestStateUpdate();
 	}

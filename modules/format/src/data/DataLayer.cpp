@@ -147,7 +147,7 @@ void DataLayer::setStore(data::Store* store, const json* oldState) {
 	std::unique_ptr<data::Store> own = store ? nullptr : std::make_unique<data::Store>();
 	data::Store& next = store ? *store : *own;
 	next.setEvaluator(evaluate);
-	(void)next.follow(sectionOf(engine_.versions.document(), "models"), "app", oldState);
+	const data::FollowReport followed = next.follow(sectionOf(engine_.versions.document(), "models"), "app", oldState);
 	preview_.reset();
 	store_ = &next;
 	watch(next); // before the old store goes: it disconnects from it
@@ -155,6 +155,7 @@ void DataLayer::setStore(data::Store* store, const json* oldState) {
 	++storeVersion_;
 	recordsChanged({}); // every record may differ
 	engine_.deviceWrites.marks().readRecords();
+	engine_.deviceWrites.marks().migrated(followed);
 }
 
 void DataLayer::groupEvent() {
@@ -176,12 +177,14 @@ void DataLayer::follow() {
 		if(!store_->differs(models)) return; // the proposal leaves the models alone: the store itself
 		std::unique_ptr<data::Store> copy = store_->copy();
 		copy->setEvaluator(evaluate);
-		(void)copy->follow(models, "preview"); // refused: the preview is, and the store is untouched
+		// Refused: the preview is, and the store is untouched
+		engine_.deviceWrites.marks().migrated(copy->follow(models, "preview"));
 		preview_ = std::move(copy);
 		watch(*preview_);
 		return;
 	}
-	if(store_->differs(models)) (void)store_->follow(models, engine_.versions.head().author);
+	if(store_->differs(models))
+		engine_.deviceWrites.marks().migrated(store_->follow(models, engine_.versions.head().author));
 }
 
 void DataLayer::documentChanged() {

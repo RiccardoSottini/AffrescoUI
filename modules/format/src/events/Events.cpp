@@ -195,8 +195,7 @@ Connection Events::hookCaret(Panel& panel) {
 		try {
 			const DocumentContext::BudgetScope budget(engine_.document); // the path may hold expressions
 			const std::string where = record->path + ".caret";
-			const json::json_pointer pointer =
-			    format::statePointer(*record->caret, engine_.document.context(*record->locals, json::object()), where);
+			const json::json_pointer pointer = engine_.document.writtenPlace(*record->caret, *record->locals, where);
 			json written = {
 			    {"line", caret.line + 1}, {"column", caret.column + 1}, {"selected", editor->selectedLength()}};
 			if(editor->finding()) written["matches"] = editor->matchCount();
@@ -218,8 +217,7 @@ Connection Events::hookView(Panel& panel) {
 		try {
 			const DocumentContext::BudgetScope budget(engine_.document); // the path may hold expressions
 			const std::string where = record->path + ".viewport";
-			const json::json_pointer pointer =
-			    format::statePointer(*record->view, engine_.document.context(*record->locals, json::object()), where);
+			const json::json_pointer pointer = engine_.document.writtenPlace(*record->view, *record->locals, where);
 			statePlace(engine_.versions.state(), pointer, where) = json{{"first", view.first},
 			                                                            {"last", view.last},
 			                                                            {"rows", view.rows},
@@ -315,9 +313,7 @@ void Events::valueChanged(Panel& panel, const json& value) {
 			const std::optional<json::json_pointer> setting = settingPointer(document, *record->bind, where);
 			if(setting) checkSettingValue(document, setting->back(), &value, where); // "bind": "settings.x"
 			const json::json_pointer pointer =
-			    setting ? *setting
-				        : format::statePointer(*record->bind, engine_.document.context(*record->locals, json::object()),
-				                               where);
+			    setting ? *setting : engine_.document.writtenPlace(*record->bind, *record->locals, where);
 			json& place = statePlace(engine_.versions.state(), pointer, where);
 			if(typed && !setting) engine_.programs.noteTyped(pointer.to_string(), place, value);
 			place = value;
@@ -394,7 +390,7 @@ void Events::keepModifiers(const KeyEvent& event) noexcept {
 	else modifiers_.bits |= bit;
 }
 
-bool Events::bubble(Panel& from, std::string_view handler, json event, const Vec2* position) {
+bool Events::bubble(Panel& from, std::string_view handler, json event, const Vec2* position, const MarkedParts& parts) {
 	Panel* target = handlerOwner(&from, handler);
 	if(!target) return false;
 	if(position) {
@@ -403,7 +399,8 @@ bool Events::bubble(Panel& from, std::string_view handler, json event, const Vec
 		event = std::move(fields);
 	}
 	if(position || event.value("type", "") == "scroll") addModifiers(event);
-	fire(*target, handler, event);
+	if(parts.empty()) fire(*target, handler, event);
+	else fire(*target, handler, event, parts);
 	return true;
 }
 

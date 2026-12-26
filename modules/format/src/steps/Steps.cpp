@@ -112,6 +112,10 @@ void Running::store(const char* key, const json& result, const MarkedParts& part
 }
 
 json::json_pointer Running::target(const char* key) const {
+	return steps.engine().deviceWrites.marks().placed([&] { return place(key); });
+}
+
+json::json_pointer Running::place(const char* key) const {
 	const std::string at = where + "." + key;
 	const Context context = steps.engine().document.context(locals, event);
 	// A computed place, e.g. {"toggle": "{{open}}"} in a component given "state.menuOpen"
@@ -126,9 +130,9 @@ json::json_pointer Running::decidingTarget(const char* key) const {
 	if(!document.marked()) return target(key);
 	MarkedReads reads{.marks = document.marked()->marks, .choices = true};
 	const DocumentContext::MarkedScope scope(document, &reads);
-	json::json_pointer place = target(key);
+	json::json_pointer found = place(key);
 	if(reads.any) fail(where + "." + key, "notAllowed: " + markedProblem({std::string()}));
-	return place;
+	return found;
 }
 
 json Running::list(const json& source, const std::string& at) const {

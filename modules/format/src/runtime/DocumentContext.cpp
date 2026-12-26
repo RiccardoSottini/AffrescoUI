@@ -243,6 +243,12 @@ void DocumentContext::reviewChanged() {
 	markVariableChanged("peers");
 }
 
+json::json_pointer DocumentContext::writtenPlace(std::string_view path, const Scope& locals,
+                                                 const std::string& where) const {
+	return engine_.deviceWrites.marks().placed(
+	    [&] { return statePointer(path, context(locals, emptyObject()), where); });
+}
+
 // NOLINTNEXTLINE(bugprone-exception-escape): it only throws if memory runs out, which ends the program anyway
 void DocumentContext::noteWrite(std::string_view place) noexcept {
 	engine_.mirror.wrote(place);

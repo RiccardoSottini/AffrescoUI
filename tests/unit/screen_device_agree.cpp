@@ -5,12 +5,18 @@
 #include "DevicePair.hpp"
 #include "Helpers.hpp"
 
+#include "affresco/core/Log.hpp"
+
 #include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <random>
+#include <set>
 #include <string>
+#include <string_view>
+#include <type_traits>
 #include <vector>
 
 using affresco::json;
@@ -24,8 +30,8 @@ json shelf() {
 	return json::parse(R"json({
 		"format": "affrescoui-screen",
 		"version": 2,
-		"state": { "items": ["a", "b", "c"], "settings": { "theme": "light", "size": 3 }, "count": 0, "filter": "all", "seen": 0 },
-		"persist": ["state.items", "state.settings", "state.count"],
+		"state": { "items": ["a", "b", "c"], "settings": { "theme": "light", "size": 3 }, "count": 0, "tags": {}, "filter": "all", "seen": 0 },
+		"persist": ["state.items", "state.settings", "state.count", "state.tags"],
 		"models": {
 			"cards": { "version": 1, "fields": { "title": { "type": "string", "required": true },
 			                                     "stars": { "type": "integer", "default": 0 },
@@ -37,6 +43,9 @@ json shelf() {
 			"item": [{ "set": "state.items[event.at]", "to": "{{event.to}}" }],
 			"push": [{ "push": "state.items", "value": "{{event.to}}" }],
 			"pop": [{ "set": "state.items", "to": "{{slice(state.items, 1)}}" }],
+			"tag": [{ "set": "state.tags[event.to]", "to": "{{event.to}}" }],
+			"retag": [{ "set": "state.tags[state.items[length(state.items) - 1]]", "to": 1 }],
+			"runTag": [{ "run": "{{state.tags[event.key]}}" }],
 			"size": [{ "set": "state.settings.size", "to": "{{event.to}}" }],
 			"theme": [{ "set": "state.settings.theme", "to": "{{event.to}}" }],
 			"filter": [{ "set": "state.filter", "to": "{{event.to}}" }],
@@ -59,7 +68,9 @@ json shelf() {
 /// @return It.
 json sharedOf(affresco::Screen& screen) {
 	const json state = json::parse(screen.stateJson());
-	json all = {state["items"], state["settings"], state["count"]};
+	// Two devices may have added the tags in another order: a map's members have none that is shared
+	const auto tags = state["tags"].get<std::map<std::string, json>>();
+	json all = {state["items"], state["settings"], state["count"], json(tags)};
 	for(const char* collection : {"cards", "folders"})
 		for(const affresco::data::PlacedRecord& record : screen.data().placedAfter(collection, 0, 1000))
 			all.push_back({record.record.id, record.record.fields, record.record.created});
@@ -315,9 +326,25 @@ public:
 		CHECK(tablet.why() == "");
 		CHECK(sharedOf(phone.screen()) == sharedOf(home.screen));
 		CHECK(sharedOf(tablet.screen()) == sharedOf(home.screen));
+		namedByDevices();
 	}
 
 private:
+	/// Checks that a tag named by a device's word is a device's at the home, whoever wrote it there.
+	void namedByDevices() {
+		std::string logged;
+		affresco::setLogSink([&logged](affresco::LogLevel, std::string_view line) { logged += line; });
+		const json tags = home.state()["tags"];
+		for(const auto& [tag, unused] : tags.items()) {
+			if(!said_.contains(tag)) continue;
+			CAPTURE(tag);
+			logged.clear();
+			home.run("runTag", {{"key", tag}});
+			CHECK(logged.contains("another device wrote"));
+		}
+		affresco::setLogSink(nullptr);
+	}
+
 	/// A number below another.
 	/// @param below The other.
 	/// @return It.
@@ -328,10 +355,27 @@ private:
 	/// @return It.
 	[[nodiscard]] const char* idOf(const Device& device) const { return &device == &phone ? "phone" : "tablet"; }
 
+	/// The person of a screen adds a tag, by their word or by the last item's.
+	/// @param at The home or a device.
+	/// @param text The word.
+	template <typename Place> void tag(Place& at, const std::string& text) {
+		if(next(3) == 0) at.run("tag", {{"to", text}});
+		else if(!at.state()["items"].empty()) at.run("retag");
+	}
+
 	/// The person of a screen does something.
 	/// @param at The home or a device.
 	template <typename Place> void act(Place& at) {
 		const std::string text = "t" + std::to_string(++done_);
+		if constexpr(std::is_same_v<Place, Device>) said_.insert(text);
+		if(next(4) == 0) tag(at, text);
+		else change(at, text);
+	}
+
+	/// The person of a screen changes something.
+	/// @param at The home or a device.
+	/// @param text What they say.
+	template <typename Place> void change(Place& at, const std::string& text) {
 		const json items = at.state()["items"];
 		std::vector<std::string> cards;
 		for(const auto& card : screenOf(at).data().placedAfter("cards", 0, 100)) cards.push_back(card.record.id);
@@ -382,8 +426,9 @@ private:
 	/// @return It.
 	static affresco::Screen& screenOf(Device& at) { return at.screen(); }
 
-	std::mt19937 random_; ///< Decides.
-	int done_ = 0;        ///< Things done, to tell them apart.
+	std::mt19937 random_;        ///< Decides.
+	int done_ = 0;               ///< Things done, to tell them apart.
+	std::set<std::string> said_; ///< The words of the devices' people.
 
 public:
 	Home home{shelf().dump()};     ///< The home.

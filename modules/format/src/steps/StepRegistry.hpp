@@ -75,6 +75,10 @@ struct Running {
 	/// @param key The key holding the path.
 	/// @return The pointer into the state.
 	[[nodiscard]] json::json_pointer target(const char* key) const;
+	/// As target(), for a place that isn't written: which of its keys another device's words name isn't kept.
+	/// @param key The key holding the path.
+	/// @return The pointer into the state.
+	[[nodiscard]] json::json_pointer place(const char* key) const;
 	/// As target(), for a place that decides where the person's own input goes: nothing another device wrote may lead
 	/// there, not even as a key or an index on the way.
 	/// @param key The key holding the path.

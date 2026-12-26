@@ -291,7 +291,7 @@ void proposeStep(const Running& s) {
 	Engine& engine = s.steps.engine();
 	if(!engine.programs.hasProgram()) fail(s.where, "this screen has no program, so there is nothing to propose to");
 	const json value = s.value("propose");
-	const std::string name = s.step.contains("as") ? string(s.value("as"), s.where + ".as") : "file";
+	const std::string name = s.step.contains("as") ? string(s.deciding("as"), s.where + ".as") : "file";
 	const std::string file =
 	    s.step.contains("file") ? string(s.value("file"), s.where + ".file") : std::string(Programs::defaultFile);
 	const json& source = engine.versions.sourceDocument();

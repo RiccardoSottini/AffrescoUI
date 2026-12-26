@@ -284,8 +284,10 @@ private:
 	/// @param handler E.g. "onClick".
 	/// @param event The event (pointer events get left/top/width/height relative to the handling panel).
 	/// @param position The pointer, for pointer events (else nullptr).
+	/// @param parts Which parts of it another device wrote, when the panel it happened on gave any (partsOf()).
 	/// @return true if someone handled it.
-	bool bubble(Panel& from, std::string_view handler, json event, const Vec2* position = nullptr);
+	bool bubble(Panel& from, std::string_view handler, json event, const Vec2* position = nullptr,
+	            const MarkedParts& parts = {});
 	/// A pointer event's fields: where, in the window and in a panel.
 	/// @param type The event type.
 	/// @param panel The handling panel.

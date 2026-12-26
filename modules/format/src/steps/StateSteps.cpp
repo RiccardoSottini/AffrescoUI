@@ -291,7 +291,7 @@ bool markWritten(const Running& s, const Written& written, bool elsewhere) {
 	if(!marks.active() || written.list == ListChange::Kind::Removed) return false;
 	std::string place = written.pointer.to_string();
 	if(s.step.contains("push")) place += "/" + std::to_string(written.index);
-	MarkedParts parts = elsewhere ? MarkedParts{std::string()} : written.parts;
+	MarkedParts parts = elsewhere || marks.named(place) ? MarkedParts{std::string()} : written.parts;
 	if(written.adds) addParts(parts, marks.parts(place));
 	return parts != marks.parts(place) && marks.wrote(place, parts);
 }
@@ -308,13 +308,15 @@ std::optional<bool> runStateStep(const Running& s) {
 	const json before = settings && state.contains("settings") ? state["settings"] : json::object();
 
 	// A write that fails may have made the places on its way first (a list grown with nulls, a member added)
-	const json::json_pointer made = createdPlace(state, s.target(key));
+	const json::json_pointer place = s.target(key);
+	const json::json_pointer made = createdPlace(state, place);
 	const bool elsewhere = !s.told().empty();
 	const DocumentContext::OwnMarks own(engine.document);
 	Written written;
 	try {
 		written = writeStep(s, key, state);
 	} catch(const DocumentError&) {
+		engine.deviceWrites.marks().keepNamed(place.to_string());
 		engine.document.markStateChanged(made);
 		throw;
 	}

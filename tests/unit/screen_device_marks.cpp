@@ -527,3 +527,227 @@ TEST_CASE("devices, marks: they move with a list's items, split where a part is 
 	CHECK(marks.parts("/whole") == affresco::format::MarkedParts{""});
 	CHECK(marks.parts("/name").empty());
 }
+
+TEST_CASE("devices, marks: a row's own data in an event is a device's when its name is, whoever handles the event") {
+	const auto rightClick = [](Served& served) {
+		served.window->routeMouseMove({20, 20});
+		for(const auto action : {affresco::Action::Press, affresco::Action::Release})
+			served.window->routeMouseButton({affresco::MouseButton::Right, action, {}, {20, 20}});
+		served.run();
+	};
+	const json handler = json::parse(R"json([{ "run": "{{event.data.id}}" }])json");
+	for(const bool parent : {false, true}) {
+		CAPTURE(parent);
+		json document = app();
+		json tabs = json::parse(R"json({ "type": "tabs", "id": "tabs", "width": 300, "height": 32,
+			"tabs": "{{map(state.items, { id: it.command, title: it.title })}}" })json");
+		(parent ? document["root"] : tabs)["onContextMenu"] = handler;
+		document["root"]["children"] = {tabs};
+		Served served(document);
+		rightClick(served);
+		CHECK(served.state()["ran"] == "hello");
+		CHECK(served.write(change("/items/0/command", "other")) == "taken");
+		rightClick(served);
+		CHECK(served.refused());
+		CHECK(served.state()["ran"] == "hello");
+	}
+}
+
+TEST_CASE("devices, marks: a member named by a device's word is a device's, whoever makes it") {
+	json document = app();
+	document["state"]["boxes"] = json::object({{"hello", 1}});
+	document["state"]["word"] = "hello";
+	document["state"]["draft"] = "";
+	for(const char* place : {"state.boxes", "state.word"}) document["persist"].push_back(place);
+	document["actions"].update(json::parse(R"json({
+		"make": [{ "set": "state.boxes[state.word]", "to": 1 }],
+		"deep": [{ "set": "state.boxes[state.word].in.it", "to": 1 }],
+		"broken": [{ "increment": "state.boxes[state.word].in", "by": "none" }],
+		"copyTo": [{ "ask": "What?", "into": "state.boxes[state.word]" }],
+		"last": [{ "run": "{{keys(state.boxes)[length(state.boxes) - 1]}}" }],
+		"member": [{ "run": "{{state.boxes.hello == 1 ? 'hello' : 'other'}}" }]
+	})json"));
+	for(const char* how : {"make", "deep", "copyTo"}) {
+		CAPTURE(how);
+		Served served(document);
+		served.act("make"); // the app's own word
+		served.act("last");
+		CHECK_FALSE(served.refused());
+		CHECK(served.state()["ran"] == "hello");
+		CHECK(served.write(change("/word", "other")) == "taken");
+		served.act("make"); // it only chooses among what is there, or makes what a device named
+		served.act("make"); // and again
+		served.act(how);
+		REQUIRE(served.state()["boxes"].contains("other"));
+		static_cast<void>(served.refused());
+		served.act("last");
+		CHECK(served.refused());
+		CHECK(served.state()["ran"] == "hello");
+		served.act("member");
+		CHECK_FALSE(served.refused());
+	}
+	Served served(document);
+	CHECK(served.write(change("/word", "other")) == "taken");
+	served.act("broken");
+	static_cast<void>(served.refused());
+	if(served.state()["boxes"].contains("other")) {
+		served.act("last");
+		CHECK(served.refused());
+	}
+}
+
+TEST_CASE("devices, marks: what a person types into a member a device named keeps its name a device's") {
+	json document = app();
+	document["state"]["boxes"] = json::object();
+	document["state"]["word"] = "";
+	for(const char* place : {"state.boxes", "state.word"}) document["persist"].push_back(place);
+	document["actions"]["first"] = json::parse(R"json([{ "run": "{{keys(state.boxes)[0]}}" }])json");
+	document["root"]["children"] = json::parse(R"json([
+		{ "type": "textarea", "id": "field", "width": 200, "height": 40, "bind": "state.boxes[state.word]" }])json");
+	Served served(document);
+	CHECK(served.write(change("/word", "other")) == "taken");
+	served.click(20, 20);
+	served.window->routeChar({U'a'});
+	served.run();
+	REQUIRE(served.state()["boxes"].contains("other"));
+	static_cast<void>(served.refused());
+	served.act("first");
+	CHECK(served.refused());
+	CHECK(served.state()["ran"] == "");
+}
+
+TEST_CASE("devices, marks: a field renamed for another version of its model stays a device's") {
+	json document = app();
+	document["actions"]["go"] = json::parse(R"json([{ "run": "{{data.notes[0].command}}" }])json");
+	document["models"]["notes"]["seed"] = json::parse(R"json([{ "id": "n1", "command": "hello" }])json");
+	Served served(document);
+	served.act("go");
+	CHECK(served.state()["ran"] == "hello");
+	CHECK(served.write(json::array(),
+	                   json::array({{{"collection", "notes"}, {"id", "n1"}, {"fields", {{"command", "other"}}}}})) ==
+	      "taken");
+	served.close();
+	json& notes = document["models"]["notes"];
+	notes = json::parse(R"json({ "version": 2, "fields": { "title": { "type": "string" }, "name": { "type": "string" },
+		"does": { "type": "string" } }, "migrations": [{ "from": 1, "to": 2, "steps": [{ "rename": "command", "to": "does" }] }] })json");
+	document["actions"]["go"] = json::parse(R"json([{ "run": "{{data.notes[0].does}}" }])json");
+	std::ofstream(served.folder / "board.screen.json") << document.dump();
+	served.start();
+	served.act("go");
+	CHECK(served.refused());
+	CHECK(served.state()["ran"] == "hello");
+}
+
+TEST_CASE("devices, marks: a list of records a device wrote is content as text too, and an import of it a device's") {
+	json document = app();
+	document["models"]["copies"] = document["models"]["notes"];
+	document["state"]["text"] = "";
+	document["actions"].update(json::parse(R"json({
+		"out": [{ "set": "state.text", "to": "{{'command\\n' + data.notes[0].command}}" }],
+		"in": [{ "importCsv": "copies", "text": "{{state.text}}" }],
+		"go": [{ "run": "{{data.copies[0].command}}" }]
+	})json"));
+	Served served(document);
+	CHECK(served.write(json::array(),
+	                   json::array({{{"collection", "notes"},
+	                                 {"id", "n1"},
+	                                 {"fields", {{"title", "t"}, {"name", "n"}, {"command", "other"}}}}})) == "taken");
+	served.act("out");
+	served.act("in");
+	INFO(served.logged);
+	REQUIRE(served.screen->data().size("copies") == 1);
+	static_cast<void>(served.refused());
+	served.act("go");
+	CHECK(served.refused());
+	CHECK(served.state()["ran"] == "");
+}
+
+TEST_CASE("devices, marks: in a program the key of a member a device added is a device's however it is taken out") {
+	for(const std::string taken : {
+	        "(first (keys state.boxes))",
+	        "(first (first state.boxes))",
+	        "(ffirst state.boxes)",
+	        "(key (first state.boxes))",
+	        "(let [[[k v]] (seq state.boxes)] k)",
+	        "(reduce-kv (fn [found k v] k) nil state.boxes)",
+	        "(first (for [[k v] state.boxes] k))",
+	        "(first (map first state.boxes))",
+	        "(nth (nth (vec state.boxes) 0) 0)",
+	        "(first (last state.boxes))",
+	        "(first (first (sort state.boxes)))",
+	        "(first (first (sort-by first state.boxes)))",
+	        "(first (keys (into {} state.boxes)))",
+	        "(first (keys (merge {} state.boxes)))",
+	        "(first (keys (update-vals state.boxes (fn [v] 1))))",
+	        "(first (keys (zipmap (keys state.boxes) [1])))",
+	        "(first (keys (group-by first state.boxes)))",
+	        "(first (keys (frequencies (keys state.boxes))))",
+	        "(first (keys (select-keys state.boxes (keys state.boxes))))",
+	        "(first (first (into [] state.boxes)))",
+	        "(first (vals (clojure.set/map-invert {\"x\" (first (keys state.boxes))})))",
+	        "(first (keys (assoc {} (first (keys state.boxes)) 1)))",
+	        "(first (into #{} (keys state.boxes)))",
+	    }) {
+		CAPTURE(taken);
+		Served served(affresco::lisp::sourceDocument(std::string(R"lisp((defstate boxes {} "Boxes.")
+(defstate ran "" "What ran.")
+(defcommand hello "H." :title "Hello" [] (set "state.ran" "hello"))
+(defcommand other "T." :title "Other" [] (set "state.ran" "other"))
+(defcommand go "Runs one." :title "Go" [] (run )lisp") + taken +
+		                                                 R"lisp())
+(defscreen main :persist ["state.boxes"] (column#root)))lisp",
+		                                             "app.lisp"));
+		CHECK(served.write(change("/boxes/other", 1)) == "taken");
+		static_cast<void>(served.refused());
+		served.act("go");
+		INFO(served.logged);
+		CHECK(served.state()["ran"] == "");
+		CHECK(served.refused());
+	}
+}
+
+TEST_CASE("devices, marks: a file's proposal isn't made in a name a device wrote") {
+	Served served(affresco::lisp::sourceDocument(R"lisp((defstate word "mine" "A word.")
+(defcommand load "Proposes." :title "Load" [] (propose "(defstate extra 1 \"Extra.\")" :as state.word))
+(defscreen main :persist ["state.word"] (column#root)))lisp",
+	                                             "app.lisp"));
+	served.act("load");
+	CHECK_FALSE(served.refused());
+	REQUIRE(served.screen->proposals().size() == 1);
+	CHECK(served.screen->proposals()[0].author == "plugin:mine");
+	CHECK(served.write(change("/word", "bank")) == "taken");
+	served.act("load");
+	CHECK(served.refused());
+	CHECK(served.screen->proposals().size() == 1);
+}
+
+TEST_CASE("devices, marks: a device's change of the app, once accepted, is the app's") {
+	json document = app();
+	document["actions"]["go"] = json::parse(R"json([{ "run": "{{state.sent}}" }])json");
+	document["actions"]["go2"] = json::parse(R"json([{ "run": "{{state.fresh}}" }])json");
+	document["state"]["sent"] = "hello";
+	document["state"]["fresh"] = "hello";
+	document["persist"].push_back("state.sent");
+	Served served(document);
+	CHECK(served.write(change("/sent", "other")) == "taken");
+	served.act("go");
+	CHECK(served.refused());
+	served.say(
+	    {{"type", "change"},
+		 {"n", 1},
+		 {"head", served.heard->all[0]["head"]},
+		 {"revision",
+		  {{"message", "Another start"},
+		   {"patch", json::parse(R"json([{ "op": "replace", "path": "/state/fresh", "value": "other" }])json")}}}});
+	REQUIRE(served.screen->proposals().size() == 1);
+	CHECK(served.state()["ran"] == "");
+	const auto proposal = served.screen->proposals()[0];
+	REQUIRE_FALSE(served.screen->versions().accept(proposal.id, {"user", proposal.head, false}).has_value());
+	served.run(2);
+	static_cast<void>(served.refused());
+	served.act("go2"); // the person read it and said yes
+	CHECK_FALSE(served.refused());
+	CHECK(served.state()["ran"] == "other");
+	served.act("go"); // what the state holds stays whose it was
+	CHECK(served.refused());
+}

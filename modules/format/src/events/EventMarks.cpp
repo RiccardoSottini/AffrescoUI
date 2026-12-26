@@ -17,8 +17,9 @@ namespace affresco::format {
 
 namespace {
 
-/// The fields of an event that say what the person did, never what is shown.
-constexpr std::array<std::string_view, 6> gestures = {"type", "key", "shortcut", "button", "pointer", "data"};
+/// The fields of an event that say what the person did, never what is shown: a key, a button, the files dropped from
+/// another program. Any other field counts as what the panel gave, so a new one is traced until it is named here.
+constexpr std::array<std::string_view, 5> gestures = {"type", "key", "shortcut", "button", "files"};
 
 /// The values of a text field that give its text.
 constexpr std::array<std::string_view, 2> textKeys = {"text", "value"};
