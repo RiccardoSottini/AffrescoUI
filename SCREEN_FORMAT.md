@@ -1084,8 +1084,10 @@ Wherever a value is expected it can be computed:
 display's pixels per unit, `colorScheme`: the system's `"light"` or `"dark"`, `menuBar`: the screen's `window.menuBar` list
 (or `[]`), `nativeMenuBar`: whether it is shown natively, `reducedMotion`, `reducedTransparency`: whether the person
 asked the system for less transparency (a backdrop then draws its part's colour opaque), `capsLock`: whether caps lock was on at the
-latest key); `theme`; `screen` (the screen an outlet shows); `form` (the form shown: a name of `forms`, or
-`"full"` for the root); `nodes` (`nodes.sidebar.width`: a built node's `x`, `y`, `width`, `height`,
+latest key, `pointer`: what the person pointed with last, `"mouse"` or `"touch"`, `device`: `"desktop"`, `"tablet"` or
+`"phone"`, `safeArea`: `{top, right, bottom, left}`, the edges the device covers, in units: see
+[Devices](#devices-the-same-app-on-a-phone)); `theme`; `screen` (the screen an outlet shows); `form` (the form shown:
+a name of `forms`, or `"full"` for the root); `nodes` (`nodes.sidebar.width`: a built node's `x`, `y`, `width`, `height`,
 `visible`, from the last layout); `revision` (the current commit: `number`, `id`, `short`, `author`, `committer`,
 `message`, `time`); `history`; `proposals` (`id`, `author`, `message`, `base`, `head`, `short`, `commits`, `operations`,
 `touches`, `changes`, `remember`, `reason`, `time`) (an entry of `history` or `proposals` made by an undo that keeps
@@ -1279,6 +1281,23 @@ has no handler, its nearest ancestor with one. A row with `onClick` needs no inv
 without Cmd, Ctrl or Alt go to the text (Escape still works). A node's `"*"` takes every press its other keys don't
 name or begin, before the document's keys and the text, with the press in `event.key` (`"ctrl+x"`): a key recorder, or
 a keymap that owns the keyboard while its node has the focus.
+
+### Touch
+
+A finger runs the same handlers as a mouse, so an app needs nothing new to answer one:
+
+| The finger | What happens |
+|---|---|
+| A tap | A left click where it lifts: `onPress`, `onRelease`, `onClick`; two taps are an `onDoubleClick` |
+| A move | Scrolls the scroller under it, which goes on by itself when the finger leaves it moving |
+| A move on a part that takes one (a slider, a canvas, an editor's selection, a divider, a node with `onDrag`) | Drags it, as a pressed mouse does |
+| A long press, then a move, on a node with `drag` | Picks it up, to be dropped on an `onDrop`; without the long press the list it is in scrolls |
+| A long press on anything else | A right click: `onContextMenu` |
+| Two fingers apart or together | Zooms what Ctrl and the wheel zoom |
+
+A finger never hovers: `onHover`, `hover` and `tooltip` are for a mouse, so what only they show needs another way in
+too. The system can take a finger away (a call comes in): nothing it was doing then happens. A text field that gets
+the focus on a device with an on-screen keyboard shows the keyboard, and `window.safeArea.bottom` grows by its height.
 
 ### Commands and keybindings
 
@@ -1894,6 +1913,64 @@ for show no portal, and nothing an agent reads says one is open. No protocol mes
 one, except an app's own `portal` step from the person's press. Asked to keep a part at hand ("put the player on my
 desktop"), an agent says to use Cut out, or proposes a pop-out button with a `portal` step
 ([mcp/README.md](mcp/README.md)). An app without portals is drawn and runs exactly as before: nothing of them runs.
+
+## Devices: the same app on a phone
+
+The person can open a running app on their phone or tablet: "Open on your phone" (Mod+Shift+O) shows a code, and the
+phone's camera opens it in the browser, with nothing to install. Both are then in use at once: a card moved on the
+phone moves on the desktop. Every app can do it as it is. It works between devices on the same local network, while
+the app is open on the desktop; [SECURITY.md](SECURITY.md#your-other-devices) says what the network and the phone can
+do.
+
+**The desktop is the home.** It keeps the only history, records and services. The phone runs the same engine on the
+app's document, so it draws the app itself, and its own size picks its [form](#forms-one-app-many-shapes-of-itself).
+
+**What is shared.** The records of the app's [models](#data-models-and-records) and the state places in `persist` are
+the same on every device. Every other state place is each device's own (what is selected, an open menu, a text being
+typed), so opening a menu on the phone opens none on the desktop. A device starts from what the home shows. `devices`
+changes the rule for the places it names:
+
+```json
+"persist": ["state.theme", "state.view", "state.board"],
+"devices": { "own": ["state.view"], "shared": ["state.filter"] }
+```
+
+| Key of `devices` | Means |
+|---|---|
+| `own` | State places that `persist` would share and each device keeps for itself |
+| `shared` | State places every device shares though they aren't persisted |
+
+**Two changes at once.** A device sends what it changed with what it had last heard from the home. When the place
+changed in between, the home's value stands and the device takes it: nothing is merged by guesswork.
+
+**What a device can't do.** It uses the app as the person does. It may ask the assistant for a change, and a change of
+the app itself arrives at the home as a proposal by the author `device`, waiting for review like an agent's
+([VERSION_CONTROL.md](VERSION_CONTROL.md#devices)). Services, files and other windows stay on the desktop.
+
+**Writing for a phone.** Three variables say where the app is shown:
+
+| Variable | Holds | Use it for |
+|---|---|---|
+| `window.device` | `"desktop"`, `"tablet"` or `"phone"` | A form's `when`, so a phone held sideways, wider than the form's limit, still shows it |
+| `window.pointer` | `"mouse"` or `"touch"`, what the person used last | Larger targets, where a mouse should keep small ones |
+| `window.safeArea` | `{top, right, bottom, left}` in units: a notch, a home bar, the on-screen keyboard while it shows; zeros on a desktop | The padding of what touches the window's edges |
+
+```json
+"computed": { "safe": "{{ window.safeArea ?? { top: 0, right: 0, bottom: 0, left: 0 } }}" },
+"forms": {
+	"phone": {
+		"when": "{{window.width <= 640 || window.device == 'phone'}}",
+		"node": { "id": "phoneRoot", "children": [
+			{ "id": "bar", "anchors": { "left": 0, "right": 0, "bottom": 0 }, "height": "{{56 + computed.safe.bottom}}" }
+		] }
+	}
+}
+```
+
+What makes such a form work under a thumb: one thing at a time, targets at least 44 units high, the main actions at
+the bottom, text fields at the top (clear of the keyboard), and a button for whatever a drag, a hover or a right click
+does. A narrow desktop window shows the same form, so it can be written and tested without a phone. `examples/flow` has
+one: `lisp/compact.lisp` and `json/compact.json`.
 
 ## Backdrop, elevation and momentum
 

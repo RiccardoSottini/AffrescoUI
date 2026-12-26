@@ -219,6 +219,25 @@ name it as `role:design`.
 { "type": "setRole", "id": 7, "author": "agent/claude-code", "role": "design" }
 ```
 
+### Devices
+A phone or a tablet the person opened the app on (SCREEN_FORMAT.md, "Devices") is the author **`device`**. What it
+does is of two kinds, and only one is a revision:
+
+- **Using the app** (a record added, a shared state place set) is the person's use of it, as on the desktop. It makes
+  no commit and asks nobody.
+- **A change of the app itself** (its layout, its actions, its program) is a revision by `device`. It becomes a
+  proposal and waits for the person at the desktop, unless the app's `permissions` say otherwise for `device`; the
+  sections no revision may touch stay closed to it.
+
+`device` is never a reviewer, whatever the rules say: a device can't accept or reject a proposal (its own or
+another's), change the mode, give a grant, set a role or start a preview. Every device has this one name, so a rule
+for `device` covers them all. A request typed to the assistant on a device is a request like any other, and the
+agent's proposal waits at the desktop. An app that wants none of its program changed from a device says so:
+
+```json
+"permissions": { "deny": ["device(/program)"] }
+```
+
 ### Leases
 Several agents at once claim the parts they work on, so one doesn't undo another's work:
 
