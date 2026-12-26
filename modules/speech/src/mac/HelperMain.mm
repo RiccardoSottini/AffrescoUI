@@ -23,12 +23,14 @@
 #include <string>
 #include <string_view>
 #include <unistd.h>
+#include <utility>
 
 namespace {
 
 namespace speech = affresco::speech;
 
 constexpr double lastWordsSeconds = 5.0; ///< How long the last words are waited for before those so far are the last.
+constexpr double mostSeconds = 75.0;     ///< The longest the microphone is on, whatever the host does: it ends sooner.
 constexpr int mostTasks = 40;            ///< Recognition tasks one session starts, one after each pause at most.
 
 /// Writes a frame to the host, whole. A host that is gone ends the helper.
@@ -53,8 +55,9 @@ void write(speech::FrameKind kind, std::string_view carried) {
 	_exit(0);
 }
 
-/// Whether the program that started this one is the same program: the helper serves no other, which could use the
-/// permissions the person gave this one.
+/// Whether the program that started this one is the same program: the helper serves no other by mistake. It is no
+/// protection from a hostile program the person already runs, which has other ways to act as this one: what macOS
+/// protects the person's permissions with is the program's signature, with the hardened runtime.
 /// @return true if it is.
 bool startedByItself() {
 	std::array<char, PROC_PIDPATHINFO_MAXSIZE> own{};
@@ -98,6 +101,10 @@ bool startedByItself() {
 	NSLocale* const locale =
 	    language.length > 0 ? [NSLocale localeWithLocaleIdentifier:language] : NSLocale.currentLocale;
 	recognizer_ = [[SFSpeechRecognizer alloc] initWithLocale:locale];
+	if(!recognizer_) // the language without a region it isn't known with
+		recognizer_ = [[SFSpeechRecognizer alloc]
+		    initWithLocale:[NSLocale
+		                       localeWithLocaleIdentifier:[language componentsSeparatedByString:@"-"].firstObject]];
 	if(!recognizer_) failWith("language", "macOS doesn't recognise speech in this language");
 	// Apple's servers are never asked: without the language on the device, there is no recognition
 	if(!recognizer_.supportsOnDeviceRecognition)
@@ -113,6 +120,8 @@ bool startedByItself() {
 
 - (void)begin {
 	if(++tasks_ > mostTasks) failWith("failed", "macOS keeps ending the recognition");
+	if(!recognizer_.available)
+		failWith("failed", "macOS's speech recognition isn't available now: try again in a moment");
 	SFSpeechAudioBufferRecognitionRequest* const request = [[SFSpeechAudioBufferRecognitionRequest alloc] init];
 	request.requiresOnDeviceRecognition = YES;
 	request.shouldReportPartialResults = YES;
@@ -141,6 +150,8 @@ bool startedByItself() {
 		if(!stopped_) write(speech::FrameKind::Partial, transcript_.text());
 	}
 	if(!result.isFinal && !error) return;
+	if(error && !speech::nobodySpoke(error.domain.UTF8String, error.code) && (!stopped_ || transcript_.text().empty()))
+		failWith("failed", std::string("macOS's speech recognition failed: ") + error.localizedDescription.UTF8String);
 	if(stopped_) [self end];
 	// Ended by itself while the person may go on: "no speech" after a pause, or its own limit
 	transcript_.next();
@@ -204,6 +215,11 @@ struct Helper {
 		capture = affresco::audio::Capture::open(
 		    [hears](std::span<const std::int16_t> samples) { heard(hears, samples); }, error);
 		if(!capture) failWith("device", "the microphone can't be opened: " + error);
+		// A host that hangs can't ask for the end: on a queue of its own, which nothing here holds up
+		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, static_cast<int64_t>(mostSeconds * NSEC_PER_SEC)),
+		               dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+			             _exit(0);
+		               });
 		write(speech::FrameKind::Started, "");
 	}
 
@@ -225,8 +241,10 @@ struct Helper {
 
 	/// The host asked for the last words.
 	void stop() {
-		stopped = true;
+		if(std::exchange(stopped, true)) return; // the last words are on their way
+		if(!capture) _exit(0);                   // not on yet
 		capture.reset();
+		write(speech::FrameKind::Off, "");
 		if(recogniser) [recogniser finish];
 		else _exit(0);
 	}

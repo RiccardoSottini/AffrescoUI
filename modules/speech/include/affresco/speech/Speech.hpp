@@ -39,8 +39,10 @@ struct RecogniserOptions {
 /// terminal, an editor) doesn't say why it wants them, and a host must not end with its screens. So both run in a
 /// second process, answerable for itself, which carries the reasons (NSMicrophoneUsageDescription and
 /// NSSpeechRecognitionUsageDescription in the Info.plist embedded in the program): if macOS ends it, the listening
-/// fails with an error. It serves only a parent that runs the same program, ends with it, and writes nothing but its
-/// answers to it.
+/// fails with an error. It ends with its host, has the microphone on for 75 seconds at most, and writes nothing but its
+/// answers to it. It refuses a parent that isn't the same program, which guards against mistakes only: a hostile
+/// program the person already runs isn't kept from the permissions they gave this one by that, but by signing the
+/// program with the hardened runtime, which a host that is distributed should do.
 /// @param argc main()'s.
 /// @param argv main()'s.
 /// @return The exit code if it was the helper; nullopt to go on as the host, always so on other systems.

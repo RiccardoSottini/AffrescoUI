@@ -18,9 +18,18 @@ public:
 	/// What the test and the recogniser's session share.
 	struct Heard {
 		bool on = false;             ///< The microphone is on.
+		bool slow = false;           ///< Once stopped, it doesn't go off: a session to be destroyed.
+		bool stopping = false;       ///< A session was stopped, and hasn't said yet that the microphone is off.
 		int stops = 0;               ///< How often a session was stopped.
 		std::string language;        ///< The last language asked for.
 		speech::Handlers handlers{}; ///< The last session's.
+
+		/// Says that the microphone is off, if a session was stopped since: what an engine does a moment later.
+		void tell() {
+			if(!std::exchange(stopping, false) || slow) return;
+			on = false;
+			if(handlers.off) handlers.off();
+		}
 	};
 
 	[[nodiscard]] std::optional<speech::Problem> problem() const override { return trouble; }
@@ -43,13 +52,13 @@ private:
 		/// Starts it.
 		/// @param heard What it shares.
 		explicit FakeSession(std::shared_ptr<Heard> heard) : heard_(std::move(heard)) {}
-		~FakeSession() override { heard_->on = false; }
+		~FakeSession() override { heard_->on = heard_->stopping = false; }
 		FakeSession(const FakeSession&) = delete;
 		FakeSession(FakeSession&&) = delete;
 		FakeSession& operator=(const FakeSession&) = delete;
 		FakeSession& operator=(FakeSession&&) = delete;
 		void stop() override {
-			heard_->on = false;
+			heard_->stopping = true;
 			++heard_->stops;
 		}
 

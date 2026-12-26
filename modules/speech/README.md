@@ -30,7 +30,15 @@ the system ends it, the listening fails with an error and the host goes on. What
 1. calls `speech::runHelper(argc, argv)` first in `main()`, and returns its value if there is one;
 2. embeds an `Info.plist` in the program with both reasons (`apps/host/Info.plist.in` and `CMakeLists.txt` do), or is a
    bundle with them; without them `problem()` is `none` and nothing is asked;
-3. gives its own path as `RecogniserOptions::helper`.
+3. gives its own path as `RecogniserOptions::helper`;
+4. is signed. The build signs the Launcher with no identity, which binds the `Info.plist` to it; a program that is
+   distributed needs a real one, with the hardened runtime and the entitlement
+   `com.apple.security.device.audio-input` (SECURITY.md, "The microphone", says what each protects).
+
+The helper gets the person's folders and language of the host's environment and nothing else, no open file of the
+host's, and `/dev/null` for its errors. It says when the microphone is off (`Handlers::off`), and a session that doesn't
+hear so within a second is destroyed, which ends the process. It ends by itself 75 seconds after the microphone went on,
+should the host hang. Only a pause ("no speech") makes it start the recogniser again: any other error of macOS's is told.
 
 ## Public headers (`include/affresco/speech/`)
 

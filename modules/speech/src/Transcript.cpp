@@ -47,4 +47,9 @@ std::string Transcript::text() const {
 	return before_ + ' ' + current_;
 }
 
+bool nobodySpoke(std::string_view domain, long code) noexcept {
+	constexpr long noSpeechDetected = 1110; // "No speech detected"
+	return domain == "kAFAssistantErrorDomain" && code == noSpeechDetected;
+}
+
 } // namespace affresco::speech

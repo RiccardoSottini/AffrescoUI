@@ -10,13 +10,14 @@
 #include "affresco/core/Executor.hpp"
 #include "affresco/core/Speech.hpp"
 
-#include <atomic>
+#include <array>
 #include <filesystem>
 #include <functional>
 #include <memory>
 #include <optional>
 #include <string>
 #include <thread>
+#include <vector>
 
 namespace affresco::speech {
 
@@ -60,12 +61,18 @@ private:
 	/// Posts an event to the main thread, unless this is gone by then.
 	/// @param event The event.
 	void post(std::function<void()> event);
+	/// Waits until the helper wrote something or ended, or this is being destroyed.
+	/// @return true if there may be something to read.
+	[[nodiscard]] bool waitForOutput() const;
 
 	Executor& executor_; ///< See the constructor.
 	Events events_;      ///< See the constructor.
 	int process_ = -1;   ///< The process, or -1 if it didn't start.
 	int input_ = -1;     ///< Its standard input: a byte stops it, its end ends it.
 	int output_ = -1;    ///< Its standard output.
+	/// A pipe the destructor writes to, which ends read(). The output's own end isn't enough: a program the host starts
+	/// at the same moment, on another thread, may have got a copy of its other end.
+	std::array<int, 2> wake_{-1, -1};
 	std::thread reader_; ///< Runs read().
 	std::shared_ptr<bool> alive_ = std::make_shared<bool>(true); ///< Events posted do nothing once it is gone.
 };
@@ -86,6 +93,12 @@ private:
 	Executor& executor_;           ///< See the constructor.
 	std::filesystem::path helper_; ///< See the constructor.
 };
+
+/// What a helper gets of the host's environment: the person's folders and language, and nothing else (no key, token or
+/// setting of the host's or of the shell it was started from).
+/// @param environment The host's, ended by a nullptr.
+/// @return The "NAME=value" texts it gets.
+[[nodiscard]] std::vector<std::string> helperEnvironment(const char* const* environment);
 
 /// Whether this program says why it wants the microphone and speech recognition, as its helper must: the texts macOS
 /// asks for, in the Info.plist of its bundle or embedded in it. It asks nobody.

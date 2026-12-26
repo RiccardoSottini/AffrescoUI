@@ -31,11 +31,15 @@ struct Request {
 /// What a session tells its caller, each on the main thread, never inside Recogniser::listen() or
 /// Session::stop().
 ///
-/// At most one of finished and failed is called, once, and nothing after it. A handler may destroy the session.
+/// At most one of finished and failed is called, once, and nothing after it: the microphone is off by then. A handler
+/// may destroy the session.
 struct Handlers {
 	std::function<void()> started; ///< The microphone is on: called once, before any other but failed.
 	/// The whole text heard so far, replacing the one before: earlier words may change as more is heard.
 	std::function<void(const std::string& text)> partial;
+	/// The microphone is off, once the session was stopped: called as soon as it is, before the words that remain. A
+	/// caller destroys a session that doesn't say so within about a second.
+	std::function<void()> off;
 	std::function<void(const std::string& text)> finished; ///< The final text, once the session was stopped or ended.
 	/// How loud the microphone is now, from 0 (silence) to 1: under 0.3 for a quiet room, about 0.5 and more for
 	/// speech.
@@ -55,7 +59,8 @@ public:
 	Session& operator=(const Session&) = delete;
 	Session& operator=(Session&&) = delete;
 
-	/// Turns the microphone off and asks for the text of what was heard: Handlers::finished (or failed) follows.
+	/// Turns the microphone off and asks for the text of what was heard: Handlers::off, then finished (or failed)
+	/// follow.
 	/// Calling it again changes nothing.
 	virtual void stop() = 0;
 };

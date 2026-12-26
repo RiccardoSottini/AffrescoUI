@@ -79,6 +79,11 @@ public:
 		if(stopped_) return;
 		stopped_ = true;
 		microphone_.reset();
+		executor_.post([alive = std::weak_ptr<bool>(alive_), this] {
+			if(alive.expired()) return;
+			const auto off = handlers_.off; // it may destroy this
+			if(off) off();
+		});
 		transfer_.reset(); // the last request replaces it
 		std::vector<std::int16_t> samples;
 		bool loud = false;

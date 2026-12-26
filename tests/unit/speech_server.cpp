@@ -7,13 +7,18 @@
 #include "NetServer.hpp"
 #include "ServerRecogniser.hpp"
 #include "Transcript.hpp"
+#if defined(__APPLE__) && defined(AFFRESCOUI_TEST_SPEECH_HELPER)
+#include "mac/Helper.hpp"
+#endif
 
+#include <affresco/core/Json.hpp>
 #include <affresco/net/Client.hpp>
 #include <affresco/speech/Server.hpp>
 #include <affresco/speech/Speech.hpp>
 
 #include <doctest/doctest.h>
 
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <memory>
@@ -111,6 +116,7 @@ struct Listening {
 	speech::ServerRecogniser recogniser;                            ///< The recogniser.
 	std::vector<std::string> partials;                              ///< The words so far, each time.
 	std::vector<float> levels;                                      ///< The levels.
+	bool off = false;                                               ///< It said that the microphone is off.
 	std::optional<std::string> last;                                ///< The last words.
 	std::optional<speech::Problem> problem;                         ///< What went wrong.
 	std::unique_ptr<speech::Session> session;                       ///< The session.
@@ -123,6 +129,7 @@ struct Listening {
 		speech::Handlers handlers;
 		handlers.partial = [this](const std::string& text) { partials.push_back(text); };
 		handlers.level = [this](float level) { levels.push_back(level); };
+		handlers.off = [this] { off = !microphone.shared->on && !last; };
 		handlers.finished = [this](const std::string& text) { last = text; };
 		handlers.failed = [this](const speech::Problem& why) { problem = why; };
 		session = recogniser.listen({language}, std::move(handlers));
@@ -185,6 +192,11 @@ TEST_CASE("speech server: answers are read with care") {
 	CHECK(speech::transcriptOf(R"({"text": " Make it calmer. "})").value_or("?").find("Make it calmer.") !=
 	      std::string::npos);
 	CHECK(speech::transcriptOf(R"({"text": " [BLANK_AUDIO] "})").value_or("?").find("BLANK") == std::string::npos);
+	const auto words = [](const char* text) {
+		return speech::transcriptOf(affresco::json{{"text", text}}.dump()).value_or("?");
+	};
+	CHECK(words("(Music) go [NO SPEECH]") == " go ");
+	CHECK(words("add a [TODO] (FIXME)") == "add a [TODO] (FIXME)");
 	CHECK(speech::transcriptOf(R"({"text": "a (b) c"})").value_or("?").find("(b)") != std::string::npos);
 	for(const char* body : {"", "hello", "[]", "{}", R"({"text": 3})", R"({"error": "no"})", R"({"text": "a)"})
 		CHECK_FALSE(speech::transcriptOf(body));
@@ -205,6 +217,7 @@ TEST_CASE("speech server: a session sends what was said to the server, and gives
 	person.say(tone(0.5));
 	person.stop();
 	CHECK_FALSE(person.microphone.shared->on);
+	CHECK(person.off); // told before the last words
 	CHECK(person.last.value_or("") == "rends-le plus calme");
 	const std::scoped_lock lock(stub.mutex);
 	REQUIRE(stub.requests.size() == 2);
@@ -218,6 +231,7 @@ TEST_CASE("speech server: nothing is sent for a quiet room") {
 	Listening person(stub.url());
 	person.say(tone(3.0, 0.0005));
 	person.stop();
+	CHECK(person.off);
 	CHECK(person.last.value_or("no last words").empty());
 	CHECK(stub.server.connections() == 0);
 }
@@ -267,10 +281,27 @@ TEST_CASE("speech: the utterances of a recogniser read as one text") {
 	CHECK(transcript.text() == "Make the board calmer. and bluer");
 }
 
+TEST_CASE("speech: only an error that says nobody spoke lets macOS's recogniser go on") {
+	CHECK(speech::nobodySpoke("kAFAssistantErrorDomain", 1110));
+	CHECK_FALSE(speech::nobodySpoke("kAFAssistantErrorDomain", 1101));
+	CHECK_FALSE(speech::nobodySpoke("SFSpeechErrorDomain", 1110));
+	CHECK_FALSE(speech::nobodySpoke("", 0));
+}
+
+#if defined(__APPLE__) && defined(AFFRESCOUI_TEST_SPEECH_HELPER)
+TEST_CASE("speech: the macOS helper gets the person's folders and language, and no secret of the host's") {
+	const std::array<const char*, 6> own{"HOME=/Users/p",      "SOME_API_KEY=secret",
+	                                     "LANG=en_GB.UTF-8",   "DYLD_INSERT_LIBRARIES=/x",
+	                                     "HOMEBREW_PREFIX=/y", nullptr};
+	CHECK(speech::helperEnvironment(own.data()) == std::vector<std::string>{"HOME=/Users/p", "LANG=en_GB.UTF-8"});
+	CHECK(speech::helperEnvironment(nullptr).empty());
+}
+#endif
+
 TEST_CASE("speech: the helper's frames, however they arrive, and what isn't one") {
 	using Kind = speech::FrameKind;
 	const std::string bytes = speech::frameOf(Kind::Started, "") + speech::frameOf(Kind::Partial, "make it") +
-	                          speech::frameOf(Kind::Final, "");
+	                          speech::frameOf(Kind::Off, "") + speech::frameOf(Kind::Final, "");
 	std::string kinds;
 	std::vector<std::string> carried;
 	const auto keep = [&](Kind kind, std::string_view what) {
@@ -279,15 +310,15 @@ TEST_CASE("speech: the helper's frames, however they arrive, and what isn't one"
 	};
 	speech::FrameReader reader;
 	for(const char byte : bytes) CHECK(reader.read(std::string_view(&byte, 1), keep));
-	CHECK(kinds == "SPF");
-	CHECK(carried == std::vector<std::string>{"", "make it", ""});
+	CHECK(kinds == "SPOF");
+	CHECK(carried == std::vector<std::string>{"", "make it", "", ""});
 
 	speech::FrameReader unknown;
 	CHECK_FALSE(unknown.read("GET / HTTP/1.1\r\n", keep));
 	CHECK_FALSE(unknown.read(bytes, keep)); // and nothing more is read
 	speech::FrameReader flooded;
 	CHECK_FALSE(flooded.read(std::string("P\xFF\xFF\xFF\x7F", 5), keep));
-	CHECK(kinds == "SPF");
+	CHECK(kinds == "SPOF");
 }
 
 TEST_CASE("speech: the host's recogniser says what is missing without opening anything") {

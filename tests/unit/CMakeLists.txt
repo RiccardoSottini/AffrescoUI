@@ -57,6 +57,7 @@ target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/Hos
 target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui::scene3d)
 if(AFFRESCOUI_AUDIO)
 	target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui::audio)
+	target_compile_definitions(affrescoui_unit_tests PRIVATE AFFRESCOUI_TEST_SPEECH_HELPER) # macOS's: speech_server.cpp
 endif()
 target_compile_definitions(affrescoui_unit_tests PRIVATE
 	AFFRESCOUI_MODELLO_SAMPLES="${PROJECT_SOURCE_DIR}/examples/modello/assets/samples")

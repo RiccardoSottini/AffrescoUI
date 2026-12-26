@@ -18,6 +18,7 @@ enum class FrameKind : char {
 	Final = 'F',   ///< The last text, UTF-8: the helper ends.
 	Level = 'L',   ///< One byte: how loud it is, from 0 to 100.
 	Samples = 'A', ///< Samples, 16 bits each, in this computer's byte order.
+	Off = 'O',     ///< The microphone is off, as the host asked; no bytes. The last text follows.
 	Failed = 'E',  ///< A problem: its code, a line break, its message; the helper ends.
 };
 

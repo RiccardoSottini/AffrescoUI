@@ -5,6 +5,7 @@
 
 #import <Foundation/Foundation.h>
 
+#include <algorithm>
 #include <array>
 #include <cerrno>
 #include <csignal>
@@ -13,6 +14,7 @@
 #include <cstring>
 #include <dlfcn.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <spawn.h>
 #include <string_view>
 #include <sys/wait.h>
@@ -20,7 +22,7 @@
 #include <utility>
 #include <vector>
 
-/// The host's environment, which the helper gets.
+/// The host's environment, some of which the helper gets.
 extern char** environ;
 
 namespace affresco::speech {
@@ -59,6 +61,16 @@ void closeFile(int& file) {
 	if(file >= 0) (void)::close(std::exchange(file, -1));
 }
 
+/// Makes a pipe that no other child gets, but one started in between on another thread: macOS makes none that is so
+/// from the start.
+/// @param ends Gets its reading and writing ends.
+/// @return Whether it was made.
+bool makePipe(std::array<int, 2>& ends) {
+	if(::pipe(ends.data()) != 0) return false;
+	for(const int file : ends) (void)::fcntl(file, F_SETFD, FD_CLOEXEC);
+	return true;
+}
+
 /// A session of the system's recogniser.
 class SystemSession final : public Session {
 public:
@@ -91,6 +103,9 @@ private:
 			if(finished) finished(carried);
 		} else if(kind == FrameKind::Started) {
 			if(handlers_.started) handlers_.started();
+		} else if(kind == FrameKind::Off) {
+			const auto off = handlers_.off; // it may destroy this
+			if(off) off();
 		} else if(kind == FrameKind::Partial) {
 			const auto partial = handlers_.partial; // it may destroy this
 			if(partial) partial(carried);
@@ -154,22 +169,24 @@ HelperProcess::HelperProcess(Executor& executor, const std::filesystem::path& pr
     : executor_(executor), events_(std::move(events)) {
 	std::array<int, 2> in{-1, -1};
 	std::array<int, 2> out{-1, -1};
-	if(::pipe(in.data()) == 0 && ::pipe(out.data()) == 0) {
-		for(const int file : {in[0], in[1], out[0], out[1]})
-			(void)::fcntl(file, F_SETFD, FD_CLOEXEC); // no other child's
+	if(makePipe(wake_) && makePipe(in) && makePipe(out)) {
 		posix_spawn_file_actions_t files = nullptr;
 		posix_spawn_file_actions_init(&files);
 		posix_spawn_file_actions_adddup2(&files, in[0], STDIN_FILENO);
 		posix_spawn_file_actions_adddup2(&files, out[1], STDOUT_FILENO);
-		posix_spawn_file_actions_addinherit_np(&files, STDERR_FILENO);
+		posix_spawn_file_actions_addopen(&files, STDERR_FILENO, "/dev/null", O_WRONLY, 0);
 		posix_spawnattr_t attributes = nullptr;
 		posix_spawnattr_init(&attributes);
 		posix_spawnattr_setflags(&attributes, POSIX_SPAWN_CLOEXEC_DEFAULT); // no other file of the host's reaches it
 		answerForItself(attributes);
 		std::array<std::string, 4> words{program.string(), helperArgument, mode, language};
 		std::array<char*, 5> arguments{words[0].data(), words[1].data(), words[2].data(), words[3].data(), nullptr};
+		std::vector<std::string> carried = helperEnvironment(environ);
+		std::vector<char*> environment;
+		for(std::string& variable : carried) environment.push_back(variable.data());
+		environment.push_back(nullptr);
 		pid_t started = -1;
-		if(::posix_spawn(&started, words[0].c_str(), &files, &attributes, arguments.data(), environ) == 0)
+		if(::posix_spawn(&started, words[0].c_str(), &files, &attributes, arguments.data(), environment.data()) == 0)
 			process_ = started;
 		posix_spawnattr_destroy(&attributes);
 		posix_spawn_file_actions_destroy(&files);
@@ -191,13 +208,16 @@ HelperProcess::HelperProcess(Executor& executor, const std::filesystem::path& pr
 
 HelperProcess::~HelperProcess() {
 	alive_.reset();
-	if(process_ > 0) (void)::kill(process_, SIGKILL); // the microphone goes off with it, and the reading ends
+	if(process_ > 0) (void)::kill(process_, SIGKILL); // the microphone goes off with it
+	const char byte = 'w';
+	if(wake_[1] >= 0) (void)!::write(wake_[1], &byte, 1); // and the reading ends
 	if(reader_.joinable()) reader_.join();
 	if(process_ > 0)
 		while(::waitpid(process_, nullptr, 0) < 0 && errno == EINTR) {
 		}
 	closeFile(input_);
 	closeFile(output_);
+	for(int& file : wake_) closeFile(file);
 }
 
 void HelperProcess::stop() const {
@@ -205,10 +225,17 @@ void HelperProcess::stop() const {
 	if(input_ >= 0) (void)!::write(input_, &byte, 1);
 }
 
+bool HelperProcess::waitForOutput() const {
+	std::array<pollfd, 2> files{{{output_, POLLIN, 0}, {wake_[0], POLLIN, 0}}};
+	while(::poll(files.data(), static_cast<nfds_t>(files.size()), -1) < 0)
+		if(errno != EINTR) return false;
+	return files[1].revents == 0;
+}
+
 void HelperProcess::read() {
 	FrameReader frames;
 	std::vector<char> bytes(std::size_t{16} * 1024);
-	while(true) {
+	while(waitForOutput()) {
 		const ssize_t count = ::read(output_, bytes.data(), bytes.size());
 		if(count < 0 && errno == EINTR) continue;
 		if(count <= 0) break;
@@ -234,6 +261,17 @@ void HelperProcess::post(std::function<void()> event) {
 }
 
 /* What is made of it */
+
+std::vector<std::string> helperEnvironment(const char* const* environment) {
+	constexpr std::array<std::string_view, 8> kept{"HOME", "USER",   "LOGNAME",  "TMPDIR",
+	                                               "LANG", "LC_ALL", "LC_CTYPE", "__CF_USER_TEXT_ENCODING"};
+	std::vector<std::string> carried;
+	for(; environment && *environment; ++environment) {
+		const std::string_view variable = *environment;
+		if(std::ranges::contains(kept, variable.substr(0, variable.find('=')))) carried.emplace_back(variable);
+	}
+	return carried;
+}
 
 std::optional<Problem> helperProblem() {
 	@autoreleasepool {

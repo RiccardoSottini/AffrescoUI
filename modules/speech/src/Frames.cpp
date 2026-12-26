@@ -14,7 +14,7 @@ constexpr std::size_t headBytes = 5; ///< A kind and a length.
 /// Whether a byte names a kind.
 /// @param kind The byte.
 /// @return true if it does.
-bool known(char kind) { return std::string_view("SPFLAE").contains(kind); }
+bool known(char kind) { return std::string_view("SPFLAOE").contains(kind); }
 
 } // namespace
 

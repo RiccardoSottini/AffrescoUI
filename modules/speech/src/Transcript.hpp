@@ -28,4 +28,11 @@ private:
 	bool ended_ = false;  ///< The engine said it ended: another text than it, grown, is the next one.
 };
 
+/// Whether an error macOS's recogniser ends a task with only says that nobody spoke for a while, so the next task may
+/// go on: any other one lasts, and is told.
+/// @param domain The error's domain.
+/// @param code Its code there.
+/// @return true if it does.
+[[nodiscard]] bool nobodySpoke(std::string_view domain, long code) noexcept;
+
 } // namespace affresco::speech

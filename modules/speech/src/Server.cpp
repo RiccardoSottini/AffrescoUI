@@ -54,20 +54,32 @@ void addField(std::string& body, const std::string& boundary, std::string_view n
 	        "\r\n";
 }
 
-/// Whether a bracketed note is a model's mark for what isn't speech: capitals and '_' ("[BLANK_AUDIO]", "[MUSIC]"), or
-/// one of its words for silence, in any case.
+/// Whether a bracketed note is one of the marks models write for what isn't speech ("[BLANK_AUDIO]", "(music)"), in any
+/// case. What else is in brackets is the person's: "[TODO]" is words.
 /// @param inside What the brackets hold.
 /// @return true if it is.
 bool isMark(std::string_view inside) {
 	while(inside.starts_with(' ')) inside.remove_prefix(1);
 	while(inside.ends_with(' ')) inside.remove_suffix(1);
 	if(inside.empty()) return true;
-	if(std::ranges::all_of(inside, [](char c) { return (c >= 'A' && c <= 'Z') || c == '_' || c == ' '; })) return true;
 	std::string lower(inside);
-	std::ranges::transform(lower, lower.begin(),
-	                       [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; });
-	constexpr std::array<std::string_view, 4> words{"silence", "blank_audio", "inaudible", "no speech"};
-	return std::ranges::find(words, lower) != words.end();
+	std::ranges::transform(lower, lower.begin(), [](char c) {
+		if(c == ' ') return '_';
+		return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c;
+	});
+	constexpr std::array<std::string_view, 12> marks{"blank_audio",
+	                                                 "silence",
+	                                                 "inaudible",
+	                                                 "no_speech",
+	                                                 "no_audio",
+	                                                 "music",
+	                                                 "music_playing",
+	                                                 "applause",
+	                                                 "background_noise",
+	                                                 "noise",
+	                                                 "speaking_in_foreign_language",
+	                                                 "laughter"};
+	return std::ranges::contains(marks, lower);
 }
 
 } // namespace
