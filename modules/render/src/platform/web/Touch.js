@@ -76,6 +76,9 @@ addToLibrary({
 			on(window, "orientationchange", measure);
 			on(window.visualViewport, "resize", measure);
 			on(window.visualViewport, "scroll", measure);
+			const shape = new ResizeObserver(measure); // the canvas follows the page a moment later
+			shape.observe(canvas);
+			state.stop.push(() => shape.disconnect());
 			const coarse = matchMedia("(pointer: coarse)");
 			const kind = () => _affresco_touch_device(window_, !coarse.matches ? 0 : Math.min(screen.width, screen.height) < 600 ? 2 : 1);
 			on(coarse, "change", kind);

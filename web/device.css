@@ -73,12 +73,18 @@ p {
 	margin-top: 8px;
 	color: var(--muted);
 }
-/* Once the app has shown, a lost connection is a line over it: what is there can still be read */
+/* Once the app has shown, a lost connection is a line over its top, which hides none of what a thumb needs: the app can
+   still be read and used */
 #state.over[data-state="lost"] {
-	inset: auto 0 0;
+	inset: max(6px, env(safe-area-inset-top, 0px)) auto auto 50%;
+	width: max-content;
+	max-width: calc(100% - 32px);
+	box-sizing: border-box;
 	flex-direction: row;
-	padding: 10px max(16px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px))
-		max(16px, env(safe-area-inset-left, 0px));
+	padding: 4px 14px;
+	transform: translateX(-50%);
+	border: 1px solid var(--muted);
+	border-radius: 999px;
 	pointer-events: none;
 }
 #state.over[data-state="lost"] img,
@@ -88,4 +94,25 @@ p {
 #state.over[data-state="lost"] #state-title {
 	margin: 0;
 	font-size: 0.9rem;
+}
+/* What became of a change, for a few seconds: over the app, under the finger */
+#notice {
+	position: absolute;
+	top: calc(max(6px, env(safe-area-inset-top, 0px)) + 40px);
+	left: 50%;
+	box-sizing: border-box;
+	width: max-content;
+	max-width: min(28rem, calc(100% - 32px));
+	padding: 10px 16px;
+	transform: translateX(-50%);
+	border-radius: 12px;
+	background: var(--text);
+	color: var(--background);
+	font-size: 0.9rem;
+	text-align: center;
+	overflow-wrap: anywhere;
+	pointer-events: none;
+}
+#notice[hidden] {
+	display: none;
 }

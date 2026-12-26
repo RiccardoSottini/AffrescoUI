@@ -57,12 +57,12 @@ form. The Toolbox is off there in this version: its tools need a keyboard or a p
   bar before anything else runs, and gives it to the program once.
 - **The ticket** the computer gives for later visits is kept in the page's `localStorage`, under the computer's address,
   replaced at each connection, and forgotten when the computer says it takes it no more, or refuses it three times in a
-  row. A page added to the home screen has a storage of
-  its own on some phones, so its first opening may ask for a new code.
+  row. A page added to the home screen has a storage of its own on some phones, so its first opening may ask for a new code.
 - **A lost connection** (a phone's browser closes it in the background) is tried again after 0.5 s, then twice as long
   each time up to 15 s, and at once when the person looks at the page again.
 - **What it says**, in English, Spanish or French: connecting, "Scan a new code" (used, expired or forgotten),
-  "Disconnected, trying again" (a line over the app, which stays readable), and a browser without WebGL 2.
+  "Disconnected, trying again" (a line over the app's top, which stays usable: what is changed waits for the connection), and a browser without WebGL 2. The app's own
+  notices, such as a change the computer didn't take, show the same way for a few seconds, in English.
 - **The policy** in its `<meta>` tag: scripts and styles from the same origin only and `'wasm-unsafe-eval'`, no inline
   script, no other origin at all. It lets the page open WebSockets (`ws:`) without naming the computer, whose address
   the file can't know: the computer's server narrows that to itself with its own `Content-Security-Policy` header, and a

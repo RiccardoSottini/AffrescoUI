@@ -90,6 +90,7 @@ private:
 	bool accepted_ = false;        ///< Whether the computer accepted the connection under way.
 	bool opened_ = false;          ///< Whether the app has shown.
 	bool waiting_ = false;         ///< Whether it waits to try again.
+	bool lost_ = false;            ///< Whether the page says so still.
 };
 
 } // namespace host

@@ -45,6 +45,10 @@ EM_JS(void, affresco_mirror_show, (const char* state, const char* detail), {
 	Module["mirrorPage"]["show"](UTF8ToString(state), UTF8ToString(detail));
 });
 
+/// Says something in passing over the app: what became of a change, or what was dropped.
+/// @param text The sentence; shown as text, never as markup.
+EM_JS(void, affresco_mirror_notice, (const char* text), { Module["mirrorPage"]["notice"](UTF8ToString(text)); });
+
 /// Names the page after the app.
 /// @param title The app's name.
 EM_JS(void, affresco_mirror_title, (const char* title), { Module["mirrorPage"]["title"](UTF8ToString(title)); });
@@ -66,6 +70,9 @@ EM_JS_DEPS(affresco_mirror, "$UTF8ToString,$stringToNewUTF8");
 namespace host {
 
 namespace {
+
+/// The files every app shares (the fonts), which this program came with: the computer needn't send them again.
+constexpr const char* sharedAssets = "/assets/shared/fonts";
 
 /// Runs tasks on the page's thread, one turn of its event loop later: the application's own loop starts only once
 /// there is a window to draw.
@@ -167,11 +174,12 @@ private:
 	/// @param channel The connection.
 	void use(std::unique_ptr<affresco::Channel> channel) {
 		if(mirror_) return mirror_->reconnect(std::move(channel));
-		mirror_ = std::make_unique<affresco::DeviceMirror>(std::move(channel),
-		                                                   [this](affresco::Screen& screen) { open(screen); });
+		mirror_ = std::make_unique<affresco::DeviceMirror>(
+		    std::move(channel), [this](affresco::Screen& screen) { open(screen); }, sharedAssets);
 		// Outside the connection's own callback, which the next one replaces
 		mirror_->onClosed.connect([this] { PageExecutor::later(0.0, [this] { link_.closed(); }); });
 		mirror_->onFailed.connect([](const std::string& why) { affresco_mirror_show("failed", why.c_str()); });
+		mirror_->onNotice.connect([](const std::string& what) { affresco_mirror_notice(what.c_str()); });
 	}
 
 	/// Grants a screen that arrived what a mirror may have, which is nothing of its own, and shows it once the mirror
@@ -206,7 +214,8 @@ private:
 		for(const affresco::Tool tool : {affresco::Tool::Ask, affresco::Tool::Sculpt, affresco::Tool::Lens,
 		                                 affresco::Tool::Forms, affresco::Tool::Draw, affresco::Tool::Style})
 			window_->setToolOffered(tool, false);
-		affresco_mirror_title(window_->title().c_str());
+		const std::string name = mirror_->appName();
+		affresco_mirror_title((name.empty() ? window_->title() : name).c_str());
 		link_.opened();
 		// On its own turn, as the loop starts by leaving every function under it
 		emscripten_async_call([](void* application) { static_cast<affresco::Application*>(application)->run(); },
