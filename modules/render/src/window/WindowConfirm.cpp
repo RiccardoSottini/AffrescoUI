@@ -84,6 +84,7 @@ std::uint64_t Window::confirm(const Confirmation& question, std::function<void(b
 	if(picking_) finishPick(nullptr);  // the question wins: the pick is cancelled
 	finishSketch(std::nullopt);        // and so is a drawing
 	if(choosing_) finishChoose(false); // and a choice closed
+	endListening(ListeningEnd::Interrupted); // and the microphone goes off
 	auto asking = std::make_unique<Asking>();
 	asking->id = nextConfirmation_++;
 	asking->shownAt = clock().seconds();

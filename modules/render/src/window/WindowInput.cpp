@@ -98,11 +98,13 @@ private:
 void Window::routeKey(const KeyEvent& event) {
 	++routing_;
 	++pressing_;
-	if(event.key == Key::Escape && event.action == Action::Press && isFullscreen()) setFullscreen(false);
 	keyInput_ = true;
 	keyTaken_ = false; // a new press or a release: what a binding took before is over
 	capsLock_ = event.mods.capsLock();
-	if(asking_) { // the question the window asks has every key; the screen hears none
+	const bool ended = listeningKey(event); // the microphone goes off first, whatever else Escape would do
+	if(!ended && event.key == Key::Escape && event.action == Action::Press && isFullscreen()) setFullscreen(false);
+	if(ended) {          // nothing else hears it
+	} else if(asking_) { // the question the window asks has every key; the screen hears none
 		confirmationKey(event);
 	} else if(overlaysKey(event)) { // then the frame, the Toolbox and a drawing: their keys reach nothing else
 	} else if(picking_) {           // and while picking, the pick
@@ -190,6 +192,7 @@ void Window::routeMouseButton(const MouseButtonEvent& event) {
 	++routing_;
 	++pressing_;
 	cursor_ = event.position;
+	listeningButton(event);
 	Panel* hit = panelAt(event.position);
 	if(overlaysButton(event) || sketchButton(event)) { // the frame is above it all, then the Toolbox, then a drawing
 	} else if(picking_) {                              // only the pick hears it: no focus, no capture, no hover

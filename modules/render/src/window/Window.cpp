@@ -7,6 +7,7 @@
 #include "Confirmation.hpp"
 #include "Frame.hpp"
 #include "Headless.hpp"
+#include "Listening.hpp"
 #include "Picking.hpp"
 #include "Sculpting.hpp"
 #include "Sketching.hpp"
@@ -73,7 +74,7 @@ void platform::NativeWindow::chosen(Window& window, std::function<void()> run) {
 
 bool platform::NativeWindow::closeRequested(Window& window) { return window.routeCloseRequest(); }
 
-void platform::NativeWindow::focusChanged(Window& window, bool focused) { window.frameShowing(std::nullopt, focused); }
+void platform::NativeWindow::focusChanged(Window& window, bool focused) { window.routeFocus(focused); }
 
 Window::Window(std::unique_ptr<platform::NativeWindow> native, std::unique_ptr<detail::Renderer> renderer,
                const Clock& clock, std::string title, int width, int height)
@@ -88,6 +89,7 @@ Window::Window(std::unique_ptr<platform::NativeWindow> native, std::unique_ptr<d
 }
 
 Window::~Window() {
+	endListening(ListeningEnd::Closed); // the microphone goes off with its mark: who turned it on hears of it
 	picking_.reset();   // ends without its callback; its layer forgets itself while the window is whole
 	sketching_.reset(); // and so does a drawing
 	choosing_.reset();  // and so does a choice, and the mark
@@ -149,6 +151,7 @@ void Window::setVisible(bool visible) {
 		endPick();
 		finishSketch(std::nullopt);
 		endChoose();
+		endListening(ListeningEnd::Closed);
 	}
 	if(native_) native_->setVisible(visible);
 	else visible_ = visible;
@@ -161,6 +164,7 @@ void Window::setShouldClose(bool close) {
 		endPick();
 		finishSketch(std::nullopt);
 		endChoose();
+		endListening(ListeningEnd::Closed);
 	} else {
 		closeAnnounced_ = false; // opened again: its next closing is announced too, even before the loop sees it open
 	}
@@ -355,6 +359,7 @@ void Window::updateLayout() {
 	layoutChoice();  // so is a choice, and the mark
 	layoutToolbox(); // and above them, the Toolbox
 	layoutFrame();   // then the frame a host draws around the window
+	layoutListening(); // and above that, that the microphone is on
 	layoutConfirmation();
 	layingOut_ = false;
 
