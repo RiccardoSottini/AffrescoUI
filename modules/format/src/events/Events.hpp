@@ -452,13 +452,18 @@ private:
 	/// @param scope The overlay.
 	/// @return It.
 	Panel* firstFocus(Panel& scope);
+	/// Where the focus was, and was going, when a "focus" step ran (compared, never used).
+	struct FocusThen {
+		const Panel* focused = nullptr;   ///< The panel focused.
+		const Panel* returning = nullptr; ///< The one a closing menu or dialog was giving the focus back to.
+	};
 	/// Runs a "focus" step after the update: unless a later step, a node that took the focus since, or a focus
-	/// scheduled after it elsewhere wins.
+	/// scheduled after it elsewhere wins. The focus given back by what closed before the step doesn't.
 	/// @param path The node's path.
 	/// @param step Its number among the steps (focusSteps_).
 	/// @param scheduled focusLater() calls before it (focusSchedules_).
-	/// @param focused The panel focused when it ran.
-	void focusStepNow(const std::string& path, std::uint64_t step, std::uint64_t scheduled, const Panel* focused);
+	/// @param then Where the focus was when it ran.
+	void focusStepNow(const std::string& path, std::uint64_t step, std::uint64_t scheduled, const FocusThen& then);
 	/// Follows a modal overlay opening: it keeps who had the focus, and its first focusable node gets it unless
 	/// a "focus" inside it is scheduled already.
 	/// @param overlay The overlay.

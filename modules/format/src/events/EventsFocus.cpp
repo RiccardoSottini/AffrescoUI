@@ -241,20 +241,21 @@ Panel* Events::findByPath(Panel& root, std::string_view path) {
 void Events::focusStep(std::string path) {
 	if(!engine_.window) return;
 	const std::uint64_t step = ++focusSteps_, scheduled = focusSchedules_;
-	const Panel* focused = engine_.window->focusedPanel();
+	// Whom a menu or a dialog closed before the step gives the focus back to, just before the step's turn
+	const Panel* returning = focusLater_.live() ? focusLater_.panel : nullptr;
+	const FocusThen then{.focused = engine_.window->focusedPanel(), .returning = returning};
 	focusPath_ = path;
-	engine_.scheduler.once(0.0, [this, path = std::move(path), step, scheduled, focused] {
-		focusStepNow(path, step, scheduled, focused);
-	});
+	engine_.scheduler.once(
+	    0.0, [this, path = std::move(path), step, scheduled, then] { focusStepNow(path, step, scheduled, then); });
 }
 
-void Events::focusStepNow(const std::string& path, std::uint64_t step, std::uint64_t scheduled, const Panel* focused) {
+void Events::focusStepNow(const std::string& path, std::uint64_t step, std::uint64_t scheduled, const FocusThen& then) {
 	if(!engine_.window) return;
 	// A later step wins, unless its node is gone (a delayed step for a field the update removed)
 	if(step != focusSteps_ && findByPath(engine_.window->root(), focusPath_)) return;
 	Panel* panel = findByPath(engine_.window->root(), path);
 	const Panel* now = engine_.window->focusedPanel();
-	if(!panel || (now && now != focused)) return; // a node took the focus after it: it keeps it
+	if(!panel || (now && now != then.focused && now != then.returning)) return; // a node took it since: it keeps it
 	if(focusLater_.live()) {
 		// A focus scheduled after it, elsewhere (a dialog a later key opened), wins; one before it, or for the
 		// dialog the step's node is in, gives way

@@ -1088,6 +1088,22 @@ TEST_CASE("assistant add-on: the app under the panel stays usable, and only Esca
 	}
 }
 
+TEST_CASE("assistant add-on: opened again from the keyboard, its field has the focus and shows the ring") {
+	for(const std::filesystem::path& notation : bothNotations()) {
+		CAPTURE(notation);
+		const DataFolder data;
+		Built built(data.path, {}, notation);
+		built.run("assistant.open");
+		CHECK(built.focusIn("assistantComposer"));
+		built.press(affresco::Key::Escape);
+		CHECK(built.focusIn("assistantLauncher"));
+		built.press(affresco::Key::Enter);
+		CHECK(built.assistant()["open"] == true);
+		CHECK(built.focusIn("assistantComposer"));
+		CHECK(built.window->focusVisible());
+	}
+}
+
 TEST_CASE("assistant add-on: folded, its header says how many proposals wait") {
 	for(const std::filesystem::path& notation : bothNotations()) {
 		CAPTURE(notation);
