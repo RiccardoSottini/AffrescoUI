@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <system_error>
 
 using affresco::Action;
 using affresco::json;
@@ -32,8 +33,24 @@ constexpr int mod = 0x0002; ///< The keys' "mod": Control.
 constexpr int alt = 0x0004;   ///< Alt.
 constexpr int shift = 0x0001; ///< Shift.
 
+/// A folder for what one screen keeps, removed after it.
+struct Folder {
+	std::filesystem::path path = affresco::test::uniqueTemporaryPath("affrescoui-assistant-voice"); ///< It.
+
+	Folder() { std::filesystem::create_directories(path); }
+	~Folder() {
+		std::error_code error; // a test's folder left behind fails nothing
+		std::filesystem::remove_all(path, error);
+	}
+	Folder(const Folder&) = delete;
+	Folder(Folder&&) = delete;
+	Folder& operator=(const Folder&) = delete;
+	Folder& operator=(Folder&&) = delete;
+};
+
 /// The add-on's screen in a headless window, with an agent connected and a microphone.
 struct Speaking {
+	Folder data;                                                                     ///< What the screen keeps.
 	affresco::test::MemoryChannel agent;                                             ///< What the agent is sent.
 	affresco::detail::ManualClock clock;                                             ///< The window's time.
 	std::unique_ptr<affresco::Window> window;                                        ///< The window.
@@ -46,7 +63,7 @@ struct Speaking {
 	    : window(affresco::detail::createHeadlessWindow(800, 700, clock)),
 	      screen(affresco::Screen::fromFile(std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / ".." / "tests" /
 		                                        "render" / "screens" / file,
-		                                    {}, affresco::Screen::History::InMemory)) {
+		                                    data.path, affresco::Screen::History::InMemory)) {
 		screen.setSpeech(microphone);
 		screen.build(*window);
 		screen.connect(agent, "agent/claude");
