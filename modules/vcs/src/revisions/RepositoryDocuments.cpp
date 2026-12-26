@@ -164,7 +164,8 @@ bool reachesFeatureProgram(const std::vector<std::string>& path) {
 /// @param path The path's segments, the first "features".
 /// @param value What was written there.
 /// @param each What to call.
-template <class Each> void eachFeatureWritten(const std::vector<std::string>& path, const json& value, const Each& each) {
+template <class Each>
+void eachFeatureWritten(const std::vector<std::string>& path, const json& value, const Each& each) {
 	if(path.size() == 1) { // the whole section
 		if(value.is_object())
 			for(const auto& [name, record] : value.items()) eachFeatureWritten({"features", name}, record, each);
@@ -192,8 +193,8 @@ const json* entryIn(const json& document, const std::string& file, const std::st
 	const auto section = document.find("program");
 	if(section == document.end() || !section->is_object()) return nullptr;
 	if(const std::string feature = featureOf(file); !feature.empty()) { // a feature's: in its record
-		const json* entries = below(featureProgram(document, feature),
-		                            file.substr(featureFiles.size() + feature.size() + 1).c_str());
+		const json* entries =
+		    below(featureProgram(document, feature), file.substr(featureFiles.size() + feature.size() + 1).c_str());
 		const json* text = entries ? below(entries, name.c_str()) : nullptr;
 		return text && text->is_string() ? text : nullptr;
 	}
@@ -331,7 +332,8 @@ private:
 	void creditFeature(const std::vector<std::string>& path, const std::string& author) {
 		if((path.size() >= 3 && path[2] != "provides") || (path.size() >= 4 && path[3] != "program") || !section_)
 			return;
-		const std::string prefix = path.size() >= 2 ? std::string(featureFiles) + path[1] + "/" : std::string(featureFiles);
+		const std::string prefix =
+		    path.size() >= 2 ? std::string(featureFiles) + path[1] + "/" : std::string(featureFiles);
 		if(path.size() >= 6) return credit(prefix + path[4], path[5], author);
 		if(path.size() == 5) return creditFile(prefix + path[4], author);
 		for(const auto& [file, entries] : section_->items())
@@ -411,8 +413,8 @@ std::set<std::string> Repository::installedFeatures() const {
 	std::set<std::string> installed;
 	const Commit& screenFile = objects_.at(main_.front());
 	json rebuilt;
-	for(const json* document :
-	    {screenFile.snapshot ? screenFile.snapshot.get() : &documentAt(screenFile, rebuilt), &mainDocument(), &document_}) {
+	for(const json* document : {screenFile.snapshot ? screenFile.snapshot.get() : &documentAt(screenFile, rebuilt),
+	                            &mainDocument(), &document_}) {
 		const json* records = below(document, "features");
 		noteRecords(records, installed);
 		const json* own = below(document, "program");
@@ -580,6 +582,7 @@ json Repository::impact(const json& from, const json& to) const {
 // someone rewrote since never runs as the one who rewrote it. A person's gesture (commitGesture()) that rewrites a
 // definition, moving or tucking a part of it, is passed over for it: the code around the part stays its writer's
 json Repository::programAuthors() const {
+	if(!followedAuthors_.is_null()) return followedAuthors_; // who wrote it there: here it all came at once
 	std::string key = historyKey();
 	if(knownAuthors_.key == key && !knownAuthors_.authors.is_null()) return knownAuthors_.authors;
 	const Commit* past = previewedCommit_ ? &objects_.at(*previewedCommit_) : nullptr;
@@ -655,8 +658,8 @@ void Repository::creditPreviewed(json& credited) const {
 	json storage;
 	const json& section = runningProgram(document_, storage);
 	if(!shown || !section.is_object()) return;
-	const bool gesture = detail::channelOf(shown->author) == personChannel &&
-	                     std::ranges::all_of(branchOf(*shown), &Commit::gesture);
+	const bool gesture =
+	    detail::channelOf(shown->author) == personChannel && std::ranges::all_of(branchOf(*shown), &Commit::gesture);
 	const json& main = mainDocument();
 	for(const auto& [file, entries] : section.items()) {
 		if(!entries.is_object()) continue;

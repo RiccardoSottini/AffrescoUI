@@ -2,6 +2,7 @@
 affrescoui_module(vcs
 	# revisions: the repository's commits, what a revision changes, and the size limits on it
 	src/revisions/Repository.cpp
+	src/revisions/RepositoryFollow.cpp
 	src/revisions/Revisions.cpp
 	src/revisions/RepositoryDocuments.cpp
 	src/revisions/Deltas.cpp

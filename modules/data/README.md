@@ -17,7 +17,7 @@ the amalgamation compiled in, `cmake/AffrescoUISqlite.cmake`).
 | `Changes.hpp` | `compareModels`: what a model change does to the stored records, `ChangeClass` compatible, transforming or destructive, each change as a line; `migrationsFrom` |
 | `Migration.hpp` | `parseMigration`, `migrationsOf`; the steps rename, convert, fill, drop, split and merge, `applyStep`, `inverseOf` (a drop's inverse restores from the archive), `seedFields` (a seed written for the first version, migrated), `describe` |
 | `Query.hpp` | `parseQuery`: `from`, `where` (field comparisons `==`, `!=`, `<`, `<=`, `>`, `>=`, `in`, `contains`, `startsWith`, and `any` groups), `sort`, `limit`, `offset`, `count` |
-| `Store.hpp` | `Store`: `follow` (the models of a version: create and seed, migrate, revert, check), `plan` (the same on a copy), `copy`, `insert`, `update`, `remove`, `get`, `query`, `count`, `run`, `Batch` (one step of undo), `undo`, `redo`, `journal`, `archived`, `restoreArchived`, `outline` (versions and counts, never a record), `onChange`, `changes`; `LiveQuery`, which tells when its results change |
+| `Store.hpp` | `Store`: `follow` (the models of a version: create and seed, migrate, revert, check), `plan` (the same on a copy), `copy`, `insert`, `update`, `remove`, `get`, `query`, `count`, `run`, `Batch` (one step of undo), `undo`, `redo`, `journal`, `archived`, `restoreArchived`, `outline` (versions and counts, never a record), `onChange`, `changes`; for the same app on another device, `placed`, `placedAfter`, `writtenSince`, `replicate` and `setIdPrefix`; `LiveQuery`, which tells when its results change |
 | `Csv.hpp` | `parseCsv` (RFC 4180) and `importCsv`: rows into a collection, columns by header or mapping, cells converted to the fields' types, failing rows reported, all or none if asked |
 
 ## Invariants
@@ -68,6 +68,8 @@ src/
   Migration.cpp         reading and applying migrations, inverses, seeds
   Query.cpp             reading queries
   StoreImpl.hpp         the store's private parts: rows, links, the journal
+  StoreReplica.cpp      what a second store of the same app needs: what was written since, records with their place, and
+                        taking them as they are (another device; not in the journal)
   Store.cpp             opening the database, records, the query builder, outlines, live queries
   StoreJournal.cpp      the journal, undo and redo, the archive
   StoreFollow.cpp       following models: create and seed or import, migrate, revert, check; plan

@@ -59,10 +59,10 @@ struct ReferringField {
 /// @return Their ids (at most 1,000).
 std::vector<std::string> referrers(Store::Impl& impl, const ReferringField& referring, const std::string& id) {
 	const bool list = referring.field.type == FieldType::List;
-	const Prepared read(impl,
-	              list ? "SELECT id FROM records WHERE collection = ?1 AND EXISTS (SELECT 1 FROM json_each(body, "
-	                     "?2) WHERE value = ?3) LIMIT 1000"
-	                   : "SELECT id FROM records WHERE collection = ?1 AND json_extract(body, ?2) = ?3 LIMIT 1000");
+	const Prepared read(
+	    impl, list ? "SELECT id FROM records WHERE collection = ?1 AND EXISTS (SELECT 1 FROM json_each(body, "
+	                 "?2) WHERE value = ?3) LIMIT 1000"
+		           : "SELECT id FROM records WHERE collection = ?1 AND json_extract(body, ?2) = ?3 LIMIT 1000");
 	read->bind(1, referring.collection).bind(2, "$." + referring.name).bind(3, id);
 	std::vector<std::string> ids;
 	while(read->step()) ids.push_back(read->text(0));
@@ -230,7 +230,7 @@ std::optional<Row> Store::Impl::row(const std::string& collection, const std::st
 
 std::vector<Row> Store::Impl::rows(const std::string& collection, std::int64_t after, std::size_t count) {
 	const Prepared read(*this, "SELECT seq, id, created, updated, body FROM records WHERE collection = ?1 AND seq > ?2 "
-	                     "ORDER BY seq LIMIT ?3");
+	                           "ORDER BY seq LIMIT ?3");
 	read->bind(1, collection).bind(2, after).bind(3, static_cast<std::int64_t>(count));
 	std::vector<Row> result;
 	while(read->step()) result.push_back(rowAt(*read));
@@ -271,12 +271,19 @@ void Store::Impl::writeBody(const std::string& collection, const Row& row, std::
 	touch(collection, row.id, false, std::move(fields));
 }
 
+bool Store::Impl::taken(std::int64_t sequence) {
+	const Prepared read(*this, "SELECT 1 FROM records WHERE seq = ?1");
+	read->bind(1, sequence);
+	return read->step();
+}
+
 void Store::Impl::insertRow(const std::string& collection, Row& row) {
 	if(rowCount(collection) >= Limits::records)
 		throw DataError("limit", std::format("{}: at most {} records", collection, Limits::records));
-	const Prepared write(*this, "INSERT INTO records(seq, collection, id, created, updated, body) VALUES(?1, ?2, ?3, ?4, "
-	                      "?5, ?6)");
-	if(row.sequence > 0) write->bind(1, row.sequence);
+	const Prepared write(*this,
+	                     "INSERT INTO records(seq, collection, id, created, updated, body) VALUES(?1, ?2, ?3, ?4, "
+	                     "?5, ?6)");
+	if(row.sequence > 0 && !taken(row.sequence)) write->bind(1, row.sequence);
 	else write->bindNull(1);
 	write->bind(2, collection).bind(3, row.id).bind(4, row.created).bind(5, row.updated).bind(6, row.body.dump()).run();
 	row.sequence = db.lastRow();
@@ -331,8 +338,9 @@ void Store::Impl::checkLinks(const Model& model, const json& fields, const std::
 					                                         referred.get<std::string>(), target->to));
 		}
 		if(field.unique) {
-			const Prepared same(*this, "SELECT id FROM records WHERE collection = ?1 AND json_extract(body, ?2) = ?3 AND "
-			                     "id != ?4 LIMIT 1");
+			const Prepared same(*this,
+			                    "SELECT id FROM records WHERE collection = ?1 AND json_extract(body, ?2) = ?3 AND "
+			                    "id != ?4 LIMIT 1");
 			same->bind(1, model.name).bind(2, "$." + name).bindValue(3, *value).bind(4, id);
 			if(same->step())
 				throw DataError("unique", std::format("{}: '{}' already has {}", placeOf(where, name), same->text(0),
@@ -346,10 +354,10 @@ std::string Store::Impl::nextId(const std::string& collection) {
 	read->bind(1, collection);
 	std::int64_t next = read->step() ? read->integer(0) : 1;
 	read->reset();
-	while(row(collection, std::to_string(next))) ++next;
+	while(row(collection, idPrefix + std::to_string(next))) ++next;
 	const Prepared write(*this, "UPDATE collections SET nextId = ?1 WHERE name = ?2");
 	write->bind(1, next + 1).bind(2, collection).run();
-	return std::to_string(next);
+	return idPrefix + std::to_string(next);
 }
 
 /* Store */
@@ -363,6 +371,10 @@ const std::filesystem::path& Store::file() const noexcept { return impl_->file; 
 void Store::setEvaluator(Evaluator evaluate) { impl_->evaluate = std::move(evaluate); }
 
 void Store::setClock(std::function<std::int64_t()> clock) { impl_->clock = clock ? std::move(clock) : systemNow; }
+
+void Store::setIdPrefix(const std::string& prefix) {
+	if(prefix.empty() || (prefix.size() <= 32 && isRecordId(prefix))) impl_->idPrefix = prefix;
+}
 
 const Models& Store::models() const noexcept { return impl_->models; }
 
