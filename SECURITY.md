@@ -834,14 +834,16 @@ page has loaded:
 
 - **Nothing listens until the person asks.** No port is open until the person opens the panel "Open on your phone" by
   their own click or key. No document, step, timer, peer, agent or revision can open it, or start the server. "Stop
-  sharing" and closing the app end it, and with it every device's connection.
+  sharing" and closing the app end it, and with it every device's connection. It listens on private addresses only,
+  takes connections from those only, and gives out only the engine's files, from a list made when it starts.
 - **The code works once, for two minutes.** The QR code holds the page's address and, after its `#`, 32 random bytes.
   A browser never sends what follows a `#`, so the secret goes from the screen to the camera and never over the
   network. Each end proves to the other that it has the secret before anything else is said. A code already used, too
-  old or replaced by a newer one is refused, and closing the panel ends it.
-- **Every message is encrypted and authenticated**, by the engine itself: a key for each direction made from the
-  secret and both ends' random bytes, XChaCha20-Poly1305 (Monocypher), and a counter, so a message changed, repeated,
-  dropped or out of order ends the connection.
+  old or replaced by a newer one is refused. Five wrong attempts end it, and so does closing the panel.
+- **Every message is encrypted and authenticated**, by the engine itself (Monocypher): a key for each direction made
+  from the secret and a fresh X25519 exchange, so traffic recorded earlier stays closed even to someone who sees the
+  code later; XChaCha20-Poly1305; and a number, so a message changed, repeated, dropped or out of order ends the
+  connection.
 - **What the network can see:** that this machine serves the engine (the same public files for every app), the
   devices' addresses, and when and how much they send. Not the app, its document, its data, or what the person does.
 - **A device uses the app as the person.** It gets the app's document, its shared and starting state, its records and
