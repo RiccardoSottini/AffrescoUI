@@ -223,7 +223,7 @@ Catalog Catalog::fromJson(const json& document, const std::string& source) {
 
 Catalog Catalog::standard() { return fromJson(json::parse(standardCatalog()), "providers.json"); }
 
-std::string viewName(AssistantView view) { return view == AssistantView::Advanced ? "advanced" : "simple"; }
+std::string_view viewName(AssistantView view) { return view == AssistantView::Advanced ? "advanced" : "simple"; }
 
 std::optional<AssistantView> viewOf(const std::string& name) {
 	if(name == "simple") return AssistantView::Simple;

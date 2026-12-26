@@ -147,6 +147,23 @@ TEST_CASE("data screens: a view-only revision has no data impact and never touch
 	CHECK(impact["logic"] == 0);
 	CHECK(impact["data"] == "none");
 	CHECK(impact["model"].empty());
+	CHECK(impact["state"] == 0);
+}
+
+TEST_CASE("data screens: an impact counts the live state's entries a change alters or takes away, not those it adds") {
+	const affresco::format::Rules rules;
+	const json before = {{"state", {{"tasks", {"Milk", "Bread"}}, {"dark", false}}}, {"root", {{"id", "root"}}}};
+	const auto altered = [&](const json& state) {
+		json after = before;
+		after["state"] = state;
+		return rules.impact(before, after)["state"];
+	};
+	CHECK(altered(before["state"]) == 0);
+	CHECK(altered({{"tasks", {"Milk", "Bread"}}, {"dark", false}, {"new", 1}}) == 0);
+	CHECK(altered({{"tasks", json::array({"Milk"})}, {"dark", false}}) == 1);
+	CHECK(altered({{"dark", true}}) == 2);
+	const json none = {{"root", before["root"]}};
+	CHECK(rules.impact(before, none)["state"] == 2);
 }
 
 TEST_CASE("data screens: a transforming model change needs its migration, and its revert brings the records back") {

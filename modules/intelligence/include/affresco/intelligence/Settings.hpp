@@ -15,6 +15,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace affresco::intelligence {
@@ -127,7 +128,7 @@ enum class AssistantView {
 /// A view's name, as the settings file and the natives write it.
 /// @param view The view.
 /// @return "simple" or "advanced".
-[[nodiscard]] std::string viewName(AssistantView view);
+[[nodiscard]] std::string_view viewName(AssistantView view);
 
 /// The view of a name.
 /// @param name "simple" or "advanced".

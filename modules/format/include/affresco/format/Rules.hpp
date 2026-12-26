@@ -245,7 +245,8 @@ public:
 	}
 
 	/// The layers a change touches, computed from what it changes: `{"view": n, "logic": n, "model": [changes
-	/// with their class], "data": "none" | "migrates N records" | "destructive: ..."}` (VERSION_CONTROL.md).
+	/// with their class], "data": "none" | "migrates N records" | "destructive: ...", "state": n}`
+	/// (VERSION_CONTROL.md).
 	/// @param before The document now.
 	/// @param after The document after the change.
 	/// @return The impact.

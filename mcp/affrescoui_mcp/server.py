@@ -506,7 +506,7 @@ class Server:
         reply = self.host.request({"type": "diff", **{k: args[k] for k in ("from", "to", "proposal") if k in args}})
         if reply.get("type") != "diff":
             return f"error: {reply.get('error')}", True
-        impact = reply.get("impact")  # the layers it touches: view, logic, model, data
+        impact = reply.get("impact")  # the layers it touches: view, logic, model, data, state
         return compact(reply.get("patch")) + (f"\nimpact: {compact(impact)}" if impact else ""), False
 
     def get_pick(self, args):

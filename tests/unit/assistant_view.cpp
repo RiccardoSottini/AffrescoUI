@@ -39,21 +39,21 @@ struct ViewApp {
 			"save": [{"call": "assistant.saveView", "with": {"view": "{{event.view}}"}, "into": "state.out",
 			          "onError": [{"set": "state.error", "to": "{{error}}"}]}]
 		},
-		"root": {"id": "page", "layout": "column", "gap": 10, "children": [
-			{"id": "advanced", "type": "button", "text": "A", "width": 100, "height": 40,
+		"root": {"id": "page", "children": [{"type": "column", "id": "choices", "width": 200, "height": 200, "gap": 10, "children": [
+			{"id": "advanced", "type": "panel", "width": 100, "height": 40,
 			 "onClick": [{"call": "assistant.saveView", "with": {"view": "advanced"}, "into": "state.out",
 			              "onError": [{"set": "state.error", "to": "{{error}}"}]}]},
-			{"id": "wrong", "type": "button", "text": "W", "width": 100, "height": 40,
+			{"id": "wrong", "type": "panel", "width": 100, "height": 40,
 			 "onClick": [{"call": "assistant.saveView", "with": {"view": "expert"}, "into": "state.out",
 			              "onError": [{"set": "state.error", "to": "{{error}}"}]}]}
-		]}})")) {
+		]}]}})")) {
 		intelligence::registerAssistantView(screen, data.path);
 		screen.build(*window);
 	}
 
 	/// The state.
 	/// @return It.
-	json state() {
+	json state() const {
 		window->render();
 		return json::parse(screen.stateJson());
 	}
@@ -72,7 +72,7 @@ struct ViewApp {
 	/// @return The state after it.
 	json click(const char* id) {
 		window->render();
-		const affresco::Panel* panel = window->root().find(id);
+		const affresco::Panel* panel = screen.find(id);
 		REQUIRE(panel != nullptr);
 		const affresco::Rect& bounds = panel->bounds();
 		const affresco::Vec2 at{(bounds.left + bounds.right) / 2.0f, (bounds.top + bounds.bottom) / 2.0f};
@@ -115,7 +115,9 @@ TEST_CASE("assistant view: only the person's own press chooses it") {
 TEST_CASE("assistant view: any other word is refused, and a file that holds one gives the default") {
 	const DataFolder data;
 	ViewApp app(data);
-	CHECK(app.click("wrong")["error"].get<std::string>().find("\"simple\" or \"advanced\"") != std::string::npos);
+	const std::string error = app.click("wrong")["error"].get<std::string>();
+	CAPTURE(error);
+	CHECK(error.find("\"simple\" or \"advanced\"") != std::string::npos);
 	CHECK_FALSE(intelligence::Settings::load(data.path).view);
 	CHECK_FALSE(intelligence::Settings::fromJson({{"assistant", {{"view", "expert"}}}}).view);
 	CHECK_FALSE(intelligence::Settings::fromJson({{"assistant", "advanced"}}).view);

@@ -282,7 +282,8 @@ TOOLS = [
      "description": "What changed, as a JSON Patch: between two revisions (`from`, `to`: numbers, "
                     "commit ids, \"HEAD\", \"HEAD~1\"; default HEAD~1 to HEAD), or what accepting an open proposal "
                     "would change now (`proposal`), then its impact per layer: view, logic, model (each change "
-                    "compatible, transforming or destructive) and data (\"none\", \"migrates N records\", ...). With "
+                    "compatible, transforming or destructive), data (\"none\", \"migrates N records\", ...) and state (live "
+                    "state entries it alters). With "
                     "`files`, the change file by file instead: each file with its lines added and removed, and the "
                     "before and after text of `file`, in `notation` (\"json\" or \"lisp\").",
      "inputSchema": object_schema({"from": {"type": ["integer", "string"]}, "to": {"type": ["integer", "string"]},
