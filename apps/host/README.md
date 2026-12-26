@@ -90,13 +90,14 @@ portals are open, closing the app's window hides it: the app, its timers and its
 the Dock icon or the Launcher show it again. When the last portal closes with the window hidden, the app ends; Quit ends
 everything. An app has at most 8 portals, the process 24, each at least 48×32 units. The Launcher has none.
 
-The app may use nothing its `app.json` declares (origins, folders, programs, sound, the assistant) until the person
-allows it. The host asks in a window of its own
+The app may use nothing its `app.json` declares (origins, folders, programs, sound, the microphone, the assistant) until
+the person allows it. The host asks in a window of its own
 ([`../../examples/shared/host`](../../examples/shared/host/permissions.screen.json), the `.screen.lisp` program for an app opened
 from its Lisp version: `HostScreens.hpp`) the first time, for this app only,
 and remembers the answer in `<data folder>/apps/<id>/grants.json`. `--grant KEY` (`network:https://api.example.com`,
-`folder:workspace:write`, `program:git`, `audio`, `assistant`) allows one for a single run; a screenshot asks nothing
-and allows only those.
+`folder:workspace:write`, `program:git`, `audio`, `microphone`, `assistant`) allows one for a single run; a screenshot asks nothing
+and allows only those. A script that starts an app this way gives one for each capability the manifest declares, or
+the host waits for the person's answer.
 
 `--nrepl [PORT]` lets an nREPL client (CIDER, Calva, Conjure) evaluate in an app written as a program, as the person:
 the host listens on 127.0.0.1 (the port given, or one the system picks), prints the port, and writes it to `.nrepl-port`

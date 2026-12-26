@@ -63,6 +63,12 @@ header exposes OpenGL, GLFW, FreeType, HarfBuzz or stb_image. Target: `affrescou
   that only shows itself on hover can't be picked, as the pointer leaves the hover where it was. The caption is a
   polite live region of the window's own layer, which the platform's accessibility tree doesn't read yet (as for
   `confirm`'s question).
+- **The microphone's mark can't be hidden.** While `Window::showListening()` is up, the window draws a mark above
+  everything a screen draws but `confirm`'s question, and no part of a screen can cover, change or take it away. It
+  ends on the person's own Escape (which reaches nothing else), a held press let go, the focus lost, a question, or the
+  window hidden, closed or made too small for it, and tells its caller at once, who turns the microphone off; the mark
+  stays until the caller says that it is. Where its text has no room it is the red dot alone. Pictures for agents and tools,
+  which hide the pick layer, never show it.
 - **A choice is the person's too.** While `Window::choose()` runs, the screen hears no key, character, move, button,
   scroll, drop or cursor change, and the hover stays where it was. Keys act on their release, and only when they were
   pressed while the strip was open; a click acts on a release over what it was pressed on, and a click outside closes
@@ -387,6 +393,7 @@ src/
   window/Application.cpp   the platform, the windows, the event loop, posted tasks
   window/Window.cpp        focus, the focus ring, the clipboard, timers, deferred tasks, frames
   window/WindowConfirm.cpp a question the window asks the person itself (Confirmation.hpp: its panels)
+  window/WindowListening.cpp the mark that says the microphone is on (Listening.hpp), and what ends the listening
   window/WindowPick.cpp    pointing at a panel (Picking.hpp: the pick and the layer it draws)
   window/Choose.cpp        a choice among options and chips, and the area mark (Choosing.hpp: the choice and its strip)
   window/Toolbox.cpp       the Toolbox (Window::setTool()): its strip (Toolboxing.hpp), its keys, and the corner mark

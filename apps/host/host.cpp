@@ -62,6 +62,7 @@
 #include <affresco/affresco.hpp>
 #include <affresco/format/App.hpp>
 #include <affresco/services/Grants.hpp>
+#include <affresco/speech/Speech.hpp>
 
 #include <algorithm>
 #include <cstdlib>
@@ -432,6 +433,8 @@ int run(const Options& options) {
 /// @param argc The number of arguments. @param argv The arguments.
 /// @return The exit status: 2 for wrong arguments, 1 on an error.
 int main(int argc, char** argv) { // NOLINT(misc-const-correctness): main's own signature
+	// On macOS the microphone runs in a second process, this same program: then it is no host
+	if(const std::optional<int> helper = affresco::speech::runHelper(argc, argv)) return *helper;
 	try {
 		const std::optional<Options> options = host::parseArguments(argc, argv, std::cerr);
 		if(!options) return 2;

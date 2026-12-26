@@ -9,6 +9,7 @@ configure_file(src/Catalog.hpp.in ${CMAKE_CURRENT_BINARY_DIR}/generated/Catalog.
 
 affrescoui_module(intelligence
 	src/Settings.cpp      # the catalogue, the settings in intelligence.json, where keys are kept
+	src/SpeechSettings.cpp # the settings' natives for a speech-to-text server on this computer
 	src/Http.cpp          # HTTP to one origin from a worker thread
 	src/Providers.cpp     # what the API providers are sent and answer
 	src/ScreenQueries.cpp # the screen as an agent reads it, and the format guide by topic
@@ -24,4 +25,4 @@ affrescoui_module(intelligence
 	src/Agent.cpp         # the agent inside the host
 	src/Intelligence.cpp) # the settings' natives, assistant.models and HostAssistant
 target_include_directories(affrescoui_intelligence PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
-target_link_libraries(affrescoui_intelligence PUBLIC affrescoui::affrescoui)
+target_link_libraries(affrescoui_intelligence PUBLIC affrescoui::affrescoui affrescoui::speech)

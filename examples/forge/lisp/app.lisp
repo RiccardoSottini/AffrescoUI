@@ -21,4 +21,5 @@
                           "ws://127.0.0.1:7420" "Syncs your settings through a document server on this computer."}
                 :files "Imports a color theme you choose."
                 :assistant "Answers your questions about your code, with the assistant you set up in Settings."
+                :microphone "Writes what you say in the assistant's field, only while its microphone button is on."
                 :channels "The Agent view talks to the coding agent on this computer, through the host's local socket."}}

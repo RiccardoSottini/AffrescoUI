@@ -40,6 +40,7 @@
 #include "Events.hpp"
 #include "FormLayer.hpp"
 #include "LensLayer.hpp"
+#include "Listening.hpp"
 #include "Models.hpp"
 #include "Picks.hpp"
 #include "PortalRoots.hpp"
@@ -147,6 +148,7 @@ struct Engine : VersionObserver {
 	/// outlive the engine (its destructor stops their programs and their calls).
 	std::shared_ptr<TerminalSessions> terminals = std::make_shared<TerminalSessions>(serviceCalls);
 	Asks asks;   ///< The person's requests to the agents ("ask") and their replies.
+	Listening listening{*this}; ///< The microphone, for "listen" steps, and the `listening` variable.
 	Picks picks; ///< What the person pointed at ("pick") and has neither removed nor sent.
 	/// Which file holds an entry of a JSON document (Runtime::setFileOf()); empty: the files aren't known.
 	std::function<FileOf(std::string_view pointer)> fileOf;
@@ -198,6 +200,10 @@ struct Engine : VersionObserver {
 	/// (Window::routingOwnPress()). What only the person may start or decide (a review, a pick, a paste) asks this.
 	/// @return Whether it is so.
 	[[nodiscard]] bool personPressing() const;
+	/// The window the person's own press is being delivered in (personPressing()): what a press starts there, such as
+	/// the microphone's mark, shows there.
+	/// @return The main window or a portal's, or nullptr if there is no such press.
+	[[nodiscard]] Window* pressedWindow() const;
 	/// Whether the person's input is being delivered to this app, a move or a scroll included, in its main window
 	/// or one of its portals (Window::routingInput()). Control steps ask this (Steps::checkControl()).
 	/// @return Whether it is so.

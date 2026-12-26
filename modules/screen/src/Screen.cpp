@@ -231,6 +231,10 @@ void Screen::allowFileDialogs(bool allowed) { impl_->runtime.allowFileDialogs(al
 
 void Screen::allowOtherWindows(bool allowed) { impl_->runtime.allowOtherWindows(allowed); }
 
+void Screen::setSpeech(std::shared_ptr<speech::Recogniser> recogniser) {
+	impl_->runtime.setSpeech(std::move(recogniser));
+}
+
 void Screen::setLocale(std::string tag) { impl_->runtime.setLocale(std::move(tag)); }
 
 Window& Screen::createWindow(Application& app) {

@@ -247,6 +247,24 @@ struct AreaMark {
 	std::string label{}; ///< What it is called: its accessible name, and its text when it has no icon.
 };
 
+/// Why listening ended (Window::showListening()).
+enum class ListeningEnd {
+	Cancelled,   ///< The person pressed Escape.
+	Released,    ///< The mouse press that began it was held to talk, and let go.
+	Unfocused,   ///< The window lost the keyboard focus.
+	Interrupted, ///< A question took the window (Window::confirm()).
+	Closed,      ///< The window was hidden or closed, or made too small for the mark.
+};
+
+/// What Window::showListening() shows while the microphone is on, and who hears that the listening ended.
+struct ListeningMark {
+	std::string text{};                            ///< What it says: that the microphone is on, and the way out.
+	/// Called at once when the window ends it. After Released, Unfocused and Interrupted the mark stays up until
+	/// Window::hideListening(), as the microphone may take a moment to go off: a later Cancelled or Closed, which leave
+	/// no time for it, may still follow.
+	std::function<void(ListeningEnd why)> ended{};
+};
+
 /// How Application::createWindow() opens a window: its border, its layer, its place and its focus. The default is
 /// an ordinary window, placed by the OS.
 struct WindowOptions {
@@ -489,8 +507,8 @@ public:
 	/// Whether a pick is running (pick()).
 	[[nodiscard]] bool picking() const noexcept { return picking_ != nullptr; }
 	/// Shows or hides what a pick draws (the outline, the caption and the hint), what a choice draws (choose())
-	/// and the mark (showMark()), from now on; they are hidden while a picture of the window is drawn for someone else,
-	/// say. The pick or the choice goes on either way; a hidden mark can't be clicked.
+	/// and the marks (showMark(), showListening()), from now on; they are hidden while a picture of the window is drawn
+	/// for someone else, say. The pick or the choice goes on either way; a hidden mark can't be clicked.
 	/// @param visible true (the default) to draw them.
 	void setPickLayerVisible(bool visible);
 
@@ -575,6 +593,32 @@ public:
 	void hideMark(std::uint64_t id);
 	/// The mark shown (showMark()), or nullptr.
 	[[nodiscard]] Panel* areaMark() const noexcept;
+
+	/// Says that the microphone is on, with a mark the window draws itself at its top centre, above everything a screen
+	/// draws but the question confirm() asks: nothing a screen draws can cover it, change it or take it away. In a
+	/// window too narrow for the text it is the red dot alone. The app goes on hearing its input meanwhile, except the
+	/// Escape that ends it.
+	///
+	/// The window ends it, telling ListeningMark::ended, on Escape (the person's own, routingOwnPress()), when it loses
+	/// the keyboard focus once the microphone is on, when a question is asked, and when it is hidden or closed. A mouse
+	/// press under way when it starts, held half a second or more, is held to talk: letting it go ends it. The caller
+	/// turns the microphone off at once, whatever the reason, and calls hideListening() when it is off: before
+	/// ListeningMark::ended returns for Cancelled and Closed, after which the window takes the mark away itself.
+	/// @param mark What it says, and who hears its end.
+	/// @return An id for listeningLive() and hideListening(), or 0 if one is shown, a question is shown or the window
+	/// isn't on screen (one an Application opened hidden never is) or is too small for the mark: the microphone stays
+	/// off then.
+	std::uint64_t showListening(ListeningMark mark);
+	/// Notes that the microphone is on: from now on, losing the focus ends the listening (before, the system may be
+	/// asking the person, which takes the focus). If the window doesn't have it now, it has 3 seconds to come back.
+	/// @param id From showListening(); an unknown or ended one is ignored.
+	void listeningLive(std::uint64_t id);
+	/// Takes the mark away, the microphone being off; ListeningMark::ended isn't called.
+	/// @param id From showListening(); an unknown or ended one is ignored.
+	void hideListening(std::uint64_t id);
+	/// Whether the mark is up (showListening()).
+	/// @return true if it is.
+	[[nodiscard]] bool listening() const noexcept { return listening_ != nullptr; }
 
 	/* The Toolbox: what the person's own pointer and keys do to the app (Tool), a strip the window draws itself */
 
@@ -810,6 +854,10 @@ public:
 	/// a drop that loses all its paths isn't delivered.
 	/// @param event The event.
 	void routeDrop(const DropEvent& event);
+	/// Takes the keyboard focus of the whole window, given or lost: the frame (setFrame()) shows with it, and the
+	/// microphone goes off without it (showListening()).
+	/// @param focused true if the window has it now.
+	void routeFocus(bool focused);
 	/// Takes a new display scale, colour scheme or motion setting: a new scale draws everything again. Then
 	/// onDisplay, if one changed.
 	/// @param event The scale, scheme and motion setting now.
@@ -1012,6 +1060,30 @@ private:
 	void layoutInspection();
 	/// Lays out what a pick draws, if one is running and its layer is visible, and adds it to what is drawn.
 	void layoutPick();
+	/// Lays out the microphone's mark (showListening()), if it is up and the pick layer is visible, and adds it to what
+	/// is drawn.
+	void layoutListening();
+	/// Puts the microphone's mark up, if there is room for it (showListening(), which asks first whether anyone sees
+	/// the window).
+	/// @param mark What it says, and who hears its end.
+	/// @return Its id, or 0.
+	std::uint64_t putListening(ListeningMark mark);
+	/// Ends the listening and tells who started it (ListeningMark::ended), if it is on.
+	/// @param why Why.
+	void endListening(ListeningEnd why);
+	/// Ends the listening if the window is now too small for its mark.
+	void fitListening();
+	/// Gives a key to what has the keyboard: a question, the frame, the Toolbox or a mode of the window, else the
+	/// focused panel and onKey.
+	/// @param event The key.
+	void deliverKey(const KeyEvent& event);
+	/// Takes the Escape that ends the listening, with its repeats and its release, before anything else hears it.
+	/// @param event The key.
+	/// @return Whether it was taken.
+	bool listeningKey(const KeyEvent& event);
+	/// Notes the left button going down and up: a press the listening began with and held is let go here.
+	/// @param event The button.
+	void listeningButton(const MouseButtonEvent& event);
 	/// Lays out what a drawing draws (its ink, its marks, a place's preview) and the ink showInk() shows, under what a
 	/// pick draws, and adds them to what is drawn. What the drawing draws is left out while the pick layer is hidden.
 	void layoutSketch();
@@ -1453,6 +1525,11 @@ private:
 	struct Picking;                         ///< The pick running (Picking.hpp).
 	std::unique_ptr<Picking> picking_;      ///< It, while it runs.
 	std::uint64_t nextPick_ = 1;            ///< The next pick's or drawing's id (sketch() counts with pick()).
+	struct Listening;                       ///< The microphone's mark (Listening.hpp).
+	std::unique_ptr<Listening> listening_;  ///< It, while the microphone is on (showListening()).
+	std::uint64_t nextListening_ = 1;       ///< The next one's id.
+	bool listeningEscape_ = false;          ///< The Escape that ended it isn't let go yet.
+	bool leftHeld_ = false;                 ///< The left button is down.
 	struct Sketching;                       ///< The drawing under way (Sketching.hpp).
 	std::unique_ptr<Sketching> sketching_;  ///< It, while it runs.
 	bool pickLayerVisible_ = true;          ///< See setPickLayerVisible().

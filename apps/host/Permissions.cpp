@@ -30,7 +30,7 @@ constexpr std::size_t maxGrantsBytes = 256 * 1024;
 /// The name the prompt screen gives a capability's kind (its "permissions.<kind>" string).
 /// @param capability The capability.
 /// @return "network", "folderRead", "folderWrite", "program", "programAny" (a shell or an interpreter), "audio",
-/// "assistant", "files", "windows" or "channels".
+/// "microphone", "assistant", "files", "windows" or "channels".
 std::string kindName(const AppCapability& capability) {
 	switch(capability.kind) {
 	case AppCapability::Kind::Network:
@@ -41,6 +41,8 @@ std::string kindName(const AppCapability& capability) {
 		return capability.runsAnyCommand() ? "programAny" : "program";
 	case AppCapability::Kind::Audio:
 		return "audio";
+	case AppCapability::Kind::Microphone:
+		return "microphone";
 	case AppCapability::Kind::Assistant:
 		return "assistant";
 	case AppCapability::Kind::Files:
@@ -72,7 +74,8 @@ std::optional<std::string> giveCapability(affresco::Screen& screen, const AppCap
 	case AppCapability::Kind::Audio:
 		if(!silent) static_cast<void>(screen.audio()); // nullptr in a build without audio: its steps then say so
 		break;
-	case AppCapability::Kind::Assistant: // the host attaches its agent (host.cpp)
+	case AppCapability::Kind::Microphone: // the host gives its recogniser (host.cpp)
+	case AppCapability::Kind::Assistant:  // and attaches its agent
 		break;
 	case AppCapability::Kind::Files:
 		screen.allowFileDialogs(true);

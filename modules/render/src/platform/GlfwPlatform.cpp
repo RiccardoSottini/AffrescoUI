@@ -387,6 +387,11 @@ void GlfwWindow::connectWindowEvents() {
 		if(focused == GLFW_TRUE && focusedWindow.menuBar_)
 			focusedWindow.menuBar_->activate(); // macOS: the bar is the app's
 	});
+	// A window may have had the focus since GLFW made it, before anyone listened
+	if(glfwGetWindowAttrib(handle_, GLFW_FOCUSED) == GLFW_TRUE) {
+		focusChanged(*window_, true);
+		loop_.focused = handle_;
+	}
 }
 
 bool GlfwWindow::setMenuBar(const std::vector<MenuItem>& menus) {

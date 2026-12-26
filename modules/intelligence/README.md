@@ -28,7 +28,7 @@ open with no restart.
 |---|---|
 | `Intelligence.hpp` | `HostAssistant` (the agent a host attaches to a screen: `attach(screen)`), `registerCalls` (the `intelligence.*` natives of a settings screen, which only the Launcher's host registers), `registerAssistantModels` |
 | `Agent.hpp` | `ProviderAgent`: a `Channel` connected as author `"agent"`, whose changes wait for the person's review like any agent's; `AgentOptions` bounds its turns, tools and time |
-| `Settings.hpp` | `Catalog` (`standard()`, `load`, `fromJson`), `Settings` (`load`, `save`), `endpointOf`, `checkBaseUrl` (https, or http only on the loopback), `readKey` |
+| `Settings.hpp` | `Catalog` (`standard()`, `load`, `fromJson`), `Settings` (`load`, `save`), `endpointOf`, `checkBaseUrl` (https, or http only on the loopback), `readKey`, and `Settings::speech`, the speech-to-text server on the person's computer (`intelligence.speech`, `saveSpeech` and `testSpeech` read, keep and try it) |
 | `Providers.hpp` | What the APIs are sent (`chatRequest`, `modelsRequest`) and answer (`parseTurn`, `parseModels`), and `describeFailure` and `redact`, with no secret |
 | `CommandLine.hpp` | What the command lines share: `findCommandLine`, `keptEnvironment`, `runCommandLine` (one headless run on `services::runProgram`, in an empty temporary folder, input on stdin, output bounded to 4 MiB, a time limit, stopped every 100 ms) |
 | `ClaudeCode.hpp` | The claude-code provider: `findClaude`, `claudeArguments`, `claudeEnvironment`, `runClaude` (with no tools), `parseClaudeOutput` |

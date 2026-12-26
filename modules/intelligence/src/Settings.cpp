@@ -248,7 +248,12 @@ json Settings::toJson() const {
 		if(!choice.model.empty()) entry["model"] = choice.model;
 		choices[id] = entry;
 	}
-	return {{"provider", provider}, {"model", model}, {"providers", choices}};
+	json settings = {{"provider", provider}, {"model", model}, {"providers", choices}};
+	if(speech) {
+		settings["speech"] = {{"baseUrl", speech->baseUrl}};
+		if(!speech->model.empty()) settings["speech"]["model"] = speech->model;
+	}
+	return settings;
 }
 
 Settings Settings::fromJson(const json& value) {
@@ -260,6 +265,9 @@ Settings Settings::fromJson(const json& value) {
 	if(choices != value.end() && choices->is_object())
 		for(const auto& [id, choice] : choices->items())
 			if(choice.is_object()) settings.providers[id] = {text(choice, "baseUrl"), text(choice, "model")};
+	const auto speech = value.find("speech");
+	if(speech != value.end() && speech->is_object() && !text(*speech, "baseUrl").empty())
+		settings.speech = affresco::speech::Server{text(*speech, "baseUrl"), text(*speech, "model")};
 	return settings;
 }
 

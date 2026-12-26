@@ -189,7 +189,7 @@ panel is open, or a list shows, is not. In the Lisp version a card message keeps
 | Action | What it does |
 |---|---|
 | `assistant.toggle`, `assistant.open`, `assistant.close` | Open and close the panel |
-| `assistant.escape` | In the Lisp version: from the review history or the past conversations, back to the conversation; else closes the panel |
+| `assistant.escape` | While the last words said are awaited, gives them up; in the Lisp version, from the review history or the past conversations, back to the conversation; else closes the panel |
 | `assistant.ask` | Sends `text` (with `{ "text": … }`) as a request, as the suggestions do |
 | `assistant.start` | Starts a new conversation, opens the panel and sends `event.text` as a request: what the host's `--ask TEXT` runs once the window is up. `event.picks`, the host's records of the parts it kept as picks (`Screen::keepPick()`), show as chips and go with it; a record whose `id` the engine didn't give (`pick-…`) is ignored |
 | `assistant.send` | Sends the draft and empties it; in the Lisp version a draft that is Lisp is evaluated instead |
@@ -206,6 +206,7 @@ panel is open, or a list shows, is not. In the Lisp version a card message keeps
 | `assistant.point` | Lets the person point at an element for the next message (from a click or a key of theirs: a pick starts only from the person's own input) |
 | `assistant.unpoint` | Takes the element `id` (a record's) from the next message |
 | `assistant.draw` | Lets the person draw where something goes, for the next message (from a click or a key of theirs, as `assistant.point`) |
+| `assistant.listen` | Turns the microphone on, what the person says written in the field at its caret, or off, keeping the words (from a press or a key of theirs); nothing is sent |
 | `assistant.showSource` | Asks the host to show where the element `record` is written (`changes.open`); a host without it does nothing |
 | `assistant.clear` | Forgets the conversation, without keeping it with the past ones |
 | `assistant.new` | Keeps the conversation with the past ones (`assistant.keep`) and starts a new one |
@@ -221,11 +222,22 @@ panel is open, or a list shows, is not. In the Lisp version a card message keeps
 An app can run them from its own menus or buttons, e.g. `{ "run": "assistant.open" }`, or a menu item that points:
 `{ "label": "Point at something", "onClick": [{ "run": "assistant.point" }] }`.
 
+## Speaking a request
+
+The microphone beside the field (Cmd/Ctrl+Alt+V, `assistant.listen`) writes what the person says where the caret is, as
+they speak (the `listen` step; SCREEN_FORMAT.md, "Speaking into a field"). A tap turns it on and off, a press held is
+let go to stop, Escape puts the text back. Nothing is sent: they read the words, correct them and press Enter. While it
+is on, a halo behind the icon grows with the voice (it stays still with reduced motion), and the window shows its own
+mark. An app needs the `microphone` capability in its manifest, with a reason, and its host a recogniser; without one
+(`listening.reason` is `none`) the button isn't there. Where the person can set one up (`setup`: a speech-to-text server
+on Windows and Linux), the button is there and says how. What goes wrong is said in the conversation, by its code
+(`assistant.voice.*`).
+
 ## Restyling and strings
 
 The colours are the `assistant.*` tokens, each with a light and a dark value: `accent`, `accentHover`, `onAccent`,
-`surface`, `raised`, `border`, `text`, `dim`, `dot`, `success`, `danger`, `warningBackground`, and in the Lisp version
-`accentSoft`, `successHover`, `successSoft` and `dangerSoft`, the pale tints behind the status pills, the operation tags
+`surface`, `raised`, `border`, `text`, `dim`, `dot`, `accentSoft`, `success`, `danger`, `warningBackground`, and in the Lisp version
+`successHover`, `successSoft` and `dangerSoft`, the pale tints behind the status pills, the operation tags
 and the review history's dots. `warningBackground` is
 the pale tint behind the note shown when no agent is online, under `text`: map it to a background colour, not
 to a bright warning colour. A screen's own `tokens` win over an included file's, so an app restyles the add-on by
@@ -238,7 +250,8 @@ The strings are the `assistant.*` keys in English, Spanish and French; the panel
 
 The rendering check draws the add-on through `tests/render/screens/assistant.screen.json`, whose runner has no agents:
 `state.assistant.simulate` stands in for them, with `online`, `pending` (the ids waiting for review), `working`,
-`proposals` (as the `proposals` variable lists them) and `models` (as `assistant.models` answers). `runs` stands in for the
+`proposals` (as the `proposals` variable lists them), `models` (as `assistant.models` answers) and `listening` (as the
+`listening` variable). `runs` stands in for the
 `runs` variable (`test.runs` sets four: one ran, one denied, one waiting and one only the window may allow). An app leaves it `null`, and the add-on reads `peers`,
 `requests` and `proposals`.
 

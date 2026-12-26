@@ -10,6 +10,7 @@
                 :permissions.says "{name} dice: «{why}»"
                 :permissions.audio "Reproducir sonido"
                 :permissions.assistant "Preguntar al asistente que configuraste en Ajustes"
+                :permissions.microphone "Usar el micrófono mientras su botón está activado, para escribir lo que dices"
                 :permissions.files "Abrir y guardar archivos que elijas"
                 :permissions.windows "Abrir más ventanas"
                 :permissions.channels "Hablar con programas conectados a esta app"}}}

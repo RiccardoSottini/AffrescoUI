@@ -19,6 +19,15 @@ host with a Changes window), a draft set by a step, not typed, and a command an 
                         :arguments {:text {:type "string"}}
                         :do [{:set state.note :to "{{text}}"}]}
             :test.online [{:set state.assistant.simulate :to {:online true}}]
+            :test.listening [{:set state.assistant.simulate
+                              :to {:online true
+                                   :listening {:state listening
+                                               :level 0.6
+                                               :into "state.assistant.draft"
+                                               :available true
+                                               :reason nil
+                                               :message nil}}}
+                             {:set state.assistant.draft :to "make the board calmer"}]
             :test.draft [{:set state.assistant.draft :to "(+ 2 2)"}]
             :test.review [{:set state.assistant.canReview :to true}]
             :test.cards [{:set state.assistant.simulate :to ~(test-simulated)}
