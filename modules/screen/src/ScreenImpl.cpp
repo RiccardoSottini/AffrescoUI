@@ -45,7 +45,8 @@ Screen::Impl::Impl(json document, std::filesystem::path baseDirectory)
 	runtime.onAsk.connect([this](const json& request) { askAgents(request); });
 	runtime.setFileOf([this](std::string_view pointer) {
 		const std::string owner = sources.ownerOf(pointer);
-		return format::FileOf{detail::shownName(owner, entryFile, screenFolder), detail::sharedFile(owner, screenFolder)};
+		return format::FileOf{detail::shownName(owner, entryFile, screenFolder),
+		                      detail::sharedFile(owner, screenFolder)};
 	});
 	runtime.setWebOpener([](const std::string& url) { return net::openWebAddress(url); }); // after the person's yes
 	repairs.onMessage.connect([this](const json& message) {
@@ -61,12 +62,13 @@ Screen::Impl::Impl(json document, std::filesystem::path baseDirectory)
 
 void Screen::Impl::askAgents(const json& request) {
 	if(images.rendering()) return;
+	if(askHome) return askHome(request);
 	if(request.value("type", "") != "request") { // a cancel: for whoever is connected
 		broadcast(request);
 		return;
 	}
 	if(peers.empty()) {
-		(void)runtime.receiveReply({{"request", request["id"]}, {"error", "no agent is connected"}});
+		(void)takeReply({{"request", request["id"]}, {"error", "no agent is connected"}});
 		return;
 	}
 	// One agent answers: the last connected (an MCP server the person started wins over the host's own); every other
@@ -79,6 +81,8 @@ void Screen::Impl::askAgents(const json& request) {
 		if(agent == peers.rend() || peer->session->author() != "agent" || peer == *agent)
 			peer->session->send(repository.readable(peer->session->author()) ? withoutPicks : request);
 }
+
+bool Screen::Impl::takeReply(const json& reply) { return (answered && answered(reply)) || runtime.receiveReply(reply); }
 
 Screen::Impl::~Impl() {
 	*alive = false;
@@ -190,7 +194,7 @@ void Screen::Impl::save() {
 			return;
 	}
 	saveDue = true;
-	if(images.rendering()) return; // a proposal's state, shown only for a picture
+	if(images.rendering()) return;           // a proposal's state, shown only for a picture
 	if(repository.previewedCommit()) return; // a past version's persist list and state, saved when it ends
 	json now = persistedState();
 	saveDue = false;
@@ -251,7 +255,7 @@ Screen::Impl::Peer& Screen::Impl::add(Channel& channel, std::unique_ptr<Channel>
 	peer->session->onRelay.connect([this, sender = peer.get()](const json& message) {
 		if(message.value("type", std::string()) == "repair")
 			return repairs.handle(message, [this, sender](const json& answer) { sendRepairs(*sender, answer); });
-		if(message.value("type", std::string()) == "reply" && runtime.receiveReply(message)) return; // the screen's
+		if(message.value("type", std::string()) == "reply" && takeReply(message)) return; // the screen's
 		if(peers.size() < 2) {
 			sender->session->send({{"type", "error"},
 			                       {"message", "nobody else is connected to receive this " +
