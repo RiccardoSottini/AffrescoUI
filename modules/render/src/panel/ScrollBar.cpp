@@ -12,12 +12,12 @@ namespace affresco {
 
 namespace {
 
-constexpr float restWidth = 4.0f;       ///< The thumb's thickness at rest, in pixels.
-constexpr float activeWidth = 8.0f;     ///< Its thickness with the pointer near it.
-constexpr float edgeGap = 2.0f;         ///< Between the thumb and the area's edge.
-constexpr float restLength = 16.0f;     ///< The shortest thumb at rest.
-constexpr float activeLength = 24.0f;   ///< The shortest thumb the pointer takes.
-constexpr float zoneWidth = 14.0f;      ///< How far from the edge a press takes the bar.
+constexpr float restWidth = 4.0f;                  ///< The thumb's thickness at rest, in pixels.
+constexpr float activeWidth = 8.0f;                ///< Its thickness with the pointer near it.
+constexpr float edgeGap = 2.0f;                    ///< Between the thumb and the area's edge.
+constexpr float restLength = 16.0f;                ///< The shortest thumb at rest.
+constexpr float activeLength = 24.0f;              ///< The shortest thumb the pointer takes.
+constexpr float zoneWidth = edgeGap + activeWidth; ///< How far from the edge a press takes the bar: what it draws.
 constexpr float zoneShare = 0.125f;     ///< The most of the area's thickness that is the bar's, past its thumb at rest.
 constexpr float activeStrength = 0.25f; ///< How much more opaque the thumb is with the pointer near it.
 

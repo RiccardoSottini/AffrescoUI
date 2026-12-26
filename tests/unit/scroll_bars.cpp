@@ -88,7 +88,7 @@ TEST_CASE("scroll bar: the thumb shows what part is seen, and an active one is n
 	CHECK(bar.offsetAt(bar.thumb(true).start) == doctest::Approx(150.0f));
 	CHECK(bar.offsetAt(-50.0f) == 0.0f);
 	CHECK(bar.offsetAt(500.0f) == 300.0f);
-	CHECK(bar.zone().width() == 14.0f);
+	CHECK(bar.zone().width() == 10.0f); // no wider than what it draws, so a control beside it stays the app's
 
 	ScrollBar endless = bar;
 	endless.content = 1.0e6f;
@@ -106,7 +106,7 @@ TEST_CASE("scroll bar: the thumb shows what part is seen, and an active one is n
 
 TEST_CASE("scroll bar: the content follows the thumb, off the bar and the window, until it is let go") {
 	const BarWindow test;
-	Panel& panel = addScrolled(test.window->root(), {200.0f, 400.0f});
+	const Panel& panel = addScrolled(test.window->root(), {200.0f, 400.0f});
 	int clicks = 0;
 	panel.children().front()->onMouseButton.connect([&](const affresco::MouseButtonEvent&) { ++clicks; });
 	test.window->render();
@@ -134,7 +134,7 @@ TEST_CASE("scroll bar: the content follows the thumb, off the bar and the window
 
 TEST_CASE("scroll bar: a press beside the thumb pages towards the pointer while it is held") {
 	BarWindow test;
-	Panel& panel = addScrolled(test.window->root(), {200.0f, 1000.0f});
+	const Panel& panel = addScrolled(test.window->root(), {200.0f, 1000.0f});
 	test.window->render();
 	test.press({195.0f, 60.0f});
 	CHECK(panel.scrollOffset().y == 100.0f);
@@ -162,7 +162,7 @@ TEST_CASE("scroll bar: a press beside the thumb pages towards the pointer while 
 TEST_CASE("scroll bar: both axes, the innermost bar, a turned panel, and nothing to scroll") {
 	const BarWindow test;
 	Panel& outer = addScrolled(test.window->root(), {500.0f, 400.0f});
-	Panel& inner = addScrolled(*outer.children().front(), {200.0f, 300.0f});
+	const Panel& inner = addScrolled(*outer.children().front(), {200.0f, 300.0f});
 	Panel& fits = addScrolled(test.window->root(), {50.0f, 50.0f});
 	fits.setPosition(px(0.0f), px(150.0f));
 	int clicks = 0;
@@ -195,7 +195,7 @@ TEST_CASE("scroll bar: both axes, the innermost bar, a turned panel, and nothing
 
 TEST_CASE("scroll bar: content that changes, and a panel that goes, while its thumb is held") {
 	const BarWindow test;
-	Panel& panel = addScrolled(test.window->root(), {200.0f, 400.0f});
+	const Panel& panel = addScrolled(test.window->root(), {200.0f, 400.0f});
 	test.window->render();
 	test.press({195.0f, 5.0f});
 	panel.children().front()->setSize(px(200.0f), px(1000.0f)); // it grew: the thumb is where the pointer puts it
@@ -217,7 +217,7 @@ TEST_CASE("scroll bar: content that changes, and a panel that goes, while its th
 
 TEST_CASE("scroll bar: other buttons on it do nothing, and a tool or a question keeps the pointer") {
 	const BarWindow test;
-	Panel& panel = addScrolled(test.window->root(), {200.0f, 400.0f});
+	const Panel& panel = addScrolled(test.window->root(), {200.0f, 400.0f});
 	int clicks = 0, heard = 0;
 	panel.children().front()->onMouseButton.connect([&](const affresco::MouseButtonEvent&) { ++clicks; });
 	test.window->onMouseButton.connect([&](const affresco::MouseButtonEvent&) { ++heard; });

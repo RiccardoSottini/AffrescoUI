@@ -36,11 +36,11 @@ void Window::offerScrollBar(Panel* hit, Vec2 position) {
 	constexpr std::array axes{ScrollBar::Axis::Vertical, ScrollBar::Axis::Horizontal};
 	// The innermost bar under the pointer; what an overlay was opened from isn't under it
 	for(Panel* panel = hit; panel; panel = panel->isOverlay() ? nullptr : panel->parent()) {
-		const std::optional<Vec2> local = panel->toLocal(position);
-		if(!local) continue;
 		for(const ScrollBar::Axis axis : axes) {
 			const std::optional<ScrollBar> bar = panel->scrollBar(axis);
-			if(bar && bar->scrolls() && bar->zone().contains(*local)) return showScrollBar(panel, axis);
+			if(!bar || !bar->scrolls()) continue;
+			const std::optional<Vec2> local = panel->toLocal(position);
+			if(local && bar->zone().contains(*local)) return showScrollBar(panel, axis);
 		}
 	}
 	showScrollBar(nullptr, ScrollBar::Axis::Vertical);
@@ -86,7 +86,8 @@ bool Window::scrollBarButton(const MouseButtonEvent& event, Panel* hit) {
 	if(event.action != Action::Press || grabbed_ || !hit) return false;
 	offerScrollBar(hit, event.position);
 	const std::optional<ScrollBar> bar = barUse_.panel ? barUse_.panel->scrollBar(barUse_.axis) : std::nullopt;
-	const std::optional<Vec2> local = bar ? barUse_.panel->toLocal(event.position) : std::nullopt;
+	if(!bar) return false;
+	const std::optional<Vec2> local = barUse_.panel->toLocal(event.position);
 	if(!local) return false;
 
 	cancelTooltip();
@@ -112,10 +113,11 @@ bool Window::heardBesideBar(const MouseButtonEvent& event) {
 void Window::pageScrollBar(double nextMs) {
 	barUse_.timer = 0;
 	updateLayout();
-	const std::optional<ScrollBar> bar = heldScrollBar();
-	const std::optional<Vec2> local = bar ? barUse_.panel->toLocal(cursor_) : std::nullopt;
-	if(local && sideOf(*bar, bar->along(*local)) == barUse_.side)
-		barUse_.panel->scrollBarTo(barUse_.axis, bar->offset + static_cast<float>(barUse_.side) * bar->view());
+	if(const std::optional<ScrollBar> bar = heldScrollBar()) {
+		const std::optional<Vec2> local = barUse_.panel->toLocal(cursor_);
+		if(local && sideOf(*bar, bar->along(*local)) == barUse_.side)
+			barUse_.panel->scrollBarTo(barUse_.axis, bar->offset + static_cast<float>(barUse_.side) * bar->view());
+	}
 	// It goes on while it is held, so the content follows a pointer that moves further along
 	if(barUse_.held && barUse_.panel) barUse_.timer = setTimer(nextMs, [this] { pageScrollBar(pageEveryMs); });
 }
