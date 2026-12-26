@@ -247,7 +247,13 @@ it is sent (the document, the state, the records, a commit), and what it may not
 
 A program's text is hidden from a limited author unless `read` names it, and a device can't show an app without it. So
 in an app that is a program, a rule for `device` also says `"read": ["/program", "/state"]`. A device limited this way
-gets the app's new versions without their messages and without who wrote what.
+gets the app's new versions without their messages and without who wrote what. The value a hidden place begins with is
+taken out of its `defstate` (`(defstate token nil)`); an app that gives it where it can't be taken out, in a macro, isn't
+shown on the device.
+
+**What a device wrote never decides.** A proposal's id, a head, a mode or a role that a device wrote is refused by the
+steps that review (`accept`, `reject`, `restore` and the others), also when the person at the desktop presses
+(SCREEN_FORMAT.md, "Devices").
 A `deny` rule for `device` at a place of the state refuses its writes there as well.
 
 ### Leases

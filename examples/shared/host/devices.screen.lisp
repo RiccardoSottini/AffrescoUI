@@ -3,8 +3,9 @@
 ;;; The code that opens the app on the person's other device, the devices connected, and the end of it all
 ;;; (apps/host/Devices.cpp). It is read from the host's assets, opened by the person's own press only, and fed only by the
 ;;; host: the action devices.show gets what there is to show (event.view: state, app, address, left, sharing and
-;;; devices), and the natives devices.status, devices.newCode, devices.disconnect, devices.stop and devices.close are the
-;;; host's, so no app can show, read or trigger it. Scenarios play the host's part with devices.show.
+;;; devices), and the natives devices.status, devices.newCode, devices.disconnect, devices.undo, devices.stop and
+;;; devices.close are the host's, so no app can show, read or trigger it. Scenarios play the host's part with
+;;; devices.show.
 
 (ns shared.devices
   (:require "locales/devices.en.lisp"
@@ -13,7 +14,7 @@
 
 ;;; What it shows
 
-(defstate view {:state "stopped" :app "" :address "" :left 0 :sharing false :devices []}
+(defstate view {:state "stopped" :app "" :address "" :left 0 :sharing false :undo false :devices []}
   "What the host shares: whether a code is live (:state \"code\") or why there is none, the address it opens, the
   seconds it has left, and the devices, each {id name here}.")
 
@@ -37,14 +38,18 @@
 (defn disconnect "Disconnects a device, which needs a new code to come back." [id]
   (call "devices.disconnect" :with {:id id} :into "state.view"))
 
+(defn undo-device "Takes back what a device did to the app's records last." []
+  (call "devices.undo" :into "state.view"))
+
 (defn stop-sharing "Ends the code, disconnects every device and stops listening." []
   (call "devices.stop" :into "state.view"))
 
 (defn close-panel "Closes the panel: the code ends, and connected devices stay." []
   (call "devices.close"))
 
-(defn press-panel-button "Runs what a button of the panel is for: \"stop\", \"close\", or a device's id to disconnect it." [does]
+(defn press-panel-button "Runs what a button of the panel is for: \"undo\", \"stop\", \"close\", or a device's id to disconnect it." [does]
   (case does
+    "undo" (undo-device)
     "stop" (stop-sharing)
     "close" (close-panel)
     (disconnect does)))
@@ -182,7 +187,9 @@
           :height 20
           :textColor @d.muted
           :text ~(t "devices.none"))
-        ~(repeat [device state.view.devices :key device.id] (device-row device)))
+        ~(repeat [device state.view.devices :key device.id] (device-row device))
+        (row#devicesUndoing :when ~state.view.undo :height 32 :alignItems stretch
+          ~(push-button "devicesUndo" 270 32 (t "devices.undo") (t "devices.undo") "undo")))
       (label#devicesHint :font small
         :wrap true
         :fitText {:maxWidth ~(- window.width 40)}

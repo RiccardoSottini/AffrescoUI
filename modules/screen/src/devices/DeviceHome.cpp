@@ -3,10 +3,14 @@
 /// from them in HomeMessages.cpp.
 
 #include "Home.hpp"
+#include "DeviceMarks.hpp"
+#include "DeviceWrites.hpp"
 
 #include "affresco/core/Log.hpp"
+#include "affresco/data/Store.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <utility>
 
 namespace affresco {
@@ -50,6 +54,21 @@ std::vector<std::string> DeviceHome::devices() const {
 	std::vector<std::string> ids;
 	for(const auto& device : state_->list) ids.push_back(device->id);
 	return ids;
+}
+
+bool DeviceHome::canUndo() const { return state_->impl.runtime.dataStore().canUndoElsewhere(); }
+
+bool DeviceHome::undo() {
+	format::Runtime& runtime = state_->impl.runtime;
+	data::Store& store = runtime.dataStore();
+	const std::uint64_t before = store.changes();
+	try {
+		if(!store.undoElsewhere()) return false;
+	} catch(const data::DataError&) { // one of its records was changed since: that change stays
+		return false;
+	}
+	runtime.deviceWrites().marks().restoredRecords(before);
+	return true;
 }
 
 void DeviceHome::State::drop(Device& device, const std::string& reason, bool tell) {

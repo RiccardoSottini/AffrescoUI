@@ -120,6 +120,11 @@ void DeviceShare::forget(std::string_view id) {
 	onChanged.emit();
 }
 
+void DeviceShare::undo() {
+	if(sharing_ && link_.undo) link_.undo();
+	onChanged.emit();
+}
+
 void DeviceShare::stop() {
 	end();
 	problem_ = ShareProblem::None;
@@ -160,6 +165,7 @@ json DeviceShare::status() const {
 		devices.push_back({{"id", device.id}, {"name", device.name}, {"here", device.here}});
 	json status = {{"state", "stopped"}, {"app", app_},         {"address", ""},
 	               {"left", 0},          {"sharing", sharing_}, {"devices", std::move(devices)}};
+	status["undo"] = sharing_ && link_.canUndo && link_.canUndo();
 	if(problem_ != ShareProblem::None) {
 		status["state"] = problemName(problem_);
 	} else if(codeLive()) {
@@ -184,6 +190,10 @@ void giveDeviceCalls(affresco::Screen& panel, DeviceShare& share, std::function<
 		const json arguments = json::parse(text, nullptr, false);
 		if(arguments.is_object() && arguments.contains("id") && arguments["id"].is_string())
 			share.forget(arguments["id"].get<std::string>());
+		return answer();
+	});
+	panel.onCall("devices.undo", [&share, answer](const std::string&) {
+		share.undo();
 		return answer();
 	});
 	panel.onCall("devices.stop", [&share, answer](const std::string&) {
@@ -271,7 +281,8 @@ struct Devices::State {
 		refresh();
 	}
 
-	/// Shows the panel and the mark what is shared now, and keeps the time left moving while there is a code.
+	/// Shows the panel and the mark what is shared now, and again each second while something is: the time a code has
+	/// left moves, and what a device did can be undone.
 	void refresh() {
 #ifdef AFFRESCOUI_TEST_DEVICES
 		if(telling) tell();
@@ -280,7 +291,7 @@ struct Devices::State {
 		if(window == nullptr) return;
 		screen->runAction("devices.show", window->root(),
 		                  json{{"view", share.status()}}.dump(-1, ' ', false, json::error_handler_t::replace));
-		if(tick != 0 || !share.codeLive()) return;
+		if(tick != 0 || !share.sharing()) return;
 		tick = window->setTimer(tickMs, [weak = self] {
 			const std::shared_ptr<State> state = weak.lock();
 			if(!state) return;

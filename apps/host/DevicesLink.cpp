@@ -92,6 +92,10 @@ DeviceShareLink deviceShareLink(affresco::Executor& executor, affresco::Screen& 
 	};
 	link.codeLive = [sharing] { return sharing->server && sharing->server->codeLive(); };
 	link.forget = [sharing](const std::string& id) { sharing->forget(id); };
+	link.canUndo = [sharing] { return sharing->home && sharing->home->canUndo(); };
+	link.undo = [sharing] {
+		if(sharing->home) static_cast<void>(sharing->home->undo());
+	};
 	link.stop = [sharing] { sharing->stop(); };
 	link.now = [] { return std::chrono::steady_clock::now(); };
 	link.codeLifetime =

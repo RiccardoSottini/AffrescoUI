@@ -11,6 +11,7 @@
 #include "affresco/core/Json.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <set>
@@ -103,6 +104,9 @@ public:
 	/// What a place held earlier is back (an undo, a restored version): marks taken off since count again.
 	/// @param place The place, or one around those it is about.
 	void restored(std::string_view place);
+	/// As restored(), for the records an undo wrote.
+	/// @param before The store's changes() before it.
+	void restoredRecords(std::uint64_t before);
 	/// An update ended: what the screen shows is what the places hold (partsShown()).
 	void updated() noexcept { recent_.clear(); }
 	/// Another version is shown, or main again: its writes leave the marks as they were.

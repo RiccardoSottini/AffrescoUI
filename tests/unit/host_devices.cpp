@@ -37,6 +37,7 @@ struct FakeLink {
 	bool listening = false;                           ///< Whether it was started and not stopped.
 	bool live = false;                                ///< Whether the code can be used.
 	int codes = 0;                                    ///< How many codes it made.
+	int theirs = 0;                                   ///< The changes a device made to the records.
 	std::vector<std::string> forgotten;               ///< The devices disconnected for good.
 	std::chrono::steady_clock::time_point time{};     ///< The time.
 	std::function<void(host::DeviceArrival)> arrived; ///< Tells of a device that came.
@@ -60,6 +61,8 @@ struct FakeLink {
 		link.endCode = [this] { live = false; };
 		link.codeLive = [this] { return live; };
 		link.forget = [this](const std::string& id) { forgotten.push_back(id); };
+		link.canUndo = [this] { return theirs > 0; };
+		link.undo = [this] { --theirs; };
 		link.stop = [this] { listening = live = false; };
 		link.now = [this] { return time; };
 		return link;
@@ -306,6 +309,16 @@ TEST_CASE("devices: the panel shows the code and the devices, and its buttons ac
 		CHECK(textOf(screen, "devicesName") == "iPhone");
 		CHECK(textOf(screen, "devicesWhere") == "Connected");
 		CHECK(panelOf(screen, "devicesDisconnect").accessibleLabel() == "Disconnect iPhone");
+		CHECK(screen.find("devicesUndo") == nullptr);
+		fake.theirs = 2; // it changes records, and the person here takes back what it did, one change at a time
+		screen.runAction("devices.show", window->root(), json{{"view", share.status()}}.dump());
+		window->render();
+		CHECK(panelOf(screen, "devicesUndo").accessibleLabel() == "Undo what a device did last");
+		click(*window, panelOf(screen, "devicesUndo"));
+		CHECK(fake.theirs == 1);
+		click(*window, panelOf(screen, "devicesUndo"));
+		CHECK(fake.theirs == 0);
+		CHECK(screen.find("devicesUndo") == nullptr);
 		click(*window, panelOf(screen, "devicesDisconnect"));
 		CHECK(fake.forgotten == std::vector<std::string>{"a"});
 		CHECK(textOf(screen, "devicesNone") == "None yet");

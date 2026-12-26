@@ -43,6 +43,13 @@ public:
 	/// The devices connected.
 	/// @return Their ids, in the order they connected.
 	[[nodiscard]] std::vector<std::string> devices() const;
+	/// Whether undo() has something to take back.
+	/// @return true if a device wrote records here since.
+	[[nodiscard]] bool canUndo() const;
+	/// Takes back what a device did to the records last, for the person at the home: their own undo never does.
+	/// @return Whether it did; false if there was nothing, or if one of the records was changed since. That change
+	/// stays then, and the next call goes to the one before.
+	bool undo();
 
 	Signal<const std::string&> onGone; ///< A device's channel closed by itself (its id).
 

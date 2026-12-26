@@ -854,27 +854,38 @@ being honest; while it loads, something does ("The limit of this design", below)
   and the records, and ask the assistant, of which it knows the names of the agents connected and no more. A code is therefore a key to that app: show it only to a device you would
   hand the app to. An app that keeps something from its devices says so with `permissions.data` rules for the author
   `device` (VERSION_CONTROL.md, "Devices"): what they hide is in nothing a device is sent, and what they forbid is
-  refused.
+  refused. A program also holds the value a hidden place begins with, in its `defstate`: that value is taken out of the
+  text sent. An app that gives it in another way (a macro) isn't sent at all. A rule keeps the state's place, not the
+  same words written elsewhere in the program.
 - **It decides nothing.** A change of the app from a device is a revision by the author `device`, held to the
   permission rules, the deny rules and the protected sections above, and it waits for review in every mode. A device
   can't accept, reject, preview, grant or change the mode, whatever a rule says. It reaches no service, setting,
   secret, other app or file outside the app's folder; a step that needs one is refused on the device.
-- **What the person's press does stays the desktop's.** The person's key bindings are never sent to a device nor taken
-  from one. A device can't write a shared place that names what a press at the desktop runs, or an item that says so
-  (`run`, `do`, `command`), nor one that is an argument of a service's writing use or of a review step.
+- **What a device wrote is content, never a name.** The desktop marks each place of the state and each record field a
+  device wrote, and what is worked out from one, in expressions and in programs (`DeviceMarks`). Marks are kept with the
+  state and the records, so they outlive a restart; past 1,024 places, a whole top-level place counts as marked. A
+  marked value is refused, whoever acts (a press, a key, a timer, `onLoad`), where it names an action, a command or a
+  function to run, is the argument of a review or run-control step, names what a service, a connection or a request reaches,
+  or says where the person's spoken words go. SCREEN_FORMAT.md ("Devices") has the exact list, with what may still take
+  such a value: a device's value may choose among names the app wrote, and `openUrl` and the file dialogs show it to
+  the person first. The person's key bindings are never sent to a device nor taken from one.
+- **The person can take it back.** The panel has "Undo what a device did last", for the records; the person's own undo
+  never touches a device's writes, and however many a device sends, they push none of the person's own out of the
+  journal.
 - **What follows from a device's write has an agent's authority**, not the app's: a `watch` it starts at the desktop
   may set state and write records, and no service, connection or review step runs from it, however late.
 - **Files by name.** A device is offered a file when the document names it, or the app itself put its name in the state
-  or a record since it was opened. A name that a device wrote, or whose writer isn't known any more, offers nothing,
-  and only the document's patterns are followed.
+  or a record. A name that a device wrote offers nothing, also after a restart, and only the document's patterns are
+  followed.
 - **A device that comes back** (a phone sleeps after a while) proves a ticket it was given over the encrypted link, kept
   in the page's own storage. The home keeps devices in memory only: disconnecting one forgets it, "Stop sharing" or
   quitting the app forgets them all, and a new code is needed. The app's document and data are in the device's memory
   only: closing the page leaves nothing but the ticket.
 - **Bounded.** At most 4 devices at once; a connection that hasn't proved the secret in 10 seconds is closed; a
   device's message is at most 8 MiB, its parts joined. A device writes at most 512 state places and 512 records at once,
-  1,000 and 500 a second on average, and may keep the desktop busy for a quarter of the time on average; one that goes
-  over is disconnected, and what it wrote before still counts when it comes back. The connections that load the page
+  1,000 and 500 a second on average, and may keep the desktop busy for a quarter of the time on average, whatever it
+  sends; a message that isn't a write, a request or a change of the app is at most 4 KiB, checked before it is read. One
+  that goes over is disconnected, and what it sent before still counts when it comes back. The connections that load the page
   have a limit of their own, which leaves places for the devices' links, and one that takes a file too slowly is closed.
 
 **The limit of this design: the page's own loading.** The page and the engine come over plain HTTP, and the encryption

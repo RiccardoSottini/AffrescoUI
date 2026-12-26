@@ -129,9 +129,16 @@ home makes them, and a step that reaches the computer is refused with `notAllowe
 (`format/Devices.hpp`) says which state places are shared.
 
 At the home, `format::DeviceWrites` (`src/runtime/DeviceWrites.hpp`) runs a device's write so that whatever follows from
-it, now or later, has the authority of code the person didn't write. `decidingPlaces()` and `bringsAction()`
-(`src/rules/DecidingPlaces.hpp`) find the state places, and the items, that decide what a press runs: a device writes
-none of them. They follow what the document says in place: a value copied to another place first isn't followed.
+it, now or later, has the authority of code the person didn't write.
+
+`format::DeviceMarks` (`src/runtime/DeviceMarks.hpp`) keeps which places of the state and the records hold what a device
+wrote. While any is marked, each step traces what its values read (`MarkedReads`), variables and events carry the marks
+of what they were given (`Scope::marks`), and what a step writes is marked when it came from a marked place; what comes
+from none takes the mark off. A step asks for a value that decides with `Running::deciding()`, or
+`Running::decidingTarget()` for a place, which refuse a marked one: **every new step that runs something by name, or
+reaches something, does so.** A service's method says which of its arguments are names (`MethodSpec::names`; all of them
+by default). What only chooses (a condition, a key, the earlier operands of `&&`, `||` and `??`) marks nothing. Until the
+first mark nothing is traced.
 
 ## Morph keys and causes
 

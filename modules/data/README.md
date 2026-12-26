@@ -17,7 +17,7 @@ the amalgamation compiled in, `cmake/AffrescoUISqlite.cmake`).
 | `Changes.hpp` | `compareModels`: what a model change does to the stored records, `ChangeClass` compatible, transforming or destructive, each change as a line; `migrationsFrom` |
 | `Migration.hpp` | `parseMigration`, `migrationsOf`; the steps rename, convert, fill, drop, split and merge, `applyStep`, `inverseOf` (a drop's inverse restores from the archive), `seedFields` (a seed written for the first version, migrated), `describe` |
 | `Query.hpp` | `parseQuery`: `from`, `where` (field comparisons `==`, `!=`, `<`, `<=`, `>`, `>=`, `in`, `contains`, `startsWith`, and `any` groups), `sort`, `limit`, `offset`, `count` |
-| `Store.hpp` | `Store`: `follow` (the models of a version: create and seed, migrate, revert, check), `plan` (the same on a copy), `copy`, `insert`, `update`, `remove`, `get`, `query`, `count`, `run`, `Batch` (one step of undo), `undo`, `redo`, `journal`, `archived`, `restoreArchived`, `outline` (versions and counts, never a record), `onChange`, `changes`; for the same app on another device, `placed`, `placedAfter`, `writtenSince`, `take` (records sent together, whatever their order), `replicate` and `setIdPrefix`; `LiveQuery`, which tells when its results change |
+| `Store.hpp` | `Store`: `follow` (the models of a version: create and seed, migrate, revert, check), `plan` (the same on a copy), `copy`, `insert`, `update`, `remove`, `get`, `query`, `count`, `run`, `Batch` (one step of undo), `undo`, `redo`, `undoElsewhere` (what another device sent last), `journal`, `archived`, `restoreArchived`, `outline` (versions and counts, never a record), `onChange`, `changes`; for the same app on another device, `placed`, `placedAfter`, `writtenSince`, `take` (records sent together, whatever their order), `replicate` and `setIdPrefix`; `keep` and `kept`, a small value a caller keeps with the records; `LiveQuery`, which tells when its results change |
 | `Csv.hpp` | `parseCsv` (RFC 4180) and `importCsv`: rows into a collection, columns by header or mapping, cells converted to the fields' types, failing rows reported, all or none if asked |
 
 ## Invariants
@@ -43,7 +43,8 @@ the amalgamation compiled in, `cmake/AffrescoUISqlite.cmake`).
   since is refused (`changed`), then passed over.
 - **Bounded:** `Limits` (and SECURITY.md, "Limits"): 256 collections, 256 fields, 8 levels, a record of 1 MiB,
   1,000,000 records a collection, 10,000 results a query, 64 conditions, 256 migrations and 64 steps, a database of
-  1 GiB (`max_page_count`), 100,000 journal entries (the oldest go), a CSV of 16 MiB, 100,000 rows and 256 columns.
+  1 GiB (`max_page_count`), 100,000 journal entries of this store's own writes and, apart, 20,000 of other devices' (the
+  oldest go), a CSV of 16 MiB, 100,000 rows and 256 columns.
   SQLite runs with extension loading compiled out, no triggers or views, `SQLITE_DBCONFIG_DEFENSIVE`, no attached
   databases.
 

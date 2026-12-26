@@ -15,6 +15,7 @@
                 :devices.away "Ausente: vuelve a conectarse al abrir su página"
                 :devices.disconnect "Desconectar"
                 :devices.disconnectNamed "Desconectar {name}"
+                :devices.undo "Deshacer lo último de un dispositivo"
                 :devices.stop "Dejar de compartir"
                 :devices.close "Cerrar"
                 :devices.hint "Al cerrar, el código deja de servir. Los dispositivos conectados siguen."}}}

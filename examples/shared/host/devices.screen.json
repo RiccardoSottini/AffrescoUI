@@ -50,6 +50,7 @@
 			"devices.away": "Away: it connects again when you open its page",
 			"devices.disconnect": "Disconnect",
 			"devices.disconnectNamed": "Disconnect {name}",
+			"devices.undo": "Undo what a device did last",
 			"devices.stop": "Stop sharing",
 			"devices.close": "Close",
 			"devices.hint": "Closing this ends the code. Connected devices stay."
@@ -72,6 +73,7 @@
 			"devices.away": "Ausente: vuelve a conectarse al abrir su página",
 			"devices.disconnect": "Desconectar",
 			"devices.disconnectNamed": "Desconectar {name}",
+			"devices.undo": "Deshacer lo último de un dispositivo",
 			"devices.stop": "Dejar de compartir",
 			"devices.close": "Cerrar",
 			"devices.hint": "Al cerrar, el código deja de servir. Los dispositivos conectados siguen."
@@ -94,13 +96,14 @@
 			"devices.away": "Absent : il se reconnecte quand vous ouvrez sa page",
 			"devices.disconnect": "Déconnecter",
 			"devices.disconnectNamed": "Déconnecter {name}",
+			"devices.undo": "Annuler la dernière action d''un appareil",
 			"devices.stop": "Arrêter le partage",
 			"devices.close": "Fermer",
 			"devices.hint": "Fermer met fin au code. Les appareils connectés restent."
 		}
 	},
 
-	"state": { "view": { "state": "stopped", "app": "", "address": "", "left": 0, "sharing": false, "devices": [] } },
+	"state": { "view": { "state": "stopped", "app": "", "address": "", "left": 0, "sharing": false, "undo": false, "devices": [] } },
 
 	"computed": {
 		"live": "{{state.view.state == 'code'}}",
@@ -112,6 +115,7 @@
 		"devices.show": [{ "set": "state.view", "to": "{{event.view}}" }],
 		"newCode": [{ "call": "devices.newCode", "into": "state.view" }],
 		"disconnect": [{ "call": "devices.disconnect", "with": { "id": "{{id}}" }, "into": "state.view" }],
+		"undo": [{ "call": "devices.undo", "into": "state.view" }],
 		"stop": [{ "call": "devices.stop", "into": "state.view" }],
 		"close": [{ "call": "devices.close" }]
 	},
@@ -329,6 +333,39 @@
 										]
 									},
 									{ "id": "devicesEnd", "width": 2, "color": "transparent" }
+								]
+							},
+							{
+								"type": "row",
+								"id": "devicesUndoing",
+								"when": "{{state.view.undo}}",
+								"height": 32,
+								"alignItems": "stretch",
+								"children": [
+									{
+										"id": "devicesUndo",
+										"role": "button",
+										"focusable": true,
+										"cursor": "hand",
+										"width": 270,
+										"radius": 8,
+										"color": "@d.raised",
+										"borderWidth": 1,
+										"borderColor": "@d.border",
+										"label": "{{t('devices.undo')}}",
+										"focused": { "borderColor": "@d.accent", "borderWidth": 2 },
+										"onClick": { "run": "undo" },
+										"children": [
+											{
+												"type": "label",
+												"text": "{{t('devices.undo')}}",
+												"textColor": "@d.text",
+												"anchors": { "left": 6, "right": 6, "top": 7 },
+												"height": 18,
+												"align": "center"
+											}
+										]
+									}
 								]
 							}
 						]

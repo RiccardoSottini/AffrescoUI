@@ -212,7 +212,7 @@ std::string Listening::spokenLanguage() const {
 
 void Listening::cancel() {
 	if(!active()) return;
-	if(place_ && target() && !changed()) put(place_->before + place_->after);
+	if(place_ && target() && !changed()) put(place_->before + place_->after, place_->marked);
 	end(&ListenRequest::cancelled, json::object());
 }
 
@@ -338,7 +338,9 @@ bool Listening::write(const std::string& words) {
 	if(!place_) { // the first words: they go where the caret is now
 		const std::string text = current();
 		const std::size_t at = field && field->text() == text ? offsetOf(text, field->caret()) : text.size();
-		place_ = Place{text.substr(0, at), text.substr(at)};
+		const std::optional<json::json_pointer> into = target();
+		place_ = Place{text.substr(0, at), text.substr(at),
+		               into ? engine_.deviceWrites.marks().parts(into->to_string()) : MarkedParts{}};
 	}
 	const bool spaced = !clean.empty() && !withoutSpaces(request_.language);
 	std::string text = place_->before;
@@ -350,7 +352,7 @@ bool Listening::write(const std::string& words) {
 	words_ = clean;
 	heard_ = true;
 	lastWords_ = engine_.now();
-	put(text);
+	put(text, place_->before.empty() && place_->after.empty() ? MarkedParts{} : place_->marked);
 	if(field && active()) { // the caret after the words, as if they were typed
 		field->setText(text);
 		field->selectRange(caretAfter(caretText), caretAfter(caretText));
@@ -368,12 +370,15 @@ std::string Listening::current() const {
 	return value && value->is_string() ? value->get<std::string>() : std::string();
 }
 
-void Listening::put(const std::string& text) {
+void Listening::put(const std::string& text, const MarkedParts& marked) {
 	const std::optional<json::json_pointer> into = target();
 	if(!into) return;
 	try {
 		statePlace(engine_.versions.state(), *into, request_.where + ".into") = text;
 		written_ = text;
+		MarkedReads around{.marks = &engine_.deviceWrites.marks()};
+		around.note(marked);
+		const DocumentContext::MarkedScope told(engine_.document, &around);
 		engine_.document.markStateChanged(*into);
 		engine_.reconciler.requestStateUpdate();
 	} catch(const DocumentError& error) { // a revision took the place away

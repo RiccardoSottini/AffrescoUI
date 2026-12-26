@@ -47,7 +47,9 @@ struct DeviceShareLink {
 	std::function<void()> endCode{};                  ///< Makes the code useless.
 	std::function<bool()> codeLive{};                 ///< Whether the code can still be used.
 	std::function<void(const std::string&)> forget{}; ///< Disconnects a device for good, by its id.
-	std::function<void()> stop{};                     ///< Disconnects every device and stops listening.
+	std::function<bool()> canUndo{}; ///< Whether a device wrote records undo would take back; unset: never.
+	std::function<void()> undo{};    ///< Takes back what a device did to the app's records last.
+	std::function<void()> stop{};    ///< Disconnects every device and stops listening.
 	std::function<std::chrono::steady_clock::time_point()> now{}; ///< The time.
 	std::chrono::seconds codeLifetime{120};                       ///< How long a code lives.
 };
@@ -79,6 +81,8 @@ public:
 	/// Disconnects a device for good: it needs a new code to come back.
 	/// @param id Its id; an unknown one is ignored.
 	void forget(std::string_view id);
+	/// Takes back what a device did to the app's records last, unless they were changed since.
+	void undo();
 	/// Ends the code, disconnects every device and stops listening.
 	void stop();
 
@@ -89,9 +93,9 @@ public:
 	/// Whether there is a code that can still be used.
 	[[nodiscard]] bool codeLive() const;
 	/// What the panel shows.
-	/// @return `{"state", "app", "address", "left", "sharing", "devices": [{"id", "name", "here"}]}`: the state is
-	/// "code" (with its address and its seconds left), "used", "expired", "stopped", "noSite", "noNetwork" or
-	/// "refused".
+	/// @return `{"state", "app", "address", "left", "sharing", "undo", "devices": [{"id", "name", "here"}]}`: "undo"
+	/// says whether undo() has something to take back, and the state is "code" (with its address and its seconds left),
+	/// "used", "expired", "stopped", "noSite", "noNetwork" or "refused".
 	[[nodiscard]] affresco::json status() const;
 
 	affresco::Signal<> onChanged; ///< A device came or went, or sharing started or stopped.
@@ -118,9 +122,9 @@ private:
 	std::shared_ptr<bool> alive_;
 };
 
-/// Gives the panel's screen what it calls (devices.status, newCode, disconnect, stop and close), each answering with
-/// DeviceShare::status(). The panel's screen is the host's own and nobody connects to it, so only the person's presses
-/// in it reach them.
+/// Gives the panel's screen what it calls (devices.status, newCode, disconnect, undo, stop and close), each answering
+/// with DeviceShare::status(). The panel's screen is the host's own and nobody connects to it, so only the person's
+/// presses in it reach them.
 /// @param panel The panel's screen, not yet built.
 /// @param share What it shows and changes; outlives the screen.
 /// @param close Closes the panel.

@@ -1436,7 +1436,7 @@ An action is a list of steps. Each step is an object whose first key says what i
 | `insert` | `{ "insert": "songs", "value": { "title": "{{state.draft}}" }, "into": "state.added" }`: stores a record, checked against its model; `result` in `then` is the record, `error` in `onError` is `{code, message}` (see Data: models and records) |
 | `update` | `{ "update": "songs", "id": "{{song.id}}", "fields": { "rating": 5 } }`: changes fields of records (an `id`, a list of them, or a `where`) |
 | `delete` | `{ "delete": "songs", "id": "{{song.id}}" }`: deletes records (an `id`, a list, or a `where`) |
-| `undoData`, `redoData` | `{ "undoData": true }`, `{ "redoData": true }`: undoes or redoes the last write step's records, of those made on this device |
+| `undoData`, `redoData` | `{ "undoData": true }`, `{ "redoData": true }`: undoes or redoes the last write step's records, of those made on this device; `{ "undoData": "devices" }`: takes back what another device did to them last |
 | `importCsv` | `{ "importCsv": "songs", "file": "songs.csv", "columns": { "title": "Title" }, "into": "state.report" }`: imports a CSV's rows as records (`file` in the screen's folder, or `text`); `result` is `{imported, failed, failures}` |
 | `openWindow`, `closeWindow` | `{ "openWindow": "audience", "fullscreen": true }`: opens a window of the `windows` section, or shows it again; `{ "closeWindow": "audience" }` closes it; `{ "closeWindow": "main" }` closes the screen's own window, which ends the app (Quit, Exit): only from the person's own click or key, never from a load, a timer, a message or a revision |
 | `openUrl` | `{ "openUrl": "https://example.com/help" }`: opens an http:// or https:// web address in the person's browser, only after asking them in a question the window draws itself (the whole address shown; Enter or Open says yes, Escape or Cancel no). Nothing a screen runs can answer it, so a timer, a message or a revision's code never opens one without the person's yes. Any other scheme is an error. A control step |
@@ -1952,14 +1952,39 @@ each device, whatever `persist` says, and naming them in `shared` is an error.
 
 **What a device gets and writes.** `permissions.data` rules for the author `device` say what it may read and write
 ([VERSION_CONTROL.md](VERSION_CONTROL.md#devices)); without one, that is the whole state as it was when the device first
-came, the records, and from then on only what is shared. A shared place that decides what a press at the desktop does
-(it names the action a `run` runs, or is an argument of a service's writing use or of a review step) is changed at the
-desktop only, and so is a list whose items say what they run.
+came, the records, and from then on only what is shared.
+
+**What a device wrote is content, never a name.** The desktop remembers which parts of the state and the records a
+device wrote, and follows them: through a variable, a loop, a copy in another place, a value worked out from one, a
+program's function, a restart. Such a value is shown, stored, copied and sent as any other. It never says what runs or
+what is reached, whoever acts: the person's press, a key, a timer, `onLoad`. A step refuses it, with the error
+`notAllowed`, where it gives:
+
+- the name of an action, a command or a function to run, or the argument of a review or run-control step;
+- what a service, a connection or a request names: its path, folder, address, origin, program, arguments, method, table
+  or channel. In a service's `with` everything counts as a name but what it writes or looks for: a file's text, a
+  request's body, a message, the text or pattern searched;
+- what a host's own function (`call`) is given, a change of the app (`patch`), text run as a program or typed into a
+  terminal, the file of an `importCsv`, the key of a `press` or the command of an `edit`;
+- the place `listen` writes to, or its language.
+
+The desktop's own value written over it, by a step or by typing, ends that.
+
+What a device wrote may still *choose* among what the app wrote: an `if` step or a program's `if`, a condition
+(`c ? a : b`), a key (`state.feeds[state.wanted]`), what comes before the last of `&&`, `||` and `??`. And these steps
+take it, because the person sees it first or nothing is reached: `openUrl` (its question shows the address), the name a
+file dialog suggests (`saveFile`, `openFile`, `export`), `propose`, `ask`, `copy`, `emit`, `respond`, the ids and filters
+of the app's own records, and where the app itself goes (a screen, a form, a window, the focus). What a service, a dialog, a
+file or the clipboard answers is not a device's. Two things count for more than they are: a JSON expression that works
+something out from a device's value is a device's whole, and so is a text the person types into one, until the field is
+emptied.
 
 **Two changes at once.** A device sends what it changed with what it had last heard from the home. When the place
 changed in between, the home's value stands, the device takes it and says so: nothing is merged by guesswork. Undo
 (`undoData`) takes back what was done on the device where it is pressed, and leaves alone what another device changed
-since.
+since. What a device did to the records can be taken back at the desktop too: the panel "Open on your phone" has "Undo
+what a device did last", and an app can offer it with `{ "undoData": "devices" }`. Each takes back the latest change a
+device sent, unless one of its records was changed since.
 
 A new record normally gets an id no other device gives. An app that numbers its records itself gives two devices the same
 number when both make one at the same moment. With `"numbered": ["issues"]` those are two records: the later one takes
@@ -1971,8 +1996,7 @@ records too (a query sorted by `created`), not only from a state place, so the n
 have the authority an agent's code has: they set state and write records, and no service, connection or review step
 runs from them (the refusal is in the app's log). To have the desktop fetch something for a phone, let the phone ask
 through a shared place and the app's own timer answer: an `every` that reads the place and calls the service is the
-app's own step. Check the value first (compare it with the ids or names the app knows), and never use it as a path, an
-address or a command as it is:
+app's own step. Have the value pick among what the app knows, as here: used as a path, an address or a command it is refused:
 
 ```json
 "every": { "ms": 2000, "do": [
@@ -1986,8 +2010,8 @@ address or a command as it is:
 **What a device can't do.** It uses the app as the person does. It may ask the assistant for a change, and a change of
 the app itself arrives at the home as a proposal by the author `device`, waiting for review in every mode
 ([VERSION_CONTROL.md](VERSION_CONTROL.md#devices)). Services, files and other windows stay on the desktop. A device
-shows the pictures and sounds the document names, and those the app itself put in the state or the records since it was
-opened; a name a device wrote opens no file. One value of the state it sends is at most 4 MiB as JSON: a larger one is
+shows the pictures and sounds the document names, and those the app itself put in the state or the records; a name a
+device wrote opens no file. One value of the state it sends is at most 4 MiB as JSON: a larger one is
 taken back, and the person told.
 
 **Writing for a phone.** Three variables say where the app is shown:
@@ -2622,6 +2646,7 @@ scenarios) keeps its records in memory.
 | `{ "update": "notes", "id": "{{note.id}}", "fields": { "done": true } }` | Changes fields (null clears one); `id` may be a list, or `where` a filter |
 | `{ "delete": "notes", "id": "{{note.id}}" }` | Deletes records (an `id`, a list, or a `where`) |
 | `{ "undoData": true }`, `{ "redoData": true }` | Undoes or redoes the last event's writes (the person's only, made on this device) |
+| `{ "undoData": "devices" }` | At the desktop, takes back the latest writes another device sent (see [Devices](#devices-the-same-app-on-a-phone)) |
 | `{ "importCsv": "notes", "file": "notes.csv", "columns": { "title": "Title", "due": { "column": "Due", "with": "{{value}}" } } }` | Imports a CSV's rows (`file` in the screen's folder or one the host allows, or `text`): columns match fields by header, or by `columns`; cells convert to the field's type; `atomic` imports all or none; `result` is `{imported, failed, failures}` |
 
 A refused write runs `onError` with `error` (`{code, message}`: `invalid`, `unique`, `reference`, `notFound`,

@@ -418,6 +418,13 @@ void DeviceMarks::restored(std::string_view place) {
 	for(const std::string& old : back) mark(old);
 }
 
+void DeviceMarks::restoredRecords(std::uint64_t before) {
+	if(!active()) return;
+	const auto written = engine_.data.store().writtenSince(before);
+	if(!written) return restored(places::data);
+	for(const data::WrittenRecord& record : *written) restored(recordPlace(record.collection, record.id));
+}
+
 void DeviceMarks::followVersion() {
 	const bool shown = engine_.versions.previewing() || engine_.versions.previewedCommit();
 	if(shown == main_.has_value()) return;

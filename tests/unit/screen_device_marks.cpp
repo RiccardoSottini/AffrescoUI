@@ -5,6 +5,7 @@
 #include "DevicePair.hpp"
 #include "DeviceMarks.hpp"
 #include "DeviceWrites.hpp"
+#include "FakeRecogniser.hpp"
 #include "Helpers.hpp"
 
 #include "affresco/core/Log.hpp"
@@ -305,6 +306,8 @@ TEST_CASE("devices, marks: they stay with the records, the versions and an item 
 	document["actions"]["second"] = {{{"run", "{{state.items[1].command}}"}}};
 	document["actions"]["name"] =
 	    json::parse(R"json([{ "update": "notes", "id": "n1", "fields": { "name": "own.txt" } }])json");
+	document["actions"]["remove"] = json::parse(R"json([{ "delete": "notes", "id": "n1" }])json");
+	document["actions"]["back"] = json::parse(R"json([{ "undoData": true }])json");
 	document["actions"]["undo"] = json::parse(R"json([{ "undoData": "devices" }])json");
 	document["root"]["children"] = {rows("state.items", json::array({{{"run", "{{item.command}}"}}}))};
 	const json item = {{"title", "t"}, {"name", "own.txt"}, {"command", "hello"}};
@@ -320,7 +323,10 @@ TEST_CASE("devices, marks: they stay with the records, the versions and an item 
 	served.start(); // the app is opened again
 	served.act("save");
 	CHECK(served.refused());
-	served.act("undo"); // the person at the home takes it back
+	CHECK(served.home->canUndo());
+	CHECK(served.home->undo()); // the person at the home takes it back, as {"undoData": "devices"} does
+	CHECK_FALSE(served.home->canUndo());
+	CHECK_FALSE(served.home->undo());
 	const auto name = [&] {
 		const auto record = served.screen->data().get("notes", "n1");
 		return record ? record->fields.value("name", "") : "";
@@ -332,6 +338,20 @@ TEST_CASE("devices, marks: they stay with the records, the versions and an item 
 	served.act("save");
 	CHECK_FALSE(served.refused());
 	CHECK(served.file("own.txt") == "1");
+	// What comes back is whose it was, by an undo of either kind
+	CHECK(note({{"name", "sent.txt"}}) == "taken");
+	served.act("remove");
+	CHECK(name().empty());
+	served.act("back");
+	CHECK(name() == "sent.txt");
+	served.act("save");
+	CHECK(served.refused());
+	CHECK(served.write(json::array(), json::array({{{"collection", "notes"}, {"id", "n1"}}})) == "taken");
+	CHECK(name().empty());
+	served.act("undo");
+	CHECK(name() == "sent.txt");
+	served.act("save");
+	CHECK(served.refused());
 
 	CHECK(served.write(change("/items/1/command", "other")) == "taken");
 	served.window->render();
@@ -347,6 +367,60 @@ TEST_CASE("devices, marks: they stay with the records, the versions and an item 
 	served.act("second");
 	CHECK_FALSE(served.refused());
 	CHECK(served.state()["ran"] == "hello");
+}
+
+TEST_CASE("devices, marks: where the person's own words are written is the app's to say, and they are the person's") {
+	json document = app();
+	document["state"].update(json::parse(R"json({ "drafts": { "a": "", "b": "" }, "which": "a", "where": "state.name",
+	    "tongue": "en" })json"));
+	for(const char* place : {"state.which", "state.where", "state.tongue", "state.drafts"})
+		document["persist"].push_back(place);
+	document["actions"]["save"] = {saves("{{state.name}}", "1")};
+	const auto listens = [&](const json& step) {
+		json with = {{"listen", "toggle"}, {"into", "state.name"}};
+		with.update(step);
+		document["root"]["children"] = {{{"type", "panel"}, {"width", 200}, {"height", 60}, {"onClick", {with}}}};
+		return document;
+	};
+	const auto begins = [](Served& served) {
+		const auto microphone = std::make_shared<affresco::test::FakeRecogniser>();
+		served.screen->setSpeech(microphone);
+		served.click(20, 20);
+		if(microphone->heard->on) microphone->heard->handlers.started();
+		return microphone;
+	};
+	{
+		Served served(listens({{"into", "state.drafts[state.which]"}}));
+		CHECK(begins(served)->heard->on);
+	}
+	for(const auto& [step, place] : {std::pair{json{{"into", "state.drafts[state.which]"}}, "/which"},
+	                                 std::pair{json{{"into", "{{state.where}}"}}, "/where"},
+	                                 std::pair{json{{"language", "{{state.tongue}}"}}, "/tongue"}}) {
+		CAPTURE(place);
+		Served served(listens(step));
+		CHECK(served.write(change(place, place == std::string("/where") ? "state.copy" : "b")) == "taken");
+		CHECK_FALSE(begins(served)->heard->on);
+		CHECK(served.refused());
+	}
+	// The words said over what a device wrote are the person's; those said beside it aren't all theirs
+	Served served(listens(json::object()));
+	CHECK(served.write(change("/name", "sent.txt")) == "taken");
+	const auto microphone = begins(served);
+	REQUIRE(microphone->heard->on);
+	microphone->heard->handlers.partial("more");
+	served.run(1);
+	CHECK(served.state()["name"].get<std::string>().contains("more"));
+	served.act("save");
+	CHECK(served.refused());
+	microphone->heard->handlers.finished("more");
+	CHECK(served.write(change("/name", "")) == "taken");
+	const auto again = begins(served);
+	REQUIRE(again->heard->on);
+	again->heard->handlers.partial("own.txt");
+	served.run(1);
+	served.act("save");
+	CHECK_FALSE(served.refused());
+	CHECK(served.file("own.txt") == "1");
 }
 
 TEST_CASE("devices, marks: what a panel gives of a device's words is a device's, what the person types isn't") {

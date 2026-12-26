@@ -15,6 +15,7 @@
                 :devices.away "Absent : il se reconnecte quand vous ouvrez sa page"
                 :devices.disconnect "Déconnecter"
                 :devices.disconnectNamed "Déconnecter {name}"
+                :devices.undo "Annuler la dernière action d''un appareil"
                 :devices.stop "Arrêter le partage"
                 :devices.close "Fermer"
                 :devices.hint "Fermer met fin au code. Les appareils connectés restent."}}}

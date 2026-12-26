@@ -15,6 +15,7 @@
                 :devices.away "Away: it connects again when you open its page"
                 :devices.disconnect "Disconnect"
                 :devices.disconnectNamed "Disconnect {name}"
+                :devices.undo "Undo what a device did last"
                 :devices.stop "Stop sharing"
                 :devices.close "Close"
                 :devices.hint "Closing this ends the code. Connected devices stay."}}}

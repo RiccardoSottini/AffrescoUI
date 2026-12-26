@@ -80,11 +80,7 @@ json undoOrRedo(const Running& s, data::Store& store, const std::string& kind) {
 	const bool undo = kind == "undoData";
 	const bool theirs = undo && s.step[kind] == "devices";
 	const bool done = theirs ? store.undoElsewhere() : undo ? store.undo() : store.redo();
-	DeviceMarks& marks = s.steps.engine().deviceWrites.marks();
-	if(!done || !marks.active()) return done;
-	if(const auto written = store.writtenSince(before))
-		for(const data::WrittenRecord& record : *written) marks.restored(recordPlace(record.collection, record.id));
-	else marks.restored(places::data);
+	if(done) s.steps.engine().deviceWrites.marks().restoredRecords(before);
 	return done;
 }
 
