@@ -309,7 +309,8 @@ first provider: then its own first is chosen, as the form shows it."
 
 (defn intelligence-voice-saved "Says the server is kept, or that none is used." [result]
   (intelligence-voice-loaded result)
-  (set "state.intelligence.voice.notice" (t (if (= (:baseUrl result) "") "intelligence.voice.removed" "intelligence.voice.saved"))))
+  (let [said (if (= (:baseUrl result) "") "intelligence.voice.removed" "intelligence.voice.saved")]
+    (set "state.intelligence.voice.notice" (t said))))
 
 (defn intelligence-voice-failed "Says what the host said went wrong." [error]
   (set "state.intelligence.voice.test" {:ok false :message error}))

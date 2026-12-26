@@ -208,7 +208,8 @@ void Listening::shutDown() noexcept {
 	session_.reset();
 	hideMark();
 	if(timer_ != 0) engine_.scheduler.cancelOnce(std::exchange(timer_, 0));
-	request_ = {};
+	request_.outcome.reset(); // and the handlers, which hold the step's variables
+	request_.done = request_.cancelled = request_.failed = nullptr;
 	phase_ = Phase::Off;
 }
 

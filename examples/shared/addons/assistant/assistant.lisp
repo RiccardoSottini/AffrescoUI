@@ -2628,7 +2628,7 @@ motion)."
        :height 28
        :radius 14
        :color @assistant.accentSoft
-       :scale ~(if window.reducedMotion 1 (+ 0.7 (* 0.45 (min 1 voice.level)))))
+       :scale ~(if window.reducedMotion 1 (+ 0.7 (* 0.45 voice.level))))
      (path :anchors {:left 7 :top 7}
        :width 18
        :height 18
