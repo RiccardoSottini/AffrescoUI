@@ -19,15 +19,16 @@ namespace affresco::automation::detail {
 
 /* Limits: a scenarios file can come from an agent, so what it asks for is bounded */
 
-inline constexpr std::size_t maxScenarios = 1000;     ///< Scenarios in one file.
-inline constexpr std::size_t maxSteps = 10000;        ///< Steps in one scenario.
-inline constexpr std::size_t maxTypedBytes = 100000;  ///< Bytes one `type` step types.
-inline constexpr double maxWaitMs = 600000.0;         ///< Longest `wait`: ten minutes of the scenario's clock.
-inline constexpr int maxDragMoves = 100;              ///< Moves of the pointer in one `drag`.
-inline constexpr double maxDragMs = 10000.0;          ///< Longest `drag` `ms` and `hold`, on the scenario's clock.
-inline constexpr std::size_t maxStrokePoints = 512;   ///< Points of one `stroke`, its press and release included.
-inline constexpr int maxScale = 4;                    ///< Largest scale of a scenario's pictures.
-inline constexpr int maxWindowSide = 16384;           ///< Largest side of a `resize`, in window units.
+inline constexpr std::size_t maxScenarios = 1000;        ///< Scenarios in one file.
+inline constexpr std::size_t maxSteps = 10000;           ///< Steps in one scenario.
+inline constexpr std::size_t maxTypedBytes = 100000;     ///< Bytes one `type` step types.
+inline constexpr double maxWaitMs = 600000.0;            ///< Longest `wait`: ten minutes of the scenario's clock.
+inline constexpr int maxDragMoves = 100;                 ///< Moves of the pointer in one `drag`.
+inline constexpr double maxDragMs = 10000.0;             ///< Longest `drag` `ms` and `hold`, on the scenario's clock.
+inline constexpr float maxPinchFactor = 10.0f;           ///< Largest `pinch` `factor`; its smallest is one over it.
+inline constexpr std::size_t maxStrokePoints = 512;      ///< Points of one `stroke`, its press and release included.
+inline constexpr int maxScale = 4;                       ///< Largest scale of a scenario's pictures.
+inline constexpr int maxWindowSide = 16384;              ///< Largest side of a `resize`, in window units.
 inline constexpr std::size_t maxCommandNameBytes = 1024; ///< The name a `command` step runs, as a peer may send it.
 inline constexpr std::size_t maxAuthorBytes = 64;        ///< The author a `command` step runs as.
 inline constexpr std::size_t maxTimerRunsPerWait = 1000000; ///< Timer runs one `wait` allows: one that keeps

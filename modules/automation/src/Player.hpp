@@ -7,7 +7,9 @@
 #include "affresco/core/Channel.hpp"
 #include "affresco/render/Geometry.hpp"
 #include "affresco/render/Input.hpp"
+#include "affresco/render/Touch.hpp"
 
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -116,6 +118,28 @@ private:
 	/// @param points The points, [[x, y], ...] in window units, at least two (checked when the file was read).
 	/// @param mods The modifier keys the step holds.
 	void stroke(const json& points, Mods mods);
+	/// Plays the steps of a finger, tap, longPress, swipe and pinch, and device (TouchSteps.cpp).
+	/// @param step The step.
+	/// @return Whether it was one of them.
+	/// @throws StepError If a target isn't there.
+	bool playTouch(const json& step);
+	/// Tells the window what a finger did, at the clock's time.
+	/// @param finger The finger.
+	/// @param phase What it did.
+	/// @param position Where it is, in window units.
+	void touch(std::int64_t finger, TouchPhase phase, Vec2 position);
+	/// Plays a swipe: a finger lands on a target, rests ("rest"), goes "dx", "dy" over "ms", stays ("hold"), lifts.
+	/// @param step The step.
+	/// @throws StepError If the target isn't there.
+	void swipe(const json& step);
+	/// Plays a pinch: two fingers around a target end "factor" times as far apart, over "ms", their middle going "dx",
+	/// "dy".
+	/// @param step The step.
+	/// @throws StepError If the target isn't there.
+	void pinch(const json& step);
+	/// Says what device the window is on, as its platform would.
+	/// @param set { "pointer", "kind", "safeArea" }, each optional.
+	void device(const json& set);
 	/// Types text, a character at a time (UTF-8, by code point).
 	/// @param text The text.
 	void type(const std::string& text);

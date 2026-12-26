@@ -65,6 +65,28 @@
 				{ "type": "object", "required": ["scroll"], "additionalProperties": false, "properties": {
 					"scroll": { "$ref": "#/$defs/target" }, "dx": { "type": "number" }, "dy": { "type": "number" },
 					"nth": { "$ref": "#/$defs/nth" }, "mods": { "$ref": "#/$defs/mods" }, "note": { "type": "string" }, "error": { "$ref": "#/$defs/stepError" } } },
+				{ "type": "object", "required": ["tap"], "additionalProperties": false, "description": "A finger touches the target and is lifted.", "properties": {
+					"tap": { "$ref": "#/$defs/target" },
+					"nth": { "$ref": "#/$defs/nth" }, "note": { "type": "string" }, "error": { "$ref": "#/$defs/stepError" } } },
+				{ "type": "object", "required": ["longPress"], "additionalProperties": false, "description": "A finger rests on the target for a long press, then is lifted.", "properties": {
+					"longPress": { "$ref": "#/$defs/target" },
+					"nth": { "$ref": "#/$defs/nth" }, "note": { "type": "string" }, "error": { "$ref": "#/$defs/stepError" } } },
+				{ "type": "object", "required": ["swipe"], "additionalProperties": false, "description": "A finger goes dx, dy window units from the target, then is lifted.", "properties": {
+					"swipe": { "$ref": "#/$defs/target" }, "dx": { "type": "number", "minimum": -16384, "maximum": 16384 }, "dy": { "type": "number", "minimum": -16384, "maximum": 16384 },
+					"ms": { "type": "number", "minimum": 0, "maximum": 10000, "description": "Milliseconds of the scenario's clock the finger takes; 200 by default." },
+					"rest": { "type": "number", "minimum": 0, "maximum": 10000, "description": "Milliseconds it rests before it moves: over 450, it holds what a long press drags." },
+					"hold": { "type": "number", "minimum": 0, "maximum": 10000, "description": "Milliseconds still before it is lifted: then nothing goes on by itself." },
+					"nth": { "$ref": "#/$defs/nth" }, "note": { "type": "string" }, "error": { "$ref": "#/$defs/stepError" } } },
+				{ "type": "object", "required": ["pinch"], "additionalProperties": false, "description": "Two fingers around the target move apart or together, their middle going dx, dy.", "properties": {
+					"pinch": { "$ref": "#/$defs/target" }, "factor": { "type": "number", "minimum": 0.1, "maximum": 10, "description": "How many times further apart they end: more than 1 zooms in." },
+					"dx": { "type": "number", "minimum": -16384, "maximum": 16384 }, "dy": { "type": "number", "minimum": -16384, "maximum": 16384 },
+					"ms": { "type": "number", "minimum": 0, "maximum": 10000 },
+					"nth": { "$ref": "#/$defs/nth" }, "note": { "type": "string" }, "error": { "$ref": "#/$defs/stepError" } } },
+				{ "type": "object", "required": ["device"], "additionalProperties": false, "properties": {
+					"device": { "type": "object", "minProperties": 1, "additionalProperties": false, "description": "What the window says of its device from here on: window.pointer, window.device and window.safeArea.", "properties": {
+						"pointer": { "enum": ["mouse", "touch"] }, "kind": { "enum": ["desktop", "tablet", "phone"] },
+						"safeArea": { "type": "object", "additionalProperties": false, "properties": { "top": { "type": "number", "minimum": 0, "maximum": 16384 }, "right": { "type": "number", "minimum": 0, "maximum": 16384 }, "bottom": { "type": "number", "minimum": 0, "maximum": 16384 }, "left": { "type": "number", "minimum": 0, "maximum": 16384 } } } } },
+					"note": { "type": "string" }, "error": { "$ref": "#/$defs/stepError" } } },
 				{ "type": "object", "required": ["type"], "additionalProperties": false, "properties": {
 					"type": { "type": "string", "maxLength": 100000 }, "note": { "type": "string" }, "error": { "$ref": "#/$defs/stepError" } } },
 				{ "type": "object", "required": ["key"], "additionalProperties": false, "properties": {
