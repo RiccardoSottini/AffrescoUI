@@ -150,9 +150,10 @@ include(cmake/AffrescoUISyntax.cmake)
 #   net      network: HTTP(S), SSE and WebSocket over libcurl                        core
 #   services services: folders, programs and JSON-RPC servers a screen calls         core
 #   audio    audio: an output that mixes files, bytes, streams and generators       core   (AFFRESCOUI_AUDIO)
+#   speech   speech: the person's words as text, recognised on their computer        core, net, audio
 #   affrescoui  affresco::Screen, which puts them together                         all of the above
 #   automation  scenarios: scripted checks a screen ships with, played headless     affrescoui
-#   intelligence  providers of intelligence and the agent an app's assistant talks to  affrescoui
+#   intelligence  providers of intelligence and the agent an app's assistant talks to  affrescoui, speech
 #
 # affrescoui_module(<name> <sources...>) makes the target affrescoui_<name> with the alias affrescoui::<name>, its
 # public headers in modules/<name>/include, its private ones in modules/<name>/src, and the strict warnings.
@@ -169,7 +170,7 @@ endfunction()
 if(AFFRESCOUI_AUDIO)
 	add_subdirectory(modules/audio) # before format and screen, which use it
 endif()
-foreach(module core notation lisp data render export format themes vcs channel net services screen automation intelligence)
+foreach(module core notation lisp data render export format themes vcs channel net services speech screen automation intelligence)
 	add_subdirectory(modules/${module})
 endforeach()
 add_subdirectory(modules/scene3d) # general 3D: the scene, glTF, picking, gizmos, the PBR renderer
@@ -189,7 +190,8 @@ if(AFFRESCOUI_BUILD_EXAMPLES)
 		apps/host/Forms.cpp apps/host/Lenses.cpp apps/host/Opened.cpp apps/host/PersonFiles.cpp apps/host/Sculpt.cpp
 		apps/host/Style.cpp apps/host/Portals.cpp apps/host/Session.cpp apps/host/Toolbox.cpp
 		apps/host/HostOptions.cpp apps/host/Draw.cpp)
-	target_link_libraries(affrescoui_launcher PRIVATE affrescoui::intelligence) # the assistant's providers
+	target_link_libraries(affrescoui_launcher PRIVATE affrescoui::intelligence affrescoui::speech) # the assistant's
+	# providers, and what the person says to it
 	target_include_directories(affrescoui_launcher PRIVATE apps/shared)
 	target_include_directories(affrescoui_launcher SYSTEM PRIVATE external/glad/include)
 	if(NOT EMSCRIPTEN) # the open apps' live tiles, drawn offscreen in the Launcher's context (a browser tab opens no app)
@@ -209,6 +211,13 @@ if(AFFRESCOUI_BUILD_EXAMPLES)
 		file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/affrescoui_launcher.rc"
 			CONTENT "1 ICON \"${CMAKE_CURRENT_SOURCE_DIR}/brand/affrescoui.ico\"\n")
 		target_sources(affrescoui_launcher PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/affrescoui_launcher.rc")
+	endif()
+	if(APPLE) # who the program is and why it wants the microphone, in the program itself: it isn't a bundle
+		configure_file(apps/host/Info.plist.in "${CMAKE_CURRENT_BINARY_DIR}/affrescoui_launcher.plist" @ONLY)
+		target_link_options(affrescoui_launcher PRIVATE
+			"SHELL:-Wl,-sectcreate,__TEXT,__info_plist,\"${CMAKE_CURRENT_BINARY_DIR}/affrescoui_launcher.plist\"")
+		set_property(TARGET affrescoui_launcher APPEND PROPERTY LINK_DEPENDS
+			"${CMAKE_CURRENT_BINARY_DIR}/affrescoui_launcher.plist")
 	endif()
 	# GPU surfaces: native OpenGL drawing in "surface" nodes, a shader, a cube and a blur (tests/render/surfaces)
 	add_executable(affrescoui_surfaces tests/render/surfaces/main.cpp tests/render/surfaces/Surfaces.cpp)

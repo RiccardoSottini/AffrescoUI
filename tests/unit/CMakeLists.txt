@@ -20,7 +20,7 @@ target_include_directories(affrescoui_unit_tests PRIVATE $<TARGET_PROPERTY:affre
 	${PROJECT_SOURCE_DIR}/modules/render/src ${PROJECT_SOURCE_DIR}/modules/vcs/src
 	${PROJECT_SOURCE_DIR}/modules/channel/src ${PROJECT_SOURCE_DIR}/modules/screen/src
 	${PROJECT_SOURCE_DIR}/modules/automation/src ${PROJECT_SOURCE_DIR}/modules/net/src
-	${PROJECT_SOURCE_DIR}/modules/services/src
+	${PROJECT_SOURCE_DIR}/modules/services/src ${PROJECT_SOURCE_DIR}/modules/speech/src
 	${PROJECT_SOURCE_DIR}/modules/lisp/src # its headers include each other by folder: "machine/Namespaces.hpp"
 	${PROJECT_SOURCE_DIR}/apps/shared) # Templates.hpp
 # DOCTEST_CONFIG_USE_STD_HEADERS: doctest includes <ostream>, which printing a std::string_view a check compares needs

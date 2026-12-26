@@ -16,6 +16,7 @@ and miniaudio 0.11.25: CoreAudio, WASAPI, PulseAudio or ALSA, and its WAV, FLAC 
 | Header | Offers |
 |---|---|
 | `Engine.hpp` | `Engine` (`createVoice`, `play`, `setMasterVolume`, `levels`, `stopAll`, `render`), `EngineOptions` (`output`, rate, channels, period, `executor`, `limits`), `Output` (`System`, `Null`, `Manual`) |
+| `Capture.hpp` | `Capture` (`open`): the microphone as 16 kHz mono samples, in memory, on from `open` until it is destroyed; it keeps nothing |
 | `Voice.hpp` | `Voice` (`play`, `pause`, `stop`, `seek`, `setLoop`, `setVolume`, `fade`, `setPan`, `setRate`, `setEqualizer`; `state`, `position`, `duration`, `levels`, `underruns`, `error`), `VoiceOptions`, `EqualizerBand`, `Event` and `EventType` (`Started`, `Ended`, `Underrun`, `Error`, `Position`), `State` |
 | `Source.hpp` | `Source` (`file`, `memory`, `generator`, `tone`), `PcmStream` (float or 16-bit frames, `push`, `finish`), `EncodedStream` (bytes, `push`, `finish`), `Generator`, `Format`, `Limits`, `Levels`, `Encoding` and `encodingOf` |
 
@@ -85,6 +86,7 @@ read them itself and push them as an `EncodedStream`, so that the audio thread n
 include/affresco/audio/   the public API (above)
 src/
   Engine.cpp            Engine: the device (miniaudio), the mix, the event thread
+  Capture.cpp           Capture: the microphone (miniaudio), each block handed on from the audio thread
   Voice.cpp             the voices: transport, gain, fades, the rate converter, levels; Voice, their handle
   Shared.hpp            the engine's state and a voice's, under one lock
   Sources.cpp           the sources: files, bytes, generators, tones, the two streams and the PCM stream's reader
