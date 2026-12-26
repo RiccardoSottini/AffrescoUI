@@ -581,7 +581,7 @@ json Store::kept(std::string_view name) const {
 	sql::Statement read(impl_->db, "SELECT value FROM meta WHERE key = ?1");
 	read.bind(1, "kept/" + std::string(name));
 	if(!read.step()) return nullptr;
-	json value = json::parse(read.textView(0), nullptr, false);
+	const json value = json::parse(read.textView(0), nullptr, false);
 	return value.is_discarded() ? json() : value;
 }
 

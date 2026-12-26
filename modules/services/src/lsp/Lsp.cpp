@@ -201,10 +201,9 @@ private:
 	/// @param message The error's message.
 	void end(std::optional<json> result, std::string code, std::string message) {
 		if(ended_.exchange(true) || !answer_) return;
-		executor_.post([answer = std::move(answer_), result = std::move(result), code = std::move(code),
-		                message = std::move(message)]() mutable {
-			answer(std::move(result), std::move(code), std::move(message));
-		});
+		executor_.post(
+		    [answer = std::move(answer_), result = std::move(result), code = std::move(code),
+			 message = std::move(message)] mutable { answer(std::move(result), std::move(code), std::move(message)); });
 	}
 
 	json arguments_;                 ///< See the constructor.

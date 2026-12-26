@@ -147,6 +147,21 @@ private:
 	/// around more than a few members stays as it is.
 	/// @param place The place, as it is after it was written.
 	void split(const std::string& place);
+	/// As changed(), for an object that stays one.
+	/// @param place The place.
+	/// @param before What it held.
+	/// @param after What it holds.
+	void changedMembers(const std::string& place, const json& before, const json& after);
+	/// As changed(), for a list that stays one: items put in or taken out move the others' marks.
+	/// @param place The place.
+	/// @param before What it held.
+	/// @param after What it holds.
+	void changedItems(const std::string& place, const json& before, const json& after);
+	/// What a place holds now.
+	/// @param place The place, of the state or inside a record.
+	/// @param record Gets the record it lies in, which the result points into.
+	/// @return It; nullptr for nothing, or for a whole collection.
+	[[nodiscard]] const json* lyingAt(const std::string& place, json& record) const;
 	/// Whether what was read meets a mark.
 	/// @param reads What was read.
 	/// @param depth How many computed values led here.

@@ -265,49 +265,65 @@ std::shared_ptr<const ScopeMarks> DeviceMarks::of(const Scope& scope) const {
 
 /* Writing */
 
-void DeviceMarks::split(const std::string& place) {
+namespace {
+
+/// The places beside another inside a value around it, at every level between them.
+/// @param value The value.
+/// @param around Its place.
+/// @param place The other.
+/// @return They; std::nullopt when they are too many, or the other doesn't lie in the value.
+std::optional<std::vector<std::string>> placesBeside(const json* value, const std::string& around,
+                                                     std::string_view place) {
 	constexpr std::size_t mostBeside = 64;
-	std::string around;
-	for(std::size_t end = place.rfind('/'); end != 0 && end != std::string::npos; end = place.rfind('/', end - 1))
-		if(marks_.contains(place.substr(0, end))) around = place.substr(0, end);
-	if(around.empty() || around.size() == place.size()) return;
-
-	json record; // of the records, the one the place is in
-	const json* value = nullptr;
-	if(contains(places::data, place)) {
-		const json::json_pointer pointer(place.substr(places::data.size()));
-		if(std::ranges::count(around, '/') < 3) return; // a whole collection
-		std::vector<std::string> keys;
-		for(json::json_pointer rest = pointer; !rest.empty(); rest.pop_back()) keys.push_back(rest.back());
-		const std::string& collection = keys[keys.size() - 1];
-		const std::string& id = keys[keys.size() - 2];
-		const auto found = engine_.data.store().get(collection, id);
-		if(!found) return;
-		record = found->toJson();
-		value = findInState(record, json::json_pointer(around.substr(recordPlace(collection, id).size())));
-	} else {
-		value = findInState(engine_.versions.state(), json::json_pointer(around));
-	}
-
 	std::vector<std::string> beside;
 	std::string at = around;
 	while(value && at.size() < place.size()) {
-		const std::string_view key = keyAfter(place, at);
-		if(value->size() > mostBeside || !value->is_structured()) return;
+		if(value->size() > mostBeside || !value->is_structured()) return std::nullopt;
+		std::string on = at;
+		on.append("/").append(keyAfter(place, at));
 		const json* next = nullptr;
 		std::size_t index = 0;
 		for(const auto& [name, member] : value->items()) {
 			std::string own = at;
 			appendKey(own, value->is_array() ? std::to_string(index++) : name);
-			if(own.size() == at.size() + 1 + key.size() && own.ends_with(key)) next = &member;
+			if(own == on) next = &member;
 			else beside.push_back(std::move(own));
 		}
-		at.append("/").append(key);
+		at = std::move(on);
 		value = next;
 	}
+	return beside;
+}
+
+} // namespace
+
+const json* DeviceMarks::lyingAt(const std::string& place, json& record) const {
+	if(!contains(places::data, place)) return findInState(engine_.versions.state(), json::json_pointer(place));
+	std::vector<std::string> keys; // the field's, outwards to the collection's
+	for(json::json_pointer rest(place.substr(places::data.size())); !rest.empty(); rest.pop_back())
+		keys.push_back(rest.back());
+	if(keys.size() < 2) return nullptr; // a whole collection
+	const std::string& collection = keys[keys.size() - 1];
+	const std::string& id = keys[keys.size() - 2];
+	const std::optional<data::Record> found = engine_.data.store().get(collection, id);
+	if(!found) return nullptr;
+	record = found->toJson();
+	return findInState(record, json::json_pointer(place.substr(recordPlace(collection, id).size())));
+}
+
+void DeviceMarks::split(const std::string& place) {
+	std::string around; // the outermost
+	for(std::size_t end = place.rfind('/'); end != 0 && end != std::string::npos; end = place.rfind('/', end - 1))
+		if(marks_.contains(place.substr(0, end))) around = place.substr(0, end);
+	if(around.empty()) return;
+	json record;
+	const json* const value = lyingAt(around, record);
+	if(!value && contains(places::data, place)) return;
+	const std::optional<std::vector<std::string>> beside = placesBeside(value, around, place);
+	if(!beside) return;
 	marks_.erase(around);
 	add(past_, around);
-	for(const std::string& other : beside) add(marks_, other);
+	for(const std::string& other : *beside) add(marks_, other);
 	add(marks_, place); // taken off by who asked
 }
 
@@ -380,35 +396,37 @@ void DeviceMarks::changed(const std::string& place, const json* before, const js
 		return;
 	}
 	if(before && *before == *after) return;
-	if(before && before->is_object() && after->is_object()) {
-		const auto inside = [&place](std::string_view key) {
-			std::string pointer = place;
-			appendKey(pointer, key);
-			return pointer;
-		};
-		for(const auto& [key, value] : before->items())
-			if(!after->contains(key)) wrote(inside(key), {});
-		for(const auto& [key, value] : after->items()) {
-			const auto old = before->find(key);
-			changed(inside(key), old == before->end() ? nullptr : &*old, &value);
-		}
+	if(before && before->is_object() && after->is_object()) changedMembers(place, *before, *after);
+	else if(before && before->is_array() && after->is_array()) changedItems(place, *before, *after);
+	else wrote(place, {std::string()});
+}
+
+void DeviceMarks::changedMembers(const std::string& place, const json& before, const json& after) {
+	const auto inside = [&place](std::string_view key) {
+		std::string pointer = place;
+		appendKey(pointer, key);
+		return pointer;
+	};
+	for(const auto& [key, value] : before.items())
+		if(!after.contains(key)) wrote(inside(key), {});
+	for(const auto& [key, value] : after.items()) {
+		const auto old = before.find(key);
+		changed(inside(key), old == before.end() ? nullptr : &*old, &value);
+	}
+}
+
+void DeviceMarks::changedItems(const std::string& place, const json& before, const json& after) {
+	const auto [start, end] = alike(before, after);
+	const std::size_t gone = before.size() - start - end;
+	const std::size_t come = after.size() - start - end;
+	if(gone == come) {
+		for(std::size_t i = start; i < start + come; ++i)
+			changed(place + "/" + std::to_string(i), &before[i], &after[i]);
 		return;
 	}
-	if(before && before->is_array() && after->is_array()) {
-		const auto [start, end] = alike(*before, *after);
-		const std::size_t gone = before->size() - start - end;
-		const std::size_t come = after->size() - start - end;
-		if(gone == come) {
-			for(std::size_t i = start; i < start + come; ++i)
-				changed(place + "/" + std::to_string(i), &(*before)[i], &(*after)[i]);
-			return;
-		}
-		if(gone > 0) moved(place, start, gone, true);
-		if(come > 0) moved(place, start, come, false);
-		for(std::size_t i = start; i < start + come; ++i) mark(place + "/" + std::to_string(i));
-		return;
-	}
-	wrote(place, {std::string()});
+	if(gone > 0) moved(place, start, gone, true);
+	if(come > 0) moved(place, start, come, false);
+	for(std::size_t i = start; i < start + come; ++i) mark(place + "/" + std::to_string(i));
 }
 
 void DeviceMarks::restored(std::string_view place) {
@@ -428,8 +446,9 @@ void DeviceMarks::restoredRecords(std::uint64_t before) {
 void DeviceMarks::followVersion() {
 	const bool shown = engine_.versions.previewing() || engine_.versions.previewedCommit();
 	if(shown == main_.has_value()) return;
-	if(!shown) {
-		marks_ = *std::exchange(main_, std::nullopt);
+	if(main_) { // main again
+		marks_ = *std::move(main_);
+		main_.reset();
 		return;
 	}
 	main_ = marks_;

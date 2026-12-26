@@ -74,6 +74,27 @@ bool clean(std::span<const Value> values) noexcept {
 	return std::ranges::none_of(values, [](const Value& value) { return value.holdsMarks(); });
 }
 
+/// tellsItself() for what puts items or members in its first argument.
+/// @param arguments What it was given.
+/// @return Whether its result says by itself what of it is marked.
+bool tellsAdded(std::span<const Value> arguments) noexcept {
+	if(arguments.empty()) return true;
+	const Value& to = arguments.front();
+	if(to.marked()) return false;
+	if(to.kind() == Kind::Map) return clean(arguments.subspan(1));
+	return to.isSequence() || noneMarked(arguments);
+}
+
+/// tellsItself() for what gives its first argument new members, a key and its value each.
+/// @param arguments What it was given.
+/// @return Whether its result says by itself what of it is marked.
+bool tellsFields(std::span<const Value> arguments) noexcept {
+	if(!arguments.empty() && arguments.front().marked()) return false;
+	for(std::size_t key = 1; key < arguments.size(); key += 2)
+		if(arguments[key].marked()) return false;
+	return true;
+}
+
 /// Whether a native's result says by itself what of it is marked, given these.
 /// @param keeps How it treats them.
 /// @param arguments They.
@@ -87,16 +108,11 @@ bool tellsItself(Keeps keeps, std::span<const Value> arguments) noexcept {
 	case Keeps::Joined:
 		return arguments.empty() || !arguments.back().marked();
 	case Keeps::Added:
-		if(arguments.empty() || arguments.front().marked()) return arguments.empty();
-		return arguments.front().kind() == Kind::Map ? clean(arguments.subspan(1))
-		                                             : arguments.front().isSequence() || noneMarked(arguments);
+		return tellsAdded(arguments);
 	case Keeps::Member:
 		return arguments.size() < 2 || !arguments[1].marked();
 	case Keeps::Fields:
-		if(!arguments.empty() && arguments.front().marked()) return false;
-		for(std::size_t key = 1; key < arguments.size(); key += 2)
-			if(arguments[key].marked()) return false;
-		return true;
+		return tellsFields(arguments);
 	}
 	return false;
 }
@@ -166,7 +182,7 @@ Value markedView(Heap& heap, const json& value, const std::vector<std::string_vi
 
 Value carried(std::string_view name, std::span<const Value> arguments, const Value& result) {
 	if(clean(arguments)) return result;
-	const auto keeper = std::ranges::lower_bound(keepers, name, {}, &Keeper::name);
+	const auto* const keeper = std::ranges::lower_bound(keepers, name, {}, &Keeper::name);
 	if(keeper != keepers.end() && keeper->name == name && tellsItself(keeper->keeps, arguments)) return result;
 	return result.withMark(true);
 }

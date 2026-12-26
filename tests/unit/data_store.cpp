@@ -177,6 +177,7 @@ TEST_CASE("data: what another device wrote is taken back only when it is asked f
 	Store store;
 	follow(store);
 	std::vector<affresco::data::SentRecord> gone;
+	gone.reserve(200);
 	for(int i = 0; i < 200; ++i)
 		gone.push_back({"notes", store.insert("notes", {{"title", std::to_string(i)}}, "app").id, std::nullopt});
 	const std::string own = store.insert("notes", {{"title", "own"}}, "app").id;
@@ -206,6 +207,7 @@ TEST_CASE("data: however much other devices write, what this one wrote stays to 
 	const std::string own = store.insert("notes", {{"title", "own"}}, "app").id;
 	for(std::size_t i = 0; i <= affresco::data::Limits::journalElsewhere / 1000 + 1; ++i) {
 		std::vector<affresco::data::SentRecord> many;
+		many.reserve(1000);
 		for(int j = 0; j < 1000; ++j)
 			many.push_back({"notes", "x" + std::to_string(j), json{{"title", std::to_string(i)}}});
 		store.take(many, "app");

@@ -15,7 +15,7 @@ namespace {
 /// Takes the first key off a place.
 /// @param place The place, not empty; what follows the key is left.
 /// @return The key.
-std::string_view takeKey(std::string_view& place) noexcept {
+std::string_view takeKey(std::string_view& place) {
 	place.remove_prefix(1); // the '/'
 	const std::string_view key = place.substr(0, place.find('/'));
 	place.remove_prefix(key.size());

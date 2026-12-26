@@ -338,9 +338,7 @@ bool Listening::write(const std::string& words) {
 	if(!place_) { // the first words: they go where the caret is now
 		const std::string text = current();
 		const std::size_t at = field && field->text() == text ? offsetOf(text, field->caret()) : text.size();
-		const std::optional<json::json_pointer> into = target();
-		place_ = Place{text.substr(0, at), text.substr(at),
-		               into ? engine_.deviceWrites.marks().parts(into->to_string()) : MarkedParts{}};
+		place_ = Place{text.substr(0, at), text.substr(at), marked()};
 	}
 	const bool spaced = !clean.empty() && !withoutSpaces(request_.language);
 	std::string text = place_->before;
@@ -352,7 +350,7 @@ bool Listening::write(const std::string& words) {
 	words_ = clean;
 	heard_ = true;
 	lastWords_ = engine_.now();
-	put(text, place_->before.empty() && place_->after.empty() ? MarkedParts{} : place_->marked);
+	put(text, (place_->before + place_->after).empty() ? MarkedParts{} : place_->marked);
 	if(field && active()) { // the caret after the words, as if they were typed
 		field->setText(text);
 		field->selectRange(caretAfter(caretText), caretAfter(caretText));
@@ -368,6 +366,11 @@ std::string Listening::current() const {
 	const std::optional<json::json_pointer> into = target();
 	const json* const value = into ? findInState(engine_.versions.state(), *into) : nullptr;
 	return value && value->is_string() ? value->get<std::string>() : std::string();
+}
+
+MarkedParts Listening::marked() const {
+	const std::optional<json::json_pointer> into = target();
+	return into ? engine_.deviceWrites.marks().parts(into->to_string()) : MarkedParts{};
 }
 
 void Listening::put(const std::string& text, const MarkedParts& marked) {

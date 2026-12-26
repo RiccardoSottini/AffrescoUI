@@ -64,6 +64,41 @@ json* childOf(json& around, const std::string& key, bool make) {
 	return &around.back();
 }
 
+/// Puts a value under a key of an object, or at an index of a list.
+/// @param around The object or list.
+/// @param key The key or index.
+/// @param place The value's place in the state.
+/// @param value The value.
+/// @param marks Told what changed, when another device writes; else nullptr.
+/// @return Whether there is such a place.
+bool put(json& around, const std::string& key, const std::string& place, const json& value, DeviceMarks* marks) {
+	const json* const lying = marks ? childOf(around, key, false) : nullptr;
+	const std::optional<json> before = lying ? std::optional(*lying) : std::nullopt;
+	json* const target = childOf(around, key, true);
+	if(!target) return false;
+	*target = value;
+	if(marks) marks->changed(place, before ? &*before : nullptr, target);
+	return true;
+}
+
+/// Takes out what is under a key of an object, or at an index of a list, if anything is.
+/// @param around The object or list.
+/// @param key The key or index.
+/// @param pointer Its place in the state.
+/// @param marks Told what changed, when another device writes; else nullptr.
+/// @return true.
+bool takeOut(json& around, const std::string& key, const json::json_pointer& pointer, DeviceMarks* marks) {
+	if(around.is_object()) {
+		around.erase(key);
+		if(marks) marks->changed(pointer.to_string(), nullptr, nullptr);
+	} else if(const json* const item = childOf(around, key, false)) {
+		const std::ptrdiff_t index = item - &around[0];
+		around.erase(around.begin() + index);
+		if(marks) marks->moved(pointer.parent_pointer().to_string(), static_cast<std::size_t>(index), 1, true);
+	}
+	return true;
+}
+
 } // namespace
 
 void Mirror::set(MirrorHooks hooks) {
@@ -107,22 +142,8 @@ bool Mirror::replace(const std::string& place, const json* value) {
 		if(!around) return value == nullptr; // nothing there to remove
 	}
 	const bool device = engine_.authority && followsDeviceWrite(engine_.authority->authors);
-	DeviceMarks& marks = engine_.deviceWrites.marks();
-	if(value) {
-		const json* const lying = childOf(*around, last, false);
-		const std::optional<json> before = device && lying ? std::optional(*lying) : std::nullopt;
-		json* target = childOf(*around, last, true);
-		if(!target) return false;
-		*target = *value;
-		if(device) marks.changed(place, before ? &*before : nullptr, value);
-	} else if(around->is_object()) {
-		around->erase(last);
-		if(device) marks.changed(place, nullptr, nullptr);
-	} else if(const json* item = childOf(*around, last, false)) {
-		const std::ptrdiff_t index = item - &(*around)[0];
-		around->erase(around->begin() + index);
-		if(device) marks.moved(pointer.parent_pointer().to_string(), static_cast<std::size_t>(index), 1, true);
-	}
+	DeviceMarks* const marks = device ? &engine_.deviceWrites.marks() : nullptr;
+	if(!(value ? put(*around, last, place, *value, marks) : takeOut(*around, last, pointer, marks))) return false;
 	{
 		std::optional<DocumentContext::OwnMarks> own; // said above, part by part
 		if(device) own.emplace(engine_.document);

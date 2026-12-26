@@ -469,7 +469,8 @@ std::optional<std::string> DeviceHome::State::writeRecords(const json& records) 
 	format::DeviceMarks& marks = impl.runtime.deviceWrites().marks();
 	for(std::size_t i = 0; i < sent.size(); ++i) {
 		const std::optional<data::Record> now = store.get(sent[i].collection, sent[i].id);
-		marks.changed(format::recordPlace(sent[i].collection, sent[i].id), before[i] ? &before[i]->fields : nullptr,
+		const std::optional<data::Record>& was = before[i];
+		marks.changed(format::recordPlace(sent[i].collection, sent[i].id), was ? &was->fields : nullptr,
 		              now ? &now->fields : nullptr);
 	}
 	marks.keepRecords();

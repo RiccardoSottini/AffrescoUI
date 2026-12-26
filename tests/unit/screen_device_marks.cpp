@@ -355,7 +355,7 @@ TEST_CASE("devices, marks: they stay with the records, the versions and an item 
 
 	CHECK(served.write(change("/items/1/command", "other")) == "taken");
 	served.window->render();
-	affresco::Panel* list = &served.window->root();
+	const affresco::Panel* list = &served.window->root();
 	while(list->children().size() == 1) list = list->children()[0].get();
 	REQUIRE(list->children().size() == 2);
 	const auto moved = served.screen->sculptRow(*list->children()[1], list->children()[0].get(), nullptr, false);
@@ -505,7 +505,7 @@ TEST_CASE("devices, marks: a program's own names follow a value, and carry who w
 }
 
 TEST_CASE("devices, marks: they move with a list's items, split where a part is written, and stay bounded") {
-	affresco::format::Rules rules;
+	const affresco::format::Rules rules;
 	affresco::vcs::Repository repository(rules, json::parse(R"json({ "format": "affrescoui-screen", "version": 2,
 	        "state": { "list": ["a", "b", "c"], "whole": {}, "name": "" }, "root": { "type": "panel", "id": "main" } })json"));
 	affresco::format::Runtime runtime(repository, "");

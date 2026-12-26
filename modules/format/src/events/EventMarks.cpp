@@ -83,7 +83,8 @@ bool Events::boundMarked(const Record& record) const {
 		const json::json_pointer pointer =
 		    statePointer(*record.bind, engine_.document.context(*record.locals, json::object()), record.path + ".bind");
 		const json& state = engine_.versions.state();
-		if(state.contains(pointer) && state.at(pointer) == "") return false; // nothing left of what was written there
+		if(state.contains(pointer) && state.at(pointer) == json(""))
+			return false; // nothing left of what was written there
 		return !engine_.deviceWrites.marks().partsShown(pointer.to_string()).empty();
 	} catch(const DocumentError&) {
 		return false; // "settings.x", a device's own, or a path that is reported when the value is written
