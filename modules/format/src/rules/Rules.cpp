@@ -3,6 +3,7 @@
 /// state-only shortcut, capabilities, controls, references), and their findings, review lines and impact.
 
 #include "affresco/format/Rules.hpp"
+#include "affresco/format/Devices.hpp"
 
 #include "affresco/format/Migrate.hpp"
 #include "affresco/format/NodeIds.hpp"
@@ -250,6 +251,10 @@ void Rules::validateInFull(const json& document) const {
 		sections_->validate(composed);
 	}
 	const json& screen = composed.is_null() ? doc : composed;
+	if(const std::optional<std::string> problem = devicePlacesProblem(screen)) {
+		const std::size_t colon = problem->find(": ");
+		fail(problem->substr(0, colon), problem->substr(colon + 2));
+	}
 	checkDataDocument(screen);       // queries read declared collections and fields
 	checkCommandArgumentsOf(screen); // typed, and the parameters of the function a command runs
 	const std::vector<Mismatch> mismatches = stateMismatches(screen, stateOf(screen));

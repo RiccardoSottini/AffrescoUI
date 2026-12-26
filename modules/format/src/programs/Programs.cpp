@@ -73,7 +73,12 @@ bool isPersonsAuthor(std::string_view author) noexcept {
 }
 
 KeptAuthority keptAuthority(const Engine& engine) {
-	return engine.authority ? KeptAuthority(*engine.authority) : std::nullopt;
+	return {engine.authority ? std::optional<StepAuthority>(*engine.authority) : std::nullopt, engine.mirror.person()};
+}
+
+AuthorityScope::AuthorityScope(Engine& engine, const KeptAuthority& kept)
+    : AuthorityScope(engine, kept.who ? &*kept.who : nullptr) {
+	cause_.emplace(engine.mirror, kept.person);
 }
 
 AuthorityScope::AuthorityScope(Engine& engine, const StepAuthority* authority, bool judged)

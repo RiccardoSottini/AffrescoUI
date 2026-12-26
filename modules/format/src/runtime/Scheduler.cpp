@@ -83,9 +83,12 @@ void Scheduler::animate(const json::json_pointer& pointer, double from, const js
                         std::string where) {
 	const std::string key = pointer.to_string();
 	if(const auto it = animations_.find(key); it != animations_.end()) engine_.window->cancelTimer(it->second);
+	const double start = engine_.now();
+	const bool person = engine_.mirror.person();
 	// NOLINTNEXTLINE(bugprone-exception-escape): only copying the captures can throw, if memory runs out
-	animations_[key] = repeating(frameMs, [this, pointer, key, from, to, ms, easing = std::move(easing),
-	                                       where = std::move(where), start = engine_.now()](const Rearm& rearm) {
+	animations_[key] = repeating(frameMs, [this, pointer, key, from, to, ms, start, person, easing = std::move(easing),
+	                                       where = std::move(where)](const Rearm& rearm) {
+		const Mirror::CauseScope cause(engine_.mirror, person);
 		const double progress = std::min((engine_.now() - start) * 1000.0 / ms, 1.0);
 		try {
 			statePlace(engine_.versions.state(), pointer, where) =

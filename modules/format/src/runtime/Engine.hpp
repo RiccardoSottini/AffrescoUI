@@ -40,6 +40,7 @@
 #include "Events.hpp"
 #include "FormLayer.hpp"
 #include "LensLayer.hpp"
+#include "Mirror.hpp"
 #include "Models.hpp"
 #include "Picks.hpp"
 #include "PortalRoots.hpp"
@@ -121,6 +122,7 @@ struct Engine : VersionObserver {
 	/// The files the OS last dropped on the window: what an "attach" step's "from" may name (AttachSteps.cpp).
 	std::vector<std::string> droppedFiles;
 
+	Mirror mirror{*this};           ///< Off, unless the app's home is another device (before document, as lenses).
 	LensLayer lenses{*this};        ///< The collections the person shows through lenses (before document: it asks).
 	FormLayer forms{*this};         ///< The form shown in place of the root (before document, as lenses).
 	DocumentContext document;       ///< Colours, fonts, theme, globals, the screen shown.

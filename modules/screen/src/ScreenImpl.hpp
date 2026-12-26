@@ -21,6 +21,7 @@
 #include "affresco/vcs/Runs.hpp"
 
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -106,6 +107,10 @@ struct Screen::Impl {
 	std::vector<std::unique_ptr<net::PeerServer>> peerServers;          ///< From listenWebSocket().
 	std::unique_ptr<net::EditorServer> editor; ///< From listenEditor(); after the runtime, so it stops first.
 	Signal<const std::string&> events;         ///< "emit" events, as JSON text.
+	/// Takes a reply to a request of another device (DeviceHome), and says whether it was one; empty without devices.
+	std::function<bool(const json& reply)> answered;
+	/// Where requests to the assistant go instead of the agents: the app's home (DeviceMirror); empty for a home.
+	std::function<void(const json& request)> askHome;
 	std::shared_ptr<bool> alive = std::make_shared<bool>(true); ///< Guards removals still queued after destruction.
 
 	Executor* executor = nullptr;                    ///< For channels (set by startChannels()).
@@ -243,6 +248,11 @@ struct Screen::Impl {
 	/// connected; a cancel goes to everyone.
 	/// @param request The request or the cancel.
 	void askAgents(const json& request);
+
+	/// Takes a reply to a request made here, or on a device the app is open on.
+	/// @param reply The reply.
+	/// @return Whether it answers one.
+	bool takeReply(const json& reply);
 
 	/// Sends a peer a message about change set repairs. One whose data rules let it read only some paths gets it
 	/// without the revisions, proof and failures, which can show the values hidden from it.

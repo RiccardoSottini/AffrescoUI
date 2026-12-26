@@ -36,6 +36,10 @@ add_library(affrescoui::affrescoui ALIAS affrescoui)
 # packages: a screen's packages and the service that exports and installs them
 target_sources(affrescoui PRIVATE src/ScreenPackages.cpp src/packages/PackagesService.cpp
 	src/packages/PackagesVersions.cpp src/packages/PackagesFolders.cpp src/packages/PackagesCatalogue.cpp)
+# devices: one app on several devices (affresco/DeviceSync.hpp)
+target_sources(affrescoui PRIVATE src/devices/Places.cpp src/devices/ChangeLog.cpp src/devices/Messages.cpp
+	src/devices/AppFiles.cpp src/devices/DeviceHome.cpp src/devices/Home.cpp src/devices/HomeMessages.cpp
+	src/devices/DeviceMirror.cpp src/devices/MirrorChanges.cpp)
 target_include_directories(affrescoui PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/modules/screen/include>)
 set_target_properties(affrescoui PROPERTIES CXX_EXTENSIONS OFF)
 target_compile_options(affrescoui PRIVATE ${AFFRESCOUI_WARNINGS})

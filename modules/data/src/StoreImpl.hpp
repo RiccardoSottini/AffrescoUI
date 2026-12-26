@@ -39,6 +39,7 @@ struct Store::Impl {
 	std::filesystem::path file;          ///< See Store::file().
 	Evaluator evaluate;                  ///< Migration and import expressions.
 	std::function<std::int64_t()> clock; ///< Records' times.
+	std::string idPrefix;                ///< See Store::setIdPrefix().
 	Models models;                       ///< The models followed last.
 	json section;                        ///< Their section, as written.
 	std::int64_t group = 0;              ///< The batch's group of writes, while one is open.
@@ -116,7 +117,12 @@ struct Store::Impl {
 	/// @param fields The fields that changed, for refresh() (empty: any).
 	void writeBody(const std::string& collection, const Row& row, std::vector<std::string> fields = {});
 
-	/// Adds a row (at its sequence, if it has one).
+	/// Whether a row lies at a sequence.
+	/// @param sequence The sequence.
+	/// @return Whether one does, of any collection.
+	[[nodiscard]] bool taken(std::int64_t sequence);
+
+	/// Adds a row (at its sequence, if it has one and no other row took it since; else at the end).
 	/// @param collection The collection.
 	/// @param row The row; its sequence is set.
 	void insertRow(const std::string& collection, Row& row);

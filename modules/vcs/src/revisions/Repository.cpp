@@ -759,6 +759,10 @@ const Repository::Commit& Repository::landRevision(Commit commit, Prepared& next
 }
 
 std::optional<std::string> Repository::commit(const json& revision) {
+	if(forward_ && !following_) {
+		const RevisionResult taken = forward_(revision);
+		return taken.status == RevisionStatus::Rejected ? std::optional(taken.error) : std::nullopt;
+	}
 	try {
 		expect::object(revision, "revision");
 		const std::string author = detail::authorOf(revision);
@@ -770,9 +774,10 @@ std::optional<std::string> Repository::commit(const json& revision) {
 		Prepared next = prepare(changes, mainDocument(), committedState(),
 		                        {.keepUnchanged = true, .restoring = restoringOf(revision, changes)});
 		if(!run.is_null()) rules_.checkRun(next.after, run);
-		if(const Verdict verdict = evaluate(next.before, next.after, author, false);
-		   verdict.kind == Verdict::Kind::Deny)
-			fail("revision", verdict.reason);
+		if(!following_)
+			if(const Verdict verdict = evaluate(next.before, next.after, author, false);
+			   verdict.kind == Verdict::Kind::Deny)
+				fail("revision", verdict.reason);
 
 		Commit c;
 		c.author = c.committer = author;
@@ -836,13 +841,18 @@ RevisionResult Repository::proposeGesture(const json& revision) {
 }
 
 void Repository::judgeChange(const json& before, const json& after, const DocumentChange& change) const {
+	if(following_) return; // judged where it landed first
 	if(ownInput_) rules_.checkOwnChange(before, after);
 	else rules_.checkChangeWith(before, after, change);
 }
 
-RevisionResult Repository::submit(const json& revision) { return submitRevision(revision, false, {}); }
+RevisionResult Repository::submit(const json& revision) {
+	return forward_ ? forward_(revision) : submitRevision(revision, false, {});
+}
 
-RevisionResult Repository::propose(const json& revision) { return submitRevision(revision, true, {}); }
+RevisionResult Repository::propose(const json& revision) {
+	return forward_ ? forward_(revision) : submitRevision(revision, true, {});
+}
 
 RevisionResult Repository::submitRevision(const json& revision, bool alwaysReview, const Opening& opening) {
 	const int number = mainHead().number;

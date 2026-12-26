@@ -180,6 +180,34 @@ public:
 	/// @return Proposed or rejected, never applied.
 	RevisionResult proposeForPerson(const json& revision);
 	std::optional<std::string> commit(const json& revision) override;
+
+	/* Following another repository: the app's home, when this one is on another device (RepositoryFollow.cpp) */
+
+	/// Takes a revision made here to the repository this one follows, which judges it.
+	/// @return What to answer whoever made it: Proposed, or Rejected with why.
+	using Forward = std::function<RevisionResult(const json& revision)>;
+	/// Makes this repository follow another: from now on submit(), propose() and commit() hand each revision to
+	/// @p forward and change nothing here, and main moves only by commitFollowed(). commit() then answers no error for
+	/// a revision taken: it isn't on main, but it is on its way.
+	/// @param forward Where revisions go.
+	/// @param authors The followed repository's programAuthors() at the version this one began with, before the runtime
+	/// loads the program again (format::Mirror::set()).
+	void follow(Forward forward, json authors);
+	/// Lands a version the followed repository already judged and landed: it is applied and checked as a document, but
+	/// no permission or change rule judges it again. Morph, the observer and onCommit see a revision as any other.
+	/// @param revision The revision, by whoever wrote it there. Its "assets" sections name bytes given with
+	/// keepBytes().
+	/// @param authors The followed repository's programAuthors() at that version: programAuthors() gives them here.
+	/// @return The error, or std::nullopt if it landed. A version refused leaves everything as it was.
+	std::optional<std::string> commitFollowed(const json& revision, json authors);
+	/// Keeps an asset's bytes, for a followed version whose "assets" section names them.
+	/// @param bytes The bytes.
+	/// @return Their SHA-256.
+	std::string keepBytes(std::string bytes);
+	/// Whether the bytes of an asset are here.
+	/// @param sha256 Their SHA-256.
+	/// @return true if they are.
+	[[nodiscard]] bool hasBytes(std::string_view sha256) const;
 	[[nodiscard]] CommitInfo resolve(const json& revision) const override { return info(find(revision)); }
 	[[nodiscard]] json restoreRevision(const json& revision, std::string_view author) const override;
 	[[nodiscard]] json revertRevision(const json& revision, std::string_view author) const override;
@@ -1237,6 +1265,9 @@ private:
 	std::vector<Grant> grants_;         ///< "Don't ask again" rules.
 	bool importing_ = false;            ///< Commits are announced once the whole change set is in.
 	mutable bool ownInput_ = false;     ///< The revision being prepared is the person's own (commitOwnInput()).
+	Forward forward_;                   ///< See follow().
+	bool following_ = false;            ///< The revision being prepared was judged elsewhere (commitFollowed()).
+	json followedAuthors_;              ///< See commitFollowed(); null for a repository that follows none.
 	bool gesture_ = false;              ///< The revision being prepared is a person's gesture (commitGesture()).
 	std::vector<std::string> imported_; ///< The change sets applied, by id (hasImported()), oldest first.
 	std::unique_ptr<detail::HistoryStore> history_; ///< The folder the history is kept in, if any (openHistory()).

@@ -32,6 +32,19 @@ struct Record {
 	[[nodiscard]] json toJson() const;
 };
 
+/// A record with its place in the order records were stored in, as another store of the same app holds it
+/// (Store::replicate()).
+struct PlacedRecord {
+	std::int64_t sequence = 0; ///< Its place: greater for a record stored later.
+	Record record;             ///< The record.
+};
+
+/// A record written, by its collection and id (Store::writtenSince()).
+struct WrittenRecord {
+	std::string collection; ///< The collection.
+	std::string id;         ///< The record: read it again to know whether it was stored, changed or deleted.
+};
+
 /// How Store::refresh() changed a query's results.
 ///
 /// Followed record by record, it lists places: `replaced` and `inserted` in the results after, `removed` in the results
@@ -140,6 +153,11 @@ public:
 	/// @param clock Gives ms since 1970, UTC.
 	void setClock(std::function<std::int64_t()> clock);
 
+	/// Sets what the ids the store makes start with, so that two stores of one app, on two devices, never make the
+	/// same one: "k7f2-" gives "k7f2-1", "k7f2-2"... ("1", "2"... by default).
+	/// @param prefix Letters, digits, "-" and "_", at most 32 of them; a prefix that isn't is ignored.
+	void setIdPrefix(const std::string& prefix);
+
 	/// The models followed last.
 	/// @return They.
 	[[nodiscard]] const Models& models() const noexcept;
@@ -232,6 +250,37 @@ public:
 	/// @param collection The collection.
 	/// @return The count.
 	[[nodiscard]] std::size_t size(const std::string& collection) const;
+
+	/* A second store of the same app: another device it is open on */
+
+	/// The records written since a change: stored, changed, deleted, or put back by undo and redo.
+	/// @param since What changes() was.
+	/// @return Each once, the latest first; std::nullopt if they can't be told one by one (too many since, or the
+	///         models were followed): any record may differ then.
+	[[nodiscard]] std::optional<std::vector<WrittenRecord>> writtenSince(std::uint64_t since) const;
+	/// A record with its place.
+	/// @param collection The collection.
+	/// @param id The record.
+	/// @return It, or std::nullopt.
+	[[nodiscard]] std::optional<PlacedRecord> placed(const std::string& collection, const std::string& id) const;
+	/// A collection's records with their places, in the order they were stored, a part at a time.
+	/// @param collection The collection.
+	/// @param after Only those stored after this place (0: from the first).
+	/// @param count At most this many.
+	/// @return They; empty if the store has no such collection, or no more of them.
+	[[nodiscard]] std::vector<PlacedRecord> placedAfter(const std::string& collection, std::int64_t after,
+	                                                    std::size_t count) const;
+	/// Makes a collection's records those another store of the app holds, with their ids, times and places. What
+	/// comes this way isn't a write of this store's: it isn't journaled, so undo never takes it back, and references
+	/// and unique fields are the other store's to check. A record of this store's own that is in the way of a place
+	/// moves to the end. All at once, or nothing.
+	/// @param collection The collection.
+	/// @param records The records to store or replace.
+	/// @param gone The ids to delete (those not here are skipped).
+	/// @param whole Whether the collection holds only `records` after: every other one goes.
+	/// @throws DataError "model" if there is no such collection, "invalid" if a record doesn't fit its model, "limit".
+	void replicate(const std::string& collection, const std::vector<PlacedRecord>& records,
+	               const std::vector<std::string>& gone = {}, bool whole = false);
 
 	/* The journal */
 

@@ -86,6 +86,7 @@ void Steps::handle(const json& handler, Panel& sender, const json& event, const 
 std::optional<std::string> Steps::attempt(const json& handler, Panel& sender, const json& event, const Scope& locals,
                                           const std::string& where) {
 	std::optional<std::string> error;
+	engine_.mirror.enter();
 	{
 		const DocumentContext::BudgetScope budget(engine_.document); // the outermost handler's, shared by nested ones
 		try {
@@ -97,6 +98,7 @@ std::optional<std::string> Steps::attempt(const json& handler, Panel& sender, co
 			error = where + ": " + failure.what();
 		}
 	}
+	engine_.mirror.leave();
 	if(engine_.document.stateChanged()) engine_.reconciler.requestStateUpdate();
 	return error;
 }
@@ -197,8 +199,9 @@ bool Steps::runStep(const json& step, Panel& sender, const json& event, const Sc
 	engine_.document.spendStep(where);
 	if(engine_.authority) engine_.programs.checkStep(step, where);
 	if(outsideSeen_ && !*outsideSeen_) *outsideSeen_ = reachesOutside(step);
-	if(const std::optional<bool> keepGoing = engine_.steps->run(Running{*this, step, sender, event, locals, where}))
-		return *keepGoing;
+	const Running running{*this, step, sender, event, locals, where};
+	if(const std::optional<bool> stopped = engine_.mirror.stop(running)) return *stopped;
+	if(const std::optional<bool> keepGoing = engine_.steps->run(running)) return *keepGoing;
 
 	fail(
 	    where,

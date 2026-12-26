@@ -26,8 +26,8 @@ inline constexpr std::size_t maxCatalogFeatures = 10000;  ///< Features in one i
 inline constexpr std::string_view manifestFormat = "affrescoui-feature"; ///< A manifest's "format".
 
 /// The sections only a host grants: a feature that provides one is refused (RFC 0004, "Who may install what").
-inline constexpr std::array<std::string_view, 5> capabilitySections = {"services", "connections", "channels", "persist",
-                                                                       "permissions"};
+inline constexpr std::array<std::string_view, 6> capabilitySections = {"services", "connections", "channels",
+                                                                       "persist",  "devices",     "permissions"};
 
 /// The steps that reach outside the screen or review it: a feature installed by revision can't contain them.
 inline constexpr std::array<std::string_view, 35> controlSteps = {

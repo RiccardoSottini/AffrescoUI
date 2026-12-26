@@ -242,6 +242,9 @@ void DocumentContext::reviewChanged() {
 	markVariableChanged("peers");
 }
 
+// NOLINTNEXTLINE(bugprone-exception-escape): it only throws if memory runs out, which ends the program anyway
+void DocumentContext::noteWrite(std::string_view place) noexcept { engine_.mirror.wrote(place); }
+
 /* The work budget */
 
 DocumentContext::BudgetScope::BudgetScope(DocumentContext& context) noexcept : context_(context) {

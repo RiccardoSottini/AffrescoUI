@@ -8,6 +8,7 @@
 #include "affresco/Screen.hpp"
 #include "affresco/core/Channel.hpp"
 
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -59,8 +60,12 @@ public:
 
 	/// Asks the home for its app.
 	/// @param channel The channel to it (net::openDeviceLink()).
-	/// @param onOpened Runs once for each screen it opens: the first, and again after reconnect().
-	explicit DeviceMirror(std::unique_ptr<Channel> channel, Opened onOpened);
+	/// @param onOpened Runs once for each screen it opens: the first, and again if the app has to be opened anew (its
+	/// home was started again, or shares other places now). The screen before is gone by then: destroy its window in
+	/// it.
+	/// @param shared A folder of files this device came with (the engine's fonts), used in place of the home's when
+	/// they are the same; empty for none.
+	explicit DeviceMirror(std::unique_ptr<Channel> channel, Opened onOpened, std::filesystem::path shared = {});
 	/// Ends the screen.
 	~DeviceMirror();
 	DeviceMirror(const DeviceMirror&) = delete;
@@ -70,12 +75,18 @@ public:
 
 	/// The screen; nullptr until the home answered.
 	[[nodiscard]] Screen* screen() noexcept;
+	/// The app's name, for a title.
+	/// @return It; empty until the home answered, or if the app has none.
+	[[nodiscard]] std::string appName() const;
 	/// Goes on over a new channel after the last one closed: the screen stays, and takes the home's values now.
 	/// @param channel The new channel.
 	void reconnect(std::unique_ptr<Channel> channel);
 
 	Signal<> onClosed;                   ///< The channel closed: the screen still shows, and its changes wait.
 	Signal<const std::string&> onFailed; ///< The home's app can't be opened here (why, for the person).
+	/// Something the person should know, in a sentence: a change of the app waits for approval at the home, was
+	/// accepted or refused; or what they did here was dropped, as someone changed the same thing meanwhile.
+	Signal<const std::string&> onNotice;
 
 private:
 	struct State;

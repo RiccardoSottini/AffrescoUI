@@ -38,8 +38,11 @@ void Watches::look(Entry& entry, const json& handler, Panel& root) {
 		value =
 		    format::lookup(entry.path, engine_.document.context(*noVariables(), json::object()), "watch." + entry.path);
 	}
+	const bool homes =
+	    engine_.mirror.homeWatches(reads); // the app's home runs this handler: here it is not the person's
 	engine_.tracker.setReads(entry.id, std::move(reads));
 	entry.due = false;
+	const Mirror::CauseScope cause(engine_.mirror, engine_.mirror.person() && !homes);
 	if(entry.seen && entry.value != value)
 		engine_.scheduler.defer(engine_.runner.later(handler, root,
 		                                             {{"type", "change"}, {"value", value}, {"previous", entry.value}},

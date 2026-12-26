@@ -78,6 +78,10 @@ void registerBuiltInSections(SectionRegistry& registry);
 /// "persist": state paths kept on disk; a capability (CapabilitySections.cpp).
 /// @return The section.
 [[nodiscard]] SectionType persistSection();
+/// "devices": which state places every device an app is open on shares, and which each keeps; a capability
+/// (DevicesSection.cpp, Devices.hpp).
+/// @return The section.
+[[nodiscard]] SectionType devicesSection();
 /// "permissions": who may change what, and who reviews; a capability (CapabilitySections.cpp).
 /// @return The section.
 [[nodiscard]] SectionType permissionsSection();

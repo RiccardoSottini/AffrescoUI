@@ -186,6 +186,7 @@ bool Asks::receive(const json& reply) {
 
 	if(engine_.window && engine_.owner.hasAction(action)) {
 		const Raised replying(replying_);
+		const Mirror::CauseScope cause(engine_.mirror, true); // it answers what the person asked
 		engine_.owner.runAction(action, engine_.window->root(), event);
 	}
 	return true;

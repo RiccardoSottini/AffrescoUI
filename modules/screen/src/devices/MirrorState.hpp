@@ -1,0 +1,188 @@
+#pragma once
+
+/// @file
+/// DeviceMirror::State: a home's screen on this device. It opens the app, brings in what changes at the home, and
+/// sends what the device's person changes (modules/screen/README.md, "One app on several devices").
+
+#include "AppFiles.hpp"
+#include "ChangeLog.hpp"
+#include "Messages.hpp"
+#include "Places.hpp"
+#include "ScreenImpl.hpp"
+
+#include "affresco/DeviceSync.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <deque>
+#include <filesystem>
+#include <map>
+#include <memory>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace affresco {
+
+namespace format {
+struct MirroredWrites;
+} // namespace format
+
+/// What a mirror holds. The state has three layers: what the home has (`values`), what was sent and not answered
+/// (`sent`), and what is still to send (`places`); the screen shows them one over the other, so what the person does
+/// shows at once and stays unless the home refuses it.
+struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
+	/// A record changed here.
+	struct RecordWrite {
+		std::uint64_t base = 0;     ///< The home's latest change when it was made.
+		std::optional<json> fields; ///< What it holds; std::nullopt if it was deleted.
+	};
+	/// Changes sent to the home, until it answers.
+	struct Write {
+		std::uint64_t number = 0;                          ///< Its number.
+		std::uint64_t base = 0;                            ///< The home's latest change it knew of.
+		std::vector<devices::PlaceChange> places;          ///< The state's.
+		std::map<devices::RecordKey, RecordWrite> records; ///< The records'.
+	};
+
+	/// Nothing yet.
+	/// @param mirror The mirror this is of; outlives it.
+	/// @param opened See DeviceMirror.
+	/// @param shared See DeviceMirror.
+	State(DeviceMirror& mirror, Opened opened, std::filesystem::path shared)
+	    : owner(mirror), onOpened(std::move(opened)), files(std::move(shared)) {}
+
+	/* The connection (DeviceMirror.cpp) */
+
+	/// Begins over a channel, where the last one left off.
+	/// @param next The channel.
+	void connect(std::unique_ptr<Channel> next);
+	/// The channel closed, or is given up.
+	void closed();
+	/// Takes what the channel delivered.
+	/// @param text The text.
+	void receive(const std::string& text);
+	/// Takes the messages waiting, in order, as long as the files they need are here.
+	void proceed();
+	/// Takes one message.
+	/// @param message The message.
+	/// @return Whether it was taken: false when files are to be fetched first, and it waits.
+	bool take(const json& message);
+	/// Asks the home for the next piece of a file, if one is missing.
+	/// @return Whether one is.
+	bool fetch() const;
+	/// Sends a message.
+	/// @param message The message.
+	void send(const json& message) const;
+	/// Gives up: the home's app can't be opened here, or it let this device go.
+	/// @param reason Why, for the person.
+	void fail(const std::string& reason);
+	/// Asks the home for the whole app again: what is here can't be brought in line.
+	/// @param reason Why, for the log.
+	void again(const std::string& reason);
+
+	/* The screen (DeviceMirror.cpp) */
+
+	/// Makes the screen the home sent, without a window yet.
+	/// @param message The snapshot.
+	void make(const json& message);
+	/// Takes away what a device doesn't have: channels, services, dialogs, other windows.
+	/// @param made The screen.
+	void confine(Screen& made);
+	/// Every record is here: the host opens the screen.
+	void open();
+	/// Takes a revision made here to the home.
+	/// @param revision The revision.
+	/// @return Proposed, or Rejected with why.
+	RevisionResult forward(const json& revision);
+	/// Sends a request to the assistant, or stops one.
+	/// @param request What Runtime::onAsk gave.
+	void ask(const json& request);
+	/// Takes a reply to one.
+	/// @param reply The reply.
+	void answer(const json& reply);
+	/// Takes what became of a change of the app sent home.
+	/// @param message `{"status", "error"?}`.
+	void decided(const json& message);
+
+	/* What the home changed (MirrorChanges.cpp) */
+
+	/// Takes the home's changes.
+	/// @param message `{"seq", "answers"?, "commit"?, "state"?, "records"?}`.
+	void apply(const json& message);
+	/// Takes the home's answers to what was sent.
+	/// @param answers `[{"n", "refused"?, "lost"?}]`.
+	void takeAnswers(const json& answers);
+	/// Takes the home's answer to one: what it took is the home's now, and the person is told of what it didn't.
+	/// @param write What was sent.
+	/// @param answer See takeAnswers().
+	void takeAnswer(const Write& write, const json& answer);
+	/// Brings the shared places in line with the three layers.
+	void show();
+	/// Lands the home's version here.
+	/// @param commit `{"head", "patch", "own", "authors", "author", "message"}`.
+	/// @return Whether it landed.
+	bool land(const json& commit);
+	/// Puts the home's records in the store, but for those changed here and not settled.
+	/// @param collection The collection.
+	/// @param put The records.
+	/// @param gone The ids of those deleted.
+	/// @param whole Whether they begin all the collection holds.
+	void replicate(const std::string& collection, const json& put, const json& gone, bool whole);
+
+	/* What is changed here (MirrorChanges.cpp) */
+
+	/// Shared places were written here: the person's go home, and the app's own are put back as they were.
+	/// @param writes They.
+	void wrote(const format::MirroredWrites& writes);
+	/// Notes the records written here.
+	void collectRecords();
+	/// Sends what waits, as long as there is room.
+	void flush();
+	/// The oldest changes that wait, as one message.
+	/// @return They, taken from those waiting.
+	Write nextWrite();
+	/// Puts what was sent and not answered back among what waits: the channel closed.
+	void takeBack();
+	/// Forgets what waits, telling the person if anything did.
+	void dropWaiting();
+	/// Whether a record was changed here and isn't settled.
+	/// @param key The record.
+	/// @return It.
+	[[nodiscard]] bool unsettled(const devices::RecordKey& key) const;
+
+	DeviceMirror& owner;                         ///< See the constructor.
+	Opened onOpened;                             ///< See the constructor.
+	devices::FetchedFiles files;                 ///< The app's files.
+	std::unique_ptr<Channel> channel;            ///< To the home; null once closed.
+	std::unique_ptr<Channel> last;               ///< The one before, which may be running this.
+	std::shared_ptr<int> line;                   ///< This channel's: what comes from an older one is ignored.
+	devices::Assembler parts{maxMessageBytes};   ///< The home's long messages.
+	std::deque<json> inbox;                      ///< Messages waiting for files.
+	bool expected = false;                       ///< The first one's files were listed.
+	bool taking = false;                         ///< proceed() runs.
+	std::uint64_t taken = 0;                     ///< Messages taken over this channel.
+	std::unique_ptr<Screen> screen;              ///< The screen.
+	Screen::Impl* impl = nullptr;                ///< Its modules.
+	bool ready = false;                          ///< The host opened it, and it is in line over this channel.
+	bool opened = false;                         ///< The host opened it.
+	bool stale = false;                          ///< The whole app was asked for: changes until then are dropped.
+	std::string token = devices::randomName();   ///< This mirror, for the home.
+	std::string home;                            ///< The home (its name for itself).
+	std::string head;                            ///< The home's version shown.
+	std::string app;                             ///< See appName().
+	std::uint64_t seq = 0;                       ///< The home's latest change taken.
+	std::vector<std::string> shared;             ///< The state places every device shares.
+	json values = json::object();                ///< What they hold at the home.
+	json shown = json::object();                 ///< What they hold here, as last looked at.
+	std::map<std::string, std::uint64_t> places; ///< Changed here and still to send: the home's change it was based on.
+	std::map<devices::RecordKey, RecordWrite> records; ///< The same, of records.
+	std::deque<Write> sent;                            ///< Sent and not answered.
+	std::uint64_t written = 0;                         ///< Writes sent.
+	std::vector<std::string> asking;                   ///< Requests to the assistant not answered yet.
+	std::uint64_t edits = 0;                           ///< Changes of the app sent.
+	std::uint64_t recordsAt = 0;                       ///< data::Store::changes() when the records were last looked at.
+};
+
+} // namespace affresco

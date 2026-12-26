@@ -230,7 +230,7 @@ struct AudioPlayers::Impl {
 		// As the step that played the sound did: what it sets off later lends it nothing. A copy, as the action may
 		// change the sounds.
 		const auto found = players.find(name);
-		const KeptAuthority authority = found != players.end() ? found->second.authority : std::nullopt;
+		const KeptAuthority authority = found != players.end() ? found->second.authority : KeptAuthority{};
 		const AuthorityScope holder(runtime, authority);
 		runtime.runner.handle(json(action), runtime.window->root(), event, Scope{}, "audio." + name);
 		if(runtime.document.stateChanged()) runtime.reconciler.requestStateUpdate();

@@ -38,6 +38,12 @@ void ComputedValues::Entry::position(std::vector<std::uint32_t>& out) const {
 	out.push_back(depth);
 }
 
+const ReadSet* ComputedValues::readsAt(std::string_view place) const {
+	for(const auto& [name, entry] : values_)
+		if(contains(computedPlace(name), place)) return entry.known ? &entry.reads : nullptr;
+	return nullptr;
+}
+
 json ComputedValues::computed(std::string_view name) { return value(name); }
 
 bool ComputedValues::current(const Entry& entry) const noexcept {
