@@ -716,7 +716,7 @@ message an app gives."
   (focus "#assistantComposer"))
 
 (defn assistant-listening "The microphone's state (the listening variable), or what stands in for it in tests." []
-  (or-else state.assistant.simulate.listening listening))
+  (or-else (:listening (or-else state.assistant.simulate {})) listening))
 
 (defn assistant-listen
   "Turns the microphone on, so what the person says is written in the field at its caret, or off, keeping the words.

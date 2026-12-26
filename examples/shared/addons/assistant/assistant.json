@@ -1056,8 +1056,8 @@
 								  "d": "M4 4l7 17 2.5-7.5L21 11Z", "stroke": "{{length(state.assistant.pointed) >= 4 ? '@assistant.border' : '@assistant.dim'}}",
 								  "strokeWidth": 2, "strokeJoin": "round" }
 							  ] },
-							{ "id": "assistantVoice", "when": "{{(state.assistant.simulate.listening ?? listening).reason != 'none'}}",
-							  "let": { "voice": "{{state.assistant.simulate.listening ?? listening}}", "voiceOn": "{{voice.state == 'starting' || voice.state == 'listening'}}" },
+							{ "id": "assistantVoice", "when": "{{((state.assistant.simulate ?? {}).listening ?? listening).reason != 'none'}}",
+							  "let": { "voice": "{{(state.assistant.simulate ?? {}).listening ?? listening}}", "voiceOn": "{{voice.state == 'starting' || voice.state == 'listening'}}" },
 							  "width": 32, "height": 32, "radius": 8, "color": "transparent", "role": "button",
 							  "focusable": true, "cursor": "hand",
 							  "label": "{{t(voiceOn ? 'assistant.speakStop' : 'assistant.speak')}}",
