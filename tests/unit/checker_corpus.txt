@@ -414,32 +414,45 @@ checkOwnChange: passes
 validate: throws: AffrescoUI lisp: "strings.locale" is built by the program and written in the document differently: change its definition under /program
 == flow/json
 == flow/json | a state key read renamed
-check: theme: 'state.renamed_theme' doesn't exist (state has assistant, shownColumn, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, milestoneDraft, ...)
-rules: theme: 'state.renamed_theme' doesn't exist (state has assistant, shownColumn, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, milestoneDraft, ...)
-== flow/json | actions.reorderCard deleted
-check: actions.moveDown.do[0].run: unknown action 'reorderCard' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
-check: actions.moveUp.do[0].run: unknown action 'reorderCard' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
-rules: actions.moveDown.do[0].run: unknown action 'reorderCard' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
-rules: actions.moveUp.do[0].run: unknown action 'reorderCard' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
-== flow/json | components.barChart deleted
-check: root.children[2].children[1].children[0].children[1].use: unknown component 'barChart' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, pageHeader, progressBar, cycleStat, inboxPage, cyclesPage, projectsPage, issuePage, ...)
-rules: root.children[2].children[1].children[0].children[1].use: unknown component 'barChart' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, pageHeader, progressBar, cycleStat, inboxPage, cyclesPage, projectsPage, issuePage, ...)
-== flow/json | styles.chip deleted
-check: styles.chipOn.style: unknown style 'chip' (defined: propName, propValue, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, ...)
-rules: styles.chipOn.style: unknown style 'chip' (defined: propName, propValue, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, ...)
+check: theme: 'state.renamed_theme' doesn't exist (state has assistant, shownColumn, sheet, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, ...)
+rules: theme: 'state.renamed_theme' doesn't exist (state has assistant, shownColumn, sheet, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, ...)
+== flow/json | actions.columnNew deleted
+== flow/json | components.navItem deleted
+check: components.sidebar.node.children[4].children[0].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...)
+check: components.sidebar.node.children[4].children[1].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...)
+check: components.sidebar.node.children[4].children[3].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...)
+check: components.sidebar.node.children[4].children[5].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...)
+check: components.sidebar.node.children[4].children[6].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...)
+check: components.sidebar.node.children[4].children[7].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...)
+check: components.sidebar.node.children[4].children[8].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...)
+check: components.sidebar.node.children[4].children[9].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...)
+rules: components.sidebar.node.children[4].children[0].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...)
+rules: components.sidebar.node.children[4].children[1].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...)
+rules: components.sidebar.node.children[4].children[3].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...)
+rules: components.sidebar.node.children[4].children[5].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...)
+rules: components.sidebar.node.children[4].children[6].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...)
+rules: components.sidebar.node.children[4].children[7].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...)
+rules: components.sidebar.node.children[4].children[8].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...)
+rules: components.sidebar.node.children[4].children[9].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...)
+== flow/json | styles.removeButton deleted
+check: components.cardDrawer.node.children[15].children[0].children[2].style: unknown style 'removeButton' (defined: touchButton, touchChip, propName, propValue, pickRow, pickMenu, section, drawerInput, pill, displayPill, caption, badge, ...)
+check: components.cardDrawer.node.children[21].children[0].children[1].style: unknown style 'removeButton' (defined: touchButton, touchChip, propName, propValue, pickRow, pickMenu, section, drawerInput, pill, displayPill, caption, badge, ...)
+check: components.cardDrawer.node.children[8].children[2].style: unknown style 'removeButton' (defined: touchButton, touchChip, propName, propValue, pickRow, pickMenu, section, drawerInput, pill, displayPill, caption, badge, ...)
+check: components.issueBody.node.children[8].children[0].children[3].style: unknown style 'removeButton' (defined: touchButton, touchChip, propName, propValue, pickRow, pickMenu, section, drawerInput, pill, displayPill, caption, badge, ...)
+rules: components.cardDrawer.node.children[15].children[0].children[2].style: unknown style 'removeButton' (defined: touchButton, touchChip, propName, propValue, pickRow, pickMenu, section, drawerInput, pill, displayPill, caption, badge, ...)
+rules: components.cardDrawer.node.children[21].children[0].children[1].style: unknown style 'removeButton' (defined: touchButton, touchChip, propName, propValue, pickRow, pickMenu, section, drawerInput, pill, displayPill, caption, badge, ...)
+rules: components.cardDrawer.node.children[8].children[2].style: unknown style 'removeButton' (defined: touchButton, touchChip, propName, propValue, pickRow, pickMenu, section, drawerInput, pill, displayPill, caption, badge, ...)
+rules: components.issueBody.node.children[8].children[0].children[3].style: unknown style 'removeButton' (defined: touchButton, touchChip, propName, propValue, pickRow, pickMenu, section, drawerInput, pill, displayPill, caption, badge, ...)
 == flow/json | a duplicate id
 check: root.children[19]: id 'panel-root' is taken by root (an id names one node: give this one another)
 rules: root.children[19]: id 'panel-root' is taken by root (an id names one node: give this one another)
-== flow/json | an unknown step in actions.reorderCard
-check: actions.reorderCard[5]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-rules: actions.reorderCard[5]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 == flow/json | an expression broken
 == flow/json | judged
 -- state.shownColumn set, the same shape
 checkChange: passes
 checkOwnChange: passes
 validate: passes
--- state.fStatus set, another shape
+-- state.newAttachment set, another shape
 checkChange: passes
 checkOwnChange: passes
 validate: passes
@@ -472,28 +485,24 @@ checkChange: passes
 checkOwnChange: passes
 validate: passes
 -- a state key read renamed
-checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, shownColumn, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, milestoneDraft, ...)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, shownColumn, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, milestoneDraft, ...)
+checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, shownColumn, sheet, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, ...)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, shownColumn, sheet, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, ...)
 validate: passes
--- actions.reorderCard deleted
+-- actions.columnNew deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.moveDown.do[0].run: unknown action 'reorderCard' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...); actions.moveUp.do[0].run: unknown action 'reorderCard' (defined: assistant.toggle, assistant.open, assistant.close, assistant.start, assistant.send, assistant.ask, assistant.attach, assistant.drop, assistant.attachFailed, assistant.attachPicked, assistant.unattach, assistant.point, ...)
+checkOwnChange: passes
 validate: passes
--- components.barChart deleted
-checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[2].children[1].children[0].children[1].use: unknown component 'barChart' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, pageHeader, progressBar, cycleStat, inboxPage, cyclesPage, projectsPage, issuePage, ...)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[2].children[1].children[0].children[1].use: unknown component 'barChart' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, pageHeader, progressBar, cycleStat, inboxPage, cyclesPage, projectsPage, issuePage, ...)
+-- components.navItem deleted
+checkChange: throws: AffrescoUI screen: revision: the checker found: components.sidebar.node.children[4].children[0].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...); components.sidebar.node.children[4].children[1].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...); components.sidebar.node.children[4].children[3].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...); components.sidebar.node.children[4].children[5].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...); components.sidebar.node.children[4].children[6].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...); components.sidebar.node.children[4].children[7].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...); components.sidebar.node.children[4].children[8].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...); components.sidebar.node.children[4].children[9].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: components.sidebar.node.children[4].children[0].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...); components.sidebar.node.children[4].children[1].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...); components.sidebar.node.children[4].children[3].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...); components.sidebar.node.children[4].children[5].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...); components.sidebar.node.children[4].children[6].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...); components.sidebar.node.children[4].children[7].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...); components.sidebar.node.children[4].children[8].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...); components.sidebar.node.children[4].children[9].use: unknown component 'navItem' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, bottomPlace, pageHeader, progressBar, cycleStat, inboxRow, inboxPage, cyclesPage, ...)
 validate: passes
--- styles.chip deleted
-checkChange: throws: AffrescoUI screen: revision: the checker found: styles.chipOn.style: unknown style 'chip' (defined: propName, propValue, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, ...)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: styles.chipOn.style: unknown style 'chip' (defined: propName, propValue, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, ...)
+-- styles.removeButton deleted
+checkChange: throws: AffrescoUI screen: revision: the checker found: components.cardDrawer.node.children[15].children[0].children[2].style: unknown style 'removeButton' (defined: touchButton, touchChip, propName, propValue, pickRow, pickMenu, section, drawerInput, pill, displayPill, caption, badge, ...); components.cardDrawer.node.children[21].children[0].children[1].style: unknown style 'removeButton' (defined: touchButton, touchChip, propName, propValue, pickRow, pickMenu, section, drawerInput, pill, displayPill, caption, badge, ...); components.cardDrawer.node.children[8].children[2].style: unknown style 'removeButton' (defined: touchButton, touchChip, propName, propValue, pickRow, pickMenu, section, drawerInput, pill, displayPill, caption, badge, ...); components.issueBody.node.children[8].children[0].children[3].style: unknown style 'removeButton' (defined: touchButton, touchChip, propName, propValue, pickRow, pickMenu, section, drawerInput, pill, displayPill, caption, badge, ...)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: components.cardDrawer.node.children[15].children[0].children[2].style: unknown style 'removeButton' (defined: touchButton, touchChip, propName, propValue, pickRow, pickMenu, section, drawerInput, pill, displayPill, caption, badge, ...); components.cardDrawer.node.children[21].children[0].children[1].style: unknown style 'removeButton' (defined: touchButton, touchChip, propName, propValue, pickRow, pickMenu, section, drawerInput, pill, displayPill, caption, badge, ...); components.cardDrawer.node.children[8].children[2].style: unknown style 'removeButton' (defined: touchButton, touchChip, propName, propValue, pickRow, pickMenu, section, drawerInput, pill, displayPill, caption, badge, ...); components.issueBody.node.children[8].children[0].children[3].style: unknown style 'removeButton' (defined: touchButton, touchChip, propName, propValue, pickRow, pickMenu, section, drawerInput, pill, displayPill, caption, badge, ...)
 validate: passes
 -- a duplicate id
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[19]: id 'panel-root' is taken by root (an id names one node: give this one another)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[19]: id 'panel-root' is taken by root (an id names one node: give this one another)
-validate: passes
--- an unknown step in actions.reorderCard
-checkChange: throws: AffrescoUI screen: revision: the checker found: actions.reorderCard[5]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.reorderCard[5]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 validate: passes
 -- an expression broken
 checkChange: passes
@@ -501,67 +510,13 @@ checkOwnChange: passes
 validate: passes
 == flow/lisp
 == flow/lisp | a state key read renamed
-check: theme: 'state.renamed_theme' doesn't exist (state has assistant, shownColumn, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, milestoneDraft, ...)
-rules: theme: 'state.renamed_theme' doesn't exist (state has assistant, shownColumn, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, milestoneDraft, ...)
+check: theme: 'state.renamed_theme' doesn't exist (state has assistant, sheet, shownColumn, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, ...)
+rules: theme: 'state.renamed_theme' doesn't exist (state has assistant, sheet, shownColumn, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, ...)
 == flow/lisp | actions.assistant.openChanges deleted
-== flow/lisp | components.layoutChoice deleted
-check: root.children[1].children[1].children[0].children[1].children[0].use: unknown component 'layoutChoice' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, pageHeader, progressBar, cycleStat, ...)
-check: root.children[1].children[1].children[0].children[1].children[1].use: unknown component 'layoutChoice' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, pageHeader, progressBar, cycleStat, ...)
-check: root.children[1].children[1].children[0].children[1].children[2].use: unknown component 'layoutChoice' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, pageHeader, progressBar, cycleStat, ...)
-check: root.children[1].children[1].children[0].children[1].children[3].use: unknown component 'layoutChoice' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, pageHeader, progressBar, cycleStat, ...)
-rules: root.children[1].children[1].children[0].children[1].children[0].use: unknown component 'layoutChoice' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, pageHeader, progressBar, cycleStat, ...)
-rules: root.children[1].children[1].children[0].children[1].children[1].use: unknown component 'layoutChoice' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, pageHeader, progressBar, cycleStat, ...)
-rules: root.children[1].children[1].children[0].children[1].children[2].use: unknown component 'layoutChoice' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, pageHeader, progressBar, cycleStat, ...)
-rules: root.children[1].children[1].children[0].children[1].children[3].use: unknown component 'layoutChoice' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, pageHeader, progressBar, cycleStat, ...)
-== flow/lisp | styles.propValue deleted
-check: components.inboxPage.node.children[5].children[4].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: components.inboxPage.node.children[5].children[4].children[1].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: components.inboxPage.node.children[5].children[4].children[2].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: components.issuePage.node.children[0].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: components.issuePage.node.children[0].children[2].children[1].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: components.issuePage.node.children[0].children[2].children[2].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: components.issuePage.node.children[1].children[5].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: components.issuePage.node.children[3].children[10].children[1].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: components.issuePage.node.children[3].children[2].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: components.issuePage.node.children[3].children[3].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: components.issuePage.node.children[3].children[4].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: components.issuePage.node.children[3].children[5].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: components.issuePage.node.children[3].children[6].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: components.issuePage.node.children[3].children[9].children[1].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: forms.compact.node.children[11].children[0].children[1].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: forms.compact.node.children[11].children[0].children[2].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: forms.compact.node.children[11].children[0].children[3].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: forms.compact.node.children[11].children[0].children[4].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: forms.compact.node.children[11].children[0].children[5].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: root.children[18].children[0].children[1].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: root.children[18].children[0].children[2].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: root.children[18].children[0].children[3].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: root.children[18].children[0].children[4].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-check: root.children[18].children[0].children[5].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: components.inboxPage.node.children[5].children[4].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: components.inboxPage.node.children[5].children[4].children[1].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: components.inboxPage.node.children[5].children[4].children[2].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: components.issuePage.node.children[0].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: components.issuePage.node.children[0].children[2].children[1].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: components.issuePage.node.children[0].children[2].children[2].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: components.issuePage.node.children[1].children[5].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: components.issuePage.node.children[3].children[10].children[1].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: components.issuePage.node.children[3].children[2].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: components.issuePage.node.children[3].children[3].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: components.issuePage.node.children[3].children[4].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: components.issuePage.node.children[3].children[5].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: components.issuePage.node.children[3].children[6].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: components.issuePage.node.children[3].children[9].children[1].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: forms.compact.node.children[11].children[0].children[1].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: forms.compact.node.children[11].children[0].children[2].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: forms.compact.node.children[11].children[0].children[3].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: forms.compact.node.children[11].children[0].children[4].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: forms.compact.node.children[11].children[0].children[5].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: root.children[18].children[0].children[1].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: root.children[18].children[0].children[2].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: root.children[18].children[0].children[3].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: root.children[18].children[0].children[4].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
-rules: root.children[18].children[0].children[5].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...)
+== flow/lisp | components.inboxPage deleted
+check: root.children[14].use: unknown component 'inboxPage' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, bottomPlace, pageHeader, progressBar, ...)
+rules: root.children[14].use: unknown component 'inboxPage' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, bottomPlace, pageHeader, progressBar, ...)
+== flow/lisp | styles.chipOn deleted
 == flow/lisp | a duplicate id
 check: root.children[19]: id 'panel-root' is taken by root (an id names one node: give this one another)
 rules: root.children[19]: id 'panel-root' is taken by root (an id names one node: give this one another)
@@ -574,7 +529,7 @@ rules: actions.assistant.openChanges[1]: unknown step (expected set, push, remov
 checkChange: passes
 checkOwnChange: passes
 validate: passes
--- state.page set, another shape
+-- state.composer set, another shape
 checkChange: passes
 checkOwnChange: passes
 validate: passes
@@ -607,20 +562,20 @@ checkChange: passes
 checkOwnChange: passes
 validate: passes
 -- a state key read renamed
-checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, shownColumn, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, milestoneDraft, ...)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, shownColumn, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, milestoneDraft, ...)
+checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, sheet, shownColumn, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, ...)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, sheet, shownColumn, marked, page, inboxAt, cycle, cycles, projectScope, projectOpen, projectLayout, projectDraft, ...)
 validate: throws: AffrescoUI lisp: "theme" is built by the program and written in the document differently: change its definition under /program
 -- actions.assistant.openChanges deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
 checkOwnChange: passes
 validate: passes
--- components.layoutChoice deleted
-checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1].children[1].children[0].children[1].children[0].use: unknown component 'layoutChoice' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, pageHeader, progressBar, cycleStat, ...); root.children[1].children[1].children[0].children[1].children[1].use: unknown component 'layoutChoice' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, pageHeader, progressBar, cycleStat, ...); root.children[1].children[1].children[0].children[1].children[2].use: unknown component 'layoutChoice' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, pageHeader, progressBar, cycleStat, ...); root.children[1].children[1].children[0].children[1].children[3].use: unknown component 'layoutChoice' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, pageHeader, progressBar, cycleStat, ...)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[1].children[1].children[0].children[1].children[0].use: unknown component 'layoutChoice' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, pageHeader, progressBar, cycleStat, ...); root.children[1].children[1].children[0].children[1].children[1].use: unknown component 'layoutChoice' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, pageHeader, progressBar, cycleStat, ...); root.children[1].children[1].children[0].children[1].children[2].use: unknown component 'layoutChoice' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, pageHeader, progressBar, cycleStat, ...); root.children[1].children[1].children[0].children[1].children[3].use: unknown component 'layoutChoice' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, pageHeader, progressBar, cycleStat, ...)
+-- components.inboxPage deleted
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[14].use: unknown component 'inboxPage' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, bottomPlace, pageHeader, progressBar, ...)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[14].use: unknown component 'inboxPage' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, bottomPlace, pageHeader, progressBar, ...)
 validate: passes
--- styles.propValue deleted
-checkChange: throws: AffrescoUI screen: revision: the checker found: components.inboxPage.node.children[5].children[4].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...); components.inboxPage.node.children[5].children[4].children[1].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...); components.inboxPage.node.children[5].children[4].children[2].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...); components.issuePage.node.children[0].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...); components.issuePage.node.children[0].children[2].children[1].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...); components.issuePage.node.children[0].children[2].children[2].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...); components.issuePage.node.children[1].children[5].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...); components.issuePage.node.children[3].children[10].children[1].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...); components.issuePage.node.children[3].children[2].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...); components.issuePage.node.children[3].children[3].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...); and 14 more
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: components.inboxPage.node.children[5].children[4].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...); components.inboxPage.node.children[5].children[4].children[1].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...); components.inboxPage.node.children[5].children[4].children[2].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...); components.issuePage.node.children[0].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...); components.issuePage.node.children[0].children[2].children[1].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...); components.issuePage.node.children[0].children[2].children[2].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...); components.issuePage.node.children[1].children[5].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...); components.issuePage.node.children[3].children[10].children[1].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...); components.issuePage.node.children[3].children[2].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...); components.issuePage.node.children[3].children[3].children[0].style: unknown style 'propValue' (defined: propName, pickRow, pickMenu, section, drawerInput, pill, removeButton, displayPill, caption, badge, cardChip, chip, ...); and 14 more
+-- styles.chipOn deleted
+checkChange: passes
+checkOwnChange: passes
 validate: passes
 -- a duplicate id
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[19]: id 'panel-root' is taken by root (an id names one node: give this one another)
@@ -7908,6 +7863,7 @@ check: actions.editCard.category: unknown key 'table.card': no locale of "string
 check: actions.editCard.title: unknown key 'command.editCard': no locale of "strings" has it
 check: actions.goToCardCommand.category: unknown key 'category.go': no locale of "strings" has it
 check: actions.goToCardCommand.title: unknown key 'command.goToCardCommand': no locale of "strings" has it
+check: actions.goToCard[11].then[0].run: unknown action 'openIssue'
 check: actions.goToCard[1].run: unknown action 'showPage'
 check: actions.insertCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.insertCard[3].with.message: unknown key 'toast.added': no locale of "strings" has it
@@ -7921,10 +7877,11 @@ check: actions.moveRight.category: unknown key 'table.card': no locale of "strin
 check: actions.moveRight.title: unknown key 'command.moveRight': no locale of "strings" has it
 check: actions.newCardCommand.category: unknown key 'table.card': no locale of "strings" has it
 check: actions.newCardCommand.title: unknown key 'composer.title': no locale of "strings" has it
+check: actions.openPropPick[1].then[0].run: unknown action 'openSheet' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.saveCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.saveCard[4].with.message: unknown key 'toast.renamed': no locale of "strings" has it
 check: actions.saveCard[5].run: unknown action 'logActivity' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
-check: actions.selectCard[5].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
+check: actions.selectCard[6].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.selectNext.category: unknown key 'category.go': no locale of "strings" has it
 check: actions.selectNext.title: unknown key 'command.selectNext': no locale of "strings" has it
 check: actions.selectPrev.category: unknown key 'category.go': no locale of "strings" has it
@@ -7968,7 +7925,7 @@ check: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, board
 check: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 check: keys.k[0].do: unknown action 'previousNotification' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
-check: keys.k[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: keys.k[1].when: 'state.page' doesn't exist
 check: keys.mod+enter: unknown action 'openIssue'
 check: keys.p.when: 'state.page' doesn't exist
 check: keys.s.when: 'state.page' doesn't exist
@@ -8125,6 +8082,7 @@ rules: actions.editCard.category: unknown key 'table.card': no locale of "string
 rules: actions.editCard.title: unknown key 'command.editCard': no locale of "strings" has it
 rules: actions.goToCardCommand.category: unknown key 'category.go': no locale of "strings" has it
 rules: actions.goToCardCommand.title: unknown key 'command.goToCardCommand': no locale of "strings" has it
+rules: actions.goToCard[11].then[0].run: unknown action 'openIssue'
 rules: actions.goToCard[1].run: unknown action 'showPage'
 rules: actions.insertCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.insertCard[3].with.message: unknown key 'toast.added': no locale of "strings" has it
@@ -8138,10 +8096,11 @@ rules: actions.moveRight.category: unknown key 'table.card': no locale of "strin
 rules: actions.moveRight.title: unknown key 'command.moveRight': no locale of "strings" has it
 rules: actions.newCardCommand.category: unknown key 'table.card': no locale of "strings" has it
 rules: actions.newCardCommand.title: unknown key 'composer.title': no locale of "strings" has it
+rules: actions.openPropPick[1].then[0].run: unknown action 'openSheet' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.saveCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.saveCard[4].with.message: unknown key 'toast.renamed': no locale of "strings" has it
 rules: actions.saveCard[5].run: unknown action 'logActivity' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
-rules: actions.selectCard[5].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
+rules: actions.selectCard[6].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.selectNext.category: unknown key 'category.go': no locale of "strings" has it
 rules: actions.selectNext.title: unknown key 'command.selectNext': no locale of "strings" has it
 rules: actions.selectPrev.category: unknown key 'category.go': no locale of "strings" has it
@@ -8185,7 +8144,7 @@ rules: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, board
 rules: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 rules: keys.k[0].do: unknown action 'previousNotification' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
-rules: keys.k[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: keys.k[1].when: 'state.page' doesn't exist
 rules: keys.mod+enter: unknown action 'openIssue'
 rules: keys.p.when: 'state.page' doesn't exist
 rules: keys.s.when: 'state.page' doesn't exist
@@ -8343,6 +8302,7 @@ check: actions.editCard.category: unknown key 'table.card': no locale of "string
 check: actions.editCard.title: unknown key 'command.editCard': no locale of "strings" has it
 check: actions.goToCardCommand.category: unknown key 'category.go': no locale of "strings" has it
 check: actions.goToCardCommand.title: unknown key 'command.goToCardCommand': no locale of "strings" has it
+check: actions.goToCard[11].then[0].run: unknown action 'openIssue'
 check: actions.goToCard[1].run: unknown action 'showPage'
 check: actions.insertCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.insertCard[3].with.message: unknown key 'toast.added': no locale of "strings" has it
@@ -8356,10 +8316,11 @@ check: actions.moveRight.category: unknown key 'table.card': no locale of "strin
 check: actions.moveRight.title: unknown key 'command.moveRight': no locale of "strings" has it
 check: actions.newCardCommand.category: unknown key 'table.card': no locale of "strings" has it
 check: actions.newCardCommand.title: unknown key 'composer.title': no locale of "strings" has it
+check: actions.openPropPick[1].then[0].run: unknown action 'openSheet' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.saveCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.saveCard[4].with.message: unknown key 'toast.renamed': no locale of "strings" has it
 check: actions.saveCard[5].run: unknown action 'logActivity' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
-check: actions.selectCard[5].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
+check: actions.selectCard[6].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.selectNext.category: unknown key 'category.go': no locale of "strings" has it
 check: actions.selectNext.title: unknown key 'command.selectNext': no locale of "strings" has it
 check: actions.selectPrev.category: unknown key 'category.go': no locale of "strings" has it
@@ -8401,7 +8362,7 @@ check: keys.i.when: 'state.page' doesn't exist
 check: keys.j[0].do: unknown action 'nextNotification' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 check: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
-check: keys.k[0].do: unknown action 'previousNotification' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
+check: keys.k[0].do: unknown action 'previousNotification'
 check: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 check: keys.k[1].when: 'state.page' doesn't exist
 check: keys.mod+enter: unknown action 'openIssue'
@@ -8561,6 +8522,7 @@ rules: actions.editCard.category: unknown key 'table.card': no locale of "string
 rules: actions.editCard.title: unknown key 'command.editCard': no locale of "strings" has it
 rules: actions.goToCardCommand.category: unknown key 'category.go': no locale of "strings" has it
 rules: actions.goToCardCommand.title: unknown key 'command.goToCardCommand': no locale of "strings" has it
+rules: actions.goToCard[11].then[0].run: unknown action 'openIssue'
 rules: actions.goToCard[1].run: unknown action 'showPage'
 rules: actions.insertCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.insertCard[3].with.message: unknown key 'toast.added': no locale of "strings" has it
@@ -8574,10 +8536,11 @@ rules: actions.moveRight.category: unknown key 'table.card': no locale of "strin
 rules: actions.moveRight.title: unknown key 'command.moveRight': no locale of "strings" has it
 rules: actions.newCardCommand.category: unknown key 'table.card': no locale of "strings" has it
 rules: actions.newCardCommand.title: unknown key 'composer.title': no locale of "strings" has it
+rules: actions.openPropPick[1].then[0].run: unknown action 'openSheet' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.saveCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.saveCard[4].with.message: unknown key 'toast.renamed': no locale of "strings" has it
 rules: actions.saveCard[5].run: unknown action 'logActivity' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
-rules: actions.selectCard[5].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
+rules: actions.selectCard[6].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.selectNext.category: unknown key 'category.go': no locale of "strings" has it
 rules: actions.selectNext.title: unknown key 'command.selectNext': no locale of "strings" has it
 rules: actions.selectPrev.category: unknown key 'category.go': no locale of "strings" has it
@@ -8619,7 +8582,7 @@ rules: keys.i.when: 'state.page' doesn't exist
 rules: keys.j[0].do: unknown action 'nextNotification' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 rules: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
-rules: keys.k[0].do: unknown action 'previousNotification' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
+rules: keys.k[0].do: unknown action 'previousNotification'
 rules: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 rules: keys.k[1].when: 'state.page' doesn't exist
 rules: keys.mod+enter: unknown action 'openIssue'
@@ -8775,6 +8738,7 @@ check: actions.editCard.category: unknown key 'table.card': no locale of "string
 check: actions.editCard.title: unknown key 'command.editCard': no locale of "strings" has it
 check: actions.goToCardCommand.category: unknown key 'category.go': no locale of "strings" has it
 check: actions.goToCardCommand.title: unknown key 'command.goToCardCommand': no locale of "strings" has it
+check: actions.goToCard[11].then[0].run: unknown action 'openIssue'
 check: actions.goToCard[1].run: unknown action 'showPage'
 check: actions.insertCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.insertCard[3].with.message: unknown key 'toast.added': no locale of "strings" has it
@@ -8788,10 +8752,11 @@ check: actions.moveRight.category: unknown key 'table.card': no locale of "strin
 check: actions.moveRight.title: unknown key 'command.moveRight': no locale of "strings" has it
 check: actions.newCardCommand.category: unknown key 'table.card': no locale of "strings" has it
 check: actions.newCardCommand.title: unknown key 'composer.title': no locale of "strings" has it
+check: actions.openPropPick[1].then[0].run: unknown action 'openSheet' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.saveCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.saveCard[4].with.message: unknown key 'toast.renamed': no locale of "strings" has it
 check: actions.saveCard[5].run: unknown action 'logActivity' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
-check: actions.selectCard[5].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
+check: actions.selectCard[6].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.selectNext.category: unknown key 'category.go': no locale of "strings" has it
 check: actions.selectNext.title: unknown key 'command.selectNext': no locale of "strings" has it
 check: actions.selectPrev.category: unknown key 'category.go': no locale of "strings" has it
@@ -8835,7 +8800,7 @@ check: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, board
 check: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 check: keys.k[0].do: unknown action 'previousNotification' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
-check: keys.k[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: keys.k[1].when: 'state.page' doesn't exist
 check: keys.mod+enter: unknown action 'openIssue'
 check: keys.p.when: 'state.page' doesn't exist
 check: keys.s.when: 'state.page' doesn't exist
@@ -8988,6 +8953,7 @@ rules: actions.editCard.category: unknown key 'table.card': no locale of "string
 rules: actions.editCard.title: unknown key 'command.editCard': no locale of "strings" has it
 rules: actions.goToCardCommand.category: unknown key 'category.go': no locale of "strings" has it
 rules: actions.goToCardCommand.title: unknown key 'command.goToCardCommand': no locale of "strings" has it
+rules: actions.goToCard[11].then[0].run: unknown action 'openIssue'
 rules: actions.goToCard[1].run: unknown action 'showPage'
 rules: actions.insertCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.insertCard[3].with.message: unknown key 'toast.added': no locale of "strings" has it
@@ -9001,10 +8967,11 @@ rules: actions.moveRight.category: unknown key 'table.card': no locale of "strin
 rules: actions.moveRight.title: unknown key 'command.moveRight': no locale of "strings" has it
 rules: actions.newCardCommand.category: unknown key 'table.card': no locale of "strings" has it
 rules: actions.newCardCommand.title: unknown key 'composer.title': no locale of "strings" has it
+rules: actions.openPropPick[1].then[0].run: unknown action 'openSheet' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.saveCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.saveCard[4].with.message: unknown key 'toast.renamed': no locale of "strings" has it
 rules: actions.saveCard[5].run: unknown action 'logActivity' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
-rules: actions.selectCard[5].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
+rules: actions.selectCard[6].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.selectNext.category: unknown key 'category.go': no locale of "strings" has it
 rules: actions.selectNext.title: unknown key 'command.selectNext': no locale of "strings" has it
 rules: actions.selectPrev.category: unknown key 'category.go': no locale of "strings" has it
@@ -9048,7 +9015,7 @@ rules: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, board
 rules: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 rules: keys.k[0].do: unknown action 'previousNotification' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
-rules: keys.k[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: keys.k[1].when: 'state.page' doesn't exist
 rules: keys.mod+enter: unknown action 'openIssue'
 rules: keys.p.when: 'state.page' doesn't exist
 rules: keys.s.when: 'state.page' doesn't exist
@@ -9207,6 +9174,7 @@ check: actions.editCard.category: unknown key 'table.card': no locale of "string
 check: actions.editCard.title: unknown key 'command.editCard': no locale of "strings" has it
 check: actions.goToCardCommand.category: unknown key 'category.go': no locale of "strings" has it
 check: actions.goToCardCommand.title: unknown key 'command.goToCardCommand': no locale of "strings" has it
+check: actions.goToCard[11].then[0].run: unknown action 'openIssue'
 check: actions.goToCard[1].run: unknown action 'showPage'
 check: actions.insertCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.insertCard[3].with.message: unknown key 'toast.added': no locale of "strings" has it
@@ -9220,10 +9188,11 @@ check: actions.moveRight.category: unknown key 'table.card': no locale of "strin
 check: actions.moveRight.title: unknown key 'command.moveRight': no locale of "strings" has it
 check: actions.newCardCommand.category: unknown key 'table.card': no locale of "strings" has it
 check: actions.newCardCommand.title: unknown key 'composer.title': no locale of "strings" has it
+check: actions.openPropPick[1].then[0].run: unknown action 'openSheet' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.saveCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.saveCard[4].with.message: unknown key 'toast.renamed': no locale of "strings" has it
 check: actions.saveCard[5].run: unknown action 'logActivity' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
-check: actions.selectCard[5].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
+check: actions.selectCard[6].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.selectNext.category: unknown key 'category.go': no locale of "strings" has it
 check: actions.selectNext.title: unknown key 'command.selectNext': no locale of "strings" has it
 check: actions.selectPrev.category: unknown key 'category.go': no locale of "strings" has it
@@ -9264,7 +9233,7 @@ check: keys.f.when: 'state.page' doesn't exist (state has theme, board, boardId,
 check: keys.i.when: 'state.page' doesn't exist
 check: keys.j[0].do: unknown action 'nextNotification' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
-check: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: keys.j[1].when: 'state.page' doesn't exist
 check: keys.k[0].do: unknown action 'previousNotification'
 check: keys.k[0].when: 'state.page' doesn't exist
 check: keys.k[1].when: 'state.page' doesn't exist
@@ -9423,6 +9392,7 @@ rules: actions.editCard.category: unknown key 'table.card': no locale of "string
 rules: actions.editCard.title: unknown key 'command.editCard': no locale of "strings" has it
 rules: actions.goToCardCommand.category: unknown key 'category.go': no locale of "strings" has it
 rules: actions.goToCardCommand.title: unknown key 'command.goToCardCommand': no locale of "strings" has it
+rules: actions.goToCard[11].then[0].run: unknown action 'openIssue'
 rules: actions.goToCard[1].run: unknown action 'showPage'
 rules: actions.insertCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.insertCard[3].with.message: unknown key 'toast.added': no locale of "strings" has it
@@ -9436,10 +9406,11 @@ rules: actions.moveRight.category: unknown key 'table.card': no locale of "strin
 rules: actions.moveRight.title: unknown key 'command.moveRight': no locale of "strings" has it
 rules: actions.newCardCommand.category: unknown key 'table.card': no locale of "strings" has it
 rules: actions.newCardCommand.title: unknown key 'composer.title': no locale of "strings" has it
+rules: actions.openPropPick[1].then[0].run: unknown action 'openSheet' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.saveCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.saveCard[4].with.message: unknown key 'toast.renamed': no locale of "strings" has it
 rules: actions.saveCard[5].run: unknown action 'logActivity' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
-rules: actions.selectCard[5].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
+rules: actions.selectCard[6].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.selectNext.category: unknown key 'category.go': no locale of "strings" has it
 rules: actions.selectNext.title: unknown key 'command.selectNext': no locale of "strings" has it
 rules: actions.selectPrev.category: unknown key 'category.go': no locale of "strings" has it
@@ -9480,7 +9451,7 @@ rules: keys.f.when: 'state.page' doesn't exist (state has theme, board, boardId,
 rules: keys.i.when: 'state.page' doesn't exist
 rules: keys.j[0].do: unknown action 'nextNotification' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
-rules: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: keys.j[1].when: 'state.page' doesn't exist
 rules: keys.k[0].do: unknown action 'previousNotification'
 rules: keys.k[0].when: 'state.page' doesn't exist
 rules: keys.k[1].when: 'state.page' doesn't exist
@@ -9640,6 +9611,7 @@ check: actions.editCard.category: unknown key 'table.card': no locale of "string
 check: actions.editCard.title: unknown key 'command.editCard': no locale of "strings" has it
 check: actions.goToCardCommand.category: unknown key 'category.go': no locale of "strings" has it
 check: actions.goToCardCommand.title: unknown key 'command.goToCardCommand': no locale of "strings" has it
+check: actions.goToCard[11].then[0].run: unknown action 'openIssue'
 check: actions.goToCard[1].run: unknown action 'showPage'
 check: actions.insertCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.insertCard[3].with.message: unknown key 'toast.added': no locale of "strings" has it
@@ -9653,10 +9625,11 @@ check: actions.moveRight.category: unknown key 'table.card': no locale of "strin
 check: actions.moveRight.title: unknown key 'command.moveRight': no locale of "strings" has it
 check: actions.newCardCommand.category: unknown key 'table.card': no locale of "strings" has it
 check: actions.newCardCommand.title: unknown key 'composer.title': no locale of "strings" has it
+check: actions.openPropPick[1].then[0].run: unknown action 'openSheet' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.saveCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.saveCard[4].with.message: unknown key 'toast.renamed': no locale of "strings" has it
 check: actions.saveCard[5].run: unknown action 'logActivity' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
-check: actions.selectCard[5].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
+check: actions.selectCard[6].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.selectNext.category: unknown key 'category.go': no locale of "strings" has it
 check: actions.selectNext.title: unknown key 'command.selectNext': no locale of "strings" has it
 check: actions.selectPrev.category: unknown key 'category.go': no locale of "strings" has it
@@ -9700,7 +9673,7 @@ check: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, board
 check: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 check: keys.k[0].do: unknown action 'previousNotification' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
-check: keys.k[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: keys.k[1].when: 'state.page' doesn't exist
 check: keys.mod+enter: unknown action 'openIssue'
 check: keys.p.when: 'state.page' doesn't exist
 check: keys.s.when: 'state.page' doesn't exist
@@ -9858,6 +9831,7 @@ rules: actions.editCard.category: unknown key 'table.card': no locale of "string
 rules: actions.editCard.title: unknown key 'command.editCard': no locale of "strings" has it
 rules: actions.goToCardCommand.category: unknown key 'category.go': no locale of "strings" has it
 rules: actions.goToCardCommand.title: unknown key 'command.goToCardCommand': no locale of "strings" has it
+rules: actions.goToCard[11].then[0].run: unknown action 'openIssue'
 rules: actions.goToCard[1].run: unknown action 'showPage'
 rules: actions.insertCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.insertCard[3].with.message: unknown key 'toast.added': no locale of "strings" has it
@@ -9871,10 +9845,11 @@ rules: actions.moveRight.category: unknown key 'table.card': no locale of "strin
 rules: actions.moveRight.title: unknown key 'command.moveRight': no locale of "strings" has it
 rules: actions.newCardCommand.category: unknown key 'table.card': no locale of "strings" has it
 rules: actions.newCardCommand.title: unknown key 'composer.title': no locale of "strings" has it
+rules: actions.openPropPick[1].then[0].run: unknown action 'openSheet' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.saveCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.saveCard[4].with.message: unknown key 'toast.renamed': no locale of "strings" has it
 rules: actions.saveCard[5].run: unknown action 'logActivity' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
-rules: actions.selectCard[5].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
+rules: actions.selectCard[6].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.selectNext.category: unknown key 'category.go': no locale of "strings" has it
 rules: actions.selectNext.title: unknown key 'command.selectNext': no locale of "strings" has it
 rules: actions.selectPrev.category: unknown key 'category.go': no locale of "strings" has it
@@ -9918,7 +9893,7 @@ rules: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, board
 rules: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 rules: keys.k[0].do: unknown action 'previousNotification' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
-rules: keys.k[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: keys.k[1].when: 'state.page' doesn't exist
 rules: keys.mod+enter: unknown action 'openIssue'
 rules: keys.p.when: 'state.page' doesn't exist
 rules: keys.s.when: 'state.page' doesn't exist
@@ -10077,6 +10052,7 @@ check: actions.editCard.category: unknown key 'table.card': no locale of "string
 check: actions.editCard.title: unknown key 'command.editCard': no locale of "strings" has it
 check: actions.goToCardCommand.category: unknown key 'category.go': no locale of "strings" has it
 check: actions.goToCardCommand.title: unknown key 'command.goToCardCommand': no locale of "strings" has it
+check: actions.goToCard[11].then[0].run: unknown action 'openIssue'
 check: actions.goToCard[1].run: unknown action 'showPage'
 check: actions.insertCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.insertCard[3].with.message: unknown key 'toast.added': no locale of "strings" has it
@@ -10090,10 +10066,11 @@ check: actions.moveRight.category: unknown key 'table.card': no locale of "strin
 check: actions.moveRight.title: unknown key 'command.moveRight': no locale of "strings" has it
 check: actions.newCardCommand.category: unknown key 'table.card': no locale of "strings" has it
 check: actions.newCardCommand.title: unknown key 'composer.title': no locale of "strings" has it
+check: actions.openPropPick[1].then[0].run: unknown action 'openSheet' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.saveCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.saveCard[4].with.message: unknown key 'toast.renamed': no locale of "strings" has it
 check: actions.saveCard[5].run: unknown action 'logActivity' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
-check: actions.selectCard[5].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
+check: actions.selectCard[6].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.selectNext.category: unknown key 'category.go': no locale of "strings" has it
 check: actions.selectNext.title: unknown key 'command.selectNext': no locale of "strings" has it
 check: actions.selectPrev.category: unknown key 'category.go': no locale of "strings" has it
@@ -10137,7 +10114,7 @@ check: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, board
 check: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 check: keys.k[0].do: unknown action 'previousNotification' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
-check: keys.k[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: keys.k[1].when: 'state.page' doesn't exist
 check: keys.mod+enter: unknown action 'openIssue'
 check: keys.p.when: 'state.page' doesn't exist
 check: keys.s.when: 'state.page' doesn't exist
@@ -10295,6 +10272,7 @@ rules: actions.editCard.category: unknown key 'table.card': no locale of "string
 rules: actions.editCard.title: unknown key 'command.editCard': no locale of "strings" has it
 rules: actions.goToCardCommand.category: unknown key 'category.go': no locale of "strings" has it
 rules: actions.goToCardCommand.title: unknown key 'command.goToCardCommand': no locale of "strings" has it
+rules: actions.goToCard[11].then[0].run: unknown action 'openIssue'
 rules: actions.goToCard[1].run: unknown action 'showPage'
 rules: actions.insertCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.insertCard[3].with.message: unknown key 'toast.added': no locale of "strings" has it
@@ -10308,10 +10286,11 @@ rules: actions.moveRight.category: unknown key 'table.card': no locale of "strin
 rules: actions.moveRight.title: unknown key 'command.moveRight': no locale of "strings" has it
 rules: actions.newCardCommand.category: unknown key 'table.card': no locale of "strings" has it
 rules: actions.newCardCommand.title: unknown key 'composer.title': no locale of "strings" has it
+rules: actions.openPropPick[1].then[0].run: unknown action 'openSheet' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.saveCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.saveCard[4].with.message: unknown key 'toast.renamed': no locale of "strings" has it
 rules: actions.saveCard[5].run: unknown action 'logActivity' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
-rules: actions.selectCard[5].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
+rules: actions.selectCard[6].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.selectNext.category: unknown key 'category.go': no locale of "strings" has it
 rules: actions.selectNext.title: unknown key 'command.selectNext': no locale of "strings" has it
 rules: actions.selectPrev.category: unknown key 'category.go': no locale of "strings" has it
@@ -10355,7 +10334,7 @@ rules: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, board
 rules: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 rules: keys.k[0].do: unknown action 'previousNotification' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
-rules: keys.k[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: keys.k[1].when: 'state.page' doesn't exist
 rules: keys.mod+enter: unknown action 'openIssue'
 rules: keys.p.when: 'state.page' doesn't exist
 rules: keys.s.when: 'state.page' doesn't exist
@@ -10514,6 +10493,7 @@ check: actions.editCard.category: unknown key 'table.card': no locale of "string
 check: actions.editCard.title: unknown key 'command.editCard': no locale of "strings" has it
 check: actions.goToCardCommand.category: unknown key 'category.go': no locale of "strings" has it
 check: actions.goToCardCommand.title: unknown key 'command.goToCardCommand': no locale of "strings" has it
+check: actions.goToCard[11].then[0].run: unknown action 'openIssue'
 check: actions.goToCard[1].run: unknown action 'showPage'
 check: actions.insertCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.insertCard[3].with.message: unknown key 'toast.added': no locale of "strings" has it
@@ -10527,10 +10507,11 @@ check: actions.moveRight.category: unknown key 'table.card': no locale of "strin
 check: actions.moveRight.title: unknown key 'command.moveRight': no locale of "strings" has it
 check: actions.newCardCommand.category: unknown key 'table.card': no locale of "strings" has it
 check: actions.newCardCommand.title: unknown key 'composer.title': no locale of "strings" has it
+check: actions.openPropPick[1].then[0].run: unknown action 'openSheet' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.saveCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.saveCard[4].with.message: unknown key 'toast.renamed': no locale of "strings" has it
 check: actions.saveCard[5].run: unknown action 'logActivity' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
-check: actions.selectCard[5].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
+check: actions.selectCard[6].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: actions.selectNext.category: unknown key 'category.go': no locale of "strings" has it
 check: actions.selectNext.title: unknown key 'command.selectNext': no locale of "strings" has it
 check: actions.selectPrev.category: unknown key 'category.go': no locale of "strings" has it
@@ -10574,7 +10555,7 @@ check: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, board
 check: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 check: keys.k[0].do: unknown action 'previousNotification' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 check: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
-check: keys.k[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: keys.k[1].when: 'state.page' doesn't exist
 check: keys.mod+enter: unknown action 'openIssue'
 check: keys.p.when: 'state.page' doesn't exist
 check: keys.s.when: 'state.page' doesn't exist
@@ -10731,6 +10712,7 @@ rules: actions.editCard.category: unknown key 'table.card': no locale of "string
 rules: actions.editCard.title: unknown key 'command.editCard': no locale of "strings" has it
 rules: actions.goToCardCommand.category: unknown key 'category.go': no locale of "strings" has it
 rules: actions.goToCardCommand.title: unknown key 'command.goToCardCommand': no locale of "strings" has it
+rules: actions.goToCard[11].then[0].run: unknown action 'openIssue'
 rules: actions.goToCard[1].run: unknown action 'showPage'
 rules: actions.insertCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.insertCard[3].with.message: unknown key 'toast.added': no locale of "strings" has it
@@ -10744,10 +10726,11 @@ rules: actions.moveRight.category: unknown key 'table.card': no locale of "strin
 rules: actions.moveRight.title: unknown key 'command.moveRight': no locale of "strings" has it
 rules: actions.newCardCommand.category: unknown key 'table.card': no locale of "strings" has it
 rules: actions.newCardCommand.title: unknown key 'composer.title': no locale of "strings" has it
+rules: actions.openPropPick[1].then[0].run: unknown action 'openSheet' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.saveCard[1].run: unknown action 'remember' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.saveCard[4].with.message: unknown key 'toast.renamed': no locale of "strings" has it
 rules: actions.saveCard[5].run: unknown action 'logActivity' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
-rules: actions.selectCard[5].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
+rules: actions.selectCard[6].run: unknown action 'announcePresence' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: actions.selectNext.category: unknown key 'category.go': no locale of "strings" has it
 rules: actions.selectNext.title: unknown key 'command.selectNext': no locale of "strings" has it
 rules: actions.selectPrev.category: unknown key 'category.go': no locale of "strings" has it
@@ -10791,7 +10774,7 @@ rules: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, board
 rules: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 rules: keys.k[0].do: unknown action 'previousNotification' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, openCardMenu, openColumnMenu, columnNew, columnSelect, ...)
 rules: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
-rules: keys.k[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: keys.k[1].when: 'state.page' doesn't exist
 rules: keys.mod+enter: unknown action 'openIssue'
 rules: keys.p.when: 'state.page' doesn't exist
 rules: keys.s.when: 'state.page' doesn't exist
