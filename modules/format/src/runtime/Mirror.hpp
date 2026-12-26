@@ -36,6 +36,8 @@ struct MirrorHooks {
 	/// Shared places were written: called once the event that wrote them ends, and before an update reads the state, so
 	/// a value put back here is never shown nor watched. A place around the ones written may be named, "" for all.
 	std::function<void(const MirroredWrites& writes)> wrote;
+	/// Something the person should know, in a sentence: an undo that took nothing back.
+	std::function<void(const std::string& notice)> notice;
 };
 
 /// A runtime as the mirror of an app whose home is another device's.
@@ -75,6 +77,17 @@ public:
 	void enter() noexcept { ++depth_; }
 	/// An event handler ends: with the outermost, the host is told what was written.
 	void leave();
+	/// Sets who answers this device's requests, at the home: the `peers` variable here, as this device has none.
+	/// @param names Their names; anything else in the list is left out.
+	void setPeers(const json& names);
+	/// They, as the `peers` variable has them.
+	/// @return `[{"author"}]`.
+	[[nodiscard]] const json& peers() const noexcept { return peers_; }
+	/// Tells the device's person something, if this is a mirror.
+	/// @param notice The sentence.
+	void notify(const std::string& notice) const {
+		if(on_ && hooks_.notice) hooks_.notice(notice);
+	}
 	/// Forgets the writes noted and not told yet: the host's own (it brought the state in line with the home's).
 	void forget();
 
@@ -137,7 +150,7 @@ public:
 		/// @param mirror The mirror; outlives the scope.
 		explicit UpdateScope(Mirror& mirror) : mirror_(mirror) { mirror.beginUpdate(); }
 		/// Ends it.
-		~UpdateScope() { mirror_.update_ = false; }
+		~UpdateScope() { mirror_.endUpdate(); }
 		UpdateScope(const UpdateScope&) = delete;
 		UpdateScope& operator=(const UpdateScope&) = delete;
 		UpdateScope(UpdateScope&&) = delete;
@@ -150,6 +163,8 @@ public:
 private:
 	/// Begins an update (UpdateScope).
 	void beginUpdate();
+	/// Ends an update (UpdateScope): what it wrote itself starts no other of the person's.
+	void endUpdate() noexcept { update_ = personActed_ = false; }
 	/// What the running work follows from, when a scope says so.
 	struct Cause {
 		static constexpr int Unsaid = 0; ///< No scope says: the input being delivered decides.
@@ -164,15 +179,16 @@ private:
 	/// @return It.
 	[[nodiscard]] bool sharedRead(std::string_view place, int depth) const;
 
-	Engine& engine_;            ///< The runtime.
-	MirrorHooks hooks_;         ///< See MirrorHooks.
-	MirroredWrites writes_;     ///< Written since the host was last told.
-	bool on_ = false;           ///< See on().
-	int cause_ = Cause::Unsaid; ///< See CauseScope.
-	int depth_ = 0;             ///< Handlers running.
-	bool personActed_ = false;  ///< The person did something since the last update.
-	bool update_ = false;       ///< An update runs that follows from the person.
-	bool telling_ = false;      ///< The host is being told: what it writes isn't noted.
+	Engine& engine_;             ///< The runtime.
+	MirrorHooks hooks_;          ///< See MirrorHooks.
+	MirroredWrites writes_;      ///< Written since the host was last told.
+	json peers_ = json::array(); ///< See peers().
+	bool on_ = false;            ///< See on().
+	int cause_ = Cause::Unsaid;  ///< See CauseScope.
+	int depth_ = 0;              ///< Handlers running.
+	bool personActed_ = false;   ///< The person did something since the last update.
+	bool update_ = false;        ///< An update runs that follows from the person.
+	bool telling_ = false;       ///< The host is being told: what it writes isn't noted.
 };
 
 } // namespace affresco::format

@@ -305,6 +305,30 @@ public:
 	/// @return The judgement.
 	[[nodiscard]] Judgement judge(const json& revision) const;
 	[[nodiscard]] std::optional<json> readable(std::string_view author) const override;
+	/// Whether a data rule keeps anything from an author, so that readableOf() gives less than it is given.
+	/// @param author The author.
+	/// @return It.
+	[[nodiscard]] bool limitsReads(std::string_view author) const;
+	/// What an author may read of a part of the app: a document, `{"state": ...}`, `{"data": {"<collection>": ...}}`.
+	/// @param view The part, its members named as a data rule's paths are.
+	/// @param author The author.
+	/// @return It, without what a data rule keeps from the author; as it is when none limits its reads.
+	[[nodiscard]] json readableOf(json view, std::string_view author) const;
+	/// diff() of the two versions as an author may read them.
+	/// @param from A revision.
+	/// @param to Another.
+	/// @param author The author.
+	/// @return JSON Patch, from what readableOf() gives of the one to what it gives of the other.
+	/// @throws DocumentError If a revision isn't one.
+	[[nodiscard]] json readableDiff(const json& from, const json& to, std::string_view author) const;
+	/// Why an author may not write something the person's use of the app writes, with no revision to review: a deny
+	/// rule or a data rule covers what it changes.
+	/// @param author The author.
+	/// @param before The part it changes, named as readableOf() takes it.
+	/// @param after The same part after.
+	/// @return The reason, "permission denied: ...", or std::nullopt.
+	[[nodiscard]] std::optional<std::string> writeDenial(const std::string& author, const json& before,
+	                                                     const json& after) const;
 	/// Who plays which role ("role:<name>" in rules), for this run.
 	/// @return The roles.
 	[[nodiscard]] Roles& roles() noexcept { return roles_; }

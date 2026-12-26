@@ -54,6 +54,10 @@ bool judgedByUse(std::string_view step, std::string_view name) {
 	return step == "image" && name != "open" && name != "save";
 }
 
+bool freeByUse(std::string_view step, std::string_view name, std::span<const std::string> ran) {
+	return judgedByUse(step, name) && (step == "image" || !followsDeviceWrite(ran));
+}
+
 StepKind stepKind(std::string_view name) {
 	if(std::ranges::find(reviewSteps, name) != reviewSteps.end()) return StepKind::Review;
 	if(std::ranges::find(freeSteps, name) != freeSteps.end()) return StepKind::Free;
@@ -311,7 +315,7 @@ void Programs::check(const lisp::CallContext& call) const {
 	                                               : StepKind::Free;
 	if(kind != StepKind::Free) checkFeatureCall(call.primitive, ran);
 	// What the calling code names written out is judged by its use, as its text was (ServiceRules.cpp)
-	if(kind == StepKind::Control && judgedByUse(call.primitive, call.named)) kind = StepKind::Free;
+	if(kind == StepKind::Control && freeByUse(call.primitive, call.named, ran)) kind = StepKind::Free;
 	if(const std::optional<std::string> why = refusal(call.primitive, kind, ran)) throw lisp::Refusal(*why);
 }
 
@@ -321,7 +325,8 @@ void Programs::checkStep(const json& step, const std::string& where) const {
 	for(const auto& [key, value] : step.items()) {
 		StepKind kind = stepKind(key);
 		// A use written out in the document, judged by its use as the revision that wrote it was
-		if(kind == StepKind::Control && value.is_string() && judgedByUse(key, value.get_ref<const std::string&>()))
+		if(kind == StepKind::Control && value.is_string() &&
+		   freeByUse(key, value.get_ref<const std::string&>(), engine_.authority->authors))
 			kind = StepKind::Free;
 		if(const auto why = refusal(key, kind, engine_.authority->authors)) fail(where, *why);
 	}

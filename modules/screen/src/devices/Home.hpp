@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -35,9 +36,22 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 		std::int64_t after = 0; ///< The last one sent, in stored order.
 	};
 
+	/// What is remembered of a device that connects again: a new connection gives it nothing more.
+	struct Visitor {
+		devices::Allowance places{devices::HomeLimits::placesAtOnce,
+		                          devices::HomeLimits::placesPerSecond}; ///< The state places it writes.
+		devices::Allowance records{devices::HomeLimits::recordsAtOnce,
+		                           devices::HomeLimits::recordsPerSecond}; ///< The records it writes.
+		devices::Allowance work{devices::HomeLimits::workAtOnce,
+		                        devices::HomeLimits::workPerSecond}; ///< The seconds its writes keep the home busy.
+		double owed = 0.0;  ///< Those of its last write, taken from `work` before the next one.
+		bool begun = false; ///< It was sent the state as it was here: from then on, only what every device shares.
+	};
+
 	/// A device connected.
 	struct Device {
 		std::string id;                                              ///< Its id (DeviceHome::add()).
+		std::shared_ptr<Visitor> visitor;                            ///< What is remembered of it.
 		std::unique_ptr<Channel> channel;                            ///< Its channel; closed when this goes.
 		devices::Assembler parts{devices::HomeLimits::messageBytes}; ///< Its long messages.
 		devices::Allowance messages{devices::HomeLimits::messagesAtOnce,
@@ -53,17 +67,19 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 		std::uint64_t known = 0;            ///< The latest change it was sent.
 		std::uint64_t pagedAt = 0;          ///< Collections changed whole until here were sent again, or are in pages.
 		std::size_t files = 0;              ///< The files it was told of.
+		json agents;                        ///< The agents it was told of; null if it wasn't.
 		std::deque<Page> pages;             ///< The collections it is being sent whole.
 		bool opening = false;               ///< It waits for "ready", after a snapshot's pages.
 		std::uint64_t sent = 0;             ///< Messages it was sent, but for pieces of files.
 		std::uint64_t got = 0;              ///< Those it said it took.
 		json answers = json::array();       ///< What became of its writes, for the next message.
 		std::set<devices::RecordKey> again; ///< Records it wrote: sent as they are here now.
-		std::deque<json> notices;           ///< Replies and decisions waiting for room.
-		std::deque<json> held;              ///< Its messages, while the home shows another version.
-		std::size_t heldBytes = 0;          ///< About their size.
-		std::size_t written = 0;            ///< About how much it wrote since the state was last measured.
-		std::set<std::string> asks;         ///< Its requests to the assistant still open, by the home's id.
+		std::set<std::string, std::less<>> againPlaces; ///< The same, of shared places it wrote in vain.
+		std::deque<json> notices;                       ///< Replies and decisions waiting for room.
+		std::deque<json> held;                          ///< Its messages, while the home shows another version.
+		std::size_t heldBytes = 0;                      ///< About their size.
+		std::size_t written = 0;                        ///< About how much it wrote since the state was last measured.
+		std::set<std::string> asks;                     ///< Its requests to the assistant still open, by the home's id.
 	};
 
 	/// Starts following a screen.
@@ -87,16 +103,29 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	[[nodiscard]] bool elsewhere() const;
 	/// The screen was updated.
 	void updated();
+	/// The review, or who is connected, changed: devices are told of the agents.
+	void reviewChanged();
+	/// Who would answer a request here: the agents connected, else every program connected.
+	/// @return Their names, and nothing else of them.
+	[[nodiscard]] json agentsHere() const;
 	/// Notes what changed since the last time, so that every device is told.
 	/// @param author Who changed it: a Device::author, or "" for this home.
 	/// @param only The places to look at: what no place meets is left for later. nullptr for all.
 	void absorb(const std::string& author, const std::vector<std::string>* only = nullptr);
+	/// Notes what changed at some places only, in a version whose shared places are known.
+	/// @param author See absorb().
+	/// @param places The places, each inside a shared one.
+	void absorbPlaces(const std::string& author, const std::vector<std::string>& places);
+	/// Notes what changed at a place.
+	/// @param author See absorb().
+	/// @param place The place.
+	/// @param root The shared place it is in.
+	/// @param begun Whether the change has its number; set when it takes one.
+	void absorbPlace(const std::string& author, const std::string& place, const std::string& root, bool& begun);
 	/// Notes the records written since the last time.
 	/// @param author Who wrote them.
 	void absorbRecords(const std::string& author);
-	/// Offers the files the records name, when they are first looked at.
-	void offerRecords();
-	/// Takes the document's shared places and its files, when another version landed.
+	/// Takes the document's shared places, its rules and its files, when another version landed.
 	/// @return Whether the shared places are others now: every device then starts again.
 	bool followDocument();
 	/// Tells every device what it lacks.
@@ -110,6 +139,10 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	/// Sends some records of the collections a device gets whole.
 	/// @param device The device, with pages.
 	void sendPage(Device& device);
+	/// Whether a device has heard everything there is to tell it.
+	/// @param device The device.
+	/// @return Whether it has.
+	[[nodiscard]] bool upToDate(const Device& device) const;
 	/// What a device lacks, as one message.
 	/// @param device The device; it counts as told.
 	/// @return The message; null when it lacks nothing.
@@ -118,6 +151,9 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	/// @param device The device.
 	/// @return How to get to it from the one it shows; null if it can't be told.
 	[[nodiscard]] json commitFor(const Device& device) const;
+	/// Who wrote each definition of the app's program, as far as a device may read it.
+	/// @return `{file: {name: author}}`.
+	[[nodiscard]] json authorsFor() const;
 	/// The shared places a device lacks.
 	/// @param device The device.
 	/// @return `[[place, value?]]`.
@@ -130,6 +166,62 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	/// @param device The device.
 	/// @param message The message.
 	static void send(Device& device, const json& message);
+
+	/* What a device may read and write (HomeRules.cpp) */
+
+	/// Reads what a version says of devices. Its "permissions" are every version's: no revision changes them.
+	/// @param document The document as built.
+	void readRules(const json& document);
+	/// A state, or a part of one, as a device may read it.
+	/// @param state The state.
+	/// @return It.
+	[[nodiscard]] json readableState(json state) const;
+	/// Whether a device may not read a collection's records.
+	/// @param collection The collection.
+	/// @return It.
+	[[nodiscard]] bool hides(const std::string& collection) const;
+	/// Whether a device may not read a place of the state, whatever is there.
+	/// @param place The place.
+	/// @return It.
+	[[nodiscard]] bool hidesPlace(const std::string& place) const;
+	/// The state a device begins with, the first time: as it is here, but for the person's key bindings.
+	/// @return It.
+	[[nodiscard]] json firstState() const;
+	/// The state a device begins with again: what every device shares as it is, the rest as the app begins.
+	/// @return It.
+	[[nodiscard]] json laterState() const;
+	/// A key of the state that isn't shared, from a commit that added it.
+	/// @param operation One of the commit's operations.
+	/// @return It, with the value it begins with; std::nullopt for any other operation.
+	[[nodiscard]] std::optional<devices::PlaceChange> ownAddition(const json& operation) const;
+	/// What a write of a place is judged against.
+	/// @param place The place.
+	/// @return devices::conflictPlace(), within the shared place it is in; "" if it is in none.
+	[[nodiscard]] std::string conflictOf(const std::string& place) const;
+	/// conflictOf() each of several places.
+	/// @param places The places written.
+	/// @return They, none inside another.
+	[[nodiscard]] std::vector<std::string> conflictsOf(const std::vector<devices::PlaceChange>& places) const;
+	/// Why a device may not write some places, whatever it writes.
+	/// @param places The places.
+	/// @return The reason, for a person, or std::nullopt.
+	[[nodiscard]] std::optional<std::string> placesRefusal(const std::vector<devices::PlaceChange>& places) const;
+	/// Why a device may not change the state so: the document's rules, or an item that says what runs.
+	/// @param before The keys of the state it changes, as they are.
+	/// @param after The same after.
+	/// @return The reason, for a person, or std::nullopt.
+	[[nodiscard]] std::optional<std::string> stateRefusal(const json& before, const json& after) const;
+	/// Why a device may not write some records: see stateRefusal().
+	/// @param records The changes, already of the right shape.
+	/// @return The reason, for a person, or std::nullopt.
+	[[nodiscard]] std::optional<std::string> recordsRefusal(const json& records) const;
+	/// What is remembered of a device.
+	/// @param id Its id.
+	/// @return It, new for one not seen lately.
+	std::shared_ptr<Visitor> visitor(const std::string& id);
+	/// The time, for an allowance.
+	/// @return Seconds of a clock that never goes back.
+	[[nodiscard]] static double secondsNow();
 
 	/* What devices send (HomeMessages.cpp) */
 
@@ -157,15 +249,26 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	void sendFile(Device& device, const json& message);
 	/// Takes a device's changes of the state and the records: all of them, or none.
 	/// @param device The device.
-	/// @param message `{"n", "base", "state"?, "records"?}`.
+	/// @param message `{"n", "base", "state"?, "records"?: [{"collection", "id", "base"?, "fields"?}]}`.
 	void write(Device& device, const json& message);
+	/// Takes a device's write: checks it, leaves out what others changed meanwhile, and writes the rest.
+	/// @param device The device.
+	/// @param places The state places; loses those left out.
+	/// @param records The records; loses the same.
+	/// @param base The latest change the device had.
+	/// @param answer The answer to it: gets what was left out.
+	/// @return Why nothing was written, or std::nullopt.
+	std::optional<std::string> takeWrite(Device& device, std::vector<devices::PlaceChange>& places, json& records,
+	                                     std::uint64_t base, json& answer);
 	/// Why none of a device's changes can be taken.
 	/// @param device The device.
 	/// @param places Its changes of the state.
+	/// @param records Its changes of the records.
 	/// @param base The latest change it knew of.
 	/// @return The reason, for a person ("" when the app it changed was replaced meanwhile); std::nullopt if they can.
-	[[nodiscard]] std::optional<std::string>
-	refusal(const Device& device, const std::vector<devices::PlaceChange>& places, std::uint64_t base) const;
+	[[nodiscard]] std::optional<std::string> refusal(const Device& device,
+	                                                 const std::vector<devices::PlaceChange>& places,
+	                                                 const json& records, std::uint64_t base) const;
 	/// Why a device's changes would make the state too large, measured once in a while.
 	/// @param device The device; what it wrote since is counted.
 	/// @param places Its changes.
@@ -196,15 +299,22 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	/// @param base The latest change it knew of.
 	/// @return Those that are new here, to remember once they are written.
 	[[nodiscard]] std::vector<Numbered> renumber(const Device& device, json& records, std::uint64_t base) const;
+	/// Makes the references of a device's records those of the records it meant: one it made may have another id here.
+	/// @param device The device.
+	/// @param records Its changes of the records.
+	/// @param base The latest change it knew of.
+	/// @param made Those just given their numbers; the ones before are remembered.
+	void followNumbers(const Device& device, json& records, std::uint64_t base,
+	                   const std::vector<Numbered>& made) const;
 	/// Takes out of a device's changes those of what someone else changed meanwhile: what is here is kept.
 	/// @param device The device.
 	/// @param places Its changes of the state; those are taken out.
 	/// @param records Its changes of the records; those are taken out.
-	/// @param base The latest change it knew of.
+	/// @param base The latest change it knew of; a record may say its own.
 	/// @return Those taken out, `{"state": [place], "records": [[collection, id]]}`, each only if there are any.
 	[[nodiscard]] json takeOutChanged(const Device& device, std::vector<devices::PlaceChange>& places, json& records,
 	                                  std::uint64_t base) const;
-	/// Why changes of the state don't fit the app.
+	/// Why changes of the state don't fit the app, or its rules.
 	/// @param places The changes.
 	/// @return The reason, or std::nullopt if they fit.
 	[[nodiscard]] std::optional<std::string> stateProblem(const std::vector<devices::PlaceChange>& places) const;
@@ -212,12 +322,8 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	/// @param records The changes, already of the right shape.
 	/// @return Why they were refused, with nothing written; std::nullopt when written.
 	[[nodiscard]] std::optional<std::string> writeRecords(const json& records);
-	/// Writes one of them.
-	/// @param store The store.
-	/// @param record The change.
-	/// @throws data::DataError If the model or a rule of the data refuses it.
-	static void writeRecord(data::Store& store, const json& record);
-	/// Takes a change of the app made on a device, under the rules of this home, as DeviceHome's author "device".
+	/// Takes a change of the app made on a device: a proposal by "device" for the person here, whatever the rules let
+	/// others land at once.
 	/// @param device The device.
 	/// @param message `{"n", "head", "revision": {"message", "patch", "assets"?}}`.
 	void change(Device& device, const json& message);
@@ -262,16 +368,23 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	std::uint64_t sharedSince = 0;             ///< The latest change when the shared places became these.
 	std::uint64_t recordsAt = 0;               ///< data::Store::changes() when the records were last looked at.
 	const void* readFrom = nullptr;            ///< The store they were read from.
-	std::string head;                          ///< The version whose places and files are known.
-	devices::OfferedFiles files;               ///< The app's files.
-	bool behind = true;                        ///< Something may have changed unseen: everything is compared.
-	std::vector<std::shared_ptr<Device>> list; ///< The devices connected, in order.
+	bool limited = false;                      ///< A data rule of the document keeps something from devices.
+	bool ruled = false;                        ///< The document has "permissions".
+	std::vector<std::string> bindings;         ///< Where the person's own key bindings are (format::bindingPlaces()).
+	std::vector<std::string> deciding;         ///< The places no device writes (format::decidingPlaces()).
+	std::set<std::string, std::less<>> runnable;              ///< See format::runnableNames().
+	std::map<std::string, std::shared_ptr<Visitor>> visitors; ///< The devices seen, by id.
+	std::string head;                                         ///< The version whose places and files are known.
+	devices::OfferedFiles files;                              ///< The app's files.
+	bool behind = true;                          ///< Something may have changed unseen: everything is compared.
+	std::vector<std::shared_ptr<Device>> list;   ///< The devices connected, in order.
 	std::vector<std::shared_ptr<Device>> buried; ///< Let go, not destroyed yet (bury()).
 	int running = 0;                             ///< Messages of channels being taken: none of those is destroyed.
 	std::deque<Numbered> numbered;               ///< The latest numbered records devices made.
 	std::map<int, std::pair<std::string, std::uint64_t>>
-	    proposals;           ///< Who sent each proposal, and their number for it.
-	std::uint64_t asked = 0; ///< Requests to the assistant passed on.
+	    proposals;               ///< Who sent each proposal, and their number for it.
+	json agents = json::array(); ///< agentsHere(), as last looked at.
+	std::uint64_t asked = 0;     ///< Requests to the assistant passed on.
 	std::map<std::string, std::pair<std::string, std::string>> asks; ///< Who asked each, and their id for it.
 	std::vector<std::pair<Signal<>*, Connection>> updates;           ///< The connections to signals without arguments.
 	Connection decisions = 0;                                        ///< To VersionControl::onDecision.

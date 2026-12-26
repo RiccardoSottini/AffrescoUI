@@ -849,21 +849,33 @@ being honest; while it loads, something does ("The limit of this design", below)
   connection.
 - **What the network can see:** that this machine serves the engine (the same public files for every app), the
   devices' addresses, and when and how much they send. Not the app, its document, its data, or what the person does.
-- **A device uses the app as the person.** It gets the app's document, its whole state as it was then, its records and
-  the files the app names. It may write the shared state and the records, and ask the assistant. A code is therefore a
-  key to that app: show it only to a device you would hand the app to.
+- **A device uses the app as the person.** It gets the app's document, its records, its whole state as it is when the
+  device first comes (from then on only the shared places) and the files the app names. It may write the shared state
+  and the records, and ask the assistant, of which it knows the names of the agents connected and no more. A code is therefore a key to that app: show it only to a device you would
+  hand the app to. An app that keeps something from its devices says so with `permissions.data` rules for the author
+  `device` (VERSION_CONTROL.md, "Devices"): what they hide is in nothing a device is sent, and what they forbid is
+  refused.
 - **It decides nothing.** A change of the app from a device is a revision by the author `device`, held to the
-  permission rules, the deny rules and the protected sections above, and it waits for review by default. A device
+  permission rules, the deny rules and the protected sections above, and it waits for review in every mode. A device
   can't accept, reject, preview, grant or change the mode, whatever a rule says. It reaches no service, setting,
   secret, other app or file outside the app's folder; a step that needs one is refused on the device.
+- **What the person's press does stays the desktop's.** The person's key bindings are never sent to a device nor taken
+  from one. A device can't write a shared place that names what a press at the desktop runs, or an item that says so
+  (`run`, `do`, `command`), nor one that is an argument of a service's writing use or of a review step.
+- **What follows from a device's write has an agent's authority**, not the app's: a `watch` it starts at the desktop
+  may set state and write records, and no service, connection or review step runs from it, however late.
+- **Files by name.** A device is offered a file when the document names it, or the app itself put its name in the state
+  or a record since it was opened. A name that a device wrote, or whose writer isn't known any more, offers nothing,
+  and only the document's patterns are followed.
 - **A device that comes back** (a phone sleeps after a while) proves a ticket it was given over the encrypted link, kept
   in the page's own storage. The home keeps devices in memory only: disconnecting one forgets it, "Stop sharing" or
   quitting the app forgets them all, and a new code is needed. The app's document and data are in the device's memory
   only: closing the page leaves nothing but the ticket.
 - **Bounded.** At most 4 devices at once; a connection that hasn't proved the secret in 10 seconds is closed; a
-  device's message is at most 8 MiB, its parts joined, and what it sends and asks for is held to a rate. The connections
-  that load the page have a limit of their own, which leaves places for the devices' links, and one that takes a file
-  too slowly is closed.
+  device's message is at most 8 MiB, its parts joined. A device writes at most 512 state places and 512 records at once,
+  1,000 and 500 a second on average, and may keep the desktop busy for a quarter of the time on average; one that goes
+  over is disconnected, and what it wrote before still counts when it comes back. The connections that load the page
+  have a limit of their own, which leaves places for the devices' links, and one that takes a file too slowly is closed.
 
 **The limit of this design: the page's own loading.** The page and the engine come over plain HTTP, and the encryption
 can't protect them: it starts inside the page. Someone who can *change* the network's traffic, not only read it, while

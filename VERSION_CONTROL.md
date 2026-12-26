@@ -226,8 +226,8 @@ does is of two kinds, and only one is a revision:
 - **Using the app** (a record added, a shared state place set) is the person's use of it, as on the desktop. It makes
   no commit and asks nobody.
 - **A change of the app itself** (its layout, its actions, its program) is a revision by `device`. It becomes a
-  proposal and waits for the person at the desktop, unless the app's `permissions` say otherwise for `device`; the
-  sections no revision may touch stay closed to it.
+  proposal and waits for the person at the desktop, whatever the mode, an `allow` rule or a grant say; a `deny` rule
+  refuses it, and the sections no revision may touch stay closed to it.
 
 `device` is never a reviewer, whatever the rules say: a device can't accept or reject a proposal (its own or
 another's), change the mode, give a grant, set a role or start a preview. Every device has this one name, so a rule
@@ -237,6 +237,18 @@ agent's proposal waits at the desktop. An app that wants none of its program cha
 ```json
 "permissions": { "deny": ["device(/program)"] }
 ```
+
+**`data` rules hold for `device` too**, for the use of the app as for its changes: what it may not read is in nothing
+it is sent (the document, the state, the records, a commit), and what it may not write is refused.
+
+```json
+"permissions": { "data": [{ "author": "device", "never": ["/state/accountNumber", "/data/salaries"] }] }
+```
+
+A program's text is hidden from a limited author unless `read` names it, and a device can't show an app without it. So
+in an app that is a program, a rule for `device` also says `"read": ["/program", "/state"]`. A device limited this way
+gets the app's new versions without their messages and without who wrote what.
+A `deny` rule for `device` at a place of the state refuses its writes there as well.
 
 ### Leases
 Several agents at once claim the parts they work on, so one doesn't undo another's work:

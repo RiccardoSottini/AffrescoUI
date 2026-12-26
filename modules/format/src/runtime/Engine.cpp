@@ -39,6 +39,7 @@ Engine::Engine(Runtime& runtime, VersionControl& vcs, std::filesystem::path base
 	});
 	document.addVariable("requests", [this] { return asks.list(); }); // the person's requests ("ask") and replies
 	document.addVariable("peers", [this] {                            // [{author, role}]: who is connected
+		if(mirror.on()) return mirror.peers();
 		const json coordination = versions.coordination();
 		return coordination.contains("peers") ? coordination["peers"] : json::array();
 	});

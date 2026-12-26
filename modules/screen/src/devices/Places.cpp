@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <iterator>
+#include <unordered_map>
 #include <utility>
 
 namespace affresco::devices {
@@ -76,6 +77,34 @@ const json* childOf(const json& around, const std::string& key) {
 	return index ? &around[*index] : nullptr;
 }
 
+/// An object's members, each found in the same time however many there are.
+class Members {
+public:
+	/// Those of an object.
+	/// @param object The object; outlives this.
+	explicit Members(const json& object) : object_(object) {
+		if(object.size() < indexed) return;
+		for(const auto& [key, value] : object.items()) index_.emplace(key, &value);
+	}
+	/// Finds one.
+	/// @param key Its key.
+	/// @return It, or nullptr.
+	[[nodiscard]] const json* find(const std::string& key) const {
+		if(object_.size() < indexed) {
+			const auto found = object_.find(key);
+			return found == object_.end() ? nullptr : &*found;
+		}
+		const auto found = index_.find(key);
+		return found == index_.end() ? nullptr : found->second;
+	}
+
+private:
+	static constexpr std::size_t indexed = 16; ///< Members from which an index is worth making.
+
+	const json& object_;                                      ///< The object.
+	std::unordered_map<std::string_view, const json*> index_; ///< Its members, if there are many.
+};
+
 /// Adds what differs between two objects.
 /// @param before One.
 /// @param after The other.
@@ -85,14 +114,16 @@ void addObjectChanges(const json& before, const json& after, const std::string& 
                       std::vector<PlaceChange>& changes) {
 	std::vector<PlaceChange> found;
 	std::size_t members = 0;
+	const Members old(before);
+	const Members now(after);
 	for(const auto& [key, value] : after.items()) {
-		const auto was = before.find(key);
-		if(was != before.end() && *was == value) continue;
+		const json* was = old.find(key);
+		if(was && *was == value) continue;
 		++members;
-		addChanges(was == before.end() ? nullptr : &*was, &value, place + "/" + escaped(key), found);
+		addChanges(was, &value, place + "/" + escaped(key), found);
 	}
 	for(const auto& [key, value] : before.items())
-		if(!after.contains(key)) {
+		if(!now.find(key)) {
 			++members;
 			found.push_back({place + "/" + escaped(key), std::nullopt});
 		}
@@ -164,14 +195,44 @@ bool put(json& state, const PlaceChange& change) {
 		around = next;
 	}
 	if(around->is_object()) {
-		if(change.value) (*around)[last] = *change.value;
-		else around->erase(last);
+		if(const auto found = around->find(last); found != around->end()) {
+			if(change.value) *found = *change.value;
+			else around->erase(found);
+		} else if(change.value) {
+			around->push_back({last, *change.value});
+		}
 		return true;
 	}
 	const std::optional<std::size_t> index = around->is_array() ? indexOf(last, around->size()) : std::nullopt;
 	if(!index || !change.value) return false; // a list that shrank travels whole
 	(*around)[*index] = *change.value;
 	return true;
+}
+
+std::vector<std::string> outermost(const std::set<std::string, std::less<>>& places) {
+	std::vector<std::string> kept;
+	for(const std::string& place : places) {
+		bool inside = false;
+		for(std::size_t slash = place.rfind('/'); slash != std::string::npos && slash > 0 && !inside;
+		    slash = place.rfind('/', slash - 1))
+			inside = places.contains(std::string_view(place).substr(0, slash));
+		if(!inside) kept.push_back(place);
+	}
+	return kept;
+}
+
+std::size_t membersAround(const json& state, const std::vector<PlaceChange>& places, std::size_t most) {
+	std::size_t members = 0;
+	for(const PlaceChange& change : places) {
+		const std::vector<std::string> keys = keysOf(change.place).value_or(std::vector<std::string>());
+		const json* around = &state;
+		for(std::size_t i = 0; around && i < keys.size(); ++i) {
+			members += around->is_object() ? around->size() : 1;
+			if(members > most) return members;
+			around = childOf(*around, keys[i]);
+		}
+	}
+	return members;
 }
 
 std::string conflictPlace(const json& state, const std::string& place) {

@@ -39,7 +39,8 @@ void Watches::look(Entry& entry, const json& handler, Panel& root) {
 		    format::lookup(entry.path, engine_.document.context(*noVariables(), json::object()), "watch." + entry.path);
 	}
 	const bool homes =
-	    engine_.mirror.homeWatches(reads); // the app's home runs this handler: here it is not the person's
+	    engine_.mirror.homeWatches(reads);     // the app's home runs this handler: here it is not the person's
+	const SetOffScope setOff(engine_, &reads); // by a device's write: its handler has no more authority than it
 	engine_.tracker.setReads(entry.id, std::move(reads));
 	entry.due = false;
 	const Mirror::CauseScope cause(engine_.mirror, engine_.mirror.person() && !homes);

@@ -141,12 +141,24 @@ void OfferedFiles::offerDocument(const json& document, const json& program) {
 		assets_.emplace(asset.sha256, asset.name);
 		add({{}, asset.sha256, asset.size}, {});
 	}
-	offer(document);
+	eachText(document, [this](const std::string& text) { offerText(text); });
 	eachText(program, [this](const std::string& source) { offerSource(source); });
 }
 
 void OfferedFiles::offer(const json& value) {
-	eachText(value, [this](const std::string& text) { offerText(text); });
+	eachText(value, [this](const std::string& text) {
+		if(!closed_ && text.size() <= maxName && !text.contains("{{") && !mediaType(text).empty() &&
+		   !excluded_.contains(text))
+			offerFile(text);
+	});
+}
+
+void OfferedFiles::exclude(const json& value) {
+	eachText(value, [this](const std::string& text) {
+		if(closed_ || text.size() > maxName || mediaType(text).empty()) return;
+		if(excluded_.size() >= FileLimits::looked) closed_ = true;
+		else excluded_.insert(text);
+	});
 }
 
 void OfferedFiles::offerText(const std::string& text) {

@@ -5,6 +5,8 @@
 #include "Places.hpp"
 
 #include <algorithm>
+#include <functional>
+#include <set>
 
 namespace affresco::devices {
 
@@ -40,9 +42,13 @@ void ChangeLog::noteAll(const std::string& collection) {
 }
 
 bool ChangeLog::changedByOthers(std::string_view place, std::uint64_t after, std::string_view author) const {
-	return std::ranges::any_of(places_, [&](const auto& entry) {
-		return entry.second.number > after && entry.second.author != author && meet(entry.first, place);
-	});
+	const auto counts = [&](const Change& change) { return change.number > after && change.author != author; };
+	for(std::string_view around = place; !around.empty(); around = around.substr(0, around.rfind('/')))
+		if(const auto found = places_.find(around); found != places_.end() && counts(found->second)) return true;
+	for(auto it = places_.lower_bound(std::string(place) + "/"); it != places_.end() && isWithin(it->first, place);
+	    ++it)
+		if(counts(it->second)) return true;
+	return false;
 }
 
 bool ChangeLog::changedByOthers(const RecordKey& record, std::uint64_t after, std::string_view author) const {
@@ -53,13 +59,10 @@ bool ChangeLog::changedByOthers(const RecordKey& record, std::uint64_t after, st
 }
 
 std::vector<std::string> ChangeLog::placesSince(std::uint64_t after, std::string_view author) const {
-	std::vector<std::string> places;
-	for(const auto& [place, change] : places_) {
-		if(change.number <= after || change.author == author) continue;
-		if(std::ranges::none_of(places, [&](const std::string& around) { return isWithin(place, around); }))
-			places.push_back(place);
-	}
-	return places;
+	std::set<std::string, std::less<>> places;
+	for(const auto& [place, change] : places_)
+		if(change.number > after && change.author != author) places.insert(place);
+	return outermost(places);
 }
 
 std::vector<RecordKey> ChangeLog::recordsSince(std::uint64_t after) const {

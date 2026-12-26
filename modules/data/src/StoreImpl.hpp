@@ -44,6 +44,7 @@ struct Store::Impl {
 	json section;                        ///< Their section, as written.
 	std::int64_t group = 0;              ///< The batch's group of writes, while one is open.
 	int batches = 0;                     ///< Batches open.
+	bool elsewhere = false;              ///< What is written is another device's (Store::take()).
 	std::set<std::string> changed;       ///< Collections changed by the running follow().
 	std::uint64_t changes = 0;           ///< See Store::changes().
 	bool verify = false;                 ///< Verify mode: see Store::refresh().
@@ -162,6 +163,15 @@ struct Store::Impl {
 	/// @throws DataError "reference" or "unique".
 	void checkLinks(const Model& model, const json& fields, const std::string& id, const std::string& where);
 
+	/// Has what refers to a record about to be deleted let go of it.
+	/// @param collection The record's collection.
+	/// @param id The record.
+	/// @param author Who deletes it.
+	/// @param touched Gets the collections of the records that changed.
+	/// @throws DataError "reference" if one may not let go.
+	void releaseReferences(const std::string& collection, const std::string& id, const std::string& author,
+	                       std::set<std::string>& touched);
+
 	/// Journals a write (in the open batch's group, or a group of its own), and drops what redo held.
 	/// @param author Who.
 	/// @param action "insert", "update" or "delete".
@@ -177,6 +187,12 @@ struct Store::Impl {
 	/// @param collection The collection.
 	/// @return It.
 	[[nodiscard]] std::string nextId(const std::string& collection);
+
+	/// Notes that another device changed a record: a group of this store's that wrote it is no longer undone or
+	/// redone, so that neither takes back what that device did.
+	/// @param collection The collection.
+	/// @param id The record.
+	void changedElsewhere(const std::string& collection, const std::string& id);
 
 	/// Applies every record of the models' changes: what follow() and plan() share.
 	/// @param next The models.
@@ -215,6 +231,16 @@ private:
 	std::string text_;                        ///< Else its text,
 	std::unique_ptr<sql::Statement> made_;    ///< and the statement prepared.
 	sql::Statement* statement_ = nullptr;     ///< The one in use.
+};
+
+/// What the journal's `state` says of a group of writes.
+struct JournalState {
+	static constexpr std::int64_t Done = 0;    ///< Undo takes it back.
+	static constexpr std::int64_t Undone = 1;  ///< Redo brings it back.
+	static constexpr std::int64_t Settled = 2; ///< Neither: a new write came after it was undone.
+	static constexpr std::int64_t ChangedElsewhere =
+	    3;                                       ///< Another device changed one of its records since: undo says so.
+	static constexpr std::int64_t Elsewhere = 4; ///< Another device's (Store::take()).
 };
 
 /// A row's body and times as a record's JSON with its sequence, for the journal and the archive.

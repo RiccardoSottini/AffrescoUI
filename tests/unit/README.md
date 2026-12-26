@@ -47,7 +47,8 @@ job and never sleep. Only drawing needs an OpenGL context: the tests of pictures
 | `rules_sections.cpp` | `format::Rules` on the capability sections (`permissions`, `channels`, `persist`, `include`): `validate` and `checkChange`, as tables |
 | `sockets.cpp` | `channel::SocketServer` and `SocketChannel` over a real local socket in a temporary folder: lines both ways, a peer going away, the file's owner-only access, a busy or stale socket file |
 | `screen_device_sync.cpp` | An app open on several devices, a `DeviceHome` and `DeviceMirror`s joined in memory (`DevicePair.hpp`): the snapshot, state and records both ways, conflicts, `devices`, timers, versions, a program, requests to the assistant, reconnecting |
-| `screen_device_hostile.cpp` | A device that means harm: unknown and malformed messages, places it doesn't share, values and records that don't fit, changes of the app, floods, files |
+| `screen_device_hostile.cpp` | A device that means harm: unknown and malformed messages, places it doesn't share, values and records that don't fit, changes of the app, floods, files; what the data rules, the person's key bindings and a write's authority keep from it |
+| `screen_device_agree.cpp` | A home and its devices end with the same, whatever happens: answers lost with the link, records that refer to each other, undo on each device, edits before an answer, many files, a version that adds a model, and random use by three people with fixed seeds |
 | `device_changes.cpp` | What that is built on: places that differ, the log of changes, long messages in parts, the `devices` section, `Store::replicate`, `Repository::follow` |
 | `screen.cpp` | `Screen`'s paths: the default socket directory, where `persist` state is read from; the nesting limit on screen files |
 | `text.cpp` | UTF-8 decoding, `Font` glyphs rasterised on demand into atlas pages, fallback fonts, the atlas limit, `fonts` with `fallback` (reads the examples' font files) |

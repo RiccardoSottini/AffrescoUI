@@ -21,6 +21,7 @@ void DeviceHome::add(std::unique_ptr<Channel> channel, std::string id) {
 	remove(id);
 	state_->bury();
 	auto device = std::make_shared<State::Device>();
+	device->visitor = state_->visitor(id);
 	device->id = std::move(id);
 	device->channel = std::move(channel);
 	const std::weak_ptr<State> state = state_;

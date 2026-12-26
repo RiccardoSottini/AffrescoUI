@@ -259,6 +259,34 @@ TEST_CASE("devices: tickets numbered the same on two devices are two tickets") {
 	CHECK(ticketsOf(phone.screen())["T-1"] == "renamed first");
 }
 
+TEST_CASE("devices: what refers to a ticket still does when it takes another number") {
+	json document = json::parse(tickets());
+	document["models"]["comments"] = json::parse(R"json({ "version": 1, "fields": { "text": { "type": "string" },
+	    "ticket": { "type": "reference", "to": "tickets" },
+	    "also": { "type": "list", "of": { "type": "reference", "to": "tickets" } } } })json");
+	document["actions"]["comment"] = json::parse(R"json([{ "insert": "comments", "value": { "id": "{{event.id}}",
+	    "text": "T-1", "ticket": "{{event.ticket}}", "also": ["{{event.ticket}}"] } }])json");
+	Home home(document.dump());
+	Device phone(home);
+	settle(home, phone);
+	phone.cut(home);
+	makeTicket(home, "home's");
+	makeTicket(phone, "phone's");
+	phone.run("comment", {{"id", "c1"}, {"ticket", "T-1"}});
+	phone.mirror->reconnect(phone.join(home));
+	settle(home, phone);
+	phone.run("comment", {{"id", "c2"}, {"ticket", "T-1"}}); // the home's now, as the phone knows
+	settle(home, phone);
+	const std::map<std::string, std::string> both = {{"T-1", "home's"}, {"T-2", "phone's"}};
+	CHECK(ticketsOf(home.screen) == both);
+	for(affresco::Screen* screen : {&home.screen, &phone.screen()}) {
+		const auto first = screen->data().get("comments", "c1");
+		CHECK((first && first->fields == json::parse(R"({"text": "T-1", "ticket": "T-2", "also": ["T-2"]})")));
+		const auto second = screen->data().get("comments", "c2");
+		CHECK((second && second->fields["ticket"] == "T-1"));
+	}
+}
+
 TEST_CASE("devices: tickets made while the link is down are numbered once when it is back") {
 	Home home(tickets());
 	Device phone(home);

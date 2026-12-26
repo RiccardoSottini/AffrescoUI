@@ -40,22 +40,38 @@ struct GroupEntry {
 /// @return They.
 std::vector<GroupEntry> groupEntries(Store::Impl& impl, std::int64_t group) {
 	const Prepared read(impl, "SELECT seq, grp, time, author, action, collection, id, before, after, state, recordSeq, "
-	                    "version FROM journal WHERE grp = ?1 ORDER BY seq");
+	                          "version FROM journal WHERE grp = ?1 ORDER BY seq");
 	read->bind(1, group);
 	std::vector<GroupEntry> entries;
 	while(read->step()) entries.push_back({entryOf(*read), read->integer(10), static_cast<int>(read->integer(11))});
 	return entries;
 }
 
+/// A group undo or redo looks at.
+struct NextGroup {
+	std::int64_t group = 0; ///< The group.
+	std::int64_t state = 0; ///< Its JournalState.
+};
+
 /// The group undo would undo, or redo redo.
 /// @param impl The store.
-/// @param undo Undo (the newest done group) or redo (the oldest undone one).
+/// @param undo Undo (the newest group done here) or redo (the oldest undone one).
 /// @return It, or std::nullopt.
-std::optional<std::int64_t> nextGroup(Store::Impl& impl, bool undo) {
-	const Prepared read(impl, undo ? "SELECT MAX(grp) FROM journal WHERE state = 0"
-	                         : "SELECT MIN(grp) FROM journal WHERE state = 1");
-	if(!read->step() || read->isNull(0)) return std::nullopt;
-	return read->integer(0);
+std::optional<NextGroup> nextGroup(Store::Impl& impl, bool undo) {
+	const Prepared read(impl,
+	                    undo ? "SELECT grp, state FROM journal WHERE state = 0 OR state = 3 ORDER BY grp DESC LIMIT 1"
+	                         : "SELECT grp, state FROM journal WHERE state = 1 ORDER BY grp LIMIT 1");
+	if(!read->step()) return std::nullopt;
+	return NextGroup{read->integer(0), read->integer(1)};
+}
+
+/// Sets the state of a group.
+/// @param impl The store.
+/// @param group The group.
+/// @param state The JournalState.
+void markGroup(Store::Impl& impl, std::int64_t group, std::int64_t state) {
+	const Prepared mark(impl, "UPDATE journal SET state = ?1 WHERE grp = ?2");
+	mark->bind(1, state).bind(2, group).run();
 }
 
 } // namespace
@@ -68,10 +84,12 @@ void Store::Impl::journal(const std::string& author, const char* action, const s
 		entryGroup = last->step() ? last->integer(0) : 1;
 		last->reset();
 		if(batches > 0) group = entryGroup;
-		Prepared(*this, "UPDATE journal SET state = 2 WHERE state = 1")->run(); // a new write: what redo held is gone
+		if(!elsewhere) // a new write: what redo held is gone
+			Prepared(*this, "UPDATE journal SET state = 2 WHERE state = 1")->run();
 	}
+	if(elsewhere) changedElsewhere(collection, id);
 	const Prepared write(*this, "INSERT INTO journal(grp, time, author, action, collection, id, recordSeq, version, "
-	                      "before, after) VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)");
+	                            "before, after, state) VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)");
 	const auto model = models.find(collection);
 	write->bind(1, entryGroup).bind(2, clock()).bind(3, author).bind(4, std::string_view(action)).bind(5, collection);
 	write->bind(6, id).bind(7, sequence).bind(8, std::int64_t{model == models.end() ? 0 : model->second.version});
@@ -79,10 +97,16 @@ void Store::Impl::journal(const std::string& author, const char* action, const s
 	else write->bind(9, before.dump());
 	if(after.is_null()) write->bindNull(10);
 	else write->bind(10, after.dump());
-	write->run();
+	write->bind(11, elsewhere ? JournalState::Elsewhere : JournalState::Done).run();
 	// Bounded: the oldest entries go first
 	const Prepared trim(*this, "DELETE FROM journal WHERE seq <= (SELECT MAX(seq) FROM journal) - ?1");
 	trim->bind(1, static_cast<std::int64_t>(Limits::journalEntries)).run();
+}
+
+void Store::Impl::changedElsewhere(const std::string& collection, const std::string& id) {
+	const Prepared mark(*this, "UPDATE journal SET state = CASE state WHEN 0 THEN 3 ELSE 2 END WHERE state < 2 AND "
+	                           "grp IN (SELECT grp FROM journal WHERE collection = ?1 AND id = ?2 AND state < 2)");
+	mark->bind(1, collection).bind(2, id).run();
 }
 
 Store::Batch::Batch(Store& store) : store_(store), outermost_(store.impl_->batches == 0) {
@@ -100,9 +124,13 @@ bool Store::canRedo() const { return nextGroup(*impl_, false).has_value(); }
 
 bool Store::undo() {
 	Impl& impl = *impl_;
-	const std::optional<std::int64_t> group = nextGroup(impl, true);
-	if(!group) return false;
-	const std::vector<GroupEntry> entries = groupEntries(impl, *group);
+	const std::optional<NextGroup> next = nextGroup(impl, true);
+	if(!next) return false;
+	if(next->state == JournalState::ChangedElsewhere) {
+		markGroup(impl, next->group, JournalState::Settled);
+		throw DataError("changed", "what was done last here was changed on another device since, so it stays");
+	}
+	const std::vector<GroupEntry> entries = groupEntries(impl, next->group);
 	std::set<std::string> touched;
 	sql::Transaction transaction(impl.db);
 	for(const GroupEntry& it : std::views::reverse(entries)) {
@@ -119,8 +147,7 @@ bool Store::undo() {
 		}
 		touched.insert(entry.collection);
 	}
-	const Prepared mark(impl, "UPDATE journal SET state = 1 WHERE grp = ?1");
-	mark->bind(1, *group).run();
+	markGroup(impl, next->group, JournalState::Undone);
 	transaction.commit();
 	for(const std::string& collection : touched) notify(collection);
 	return true;
@@ -128,9 +155,9 @@ bool Store::undo() {
 
 bool Store::redo() {
 	Impl& impl = *impl_;
-	const std::optional<std::int64_t> group = nextGroup(impl, false);
-	if(!group) return false;
-	const std::vector<GroupEntry> entries = groupEntries(impl, *group);
+	const std::optional<NextGroup> next = nextGroup(impl, false);
+	if(!next) return false;
+	const std::vector<GroupEntry> entries = groupEntries(impl, next->group);
 	std::set<std::string> touched;
 	sql::Transaction transaction(impl.db);
 	for(const GroupEntry& it : entries) {
@@ -147,16 +174,16 @@ bool Store::redo() {
 		}
 		touched.insert(entry.collection);
 	}
-	const Prepared mark(impl, "UPDATE journal SET state = 0 WHERE grp = ?1");
-	mark->bind(1, *group).run();
+	markGroup(impl, next->group, JournalState::Done);
 	transaction.commit();
 	for(const std::string& collection : touched) notify(collection);
 	return true;
 }
 
 std::vector<JournalEntry> Store::journal(std::size_t limit, const std::string& collection) const {
-	const Prepared read(*impl_, "SELECT seq, grp, time, author, action, collection, id, before, after, state FROM journal "
-	                      "WHERE (?1 = '' OR collection = ?1) ORDER BY seq DESC LIMIT ?2");
+	const Prepared read(*impl_,
+	                    "SELECT seq, grp, time, author, action, collection, id, before, after, state FROM journal "
+	                    "WHERE (?1 = '' OR collection = ?1) ORDER BY seq DESC LIMIT ?2");
 	read->bind(1, collection).bind(2, static_cast<std::int64_t>(std::min<std::size_t>(limit, Limits::journalEntries)));
 	std::vector<JournalEntry> entries;
 	while(read->step()) entries.push_back(entryOf(*read));

@@ -24,9 +24,16 @@ inline constexpr std::string_view deviceAuthor = "device";
 
 /// What the home accepts from a device, which it treats as anyone's. A device's own end stays well inside.
 struct HomeLimits {
-	static constexpr std::size_t messageBytes = std::size_t{8} << 20;  ///< One message, its parts joined.
-	static constexpr std::size_t stateChanges = 4096;                  ///< State places in one write.
-	static constexpr std::size_t recordChanges = 2048;                 ///< Records in one write.
+	static constexpr std::size_t messageBytes = std::size_t{8} << 20; ///< One message, its parts joined.
+	static constexpr std::size_t stateChanges = 512;                  ///< State places in one write.
+	static constexpr std::size_t recordChanges = 512;                 ///< Records in one write.
+	static constexpr double placesAtOnce = 8192.0;    ///< State places one write after the other: twice a backlog.
+	static constexpr double placesPerSecond = 1000.0; ///< State places on average.
+	static constexpr double recordsAtOnce = 8192.0;   ///< Records one write after the other.
+	static constexpr double recordsPerSecond = 500.0; ///< Records on average.
+	static constexpr std::size_t membersPassed = std::size_t{16} << 20; ///< membersAround() one write's places.
+	static constexpr double workAtOnce = 2.0;     ///< Seconds of work its writes give, one after the other.
+	static constexpr double workPerSecond = 0.25; ///< The same, on average: the rest is the person's at the home.
 	static constexpr std::size_t revisionBytes = std::size_t{4} << 20; ///< One change of the app.
 	static constexpr std::size_t heldMessages = 64; ///< Messages held while the home looks at another version.
 	static constexpr std::size_t heldBytes = std::size_t{16} << 20; ///< Their size in all.

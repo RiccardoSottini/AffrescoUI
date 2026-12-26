@@ -192,6 +192,7 @@ std::optional<bool> runDataStep(const Running& s) {
 	try {
 		result = write(s, *kind);
 	} catch(const data::DataError& error) {
+		if(error.code() == "changed") s.steps.engine().mirror.notify(error.what());
 		return refused(s, error.code(), error.what());
 	} catch(const DocumentError& error) {
 		if(!s.step.contains("onError")) throw; // a malformed step: reported with its place

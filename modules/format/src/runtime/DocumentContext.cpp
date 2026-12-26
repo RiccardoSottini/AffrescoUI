@@ -243,7 +243,10 @@ void DocumentContext::reviewChanged() {
 }
 
 // NOLINTNEXTLINE(bugprone-exception-escape): it only throws if memory runs out, which ends the program anyway
-void DocumentContext::noteWrite(std::string_view place) noexcept { engine_.mirror.wrote(place); }
+void DocumentContext::noteWrite(std::string_view place) noexcept {
+	engine_.mirror.wrote(place);
+	engine_.deviceWrites.wrote(place);
+}
 
 /* The work budget */
 

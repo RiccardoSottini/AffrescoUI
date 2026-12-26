@@ -3,6 +3,7 @@
 
 #include "Home.hpp"
 
+#include "DeviceWrites.hpp"
 #include "Mirror.hpp"
 
 #include "affresco/core/Log.hpp"
@@ -20,7 +21,9 @@ namespace {
 
 constexpr std::size_t pageRecords = 256;                ///< Records in one page.
 constexpr std::size_t pageBytes = std::size_t{1} << 20; ///< About its size: a page ends past this.
-constexpr std::size_t recordsLooked = 65536;            ///< Records whose files are looked for at first.
+
+constexpr std::size_t maxAgents = 16;    ///< Agents a device is told of.
+constexpr std::size_t maxAgentName = 64; ///< The longest name it is told.
 
 /// Whether a place meets any of a list.
 /// @param place The place.
@@ -48,6 +51,9 @@ void DeviceHome::State::follow() {
 		};
 	};
 	updates.emplace_back(&impl.runtime.onUpdated, impl.runtime.onUpdated.connect(later(&State::updated)));
+	updates.emplace_back(&impl.repository.onReviewChanged,
+	                     impl.repository.onReviewChanged.connect(later(&State::reviewChanged)));
+	agents = agentsHere();
 	decisions = impl.repository.onDecision.connect([self = weak_from_this()](const Decision& decision) {
 		if(const std::shared_ptr<State> state = self.lock()) state->decided(decision);
 	});
@@ -59,6 +65,25 @@ void DeviceHome::State::follow() {
 
 bool DeviceHome::State::elsewhere() const {
 	return impl.images.rendering() || impl.repository.previewing() || impl.repository.previewedCommit();
+}
+
+json DeviceHome::State::agentsHere() const {
+	json all = json::array();
+	json answering = json::array();
+	const json coordination = impl.repository.coordination();
+	for(const json& peer : member(coordination, "peers")) {
+		const std::string name = textOf(peer, "author").substr(0, maxAgentName);
+		if(all.size() < maxAgents) all.push_back(name);
+		if(answering.size() < maxAgents && (name == "agent" || name.starts_with("agent/"))) answering.push_back(name);
+	}
+	return answering.empty() ? all : answering;
+}
+
+void DeviceHome::State::reviewChanged() {
+	json now = agentsHere();
+	if(now == agents) return;
+	agents = std::move(now);
+	deliver();
 }
 
 void DeviceHome::State::updated() {
@@ -92,24 +117,36 @@ void DeviceHome::State::updated() {
 
 void DeviceHome::State::absorb(const std::string& author, const std::vector<std::string>* only) {
 	if(followDocument()) return; // every place was read again
-	const json& state = impl.repository.state();
-	std::vector<PlaceChange> changes;
 	bool begun = false;
-	for(const std::string& root : shared) {
-		if(only && !meetsAny(root, *only)) continue;
-		changes.clear();
-		addChanges(valueAt(values, root), valueAt(state, root), root, changes);
-		if(changes.empty()) continue;
-		if(!begun) log.begin();
-		begun = true;
-		for(const PlaceChange& change : changes) {
-			log.note(change.place, root, author);
-			put(values, change);
-			if(author.empty() && change.value) files.offer(*change.value); // a file a device names is never looked up
-		}
-	}
+	for(const std::string& root : shared)
+		if(!only || meetsAny(root, *only)) absorbPlace(author, root, root, begun);
 	if(!only) behind = false;
 	absorbRecords(author);
+}
+
+void DeviceHome::State::absorbPlaces(const std::string& author, const std::vector<std::string>& places) {
+	bool begun = false;
+	for(const std::string& place : places)
+		for(const std::string& root : shared)
+			if(isWithin(place, root)) absorbPlace(author, place, root, begun);
+	absorbRecords(author);
+}
+
+void DeviceHome::State::absorbPlace(const std::string& author, const std::string& place, const std::string& root,
+                                    bool& begun) {
+	std::vector<PlaceChange> changes;
+	addChanges(valueAt(values, place), valueAt(impl.repository.state(), place), place, changes);
+	if(changes.empty()) return;
+	if(!begun) log.begin();
+	begun = true;
+	const bool own = author.empty() && !impl.runtime.deviceWrites().ledTo();
+	for(const PlaceChange& change : changes) {
+		log.note(change.place, root, author);
+		put(values, change);
+		if(!change.value) continue;
+		if(own) files.offer(*change.value);
+		else if(!author.empty()) files.exclude(*change.value);
+	}
 }
 
 void DeviceHome::State::absorbRecords(const std::string& author) {
@@ -120,30 +157,17 @@ void DeviceHome::State::absorbRecords(const std::string& author) {
 	recordsAt = records.changes();
 	readFrom = &records;
 	log.begin();
-	if(!same) offerRecords();
 	if(!written) { // another store, or more than it remembers one by one
 		for(const auto& [name, model] : records.models()) log.noteAll(name);
 		return;
 	}
+	const bool own = author.empty() && !impl.runtime.deviceWrites().ledTo();
 	for(const data::WrittenRecord& record : *written) {
 		log.note({record.collection, record.id}, author);
-		if(!author.empty()) continue;
-		if(const auto now = records.get(record.collection, record.id)) files.offer(now->fields);
-	}
-}
-
-void DeviceHome::State::offerRecords() {
-	const data::Store& records = impl.runtime.mirror().records();
-	std::size_t looked = 0;
-	for(const auto& [name, model] : records.models()) {
-		std::int64_t after = 0;
-		for(bool more = true; more && looked < recordsLooked;) {
-			const std::vector<data::PlacedRecord> page = records.placedAfter(name, after, pageRecords);
-			for(const data::PlacedRecord& record : page) files.offer(record.record.fields);
-			more = page.size() == pageRecords;
-			looked += page.size();
-			if(more) after = page.back().sequence;
-		}
+		if(!own && author.empty()) continue;
+		const auto now = records.get(record.collection, record.id);
+		if(now && own) files.offer(now->fields);
+		else if(now) files.exclude(now->fields);
 	}
 }
 
@@ -152,17 +176,19 @@ bool DeviceHome::State::followDocument() {
 	if(now == head) return false;
 	head = std::move(now);
 	const json& document = impl.repository.document();
-	files.offerDocument(document, member(impl.repository.sourceDocument(), "program"));
+	readRules(document);
+	if(limited)
+		files.offerDocument(
+		    impl.repository.readableOf(document, deviceAuthor),
+		    member(impl.repository.readableOf(impl.repository.sourceDocument(), deviceAuthor), "program"));
+	else files.offerDocument(document, member(impl.repository.sourceDocument(), "program"));
 	std::vector<std::string> places = format::sharedPlaces(document);
 	if(following && places == shared) return false;
 	following = true;
 	shared = std::move(places);
 	values = json::object();
 	for(const std::string& root : shared)
-		if(const json* value = valueAt(impl.repository.state(), root)) {
-			put(values, {root, *value});
-			files.offer(*value);
-		}
+		if(const json* value = valueAt(impl.repository.state(), root)) put(values, {root, *value});
 	sharedSince = log.begin();
 	behind = false;
 	for(const std::shared_ptr<Device>& device : list) device->head.clear();
@@ -202,20 +228,19 @@ void DeviceHome::State::send(Device& device, const json& message) {
 }
 
 void DeviceHome::State::sendSnapshot(Device& device) {
-	json document = impl.repository.committedView();
-	json state = json::object();
-	if(const auto found = document.find("state"); found != document.end()) {
-		state = std::move(*found);
-		document.erase(found);
-	}
+	json document = impl.repository.readableOf(impl.repository.committedView(), deviceAuthor);
+	document.erase("state");
+	json state = readableState(std::exchange(device.visitor->begun, true) ? laterState() : firstState());
 	device.head = head;
 	device.known = device.pagedAt = log.latest();
 	device.opening = true;
 	device.answers = json::array();
 	device.again.clear();
+	device.againPlaces.clear();
 	device.pages.clear();
 	const data::Store& records = impl.runtime.mirror().records();
-	for(const auto& [name, model] : records.models()) device.pages.push_back({name, 0});
+	for(const auto& [name, model] : records.models())
+		if(!hides(name)) device.pages.push_back({name, 0});
 	const json message = {{"type", "snapshot"},
 	                      {"protocol", protocolVersion},
 	                      {"home", token},
@@ -224,9 +249,12 @@ void DeviceHome::State::sendSnapshot(Device& device) {
 	                      {"app", impl.app ? impl.app->name : std::string()},
 	                      {"locale", impl.runtime.mirror().locale()},
 	                      {"document", std::move(document)},
-	                      {"authors", impl.repository.programAuthors()},
+	                      {"authors", authorsFor()},
+	                      {"limited", limited},
 	                      {"state", std::move(state)},
+	                      {"agents", agents},
 	                      {"files", files.listed(0)}};
+	device.agents = agents;
 	device.files = files.count();
 	send(device, message);
 }
@@ -251,10 +279,13 @@ void DeviceHome::State::sendPage(Device& device) {
 	send(device, message);
 }
 
+bool DeviceHome::State::upToDate(const Device& device) const {
+	return device.known == log.latest() && device.head == head && device.files == files.count() &&
+	       device.agents == agents && device.answers.empty() && device.again.empty() && device.againPlaces.empty();
+}
+
 json DeviceHome::State::changesFor(Device& device) {
-	if(device.known == log.latest() && device.head == head && device.files == files.count() && device.answers.empty() &&
-	   device.again.empty())
-		return nullptr;
+	if(upToDate(device)) return nullptr;
 	json message = {{"type", "changes"}};
 	if(device.head != head) {
 		message["commit"] = commitFor(device);
@@ -266,12 +297,15 @@ json DeviceHome::State::changesFor(Device& device) {
 		device.head = head;
 	}
 	if(files.count() > device.files) message["files"] = files.listed(std::exchange(device.files, files.count()));
+	if(device.agents != agents) message["agents"] = device.agents = agents;
 	if(json state = stateFor(device); !state.empty()) message["state"] = std::move(state);
 	if(json records = recordsFor(device); !records.empty()) message["records"] = std::move(records);
 	if(!device.answers.empty()) message["answers"] = std::exchange(device.answers, json::array());
-	for(const std::string& collection : log.collectionsSince(device.pagedAt)) device.pages.push_back({collection, 0});
+	for(const std::string& collection : log.collectionsSince(device.pagedAt))
+		if(!hides(collection)) device.pages.push_back({collection, 0});
 	device.pagedAt = log.latest();
 	device.again.clear();
+	device.againPlaces.clear();
 	const bool told = message.size() > 1U;
 	device.known = log.latest();
 	if(!told) return nullptr;
@@ -280,30 +314,40 @@ json DeviceHome::State::changesFor(Device& device) {
 }
 
 json DeviceHome::State::stateFor(const Device& device) const {
+	std::set<std::string, std::less<>> lacking = device.againPlaces;
+	for(std::string& place : log.placesSince(device.known, device.author)) lacking.insert(std::move(place));
+	if(lacking.empty()) return json::array();
+	const json readable = limited ? readableState(values) : json();
 	std::vector<PlaceChange> places;
-	for(const std::string& place : log.placesSince(device.known, device.author)) {
-		const json* value = valueAt(values, place);
+	for(const std::string& place : outermost(lacking)) {
+		const json* value = valueAt(limited ? readable : values, place);
+		if(!value && hidesPlace(place)) continue;
 		places.push_back({place, value ? std::optional(*value) : std::nullopt});
 	}
 	return toMessage(places);
 }
 
+json DeviceHome::State::authorsFor() const {
+	json authors = impl.repository.programAuthors();
+	if(!limited) return authors;
+	return impl.repository.readableOf({{"program", std::move(authors)}}, deviceAuthor).value("program", json::object());
+}
+
 json DeviceHome::State::commitFor(const Device& device) const {
 	const vcs::Repository& repository = impl.repository;
 	try {
-		json own = json::array(); // what the versions between wrote to the places each device keeps to itself
-		for(const json& operation : repository.stateOperations(device.head, head)) {
-			const std::string place = textOf(operation, "path").substr(std::string_view("/state").size());
-			const std::string from = textOf(operation, "from");
-			if(!place.empty() && !meetsAny(place, shared) && from.empty()) own.push_back(operation);
-		}
+		json own = json::array(); // the keys the versions between added that each device keeps to itself
+		for(const json& operation : repository.stateOperations(device.head, head))
+			if(const auto added = ownAddition(operation))
+				own.push_back({{"op", "add"}, {"path", "/state" + added->place}, {"value", operation["value"]}});
 		const CommitInfo commit = repository.head();
 		return {{"head", head},
-		        {"patch", repository.diff(device.head, head)},
+		        {"patch", limited ? repository.readableDiff(device.head, head, deviceAuthor)
+		                          : repository.diff(device.head, head)},
 		        {"own", std::move(own)},
-		        {"authors", repository.programAuthors()},
+		        {"authors", authorsFor()},
 		        {"author", commit.author},
-		        {"message", commit.message}};
+		        {"message", limited ? "The app changed" : commit.message}}; // which may tell what a rule keeps
 	} catch(const std::exception& error) {
 		affresco::log(LogLevel::Info, std::string("AffrescoUI devices: a device gets the whole app: ") + error.what());
 		return nullptr;
@@ -315,9 +359,15 @@ json DeviceHome::State::recordsFor(const Device& device) const {
 	std::set<RecordKey> keys = device.again;
 	for(RecordKey& key : log.recordsSince(device.known)) keys.insert(std::move(key));
 	json groups = json::array();
+	std::string hidden;
 	for(const auto& [collection, id] : keys) { // in order, so each collection's come together
-		if(groups.empty() || groups.back()["collection"] != collection)
-			groups.push_back({{"collection", collection}, {"put", json::array()}, {"gone", json::array()}});
+		const bool begins = groups.empty() || groups.back()["collection"] != collection;
+		if(collection == hidden) continue;
+		if(begins && (hides(collection) || !records.models().contains(collection))) {
+			hidden = collection;
+			continue;
+		}
+		if(begins) groups.push_back({{"collection", collection}, {"put", json::array()}, {"gone", json::array()}});
 		if(const auto record = records.placed(collection, id)) groups.back()["put"].push_back(toMessage(*record));
 		else groups.back()["gone"].push_back(id);
 	}
