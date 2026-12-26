@@ -13,8 +13,13 @@
 #include <cstddef>
 #include <exception>
 #include <optional>
+#include <string>
 #include <system_error>
 #include <utility>
+
+#ifdef AFFRESCOUI_TEST_DEVICES
+#include <iostream>
+#endif
 
 namespace host {
 
@@ -227,6 +232,10 @@ struct Devices::State {
 	affresco::Connection changes = 0;   ///< On the share.
 	std::weak_ptr<State> self{};        ///< Itself, for what may run after it.
 	bool posted = false;                ///< Whether a refresh waits to run (refreshSoon()).
+#ifdef AFFRESCOUI_TEST_DEVICES
+	bool telling = false; ///< See openForTest().
+	std::string told{};   ///< The last address told.
+#endif
 
 	/// Holds what it is given.
 	/// @param app The application.
@@ -264,6 +273,9 @@ struct Devices::State {
 
 	/// Shows the panel and the mark what is shared now, and keeps the time left moving while there is a code.
 	void refresh() {
+#ifdef AFFRESCOUI_TEST_DEVICES
+		if(telling) tell();
+#endif
 		showMark();
 		if(window == nullptr) return;
 		screen->runAction("devices.show", window->root(),
@@ -276,6 +288,18 @@ struct Devices::State {
 			state->refresh();
 		});
 	}
+
+#ifdef AFFRESCOUI_TEST_DEVICES
+	/// Says a new code's address on the terminal, and asks for another once one was used, so a test can open several
+	/// devices.
+	void tell() {
+		const json status = share.status();
+		if(status["state"] == "used") return share.open(); // which comes back here
+		if(status["state"] != "code" || status["address"] == told) return;
+		told = status["address"].get<std::string>();
+		std::cerr << "affrescoui_launcher: for the test, " << told << '\n';
+	}
+#endif
 
 	/// Runs refresh() once the loop turns: what is shared may change inside a call of the panel's own screen.
 	void refreshSoon() {
@@ -355,6 +379,13 @@ Devices::~Devices() {
 }
 
 void Devices::open() { state_->open(); }
+
+#ifdef AFFRESCOUI_TEST_DEVICES
+void Devices::openForTest() {
+	state_->telling = true;
+	state_->open();
+}
+#endif
 
 affresco::Screen* Devices::panel() const noexcept { return state_->screen ? &*state_->screen : nullptr; }
 

@@ -91,8 +91,9 @@ private:
 	void openTools(const Opened& opened, const Options& options, PortalCount& portalCount);
 #ifndef __EMSCRIPTEN__
 	/// Offers "Open on your phone" (Devices.hpp) on an app, never on the Launcher nor in a hidden or a screenshot run.
-	/// Nothing listens until the person opens its panel. For tests only, a hidden run with AFFRESCOUI_DEVICES_TEST set
-	/// opens the panel by itself, listening on 127.0.0.1 alone, and says the code's address on the terminal.
+	/// Nothing listens until the person opens its panel. In a build for tests (the CMake option
+	/// AFFRESCOUI_TEST_DEVICES), a hidden run with AFFRESCOUI_DEVICES_TEST set opens the panel by itself, listening on
+	/// 127.0.0.1 alone, and says each code's address on the terminal.
 	/// @param opened The app.
 	/// @param options The command line.
 	void offerDevices(const Opened& opened, const Options& options);
