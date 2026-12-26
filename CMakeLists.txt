@@ -218,6 +218,10 @@ if(AFFRESCOUI_BUILD_EXAMPLES)
 			"SHELL:-Wl,-sectcreate,__TEXT,__info_plist,\"${CMAKE_CURRENT_BINARY_DIR}/affrescoui_launcher.plist\"")
 		set_property(TARGET affrescoui_launcher APPEND PROPERTY LINK_DEPENDS
 			"${CMAKE_CURRENT_BINARY_DIR}/affrescoui_launcher.plist")
+		# Signed with no identity, as the linker's own signature leaves the plist out: macOS then knows the program by
+		# the plist's identifier. A distributed program is signed again, with an identity
+		add_custom_command(TARGET affrescoui_launcher POST_BUILD
+			COMMAND codesign --force --sign - "$<TARGET_FILE:affrescoui_launcher>" VERBATIM)
 	endif()
 	# GPU surfaces: native OpenGL drawing in "surface" nodes, a shader, a cube and a blur (tests/render/surfaces)
 	add_executable(affrescoui_surfaces tests/render/surfaces/main.cpp tests/render/surfaces/Surfaces.cpp)
