@@ -146,7 +146,7 @@ TEST_CASE("devices, hostile: only shared places, with values that fit") {
 	CHECK(attack.home.state()["count"] == 3);
 	const json before = attack.home.state();
 	for(const json& changes : json::parse(R"json([
-	        [["/private", "yours"]], [["/new", 1]], [["", {}]], [["/count/x", 1]], [["/count", "many"]], [["/items/3"]],
+	        [["/private", "yours"]], [["/new", 1]], [["", {}]], [["/count/x", 1]], [["/count", "many"]], [["/items/3"]], [["/count"]],
 	        [["/count", 4], ["/private", 1]], [["/items/7", "far"]], [["/countless", 1]], [["/items/-", 1]]
 	    ])json")) {
 		CAPTURE(changes.dump());
@@ -159,6 +159,28 @@ TEST_CASE("devices, hostile: only shared places, with values that fit") {
 	for(int i = 0; i < 95; ++i) deep = json::array({deep});
 	CHECK(attack.write(change("/deep/a/b/c", deep)) != "taken");
 	CHECK(attack.home.state() == before);
+}
+
+TEST_CASE("devices, hostile: of what changed meanwhile only the rest is taken, and it must still fit") {
+	json document = app();
+	document["state"]["pair"] = {{"low", 1}, {"high", 2}};
+	document["stateTypes"]["pair"] = json::parse(R"({"type": "object", "required": ["low", "high"]})");
+	document["persist"].push_back("state.pair");
+	document["actions"]["clear"] = json::parse(R"([{ "set": "state.items", "to": [] }])");
+	Attack attack(document);
+	attack.say({{"type", "got"}, {"count", attack.heard->all.size()}});
+	attack.home.run("clear");
+	attack.say({{"type", "got"}, {"count", attack.heard->all.size()}});
+	attack.say({{"type", "write"},
+	            {"n", 1},
+	            {"base", attack.heard->all[0]["seq"]},
+	            {"state", json::parse(R"([["/items/0", "b"], ["/count", 5]])")}});
+	attack.say({{"type", "got"}, {"count", attack.heard->all.size()}});
+	CHECK(attack.heard->all.back()["answers"][0]["lost"]["state"] == json::array({"/items/0"}));
+	CHECK(attack.home.state()["items"].empty());
+	CHECK(attack.home.state()["count"] == 5);
+	CHECK(attack.write(json::array({json::array({"/pair/low"})})) != "taken");
+	CHECK(attack.home.state()["pair"]["low"] == 1);
 }
 
 TEST_CASE("devices, hostile: records only as the models let anyone write them") {

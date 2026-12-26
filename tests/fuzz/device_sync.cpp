@@ -58,9 +58,13 @@ public:
 /// @param screen The home's screen.
 void check(const affresco::Screen& screen) {
 	const json state = json::parse(screen.stateJson());
-	if(state.value("private", "") != "mine" || state.size() != 4)
-		affresco::fuzz::broken("a device writes shared places only");
-	if(!state["count"].is_number_integer() || state["count"] < 0)
+	for(const auto& [key, value] : state.items()) {
+		static_cast<void>(value);
+		if(key != "items" && key != "count" && key != "settings" && key != "private")
+			affresco::fuzz::broken("a device adds nothing the app doesn't share");
+	}
+	if(state.value("private", "") != "mine") affresco::fuzz::broken("a device writes shared places only");
+	if(!state.contains("count") || !state["count"].is_number_integer() || state["count"] < 0)
 		affresco::fuzz::broken("what a device writes fits its type");
 	if(screen.revision() != 0) affresco::fuzz::broken("a device lands no version");
 	for(const affresco::ProposalInfo& proposal : screen.proposals())
@@ -84,8 +88,8 @@ extern "C" int LLVMFuzzerInitialize(int*, char***) {
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
 	std::string_view rest = affresco::fuzz::text(data, size);
 	const affresco::detail::ManualClock clock;
-	affresco::Screen screen = affresco::Screen::fromString(document);
 	const std::unique_ptr<affresco::Window> window = affresco::detail::createHeadlessWindow(200, 200, clock);
+	affresco::Screen screen = affresco::Screen::fromString(document); // ends before its window
 	screen.build(*window);
 	window->render();
 	static_cast<void>(screen.submitRevision(

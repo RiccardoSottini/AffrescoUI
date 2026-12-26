@@ -187,8 +187,11 @@ void DeviceHome::State::write(Device& device, const json& message) {
 	absorb({}, &tops); // what happened here first came first
 	for(const json& record : records) device.again.insert({textOf(record, "collection"), textOf(record, "id")});
 	std::optional<std::string> refused = refusal(device, *places, base);
-	if(!refused)
+	if(!refused) {
 		if(json lost = takeOutChanged(device, *places, records, base); !lost.empty()) answer["lost"] = std::move(lost);
+		refused = stateProblem(*places);
+	}
+	if(!refused) refused = excess(device, *places);
 	if(!refused) refused = writeRecords(records);
 	if(refused) {
 		answer["refused"] = *refused;
@@ -202,18 +205,21 @@ void DeviceHome::State::write(Device& device, const json& message) {
 	deliver();
 }
 
-std::optional<std::string> DeviceHome::State::refusal(Device& device, const std::vector<PlaceChange>& places,
-                                                      std::uint64_t base) {
+std::optional<std::string> DeviceHome::State::refusal(const Device& device, const std::vector<PlaceChange>& places,
+                                                      std::uint64_t base) const {
 	if(base < sharedSince || device.head.empty()) return ""; // it is about to get the app again
-	const json& state = impl.repository.state();
 	for(const PlaceChange& change : places)
 		if(std::ranges::none_of(shared, [&](const std::string& root) { return isWithin(change.place, root); }))
 			return "that part of the app isn't shared between devices";
-	if(auto problem = stateProblem(places)) return problem;
+	return std::nullopt;
+}
+
+std::optional<std::string> DeviceHome::State::excess(Device& device, const std::vector<PlaceChange>& places) const {
 	for(const PlaceChange& change : places)
 		if(change.value) device.written += format::approximateBytes(*change.value, format::maxStateBytes);
 	if(device.written < measured) return std::nullopt;
-	if(format::approximateBytes(state, format::maxStateBytes) + device.written > format::maxStateBytes)
+	if(format::approximateBytes(impl.repository.state(), format::maxStateBytes) + device.written >
+	   format::maxStateBytes)
 		return "the app holds as much as it can";
 	device.written = 0;
 	return std::nullopt;
@@ -249,6 +255,8 @@ std::optional<std::string> DeviceHome::State::stateProblem(const std::vector<Pla
 		if(!put(after, change)) return "that part of the app isn't there any more";
 	}
 	const json& types = member(impl.repository.document(), "stateTypes");
+	for(const std::string& top : topPlaces(places))
+		if(!valueAt(after, top) && valueAt(types, top)) return "a part of the app that is always there can't be removed";
 	for(const auto& [key, value] : after.items())
 		if(const json& type = member(types, key.c_str()); !type.is_null())
 			if(const auto mismatch = format::typeMismatch(value, type, "state." + key))

@@ -160,8 +160,14 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	/// @param places Its changes of the state.
 	/// @param base The latest change it knew of.
 	/// @return The reason, for a person ("" when the app it changed was replaced meanwhile); std::nullopt if they can.
-	[[nodiscard]] std::optional<std::string> refusal(Device& device, const std::vector<devices::PlaceChange>& places,
-	                                                 std::uint64_t base);
+	[[nodiscard]] std::optional<std::string>
+	refusal(const Device& device, const std::vector<devices::PlaceChange>& places, std::uint64_t base) const;
+	/// Why a device's changes would make the state too large, measured once in a while.
+	/// @param device The device; what it wrote since is counted.
+	/// @param places Its changes.
+	/// @return The reason, for a person; std::nullopt if they don't.
+	[[nodiscard]] std::optional<std::string> excess(Device& device,
+	                                                const std::vector<devices::PlaceChange>& places) const;
 	/// Takes out of a device's changes those of what someone else changed meanwhile: what is here is kept.
 	/// @param device The device.
 	/// @param places Its changes of the state; those are taken out.

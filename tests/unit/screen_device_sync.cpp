@@ -373,6 +373,55 @@ TEST_CASE("devices: a change on its way when the link breaks is made once") {
 	CHECK(phone.notices.empty());
 }
 
+TEST_CASE("devices: a device that connects again under its id takes the place of its old link") {
+	Home home(board());
+	Device phone(home);
+	settle(home, phone);
+
+	// The device link's order: the old channel says it closed, then the new one comes, in the same turn of the loop
+	phone.run("add", {{"title", "c"}});
+	const std::shared_ptr<Wire> before = phone.link.toDevice;
+	phone.link.device->onClosed();
+	phone.link.home->onClosed();
+	CHECK(home.gone == std::vector<std::string>{"phone"});
+	CHECK(home.devices->devices().empty());
+	phone.mirror->reconnect(phone.join(home));
+	const std::size_t said = before->all.size();
+	CHECK(home.devices->devices() == std::vector<std::string>{"phone"});
+	settle(home, phone);
+	home.run("theme", {{"theme", "dark"}});
+	settle(home, phone);
+	CHECK(home.state()["items"].size() == 3);
+	CHECK(phone.state()["settings"]["theme"] == "dark");
+	checkSame(home, phone);
+	CHECK(before->all.size() == said); // the old link hears nothing more
+	CHECK(phone.opened == 1);
+	CHECK(home.gone.size() == 1);
+
+	phone.mirror->reconnect(phone.join(home)); // the new one comes while the old one still looks open
+	CHECK(home.devices->devices() == std::vector<std::string>{"phone"});
+	CHECK(home.gone.size() == 1); // it didn't leave
+	phone.run("count");
+	settle(home, phone);
+	CHECK(home.state()["count"] == 1);
+	checkSame(home, phone);
+
+	// A host that adds it again as soon as it hears it left, from inside the old channel's own signal
+	std::unique_ptr<affresco::Channel> again;
+	End* const old = phone.link.home;
+	const auto adding = home.devices->onGone.connect([&](const std::string&) { again = phone.join(home); });
+	old->onClosed();
+	home.devices->onGone.disconnect(adding);
+	REQUIRE(again != nullptr);
+	phone.mirror->reconnect(std::move(again));
+	settle(home, phone);
+	phone.run("count");
+	settle(home, phone);
+	CHECK(home.state()["count"] == 2);
+	CHECK(home.devices->devices().size() == 1);
+	checkSame(home, phone);
+}
+
 TEST_CASE("devices: a home started again gives a device the app again") {
 	auto home = std::make_unique<Home>(board());
 	Device phone(*home);
