@@ -40,6 +40,7 @@
 			"permissions.says": "{name} says: “{why}”",
 			"permissions.audio": "Play sound",
 			"permissions.assistant": "Ask the assistant you set up in Settings",
+			"permissions.microphone": "Use the microphone while its button is on, to write what you say",
 			"permissions.files": "Open and save files you choose",
 			"permissions.windows": "Open more windows",
 			"permissions.channels": "Talk to programs connected to this app"
@@ -57,6 +58,7 @@
 			"permissions.says": "{name} dice: «{why}»",
 			"permissions.audio": "Reproducir sonido",
 			"permissions.assistant": "Preguntar al asistente que configuraste en Ajustes",
+			"permissions.microphone": "Usar el micrófono mientras su botón está activado, para escribir lo que dices",
 			"permissions.files": "Abrir y guardar archivos que elijas",
 			"permissions.windows": "Abrir más ventanas",
 			"permissions.channels": "Hablar con programas conectados a esta app"
@@ -74,6 +76,7 @@
 			"permissions.says": "{name} dit : « {why} »",
 			"permissions.audio": "Jouer du son",
 			"permissions.assistant": "Interroger l'assistant configuré dans les Réglages",
+			"permissions.microphone": "Utiliser le micro tant que son bouton est activé, pour écrire ce que vous dites",
 			"permissions.files": "Ouvrir et enregistrer des fichiers que vous choisissez",
 			"permissions.windows": "Ouvrir d'autres fenêtres",
 			"permissions.channels": "Communiquer avec les programmes connectés à cette app"

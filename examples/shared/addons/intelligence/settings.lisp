@@ -46,6 +46,7 @@
    :keyShown true
    :modelsError ""
    :modelsLoaded false
+   :voice {:native false :system false :baseUrl "" :model "" :testing false :test nil :notice ""}
    :data {:current {:provider "" :model ""}
           :keyStore "Keychain"
           :persistent true
@@ -242,7 +243,8 @@ first provider: then its own first is chosen, as the form shows it."
   (call "intelligence.providers"
         :into "state.intelligence.data"
         :then intelligence-loaded
-        :onError intelligence-ignored))
+        :onError intelligence-ignored)
+  (call "intelligence.speech" :then intelligence-voice-loaded :onError intelligence-ignored))
 
 (defn intelligence-pick "Chooses a provider, its key field emptied." [id]
   (intelligence-choose id)
@@ -297,6 +299,44 @@ first provider: then its own first is chosen, as the form shows it."
 (defn intelligence-get-key "Opens the provider's page for a key, or how to install it." []
   (call "intelligence.openKeyHelp" :with {:provider state.intelligence.selected} :onError intelligence-ignored))
 
+;; The voice: a speech-to-text server on this computer, for the microphone in every app's assistant
+
+(defn intelligence-voice-loaded "The host's server for the voice came, perhaps none: its form shows." [result]
+  (set "state.intelligence.voice.native" true)
+  (set "state.intelligence.voice.system" (:system result))
+  (set "state.intelligence.voice.baseUrl" (:baseUrl result))
+  (set "state.intelligence.voice.model" (:model result)))
+
+(defn intelligence-voice-saved "Says the server is kept, or that none is used." [result]
+  (intelligence-voice-loaded result)
+  (set "state.intelligence.voice.notice" (t (if (= (:baseUrl result) "") "intelligence.voice.removed" "intelligence.voice.saved"))))
+
+(defn intelligence-voice-failed "Says what the host said went wrong." [error]
+  (set "state.intelligence.voice.test" {:ok false :message error}))
+
+(defn intelligence-voice-form "The server as the form shows it, for the host." []
+  {:baseUrl state.intelligence.voice.baseUrl :model state.intelligence.voice.model})
+
+(defn intelligence-voice-quiet "Takes away what the last action on the server said." []
+  (set "state.intelligence.voice.test" nil)
+  (set "state.intelligence.voice.notice" ""))
+
+(defn intelligence-voice-save "Keeps the server every app's microphone uses, or none for an empty address." []
+  (intelligence-voice-quiet)
+  (call "intelligence.saveSpeech"
+        :with (intelligence-voice-form)
+        :then intelligence-voice-saved
+        :onError intelligence-voice-failed))
+
+(defn intelligence-voice-check "Sends the server the form shows, saved or not, a moment of silence, to see that it answers." []
+  (intelligence-voice-quiet)
+  (call "intelligence.testSpeech"
+        :with (intelligence-voice-form)
+        :into "state.intelligence.voice.test"
+        :loading "state.intelligence.voice.testing"
+        :timeout 40000
+        :onError intelligence-voice-failed))
+
 (defpart settings "The settings' actions, each a function, by the names buttons and apps run."
   :actions {:intelligence.load [{:lisp intelligence-load}]
             :intelligence.pick [{:lisp intelligence-pick}]
@@ -308,7 +348,9 @@ first provider: then its own first is chosen, as the form shows it."
             :intelligence.check [{:lisp intelligence-check}]
             :intelligence.removeKey [{:lisp intelligence-remove-key}]
             :intelligence.getKey [{:lisp intelligence-get-key}]
-            :intelligence.resetKey [{:lisp intelligence-reset-key}]})
+            :intelligence.resetKey [{:lisp intelligence-reset-key}]
+            :intelligence.saveVoice [{:lisp intelligence-voice-save}]
+            :intelligence.checkVoice [{:lisp intelligence-voice-check}]})
 
 ;;; Views
 
@@ -667,7 +709,86 @@ first provider: then its own first is chosen, as the form shows it."
                   (some? state.intelligence.test) state.intelligence.test.message
                   :else state.intelligence.notice)))
 
-(defview intelligence-column "The settings' column: the providers, then the form." []
+(defview intelligence-voice-field
+  "A field of the voice's form: an address or a model, `bound` to its place in the state; Enter saves."
+  [id bound label placeholder]
+  `(textarea :id ~id
+     :height 32
+     :padding 8
+     :radius 6
+     :anchors {:left 14 :right 14}
+     :borderWidth 1
+     :color @intelligence.raised
+     :borderColor @intelligence.border
+     :focused {:borderColor @intelligence.accent}
+     :textColor @intelligence.text
+     :bind ~bound
+     :maxLength 512
+     :label ~label
+     :placeholder ~placeholder
+     :placeholderColor @intelligence.dim
+     :onSubmit intelligence-voice-save))
+
+(defview intelligence-voice-label "The name of a field of the voice's form, above it." [id text]
+  `(label :id ~id :height 18 :anchors {:left 14 :right 14} :textColor @intelligence.text :text ~text))
+
+(defview intelligence-voice
+  "What writes down what the person says to an assistant: the system itself, or a server on this computer they set.
+Shown only by a host that has the calls."
+  []
+  `(column#intelligenceVoice :when ~state.intelligence.voice.native
+     :gap 10
+     :fitContent height
+     :color @intelligence.surface
+     :radius 8
+     :borderWidth 1
+     :borderColor @intelligence.border
+     (label#intelligenceVoiceTitle :height 40
+       :anchors {:left 14 :right 14}
+       :align "start center"
+       :role heading
+       :textColor @intelligence.text
+       :runs [{:text ~(t "intelligence.voice") :bold true :size 16}])
+     (label#intelligenceVoiceIntro :wrap true
+       :height 60
+       :anchors {:left 14 :right 14}
+       :textColor @intelligence.dim
+       :text ~(str (t "intelligence.voice.intro")
+                   " "
+                   (t (if state.intelligence.voice.system "intelligence.voice.system" "intelligence.voice.needed"))))
+     ~(intelligence-voice-label "intelligenceVoiceUrlLabel" (t "intelligence.voice.url"))
+     ~(intelligence-voice-field "intelligenceVoiceUrl"
+                                "state.intelligence.voice.baseUrl"
+                                (t "intelligence.voice.url")
+                                "http://127.0.0.1:8080/v1")
+     (label#intelligenceVoiceHelp :wrap true
+       :height 20
+       :anchors {:left 14 :right 14}
+       :textColor @intelligence.dim
+       :text ~(t "intelligence.voice.help"))
+     ~(intelligence-voice-label "intelligenceVoiceModelLabel" (t "intelligence.voice.model"))
+     ~(intelligence-voice-field "intelligenceVoiceModel"
+                                "state.intelligence.voice.model"
+                                (t "intelligence.voice.model")
+                                "whisper-1")
+     (row#intelligenceVoiceActions :height 32 :gap 8 :anchors {:left 14 :right 14}
+       (node#intelligenceVoiceSave :use intelligenceButton
+         :with {:text ~(t "intelligence.voice.save") :run intelligence.saveVoice :primary true})
+       (node#intelligenceVoiceTest :use intelligenceButton
+         :with {:text ~(t (if state.intelligence.voice.testing "intelligence.testing" "intelligence.voice.test"))
+                :run intelligence.checkVoice
+                :enabled ~(and (not= state.intelligence.voice.baseUrl "") (not state.intelligence.voice.testing))}))
+     (label#intelligenceVoiceFeedback :role status
+       :live polite
+       :wrap true
+       :height 40
+       :anchors {:left 14 :right 14}
+       :textColor ~(if (and (some? state.intelligence.voice.test) (not state.intelligence.voice.test.ok))
+                       "@intelligence.danger"
+                       "@intelligence.success")
+       :text ~(or-else state.intelligence.voice.test.message state.intelligence.voice.notice))))
+
+(defview intelligence-column "The settings' column: the providers, the form, then the voice." []
   `(column#intelligenceColumn :gap 14
      :alignItems stretch
      :fitContent height
@@ -699,4 +820,5 @@ first provider: then its own first is chosen, as the form shows it."
        ~(repeat [provider iData.providers :index p]
          (intelligence-provider provider p)))
      ~(intelligence-form)
+     ~(intelligence-voice)
      (node#panel-intelligence-column :height 24 :color transparent)))

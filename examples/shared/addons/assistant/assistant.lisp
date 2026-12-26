@@ -32,7 +32,8 @@
            :assistant.warningBackground {:light "#fff8c5" :dark "#3b2e0a"}}
   :keys {"mod+shift+a" assistant.toggle
          "mod+alt+a" assistant.point
-         "mod+alt+d" assistant.draw}
+         "mod+alt+d" assistant.draw
+         "mod+alt+v" assistant.listen}
   :strings {:default en})
 
 (defstate assistant
@@ -490,7 +491,8 @@ grew from it, then goes, and the launcher takes the focus. With reduced motion i
       (assistant-hide)
       (do (set "state.assistant.closing" true)
           (animate "state.assistant.anim" :to 0 :ms 120 :easing "in")
-          (after 120 assistant-closed)))))
+          (after 120 assistant-closed)))
+    (assistant-hush "stop")))
 
 (defn assistant-closed "Once the panel's picture has shrunk: it goes, unless the panel was opened again meanwhile." []
   (when state.assistant.closing
@@ -512,9 +514,11 @@ grew from it, then goes, and the launcher takes the focus. With reduced motion i
 
 (defn assistant-escape
   "Escape: from the review history or the past conversations, back to the conversation; from the conversation, closes
-the panel."
+the panel. While the last words said are awaited, it gives them up."
   []
-  (if (or state.assistant.reviews state.assistant.history) (assistant-show-conversation) (assistant-close)))
+  (cond (= (:state (assistant-listening)) "finishing") (listen "cancel")
+        (or state.assistant.reviews state.assistant.history) (assistant-show-conversation)
+        :else (assistant-close)))
 
 (defn assistant-trim "Keeps the last 200 messages." []
   (when (> (count state.assistant.messages) 200)
@@ -623,7 +627,8 @@ join the next message's first, four at most, so the request carries them."
 
 (defn assistant-ask-draft "Asks what the person wrote, whatever it reads as, and empties the field." []
   (assistant-ask (str/trim state.assistant.draft))
-  (set "state.assistant.draft" ""))
+  (set "state.assistant.draft" "")
+  (assistant-hush "cancel"))
 
 (defn assistant-evaluate
   "Evaluates the draft as the person's: shown in the conversation as code, then run. A draft they typed runs at once,
@@ -709,6 +714,35 @@ message an app gives."
 (defn assistant-unattach "Takes a file from the next message's." [id]
   (set "state.assistant.attachments" (remove #(= (:id %) id) state.assistant.attachments))
   (focus "#assistantComposer"))
+
+(defn assistant-listening "The microphone's state (the listening variable), or what stands in for it in tests." []
+  (or-else state.assistant.simulate.listening listening))
+
+(defn assistant-listen
+  "Turns the microphone on, so what the person says is written in the field at its caret, or off, keeping the words.
+Nothing is sent: they read it, correct it and press Enter. From the keyboard it opens the panel first."
+  []
+  (when-not state.assistant.open (assistant-open))
+  (when (or state.assistant.reviews state.assistant.history) (assistant-show-conversation))
+  (listen "toggle" :into "state.assistant.draft" :onError assistant-not-heard)
+  (focus "#assistantComposer"))
+
+(defn assistant-hush
+  "Turns the microphone off, if it is on: `how` is stop, which keeps what was said, or cancel, once it was sent."
+  [how]
+  (when (not= listening.state "off") (listen how)))
+
+(defn assistant-listen-key "A press of Space or Enter on the microphone's button; the mouse's was taken as it went down." []
+  (when event.keyboard (assistant-listen)))
+
+(defn assistant-not-heard "Says in the conversation why nothing was written, and what to do about it." [error]
+  (assistant-said {:mine false
+                   :from (t "assistant.title")
+                   :text (case (:code error)
+                           ("none" "setup" "permission" "language" "device" "nothing") (t (str "assistant.voice." (:code error)))
+                           (t "assistant.voice.failed" {:why (or (:message error) "")}))
+                   :time (now)
+                   :error true}))
 
 (defn assistant-point
   "Lets the person point at an element of the app for the next message, four at most: the panel steps aside (it is
@@ -1389,6 +1423,7 @@ run) and overlays: its launcher and its panel."
             :assistant.point [{:lisp assistant-point}]
             :assistant.unpoint [{:lisp assistant-unpoint}]
             :assistant.draw [{:lisp assistant-draw}]
+            :assistant.listen [{:lisp assistant-listen}]
             :assistant.showSource [{:lisp assistant-show-source}]
             "ask:reply" [{:lisp assistant-reply}]
             :assistant.stop [{:lisp assistant-stop}]
@@ -2564,6 +2599,46 @@ allow and don't run."
        :strokeWidth 2
        :strokeJoin round)))
 
+(defview assistant-voice-button
+  "The microphone's button, where something can recognise speech or be set up to: a tap turns it on and off, and a
+press held is let go to stop. While it is on, it is tinted and a halo grows with the voice (it stays still with reduced
+motion)."
+  []
+  `(node#assistantVoice :when ~(not= (:reason (assistant-listening)) "none")
+     :let {:voice ~(assistant-listening)
+           :voiceOn ~(contains? #{"starting" "listening"} (:state (assistant-listening)))}
+     :width 32
+     :height 32
+     :radius 8
+     :color transparent
+     :role button
+     :focusable true
+     :cursor hand
+     :label ~(t (if voiceOn "assistant.speakStop" "assistant.speak"))
+     :tooltip ~(t (cond voiceOn "assistant.speakStop"
+                        (= voice.reason "setup") "assistant.speakSetup"
+                        :else "assistant.speakShortcut"))
+     :hover {:color @assistant.raised}
+     :focused {:borderWidth 1 :borderColor @assistant.accent}
+     :onPress assistant-listen
+     :onClick assistant-listen-key
+     (node#assistantVoiceHalo :when ~voiceOn
+       :anchors {:left 2 :top 2}
+       :width 28
+       :height 28
+       :radius 14
+       :color @assistant.accentSoft
+       :scale ~(if window.reducedMotion 1 (+ 0.7 (* 0.45 (min 1 voice.level)))))
+     (path :anchors {:left 7 :top 7}
+       :width 18
+       :height 18
+       :viewBox "0 0 24 24"
+       :d "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3"
+       :stroke ~(if voiceOn "@assistant.accent" "@assistant.dim")
+       :strokeWidth 2
+       :strokeCap round
+       :strokeJoin round)))
+
 (defview assistant-model-picker "The menu of the models the host's agent can use." []
   `(row#assistantModelPicker :when ~(pos? (count (or-else assistantModels.models [])))
      :fitContent width
@@ -2643,6 +2718,7 @@ allow and don't run."
             :accentTextColor @assistant.onAccent}
      ~(assistant-attach)
      ~(assistant-point-button)
+     ~(assistant-voice-button)
      ~(assistant-model-picker)))
 
 (defview assistant-pointed-row

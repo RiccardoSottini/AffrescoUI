@@ -36,4 +36,15 @@
                 :intelligence.test "Probar la conexión"
                 :intelligence.testing "Probando…"
                 :intelligence.saved "Guardado: el asistente de cada aplicación lo usa ya."
-                :intelligence.launcherOnly "Estos ajustes solo se cambian en AffrescoUI Launcher."}}}
+                :intelligence.launcherOnly "Estos ajustes solo se cambian en AffrescoUI Launcher."
+                :intelligence.voice "Voz"
+                :intelligence.voice.intro "El micrófono del asistente escribe en su campo lo que dices. Nada de lo que dices sale de este equipo."
+                :intelligence.voice.system "macOS lo escribe por sí mismo. Si pones aquí un servidor de este equipo, se usa en su lugar."
+                :intelligence.voice.needed "Necesita un servidor de voz a texto en marcha en este equipo: pon aquí su dirección."
+                :intelligence.voice.url "Dirección del servidor"
+                :intelligence.voice.model "Modelo (opcional)"
+                :intelligence.voice.help "whisper.cpp: inicia whisper-server con --inference-path /v1/audio/transcriptions"
+                :intelligence.voice.save "Guardar"
+                :intelligence.voice.test "Probar el servidor"
+                :intelligence.voice.saved "Guardado: todas las aplicaciones usan ya este servidor."
+                :intelligence.voice.removed "Guardado: no se usa ningún servidor."}}}

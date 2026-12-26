@@ -10,6 +10,7 @@
                 :permissions.says "{name} says: “{why}”"
                 :permissions.audio "Play sound"
                 :permissions.assistant "Ask the assistant you set up in Settings"
+                :permissions.microphone "Use the microphone while its button is on, to write what you say"
                 :permissions.files "Open and save files you choose"
                 :permissions.windows "Open more windows"
                 :permissions.channels "Talk to programs connected to this app"}}}
