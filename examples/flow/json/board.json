@@ -42,7 +42,8 @@
 
 	"watch": {
 		"computed.columns": "buildTimeline",
-		"state.members": "buildTimeline"
+		"state.members": "buildTimeline",
+		"computed.cardLost": "leaveLostCard"
 	},
 
 	"onLoad": [
@@ -72,22 +73,22 @@
 			{ "if": "{{settings.board.wipWarnings && computed.columns[c].limit != null && length(computed.columns[c].cards) > computed.columns[c].limit}}",
 				"then": [{ "run": "notify", "with": { "message": "{{t('toast.wip', { column: computed.columns[c].name, limit: computed.columns[c].limit })}}" } }] }
 		],
-		"undoChange": {"title": "{{t('toast.undo')}}", "category": "{{t('table.card')}}", "icon": "undo-2", "do": [{"if": "{{length(state.undoStack) == 0}}", "then": [{"run": "notify", "with": {"message": "{{t('toast.nothingToUndo')}}"}}, {"stop": true}]}, {"undoData": true}, {"remove": "state.undoStack", "at": "{{length(state.undoStack) - 1}}"}, {"set": "state.selected", "to": null}, {"run": "logActivity", "with": {"key": "undone", "title": "", "column": ""}}, {"run": "notify", "with": {"message": "{{t('toast.undone')}}"}}]},
+		"undoChange": {"title": "{{t('toast.undo')}}", "category": "{{t('table.card')}}", "icon": "undo-2", "do": [{"if": "{{length(state.undoStack) == 0}}", "then": [{"run": "notify", "with": {"message": "{{t('toast.nothingToUndo')}}"}}, {"stop": true}]}, {"undoData": true}, {"remove": "state.undoStack", "at": "{{length(state.undoStack) - 1}}"}, {"run": "unselect"}, {"run": "logActivity", "with": {"key": "undone", "title": "", "column": ""}}, {"run": "notify", "with": {"message": "{{t('toast.undone')}}"}}]},
 		"reorderCard": [
-			{"note": "with: c, i, by (-1 or 1): swaps the card with its neighbour in the column"},
-			{"if": "{{i + by < 0 || i + by >= length(computed.columns[c].cards)}}", "then": [{"stop": true}]},
+			{"note": "with: by (-1 or 1): swaps the chosen card with its neighbour in the column"},
+			{"if": "{{computed.chosen.at + by < 0 || computed.chosen.at + by >= computed.counts[computed.chosen.c]}}", "then": [{"stop": true}]},
 			{"run": "remember"},
-			{"forEach": "{{[{ id: computed.columns[c].cards[i].id, order: computed.columns[c].cards[i + by].order }, { id: computed.columns[c].cards[i + by].id, order: computed.columns[c].cards[i].order }]}}", "as": "swap", "do": [{"update": "issues", "id": "{{swap.id}}", "fields": {"order": "{{swap.order}}"}}]},
-			{"set": "state.selected", "to": {"c": "{{c}}", "i": "{{i + by}}"}}
+			{"forEach": "{{[{ id: computed.card.id, order: computed.columns[computed.chosen.c].cards[computed.chosen.at + by].order }, { id: computed.columns[computed.chosen.c].cards[computed.chosen.at + by].id, order: computed.card.order }]}}", "as": "swap", "do": [{"update": "issues", "id": "{{swap.id}}", "fields": {"order": "{{swap.order}}"}}]}
 		],
-		"moveUp": { "title": "{{t('command.moveUp')}}", "category": "{{t('table.card')}}", "icon": "arrow-up", "enablement": "{{computed.card != null && state.selected.i > 0}}",
-			"do": [{ "run": "reorderCard", "with": { "c": "{{state.selected.c}}", "i": "{{state.selected.i}}", "by": -1 } }] },
+		"moveUp": { "title": "{{t('command.moveUp')}}", "category": "{{t('table.card')}}", "icon": "arrow-up", "enablement": "{{computed.card != null && computed.chosen.at > 0}}",
+			"do": [{ "run": "reorderCard", "with": { "by": -1 } }] },
 		"moveDown": { "title": "{{t('command.moveDown')}}", "category": "{{t('table.card')}}", "icon": "arrow-down",
-			"enablement": "{{computed.card != null && state.selected.i < length(computed.columns[state.selected.c].cards) - 1}}",
-			"do": [{ "run": "reorderCard", "with": { "c": "{{state.selected.c}}", "i": "{{state.selected.i}}", "by": 1 } }] },
+			"enablement": "{{computed.card != null && computed.chosen.at < computed.counts[computed.chosen.c] - 1}}",
+			"do": [{ "run": "reorderCard", "with": { "by": 1 } }] },
 		"moveToLane": [
-			{"note": "with: from, at, to, who: a card dropped in a swimlane takes that column and that owner"},
-			{"if": "{{from != to}}", "then": [{"run": "moveCard", "with": {"from": "{{from}}", "at": "{{at}}", "to": "{{to}}"}}, {"update": "issues", "id": "{{computed.columns[to].cards[length(computed.columns[to].cards) - 1].id}}", "fields": {"who": "{{who}}"}}], "else": [{"if": "{{computed.columns[from].cards[at].who == who}}", "then": [{"stop": true}]}, {"run": "remember"}, {"update": "issues", "id": "{{computed.columns[from].cards[at].id}}", "fields": {"who": "{{who}}"}}]}
+			{"note": "with: ref, to, who: a card dropped in a swimlane takes that column and that owner"},
+			{"if": "{{find(computed.allCards, it.ref == ref) == null}}", "then": [{"stop": true}]},
+			{"if": "{{find(computed.allCards, it.ref == ref).c != to}}", "then": [{"run": "moveCard", "with": {"ref": "{{ref}}", "to": "{{to}}"}}, {"update": "issues", "id": "{{ref}}", "fields": {"who": "{{who}}"}}], "else": [{"if": "{{find(computed.allCards, it.ref == ref).who == who}}", "then": [{"stop": true}]}, {"run": "remember"}, {"update": "issues", "id": "{{ref}}", "fields": {"who": "{{who}}"}}]}
 		],
 		"buildTimeline": [
 			{ "note": "One track per member, a clip per card with a start and a due date; days are frames" },
@@ -96,50 +97,50 @@
 				{ "push": "state.timelineTracks", "value": {
 					"id": "{{m.who}}",
 					"label": "{{m.name}}",
-					"clips": "{{map(filter(computed.allCards, it.who == m.who && it.due != null), { id: it.c + '-' + it.at, label: it.title, start: max(0, daysBetween(state.sprintStart, it.start ?? it.due)), duration: max(1, daysBetween(it.start ?? it.due, it.due)), color: computed.columns[it.c].color })}}"
+					"clips": "{{map(filter(computed.allCards, it.who == m.who && it.due != null), { id: it.ref, label: it.title, start: max(0, daysBetween(state.sprintStart, it.start ?? it.due)), duration: max(1, daysBetween(it.start ?? it.due, it.due)), color: computed.columns[it.c].color })}}"
 				} }
 			] }
 		],
 		"changeClip": [
 			{ "note": "A timeline clip moved or trimmed: its card gets the new dates, and the track's owner" },
 			{ "run": "setCardDates", "with": {
-				"c": "{{number(split(event.id, '-')[0])}}", "i": "{{number(split(event.id, '-')[1])}}",
+				"ref": "{{event.id}}",
 				"start": "{{addDays(state.sprintStart, round(event.start))}}", "due": "{{addDays(state.sprintStart, round(event.start + event.duration))}}", "who": "{{event.track}}" } }
 		],
 		"setCardDates": [
-			{"note": "with: c, i, start, due, who"},
+			{"note": "with: ref, start, due, who"},
 			{"run": "remember"},
-			{"update": "issues", "id": "{{computed.columns[c].cards[i].id}}", "fields": {"start": "{{start}}", "due": "{{due}}", "who": "{{who}}"}}
+			{"update": "issues", "id": "{{ref}}", "fields": {"start": "{{start}}", "due": "{{due}}", "who": "{{who}}"}}
 		],
 		"setDue": [
 			{"note": "with: date, or null to clear it"},
 			{"if": "{{computed.card == null}}", "then": [{"stop": true}]},
 			{"run": "remember"},
-			{"update": "issues", "id": "{{computed.columns[state.selected.c].cards[state.selected.i].id}}", "fields": {"due": "{{date}}"}},
+			{"update": "issues", "id": "{{computed.card.id}}", "fields": {"due": "{{date}}"}},
 			{"set": "state.dueOpen", "to": false}
 		],
 		"toggleListItem": [
 			{"note": "with: field (labels or assignees), value: adds or removes it on the selected card"},
 			{"if": "{{computed.card == null}}", "then": [{"stop": true}]},
 			{"run": "remember"},
-			{"update": "issues", "id": "{{computed.columns[state.selected.c].cards[state.selected.i].id}}", "fields": "{{fromEntries([{key: field, value: contains(computed.card[field] ?? [], value) ? filter(computed.card[field], it != value) : concat(computed.card[field] ?? [], [value])}])}}"}
+			{"update": "issues", "id": "{{computed.card.id}}", "fields": "{{fromEntries([{key: field, value: contains(computed.card[field] ?? [], value) ? filter(computed.card[field], it != value) : concat(computed.card[field] ?? [], [value])}])}}"}
 		],
 		"addToCard": [
 			{"note": "with: field (checklist, comments or attachments), value, input (the text typed: nothing is added while it is blank)"},
 			{"if": "{{computed.card == null || length(trim(input ?? '')) == 0}}", "then": [{"stop": true}]},
 			{"run": "remember"},
-			{"update": "issues", "id": "{{computed.columns[state.selected.c].cards[state.selected.i].id}}", "fields": "{{fromEntries([{key: field, value: concat(computed.card[field] ?? [], [value])}])}}"},
+			{"update": "issues", "id": "{{computed.card.id}}", "fields": "{{fromEntries([{key: field, value: concat(computed.card[field] ?? [], [value])}])}}"},
 			{"if": "{{field == 'comments'}}", "then": [{"run": "logActivity", "with": {"key": "commented", "title": "{{computed.card.title}}", "column": ""}}]}
 		],
 		"removeFromCard": [
 			{"note": "with: field, at"},
 			{"run": "remember"},
-			{"update": "issues", "id": "{{computed.columns[state.selected.c].cards[state.selected.i].id}}", "fields": "{{fromEntries([{key: field, value: concat(slice(computed.card[field] ?? [], 0, at), slice(computed.card[field] ?? [], at + 1))}])}}"}
+			{"update": "issues", "id": "{{computed.card.id}}", "fields": "{{fromEntries([{key: field, value: concat(slice(computed.card[field] ?? [], 0, at), slice(computed.card[field] ?? [], at + 1))}])}}"}
 		],
 		"checkItem": [
 			{"note": "with: at, value"},
 			{"run": "remember"},
-			{"update": "issues", "id": "{{computed.columns[state.selected.c].cards[state.selected.i].id}}", "fields": {"checklist": "{{map(computed.card.checklist, index == at ? merge(it, { done: value }) : it)}}"}}
+			{"update": "issues", "id": "{{computed.card.id}}", "fields": {"checklist": "{{map(computed.card.checklist, index == at ? merge(it, { done: value }) : it)}}"}}
 		],
 		"editNotes": [
 			{ "if": "{{computed.card == null}}", "then": [{ "stop": true }] },
@@ -148,7 +149,7 @@
 		"saveNotes": [
 			{"if": "{{computed.card == null}}", "then": [{"stop": true}]},
 			{"run": "remember"},
-			{"update": "issues", "id": "{{computed.columns[state.selected.c].cards[state.selected.i].id}}", "fields": {"notes": "{{state.draft.notes}}"}},
+			{"update": "issues", "id": "{{computed.card.id}}", "fields": {"notes": "{{state.draft.notes}}"}},
 			{"set": "state.draft.editing", "to": false},
 			{"run": "notify", "with": {"message": "{{t('toast.saved')}}"}}
 		],

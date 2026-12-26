@@ -58,7 +58,7 @@
 			{"if": "{{length(state.marked) > 0}}", "then": [{"run": "bulkPriority", "with": {"p": "{{p}}"}}, {"stop": true}]},
 			{"if": "{{computed.card == null}}", "then": [{"stop": true}]},
 			{"run": "remember"},
-			{"update": "issues", "id": "{{computed.columns[state.selected.c].cards[state.selected.i].id}}", "fields": {"priority": "{{p}}"}},
+			{"update": "issues", "id": "{{computed.card.id}}", "fields": {"priority": "{{p}}"}},
 			{"set": "state.issuePriorityOpen", "to": false}
 		],
 		"setEstimate": [
@@ -66,21 +66,21 @@
 			{"set": "state.issueEstimateOpen", "to": false},
 			{"if": "{{computed.card == null}}", "then": [{"stop": true}]},
 			{"run": "remember"},
-			{"update": "issues", "id": "{{computed.columns[state.selected.c].cards[state.selected.i].id}}", "fields": {"points": "{{n}}"}}
+			{"update": "issues", "id": "{{computed.card.id}}", "fields": {"points": "{{n}}"}}
 		],
 		"setTag": [
 			{"note": "with: tag, the issue's main label; its project follows it"},
 			{"set": "state.issueTagOpen", "to": false},
 			{"if": "{{computed.card == null}}", "then": [{"stop": true}]},
 			{"run": "remember"},
-			{"update": "issues", "id": "{{computed.columns[state.selected.c].cards[state.selected.i].id}}", "fields": {"tag": "{{tag}}"}}
+			{"update": "issues", "id": "{{computed.card.id}}", "fields": {"tag": "{{tag}}"}}
 		],
 		"setAssignee": [
 			{"note": "with: who, a member's initials; every marked card while some are"},
 			{"if": "{{length(state.marked) > 0}}", "then": [{"run": "bulkAssignee", "with": {"who": "{{who}}"}}, {"stop": true}]},
 			{"if": "{{computed.card == null}}", "then": [{"stop": true}]},
 			{"run": "remember"},
-			{"update": "issues", "id": "{{computed.columns[state.selected.c].cards[state.selected.i].id}}", "fields": {"who": "{{who}}"}},
+			{"update": "issues", "id": "{{computed.card.id}}", "fields": {"who": "{{who}}"}},
 			{"set": "state.issueWhoOpen", "to": false}
 		],
 		"setStatus": [
@@ -88,7 +88,7 @@
 			{ "if": "{{length(state.marked) > 0}}", "then": [{ "set": "state.issueStatusOpen", "to": false }, { "run": "bulkStatus", "with": { "to": "{{to}}" } }, { "stop": true }] },
 			{ "set": "state.issueStatusOpen", "to": false },
 			{ "if": "{{computed.card == null}}", "then": [{ "stop": true }] },
-			{ "run": "moveCard", "with": { "from": "{{state.selected.c}}", "at": "{{state.selected.i}}", "to": "{{to}}" } }
+			{ "run": "moveCard", "with": { "ref": "{{state.selected}}", "to": "{{to}}" } }
 		],
 		"openIssue": { "title": "{{t('inbox.open')}}", "category": "{{t('table.card')}}", "icon": "maximize-2", "enablement": "{{computed.card != null}}", "do": [{ "set": "state.issueOpen", "to": true }] },
 		"closeIssue": { "title": "{{t('issue.close')}}", "category": "{{t('table.card')}}", "icon": "arrow-left", "enablement": "{{state.issueOpen}}", "do": [{ "set": "state.issueOpen", "to": false }, { "set": "state.issueDueOpen", "to": false }, { "set": "state.subOpen", "to": false }] }
@@ -207,12 +207,12 @@
 							{ "id": "issueSideTop", "height": 12, "width": 1, "color": "transparent" },
 							{ "id": "issueSideTitle", "style": "section", "text": "{{t('issue.properties')}}", "anchors": { "left": 16, "right": 16 }, "height": 28 },
 							{ "type": "row", "id": "propStatus", "anchors": { "left": 8, "right": 16 }, "height": 32, "alignItems": "center", "children": [
-								{ "id": "propStatusValue", "style": "propValue", "isOpen": "{{state.issueStatusOpen}}", "label": "{{computed.columns[state.selected.c].name}}",
-									"runs": [{ "icon": "{{state.statusIcons[state.selected.c] ?? 'circle'}}", "color": "{{computed.columns[state.selected.c].color}}" }, "\u00a0\u00a0{{computed.columns[state.selected.c].name}}"], "onClick": { "toggle": "state.issueStatusOpen" } },
+								{ "id": "propStatusValue", "style": "propValue", "isOpen": "{{state.issueStatusOpen}}", "label": "{{computed.columns[computed.chosen.c].name}}",
+									"runs": [{ "icon": "{{state.statusIcons[computed.chosen.c] ?? 'circle'}}", "color": "{{computed.columns[computed.chosen.c].color}}" }, "\u00a0\u00a0{{computed.columns[computed.chosen.c].name}}"], "onClick": { "toggle": "state.issueStatusOpen" } },
 								{ "id": "statusPicker", "style": "pickMenu", "overlay": { "placement": "below", "open": "state.issueStatusOpen", "dismiss": "outside", "modal": true },
 									"height": "{{8 + 30 * length(computed.columns)}}", "role": "menu", "children": [
 									{ "id": "statusPick", "repeat": { "for": "column", "in": "computed.columns", "index": "k" }, "style": "pickRow",
-										"icon": "{{state.statusIcons[k] ?? 'circle'}}", "text": "  {{column.name}}", "selected": "{{k == state.selected.c}}", "children": [{ "type": "label", "id": "statusCheck", "when": "{{k == state.selected.c}}", "icon": "check", "text": "", "width": 28, "align": "center", "textColor": "@color.text", "anchors": { "right": 0, "top": 0, "bottom": 0 } }],
+										"icon": "{{state.statusIcons[k] ?? 'circle'}}", "text": "  {{column.name}}", "selected": "{{k == computed.chosen.c}}", "children": [{ "type": "label", "id": "statusCheck", "when": "{{k == computed.chosen.c}}", "icon": "check", "text": "", "width": 28, "align": "center", "textColor": "@color.text", "anchors": { "right": 0, "top": 0, "bottom": 0 } }],
 										"onClick": { "run": "setStatus", "with": { "to": "{{k}}" } } }
 								] }
 							] },
@@ -242,7 +242,7 @@
 							] },
 							{ "type": "row", "id": "propDue", "anchors": { "left": 8, "right": 16 }, "height": 32, "alignItems": "center", "children": [
 								{ "id": "propDueValue", "style": "propValue", "icon": "calendar", "isOpen": "{{state.issueDueOpen}}",
-									"textColor": "{{computed.dueDays != null && computed.dueDays < 0 && state.selected.c != computed.lastColumn ? '@bug' : '@color.text'}}",
+									"textColor": "{{computed.dueDays != null && computed.dueDays < 0 && computed.chosen.c != computed.lastColumn ? '@bug' : '@color.text'}}",
 									"text": "  {{computed.card.due == null ? t('drawer.noDue') : formatDate(dateMs(computed.card.due), 'MMM d', 'utc')}}",
 									"onClick": { "toggle": "state.issueDueOpen" } },
 								{

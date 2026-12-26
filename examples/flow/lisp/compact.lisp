@@ -47,14 +47,14 @@
   (show-page (if (= place "inbox") :inbox :issues))
   (when-not (= place "inbox") (set "state.view" place)))
 
-(defn open-card "A card touched: opens it as a page, or marks it while others are marked." [c i]
-  (select-card c i)
+(defn open-card "A card touched: opens it as a page, or marks it while others are marked." [ref]
+  (select-card ref)
   (if (seq state.marked) (toggleMark) (openIssue)))
 
-(defn open-inbox-card "A notification touched: read, and its issue opened over the inbox." [k]
-  (pick-notification k)
+(defn open-inbox-card "A notification touched: read, and its issue opened over the inbox." [id]
+  (pick-notification id)
   (when-some [card computed.notificationCard]
-    (select-card (:c card) (:at card))
+    (select-card (:ref card))
     (openIssue)))
 
 (defn lift-assistant "Raises the assistant's button over the sheet or the notice, or lets it down." []
@@ -203,7 +203,7 @@
                   :color ~(if (= state.shownColumn c) "@color.chipOnText" "@color.text")}
                  {:text ~(str "  " (count (filter #(= (:c %) c) computed.visible)))
                   :color ~(if (get computed.over c) "@bug" "@color.muted")}]
-          :onDrop ~(handler moveCard event.data.from event.data.at c)
+          :onDrop ~(handler moveCard event.data.ref c)
           :onClick ~(handler show-column c)))))
 
 (defview compact-filters "While a filter or a search hides cards: says so, and shows every card again." []
@@ -247,12 +247,12 @@
               :scroll vertical
               :morph "all"
               (node#cardsTop :height 2 :width 1 :color transparent)
-              ~(repeat [row (cards-in-order c) :index k]
+              ~(repeat [row (cards-in-order c) :index k :key row.ref]
                 (compact-card column c row))
               (node#cardsEnd :height 72 :width 1 :color transparent)))))))
 
 (defview compact-card "A card, as wide as the window: a touch opens it, and its … button what to do with it." [column c row]
-  `(node#card :let {:i ~row.at :card ~(get column.cards row.at)}
+  `(node#card :let {:card ~(get column.cards row.at)}
      :when ~(contains computed.visibleRefs card.ref)
      :anchors {:left 0 :right 0}
      :height ~(if (> (count card.title) computed.titleLine) 106 90)
@@ -271,11 +271,11 @@
                  :tag (t (str "tag." card.tag))
                  :who (or-else (:name (find #(= (:who %) card.who) state.members)) card.who)
                  :column column.name})
-     :onFocus ~(handler select-card c i)
-     :drag {:data {:from ~c :at ~i}}
+     :onFocus ~(handler select-card card.ref)
+     :drag {:data {:ref ~card.ref}}
      :dragging {:color @color.column :borderColor @color.border :shadow {:y 0 :blur 0 :color "#00000000"}}
-     :onClick ~(handler open-card c i)
-     :onContextMenu ~(handler open-card-sheet c i)
+     :onClick ~(handler open-card card.ref)
+     :onContextMenu ~(handler open-card-sheet card.ref)
      ~(card-ref)
      ~(card-owner)
      ~(card-title)
@@ -285,7 +285,7 @@
        :anchors {:right 0 :bottom 0}
        :tooltip ~(t "detail.more")
        :label ~(t "detail.more")
-       :onClick ~(handler open-card-sheet c i))))
+       :onClick ~(handler open-card-sheet card.ref))))
 
 ;;; The list and the inbox
 
@@ -307,12 +307,12 @@
                    ~(str "  " column.name "  ")
                    {:text ~(count (filter #(= (:c %) c) computed.visible))
                     :color ~(if (get computed.over c) "@bug" "@color.muted")}])
-          ~(repeat [row (cards-in-order c) :index k]
+          ~(repeat [row (cards-in-order c) :index k :key row.ref]
             (compact-row column c row))))
      (node#listEnd :height 72 :width 1 :color transparent)))
 
 (defview compact-row "A card as a row of the compact list." [column c row]
-  `(node#compactRow :let {:i ~row.at :card ~(get column.cards row.at)}
+  `(node#compactRow :let {:card ~(get column.cards row.at)}
      :when ~(contains computed.visibleRefs card.ref)
      :anchors {:left 0 :right 0}
      :height 60
@@ -327,9 +327,9 @@
                  :tag (t (str "tag." card.tag))
                  :who (or-else (:name (find #(= (:who %) card.who) state.members)) card.who)
                  :column column.name})
-     :onFocus ~(handler select-card c i)
-     :onClick ~(handler open-card c i)
-     :onContextMenu ~(handler open-card-sheet c i)
+     :onFocus ~(handler select-card card.ref)
+     :onClick ~(handler open-card card.ref)
+     :onContextMenu ~(handler open-card-sheet card.ref)
      (label#compactRowTitle :text ~card.title
        :textColor @color.text
        :anchors {:left 16 :right 56 :top 9}
@@ -374,8 +374,8 @@
        :anchors {:left 16 :right 16}
        :height 100
        :align center)
-     ~(repeat [n computed.inboxShown :index k :key n.id]
-       `(node#compactNotification :use inboxRow :with {:n ~n :k ~k} :onClick ~(handler open-inbox-card k)))
+     ~(repeat [n computed.inboxShown :key n.id]
+       `(node#compactNotification :use inboxRow :with {:n ~n} :onClick ~(handler open-inbox-card n.id)))
      (node#inboxEnd :height 72 :width 1 :color transparent)))
 
 ;;; The bar at the bottom

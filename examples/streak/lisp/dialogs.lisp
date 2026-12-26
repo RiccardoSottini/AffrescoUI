@@ -5,7 +5,7 @@
 ;;; The day's popup
 (defview entry-popup "The day's popup: the value or yes, skip, no, and a note." []
   `(node#entryPopup :overlay {:placement window :open state.popup.open :dismiss outside :modal true}
-     :let {:ph ~(get data.ordered state.popup.h)
+     :let {:ph ~(get data.ordered computed.popupAt)
            :pcol ~(get computed.pal ph.color)
            :meas ~(= ph.kind :measurable)
            :pd ~(if (= state.popup.date "") state.today state.popup.date)}

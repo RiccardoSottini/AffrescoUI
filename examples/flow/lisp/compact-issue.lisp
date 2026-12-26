@@ -77,9 +77,9 @@
                     (floor (if (< window.width 560)
                              (/ (- room 8) 2)
                              (/ (- room 16) 3))))}
-     ~(compact-prop "compactStatus" (or-else (get state.statusIcons state.selected.c) "circle")
-                    (get-in computed.columns [state.selected.c :color])
-                    (get-in computed.columns [state.selected.c :name]) (t "issue.status") "status")
+     ~(compact-prop "compactStatus" (or-else (get state.statusIcons computed.chosen.c) "circle")
+                    (get-in computed.columns [computed.chosen.c :color])
+                    (get-in computed.columns [computed.chosen.c :name]) (t "issue.status") "status")
      ~(compact-prop "compactPriority" (get state.priorities (or-else computed.card.priority 0))
                     (if (= computed.card.priority 1) "@bug" "@color.muted")
                     (t (str "priority." (or-else computed.card.priority 0))) (t "issue.priority") "priority")
@@ -109,7 +109,7 @@
                          (t "drawer.noDue")))]
      :textColor ~(if (and (some? computed.dueDays)
                           (< computed.dueDays 0)
-                          (not= state.selected.c computed.lastColumn))
+                          (not= computed.chosen.c computed.lastColumn))
                      "@bug"
                      "@color.text")
      :label ~(t "issue.due")

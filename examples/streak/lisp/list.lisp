@@ -190,9 +190,9 @@
      :description ~(formatPercent (get computed.now h))
      :selected ~(or on pk)
      :focused {:borderWidth 2 :borderColor @c.primary}
-     :drag {:data {:from ~h}}
+     :drag {:data {:id ~hb.id}}
      :dragOver {:borderWidth 2 :borderColor ~col}
-     :onDrop ~(handler move-habit event.data.from h)
+     :onDrop ~(handler move-habit event.data.id h)
      :onClick ~(handler click-row h hb.id)
      :onContextMenu ~(handler toggle-pick hb.id)
      :keys {:space ~(handler cellClick h state.today (/ window.width 2) (/ window.height 3))

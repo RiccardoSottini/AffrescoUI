@@ -39,7 +39,7 @@
 			{ "forEach": "state.marked", "as": "ref", "do": [
 				{ "run": "moveMarked", "with": { "ref": "{{ref}}", "to": "{{to}}", "from": "{{indexOf(map(computed.columns, some(it.cards, it.ref == ref)), true)}}" } }
 			] },
-			{ "set": "state.selected", "to": null },
+			{ "run": "unselect" },
 			{ "run": "notify", "with": { "message": "{{t('bulk.changed', { n: length(state.marked) })}}" } }
 		],
 		"moveMarked": [
@@ -47,7 +47,7 @@
 			{"if": "{{from < 0 || from == to}}", "then": [{"stop": true}]},
 			{"update": "issues", "id": "{{ref}}", "fields": {"status": "{{to}}", "order": "{{max(concat([-1], map(computed.columns[to].cards, it.order))) + 1}}"}}
 		],
-		"bulkDelete": {"title": "{{t('bulk.delete')}}", "category": "{{t('table.card')}}", "icon": "trash-2", "enablement": "{{length(state.marked) > 0}}", "do": [{"run": "remember"}, {"run": "notify", "with": {"message": "{{t('bulk.deleted', { n: length(state.marked) })}}"}}, {"delete": "issues", "id": "{{state.marked}}"}, {"set": "state.marked", "to": []}, {"set": "state.selected", "to": null}]}
+		"bulkDelete": {"title": "{{t('bulk.delete')}}", "category": "{{t('table.card')}}", "icon": "trash-2", "enablement": "{{length(state.marked) > 0}}", "do": [{"run": "remember"}, {"run": "notify", "with": {"message": "{{t('bulk.deleted', { n: length(state.marked) })}}"}}, {"delete": "issues", "id": "{{state.marked}}"}, {"set": "state.marked", "to": []}, {"run": "unselect"}]}
 	},
 
 	"keys": {
