@@ -391,17 +391,17 @@ void DeviceMarks::keepNamed(const std::string& place) {
 	if(named(place)) mark(place);
 }
 
-bool DeviceMarks::wrote(const std::string& place, const MarkedParts& written) {
-	const MarkedParts parts = named(place) ? MarkedParts{std::string()} : written;
-	if(parts.empty()) split(place);
+bool DeviceMarks::wrote(const std::string& place, const MarkedParts& parts) {
+	const MarkedParts kept = named(place) ? MarkedParts{std::string()} : parts;
+	if(kept.empty()) split(place);
 	const Places gone = take(marks_, place);
 	for(const std::string& old : gone) {
 		add(recent_, old);
 		add(past_, old);
 	}
-	for(const std::string& part : parts) mark(place + part);
+	for(const std::string& part : kept) mark(place + part);
 	if(!gone.empty()) note(place);
-	return !gone.empty() || !parts.empty();
+	return !gone.empty() || !kept.empty();
 }
 
 void DeviceMarks::moved(const std::string& list, std::size_t index, std::size_t count, bool removed) {
