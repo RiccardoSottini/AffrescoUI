@@ -43,6 +43,9 @@ constexpr auto stepNames = std::to_array<std::string_view>(
 constexpr auto dataSteps =
     std::to_array<std::string_view>({"insert", "update", "delete", "undoData", "redoData", "importCsv"});
 
+/// Steps that write what they got to `into`, beside "call", which has more places.
+constexpr auto intoSteps = std::to_array<std::string_view>({"ask", "attach", "edit", "listen"});
+
 /// Steps whose `onError` sees an `error` of the services' kind, {code, message}.
 constexpr auto codedErrorSteps = std::to_array<std::string_view>(
     {"invoke", "request", "subscribe", "signIn", "chooseFolder", "attach", "saveFile", "openFile", "export", "listen"});
@@ -155,8 +158,7 @@ bool writtenKey(std::string_view kind, std::string_view key) {
 	return (among(stateSteps, kind) && key == kind) || (kind == "set" && key == "to") ||
 	       (kind == "push" && key == "value") ||
 	       (kind == "call" && (key == "into" || key == "loading" || key == "progress")) ||
-	       ((kind == "ask" || kind == "attach" || kind == "edit" || kind == "listen") && key == "into") ||
-	       (kind == "openFile" && key == kind);
+	       (among(intoSteps, kind) && key == "into") || (kind == "openFile" && key == kind);
 }
 
 /// Tells whether a component's node has a `{"slot": true}` for the use's children, as the runtime looks for

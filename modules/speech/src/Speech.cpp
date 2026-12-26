@@ -6,7 +6,7 @@
 #include "Microphone.hpp"
 #include "ServerRecogniser.hpp"
 
-#if defined(__APPLE__)
+#ifdef __APPLE__
 #include "mac/Helper.hpp"
 #else
 #include "affresco/audio/Capture.hpp"
@@ -33,7 +33,7 @@ public:
 	/// @param options See RecogniserOptions.
 	HostRecogniser(Executor& executor, RecogniserOptions options)
 	    : executor_(executor), options_(std::move(options)), microphone_(systemMicrophone(executor, options_.helper)) {
-#if defined(__APPLE__)
+#ifdef __APPLE__
 		if(!options_.helper.empty()) system_ = std::make_unique<SystemRecogniser>(executor, options_.helper);
 #endif
 	}
@@ -92,7 +92,7 @@ std::shared_ptr<Recogniser> createRecogniser(Executor& executor, RecogniserOptio
 	return std::make_shared<HostRecogniser>(executor, std::move(options));
 }
 
-#if !defined(__APPLE__)
+#ifndef __APPLE__
 
 namespace {
 

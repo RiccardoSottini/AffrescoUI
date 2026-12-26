@@ -1060,6 +1060,10 @@ private:
 	/// Ends the listening and tells who started it (ListeningMark::ended), if it is on.
 	/// @param why Why.
 	void endListening(ListeningEnd why);
+	/// Gives a key to what has the keyboard: a question, the frame, the Toolbox or a mode of the window, else the
+	/// focused panel and onKey.
+	/// @param event The key.
+	void deliverKey(const KeyEvent& event);
 	/// Takes the Escape that ends the listening, with its repeats and its release, before anything else hears it.
 	/// @param event The key.
 	/// @return Whether it was taken.

@@ -186,7 +186,7 @@ TEST_CASE("speech server: answers are read with care") {
 	      std::string::npos);
 	CHECK(speech::transcriptOf(R"({"text": " [BLANK_AUDIO] "})").value_or("?").find("BLANK") == std::string::npos);
 	CHECK(speech::transcriptOf(R"({"text": "a (b) c"})").value_or("?").find("(b)") != std::string::npos);
-	for(const char* body : {"", "hello", "[]", "{}", R"({"text": 3})", R"({"error": "no"})", "{\"text\": \"a"})
+	for(const char* body : {"", "hello", "[]", "{}", R"({"text": 3})", R"({"error": "no"})", R"({"text": "a)"})
 		CHECK_FALSE(speech::transcriptOf(body));
 	CHECK_FALSE(speech::transcriptOf(std::string(100'000, '['))); // nested past any limit
 }
@@ -205,8 +205,7 @@ TEST_CASE("speech server: a session sends what was said to the server, and gives
 	person.say(tone(0.5));
 	person.stop();
 	CHECK_FALSE(person.microphone.shared->on);
-	REQUIRE(person.last);
-	CHECK(*person.last == "rends-le plus calme");
+	CHECK(person.last.value_or("") == "rends-le plus calme");
 	const std::scoped_lock lock(stub.mutex);
 	REQUIRE(stub.requests.size() == 2);
 	CHECK(stub.requests[1].head.starts_with("POST /v1/audio/transcriptions HTTP/1.1"));
@@ -215,18 +214,17 @@ TEST_CASE("speech server: a session sends what was said to the server, and gives
 }
 
 TEST_CASE("speech server: nothing is sent for a quiet room") {
-	StubServer stub(httpResponse("200 OK", R"({"text": "Thank you for watching"})"));
+	const StubServer stub(httpResponse("200 OK", R"({"text": "Thank you for watching"})"));
 	Listening person(stub.url());
 	person.say(tone(3.0, 0.0005));
 	person.stop();
-	REQUIRE(person.last);
-	CHECK(person.last->empty());
+	CHECK(person.last.value_or("no last words").empty());
 	CHECK(stub.server.connections() == 0);
 }
 
 TEST_CASE("speech server: a server that fails, lies or floods ends in a problem") {
 	const auto problemWith = [](const std::string& response) {
-		StubServer stub(response);
+		const StubServer stub(response);
 		Listening person(stub.url());
 		person.say(tone(1.0));
 		person.stop();
@@ -243,7 +241,7 @@ TEST_CASE("speech server: a server that fails, lies or floods ends in a problem"
 }
 
 TEST_CASE("speech server: a session destroyed forgets everything, and no handler runs") {
-	StubServer stub(httpResponse("200 OK", R"({"text": "late"})"));
+	const StubServer stub(httpResponse("200 OK", R"({"text": "late"})"));
 	Listening person(stub.url());
 	person.say(tone(2.0));
 	person.session.reset();
@@ -296,9 +294,8 @@ TEST_CASE("speech: the host's recogniser says what is missing without opening an
 	ThreadExecutor executor;
 	speech::RecogniserOptions options; // no helper: macOS has no microphone then
 	const auto recogniser = speech::createRecogniser(executor, std::move(options));
-	const auto problem = recogniser->problem();
-	REQUIRE(problem);
-	CHECK((problem->code == "none" || problem->code == "setup"));
+	const std::string code = recogniser->problem().value_or(speech::Problem{}).code;
+	CHECK((code == "none" || code == "setup"));
 	char name[] = "affrescoui_launcher";          // NOLINT(modernize-avoid-c-arrays): main()'s own argument
 	char* arguments[] = {name, nullptr};          // NOLINT(modernize-avoid-c-arrays): main()'s own arguments
 	CHECK_FALSE(speech::runHelper(1, arguments)); // an ordinary start goes on as the host

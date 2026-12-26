@@ -38,8 +38,9 @@ constexpr std::array<MarkText, 3> markTexts{{
 /// @param locale The locale's tag.
 /// @return The words; English for a language it doesn't speak.
 std::string markText(std::string_view locale) {
-	const auto found = std::ranges::find(markTexts, locale.substr(0, 2), &MarkText::language);
-	return std::string(found == markTexts.end() ? markTexts.front().text : found->text);
+	for(const MarkText& mark : markTexts)
+		if(mark.language == locale.substr(0, 2)) return std::string(mark.text);
+	return std::string(markTexts.front().text);
 }
 
 /// A character read from UTF-8.
@@ -104,7 +105,7 @@ std::string cleaned(std::string_view given) {
 /// @return true for Chinese, Japanese, Thai, Lao, Khmer and Burmese.
 bool withoutSpaces(std::string_view language) {
 	constexpr std::array<std::string_view, 6> languages{"zh", "ja", "th", "lo", "km", "my"};
-	return std::ranges::find(languages, language.substr(0, 2)) != languages.end();
+	return std::ranges::contains(languages, language.substr(0, 2));
 }
 
 /// Whether a text ends (or starts) where words need no space.
@@ -112,7 +113,7 @@ bool withoutSpaces(std::string_view language) {
 /// @param open The characters that hold them without one.
 /// @return true if it is a space or one of those.
 bool holds(char character, std::string_view open) {
-	return character == ' ' || character == '\n' || character == '\t' || open.find(character) != std::string_view::npos;
+	return character == ' ' || character == '\n' || character == '\t' || open.contains(character);
 }
 
 /// The byte a caret is at in a text.
@@ -174,7 +175,7 @@ void Listening::start(ListenRequest request, Window& window) {
 		return;
 	}
 	const std::string& locale = engine_.document.strings().locale();
-	if(request_->language.empty()) request_->language = locale;
+	if(request_.language.empty()) request_.language = locale;
 	window_ = &window;
 	mark_ = window.showListening({markText(locale), [this](ListeningEnd why) { windowEnded(why); }});
 	if(mark_ == 0) { // no mark, no microphone
@@ -182,7 +183,7 @@ void Listening::start(ListenRequest request, Window& window) {
 		return;
 	}
 	timer_ = engine_.scheduler.once(tickMs, [this] { tick(); });
-	session_ = recogniser_->listen({request_->language}, handlers());
+	session_ = recogniser_->listen({request_.language}, handlers());
 }
 
 void Listening::stop() {
@@ -207,7 +208,7 @@ void Listening::shutDown() noexcept {
 	session_.reset();
 	hideMark();
 	if(timer_ != 0) engine_.scheduler.cancelOnce(std::exchange(timer_, 0));
-	request_.reset();
+	request_ = {};
 	phase_ = Phase::Off;
 }
 
@@ -215,7 +216,7 @@ json Listening::variable() const {
 	constexpr std::array<const char*, 4> names{"off", "starting", "listening", "finishing"};
 	json now = {{"state", names.at(static_cast<std::size_t>(phase_))},
 	            {"level", std::round(static_cast<double>(level_) * 100.0) / 100.0},
-	            {"into", request_ ? json(request_->path) : json()},
+	            {"into", active() ? json(request_.path) : json()},
 	            {"available", true},
 	            {"reason", nullptr},
 	            {"message", nullptr}};
@@ -297,27 +298,27 @@ bool Listening::overdue() const {
 
 /* The text */
 
-bool Listening::write(const std::string& given) {
+bool Listening::write(const std::string& words) {
 	if(changed()) {
 		end(&ListenRequest::done, {{"result", words_}});
 		return false;
 	}
-	const std::string words = cleaned(given);
-	if(words == words_) return true;
+	const std::string clean = cleaned(words);
+	if(clean == words_) return true;
 	TextEditor* const field = editor();
 	if(!place_) { // the first words: they go where the caret is now
 		const std::string text = current();
 		const std::size_t at = field && field->text() == text ? offsetOf(text, field->caret()) : text.size();
 		place_ = Place{text.substr(0, at), text.substr(at)};
 	}
-	const bool spaced = !words.empty() && !withoutSpaces(request_->language);
+	const bool spaced = !clean.empty() && !withoutSpaces(request_.language);
 	std::string text = place_->before;
 	if(spaced && !text.empty() && !holds(text.back(), "([{\"'/-")) text += ' ';
-	text += words;
+	text += clean;
 	const std::string caretText = text;
 	if(spaced && !place_->after.empty() && !holds(place_->after.front(), ")]}\"'/-.,;:!?")) text += ' ';
 	text += place_->after;
-	words_ = words;
+	words_ = clean;
 	heard_ = true;
 	lastWords_ = engine_.now();
 	put(text);
@@ -330,16 +331,16 @@ bool Listening::write(const std::string& given) {
 
 std::string Listening::current() const {
 	const json& state = engine_.versions.state();
-	if(!request_ || !state.contains(request_->into)) return {};
-	const json& value = state[request_->into];
+	if(!active() || !state.contains(request_.into)) return {};
+	const json& value = state[request_.into];
 	return value.is_string() ? value.get<std::string>() : std::string();
 }
 
 void Listening::put(const std::string& text) {
 	try {
-		statePlace(engine_.versions.state(), request_->into, request_->where + ".into") = text;
+		statePlace(engine_.versions.state(), request_.into, request_.where + ".into") = text;
 		written_ = text;
-		engine_.document.markStateChanged(request_->into);
+		engine_.document.markStateChanged(request_.into);
 		engine_.reconciler.requestStateUpdate();
 	} catch(const DocumentError& error) { // a revision took the place away
 		fail({"failed", error.what()});
@@ -354,7 +355,7 @@ TextEditor* Listening::editor() const {
 		if(!field) continue;
 		try {
 			const auto context = engine_.document.context(*record.locals, json::object());
-			if(statePointer(*record.bind, context, record.path + ".bind") != request_->into) continue;
+			if(statePointer(*record.bind, context, record.path + ".bind") != request_.into) continue;
 		} catch(const DocumentError&) {
 			continue; // bound to a setting, say
 		}
@@ -369,18 +370,19 @@ TextEditor* Listening::editor() const {
 /* How it ends */
 
 void Listening::end(std::function<void()> ListenRequest::* handler, json vars) {
-	const std::optional<ListenRequest> request = std::exchange(request_, std::nullopt);
+	const bool was = active();
+	const ListenRequest request = std::exchange(request_, {});
 	shutDown();
 	level_ = 0.0f;
 	variableChanged();
-	if(!request || !handler || !(*request.*handler)) return;
-	request->outcome->vars = std::move(vars);
+	if(!was || !handler || !(request.*handler)) return;
+	request.outcome->vars = std::move(vars);
 	// Never inside the session's or the window's own call
-	engine_.scheduler.defer([run = *request.*handler] { run(); });
+	engine_.scheduler.defer([run = request.*handler] { run(); });
 }
 
 void Listening::fail(const speech::Problem& problem) {
-	const bool heard = request_ && request_->failed != nullptr;
+	const bool heard = active() && request_.failed != nullptr;
 	if(!heard) engine_.report("AffrescoUI screen: listen: " + problem.message);
 	end(&ListenRequest::failed, {{"error", {{"code", problem.code}, {"message", problem.message}}}});
 }

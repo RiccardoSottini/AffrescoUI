@@ -76,7 +76,7 @@ struct Speaking {
 	/// Lets time pass, in the steps a running window takes.
 	/// @param ms How long, in milliseconds.
 	void settle(double ms = 60.0) {
-		for(double passed = 0.0; passed < ms; passed += 20.0) {
+		for(int frame = 0; frame * 20 < ms; ++frame) {
 			clock.advance(20.0);
 			window->runDeferredTasks();
 			window->render();
@@ -412,6 +412,7 @@ TEST_CASE("listen: what goes wrong comes to onError, by its code") {
 TEST_CASE("listen: an engine's text is checked: controls, direction marks, broken UTF-8 and floods") {
 	Speaking person;
 	person.begin();
+	// NOLINTNEXTLINE(misc-misleading-bidirectional): the attack, in escapes
 	person.hear("a\nb\tc \x1b[31m\xE2\x80\xAE"
 	            "d\xFF\xC0\xAF"
 	            "e  f\xE2\x81\xA6");

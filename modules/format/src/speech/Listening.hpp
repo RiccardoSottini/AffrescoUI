@@ -27,10 +27,10 @@ struct Engine;
 
 /// What a "listen" step asks for.
 struct ListenRequest {
-	json::json_pointer into; ///< Where the words go in the state.
-	std::string path;        ///< The same as the document writes it ("state.draft"), for the `listening` variable.
-	std::string language;    ///< The language spoken; empty for the screen's locale.
-	std::string where;       ///< The step, for errors.
+	json::json_pointer into = json::json_pointer(""); ///< Where the words go in the state.
+	std::string path;     ///< The same as the document writes it ("state.draft"), for the `listening` variable.
+	std::string language; ///< The language spoken; empty for the screen's locale.
+	std::string where;    ///< The step, for errors.
 	std::shared_ptr<Scope> outcome;  ///< The variables the handlers see: `result` or `error` is set in it.
 	std::function<void()> done;      ///< "onDone".
 	std::function<void()> cancelled; ///< "onCancel".
@@ -146,7 +146,7 @@ private:
 	Engine& engine_;                                 ///< The runtime.
 	std::shared_ptr<speech::Recogniser> recogniser_; ///< What recognises, or nullptr.
 	std::unique_ptr<speech::Session> session_;       ///< The session, while there is one.
-	std::optional<ListenRequest> request_;           ///< What was asked; none while it is off.
+	ListenRequest request_;                          ///< What was asked; empty while it is off.
 	Phase phase_ = Phase::Off;                       ///< See Phase.
 	Window* window_ = nullptr;                       ///< The window with the mark, or nullptr.
 	std::uint64_t mark_ = 0;                         ///< The mark's id, or 0.

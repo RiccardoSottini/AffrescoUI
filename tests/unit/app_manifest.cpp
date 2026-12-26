@@ -194,9 +194,8 @@ TEST_CASE("app manifest: a screen that listens uses the microphone, which its ap
 	}));
 	const auto uses = [](const char* step) {
 		const json screen = {{"actions", {{"speak", json::array({json::parse(step)})}}}};
-		for(const AppCapability& capability : affresco::format::usedCapabilities(screen))
-			if(capability.key() == "microphone") return true;
-		return false;
+		return std::ranges::any_of(affresco::format::usedCapabilities(screen),
+		                           [](const AppCapability& capability) { return capability.key() == "microphone"; });
 	};
 	CHECK(uses(R"({"listen": "toggle", "into": "state.draft"})"));
 	CHECK(uses(R"({"if": "{{true}}", "then": [{"listen": "{{state.how}}", "into": "state.draft"}]})"));

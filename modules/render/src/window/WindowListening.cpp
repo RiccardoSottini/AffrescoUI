@@ -26,17 +26,16 @@ constexpr double focusGraceMs = 3'000.0; ///< How long the focus has to come bac
 
 } // namespace
 
-detail::ListeningLayer::ListeningLayer(const std::string& text) : pill_(&add<Panel>()) {
+detail::ListeningLayer::ListeningLayer(const std::string& text)
+    : pill_(&add<Panel>()), dot_(&pill_->add<Panel>()), text_(&pill_->add<Label>()) {
 	setColor(colors::transparent);
 	pill_->setColor(Color::hex(0x111827)); // the full-screen hint's colour
 	pill_->setCornerRadii(CornerRadii::all(pillHeight / 2.0f));
 	pill_->setBorder(1.0f, colors::white.withAlpha(0.35f)); // told from a dark screen too
-	dot_ = &pill_->add<Panel>();
 	dot_->setColor(Color::hex(0xef4444));
 	dot_->setCornerRadii(CornerRadii::all(dotSize / 2.0f));
 	dot_->setSize(px(dotSize), px(dotSize));
 	dot_->setPosition(px(side), px((pillHeight - dotSize) / 2.0f));
-	text_ = &pill_->add<Label>();
 	text_->setColor(colors::transparent);
 	text_->setTextColor(colors::white);
 	text_->setFitToText(true, 480.0f);
@@ -117,9 +116,10 @@ bool Window::listeningKey(const KeyEvent& event) {
 void Window::listeningButton(const MouseButtonEvent& event) {
 	if(event.button != MouseButton::Left) return;
 	leftHeld_ = event.action == Action::Press;
-	if(leftHeld_ || !listening_ || !listening_->heldSince) return;
-	const double since = *std::exchange(listening_->heldSince, std::nullopt);
-	if(clock().seconds() - since >= holdSeconds) endListening(ListeningEnd::Released);
+	if(leftHeld_ || !listening_) return;
+	const double now = clock().seconds();
+	const double since = std::exchange(listening_->heldSince, std::nullopt).value_or(now); // none: not held to talk
+	if(now - since >= holdSeconds) endListening(ListeningEnd::Released);
 }
 
 void Window::layoutListening() {

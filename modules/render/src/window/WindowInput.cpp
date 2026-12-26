@@ -101,10 +101,15 @@ void Window::routeKey(const KeyEvent& event) {
 	keyInput_ = true;
 	keyTaken_ = false; // a new press or a release: what a binding took before is over
 	capsLock_ = event.mods.capsLock();
-	const bool ended = listeningKey(event); // the microphone goes off first, whatever else Escape would do
-	if(!ended && event.key == Key::Escape && event.action == Action::Press && isFullscreen()) setFullscreen(false);
-	if(ended) {          // nothing else hears it
-	} else if(asking_) { // the question the window asks has every key; the screen hears none
+	if(!listeningKey(event)) deliverKey(event); // the microphone goes off first, whatever else Escape would do
+
+	--pressing_;
+	if(--routing_ == 0) runDeferred();
+}
+
+void Window::deliverKey(const KeyEvent& event) {
+	if(event.key == Key::Escape && event.action == Action::Press && isFullscreen()) setFullscreen(false);
+	if(asking_) { // the question the window asks has every key; the screen hears none
 		confirmationKey(event);
 	} else if(overlaysKey(event)) { // then the frame, the Toolbox and a drawing: their keys reach nothing else
 	} else if(picking_) {           // and while picking, the pick
@@ -119,9 +124,6 @@ void Window::routeKey(const KeyEvent& event) {
 		onKey(event);
 		toolboxAfterApp(event); // Mod+T, unless the app took it
 	}
-
-	--pressing_;
-	if(--routing_ == 0) runDeferred();
 }
 
 void Window::routeChar(const CharEvent& event) {

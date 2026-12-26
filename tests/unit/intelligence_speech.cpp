@@ -78,9 +78,9 @@ TEST_CASE("intelligence speech: a server is kept, given back and removed, beside
 	CHECK(settings.run("save", {{"baseUrl", " http://127.0.0.1:8080/v1/ "}, {"model", "base"}})["baseUrl"] ==
 	      "http://127.0.0.1:8080/v1");
 	const intelligence::Settings kept = intelligence::Settings::load(settings.data.path);
-	REQUIRE(kept.speech);
-	CHECK(kept.speech->baseUrl == "http://127.0.0.1:8080/v1");
-	CHECK(kept.speech->model == "base");
+	const affresco::speech::Server server = kept.speech.value_or(affresco::speech::Server{});
+	CHECK(server.baseUrl == "http://127.0.0.1:8080/v1");
+	CHECK(server.model == "base");
 	CHECK(kept.provider == "claude-code");
 
 	CHECK(settings.run("save", {{"baseUrl", "  "}})["baseUrl"] == "");

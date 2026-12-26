@@ -101,14 +101,15 @@ json testSpeech(const NetworkFactory& network, const json& arguments, affresco::
 
 void registerSpeechCalls(affresco::Screen& screen, const std::filesystem::path& dataDir, NetworkFactory network,
                          std::function<void()> changed) {
-	screen.onCall("intelligence.speech", [dataDir](const std::string&) { return speechJson(dataDir).dump(); });
-	screen.onCall("intelligence.saveSpeech", [dataDir, changed = std::move(changed)](const std::string& arguments) {
-		Settings settings = Settings::load(dataDir);
-		settings.speech = serverOf(json::parse(arguments, nullptr, false));
-		settings.save(dataDir);
-		if(changed) changed();
-		return speechJson(dataDir).dump();
-	});
+	screen.onCall("intelligence.speech", [folder = dataDir](const std::string&) { return speechJson(folder).dump(); });
+	screen.onCall("intelligence.saveSpeech",
+	              [folder = dataDir, changed = std::move(changed)](const std::string& arguments) {
+		              Settings settings = Settings::load(folder);
+		              settings.speech = serverOf(json::parse(arguments, nullptr, false));
+		              settings.save(folder);
+		              if(changed) changed();
+		              return speechJson(folder).dump();
+	              });
 	screen.onAsyncCall("intelligence.testSpeech",
 	                   [network = std::move(network)](const std::string& arguments, affresco::CallProgress& call) {
 		                   return testSpeech(network, json::parse(arguments, nullptr, false), call).dump();

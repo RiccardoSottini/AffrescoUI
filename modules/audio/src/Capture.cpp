@@ -15,7 +15,8 @@ namespace affresco::audio {
 struct Capture::Device {
 	Samples samples;            ///< Gets every block.
 	ma_context context{};       ///< The backend.
-	ma_device device{};         ///< The microphone.
+	/// The microphone, which ma_device_init() fills in.
+	ma_device device{};         // NOLINT(bugprone-invalid-enum-default-initialization): miniaudio's own structure
 	bool contextOpened = false; ///< The context is to be closed.
 	bool deviceOpened = false;  ///< The device is to be closed.
 
