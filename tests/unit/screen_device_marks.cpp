@@ -215,7 +215,7 @@ TEST_CASE("devices, marks: an action named by a device doesn't run, one the app 
 }
 
 TEST_CASE("devices, marks: through a variable, a loop, a copy or a computed value, a device's name reaches no file") {
-	const auto check = [](const json& actions, const json& more = json::object()) {
+	const auto check = [](const json& actions, const json& more) {
 		CAPTURE(actions.dump());
 		json document = app();
 		document.update(more);
@@ -229,17 +229,21 @@ TEST_CASE("devices, marks: through a variable, a loop, a copy or a computed valu
 		CHECK(served.refused());
 		CHECK(served.file("sent.txt") == "none");
 	};
-	check({{{"forEach", "state.items"}, {"as", "one"}, {"do", {saves("{{one.name}}", "{{one.title}}")}}}});
+	check({{{"forEach", "state.items"}, {"as", "one"}, {"do", {saves("{{one.name}}", "{{one.title}}")}}}},
+	      json::object());
 	check({{{"set", "state.copy"}, {"to", "{{state.items[0].name}}"}},
-	       saves("{{state.copy}}", "{{state.items[0].title}}")});
+	       saves("{{state.copy}}", "{{state.items[0].title}}")},
+	      json::object());
 	check({{{"set", "state.copy"}, {"to", "{{'x' + state.items[0].name}}"}},
-	       saves("{{slice(state.copy, 1)}}", "{{state.items[0].title}}")});
+	       saves("{{slice(state.copy, 1)}}", "{{state.items[0].title}}")},
+	      json::object());
 	check({saves("{{computed.first.name}}", "{{computed.first.title}}")},
 	      {{"computed", {{"first", "{{state.items[0]}}"}}}});
-	check({saves("{{filter(state.items, it.title != '')[0].name}}", "{{state.items[0].title}}")});
+	check({saves("{{filter(state.items, it.title != '')[0].name}}", "{{state.items[0].title}}")}, json::object());
 	check({{{"insert", "notes"},
 	        {"value", {{"id", "{{'n' + length(data.notes)}}"}, {"name", "{{state.items[0].name}}"}}}},
-	       saves("{{data.notes[length(data.notes) - 1].name}}", "{{state.items[0].title}}")});
+	       saves("{{data.notes[length(data.notes) - 1].name}}", "{{state.items[0].title}}")},
+	      json::object());
 	// What a device wrote may still choose among the names the app writes
 	json document = app();
 	document["state"]["names"] = {{"a", "own.txt"}, {"b", "two.txt"}};

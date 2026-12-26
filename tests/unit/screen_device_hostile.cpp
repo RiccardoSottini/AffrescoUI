@@ -540,7 +540,8 @@ TEST_CASE("devices, rules: a picture is offered by the name the document or the 
 	const auto offered = [](const Attack& attack) {
 		std::set<std::string> names;
 		for(const json& message : attack.heard->all)
-			for(const json& file : message.value("files", json::array())) names.insert(file["name"]);
+			if(const auto files = message.find("files"); files != message.end())
+				for(const json& file : *files) names.insert(file["name"]);
 		return names;
 	};
 	Attack attack(document, folder / "app");

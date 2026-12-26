@@ -77,10 +77,21 @@ std::vector<LocalAddress> localAddresses() {
 
 #else
 
+namespace {
+
+/// Frees the system's list of addresses.
+struct FreeAddresses {
+	/// Frees it.
+	/// @param list The list.
+	void operator()(ifaddrs* list) const { freeifaddrs(list); }
+};
+
+} // namespace
+
 std::vector<LocalAddress> localAddresses() {
 	ifaddrs* first = nullptr;
 	if(getifaddrs(&first) != 0) return {};
-	const std::unique_ptr<ifaddrs, decltype([](ifaddrs* list) { freeifaddrs(list); })> list(first);
+	const std::unique_ptr<ifaddrs, FreeAddresses> list(first);
 	std::vector<LocalAddress> found;
 	for(const ifaddrs* at = list.get(); at; at = at->ifa_next) {
 		if((at->ifa_flags & IFF_UP) == 0 || (at->ifa_flags & IFF_RUNNING) == 0) continue;
