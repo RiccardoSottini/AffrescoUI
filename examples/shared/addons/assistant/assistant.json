@@ -517,7 +517,7 @@
 		],
 		"assistant.drag": [
 			{ "note": "The panel follows the pointer (dx and dy, since the press), once it went further than a click's jitter. In a narrow window it stays" },
-			{ "if": "{{state.assistant.drag == null || window.width < 480 || (!state.assistant.drag.moved && dx * dx + dy * dy < 16)}}", "then": [{ "stop": true }] },
+			{ "if": "{{state.assistant.drag == null || window.width < 480 || (!state.assistant.drag.moved && max(abs(dx), abs(dy)) <= 4)}}", "then": [{ "stop": true }] },
 			{ "set": "state.assistant.drag.moved", "to": true },
 			{ "run": "assistant.place", "with": { "right": "{{state.assistant.drag.right - dx}}", "bottom": "{{state.assistant.drag.bottom - dy}}" } }
 		],

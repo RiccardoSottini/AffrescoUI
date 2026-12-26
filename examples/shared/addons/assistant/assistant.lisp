@@ -532,17 +532,18 @@ grew from it, then goes, and the launcher takes the focus. With reduced motion i
   (and (assistant-movable?) (some? state.assistant.place)))
 
 (defn assistant-right "How far the panel is from the window's right edge." []
-  (let [{:keys [right left]} state.assistant.place]
-    (cond (assistant-moved?) (assistant-within (or right (- window.width assistant-width left))
-                                               assistant-width
-                                               window.width)
+  (let [{:keys [right left]} state.assistant.place
+        kept (or right (- window.width assistant-width (or left 0)))]
+    (cond (assistant-moved?) (assistant-within kept assistant-width window.width)
           (= state.assistant.side :start) (- window.width state.assistant.inset assistant-width)
           :else state.assistant.inset)))
 
 (defn assistant-bottom "How far the panel is from the window's bottom edge." []
-  (let [{:keys [bottom top]} state.assistant.place]
+  (let [{:keys [bottom top]} state.assistant.place
+        height (assistant-height)
+        kept (or bottom (- window.height (or top 0)))]
     (if (assistant-moved?)
-      (assistant-within (- (or bottom (- window.height top)) (assistant-height)) (assistant-height) window.height)
+      (assistant-within (- kept height) height window.height)
       (+ state.assistant.inset state.assistant.floor state.assistant.lift state.assistant.size 16))))
 
 (defn assistant-place
@@ -552,14 +553,12 @@ kept, so folding leaves the header where it is."
   [right bottom]
   (let [height (assistant-height)
         right (assistant-within right assistant-width window.width)
-        bottom (assistant-within bottom height window.height)]
+        bottom (assistant-within bottom height window.height)
+        left (- window.width assistant-width right)
+        top (- window.height height bottom)]
     (set "state.assistant.place"
-         (merge (if (<= (+ right (/ assistant-width 2)) (/ window.width 2))
-                  {:right right}
-                  {:left (- window.width assistant-width right)})
-                (if (<= (+ bottom (/ height 2)) (/ window.height 2))
-                  {:bottom (+ bottom height)}
-                  {:top (- window.height height bottom)})))))
+         (merge (if (<= right left) {:right right} {:left left})
+                (if (<= bottom top) {:bottom (+ bottom height)} {:top top})))))
 
 (defn assistant-grab "A press on the header: where the panel is, for assistant-drag." []
   (set "state.assistant.drag" {:right (assistant-right) :bottom (assistant-bottom) :moved false}))
@@ -568,13 +567,15 @@ kept, so folding leaves the header where it is."
   "The panel follows the pointer (dx and dy since the press), once it went further than a click's jitter. In a narrow
 window it stays."
   [dx dy]
-  (when-let [{:keys [right bottom moved]} state.assistant.drag]
-    (when (and (assistant-movable?) (or moved (>= (+ (* dx dx) (* dy dy)) 16)))
+  (let [{:keys [right bottom moved]} state.assistant.drag
+        far? (> (max (abs dx) (abs dy)) 4)]
+    (when (and right (assistant-movable?) (or moved far?))
       (set "state.assistant.drag.moved" true)
       (assistant-place (- right dx) (- bottom dy)))))
 
 (defn assistant-nudge "Moves the panel by an arrow key." [dx dy]
-  (when (assistant-movable?) (assistant-place (- (assistant-right) dx) (- (assistant-bottom) dy))))
+  (when (assistant-movable?)
+    (assistant-place (- (assistant-right) dx) (- (assistant-bottom) dy))))
 
 (defn assistant-corner "Puts the panel back in the corner, over its launcher." []
   (set "state.assistant.place" nil)
@@ -1721,15 +1722,20 @@ run) and overlays: its launcher and its panel."
       :width 8
       :height 8
       :radius 4
-      :color ~(cond (and state.assistant.folded (or assistantWorking (seq assistantPending))) "@assistant.accent"
-                    assistantOnline "@assistant.success"
-                    :else "@assistant.dot")}
+      :color ~(assistant-status-color assistantOnline assistantWorking assistantPending)}
      (label#assistantStatus :role status
        :live polite
        :text ~(assistant-status assistantOnline assistantWorking (count assistantPending))
        :textColor @assistant.dim
        :anchors {:left 30 :top 30}
        :fitText true)))
+
+(defn assistant-status-color "The dot before the header's line: what it says while folded comes first."
+  [online working pending]
+  (let [news? (or working (seq pending))]
+    (cond (and state.assistant.folded news?) "@assistant.accent"
+          online "@assistant.success"
+          :else "@assistant.dot")))
 
 (defn assistant-status
   "The header's line: who is connected or, folded, how many proposals wait and whether the agent works."
