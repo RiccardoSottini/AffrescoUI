@@ -350,7 +350,7 @@ bool Listening::write(const std::string& words) {
 	words_ = clean;
 	heard_ = true;
 	lastWords_ = engine_.now();
-	put(text, (place_->before + place_->after).empty() ? MarkedParts{} : place_->marked);
+	put(text, place_->marked);
 	if(field && active()) { // the caret after the words, as if they were typed
 		field->setText(text);
 		field->selectRange(caretAfter(caretText), caretAfter(caretText));
@@ -370,7 +370,7 @@ std::string Listening::current() const {
 
 MarkedParts Listening::marked() const {
 	const std::optional<json::json_pointer> into = target();
-	return into ? engine_.deviceWrites.marks().parts(into->to_string()) : MarkedParts{};
+	return into && !current().empty() ? engine_.deviceWrites.marks().parts(into->to_string()) : MarkedParts{};
 }
 
 void Listening::put(const std::string& text, const MarkedParts& marked) {

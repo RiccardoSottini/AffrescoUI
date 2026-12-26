@@ -1968,7 +1968,7 @@ what is reached, whoever acts: the person's press, a key, a timer, `onLoad`. A s
   terminal, the file of an `importCsv`, the key of a `press` or the command of an `edit`;
 - the place `listen` writes to, or its language.
 
-The desktop's own value written over it, by a step or by typing, ends that.
+The desktop's own value written over it, by a step or by typing, ends that; an undo doesn't.
 
 What a device wrote may still *choose* among what the app wrote: an `if` step or a program's `if`, a condition
 (`c ? a : b`), a key (`state.feeds[state.wanted]`), what comes before the last of `&&`, `||` and `??`. And these steps

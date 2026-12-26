@@ -851,12 +851,12 @@ being honest; while it loads, something does ("The limit of this design", below)
   devices' addresses, and when and how much they send. Not the app, its document, its data, or what the person does.
 - **A device uses the app as the person.** It gets the app's document, its records, its whole state as it is when the
   device first comes (from then on only the shared places) and the files the app names. It may write the shared state
-  and the records, and ask the assistant, of which it knows the names of the agents connected and no more. A code is therefore a key to that app: show it only to a device you would
-  hand the app to. An app that keeps something from its devices says so with `permissions.data` rules for the author
-  `device` (VERSION_CONTROL.md, "Devices"): what they hide is in nothing a device is sent, and what they forbid is
-  refused. A program also holds the value a hidden place begins with, in its `defstate`: that value is taken out of the
-  text sent. An app that gives it in another way (a macro) isn't sent at all. A rule keeps the state's place, not the
-  same words written elsewhere in the program.
+  and the records, and ask the assistant, of which it knows the names of the agents connected and no more. A code is
+  therefore a key to that app: show it only to a device you would hand the app to. An app that keeps something from
+  its devices says so with `permissions.data` rules for the author `device` (VERSION_CONTROL.md, "Devices"): what they
+  hide is in nothing a device is sent, and what they forbid is refused. A program also holds the value a hidden place
+  begins with, in its `defstate`: that value is taken out of the text sent. An app that gives it in another way (a
+  macro) isn't sent at all. A rule keeps the state's place, not the same words written elsewhere in the program.
 - **It decides nothing.** A change of the app from a device is a revision by the author `device`, held to the
   permission rules, the deny rules and the protected sections above, and it waits for review in every mode. A device
   can't accept, reject, preview, grant or change the mode, whatever a rule says. It reaches no service, setting,
@@ -882,11 +882,12 @@ being honest; while it loads, something does ("The limit of this design", below)
   quitting the app forgets them all, and a new code is needed. The app's document and data are in the device's memory
   only: closing the page leaves nothing but the ticket.
 - **Bounded.** At most 4 devices at once; a connection that hasn't proved the secret in 10 seconds is closed; a
-  device's message is at most 8 MiB, its parts joined. A device writes at most 512 state places and 512 records at once,
-  1,000 and 500 a second on average, and may keep the desktop busy for a quarter of the time on average, whatever it
-  sends; a message that isn't a write, a request or a change of the app is at most 4 KiB, checked before it is read. One
-  that goes over is disconnected, and what it sent before still counts when it comes back. The connections that load the page
-  have a limit of their own, which leaves places for the devices' links, and one that takes a file too slowly is closed.
+  device's message is at most 8 MiB, its parts joined. A device writes at most 512 state places and 512 records at
+  once, 1,000 and 500 a second on average, and may keep the desktop busy for a quarter of the time on average,
+  whatever it sends; a message that isn't a write, a request or a change of the app is at most 4 KiB, checked before
+  it is read. One that goes over is disconnected, and what it sent before still counts when it comes back. The
+  connections that load the page have a limit of their own, which leaves places for the devices' links, and one that
+  takes a file too slowly is closed.
 
 **The limit of this design: the page's own loading.** The page and the engine come over plain HTTP, and the encryption
 can't protect them: it starts inside the page. Someone who can *change* the network's traffic, not only read it, while

@@ -146,7 +146,7 @@ private:
 	/// @return It; "" for none, or for what isn't a text.
 	[[nodiscard]] std::string current() const;
 	/// The parts of that text that another device wrote.
-	/// @return They.
+	/// @return They; none of an empty one.
 	[[nodiscard]] MarkedParts marked() const;
 	/// Puts a text in the state, and asks for an update.
 	/// @param text The text.
