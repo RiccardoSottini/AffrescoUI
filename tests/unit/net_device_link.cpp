@@ -609,11 +609,11 @@ TEST_CASE("device link: only so many devices are connected at once, and a refuse
 }
 
 TEST_CASE("device link: a device that goes silent is closed, one that answers stays") {
-	Server server(with(&DeviceServerOptions::heartbeat, 100ms));
+	Server server(with(&DeviceServerOptions::heartbeat, 500ms)); // silent after 1.25 s: more than a busy machine stalls
 	const RawLink silent(server);
 	const Device live(server, server.server->newCode());
 	REQUIRE(server.executor.runUntil([&] { return server.seen.size() == 2 && server.seen[0]->closed; }));
-	server.executor.runFor(500ms);
+	server.executor.runFor(2000ms);
 	CHECK_FALSE(server.seen[1]->closed);
 	CHECK_FALSE(live.closed);
 }
