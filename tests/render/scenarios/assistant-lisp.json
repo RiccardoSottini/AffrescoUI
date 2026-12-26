@@ -4,6 +4,24 @@
 	"screens": "../screens",
 	"scenarios": [
 		{
+			"name": "assistant-lisp-moved",
+			"screen": "assistant-lisp.screen.lisp",
+			"note": "The panel dragged by its header to the window's top left, its Back to the corner button showing; then folded to its header, which says that a proposal waits",
+			"steps": [
+				{ "action": "test.cards" },
+				{ "action": "assistant.open" },
+				{ "wait": 250 },
+				{ "drag": "#assistantStatus", "to": [120, 90] },
+				{ "wait": 0 },
+				{ "expect": { "image": "moved" } },
+				{ "click": "#assistantFold" },
+				{ "move": [700, 600] },
+				{ "wait": 700 },
+				{ "expect": { "state": "assistant.folded", "is": true } },
+				{ "expect": { "image": "folded" } }
+			]
+		},
+		{
 			"name": "assistant-lisp-preview",
 			"screen": "assistant-lisp.screen.lisp",
 			"note": "The add-on's Lisp version: a definition typed in the field is shown as an evaluation before it runs, and the send button says Evaluate",

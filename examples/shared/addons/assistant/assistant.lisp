@@ -77,7 +77,10 @@
    :confirmed nil
    :confirmShown 0
    :pulse 0
-   :seenWaiting 0})
+   :seenWaiting 0
+   :place nil
+   :drag nil
+   :folded false})
 
 (def assistant-new-file
   "The file of the program a definition evaluated from the field lands in, when the program has none of that name."
@@ -474,6 +477,7 @@ window, a rejected proposal unfolds its changes; Open diff opens either in that 
   (assistant-keep-current-points)
   (set "state.assistant.closing" false)
   (set "state.assistant.open" true)
+  (set "state.assistant.folded" false)
   (set "state.assistant.shown" true)
   (set "state.assistant.unread" 0)
   (set "state.assistant.anim" 0)
@@ -503,8 +507,87 @@ grew from it, then goes, and the launcher takes the focus. With reduced motion i
   (set "state.assistant.shown" false)
   (focus "#assistantLauncher"))
 
-(defn assistant-toggle "Opens the panel, or closes it (or opens it again while its picture shrinks)." []
-  (if state.assistant.open (assistant-close) (assistant-open)))
+(defn assistant-toggle "Opens the panel or unfolds it, or closes it (or opens it again while its picture shrinks)." []
+  (if (and state.assistant.open (not state.assistant.folded)) (assistant-close) (assistant-open)))
+
+;;; The panel's place: in the corner over its launcher, or where the person dragged it. Every distance is the panel's
+;;; from the window's right and bottom edges, as its anchors are.
+
+(def assistant-width "The panel's width." 380)
+
+(def assistant-header-height "The panel's height while it is folded: its header's." 56)
+
+(defn assistant-within "A distance that keeps the panel, `length` long, inside a window `room` long." [distance length room]
+  (max 0 (min (- room length) distance)))
+
+(defn assistant-height "The panel's height: its header's while folded, else what the window has room for." []
+  (if state.assistant.folded
+    assistant-header-height
+    (max assistant-header-height
+         (min 560 (- window.height state.assistant.inset state.assistant.floor state.assistant.lift state.assistant.size 40)))))
+
+(defn assistant-movable? "Whether the window is wide enough for the panel to be moved." [] (>= window.width 480))
+
+(defn assistant-moved? "Whether the panel shows where the person put it." []
+  (and (assistant-movable?) (some? state.assistant.place)))
+
+(defn assistant-right "How far the panel is from the window's right edge." []
+  (let [{:keys [right left]} state.assistant.place]
+    (cond (assistant-moved?) (assistant-within (or right (- window.width assistant-width left))
+                                               assistant-width
+                                               window.width)
+          (= state.assistant.side :start) (- window.width state.assistant.inset assistant-width)
+          :else state.assistant.inset)))
+
+(defn assistant-bottom "How far the panel is from the window's bottom edge." []
+  (let [{:keys [bottom top]} state.assistant.place]
+    (if (assistant-moved?)
+      (assistant-within (- (or bottom (- window.height top)) (assistant-height)) (assistant-height) window.height)
+      (+ state.assistant.inset state.assistant.floor state.assistant.lift state.assistant.size 16))))
+
+(defn assistant-place
+  "Puts the panel at these distances from the right and bottom edges, wholly inside the window. The place is kept from
+the nearest corner, so it stays there when the window's size changes; up and down it is the header's top edge that is
+kept, so folding leaves the header where it is."
+  [right bottom]
+  (let [height (assistant-height)
+        right (assistant-within right assistant-width window.width)
+        bottom (assistant-within bottom height window.height)]
+    (set "state.assistant.place"
+         (merge (if (<= (+ right (/ assistant-width 2)) (/ window.width 2))
+                  {:right right}
+                  {:left (- window.width assistant-width right)})
+                (if (<= (+ bottom (/ height 2)) (/ window.height 2))
+                  {:bottom (+ bottom height)}
+                  {:top (- window.height height bottom)})))))
+
+(defn assistant-grab "A press on the header: where the panel is, for assistant-drag." []
+  (set "state.assistant.drag" {:right (assistant-right) :bottom (assistant-bottom) :moved false}))
+
+(defn assistant-drag
+  "The panel follows the pointer (dx and dy since the press), once it went further than a click's jitter. In a narrow
+window it stays."
+  [dx dy]
+  (when-let [{:keys [right bottom moved]} state.assistant.drag]
+    (when (and (assistant-movable?) (or moved (>= (+ (* dx dx) (* dy dy)) 16)))
+      (set "state.assistant.drag.moved" true)
+      (assistant-place (- right dx) (- bottom dy)))))
+
+(defn assistant-nudge "Moves the panel by an arrow key." [dx dy]
+  (when (assistant-movable?) (assistant-place (- (assistant-right) dx) (- (assistant-bottom) dy))))
+
+(defn assistant-corner "Puts the panel back in the corner, over its launcher." []
+  (set "state.assistant.place" nil)
+  (focus "#assistantFold"))
+
+(defn assistant-fold "Folds the panel to its header, or unfolds it." []
+  (if state.assistant.folded
+    (assistant-open)
+    (do (set "state.assistant.folded" true)
+        (focus "#assistantFold"))))
+
+(defn assistant-header-twice "A double click on the header folds the panel or unfolds it, unless it ends a drag." []
+  (when-not (:moved state.assistant.drag) (assistant-fold)))
 
 (defn assistant-show-conversation "Shows the conversation in place of a list, the field focused, at its end." []
   (set "state.assistant.history" false)
@@ -745,8 +828,8 @@ Nothing is sent: they read it, correct it and press Enter. From the keyboard it 
                    :error true}))
 
 (defn assistant-point
-  "Lets the person point at an element of the app for the next message, four at most: the panel steps aside (it is
-modal), the focus staying where it was, and comes back when they pick or cancel."
+  "Lets the person point at an element of the app for the next message, four at most: the panel steps aside (it may
+cover the element), the focus staying where it was, and comes back when they pick or cancel."
   []
   (when (< (count state.assistant.pointed) 4)
     (set "state.assistant.wasOpen" state.assistant.open)
@@ -886,7 +969,7 @@ and, for a request with a drawing, whether it landed where the person drew."
                               event.time
                               (get event.drawn (str (:id proposal))))))
       (assistant-trim)
-      (when-not state.assistant.open (increment "state.assistant.unread"))
+      (when (or (not state.assistant.open) state.assistant.folded) (increment "state.assistant.unread"))
       (scrollTo "#assistantEnd"))))
 
 (defn assistant-stop
@@ -1405,12 +1488,14 @@ conversation again."
 (defpart assistant "The assistant's watch, persist, actions (each a function, by the name keys, components and apps
 run) and overlays: its launcher and its panel."
   :watch {:state.assistant.picked assistant-picked}
-  :persist [state.assistant.messages state.assistant.decided state.assistant.model state.assistant.conversation
+  :persist [state.assistant.place state.assistant.messages state.assistant.decided state.assistant.model state.assistant.conversation
             state.assistant.conversations state.assistant.rejected]
   :actions {:assistant.toggle [{:lisp assistant-toggle}]
             :assistant.open [{:lisp assistant-open}]
             :assistant.close [{:lisp assistant-close}]
             :assistant.escape [{:lisp assistant-escape}]
+            :assistant.fold [{:lisp assistant-fold}]
+            :assistant.corner [{:lisp assistant-corner}]
             :assistant.start [{:lisp assistant-start}]
             :assistant.send [{:lisp assistant-send}]
             :assistant.askDraft [{:lisp assistant-ask-draft}]
@@ -1462,7 +1547,7 @@ run) and overlays: its launcher and its panel."
                                                      (- window.width state.assistant.inset state.assistant.size)
                                                      state.assistant.inset)
                                             :bottom ~(+ state.assistant.inset state.assistant.floor state.assistant.lift)}
-                                  :with {:isOpen ~state.assistant.open
+                                  :with {:isOpen ~(and state.assistant.open (not state.assistant.folded))
                                          :run assistant.toggle
                                          :unread ~(+ state.assistant.unread
                                                      (count (filter #(= (:state %) :waiting)
@@ -1574,25 +1659,22 @@ run) and overlays: its launcher and its panel."
      :alignSelf stretch
      :color transparent
      :onShow [{:call changes.available :into state.assistant.canReview :onError []} {:lisp assistant-load-models}]
-     (label :runs [{:text ~(t "assistant.title") :bold true :size 16}]
-       :textColor @assistant.text
-       :role heading
-       :anchors {:left 16 :top 9}
-       :fitText true)
-     {:anchors {:left 16 :top 35}
-      :width 8
-      :height 8
-      :radius 4
-      :color ~(if assistantOnline "@assistant.success" "@assistant.dot")}
-     (label#assistantStatus :role status
-       :live polite
-       :text ~(if assistantOnline (t "assistant.online" {:n (max 1 (count peers))}) (t "assistant.offline"))
-       :textColor @assistant.dim
-       :anchors {:left 30 :top 30}
-       :fitText true)
+     ~(assistant-grip)
+     ~(assistant-header-button "assistantCorner"
+                               (assistant-moved?)
+                               (if state.assistant.folded 76 172)
+                               (t "assistant.corner")
+                               "M6 6l12 12M18 8v10H8"
+                               "assistant.corner")
      ~(assistant-reviews-button)
      ~(assistant-history-button)
      ~(assistant-new-button)
+     ~(assistant-header-button "assistantFold"
+                               true
+                               44
+                               (t (if state.assistant.folded "assistant.unfold" "assistant.fold"))
+                               (if state.assistant.folded "M6 15l6-6l6 6" "M6 9l6 6l6-6")
+                               "assistant.fold")
      (node#assistantClose :anchors {:right 12 :top 12}
        :width 32
        :height 32
@@ -1610,12 +1692,90 @@ run) and overlays: its launcher and its panel."
        :onClick assistant-close
        {:anchors {:left 7 :top 15} :width 18 :height 2 :radius 1 :rotate 45 :color @assistant.dim}
        {:anchors {:left 7 :top 15} :width 18 :height 2 :radius 1 :rotate -45 :color @assistant.dim})
-     {:anchors {:left 0 :right 0 :bottom 0} :height 1 :color @assistant.border}))
+     {:when ~(not state.assistant.folded) :anchors {:left 0 :right 0 :bottom 0} :height 1 :color @assistant.border}))
+
+(defview assistant-grip
+  "What moves the panel: the header's title and status, dragged, or moved by the arrow keys. A double click folds it."
+  []
+  `(node#assistantGrip
+     :anchors {:left 0 :top 0 :bottom 0 :right ~(+ (if state.assistant.folded 80 176) (if (assistant-moved?) 32 0))}
+     :color transparent
+     :radius 12
+     :role group
+     :focusable true
+     :label ~(t "assistant.move")
+     :focused {:borderWidth 1 :borderColor @assistant.accent}
+     :onPress assistant-grab
+     :onDrag ~(handler assistant-drag event.dx event.dy)
+     :onDoubleClick assistant-header-twice
+     :keys {:left ~(handler assistant-nudge -16 0)
+            :right ~(handler assistant-nudge 16 0)
+            :up ~(handler assistant-nudge 0 -16)
+            :down ~(handler assistant-nudge 0 16)}
+     (label :runs [{:text ~(t "assistant.title") :bold true :size 16}]
+       :textColor @assistant.text
+       :role heading
+       :anchors {:left 16 :top 9}
+       :fitText true)
+     {:anchors {:left 16 :top 35}
+      :width 8
+      :height 8
+      :radius 4
+      :color ~(cond (and state.assistant.folded (or assistantWorking (seq assistantPending))) "@assistant.accent"
+                    assistantOnline "@assistant.success"
+                    :else "@assistant.dot")}
+     (label#assistantStatus :role status
+       :live polite
+       :text ~(assistant-status assistantOnline assistantWorking (count assistantPending))
+       :textColor @assistant.dim
+       :anchors {:left 30 :top 30}
+       :fitText true)))
+
+(defn assistant-status
+  "The header's line: who is connected or, folded, how many proposals wait and whether the agent works."
+  [online working waiting]
+  (let [news (when state.assistant.folded
+               (remove nil? [(when (pos? waiting) (t "assistant.waits" {:n waiting}))
+                             (when working (t "assistant.typing"))]))]
+    (cond (seq news) (str/join " · " news)
+          online (t "assistant.online" {:n (max 1 (count peers))})
+          :else (t "assistant.offline"))))
+
+(defview assistant-header-button "A button of the header with one icon, `right` from the panel's edge, while `shown?`: it runs
+an action."
+  [id shown? right words icon action]
+  `(node :id ~id
+     :visible ~shown?
+     :anchors {:right ~right :top 12}
+     :width 32
+     :height 32
+     :radius 6
+     :color transparent
+     :role button
+     :focusable true
+     :cursor hand
+     :label ~words
+     :tooltip ~words
+     :hover {:color @assistant.raised}
+     :pressed {:color @assistant.border}
+     :transition {:color 120}
+     :focused {:borderWidth 1 :borderColor @assistant.accent}
+     :onClick ~action
+     (path :anchors {:left 7 :top 7}
+       :width 18
+       :height 18
+       :viewBox "0 0 24 24"
+       :d ~icon
+       :stroke @assistant.dim
+       :strokeWidth 2
+       :strokeCap round
+       :strokeJoin round)))
 
 (defview assistant-reviews-button
   "The header's button that shows the review history, lit while it shows, with how many changes wait for review."
   []
-  `(node#assistantReviewsButton :anchors {:right 120 :top 12}
+  `(node#assistantReviewsButton :visible ~(not state.assistant.folded)
+     :anchors {:right 140 :top 12}
      :width 32
      :height 32
      :radius 6
@@ -1660,7 +1820,8 @@ run) and overlays: its launcher and its panel."
        :align center)))
 
 (defview assistant-history-button "The header's button that shows the past conversations, lit while they show." []
-  `(node#assistantHistoryButton :anchors {:right 84 :top 12}
+  `(node#assistantHistoryButton :visible ~(not state.assistant.folded)
+     :anchors {:right 108 :top 12}
      :width 32
      :height 32
      :radius 6
@@ -1687,7 +1848,8 @@ run) and overlays: its launcher and its panel."
        :strokeJoin round)))
 
 (defview assistant-new-button "The header's button that starts a new conversation." []
-  `(node#assistantNew :anchors {:right 48 :top 12}
+  `(node#assistantNew :visible ~(not state.assistant.folded)
+     :anchors {:right 76 :top 12}
      :width 32
      :height 32
      :radius 6
@@ -2790,12 +2952,10 @@ while the draft is a request: building it would build the field again, and the c
 
 (defview assistant-panel "The assistant's panel over the app: the header, the conversation and the field." []
   `(column#assistantPanel :dir auto
-     :width 380
-     :height ~(min 560 (- window.height state.assistant.inset state.assistant.floor state.assistant.lift
-                         state.assistant.size 40))
-     :anchors {:right ~(if (= state.assistant.side :start) (- window.width state.assistant.inset 380) state.assistant.inset)
-               :bottom ~(+ state.assistant.inset state.assistant.floor state.assistant.lift state.assistant.size 16)}
-     :overlay {:placement window :open state.assistant.shown :modal true}
+     :width ~assistant-width
+     :height ~(assistant-height)
+     :anchors {:right ~(assistant-right) :bottom ~(assistant-bottom)}
+     :overlay {:placement window :open state.assistant.shown}
      :color @assistant.surface
      :radius 12
      :borderWidth 1
@@ -2820,11 +2980,12 @@ while the draft is a request: building it would build the field again, and the c
                                 (or-else assistantModels.default ""))}
      ~(assistant-header)
      ~(assistant-offline-note)
-     (node :grow 1 :alignSelf stretch :color transparent
+     (node :grow 1 :visible ~(not state.assistant.folded) :alignSelf stretch :color transparent
        ~(assistant-history)
        ~(assistant-reviews)
        ~(assistant-messages))
-     (node#assistantInput :alignSelf stretch
+     (node#assistantInput :visible ~(not state.assistant.folded)
+       :alignSelf stretch
        :color transparent
        :height ~(+ 112
                    (if (pos? (count state.assistant.attachments)) 54 0)
@@ -2833,7 +2994,7 @@ while the draft is a request: building it would build the field again, and the c
        ~(assistant-input-card))))
 
 (defview assistant-offline-note "A note while no agent is connected: choose a provider in Settings, or connect one." []
-  `(node#assistantOffline :when ~(not assistantOnline)
+  `(node#assistantOffline :when ~(not (or assistantOnline state.assistant.folded))
      :alignSelf stretch
      :height 52
      :color @assistant.warningBackground
