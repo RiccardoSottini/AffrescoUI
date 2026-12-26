@@ -102,6 +102,7 @@ The sections the host grants and revisions can't widen, and the installed featur
 | `services` | `{"files": {"provider": "fs", "root": "workspace"}}`: services that `invoke` and `subscribe` steps talk to, read by the application's providers (`jsonrpc`, `process`, `fs`); their status is the `services` variable. A capability: revisions can't change it. |
 | `connections` | `{"api": {"url": "https://api.example.com/v1", "operations": {"getProject": {"path": "/projects/{id}"}}}}`: servers that `request` and `subscribe` steps talk to, each request built from its declared operation (method, `path` with `{name}` segments from `with`, `query`, `body`, `headers`, `effect`, `stream`, `result`, `timeout`, `mock`); a `ws://`/`wss://` connection has `messages` and runs the actions `name:open`, `name:<type>`, `name:error`, `name:closed`. The host allows the origins (`network.allow`). `connections.<name>` is `{online, pending, state, error}`. `auth` signs its requests in: an object declares an OAuth 2 provider (`flow` `browser` or `device`, `signInUrl` or `deviceUrl`, `tokenUrl`, `clientId`, `scopes`), a string names another connection's; the `signIn` step signs in, the host adds the token, and `auth.<name>` is `{state, account, expires, error}`, never a token. A capability: revisions use its operations, never add them. |
 | `persist` | `["state.habits", ...]`: state paths kept on disk across restarts. A capability: revisions can't change it. |
+| `devices` | `{"own": ["state.filter"], "shared": ["state.board"]}`: which state places every device the app is open on shares. Without it the records and the `persist` places are shared, and every other place is each device's own. A capability: revisions can't change it. |
 | `permissions` | Who may change the running screen (see [Version control](VERSION_CONTROL.md)). Revisions can't change it. |
 | `features` | `{"wordCount": {"release": "1.0.0", "enabled": true, "order": 10, "requires": {...}, "provides": {...}}}`: installed features, each kept whole in its record (with `title`, `source`, `digest` and `publisher`). The runtime merges the enabled ones in `order`, under their names (`state.wordCount`, `wordCount.toggle`); views join the nodes whose `point` they name. Install, enable, disable and remove are revisions on `/features/<name>`. A feature can't bring a capability or a control step. |
 | `exports` | `{"editor.text": {"type": "string", "value": "{{state.text}}"}}`: values features read as `app.editor.text`. |
@@ -1433,7 +1434,7 @@ An action is a list of steps. Each step is an object whose first key says what i
 | `insert` | `{ "insert": "songs", "value": { "title": "{{state.draft}}" }, "into": "state.added" }`: stores a record, checked against its model; `result` in `then` is the record, `error` in `onError` is `{code, message}` (see Data: models and records) |
 | `update` | `{ "update": "songs", "id": "{{song.id}}", "fields": { "rating": 5 } }`: changes fields of records (an `id`, a list of them, or a `where`) |
 | `delete` | `{ "delete": "songs", "id": "{{song.id}}" }`: deletes records (an `id`, a list, or a `where`) |
-| `undoData`, `redoData` | `{ "undoData": true }`, `{ "redoData": true }`: undoes or redoes the last write step's records |
+| `undoData`, `redoData` | `{ "undoData": true }`, `{ "redoData": true }`: undoes or redoes the last write step's records, of those made on this device |
 | `importCsv` | `{ "importCsv": "songs", "file": "songs.csv", "columns": { "title": "Title" }, "into": "state.report" }`: imports a CSV's rows as records (`file` in the screen's folder, or `text`); `result` is `{imported, failed, failures}` |
 | `openWindow`, `closeWindow` | `{ "openWindow": "audience", "fullscreen": true }`: opens a window of the `windows` section, or shows it again; `{ "closeWindow": "audience" }` closes it; `{ "closeWindow": "main" }` closes the screen's own window, which ends the app (Quit, Exit): only from the person's own click or key, never from a load, a timer, a message or a revision |
 | `openUrl` | `{ "openUrl": "https://example.com/help" }`: opens an http:// or https:// web address in the person's browser, only after asking them in a question the window draws itself (the whole address shown; Enter or Open says yes, Escape or Cancel no). Nothing a screen runs can answer it, so a timer, a message or a revision's code never opens one without the person's yes. Any other scheme is an error. A control step |
@@ -1941,14 +1942,41 @@ changes the rule for the places it names:
 | `shared` | State places every device shares though they aren't persisted |
 
 A place can't be in both, nor in `own` while it is inside a shared one: list the parts that are shared instead. Like
-`persist`, `devices` is the app's own: no revision changes it.
+`persist`, `devices` is the app's own: no revision changes it. The person's own key bindings (`keyBindings`) stay on
+each device, whatever `persist` says, and naming them in `shared` is an error.
+
+**What a device gets and writes.** `permissions.data` rules for the author `device` say what it may read and write
+([VERSION_CONTROL.md](VERSION_CONTROL.md#devices)); without one, that is the whole state as it was when the device first
+came, the records, and from then on only what is shared. A shared place that decides what a press at the desktop does
+(it names the action a `run` runs, or is an argument of a service's writing use or of a review step) is changed at the
+desktop only, and so is a list whose items say what they run.
 
 **Two changes at once.** A device sends what it changed with what it had last heard from the home. When the place
-changed in between, the home's value stands and the device takes it: nothing is merged by guesswork.
+changed in between, the home's value stands and the device takes it: nothing is merged by guesswork. Undo
+(`undoData`) takes back what was done on the device where it is pressed, and leaves alone what another device changed
+since.
+
+**What follows at the desktop.** A device's write can start a `watch` there. Those steps, and what they start in turn,
+have the authority an agent's code has: they set state and write records, and no service, connection or review step
+runs from them (the refusal is in the app's log). To have the desktop fetch something for a phone, let the phone ask
+through a shared place and the app's own timer answer: an `every` that reads the place and calls the service is the
+app's own step. Check the value first (compare it with the ids or names the app knows), and never use it as a path, an
+address or a command as it is:
+
+```json
+"every": { "ms": 2000, "do": [
+	{ "if": "{{state.wanted in state.feeds}}", "then": [
+		{ "invoke": "news.read", "with": { "feed": "{{state.feeds[state.wanted].id}}" }, "into": "state.articles" },
+		{ "set": "state.wanted", "to": "" }
+	] }
+] }
+```
 
 **What a device can't do.** It uses the app as the person does. It may ask the assistant for a change, and a change of
-the app itself arrives at the home as a proposal by the author `device`, waiting for review like an agent's
-([VERSION_CONTROL.md](VERSION_CONTROL.md#devices)). Services, files and other windows stay on the desktop.
+the app itself arrives at the home as a proposal by the author `device`, waiting for review
+in every mode ([VERSION_CONTROL.md](VERSION_CONTROL.md#devices)). Services, files and other windows stay on the desktop.
+A device shows the pictures and sounds the document names, and those the app itself put in the state or the records
+since it was opened; a name a device wrote opens no file.
 
 **Writing for a phone.** Three variables say where the app is shown:
 
@@ -2581,11 +2609,11 @@ scenarios) keeps its records in memory.
 | `{ "insert": "notes", "value": {...}, "into": "state.added" }` | Stores a record (`values`: a list of them, all or none); `result` in `then` is the record |
 | `{ "update": "notes", "id": "{{note.id}}", "fields": { "done": true } }` | Changes fields (null clears one); `id` may be a list, or `where` a filter |
 | `{ "delete": "notes", "id": "{{note.id}}" }` | Deletes records (an `id`, a list, or a `where`) |
-| `{ "undoData": true }`, `{ "redoData": true }` | Undoes or redoes the last event's writes (the person's only) |
+| `{ "undoData": true }`, `{ "redoData": true }` | Undoes or redoes the last event's writes (the person's only, made on this device) |
 | `{ "importCsv": "notes", "file": "notes.csv", "columns": { "title": "Title", "due": { "column": "Due", "with": "{{value}}" } } }` | Imports a CSV's rows (`file` in the screen's folder or one the host allows, or `text`): columns match fields by header, or by `columns`; cells convert to the field's type; `atomic` imports all or none; `result` is `{imported, failed, failures}` |
 
 A refused write runs `onError` with `error` (`{code, message}`: `invalid`, `unique`, `reference`, `notFound`,
-`model`, `limit`, `denied`); without one, it is reported. The writes of one event are one step of the store's undo, journaled
+`model`, `limit`, `denied`, `changed`: an undo of what another device changed since); without one, it is reported. The writes of one event are one step of the store's undo, journaled
 with who and when, before and after. The steps aren't control steps, but a revision that adds or changes one is always
 reviewed, and an author other than the person (the host's `Runtime::setDataAuthor`, for an agent's reviewed step)
 writes only what `permissions.data` lets it write at `/data/<collection>`.
