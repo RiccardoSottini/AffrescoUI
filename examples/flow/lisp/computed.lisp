@@ -12,6 +12,10 @@
   (map-indexed (fn [index it] (merge it {:cards (get [data.lane0 data.lane1 data.lane2 data.lane3] index)}))
                (get state.lanes state.boardId)))
 
+(defcomputed nextNumber
+  "The number of the next issue: past the newest ones', as another device may have made some too."
+  (max (conj (map #(-> (:id %) (subs 4) parse-long inc) data.newest) state.nextRef)))
+
 (defcomputed lastColumn (dec (count computed.columns)))
 
 (defcomputed titleLine

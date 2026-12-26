@@ -80,8 +80,13 @@ void DeviceMirror::State::takeAnswer(const Write& write, const json& answer) {
 			if(!gone.is_array() || std::ranges::find(gone, json(change.place)) == gone.end())
 				static_cast<void>(put(values, change));
 	}
+	const json& renumbered = member(answer, "renumbered");
+	for(const json& change : renumbered)
+		if(change.is_array() && change.size() == 3U && change[1].is_string() && change[2].is_string())
+			owner.onNotice(change[1].get<std::string>() + " was made somewhere else first: yours is now " +
+			               change[2].get<std::string>() + ".");
 	if(!why.empty()) owner.onNotice("What you just changed couldn't be kept: " + why);
-	else if(answer.contains("refused") || !lost.is_null())
+	else if(answer.contains("refused") || (!lost.is_null() && renumbered.is_null()))
 		owner.onNotice("What you just changed was changed somewhere else first: that change was kept.");
 }
 
@@ -187,8 +192,10 @@ void DeviceMirror::State::collectRecords() {
 	if(!writes) return again("more records written at once than can be told apart");
 	for(const data::WrittenRecord& write : *writes) {
 		const std::optional<data::Record> now = store.get(write.collection, write.id);
-		RecordWrite& waiting = records.try_emplace({write.collection, write.id}, RecordWrite{seq, {}}).first->second;
+		RecordWrite& waiting =
+		    records.try_emplace({write.collection, write.id}, RecordWrite{seq, {}, 0, write.made}).first->second;
 		waiting.fields = now ? std::optional(now->fields) : std::nullopt;
+		if(now) waiting.created = now->created;
 	}
 	std::size_t bytes = 0;
 	for(const auto& [key, waiting] : records)
@@ -204,7 +211,11 @@ void DeviceMirror::State::flush() {
 		json message = writeMessage(write.number, write.base, write.places);
 		for(const auto& [key, record] : write.records) {
 			json change = {{"collection", key.first}, {"id", key.second}};
-			if(record.fields) change["fields"] = *record.fields;
+			if(record.fields) {
+				change["fields"] = *record.fields;
+				change["created"] = record.created;
+				if(record.made) change["new"] = true;
+			}
 			message["records"].push_back(std::move(change));
 		}
 		if(format::approximateBytes(message, HomeLimits::messageBytes) > HomeLimits::messageBytes / 2U)

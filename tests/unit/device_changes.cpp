@@ -143,6 +143,8 @@ TEST_CASE("devices, section: what is refused") {
 	CHECK(refused(R"({"persist": ["state.a"], "devices": {"own": ["state.a"]}})").empty());
 	CHECK(refused(R"({"devices": []})").contains("devices"));
 	CHECK(refused(R"({"devices": {"mine": []}})").contains("mine"));
+	CHECK(refused(R"({"devices": {"numbered": ["tickets"]}})").empty());
+	CHECK(refused(R"({"devices": {"numbered": ["tickets", 1]}})").contains("devices.numbered[1]"));
 	CHECK(refused(R"({"devices": {"own": ["a"]}})").contains("devices.own[0]"));
 	CHECK(refused(R"({"devices": {"own": "state.a"}})").contains("devices.own"));
 	CHECK(refused(R"({"persist": ["state.b"], "devices": {"own": ["state.b.c"]}})").contains("devices.own[0]"));
@@ -180,6 +182,15 @@ TEST_CASE("devices, records: a second store holds them as the first does") {
 	home.update("notes", "1", {{"title", "c"}}, "app");
 	home.remove("notes", "2", "app");
 	CHECK(writtenAfter(since) == 2U);
+	const std::uint64_t before = home.changes();
+	home.insert("notes", {{"id", "3"}, {"title", "new"}}, "app");
+	home.update("notes", "3", {{"title", "newer"}}, "app");
+	home.update("notes", "1", {{"title", "d"}}, "app");
+	const auto written = home.writtenSince(before);
+	if(!written) FAIL("few writes are told one by one");
+	else
+		for(const affresco::data::WrittenRecord& one : *written) CHECK(one.made == (one.id == "3"));
+	home.remove("notes", "3", "app");
 	const std::optional<affresco::data::PlacedRecord> placed = home.placed("notes", "1");
 	if(!placed) FAIL("the record is there");
 	else device.replicate("notes", {*placed}, {"2"});

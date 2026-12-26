@@ -102,6 +102,7 @@ The sections the host grants and revisions can't widen, and the installed featur
 | `services` | `{"files": {"provider": "fs", "root": "workspace"}}`: services that `invoke` and `subscribe` steps talk to, read by the application's providers (`jsonrpc`, `process`, `fs`); their status is the `services` variable. A capability: revisions can't change it. |
 | `connections` | `{"api": {"url": "https://api.example.com/v1", "operations": {"getProject": {"path": "/projects/{id}"}}}}`: servers that `request` and `subscribe` steps talk to, each request built from its declared operation (method, `path` with `{name}` segments from `with`, `query`, `body`, `headers`, `effect`, `stream`, `result`, `timeout`, `mock`); a `ws://`/`wss://` connection has `messages` and runs the actions `name:open`, `name:<type>`, `name:error`, `name:closed`. The host allows the origins (`network.allow`). `connections.<name>` is `{online, pending, state, error}`. `auth` signs its requests in: an object declares an OAuth 2 provider (`flow` `browser` or `device`, `signInUrl` or `deviceUrl`, `tokenUrl`, `clientId`, `scopes`), a string names another connection's; the `signIn` step signs in, the host adds the token, and `auth.<name>` is `{state, account, expires, error}`, never a token. A capability: revisions use its operations, never add them. |
 | `persist` | `["state.habits", ...]`: state paths kept on disk across restarts. A capability: revisions can't change it. |
+| `devices` | `{"own": ["state.filter"], "shared": ["state.board"]}`: which state places every device the app is open on shares. Without it the records and the `persist` places are shared, and every other place is each device's own. `numbered` lists the models whose records the app numbers by their ids (`FLO-21`): one made on two devices at once is two. A capability: revisions can't change it. |
 | `permissions` | Who may change the running screen (see [Version control](VERSION_CONTROL.md)). Revisions can't change it. |
 | `features` | `{"wordCount": {"release": "1.0.0", "enabled": true, "order": 10, "requires": {...}, "provides": {...}}}`: installed features, each kept whole in its record (with `title`, `source`, `digest` and `publisher`). The runtime merges the enabled ones in `order`, under their names (`state.wordCount`, `wordCount.toggle`); views join the nodes whose `point` they name. Install, enable, disable and remove are revisions on `/features/<name>`. A feature can't bring a capability or a control step. |
 | `exports` | `{"editor.text": {"type": "string", "value": "{{state.text}}"}}`: values features read as `app.editor.text`. |
@@ -1939,12 +1940,19 @@ changes the rule for the places it names:
 |---|---|
 | `own` | State places that `persist` would share and each device keeps for itself |
 | `shared` | State places every device shares though they aren't persisted |
+| `numbered` | Models whose records the app numbers by their ids, as in `FLO-21`: see below |
 
 A place can't be in both, nor in `own` while it is inside a shared one: list the parts that are shared instead. Like
 `persist`, `devices` is the app's own: no revision changes it.
 
 **Two changes at once.** A device sends what it changed with what it had last heard from the home. When the place
-changed in between, the home's value stands and the device takes it: nothing is merged by guesswork.
+changed in between, the home's value stands, the device takes it and says so: nothing is merged by guesswork.
+
+A new record normally gets an id no other device gives. An app that numbers its records itself gives two devices the same
+number when both make one at the same moment. With `"numbered": ["issues"]` those are two records: the later one takes
+the next free number, in its `id` and in every field that held it, and its device says which. Count from the newest
+records too (a query sorted by `created`), not only from a state place, so the number after is free as well:
+`{{max(concat([state.nextRef], map(data.newest, number(slice(it.id, 4)) + 1)))}}`.
 
 **What a device can't do.** It uses the app as the person does. It may ask the assistant for a change, and a change of
 the app itself arrives at the home as a proposal by the author `device`, waiting for review like an agent's

@@ -7,7 +7,10 @@
 #include <affresco/channel/Session.hpp>
 #include <affresco/lisp/Document.hpp>
 
+#include <chrono>
 #include <fstream>
+#include <map>
+#include <thread>
 
 using affresco::json;
 using namespace devicepair;
@@ -73,6 +76,44 @@ json documentOf(const affresco::Screen& screen) {
 /// @param state The state.
 /// @return They.
 json shared(const json& state) { return {state["items"], state["count"], state["settings"]}; }
+
+/// An app that numbers its tickets, as a tracker does: past the newest's, as another device may have made one too.
+/// @return It.
+std::string tickets() {
+	return board(json::parse(R"json({
+		"state": { "next": 1 },
+		"devices": { "shared": ["state.next"], "numbered": ["tickets"] },
+		"models": { "tickets": { "version": 1, "fields": { "ref": { "type": "string" }, "title": { "type": "string" } } } },
+		"queries": { "newest": { "from": "tickets", "sort": [{ "field": "created", "descending": true }], "limit": 50 } },
+		"computed": { "number": "{{max(concat([state.next], map(data.newest, number(slice(it.id, 2)) + 1)))}}" },
+		"actions": {
+			"make": [{ "insert": "tickets", "value": { "id": "T-{{computed.number}}", "ref": "T-{{computed.number}}",
+			                                           "title": "{{event.title}}" } },
+			         { "set": "state.next", "to": "{{state.next + 1}}" }],
+			"name": [{ "update": "tickets", "id": "{{event.id}}", "fields": { "title": "{{event.title}}" } }]
+		}
+	})json"));
+}
+
+/// Makes a ticket, at a moment of its own: when a record was stored tells it from another with its id.
+/// @param screen A home or a device.
+/// @param title Its title.
+void makeTicket(auto& screen, const char* title) {
+	std::this_thread::sleep_for(std::chrono::milliseconds(3));
+	screen.run("make", {{"title", title}});
+}
+
+/// The tickets of a screen by their ids, each with its title; a ticket whose ref isn't its id says so.
+/// @param screen The screen.
+/// @return They.
+std::map<std::string, std::string> ticketsOf(affresco::Screen& screen) {
+	std::map<std::string, std::string> all;
+	for(const affresco::data::PlacedRecord& ticket : screen.data().placedAfter("tickets", 0, 1000))
+		all[ticket.record.id] = ticket.record.fields["ref"] == ticket.record.id
+		                            ? ticket.record.fields["title"].get<std::string>()
+		                            : "wrong ref";
+	return all;
+}
 
 /// Checks that a home and a device hold the same shared state and records.
 /// @param home The home.
@@ -190,6 +231,78 @@ TEST_CASE("devices: a record changed on both sides keeps the home's change") {
 	settle(home, phone);
 	CHECK(notes(home.screen).empty());
 	checkSame(home, phone);
+	CHECK(phone.notices.size() == 1);
+}
+
+TEST_CASE("devices: tickets numbered the same on two devices are two tickets") {
+	Home home(tickets());
+	Device phone(home, "phone");
+	Device tablet(home, "tablet");
+	settle(home, phone, tablet);
+	makeTicket(phone, "phone's");
+	makeTicket(tablet, "tablet's");
+	settle(home, phone, tablet);
+	const std::map<std::string, std::string> both = {{"T-1", "phone's"}, {"T-2", "tablet's"}};
+	CHECK(ticketsOf(home.screen) == both);
+	CHECK(ticketsOf(phone.screen()) == both);
+	CHECK(ticketsOf(tablet.screen()) == both);
+	CHECK(phone.notices.empty());
+	CHECK(tablet.notices == std::vector<std::string>{"T-1 was made somewhere else first: yours is now T-2."});
+
+	makeTicket(home, "home's"); // the counter was written by both, once: the next number is still free
+	settle(home, phone, tablet);
+	CHECK(ticketsOf(tablet.screen())["T-3"] == "home's");
+	phone.run("name", {{"id", "T-1"}, {"title", "renamed"}}); // an ordinary change, of an ordinary ticket
+	home.run("name", {{"id", "T-1"}, {"title", "renamed first"}});
+	settle(home, phone, tablet);
+	CHECK(ticketsOf(phone.screen()).size() == 3);
+	CHECK(ticketsOf(phone.screen())["T-1"] == "renamed first");
+}
+
+TEST_CASE("devices: tickets made while the link is down are numbered once when it is back") {
+	Home home(tickets());
+	Device phone(home);
+	settle(home, phone);
+	phone.cut(home);
+	makeTicket(phone, "a");
+	makeTicket(phone, "b");
+	makeTicket(phone, "c");
+	makeTicket(home, "x");
+	makeTicket(home, "y");
+	phone.mirror->reconnect(phone.join(home));
+	while(deliver(*phone.link.toHome, phone.link.home)) {
+	}
+	while(deliver(*phone.link.toDevice, phone.link.device) && phone.link.toHome->waiting.empty()) {
+	}
+	while(deliver(*phone.link.toHome, phone.link.home)) {
+	} // the home has them; its answer is lost, and they come again, one changed
+	phone.cut(home);
+	phone.run("name", {{"id", "T-2"}, {"title", "b, again"}});
+	phone.mirror->reconnect(phone.join(home));
+	settle(home, phone);
+	const std::map<std::string, std::string> all = {
+	    {"T-1", "x"}, {"T-2", "y"}, {"T-3", "c"}, {"T-4", "a"}, {"T-5", "b, again"}};
+	CHECK(ticketsOf(home.screen) == all);
+	CHECK(ticketsOf(phone.screen()) == all);
+}
+
+TEST_CASE("devices: a ticket changed by two before its maker hears of it stays one ticket") {
+	Home home(tickets());
+	Device phone(home, "phone");
+	Device tablet(home, "tablet");
+	settle(home, phone, tablet);
+	makeTicket(phone, "new");
+	while(deliver(*phone.link.toHome, phone.link.home)) {
+	}
+	phone.cut(home, "phone"); // the home has it, and the phone doesn't know when it was stored there
+	settle(home, tablet);
+	tablet.run("name", {{"id", "T-1"}, {"title", "the tablet's"}});
+	settle(home, tablet);
+	phone.run("name", {{"id", "T-1"}, {"title", "the phone's"}});
+	phone.mirror->reconnect(phone.join(home, "phone"));
+	settle(home, phone, tablet);
+	CHECK(ticketsOf(home.screen) == std::map<std::string, std::string>{{"T-1", "the tablet's"}});
+	CHECK(ticketsOf(phone.screen()) == ticketsOf(home.screen));
 	CHECK(phone.notices.size() == 1);
 }
 

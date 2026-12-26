@@ -43,6 +43,7 @@ struct PlacedRecord {
 struct WrittenRecord {
 	std::string collection; ///< The collection.
 	std::string id;         ///< The record: read it again to know whether it was stored, changed or deleted.
+	bool made = false;      ///< Whether the first of these writes stored it: it wasn't there before.
 };
 
 /// How Store::refresh() changed a query's results.

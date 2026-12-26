@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <format>
+#include <map>
 #include <set>
 #include <utility>
 
@@ -87,10 +88,12 @@ std::optional<std::vector<WrittenRecord>> Store::writtenSince(std::uint64_t sinc
 	const Impl& impl = *impl_;
 	if(since < impl.touchesFrom || since > impl.changes) return std::nullopt;
 	std::vector<WrittenRecord> written;
-	std::set<std::pair<std::string_view, std::string_view>> seen;
+	std::map<std::pair<std::string_view, std::string_view>, std::size_t> seen; // where each is in `written`
 	for(auto it = impl.touches.rbegin(); it != impl.touches.rend() && it->change >= since; ++it) {
 		if(it->id.empty()) return std::nullopt; // the models followed
-		if(seen.emplace(it->collection, it->id).second) written.push_back({it->collection, it->id});
+		const auto [at, first] = seen.try_emplace({it->collection, it->id}, written.size());
+		if(first) written.push_back({it->collection, it->id, it->made});
+		else written[at->second].made = it->made; // an older write than the one before
 	}
 	return written;
 }

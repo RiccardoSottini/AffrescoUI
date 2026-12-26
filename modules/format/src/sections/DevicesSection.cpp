@@ -80,14 +80,31 @@ void checkPlaces(const json& value, const std::string& at) {
 	}
 }
 
-/// "devices": the state places every device shares, and those each keeps for itself.
+/// Checks the collections whose records the app numbers.
+/// @param value The value.
+/// @param at "devices.numbered".
+/// @throws DocumentError If it isn't a list of names.
+void checkNumbered(const json& value, const std::string& at) {
+	if(!value.is_array() || value.size() > maxDevicePlaces)
+		expect::fail(at, "expected a list of models, e.g. [\"tickets\"]");
+	for(std::size_t i = 0; i < value.size(); ++i) {
+		const std::string where = std::format("{}[{}]", at, i);
+		if(expect::string(value[i], where).empty()) expect::fail(where, "expected a model's name");
+	}
+}
+
+/// "devices": the state places every device shares, those each keeps for itself, and the records the app numbers.
 /// @param value The value.
 /// @param name "devices".
 /// @throws DocumentError If it isn't one, or a place is in both lists.
 void checkDevices(const json& value, const std::string& name) {
 	for(const auto& [key, list] : expect::object(value, name).items()) {
 		const std::string at = std::format("{}.{}", name, key);
-		if(key != "own" && key != "shared") expect::fail(at, "unknown property (expected own or shared)");
+		if(key == "numbered") {
+			checkNumbered(list, at);
+			continue;
+		}
+		if(key != "own" && key != "shared") expect::fail(at, "unknown property (expected own, shared or numbered)");
 		checkPlaces(list, at);
 	}
 	// Judged without "persist" here, and with it once the whole document is read (Rules::validate())
@@ -117,6 +134,11 @@ std::vector<std::string> sharedPlaces(const json& document) {
 		if(std::ranges::none_of(outermost, [&](const std::string& around) { return within(place, around); }))
 			outermost.push_back(std::move(place));
 	return outermost;
+}
+
+bool isNumbered(const json& document, const std::string& collection) {
+	const json* numbered = memberOf(memberOf(&document, "devices"), "numbered");
+	return numbered && numbered->is_array() && std::ranges::find(*numbered, json(collection)) != numbered->end();
 }
 
 std::optional<std::string> devicePlacesProblem(const json& document) {

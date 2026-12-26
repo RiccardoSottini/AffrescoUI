@@ -20,6 +20,13 @@ namespace affresco::format {
 /// @return JSON Pointers into the state ("state.habits" is "/habits"), sorted.
 [[nodiscard]] std::vector<std::string> sharedPlaces(const json& document);
 
+/// Whether the app numbers a collection's records by their ids ("FLO-21"), as "devices.numbered" says: one stored on
+/// two devices at the same moment is two records, and the later takes the next free number.
+/// @param document The document as built.
+/// @param collection The collection.
+/// @return Whether it does.
+[[nodiscard]] bool isNumbered(const json& document, const std::string& collection);
+
 /// What is wrong between "persist" and "devices": a place "devices.own" keeps to each device inside one that
 /// every device shares, which couldn't be both.
 /// @param document The document as built.

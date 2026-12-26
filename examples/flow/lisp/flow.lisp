@@ -56,7 +56,7 @@
 (defn insert-card "A new card at the end of column c, with the next id, as one step undo can take back." [title c p who tag notes]
   (remember)
   (insert "issues"
-    :value {:id (str "FLO-" state.nextRef) :ref (str "FLO-" state.nextRef) :board state.boardId :status c
+    :value {:id (str "FLO-" computed.nextNumber) :ref (str "FLO-" computed.nextNumber) :board state.boardId :status c
             :order (next-order c) :priority p :title title :tag tag :who who :points 1 :notes notes})
   (notify (t "toast.added" {:title title :column (:name (column c))}))
   (log-activity "added" title "")

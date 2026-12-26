@@ -49,7 +49,9 @@ network's), version `protocolVersion` in `src/devices/Messages.hpp`.
   they do for a revision at home. A device that can't be told how to get there gets a snapshot.
 - **A conflict is the home's.** A device's write names the change it was based on. If someone else changed one of its
   places since, or one around or inside it, or one of its records, that change is dropped and the device shows the home's
-  value; the others of the message are taken. A list is one place: changed on both sides, the home's stays.
+  value; the others of the message are taken. A list is one place: changed on both sides, the home's stays. A record two
+  devices numbered the same (`devices.numbered`) is no conflict but two records: the home gives the later one the next
+  free number (`DeviceHome::State::renumber()`), and knows it by that when the device, not told yet, sends it again.
 - **The app's own work is done once.** `every`, `onLoad` and `watch` run on both sides, so a device sends only what its
   person caused, their input and what follows from it (`after`, a call's callbacks, a reply), and puts back what the app
   wrote to a shared place by itself (`format::Mirror`, `modules/format/README.md`).

@@ -9,6 +9,7 @@
 
 #include "affresco/core/Assets.hpp"
 #include "affresco/core/Log.hpp"
+#include "affresco/format/Devices.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -26,6 +27,9 @@ constexpr std::size_t noticesKept = 64;   ///< Replies and decisions waiting for
 constexpr std::size_t deepestValue = 96;  ///< How deep a value may lie in the state after a device's write.
 constexpr std::size_t measured = std::size_t{1} << 20; ///< The state is measured again after this much is written.
 constexpr std::size_t proposalsKept = 64;              ///< Proposals whose sender is remembered: the open ones.
+constexpr std::size_t numberedKept = 512;              ///< Numbered records devices made that are remembered.
+constexpr std::size_t mostDigits = 15;                 ///< The longest number in an id.
+constexpr std::size_t numbersTried = 1000;             ///< Numbers tried for a free one, past one for each record.
 
 /// The time, for an allowance.
 /// @return Seconds of a clock that never goes back.
@@ -87,6 +91,62 @@ json assetsOf(const json& assets) {
 		list.push_back(std::move(kept));
 	}
 	return list;
+}
+
+/// The id with the next number: "FLO-21" gives "FLO-22", "007" gives "008".
+/// @param id The id.
+/// @return It; empty if it doesn't end in a number.
+std::string nextNumbered(const std::string& id) {
+	const std::size_t digits = id.size() - 1U - id.find_last_not_of("0123456789"); // npos + 1 is 0
+	if(digits == 0 || digits > mostDigits) return {};
+	const std::string number = id.substr(id.size() - digits);
+	return id.substr(0, id.size() - digits) + std::format("{:0{}}", std::stoll(number) + 1, digits);
+}
+
+/// Finds free numbers for the records of one message: each number is tried once, and a bounded count of them.
+class FreeNumbers {
+public:
+	/// Starts with the numbers the message itself uses as taken.
+	/// @param records The message's changes of the records.
+	/// @param free Tells whether a record's key is free at the home.
+	FreeNumbers(const json& records, std::function<bool(const RecordKey&)> free)
+	    : free_(std::move(free)), tries_(records.size() + numbersTried) {
+		for(const json& record : records) taken_.insert({textOf(record, "collection"), textOf(record, "id")});
+	}
+
+	/// The next free number after a record's, now taken.
+	/// @param key The record's key.
+	/// @return The id; empty when it doesn't end in a number, or too many were tried.
+	std::string after(const RecordKey& key) {
+		const std::string prefix = key.second.substr(0, key.second.find_last_not_of("0123456789") + 1U);
+		std::string& last = last_.try_emplace({key.first, prefix}, key.second).first->second;
+		while(tries_ > 0) {
+			--tries_;
+			std::string id = nextNumbered(last);
+			if(id.empty()) break;
+			last = std::move(id);
+			if(free_({key.first, last}) && taken_.insert({key.first, last}).second) return last;
+		}
+		return {};
+	}
+
+private:
+	std::function<bool(const RecordKey&)> free_; ///< Whether a key is free at the home.
+	std::size_t tries_;                          ///< Numbers it may still try.
+	std::set<RecordKey> taken_;                  ///< The keys the message uses.
+	std::map<RecordKey, std::string> last_;      ///< The last id tried, by collection and what comes before the number.
+};
+
+/// Gives a record another id, in its change and in the fields that held it.
+/// @param record The change.
+/// @param id The id.
+void giveId(json& record, const std::string& id) {
+	const std::string was = textOf(record, "id");
+	if(was == id) return;
+	record["id"] = id;
+	if(const auto fields = record.find("fields"); fields != record.end())
+		for(json& value : *fields)
+			if(value == was) value = id;
 }
 
 /// Adds the first key of each place to a list, once.
@@ -189,7 +249,9 @@ void DeviceHome::State::write(Device& device, const json& message) {
 	absorb({}, &tops); // what happened here first came first
 	for(const json& record : records) device.again.insert({textOf(record, "collection"), textOf(record, "id")});
 	std::optional<std::string> refused = refusal(device, *places, base);
+	std::vector<Numbered> made;
 	if(!refused) {
+		made = renumber(device, records, base);
 		if(json lost = takeOutChanged(device, *places, records, base); !lost.empty()) answer["lost"] = std::move(lost);
 		refused = stateProblem(*places);
 	}
@@ -202,6 +264,12 @@ void DeviceHome::State::write(Device& device, const json& message) {
 		for(const PlaceChange& change : *places)
 			static_cast<void>(state.replace(change.place, change.value ? &*change.value : nullptr));
 		absorb(device.author, &tops);
+		for(Numbered& record : made) {
+			if(record.id != record.made.second)
+				answer["renumbered"].push_back({record.made.first, record.made.second, record.id});
+			if(numbered.size() >= numberedKept) numbered.pop_front();
+			numbered.push_back(std::move(record));
+		}
 	}
 	device.answers.push_back(std::move(answer));
 	deliver();
@@ -225,6 +293,44 @@ std::optional<std::string> DeviceHome::State::excess(Device& device, const std::
 		return "the app holds as much as it can";
 	device.written = 0;
 	return std::nullopt;
+}
+
+const DeviceHome::State::Numbered* DeviceHome::State::numberedAs(const Device& device, const RecordKey& key,
+                                                                 const json& record, std::uint64_t base) const {
+	const std::uint64_t created = numberOf(record, "created");
+	const bool deleted = !record.contains("fields");
+	const auto known = std::ranges::find_if(numbered, [&](const Numbered& one) {
+		return one.author == device.author && one.made == key && (deleted ? base <= one.at : one.created == created);
+	});
+	return known != numbered.end() ? &*known : nullptr;
+}
+
+std::vector<DeviceHome::State::Numbered> DeviceHome::State::renumber(const Device& device, json& records,
+                                                                     std::uint64_t base) const {
+	const data::Store& store = impl.runtime.mirror().records();
+	std::set<RecordKey> own; // what the device made, by the ids here
+	for(const Numbered& one : numbered)
+		if(one.author == device.author) own.insert({one.made.first, one.id});
+	const auto free = [&](const RecordKey& key) {
+		return !store.get(key.first, key.second) && !log.changedByOthers(key, base, device.author);
+	};
+	FreeNumbers numbers(records, free);
+	std::vector<Numbered> made;
+	for(json& record : records) {
+		const RecordKey key(textOf(record, "collection"), textOf(record, "id"));
+		if(!format::isNumbered(impl.repository.document(), key.first)) continue;
+		if(const Numbered* known = numberedAs(device, key, record, base)) {
+			giveId(record, known->id);
+			continue;
+		}
+		if(member(record, "new") != true) continue; // a change of one it was told of
+		const bool another = own.contains(key) || log.changedByOthers(key, base, device.author);
+		const std::string id = another ? numbers.after(key) : key.second;
+		if(id.empty()) continue; // no free number: a conflict
+		giveId(record, id);
+		made.push_back({device.author, key, id, numberOf(record, "created"), log.latest()});
+	}
+	return made;
 }
 
 json DeviceHome::State::takeOutChanged(const Device& device, std::vector<PlaceChange>& places, json& records,

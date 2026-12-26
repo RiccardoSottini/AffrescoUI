@@ -851,6 +851,14 @@
 									"type": "string",
 									"pattern": "^state\\."
 								}
+							},
+							"numbered": {
+								"type": "array",
+								"maxItems": 256,
+								"items": {
+									"type": "string",
+									"minLength": 1
+								}
 							}
 						}
 					},

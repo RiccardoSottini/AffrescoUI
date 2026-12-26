@@ -172,6 +172,30 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	/// @return The reason, for a person; std::nullopt if they don't.
 	[[nodiscard]] std::optional<std::string> excess(Device& device,
 	                                                const std::vector<devices::PlaceChange>& places) const;
+	/// A record a device made in a collection the app numbers, and what it is here.
+	struct Numbered {
+		std::string author;        ///< The device.
+		devices::RecordKey made;   ///< What it made.
+		std::string id;            ///< Its id here.
+		std::uint64_t created = 0; ///< When the device stored it, which tells it from another with its id.
+		std::uint64_t at = 0;      ///< The latest change before it was written here.
+	};
+	/// What a device's change of a record is about, when the device made that record and may not know its id here.
+	/// @param device The device.
+	/// @param key The record, as the device names it.
+	/// @param record The change.
+	/// @param base The latest change it knew of.
+	/// @return It; nullptr if it isn't one of those remembered.
+	[[nodiscard]] const Numbered* numberedAs(const Device& device, const devices::RecordKey& key, const json& record,
+	                                         std::uint64_t base) const;
+	/// Gives the records a device made the next free numbers, where the app numbers them ("devices.numbered") and
+	/// someone else made one with the same number meanwhile. They are two records, not one changed twice. A message
+	/// tries a number once, and a bounded count of them: a record no free one is found for stays a conflict.
+	/// @param device The device.
+	/// @param records Its changes of the records: their ids, and the fields that held them, are changed.
+	/// @param base The latest change it knew of.
+	/// @return Those that are new here, to remember once they are written.
+	[[nodiscard]] std::vector<Numbered> renumber(const Device& device, json& records, std::uint64_t base) const;
 	/// Takes out of a device's changes those of what someone else changed meanwhile: what is here is kept.
 	/// @param device The device.
 	/// @param places Its changes of the state; those are taken out.
@@ -244,6 +268,7 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	std::vector<std::shared_ptr<Device>> list; ///< The devices connected, in order.
 	std::vector<std::shared_ptr<Device>> buried; ///< Let go, not destroyed yet (bury()).
 	int running = 0;                             ///< Messages of channels being taken: none of those is destroyed.
+	std::deque<Numbered> numbered;               ///< The latest numbered records devices made.
 	std::map<int, std::pair<std::string, std::uint64_t>>
 	    proposals;           ///< Who sent each proposal, and their number for it.
 	std::uint64_t asked = 0; ///< Requests to the assistant passed on.

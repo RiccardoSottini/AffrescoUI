@@ -10,7 +10,7 @@
 	"include": ["locales/en.json", "locales/es.json", "locales/fr.json", "../../shared/components/charts.json", "board.json", "drawer.json", "views.json", "sidebar.json", "list.json", "issue.json", "pages.json", "select.json", "compact.json", "../../shared/addons/assistant/assistant.json"],
 
 	"persist": ["state.theme", "state.sizes", "state.view", "state.swimlanes", "state.settings"],
-	"devices": { "own": ["state.view", "state.swimlanes", "state.sizes"], "shared": ["state.nextRef", "state.activity"] },
+	"devices": { "own": ["state.view", "state.swimlanes", "state.sizes"], "shared": ["state.nextRef", "state.activity"], "numbered": ["issues"] },
 
 	"fonts": {
 		"default": { "file": "../../shared/fonts/Roboto-Regular.ttf", "size": 14, "fallback": ["icons", "symbols"] },
@@ -175,6 +175,7 @@
 
 	"computed": {
 		"columns": "{{map(state.lanes[state.boardId], merge(it, { cards: [data.lane0, data.lane1, data.lane2, data.lane3][index] }))}}",
+		"nextNumber": "{{max(concat([state.nextRef], map(data.newest, number(slice(it.id, 4)) + 1)))}}",
 		"lastColumn": "{{length(computed.columns) - 1}}",
 		"titleLine": "{{(form == 'compact' ? window.width - 48 : (window.width - 260) / 4 - 36) / 5.8}}",
 		"card": "{{state.selected == null ? null : computed.columns[state.selected.c].cards[state.selected.i]}}",
@@ -299,7 +300,7 @@
 		"insertCard": [
 			{"note": "with: title, c (column), p (priority), who, tag and notes. A new card at the end of column c, with the next id, as one step undo can take back"},
 			{"run": "remember"},
-			{"insert": "issues", "value": {"id": "FLO-{{state.nextRef}}", "ref": "FLO-{{state.nextRef}}", "board": "{{state.boardId}}", "status": "{{c}}", "order": "{{max(concat([-1], map(computed.columns[c].cards, it.order))) + 1}}", "priority": "{{p}}", "title": "{{title}}", "tag": "{{tag}}", "who": "{{who}}", "points": 1, "notes": "{{notes}}"}},
+			{"insert": "issues", "value": {"id": "FLO-{{computed.nextNumber}}", "ref": "FLO-{{computed.nextNumber}}", "board": "{{state.boardId}}", "status": "{{c}}", "order": "{{max(concat([-1], map(computed.columns[c].cards, it.order))) + 1}}", "priority": "{{p}}", "title": "{{title}}", "tag": "{{tag}}", "who": "{{who}}", "points": 1, "notes": "{{notes}}"}},
 			{"run": "notify", "with": {"message": "{{t('toast.added', { title: title, column: computed.columns[c].name })}}"}},
 			{"run": "logActivity", "with": {"key": "added", "title": "{{title}}", "column": ""}},
 			{"set": "state.nextRef", "to": "{{state.nextRef + 1}}"}

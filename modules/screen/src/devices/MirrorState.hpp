@@ -37,6 +37,8 @@ struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
 	struct RecordWrite {
 		std::uint64_t base = 0;     ///< The home's latest change when it was made.
 		std::optional<json> fields; ///< What it holds; std::nullopt if it was deleted.
+		std::int64_t created = 0;   ///< When it was stored, which tells it from another with its id.
+		bool made = false;          ///< Whether it was made here: the home never told of it.
 	};
 	/// Changes sent to the home, until it answers.
 	struct Write {
@@ -112,7 +114,7 @@ struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
 	/// @param message `{"seq", "answers"?, "commit"?, "state"?, "records"?}`.
 	void apply(const json& message);
 	/// Takes the home's answers to what was sent.
-	/// @param answers `[{"n", "refused"?, "lost"?}]`.
+	/// @param answers `[{"n", "refused"?, "lost"?, "renumbered"?}]`.
 	void takeAnswers(const json& answers);
 	/// Takes the home's answer to one: what it took is the home's now, and the person is told of what it didn't.
 	/// @param write What was sent.
