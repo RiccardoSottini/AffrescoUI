@@ -425,7 +425,7 @@
 			"note": "What a proposal adds beside its edits: its assets (a file card each, with a picture's thumbnail while it is previewed) and its run-once steps, a line each",
 			"params": { "id": 0, "assets": [], "run": [] },
 			"node": {
-				"type": "column", "fitContent": "height", "width": 340, "gap": 6, "color": "transparent", "role": "list",
+				"type": "column", "fitContent": "height", "width": "{{min(340, window.width - 72)}}", "gap": 6, "color": "transparent", "role": "list",
 				"children": [
 					{ "type": "row", "id": "assistantAsset{{a}}",
 					  "repeat": { "for": "asset", "in": "{{assets}}", "index": "a" }, "fitContent": "height", "alignSelf": "stretch", "gap": 8, "alignItems": "center",
@@ -713,9 +713,9 @@
 			}
 		},
 		"assistantPanel": {
-			"type": "column", "id": "assistantPanel", "dir": "auto", "width": 380,
+			"type": "column", "id": "assistantPanel", "dir": "auto", "width": "{{min(380, window.width - 2 * state.assistant.inset)}}",
 			"height": "{{min(560, window.height - state.assistant.inset - state.assistant.floor - state.assistant.lift - state.assistant.size - 40)}}",
-			"anchors": { "right": "{{state.assistant.side == 'start' ? window.width - state.assistant.inset - 380 : state.assistant.inset}}", "bottom": "{{state.assistant.inset + state.assistant.floor + state.assistant.lift + state.assistant.size + 16}}" },
+			"anchors": { "right": "{{state.assistant.side == 'start' ? max(state.assistant.inset, window.width - state.assistant.inset - 380) : state.assistant.inset}}", "bottom": "{{state.assistant.inset + state.assistant.floor + state.assistant.lift + state.assistant.size + 16}}" },
 			"overlay": { "placement": "window", "open": "state.assistant.open", "modal": true },
 			"color": "@assistant.surface", "radius": 12, "borderWidth": 1, "borderColor": "@assistant.border",
 			"shadow": { "x": 0, "y": 8, "blur": 24, "color": "#00000040" },
@@ -827,7 +827,7 @@
 							{ "id": "assistantBubble{{m}}", "use": "chatBubble", "with": {
 								"text": "{{message.text}}", "mine": "{{message.mine}}", "from": "{{message.from}}",
 								"time": "{{formatTime(message.time, 'short')}}", "error": "{{message.error}}",
-								"maxWidth": "{{message.mine ? 280 : 340}}", "padding": "{{message.mine || message.error ? 10 : 2}}",
+								"maxWidth": "{{message.mine ? 280 : min(340, window.width - 72)}}", "padding": "{{message.mine || message.error ? 10 : 2}}",
 								"radius": 14, "color": "transparent",
 								"textColor": "{{message.note == true ? '@assistant.dim' : '@assistant.text'}}",
 								"mineColor": "@assistant.raised", "mineTextColor": "@assistant.text",
@@ -887,7 +887,7 @@
 							"status": "{{preview != null && preview.id == message.id ? 'previewing' : contains(assistantPending, message.id) ? 'pending' : some(history, it.proposal == message.id) ? 'accepted' : state.assistant.decided['' + message.id] ?? 'closed'}}",
 							"preview": "assistant.preview", "accept": "assistant.accept", "reject": "assistant.reject",
 							"review": "{{state.assistant.canReview == true ? 'assistant.review' : null}}",
-							"with": { "id": "{{message.id}}" }, "width": 340,
+							"with": { "id": "{{message.id}}" }, "width": "{{min(340, window.width - 72)}}",
 							"labels": {
 								"preview": "{{t('assistant.preview')}}", "accept": "{{t('assistant.accept')}}",
 								"reject": "{{t('assistant.reject')}}", "accepted": "{{t('assistant.accepted')}}", "review": "{{t('assistant.review')}}",
@@ -904,7 +904,7 @@
 							"status": "{{preview != null && preview.id == proposal.id ? 'previewing' : 'pending'}}",
 							"preview": "assistant.preview", "accept": "assistant.accept", "reject": "assistant.reject",
 							"review": "{{state.assistant.canReview == true ? 'assistant.review' : null}}",
-							"with": { "id": "{{proposal.id}}" }, "width": 340,
+							"with": { "id": "{{proposal.id}}" }, "width": "{{min(340, window.width - 72)}}",
 							"labels": {
 								"preview": "{{t('assistant.preview')}}", "accept": "{{t('assistant.accept')}}",
 								"reject": "{{t('assistant.reject')}}", "accepted": "{{t('assistant.accepted')}}", "review": "{{t('assistant.review')}}",
@@ -924,7 +924,7 @@
 							"accept": "{{run.personOnly ? null : 'assistant.allowRun'}}",
 							"reject": "{{run.personOnly ? null : 'assistant.denyRun'}}",
 							"review": "{{run.state == 'ran' && run.undoable != 'none' ? 'assistant.undoRun' : null}}",
-							"with": { "id": "{{run.id}}" }, "width": 340,
+							"with": { "id": "{{run.id}}" }, "width": "{{min(340, window.width - 72)}}",
 							"labels": {
 								"preview": "{{t('assistant.run.always')}}", "accept": "{{t('assistant.run.run')}}",
 								"reject": "{{t('assistant.run.dont')}}", "review": "{{t('assistant.run.undo')}}",
