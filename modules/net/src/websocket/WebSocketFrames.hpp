@@ -18,7 +18,7 @@ namespace affresco::net {
 enum class Opcode : std::uint8_t {
 	Continuation = 0x0, ///< The next fragment of a message.
 	Text = 0x1,         ///< A text message (or its first fragment).
-	Binary = 0x2,       ///< A binary message: refused here (1003), as the live protocol is text.
+	Binary = 0x2,       ///< A binary message (or its first fragment).
 	Close = 0x8,        ///< The end.
 	Ping = 0x9,         ///< Answered with a pong.
 	Pong = 0xa,         ///< The answer to a ping.
@@ -61,7 +61,7 @@ inline constexpr std::uint16_t noCloseCode = 1005;
 struct FrameEvent {
 	/// Its kind.
 	enum class Kind {
-		Message, ///< A whole text message, in `data`.
+		Message, ///< A whole message, in `data`.
 		Ping,    ///< A ping, its payload in `data`: answer with a pong carrying it.
 		Pong,    ///< A pong.
 		Close,   ///< The peer closes: `code` and the reason in `data`.
@@ -76,15 +76,17 @@ struct FrameEvent {
 ///
 /// Checks what RFC 6455 requires: masked frames from a client and unmasked ones from a server, no reserved bits,
 /// known opcodes, control frames of at most 125 bytes and not fragmented, continuations only within a message, text
-/// that is UTF-8. A message longer than the limit is an error (1009), found from the frame's header, before its
-/// payload is received. After an error it reads nothing more.
+/// that is UTF-8. It takes messages of one kind, text or binary, and refuses the other (1003). A message longer than
+/// the limit is an error (1009), found from the frame's header, before its payload is received. After an error it reads
+/// nothing more.
 class FrameReader {
 public:
 	/// Starts empty.
 	/// @param expectMasked true on the server side (frames from a client are masked), false on the client side.
 	/// @param messageLimit The longest message, all its fragments together.
-	FrameReader(bool expectMasked, std::size_t messageLimit) noexcept
-	    : expectMasked_(expectMasked), maxMessageBytes_(messageLimit) {}
+	/// @param messages The messages taken: Opcode::Text (the live protocol) or Opcode::Binary (the device link).
+	FrameReader(bool expectMasked, std::size_t messageLimit, Opcode messages = Opcode::Text) noexcept
+	    : expectMasked_(expectMasked), messages_(messages), maxMessageBytes_(messageLimit) {}
 
 	/// Adds received bytes.
 	/// @param bytes The bytes.
@@ -119,6 +121,7 @@ private:
 	void compact();
 
 	bool expectMasked_;          ///< See the constructor.
+	Opcode messages_;            ///< See the constructor.
 	std::size_t maxMessageBytes_; ///< See the constructor.
 	std::string buffer_;         ///< Bytes received: those from start_ on are not yet read.
 	/// How many bytes at the front of buffer_ are already read. Frames are read by moving it forward and the

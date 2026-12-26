@@ -226,6 +226,11 @@
 		}
 	},
 	"queries": {
+		"newest": {
+			"from": "issues",
+			"sort": [{ "field": "created", "descending": true }],
+			"limit": 50
+		},
 		"lane0": {
 			"from": "issues",
 			"where": {

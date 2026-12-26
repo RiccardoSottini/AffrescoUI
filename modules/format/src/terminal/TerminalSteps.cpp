@@ -22,7 +22,7 @@ namespace {
 /// @throws DocumentError If it isn't one.
 std::string sessionOf(const Running& s, const char* key) {
 	const std::string where = s.where + "." + key;
-	const std::string session = string(s.value(key), where);
+	const std::string session = string(s.deciding(key), where);
 	if(session.empty() || session.size() > mostSessionIdBytes) fail(where, "a session's id has 1 to 256 bytes");
 	return session;
 }
@@ -35,7 +35,7 @@ std::optional<bool> runTerminalStep(const Running& s) {
 	if(s.step.contains("runInTerminal")) {
 		const std::string session = sessionOf(s, "runInTerminal");
 		if(!s.step.contains("text")) fail(s.where, "\"runInTerminal\" needs the \"text\" of the line it runs");
-		const std::string line = string(s.value("text"), s.where + ".text");
+		const std::string line = string(s.deciding("text"), s.where + ".text");
 		if(line.size() > mostPendingOutput) fail(s.where + ".text", "longer than 64 KiB");
 		terminals.run(session, line);
 	} else if(s.step.contains("clearTerminal")) {

@@ -24,7 +24,7 @@ constexpr std::size_t maxLanguage = 35; ///< The longest language tag (RFC 5646'
 /// @return Its tag, or "" for the screen's own.
 std::string languageOf(const Running& s) {
 	if(!s.step.contains("language")) return {};
-	const json given = s.value("language");
+	const json given = s.deciding("language");
 	if(given.is_null()) return {};
 	std::string language = string(given, s.where + ".language");
 	const bool tag = language.size() <= maxLanguage && std::ranges::all_of(language, [](char c) {
@@ -38,7 +38,7 @@ std::string languageOf(const Running& s) {
 /// @param s The step.
 void startListening(const Running& s) {
 	if(!s.step.contains("into")) fail(s.where, R"(a "listen" that starts needs "into")");
-	const json::json_pointer into = s.target("into");
+	const json::json_pointer into = s.decidingTarget("into");
 	std::string language = languageOf(s);
 	Engine& engine = s.steps.engine();
 	if(!engine.window) return; // a check or a preview: nobody speaks
@@ -46,7 +46,7 @@ void startListening(const Running& s) {
 	Window* const window = engine.pressedWindow();
 	if(!window) fail(s.where + ".listen", "listening starts from the person's own input");
 
-	const SharedScope locals = snapshot(s.locals);
+	const SharedScope locals = s.kept();
 	const auto outcome = std::make_shared<Scope>(Scope{locals.get(), locals, json::object(), {}, {}});
 	const auto handler = [&](const char* key) -> std::function<void()> {
 		if(!s.step.contains(key)) return nullptr;
@@ -62,7 +62,7 @@ void startListening(const Running& s) {
 /// @return std::nullopt if it isn't one, else true.
 std::optional<bool> runListenStep(const Running& s) {
 	if(!s.step.contains("listen")) return std::nullopt;
-	const json given = s.value("listen");
+	const json given = s.deciding("listen");
 	const std::string what = given.is_string() ? given.get<std::string>() : std::string();
 	if(what != "start" && what != "stop" && what != "cancel" && what != "toggle")
 		fail(s.where + ".listen", R"(expected "start", "stop", "cancel" or "toggle")");

@@ -44,4 +44,11 @@ void checkServiceUses(const json& before, const json& after, const services::Ser
 [[nodiscard]] std::optional<std::string> serviceUseLine(const json& document, const std::string& step,
                                                         const std::string& name, const services::Services* services);
 
+/// The uses of a document that write or run something, or that the host's services don't say.
+/// @param document The document.
+/// @param services The host's services, or nullptr.
+/// @return They, sorted: `<step> <service>.<method>`, then a line with the arguments, if any; in a program, the text of
+/// the definition instead.
+[[nodiscard]] std::vector<std::string> changingUses(const json& document, const services::Services* services);
+
 } // namespace affresco::format

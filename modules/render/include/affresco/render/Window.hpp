@@ -12,6 +12,7 @@
 #include "affresco/render/Morph.hpp"
 #include "affresco/render/Panel.hpp"
 #include "affresco/render/Sketch.hpp"
+#include "affresco/render/Touch.hpp"
 #include "affresco/core/Signal.hpp"
 
 #include <cstdint>
@@ -41,6 +42,8 @@ class Renderer;
 struct Frame;
 struct WindowFactory;
 struct EmbeddedWindowFactory;
+struct Gesture;
+struct TouchFound;
 } // namespace detail
 
 /// An entry of a window's menu bar (Window::setMenuBar()): a menu, a command, or a separator.
@@ -837,6 +840,11 @@ public:
 	/// Delivers a typed character to the focused panel, then onChar.
 	/// @param event The event; one that is no Unicode character (a surrogate, or past U+10FFFF) is dropped.
 	void routeChar(const CharEvent& event);
+	/// Delivers text the person pasted where only the platform sees it, such as a browser's page: a press of the paste
+	/// shortcut, during which the clipboard holds that text. The panel with the focus takes it whole, by its own rules
+	/// and as one step of its undo.
+	/// @param utf8 The text; none does nothing.
+	void routePaste(std::string utf8);
 	/// Updates the hovered panel and delivers the move to the grabbing or hovered panel, then onMouseMove.
 	/// @param position The pointer position.
 	void routeMouseMove(Vec2 position);
@@ -867,6 +875,46 @@ public:
 	/// onDisplay, if one changed.
 	/// @param event The scale, scheme and motion setting now.
 	void routeDisplay(const DisplayEvent& event);
+	/// Takes what a finger did, and does what the gesture it makes means through the routes above, as the person's own
+	/// press (routingOwnPress()): a tap clicks; a finger that moves scrolls what is under it, or drags what says a
+	/// finger drags it (Panel::touchDrag()); one that rests is a right click, or takes hold of what is dragged after a
+	/// rest; two pinch (Panel::pinchContent()). A scroll goes on once the finger is lifted, until the next touch. A tap
+	/// that hits nothing pressable goes to the nearest thing that is within touchReach. No hover is left once the
+	/// fingers are lifted, and a finger taken away undoes its press without a click.
+	/// @param point What it did; one whose position or time isn't finite is dropped. Its times only need to count from
+	/// the same moment as each other's.
+	void routeTouch(const TouchPoint& point);
+	/// Whether the release being delivered ends a press that was taken back (a finger the system took away, or that
+	/// turned out to be one of two): what acts on a release, or keeps what a drag did, undoes it instead.
+	/// @return true while such a release is delivered.
+	[[nodiscard]] bool cancellingPress() const noexcept { return cancellingPress_; }
+
+	/* The device: what kind it is, the pointer used, and what of the window it covers */
+
+	/// The pointer used last: a finger (routeTouch()), or the mouse, which it is at first.
+	[[nodiscard]] InputDevice pointerDevice() const noexcept { return pointerDevice_; }
+	/// Says which pointer the person uses, until another one is: the platform does as the program starts on a device
+	/// with a touch screen, and tests do.
+	/// @param device The pointer.
+	void setPointerDevice(InputDevice device);
+	/// The kind of device the window is shown on; Desktop unless the platform says otherwise.
+	[[nodiscard]] DeviceKind device() const noexcept { return device_; }
+	/// Says which kind of device the window is shown on: the platform does, and tests do.
+	/// @param device The kind.
+	void setDevice(DeviceKind device);
+	/// What the device covers of the window's edges; zeros unless the platform says otherwise.
+	[[nodiscard]] const SafeArea& safeArea() const noexcept { return safeArea_; }
+	/// Says what the device covers of the window's edges: the platform does, as an on-screen keyboard shows and hides,
+	/// and tests do. While a keyboard shows for the panel with the focus, where its text goes scrolls into the part
+	/// left, and the content moves up for what no scroll can do.
+	/// @param area How far from each edge, in window units; what isn't a finite number, or is negative, counts as 0.
+	void setSafeArea(const SafeArea& area);
+	Signal<> onDevice; ///< pointerDevice(), device() or safeArea() changed.
+	/// What the on-screen keyboard shown takes, or TextEntry::None. One shows when a touch leaves the focus on a panel
+	/// that takes text (Panel::textEntry()), at once or in what it opened, and hides when the focus leaves it.
+	[[nodiscard]] TextEntry onScreenKeyboard() const noexcept { return keyboard_; }
+	/// Says that the person hid the on-screen keyboard: the focus stays, and the next tap shows it again.
+	void onScreenKeyboardHidden();
 	/// Whether an input event is being delivered: what runs now runs because of the user's input, not a timer
 	/// or a deferred task. A key pressKey() presses for a screen is no input of the user's.
 	/// @return true while one of the route methods runs.
@@ -1048,6 +1096,87 @@ private:
 	void resized(int width, int height);
 	/// Draws a frame now, whether or not something changed (the OS asks during a live resize).
 	void refresh();
+
+	struct Touching; ///< The fingers on the window, and what goes on after them (Touching.hpp).
+	/// What a finger that lands somewhere finds.
+	/// @param position Where, in window units.
+	/// @return It; for a thin handle near it, with how far that is (Touching::reached).
+	[[nodiscard]] detail::TouchFound touchFound(Vec2 position);
+	/// The part a finger near something thin takes hold of (TouchDrag::Handle).
+	/// @param position The finger, in window units.
+	/// @return How far from the finger the nearest one is, or std::nullopt for none within touchReach.
+	[[nodiscard]] std::optional<Vec2> handleNear(Vec2 position);
+	/// What a finger that moves on a panel drags: what the nearest of it and its ancestors says, unless something
+	/// between them scrolls the way the finger would go.
+	/// @param hit The panel, or nullptr.
+	/// @param position The finger, in window units.
+	/// @return It.
+	[[nodiscard]] static TouchDrag dragFrom(const Panel* hit, Vec2 position);
+	/// What one panel says a finger does to it; one that says it is dragged, and shows a resize cursor, is a handle.
+	/// @param panel The panel.
+	/// @param position The finger, in window units.
+	/// @return It.
+	[[nodiscard]] static TouchDrag dragOn(const Panel& panel, Vec2 position);
+	/// Whether the person uses the app itself: no question, pick, drawing, choice or tool is on.
+	/// @return true if they do.
+	[[nodiscard]] bool usingApp() const noexcept;
+	/// Where a tap goes: to where it is, or to the nearest panel that takes a press when nothing there does.
+	/// @param position The finger, in window units.
+	/// @return Where, in window units.
+	[[nodiscard]] Vec2 tapTarget(Vec2 position);
+	/// Does what a gesture means.
+	/// @param gesture It.
+	void act(const detail::Gesture& gesture);
+	/// Does what a gesture that holds something means: presses it, moves it, lets it go or takes its press back.
+	/// @param gesture One of DragBegan to HoldLifted; another does nothing.
+	void actOnHeld(const detail::Gesture& gesture);
+	/// Moves the pointer somewhere and presses or releases a button there.
+	/// @param position Where, in window units.
+	/// @param button The button.
+	/// @param action Press or Release.
+	void touchButton(Vec2 position, MouseButton button, Action action);
+	/// Presses and releases a button where a finger is, then leaves.
+	/// @param position Where, in window units.
+	/// @param button The button.
+	void touchClick(Vec2 position, MouseButton button);
+	/// Leaves no hover behind: a finger that is lifted is nowhere.
+	void touchLeaves();
+	/// Takes a press back: its release does nothing (cancellingPress()).
+	void cancelTouchPress();
+	/// Scrolls what is under a finger that pans, each axis the nearest panel that can.
+	/// @param moved How far the finger moved, in window units.
+	/// @return true if something scrolled.
+	bool touchScroll(Vec2 moved);
+	/// Tells a pan to the handlers of the panel it started on, as a wheel's scroll.
+	/// @param moved How far the finger moved, in window units.
+	void hearTouchScroll(Vec2 moved);
+	/// Finds the panel two fingers zoom: the nearest that takes a pinch at their middle.
+	/// @param middle In window units.
+	void startPinch(Vec2 middle);
+	/// Follows two fingers: zooms the panel startPinch() found, or scrolls.
+	/// @param gesture What they did.
+	void followPinch(const detail::Gesture& gesture);
+	/// Offers a pan along one axis to a panel, then to its ancestors, until one scrolls.
+	/// @param delta Pixels, along one axis.
+	/// @return true if one did.
+	bool panFrom(Vec2 delta);
+	/// Goes on with a pan once its finger is lifted, a step at a time.
+	void glide();
+	/// Shows the on-screen keyboard for the panel with the focus, or hides it.
+	/// @param touched Whether a touch asks: only one can show it (a browser refuses it otherwise).
+	void syncKeyboard(bool touched);
+	/// Goes through what a tap leaves for the next frames, such as a dialog that opens and takes the focus, within the
+	/// tap's own event: a browser shows its keyboard in no other. Then the keyboard is asked for if a text has the
+	/// focus. What takes longer than a few frames shows none: the person taps the text.
+	void settleTap();
+	/// What the panel with the focus takes from an on-screen keyboard, while it hears keys at all.
+	/// @return It.
+	[[nodiscard]] TextEntry focusedEntry() const;
+	/// Brings where text goes into the part of the window the on-screen keyboard leaves, when it changed.
+	void keepEntryVisible();
+	/// Drops the pointers of a gesture to a panel being destroyed.
+	/// @param panel The panel.
+	void forgetInTouch(const Panel& panel) noexcept;
 
 	/// Changes the hovered panel, sending hover events to it and to its ancestors that the pointer entered or
 	/// left, and updating the cursor and the tooltip.
@@ -1481,22 +1610,31 @@ private:
 	bool closeAnnounced_ = false;     ///< Whether its Application announced its closing (Application::onWindowClosed).
 	const Clock* clock_;              ///< See clock(); never null.
 	std::string clipboard_;           ///< A headless window's clipboard.
-	std::shared_ptr<const Bitmap> clipboardImage_; ///< A headless window's clipboard image.
-	bool visible_ = true;                          ///< Whether a headless window counts as shown.
-	bool closing_ = false;                         ///< Whether a headless window was asked to close.
-	bool fullscreen_ = false;                      ///< Whether a headless window counts as filling a display.
-	Vec2 position_{};                              ///< Where a headless window counts as being (setPosition()).
-	bool floating_ = false;                        ///< Whether a headless window counts as kept on top.
-	bool pointerIn_ = false;                       ///< Whether the pointer is in the window (the frame shows).
-	bool windowFocused_ = false;                   ///< Whether the window has the keyboard focus (the frame shows).
-	float scale_ = 1.0f;                           ///< See contentScale().
-	ColorScheme colorScheme_ = ColorScheme::Light; ///< See colorScheme().
-	bool reducedMotion_ = false;                   ///< See reducedMotion().
-	bool reducedTransparency_ = false;             ///< See reducedTransparency().
-	bool capsLock_ = false;                        ///< See capsLock().
-	std::vector<MenuItem> menus_;                  ///< See menuBar().
-	bool nativeMenuBar_ = false;                   ///< See nativeMenuBar().
-	FileDialogHandler fileDialogHandler_;          ///< See setFileDialogHandler().
+	std::optional<std::string> pasted_; ///< What clipboardText() gives while routePaste() runs.
+	std::shared_ptr<const Bitmap> clipboardImage_;   ///< A headless window's clipboard image.
+	bool visible_ = true;                            ///< Whether a headless window counts as shown.
+	bool closing_ = false;                           ///< Whether a headless window was asked to close.
+	bool fullscreen_ = false;                        ///< Whether a headless window counts as filling a display.
+	Vec2 position_{};                                ///< Where a headless window counts as being (setPosition()).
+	bool floating_ = false;                          ///< Whether a headless window counts as kept on top.
+	bool pointerIn_ = false;                         ///< Whether the pointer is in the window (the frame shows).
+	bool windowFocused_ = false;                     ///< Whether the window has the keyboard focus (the frame shows).
+	float scale_ = 1.0f;                             ///< See contentScale().
+	ColorScheme colorScheme_ = ColorScheme::Light;   ///< See colorScheme().
+	bool reducedMotion_ = false;                     ///< See reducedMotion().
+	bool reducedTransparency_ = false;               ///< See reducedTransparency().
+	bool capsLock_ = false;                          ///< See capsLock().
+	InputDevice pointerDevice_ = InputDevice::Mouse; ///< See pointerDevice().
+	DeviceKind device_ = DeviceKind::Desktop;        ///< See device().
+	SafeArea safeArea_{};                            ///< See safeArea().
+	TextEntry keyboard_ = TextEntry::None;           ///< See onScreenKeyboard().
+	bool cancellingPress_ = false;                   ///< See cancellingPress().
+	int touchRouting_ = 0;                           ///< Depth of the routes run for a finger: no mouse moved.
+	float lifted_ = 0.0f;                 ///< How far the content is moved up for the on-screen keyboard, in units.
+	std::unique_ptr<Touching> touching_;  ///< The fingers, made at the first touch; nullptr until then.
+	std::vector<MenuItem> menus_;         ///< See menuBar().
+	bool nativeMenuBar_ = false;          ///< See nativeMenuBar().
+	FileDialogHandler fileDialogHandler_; ///< See setFileDialogHandler().
 
 	std::string title_;                ///< See title().
 	int width_ = 0, height_ = 0;       ///< Size, in window units.

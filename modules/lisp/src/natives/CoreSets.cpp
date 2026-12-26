@@ -249,7 +249,7 @@ Value mapInvert(Machine& machine, Arguments arguments) {
 	pairs.push_back(machine.heap.map({}));
 	for(std::size_t at = 0; at < from.count(); ++at) {
 		static_cast<void>(textKey(from.valueAt(at), "(set/map-invert (update-vals m str))"));
-		const std::vector<Value> pair = {from.valueAt(at), machine.heap.string(from.keyAt(at))};
+		const std::vector<Value> pair = {from.valueAt(at), machine.heap.keyOf(from, at)};
 		pairs.push_back(machine.heap.sequence(Kind::Vector, std::span<const Value>(pair)));
 	}
 	return conjMap(machine, pairs);

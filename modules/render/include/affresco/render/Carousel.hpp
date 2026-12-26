@@ -6,6 +6,7 @@
 #include "affresco/render/Panel.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 
 namespace affresco {
@@ -64,6 +65,15 @@ protected:
 	void mouseButtonEvent(const MouseButtonEvent& event) override;
 	void keyEvent(const KeyEvent& event) override;
 	bool scrollContent(Vec2 delta) override;
+	/// Turns the page with a swipe: one page for each, however far it goes.
+	/// @param delta Pixels, along one axis.
+	/// @param gesture The swipe.
+	/// @return true for a swipe sideways.
+	bool panContent(Vec2 delta, std::uint64_t gesture) override;
+	/// Whether there is a page to turn to.
+	/// @param horizontal Whether along x: pages don't turn up or down.
+	/// @return true if there is.
+	[[nodiscard]] bool pans(bool horizontal) const noexcept override { return horizontal && children().size() > 1; }
 	void paint(Painter& painter) const override;
 
 private:
@@ -85,6 +95,8 @@ private:
 	Color dotColor_ = colors::idle;         ///< See setColors().
 	Color activeDotColor_ = colors::accent; ///< See setColors().
 	float swipe_ = 0.0f;                    ///< Horizontal scrolling gathered towards a page turn.
+	std::uint64_t swiping_ = 0;             ///< The finger's swipe under way (panContent()).
+	bool swiped_ = false;                   ///< It turned a page already.
 };
 
 } // namespace affresco

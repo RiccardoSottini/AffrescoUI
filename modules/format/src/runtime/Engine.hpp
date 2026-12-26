@@ -40,7 +40,9 @@
 #include "Events.hpp"
 #include "FormLayer.hpp"
 #include "LensLayer.hpp"
+#include "DeviceWrites.hpp"
 #include "Listening.hpp"
+#include "Mirror.hpp"
 #include "Models.hpp"
 #include "Picks.hpp"
 #include "PortalRoots.hpp"
@@ -122,22 +124,24 @@ struct Engine : VersionObserver {
 	/// The files the OS last dropped on the window: what an "attach" step's "from" may name (AttachSteps.cpp).
 	std::vector<std::string> droppedFiles;
 
-	LensLayer lenses{*this};        ///< The collections the person shows through lenses (before document: it asks).
-	FormLayer forms{*this};         ///< The form shown in place of the root (before document, as lenses).
-	DocumentContext document;       ///< Colours, fonts, theme, globals, the screen shown.
-	Builder builder;                ///< Expands children.
-	Scheduler scheduler;            ///< Timers and deferred tasks.
-	Properties properties;          ///< Values on panels.
-	Tracker tracker{*this};         ///< The readers of the state, run before the walk.
-	ComputedValues computed{*this}; ///< The "computed" values, each a reader (after the tracker: it leaves it).
-	Reconciler reconciler;          ///< Records; updates.
-	UpdateFrame frame{*this};       ///< What every update does around the walk over the panels.
-	Watches watches{*this};         ///< The "watch" handlers.
-	Verify verify{*this};           ///< Verify mode: each partial update checked against a full pass.
-	Events events;                  ///< Input.
-	Steps runner;                   ///< Actions.
-	PortalRoots portals{*this};     ///< The portals open (Runtime::openPortal()).
-	Programs programs;              ///< The document's live program, if it has one.
+	Mirror mirror{*this};             ///< Off, unless the app's home is another device (before document, as lenses).
+	DeviceWrites deviceWrites{*this}; ///< What follows from other devices' writes, at their home (before document).
+	LensLayer lenses{*this};          ///< The collections the person shows through lenses (before document: it asks).
+	FormLayer forms{*this};           ///< The form shown in place of the root (before document, as lenses).
+	DocumentContext document;         ///< Colours, fonts, theme, globals, the screen shown.
+	Builder builder;                  ///< Expands children.
+	Scheduler scheduler;              ///< Timers and deferred tasks.
+	Properties properties;            ///< Values on panels.
+	Tracker tracker{*this};           ///< The readers of the state, run before the walk.
+	ComputedValues computed{*this};   ///< The "computed" values, each a reader (after the tracker: it leaves it).
+	Reconciler reconciler;            ///< Records; updates.
+	UpdateFrame frame{*this};         ///< What every update does around the walk over the panels.
+	Watches watches{*this};           ///< The "watch" handlers.
+	Verify verify{*this};             ///< Verify mode: each partial update checked against a full pass.
+	Events events;                    ///< Input.
+	Steps runner;                     ///< Actions.
+	PortalRoots portals{*this};       ///< The portals open (Runtime::openPortal()).
+	Programs programs;                ///< The document's live program, if it has one.
 	/// Who the steps running now come from, while a program runs them; nullptr for the screen's own
 	/// (Programs::checkStep()).
 	const StepAuthority* authority = nullptr;

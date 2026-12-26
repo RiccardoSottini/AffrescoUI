@@ -12,19 +12,14 @@ namespace {
 /// The choice, evaluating only the branch it gives. It is written `c ? a : b`.
 /// @param call [condition, then, else].
 /// @return The branch's value.
-Value choose(const Call& call) { return truthy(call.evaluate(0)) ? call.evaluate(1) : call.evaluate(2); }
+Value choose(const Call& call) { return truthy(call.evaluateToChoose(0)) ? call.evaluate(1) : call.evaluate(2); }
 
 /// `a && b`: the first operand that is false, else the last one, like JavaScript (D1); later ones aren't
 /// evaluated.
 /// @param call The operands.
 /// @return An operand (true when there are none).
 Value both(const Call& call) {
-	Value last = Value::fromBoolean(true);
-	for(std::size_t i = 0; i < call.size(); ++i) {
-		last = call.evaluate(i);
-		if(!truthy(last)) return last;
-	}
-	return last;
+	return call.firstThat([](const Value& value) { return !truthy(value); }, Value::fromBoolean(true));
 }
 
 /// `a || b`: the first operand that is true, else the last one, like JavaScript (D1); later ones aren't
@@ -32,21 +27,14 @@ Value both(const Call& call) {
 /// @param call The operands.
 /// @return An operand (false when there are none).
 Value either(const Call& call) {
-	Value last = Value::fromBoolean(false);
-	for(std::size_t i = 0; i < call.size(); ++i) {
-		last = call.evaluate(i);
-		if(truthy(last)) return last;
-	}
-	return last;
+	return call.firstThat([](const Value& value) { return truthy(value); }, Value::fromBoolean(false));
 }
 
 /// The first operand that isn't null; later ones aren't evaluated. It is written `a ?? b`.
 /// @param call The operands.
 /// @return It, or null.
 Value firstPresent(const Call& call) {
-	for(std::size_t i = 0; i < call.size(); ++i)
-		if(Value value = call.evaluate(i); !value.isNull()) return value;
-	return {};
+	return call.firstThat([](const Value& value) { return !value.isNull(); }, {});
 }
 
 /// `!a`.

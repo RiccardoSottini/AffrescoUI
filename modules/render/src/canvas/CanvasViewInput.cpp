@@ -28,7 +28,7 @@ namespace {
 /// @param event The press.
 /// @param space Whether Space is held.
 /// @return true if it pans.
-[[nodiscard]] bool pans(const MouseButtonEvent& event, bool space) noexcept {
+[[nodiscard]] bool startsPan(const MouseButtonEvent& event, bool space) noexcept {
 	return event.button == MouseButton::Middle || (event.button == MouseButton::Left && space);
 }
 
@@ -264,7 +264,7 @@ void CanvasView::pressed(const MouseButtonEvent& event) {
 	if(!hit) return;
 	pressedAt_ = pointer_ = event.position;
 	pressedCamera_ = camera_;
-	if(pans(event, space_)) {
+	if(startsPan(event, space_)) {
 		gesture_ = Gesture::pan;
 		return;
 	}
@@ -350,7 +350,8 @@ void CanvasView::moved(const MouseMoveEvent& event) {
 }
 
 void CanvasView::finish() {
-	const Gesture gesture = std::exchange(gesture_, Gesture::none);
+	Gesture gesture = std::exchange(gesture_, Gesture::none);
+	if(pressCancelled()) gesture = Gesture::none; // what was dragged goes back where it was
 	internals_->lines = {};
 	internals_->gaps = {};
 	invalidate();
@@ -479,6 +480,14 @@ bool CanvasView::scrollContent(Vec2 delta) {
 		return true;
 	}
 	setCamera(camera_.pannedBy({-delta.x, -delta.y}));
+	onViewChanged();
+	return true;
+}
+
+bool CanvasView::pinchContent(const PinchEvent& event) {
+	if(event.moved.x == 0.0f && event.moved.y == 0.0f && event.factor == 1.0f) return true;
+	setCamera(camera_.pannedBy(event.moved));
+	zoomBy(event.position, event.factor);
 	onViewChanged();
 	return true;
 }

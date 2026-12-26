@@ -364,6 +364,14 @@ bool GraphView::scrollContent(Vec2 delta) {
 	return true;
 }
 
+bool GraphView::pinchContent(const PinchEvent& event) {
+	GraphCamera camera = camera_;
+	camera.pan = camera.pan + event.moved;
+	camera.zoomAt({event.position.x - frame().left, event.position.y - frame().top}, camera.zoom * event.factor);
+	setCamera(camera);
+	return true;
+}
+
 void GraphView::describe() {
 	if(keyNode_ >= model_.nodes.size()) {
 		setAccessibleDescription({});

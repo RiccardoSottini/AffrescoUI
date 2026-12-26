@@ -17,18 +17,22 @@ namespace affresco::format {
 
 namespace {
 
+/// What a write gave.
+struct Outcome {
+	json result;       ///< The result.
+	MarkedParts parts; ///< Which parts of it another device wrote.
+};
+
 /// Runs a step's "then" with `result`, or puts the result "into" a state path.
 /// @param s The step.
-/// @param result The result.
+/// @param outcome The result.
 /// @return Whether to keep going.
-bool succeeded(const Running& s, const json& result) {
-	if(s.step.contains("into")) {
-		const json::json_pointer target = s.target("into");
-		s.steps.engine().document.markStateChanged(target);
-		statePlace(s.steps.engine().versions.state(), target, s.where + ".into") = result;
-	}
+bool succeeded(const Running& s, const Outcome& outcome) {
+	if(s.step.contains("into")) s.store("into", outcome.result, outcome.parts);
 	if(!s.step.contains("then")) return true;
-	const Scope scope{&s.locals, nullptr, {{"result", result}}, {}, {}};
+	MarkedParts parts;
+	addParts(parts, outcome.parts, "/result");
+	const Scope scope = s.with({{"result", outcome.result}}, std::move(parts));
 	return s.run(s.step["then"], scope, s.where + ".then");
 }
 
@@ -42,8 +46,42 @@ bool refused(const Running& s, const std::string& code, const std::string& messa
 		s.steps.engine().report("AffrescoUI screen: " + s.where + ": " + message);
 		return true;
 	}
-	const Scope scope{&s.locals, nullptr, {{"error", {{"code", code}, {"message", message}}}}, {}, {}};
+	const Scope scope = s.with({{"error", {{"code", code}, {"message", message}}}}, s.told());
 	return s.run(s.step["onError"], scope, s.where + ".onError");
+}
+
+/// Marks what a write step gave the fields of a record, and takes the marks of the others it wrote off.
+/// @param s The step.
+/// @param collection The collection.
+/// @param id The record.
+/// @param fields The fields written.
+/// @param parts Which parts of them another device wrote.
+/// @param made Whether the record is new: whatever was marked under its id is gone.
+void markFields(const Running& s, const std::string& collection, const std::string& id, const json& fields,
+                const MarkedParts& parts, bool made) {
+	DeviceMarks& marks = s.steps.engine().deviceWrites.marks();
+	if(!marks.active()) return;
+	const std::string record = recordPlace(collection, id);
+	if(made) marks.wrote(record, {});
+	if(!fields.is_object()) return;
+	for(const auto& [name, unused] : fields.items()) {
+		const std::string field = keyPlace(name);
+		marks.wrote(record + field, partsWithin(parts, field));
+	}
+}
+
+/// Undoes or redoes the last write: what its records held then is there again, with its marks.
+/// @param s The step.
+/// @param store The records.
+/// @param kind "undoData" or "redoData"; its value is `true`, or "devices" to take back what another device did last.
+/// @return Whether there was one.
+json undoOrRedo(const Running& s, data::Store& store, const std::string& kind) {
+	const std::uint64_t before = store.changes();
+	const bool undo = kind == "undoData";
+	const bool theirs = undo && s.step[kind] == "devices";
+	const bool done = theirs ? store.undoElsewhere() : undo ? store.undo() : store.redo();
+	if(done) s.steps.engine().deviceWrites.marks().restoredRecords(before);
+	return done;
 }
 
 /// The ids a step names: its "id" (one, or a list) or its "where" (a filter of the collection).
@@ -72,14 +110,18 @@ std::vector<std::string> idsOf(const Running& s, const data::Store& store, const
 /// The CSV text an importCsv step reads: its "text", or its "file" in an allowed folder.
 /// @param s The step.
 /// @param layer The data layer.
+/// @param collection The collection its records go to.
 /// @return The text.
-std::string csvText(const Running& s, const DataLayer& layer) {
+std::string csvText(const Running& s, const DataLayer& layer, const std::string& collection) {
 	if(s.step.contains("text")) {
-		const json text = s.value("text");
+		MarkedParts parts;
+		const json text = s.value(s.step["text"], s.where + ".text", parts);
+		if(!parts.empty()) // its records aren't told one by one
+			s.steps.engine().deviceWrites.marks().mark(std::string(places::data) + keyPlace(collection));
 		if(!text.is_string()) fail(s.where + ".text", "expected the CSV's text");
 		return text.get<std::string>();
 	}
-	const json file = s.value("file");
+	const json file = s.deciding("file");
 	if(!file.is_string()) fail(s.where, R"(expected "file" (in the screen's folder) or "text")");
 	const std::filesystem::path path = layer.allowedFile(file.get<std::string>(), s.where + ".file");
 	std::error_code error;
@@ -100,15 +142,25 @@ std::string csvText(const Running& s, const DataLayer& layer) {
 json insertStep(const Running& s, data::Store& store, const std::string& collection, const std::string& author) {
 	if(!s.step.contains("values")) {
 		if(!s.step.contains("value")) fail(s.where, R"(expected "value" (the record's fields) or "values")");
-		return store.insert(collection, s.value("value"), author).toJson();
+		MarkedParts parts;
+		const json value = s.value(s.step["value"], s.where + ".value", parts);
+		const data::Record record = store.insert(collection, value, author);
+		markFields(s, collection, record.id, value, parts, true);
+		return record.toJson();
 	}
-	const json values = s.value("values");
+	MarkedParts parts;
+	const json values = s.value(s.step["values"], s.where + ".values", parts);
 	if(!values.is_array() || values.size() > data::Limits::seedRecords)
 		fail(s.where + ".values", "expected a list of at most 10000 records");
 	const data::Store::Batch batch(store);
 	json results = json::array();
 	try {
-		for(const json& value : values) results.push_back(store.insert(collection, value, author).toJson());
+		for(const json& value : values) {
+			const data::Record record = store.insert(collection, value, author);
+			const std::string at = "/" + std::to_string(results.size());
+			markFields(s, collection, record.id, value, partsWithin(parts, at), true);
+			results.push_back(record.toJson());
+		}
 	} catch(const data::DataError&) {
 		if(!results.empty()) store.undo(); // the batch's records go again
 		throw;
@@ -133,7 +185,7 @@ json importStep(const Running& s, DataLayer& layer, const std::string& collectio
 			fail(s.where + ".separator", R"(expected ",", ";" or a tab)");
 		options.separator = separator.get<std::string>()[0];
 	}
-	return data::importCsv(layer.store(), csvText(s, layer), options, DataLayer::evaluate);
+	return data::importCsv(layer.store(), csvText(s, layer, collection), options, DataLayer::evaluate);
 }
 
 /// An update or a delete step, of the records an "id" (or a list of them) or a "where" names.
@@ -148,13 +200,20 @@ json changeStep(const Running& s, data::Store& store, const std::string& collect
 	const std::vector<std::string> ids = idsOf(s, store, collection);
 	const data::Store::Batch batch(store); // one step of undo
 	if(!update) {
-		for(const std::string& id : ids) store.remove(collection, id, author);
+		for(const std::string& id : ids) {
+			store.remove(collection, id, author);
+			markFields(s, collection, id, nullptr, {}, true);
+		}
 		return static_cast<std::int64_t>(ids.size());
 	}
 	if(!s.step.contains("fields")) fail(s.where, R"(expected "fields": the fields to change)");
-	const json changes = s.value("fields");
+	MarkedParts parts;
+	const json changes = s.value(s.step["fields"], s.where + ".fields", parts);
 	json results = json::array();
-	for(const std::string& id : ids) results.push_back(store.update(collection, id, changes, author).toJson());
+	for(const std::string& id : ids) {
+		results.push_back(store.update(collection, id, changes, author).toJson());
+		markFields(s, collection, id, changes, parts, false);
+	}
 	return s.step.contains("where") || s.value("id").is_array() ? results : results.at(0);
 }
 
@@ -162,22 +221,25 @@ json changeStep(const Running& s, data::Store& store, const std::string& collect
 /// @param s The step.
 /// @param kind "insert", "update", "delete", "undoData", "redoData" or "importCsv".
 /// @return The result.
-json write(const Running& s, const std::string& kind) {
+Outcome write(const Running& s, const std::string& kind) {
 	DataLayer& layer = s.steps.engine().data;
 	data::Store& store = layer.store();
 	if(kind == "undoData" || kind == "redoData") {
 		if(layer.author() != "app") fail(s.where, "only the person undoes and redoes the records");
-		return kind == "undoData" ? store.undo() : store.redo();
+		return {undoOrRedo(s, store, kind), {}};
 	}
-	const json named = s.value(kind.c_str());
+	const json named = s.deciding(kind.c_str());
 	if(!named.is_string()) fail(s.where + "." + kind, "expected a collection's name");
 	const std::string collection = named.get<std::string>();
 	layer.checkWrite(collection, s.where);
 	if(s.step.contains("values") || kind == "importCsv") layer.endGroup(); // all or none: a step of undo of its own
 	else layer.groupEvent();                                               // the event's writes: one step of undo
-	if(kind == "insert") return insertStep(s, store, collection, layer.author());
-	if(kind == "importCsv") return importStep(s, layer, collection);
-	return changeStep(s, store, collection, layer.author(), kind == "update");
+	if(kind == "importCsv") return {importStep(s, layer, collection), s.told()};
+	json result = kind == "insert" ? insertStep(s, store, collection, layer.author())
+	                               : changeStep(s, store, collection, layer.author(), kind == "update");
+	if(kind == "delete") return {std::move(result), {}}; // how many
+	MarkedParts parts = s.steps.engine().deviceWrites.marks().records(collection, result);
+	return {std::move(result), std::move(parts)};
 }
 
 /// Runs a write step.
@@ -188,10 +250,11 @@ std::optional<bool> runDataStep(const Running& s) {
 	                                                     "undoData", "redoData", "importCsv"};
 	const auto kind = std::ranges::find_if(kinds, [&](const char* k) { return s.step.contains(k); });
 	if(kind == kinds.end()) return std::nullopt;
-	json result;
+	Outcome result;
 	try {
 		result = write(s, *kind);
 	} catch(const data::DataError& error) {
+		if(error.code() == "changed") s.steps.engine().mirror.notify(error.what());
 		return refused(s, error.code(), error.what());
 	} catch(const DocumentError& error) {
 		if(!s.step.contains("onError")) throw; // a malformed step: reported with its place

@@ -7,7 +7,7 @@ person's client and agents on local sockets. It also opens a bare screen file. W
 Launcher ([`../../examples/launcher`](../../examples/launcher/README.md)), which lists the apps and opens them.
 
 ```sh
-./build/affrescoui_launcher [app folder | app.json | screen.json] [--socket DIR] [--data DIR] [--grant KEY ...] [--nrepl [PORT]]
+./build/affrescoui_launcher [app folder | app.json | screen.json] [--socket DIR] [--data DIR] [--grant KEY ...] [--nrepl [PORT]] [--device-site DIR]
 ./build/affrescoui_launcher --permissions examples/tempo/lisp                # forget what the person allowed Tempo
 AFFRESCOUI_SCREENSHOT=out.ppm ./build/affrescoui_launcher examples/flow/lisp # the first frame, then exit
 ```
@@ -89,6 +89,29 @@ over 16 KiB, is ignored. No peer, agent or document opens one, and the pictures 
 portals are open, closing the app's window hides it: the app, its timers and its sound keep running, and *Open the app*,
 the Dock icon or the Launcher show it again. When the last portal closes with the window hidden, the app ends; Quit ends
 everything. An app has at most 8 portals, the process 24, each at least 48×32 units. The Launcher has none.
+
+An app can be opened on the person's phone ([`Devices.cpp`](Devices.cpp)). Ctrl+Shift+Y (Cmd+Shift+Y on macOS; not
+Mod+Shift+O, which is Forge's "go to symbol" and a portal's "Open the app") opens the host's own panel *Open on your
+phone*, unless a binding of the app took the chord: a QR code to scan with the phone's camera, its address, the time it
+has left (it works once, for two minutes), *New code*, the devices with *Disconnect* for each, and *Stop sharing*. The
+phone must be on the same network; its browser runs the same engine and draws the app itself
+([`../../web/README.md`](../../web/README.md), "On your phone"). The rules:
+
+- Nothing listens before the person opens the panel, nor after *Stop sharing*, nor once the app closes. Closing the panel
+  (Escape) ends the code; devices that came stay, and with none the server ends too. While devices are connected or can
+  come back, a small mark at the window's right edge leads back to the panel.
+- Only the person's own press opens it: no document step, peer, agent or option does. The panel is a window of the
+  host's, from its assets (`devices.screen.json`, or the `.screen.lisp` program), which nobody connects to: no app can
+  open, read or draw over it. The code is in no picture made for a peer and in no log.
+- Nothing about devices is kept on disk: quitting forgets them. The Launcher has no panel, and a hidden
+  (`AFFRESCOUI_HIDDEN`) or screenshot run offers none. A build for tests (the CMake option `AFFRESCOUI_TEST_DEVICES`, off by default and never
+  in a release) lets a hidden run with `AFFRESCOUI_DEVICES_TEST` set open it by itself, reachable from this computer
+  alone, and print the code's address, then another's each time one is used.
+- The phone is given the browser build: the folder `--device-site DIR` names, else `device-site` beside the program, else
+  `build-web/site` in the source tree (`tools/web/build.sh` makes it). Without one, the panel says so and nothing listens.
+
+`Devices.cpp` is what is shared and the panel, `DevicesLink.cpp` joins it to the server (`net::DeviceServer`) and to the
+app's screen (`DeviceHome`), and in the browser build `Mirror.cpp` and `MirrorLink.cpp` are the phone's end.
 
 The app may use nothing its `app.json` declares (origins, folders, programs, sound, the microphone, the assistant) until
 the person allows it. The host asks in a window of its own

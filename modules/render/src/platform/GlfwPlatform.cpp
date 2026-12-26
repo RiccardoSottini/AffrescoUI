@@ -9,6 +9,9 @@
 #include "platform/GlfwHints.hpp"
 #include "platform/Platform.hpp"
 #include "platform/UnitScale.hpp"
+#ifdef __EMSCRIPTEN__
+#include "platform/web/WebTouch.hpp"
+#endif
 
 #include "affresco/core/Log.hpp"
 #include "affresco/render/Bitmap.hpp"
@@ -200,6 +203,14 @@ public:
 		glfwGetFramebufferSize(handle_, &size.width, &size.height);
 		return size;
 	}
+#ifdef __EMSCRIPTEN__
+	void showKeyboard(TextEntry entry) override {
+		if(touch_) touch_->showKeyboard(entry);
+	}
+	void hideKeyboard() override {
+		if(touch_) touch_->hideKeyboard();
+	}
+#endif
 	void makeCurrent() override {
 		if(glfwGetCurrentContext() != handle_) glfwMakeContextCurrent(handle_);
 	}
@@ -277,13 +288,18 @@ private:
 	std::array<int, 4> windowed_{};             ///< Where it was before it filled a display: x, y (screen
 	                                            ///< coordinates), width, height (window units).
 	std::array<int, 2> minSize_{GLFW_DONT_CARE, GLFW_DONT_CARE}; ///< setMinSize()'s, in window units.
+#ifdef __EMSCRIPTEN__
+	std::unique_ptr<WebTouch> touch_; ///< The fingers on the canvas and the page's keyboard, once connected.
+#endif
 };
 
 void GlfwWindow::applyMinSize() {
+#ifndef __EMSCRIPTEN__ // a page's canvas is as large as its container, however small
 	const auto pixels = [this](int units) {
 		return units == GLFW_DONT_CARE ? units : unitsToPixels(units, unitScale_);
 	};
 	glfwSetWindowSizeLimits(handle_, pixels(minSize_[0]), pixels(minSize_[1]), GLFW_DONT_CARE, GLFW_DONT_CARE);
+#endif
 }
 
 // The window is resized to the same units at the new scale. This code is the only owner of that resize (windows are
@@ -361,6 +377,9 @@ void GlfwWindow::connect(Window& window) {
 		dropped(delivered(native), event);
 	});
 	connectWindowEvents();
+#ifdef __EMSCRIPTEN__
+	touch_ = std::make_unique<WebTouch>(window);
+#endif
 }
 
 void GlfwWindow::connectWindowEvents() {
@@ -520,10 +539,14 @@ public:
 	void waitEvents(std::optional<double> timeoutSeconds) override {
 		const bool pads = gamepadConnected();
 		if(pads) timeoutSeconds = std::min(timeoutSeconds.value_or(gamepadPollSeconds), gamepadPollSeconds);
+#ifdef __EMSCRIPTEN__ // a page can't wait: this takes what GLFW's port kept, such as the canvas's new size
+		glfwPollEvents();
+#else
 		loop_.waiting = true;
 		if(timeoutSeconds) glfwWaitEventsTimeout(*timeoutSeconds);
 		else glfwWaitEvents();
 		loop_.waiting = false;
+#endif
 		if(pads) pollGamepads();
 	}
 

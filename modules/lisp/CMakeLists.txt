@@ -11,6 +11,7 @@ affrescoui_module(lisp
 	src/compiler/CompilerLowering.cpp
 	src/compiler/CompilerLoweringCalls.cpp
 	# machine/: values, the heap and the machine
+	src/machine/Marks.cpp
 	src/machine/Value.cpp
 	src/machine/Definitions.cpp
 	src/machine/DefinitionsData.cpp

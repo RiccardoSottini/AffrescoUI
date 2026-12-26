@@ -393,7 +393,12 @@ void TimelineView::pressItem(const TimelineItem& item, TimelineEvent::Edge edge,
 
 void TimelineView::release(Vec2 point) {
 	const float lanes = lanesLeft();
-	const Drag drag = std::exchange(drag_, Drag::None);
+	Drag drag = std::exchange(drag_, Drag::None);
+	if(pressCancelled()) { // what was dragged goes back where it was
+		drag = Drag::None;
+		dragDelta_ = 0.0;
+		dragRows_ = 0;
+	}
 	if(drag == Drag::Items) {
 		const double delta = std::exchange(dragDelta_, 0.0);
 		const long rows = std::exchange(dragRows_, 0);
@@ -453,6 +458,19 @@ void TimelineView::mouseMoveEvent(const MouseMoveEvent& event) {
 		break;
 	}
 	Panel::mouseMoveEvent(event);
+}
+
+TouchDrag TimelineView::touchDrag(Vec2 position) const noexcept {
+	const bool onHeader = position.x < frame().left + lanesLeft() && position.y >= frame().top + rulerHeight;
+	return onHeader ? TouchDrag::None : TouchDrag::Any;
+}
+
+bool TimelineView::pinchContent(const PinchEvent& event) {
+	static_cast<void>(scrollContent({-event.moved.x, -event.moved.y}));
+	TimelineCamera camera = camera_;
+	camera.zoomAt(event.position.x - frame().left - lanesLeft(), camera.scale * static_cast<double>(event.factor));
+	setCamera(camera);
+	return true;
 }
 
 bool TimelineView::scrollContent(Vec2 delta) {

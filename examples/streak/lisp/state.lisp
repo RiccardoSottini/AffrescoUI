@@ -43,8 +43,8 @@
 
 (defstate historyPeriod week "The history card's period." :type {:enum [day week month quarter year]})
 
-(defstate popup {:open false :h 0 :date "" :x 0 :y 0 :value "" :note ""}
-  "The day's popup: its habit, day, value, note and place.")
+(defstate popup {:open false :id "" :date "" :x 0 :y 0 :value "" :note ""}
+  "The day's popup: its habit by its id, day, value, note and place.")
 
 (defstate edit
   {:open false

@@ -193,13 +193,16 @@ void Programs::runHookPoint(lisp::Interpreter& interpreter, const std::string& h
 }
 
 void Programs::runHooks(const std::string& hook, std::vector<json> arguments, Panel& sender, const json& event,
-                        const Scope& locals, const std::string& where) {
+                        const Scope& locals, const std::string& where, const MarkedParts& parts) {
 	if(!live_) fail(where, "this screen has no program, so it has no hooks");
 	const Entered entered(*this, {&sender, &event, &locals});
 	lisp::Interpreter& interpreter = entered.interpreter();
 	std::vector<lisp::Value> values;
 	values.reserve(arguments.size());
-	for(json& argument : arguments) values.push_back(viewOf(interpreter, std::move(argument)));
+	for(json& argument : arguments) {
+		const std::string at = "/" + std::to_string(values.size());
+		values.push_back(viewOf(interpreter, std::move(argument), partsWithin(parts, at)));
+	}
 	runHookPoint(interpreter, hook, values);
 }
 
@@ -220,8 +223,7 @@ void Programs::runAdvised(const std::string& name, Panel& sender, const json& ev
 		           std::vector<std::string> ran = in.authorsThatRan();
 		           if(engine_.authority)
 			           ran.insert(ran.end(), engine_.authority->authors.begin(), engine_.authority->authors.end());
-		           const StepAuthority authority{std::move(ran),
-		                                         engine_.authority ? engine_.authority->run : nullptr};
+		           const StepAuthority authority{std::move(ran), engine_.authority ? engine_.authority->run : nullptr};
 		           const AuthorityScope holder(engine_, authority.authors.empty() ? nullptr : &authority);
 		           outside(in, body);
 		           return lisp::Value();

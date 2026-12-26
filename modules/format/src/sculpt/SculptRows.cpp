@@ -4,15 +4,19 @@
 /// the field that orders stored records, a `delete` of a stored record. The template stays as written.
 
 #include "Engine.hpp"
+#include "ScopeLayers.hpp"
 
 #include "affresco/render/Panel.hpp"
 
 #include <algorithm>
 #include <array>
+#include <charconv>
+#include <cstddef>
 #include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -145,8 +149,11 @@ std::string orderFieldOf(const data::Store& store, const std::string& collection
 /// @param locals The row's variables.
 /// @param steps The steps; "{{sculptValue}}" is the value.
 /// @param value The value.
-void runAsRow(Engine& engine, Panel& row, const SharedScope& locals, const json& steps, json value) {
+/// @param marked Its parts that came from another device.
+void runAsRow(Engine& engine, Panel& row, const SharedScope& locals, const json& steps, json value,
+              const MarkedParts& marked = {}) {
 	const SharedScope scope = extend(locals, json{{"sculptValue", std::move(value)}});
+	if(!marked.empty()) markVariable(*scope, "sculptValue", marked);
 	try {
 		static_cast<void>(engine.runner.runSteps(steps, row, emptyObject(), *scope, "sculpt"));
 	} catch(const DocumentError& error) {
@@ -218,8 +225,32 @@ std::optional<RowSculpt> placeAt(RowGesture& gesture, std::optional<std::size_t>
 /// @param gesture The gesture.
 /// @param steps The steps; "{{sculptValue}}" is the value.
 /// @param value The value.
-void runAsRow(const RowGesture& gesture, const json& steps, json value) {
-	runAsRow(*gesture.engine, *gesture.row, gesture.record->locals, steps, std::move(value));
+/// @param marked Its parts that came from another device.
+void runAsRow(const RowGesture& gesture, const json& steps, json value, const MarkedParts& marked = {}) {
+	runAsRow(*gesture.engine, *gesture.row, gesture.record->locals, steps, std::move(value), marked);
+}
+
+/// The parts of a list another device wrote, as they lie once an item of it is taken out, or put at another place.
+/// @param parts They, "/<position>/..." each, or "" for all of it.
+/// @param from The item's place.
+/// @param to Its new place among the others; std::nullopt when it is taken out.
+/// @return They.
+MarkedParts partsMoved(const MarkedParts& parts, std::size_t from, std::optional<std::size_t> to) {
+	MarkedParts moved;
+	for(const std::string& part : parts) {
+		const std::size_t end = std::min(part.find('/', 1), part.size());
+		std::size_t at = 0;
+		if(part.empty() || std::from_chars(part.data() + 1, part.data() + end, at).ec != std::errc()) {
+			moved.push_back(part);
+			continue;
+		}
+		if(at == from && !to) continue;
+		std::size_t place = at > from ? at - 1 : at; // among the others
+		if(at == from) place = *to; // NOLINT(bugprone-unchecked-optional-access): one without has gone on above
+		else if(to && place >= *to) ++place;
+		moved.push_back("/" + std::to_string(place) + part.substr(end));
+	}
+	return moved;
 }
 
 /// Writes a row's gesture in a list of the state: the whole list set where it lies, the item moved or taken out.
@@ -240,12 +271,14 @@ RowSculpt sculptStateRow(const RowGesture& gesture, const std::string& origin) {
 	json item = items[at]; // as the state holds it now: a row's variable is brought up to date when it is read
 	const std::string done = said(gesture, item);
 	items.erase(items.begin() + static_cast<std::ptrdiff_t>(at));
+	std::optional<std::size_t> place;
 	if(!gesture.remove) {
-		const std::size_t place = std::min(gesture.rows[gesture.to].listIndex, items.size());
-		items.insert(items.begin() + static_cast<std::ptrdiff_t>(place), std::move(item));
+		place = std::min(gesture.rows[gesture.to].listIndex, items.size());
+		items.insert(items.begin() + static_cast<std::ptrdiff_t>(*place), std::move(item));
 	}
+	const MarkedParts marked = partsMoved(gesture.engine->deviceWrites.marks().parts(list), at, place);
 	const json expected = items;
-	runAsRow(gesture, json::array({{{"set", path}, {"to", "{{sculptValue}}"}}}), std::move(items));
+	runAsRow(gesture, json::array({{{"set", path}, {"to", "{{sculptValue}}"}}}), std::move(items), marked);
 	const json& now = gesture.engine->versions.state();
 	if(!now.contains(pointer) || now.at(pointer) != expected)
 		return {.row = true, .text = "The app's rules keep its list as it is."};

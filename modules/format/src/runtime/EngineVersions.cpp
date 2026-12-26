@@ -138,16 +138,21 @@ std::string_view fullPassFor(const DocumentChange& change, const json& after) {
 
 /// Marks the places of the state a change says changed, for their readers.
 /// @param document The engine's document.
+/// @param marks What other devices wrote.
 /// @param change The change.
-void markStatePlaces(DocumentContext& document, const DocumentChange& change) {
-	for(const std::string& place : change.state)
+void markStatePlaces(DocumentContext& document, DeviceMarks& marks, const DocumentChange& change) {
+	const DocumentContext::OwnMarks own(document); // a version's writes leave what other devices wrote marked
+	for(const std::string& place : change.state) {
 		if(place.empty()) document.markStateChanged(); // the whole state
 		else document.markStateChanged(json::json_pointer(place));
+		marks.restored(place);
+	}
 }
 
 } // namespace
 
 void Engine::documentChanged() {
+	deviceWrites.marks().followVersion();
 	frame.requestMorph(MorphCause::Revision); // the update captures what the window shows before it changes it
 	data.documentChanged(); // the records follow its models first: records that don't fit refuse the version
 	programs.load();        // and its program: one that can't be loaded refuses it too
@@ -178,20 +183,21 @@ void Engine::readChangedSections(const DocumentChange& change) {
 }
 
 void Engine::documentChangedWith(const DocumentChange& change) {
+	deviceWrites.marks().followVersion();
 	frame.requestMorph(MorphCause::Revision); // whatever the change, from whoever: a peer, an undo, a preview
 	if(change.everything || !change.before) {
 		documentChanged();
 		return;
 	}
 	if(change.document.empty()) { // the same document: a state update, with nothing compiled or reconciled
-		markStatePlaces(document, change);
+		markStatePlaces(document, deviceWrites.marks(), change);
 		document.reviewChanged(); // the version's number and the history: what reads them is evaluated too
 		reconciler.updateNow();
 		return;
 	}
 	readChangedSections(change);
 	document.reviewChanged(); // the version's number and the history are new globals
-	markStatePlaces(document, change);
+	markStatePlaces(document, deviceWrites.marks(), change);
 	std::string_view full = fullPassFor(change, versions.document());
 	const CompiledCache& compiler = builder.compiler();
 	if(full.empty() && !compiler.listsOnly()) full = "revision: a root, screen or overlay";

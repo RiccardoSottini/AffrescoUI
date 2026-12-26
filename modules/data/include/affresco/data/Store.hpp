@@ -32,6 +32,27 @@ struct Record {
 	[[nodiscard]] json toJson() const;
 };
 
+/// A record with its place in the order records were stored in, as another store of the same app holds it
+/// (Store::replicate()).
+struct PlacedRecord {
+	std::int64_t sequence = 0; ///< Its place: greater for a record stored later.
+	Record record;             ///< The record.
+};
+
+/// A record written, by its collection and id (Store::writtenSince()).
+struct WrittenRecord {
+	std::string collection; ///< The collection.
+	std::string id;         ///< The record: read it again to know whether it was stored, changed or deleted.
+	bool made = false;      ///< Whether the first of these writes stored it: it wasn't there before.
+};
+
+/// A record as another device of the app left it (Store::take()).
+struct SentRecord {
+	std::string collection;     ///< The collection.
+	std::string id;             ///< The record.
+	std::optional<json> fields; ///< All its fields; std::nullopt if it was deleted.
+};
+
 /// How Store::refresh() changed a query's results.
 ///
 /// Followed record by record, it lists places: `replaced` and `inserted` in the results after, `removed` in the results
@@ -140,6 +161,11 @@ public:
 	/// @param clock Gives ms since 1970, UTC.
 	void setClock(std::function<std::int64_t()> clock);
 
+	/// Sets what the ids the store makes start with, so that two stores of one app, on two devices, never make the
+	/// same one: "k7f2-" gives "k7f2-1", "k7f2-2"... ("1", "2"... by default).
+	/// @param prefix Letters, digits, "-" and "_", at most 32 of them; a prefix that isn't is ignored.
+	void setIdPrefix(const std::string& prefix);
+
 	/// The models followed last.
 	/// @return They.
 	[[nodiscard]] const Models& models() const noexcept;
@@ -166,6 +192,17 @@ public:
 	/// A copy of the store in memory (records, journal, archive and models), for example for a preview to change.
 	/// @return The copy, with the same evaluator and clock.
 	[[nodiscard]] std::unique_ptr<Store> copy() const;
+
+	/// Keeps a value beside the records, which isn't one of them: a note of the store's owner about them.
+	/// @param name Its name.
+	/// @param value It; null forgets it.
+	/// @throws DataError "io" on failure.
+	void keep(std::string_view name, const json& value);
+	/// A value keep() kept.
+	/// @param name Its name.
+	/// @return It, or null.
+	/// @throws DataError "io" on failure.
+	[[nodiscard]] json kept(std::string_view name) const;
 
 	/// Whether a version of the models differs from the one followed last.
 	/// @param section The models.
@@ -233,6 +270,48 @@ public:
 	/// @return The count.
 	[[nodiscard]] std::size_t size(const std::string& collection) const;
 
+	/* A second store of the same app: another device it is open on */
+
+	/// The records written since a change: stored, changed, deleted, put back by undo and redo, or changed as the
+	/// models did.
+	/// @param since What changes() was.
+	/// @return Each once, the latest first; std::nullopt if they can't be told one by one (too many since): any record
+	///         may differ then.
+	[[nodiscard]] std::optional<std::vector<WrittenRecord>> writtenSince(std::uint64_t since) const;
+	/// A record with its place.
+	/// @param collection The collection.
+	/// @param id The record.
+	/// @return It, or std::nullopt.
+	[[nodiscard]] std::optional<PlacedRecord> placed(const std::string& collection, const std::string& id) const;
+	/// A collection's records with their places, in the order they were stored, a part at a time.
+	/// @param collection The collection.
+	/// @param after Only those stored after this place (0: from the first).
+	/// @param count At most this many.
+	/// @return They; empty if the store has no such collection, or no more of them.
+	[[nodiscard]] std::vector<PlacedRecord> placedAfter(const std::string& collection, std::int64_t after,
+	                                                    std::size_t count) const;
+	/// Makes a collection's records those another store of the app holds, with their ids, times and places. What
+	/// comes this way isn't a write of this store's: it isn't journaled, so undo never takes it back, and references
+	/// and unique fields are the other store's to check. A record of this store's own that is in the way of a place
+	/// moves to the end. A write of this store's to a record that differs after is one undo() no longer takes back.
+	/// All at once, or nothing.
+	/// @param collection The collection.
+	/// @param records The records to store or replace.
+	/// @param gone The ids to delete (those not here are skipped).
+	/// @param whole Whether the collection holds only `records`, and `kept`, after: every other one goes.
+	/// @param kept Ids that stay as they are here, when `whole`.
+	/// @throws DataError "model" if there is no such collection, "invalid" if a record doesn't fit its model, "limit".
+	void replicate(const std::string& collection, const std::vector<PlacedRecord>& records,
+	               const std::vector<std::string>& gone = {}, bool whole = false,
+	               const std::vector<std::string>& kept = {});
+	/// Takes what another device wrote, checked against the models and journaled as any write. All or nothing, in
+	/// any order: references and unique fields are checked once everything is in. It is that device's to undo: undo()
+	/// here never takes it back, nor a write of this store's to one of these records before it; undoElsewhere() does.
+	/// @param records The records, each once.
+	/// @param author Who.
+	/// @throws DataError As insert(), update() and remove(); nothing changes then.
+	void take(const std::vector<SentRecord>& records, const std::string& author);
+
 	/* The journal */
 
 	/// Groups the writes made while it lives into one step of undo and redo.
@@ -252,16 +331,26 @@ public:
 		bool outermost_; ///< Whether this one started the group.
 	};
 
-	/// Whether there is a write to undo.
+	/// Whether there is a write of this store's to undo.
 	/// @return true if there is.
 	[[nodiscard]] bool canUndo() const;
 	/// Whether there is an undone write to redo.
 	/// @return true if there is.
 	[[nodiscard]] bool canRedo() const;
-	/// Undoes the last group of writes.
+	/// Undoes the last group of writes made in this store: never another device's (take(), replicate()).
 	/// @return Whether there was one.
-	/// @throws DataError "model" if the collection's model changed since (undo stops at a migration).
+	/// @throws DataError "model" if the collection's model changed since (undo stops at a migration); "changed" if
+	/// another device changed one of its records since: the group stays done, and the next undo goes to the one before.
 	bool undo();
+	/// Whether another device wrote something undoElsewhere() would take back.
+	/// @return true if it did.
+	[[nodiscard]] bool canUndoElsewhere() const;
+	/// Takes back the last group of writes another device made (take()), apart from undo(): the person here decides on
+	/// what a device did to their records. It isn't redone.
+	/// @return Whether there was one.
+	/// @throws DataError "changed" if one of its records was changed since, or is needed by one that was: the group
+	/// stays, and the next call goes to the one before.
+	bool undoElsewhere();
 	/// Redoes the last undone group.
 	/// @return Whether there was one.
 	/// @throws DataError As undo().

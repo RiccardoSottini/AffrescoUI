@@ -273,15 +273,16 @@
     {
       "name": "Monocypher",
       "version": "4.0.2",
-      "purpose": "Ed25519 and SHA-512, the signatures of features and catalogues",
+      "purpose": "Ed25519 and SHA-512, the signatures of features and catalogues; X25519, BLAKE2b and XChaCha20-Poly1305, the encrypted link with the person's other devices",
       "kind": "downloaded",
       "url": "https://monocypher.org/download/monocypher-4.0.2.tar.gz",
       "sha256": "38d07179738c0c90677dba3ceb7a7b8496bcfea758ba1a53e803fed30ae0879c",
       "pinnedIn": "cmake/AffrescoUISignatures.cmake",
       "license": "BSD-2-Clause OR CC0-1.0",
-      "licenseNote": "BSD 2-Clause or CC0 1.0, at your choice (`LICENCE.md` in its archive), © Loup Vaillant, Michael Savage and Fabio Scotoni; two C files compiled into the format module",
+      "licenseNote": "BSD 2-Clause or CC0 1.0, at your choice (`LICENCE.md` in its archive), © Loup Vaillant, Michael Savage and Fabio Scotoni; two C files compiled into the format module, and the first of them into the net module",
       "usedBy": [
-        "affrescoui::format"
+        "affrescoui::format",
+        "affrescoui::net"
       ],
       "scope": "runtime"
     },

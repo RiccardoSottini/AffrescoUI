@@ -10,6 +10,7 @@
 #include "affresco/render/GpuSurface.hpp"
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -58,6 +59,14 @@ public:
 	/// Whether it types into its image's type layer (plain keys type rather than run shortcuts).
 	[[nodiscard]] bool typesText() const;
 
+	/// A finger drags what it touches.
+	/// @param position Unused.
+	/// @return TouchDrag::Any.
+	[[nodiscard]] TouchDrag touchDrag(Vec2 position) const noexcept override {
+		static_cast<void>(position);
+		return TouchDrag::Any;
+	}
+
 protected:
 	/// Draws the image, then what the tools are doing over it.
 	/// @param painter The painter.
@@ -73,6 +82,10 @@ protected:
 	/// Zooms about the pointer.
 	/// @param event The event.
 	void scrollEvent(const ScrollEvent& event) override;
+	/// Zooms about the middle of two fingers, and pans with it.
+	/// @param event What they did.
+	/// @return true.
+	bool pinchContent(const PinchEvent& event) override;
 	/// The space bar pans while held; other keys go on.
 	/// @param event The event.
 	void keyEvent(const KeyEvent& event) override;
@@ -110,6 +123,9 @@ private:
 	/// Plays a pointer event through the current tool, then tells the store what changed.
 	/// @param pointer The event, in window units.
 	void play(SurfacePointer pointer);
+	/// Changes the image it shows, if the store still has it, then tells the store.
+	/// @param change The change; gives whether the screen should hear of it.
+	void tellChanged(const std::function<bool(editing::ImageDocument&)>& change);
 	/// Pixels per window unit.
 	/// @return The window's content scale, or 1 outside one.
 	[[nodiscard]] float scale() const noexcept;

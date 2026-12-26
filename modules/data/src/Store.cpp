@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS journal(seq INTEGER PRIMARY KEY, grp INTEGER NOT NULL
 	version INTEGER NOT NULL, before TEXT, after TEXT, state INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS journal_group ON journal(grp);
 CREATE INDEX IF NOT EXISTS journal_redo ON journal(grp) WHERE state = 1;
+CREATE INDEX IF NOT EXISTS journal_records ON journal(collection, id) WHERE state < 2;
 CREATE TABLE IF NOT EXISTS migrations(seq INTEGER PRIMARY KEY, collection TEXT NOT NULL, fromVersion INTEGER NOT NULL,
 	toVersion INTEGER NOT NULL, time INTEGER NOT NULL, author TEXT NOT NULL, kind TEXT NOT NULL,
 	definition TEXT NOT NULL, modelBefore TEXT NOT NULL, reverted INTEGER NOT NULL DEFAULT 0);
@@ -59,10 +60,10 @@ struct ReferringField {
 /// @return Their ids (at most 1,000).
 std::vector<std::string> referrers(Store::Impl& impl, const ReferringField& referring, const std::string& id) {
 	const bool list = referring.field.type == FieldType::List;
-	const Prepared read(impl,
-	              list ? "SELECT id FROM records WHERE collection = ?1 AND EXISTS (SELECT 1 FROM json_each(body, "
-	                     "?2) WHERE value = ?3) LIMIT 1000"
-	                   : "SELECT id FROM records WHERE collection = ?1 AND json_extract(body, ?2) = ?3 LIMIT 1000");
+	const Prepared read(
+	    impl, list ? "SELECT id FROM records WHERE collection = ?1 AND EXISTS (SELECT 1 FROM json_each(body, "
+	                 "?2) WHERE value = ?3) LIMIT 1000"
+		           : "SELECT id FROM records WHERE collection = ?1 AND json_extract(body, ?2) = ?3 LIMIT 1000");
 	read->bind(1, referring.collection).bind(2, "$." + referring.name).bind(3, id);
 	std::vector<std::string> ids;
 	while(read->step()) ids.push_back(read->text(0));
@@ -230,7 +231,7 @@ std::optional<Row> Store::Impl::row(const std::string& collection, const std::st
 
 std::vector<Row> Store::Impl::rows(const std::string& collection, std::int64_t after, std::size_t count) {
 	const Prepared read(*this, "SELECT seq, id, created, updated, body FROM records WHERE collection = ?1 AND seq > ?2 "
-	                     "ORDER BY seq LIMIT ?3");
+	                           "ORDER BY seq LIMIT ?3");
 	read->bind(1, collection).bind(2, after).bind(3, static_cast<std::int64_t>(count));
 	std::vector<Row> result;
 	while(read->step()) result.push_back(rowAt(*read));
@@ -239,7 +240,7 @@ std::vector<Row> Store::Impl::rows(const std::string& collection, std::int64_t a
 
 void Store::Impl::touch(const std::string& collection, const std::string& id, bool moved,
                         std::vector<std::string> fields) {
-	touches.push_back({changes, collection, id, moved, std::move(fields)});
+	touches.push_back({changes, collection, id, moved, std::move(fields), false});
 	if(touches.size() <= maxTouches) return;
 	touchesFrom = touches.front().change + 1; // the oldest change may have other writes still kept: not all of them
 	touches.pop_front();
@@ -271,16 +272,24 @@ void Store::Impl::writeBody(const std::string& collection, const Row& row, std::
 	touch(collection, row.id, false, std::move(fields));
 }
 
+bool Store::Impl::taken(std::int64_t sequence) {
+	const Prepared read(*this, "SELECT 1 FROM records WHERE seq = ?1");
+	read->bind(1, sequence);
+	return read->step();
+}
+
 void Store::Impl::insertRow(const std::string& collection, Row& row) {
 	if(rowCount(collection) >= Limits::records)
 		throw DataError("limit", std::format("{}: at most {} records", collection, Limits::records));
-	const Prepared write(*this, "INSERT INTO records(seq, collection, id, created, updated, body) VALUES(?1, ?2, ?3, ?4, "
-	                      "?5, ?6)");
-	if(row.sequence > 0) write->bind(1, row.sequence);
+	const Prepared write(*this,
+	                     "INSERT INTO records(seq, collection, id, created, updated, body) VALUES(?1, ?2, ?3, ?4, "
+	                     "?5, ?6)");
+	if(row.sequence > 0 && !taken(row.sequence)) write->bind(1, row.sequence);
 	else write->bindNull(1);
 	write->bind(2, collection).bind(3, row.id).bind(4, row.created).bind(5, row.updated).bind(6, row.body.dump()).run();
 	row.sequence = db.lastRow();
 	touch(collection, row.id, true);
+	touches.back().made = true;
 }
 
 void Store::Impl::deleteRow(const std::string& collection, const std::string& id) {
@@ -331,8 +340,9 @@ void Store::Impl::checkLinks(const Model& model, const json& fields, const std::
 					                                         referred.get<std::string>(), target->to));
 		}
 		if(field.unique) {
-			const Prepared same(*this, "SELECT id FROM records WHERE collection = ?1 AND json_extract(body, ?2) = ?3 AND "
-			                     "id != ?4 LIMIT 1");
+			const Prepared same(*this,
+			                    "SELECT id FROM records WHERE collection = ?1 AND json_extract(body, ?2) = ?3 AND "
+			                    "id != ?4 LIMIT 1");
 			same->bind(1, model.name).bind(2, "$." + name).bindValue(3, *value).bind(4, id);
 			if(same->step())
 				throw DataError("unique", std::format("{}: '{}' already has {}", placeOf(where, name), same->text(0),
@@ -341,15 +351,23 @@ void Store::Impl::checkLinks(const Model& model, const json& fields, const std::
 	}
 }
 
+void Store::Impl::releaseReferences(const std::string& collection, const std::string& id, const std::string& author,
+                                    std::set<std::string>& touched) {
+	const std::string where = collection + "[" + id + "]";
+	for(const auto& [name, model] : models)
+		for(const auto& [fieldName, field] : model.fields)
+			if(releaseReference(*this, {name, fieldName, field}, collection, id, author, where)) touched.insert(name);
+}
+
 std::string Store::Impl::nextId(const std::string& collection) {
 	const Prepared read(*this, "SELECT nextId FROM collections WHERE name = ?1");
 	read->bind(1, collection);
 	std::int64_t next = read->step() ? read->integer(0) : 1;
 	read->reset();
-	while(row(collection, std::to_string(next))) ++next;
+	while(row(collection, idPrefix + std::to_string(next))) ++next;
 	const Prepared write(*this, "UPDATE collections SET nextId = ?1 WHERE name = ?2");
 	write->bind(1, next + 1).bind(2, collection).run();
-	return std::to_string(next);
+	return idPrefix + std::to_string(next);
 }
 
 /* Store */
@@ -363,6 +381,10 @@ const std::filesystem::path& Store::file() const noexcept { return impl_->file; 
 void Store::setEvaluator(Evaluator evaluate) { impl_->evaluate = std::move(evaluate); }
 
 void Store::setClock(std::function<std::int64_t()> clock) { impl_->clock = clock ? std::move(clock) : systemNow; }
+
+void Store::setIdPrefix(const std::string& prefix) {
+	if(prefix.empty() || (prefix.size() <= 32 && isRecordId(prefix))) impl_->idPrefix = prefix;
+}
 
 const Models& Store::models() const noexcept { return impl_->models; }
 
@@ -446,9 +468,7 @@ void Store::remove(const std::string& collection, const std::string& id, const s
 	if(!row) notFound(collection, id);
 	sql::Transaction transaction(impl.db);
 	std::set<std::string> touched = {collection};
-	for(const auto& [name, model] : impl.models) // what refers to it lets go of it, or refuses
-		for(const auto& [fieldName, field] : model.fields)
-			if(releaseReference(impl, {name, fieldName, field}, collection, id, author, where)) touched.insert(name);
+	impl.releaseReferences(collection, id, author, touched);
 	impl.deleteRow(collection, id);
 	impl.journal(author, "delete", collection, id, row->sequence, rowJson(*row), nullptr);
 	transaction.commit();
@@ -545,6 +565,24 @@ json FollowReport::toJson() const {
 		                {"destructive", c.destructive},
 		                {"failures", c.failures}});
 	return list;
+}
+
+void Store::keep(std::string_view name, const json& value) {
+	const std::string key = "kept/" + std::string(name);
+	if(value.is_null()) {
+		sql::Statement(impl_->db, "DELETE FROM meta WHERE key = ?1").bind(1, key).run();
+		return;
+	}
+	sql::Statement write(impl_->db, "INSERT OR REPLACE INTO meta(key, value) VALUES(?1, ?2)");
+	write.bind(1, key).bind(2, value.dump()).run();
+}
+
+json Store::kept(std::string_view name) const {
+	sql::Statement read(impl_->db, "SELECT value FROM meta WHERE key = ?1");
+	read.bind(1, "kept/" + std::string(name));
+	if(!read.step()) return nullptr;
+	const json value = json::parse(read.textView(0), nullptr, false);
+	return value.is_discarded() ? json() : value;
 }
 
 } // namespace affresco::data

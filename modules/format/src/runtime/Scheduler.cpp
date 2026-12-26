@@ -83,9 +83,17 @@ void Scheduler::animate(const json::json_pointer& pointer, double from, const js
                         std::string where) {
 	const std::string key = pointer.to_string();
 	if(const auto it = animations_.find(key); it != animations_.end()) engine_.window->cancelTimer(it->second);
+	const double start = engine_.now();
+	KeptAuthority authority = keptAuthority(engine_);
+	const MarkedReads* read = engine_.document.marked();
+	const bool marked = read && read->any;          // whether another device's words say where it goes
+	if(authority.who) authority.who->run = nullptr; // a run is judged where its steps end, not at each frame
 	// NOLINTNEXTLINE(bugprone-exception-escape): only copying the captures can throw, if memory runs out
-	animations_[key] = repeating(frameMs, [this, pointer, key, from, to, ms, easing = std::move(easing),
-	                                       where = std::move(where), start = engine_.now()](const Rearm& rearm) {
+	animations_[key] = repeating(frameMs, [this, pointer, key, from, to, ms, start, authority, marked,
+	                                       easing = std::move(easing), where = std::move(where)](const Rearm& rearm) {
+		const AuthorityScope holder(engine_, authority);
+		MarkedReads reads{.marks = &engine_.deviceWrites.marks(), .any = marked};
+		const DocumentContext::MarkedScope told(engine_.document, &reads);
 		const double progress = std::min((engine_.now() - start) * 1000.0 / ms, 1.0);
 		try {
 			statePlace(engine_.versions.state(), pointer, where) =

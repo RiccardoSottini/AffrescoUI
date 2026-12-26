@@ -47,7 +47,7 @@
   {}
   `(node#settingsCard :dir auto
      :overlay {:placement center :open state.settingsOpen :dismiss outside :modal true}
-     :width 520
+     :width ~(min 520 (- window.width 16))
      :height 420
      :radius @radius.card
      :color @color.menu
@@ -106,7 +106,7 @@
                   :column (or-else entry.column "")}))))
 
 (defview lane-card "A card in a swimlane." [member column c row]
-  `(label#laneCard :let {:i ~row.at :card ~(get column.cards row.at)}
+  `(label#laneCard :let {:card ~(get column.cards row.at)}
      :when ~(and (= card.who member.who) (contains computed.matchRefs card.ref))
      :font small
      :text ~card.title
@@ -116,16 +116,16 @@
      :radius 4
      :color @color.surface
      :textColor @color.text
-     :borderWidth ~(if (and (some? state.selected) (= state.selected.c c) (= state.selected.i i)) 2 0)
+     :borderWidth ~(if (= state.selected card.ref) 2 0)
      :borderColor @color.accent
      :focusable true
      :role button
      :label ~(t "card.label" {:title card.title :tag (t (str "tag." card.tag)) :who member.name :column column.name})
      :cursor hand
-     :drag {:data {:from ~c :at ~i}}
+     :drag {:data {:ref ~card.ref}}
      :dragging {:color @color.accentSoft}
-     :onClick ~(handler select-card c i)
-     :onFocus ~(handler select-card c i)))
+     :onClick ~(handler select-card card.ref)
+     :onFocus ~(handler select-card card.ref)))
 
 (defview lane "A member's swimlane: their name, then the board's columns across it." [member]
   `(node#lane :anchors {:left 0 :right 0}
@@ -164,10 +164,10 @@
           :anchors {:top 0 :bottom 0}
           :radius @radius.chip
           :color @color.field
-          :onDrop ~(handler move-to-lane event.data.from event.data.at c member.who)
+          :onDrop ~(handler move-to-lane event.data.ref c member.who)
           (node#laneColumnName :style caption :text ~column.name :anchors {:left 8 :top 4})
           (stack#laneCards :gap 4 :scroll vertical :anchors {:left 4 :right 4 :top 22 :bottom 4}
-            ~(repeat [row (cards-in-order c) :index k]
+            ~(repeat [row (cards-in-order c) :index k :key row.ref]
               (lane-card member column c row)))))))
 
 (defview card-timeline "The timeline: a track a member, a clip a card with dates." []

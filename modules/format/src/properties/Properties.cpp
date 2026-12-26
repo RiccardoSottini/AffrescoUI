@@ -31,6 +31,19 @@ bool behaviourSlot(Slot slot, std::string_view key) noexcept {
 	       key == "autofocus" || key == "locked";
 }
 
+/// The events of a press: a finger that just misses a node with one of them reaches it.
+constexpr std::array<std::string_view, 4> pressHandlers = {"onClick", "onDoubleClick", "onPress", "onRelease"};
+
+/// What a finger that moves on a node does to it, from what the node hears.
+/// @param record The node's record, its handlers and its drag read.
+/// @return Held for a node that hears its release but no drag (a button held down); AfterHold for one that is dragged
+/// and dropped, so that a finger can still scroll the list it is in.
+TouchDrag touchDragOf(const Record& record) {
+	if(!record.drag.is_null()) return TouchDrag::AfterHold;
+	if(record.handlers.contains("onDrag")) return TouchDrag::Any;
+	return record.handlers.contains("onRelease") ? TouchDrag::Held : TouchDrag::None;
+}
+
 /// Tells whether a panel's type takes a key as its own property, which then isn't an event even if it is named like one
 /// (for example the code editor's "onType").
 /// @param sets The panel's property sets.
@@ -179,6 +192,9 @@ Properties::Behaviour Properties::readBehaviour(Panel& panel, Record& record) co
 		else if(!typeEvent(record, property.key)) readHandler(panel, record, property.key, value, at);
 	}
 	panel.setMomentum(momentumOf(record.drag, record.path + ".drag")); // carried on its spring when dragged
+	panel.setTouchDrag(touchDragOf(record));
+	panel.setTakesPress(std::ranges::any_of(
+	    pressHandlers, [&record](std::string_view handler) { return record.handlers.contains(handler); }));
 	return behaviour;
 }
 

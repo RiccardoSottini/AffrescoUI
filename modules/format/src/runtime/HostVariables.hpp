@@ -62,6 +62,13 @@ public:
 	void everythingChanged() const noexcept;
 	/// Before an update: makes stale the variables built from what no change announces.
 	void updateStarted() const noexcept;
+	/// What a variable add() added read while it was last built.
+	/// @param name Its name.
+	/// @return The reads, valid until it is built again; nullptr if there is no such variable.
+	[[nodiscard]] const ReadSet* readsOf(std::string_view name) const {
+		const auto found = variables_.find(name);
+		return found == variables_.end() ? nullptr : &found->second.reads;
+	}
 	/// Whether a variable is built and not stale.
 	/// @param name Its name.
 	/// @return true if reading it now builds nothing.

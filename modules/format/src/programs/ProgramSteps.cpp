@@ -95,12 +95,13 @@ std::optional<bool> runProgramStep(const Running& s) {
 		engine.programs.run(name, s.sender, s.event, s.locals, s.where);
 		return true;
 	}
-	const json with = s.value("with");
+	MarkedParts parts;
+	const json with = s.value(s.step["with"], s.where + ".with", parts);
 	if(!with.is_array()) fail(s.where + ".with", "expected a list: the function's arguments, in order");
 	std::vector<json> arguments;
 	arguments.reserve(with.size());
 	for(const json& argument : with) arguments.push_back(argument);
-	engine.programs.runWith(name, std::move(arguments), s.sender, s.event, s.locals, s.where);
+	engine.programs.runWith(name, std::move(arguments), s.sender, s.event, s.locals, s.where, parts);
 	return true;
 }
 
@@ -178,12 +179,13 @@ void Programs::charge(lisp::Interpreter& interpreter, std::size_t size) {
 	interpreter.setBudget(left);
 }
 
-lisp::Value Programs::viewOf(lisp::Interpreter& interpreter, json value) {
+lisp::Value Programs::viewOf(lisp::Interpreter& interpreter, json value, const MarkedParts& parts) {
 	charge(interpreter, approximateBytes(value, bytesPerEvent));
-	return interpreter.viewJson(std::make_shared<const json>(std::move(value)));
+	auto kept = std::make_shared<const json>(std::move(value));
+	return parts.empty() ? interpreter.viewJson(std::move(kept)) : interpreter.viewMarked(std::move(kept), parts);
 }
 
-lisp::Value Programs::viewInPlace(lisp::Interpreter& interpreter, const json& value) {
+lisp::Value Programs::viewInPlace(lisp::Interpreter& interpreter, const json& value, const MarkedParts& parts) {
 	std::size_t size = 0;
 	if(!value.is_structured()) {
 		size = approximateBytes(value, bytesPerEvent);
@@ -195,22 +197,46 @@ lisp::Value Programs::viewInPlace(lisp::Interpreter& interpreter, const json& va
 	}
 	charge(interpreter, size);
 	// Owns nothing: the state stays as it is until the read returns, and nothing the read made outlives it (read())
-	return interpreter.viewJson(std::shared_ptr<const json>(std::shared_ptr<const json>(), &value));
+	std::shared_ptr<const json> lying(std::shared_ptr<const json>(), &value);
+	return parts.empty() ? interpreter.viewJson(std::move(lying)) : interpreter.viewMarked(std::move(lying), parts);
 }
 
 lisp::Value Programs::readPath(lisp::Interpreter& interpreter, std::span<const lisp::Value> arguments) {
 	if(arguments.size() != 1 || arguments[0].kind() != lisp::Kind::String) throw lisp::Refusal("a path is a string");
 	const auto [place, definition] = interpreter.place();
 	const std::string path = indexedPath(arguments[0].text());
+	MarkedReads reads{.marks = &engine_.deviceWrites.marks()};
+	const DocumentContext::MarkedScope told(engine_.document, reads.marks->active() ? &reads : nullptr);
 	const auto context = [this] { return engine_.document.context(*frame_->locals, *frame_->event); };
-	if(reading_ == 0) // a handler, which may change what it read: a copy
-		return viewOf(interpreter,
-		              outside(interpreter, [&] { return format::lookup(path, context(), "lisp " + definition); }));
+	if(reading_ == 0) { // a handler, which may change what it read: a copy
+		json copy = outside(interpreter, [&] { return format::lookup(path, context(), "lisp " + definition); });
+		return viewOf(interpreter, std::move(copy), reads.parts(true));
+	}
 	json made;
 	const json* lying =
 	    outside(interpreter, [&] { return format::lookupInPlace(path, context(), "lisp " + definition, made); });
-	return lying ? viewInPlace(interpreter, *lying) : viewOf(interpreter, std::move(made));
+	return lying ? viewInPlace(interpreter, *lying, reads.parts(true))
+	             : viewOf(interpreter, std::move(made), reads.parts(true));
 }
+
+namespace {
+
+/// Has a scope tell which parts of a variable another device wrote, as the value it was given tells.
+/// @param scope The scope.
+/// @param name The variable.
+/// @param value The value.
+void markVariable(Scope& scope, const std::string& name, const lisp::Value& value) {
+	if(!value.holdsMarks()) return;
+	ScopeMarks marks = scope.marks ? *scope.marks : ScopeMarks{};
+	addParts(marks.vars, lisp::Interpreter::marksOf(value), "/" + name);
+	scope.marks = std::make_shared<const ScopeMarks>(std::move(marks));
+}
+
+/// The steps whose own value is a name written out, never worked out: it can't be read from a variable.
+constexpr auto writtenOut =
+    std::to_array<std::string_view>({"call", "invoke", "request", "subscribe", "send", "connect", "emit", "cancel"});
+
+} // namespace
 
 lisp::Value Programs::callFunction(const std::string& name, lisp::Interpreter& interpreter,
                                    std::span<const lisp::Value> arguments) {
@@ -220,16 +246,18 @@ lisp::Value Programs::callFunction(const std::string& name, lisp::Interpreter& i
 	for(std::size_t at = 0; at < arguments.size(); ++at) {
 		const std::string variable = "lisp" + std::to_string(at);
 		scope.vars[variable] = interpreter.toTree(arguments[at]);
+		markVariable(scope, variable, arguments[at]);
 		text.append(at == 0 ? "" : ", ").append(variable);
 	}
 	text += ")}}";
 	const auto [place, definition] = interpreter.place();
 	try {
+		MarkedParts parts;
 		json value = outside(interpreter, [&] {
-			return format::evaluate(json(text), engine_.document.context(scope, *frame_->event),
-			                        "lisp " + definition + "." + name);
+			return engine_.document.evaluate(json(text), scope, *frame_->event, "lisp " + definition + "." + name,
+			                                 parts);
 		});
-		return viewOf(interpreter, std::move(value));
+		return viewOf(interpreter, std::move(value), parts);
 	} catch(const lisp::LispError&) {
 		throw;
 	} catch(const DocumentError& error) {
@@ -239,10 +267,12 @@ lisp::Value Programs::callFunction(const std::string& name, lisp::Interpreter& i
 
 json Programs::inertValue(lisp::Interpreter& interpreter, const lisp::Value& value, Scope& scope) {
 	json written = interpreter.toTree(value);
-	if(!written.is_structured() && !(written.is_string() && written.get_ref<const std::string&>().contains("{{")))
+	if(!value.holdsMarks() && !written.is_structured() &&
+	   !(written.is_string() && written.get_ref<const std::string&>().contains("{{")))
 		return written;
 	const std::string variable = "lisp" + std::to_string(scope.vars.size());
 	scope.vars[variable] = std::move(written);
+	markVariable(scope, variable, value);
 	return "{{" + variable + "}}"; // read as it is: what it holds is never evaluated
 }
 
@@ -283,6 +313,8 @@ json Programs::stepFrom(const StepType& type, lisp::Interpreter& interpreter, st
                         Scope& scope, const json& fixed) {
 	json step = json::object();
 	const auto put = [&](const std::string& key, const lisp::Value& value) {
+		if(key == type.name && value.holdsMarks() && std::ranges::find(writtenOut, key) != writtenOut.end())
+			throw lisp::Refusal("notAllowed: " + markedProblem({std::string()}));
 		if(std::optional<json> given = stepValue(type, key, value, interpreter, scope)) step[key] = std::move(*given);
 	};
 	std::size_t at = 0;

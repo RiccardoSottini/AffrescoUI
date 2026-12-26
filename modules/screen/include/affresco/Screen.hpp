@@ -1110,6 +1110,8 @@ public:
 	Attached attach(std::string_view name, std::string bytes);
 
 private:
+	friend class DeviceHome; // they share the screen between devices (DeviceSync.hpp)
+	friend class DeviceMirror;
 	struct Impl;
 	/// Wraps a loaded screen.
 	/// @param impl The modules.

@@ -35,7 +35,10 @@ json evaluateControl(const Running& s) {
 	const std::string& where = s.where;
 	json control = s.step;
 	for(const char* key : {"accept", "head", "reject", "preview", "restore", "revert", "reason", "drop", "keep"})
-		if(control.contains(key)) control[key] = s.value(control[key], where + "." + key);
+		if(control.contains(key)) {
+			const std::string at = where + "." + key;
+			control[key] = std::string_view(key) == "reason" ? s.value(control[key], at) : s.deciding(control[key], at);
+		}
 	for(const char* key : {"accept", "reject", "preview"})
 		if(control.contains(key) && !control[key].is_number_integer()) fail(where + "." + key, "expected a number");
 	for(const char* key : {"restore", "revert"})
@@ -116,17 +119,12 @@ bool undoPlanStep(const Running& s) {
 		plan = toJson(engine.versions.undoPlan(revision, "user", undoChoice(control, where)));
 	} catch(const DocumentError& error) {
 		if(!step.contains("onError")) throw;
-		const Scope scope{&s.locals, nullptr, {{"error", error.what()}}, {}, {}};
+		const Scope scope = s.with({{"error", error.what()}}, s.told());
 		return s.run(step["onError"], scope, where + ".onError");
 	}
-	if(step.contains("into")) {
-		const json::json_pointer pointer = s.target("into");
-		expect::shallowEnough(plan, pointerDepth(pointer), where + ".into");
-		statePlace(engine.versions.state(), pointer, where + ".into") = plan;
-		engine.document.markStateChanged(pointer);
-	}
+	if(step.contains("into")) s.store("into", plan, {std::string()}); // it tells what authors wrote
 	if(step.contains("then")) {
-		const Scope scope{&s.locals, nullptr, {{"result", std::move(plan)}}, {}, {}};
+		const Scope scope = s.with({{"result", std::move(plan)}}, {std::string()});
 		return s.run(step["then"], scope, where + ".then");
 	}
 	return true;

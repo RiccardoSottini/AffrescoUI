@@ -15,12 +15,16 @@ namespace affresco::format {
 /* WorkerPool */
 
 bool WorkerPool::run(std::function<void()> task) {
+#ifdef __EMSCRIPTEN__ // the browser build has one thread: every task runs now, on it (web/README.md)
+	task();
+#else
 	const std::scoped_lock lock(mutex_);
 	if(queue_.size() >= maxWaiting_) return false;
 	queue_.push_back(std::move(task));
 	if(workers_.size() < threads_) // one more thread while there are fewer than asked for
 		workers_.emplace_back([this](const std::stop_token& stop) { work(stop); });
 	wake_.notify_one();
+#endif
 	return true;
 }
 
@@ -116,19 +120,8 @@ AsyncCalls::~AsyncCalls() { cancelAll(); }
 
 AsyncCalls::Pending AsyncCalls::pendingOf(const Running& s, const std::string& name) {
 	const json& step = s.step;
-	Pending call{nullptr,
-	             name,
-	             {},
-	             {},
-	             {},
-	             step.value("then", json()),
-	             step.value("onError", json()),
-	             &s.sender,
-	             s.event,
-	             snapshot(s.locals),
-	             s.where,
-	             0,
-	             keptAuthority(engine_)};
+	Pending call{nullptr,   name,    {},       {},      {}, step.value("then", json()), step.value("onError", json()),
+	             &s.sender, s.event, s.kept(), s.where, 0,  keptAuthority(engine_)};
 	if(step.contains("into")) call.into = s.target("into");
 	if(step.contains("loading")) call.loading = s.target("loading");
 	if(step.contains("progress")) call.progress = s.target("progress");
@@ -138,7 +131,7 @@ AsyncCalls::Pending AsyncCalls::pendingOf(const Running& s, const std::string& n
 bool AsyncCalls::start(const Running& s, const std::string& name, const Runtime::AsyncCall& function) {
 	const json& step = s.step;
 	Pending call = pendingOf(s, name);
-	const json arguments = step.contains("with") ? s.value("with") : json::object();
+	const json arguments = step.contains("with") ? s.deciding("with") : json::object();
 	const double timeout = step.contains("timeout") ? s.milliseconds("timeout") : 0.0;
 
 	const std::uint64_t id = next_++;

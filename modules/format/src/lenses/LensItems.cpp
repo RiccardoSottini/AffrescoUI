@@ -328,7 +328,8 @@ void LensLayer::walkRepeat(Walk& result, std::string_view address, const json& w
 	const CompiledRepeat& repeat = *outer->repeat;
 	const std::optional<InnerRepeat> inner = innerRepeat(engine_.builder.compiler(), *outer);
 	std::optional<ItemPlace> place;
-	const json rows = engine_.builder.itemsOf(repeat, *locals, at, place);
+	MarkedParts marked;
+	const json rows = engine_.builder.itemsOf(repeat, *locals, at, place, marked);
 	if(!rows.is_array()) return;
 	if(inner) result.groups.emplace();
 	const auto choice = choices_.find(address);
@@ -336,7 +337,7 @@ void LensLayer::walkRepeat(Walk& result, std::string_view address, const json& w
 	for(std::size_t k = 0; k < rows.size() && result.items.size() < most; ++k) {
 		const std::string rowAt = at + "[" + std::to_string(k) + "]";
 		if(result.groups) result.groups->push_back(labelOf(rows[k]));
-		const SharedScope row = Builder::rowVariables(repeat, locals, place ? &*place : nullptr, rows[k], k);
+		const SharedScope row = Builder::rowVariables(repeat, locals, place ? &*place : nullptr, rows[k], k, marked);
 		SharedScope scope = row;
 		const CompiledRef node = engine_.builder.scoped(outer, scope, rowAt);
 		if(!isShown(engine_, *node, *scope, rowAt)) continue;
@@ -408,13 +409,14 @@ void LensLayer::walkInner(Walk& result, const InnerRepeat& inner, SharedScope sc
 		static_cast<void>(engine_.builder.scoped(between.node, scope, rowAt + between.relative));
 	const std::string innerAt = rowAt + inner.relative;
 	std::optional<ItemPlace> place;
-	const json items = engine_.builder.itemsOf(rows, *scope, innerAt, place);
+	MarkedParts marked;
+	const json items = engine_.builder.itemsOf(rows, *scope, innerAt, place, marked);
 	if(!items.is_array()) return;
 	for(std::size_t j = 0; j < items.size() && result.items.size() < most; ++j) {
 		const std::string itemAt = innerAt + "[" + std::to_string(j) + "]";
 		// NOLINTNEXTLINE(bugprone-unchecked-optional-access): checked in the same expression
 		const ItemPlace* const placed = place ? &*place : nullptr;
-		const SharedScope row = Builder::rowVariables(rows, scope, placed, items[j], j);
+		const SharedScope row = Builder::rowVariables(rows, scope, placed, items[j], j, marked);
 		SharedScope itemScope = row;
 		const CompiledRef node = engine_.builder.scoped(inner.node, itemScope, itemAt);
 		if(!isShown(engine_, *node, *itemScope, itemAt)) continue;

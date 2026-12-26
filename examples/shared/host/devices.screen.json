@@ -1,0 +1,445 @@
+{
+	"$schema": "../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "The host's own panel \"Open on your phone\", in a window of its own (apps/host/Devices.cpp): the code that opens the app on the person's other device, the devices connected, and the end of it all. It is read from the host's assets, opened by the person's own press only, and fed only by the host: the action devices.show gets what there is to show (event.view: state, app, address, left, sharing and devices), and the natives devices.status, devices.newCode, devices.disconnect, devices.stop and devices.close are the host's, so no app can show, read or trigger it. Scenarios play the host's part with devices.show.",
+
+	"window": { "title": "{{t('devices.title')}}", "width": 420, "height": 640, "minWidth": 340, "minHeight": 420 },
+
+	"theme": "{{window.colorScheme}}",
+	"onLoad": [{ "call": "devices.status", "into": "state.view" }],
+
+	"fonts": {
+		"default": { "file": "../fonts/Roboto-Regular.ttf", "size": 14, "fallback": ["icons"] },
+		"small": { "file": "../fonts/Roboto-Regular.ttf", "size": 12 },
+		"heading": { "file": "../fonts/Roboto-Regular.ttf", "size": 18, "bold": true },
+		"code": { "file": "../fonts/JetBrainsMono-Regular.ttf", "size": 11 },
+		"icons": { "file": "../fonts/Lucide.ttf", "size": 16 }
+	},
+
+	"tokens": {
+		"d.background": { "light": "#f6f5fb", "dark": "#111118" },
+		"d.surface": { "light": "#ffffff", "dark": "#1c1c26" },
+		"d.raised": { "light": "#f0eff7", "dark": "#262633" },
+		"d.border": { "light": "#e3e1ee", "dark": "#2b2b39" },
+		"d.text": { "light": "#1b1a28", "dark": "#ececf4" },
+		"d.muted": { "light": "#5d5b72", "dark": "#a4a2b9" },
+		"d.accent": { "light": "#5b4fe0", "dark": "#8b80ff" },
+		"d.onAccent": { "light": "#ffffff", "dark": "#111118" },
+		"d.paper": "#ffffff",
+		"d.ink": "#111118"
+	},
+
+	"strings": {
+		"default": "en",
+		"en": {
+			"devices.title": "Open on your phone",
+			"devices.about": "Scan this with your phone''s camera: {app} opens in its browser and stays in step with this window. Both must be on the same network.",
+			"devices.qr": "The code to scan with your phone''s camera",
+			"devices.left": "Works once, for {time} more",
+			"devices.expired": "This code has expired.",
+			"devices.used": "Connected. Make a new code to add another device.",
+			"devices.stopped": "Sharing has stopped: nothing listens and no device is connected.",
+			"devices.noNetwork": "This computer has no local network address. Join the Wi-Fi your phone uses, then make a new code.",
+			"devices.noSite": "The page a phone opens isn''t in this copy. From the source, tools/web/build.sh makes it; the option --device-site names the folder of one already made.",
+			"devices.refused": "The system didn''t let AffrescoUI listen on the network. Allow it in the firewall, then make a new code.",
+			"devices.newCode": "New code",
+			"devices.connected": "Your devices",
+			"devices.none": "None yet",
+			"devices.here": "Connected",
+			"devices.away": "Away: it connects again when you open its page",
+			"devices.disconnect": "Disconnect",
+			"devices.disconnectNamed": "Disconnect {name}",
+			"devices.undo": "Undo what a device did last",
+			"devices.stop": "Stop sharing",
+			"devices.close": "Close",
+			"devices.hint": "Closing this ends the code. Connected devices stay."
+		},
+		"es": {
+			"devices.title": "Abrir en tu teléfono",
+			"devices.about": "Escanéalo con la cámara del teléfono: {app} se abre en su navegador y sigue a esta ventana. Los dos deben estar en la misma red.",
+			"devices.qr": "El código para escanear con la cámara del teléfono",
+			"devices.left": "Sirve una vez, durante {time} más",
+			"devices.expired": "Este código ha caducado.",
+			"devices.used": "Conectado. Crea otro código para añadir otro dispositivo.",
+			"devices.stopped": "Ya no se comparte: nada escucha y no hay ningún dispositivo conectado.",
+			"devices.noNetwork": "Este ordenador no tiene dirección en una red local. Conéctalo al wifi del teléfono y crea otro código.",
+			"devices.noSite": "Esta copia no trae la página que abre el teléfono. Desde el código fuente la crea tools/web/build.sh; la opción --device-site indica la carpeta de una ya creada.",
+			"devices.refused": "El sistema no ha dejado que AffrescoUI escuche en la red. Permítelo en el cortafuegos y crea otro código.",
+			"devices.newCode": "Otro código",
+			"devices.connected": "Tus dispositivos",
+			"devices.none": "Ninguno todavía",
+			"devices.here": "Conectado",
+			"devices.away": "Ausente: vuelve a conectarse al abrir su página",
+			"devices.disconnect": "Desconectar",
+			"devices.disconnectNamed": "Desconectar {name}",
+			"devices.undo": "Deshacer lo último de un dispositivo",
+			"devices.stop": "Dejar de compartir",
+			"devices.close": "Cerrar",
+			"devices.hint": "Al cerrar, el código deja de servir. Los dispositivos conectados siguen."
+		},
+		"fr": {
+			"devices.title": "Ouvrir sur votre téléphone",
+			"devices.about": "Scannez ce code avec l''appareil photo du téléphone : {app} s''ouvre dans son navigateur et suit cette fenêtre. Les deux doivent être sur le même réseau.",
+			"devices.qr": "Le code à scanner avec l''appareil photo du téléphone",
+			"devices.left": "Valable une fois, encore {time}",
+			"devices.expired": "Ce code a expiré.",
+			"devices.used": "Connecté. Créez un autre code pour ajouter un appareil.",
+			"devices.stopped": "Le partage est arrêté : rien n''écoute et aucun appareil n''est connecté.",
+			"devices.noNetwork": "Cet ordinateur n''a pas d''adresse sur un réseau local. Rejoignez le Wi-Fi du téléphone, puis créez un autre code.",
+			"devices.noSite": "Cette copie n''a pas la page que le téléphone ouvre. Depuis les sources, tools/web/build.sh la crée ; l''option --device-site indique le dossier d''une page déjà créée.",
+			"devices.refused": "Le système n''a pas laissé AffrescoUI écouter sur le réseau. Autorisez-le dans le pare-feu, puis créez un autre code.",
+			"devices.newCode": "Autre code",
+			"devices.connected": "Vos appareils",
+			"devices.none": "Aucun pour l''instant",
+			"devices.here": "Connecté",
+			"devices.away": "Absent : il se reconnecte quand vous ouvrez sa page",
+			"devices.disconnect": "Déconnecter",
+			"devices.disconnectNamed": "Déconnecter {name}",
+			"devices.undo": "Annuler la dernière action d''un appareil",
+			"devices.stop": "Arrêter le partage",
+			"devices.close": "Fermer",
+			"devices.hint": "Fermer met fin au code. Les appareils connectés restent."
+		}
+	},
+
+	"state": { "view": { "state": "stopped", "app": "", "address": "", "left": 0, "sharing": false, "undo": false, "devices": [] } },
+
+	"computed": {
+		"live": "{{state.view.state == 'code'}}",
+		"time": "{{floor(state.view.left / 60) + ':' + pad(state.view.left % 60, 2)}}",
+		"message": "{{computed.live ? t('devices.left', { time: computed.time }) : t('devices.' + state.view.state)}}"
+	},
+
+	"actions": {
+		"devices.show": [{ "set": "state.view", "to": "{{event.view}}" }],
+		"newCode": [{ "call": "devices.newCode", "into": "state.view" }],
+		"disconnect": [{ "call": "devices.disconnect", "with": { "id": "{{id}}" }, "into": "state.view" }],
+		"undo": [{ "call": "devices.undo", "into": "state.view" }],
+		"stop": [{ "call": "devices.stop", "into": "state.view" }],
+		"close": [{ "call": "devices.close" }]
+	},
+
+	"keys": { "escape": { "run": "close" } },
+
+	"root": {
+		"id": "devices",
+		"color": "@d.background",
+		"children": [
+			{
+				"type": "column",
+				"id": "devicesPanel",
+				"fill": 20,
+				"gap": 12,
+				"alignItems": "stretch",
+				"children": [
+					{
+						"type": "column",
+						"id": "devicesContent",
+						"grow": 1,
+						"gap": 12,
+						"scroll": "vertical",
+						"alignItems": "stretch",
+						"children": [
+							{
+								"type": "label",
+								"id": "devicesTitle",
+								"role": "heading",
+								"font": "heading",
+								"height": 26,
+								"textColor": "@d.text",
+								"text": "{{t('devices.title')}}"
+							},
+							{
+								"type": "label",
+								"id": "devicesAbout",
+								"wrap": true,
+								"fitText": { "maxWidth": "{{window.width - 52}}" },
+								"textColor": "@d.muted",
+								"text": "{{t('devices.about', { app: state.view.app })}}"
+							},
+							{
+								"type": "row",
+								"id": "devicesPaper",
+								"when": "{{computed.live}}",
+								"height": 232,
+								"justify": "center",
+								"alignItems": "stretch",
+								"children": [
+									{
+										"id": "devicesTile",
+										"width": 232,
+										"radius": 12,
+										"color": "@d.paper",
+										"borderWidth": 1,
+										"borderColor": "@d.border",
+										"children": [
+											{
+												"type": "path",
+												"id": "devicesCode",
+												"fill": 24,
+												"role": "img",
+												"label": "{{t('devices.qr')}}",
+												"d": "{{qrCode(state.view.address).d}}",
+												"viewBox": "{{'0 0 ' + qrCode(state.view.address).size + ' ' + qrCode(state.view.address).size}}",
+												"feather": 0,
+												"fillColor": "@d.ink"
+											}
+										]
+									}
+								]
+							},
+							{
+								"type": "label",
+								"id": "devicesAddress",
+								"when": "{{computed.live}}",
+								"font": "code",
+								"wrap": true,
+								"align": "center",
+								"fitText": { "maxWidth": "{{window.width - 52}}" },
+								"textColor": "@d.muted",
+								"text": "{{state.view.address}}"
+							},
+							{
+								"type": "label",
+								"id": "devicesMessage",
+								"wrap": true,
+								"align": "{{computed.live ? 'center' : 'start'}}",
+								"live": "{{computed.live ? 'off' : 'polite'}}",
+								"fitText": { "maxWidth": "{{window.width - 52}}" },
+								"textColor": "@d.text",
+								"text": "{{computed.message}}"
+							},
+							{
+								"type": "row",
+								"id": "devicesRenew",
+								"height": 32,
+								"justify": "{{computed.live ? 'center' : 'start'}}",
+								"alignItems": "stretch",
+								"children": [
+									{
+										"id": "devicesNewCode",
+										"role": "button",
+										"focusable": true,
+										"cursor": "hand",
+										"width": 150,
+										"radius": 8,
+										"color": "{{computed.live ? '@d.raised' : '@d.accent'}}",
+										"borderWidth": 1,
+										"borderColor": "@d.border",
+										"label": "{{t('devices.newCode')}}",
+										"focused": { "borderColor": "@d.text", "borderWidth": 2 },
+										"onClick": { "run": "newCode" },
+										"children": [
+											{
+												"type": "label",
+												"text": "{{t('devices.newCode')}}",
+												"textColor": "{{computed.live ? '@d.text' : '@d.onAccent'}}",
+												"anchors": { "left": 10, "right": 10, "top": 7 },
+												"height": 18,
+												"align": "center"
+											}
+										]
+									}
+								]
+							},
+							{
+								"type": "label",
+								"id": "devicesConnected",
+								"role": "heading",
+								"height": 20,
+								"textColor": "@d.text",
+								"text": "{{t('devices.connected')}}"
+							},
+							{
+								"type": "label",
+								"id": "devicesNone",
+								"when": "{{length(state.view.devices) == 0}}",
+								"height": 20,
+								"textColor": "@d.muted",
+								"text": "{{t('devices.none')}}"
+							},
+							{
+								"type": "row",
+								"id": "devicesDevice",
+								"repeat": { "for": "device", "in": "state.view.devices", "key": "{{device.id}}" },
+								"height": 56,
+								"gap": 10,
+								"alignItems": "center",
+								"radius": 10,
+								"color": "@d.surface",
+								"borderWidth": 1,
+								"borderColor": "@d.border",
+								"children": [
+									{ "id": "devicesInset", "width": 2, "color": "transparent" },
+									{
+										"type": "label",
+										"id": "devicesIcon",
+										"font": "icons",
+										"icon": "smartphone",
+										"align": { "horizontal": "center", "vertical": "center" },
+										"width": 20,
+										"height": 20,
+										"textColor": "{{device.here ? '@d.accent' : '@d.muted'}}"
+									},
+									{
+										"id": "devicesNames",
+										"grow": 1,
+										"height": 40,
+										"color": "transparent",
+										"children": [
+											{
+												"type": "label",
+												"id": "devicesName",
+												"anchors": { "left": 0, "right": 0, "top": 2 },
+												"height": 18,
+												"textColor": "@d.text",
+												"text": "{{device.name}}"
+											},
+											{
+												"type": "label",
+												"id": "devicesWhere",
+												"font": "small",
+												"anchors": { "left": 0, "right": 0, "top": 21 },
+												"height": 16,
+												"textColor": "@d.muted",
+												"text": "{{t(device.here ? 'devices.here' : 'devices.away')}}"
+											}
+										]
+									},
+									{
+										"id": "devicesDisconnect",
+										"role": "button",
+										"focusable": true,
+										"cursor": "hand",
+										"width": 104,
+										"height": 32,
+										"radius": 8,
+										"color": "@d.raised",
+										"borderWidth": 1,
+										"borderColor": "@d.border",
+										"label": "{{t('devices.disconnectNamed', { name: device.name })}}",
+										"focused": { "borderColor": "@d.accent", "borderWidth": 2 },
+										"onClick": { "run": "disconnect", "with": { "id": "{{device.id}}" } },
+										"children": [
+											{
+												"type": "label",
+												"text": "{{t('devices.disconnect')}}",
+												"textColor": "@d.text",
+												"anchors": { "left": 6, "right": 6, "top": 7 },
+												"height": 18,
+												"align": "center"
+											}
+										]
+									},
+									{ "id": "devicesEnd", "width": 2, "color": "transparent" }
+								]
+							},
+							{
+								"type": "row",
+								"id": "devicesUndoing",
+								"when": "{{state.view.undo}}",
+								"height": 32,
+								"alignItems": "stretch",
+								"children": [
+									{
+										"id": "devicesUndo",
+										"role": "button",
+										"focusable": true,
+										"cursor": "hand",
+										"width": 270,
+										"radius": 8,
+										"color": "@d.raised",
+										"borderWidth": 1,
+										"borderColor": "@d.border",
+										"label": "{{t('devices.undo')}}",
+										"focused": { "borderColor": "@d.accent", "borderWidth": 2 },
+										"onClick": { "run": "undo" },
+										"children": [
+											{
+												"type": "label",
+												"text": "{{t('devices.undo')}}",
+												"textColor": "@d.text",
+												"anchors": { "left": 6, "right": 6, "top": 7 },
+												"height": 18,
+												"align": "center"
+											}
+										]
+									}
+								]
+							}
+						]
+					},
+					{
+						"type": "label",
+						"id": "devicesHint",
+						"font": "small",
+						"wrap": true,
+						"fitText": { "maxWidth": "{{window.width - 40}}" },
+						"textColor": "@d.muted",
+						"text": "{{t('devices.hint')}}"
+					},
+					{
+						"type": "row",
+						"id": "devicesButtons",
+						"height": 34,
+						"gap": 10,
+						"justify": "end",
+						"alignItems": "stretch",
+						"children": [
+							{
+								"id": "devicesStop",
+								"when": "{{state.view.sharing}}",
+								"role": "button",
+								"focusable": true,
+								"cursor": "hand",
+								"width": 160,
+								"radius": 8,
+								"color": "@d.raised",
+								"borderWidth": 1,
+								"borderColor": "@d.border",
+								"label": "{{t('devices.stop')}}",
+								"focused": { "borderColor": "@d.accent", "borderWidth": 2 },
+								"onClick": { "run": "stop" },
+								"children": [
+									{
+										"type": "label",
+										"text": "{{t('devices.stop')}}",
+										"textColor": "@d.text",
+										"anchors": { "left": 10, "right": 10, "top": 8 },
+										"height": 18,
+										"align": "center"
+									}
+								]
+							},
+							{
+								"id": "devicesClose",
+								"role": "button",
+								"focusable": true,
+								"cursor": "hand",
+								"width": 100,
+								"radius": 8,
+								"color": "@d.raised",
+								"borderWidth": 1,
+								"borderColor": "@d.border",
+								"label": "{{t('devices.close')}}",
+								"focused": { "borderColor": "@d.accent", "borderWidth": 2 },
+								"onClick": { "run": "close" },
+								"children": [
+									{
+										"type": "label",
+										"text": "{{t('devices.close')}}",
+										"textColor": "@d.text",
+										"anchors": { "left": 10, "right": 10, "top": 8 },
+										"height": 18,
+										"align": "center"
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		]
+	}
+}

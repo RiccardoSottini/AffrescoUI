@@ -9,7 +9,7 @@
 
 (defstate page issues)
 
-(defstate inboxAt 0)
+(defstate inboxPick "" "The picked notification's id; the first one's before any is picked.")
 
 (defstate cycle
   {:number 12 :start "2026-03-09" :end "2026-03-22" :scopeHistory [22 24 24 27 30 30 31] :doneHistory [0 2 5 5 6 8 8]})
@@ -21,7 +21,7 @@
 
 (defstate projectScope all)
 
-(defstate projectOpen -1)
+(defstate projectOpen "" "The id of the project whose page is open.")
 
 (defstate projectLayout list)
 
@@ -45,7 +45,12 @@
 
 (defcomputed unread (count (filter #(and (not (:read %)) (not (:snoozed %))) data.inbox)))
 
-(defcomputed notification (get computed.inboxShown state.inboxAt))
+(defcomputed notification
+  "The picked notification, still there when another device hides it from the list."
+  (if (= state.inboxPick "") (first computed.inboxShown) (find #(= (:id %) state.inboxPick) data.inbox)))
+
+(defcomputed inboxAt "The picked notification's place in the list, or -1."
+  (indexOf (map :id computed.inboxShown) computed.notification.id))
 
 (defcomputed notificationCard
   (when-some [n computed.notification] (find #(= (:ref %) n.ref) computed.allCards)))
@@ -59,7 +64,7 @@
 
 (defcomputed cycleTop (+ (max (concat state.cycle.scopeHistory [computed.cycleScope])) 4))
 
-(defcomputed project (when (>= state.projectOpen 0) (get data.projects state.projectOpen)))
+(defcomputed project (find #(= (:id %) state.projectOpen) data.projects))
 
 (defcomputed projectsShown
   (filter (fn [it]
@@ -67,15 +72,15 @@
           data.projects))
 
 (defcomputed roadmapTracks
-  (map-indexed (fn [i p]
-                 {:id (str i)
-                  :label p.name
-                  :clips [{:id (str i)
-                           :label p.name
-                           :start (max 0 (daysBetween state.roadmapStart (or-else p.start p.target)))
-                           :duration (max 1 (daysBetween (or-else p.start p.target) p.target))
-                           :color (str p.color "38")}]})
-               data.projects))
+  (map (fn [p]
+         {:id p.id
+          :label p.name
+          :clips [{:id p.id
+                   :label p.name
+                   :start (max 0 (daysBetween state.roadmapStart (or-else p.start p.target)))
+                   :duration (max 1 (daysBetween (or-else p.start p.target) p.target))
+                   :color (str p.color "38")}]})
+       data.projects))
 
 (defcomputed milestones (or-else computed.project.milestones []))
 
@@ -83,7 +88,10 @@
 
 (defcomputed milestoneCount (str computed.milestonesDone " / " (count computed.milestones)))
 
-(defcomputed projectTags (filter #(= (get state.projectOf %) state.projectOpen) (keys state.projectOf)))
+(defcomputed projectAt "The open project's place among the projects, or -1."
+  (indexOf (map :id data.projects) state.projectOpen))
+
+(defcomputed projectTags (filter #(= (get state.projectOf %) computed.projectAt) (keys state.projectOf)))
 
 (defcomputed projectIssues (filter #(contains computed.projectTags (:tag %)) computed.allCards))
 
@@ -129,6 +137,41 @@
        :height 28
        :align {:horizontal start :vertical center})))
 
+(defcomponent inboxRow "A notification: who, which issue, what happened and when, unread behind a dot"
+  {:n nil}
+  `(node#inboxRow :anchors {:left 0 :right 0}
+     :height 60
+     :color ~(if (= n.id computed.notification.id) "@color.accentSoft" "transparent")
+     :hover {:color ~(if (= n.id computed.notification.id) "@color.accentSoft" "@color.column")}
+     :cursor hand
+     :focusable true
+     :role listitem
+     :label ~(str n.ref
+                  " "
+                  (or-else (:title (find #(= (:ref %) n.ref) computed.allCards)) "")
+                  ": "
+                  (t (str "inbox." n.kind)
+                     {:who (or-else (:name (find #(= (:who %) n.who) state.members)) n.who)
+                      :to (or-else n.to "")}))
+     (node#inboxUnread :when ~(not n.read)
+       :width 6
+       :height 6
+       :radius 3
+       :color @color.accent
+       :anchors {:left 8 :top 27})
+     ~(inbox-who n)
+     (label#inboxRef :font small
+       :width 44
+       :textColor @color.muted
+       :text ~n.ref
+       :padding 0
+       :anchors {:left 54 :top 8}
+       :height 22
+       :align {:horizontal start :vertical center})
+     ~(inbox-title n)
+     ~(inbox-what n)
+     ~(inbox-when n)))
+
 (defcomponent inboxPage "The notifications on the start side, the one picked on the end side with its issue"
   {}
   `(node#panel-inbox-page :color @color.surface :role region :label ~(t "nav.inbox")
@@ -145,8 +188,11 @@
        :label ~(t "inbox.allRead")
        :onClick markAllRead)
      (column#inboxList :anchors {:left 0 :top 48 :bottom 0} :width 360 :scroll vertical :role list
-       ~(repeat [n computed.inboxShown :index k :key n.id]
-         (inbox-item n k)))
+       ~(repeat [n computed.inboxShown :key n.id]
+         `(node#inboxItem :use inboxRow
+            :with {:n ~n}
+            :onClick ~(handler pick-notification n.id)
+            :onDoubleClick openNotification)))
      (node#inboxDivider :anchors {:left 360 :top 48 :bottom 0} :width 1 :color @color.border)
      (label#inboxEmpty :when ~(nil? computed.notification)
        :icon inbox
@@ -179,7 +225,7 @@
          :text ~(t "cycle.issues" {:n (count computed.allCards)})
          :height 32
          :align {:horizontal start :vertical center})
-       ~(repeat [card (sort-by #(+ (* (:c %) 100) (:at %)) computed.allCards)]
+       ~(repeat [card (sort-by #(+ (* (:c %) 100) (:at %)) computed.allCards) :key card.ref]
          (cycle-issue card))
        (node#cyclesOthers :style caption
          :text ~(t "cycle.others")
@@ -214,42 +260,6 @@
 (defkey "g r" {:when ~(not context.textInputFocus) :do showRoadmap})
 
 ;;; Views
-
-(defview inbox-item "A notification in the inbox's list." [n k]
-  `(node#inboxItem :anchors {:left 0 :right 0}
-     :height 60
-     :color ~(if (= k state.inboxAt) "@color.accentSoft" "transparent")
-     :hover {:color ~(if (= k state.inboxAt) "@color.accentSoft" "@color.column")}
-     :cursor hand
-     :focusable true
-     :role listitem
-     :label ~(str n.ref
-                  " "
-                  (or-else (:title (find #(= (:ref %) n.ref) computed.allCards)) "")
-                  ": "
-                  (t (str "inbox." n.kind)
-                     {:who (or-else (:name (find #(= (:who %) n.who) state.members)) n.who)
-                      :to (or-else n.to "")}))
-     :onClick ~(handler pick-notification k)
-     :onDoubleClick openNotification
-     (node#inboxUnread :when ~(not n.read)
-       :width 6
-       :height 6
-       :radius 3
-       :color @color.accent
-       :anchors {:left 8 :top 27})
-     ~(inbox-who n)
-     (label#inboxRef :font small
-       :width 44
-       :textColor @color.muted
-       :text ~n.ref
-       :padding 0
-       :anchors {:left 54 :top 8}
-       :height 22
-       :align {:horizontal start :vertical center})
-     ~(inbox-title n)
-     ~(inbox-what n)
-     ~(inbox-when n)))
 
 (defview inbox-when "When a notification came." [n]
   `(node#inboxWhen :style caption
@@ -440,10 +450,10 @@
      :focusable true
      :role listitem
      :label ~(str card.ref " " card.title)
-     :onClick [~(handler select-card card.c card.at)
+     :onClick [~(handler select-card card.ref)
                {:set state.page :to issues}
                {:set state.issueOpen :to true}]
-     :keys {:enter [~(handler select-card card.c card.at)
+     :keys {:enter [~(handler select-card card.ref)
                     {:set state.page :to issues}
                     {:set state.issueOpen :to true}]}
      (node#cycleIssueLine :anchors {:left 0 :right 0 :bottom 0} :height 1 :color @color.border)
@@ -586,8 +596,8 @@
      :role listitem
      :label ~(str project.name ", " (t (str "health." project.health)) ", " (formatPercent project.progress))
      :tooltip ~(t "projects.openPage")
-     :onClick ~(handler open-project-page (indexOf (map :name data.projects) project.name))
-     :keys {:enter ~(handler open-project-page (indexOf (map :name data.projects) project.name))}
+     :onClick ~(handler open-project-page project.id)
+     :keys {:enter ~(handler open-project-page project.id)}
      (node#projectRowLine :anchors {:left 0 :right 0 :bottom 0} :height 1 :color @color.border)
      (label#projectIcon :icon ~project.icon
        :text ""
@@ -649,7 +659,7 @@
                      "@color.muted")))
 
 (defview projects-list "The projects page: its tabs, the layout switch, New project, then the table or the roadmap." []
-  `(node#projectsList :when ~(neg? state.projectOpen) :anchors {:left 0 :right 0 :top 0 :bottom 0} :color transparent
+  `(node#projectsList :when ~(nil? computed.project) :anchors {:left 0 :right 0 :top 0 :bottom 0} :color transparent
      (node#projectsHeader :use pageHeader :with {:icon box :text ~(t "nav.projects")})
      (row#projectTabs :gap 2 :anchors {:left 120 :top 10} :width 360 :height 28 :role tablist :arrows horizontal
        ~(repeat [scope ["all" "active" "completed"]]
@@ -762,7 +772,7 @@
        :icon list-filter
        :text ~(t "project.viewIssues")
        :anchors {:right 12 :top 10}
-       :onClick ~(handler open-project state.projectOpen))
+       :onClick ~(handler open-project computed.projectAt))
      (node#projectHeaderLine :anchors {:left 0 :right 0 :bottom 0} :height 1 :color @color.border)))
 
 (defview project-hero "The project's icon, name and summary." []
@@ -869,8 +879,8 @@
      :focusable true
      :role listitem
      :label ~(str card.ref " " card.title)
-     :onClick [~(handler select-card card.c card.at) {:set state.page :to issues} {:set state.issueOpen :to true}]
-     :keys {:enter [~(handler select-card card.c card.at) {:set state.page :to issues} {:set state.issueOpen :to true}]}
+     :onClick [~(handler select-card card.ref) {:set state.page :to issues} {:set state.issueOpen :to true}]
+     :keys {:enter [~(handler select-card card.ref) {:set state.page :to issues} {:set state.issueOpen :to true}]}
      (label#projectIssueStatus :icon ~(or-else (get state.statusIcons card.c) "circle")
        :text ""
        :fitText true

@@ -209,6 +209,124 @@
 			]
 		},
 		{
+			"name": "a-days-popup-stays-with-its-habit",
+			"note": "A day's note half written is kept on its habit when another device moves the habits, and on none when it deletes that one",
+			"steps": [
+				{
+					"action": "pinSeedDay",
+					"note": "The demo habits as seed/ wrote them, ending on 2026-10-15, whatever the date"
+				},
+				{
+					"rightClick": "#cell",
+					"nth": 0
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "popup.id",
+						"is": "meditate"
+					}
+				},
+				{
+					"key": "mod+a"
+				},
+				{
+					"type": "Felt"
+				},
+				{
+					"revision": {
+						"message": "Another device moves the habit down",
+						"run": [
+							{
+								"update": "habits",
+								"id": "meditate",
+								"fields": {
+									"position": 1.5
+								}
+							}
+						]
+					}
+				},
+				{
+					"wait": 50
+				},
+				{
+					"type": " calm"
+				},
+				{
+					"key": "enter"
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "popup.open",
+						"is": false
+					}
+				},
+				{
+					"expect": {
+						"data": "ordered[1].id",
+						"is": "meditate"
+					}
+				},
+				{
+					"expect": {
+						"data": "ordered[1].notes['2026-10-15']",
+						"is": "Felt calm"
+					}
+				},
+				{
+					"rightClick": "#cell",
+					"nth": 0
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "popup.id",
+						"is": "run"
+					}
+				},
+				{
+					"revision": {
+						"message": "Another device deletes the habit",
+						"run": [
+							{
+								"delete": "habits",
+								"id": "run"
+							}
+						]
+					}
+				},
+				{
+					"wait": 50
+				},
+				{
+					"action": "popupSave"
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "popup.open",
+						"is": false
+					}
+				},
+				{
+					"expect": {
+						"data": "ordered[0].notes['2026-10-15']",
+						"is": "Felt calm"
+					}
+				}
+			]
+		},
+		{
 			"name": "sort-by-name",
 			"note": "The filter menu sorts the list by name and back by hand",
 			"steps": [

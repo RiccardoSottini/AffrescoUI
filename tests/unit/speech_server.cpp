@@ -288,6 +288,12 @@ TEST_CASE("speech: only an error that says nobody spoke lets macOS's recogniser 
 	CHECK_FALSE(speech::nobodySpoke("", 0));
 }
 
+TEST_CASE("speech: Dictation turned off in the system's settings is told apart from other errors") {
+	CHECK(speech::dictationOff("kLSRErrorDomain", 201));
+	CHECK_FALSE(speech::dictationOff("kLSRErrorDomain", 300));
+	CHECK_FALSE(speech::dictationOff("kAFAssistantErrorDomain", 201));
+}
+
 #if defined(__APPLE__) && defined(AFFRESCOUI_TEST_SPEECH_HELPER)
 TEST_CASE("speech: the macOS helper gets the person's folders and language, and no secret of the host's") {
 	const std::array<const char*, 6> own{"HOME=/Users/p",      "SOME_API_KEY=secret",

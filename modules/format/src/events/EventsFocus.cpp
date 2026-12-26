@@ -313,8 +313,7 @@ std::optional<json::json_pointer> Events::closeOverlay(const Record& record) {
 	if(!record.overlayOpen) return std::nullopt; // dismissedBy() saw to it
 	try {
 		const std::string where = record.path + ".overlay.open";
-		json::json_pointer pointer = format::statePointer(
-		    *record.overlayOpen, engine_.document.context(*record.locals, json::object()), where);
+		json::json_pointer pointer = engine_.document.writtenPlace(*record.overlayOpen, *record.locals, where);
 		statePlace(engine_.versions.state(), pointer, where) = false;
 		return pointer;
 	} catch(const DocumentError& error) {

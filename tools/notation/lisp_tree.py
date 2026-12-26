@@ -7,7 +7,7 @@ builds from `examples/<app>/lisp`'s entry, its includes and features merged (`af
                                         [--examples DIR]
 
 `--save` writes each app's built document as canonical JSON (keys sorted, one file per app, `<app>.json`); `shared` is
-the host's two windows (`examples/shared/host/*.screen.lisp`) and the assistant's `e2e.screen.lisp`, in one file.
+the host's windows (`examples/shared/host/*.screen.lisp`) and the assistant's `e2e.screen.lisp`, in one file.
 `--compare` builds again and prints one line per app: `identical`, or how many values differ, then each difference's
 path and both texts, sorted into "a binding's text" (a string holding `{{` on either side) and "anything else", and the
 count of `lisp(` calls (bindings that call a Lisp function) before and after. The document's `program` (each file's
@@ -31,9 +31,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import (EXAMPLES, ROOT, default_cli,  # noqa: E402  pylint: disable=wrong-import-position
                      hidden_environment, run_cli)
 
-# The shared documents an app opens beside its own: the host's two windows and the assistant's end-to-end screen
+# The shared documents an app opens beside its own: the host's windows and the assistant's end-to-end screen
 SHARED = {"changes": "shared/host/changes.screen.lisp", "permissions": "shared/host/permissions.screen.lisp",
-          "e2e": "shared/addons/assistant/e2e.screen.lisp"}
+          "devices": "shared/host/devices.screen.lisp", "e2e": "shared/addons/assistant/e2e.screen.lisp"}
 # How much of a value a difference prints, so that a whole subtree missing stays one readable line
 SHOWN = 160
 BINDING = "a binding's text"

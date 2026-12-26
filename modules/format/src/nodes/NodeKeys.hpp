@@ -4,6 +4,7 @@
 /// What the keys of a node mean (structure, handlers, state blocks), and the scope and easing helpers the
 /// runtime's subsystems share.
 
+#include "DeviceMarks.hpp"
 #include "affresco/core/Json.hpp"
 
 #include "Expression.hpp"
@@ -102,13 +103,16 @@ inline const SharedScope& noVariables() {
 
 /// A copy of a scope chain as one shared scope, for work that runs later (timers).
 /// @param scope The scope.
+/// @param marks What another device wrote: the copy keeps what of it the variables hold.
 /// @return The copy.
-inline SharedScope snapshot(const Scope& scope) {
+inline SharedScope snapshot(const Scope& scope, const DeviceMarks& marks) {
 	std::vector<const Scope*> chain;
 	for(const Scope* s = &scope; s; s = s->parent) chain.push_back(s);
 	json vars = json::object();
 	for(const Scope* s : std::views::reverse(chain)) vars.update(s->vars); // inner scopes win
-	return extend(nullptr, std::move(vars));
+	SharedScope copy = extend(nullptr, std::move(vars));
+	copy->marks = marks.of(scope);
+	return copy;
 }
 
 /// An empty JSON object, shared, for values that are often absent.

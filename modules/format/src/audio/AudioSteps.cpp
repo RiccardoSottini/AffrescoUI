@@ -61,7 +61,7 @@ std::optional<bool> runAudioStep(const Running& s) {
 	const std::optional<std::string> problem = engine.audio.run(name, operation, values, where);
 	if(!problem) return true;
 	if(step.contains("onError")) {
-		const Scope scope{&s.locals, nullptr, {{"error", *problem}}, {}, {}};
+		const Scope scope = s.with({{"error", *problem}}, s.told());
 		return s.run(step["onError"], scope, where + ".onError");
 	}
 	log(LogLevel::Warning, "AffrescoUI screen: " + where + ": " + *problem);

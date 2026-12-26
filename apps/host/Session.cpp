@@ -3,6 +3,9 @@
 
 #include "Session.hpp"
 #include "Assets.hpp"
+#ifndef __EMSCRIPTEN__
+#include "DevicesLink.hpp"
+#endif
 #include "HostScreens.hpp"
 #include "SocketDir.hpp"
 
@@ -309,6 +312,7 @@ Session::Session(affresco::Application& application, const Opened& opened, const
 		checkScenariosForEvidence(*screen_, opened.entry);
 #ifndef __EMSCRIPTEN__ // a browser tab has no local sockets to listen on (web/README.md)
 		if(!screenshotOnly) {
+			offerDevices(opened, options);
 			listenForPeers(*screen_, application, options);
 			editorPort_ = listenForEditors(*screen_, application, options, opened);
 		}
@@ -339,8 +343,31 @@ void Session::openTools(const Opened& opened, const Options& options, [[maybe_un
 		});
 }
 
+#ifndef __EMSCRIPTEN__
+void Session::offerDevices(const Opened& opened, const Options& options) {
+	const bool hidden = environmentHas("AFFRESCOUI_HIDDEN");
+#ifdef AFFRESCOUI_TEST_DEVICES
+	const bool tested = hidden && environmentHas("AFFRESCOUI_DEVICES_TEST"); // its panel opens by itself, on 127.0.0.1
+#else
+	constexpr bool tested = false;
+#endif
+	// Not the Launcher's: it opens apps and holds the settings, which stay on this computer
+	if(options.file.empty() || (hidden && !tested)) return;
+	devices_ = std::make_unique<Devices>(
+	    application_, *window_, hostScreenFile(assetsDirectory() / "shared" / "host", "devices", opened.entry),
+	    deviceShareLink(application_, *screen_, deviceSiteOfRun(options.deviceSite), tested), opened.manifest.name);
+#ifdef AFFRESCOUI_TEST_DEVICES
+	if(!tested) return;
+	application_.post([this, alive = std::weak_ptr<bool>(alive_)] {
+		if(!alive.expired() && devices_) devices_->openForTest();
+	});
+#endif
+}
+#endif
+
 void Session::close() noexcept {
 #ifndef __EMSCRIPTEN__
+	devices_.reset();    // first: no device comes or writes while the rest goes
 	editorPort_.reset(); // the port file first, then the server with the screen
 #endif
 	toolbox_.reset(); // before the choosers it opens

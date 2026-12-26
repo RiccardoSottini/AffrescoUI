@@ -48,7 +48,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _common import ROOT, default_cli, run_cli  # noqa: E402  pylint: disable=wrong-import-position  # beside this file
 
 # The screen's own sections, defscreen main's options in the entry
-SCREEN_OPTIONS = ("window", "strings", "fonts", "persist", "permissions", "theme")
+SCREEN_OPTIONS = ("window", "strings", "fonts", "persist", "devices", "permissions", "theme")
 # The sections written one definition per member, and the form that defines each
 MEMBER_FORMS = {"state": "defstate", "computed": "defcomputed", "styles": "defstyle", "components": "defcomponent",
                 "menus": "defmenu"}

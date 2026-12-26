@@ -191,7 +191,8 @@ public:
 		         {{"type", "object"}, {"required", {"pattern"}}, {"properties", find}, {"additionalProperties", false}},
 		         "searches the text files under the root, one event {file, matches: [{line, column, length, text, "
 		         "at, first, count}]} per file (first and count: at and length in characters): {files, matches, "
-		         "searched, skipped, truncated}"},
+		         "searched, skipped, truncated}",
+		         std::vector<std::string>{"include", "exclude", "folder"}},
 		        {"replace",
 		         Effect::Read,
 		         true,
@@ -200,7 +201,8 @@ public:
 		          {"required", {"path", "pattern", "replacement"}},
 		          {"properties", replace},
 		          {"additionalProperties", false}},
-		         "a file's text with every match replaced, for an fs write (nothing is written): {text, replacements}"},
+		         "a file's text with every match replaced, for an fs write (nothing is written): {text, replacements}",
+		         std::vector<std::string>{"path"}},
 		        {"files",
 		         Effect::Read,
 		         true,

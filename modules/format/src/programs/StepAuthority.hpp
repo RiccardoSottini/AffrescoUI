@@ -23,8 +23,11 @@ struct StepAuthority {
 	std::shared_ptr<Run> run;         ///< The peer's run that led here, shared with what it scheduled; or null.
 };
 
-/// The authority a piece of later work keeps: the one of the step that asked for it, or std::nullopt for the
-/// screen's own steps (Programs::keptAuthority(), AuthorityScope).
-using KeptAuthority = std::optional<StepAuthority>;
+/// The authority a piece of later work keeps: the one of the step that asked for it (Programs::keptAuthority(),
+/// AuthorityScope).
+struct KeptAuthority {
+	std::optional<StepAuthority> who; ///< Whose code asked for it; std::nullopt for the screen's own steps.
+	bool person = true;               ///< Whether it follows from the device's person (Mirror::person()).
+};
 
 } // namespace affresco::format

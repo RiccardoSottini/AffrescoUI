@@ -5,6 +5,7 @@
 #include "Engine.hpp"
 
 #include <algorithm>
+#include <string_view>
 
 namespace affresco::format {
 
@@ -20,12 +21,28 @@ json menuBarOf(const json& document) {
 	return menuBar != window->end() && menuBar->is_array() ? *menuBar : json::array();
 }
 
+/// The kind of device a window is shown on, as documents name it.
+/// @param device The kind.
+/// @return "desktop", "tablet" or "phone".
+std::string_view nameOf(DeviceKind device) noexcept {
+	switch(device) {
+	case DeviceKind::Desktop:
+		return "desktop";
+	case DeviceKind::Tablet:
+		return "tablet";
+	case DeviceKind::Phone:
+		return "phone";
+	}
+	return "desktop";
+}
+
 /// The `window` global: the window's size, scale, colour scheme, ...
 /// @param window The window, if there is one.
 /// @param document The document.
 /// @return The object; empty without a window.
 json windowOf(const Window* window, const json& document) {
 	if(!window) return json::object();
+	const SafeArea& safe = window->safeArea();
 	return {{"width", window->width()},
 	        {"height", window->height()},
 	        {"scale", window->contentScale()},
@@ -34,7 +51,10 @@ json windowOf(const Window* window, const json& document) {
 	        {"reducedMotion", window->reducedMotion()},
 	        {"reducedTransparency", window->reducedTransparency()},
 	        {"menuBar", menuBarOf(document)},
-	        {"capsLock", window->capsLock()}};
+	        {"capsLock", window->capsLock()},
+	        {"pointer", window->pointerDevice() == InputDevice::Touch ? "touch" : "mouse"},
+	        {"device", nameOf(window->device())},
+	        {"safeArea", {{"top", safe.top}, {"right", safe.right}, {"bottom", safe.bottom}, {"left", safe.left}}}};
 }
 
 /// Where a global's name is in globalNames.
@@ -122,6 +142,7 @@ const json* HostVariables::variable(std::string_view name) const {
 		json value;
 		try {
 			const DocumentContext::ReadScope scope(engine_.document, &built);
+			const DocumentContext::MarkedScope apart(engine_.document, nullptr); // DeviceMarks::variable() tells
 			value = variable.build();
 		} catch(...) {
 			building_.pop_back();

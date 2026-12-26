@@ -28,7 +28,7 @@ std::string folderName(std::string_view folder) {
 /// @param s The step.
 /// @return true.
 bool chooseFolder(const Running& s) {
-	const std::string root = string(s.value("chooseFolder"), s.where + ".chooseFolder");
+	const std::string root = string(s.deciding("chooseFolder"), s.where + ".chooseFolder");
 	s.steps.checkControl(s.where);
 	Engine& engine = s.steps.engine();
 	services::Services* services = engine.serviceCalls.services();
@@ -38,7 +38,7 @@ bool chooseFolder(const Running& s) {
 	if(title.size() > maxTitle) fail(s.where + ".title", "is longer than 200 bytes");
 	if(!engine.window) return true; // a check or a preview: nothing to show
 
-	const SharedScope locals = snapshot(s.locals);
+	const SharedScope locals = s.kept();
 	const auto outcome = std::make_shared<const Scope>(Scope{locals.get(), locals, json::object(), {}, {}});
 	auto succeeded = s.steps.later(s.step.value("onDone", json()), s.sender, s.event, outcome, s.where + ".onDone");
 	auto failed = s.steps.later(s.step.value("onError", json()), s.sender, s.event, outcome, s.where + ".onError");
@@ -47,7 +47,7 @@ bool chooseFolder(const Running& s) {
 	                        succeeded = std::move(succeeded), failed = std::move(failed), outcome] {
 		if(!alive.lock() || !engine.window) return;
 		const std::vector<std::string> chosen = engine.window->chooseFiles({FileDialogKind::Folder, title});
-		if(!alive.lock() || chosen.empty()) return; // cancelled, or the screen went away meanwhile
+		if(!alive.lock() || chosen.empty()) return;                   // cancelled, or the screen went away meanwhile
 		services::Services* current = engine.serviceCalls.services(); // the host's, now that the dialog closed
 		const std::optional<std::string> error =
 		    current ? current->chooseRoot(root, chosen.front()) : std::optional<std::string>("no services");

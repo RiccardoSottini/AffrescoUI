@@ -39,10 +39,13 @@ struct Store::Impl {
 	std::filesystem::path file;          ///< See Store::file().
 	Evaluator evaluate;                  ///< Migration and import expressions.
 	std::function<std::int64_t()> clock; ///< Records' times.
+	std::string idPrefix;                ///< See Store::setIdPrefix().
 	Models models;                       ///< The models followed last.
 	json section;                        ///< Their section, as written.
 	std::int64_t group = 0;              ///< The batch's group of writes, while one is open.
 	int batches = 0;                     ///< Batches open.
+	std::uint32_t untrimmed = 0;         ///< Entries journaled: every trimEvery-th trims.
+	bool elsewhere = false;              ///< What is written is another device's (Store::take()).
 	std::set<std::string> changed;       ///< Collections changed by the running follow().
 	std::uint64_t changes = 0;           ///< See Store::changes().
 	bool verify = false;                 ///< Verify mode: see Store::refresh().
@@ -54,6 +57,7 @@ struct Store::Impl {
 		std::string id;                  ///< The record ("": every record of every collection).
 		bool moved = false;              ///< Inserted or deleted: its place in the stored order may differ.
 		std::vector<std::string> fields; ///< The fields it wrote (empty: any).
+		bool made = false;               ///< Inserted: it wasn't there before.
 	};
 	/// What was written to one record since a change: Touches merged.
 	struct Touched {
@@ -116,7 +120,12 @@ struct Store::Impl {
 	/// @param fields The fields that changed, for refresh() (empty: any).
 	void writeBody(const std::string& collection, const Row& row, std::vector<std::string> fields = {});
 
-	/// Adds a row (at its sequence, if it has one).
+	/// Whether a row lies at a sequence.
+	/// @param sequence The sequence.
+	/// @return Whether one does, of any collection.
+	[[nodiscard]] bool taken(std::int64_t sequence);
+
+	/// Adds a row (at its sequence, if it has one and no other row took it since; else at the end).
 	/// @param collection The collection.
 	/// @param row The row; its sequence is set.
 	void insertRow(const std::string& collection, Row& row);
@@ -155,6 +164,15 @@ struct Store::Impl {
 	/// @throws DataError "reference" or "unique".
 	void checkLinks(const Model& model, const json& fields, const std::string& id, const std::string& where);
 
+	/// Has what refers to a record about to be deleted let go of it.
+	/// @param collection The record's collection.
+	/// @param id The record.
+	/// @param author Who deletes it.
+	/// @param touched Gets the collections of the records that changed.
+	/// @throws DataError "reference" if one may not let go.
+	void releaseReferences(const std::string& collection, const std::string& id, const std::string& author,
+	                       std::set<std::string>& touched);
+
 	/// Journals a write (in the open batch's group, or a group of its own), and drops what redo held.
 	/// @param author Who.
 	/// @param action "insert", "update" or "delete".
@@ -170,6 +188,15 @@ struct Store::Impl {
 	/// @param collection The collection.
 	/// @return It.
 	[[nodiscard]] std::string nextId(const std::string& collection);
+	static constexpr std::uint32_t trimEvery = 256; ///< Entries between two looks at how many there are.
+	/// Has the journal keep to its bounds (Limits).
+	void trim();
+
+	/// Notes that another device changed a record: a group of this store's that wrote it is no longer undone or
+	/// redone, so that neither takes back what that device did.
+	/// @param collection The collection.
+	/// @param id The record.
+	void changedElsewhere(const std::string& collection, const std::string& id);
 
 	/// Applies every record of the models' changes: what follow() and plan() share.
 	/// @param next The models.
@@ -208,6 +235,16 @@ private:
 	std::string text_;                        ///< Else its text,
 	std::unique_ptr<sql::Statement> made_;    ///< and the statement prepared.
 	sql::Statement* statement_ = nullptr;     ///< The one in use.
+};
+
+/// What the journal's `state` says of a group of writes.
+struct JournalState {
+	static constexpr std::int64_t Done = 0;    ///< Undo takes it back.
+	static constexpr std::int64_t Undone = 1;  ///< Redo brings it back.
+	static constexpr std::int64_t Settled = 2; ///< Neither: a new write came after it was undone.
+	static constexpr std::int64_t ChangedElsewhere =
+	    3;                                       ///< Another device changed one of its records since: undo says so.
+	static constexpr std::int64_t Elsewhere = 4; ///< Another device's (Store::take()).
 };
 
 /// A row's body and times as a record's JSON with its sequence, for the journal and the archive.

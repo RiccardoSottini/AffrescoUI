@@ -107,6 +107,7 @@
 			"assistant.voice.setup": "To speak your requests, start a speech-to-text server on this computer (whisper.cpp's, for example), then set its address in the AffrescoUI Launcher's Settings, under Voice.",
 			"assistant.voice.permission": "The microphone isn't allowed. Allow the microphone and speech recognition for AffrescoUI in the system's privacy settings, then try again.",
 			"assistant.voice.language": "This language isn't recognised on this computer. Turn on dictation for it in the system's settings, or set a speech-to-text server in the AffrescoUI Launcher's Settings.",
+			"assistant.voice.dictation": "macOS recognises speech only while Dictation is on. Turn it on in System Settings > Keyboard > Dictation, then try again.",
 			"assistant.voice.device": "The microphone can't be used. Is one connected?",
 			"assistant.voice.nothing": "No words were heard. Try again, a little closer to the microphone.",
 			"assistant.voice.failed": "What you said couldn't be turned into text: {why}.",
@@ -214,6 +215,7 @@
 			"assistant.voice.setup": "Para dictar tus peticiones, inicia un servidor de voz a texto en este equipo (el de whisper.cpp, por ejemplo) y pon su dirección en los ajustes de AffrescoUI Launcher, en Voz.",
 			"assistant.voice.permission": "El micrófono no está permitido. Permite el micrófono y el reconocimiento de voz a AffrescoUI en los ajustes de privacidad del sistema y vuelve a intentarlo.",
 			"assistant.voice.language": "Este idioma no se reconoce en este equipo. Activa el dictado en ese idioma en los ajustes del sistema, o configura un servidor de voz a texto en los ajustes de AffrescoUI Launcher.",
+			"assistant.voice.dictation": "macOS solo reconoce la voz con el Dictado activado. Actívalo en Ajustes del Sistema > Teclado > Dictado y vuelve a intentarlo.",
 			"assistant.voice.device": "No se puede usar el micrófono. ¿Hay alguno conectado?",
 			"assistant.voice.nothing": "No se ha oído ninguna palabra. Inténtalo de nuevo, un poco más cerca del micrófono.",
 			"assistant.voice.failed": "No se ha podido convertir en texto lo que has dicho: {why}.",
@@ -321,6 +323,7 @@
 			"assistant.voice.setup": "Pour dicter vos demandes, lancez un serveur de reconnaissance vocale sur cet ordinateur (celui de whisper.cpp, par exemple), puis indiquez son adresse dans les réglages d'AffrescoUI Launcher, sous Voix.",
 			"assistant.voice.permission": "Le micro n'est pas autorisé. Autorisez le micro et la reconnaissance vocale pour AffrescoUI dans les réglages de confidentialité du système, puis réessayez.",
 			"assistant.voice.language": "Cette langue n'est pas reconnue sur cet ordinateur. Activez la dictée dans cette langue dans les réglages du système, ou indiquez un serveur de reconnaissance vocale dans les réglages d'AffrescoUI Launcher.",
+			"assistant.voice.dictation": "macOS ne reconnaît la voix que si la Dictée est activée. Activez-la dans Réglages Système > Clavier > Dictée, puis réessayez.",
 			"assistant.voice.device": "Le micro est inutilisable. Y en a-t-il un de branché ?",
 			"assistant.voice.nothing": "Aucun mot n'a été entendu. Réessayez, un peu plus près du micro.",
 			"assistant.voice.failed": "Ce que vous avez dit n'a pas pu être transformé en texte : {why}.",
@@ -343,7 +346,7 @@
 		}
 	},
 	"state": {
-		"assistant": { "show": true, "lift": 0, "size": 40, "inset": 16, "floor": 0, "side": "end", "open": false, "anim": 1, "draft": "", "messages": [], "unread": 0, "pending": "",
+		"assistant": { "show": true, "lift": 0, "size": 40, "inset": 16, "floor": 0, "floors": {}, "side": "end", "open": false, "anim": 1, "draft": "", "messages": [], "unread": 0, "pending": "",
 		               "decided": {}, "phase": 0, "simulate": null,
 		               "model": "", "models": null, "modelMenu": false, "canReview": false, "attachments": [], "picked": null,
 		               "pointed": [], "justPointed": null, "justDrawn": null, "pointing": false, "wasOpen": false, "copied": null,
@@ -354,10 +357,12 @@
 		"state.assistant.picked": [{ "if": "{{state.assistant.picked != null}}", "then": [{ "run": "assistant.attachPicked" }] }]
 	},
 	"computed": {
-		"assistantHeight": "{{state.assistant.folded ? 56 : max(56, min(560, window.height - state.assistant.inset - state.assistant.floor - state.assistant.lift - state.assistant.size - 40))}}",
+		"assistantFloor": "{{(state.assistant.floors[form] ?? state.assistant.floor) + (window.safeArea.bottom ?? 0)}}",
+		"assistantWidth": "{{min(380, window.width - 2 * state.assistant.inset)}}",
+		"assistantHeight": "{{state.assistant.folded ? 56 : max(56, min(560, window.height - state.assistant.inset - computed.assistantFloor - state.assistant.lift - state.assistant.size - 40))}}",
 		"assistantMoved": "{{state.assistant.place != null && window.width >= 480}}",
-		"assistantRight": "{{!computed.assistantMoved ? (state.assistant.side == 'start' ? window.width - state.assistant.inset - 380 : state.assistant.inset) : max(0, min(window.width - 380, state.assistant.place.right ?? window.width - 380 - state.assistant.place.left))}}",
-		"assistantBottom": "{{!computed.assistantMoved ? state.assistant.inset + state.assistant.floor + state.assistant.lift + state.assistant.size + 16 : max(0, min(window.height - computed.assistantHeight, (state.assistant.place.bottom ?? window.height - state.assistant.place.top) - computed.assistantHeight))}}"
+		"assistantRight": "{{!computed.assistantMoved ? (state.assistant.side == 'start' ? max(state.assistant.inset, window.width - state.assistant.inset - computed.assistantWidth - (window.safeArea.left ?? 0)) : state.assistant.inset + (window.safeArea.right ?? 0)) : max(0, min(window.width - computed.assistantWidth, state.assistant.place.right ?? window.width - computed.assistantWidth - state.assistant.place.left))}}",
+		"assistantBottom": "{{!computed.assistantMoved ? state.assistant.inset + computed.assistantFloor + state.assistant.lift + state.assistant.size + 16 : max(0, min(window.height - computed.assistantHeight, (state.assistant.place.bottom ?? window.height - state.assistant.place.top) - computed.assistantHeight))}}"
 	},
 	"persist": ["state.assistant.place", "state.assistant.messages", "state.assistant.decided", "state.assistant.model", "state.assistant.conversation",
 	            "state.assistant.conversations"],
@@ -481,7 +486,7 @@
 			"note": "What a proposal adds beside its edits: its assets (a file card each, with a picture's thumbnail while it is previewed) and its run-once steps, a line each",
 			"params": { "id": 0, "assets": [], "run": [] },
 			"node": {
-				"type": "column", "fitContent": "height", "width": 340, "gap": 6, "color": "transparent", "role": "list",
+				"type": "column", "fitContent": "height", "width": "{{min(340, window.width - 72)}}", "gap": 6, "color": "transparent", "role": "list",
 				"children": [
 					{ "type": "row", "id": "assistantAsset{{a}}",
 					  "repeat": { "for": "asset", "in": "{{assets}}", "index": "a" }, "fitContent": "height", "alignSelf": "stretch", "gap": 8, "alignItems": "center",
@@ -528,7 +533,7 @@
 		],
 		"assistant.place": [
 			{ "note": "Puts the panel at these distances from the window's right and bottom edges, wholly inside it, and keeps the place from the nearest corner, so it stays there when the window's size changes. Up and down it is the header's top edge that is kept: folding leaves it where it is" },
-			{ "set": "state.assistant.place", "to": "{{merge(max(0, min(window.width - 380, right)) + 190 <= window.width / 2 ? {right: max(0, min(window.width - 380, right))} : {left: window.width - 380 - max(0, min(window.width - 380, right))}, max(0, min(window.height - computed.assistantHeight, bottom)) + computed.assistantHeight / 2 <= window.height / 2 ? {bottom: max(0, min(window.height - computed.assistantHeight, bottom)) + computed.assistantHeight} : {top: window.height - computed.assistantHeight - max(0, min(window.height - computed.assistantHeight, bottom))})}}" }
+			{ "set": "state.assistant.place", "to": "{{merge(max(0, min(window.width - computed.assistantWidth, right)) + computed.assistantWidth / 2 <= window.width / 2 ? {right: max(0, min(window.width - computed.assistantWidth, right))} : {left: window.width - computed.assistantWidth - max(0, min(window.width - computed.assistantWidth, right))}, max(0, min(window.height - computed.assistantHeight, bottom)) + computed.assistantHeight / 2 <= window.height / 2 ? {bottom: max(0, min(window.height - computed.assistantHeight, bottom)) + computed.assistantHeight} : {top: window.height - computed.assistantHeight - max(0, min(window.height - computed.assistantHeight, bottom))})}}" }
 		],
 		"assistant.corner": [{ "set": "state.assistant.place", "to": null }, { "focus": "#assistantFold" }],
 		"assistant.fold": [
@@ -650,7 +655,7 @@
 			{ "focus": "#assistantComposer" }
 		],
 		"assistant.notHeard": [
-			{ "push": "state.assistant.messages", "value": "{{ {mine: false, from: t('assistant.title'), text: contains(['none', 'setup', 'permission', 'language', 'device', 'nothing'], code) ? t('assistant.voice.' + code) : t('assistant.voice.failed', {why: why}), time: now(), error: true} }}" },
+			{ "push": "state.assistant.messages", "value": "{{ {mine: false, from: t('assistant.title'), text: contains(['none', 'setup', 'permission', 'language', 'dictation', 'device', 'nothing'], code) ? t('assistant.voice.' + code) : t('assistant.voice.failed', {why: why}), time: now(), error: true} }}" },
 			{ "run": "assistant.trim" },
 			{ "scrollTo": "#assistantEnd" }
 		],
@@ -802,7 +807,7 @@
 	"overlays": {
 		"assistantLauncher": {
 			"id": "assistantLauncher",
-			"when": "{{(state.assistant.simulate.online ?? (length(peers) > 0)) || length(state.assistant.messages) > 0 || length(state.assistant.conversations) > 0 || state.assistant.show}}", "use": "chatLauncher", "anchors": { "right": "{{state.assistant.side == 'start' ? window.width - state.assistant.inset - state.assistant.size : state.assistant.inset}}", "bottom": "{{state.assistant.inset + state.assistant.floor + state.assistant.lift}}" },
+			"when": "{{(state.assistant.simulate.online ?? (length(peers) > 0)) || length(state.assistant.messages) > 0 || length(state.assistant.conversations) > 0 || state.assistant.show}}", "use": "chatLauncher", "anchors": { "right": "{{state.assistant.side == 'start' ? window.width - state.assistant.inset - state.assistant.size - (window.safeArea.left ?? 0) : state.assistant.inset + (window.safeArea.right ?? 0)}}", "bottom": "{{state.assistant.inset + computed.assistantFloor + state.assistant.lift}}" },
 			"with": {
 				"isOpen": "{{state.assistant.open && !state.assistant.folded}}", "run": "assistant.toggle", "unread": "{{state.assistant.unread + count(state.assistant.simulate.runs ?? runs, it.state == 'waiting')}}",
 				"label": "{{t(state.assistant.open ? 'assistant.close' : 'assistant.open')}}",
@@ -813,7 +818,7 @@
 			}
 		},
 		"assistantPanel": {
-			"type": "column", "id": "assistantPanel", "dir": "auto", "width": 380,
+			"type": "column", "id": "assistantPanel", "dir": "auto", "width": "{{computed.assistantWidth}}",
 			"height": "{{computed.assistantHeight}}",
 			"anchors": { "right": "{{computed.assistantRight}}", "bottom": "{{computed.assistantBottom}}" },
 			"overlay": { "placement": "window", "open": "state.assistant.open" },
@@ -962,7 +967,7 @@
 							{ "id": "assistantBubble{{m}}", "use": "chatBubble", "with": {
 								"text": "{{message.text}}", "mine": "{{message.mine}}", "from": "{{message.from}}",
 								"time": "{{formatTime(message.time, 'short')}}", "error": "{{message.error}}",
-								"maxWidth": "{{message.mine ? 280 : 340}}", "padding": "{{message.mine || message.error ? 10 : 2}}",
+								"maxWidth": "{{message.mine ? 280 : min(340, window.width - 72)}}", "padding": "{{message.mine || message.error ? 10 : 2}}",
 								"radius": 14, "color": "transparent",
 								"textColor": "{{message.note == true ? '@assistant.dim' : '@assistant.text'}}",
 								"mineColor": "@assistant.raised", "mineTextColor": "@assistant.text",
@@ -1022,7 +1027,7 @@
 							"status": "{{preview != null && preview.id == message.id ? 'previewing' : contains(assistantPending, message.id) ? 'pending' : some(history, it.proposal == message.id) ? 'accepted' : state.assistant.decided['' + message.id] ?? 'closed'}}",
 							"preview": "assistant.preview", "accept": "assistant.accept", "reject": "assistant.reject",
 							"review": "{{state.assistant.canReview == true ? 'assistant.review' : null}}",
-							"with": { "id": "{{message.id}}" }, "width": 340,
+							"with": { "id": "{{message.id}}" }, "width": "{{min(340, window.width - 72)}}",
 							"labels": {
 								"preview": "{{t('assistant.preview')}}", "accept": "{{t('assistant.accept')}}",
 								"reject": "{{t('assistant.reject')}}", "accepted": "{{t('assistant.accepted')}}", "review": "{{t('assistant.review')}}",
@@ -1039,7 +1044,7 @@
 							"status": "{{preview != null && preview.id == proposal.id ? 'previewing' : 'pending'}}",
 							"preview": "assistant.preview", "accept": "assistant.accept", "reject": "assistant.reject",
 							"review": "{{state.assistant.canReview == true ? 'assistant.review' : null}}",
-							"with": { "id": "{{proposal.id}}" }, "width": 340,
+							"with": { "id": "{{proposal.id}}" }, "width": "{{min(340, window.width - 72)}}",
 							"labels": {
 								"preview": "{{t('assistant.preview')}}", "accept": "{{t('assistant.accept')}}",
 								"reject": "{{t('assistant.reject')}}", "accepted": "{{t('assistant.accepted')}}", "review": "{{t('assistant.review')}}",
@@ -1059,7 +1064,7 @@
 							"accept": "{{run.personOnly ? null : 'assistant.allowRun'}}",
 							"reject": "{{run.personOnly ? null : 'assistant.denyRun'}}",
 							"review": "{{run.state == 'ran' && run.undoable != 'none' ? 'assistant.undoRun' : null}}",
-							"with": { "id": "{{run.id}}" }, "width": 340,
+							"with": { "id": "{{run.id}}" }, "width": "{{min(340, window.width - 72)}}",
 							"labels": {
 								"preview": "{{t('assistant.run.always')}}", "accept": "{{t('assistant.run.run')}}",
 								"reject": "{{t('assistant.run.dont')}}", "review": "{{t('assistant.run.undo')}}",

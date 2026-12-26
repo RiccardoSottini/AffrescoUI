@@ -152,7 +152,7 @@ bool attach(const Running& s) {
 	std::optional<json::json_pointer> into;
 	if(s.step.contains("into")) into = s.target("into");
 
-	const SharedScope locals = snapshot(s.locals);
+	const SharedScope locals = s.kept();
 	const auto outcome = std::make_shared<Scope>(Scope{locals.get(), locals, json::object(), {}, {}});
 	auto succeeded =
 	    s.steps.later(s.step.value("onDone", json::array()), s.sender, s.event, outcome, s.where + ".onDone");

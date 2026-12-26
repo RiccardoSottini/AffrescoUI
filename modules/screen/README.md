@@ -12,6 +12,7 @@ modules directly. `affresco/affresco.hpp` is the umbrella header. Target: `affre
 | Header | Offers |
 |---|---|
 | `Screen.hpp` | `Screen`: load (`fromFile`, `fromString`), build (`createWindow`, also as a second window sharing another's context, `build`, `instantiate`), extend (`registerType`, `onAction`, `onCall`, `setModel`, `services`, `network`, `setSignInOptions`), records (`setDataFile`, `data`, `dataJson`, `allowDataDirectory`), change (`submit`, `commit`, proposals, history, change sets, `installChanges` and `repairs` for self-repairing ones), peers (`connect`, `listen`, `listenWebSocket`, `startChannels`, `listenEditor`), lookup (`find`, `get<T>`, colours, fonts); images (`setImage`, `allowImageDirectory`, `waitForImages`); audio (`audio`, `setAudio`, `setAudioSource`, `allowAudioDirectory`), speech (`setSpeech`: what recognises it for `listen`); lenses (`collections`, `collectionAt`, `setLens`, `lenses`, `lensesJson`, `restoreLenses`, `onLensesChanged`); `defaultDataDirectory`, `defaultSocketDirectory` |
+| `DeviceSync.hpp` | `DeviceHome` (a running screen shared with the devices connected to it) and `DeviceMirror` (that screen on a device), over any `Channel`; see "One app on several devices" |
 | `affresco.hpp` | Every public header of every module |
 
 **Assets** (VERSION_CONTROL.md, "Assets"): `assets()` (the version shown, `{name, type, size, sha256}`),
@@ -28,6 +29,63 @@ limited gets requests without `picks`.
 
 `Screen`'s callbacks take JSON as text (`Call`, `ApplyProperties`, `onEvent`), so an application can use the library
 without including nlohmann/json; `versions()` gives the `VersionControl` to code that needs more.
+
+## One app on several devices
+
+`DeviceHome` shares a running screen, its **home**, with the person's other devices, and `DeviceMirror` is the screen on
+one of them. The device runs the app itself, so its own size picks its form and touch answers at once; the home keeps
+the only history, records and services. Both ends speak JSON over any `Channel` (`net/DeviceLink.hpp` gives the
+network's), version `protocolVersion` in `src/devices/Messages.hpp`.
+
+- **A device starts with a snapshot:** the document (a program as its source, with who wrote each definition), the whole
+  state, every record with its id, times and place, the language, and the files the app names. The state is the home's
+  the first time a device comes; later, what isn't shared begins as the app says. Whatever the document's data rules
+  keep from `device` is in none of it, nor in what follows. A file goes by its SHA-256 in pieces, so a device that comes
+  back, or that came with the same fonts, doesn't fetch it again.
+- **What is shared** is the records, and the state places the document's `persist` and `devices` say
+  (`format::sharedPlaces()`). Every other place starts as the home's and is then the device's own.
+- **After it, only what changed.** The home numbers its changes and remembers, for each place and record, the number of
+  the latest one and who made it, never the values (`ChangeLog`). A device that reads slowly gets the values as they are
+  when there is room (8 messages on their way), so it costs the home nothing more. A new version of the app is a patch
+  from the version the device shows, landed there with `Repository::commitFollowed()`: Morph, focus and typing behave as
+  they do for a revision at home. A device that can't be told how to get there gets a snapshot.
+- **A conflict is the home's.** A device's write names the change it was based on. If someone else changed one of its
+  places since, or one around or inside it, or one of its records, that change is dropped and the device shows the home's
+  value; the others of the message are taken. A list is one place: changed on both sides, the home's stays. The home
+  sends again what a write lost or was refused, so a device whose link broke before the answer shows it too. Records
+  written together are taken together, in any order (`data::Store::take()`), and each names its own base: that of the
+  oldest unanswered write of it. A record two
+  devices numbered the same (`devices.numbered`) is no conflict but two records: the home gives the later one the next
+  free number (`DeviceHome::State::renumber()`), and knows it by that when the device, not told yet, sends it again.
+- **Undo is each device's own.** A journal group keeps the device it was made on. `undoData` takes back the latest made
+  where it is pressed, unless a record of it changed elsewhere since. The person at the home takes back what a device did
+  with `DeviceHome::undo()` (the host's panel) or `{"undoData": "devices"}`.
+- **The app's own work is done once.** `every`, `onLoad` and `watch` run on both sides, so a device sends only what its
+  person caused, their input and what follows from it (`after`, a call's callbacks, a reply), and puts back what the app
+  wrote to a shared place by itself (`format::Mirror`, `modules/format/README.md`).
+- **The device is treated as anyone's program** (`src/devices/HomeMessages.cpp`). It can say hello, fetch a file it was
+  offered, write shared places (checked against `stateTypes`) and records (through their models), propose a change of the
+  app and ask the assistant. A change of the app is authored `device`, goes through the home's permissions, and is
+  always a proposal, whatever they and the mode say. There is no message to accept, reject, preview, restore, change a mode or read
+  a proposal. Sizes, counts, rates and the time its messages take are bounded (`HomeLimits`), over all its connections, and a
+  message longer than its kind allows is refused before it is parsed; a device that breaks one, or says anything else, is let go. While the home shows a proposal or a past version, its devices keep the app as it is and their messages wait.
+- **What a write may touch and lead to** (`HomeRules.cpp`). The data rules for `device` hold for its writes, and it writes
+  no key bindings. What it writes is marked as a device's (`format::DeviceMarks`), so it never names what runs or what is
+  reached, now or after a restart: the state's marks are kept in the state file under `~devices`, the records' in their
+  store. What follows at the home from a write (`watch`, `after`, a callback) has the authority of the author
+  `device/write` (`format::DeviceWrites`), which runs no control step.
+- **What a hidden place begins with** (`HomeReadable.cpp`). When a data rule keeps a key of the state from devices, its
+  value is taken out of the program's `defstate`, in the snapshot and in each new version. An app whose program still
+  gives the value then isn't sent, and the device is told why.
+- **Steps that reach the computer** (services, folders, files, connections, channels, portals, review steps) are refused
+  on a device: their `onError` gets `{code: "notAllowed", message}`. An `ask` goes to the home's agent, and its replies
+  come back to that device alone. The device is told the names of the agents there, at the snapshot and when they change,
+  and its `peers` variable lists them.
+- **What can't be sent is taken back, and said.** Changes go in messages of about 2 MiB, one place of the state up to
+  4 MiB; a larger one shows the home's value again, with a notice. The same happens to changes on which the link closed
+  five times in a row: nothing is sent for ever.
+- **When the link breaks** the screen stays and keeps what the person does. `reconnect()` sends it if it is still based
+  on what the home has; `onNotice` says what was dropped.
 
 ## Invariants
 
@@ -146,6 +204,16 @@ src/
                                  evidence; Screen's allowCommandRuns, allowRun, denyRun and commandsJson
   features/
     FeaturesService.hpp / .cpp   the `features` provider: the catalogues, installing a feature by revision
+  devices/                one app on several devices
+    DeviceHome.cpp         the devices connected; Home.hpp / .cpp what changed at the home and telling each device;
+                           HomeMessages.cpp what devices send, each message checked; HomeRules.cpp what a device may
+                           be sent and may write
+    DeviceMirror.cpp       the connection to the home and the screen opened from it; MirrorState.hpp what it holds;
+                           MirrorChanges.cpp bringing in the home's changes and sending what the person changed
+    Messages.hpp / .cpp    the limits, long messages in parts, the rates, a record in a message
+    Places.hpp / .cpp      the smallest places that differ between two states, and putting them in one
+    ChangeLog.hpp / .cpp   when each place and record last changed, and who changed it
+    AppFiles.hpp / .cpp    the files an app names, found at the home and kept on a device
   windows/
     SecondWindow.cpp     a screen in a second window sharing another's OpenGL context
     EmbeddedScreen.cpp   a screen built into the host's OpenGL context
@@ -163,6 +231,14 @@ screen.onCall("now", [](const std::string&) { return std::string("\"12:00\""); }
 screen.createWindow(app);
 screen.listen(app, affresco::Screen::defaultSocketDirectory() / "agent.sock", "agent"); // peers may join
 return app.run();
+```
+
+**Open it on another device.** At the home, `affresco::DeviceHome home(screen);` then `home.add(channel, id)` for each
+device; `home.onGone` says when one left. On the device:
+
+```cpp
+affresco::DeviceMirror mirror(std::move(channel), [&app](affresco::Screen& screen) { screen.createWindow(app); });
+mirror.onClosed.connect([&] { /* later: mirror.reconnect(newChannel) */ });
 ```
 
 **Add an application type.** Derive a panel (see the `render` README), then

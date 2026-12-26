@@ -19,6 +19,7 @@ target_sources(affrescoui_format PRIVATE
 	src/expression/ExpressionParser.cpp
 	src/expression/ExpressionLower.cpp
 	src/expression/ExpressionMachine.cpp
+	src/expression/MarkedParts.cpp
 	src/expression/Value.cpp)
 target_include_directories(affrescoui_format PRIVATE src/expression)
 # src/functions/: the expression functions, by family
@@ -97,6 +98,9 @@ target_sources(affrescoui_format PRIVATE
 	src/runtime/EngineVersions.cpp
 	src/runtime/Settings.cpp
 	src/runtime/Scheduler.cpp
+	src/runtime/DeviceWrites.cpp
+	src/runtime/DeviceMarks.cpp
+	src/runtime/Mirror.cpp
 	src/runtime/Usage.cpp
 	src/runtime/RuntimeShapes.cpp)
 target_include_directories(affrescoui_format PRIVATE src/runtime)
@@ -169,6 +173,7 @@ target_include_directories(affrescoui_format PRIVATE src/updates)
 # src/events/: pointer, keys, focus and shortcuts
 target_sources(affrescoui_format PRIVATE
 	src/events/Events.cpp
+	src/events/EventMarks.cpp
 	src/events/EventsPointer.cpp
 	src/events/EventsKeys.cpp
 	src/events/EventsFocus.cpp
@@ -307,7 +312,7 @@ target_sources(affrescoui_format PRIVATE src/reference/Reference.cpp src/referen
 	src/reference/Catalog.cpp)
 # sections: the section registry, the sections, the capability sections and the design tokens
 target_sources(affrescoui_format PRIVATE src/sections/Sections.cpp src/sections/CapabilitySections.cpp
-	src/sections/DesignTokens.cpp)
+	src/sections/DesignTokens.cpp src/sections/DevicesSection.cpp)
 # connections: connections (RFC 0003): their specs, their HTTP and socket calls, signing in and its steps
 target_sources(affrescoui_format PRIVATE src/connections/ConnectionSpec.cpp src/connections/Connections.cpp
 	src/connections/ConnectionAuth.cpp src/connections/AuthSteps.cpp)

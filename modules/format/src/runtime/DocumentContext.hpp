@@ -8,6 +8,7 @@
 #include "HostVariables.hpp"
 #include "Language.hpp"
 #include "NodeKeys.hpp"
+#include "MarkedParts.hpp"
 #include "Reads.hpp"
 #include "Strings.hpp"
 
@@ -76,6 +77,21 @@ public:
 	/// @throws DocumentError If it is invalid.
 	[[nodiscard]] json evaluate(const json& value, const Scope& locals, const json& event,
 	                            const std::string& where) const;
+	/// As evaluate(), telling which parts of the value came from another device (DeviceMarks), member by member of the
+	/// value as written.
+	/// @param value The value.
+	/// @param locals Variables.
+	/// @param event The event being handled.
+	/// @param where Its place, for errors.
+	/// @param parts Gets the parts; none while no place is marked.
+	/// @return The evaluated value.
+	/// @throws DocumentError If it is invalid.
+	[[nodiscard]] json evaluate(const json& value, const Scope& locals, const json& event, const std::string& where,
+	                            MarkedParts& parts) const;
+	/// Whether the document's own choice of the theme or the locale was made by what another device wrote.
+	/// @param name "theme" or "locale".
+	/// @return It.
+	[[nodiscard]] bool markedChoice(std::string_view name) const;
 	/// Makes every global and built variable stale, without marking their places: a change of everything
 	/// (a revision, a run's grants), which a full update follows.
 	void globalsChanged() const noexcept { values_.everythingChanged(); }
@@ -110,6 +126,7 @@ public:
 	/// Records that the state changed in a way no place describes: computed values are stale and every value
 	/// is evaluated again at the next update.
 	void markStateChanged() noexcept {
+		noteWrite({});
 		requestUpdate();
 		++stateVersion_;
 		values_.everythingChanged();
@@ -119,6 +136,7 @@ public:
 	/// @param pointer The place.
 	void markStateChanged(const json::json_pointer& pointer) {
 		const std::string place = pointer.to_string();
+		noteWrite(place);
 		changes_.add(place);
 		++stateVersion_;
 		values_.placeMarked(place);
@@ -132,6 +150,8 @@ public:
 	void markListChanged(const json::json_pointer& pointer, ListChange::Kind kind, std::size_t index,
 	                     std::size_t count = 1) {
 		std::string place = pointer.to_string();
+		noteMoved(place, index, count, kind == ListChange::Kind::Removed);
+		noteWrite(place);
 		changes_.add(place);
 		++stateVersion_;
 		values_.placeMarked(place);
@@ -220,6 +240,60 @@ public:
 	/// Where the running ReadScope collects.
 	/// @return The set, or nullptr.
 	[[nodiscard]] ReadSet* reads() const noexcept { return reads_; }
+
+	/* What came from another device */
+
+	/// The state place a node's or a definition's path leads to, about to be written (DeviceMarks::placed()).
+	/// @param path The path.
+	/// @param locals The variables it may use.
+	/// @param where Its place, for errors.
+	/// @return The pointer into the state.
+	[[nodiscard]] json::json_pointer writtenPlace(std::string_view path, const Scope& locals,
+	                                              const std::string& where) const;
+
+	/// Has every value evaluated while it lives tell what it reads of what another device wrote (MarkedReads). An
+	/// enclosing scope is told whether any was read, once this ends.
+	class MarkedScope {
+	public:
+		/// Starts telling.
+		/// @param context The context; outlives the scope.
+		/// @param into Who is told; nullptr: nobody, nor the enclosing scope.
+		MarkedScope(const DocumentContext& context, MarkedReads* into) noexcept
+		    : context_(context), outer_(std::exchange(context.marked_, into)) {}
+		/// Gives the telling back to the enclosing scope.
+		~MarkedScope() {
+			if(outer_ && context_.marked_ && context_.marked_->any) outer_->any = true;
+			context_.marked_ = outer_;
+		}
+		MarkedScope(const MarkedScope&) = delete;
+		MarkedScope& operator=(const MarkedScope&) = delete;
+		MarkedScope(MarkedScope&&) = delete;
+		MarkedScope& operator=(MarkedScope&&) = delete;
+
+	private:
+		const DocumentContext& context_; ///< The context.
+		MarkedReads* outer_;             ///< The enclosing scope's, or nullptr.
+	};
+	/// Who is told of what is read now.
+	/// @return It, or nullptr.
+	[[nodiscard]] MarkedReads* marked() const noexcept { return marked_; }
+	/// Leaves the marks as they are while it lives: whoever writes says what it wrote (DeviceMarks::wrote()).
+	class OwnMarks {
+	public:
+		/// Starts.
+		/// @param context The context; outlives the scope.
+		explicit OwnMarks(DocumentContext& context) noexcept
+		    : context_(context), outer_(std::exchange(context.ownMarks_, true)) {}
+		~OwnMarks() { context_.ownMarks_ = outer_; }
+		OwnMarks(const OwnMarks&) = delete;
+		OwnMarks& operator=(const OwnMarks&) = delete;
+		OwnMarks(OwnMarks&&) = delete;
+		OwnMarks& operator=(OwnMarks&&) = delete;
+
+	private:
+		DocumentContext& context_; ///< The context.
+		bool outer_;               ///< Before.
+	};
 
 	/* The work budget */
 
@@ -318,7 +392,8 @@ public:
 	/// Sets the locale the host found on the computer (systemLocale()), used where "strings" names none.
 	/// @param tag "fr-CA"; "" for none.
 	void setHostLocale(std::string tag) { hostLocale_ = std::move(tag); }
-	/// The locale setHostLocale() gave.
+	/// The locale the host found.
+	/// @return Its tag; "" if it gave none.
 	[[nodiscard]] const std::string& hostLocale() const noexcept { return hostLocale_; }
 	/// The document's translations and the locale chosen.
 	[[nodiscard]] const Strings& strings() const noexcept { return strings_; }
@@ -373,6 +448,16 @@ public:
 	bool back();
 
 private:
+	/// Tells the mirror a place of the state was written (Mirror::wrote()).
+	/// @param place The place, "" for any.
+	void noteWrite(std::string_view place) noexcept;
+	/// Tells the marks a list's items moved (DeviceMarks::moved()).
+	/// @param place The list.
+	/// @param index The first item that came or went.
+	/// @param count How many.
+	/// @param removed Whether they went.
+	void noteMoved(const std::string& place, std::size_t index, std::size_t count, bool removed) noexcept;
+
 	/// A named colour, with variants per theme.
 	using NamedColor = Themed<Color>;
 
@@ -425,6 +510,8 @@ private:
 	std::string_view fullReason_;            ///< See takeFullReason().
 	const StateChanges* updating_ = nullptr; ///< See updating().
 	mutable ReadSet* reads_ = nullptr;       ///< Where the running ReadScope collects, if any.
+	mutable MarkedReads* marked_ = nullptr;  ///< Told of what is read that another device wrote (MarkedScope).
+	bool ownMarks_ = false;                  ///< See OwnMarks.
 	std::uint64_t stateVersion_ = 0;         ///< Counts state changes (computed values are cached per version).
 	NodeLookup computedLookup_;              ///< ComputedValues::computed(), for expressions.
 	NodeLookup nodeLookup_;                  ///< node(), for expressions.

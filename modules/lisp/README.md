@@ -378,6 +378,7 @@ src/
     Tree.cpp                   the walks: a value as a tree, as text, `=`
     Interpreter.cpp            the machine, seen from outside
     Definitions.hpp, .cpp      globals and the definition forms
+    Marks.hpp, .cpp            which values came from another device, followed while a program runs
     DefinitionsData.cpp        what the data definition forms build: commands, screens, sections' members...
     DefinitionsParts.hpp       what the two share
     Authors.cpp                who wrote what: the sets of authors a value or a frame carries

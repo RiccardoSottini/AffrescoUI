@@ -23,7 +23,7 @@ constexpr std::size_t maxPresses = 10000; ///< The most presses one step sends, 
 /// @param s The step.
 void press(const Running& s) {
 	const std::string& where = s.where;
-	const std::string chord = normalizeChord(string(s.value("press"), where + ".press"));
+	const std::string chord = normalizeChord(string(s.deciding("press"), where + ".press"));
 	std::vector<KeyEvent> presses;
 	for(std::size_t at = 0; at < chord.size();) {
 		const std::size_t end = std::min(chord.find(' ', at), chord.size());
@@ -69,8 +69,6 @@ Panel* stepTarget(const Running& s) {
 	return engine.window->root().findById(id);
 }
 
-void registerKeySteps(StepRegistry& registry) {
-	registry.add({"keys", {{"press", {"in", "times"}}}, runKeyStep});
-}
+void registerKeySteps(StepRegistry& registry) { registry.add({"keys", {{"press", {"in", "times"}}}, runKeyStep}); }
 
 } // namespace affresco::format

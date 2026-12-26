@@ -102,6 +102,7 @@ The sections the host grants and revisions can't widen, and the installed featur
 | `services` | `{"files": {"provider": "fs", "root": "workspace"}}`: services that `invoke` and `subscribe` steps talk to, read by the application's providers (`jsonrpc`, `process`, `fs`); their status is the `services` variable. A capability: revisions can't change it. |
 | `connections` | `{"api": {"url": "https://api.example.com/v1", "operations": {"getProject": {"path": "/projects/{id}"}}}}`: servers that `request` and `subscribe` steps talk to, each request built from its declared operation (method, `path` with `{name}` segments from `with`, `query`, `body`, `headers`, `effect`, `stream`, `result`, `timeout`, `mock`); a `ws://`/`wss://` connection has `messages` and runs the actions `name:open`, `name:<type>`, `name:error`, `name:closed`. The host allows the origins (`network.allow`). `connections.<name>` is `{online, pending, state, error}`. `auth` signs its requests in: an object declares an OAuth 2 provider (`flow` `browser` or `device`, `signInUrl` or `deviceUrl`, `tokenUrl`, `clientId`, `scopes`), a string names another connection's; the `signIn` step signs in, the host adds the token, and `auth.<name>` is `{state, account, expires, error}`, never a token. A capability: revisions use its operations, never add them. |
 | `persist` | `["state.habits", ...]`: state paths kept on disk across restarts. A capability: revisions can't change it. |
+| `devices` | `{"own": ["state.filter"], "shared": ["state.board"]}`: which state places every device the app is open on shares. Without it the records and the `persist` places are shared, and every other place is each device's own. `numbered` lists the models whose records the app numbers by their ids (`FLO-21`): one made on two devices at once is two. A capability: revisions can't change it. |
 | `permissions` | Who may change the running screen (see [Version control](VERSION_CONTROL.md)). Revisions can't change it. |
 | `features` | `{"wordCount": {"release": "1.0.0", "enabled": true, "order": 10, "requires": {...}, "provides": {...}}}`: installed features, each kept whole in its record (with `title`, `source`, `digest` and `publisher`). The runtime merges the enabled ones in `order`, under their names (`state.wordCount`, `wordCount.toggle`); views join the nodes whose `point` they name. Install, enable, disable and remove are revisions on `/features/<name>`. A feature can't bring a capability or a control step. |
 | `exports` | `{"editor.text": {"type": "string", "value": "{{state.text}}"}}`: values features read as `app.editor.text`. |
@@ -1084,13 +1085,16 @@ Wherever a value is expected it can be computed:
 display's pixels per unit, `colorScheme`: the system's `"light"` or `"dark"`, `menuBar`: the screen's `window.menuBar` list
 (or `[]`), `nativeMenuBar`: whether it is shown natively, `reducedMotion`, `reducedTransparency`: whether the person
 asked the system for less transparency (a backdrop then draws its part's colour opaque), `capsLock`: whether caps lock was on at the
-latest key); `theme`; `screen` (the screen an outlet shows); `form` (the form shown: a name of `forms`, or
-`"full"` for the root); `nodes` (`nodes.sidebar.width`: a built node's `x`, `y`, `width`, `height`,
+latest key, `pointer`: what the person pointed with last, `"mouse"` or `"touch"`, `device`: `"desktop"`, `"tablet"` or
+`"phone"`, `safeArea`: `{top, right, bottom, left}`, the edges the device covers, in units: see
+[Devices](#devices-the-same-app-on-a-phone)); `theme`; `screen` (the screen an outlet shows); `form` (the form shown:
+a name of `forms`, or `"full"` for the root); `nodes` (`nodes.sidebar.width`: a built node's `x`, `y`, `width`, `height`,
 `visible`, from the last layout); `revision` (the current commit: `number`, `id`, `short`, `author`, `committer`,
 `message`, `time`); `history`; `proposals` (`id`, `author`, `message`, `base`, `head`, `short`, `commits`, `operations`,
 `touches`, `changes`, `remember`, `reason`, `time`) (an entry of `history` or `proposals` made by an undo that keeps
 later changes has `undo`: `{"of", "drop", "then"}`, what it undid and the later changes it took out or rebuilt);
-`preview`; `mode`; `peers` (`author`, `role`); `windows` (see Windows);
+`preview`; `mode`; `peers` (`author`, `role`; on a device the agents at the desktop, by name only);
+`windows` (see Windows);
 `requests` (the `ask` requests, see "Asking the agents"); `listening` (`state`, `level`, `into`, `available`, `reason`,
 `message`: the microphone, see "Speaking into a field"); and the names given by `repeat`, `let`,
 `with`, `forEach`, a component's params, `it`/`index` inside list functions.
@@ -1281,6 +1285,23 @@ without Cmd, Ctrl or Alt go to the text (Escape still works). A node's `"*"` tak
 name or begin, before the document's keys and the text, with the press in `event.key` (`"ctrl+x"`): a key recorder, or
 a keymap that owns the keyboard while its node has the focus.
 
+### Touch
+
+A finger runs the same handlers as a mouse, so an app needs nothing new to answer one:
+
+| The finger | What happens |
+|---|---|
+| A tap | A left click where it lifts: `onPress`, `onRelease`, `onClick`; two taps are an `onDoubleClick` |
+| A move | Scrolls the scroller under it, which goes on by itself when the finger leaves it moving |
+| A move on a part that takes one (a slider, a canvas, an editor's selection, a divider, a node with `onDrag`) | Drags it, as a pressed mouse does |
+| A long press, then a move, on a node with `drag` | Picks it up, to be dropped on an `onDrop`; without the long press the list it is in scrolls |
+| A long press on anything else | A right click: `onContextMenu` |
+| Two fingers apart or together | Zooms what Ctrl and the wheel zoom |
+
+A finger never hovers: `onHover`, `hover` and `tooltip` are for a mouse, so what only they show needs another way in
+too. The system can take a finger away (a call comes in): nothing it was doing then happens. A text field that gets
+the focus on a device with an on-screen keyboard shows the keyboard, and `window.safeArea.bottom` grows by its height.
+
 ### Commands and keybindings
 
 **Commands:** an action may be an object that describes itself: `{ "title": "Save", "category": "File", "icon":
@@ -1415,7 +1436,7 @@ An action is a list of steps. Each step is an object whose first key says what i
 | `insert` | `{ "insert": "songs", "value": { "title": "{{state.draft}}" }, "into": "state.added" }`: stores a record, checked against its model; `result` in `then` is the record, `error` in `onError` is `{code, message}` (see Data: models and records) |
 | `update` | `{ "update": "songs", "id": "{{song.id}}", "fields": { "rating": 5 } }`: changes fields of records (an `id`, a list of them, or a `where`) |
 | `delete` | `{ "delete": "songs", "id": "{{song.id}}" }`: deletes records (an `id`, a list, or a `where`) |
-| `undoData`, `redoData` | `{ "undoData": true }`, `{ "redoData": true }`: undoes or redoes the last write step's records |
+| `undoData`, `redoData` | `{ "undoData": true }`, `{ "redoData": true }`: undoes or redoes the last write step's records, of those made on this device; `{ "undoData": "devices" }`: takes back what another device did to them last |
 | `importCsv` | `{ "importCsv": "songs", "file": "songs.csv", "columns": { "title": "Title" }, "into": "state.report" }`: imports a CSV's rows as records (`file` in the screen's folder, or `text`); `result` is `{imported, failed, failures}` |
 | `openWindow`, `closeWindow` | `{ "openWindow": "audience", "fullscreen": true }`: opens a window of the `windows` section, or shows it again; `{ "closeWindow": "audience" }` closes it; `{ "closeWindow": "main" }` closes the screen's own window, which ends the app (Quit, Exit): only from the person's own click or key, never from a load, a timer, a message or a revision |
 | `openUrl` | `{ "openUrl": "https://example.com/help" }`: opens an http:// or https:// web address in the person's browser, only after asking them in a question the window draws itself (the whole address shown; Enter or Open says yes, Escape or Cancel no). Nothing a screen runs can answer it, so a timer, a message or a revision's code never opens one without the person's yes. Any other scheme is an error. A control step |
@@ -1896,6 +1917,134 @@ for show no portal, and nothing an agent reads says one is open. No protocol mes
 one, except an app's own `portal` step from the person's press. Asked to keep a part at hand ("put the player on my
 desktop"), an agent says to use Cut out, or proposes a pop-out button with a `portal` step
 ([mcp/README.md](mcp/README.md)). An app without portals is drawn and runs exactly as before: nothing of them runs.
+
+## Devices: the same app on a phone
+
+The person can open a running app on their phone or tablet: "Open on your phone" (Mod+Shift+Y) shows a code, and the
+phone's camera opens it in the browser, with nothing to install. Both are then in use at once: a card moved on the
+phone moves on the desktop. An app needs no change to open there, but one laid out only for a wide window is squeezed
+until it has a [form](#forms-one-app-many-shapes-of-itself) for a phone. It works between devices on the same local
+network, while the app is open on the desktop; [SECURITY.md](SECURITY.md#your-other-devices) says what the network and
+the phone can do.
+
+**The desktop is the home.** It keeps the only history, records and services. The phone runs the same engine on the
+app's document, so it draws the app itself, and its own size picks its [form](#forms-one-app-many-shapes-of-itself).
+
+**What is shared.** The records of the app's [models](#data-models-and-records) and the state places in `persist` are
+the same on every device. Every other state place is each device's own (what is selected, an open menu, a text being
+typed), so opening a menu on the phone opens none on the desktop. A device starts from what the home shows. `devices`
+changes the rule for the places it names:
+
+```json
+"persist": ["state.theme", "state.view", "state.board"],
+"devices": { "own": ["state.view"], "shared": ["state.filter"] }
+```
+
+| Key of `devices` | Means |
+|---|---|
+| `own` | State places that `persist` would share and each device keeps for itself |
+| `shared` | State places every device shares though they aren't persisted |
+| `numbered` | Models whose records the app numbers by their ids, as in `FLO-21`: see below |
+
+A place can't be in both, nor in `own` while it is inside a shared one: list the parts that are shared instead. Like
+`persist`, `devices` is the app's own: no revision changes it. The person's own key bindings (`keyBindings`) stay on
+each device, whatever `persist` says, and naming them in `shared` is an error.
+
+**What a device gets and writes.** `permissions.data` rules for the author `device` say what it may read and write
+([VERSION_CONTROL.md](VERSION_CONTROL.md#devices)); without one, that is the whole state as it was when the device first
+came, the records, and from then on only what is shared.
+
+**What a device wrote is content, never a name.** The desktop remembers which parts of the state and the records a
+device wrote, and follows them: through a variable, a loop, a copy in another place, a value worked out from one, a
+program's function, a restart. Such a value is shown, stored, copied and sent as any other. It never says what runs or
+what is reached, whoever acts: the person's press, a key, a timer, `onLoad`. A step refuses it, with the error
+`notAllowed`, where it gives:
+
+- the name of an action, a command or a function to run, or the argument of a review or run-control step;
+- what a service, a connection or a request names: its path, folder, address, origin, program, arguments, method, table
+  or channel. In a service's `with` everything counts as a name but what it writes or looks for: a file's text, a
+  request's body, a message, the text or pattern searched;
+- what a host's own function (`call`) is given, a change of the app (`patch`), text run as a program or typed into a
+  terminal, the file of an `importCsv`, the key of a `press` or the command of an `edit`;
+- the place `listen` writes to, or its language, and the name a `propose` step proposes in (`as`).
+
+The desktop's own value written over it, by a step or by typing, ends that; an undo doesn't. A member's key is a word
+too: a member a device added, or that the app makes at a key a device wrote (`state.boxes[state.word]`), is a device's
+with its key, and stays so when the app writes there by such a key again. In a program, all the keys of a map that holds
+something of a device's count as a device's. So does all of a record with such a field, once a migration changed its
+collection. What an event carries of a row (`event.data`, `event.id`) is whose the row's is.
+
+A change of the app that a device proposed is different: accepting it is the person's decision, so from then on what it
+says is the app's own, its actions and first values as well. What the state and the records held stays whose it was.
+
+What a device wrote may still *choose* among what the app wrote: an `if` step or a program's `if`, a condition
+(`c ? a : b`), a key (`state.feeds[state.wanted]`), what comes before the last of `&&`, `||` and `??`. And these steps
+take it, because the person sees it first or nothing is reached: `openUrl` (its question shows the address), the name a
+file dialog suggests (`saveFile`, `openFile`, `export`), `propose`, `ask`, `copy`, `emit`, `respond`, the ids and filters
+of the app's own records, and where the app itself goes (a screen, a form, a window, the focus). What a service, a dialog, a
+file or the clipboard answers is not a device's. Two things count for more than they are: a JSON expression that works
+something out from a device's value is a device's whole, and so is a text the person types into one, until the field is
+emptied.
+
+**Two changes at once.** A device sends what it changed with what it had last heard from the home. When the place
+changed in between, the home's value stands, the device takes it and says so: nothing is merged by guesswork. Undo
+(`undoData`) takes back what was done on the device where it is pressed, and leaves alone what another device changed
+since. What a device did to the records can be taken back at the desktop too: the panel "Open on your phone" has "Undo
+what a device did last", and an app can offer it with `{ "undoData": "devices" }`. Each takes back the latest change a
+device sent, unless one of its records was changed since.
+
+A new record normally gets an id no other device gives. An app that numbers its records itself gives two devices the same
+number when both make one at the same moment. With `"numbered": ["issues"]` those are two records: the later one takes
+the next free number, in its `id`, in every field that held it and in the references to it, and its device says which. Count from the newest
+records too (a query sorted by `created`), not only from a state place, so the number after is free as well:
+`{{max(concat([state.nextRef], map(data.newest, number(slice(it.id, 4)) + 1)))}}`.
+
+**What follows at the desktop.** A device's write can start a `watch` there. Those steps, and what they start in turn,
+have the authority an agent's code has: they set state and write records, and no service, connection or review step
+runs from them (the refusal is in the app's log). To have the desktop fetch something for a phone, let the phone ask
+through a shared place and the app's own timer answer: an `every` that reads the place and calls the service is the
+app's own step. Have the value pick among what the app knows, as here: used as a path, an address or a command it is refused:
+
+```json
+"every": { "ms": 2000, "do": [
+	{ "if": "{{state.feeds[state.wanted] != null}}", "then": [
+		{ "invoke": "news.read", "with": { "feed": "{{state.feeds[state.wanted].id}}" }, "into": "state.articles" },
+		{ "set": "state.wanted", "to": "" }
+	] }
+] }
+```
+
+**What a device can't do.** It uses the app as the person does. It may ask the assistant for a change, and a change of
+the app itself arrives at the home as a proposal by the author `device`, waiting for review in every mode
+([VERSION_CONTROL.md](VERSION_CONTROL.md#devices)). Services, files and other windows stay on the desktop. A device
+shows the pictures and sounds the document names, and those the app itself put in the state or the records; a name a
+device wrote opens no file. One value of the state it sends is at most 4 MiB as JSON: a larger one is
+taken back, and the person told.
+
+**Writing for a phone.** Three variables say where the app is shown:
+
+| Variable | Holds | Use it for |
+|---|---|---|
+| `window.device` | `"desktop"`, `"tablet"` or `"phone"` | A form's `when`, so a phone held sideways, wider than the form's limit, still shows it |
+| `window.pointer` | `"mouse"` or `"touch"`, what the person used last | Larger targets, where a mouse should keep small ones |
+| `window.safeArea` | `{top, right, bottom, left}` in units: a notch, a home bar, the on-screen keyboard while it shows; zeros on a desktop | The padding of what touches the window's edges |
+
+```json
+"computed": { "safe": "{{ window.safeArea ?? { top: 0, right: 0, bottom: 0, left: 0 } }}" },
+"forms": {
+	"phone": {
+		"when": "{{window.width <= 640 || window.device == 'phone'}}",
+		"node": { "id": "phoneRoot", "children": [
+			{ "id": "bar", "anchors": { "left": 0, "right": 0, "bottom": 0 }, "height": "{{56 + computed.safe.bottom}}" }
+		] }
+	}
+}
+```
+
+What makes such a form work under a thumb: one thing at a time, targets at least 44 units high, the main actions at
+the bottom, text fields at the top (clear of the keyboard), and a button for whatever a drag, a hover or a right click
+does. A narrow desktop window shows the same form, so it can be written and tested without a phone. `examples/flow` has
+one: `lisp/compact.lisp` and `json/compact.json`.
 
 ## Backdrop, elevation and momentum
 
@@ -2503,11 +2652,12 @@ scenarios) keeps its records in memory.
 | `{ "insert": "notes", "value": {...}, "into": "state.added" }` | Stores a record (`values`: a list of them, all or none); `result` in `then` is the record |
 | `{ "update": "notes", "id": "{{note.id}}", "fields": { "done": true } }` | Changes fields (null clears one); `id` may be a list, or `where` a filter |
 | `{ "delete": "notes", "id": "{{note.id}}" }` | Deletes records (an `id`, a list, or a `where`) |
-| `{ "undoData": true }`, `{ "redoData": true }` | Undoes or redoes the last event's writes (the person's only) |
+| `{ "undoData": true }`, `{ "redoData": true }` | Undoes or redoes the last event's writes (the person's only, made on this device) |
+| `{ "undoData": "devices" }` | At the desktop, takes back the latest writes another device sent (see [Devices](#devices-the-same-app-on-a-phone)) |
 | `{ "importCsv": "notes", "file": "notes.csv", "columns": { "title": "Title", "due": { "column": "Due", "with": "{{value}}" } } }` | Imports a CSV's rows (`file` in the screen's folder or one the host allows, or `text`): columns match fields by header, or by `columns`; cells convert to the field's type; `atomic` imports all or none; `result` is `{imported, failed, failures}` |
 
 A refused write runs `onError` with `error` (`{code, message}`: `invalid`, `unique`, `reference`, `notFound`,
-`model`, `limit`, `denied`); without one, it is reported. The writes of one event are one step of the store's undo, journaled
+`model`, `limit`, `denied`, `changed`: an undo of what another device changed since); without one, it is reported. The writes of one event are one step of the store's undo, journaled
 with who and when, before and after. The steps aren't control steps, but a revision that adds or changes one is always
 reviewed, and an author other than the person (the host's `Runtime::setDataAuthor`, for an agent's reviewed step)
 writes only what `permissions.data` lets it write at `/data/<collection>`.
@@ -2981,7 +3131,8 @@ state as they speak:
 - **`onDone`** runs once it ended with words, `result` being the words; **`onCancel`** when the person gave up; **`onError`**
   gets `error`, `{code, message}`: `none` (nothing here recognises speech, or the person didn't allow the app the
   microphone), `setup` (they can set something up: say what), `permission` (the person or the system refused),
-  `language` (not recognised here), `device` (no microphone), `nothing` (no words were heard), `timeout`, or `failed`.
+  `language` (not recognised here), `dictation` (macOS's own is off, which its recogniser needs), `device` (no
+  microphone), `nothing` (no words were heard), `timeout`, or `failed`.
   What was written before a failure stays.
 
 A `listen` never sends anything: it fills a field, and the person reads, corrects and sends it as if they had typed it.

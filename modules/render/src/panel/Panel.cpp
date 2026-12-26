@@ -606,6 +606,8 @@ void Panel::scrollBarTo(ScrollBar::Axis axis, float offset) {
 	scrollContent(axis == ScrollBar::Axis::Vertical ? Vec2{0.0f, delta} : Vec2{delta, 0.0f});
 }
 
+bool Panel::pressCancelled() const noexcept { return window_ && window_->cancellingPress(); }
+
 bool Panel::hasFocus() const noexcept { return window_ && window_->focusedPanel() == this; }
 
 } // namespace affresco

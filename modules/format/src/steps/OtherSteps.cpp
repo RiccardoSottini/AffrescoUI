@@ -55,7 +55,7 @@ bool paste(const Running& s) {
 		engine.document.markStateChanged(*into);
 	}
 	if(s.step.contains("onDone")) {
-		const SharedScope locals = snapshot(s.locals);
+		const SharedScope locals = s.kept();
 		const auto outcome =
 		    std::make_shared<const Scope>(Scope{locals.get(), locals, json{{"result", std::move(pasted)}}, {}, {}});
 		s.steps.later(s.step["onDone"], s.sender, s.event, outcome, s.where + ".onDone")();

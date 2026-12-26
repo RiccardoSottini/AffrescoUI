@@ -273,7 +273,11 @@ void GraphView::mouseButtonEvent(const MouseButtonEvent& event) {
 		pressed_ = point;
 		pressCamera_ = camera_;
 	} else if(event.action == Action::Release && drag_ != Drag::None) {
-		const Drag drag = std::exchange(drag_, Drag::None);
+		Drag drag = std::exchange(drag_, Drag::None);
+		if(pressCancelled()) { // what was dragged goes back where it was
+			drag = Drag::None;
+			dragDelta_ = {};
+		}
 		if(drag == Drag::Nodes) moveSelection(std::exchange(dragDelta_, {}));
 		else if(drag == Drag::Link) finishLink(portAt(point), camera_.toGraph(point));
 		else if(drag == Drag::Marquee)

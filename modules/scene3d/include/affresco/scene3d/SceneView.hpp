@@ -153,15 +153,24 @@ public:
 	/// What the last frame drew. @return The stats.
 	[[nodiscard]] const RenderStats& stats() const noexcept;
 
-	Signal<> onViewChanged;                       ///< People moved the camera or changed the selection.
-	Signal<const ScenePick&> onPick;              ///< A click.
-	Signal<const SceneBoxSelect&> onBoxSelect;    ///< A box dragged.
-	Signal<const SceneTransform&> onTransform;    ///< A gizmo drag moved, ended or was given up.
+	/// A finger drags as the left button does. @param position Unused. @return TouchDrag::Any.
+	[[nodiscard]] TouchDrag touchDrag(Vec2 position) const noexcept override {
+		static_cast<void>(position);
+		return TouchDrag::Any;
+	}
+
+	Signal<> onViewChanged;                    ///< People moved the camera or changed the selection.
+	Signal<const ScenePick&> onPick;           ///< A click.
+	Signal<const SceneBoxSelect&> onBoxSelect; ///< A box dragged.
+	Signal<const SceneTransform&> onTransform; ///< A gizmo drag moved, ended or was given up.
 
 protected:
 	void mouseMoveEvent(const MouseMoveEvent& event) override;
 	void mouseButtonEvent(const MouseButtonEvent& event) override;
 	void scrollEvent(const ScrollEvent& event) override;
+	/// Two fingers come closer or go further, where the wheel does, and move the camera with their middle.
+	/// @param event What they did. @return true.
+	bool pinchContent(const PinchEvent& event) override;
 
 private:
 	struct Internals;

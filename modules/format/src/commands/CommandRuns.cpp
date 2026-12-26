@@ -105,6 +105,7 @@ std::optional<std::string> CommandRuns::startRefusal(const CommandRun& run) cons
 std::optional<std::string> CommandRuns::rollBack(const json& before, const std::vector<std::int64_t>& groups) {
 	engine_.versions.state() = before;
 	engine_.document.markStateChanged();
+	engine_.deviceWrites.marks().restored({});
 	engine_.reconciler.requestStateUpdate();
 	data::Store& store = engine_.data.store();
 	try {
@@ -121,7 +122,8 @@ void CommandRuns::describe(const json& patch, CommandOutcome& outcome) {
 		operation["path"] = "/state" + operation["path"].get<std::string>();
 		changed.push_back(std::move(operation));
 	}
-	if(changed.size() <= maxChangedOperations && changed.dump(-1, ' ', false, json::error_handler_t::replace).size() <= maxChangedBytes) {
+	if(changed.size() <= maxChangedOperations &&
+	   changed.dump(-1, ' ', false, json::error_handler_t::replace).size() <= maxChangedBytes) {
 		outcome.changed = std::move(changed);
 		return;
 	}
@@ -227,10 +229,17 @@ CommandOutcome CommandRuns::undo(int run) {
 		return outcome;
 	}
 	// its records tell their own changes (DataLayer); the whole state, the root's place, marks everything
-	if(std::ranges::any_of(places, [](const json::json_pointer& place) { return place.empty(); }))
+	DeviceMarks& marks = engine_.deviceWrites.marks(); // what is back may be what another device wrote
+	marks.restored(places::data);
+	if(std::ranges::any_of(places, [](const json::json_pointer& place) { return place.empty(); })) {
 		engine_.document.markStateChanged();
-	else
-		for(const json::json_pointer& place : places) engine_.document.markStateChanged(place);
+		marks.restored({});
+	} else {
+		for(const json::json_pointer& place : places) {
+			engine_.document.markStateChanged(place);
+			marks.restored(place.to_string());
+		}
+	}
 	engine_.reconciler.requestStateUpdate();
 	outcome.changes = changes;
 	if(engine_.runControl) engine_.runControl->finish(run, RunState::Undone, "", changes, {}, Undoable::None);

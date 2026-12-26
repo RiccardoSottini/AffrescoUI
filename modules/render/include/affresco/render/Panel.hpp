@@ -13,6 +13,7 @@
 #include "affresco/render/Morph.hpp"
 #include "affresco/render/Painter.hpp"
 #include "affresco/render/ScrollBar.hpp"
+#include "affresco/render/Touch.hpp"
 #include "affresco/render/Transform.hpp"
 #include "affresco/core/Signal.hpp"
 
@@ -629,6 +630,34 @@ public:
 	/// The flag set by setHitThrough().
 	[[nodiscard]] bool isHitThrough() const noexcept { return hitThrough_; }
 
+	/* Touch (affresco/render/Touch.hpp): what a finger does here; nothing of it changes what a mouse does */
+
+	/// Sets what a finger that moves on the panel does to it.
+	/// @param drag It; None (the default) scrolls what is under the finger.
+	void setTouchDrag(TouchDrag drag) noexcept { touchDrag_ = drag; }
+	/// What a finger that moves does to the panel, from where it touched it. The window asks the panel touched, then
+	/// its ancestors, until one says something else than None. The default is what setTouchDrag() set; widgets whose
+	/// parts are dragged override it.
+	/// @param position Where the finger is, in the panel's layout space.
+	/// @return It.
+	[[nodiscard]] virtual TouchDrag touchDrag(Vec2 position) const noexcept {
+		static_cast<void>(position);
+		return touchDrag_;
+	}
+	/// Says that a press on the panel does something, so that a tap that just misses it reaches it.
+	/// @param takes true if it does.
+	void setTakesPress(bool takes) noexcept { takesPress_ = takes; }
+	/// Whether a press on the panel does something: setTakesPress() said so, or its cursor is a hand's or a text's.
+	/// Widgets that take presses with the arrow override it.
+	[[nodiscard]] virtual bool takesPress() const noexcept {
+		return takesPress_ || cursor_ == Cursor::Hand || cursor_ == Cursor::IBeam;
+	}
+	/// What the panel takes from an on-screen keyboard while it has the focus; None by default.
+	[[nodiscard]] virtual TextEntry textEntry() const noexcept { return TextEntry::None; }
+	/// Where the text typed goes in a panel with the focus, for the window to keep it clear of an on-screen keyboard:
+	/// the panel's frame by default, in its layout space.
+	[[nodiscard]] virtual Rect textEntryArea() const { return frame_; }
+
 	/// Finds the deepest shown panel at a point; later siblings are on top. Each level maps the point through
 	/// its inverse transform; a panel a transform flattens is never hit.
 	/// @param point In the parent's layout space: window units for a root or an overlay.
@@ -729,6 +758,37 @@ protected:
 	/// @param axis The bar's axis.
 	/// @param offset From the content's start, as ScrollBar::offset; past the ends, the nearest end.
 	virtual void scrollBarTo(ScrollBar::Axis axis, float offset);
+	/// Scrolls by a finger's move, or by what carries on once it is lifted: along one axis at a time, so that each
+	/// axis scrolls the nearest panel that can. The default is scrollContent(); a widget that takes a wheel's step
+	/// along one axis for the other overrides it.
+	/// @param delta Pixels, along one axis; positive scrolls towards the end.
+	/// @param gesture A number all the moves of one finger share, and no other finger's have.
+	/// @return true if it scrolled.
+	virtual bool panContent(Vec2 delta, std::uint64_t gesture) {
+		static_cast<void>(gesture);
+		return scrollContent(delta);
+	}
+	/// Whether a finger scrolls the panel along an axis: a finger on it then scrolls, rather than drag what holds the
+	/// panel. The default is whether its children go past its edges there; a widget that scrolls what it draws itself
+	/// overrides it.
+	/// @param horizontal true for along x, false for along y.
+	/// @return true if one does.
+	[[nodiscard]] virtual bool pans(bool horizontal) const noexcept {
+		return horizontal ? scrollX_ && (contentMax_.x > size_.x || contentMin_.x < 0.0f)
+		                  : scrollY_ && (contentMax_.y > size_.y || contentMin_.y < 0.0f);
+	}
+	/// Zooms about the middle of two fingers and pans with it. The window asks the panel under the fingers, then its
+	/// ancestors, with an event that changes nothing; the first that takes it gets the others.
+	/// @param event What the fingers did.
+	/// @return true if the panel zooms; false (the default) for its ancestor to be asked.
+	virtual bool pinchContent(const PinchEvent& event) {
+		static_cast<void>(event);
+		return false;
+	}
+	/// Whether the release being handled only takes its press back (Window::cancellingPress()): what a widget does on
+	/// a release, it then doesn't, and what its drag did, it undoes.
+	/// @return true while such a release is delivered.
+	[[nodiscard]] bool pressCancelled() const noexcept;
 	/// Handles a focus change.
 	/// @param focused true if it gained the focus.
 	virtual void focusEvent(bool focused) { onFocusChanged(focused); }
@@ -1073,6 +1133,8 @@ private:
 	float opacity_ = 1.0f;                                ///< See setOpacity().
 	mutable float paintOpacity_ = 1.0f;                   ///< See setPaintOpacity().
 	bool hitThrough_ = false;                             ///< See setHitThrough().
+	bool takesPress_ = false;                             ///< See setTakesPress().
+	TouchDrag touchDrag_ = TouchDrag::None;               ///< See setTouchDrag().
 	bool overflowVisible_ = false;                        ///< See setOverflowVisible().
 	Rect contentInset_;                                   ///< See setContentInset().
 	Affine2 transform_;                                   ///< See transform().

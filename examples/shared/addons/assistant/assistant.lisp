@@ -42,6 +42,7 @@
    :size 40
    :inset 16
    :floor 0
+   :floors {}
    :side :end
    :open false
    :shown false
@@ -85,6 +86,10 @@
 (def assistant-new-file
   "The file of the program a definition evaluated from the field lands in, when the program has none of that name."
   "evaluated.lisp")
+
+(defcomputed assistantFloor
+  "How high the launcher and the panel start: over the app's bar in the form shown, and what the device covers there."
+  (+ (or-else (get state.assistant.floors form) state.assistant.floor) (or-else window.safeArea.bottom 0)))
 
 (defcomputed assistantForm
   "What the draft would do if it were evaluated, when it reads as forms of Lisp the program knows: what it defines,
@@ -309,7 +314,7 @@ more than itself."
 (defcomponent assistantExtras
   "What a proposal adds beside its edits: its assets (a file card each, with a picture's thumbnail while it is previewed) and its run-once steps, a line each"
   {:id 0 :assets [] :run []}
-  `(column :fitContent height :width 340 :gap 6 :color transparent :role list
+  `(column :fitContent height :width ~(min 340 (- window.width 72)) :gap 6 :color transparent :role list
      ~(repeat [asset assets :index a]
        `(row :id ~(str "assistantAsset" a) :fitContent height :alignSelf stretch :gap 8 :alignItems center
           (image :when ~(and (some? preview)
@@ -346,7 +351,7 @@ more than itself."
    :reviewIcon "files"
    :font "default"
    :compact false}
-  `(column :width 340
+  `(column :width ~(min 340 (- window.width 72))
      :fitContent height
      :padding 14
      :gap 10
@@ -513,7 +518,8 @@ grew from it, then goes, and the launcher takes the focus. With reduced motion i
 ;;; The panel's place: in the corner over its launcher, or where the person dragged it. Every distance is the panel's
 ;;; from the window's right and bottom edges, as its anchors are.
 
-(def assistant-width "The panel's width." 380)
+(defn assistant-width "The panel's width: narrower in a window with no room for it, a phone's." []
+  (min 380 (- window.width (* 2 state.assistant.inset))))
 
 (def assistant-header-height "The panel's height while it is folded: its header's." 56)
 
@@ -524,7 +530,7 @@ grew from it, then goes, and the launcher takes the focus. With reduced motion i
   (if state.assistant.folded
     assistant-header-height
     (max assistant-header-height
-         (min 560 (- window.height state.assistant.inset state.assistant.floor state.assistant.lift state.assistant.size 40)))))
+         (min 560 (- window.height state.assistant.inset computed.assistantFloor state.assistant.lift state.assistant.size 40)))))
 
 (defn assistant-movable? "Whether the window is wide enough for the panel to be moved." [] (>= window.width 480))
 
@@ -533,10 +539,12 @@ grew from it, then goes, and the launcher takes the focus. With reduced motion i
 
 (defn assistant-right "How far the panel is from the window's right edge." []
   (let [{:keys [right left]} state.assistant.place
-        kept (or right (- window.width assistant-width (or left 0)))]
-    (cond (assistant-moved?) (assistant-within kept assistant-width window.width)
-          (= state.assistant.side :start) (- window.width state.assistant.inset assistant-width)
-          :else state.assistant.inset)))
+        {:keys [inset side]} state.assistant
+        width (assistant-width)
+        kept (or right (- window.width width (or left 0)))]
+    (cond (assistant-moved?) (assistant-within kept width window.width)
+          (= side :start) (max inset (- window.width inset width (or-else window.safeArea.left 0)))
+          :else (+ inset (or-else window.safeArea.right 0)))))
 
 (defn assistant-bottom "How far the panel is from the window's bottom edge." []
   (let [{:keys [bottom top]} state.assistant.place
@@ -544,7 +552,7 @@ grew from it, then goes, and the launcher takes the focus. With reduced motion i
         kept (or bottom (- window.height (or top 0)))]
     (if (assistant-moved?)
       (assistant-within (- kept height) height window.height)
-      (+ state.assistant.inset state.assistant.floor state.assistant.lift state.assistant.size 16))))
+      (+ state.assistant.inset computed.assistantFloor state.assistant.lift state.assistant.size 16))))
 
 (defn assistant-place
   "Puts the panel at these distances from the right and bottom edges, wholly inside the window. The place is kept from
@@ -552,9 +560,10 @@ the nearest corner, so it stays there when the window's size changes; up and dow
 kept, so folding leaves the header where it is."
   [right bottom]
   (let [height (assistant-height)
-        right (assistant-within right assistant-width window.width)
+        width (assistant-width)
+        right (assistant-within right width window.width)
         bottom (assistant-within bottom height window.height)
-        left (- window.width assistant-width right)
+        left (- window.width width right)
         top (- window.height height bottom)]
     (set "state.assistant.place"
          (merge (if (<= right left) {:right right} {:left left})
@@ -823,7 +832,7 @@ Nothing is sent: they read it, correct it and press Enter. From the keyboard it 
   (assistant-said {:mine false
                    :from (t "assistant.title")
                    :text (case (:code error)
-                           ("none" "setup" "permission" "language" "device" "nothing") (t (str "assistant.voice." (:code error)))
+                           ("none" "setup" "permission" "language" "dictation" "device" "nothing") (t (str "assistant.voice." (:code error)))
                            (t "assistant.voice.failed" {:why (or (:message error) "")}))
                    :time (now)
                    :error true}))
@@ -1545,9 +1554,10 @@ run) and overlays: its launcher and its panel."
                                                                    state.assistant.show)
                                   :use chatLauncher
                                   :anchors {:right ~(if (= state.assistant.side :start)
-                                                     (- window.width state.assistant.inset state.assistant.size)
-                                                     state.assistant.inset)
-                                            :bottom ~(+ state.assistant.inset state.assistant.floor state.assistant.lift)}
+                                                     (- window.width state.assistant.inset state.assistant.size
+                                                        (or-else window.safeArea.left 0))
+                                                     (+ state.assistant.inset (or-else window.safeArea.right 0)))
+                                            :bottom ~(+ state.assistant.inset computed.assistantFloor state.assistant.lift)}
                                   :with {:isOpen ~(and state.assistant.open (not state.assistant.folded))
                                          :run assistant.toggle
                                          :unread ~(+ state.assistant.unread
@@ -2225,7 +2235,7 @@ head, file by file; the tooltip names the window's shortcut."
               :from ~message.from
               :time ~(formatTime message.time "short")
               :error ~message.error
-              :maxWidth ~(if message.mine 280 340)
+              :maxWidth ~(if message.mine 280 (min 340 (- window.width 72)))
               :padding ~(if (or message.mine message.error) 10 2)
               :radius 14
               :color transparent
@@ -2259,7 +2269,7 @@ code font, with Copy and never Retry."
        :text ~message.text
        :font ~state.assistant.codeFont
        :wrap true
-       :fitText {:maxWidth ~(if message.mine 280 340)}
+       :fitText {:maxWidth ~(if message.mine 280 (min 340 (- window.width 72)))}
        :padding ~(if (or message.mine message.error) 10 2)
        :radius 14
        :alignSelf ~(if message.mine "end" "start")
@@ -2958,7 +2968,7 @@ while the draft is a request: building it would build the field again, and the c
 
 (defview assistant-panel "The assistant's panel over the app: the header, the conversation and the field." []
   `(column#assistantPanel :dir auto
-     :width ~assistant-width
+     :width ~(assistant-width)
      :height ~(assistant-height)
      :anchors {:right ~(assistant-right) :bottom ~(assistant-bottom)}
      :overlay {:placement window :open state.assistant.shown}
