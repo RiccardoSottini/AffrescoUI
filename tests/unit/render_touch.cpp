@@ -11,6 +11,7 @@
 #include <affresco/render/ListView.hpp>
 #include <affresco/render/Panel.hpp>
 #include <affresco/render/TextArea.hpp>
+#include <affresco/render/TextEditor.hpp>
 #include <affresco/render/Touch.hpp>
 #include <affresco/render/Window.hpp>
 
@@ -553,6 +554,39 @@ TEST_CASE("touch: a tap on a field asks for the keyboard, which a mouse click do
 	touched.window->setFocus(nullptr);
 	touched.window->render();
 	CHECK(touched.window->onScreenKeyboard() == TextEntry::None);
+}
+
+TEST_CASE("touch: text pasted in the page goes in whole, by the field's own rules and as one step of undo") {
+	const Touched touched;
+	auto& field = touched.window->root().add<affresco::TextArea>();
+	place(field, {20, 20}, {200, 30});
+	field.setMaxLength(5);
+	int changes = 0, enters = 0;
+	field.onTextChanged.connect([&changes](const std::string&) { ++changes; });
+	touched.window->onKey.connect(
+	    [&enters](const affresco::KeyEvent& event) { enters += event.key == affresco::Key::Enter; });
+	touched.window->setClipboardText("copied before");
+	touched.tap({60, 35});
+	touched.window->routePaste("");
+	touched.window->routePaste("ab\ncdefgh");
+	CHECK(field.text() == "ab cd"); // one line, and no longer than it may be
+	CHECK(changes == 1);
+	CHECK(enters == 0);
+	CHECK(touched.window->clipboardText() == "copied before");
+
+	auto& editor = touched.window->root().add<affresco::TextEditor>();
+	place(editor, {20, 80}, {300, 200});
+	touched.tap({60, 120});
+	editor.setText("start ");
+	editor.selectRange({0, 6}, {0, 6});
+	const std::string block = std::string(100'000, 'x') + "\nend";
+	touched.window->routePaste(block);
+	CHECK((editor.text() == "start " + block));
+	touched.window->routeKey({affresco::Key::Z, 0, affresco::Action::Press, affresco::Mods{0x2}});
+	CHECK(editor.text() == "start ");
+	editor.setReadOnly(true);
+	touched.window->routePaste("no");
+	CHECK(editor.text() == "start ");
 }
 
 TEST_CASE("touch: the field typed into stays above the keyboard, and the content comes back down after") {

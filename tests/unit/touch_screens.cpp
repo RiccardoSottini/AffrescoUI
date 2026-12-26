@@ -3,8 +3,10 @@
 /// handlers a finger runs, drag and drop after a rest, a canvas zoomed by two fingers, and what `window.pointer`,
 /// `window.device` and `window.safeArea` say. Headless: no display and no OpenGL.
 
+#include "Headless.hpp"
 #include "HistoryFiles.hpp" // TemporaryFolder
 
+#include <affresco/affresco.hpp>
 #include <affresco/automation/Scenarios.hpp>
 
 #include <doctest/doctest.h>
@@ -14,6 +16,8 @@
 #include <string_view>
 
 namespace automation = affresco::automation;
+using affresco::detail::createHeadlessWindow;
+using affresco::detail::ManualClock;
 
 namespace {
 
@@ -115,6 +119,45 @@ TEST_CASE("touch screens: the window says the pointer last used, the device and 
 		{ "expect": { "node": "#said", "text": "touch phone 34" } },
 		{ "expect": { "node": "#narrow", "property": "visible", "is": true } }
 	])") == "");
+}
+
+TEST_CASE("touch screens: what a tap opens to be typed in shows the keyboard within the tap itself") {
+	ManualClock clock;
+	const auto window = createHeadlessWindow(400, 300, clock);
+	affresco::Screen screen = affresco::Screen::fromString(R"json({
+		"format": "affrescoui-screen", "version": 2, "state": { "open": false, "note": "", "editing": false },
+		"root": { "id": "root", "children": [
+			{ "type": "panel", "id": "add", "anchors": { "left": 0, "top": 0 }, "width": 60, "height": 40,
+			  "onClick": [{ "set": "state.open", "to": true }] },
+			{ "type": "panel", "id": "beside", "anchors": { "left": 100, "top": 0 }, "width": 60, "height": 40,
+			  "onClick": [{ "set": "state.note", "to": "beside" }] },
+			{ "type": "label", "id": "said", "visible": "{{!state.editing}}", "text": "words", "anchors": { "left": 200, "top": 0 },
+			  "width": 100, "height": 40, "onClick": [{ "set": "state.editing", "to": true }] },
+			{ "type": "editor", "id": "words", "when": "{{state.editing}}", "autofocus": true, "bind": "state.note",
+			  "anchors": { "left": 200, "top": 0 }, "width": 100, "height": 40 },
+			{ "type": "panel", "id": "box", "overlay": { "placement": "window", "open": "state.open", "modal": true },
+			  "anchors": { "left": 50, "top": 100 }, "width": 300, "height": 100, "children": [
+				{ "type": "textarea", "id": "title", "autofocus": true, "bind": "state.note",
+				  "anchors": { "left": 10, "top": 10 }, "width": 200, "height": 30 }] }
+		] } })json");
+	screen.build(*window);
+	window->render();
+	const auto tap = [&](affresco::Vec2 at) {
+		window->routeTouch({1, affresco::TouchPhase::Began, at, clock.seconds()});
+		window->routeTouch({1, affresco::TouchPhase::Ended, at, clock.seconds()});
+	};
+	tap({130.0f, 20.0f});
+	CHECK(window->onScreenKeyboard() == affresco::TextEntry::None);
+	tap({250.0f, 20.0f}); // the text becomes its editor
+	CHECK(window->onScreenKeyboard() == affresco::TextEntry::Lines);
+	window->setFocus(nullptr);
+	window->render();
+	CHECK(window->onScreenKeyboard() == affresco::TextEntry::None);
+	tap({30.0f, 20.0f}); // and no frame after it
+	CHECK(window->onScreenKeyboard() == affresco::TextEntry::Line);
+	window->routeChar({U'!'});
+	window->render();
+	CHECK(affresco::json::parse(screen.stateJson())["note"] == "beside!");
 }
 
 TEST_CASE("touch screens: a touch step that is wrong says where") {

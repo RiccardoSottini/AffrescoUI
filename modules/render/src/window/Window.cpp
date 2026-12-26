@@ -30,6 +30,8 @@
 #include <cstdint>
 #include <exception>
 #include <iterator>
+#include <memory>
+#include <optional>
 #include <ranges>
 #include <string>
 #include <utility>
@@ -263,7 +265,22 @@ void Window::setFocusRing(std::optional<FocusRing> ring) {
 	requestLayout();
 }
 
-std::string Window::clipboardText() const { return capped(native_ ? native_->clipboardText() : clipboard_); }
+void Window::routePaste(std::string utf8) {
+	if(utf8.empty()) return;
+	// The clipboard is its own again even if a handler throws
+	const std::unique_ptr<std::optional<std::string>, void (*)(std::optional<std::string>*)> ends(
+	    &pasted_, [](std::optional<std::string>* pasted) { pasted->reset(); });
+	pasted_ = capped(std::move(utf8));
+	KeyEvent press{Key::V, 0, Action::Press, Mods{detail::commandModifier}};
+	routeKey(press);
+	press.action = Action::Release;
+	routeKey(press);
+}
+
+std::string Window::clipboardText() const {
+	if(pasted_) return *pasted_;
+	return capped(native_ ? native_->clipboardText() : clipboard_);
+}
 
 void Window::setClipboardText(const std::string& utf8) {
 	if(native_) native_->setClipboardText(utf8);
@@ -272,6 +289,7 @@ void Window::setClipboardText(const std::string& utf8) {
 
 // Decoded within the default limits: what another app copied is input like any file
 std::shared_ptr<const Bitmap> Window::clipboardImage() const {
+	if(pasted_) return nullptr; // it is text
 	if(!native_) return clipboardImage_;
 	const Bitmap::Limits limits;
 	const std::vector<std::uint8_t> png = native_->clipboardImagePng(limits.fileBytes);

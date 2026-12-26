@@ -25,6 +25,7 @@ constexpr float scrollStep = 24.0f;             ///< Pixels per wheel step: what
 constexpr double glideStepMs = 1000.0 / 120.0;  ///< How often a scroll that goes on moves.
 constexpr Vec2 nowhere{-100000.0f, -100000.0f}; ///< A place no panel is at.
 constexpr float entryMargin = 8.0f;             ///< The room left under the text typed, above an on-screen keyboard.
+constexpr int tapTurns = 4;                     ///< The frames a tap's consequences may take to give a text the focus.
 constexpr int around = 16;                      ///< How many directions are searched for something near a finger.
 
 /// A window point in a panel's layout space.
@@ -181,6 +182,7 @@ void Window::routeTouch(const TouchPoint& point) {
 	}
 	for(const detail::Gesture& gesture : touch.fingers.feed(point, found)) act(gesture);
 	cancelTimer(std::exchange(touch.holdTimer, 0));
+	if(std::exchange(touch.tapped, false)) settleTap();
 	const std::optional<double> due = touch.fingers.due();
 	if(!due) return;
 	touch.holdTimer = setTimer((*due - point.time) * 1000.0, [this] {
@@ -197,6 +199,7 @@ void Window::act(const detail::Gesture& gesture) {
 		if(touch.stopped) return; // it stopped a scroll: that is all it did
 		touchClick(tapTarget(gesture.position), MouseButton::Left);
 		syncKeyboard(true);
+		touch.tapped = true;
 		return;
 	case detail::GestureKind::LongPress:
 		if(!touch.stopped) touchClick(gesture.position, MouseButton::Right);
@@ -381,6 +384,17 @@ void Window::syncKeyboard(bool touched) {
 	keyboard_ = wanted;
 	if(native_) native_->showKeyboard(wanted);
 	requestFrame();
+}
+
+void Window::settleTap() {
+	updateLayout(); // what has the focus may be new, and shown only once it has its place
+	for(int turn = 0; turn < tapTurns && focusedEntry() == TextEntry::None; ++turn) {
+		if(deferred_.empty() && secondsToNextTimer().value_or(1.0) > 0.0) break; // nothing waits for the next frame
+		runTimers();
+		runDeferred();
+		updateLayout();
+	}
+	if(focusedEntry() != TextEntry::None && keyboard_ == TextEntry::None) syncKeyboard(true);
 }
 
 void Window::onScreenKeyboardHidden() {

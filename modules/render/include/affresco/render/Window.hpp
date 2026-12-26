@@ -791,6 +791,11 @@ public:
 	/// Delivers a typed character to the focused panel, then onChar.
 	/// @param event The event; one that is no Unicode character (a surrogate, or past U+10FFFF) is dropped.
 	void routeChar(const CharEvent& event);
+	/// Delivers text the person pasted where only the platform sees it, such as a browser's page: a press of the paste
+	/// shortcut, during which the clipboard holds that text. The panel with the focus takes it whole, by its own rules
+	/// and as one step of its undo.
+	/// @param utf8 The text; none does nothing.
+	void routePaste(std::string utf8);
 	/// Updates the hovered panel and delivers the move to the grabbing or hovered panel, then onMouseMove.
 	/// @param position The pointer position.
 	void routeMouseMove(Vec2 position);
@@ -853,7 +858,7 @@ public:
 	void setSafeArea(const SafeArea& area);
 	Signal<> onDevice; ///< pointerDevice(), device() or safeArea() changed.
 	/// What the on-screen keyboard shown takes, or TextEntry::None. One shows when a touch leaves the focus on a panel
-	/// that takes text (Panel::textEntry()), and hides when the focus leaves it.
+	/// that takes text (Panel::textEntry()), at once or in what it opened, and hides when the focus leaves it.
 	[[nodiscard]] TextEntry onScreenKeyboard() const noexcept { return keyboard_; }
 	/// Says that the person hid the on-screen keyboard: the focus stays, and the next tap shows it again.
 	void onScreenKeyboardHidden();
@@ -1107,6 +1112,10 @@ private:
 	/// Shows the on-screen keyboard for the panel with the focus, or hides it.
 	/// @param touched Whether a touch asks: only one can show it (a browser refuses it otherwise).
 	void syncKeyboard(bool touched);
+	/// Goes through what a tap leaves for the next frames, such as a dialog that opens and takes the focus, within the
+	/// tap's own event: a browser shows its keyboard in no other. Then the keyboard is asked for if a text has the
+	/// focus. What takes longer than a few frames shows none: the person taps the text.
+	void settleTap();
 	/// What the panel with the focus takes from an on-screen keyboard, while it hears keys at all.
 	/// @return It.
 	[[nodiscard]] TextEntry focusedEntry() const;
@@ -1488,6 +1497,7 @@ private:
 	bool closeAnnounced_ = false;     ///< Whether its Application announced its closing (Application::onWindowClosed).
 	const Clock* clock_;              ///< See clock(); never null.
 	std::string clipboard_;           ///< A headless window's clipboard.
+	std::optional<std::string> pasted_; ///< What clipboardText() gives while routePaste() runs.
 	std::shared_ptr<const Bitmap> clipboardImage_;   ///< A headless window's clipboard image.
 	bool visible_ = true;                            ///< Whether a headless window counts as shown.
 	bool closing_ = false;                           ///< Whether a headless window was asked to close.
