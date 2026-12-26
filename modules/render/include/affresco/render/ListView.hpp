@@ -158,6 +158,10 @@ public:
 	/// @param target A target from dropTargetAt(), or std::nullopt to hide it.
 	void showDropIndicator(std::optional<DropTarget> target);
 
+	/// A press selects a row.
+	/// @return true.
+	[[nodiscard]] bool takesPress() const noexcept override { return true; }
+
 	Signal<const std::vector<std::string>&> onSelectionChanged; ///< The user changed the selection (the ids, sorted).
 	Signal<const std::string&> onOpened; ///< The user pressed Enter on an item or double-clicked it (its id).
 
@@ -170,6 +174,12 @@ protected:
 	/// @param focused Whether it gained the focus.
 	void focusEvent(bool focused) override;
 	bool scrollContent(Vec2 delta) override;
+	/// Whether its rows go past its edges.
+	/// @param horizontal Whether along x: they never do.
+	/// @return true if they do.
+	[[nodiscard]] bool pans(bool horizontal) const noexcept override {
+		return !horizontal && window_.total() > viewport();
+	}
 	void paint(Painter& painter) const override;
 
 	/// Fills the rows from the model: every item, in order. A tree skips collapsed subtrees, a table sorts.

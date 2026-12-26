@@ -80,6 +80,14 @@ public:
 	/// @param knob The knob.
 	void setColors(Color track, Color fill, Color knob);
 
+	/// A finger drags the knob along the track, and scrolls across it.
+	/// @param position Unused.
+	/// @return TouchDrag::Horizontal.
+	[[nodiscard]] TouchDrag touchDrag(Vec2 position) const noexcept override {
+		static_cast<void>(position);
+		return TouchDrag::Horizontal;
+	}
+
 	Signal<double> onValueChanged; ///< The user moved it (not setValue()).
 
 protected:

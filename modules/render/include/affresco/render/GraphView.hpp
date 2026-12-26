@@ -230,11 +230,23 @@ public:
 
 	Signal<const GraphEvent&> onEdit; ///< The user edited the graph; the owner changes the model.
 
+	/// A finger drags what it touches.
+	/// @param position Unused.
+	/// @return TouchDrag::Any.
+	[[nodiscard]] TouchDrag touchDrag(Vec2 position) const noexcept override {
+		static_cast<void>(position);
+		return TouchDrag::Any;
+	}
+
 protected:
 	void arrange() override;
 	void mouseButtonEvent(const MouseButtonEvent& event) override;
 	void mouseMoveEvent(const MouseMoveEvent& event) override;
 	bool scrollContent(Vec2 delta) override;
+	/// Zooms about the middle of two fingers, and pans with it.
+	/// @param event What they did.
+	/// @return true.
+	bool pinchContent(const PinchEvent& event) override;
 	void keyEvent(const KeyEvent& event) override;
 	/// Repaints: the keyboard's port shows only while the graph has the focus.
 	/// @param focused Whether it gained the focus.

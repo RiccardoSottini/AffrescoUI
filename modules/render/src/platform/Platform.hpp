@@ -6,6 +6,7 @@
 
 #include "affresco/render/Events.hpp"
 #include "affresco/render/Input.hpp"
+#include "affresco/render/Touch.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -129,6 +130,13 @@ public:
 	/// Shows a cursor shape over the window.
 	/// @param cursor The shape (Arrow is the system default).
 	virtual void setCursor(Cursor cursor) = 0;
+
+	/// Shows the on-screen keyboard; what it types comes as keys and characters. Called within a touch's delivery:
+	/// browsers show one only then. The default, for systems without one, does nothing.
+	/// @param entry What it types; not TextEntry::None.
+	virtual void showKeyboard(TextEntry entry) { static_cast<void>(entry); }
+	/// Hides the on-screen keyboard; the default does nothing.
+	virtual void hideKeyboard() {}
 
 	/// The framebuffer's size.
 	[[nodiscard]] virtual PixelSize framebufferSize() const = 0;

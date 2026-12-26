@@ -207,6 +207,14 @@ public:
 	Signal<> onViewChanged; ///< A person changed the camera, the selection or the guides.
 	Signal<const std::vector<CanvasTransform>&> onTransform; ///< A person moved, resized, rotated or nudged items.
 
+	/// A finger drags what it touches.
+	/// @param position Unused.
+	/// @return TouchDrag::Any.
+	[[nodiscard]] TouchDrag touchDrag(Vec2 position) const noexcept override {
+		static_cast<void>(position);
+		return TouchDrag::Any;
+	}
+
 protected:
 	/// Places the children at their camera-mapped rectangles, and starts listening to the window.
 	void arrange() override;
@@ -220,6 +228,10 @@ protected:
 	/// @param delta Pixels; positive scrolls towards the end.
 	/// @return true.
 	bool scrollContent(Vec2 delta) override;
+	/// Zooms about the middle of two fingers, and pans with it.
+	/// @param event What they did.
+	/// @return true.
+	bool pinchContent(const PinchEvent& event) override;
 
 private:
 	struct Internals;

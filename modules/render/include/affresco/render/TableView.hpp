@@ -67,6 +67,11 @@ public:
 	Signal<const TableSort&> onSortChanged;      ///< The user clicked a header.
 	Signal<const ColumnResize&> onColumnResized; ///< The user dragged a column's edge and let go.
 
+	/// A finger takes hold of a column's edge in the header, from around it.
+	/// @param position The finger, in the table's layout space.
+	/// @return TouchDrag::Handle on an edge.
+	[[nodiscard]] TouchDrag touchDrag(Vec2 position) const noexcept override;
+
 protected:
 	void mouseButtonEvent(const MouseButtonEvent& event) override;
 	void mouseMoveEvent(const MouseMoveEvent& event) override;

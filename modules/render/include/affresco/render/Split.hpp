@@ -58,6 +58,13 @@ public:
 	/// Puts the sizes back to the defaults and fires onSizesChanged.
 	void reset();
 
+	/// A finger takes hold of a sash from around it.
+	/// @param position The finger, in the split's layout space.
+	/// @return TouchDrag::Handle on a sash.
+	[[nodiscard]] TouchDrag touchDrag(Vec2 position) const noexcept override {
+		return sashAt(position) + 1 < laidOut_.size() ? TouchDrag::Handle : Panel::touchDrag(position);
+	}
+
 	Signal<const std::vector<float>&> onSizesChanged; ///< The user moved a sash or reset: the new sizes().
 
 protected:
