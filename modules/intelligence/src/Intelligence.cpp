@@ -8,6 +8,8 @@
 #include "affresco/intelligence/Providers.hpp"
 #include "affresco/intelligence/ScreenQueries.hpp"
 
+#include "SpeechSettings.hpp"
+
 #include <affresco/net/SignIn.hpp>
 
 #include <cctype>
@@ -463,6 +465,7 @@ void registerCalls(affresco::Screen& screen, const std::filesystem::path& dataDi
 	screen.onAsyncCall("intelligence.test", [shared](const std::string& argumentsJson, affresco::CallProgress& call) {
 		return test(*shared, json::parse(argumentsJson, nullptr, false), call).dump();
 	});
+	registerSpeechCalls(screen, dataDir, shared->options.network, shared->options.changed);
 }
 
 HostAssistant::HostAssistant(affresco::Executor& executor, std::filesystem::path dataDir,
