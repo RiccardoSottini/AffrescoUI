@@ -13,8 +13,8 @@ namespace affresco::audio {
 
 /// The context and the device, whose address miniaudio's thread keeps.
 struct Capture::Device {
-	Samples samples;            ///< Gets every block.
-	ma_context context{};       ///< The backend.
+	Samples samples;      ///< Gets every block.
+	ma_context context{}; ///< The backend.
 	/// The microphone, which ma_device_init() fills in.
 	ma_device device{};         // NOLINT(bugprone-invalid-enum-default-initialization): miniaudio's own structure
 	bool contextOpened = false; ///< The context is to be closed.
