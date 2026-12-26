@@ -47,6 +47,11 @@
 			"assistant.rejected": "Rejected",
 			"assistant.closed": "Closed",
 			"assistant.clear": "Clear the conversation",
+			"assistant.fold": "Fold the assistant to its header",
+			"assistant.unfold": "Unfold the assistant",
+			"assistant.corner": "Back to the corner",
+			"assistant.move": "Move the assistant: drag, or press the arrow keys",
+			"assistant.waits": "{n, plural, one {# change waits for you} other {# changes wait for you}}",
 			"assistant.newChat": "New conversation",
 			"assistant.history": "Past conversations",
 			"assistant.historyEmpty": "No past conversations yet. Start a new one, and this one is kept here.",
@@ -150,6 +155,11 @@
 			"assistant.rejected": "Rechazado",
 			"assistant.closed": "Cerrado",
 			"assistant.clear": "Borrar la conversación",
+			"assistant.fold": "Plegar el asistente a su cabecera",
+			"assistant.unfold": "Desplegar el asistente",
+			"assistant.corner": "Volver a la esquina",
+			"assistant.move": "Mover el asistente: arrástralo o usa las flechas",
+			"assistant.waits": "{n, plural, one {# cambio te espera} other {# cambios te esperan}}",
 			"assistant.newChat": "Nueva conversación",
 			"assistant.history": "Conversaciones anteriores",
 			"assistant.historyEmpty": "Aún no hay conversaciones anteriores. Empieza una nueva y esta se guarda aquí.",
@@ -253,6 +263,11 @@
 			"assistant.rejected": "Refusé",
 			"assistant.closed": "Fermé",
 			"assistant.clear": "Effacer la conversation",
+			"assistant.fold": "Replier l'assistant dans son en-tête",
+			"assistant.unfold": "Déplier l'assistant",
+			"assistant.corner": "Revenir dans le coin",
+			"assistant.move": "Déplacer l'assistant : faites-le glisser ou utilisez les flèches",
+			"assistant.waits": "{n, plural, one {# modification vous attend} other {# modifications vous attendent}}",
 			"assistant.newChat": "Nouvelle conversation",
 			"assistant.history": "Conversations précédentes",
 			"assistant.historyEmpty": "Aucune conversation précédente. Commencez-en une nouvelle, et celle-ci est gardée ici.",
@@ -335,15 +350,21 @@
 		               "decided": {}, "phase": 0, "simulate": null,
 		               "model": "", "models": null, "modelMenu": false, "canReview": false, "attachments": [], "picked": null,
 		               "pointed": [], "justPointed": null, "justDrawn": null, "pointing": false, "wasOpen": false, "copied": null,
-		               "conversation": "", "conversations": [], "history": false }
-	},
-	"computed": {
-		"assistantFloor": "{{(state.assistant.floors[form] ?? state.assistant.floor) + (window.safeArea.bottom ?? 0)}}"
+		               "conversation": "", "conversations": [], "history": false,
+		               "place": null, "drag": null, "folded": false }
 	},
 	"watch": {
 		"state.assistant.picked": [{ "if": "{{state.assistant.picked != null}}", "then": [{ "run": "assistant.attachPicked" }] }]
 	},
-	"persist": ["state.assistant.messages", "state.assistant.decided", "state.assistant.model", "state.assistant.conversation",
+	"computed": {
+		"assistantFloor": "{{(state.assistant.floors[form] ?? state.assistant.floor) + (window.safeArea.bottom ?? 0)}}",
+		"assistantWidth": "{{min(380, window.width - 2 * state.assistant.inset)}}",
+		"assistantHeight": "{{state.assistant.folded ? 56 : max(56, min(560, window.height - state.assistant.inset - computed.assistantFloor - state.assistant.lift - state.assistant.size - 40))}}",
+		"assistantMoved": "{{state.assistant.place != null && window.width >= 480}}",
+		"assistantRight": "{{!computed.assistantMoved ? (state.assistant.side == 'start' ? max(state.assistant.inset, window.width - state.assistant.inset - computed.assistantWidth - (window.safeArea.left ?? 0)) : state.assistant.inset + (window.safeArea.right ?? 0)) : max(0, min(window.width - computed.assistantWidth, state.assistant.place.right ?? window.width - computed.assistantWidth - state.assistant.place.left))}}",
+		"assistantBottom": "{{!computed.assistantMoved ? state.assistant.inset + computed.assistantFloor + state.assistant.lift + state.assistant.size + 16 : max(0, min(window.height - computed.assistantHeight, (state.assistant.place.bottom ?? window.height - state.assistant.place.top) - computed.assistantHeight))}}"
+	},
+	"persist": ["state.assistant.place", "state.assistant.messages", "state.assistant.decided", "state.assistant.model", "state.assistant.conversation",
 	            "state.assistant.conversations"],
 	"keys": { "mod+shift+a": "assistant.toggle", "mod+alt+a": "assistant.point", "mod+alt+d": "assistant.draw", "mod+alt+v": "assistant.listen" },
 	"components": {
@@ -484,17 +505,43 @@
 		}
 	},
 	"actions": {
-		"assistant.toggle": [{ "if": "{{state.assistant.open}}", "then": [{ "run": "assistant.close" }],
+		"assistant.toggle": [{ "if": "{{state.assistant.open && !state.assistant.folded}}", "then": [{ "run": "assistant.close" }],
 		                       "else": [{ "run": "assistant.open" }] }],
 		"assistant.open": [
 			{ "run": "assistant.keepCurrentPoints" },
-			{ "set": "state.assistant.open", "to": true },
+			{ "set": "state.assistant.open", "to": true }, { "set": "state.assistant.folded", "to": false },
 			{ "set": "state.assistant.unread", "to": 0 },
 			{ "set": "state.assistant.anim", "to": 0 },
 			{ "animate": "state.assistant.anim", "to": 1, "ms": 180, "easing": "out" },
 			{ "focus": "#assistantComposer" },
 			{ "scrollTo": "#assistantEnd" }
 		],
+		"assistant.grab": [
+			{ "note": "A press on the header: where the panel is, as its distances from the window's right and bottom edges, for assistant.drag" },
+			{ "set": "state.assistant.drag", "to": "{{ {right: computed.assistantRight, bottom: computed.assistantBottom, moved: false} }}" }
+		],
+		"assistant.drag": [
+			{ "note": "The panel follows the pointer (dx and dy, since the press), once it went further than a click's jitter. In a narrow window it stays" },
+			{ "if": "{{state.assistant.drag == null || window.width < 480 || (!state.assistant.drag.moved && max(abs(dx), abs(dy)) <= 4)}}", "then": [{ "stop": true }] },
+			{ "set": "state.assistant.drag.moved", "to": true },
+			{ "run": "assistant.place", "with": { "right": "{{state.assistant.drag.right - dx}}", "bottom": "{{state.assistant.drag.bottom - dy}}" } }
+		],
+		"assistant.nudge": [
+			{ "note": "Moves the panel by an arrow key" },
+			{ "if": "{{window.width >= 480}}", "then": [{ "run": "assistant.place", "with": {
+				"right": "{{computed.assistantRight - dx}}", "bottom": "{{computed.assistantBottom - dy}}" } }] }
+		],
+		"assistant.place": [
+			{ "note": "Puts the panel at these distances from the window's right and bottom edges, wholly inside it, and keeps the place from the nearest corner, so it stays there when the window's size changes. Up and down it is the header's top edge that is kept: folding leaves it where it is" },
+			{ "set": "state.assistant.place", "to": "{{merge(max(0, min(window.width - computed.assistantWidth, right)) + computed.assistantWidth / 2 <= window.width / 2 ? {right: max(0, min(window.width - computed.assistantWidth, right))} : {left: window.width - computed.assistantWidth - max(0, min(window.width - computed.assistantWidth, right))}, max(0, min(window.height - computed.assistantHeight, bottom)) + computed.assistantHeight / 2 <= window.height / 2 ? {bottom: max(0, min(window.height - computed.assistantHeight, bottom)) + computed.assistantHeight} : {top: window.height - computed.assistantHeight - max(0, min(window.height - computed.assistantHeight, bottom))})}}" }
+		],
+		"assistant.corner": [{ "set": "state.assistant.place", "to": null }, { "focus": "#assistantFold" }],
+		"assistant.fold": [
+			{ "note": "Folds the panel to its header, or unfolds it" },
+			{ "if": "{{state.assistant.folded}}", "then": [{ "run": "assistant.open" }], "else": [
+				{ "set": "state.assistant.folded", "to": true }, { "focus": "#assistantFold" }] }
+		],
+		"assistant.headerTwice": [{ "if": "{{!(state.assistant.drag.moved ?? false)}}", "then": [{ "run": "assistant.fold" }] }],
 		"assistant.close": [{ "set": "state.assistant.open", "to": false }, { "focus": "#assistantLauncher" },
 		                    { "if": "{{listening.state != 'off'}}", "then": [{ "listen": "stop" }] }],
 		"assistant.start": [
@@ -559,7 +606,7 @@
 			{ "focus": "#assistantComposer" }
 		],
 		"assistant.point": [
-			{ "note": "Lets the person point at an element of the app for the next message, four at most: the panel steps aside (it is modal), the focus staying where it was, and comes back when they pick or cancel" },
+			{ "note": "Lets the person point at an element of the app for the next message, four at most: the panel steps aside (it may cover the element), the focus staying where it was, and comes back when they pick or cancel" },
 			{ "if": "{{length(state.assistant.pointed) >= 4}}", "then": [{ "stop": true }] },
 			{ "set": "state.assistant.wasOpen", "to": "{{state.assistant.open}}" },
 			{ "set": "state.assistant.pointing", "to": true },
@@ -651,7 +698,7 @@
 				] }
 			] },
 			{ "run": "assistant.trim" },
-			{ "if": "{{!state.assistant.open}}", "then": [{ "increment": "state.assistant.unread" }] },
+			{ "if": "{{!state.assistant.open || state.assistant.folded}}", "then": [{ "increment": "state.assistant.unread" }] },
 			{ "scrollTo": "#assistantEnd" }
 		],
 		"assistant.stop": [
@@ -762,7 +809,7 @@
 			"id": "assistantLauncher",
 			"when": "{{(state.assistant.simulate.online ?? (length(peers) > 0)) || length(state.assistant.messages) > 0 || length(state.assistant.conversations) > 0 || state.assistant.show}}", "use": "chatLauncher", "anchors": { "right": "{{state.assistant.side == 'start' ? window.width - state.assistant.inset - state.assistant.size - (window.safeArea.left ?? 0) : state.assistant.inset + (window.safeArea.right ?? 0)}}", "bottom": "{{state.assistant.inset + computed.assistantFloor + state.assistant.lift}}" },
 			"with": {
-				"isOpen": "{{state.assistant.open}}", "run": "assistant.toggle", "unread": "{{state.assistant.unread + count(state.assistant.simulate.runs ?? runs, it.state == 'waiting')}}",
+				"isOpen": "{{state.assistant.open && !state.assistant.folded}}", "run": "assistant.toggle", "unread": "{{state.assistant.unread + count(state.assistant.simulate.runs ?? runs, it.state == 'waiting')}}",
 				"label": "{{t(state.assistant.open ? 'assistant.close' : 'assistant.open')}}",
 				"tooltip": "{{t('assistant.shortcut')}}",
 				"color": "@assistant.accent", "hoverColor": "@assistant.accentHover",
@@ -771,10 +818,10 @@
 			}
 		},
 		"assistantPanel": {
-			"type": "column", "id": "assistantPanel", "dir": "auto", "width": "{{min(380, window.width - 2 * state.assistant.inset)}}",
-			"height": "{{min(560, window.height - state.assistant.inset - computed.assistantFloor - state.assistant.lift - state.assistant.size - 40)}}",
-			"anchors": { "right": "{{state.assistant.side == 'start' ? max(state.assistant.inset, window.width - state.assistant.inset - 380 - (window.safeArea.left ?? 0)) : state.assistant.inset + (window.safeArea.right ?? 0)}}", "bottom": "{{state.assistant.inset + computed.assistantFloor + state.assistant.lift + state.assistant.size + 16}}" },
-			"overlay": { "placement": "window", "open": "state.assistant.open", "modal": true },
+			"type": "column", "id": "assistantPanel", "dir": "auto", "width": "{{computed.assistantWidth}}",
+			"height": "{{computed.assistantHeight}}",
+			"anchors": { "right": "{{computed.assistantRight}}", "bottom": "{{computed.assistantBottom}}" },
+			"overlay": { "placement": "window", "open": "state.assistant.open" },
 			"color": "@assistant.surface", "radius": 12, "borderWidth": 1, "borderColor": "@assistant.border",
 			"shadow": { "x": 0, "y": 8, "blur": 24, "color": "#00000040" },
 			"translate": "{{[0, (1 - state.assistant.anim) * 16]}}", "scale": "{{0.96 + 0.04 * state.assistant.anim}}",
@@ -792,15 +839,39 @@
 			"children": [
 				{ "id": "assistantHeader", "height": 56, "alignSelf": "stretch", "color": "transparent",
 				  "onShow": [{ "call": "changes.available", "into": "state.assistant.canReview", "onError": [] }, { "run": "assistant.loadModels" }], "children": [
+					{ "id": "assistantGrip", "anchors": { "left": 0, "top": 0, "bottom": 0, "right": "{{state.assistant.folded ? (computed.assistantMoved ? 112 : 80) : computed.assistantMoved ? 176 : 144}}" },
+					  "color": "transparent", "role": "group", "focusable": true, "radius": 12,
+					  "label": "{{t('assistant.move')}}",
+					  "focused": { "borderWidth": 1, "borderColor": "@assistant.accent" },
+					  "onPress": [{ "run": "assistant.grab" }],
+					  "onDrag": [{ "run": "assistant.drag", "with": { "dx": "{{event.dx}}", "dy": "{{event.dy}}" } }],
+					  "onDoubleClick": [{ "run": "assistant.headerTwice" }],
+					  "keys": { "left": { "run": "assistant.nudge", "with": { "dx": -16, "dy": 0 } },
+					            "right": { "run": "assistant.nudge", "with": { "dx": 16, "dy": 0 } },
+					            "up": { "run": "assistant.nudge", "with": { "dx": 0, "dy": -16 } },
+					            "down": { "run": "assistant.nudge", "with": { "dx": 0, "dy": 16 } } },
+					  "children": [
 					{ "type": "label", "runs": [{ "text": "{{t('assistant.title')}}", "bold": true, "size": 16 }],
 					  "textColor": "@assistant.text", "role": "heading", "anchors": { "left": 16, "top": 9 },
 					  "fitText": true },
 					{ "anchors": { "left": 16, "top": 35 }, "width": 8, "height": 8, "radius": 4,
-					  "color": "{{assistantOnline ? '@assistant.success' : '@assistant.dot'}}" },
+					  "color": "{{state.assistant.folded && (assistantWorking || length(assistantPending) > 0) ? '@assistant.accent' : assistantOnline ? '@assistant.success' : '@assistant.dot'}}" },
 					{ "type": "label", "id": "assistantStatus", "role": "status", "live": "polite",
-					  "text": "{{assistantOnline ? t('assistant.online', {n: max(1, length(peers))}) : t('assistant.offline')}}",
-					  "textColor": "@assistant.dim", "anchors": { "left": 30, "top": 30 }, "fitText": true },
-					{ "id": "assistantHistoryButton", "anchors": { "right": 84, "top": 12 }, "width": 32, "height": 32,
+					  "text": "{{state.assistant.folded && length(assistantPending) > 0 ? t('assistant.waits', {n: length(assistantPending)}) + (assistantWorking ? ' · ' + t('assistant.typing') : '') : state.assistant.folded && assistantWorking ? t('assistant.typing') : assistantOnline ? t('assistant.online', {n: max(1, length(peers))}) : t('assistant.offline')}}",
+					  "textColor": "@assistant.dim", "anchors": { "left": 30, "top": 30 }, "fitText": true }
+					  ] },
+					{ "id": "assistantCorner", "visible": "{{computed.assistantMoved}}", "anchors": { "right": "{{state.assistant.folded ? 76 : 140}}", "top": 12 }, "width": 32, "height": 32,
+					  "radius": 6, "color": "transparent", "role": "button", "focusable": true, "cursor": "hand",
+					  "label": "{{t('assistant.corner')}}", "tooltip": "{{t('assistant.corner')}}",
+					  "hover": { "color": "@assistant.raised" },
+					  "focused": { "borderWidth": 1, "borderColor": "@assistant.accent" },
+					  "onClick": [{ "run": "assistant.corner" }],
+					  "children": [
+						{ "type": "path", "anchors": { "left": 7, "top": 7 }, "width": 18, "height": 18, "viewBox": "0 0 24 24",
+						  "d": "M6 6l12 12M18 8v10H8",
+						  "stroke": "@assistant.dim", "strokeWidth": 2, "strokeCap": "round", "strokeJoin": "round" }
+					  ] },
+					{ "id": "assistantHistoryButton", "visible": "{{!state.assistant.folded}}", "anchors": { "right": 108, "top": 12 }, "width": 32, "height": 32,
 					  "radius": 6, "color": "{{state.assistant.history ? '@assistant.raised' : 'transparent'}}", "role": "button",
 					  "focusable": true, "cursor": "hand", "selected": "{{state.assistant.history}}",
 					  "label": "{{t('assistant.history')}}", "tooltip": "{{t('assistant.history')}}",
@@ -813,7 +884,7 @@
 						  "stroke": "{{state.assistant.history ? '@assistant.accent' : '@assistant.dim'}}", "strokeWidth": 2,
 						  "strokeCap": "round", "strokeJoin": "round" }
 					  ] },
-					{ "id": "assistantNew", "anchors": { "right": 48, "top": 12 }, "width": 32, "height": 32,
+					{ "id": "assistantNew", "visible": "{{!state.assistant.folded}}", "anchors": { "right": 76, "top": 12 }, "width": 32, "height": 32,
 					  "radius": 6, "color": "transparent", "role": "button", "focusable": true, "cursor": "hand",
 					  "label": "{{t('assistant.newChat')}}", "tooltip": "{{t('assistant.newChat')}}",
 					  "hover": { "color": "@assistant.raised" },
@@ -822,6 +893,17 @@
 					  "children": [
 						{ "type": "path", "anchors": { "left": 7, "top": 7 }, "width": 18, "height": 18, "viewBox": "0 0 24 24",
 						  "d": "M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.4 2.6a2.1 2.1 0 0 1 3 3L12 15l-4 1l1-4Z",
+						  "stroke": "@assistant.dim", "strokeWidth": 2, "strokeCap": "round", "strokeJoin": "round" }
+					  ] },
+					{ "id": "assistantFold", "anchors": { "right": 44, "top": 12 }, "width": 32, "height": 32,
+					  "radius": 6, "color": "transparent", "role": "button", "focusable": true, "cursor": "hand",
+					  "label": "{{t(state.assistant.folded ? 'assistant.unfold' : 'assistant.fold')}}", "tooltip": "{{t(state.assistant.folded ? 'assistant.unfold' : 'assistant.fold')}}",
+					  "hover": { "color": "@assistant.raised" },
+					  "focused": { "borderWidth": 1, "borderColor": "@assistant.accent" },
+					  "onClick": [{ "run": "assistant.fold" }],
+					  "children": [
+						{ "type": "path", "anchors": { "left": 7, "top": 7 }, "width": 18, "height": 18, "viewBox": "0 0 24 24",
+						  "d": "{{state.assistant.folded ? 'M6 15l6-6l6 6' : 'M6 9l6 6l6-6'}}",
 						  "stroke": "@assistant.dim", "strokeWidth": 2, "strokeCap": "round", "strokeJoin": "round" }
 					  ] },
 					{ "id": "assistantClose", "anchors": { "right": 12, "top": 12 }, "width": 32, "height": 32,
@@ -836,14 +918,14 @@
 						{ "anchors": { "left": 7, "top": 15 }, "width": 18, "height": 2, "radius": 1, "rotate": -45,
 						  "color": "@assistant.dim" }
 					  ] },
-					{ "anchors": { "left": 0, "right": 0, "bottom": 0 }, "height": 1, "color": "@assistant.border" }
+					{ "when": "{{!state.assistant.folded}}", "anchors": { "left": 0, "right": 0, "bottom": 0 }, "height": 1, "color": "@assistant.border" }
 				] },
-				{ "id": "assistantOffline", "when": "{{!assistantOnline}}", "alignSelf": "stretch", "height": 52,
+				{ "id": "assistantOffline", "when": "{{!assistantOnline && !state.assistant.folded}}", "alignSelf": "stretch", "height": 52,
 				  "color": "@assistant.warningBackground", "role": "alert", "children": [
 					{ "type": "label", "text": "{{t('assistant.offlineNote')}}", "textColor": "@assistant.text",
 					  "wrap": true, "anchors": { "left": 16, "right": 16, "top": 8, "bottom": 8 } }
 				] },
-				{ "grow": 1, "alignSelf": "stretch", "color": "transparent", "children": [
+				{ "grow": 1, "visible": "{{!state.assistant.folded}}", "alignSelf": "stretch", "color": "transparent", "children": [
 					{ "type": "column", "id": "assistantHistory", "when": "{{state.assistant.history}}", "gap": 2,
 					  "scroll": "vertical", "anchors": { "left": 12, "right": 12, "top": 12, "bottom": 0 },
 					  "role": "list", "label": "{{t('assistant.history')}}", "children": [
@@ -1005,7 +1087,7 @@
 						  "cell": { "column": 1, "row": "{{assistantCount + (assistantCount == 0 ? 4 : 0) + length(assistantLoose) + length(assistantRuns) + 2}}" } }
 					  ] }
 				] },
-				{ "id": "assistantInput", "alignSelf": "stretch", "color": "transparent",
+				{ "id": "assistantInput", "visible": "{{!state.assistant.folded}}", "alignSelf": "stretch", "color": "transparent",
 				  "height": "{{112 + (length(state.assistant.attachments) > 0 ? 54 : 0) + (length(state.assistant.pointed) > 0 ? 62 : 0)}}", "children": [
 					{ "type": "column", "id": "assistantInputCard", "anchors": { "left": 12, "right": 12, "top": 0, "bottom": 12 },
 					  "color": "@assistant.surface", "radius": 16, "borderWidth": 1, "borderColor": "@assistant.border",

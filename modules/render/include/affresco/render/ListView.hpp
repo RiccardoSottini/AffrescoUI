@@ -164,6 +164,7 @@ public:
 
 	Signal<const std::vector<std::string>&> onSelectionChanged; ///< The user changed the selection (the ids, sorted).
 	Signal<const std::string&> onOpened; ///< The user pressed Enter on an item or double-clicked it (its id).
+	[[nodiscard]] std::optional<ScrollBar> scrollBar(ScrollBar::Axis axis) const override;
 
 protected:
 	void arrange() override;
@@ -280,7 +281,7 @@ private:
 	[[nodiscard]] std::size_t findTyped(std::size_t from) const noexcept;
 	/// The height of the viewport the rows scroll in.
 	[[nodiscard]] float viewport() const noexcept;
-	/// Draws the drop indicator and the scroll bar.
+	/// Draws the drop indicator.
 	/// @param painter Where.
 	void paintOverRows(Painter& painter) const;
 

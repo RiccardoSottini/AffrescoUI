@@ -49,6 +49,7 @@ public:
 	[[nodiscard]] std::size_t scrollback() const noexcept { return scrollback_; }
 	/// Its session's screen changed: draws it again.
 	void contentChanged() noexcept { invalidatePaint(); }
+	[[nodiscard]] std::optional<ScrollBar> scrollBar(ScrollBar::Axis axis) const override;
 
 	/// An on-screen keyboard types into its session, correcting nothing.
 	/// @return TextEntry::Code.
@@ -58,6 +59,7 @@ protected:
 	void keyEvent(const KeyEvent& event) override;
 	void charEvent(const CharEvent& event) override;
 	bool scrollContent(Vec2 delta) override;
+	void scrollBarTo(ScrollBar::Axis axis, float offset) override;
 	/// A finger scrolls back through the lines.
 	/// @param horizontal Whether along x: it doesn't.
 	/// @return true for up and down.

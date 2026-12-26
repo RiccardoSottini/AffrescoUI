@@ -4,6 +4,25 @@
 	"screens": "../screens",
 	"scenarios": [
 		{
+			"name": "assistant-moved",
+			"screen": "assistant.screen.json",
+			"note": "The panel dragged by its header to the window's top left, its Back to the corner button showing; then folded to its header, in the dark theme, which says that a proposal waits",
+			"steps": [
+				{ "action": "test.waiting" },
+				{ "action": "assistant.open" },
+				{ "wait": 250 },
+				{ "drag": "#assistantStatus", "to": [120, 90] },
+				{ "wait": 0 },
+				{ "expect": { "image": "moved" } },
+				{ "click": "#assistantFold" },
+				{ "action": "test.dark" },
+				{ "move": [700, 600] },
+				{ "wait": 700 },
+				{ "expect": { "state": "assistant.folded", "is": true } },
+				{ "expect": { "image": "folded" } }
+			]
+		},
+		{
 			"name": "assistant-collapsed",
 			"screen": "assistant.screen.json",
 			"note": "The assistant add-on collapsed: the launcher in the corner",

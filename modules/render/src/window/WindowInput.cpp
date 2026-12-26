@@ -170,12 +170,16 @@ void Window::routeMouseMove(Vec2 position) {
 	cursor_ = position;
 	frameShowing(true, std::nullopt); // a pointer that moves is in
 	toolboxPointerMoved(position);
-	if(frameDragged(position) || sketchMove(position)) { // the frame's grip moves the window, or a drawing takes it
-	} else if(picking_) {                                // the hover stays as it was, and no panel hears the move
+	if(barUse_.held) { // a scroll bar being dragged has the pointer
+		scrollBarMove(position);
+	} else if(frameDragged(position) ||
+	          sketchMove(position)) { // the frame's grip moves the window, or a drawing takes it
+	} else if(picking_) {             // the hover stays as it was, and no panel hears the move
 		pickAt(position);
 	} else if((tool_ != Tool::Use || sculpting_) && !choosing_) { // with a tool on, the tool hears it
 		toolMove(position);
 	} else if(!choosing_) { // while choosing, too, the hover stays and no panel hears the move
+		scrollBarMove(position);
 		setHovered(overOverlays(position) ? nullptr : panelAt(position)); // the Toolbox and the frame cover it
 		const MouseMoveEvent event{position};
 		if(Panel* target = grabbed_ ? grabbed_ : hovered_) target->mouseMoveEvent(inSpaceOf(*target, event));
@@ -198,15 +202,15 @@ void Window::routeMouseButton(const MouseButtonEvent& event) {
 	cursor_ = event.position;
 	listeningButton(event);
 	Panel* hit = panelAt(event.position);
-	if(overlaysButton(event) || sketchButton(event)) { // the frame is above it all, then the Toolbox, then a drawing
-	} else if(picking_) {                              // only the pick hears it: no focus, no capture, no hover
+	if(takenAbove(event, hit)) { // the frame is above it all, then the Toolbox, then a drawing
+	} else if(picking_) {        // only the pick hears it: no focus, no capture, no hover
 		pickButton(event, hit);
 	} else if(choosing_) { // and while choosing, only the choice
 		chooseButton(event);
 	} else if(!asking_ && (tool_ != Tool::Use || sculpting_)) { // with a tool on, the tool hears it: no focus, no hover
 		if(sculpting_) sculptButton(event);                     // and while sculpting, only sculpting
 		else onToolMouseButton(event);
-	} else if(asking_ || !markButton(event)) { // the mark's own click reaches no panel
+	} else if((asking_ || !markButton(event)) && !scrollBarButton(event, hit)) { // the mark's and a bar's own clicks
 		const ForgottenWatch watch(*this);
 		setHovered(hit);
 		if(watch.forgot(hit)) hit = nullptr;        // its hover handlers destroyed it: the button goes to no panel
@@ -218,14 +222,15 @@ void Window::routeMouseButton(const MouseButtonEvent& event) {
 	if(--routing_ == 0) runDeferred();
 }
 
+bool Window::takenAbove(const MouseButtonEvent& event, Panel* hit) {
+	if(barUse_.held) return scrollBarButton(event, hit); // a scroll bar held has the pointer until it is let go
+	return overlaysButton(event) || sketchButton(event);
+}
+
 void Window::deliverButton(const MouseButtonEvent& event, Panel* hit) {
 	const ForgottenWatch watch(*this);
 	if(event.action == Action::Press) {
-		if(tooltipShown_ || tooltipTimer_) { // a press dismisses the tooltip until the pointer moves to another panel
-			cancelTimer(std::exchange(tooltipTimer_, 0));
-			tooltipShown_ = false;
-			requestLayout();
-		}
+		cancelTooltip(); // until the pointer moves to another panel
 		keyInput_ = false;
 		if(event.button == MouseButton::Left) setFocus(hit);
 		if(watch.forgot(hit)) hit = nullptr; // a focus handler destroyed it
@@ -282,6 +287,7 @@ void Window::routeCursorEnter(bool entered) {
 		if(!entered && !sculpting_->pressed && !sculpting_->erasing && sculpting_->setPart(nullptr)) requestLayout();
 		return;
 	}
+	if(!entered && !barUse_.held) showScrollBar(nullptr, ScrollBar::Axis::Vertical);
 	if(!entered) setHovered(nullptr);
 	onCursorEnter(CursorEnterEvent{entered});
 }
@@ -346,6 +352,7 @@ void Window::forget(const Panel& panel) noexcept {
 	}
 	if(hovered_ == &panel) hovered_ = nullptr;
 	if(grabbed_ == &panel) grabbed_ = nullptr;
+	if(barUse_.panel == &panel) barUse_.panel = nullptr; // held, its release still reaches nothing
 	if(touching_) forgetInTouch(panel);
 	carry_.forget(panel); // a part carried, or one of its ancestors, leaving: it lets go
 	recordForgotten(panel);
@@ -421,9 +428,19 @@ void Window::restartTooltip() {
 	});
 }
 
+void Window::cancelTooltip() {
+	if(!tooltipShown_ && !tooltipTimer_) return;
+	cancelTimer(std::exchange(tooltipTimer_, 0));
+	tooltipShown_ = false;
+	requestLayout();
+}
+
 void Window::updateCursor() {
 	const Panel* owner = grabbed_ ? grabbed_ : hovered_;
-	const Cursor shape = picking_ || sketching_ ? Cursor::Crosshair : owner ? owner->cursor() : Cursor::Arrow;
+	const Cursor shape = picking_ || sketching_ ? Cursor::Crosshair
+	                     : barUse_.panel        ? Cursor::Arrow
+	                     : owner                ? owner->cursor()
+	                                            : Cursor::Arrow;
 	if(shape == currentCursor_) return;
 	currentCursor_ = shape;
 	if(native_) native_->setCursor(shape);

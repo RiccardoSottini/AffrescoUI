@@ -918,3 +918,216 @@ TEST_CASE("assistant add-on: assistant.start shows the host's kept picks as chip
 		CHECK(asked[0]["picks"][0]["id"] == kept.value_or(""));
 	}
 }
+
+namespace {
+
+/// Presses at a point, drags to another in two moves, and lets go there.
+/// @param built The screen.
+/// @param from Where it presses.
+/// @param to Where it lets go.
+void drag(const Built& built, affresco::Vec2 from, affresco::Vec2 to) {
+	built.window->routeMouseMove(from);
+	built.window->routeMouseButton({affresco::MouseButton::Left, affresco::Action::Press, {}, from});
+	built.window->routeMouseMove({(from.x + to.x) / 2.0f, (from.y + to.y) / 2.0f});
+	built.window->render();
+	built.window->routeMouseMove(to);
+	built.window->render();
+	built.window->routeMouseButton({affresco::MouseButton::Left, affresco::Action::Release, {}, to});
+	built.window->render();
+}
+
+/// Where the assistant's panel is.
+/// @param built The screen.
+/// @return Its frame.
+affresco::Rect panelOf(Built& built) {
+	const affresco::Panel* panel = built.screen.find("assistantPanel");
+	REQUIRE(panel != nullptr);
+	return panel->frame();
+}
+
+/// Whether a rectangle is wholly inside the window.
+/// @param built The screen.
+/// @param frame The rectangle.
+/// @return true if so.
+bool inside(const Built& built, const affresco::Rect& frame) {
+	return frame.left >= 0.0f && frame.top >= 0.0f && frame.right <= static_cast<float>(built.window->width()) &&
+	       frame.bottom <= static_cast<float>(built.window->height());
+}
+
+} // namespace
+
+TEST_CASE("assistant add-on: the panel moves by its header, stays inside the window, and keeps its place") {
+	for(const std::filesystem::path& notation : bothNotations()) {
+		CAPTURE(notation);
+		const DataFolder data;
+		affresco::Rect kept{};
+		{
+			Built built(data.path, {}, notation);
+			built.run("assistant.open");
+			const affresco::Rect first = panelOf(built);
+			CHECK(first.right == 784.0f); // where it always opened
+			CHECK(first.bottom == 628.0f);
+			const affresco::Vec2 grip{first.left + 60.0f, first.top + 20.0f};
+
+			drag(built, grip, {grip.x + 2.0f, grip.y + 1.0f}); // a click's jitter moves nothing
+			CHECK(panelOf(built) == first);
+			CHECK_FALSE(built.shown("assistantCorner"));
+
+			drag(built, grip, {grip.x - 300.0f, grip.y - 40.0f});
+			kept = panelOf(built);
+			CHECK(kept.left == first.left - 300.0f);
+			CHECK(kept.top == first.top - 40.0f);
+			CHECK(built.shown("assistantCorner"));
+			CHECK(built.assistant()["open"] == true);
+
+			drag(built, {kept.left + 60.0f, kept.top + 20.0f}, {-500.0f, 5000.0f}); // off the window: against its edges
+			CHECK(panelOf(built).left == 0.0f);
+			CHECK(panelOf(built).bottom == 700.0f);
+			built.window->setSize(700, 500);
+			built.window->render();
+			CHECK(inside(built, panelOf(built)));
+			built.window->setSize(800, 700);
+			built.window->render();
+			CHECK(panelOf(built).bottom == 700.0f);
+
+			const affresco::Rect cornered = panelOf(built);
+			drag(built, {60.0f, cornered.top + 20.0f}, {60.0f + kept.left, kept.top + 20.0f});
+			CHECK(panelOf(built) == kept);
+
+			// Its buttons aren't the grip: a press that slides on one moves nothing
+			const affresco::Rect button = built.screen.find("assistantNew")->frame();
+			drag(built, {button.left + 4.0f, button.top + 16.0f}, {button.left + 24.0f, button.top + 16.0f});
+			CHECK(panelOf(built) == kept);
+		}
+		Built again(data.path, {}, notation); // the next run of the app
+		again.run("assistant.open");
+		CHECK(panelOf(again) == kept);
+		again.window->setFocus(again.screen.find("assistantGrip"));
+		again.press(affresco::Key::Right);
+		again.press(affresco::Key::Down);
+		CHECK(panelOf(again).left == kept.left + 16.0f);
+		CHECK(panelOf(again).top == kept.top + 16.0f);
+
+		again.window->setSize(460, 700); // too narrow to move: in its corner
+		again.window->render();
+		CHECK(panelOf(again).right == 444.0f);
+		again.press(affresco::Key::Left);
+		CHECK(panelOf(again).right == 444.0f);
+		again.window->setSize(800, 700);
+		again.window->render();
+
+		again.clickAt("assistantCorner");
+		CHECK(panelOf(again).right == 784.0f);
+		CHECK(panelOf(again).bottom == 628.0f);
+		CHECK_FALSE(again.shown("assistantCorner"));
+	}
+}
+
+TEST_CASE("assistant add-on: the panel folds to its header, which says what waits, and unfolds") {
+	for(const std::filesystem::path& notation : bothNotations()) {
+		CAPTURE(notation);
+		const DataFolder data;
+		Built built(data.path, {}, notation);
+		built.run("test.online");
+		built.run("assistant.open");
+		const affresco::Rect first = panelOf(built);
+		drag(built, {first.left + 60.0f, first.top + 20.0f}, {first.left - 140.0f, first.top});
+		const affresco::Rect open = panelOf(built);
+
+		built.clickAt("assistantFold");
+		CHECK(panelOf(built).height() == 56.0f);
+		CHECK(panelOf(built).top == open.top); // the header stays under the pointer
+		CHECK(built.focusIn("assistantFold"));
+		CHECK_FALSE(built.shown("assistantInput"));
+		CHECK_FALSE(built.shown("assistantNew"));
+		CHECK(built.shown("assistantClose"));
+
+		// A double click on the header unfolds it, and folds it; the app's own way to open it unfolds it too
+		const affresco::Vec2 grip{open.left + 60.0f, open.top + 20.0f};
+		const auto twice = [&] {
+			for(int click = 0; click < 2; ++click) {
+				built.window->routeMouseButton({affresco::MouseButton::Left, affresco::Action::Press, {}, grip});
+				built.window->routeMouseButton({affresco::MouseButton::Left, affresco::Action::Release, {}, grip});
+			}
+			built.settle();
+		};
+		twice();
+		CHECK(panelOf(built) == open);
+		CHECK(built.focusIn("assistantComposer"));
+		twice();
+		CHECK(panelOf(built).height() == 56.0f);
+		built.run("assistant.toggle");
+		CHECK(panelOf(built) == open);
+		CHECK(built.assistant()["open"] == true);
+		built.run("assistant.toggle");
+		CHECK(built.assistant()["open"] == false);
+	}
+}
+
+TEST_CASE("assistant add-on: the app under the panel stays usable, and only Escape inside it closes it") {
+	for(const std::filesystem::path& notation : bothNotations()) {
+		CAPTURE(notation);
+		const DataFolder data;
+		Built built(data.path, {}, notation);
+		built.run("assistant.open");
+		int heard = 0;
+		built.window->root().onMouseButton.connect([&](const affresco::MouseButtonEvent&) { ++heard; });
+		const affresco::Vec2 outside{5.0f, 690.0f};
+		affresco::Panel* under = built.window->panelAt(outside);
+		REQUIRE(under != nullptr);
+		if(under != &built.window->root())
+			under->onMouseButton.connect([&](const affresco::MouseButtonEvent&) { ++heard; });
+		built.window->routeMouseButton({affresco::MouseButton::Left, affresco::Action::Press, {}, outside});
+		built.window->routeMouseButton({affresco::MouseButton::Left, affresco::Action::Release, {}, outside});
+		built.settle();
+		CHECK(heard == 2);
+		CHECK(built.assistant()["open"] == true);
+		built.window->setFocus(built.screen.find("assistantGrip"));
+		built.press(affresco::Key::Escape);
+		CHECK(built.assistant()["open"] == false);
+	}
+}
+
+TEST_CASE("assistant add-on: opened again from the keyboard, its field has the focus and shows the ring") {
+	for(const std::filesystem::path& notation : bothNotations()) {
+		CAPTURE(notation);
+		const DataFolder data;
+		Built built(data.path, {}, notation);
+		built.run("assistant.open");
+		CHECK(built.focusIn("assistantComposer"));
+		built.press(affresco::Key::Escape);
+		CHECK(built.focusIn("assistantLauncher"));
+		built.press(affresco::Key::Enter);
+		CHECK(built.assistant()["open"] == true);
+		CHECK(built.focusIn("assistantComposer"));
+		CHECK(built.window->focusVisible());
+	}
+}
+
+TEST_CASE("assistant add-on: folded, its header says how many proposals wait") {
+	for(const std::filesystem::path& notation : bothNotations()) {
+		CAPTURE(notation);
+		const DataFolder data;
+		Built built(data.path, {}, notation);
+		built.run(notation == assistantScreen() ? "test.waiting" : "test.cards");
+		built.run("assistant.open");
+		const auto status = [&] {
+			return dynamic_cast<const affresco::Label&>(*built.screen.find("assistantStatus")).text();
+		};
+		CHECK(status().find("wait") == std::string::npos);
+		built.run("assistant.fold");
+		CHECK(status().find("for you") != std::string::npos);
+	}
+}
+
+TEST_CASE("assistant add-on: read from right to left, its header still follows the pointer") {
+	const DataFolder data;
+	Built built(data.path);
+	built.run("test.arabic");
+	built.run("assistant.open");
+	const affresco::Rect first = panelOf(built);
+	const affresco::Rect grip = built.screen.find("assistantGrip")->frame();
+	drag(built, {grip.right - 40.0f, grip.top + 20.0f}, {grip.right - 140.0f, grip.top + 5.0f});
+	CHECK(panelOf(built).left == first.left - 100.0f);
+	CHECK(panelOf(built).top == first.top - 15.0f);
+}

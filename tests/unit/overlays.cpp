@@ -327,6 +327,48 @@ TEST_CASE("format: a focus step gives way to a focus a key or a dialog takes aft
 	CHECK(focusedId(*window) == "inside");
 }
 
+TEST_CASE("format: a focus step wins over the focus a menu closed before it, in the same frame, gives back") {
+	ManualClock clock;
+	const auto window = createHeadlessWindow(400, 300, clock);
+	affresco::Screen screen = affresco::Screen::fromString(R"json({
+		"format": "affrescoui-screen", "version": 2, "state": { "menu": false, "panel": false },
+		"actions": {
+			"panel": [{ "set": "state.panel", "to": true }, { "focus": "#field" }]
+		},
+		"keys": { "p": "panel" },
+		"root": { "id": "root", "type": "column", "children": [
+			{ "id": "opener", "height": 20, "focusable": true, "onClick": { "set": "state.menu", "to": true } },
+			{ "id": "menu", "width": 200, "height": 80, "type": "column",
+			  "overlay": { "placement": "center", "open": "state.menu", "dismiss": "outside", "modal": true },
+			  "children": [{ "id": "item", "height": 20, "focusable": true }] },
+			{ "id": "panel", "width": 200, "height": 80, "type": "column",
+			  "overlay": { "placement": "window", "open": "state.panel" },
+			  "children": [{ "id": "other", "height": 20, "focusable": true },
+			               { "id": "field", "height": 20, "focusable": true }] }
+		] }
+	})json");
+	screen.build(*window);
+	settle(*window, clock, screen);
+	const auto openMenu = [&] {
+		window->setFocus(screen.find("opener"));
+		press(*window, affresco::Key::Enter);
+		settle(*window, clock, screen);
+		REQUIRE(focusedId(*window) == "item");
+	};
+
+	openMenu();
+	press(*window, affresco::Key::Escape); // the menu closes, and the panel opens before the next frame
+	press(*window, affresco::Key::P);
+	settle(*window, clock, screen);
+	CHECK(state(screen)["menu"] == false);
+	CHECK(focusedId(*window) == "field");
+
+	openMenu();
+	press(*window, affresco::Key::Escape); // alone, it is given back
+	settle(*window, clock, screen);
+	CHECK(focusedId(*window) == "opener");
+}
+
 TEST_CASE("format: focusing a container focuses its first focusable node, unless the focus is already inside it") {
 	ManualClock clock;
 	const auto window = createHeadlessWindow(400, 300, clock);
