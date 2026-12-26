@@ -45,6 +45,13 @@ struct WrittenRecord {
 	std::string id;         ///< The record: read it again to know whether it was stored, changed or deleted.
 };
 
+/// A record as another device of the app left it (Store::take()).
+struct SentRecord {
+	std::string collection;     ///< The collection.
+	std::string id;             ///< The record.
+	std::optional<json> fields; ///< All its fields; std::nullopt if it was deleted.
+};
+
 /// How Store::refresh() changed a query's results.
 ///
 /// Followed record by record, it lists places: `replaced` and `inserted` in the results after, `removed` in the results
@@ -253,10 +260,11 @@ public:
 
 	/* A second store of the same app: another device it is open on */
 
-	/// The records written since a change: stored, changed, deleted, or put back by undo and redo.
+	/// The records written since a change: stored, changed, deleted, put back by undo and redo, or changed as the
+	/// models did.
 	/// @param since What changes() was.
-	/// @return Each once, the latest first; std::nullopt if they can't be told one by one (too many since, or the
-	///         models were followed): any record may differ then.
+	/// @return Each once, the latest first; std::nullopt if they can't be told one by one (too many since): any record
+	///         may differ then.
 	[[nodiscard]] std::optional<std::vector<WrittenRecord>> writtenSince(std::uint64_t since) const;
 	/// A record with its place.
 	/// @param collection The collection.
@@ -273,14 +281,24 @@ public:
 	/// Makes a collection's records those another store of the app holds, with their ids, times and places. What
 	/// comes this way isn't a write of this store's: it isn't journaled, so undo never takes it back, and references
 	/// and unique fields are the other store's to check. A record of this store's own that is in the way of a place
-	/// moves to the end. All at once, or nothing.
+	/// moves to the end. A write of this store's to a record that differs after is one undo() no longer takes back.
+	/// All at once, or nothing.
 	/// @param collection The collection.
 	/// @param records The records to store or replace.
 	/// @param gone The ids to delete (those not here are skipped).
-	/// @param whole Whether the collection holds only `records` after: every other one goes.
+	/// @param whole Whether the collection holds only `records`, and `kept`, after: every other one goes.
+	/// @param kept Ids that stay as they are here, when `whole`.
 	/// @throws DataError "model" if there is no such collection, "invalid" if a record doesn't fit its model, "limit".
 	void replicate(const std::string& collection, const std::vector<PlacedRecord>& records,
-	               const std::vector<std::string>& gone = {}, bool whole = false);
+	               const std::vector<std::string>& gone = {}, bool whole = false,
+	               const std::vector<std::string>& kept = {});
+	/// Takes what another device wrote, checked against the models and journaled as any write. All or nothing, in
+	/// any order: references and unique fields are checked once everything is in. It is that device's to undo: undo()
+	/// here never takes it back, nor a write of this store's to one of these records before it.
+	/// @param records The records, each once.
+	/// @param author Who.
+	/// @throws DataError As insert(), update() and remove(); nothing changes then.
+	void take(const std::vector<SentRecord>& records, const std::string& author);
 
 	/* The journal */
 
@@ -301,15 +319,16 @@ public:
 		bool outermost_; ///< Whether this one started the group.
 	};
 
-	/// Whether there is a write to undo.
+	/// Whether there is a write of this store's to undo.
 	/// @return true if there is.
 	[[nodiscard]] bool canUndo() const;
 	/// Whether there is an undone write to redo.
 	/// @return true if there is.
 	[[nodiscard]] bool canRedo() const;
-	/// Undoes the last group of writes.
+	/// Undoes the last group of writes made in this store: never another device's (take(), replicate()).
 	/// @return Whether there was one.
-	/// @throws DataError "model" if the collection's model changed since (undo stops at a migration).
+	/// @throws DataError "model" if the collection's model changed since (undo stops at a migration); "changed" if
+	/// another device changed one of its records since: the group stays done, and the next undo goes to the one before.
 	bool undo();
 	/// Redoes the last undone group.
 	/// @return Whether there was one.

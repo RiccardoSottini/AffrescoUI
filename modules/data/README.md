@@ -17,7 +17,7 @@ the amalgamation compiled in, `cmake/AffrescoUISqlite.cmake`).
 | `Changes.hpp` | `compareModels`: what a model change does to the stored records, `ChangeClass` compatible, transforming or destructive, each change as a line; `migrationsFrom` |
 | `Migration.hpp` | `parseMigration`, `migrationsOf`; the steps rename, convert, fill, drop, split and merge, `applyStep`, `inverseOf` (a drop's inverse restores from the archive), `seedFields` (a seed written for the first version, migrated), `describe` |
 | `Query.hpp` | `parseQuery`: `from`, `where` (field comparisons `==`, `!=`, `<`, `<=`, `>`, `>=`, `in`, `contains`, `startsWith`, and `any` groups), `sort`, `limit`, `offset`, `count` |
-| `Store.hpp` | `Store`: `follow` (the models of a version: create and seed, migrate, revert, check), `plan` (the same on a copy), `copy`, `insert`, `update`, `remove`, `get`, `query`, `count`, `run`, `Batch` (one step of undo), `undo`, `redo`, `journal`, `archived`, `restoreArchived`, `outline` (versions and counts, never a record), `onChange`, `changes`; for the same app on another device, `placed`, `placedAfter`, `writtenSince`, `replicate` and `setIdPrefix`; `LiveQuery`, which tells when its results change |
+| `Store.hpp` | `Store`: `follow` (the models of a version: create and seed, migrate, revert, check), `plan` (the same on a copy), `copy`, `insert`, `update`, `remove`, `get`, `query`, `count`, `run`, `Batch` (one step of undo), `undo`, `redo`, `journal`, `archived`, `restoreArchived`, `outline` (versions and counts, never a record), `onChange`, `changes`; for the same app on another device, `placed`, `placedAfter`, `writtenSince`, `take` (records sent together, whatever their order), `replicate` and `setIdPrefix`; `LiveQuery`, which tells when its results change |
 | `Csv.hpp` | `parseCsv` (RFC 4180) and `importCsv`: rows into a collection, columns by header or mapping, cells converted to the fields' types, failing rows reported, all or none if asked |
 
 ## Invariants
@@ -38,7 +38,9 @@ the amalgamation compiled in, `cmake/AffrescoUISqlite.cmake`).
   every step has one and the records then fit the older model, else by putting the archived records back; records
   written since that the older model can't hold are archived, never lost.
 - **Undo is per group and per model version.** A `Batch` (the format module opens one per event) makes one undo step;
-  undo refuses a write made under a model version that has changed since.
+  undo refuses a write made under a model version that has changed since. It takes back only what was done through this
+  store by the person here: a group that came with `take` is another device's, and one whose record changed elsewhere
+  since is refused (`changed`), then passed over.
 - **Bounded:** `Limits` (and SECURITY.md, "Limits"): 256 collections, 256 fields, 8 levels, a record of 1 MiB,
   1,000,000 records a collection, 10,000 results a query, 64 conditions, 256 migrations and 64 steps, a database of
   1 GiB (`max_page_count`), 100,000 journal entries (the oldest go), a CSV of 16 MiB, 100,000 rows and 256 columns.

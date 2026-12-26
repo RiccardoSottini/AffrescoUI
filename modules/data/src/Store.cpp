@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS journal(seq INTEGER PRIMARY KEY, grp INTEGER NOT NULL
 	version INTEGER NOT NULL, before TEXT, after TEXT, state INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS journal_group ON journal(grp);
 CREATE INDEX IF NOT EXISTS journal_redo ON journal(grp) WHERE state = 1;
+CREATE INDEX IF NOT EXISTS journal_records ON journal(collection, id) WHERE state < 2;
 CREATE TABLE IF NOT EXISTS migrations(seq INTEGER PRIMARY KEY, collection TEXT NOT NULL, fromVersion INTEGER NOT NULL,
 	toVersion INTEGER NOT NULL, time INTEGER NOT NULL, author TEXT NOT NULL, kind TEXT NOT NULL,
 	definition TEXT NOT NULL, modelBefore TEXT NOT NULL, reverted INTEGER NOT NULL DEFAULT 0);
@@ -349,6 +350,14 @@ void Store::Impl::checkLinks(const Model& model, const json& fields, const std::
 	}
 }
 
+void Store::Impl::releaseReferences(const std::string& collection, const std::string& id, const std::string& author,
+                                    std::set<std::string>& touched) {
+	const std::string where = collection + "[" + id + "]";
+	for(const auto& [name, model] : models)
+		for(const auto& [fieldName, field] : model.fields)
+			if(releaseReference(*this, {name, fieldName, field}, collection, id, author, where)) touched.insert(name);
+}
+
 std::string Store::Impl::nextId(const std::string& collection) {
 	const Prepared read(*this, "SELECT nextId FROM collections WHERE name = ?1");
 	read->bind(1, collection);
@@ -458,9 +467,7 @@ void Store::remove(const std::string& collection, const std::string& id, const s
 	if(!row) notFound(collection, id);
 	sql::Transaction transaction(impl.db);
 	std::set<std::string> touched = {collection};
-	for(const auto& [name, model] : impl.models) // what refers to it lets go of it, or refuses
-		for(const auto& [fieldName, field] : model.fields)
-			if(releaseReference(impl, {name, fieldName, field}, collection, id, author, where)) touched.insert(name);
+	impl.releaseReferences(collection, id, author, touched);
 	impl.deleteRow(collection, id);
 	impl.journal(author, "delete", collection, id, row->sequence, rowJson(*row), nullptr);
 	transaction.commit();

@@ -141,6 +141,62 @@ TEST_CASE("data: the journal undoes and redoes, one batch at a time") {
 	CHECK_FALSE(store.canRedo());
 }
 
+TEST_CASE("data: undo takes back only what this store wrote, and nothing another device changed since") {
+	Store store;
+	follow(store);
+	const std::string a = store.insert("notes", {{"title", "A"}}, "app").id;
+	store.take({{"notes", "x1", json{{"title", "theirs"}}}}, "app");
+	CHECK(store.undo()); // this store's last, not theirs
+	CHECK_FALSE(store.get("notes", a));
+	CHECK(store.get("notes", "x1"));
+	CHECK_FALSE(store.canUndo());
+	CHECK(store.redo());
+	CHECK(store.get("notes", a));
+
+	(void)store.update("notes", a, {{"title", "A2"}}, "app");
+	store.take({{"notes", a, json{{"title", "A2"}, {"stars", 3}}}}, "app");
+	CHECK(codeOf([&] { (void)store.undo(); }) == "changed"); // said once, and nothing is taken back
+	CHECK(fieldOf(store, "notes", a, "stars") == 3);
+	CHECK(codeOf([&] { (void)store.undo(); }) == "changed"); // the insert before it, of the same record
+	CHECK_FALSE(store.undo());
+	CHECK(store.size("notes") == 2);
+
+	// The same of records that come as they are elsewhere: one that differs, one that is gone, one that is the same
+	const std::string b = store.insert("notes", {{"title", "B"}}, "app").id;
+	const std::string c = store.insert("notes", {{"title", "C"}}, "app").id;
+	const auto placed = store.placed("notes", c);
+	CHECK(placed.has_value());
+	if(placed) store.replicate("notes", {*placed}, {b});
+	CHECK(store.undo());
+	CHECK_FALSE(store.get("notes", c));
+	CHECK(codeOf([&] { (void)store.undo(); }) == "changed");
+	CHECK_FALSE(store.get("notes", b));
+}
+
+TEST_CASE("data: what another device wrote comes in any order, all of it or none") {
+	Store store;
+	follow(store);
+	store.take(
+	    {{"notes", "n1", json{{"title", "child"}, {"folder", "a-new"}}}, {"folders", "a-new", json{{"name", "New"}}}},
+	    "app");
+	CHECK(fieldOf(store, "notes", "n1", "folder") == "a-new");
+	const auto before = store.changes();
+	CHECK(codeOf([&] {
+		      store.take(
+		          {{"folders", "b", json{{"name", "B"}}}, {"notes", "n2", json{{"title", "x"}, {"folder", "none"}}}},
+		          "app");
+	      }) == "reference");
+	CHECK(codeOf([&] { store.take({{"folders", "b", json{{"name", "Work"}}}}, "app"); }) == "unique");
+	CHECK(codeOf([&] { store.take({{"folders", "a-new", std::nullopt}}, "app"); }) == "reference");
+	CHECK(store.size("folders") == 3);
+	CHECK(store.changes() == before);
+	store.take({{"folders", "work", json{{"name", "Office"}}}, {"folders", "b", json{{"name", "Work"}}}}, "app");
+	CHECK(fieldOf(store, "folders", "b", "name") == "Work"); // one gave up the name the other takes
+	store.take({{"folders", "a-new", std::nullopt}, {"notes", "n1", std::nullopt}}, "app");
+	CHECK_FALSE(store.get("folders", "a-new"));
+	CHECK_FALSE(store.get("notes", "n1"));
+}
+
 TEST_CASE("data: queries filter, sort, page and count") {
 	Store store;
 	follow(store);

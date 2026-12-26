@@ -21,7 +21,8 @@ namespace affresco::data {
 class DataError : public DocumentError {
 public:
 	/// An error.
-	/// @param code "invalid", "notFound", "unique", "reference", "limit", "model", "migration", "denied" or "io".
+	/// @param code "invalid", "notFound", "unique", "reference", "limit", "model", "migration", "denied", "changed" (an undo of
+	/// what another device changed since) or "io".
 	/// @param message The message, with its place.
 	DataError(std::string code, const std::string& message) : DocumentError(message), code_(std::move(code)) {}
 	/// What kind of refusal it is.
