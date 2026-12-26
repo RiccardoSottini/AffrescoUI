@@ -201,13 +201,6 @@ void Window::act(const detail::Gesture& gesture) {
 	case detail::GestureKind::LongPress:
 		if(!touch.stopped) touchClick(gesture.position, MouseButton::Right);
 		return;
-	case detail::GestureKind::DragBegan:
-	case detail::GestureKind::Dragged:
-	case detail::GestureKind::DragEnded:
-	case detail::GestureKind::DragDropped:
-	case detail::GestureKind::HoldLifted:
-		actOnHeld(gesture);
-		return;
 	case detail::GestureKind::Pan:
 		static_cast<void>(touchScroll(gesture.moved));
 		return;
@@ -223,6 +216,9 @@ void Window::act(const detail::Gesture& gesture) {
 		return;
 	case detail::GestureKind::PinchEnded:
 		touch.pinched = nullptr;
+		return;
+	default:
+		actOnHeld(gesture);
 		return;
 	}
 }
