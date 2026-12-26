@@ -115,7 +115,7 @@ std::optional<PlaceChange> DeviceHome::State::ownAddition(const json& operation)
 std::string DeviceHome::State::conflictOf(const std::string& place) const {
 	const auto root = std::ranges::find_if(shared, [&](const std::string& other) { return isWithin(place, other); });
 	if(root == shared.end()) return {};
-	std::string conflict = conflictPlace(impl.repository.state(), place);
+	const std::string conflict = conflictPlace(impl.repository.state(), place);
 	return isWithin(conflict, *root) ? conflict : *root;
 }
 

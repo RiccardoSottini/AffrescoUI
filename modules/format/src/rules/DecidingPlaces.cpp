@@ -55,6 +55,17 @@ bool namesAction(std::string_view key) { return holdsSteps(key) || key == "comma
 /// The keys that say what runs, in data a component runs an action from: a menu's items, a palette's.
 constexpr auto actionKeys = std::to_array<std::string_view>({"run", "do", "command"});
 
+/// Where a quoted text ends.
+/// @param text The text around it.
+/// @param at Where it starts, at its quote.
+/// @return Its closing quote's place, or past the text's end.
+std::size_t closingQuote(std::string_view text, std::size_t at) {
+	const char quote = text[at];
+	for(++at; at < text.size() && text[at] != quote; ++at)
+		if(text[at] == '\\') ++at;
+	return at;
+}
+
 /// Where a part of a text ends: at a closing bracket of one it is in, or at a character outside those it opens.
 /// @param text The text.
 /// @param at Where the part starts.
@@ -66,8 +77,7 @@ std::size_t endOf(std::string_view text, std::size_t at, bool expression, std::s
 	for(; at < text.size(); ++at) {
 		const char c = text[at];
 		if(c == '"' || (expression && c == '\'')) {
-			for(++at; at < text.size() && text[at] != c; ++at)
-				if(text[at] == '\\') ++at;
+			at = closingQuote(text, at);
 		} else if(std::string_view("([{").contains(c)) {
 			++depth;
 		} else if(std::string_view(")]}").contains(c)) {
@@ -236,7 +246,7 @@ void addUses(const json& document, const services::Services* services, std::vect
 	}
 }
 
-/// The names after `computed.` in a text.
+/// The computed values a text names.
 /// @param text The text.
 /// @return They.
 std::vector<std::string> computedIn(std::string_view text) {
@@ -283,6 +293,20 @@ void collectRunning(const json& value, const std::set<std::string, std::less<>>&
 	for(const json& inside : value) collectRunning(inside, names, found);
 }
 
+/// The place written after "state" in a text, as ".board.cards".
+/// @param text The text.
+/// @param at Where "state" ends.
+/// @return The place, "" for the whole state.
+std::string placeAfter(std::string_view text, std::size_t at) {
+	std::string place;
+	while(at + 1 < text.size() && text[at] == '.' && inName(text[at + 1])) {
+		const std::size_t start = ++at;
+		while(at < text.size() && inName(text[at])) ++at;
+		appendKey(place, text.substr(start, at - start));
+	}
+	return place;
+}
+
 /// Leaves out the places inside another.
 /// @param places The places.
 /// @return The others, sorted.
@@ -302,18 +326,13 @@ std::vector<std::string> statePlacesIn(std::string_view text) {
 	std::vector<std::string> places;
 	for(std::size_t at = text.find(word); at != std::string_view::npos; at = text.find(word, at + word.size())) {
 		const char before = at > 0 ? text[at - 1] : ' ';
-		std::size_t end = at + word.size();
+		const std::size_t end = at + word.size();
 		const char after = end < text.size() ? text[end] : ' ';
 		// "mystate", "event.state", "states", ":state", "app-state", and a key: "state"
 		if(inName(before) || inName(after) || std::string_view(".:-").contains(before) || after == '-' ||
 		   (before == '"' && after == '"'))
 			continue;
-		std::string place;
-		while(end + 1 < text.size() && text[end] == '.' && inName(text[end + 1])) {
-			const std::size_t start = ++end;
-			while(end < text.size() && inName(text[end])) ++end;
-			appendKey(place, text.substr(start, end - start));
-		}
+		std::string place = placeAfter(text, end);
 		if(std::ranges::find(places, place) == places.end()) places.push_back(std::move(place));
 	}
 	return places;

@@ -326,7 +326,7 @@ private:
 	/// A device's id at the home.
 	/// @param device The device.
 	/// @return It.
-	[[nodiscard]] std::string idOf(const Device& device) const { return &device == &phone ? "phone" : "tablet"; }
+	[[nodiscard]] const char* idOf(const Device& device) const { return &device == &phone ? "phone" : "tablet"; }
 
 	/// The person of a screen does something.
 	/// @param at The home or a device.
