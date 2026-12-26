@@ -57,6 +57,13 @@ public:
 	/// values worked out, purely.
 	/// @throws DocumentError If it can't be loaded: the version is refused.
 	void load();
+	/// Loads the document's program again, whole: who wrote its definitions is told anew.
+	/// @throws DocumentError As load().
+	void reload() {
+		program_.reset();
+		loaded_ = nullptr;
+		load();
+	}
 	/// Changes the program now into a later version of it in place (lisp::Program::redefine()): the definitions
 	/// that changed are defined again, with the authors given, those that went are taken away, and those that use
 	/// either are defined again, their values worked out again. load() goes through it; an editor's "evaluate one

@@ -21,6 +21,7 @@ Target: `affrescoui::format` (uses `core`, `render` and nlohmann/json).
 | `Runtime.hpp` | `Runtime`: `registerType`, `createWindow` and `build`, `instantiate`, `onAction`, `onCall`, `onAsyncCall`, `setExecutor`, `setServices`, `setNetwork`, `setIdentity`, `setModel`, `runAction`, `setHandlersSuspended`, `catalog`, `find`, `color`, `resolveColor`, `font`; images: `setImage`, `allowImageDirectory`, `waitForImages`; audio: `setAudio`, `audio`, `setAudioSource`, `allowAudioDirectory`; the signals `onEvent`, `onError`, `onSend`, `onConnect`, `onUpdated`; for the inspector, `inspect` (a panel's node, bindings as written and handlers, never a value) and `lastUpdate` (`UpdateStatistics`); for pointing at a node, `picks` (the records the person made with `pick` and hasn't sent), `keepPick` (a record of a part the host chose), `sketch` and `sketchFor` (a drawing's record, with its ink, by its id or for a proposal that answers it), `source` (where a node is written: a program's definition, or a JSON node) and `setFileOf` (the file holding a JSON entry, a `FileOf`); for an editor connected to the app, `console` (a `ProgramConsole`, below); for lenses, `collections`, `collectionAt` (the collection a panel shows or holds) and `shapeOf` (by address), computed when asked, `shapes` (the roles, for an application's own), and the person's lenses: `setLens`, `lenses`, `lensesJson`, `restoreLenses`, the signal `onLensesChanged`, and `setLensesDrawn` (left out while a picture for agents is drawn) |
 | `Shapes.hpp` | What a collection holds (SCREEN_FORMAT.md, "Shapes"): `Shape` (kind, fields, roles, group, identity, record, address), `ShapeField`, `ShapeGroup`, `Collection` (a shape, its items now, its panel), `LensChoice`; `shapeRoles`, `isShapeRole`, `shapeProblem` (the `shape` key's checks); `Shapes`, the role registry (`registerRole`, `roleNames`, `matcherOf`) |
 | `Portals.hpp` | A part cut out into a window of its own, live (SCREEN_FORMAT.md, "Portals"): `PortalSpec` (the part's `address`, the `item` identity of its row, its `frame` size), `PortalInfo` (`id`, `spec`, `gone`) and `PortalId`, and `PortalPart` (the part a cut at a panel takes), as `Runtime::openPortal`, `closePortal`, `portals`, `portalPartAt` and the signals `onPortalRequested` and `onPortalCloseRequested` take and give them |
+| `Devices.hpp` | Which state places every device an app is open on shares (SCREEN_FORMAT.md, the `devices` section): `sharedPlaces`, and `devicePlacesProblem`, which the rules use |
 | `Usage.hpp` | `Usage` (`Runtime::usage`): usage summaries, off by default: `setEnabled` with the person's `giveConsent`, `ran`, `visited`, `summary`, `clear`; only ids, counts and times, bounded |
 | `Locale.hpp` | `systemLocale()`: the locale the computer's user chose, for `Runtime::setLocale` |
 | `Features.hpp` | `Features` (RFC 0004): the publishers the host trusts (`trustPublisher`), its signed catalogues (`addCatalog`), what they offer (`catalog`), and the revisions that install and upgrade a feature (`installRevision`, `upgradeRevision`) |
@@ -116,6 +117,16 @@ part of a node's look, so states and bindings set them like `color` (`Properties
 `format::namedSprings()` lists. The checker (`CheckerStyling.cpp`) reports values out of range, unknown keys and
 springs, and text under 4.5:1 on a translucent part with a backdrop. `window.reducedTransparency` reads the platform's
 setting. A document that uses none of them costs nothing: nothing is set and nothing is allocated.
+
+## A mirror of an app on another device
+
+`format::Mirror` (`src/runtime/Mirror.hpp`, off by default) makes a runtime the mirror of an app whose home is elsewhere
+(`modules/screen/README.md`, "One app on several devices"). It answers one question, `person()`: does what runs now
+follow from this device's person? Work kept for later (`after`, `debounce`, `animate`, a call's callbacks) keeps the
+answer it had when it was scheduled (`KeptAuthority::person`). Its host is told which shared places each event wrote and
+who caused it, before an update reads the state. The app's own record writes, requests and revisions are skipped, as the
+home makes them, and a step that reaches the computer is refused with `notAllowed`. `sharedPlaces()`
+(`format/Devices.hpp`) says which state places are shared.
 
 ## Morph keys and causes
 

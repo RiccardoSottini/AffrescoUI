@@ -299,6 +299,7 @@ void Reconciler::update(bool full, std::string_view reason) {
 	Window* window = engine_.window;
 	if(!window) return;
 	reconcileQueued_ = false;
+	const Mirror::UpdateScope mirrored(engine_.mirror); // first: it puts back what isn't this device's to write
 	const auto start = std::chrono::steady_clock::now();
 	statistics_ = {.updates = statistics_.updates,
 	               .milliseconds = statistics_.milliseconds,

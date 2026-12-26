@@ -5,6 +5,7 @@
 /// feature or nobody; and AuthorityScope, which sets who the steps now running come from (SECURITY.md, "The Lisp
 /// language"). Programs.hpp includes it.
 
+#include "Mirror.hpp"
 #include "StepAuthority.hpp"
 
 #include "affresco/core/Json.hpp"
@@ -90,7 +91,7 @@ void creditFeatures(const json& source, const json& section, json& authors);
 /// Who the steps now running come from, for a piece of work that runs after them to keep (a timer, a call's
 /// callbacks, a sound's actions): restored around it with an AuthorityScope, running later lends it nothing.
 /// @param engine The runtime.
-/// @return A copy of the authority now, or std::nullopt for the screen's own steps.
+/// @return A copy of the authority now, and whether the work follows from the person.
 [[nodiscard]] KeptAuthority keptAuthority(const Engine& engine);
 
 /// Sets who the steps now running come from, as long as it lives. Work a peer's run scheduled is judged by
@@ -105,7 +106,7 @@ public:
 	/// Sets what a piece of later work kept (keptAuthority()).
 	/// @param engine The runtime.
 	/// @param kept What it kept; outlives the scope.
-	AuthorityScope(Engine& engine, const KeptAuthority& kept) : AuthorityScope(engine, kept ? &*kept : nullptr) {}
+	AuthorityScope(Engine& engine, const KeptAuthority& kept);
 	/// Puts back what it was.
 	~AuthorityScope();
 	AuthorityScope(const AuthorityScope&) = delete;
@@ -118,6 +119,7 @@ private:
 	const StepAuthority* outer_;                    ///< What it was.
 	std::shared_ptr<const StepAuthority::Run> run_; ///< The run whose scheduled work is judged here, or null.
 	json before_;                                   ///< The state when that work began.
+	std::optional<Mirror::CauseScope> cause_;       ///< Whether later work follows from the person.
 };
 
 } // namespace affresco::format

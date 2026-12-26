@@ -84,22 +84,24 @@ void Scheduler::animate(const json::json_pointer& pointer, double from, const js
 	const std::string key = pointer.to_string();
 	if(const auto it = animations_.find(key); it != animations_.end()) engine_.window->cancelTimer(it->second);
 	// NOLINTNEXTLINE(bugprone-exception-escape): only copying the captures can throw, if memory runs out
-	animations_[key] = repeating(frameMs, [this, pointer, key, from, to, ms, easing = std::move(easing),
-	                                       where = std::move(where), start = engine_.now()](const Rearm& rearm) {
-		const double progress = std::min((engine_.now() - start) * 1000.0 / ms, 1.0);
-		try {
-			statePlace(engine_.versions.state(), pointer, where) =
-			    progress >= 1.0 ? to : json(from + (to.get<double>() - from) * ease(easing, progress));
-		} catch(const DocumentError& error) { // not thrown out of the timer, into the event loop
-			animations_.erase(key);
-			engine_.report(error.what());
-			return;
-		}
-		engine_.document.markStateChanged(pointer);
-		engine_.reconciler.requestStateUpdate();
-		if(progress < 1.0) animations_[key] = rearm(frameMs);
-		else animations_.erase(key);
-	});
+	animations_[key] =
+	    repeating(frameMs, [this, pointer, key, from, to, ms, easing = std::move(easing), where = std::move(where),
+		                    start = engine_.now(), person = engine_.mirror.person()](const Rearm& rearm) {
+		    const Mirror::CauseScope cause(engine_.mirror, person);
+		    const double progress = std::min((engine_.now() - start) * 1000.0 / ms, 1.0);
+		    try {
+			    statePlace(engine_.versions.state(), pointer, where) =
+			        progress >= 1.0 ? to : json(from + (to.get<double>() - from) * ease(easing, progress));
+		    } catch(const DocumentError& error) { // not thrown out of the timer, into the event loop
+			    animations_.erase(key);
+			    engine_.report(error.what());
+			    return;
+		    }
+		    engine_.document.markStateChanged(pointer);
+		    engine_.reconciler.requestStateUpdate();
+		    if(progress < 1.0) animations_[key] = rearm(frameMs);
+		    else animations_.erase(key);
+	    });
 }
 
 void Scheduler::every(Panel& panel, Record& record, double everyMs) {

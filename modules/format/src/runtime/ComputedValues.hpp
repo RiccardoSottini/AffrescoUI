@@ -69,6 +69,10 @@ public:
 	/// until the evaluation reading it has ended.
 	/// @throws DocumentError As computed().
 	[[nodiscard]] const json& value(std::string_view name);
+	/// What a computed value's last evaluation read.
+	/// @param place Its place, "/~c/<name>" or a place inside it.
+	/// @return The reads, valid until it is evaluated again; nullptr if it hasn't been.
+	[[nodiscard]] const ReadSet* readsAt(std::string_view place) const;
 	/// A place outside the state that values may read changed (a collection of records, a query's results):
 	/// the values that read it, and those that read them, are stale.
 	/// @param place The place ("/~d/<collection>"...).

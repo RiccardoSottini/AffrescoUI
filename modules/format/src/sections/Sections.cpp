@@ -157,6 +157,7 @@ void registerBuiltInSections(SectionRegistry& registry) {
 	registry.add(servicesSection());
 	registry.add(connectionsSection());
 	registry.add(persistSection());
+	registry.add(devicesSection());                         // what the app's devices share (Devices.hpp)
 	registry.add({.name = "include", .inDocument = false}); // merged when the file is read (Screen)
 	registry.add(permissionsSection());
 	registry.add(imagesSection());

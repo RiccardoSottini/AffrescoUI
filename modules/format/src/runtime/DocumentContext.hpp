@@ -110,6 +110,7 @@ public:
 	/// Records that the state changed in a way no place describes: computed values are stale and every value
 	/// is evaluated again at the next update.
 	void markStateChanged() noexcept {
+		noteWrite({});
 		requestUpdate();
 		++stateVersion_;
 		values_.everythingChanged();
@@ -119,6 +120,7 @@ public:
 	/// @param pointer The place.
 	void markStateChanged(const json::json_pointer& pointer) {
 		const std::string place = pointer.to_string();
+		noteWrite(place);
 		changes_.add(place);
 		++stateVersion_;
 		values_.placeMarked(place);
@@ -132,6 +134,7 @@ public:
 	void markListChanged(const json::json_pointer& pointer, ListChange::Kind kind, std::size_t index,
 	                     std::size_t count = 1) {
 		std::string place = pointer.to_string();
+		noteWrite(place);
 		changes_.add(place);
 		++stateVersion_;
 		values_.placeMarked(place);
@@ -318,6 +321,9 @@ public:
 	/// Sets the locale the host found on the computer (systemLocale()), used where "strings" names none.
 	/// @param tag "fr-CA"; "" for none.
 	void setHostLocale(std::string tag) { hostLocale_ = std::move(tag); }
+	/// The locale the host found.
+	/// @return Its tag; "" if it gave none.
+	[[nodiscard]] const std::string& hostLocale() const noexcept { return hostLocale_; }
 	/// The document's translations and the locale chosen.
 	[[nodiscard]] const Strings& strings() const noexcept { return strings_; }
 	/// Counts what changes how the same values look: the theme, the colours, the fonts, the node types. A panel
@@ -371,6 +377,10 @@ public:
 	bool back();
 
 private:
+	/// Tells the mirror a place of the state was written (Mirror::wrote()).
+	/// @param place The place, "" for any.
+	void noteWrite(std::string_view place) noexcept;
+
 	/// A named colour, with variants per theme.
 	using NamedColor = Themed<Color>;
 
