@@ -272,6 +272,7 @@ void DeviceConnection::readRecords() {
 bool DeviceConnection::handleFrame(FrameEvent& event) {
 	switch(event.kind) {
 	case FrameEvent::Kind::Message: {
+		if(!opener_) return false; // no link was made yet
 		const auto record = opener_->open(event.data);
 		if(!record)
 			return endLink(static_cast<std::uint16_t>(CloseCode::Protocol), "a message was altered or out of order");
@@ -408,6 +409,7 @@ bool DeviceConnection::write(Outgoing& outgoing) {
 }
 
 bool DeviceConnection::sendRecord(RecordKind kind, std::string_view data) {
+	if(!sealer_) return false; // no link was made yet
 	return connection_->send(encodeFrame(Opcode::Binary, sealer_->seal(kind, data)), writeTimeout);
 }
 

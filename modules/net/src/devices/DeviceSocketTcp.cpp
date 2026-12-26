@@ -183,7 +183,6 @@ private:
 		case FrameEvent::Kind::Pong:
 			return std::nullopt;
 		case FrameEvent::Kind::Close:
-			return event.code;
 		case FrameEvent::Kind::Error:
 			return event.code;
 		}

@@ -66,7 +66,7 @@ private:
 	/// @param data What it carries.
 	/// @return Whether it was sent.
 	bool sendRecord(device::RecordKind kind, std::string_view data = {}) {
-		if(socket_->send(sealer_->seal(kind, data))) return true;
+		if(sealer_ && socket_->send(sealer_->seal(kind, data))) return true;
 		socket_->close();
 		return false;
 	}
@@ -86,6 +86,7 @@ private:
 	/// Answers the server's Challenge, and starts the link.
 	/// @param challenge The message.
 	void finishOpening(std::string_view challenge) {
+		if(!opening_) return; // it failed already
 		device::LinkKeys keys;
 		const auto proof = opening_->answer(challenge, keys);
 		opening_.reset();

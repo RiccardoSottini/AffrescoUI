@@ -19,7 +19,8 @@ namespace {
 std::optional<std::array<std::uint8_t, 4>> parseIpv4(std::string_view text) noexcept {
 	std::array<std::uint8_t, 4> bytes{};
 	for(std::size_t i = 0; i < bytes.size(); ++i) {
-		const std::string_view digits = i < 3 ? text.substr(0, std::min(text.find('.'), text.size())) : text;
+		std::string_view digits = text;
+		if(i < 3) digits.remove_suffix(text.size() - std::min(text.find('.'), text.size()));
 		if(digits.empty() || digits.size() > 3 || (digits.size() > 1 && digits.front() == '0')) return std::nullopt;
 		unsigned value = 0;
 		for(const char c : digits) {

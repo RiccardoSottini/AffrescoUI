@@ -286,7 +286,8 @@ MessageParts::Added MessageParts::add(const Record& record) {
 std::string MessageParts::take() noexcept { return std::exchange(message_, {}); }
 
 std::string_view nextPart(std::string_view& rest, RecordKind& kind) noexcept {
-	const std::string_view part = rest.substr(0, maxRecordBytes);
+	std::string_view part = rest;
+	part.remove_suffix(rest.size() - std::min(rest.size(), maxRecordBytes));
 	rest.remove_prefix(part.size());
 	kind = rest.empty() ? RecordKind::Last : RecordKind::Part;
 	return part;

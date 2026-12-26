@@ -160,7 +160,7 @@ public:
 	/// @return A connection, or nullptr after wake() or close(), or when one went away before it was accepted.
 	[[nodiscard]] std::unique_ptr<Connection> accept();
 	/// Makes accept() return, now or at its next call.
-	void wake() noexcept;
+	void wake() const noexcept;
 	/// Ends accept(), now and at every later call.
 	void close() noexcept;
 	/// Whether close() was called.

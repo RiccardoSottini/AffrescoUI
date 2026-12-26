@@ -33,7 +33,7 @@ constexpr std::chrono::minutes fileTimeout{5};
 /// The Content-Type of a file a page is made of.
 /// @param name The file's name.
 /// @return It, or empty for a file that isn't given out.
-std::string_view typeOf(std::string_view name) noexcept {
+std::string_view typeOf(std::string_view name) {
 	static constexpr std::array<std::pair<std::string_view, std::string_view>, 13> types{{
 	    {".js", "text/javascript; charset=utf-8"},
 	    {".mjs", "text/javascript; charset=utf-8"},
@@ -49,12 +49,14 @@ std::string_view typeOf(std::string_view name) noexcept {
 	    {".ttf", "font/ttf"},
 	    {".webmanifest", "application/manifest+json"},
 	}};
-	if(name == pagePath.substr(1)) return "text/html; charset=utf-8"; // no other page
+	static constexpr std::string_view page = pagePath.substr(1);
+	if(name == page) return "text/html; charset=utf-8"; // no other page
 	const auto dot = name.rfind('.');
 	if(dot == std::string_view::npos) return {};
-	const auto found =
-	    std::ranges::find(types, name.substr(dot), &std::pair<std::string_view, std::string_view>::first);
-	return found == types.end() ? std::string_view{} : found->second;
+	name.remove_prefix(dot);
+	for(const auto& [extension, type] : types)
+		if(name == extension) return type;
+	return {};
 }
 
 /// Whether a file's name can be a request's path as it is: letters, digits, dashes, underscores and dots, not hidden.

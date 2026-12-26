@@ -297,8 +297,8 @@ TEST_CASE("device link: an opening fails if either end has another secret, or a 
 		LinkKeys keys;
 		CHECK_FALSE(device.answer(server.challenge(), keys));
 	}
-	DeviceOpening first(right, Fresh::random());
-	const std::string hello = first.hello();
+	const DeviceOpening first(right, Fresh::random());
+	const std::string& hello = first.hello();
 	const auto fails = [&](std::size_t at, bool inHello) {
 		DeviceOpening device(right, Fresh::random());
 		std::string sent = device.hello();
@@ -600,14 +600,14 @@ TEST_CASE("device link: only so many devices are connected at once, and a refuse
 	CHECK(server.server->codeLive()); // it wasn't used up
 	first.reset();
 	REQUIRE(server.executor.runUntil([&] { return server.seen[0]->closed; }));
-	Device third(server, url);
+	const Device third(server, url);
 	CHECK(server.executor.runUntil([&] { return server.seen.size() == 2; }));
 }
 
 TEST_CASE("device link: a device that goes silent is closed, one that answers stays") {
 	Server server(with(&DeviceServerOptions::heartbeat, 100ms));
 	const RawLink silent(server);
-	Device live(server, server.server->newCode());
+	const Device live(server, server.server->newCode());
 	REQUIRE(server.executor.runUntil([&] { return server.seen.size() == 2 && server.seen[0]->closed; }));
 	server.executor.runFor(500ms);
 	CHECK_FALSE(server.seen[1]->closed);
@@ -727,7 +727,7 @@ TEST_CASE("device link: a compressed copy goes to a browser that takes it, and a
 }
 
 TEST_CASE("device link: nothing but the page's files is given out") {
-	SiteFolder site;
+	const SiteFolder site;
 	std::error_code linked;
 	std::filesystem::create_symlink(site.folder.path() / "secret.js", site.root() / "out.js", linked);
 	std::error_code within;
@@ -765,7 +765,8 @@ TEST_CASE("device link: a request must name this server, and be one") {
 	CHECK(ask("GET /device.html HTTP/1.1\r\nHost: evil.example:80\r\n\r\n") == "HTTP/1.1 403");
 	CHECK(ask("GET /device.html HTTP/1.1\r\nHost: localhost\r\n\r\n") == "HTTP/1.1 403");
 	CHECK(ask("GET /device.html HTTP/1.1\r\n\r\n") == "HTTP/1.1 400");
-	CHECK(ask("GET /device.html HTTP/1.1\r\n" + host + host + "\r\n") == "HTTP/1.1 400");
+	const std::string twice = "GET /device.html HTTP/1.1\r\n" + host;
+	CHECK(ask(twice + host + "\r\n") == "HTTP/1.1 400");
 	CHECK(ask("GET /device.html HTTP/1.0\r\n" + host + "\r\n") == "HTTP/1.1 400");
 	CHECK(ask("POST /device.html HTTP/1.1\r\n" + host + "\r\n") == "HTTP/1.1 405");
 	CHECK(ask("nonsense\r\n\r\n") == "HTTP/1.1 400");

@@ -85,7 +85,7 @@ void DeviceKeys::failed(const Hello& hello) {
 bool DeviceKeys::hasRoom(const Device* device) const {
 	if(device && device->connections > 0) return true; // it takes the place it has
 	const auto connected = std::ranges::count_if(devices_, [](const Device& known) { return known.connections > 0; });
-	return static_cast<std::size_t>(connected) < maxConnected_;
+	return std::cmp_less(connected, maxConnected_);
 }
 
 DeviceKeys::Device& DeviceKeys::addDevice(std::string_view name) {
@@ -131,8 +131,11 @@ DeviceKeys::Take DeviceKeys::take(const Hello& hello, std::string_view name) {
 
 void DeviceKeys::ticketKept(std::string_view id) {
 	const std::scoped_lock lock(mutex_);
-	for(Device& device : devices_)
-		if(device.info.id == id && device.next) device.current = *std::exchange(device.next, std::nullopt);
+	for(Device& device : devices_) {
+		if(device.info.id != id || !device.next) continue;
+		device.current = *device.next;
+		device.next.reset();
+	}
 }
 
 void DeviceKeys::release(std::string_view id) {

@@ -50,9 +50,19 @@ const device::Credential& unknownCredential() {
 	return kept;
 }
 
-/// The device's and the server's random numbers of these runs.
-const device::Fresh deviceFresh{.nonce = secretOf(2), .ephemeral = secretOf(3)};
-const device::Fresh serverFresh{.nonce = secretOf(4), .ephemeral = secretOf(5)}; ///< See deviceFresh.
+/// The device's random numbers of these runs.
+/// @return They.
+const device::Fresh& deviceFresh() {
+	static const device::Fresh kept{.nonce = secretOf(2), .ephemeral = secretOf(3)};
+	return kept;
+}
+
+/// The server's random numbers of these runs.
+/// @return They.
+const device::Fresh& serverFresh() {
+	static const device::Fresh kept{.nonce = secretOf(4), .ephemeral = secretOf(5)};
+	return kept;
+}
 
 /// Reads a connection's first bytes as a request.
 /// @param bytes The bytes.
@@ -74,14 +84,14 @@ void checkRequest(std::string_view bytes) {
 /// @param bytes The bytes.
 void checkStranger(std::string_view bytes) {
 	if(device::parseHello(bytes)) {
-		device::ServerOpening server(unknownCredential(), bytes, serverFresh);
+		device::ServerOpening server(unknownCredential(), bytes, serverFresh());
 		if(server.finish(bytes)) affresco::fuzz::broken("a stranger's proof is refused");
 	}
-	device::DeviceOpening own(unknownCredential(), deviceFresh);
+	device::DeviceOpening own(unknownCredential(), deviceFresh());
 	device::LinkKeys keys;
 	if(own.answer(bytes, keys)) affresco::fuzz::broken("a stranger's challenge is refused");
-	device::ServerOpening server(unknownCredential(), device::DeviceOpening(unknownCredential(), deviceFresh).hello(),
-	                             serverFresh);
+	device::ServerOpening server(unknownCredential(), device::DeviceOpening(unknownCredential(), deviceFresh()).hello(),
+	                             serverFresh());
 	if(server.finish(bytes)) affresco::fuzz::broken("a stranger's proof is refused");
 }
 
@@ -104,10 +114,10 @@ void checkAltered(std::string_view bytes) {
 	if(bytes.empty()) return;
 	const int which = static_cast<std::uint8_t>(bytes[0]) % 3;
 	const std::string_view change = bytes.substr(1);
-	device::DeviceOpening own(credential(), deviceFresh);
+	device::DeviceOpening own(credential(), deviceFresh());
 	std::string hello = own.hello();
 	bool changed = which == 0 && alter(hello, change);
-	device::ServerOpening server(credential(), hello, serverFresh);
+	device::ServerOpening server(credential(), hello, serverFresh());
 	std::string challenge = server.challenge();
 	changed = (which == 1 && alter(challenge, change)) || changed;
 	device::LinkKeys keys;

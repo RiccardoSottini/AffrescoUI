@@ -542,7 +542,7 @@ std::unique_ptr<Connection> Listeners::take(const Listener& socket) {
 	return std::make_unique<Connection>(handleOf(accepted), addressText(address));
 }
 
-void Listeners::wake() noexcept {
+void Listeners::wake() const noexcept {
 	const char byte = 1;
 	static_cast<void>(::send(nativeOf(waker_), &byte, 1, 0));
 }
