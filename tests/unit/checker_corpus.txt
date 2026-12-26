@@ -7915,6 +7915,7 @@ check: computed.columns[1]: 'data.lane1' doesn't exist (data has none)
 check: computed.columns[2]: 'data.lane2' doesn't exist (data has none)
 check: computed.columns[3]: 'data.lane3' doesn't exist (data has none)
 check: computed.matches: 'state.projectOf' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: computed.nextNumber: 'data.newest' doesn't exist (data has none)
 check: computed.palette: unknown key 'table.card': no locale of "strings" has it
 check: computed.tableColumns[0]: unknown key 'table.id': no locale of "strings" has it
 check: computed.tableColumns[1]: unknown key 'table.priority': no locale of "strings" has it
@@ -7936,18 +7937,18 @@ check: keys.j[0].do: unknown action 'nextNotification' (defined: insertCard, add
 check: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 check: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 check: keys.k[0].do: unknown action 'previousNotification'
-check: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: keys.k[0].when: 'state.page' doesn't exist
 check: keys.k[1].when: 'state.page' doesn't exist
 check: keys.mod+enter: unknown action 'openIssue'
 check: keys.p.when: 'state.page' doesn't exist
 check: keys.s.when: 'state.page' doesn't exist
 check: keys.slash.do: unknown action 'focusSearch'
 check: root.children[0].children[3].children[0].children[0].text: unknown key 'members.title': no locale of "strings" has it
-check: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
-check: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+check: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
+check: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 check: root.children[0].children[3].label: unknown key 'members.label': no locale of "strings" has it
 check: root.children[0].children[3].label: unknown key 'presence.here': no locale of "strings" has it
-check: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+check: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 check: root.children[0].children[3].tooltip: unknown key 'presence.here': no locale of "strings" has it
 check: root.children[10].with.actions[0]: unknown key 'toast.undo': no locale of "strings" has it
 check: root.children[10].with.closeLabel: unknown key 'toast.close': no locale of "strings" has it
@@ -8136,6 +8137,7 @@ rules: computed.columns[1]: 'data.lane1' doesn't exist (data has none)
 rules: computed.columns[2]: 'data.lane2' doesn't exist (data has none)
 rules: computed.columns[3]: 'data.lane3' doesn't exist (data has none)
 rules: computed.matches: 'state.projectOf' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: computed.nextNumber: 'data.newest' doesn't exist (data has none)
 rules: computed.palette: unknown key 'table.card': no locale of "strings" has it
 rules: computed.tableColumns[0]: unknown key 'table.id': no locale of "strings" has it
 rules: computed.tableColumns[1]: unknown key 'table.priority': no locale of "strings" has it
@@ -8157,18 +8159,18 @@ rules: keys.j[0].do: unknown action 'nextNotification' (defined: insertCard, add
 rules: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 rules: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 rules: keys.k[0].do: unknown action 'previousNotification'
-rules: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: keys.k[0].when: 'state.page' doesn't exist
 rules: keys.k[1].when: 'state.page' doesn't exist
 rules: keys.mod+enter: unknown action 'openIssue'
 rules: keys.p.when: 'state.page' doesn't exist
 rules: keys.s.when: 'state.page' doesn't exist
 rules: keys.slash.do: unknown action 'focusSearch'
 rules: root.children[0].children[3].children[0].children[0].text: unknown key 'members.title': no locale of "strings" has it
-rules: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
-rules: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+rules: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
+rules: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 rules: root.children[0].children[3].label: unknown key 'members.label': no locale of "strings" has it
 rules: root.children[0].children[3].label: unknown key 'presence.here': no locale of "strings" has it
-rules: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+rules: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 rules: root.children[0].children[3].tooltip: unknown key 'presence.here': no locale of "strings" has it
 rules: root.children[10].with.actions[0]: unknown key 'toast.undo': no locale of "strings" has it
 rules: root.children[10].with.closeLabel: unknown key 'toast.close': no locale of "strings" has it
@@ -8358,6 +8360,7 @@ check: computed.columns[1]: 'data.lane1' doesn't exist (data has none)
 check: computed.columns[2]: 'data.lane2' doesn't exist (data has none)
 check: computed.columns[3]: 'data.lane3' doesn't exist (data has none)
 check: computed.matches: 'state.projectOf' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: computed.nextNumber: 'data.newest' doesn't exist (data has none)
 check: computed.palette: unknown key 'table.card': no locale of "strings" has it
 check: computed.tableColumns[0]: unknown key 'table.id': no locale of "strings" has it
 check: computed.tableColumns[1]: unknown key 'table.priority': no locale of "strings" has it
@@ -8377,7 +8380,7 @@ check: keys.f.when: 'state.page' doesn't exist (state has theme, board, boardId,
 check: keys.i.when: 'state.page' doesn't exist
 check: keys.j[0].do: unknown action 'nextNotification' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, unselect, leaveLostCard, openCardMenu, openColumnMenu, ...)
 check: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
-check: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: keys.j[1].when: 'state.page' doesn't exist
 check: keys.k[0].do: unknown action 'previousNotification'
 check: keys.k[0].when: 'state.page' doesn't exist
 check: keys.k[1].when: 'state.page' doesn't exist
@@ -8386,11 +8389,11 @@ check: keys.p.when: 'state.page' doesn't exist
 check: keys.s.when: 'state.page' doesn't exist
 check: keys.slash.do: unknown action 'focusSearch'
 check: root.children[0].children[3].children[0].children[0].text: unknown key 'members.title': no locale of "strings" has it
-check: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
-check: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+check: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
+check: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 check: root.children[0].children[3].label: unknown key 'members.label': no locale of "strings" has it
 check: root.children[0].children[3].label: unknown key 'presence.here': no locale of "strings" has it
-check: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+check: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 check: root.children[0].children[3].tooltip: unknown key 'presence.here': no locale of "strings" has it
 check: root.children[10].with.actions[0]: unknown key 'toast.undo': no locale of "strings" has it
 check: root.children[10].with.closeLabel: unknown key 'toast.close': no locale of "strings" has it
@@ -8580,6 +8583,7 @@ rules: computed.columns[1]: 'data.lane1' doesn't exist (data has none)
 rules: computed.columns[2]: 'data.lane2' doesn't exist (data has none)
 rules: computed.columns[3]: 'data.lane3' doesn't exist (data has none)
 rules: computed.matches: 'state.projectOf' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: computed.nextNumber: 'data.newest' doesn't exist (data has none)
 rules: computed.palette: unknown key 'table.card': no locale of "strings" has it
 rules: computed.tableColumns[0]: unknown key 'table.id': no locale of "strings" has it
 rules: computed.tableColumns[1]: unknown key 'table.priority': no locale of "strings" has it
@@ -8599,7 +8603,7 @@ rules: keys.f.when: 'state.page' doesn't exist (state has theme, board, boardId,
 rules: keys.i.when: 'state.page' doesn't exist
 rules: keys.j[0].do: unknown action 'nextNotification' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, unselect, leaveLostCard, openCardMenu, openColumnMenu, ...)
 rules: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
-rules: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: keys.j[1].when: 'state.page' doesn't exist
 rules: keys.k[0].do: unknown action 'previousNotification'
 rules: keys.k[0].when: 'state.page' doesn't exist
 rules: keys.k[1].when: 'state.page' doesn't exist
@@ -8608,11 +8612,11 @@ rules: keys.p.when: 'state.page' doesn't exist
 rules: keys.s.when: 'state.page' doesn't exist
 rules: keys.slash.do: unknown action 'focusSearch'
 rules: root.children[0].children[3].children[0].children[0].text: unknown key 'members.title': no locale of "strings" has it
-rules: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
-rules: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+rules: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
+rules: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 rules: root.children[0].children[3].label: unknown key 'members.label': no locale of "strings" has it
 rules: root.children[0].children[3].label: unknown key 'presence.here': no locale of "strings" has it
-rules: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+rules: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 rules: root.children[0].children[3].tooltip: unknown key 'presence.here': no locale of "strings" has it
 rules: root.children[10].with.actions[0]: unknown key 'toast.undo': no locale of "strings" has it
 rules: root.children[10].with.closeLabel: unknown key 'toast.close': no locale of "strings" has it
@@ -8803,6 +8807,7 @@ check: computed.columns[1]: 'data.lane1' doesn't exist (data has none)
 check: computed.columns[2]: 'data.lane2' doesn't exist (data has none)
 check: computed.columns[3]: 'data.lane3' doesn't exist (data has none)
 check: computed.matches: 'state.projectOf' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: computed.nextNumber: 'data.newest' doesn't exist (data has none)
 check: computed.palette: unknown key 'table.card': no locale of "strings" has it
 check: computed.tableColumns[0]: unknown key 'table.id': no locale of "strings" has it
 check: computed.tableColumns[1]: unknown key 'table.priority': no locale of "strings" has it
@@ -8820,7 +8825,7 @@ check: keys.escape[1].when: 'state.projectOpen' doesn't exist
 check: keys.escape[2].do: unknown action 'clearMarks'
 check: keys.f.when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 check: keys.i.when: 'state.page' doesn't exist
-check: keys.j[0].do: unknown action 'nextNotification' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, unselect, leaveLostCard, openCardMenu, openColumnMenu, ...)
+check: keys.j[0].do: unknown action 'nextNotification'
 check: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 check: keys.j[1].when: 'state.page' doesn't exist
 check: keys.k[0].do: unknown action 'previousNotification'
@@ -8831,11 +8836,11 @@ check: keys.p.when: 'state.page' doesn't exist
 check: keys.s.when: 'state.page' doesn't exist
 check: keys.slash.do: unknown action 'focusSearch'
 check: root.children[0].children[3].children[0].children[0].text: unknown key 'members.title': no locale of "strings" has it
-check: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
-check: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+check: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
+check: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 check: root.children[0].children[3].label: unknown key 'members.label': no locale of "strings" has it
 check: root.children[0].children[3].label: unknown key 'presence.here': no locale of "strings" has it
-check: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+check: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 check: root.children[0].children[3].tooltip: unknown key 'presence.here': no locale of "strings" has it
 check: root.children[10].with.actions[0]: unknown key 'toast.undo': no locale of "strings" has it
 check: root.children[10].with.closeLabel: unknown key 'toast.close': no locale of "strings" has it
@@ -9026,6 +9031,7 @@ rules: computed.columns[1]: 'data.lane1' doesn't exist (data has none)
 rules: computed.columns[2]: 'data.lane2' doesn't exist (data has none)
 rules: computed.columns[3]: 'data.lane3' doesn't exist (data has none)
 rules: computed.matches: 'state.projectOf' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: computed.nextNumber: 'data.newest' doesn't exist (data has none)
 rules: computed.palette: unknown key 'table.card': no locale of "strings" has it
 rules: computed.tableColumns[0]: unknown key 'table.id': no locale of "strings" has it
 rules: computed.tableColumns[1]: unknown key 'table.priority': no locale of "strings" has it
@@ -9043,7 +9049,7 @@ rules: keys.escape[1].when: 'state.projectOpen' doesn't exist
 rules: keys.escape[2].do: unknown action 'clearMarks'
 rules: keys.f.when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 rules: keys.i.when: 'state.page' doesn't exist
-rules: keys.j[0].do: unknown action 'nextNotification' (defined: insertCard, addCard, setFilter, clearFilter, openComposer, moveCard, notify, selectCard, unselect, leaveLostCard, openCardMenu, openColumnMenu, ...)
+rules: keys.j[0].do: unknown action 'nextNotification'
 rules: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 rules: keys.j[1].when: 'state.page' doesn't exist
 rules: keys.k[0].do: unknown action 'previousNotification'
@@ -9054,11 +9060,11 @@ rules: keys.p.when: 'state.page' doesn't exist
 rules: keys.s.when: 'state.page' doesn't exist
 rules: keys.slash.do: unknown action 'focusSearch'
 rules: root.children[0].children[3].children[0].children[0].text: unknown key 'members.title': no locale of "strings" has it
-rules: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
-rules: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+rules: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
+rules: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 rules: root.children[0].children[3].label: unknown key 'members.label': no locale of "strings" has it
 rules: root.children[0].children[3].label: unknown key 'presence.here': no locale of "strings" has it
-rules: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+rules: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 rules: root.children[0].children[3].tooltip: unknown key 'presence.here': no locale of "strings" has it
 rules: root.children[10].with.actions[0]: unknown key 'toast.undo': no locale of "strings" has it
 rules: root.children[10].with.closeLabel: unknown key 'toast.close': no locale of "strings" has it
@@ -9250,6 +9256,7 @@ check: computed.columns[1]: 'data.lane1' doesn't exist (data has none)
 check: computed.columns[2]: 'data.lane2' doesn't exist (data has none)
 check: computed.columns[3]: 'data.lane3' doesn't exist (data has none)
 check: computed.matches: 'state.projectOf' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: computed.nextNumber: 'data.newest' doesn't exist (data has none)
 check: computed.palette: unknown key 'table.card': no locale of "strings" has it
 check: computed.tableColumns[0]: unknown key 'table.id': no locale of "strings" has it
 check: computed.tableColumns[1]: unknown key 'table.priority': no locale of "strings" has it
@@ -9268,7 +9275,7 @@ check: keys.escape[2].do: unknown action 'clearMarks'
 check: keys.f.when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 check: keys.i.when: 'state.page' doesn't exist
 check: keys.j[0].do: unknown action 'nextNotification'
-check: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: keys.j[0].when: 'state.page' doesn't exist
 check: keys.j[1].when: 'state.page' doesn't exist
 check: keys.k[0].do: unknown action 'previousNotification'
 check: keys.k[0].when: 'state.page' doesn't exist
@@ -9278,11 +9285,11 @@ check: keys.p.when: 'state.page' doesn't exist
 check: keys.s.when: 'state.page' doesn't exist
 check: keys.slash.do: unknown action 'focusSearch'
 check: root.children[0].children[3].children[0].children[0].text: unknown key 'members.title': no locale of "strings" has it
-check: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
-check: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+check: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
+check: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 check: root.children[0].children[3].label: unknown key 'members.label': no locale of "strings" has it
 check: root.children[0].children[3].label: unknown key 'presence.here': no locale of "strings" has it
-check: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+check: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 check: root.children[0].children[3].tooltip: unknown key 'presence.here': no locale of "strings" has it
 check: root.children[10].with.actions[0]: unknown key 'toast.undo': no locale of "strings" has it
 check: root.children[10].with.closeLabel: unknown key 'toast.close': no locale of "strings" has it
@@ -9470,6 +9477,7 @@ rules: computed.columns[1]: 'data.lane1' doesn't exist (data has none)
 rules: computed.columns[2]: 'data.lane2' doesn't exist (data has none)
 rules: computed.columns[3]: 'data.lane3' doesn't exist (data has none)
 rules: computed.matches: 'state.projectOf' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: computed.nextNumber: 'data.newest' doesn't exist (data has none)
 rules: computed.palette: unknown key 'table.card': no locale of "strings" has it
 rules: computed.tableColumns[0]: unknown key 'table.id': no locale of "strings" has it
 rules: computed.tableColumns[1]: unknown key 'table.priority': no locale of "strings" has it
@@ -9488,7 +9496,7 @@ rules: keys.escape[2].do: unknown action 'clearMarks'
 rules: keys.f.when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 rules: keys.i.when: 'state.page' doesn't exist
 rules: keys.j[0].do: unknown action 'nextNotification'
-rules: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: keys.j[0].when: 'state.page' doesn't exist
 rules: keys.j[1].when: 'state.page' doesn't exist
 rules: keys.k[0].do: unknown action 'previousNotification'
 rules: keys.k[0].when: 'state.page' doesn't exist
@@ -9498,11 +9506,11 @@ rules: keys.p.when: 'state.page' doesn't exist
 rules: keys.s.when: 'state.page' doesn't exist
 rules: keys.slash.do: unknown action 'focusSearch'
 rules: root.children[0].children[3].children[0].children[0].text: unknown key 'members.title': no locale of "strings" has it
-rules: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
-rules: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+rules: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
+rules: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 rules: root.children[0].children[3].label: unknown key 'members.label': no locale of "strings" has it
 rules: root.children[0].children[3].label: unknown key 'presence.here': no locale of "strings" has it
-rules: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+rules: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 rules: root.children[0].children[3].tooltip: unknown key 'presence.here': no locale of "strings" has it
 rules: root.children[10].with.actions[0]: unknown key 'toast.undo': no locale of "strings" has it
 rules: root.children[10].with.closeLabel: unknown key 'toast.close': no locale of "strings" has it
@@ -9691,6 +9699,7 @@ check: computed.columns[1]: 'data.lane1' doesn't exist (data has none)
 check: computed.columns[2]: 'data.lane2' doesn't exist (data has none)
 check: computed.columns[3]: 'data.lane3' doesn't exist (data has none)
 check: computed.matches: 'state.projectOf' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: computed.nextNumber: 'data.newest' doesn't exist (data has none)
 check: computed.palette: unknown key 'table.card': no locale of "strings" has it
 check: computed.tableColumns[0]: unknown key 'table.id': no locale of "strings" has it
 check: computed.tableColumns[1]: unknown key 'table.priority': no locale of "strings" has it
@@ -9712,18 +9721,18 @@ check: keys.j[0].do: unknown action 'nextNotification' (defined: insertCard, add
 check: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 check: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 check: keys.k[0].do: unknown action 'previousNotification'
-check: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: keys.k[0].when: 'state.page' doesn't exist
 check: keys.k[1].when: 'state.page' doesn't exist
 check: keys.mod+enter: unknown action 'openIssue'
 check: keys.p.when: 'state.page' doesn't exist
 check: keys.s.when: 'state.page' doesn't exist
 check: keys.slash.do: unknown action 'focusSearch'
 check: root.children[0].children[3].children[0].children[0].text: unknown key 'members.title': no locale of "strings" has it
-check: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
-check: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+check: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
+check: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 check: root.children[0].children[3].label: unknown key 'members.label': no locale of "strings" has it
 check: root.children[0].children[3].label: unknown key 'presence.here': no locale of "strings" has it
-check: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+check: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 check: root.children[0].children[3].tooltip: unknown key 'presence.here': no locale of "strings" has it
 check: root.children[10].with.actions[0]: unknown key 'toast.undo': no locale of "strings" has it
 check: root.children[10].with.closeLabel: unknown key 'toast.close': no locale of "strings" has it
@@ -9913,6 +9922,7 @@ rules: computed.columns[1]: 'data.lane1' doesn't exist (data has none)
 rules: computed.columns[2]: 'data.lane2' doesn't exist (data has none)
 rules: computed.columns[3]: 'data.lane3' doesn't exist (data has none)
 rules: computed.matches: 'state.projectOf' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: computed.nextNumber: 'data.newest' doesn't exist (data has none)
 rules: computed.palette: unknown key 'table.card': no locale of "strings" has it
 rules: computed.tableColumns[0]: unknown key 'table.id': no locale of "strings" has it
 rules: computed.tableColumns[1]: unknown key 'table.priority': no locale of "strings" has it
@@ -9934,18 +9944,18 @@ rules: keys.j[0].do: unknown action 'nextNotification' (defined: insertCard, add
 rules: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 rules: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 rules: keys.k[0].do: unknown action 'previousNotification'
-rules: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: keys.k[0].when: 'state.page' doesn't exist
 rules: keys.k[1].when: 'state.page' doesn't exist
 rules: keys.mod+enter: unknown action 'openIssue'
 rules: keys.p.when: 'state.page' doesn't exist
 rules: keys.s.when: 'state.page' doesn't exist
 rules: keys.slash.do: unknown action 'focusSearch'
 rules: root.children[0].children[3].children[0].children[0].text: unknown key 'members.title': no locale of "strings" has it
-rules: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
-rules: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+rules: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
+rules: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 rules: root.children[0].children[3].label: unknown key 'members.label': no locale of "strings" has it
 rules: root.children[0].children[3].label: unknown key 'presence.here': no locale of "strings" has it
-rules: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+rules: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 rules: root.children[0].children[3].tooltip: unknown key 'presence.here': no locale of "strings" has it
 rules: root.children[10].with.actions[0]: unknown key 'toast.undo': no locale of "strings" has it
 rules: root.children[10].with.closeLabel: unknown key 'toast.close': no locale of "strings" has it
@@ -10136,6 +10146,7 @@ check: computed.columns[1]: 'data.lane1' doesn't exist (data has none)
 check: computed.columns[2]: 'data.lane2' doesn't exist (data has none)
 check: computed.columns[3]: 'data.lane3' doesn't exist (data has none)
 check: computed.matches: 'state.projectOf' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: computed.nextNumber: 'data.newest' doesn't exist (data has none)
 check: computed.palette: unknown key 'table.card': no locale of "strings" has it
 check: computed.tableColumns[0]: unknown key 'table.id': no locale of "strings" has it
 check: computed.tableColumns[1]: unknown key 'table.priority': no locale of "strings" has it
@@ -10157,18 +10168,18 @@ check: keys.j[0].do: unknown action 'nextNotification' (defined: insertCard, add
 check: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 check: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 check: keys.k[0].do: unknown action 'previousNotification'
-check: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: keys.k[0].when: 'state.page' doesn't exist
 check: keys.k[1].when: 'state.page' doesn't exist
 check: keys.mod+enter: unknown action 'openIssue'
 check: keys.p.when: 'state.page' doesn't exist
 check: keys.s.when: 'state.page' doesn't exist
 check: keys.slash.do: unknown action 'focusSearch'
 check: root.children[0].children[3].children[0].children[0].text: unknown key 'members.title': no locale of "strings" has it
-check: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
-check: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+check: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
+check: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 check: root.children[0].children[3].label: unknown key 'members.label': no locale of "strings" has it
 check: root.children[0].children[3].label: unknown key 'presence.here': no locale of "strings" has it
-check: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+check: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 check: root.children[0].children[3].tooltip: unknown key 'presence.here': no locale of "strings" has it
 check: root.children[10].with.actions[0]: unknown key 'toast.undo': no locale of "strings" has it
 check: root.children[10].with.closeLabel: unknown key 'toast.close': no locale of "strings" has it
@@ -10358,6 +10369,7 @@ rules: computed.columns[1]: 'data.lane1' doesn't exist (data has none)
 rules: computed.columns[2]: 'data.lane2' doesn't exist (data has none)
 rules: computed.columns[3]: 'data.lane3' doesn't exist (data has none)
 rules: computed.matches: 'state.projectOf' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: computed.nextNumber: 'data.newest' doesn't exist (data has none)
 rules: computed.palette: unknown key 'table.card': no locale of "strings" has it
 rules: computed.tableColumns[0]: unknown key 'table.id': no locale of "strings" has it
 rules: computed.tableColumns[1]: unknown key 'table.priority': no locale of "strings" has it
@@ -10379,18 +10391,18 @@ rules: keys.j[0].do: unknown action 'nextNotification' (defined: insertCard, add
 rules: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 rules: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 rules: keys.k[0].do: unknown action 'previousNotification'
-rules: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: keys.k[0].when: 'state.page' doesn't exist
 rules: keys.k[1].when: 'state.page' doesn't exist
 rules: keys.mod+enter: unknown action 'openIssue'
 rules: keys.p.when: 'state.page' doesn't exist
 rules: keys.s.when: 'state.page' doesn't exist
 rules: keys.slash.do: unknown action 'focusSearch'
 rules: root.children[0].children[3].children[0].children[0].text: unknown key 'members.title': no locale of "strings" has it
-rules: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
-rules: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+rules: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
+rules: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 rules: root.children[0].children[3].label: unknown key 'members.label': no locale of "strings" has it
 rules: root.children[0].children[3].label: unknown key 'presence.here': no locale of "strings" has it
-rules: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+rules: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 rules: root.children[0].children[3].tooltip: unknown key 'presence.here': no locale of "strings" has it
 rules: root.children[10].with.actions[0]: unknown key 'toast.undo': no locale of "strings" has it
 rules: root.children[10].with.closeLabel: unknown key 'toast.close': no locale of "strings" has it
@@ -10582,6 +10594,7 @@ check: computed.columns[1]: 'data.lane1' doesn't exist (data has none)
 check: computed.columns[2]: 'data.lane2' doesn't exist (data has none)
 check: computed.columns[3]: 'data.lane3' doesn't exist (data has none)
 check: computed.matches: 'state.projectOf' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: computed.nextNumber: 'data.newest' doesn't exist (data has none)
 check: computed.palette: unknown key 'table.card': no locale of "strings" has it
 check: computed.tableColumns[0]: unknown key 'table.id': no locale of "strings" has it
 check: computed.tableColumns[1]: unknown key 'table.priority': no locale of "strings" has it
@@ -10603,18 +10616,18 @@ check: keys.j[0].do: unknown action 'nextNotification' (defined: insertCard, add
 check: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 check: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 check: keys.k[0].do: unknown action 'previousNotification'
-check: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: keys.k[0].when: 'state.page' doesn't exist
 check: keys.k[1].when: 'state.page' doesn't exist
 check: keys.mod+enter: unknown action 'openIssue'
 check: keys.p.when: 'state.page' doesn't exist
 check: keys.s.when: 'state.page' doesn't exist
 check: keys.slash.do: unknown action 'focusSearch'
 check: root.children[0].children[3].children[0].children[0].text: unknown key 'members.title': no locale of "strings" has it
-check: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
-check: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+check: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
+check: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 check: root.children[0].children[3].label: unknown key 'members.label': no locale of "strings" has it
 check: root.children[0].children[3].label: unknown key 'presence.here': no locale of "strings" has it
-check: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+check: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 check: root.children[0].children[3].tooltip: unknown key 'presence.here': no locale of "strings" has it
 check: root.children[10].with.actions[0]: unknown key 'toast.undo': no locale of "strings" has it
 check: root.children[10].with.closeLabel: unknown key 'toast.close': no locale of "strings" has it
@@ -10804,6 +10817,7 @@ rules: computed.columns[1]: 'data.lane1' doesn't exist (data has none)
 rules: computed.columns[2]: 'data.lane2' doesn't exist (data has none)
 rules: computed.columns[3]: 'data.lane3' doesn't exist (data has none)
 rules: computed.matches: 'state.projectOf' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: computed.nextNumber: 'data.newest' doesn't exist (data has none)
 rules: computed.palette: unknown key 'table.card': no locale of "strings" has it
 rules: computed.tableColumns[0]: unknown key 'table.id': no locale of "strings" has it
 rules: computed.tableColumns[1]: unknown key 'table.priority': no locale of "strings" has it
@@ -10825,18 +10839,18 @@ rules: keys.j[0].do: unknown action 'nextNotification' (defined: insertCard, add
 rules: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 rules: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 rules: keys.k[0].do: unknown action 'previousNotification'
-rules: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: keys.k[0].when: 'state.page' doesn't exist
 rules: keys.k[1].when: 'state.page' doesn't exist
 rules: keys.mod+enter: unknown action 'openIssue'
 rules: keys.p.when: 'state.page' doesn't exist
 rules: keys.s.when: 'state.page' doesn't exist
 rules: keys.slash.do: unknown action 'focusSearch'
 rules: root.children[0].children[3].children[0].children[0].text: unknown key 'members.title': no locale of "strings" has it
-rules: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
-rules: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+rules: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
+rules: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 rules: root.children[0].children[3].label: unknown key 'members.label': no locale of "strings" has it
 rules: root.children[0].children[3].label: unknown key 'presence.here': no locale of "strings" has it
-rules: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+rules: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 rules: root.children[0].children[3].tooltip: unknown key 'presence.here': no locale of "strings" has it
 rules: root.children[10].with.actions[0]: unknown key 'toast.undo': no locale of "strings" has it
 rules: root.children[10].with.closeLabel: unknown key 'toast.close': no locale of "strings" has it
@@ -11026,6 +11040,7 @@ check: computed.columns[1]: 'data.lane1' doesn't exist (data has none)
 check: computed.columns[2]: 'data.lane2' doesn't exist (data has none)
 check: computed.columns[3]: 'data.lane3' doesn't exist (data has none)
 check: computed.matches: 'state.projectOf' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: computed.nextNumber: 'data.newest' doesn't exist (data has none)
 check: computed.palette: unknown key 'table.card': no locale of "strings" has it
 check: computed.tableColumns[0]: unknown key 'table.id': no locale of "strings" has it
 check: computed.tableColumns[1]: unknown key 'table.priority': no locale of "strings" has it
@@ -11047,18 +11062,18 @@ check: keys.j[0].do: unknown action 'nextNotification' (defined: insertCard, add
 check: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 check: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 check: keys.k[0].do: unknown action 'previousNotification'
-check: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+check: keys.k[0].when: 'state.page' doesn't exist
 check: keys.k[1].when: 'state.page' doesn't exist
 check: keys.mod+enter: unknown action 'openIssue'
 check: keys.p.when: 'state.page' doesn't exist
 check: keys.s.when: 'state.page' doesn't exist
 check: keys.slash.do: unknown action 'focusSearch'
 check: root.children[0].children[3].children[0].children[0].text: unknown key 'members.title': no locale of "strings" has it
-check: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
-check: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+check: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
+check: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 check: root.children[0].children[3].label: unknown key 'members.label': no locale of "strings" has it
 check: root.children[0].children[3].label: unknown key 'presence.here': no locale of "strings" has it
-check: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+check: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 check: root.children[0].children[3].tooltip: unknown key 'presence.here': no locale of "strings" has it
 check: root.children[10].with.actions[0]: unknown key 'toast.undo': no locale of "strings" has it
 check: root.children[10].with.closeLabel: unknown key 'toast.close': no locale of "strings" has it
@@ -11247,6 +11262,7 @@ rules: computed.columns[1]: 'data.lane1' doesn't exist (data has none)
 rules: computed.columns[2]: 'data.lane2' doesn't exist (data has none)
 rules: computed.columns[3]: 'data.lane3' doesn't exist (data has none)
 rules: computed.matches: 'state.projectOf' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: computed.nextNumber: 'data.newest' doesn't exist (data has none)
 rules: computed.palette: unknown key 'table.card': no locale of "strings" has it
 rules: computed.tableColumns[0]: unknown key 'table.id': no locale of "strings" has it
 rules: computed.tableColumns[1]: unknown key 'table.priority': no locale of "strings" has it
@@ -11268,18 +11284,18 @@ rules: keys.j[0].do: unknown action 'nextNotification' (defined: insertCard, add
 rules: keys.j[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 rules: keys.j[1].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
 rules: keys.k[0].do: unknown action 'previousNotification'
-rules: keys.k[0].when: 'state.page' doesn't exist (state has theme, board, boardId, boards, view, me, nextRef, priorities, statusIcons, filter, scope, order, ...)
+rules: keys.k[0].when: 'state.page' doesn't exist
 rules: keys.k[1].when: 'state.page' doesn't exist
 rules: keys.mod+enter: unknown action 'openIssue'
 rules: keys.p.when: 'state.page' doesn't exist
 rules: keys.s.when: 'state.page' doesn't exist
 rules: keys.slash.do: unknown action 'focusSearch'
 rules: root.children[0].children[3].children[0].children[0].text: unknown key 'members.title': no locale of "strings" has it
-rules: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
-rules: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+rules: root.children[0].children[3].children[1].borderColor: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
+rules: root.children[0].children[3].label: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 rules: root.children[0].children[3].label: unknown key 'members.label': no locale of "strings" has it
 rules: root.children[0].children[3].label: unknown key 'presence.here': no locale of "strings" has it
-rules: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, picks, ...)
+rules: root.children[0].children[3].tooltip: 'computed.present' doesn't exist (computed has columns, nextNumber, lastColumn, titleLine, chosen, card, cardLost, cardSheet, cardInUse, counts, allCards, rows, ...)
 rules: root.children[0].children[3].tooltip: unknown key 'presence.here': no locale of "strings" has it
 rules: root.children[10].with.actions[0]: unknown key 'toast.undo': no locale of "strings" has it
 rules: root.children[10].with.closeLabel: unknown key 'toast.close': no locale of "strings" has it
