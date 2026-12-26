@@ -1919,9 +1919,10 @@ desktop"), an agent says to use Cut out, or proposes a pop-out button with a `po
 
 The person can open a running app on their phone or tablet: "Open on your phone" (Mod+Shift+Y) shows a code, and the
 phone's camera opens it in the browser, with nothing to install. Both are then in use at once: a card moved on the
-phone moves on the desktop. Every app can do it as it is. It works between devices on the same local network, while
-the app is open on the desktop; [SECURITY.md](SECURITY.md#your-other-devices) says what the network and the phone can
-do.
+phone moves on the desktop. An app needs no change to open there, but one laid out only for a wide window is squeezed
+until it has a [form](#forms-one-app-many-shapes-of-itself) for a phone. It works between devices on the same local
+network, while the app is open on the desktop; [SECURITY.md](SECURITY.md#your-other-devices) says what the network and
+the phone can do.
 
 **The desktop is the home.** It keeps the only history, records and services. The phone runs the same engine on the
 app's document, so it draws the app itself, and its own size picks its [form](#forms-one-app-many-shapes-of-itself).
