@@ -1,10 +1,11 @@
 # AffrescoUI in a browser tab
 
 A static site that runs AffrescoUI compiled to WebAssembly with Emscripten, drawing with WebGL2 (the library's
-OpenGL ES 3.0 backend). It has two kinds of page:
+OpenGL ES 3.0 backend). It has three kinds of page:
 
 - `index.html`: the template picker, a link per template;
-- `<template>.html`: one template in the host, the same program as `affrescoui_launcher` on a desktop.
+- `<template>.html`: one template in the host, the same program as `affrescoui_launcher` on a desktop;
+- `device.html`: an app that runs on a computer, opened on a phone ("On your phone", below).
 
 The files here are the site's sources; `tools/web/build.sh` builds the programs and writes the site.
 
@@ -34,8 +35,38 @@ Measured with emsdk 6.0.10 (Release, `gzip -9`):
 
 | File | Size | Gzipped |
 |---|---|---|
-| `affrescoui_launcher.wasm` | 6.5 MB | 2.18 MB |
-| `affrescoui_launcher.data` (the assets) | 2.06 MB | 0.88 MB |
+| `affrescoui_launcher.wasm` | 24.2 MB | 7.40 MB |
+| `affrescoui_launcher.data` (the assets) | 5.26 MB | 1.96 MB |
+
+## On your phone
+
+*Open on your phone* in the desktop host ([`../apps/host/README.md`](../apps/host/README.md)) shows a code that opens
+`device.html` in the phone's browser. The computer itself gives out this folder, on the local network, while the person
+shares an app. Build it once with `tools/web/build.sh`: a host run from this source tree finds `build-web/site`. Elsewhere,
+put it in a folder `device-site` beside the program, or name it with `--device-site DIR`. The page needs only these files:
+
+`device.html`, `device.css`, `device.js`, `affrescoui_launcher.js`, `affrescoui_launcher.wasm`,
+`affrescoui_launcher.data`, `affrescoui-mark.svg`, `favicon.svg`, `apple-touch-icon.png`; and the `.gz` copies of the
+three `affrescoui_launcher` files, which the computer sends in their place: a third of the size.
+
+The page starts the launcher with `--mirror` (`apps/host/Mirror.cpp`): it connects to the computer that gave it out, gets
+the app from it and draws it in a canvas that fills what the person sees of the page. A phone's own size picks the app's
+form. The Toolbox is off there in this version: its tools need a keyboard or a pointer that hovers.
+
+- **The code** is a secret after the address's `#`, which a browser never sends. `device.js` takes it out of the address
+  bar before anything else runs, and gives it to the program once.
+- **The ticket** the computer gives for later visits is kept in the page's `localStorage`, under the computer's address,
+  replaced at each connection, and forgotten when the computer says it takes it no more, or refuses it three times in a
+  row. A page added to the home screen has a storage of
+  its own on some phones, so its first opening may ask for a new code.
+- **A lost connection** (a phone's browser closes it in the background) is tried again after 0.5 s, then twice as long
+  each time up to 15 s, and at once when the person looks at the page again.
+- **What it says**, in English, Spanish or French: connecting, "Scan a new code" (used, expired or forgotten),
+  "Disconnected, trying again" (a line over the app, which stays readable), and a browser without WebGL 2.
+- **The policy** in its `<meta>` tag: scripts and styles from the same origin only and `'wasm-unsafe-eval'`, no inline
+  script, no other origin at all. It lets the page open WebSockets (`ws:`) without naming the computer, whose address
+  the file can't know: the computer's server narrows that to itself with its own `Content-Security-Policy` header, and a
+  browser applies both.
 
 ## Getting the build
 
@@ -54,7 +85,8 @@ plug-ins, and no referrer. A host that adds headers can repeat them; nothing els
 
 Nothing from the page's address. Which program a page starts and which template it shows come from its own `<body>`
 (`data-program`, `data-screen`), written by the build, and `site.js` checks both against fixed lists before loading
-anything. A query string or fragment is never read.
+anything. A query string or fragment is never read, but for the code in `device.html`'s fragment ("On your phone"),
+which is only a secret to prove: it names no program, app or server.
 
 ## Remote peers
 

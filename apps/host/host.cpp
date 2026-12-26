@@ -4,7 +4,7 @@
 //
 //   affrescoui_launcher [APP] [--socket DIR] [--data DIR] [--mode default|acceptEdits|plan] [--auto-accept]
 //               [--plugin changes.json ...] [--usage] [--folder DIR] [--allow NAME[=PROGRAM ARG...] ...] [--ask TEXT]
-//               [--apps DIR] [--grant KEY ...] [--nrepl [PORT]]
+//               [--apps DIR] [--grant KEY ...] [--nrepl [PORT]] [--device-site DIR]
 //   affrescoui_launcher --permissions APP
 //
 // APP is an app's folder, its app.json, or a screen file (SCREEN_FORMAT.md, "Apps: app.json"): a screen that is the
@@ -42,6 +42,9 @@
 // Dock, as an editor's windows), each a host::Session with its own grants, data, sockets and assistant; an app open
 // already comes to the front instead. Closing an app's window closes the app; the process ends with its last window.
 // Every template has a folder in examples (examples/README.md): the Kanban board is examples/flow.
+// Mod+Shift+Y opens "Open on your phone" (Devices.hpp): a code that opens the app in the browser of the person's phone,
+// on the same network. Nothing listens before that press. --device-site DIR names the browser build it gives the phone
+// (web/README.md, "On your phone"); without it, the one in device-site beside the program, or in the source tree.
 // --nrepl [PORT] lets an nREPL client (CIDER, Calva, Conjure) evaluate Lisp into an app written as a program
 // (Screen::listenEditor(), SECURITY.md, "Editors (nREPL)"): it listens on 127.0.0.1 only, on PORT or any free port,
 // writes the port into .nrepl-port in the app's folder while it runs, and the person says yes in the app to each
@@ -51,6 +54,9 @@
 #include "Assets.hpp"
 #include "HostOptions.hpp"
 #include "HostScreens.hpp"
+#ifdef __EMSCRIPTEN__
+#include "Mirror.hpp"
+#endif
 #include "Opened.hpp"
 #include "Permissions.hpp"
 #include "Session.hpp"
@@ -332,6 +338,7 @@ private:
 		auto session = std::make_unique<host::Session>(application_, opened, options, allowed, grantOwn, portalCount_);
 		if(launcher) {
 			launcher_ = place;
+			deviceSite_ = options.deviceSite;
 			application_.setIconWindow(session->window()); // the Dock shows the Launcher's icon, whatever app opens
 		}
 #ifndef __EMSCRIPTEN__
@@ -356,8 +363,9 @@ private:
 		std::vector<const char*> argv{"affrescoui_launcher"};
 		for(const std::string& argument : run.arguments) argv.push_back(argument.c_str());
 		std::ostringstream usage;
-		const std::optional<Options> options = host::parseArguments(static_cast<int>(argv.size()), argv.data(), usage);
+		std::optional<Options> options = host::parseArguments(static_cast<int>(argv.size()), argv.data(), usage);
 		if(!options || options->file.empty()) throw std::runtime_error("not an app to open");
+		options->deviceSite = deviceSite_;
 		Opened opened = host::locate(options->file);
 		application_.post([this, opened = std::move(opened), options = *options] {
 			try {
@@ -406,7 +414,8 @@ private:
 	host::PortalCount portalCount_; ///< The portals the apps have open, which the limits count across them.
 	/// The apps open, by their place (placeOf()).
 	std::map<std::filesystem::path, std::unique_ptr<host::Session>> sessions_;
-	std::filesystem::path launcher_; ///< The Launcher's place, if it is open.
+	std::filesystem::path launcher_;   ///< The Launcher's place, if it is open.
+	std::filesystem::path deviceSite_; ///< The Launcher's --device-site, which the apps it opens share.
 #ifndef __EMSCRIPTEN__
 	std::unique_ptr<host::Tiles> tiles_; ///< The open apps' tiles, while the Launcher is open.
 #endif
@@ -433,6 +442,9 @@ int run(const Options& options) {
 /// @return The exit status: 2 for wrong arguments, 1 on an error.
 int main(int argc, char** argv) { // NOLINT(misc-const-correctness): main's own signature
 	try {
+#ifdef __EMSCRIPTEN__ // a phone's page: the app of the computer that gave it out (web/device.html)
+		if(argc == 2 && std::string_view(argv[1]) == "--mirror") return host::runMirror();
+#endif
 		const std::optional<Options> options = host::parseArguments(argc, argv, std::cerr);
 		if(!options) return 2;
 		if(options->editor && options->file.empty() && options->forget.empty()) {

@@ -1,0 +1,91 @@
+/* The page a phone opens (device.html): the app fills the screen, and what the connection does is told over it. */
+:root {
+	--background: #f6f4ef;
+	--text: #22201c;
+	--muted: #6b665c;
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		--background: #1b1a18;
+		--text: #ece8df;
+		--muted: #a59f92;
+		color-scheme: dark;
+	}
+}
+html,
+body {
+	/* The app scrolls and zooms itself: the page never does */
+	position: fixed;
+	inset: 0;
+	margin: 0;
+	overflow: hidden;
+	overscroll-behavior: none;
+	touch-action: none;
+	background: var(--background);
+	color: var(--text);
+	font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+	-webkit-text-size-adjust: 100%;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
+}
+#canvas-container {
+	/* device.js moves and sizes it as the part of the page the person sees changes */
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+}
+#canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+	outline: none;
+	touch-action: none;
+}
+#state {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: max(24px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px))
+		max(24px, env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
+	text-align: center;
+	background: var(--background);
+}
+#state[data-state="open"] {
+	display: none;
+}
+p {
+	max-width: 22rem;
+	margin: 0;
+}
+#state-title {
+	margin-top: 20px;
+	font-size: 1.15rem;
+	font-weight: 600;
+}
+#state-text {
+	margin-top: 8px;
+	color: var(--muted);
+}
+/* Once the app has shown, a lost connection is a line over it: what is there can still be read */
+#state.over[data-state="lost"] {
+	inset: auto 0 0;
+	flex-direction: row;
+	padding: 10px max(16px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px))
+		max(16px, env(safe-area-inset-left, 0px));
+	pointer-events: none;
+}
+#state.over[data-state="lost"] img,
+#state.over[data-state="lost"] #state-text {
+	display: none;
+}
+#state.over[data-state="lost"] #state-title {
+	margin: 0;
+	font-size: 0.9rem;
+}

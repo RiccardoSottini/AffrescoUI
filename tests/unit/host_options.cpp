@@ -18,7 +18,8 @@ namespace {
 constexpr const char* usage =
     "usage: affrescoui_launcher [file.screen.json] [--socket DIR] [--data DIR] [--mode default|acceptEdits|plan] "
     "[--auto-accept] [--plugin changes.json] [--usage] [--folder DIR] [--allow NAME[=PROGRAM ARG...]] [--ask TEXT] "
-    "[--apps DIR] [--grant KEY] [--nrepl [PORT]] [--catalogue DIR [--trust-unsigned-catalogue]]\n"
+    "[--apps DIR] [--grant KEY] [--nrepl [PORT]] [--catalogue DIR [--trust-unsigned-catalogue]] "
+    "[--device-site DIR]\n"
     "       affrescoui_launcher --permissions APP\n";
 
 /// A command line read, and what it printed.
@@ -51,9 +52,7 @@ host::Options acceptedOptions(const Read& read) {
 /// Reads a command line that must be accepted.
 /// @param arguments The arguments after the program's name.
 /// @return Its options.
-host::Options accepted(const std::vector<const char*>& arguments) {
-	return acceptedOptions(readLine(arguments));
-}
+host::Options accepted(const std::vector<const char*>& arguments) { return acceptedOptions(readLine(arguments)); }
 
 /// Checks that a command line is refused with the usage.
 /// @param arguments The arguments.
@@ -77,6 +76,7 @@ TEST_CASE("host options: no argument opens the Launcher with the defaults") {
 	CHECK_FALSE(options.editor);
 	CHECK(options.editorPort == 0);
 	CHECK_FALSE(options.trustUnsignedCatalogue);
+	CHECK(options.deviceSite.empty());
 }
 
 TEST_CASE("host options: every option that takes a value goes to its place, the lists in order") {
@@ -105,6 +105,8 @@ TEST_CASE("host options: every option that takes a value goes to its place, the 
 	                            "program:git",
 	                            "--catalogue",
 	                            "catalogue",
+	                            "--device-site",
+	                            "site",
 	                            "--mode",
 	                            "plan"});
 	CHECK(read.printed.empty());
@@ -119,6 +121,7 @@ TEST_CASE("host options: every option that takes a value goes to its place, the 
 	CHECK(options.apps == "apps");
 	CHECK(options.grants == std::vector<std::string>{"audio", "program:git"});
 	CHECK(options.catalogue == "catalogue");
+	CHECK(options.deviceSite == "site");
 	CHECK((options.mode == affresco::Mode::Plan));
 	CHECK(options.forget.empty());
 }
