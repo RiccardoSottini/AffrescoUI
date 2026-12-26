@@ -423,6 +423,30 @@ TEST_CASE("devices, marks: where the person's own words are written is the app's
 	CHECK(served.file("own.txt") == "1");
 }
 
+TEST_CASE("devices, marks: a key bound by what a device wrote does nothing, one the person bound does") {
+	json document = app();
+	document["state"]["keys"] = json::array();
+	document["state"]["mine"] = {{"keys", "a"}, {"command", "hello"}};
+	document["keyBindings"] = "state.keys";
+	document["actions"]["hello"] = {{"title", "Hello"}, {"do", document["actions"]["hello"]}};
+	document["actions"]["other"] = {{"title", "Other"}, {"do", document["actions"]["other"]}};
+	document["actions"]["bindMine"] = {{{"set", "state.keys"}, {"to", {"{{state.mine}}"}}}};
+	document["actions"]["bindSent"] = {{{"set", "state.keys"}, {"to", {"{{state.items[0]}}"}}}};
+	Served served(document);
+	const auto press = [&] {
+		for(const auto action : {affresco::Action::Press, affresco::Action::Release})
+			served.window->routeKey({affresco::Key::A, 0, action, {}});
+		served.run(2);
+	};
+	CHECK(served.write(change("/items/0", {{"keys", "a"}, {"command", "other"}})) == "taken");
+	served.act("bindSent");
+	press();
+	CHECK(served.state()["ran"] == "");
+	served.act("bindMine");
+	press();
+	CHECK(served.state()["ran"] == "hello");
+}
+
 TEST_CASE("devices, marks: what a panel gives of a device's words is a device's, what the person types isn't") {
 	json document = app();
 	document["state"]["picked"] = "";

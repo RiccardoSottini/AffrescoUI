@@ -78,8 +78,8 @@ public:
 	using Longest = std::size_t (*)(std::string_view beginning);
 	/// An assembler of messages of at most a size.
 	/// @param most The most bytes of one message, parts joined.
-	/// @param longest What a message's own kind allows, asked before it is read; nullptr: `most` for each.
-	explicit Assembler(std::size_t most, Longest longest = nullptr) noexcept : most_(most), longest_(longest) {}
+	/// @param allowed What a message's own kind allows, asked before it is read; nullptr: `most` for each.
+	explicit Assembler(std::size_t most, Longest allowed = nullptr) noexcept : most_(most), longest_(allowed) {}
 	/// Takes what a channel delivered.
 	/// @param text The text, from the other end: anything.
 	/// @return A whole message, or std::nullopt when more of it is to come.

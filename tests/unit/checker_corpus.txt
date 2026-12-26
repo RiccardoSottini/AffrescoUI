@@ -18734,10 +18734,10 @@ validate: throws: AffrescoUI screen: include: unknown section
 check: computed.live: 'state.renamed_view' doesn't exist (state has view)
 rules: computed.live: 'state.renamed_view' doesn't exist (state has view)
 == examples/shared/host/devices.screen.json | actions.close deleted
-check: keys.escape.run: unknown action 'close' (defined: devices.show, newCode, disconnect, stop)
-check: root.children[0].children[2].children[1].onClick.run: unknown action 'close' (defined: devices.show, newCode, disconnect, stop)
-rules: keys.escape.run: unknown action 'close' (defined: devices.show, newCode, disconnect, stop)
-rules: root.children[0].children[2].children[1].onClick.run: unknown action 'close' (defined: devices.show, newCode, disconnect, stop)
+check: keys.escape.run: unknown action 'close' (defined: devices.show, newCode, disconnect, undo, stop)
+check: root.children[0].children[2].children[1].onClick.run: unknown action 'close' (defined: devices.show, newCode, disconnect, undo, stop)
+rules: keys.escape.run: unknown action 'close' (defined: devices.show, newCode, disconnect, undo, stop)
+rules: root.children[0].children[2].children[1].onClick.run: unknown action 'close' (defined: devices.show, newCode, disconnect, undo, stop)
 == examples/shared/host/devices.screen.json | a duplicate id
 check: root.children[1]: id 'devices' is taken by root (an id names one node: give this one another)
 rules: root.children[1]: id 'devices' is taken by root (an id names one node: give this one another)
@@ -18786,7 +18786,7 @@ checkOwnChange: throws: AffrescoUI screen: revision: the checker found: computed
 validate: passes
 -- actions.close deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: keys.escape.run: unknown action 'close' (defined: devices.show, newCode, disconnect, stop); root.children[0].children[2].children[1].onClick.run: unknown action 'close' (defined: devices.show, newCode, disconnect, stop)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: keys.escape.run: unknown action 'close' (defined: devices.show, newCode, disconnect, undo, stop); root.children[0].children[2].children[1].onClick.run: unknown action 'close' (defined: devices.show, newCode, disconnect, undo, stop)
 validate: passes
 -- a duplicate id
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'devices' is taken by root (an id names one node: give this one another)

@@ -249,13 +249,13 @@ struct Devices::State {
 
 	/// Holds what it is given.
 	/// @param app The application.
-	/// @param window The app's window.
+	/// @param appWindow The app's window.
 	/// @param panel The panel's screen file.
 	/// @param link How it reaches the network and the app.
 	/// @param name The app's name.
-	State(affresco::Application& app, affresco::Window& window, std::filesystem::path panel, DeviceShareLink link,
+	State(affresco::Application& app, affresco::Window& appWindow, std::filesystem::path panel, DeviceShareLink link,
 	      std::string name)
-	    : application(app), main(window), file(std::move(panel)), share(std::move(link), std::move(name)) {}
+	    : application(app), main(appWindow), file(std::move(panel)), share(std::move(link), std::move(name)) {}
 
 	/// Opens the panel with a new code, or brings it to the front.
 	void open() {
