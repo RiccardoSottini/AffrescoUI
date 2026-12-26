@@ -97,14 +97,20 @@ float RasterView::scale() const noexcept { return window() ? window()->contentSc
 
 // The same path as the "pointer" operation: editing::applyPointer(), then the store tells the screen and the views
 void RasterView::play(SurfacePointer pointer) {
+	const float pixels = scale();
+	pointer.position = {(pointer.position.x - frame().left) * pixels, (pointer.position.y - frame().top) * pixels};
+	tellChanged([&](editing::ImageDocument& shown) {
+		const auto [x, y] = shown.view.toDocument(pointer.position.x, pointer.position.y);
+		return editing::applyPointer(shown, imaging::CanvasPointer{pointer, x, y});
+	});
+}
+
+void RasterView::tellChanged(const std::function<bool(editing::ImageDocument&)>& change) {
 	const std::shared_ptr<editing::ImageDocuments> images = images_.lock();
 	editing::ImageDocument* shown = images ? images->find(name_) : nullptr;
 	if(shown == nullptr) return;
-	const float pixels = scale();
-	pointer.position = {(pointer.position.x - frame().left) * pixels, (pointer.position.y - frame().top) * pixels};
-	const auto [x, y] = shown->view.toDocument(pointer.position.x, pointer.position.y);
 	try {
-		images->changed(*shown, editing::applyPointer(*shown, imaging::CanvasPointer{pointer, x, y}));
+		images->changed(*shown, change(*shown));
 	} catch(const std::exception& error) {
 		log(LogLevel::Warning, "AffrescoUI screen: raster \"" + name_ + "\": " + error.what());
 	}
@@ -124,6 +130,10 @@ void RasterView::mouseButtonEvent(const MouseButtonEvent& event) {
 	Panel::mouseButtonEvent(event);
 	mods_ = event.mods;
 	pointer_ = event.position;
+	if(pressCancelled()) {
+		tellChanged([](editing::ImageDocument& shown) { return editing::cancelPointer(shown); });
+		return;
+	}
 	const PointerKind kind = event.action == Action::Release ? PointerKind::release : PointerKind::press;
 	play({kind, event.position, event.button, {}, event.mods});
 }
@@ -131,6 +141,18 @@ void RasterView::mouseButtonEvent(const MouseButtonEvent& event) {
 void RasterView::scrollEvent(const ScrollEvent& event) {
 	Panel::scrollEvent(event);
 	play({PointerKind::scroll, event.position, MouseButton::Left, event.offset, mods_});
+}
+
+bool RasterView::pinchContent(const PinchEvent& event) {
+	if(event.moved.x == 0.0f && event.moved.y == 0.0f && event.factor == 1.0f) return true;
+	const float pixels = scale();
+	const Vec2 middle{(event.position.x - frame().left) * pixels, (event.position.y - frame().top) * pixels};
+	const Vec2 moved{event.moved.x * pixels, event.moved.y * pixels};
+	tellChanged([&](editing::ImageDocument& shown) {
+		editing::pinchView(shown, middle, moved, event.factor);
+		return true;
+	});
+	return true;
 }
 
 namespace {

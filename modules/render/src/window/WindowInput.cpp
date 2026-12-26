@@ -161,6 +161,7 @@ void Window::pressKey(Panel& target, const KeyEvent& press, char32_t typed) {
 }
 
 void Window::routeMouseMove(Vec2 position) {
+	if(touchRouting_ == 0) setPointerDevice(InputDevice::Mouse);
 	++routing_;
 	cursor_ = position;
 	frameShowing(true, std::nullopt); // a pointer that moves is in
@@ -187,6 +188,7 @@ void Window::toolMove(Vec2 position) {
 }
 
 void Window::routeMouseButton(const MouseButtonEvent& event) {
+	if(touchRouting_ == 0) setPointerDevice(InputDevice::Mouse);
 	++routing_;
 	++pressing_;
 	cursor_ = event.position;
@@ -240,7 +242,8 @@ void Window::routeScroll(const ScrollEvent& event) {
 	const Vec2 offset = event.offset, position = event.position;
 	if(!std::isfinite(offset.x) || !std::isfinite(offset.y) || !std::isfinite(position.x) || !std::isfinite(position.y))
 		return;
-	if(choosing_) return; // what the choice is about stays where it is
+	setPointerDevice(InputDevice::Mouse); // a finger's scroll doesn't come this way (touchScroll())
+	if(choosing_) return;                 // what the choice is about stays where it is
 	++routing_;
 	// The panel under the pointer hears it; the nearest scrollable one (it or an ancestor) scrolls
 	// While picking, it scrolls, so what is off screen can be reached, but no handler of the screen hears it
@@ -338,6 +341,7 @@ void Window::forget(const Panel& panel) noexcept {
 	}
 	if(hovered_ == &panel) hovered_ = nullptr;
 	if(grabbed_ == &panel) grabbed_ = nullptr;
+	if(touching_) forgetInTouch(panel);
 	carry_.forget(panel); // a part carried, or one of its ancestors, leaving: it lets go
 	recordForgotten(panel);
 	if(picking_) forgetInPick(panel);

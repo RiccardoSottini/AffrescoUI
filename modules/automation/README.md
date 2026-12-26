@@ -1,6 +1,6 @@
 # automation: scenarios, the checks a screen ships with
 
-`automation` plays scenarios: scripted input (click, type, key, drag, scroll, wait, revision, action, command) and
+`automation` plays scenarios: scripted input (click, type, key, drag, scroll, tap, swipe, pinch, wait, revision, action, command) and
 expectations (a state value, a node's existence, text or property, a picture against a golden image) that a screen
 ships next to it as `<name>.scenarios.json` (SCREEN_FORMAT.md, "Scenarios"). Any app, and any agent changing one,
 proves a change with the screen's own scenarios: `affrescoui test` and the MCP tool `run_scenarios` play them, and the
@@ -57,7 +57,7 @@ Main thread only, like the windows it drives. One `run` at a time: a scenario th
 
 What a scenarios file asks for is bounded, since an agent can write one (`src/Internal.hpp`): 1,000 scenarios a file,
 10,000 steps a scenario, 100,000 bytes a `type`, a `wait` of 10 minutes of the clock and 1,000,000 timer runs in one,
-100 moves a `drag`, scale 1 to 4, a `resize` side of 16,384. Scenario and picture names are file names: letters,
+100 moves a `drag`, 10 seconds a `swipe` or a `pinch`, scale 1 to 4, a `resize` side of 16,384. Scenario and picture names are file names: letters,
 digits, `-`, `_` and `.`, not starting with `.`, 128 at most. Golden images are any file in the folder, so the PNG
 reader refuses what isn't an 8-bit RGB or RGBA PNG and pictures over 32 Mi pixels, and never reads past its bytes.
 Fuzz targets: `scenarios` and `png` (`tests/fuzz`).
@@ -79,6 +79,7 @@ src/
   Internal.hpp         what the files share, and the limits
   Run.cpp              run(): a fresh screen per scenario, a headless or hidden window, the report
   Player.hpp, .cpp     plays the steps: pointer, keyboard, revisions, actions, time, pictures
+  TouchSteps.cpp       plays the steps of a finger, and the device a window is on
   Expectations.cpp     state paths and node properties
   Pictures.hpp, .cpp   golden images: record, compare, diff, capture
   PngReader.hpp, .cpp  a PNG decoder with its own inflate, for golden images

@@ -288,15 +288,34 @@ void TextEditor::hoverWord(Vec2 point) {
 
 void TextEditor::scrollEvent(const ScrollEvent& event) {
 	Panel::scrollEvent(event);
+	static_cast<void>(scrollText({-event.offset.x * scrollSpeed, -event.offset.y * scrollSpeed}));
+}
+
+bool TextEditor::panContent(Vec2 delta, std::uint64_t gesture) {
+	static_cast<void>(gesture);
+	return scrollText(delta);
+}
+
+bool TextEditor::scrollText(Vec2 delta) {
 	const Vec2 before = scroll_;
-	scroll_.x -= event.offset.x * scrollSpeed;
-	scroll_.y -= event.offset.y * scrollSpeed;
+	scroll_.x += delta.x;
+	scroll_.y += delta.y;
 	clampScroll();
-	if(scroll_.x == before.x && scroll_.y == before.y) return;
+	if(scroll_.x == before.x && scroll_.y == before.y) return false;
 	invalidatePaint();
 	hoverAt(std::nullopt);
 	onScrolled(scroll_);
 	noteView();
+	return true;
+}
+
+TouchDrag TextEditor::touchDrag(Vec2 position) const noexcept {
+	return minimap_ && minimapFrame().contains(position) ? TouchDrag::Any : TouchDrag::AfterHold;
+}
+
+TextEntry TextEditor::textEntry() const noexcept {
+	if(readOnly_) return TextEntry::None;
+	return lineNumbers_ ? TextEntry::Code : TextEntry::Lines;
 }
 
 void TextEditor::hoverEvent(bool hovered) {

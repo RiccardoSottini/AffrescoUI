@@ -465,6 +465,17 @@ public:
 	/// @return It; from itself at the text's ends.
 	[[nodiscard]] Position nextPosition(Position from, bool forward, bool word) const;
 
+	/// A finger scrolls the text; once it has rested, it selects. On the minimap it scrolls by it at once.
+	/// @param position The finger, in the editor's layout space.
+	/// @return It.
+	[[nodiscard]] TouchDrag touchDrag(Vec2 position) const noexcept override;
+	/// An on-screen keyboard types text into it; with line numbers, code, which it doesn't correct.
+	/// @return Which; None when it is read only.
+	[[nodiscard]] TextEntry textEntry() const noexcept override;
+	/// The caret, which stays above an on-screen keyboard.
+	/// @return It, in the editor's layout space; the editor's frame while the caret isn't drawn.
+	[[nodiscard]] Rect textEntryArea() const override { return caretRect().value_or(frame()); }
+
 protected:
 	/// What an edit was, so consecutive typing can be undone in one step.
 	enum class Edit {
@@ -481,6 +492,18 @@ protected:
 	void mouseButtonEvent(const MouseButtonEvent& event) override;
 	void mouseMoveEvent(const MouseMoveEvent& event) override;
 	void scrollEvent(const ScrollEvent& event) override;
+	/// Scrolls the text by a finger's move.
+	/// @param delta Pixels, along one axis.
+	/// @param gesture Unused.
+	/// @return true if it scrolled; false at its end.
+	bool panContent(Vec2 delta, std::uint64_t gesture) override;
+	/// A finger scrolls the text.
+	/// @param horizontal Unused: along both axes.
+	/// @return true.
+	[[nodiscard]] bool pans(bool horizontal) const noexcept override {
+		static_cast<void>(horizontal);
+		return true;
+	}
 	void focusEvent(bool focused) override;
 	void hoverEvent(bool hovered) override;
 	void arrange() override;
@@ -619,6 +642,10 @@ private:
 	[[nodiscard]] Position positionAt(Vec2 point) const;
 	/// How many whole rows fit in the panel.
 	[[nodiscard]] std::size_t visibleLines() const noexcept;
+	/// Scrolls by an amount, inside the content.
+	/// @param delta Pixels right and down.
+	/// @return true if the offset changed.
+	bool scrollText(Vec2 delta);
 	/// Keeps the scroll offset inside the content.
 	void clampScroll();
 	/// Fires onViewChanged if view() changed since it last did.

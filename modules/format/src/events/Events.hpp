@@ -348,6 +348,8 @@ private:
 	/// states, and the release drops nothing. A drag that isn't carried goes on as before.
 	/// @return true if a carried drag was cancelled.
 	bool cancelCarriedDrag();
+	/// Gives up the drag under way: the source and the target lose their states, and the release drops nothing.
+	void giveUpDrag();
 	/// Handles pointer moves while a panel holds the mouse: onDrag, drag and drop.
 	/// @param panel The panel.
 	/// @param event The event.
@@ -552,6 +554,7 @@ private:
 		Connection key = 0;     ///< onKey.
 		Connection button = 0;  ///< onMouseButton.
 		Connection display = 0; ///< onDisplay.
+		Connection device = 0;  ///< onDevice.
 		Connection drop = 0;    ///< onDrop.
 		Connection tool = 0;    ///< onToolChanged.
 	} windowHooks_;             ///< See WindowHooks.

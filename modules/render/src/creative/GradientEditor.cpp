@@ -385,7 +385,7 @@ void GradientEditor::mouseButtonEvent(const MouseButtonEvent& event) {
 	} else if(dragging_) {
 		dragging_ = false;
 		if(offBar_ && removeStop(selected_)) offBar_ = false;
-		else if(pressedStop_ && !dragMoved_) openPopover();
+		else if(pressedStop_ && !dragMoved_ && !pressCancelled()) openPopover();
 		offBar_ = false;
 		invalidatePaint();
 	}

@@ -604,6 +604,8 @@ void Panel::paintOver(Painter& painter) const {
 	}
 }
 
+bool Panel::pressCancelled() const noexcept { return window_ && window_->cancellingPress(); }
+
 bool Panel::hasFocus() const noexcept { return window_ && window_->focusedPanel() == this; }
 
 } // namespace affresco
