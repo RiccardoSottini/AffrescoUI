@@ -280,10 +280,12 @@ private:
 };
 
 void GlfwWindow::applyMinSize() {
+#ifndef __EMSCRIPTEN__ // a page's canvas is as large as its container, however small
 	const auto pixels = [this](int units) {
 		return units == GLFW_DONT_CARE ? units : unitsToPixels(units, unitScale_);
 	};
 	glfwSetWindowSizeLimits(handle_, pixels(minSize_[0]), pixels(minSize_[1]), GLFW_DONT_CARE, GLFW_DONT_CARE);
+#endif
 }
 
 // The window is resized to the same units at the new scale. This code is the only owner of that resize (windows are
@@ -515,10 +517,14 @@ public:
 	void waitEvents(std::optional<double> timeoutSeconds) override {
 		const bool pads = gamepadConnected();
 		if(pads) timeoutSeconds = std::min(timeoutSeconds.value_or(gamepadPollSeconds), gamepadPollSeconds);
+#ifdef __EMSCRIPTEN__ // a page can't wait: this takes what GLFW's port kept, such as the canvas's new size
+		glfwPollEvents();
+#else
 		loop_.waiting = true;
 		if(timeoutSeconds) glfwWaitEventsTimeout(*timeoutSeconds);
 		else glfwWaitEvents();
 		loop_.waiting = false;
+#endif
 		if(pads) pollGamepads();
 	}
 
