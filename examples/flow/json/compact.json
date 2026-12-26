@@ -7,7 +7,7 @@
 		"safe": "{{ window.safeArea ?? { top: 0, right: 0, bottom: 0, left: 0 } }}",
 		"place": "{{state.page == 'inbox' ? 'inbox' : state.view == 'list' ? 'list' : 'board'}}",
 		"narrowed": "{{length(computed.activeFilters) > 0 || state.query != '' || state.scope != 'all'}}",
-		"assistantFloor": "{{form != 'compact' ? 32 : state.sheet.open == true ? computed.sheetHeight - 8 : state.toast.open == true ? 118 + computed.safe.bottom : 60 + computed.safe.bottom}}",
+		"assistantLift": "{{form != 'compact' ? 0 : state.sheet.open == true ? computed.sheetHeight - 68 - computed.safe.bottom : state.toast.open == true ? 58 : 0}}",
 		"boxWidth": "{{min(560, window.width - computed.safe.left - computed.safe.right - 16)}}",
 		"sheetTitle": "{{state.sheet.kind == 'boards' ? t('compact.boards') : length(state.marked) > 0 ? t('bulk.count', { n: length(state.marked) }) : state.sheet.kind == 'card' ? computed.card.title ?? '' : t('issue.' + { status: 'status', priority: 'priority', assignee: 'assignee', tag: 'labels', estimate: 'estimate' }[state.sheet.kind])}}",
 		"sheetMoves": "{{filter(map(computed.columns, { title: t('compact.moveTo', { column: it.name }), color: it.color, icon: state.statusIcons[index] ?? 'circle', run: 'moveToColumn', with: { to: index, c: index } }), it.with.c != state.selected.c)}}",
@@ -15,7 +15,7 @@
 		"sheetHeight": "{{min(length(computed.sheetItems) * 48 + 60 + computed.safe.bottom, window.height - computed.safe.top - 24)}}"
 	},
 
-	"watch": { "computed.assistantFloor": "placeAssistant" },
+	"watch": { "computed.assistantLift": "liftAssistant" },
 
 	"actions": {
 		"showColumn": [{ "note": "with: c, its place on the board" }, { "set": "state.shownColumn", "to": "{{c}}" }],
@@ -51,7 +51,7 @@
 			{ "run": "setStatus", "with": { "to": "{{to}}" } },
 			{ "if": "{{state.toastUndo}}", "then": [{ "run": "notify", "with": { "message": "{{t('compact.moved', { column: computed.columns[to].name })}}" } }] }
 		],
-		"placeAssistant": [{ "note": "Puts the assistant's button where the form shown leaves room for it" }, { "set": "state.assistant.floor", "to": "{{computed.assistantFloor}}" }]
+		"liftAssistant": [{ "note": "Raises the assistant's button over the sheet or the notice, or lets it down" }, { "set": "state.assistant.lift", "to": "{{computed.assistantLift}}" }]
 	},
 
 	"styles": {

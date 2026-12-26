@@ -47,7 +47,8 @@
 
 	"onLoad": [
 		{ "set": "state.assistant.side", "to": "start", "note": "the assistant's launcher in the sidebar's empty bottom, clear of the board (in the compact form, above the bar at the bottom)" },
-		{ "run": "placeAssistant" },
+		{ "set": "state.assistant.floor", "to": 32 },
+		{ "set": "state.assistant.floors", "to": { "compact": 60 } },
 		{ "run": "buildTimeline" }
 	],
 

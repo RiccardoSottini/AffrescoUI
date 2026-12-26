@@ -102,7 +102,8 @@
   (in the compact form, above the bar at the bottom)." []
   (build-timeline)
   (set "state.assistant.side" :start)
-  (place-assistant))
+  (set "state.assistant.floor" 32)
+  (set "state.assistant.floors" {:compact bar-floor}))
 
 (defpart board "What board adds."
   :watch {:computed.columns build-timeline :state.members build-timeline}

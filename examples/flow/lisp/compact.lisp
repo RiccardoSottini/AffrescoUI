@@ -30,12 +30,13 @@
 (defcomputed narrowed "Whether a filter, a search or a scope hides cards."
   (or (> (count computed.activeFilters) 0) (not= state.query "") (not= state.scope :all)))
 
-(defcomputed assistantFloor
-  "How far from the bottom the assistant's button sits: in the compact form above the bar, the notice or the sheet."
-  (cond (not= form "compact") 32
-        (true? state.sheet.open) (- computed.sheetHeight 8)
-        (true? state.toast.open) (+ 118 computed.safe.bottom)
-        :else (+ 60 computed.safe.bottom)))
+(def bar-floor "How far from the bottom the assistant's button sits in the compact form, over the bar." 60)
+
+(defcomputed assistantLift "How far the assistant's button rises in the compact form, to clear the sheet or the notice."
+  (cond (not= form "compact") 0
+        (true? state.sheet.open) (- computed.sheetHeight 8 bar-floor computed.safe.bottom)
+        (true? state.toast.open) 58
+        :else 0))
 
 ;;; What it runs
 
@@ -56,11 +57,11 @@
     (select-card (:c card) (:at card))
     (openIssue)))
 
-(defn place-assistant "Puts the assistant's button where the form shown leaves room for it." []
-  (set "state.assistant.floor" computed.assistantFloor))
+(defn lift-assistant "Raises the assistant's button over the sheet or the notice, or lets it down." []
+  (set "state.assistant.lift" computed.assistantLift))
 
-(defpart compact-form "Keeps the assistant's button clear of the bar at the bottom."
-  :watch {:computed.assistantFloor place-assistant})
+(defpart compact-form "Keeps the assistant's button clear of the sheet and the notice."
+  :watch {:computed.assistantLift lift-assistant})
 
 ;;; Styles
 
