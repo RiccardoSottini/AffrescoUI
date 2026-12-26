@@ -37,6 +37,7 @@ Engine::Engine(Runtime& runtime, VersionControl& vcs, std::filesystem::path base
 		document.markVariableChanged("connections");
 		reconciler.requestStateUpdate();
 	});
+	document.addVariable("listening", [this] { return listening.variable(); }); // {state, level, into, available, ...}
 	document.addVariable("requests", [this] { return asks.list(); }); // the person's requests ("ask") and replies
 	document.addVariable("peers", [this] {                            // [{author, role}]: who is connected
 		const json coordination = versions.coordination();
@@ -90,6 +91,13 @@ bool Engine::personStarted() const {
 bool Engine::anyInputWindow(bool (Window::*query)() const noexcept) const {
 	if(window && (window->*query)()) return true;
 	return std::ranges::any_of(portalWindows, [&](const Window* portal) { return (portal->*query)(); });
+}
+
+Window* Engine::pressedWindow() const {
+	if(window && window->routingOwnPress()) return window;
+	const auto found =
+	    std::ranges::find_if(portalWindows, [](const Window* portal) { return portal->routingOwnPress(); });
+	return found == portalWindows.end() ? nullptr : *found;
 }
 
 double Engine::now() const noexcept { return window ? window->clock().seconds() : SteadyClock().seconds(); }

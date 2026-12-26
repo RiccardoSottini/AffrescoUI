@@ -58,6 +58,7 @@ Runtime::~Runtime() {
 	impl_->programs.dismissQuestion();           // and so would the answer to a question it asked
 	if(impl_->window && impl_->webQuestion != 0) // and so would the answer to an openUrl question
 		impl_->window->dismissConfirmation(std::exchange(impl_->webQuestion, 0));
+	impl_->listening.shutDown();               // the microphone goes off, and its mark would call into the runtime
 	impl_->picks.cancelRunning(impl_->window); // and so would the end of a pick it started
 	impl_->scheduler.cancelAll();              // and its timers and deferred tasks would run on freed memory
 	impl_->calls.cancelAll();                  // and what slow calls return would reach it
@@ -136,6 +137,10 @@ void Runtime::allowImageDirectory(const std::filesystem::path& directory) {
 void Runtime::setAudio(std::shared_ptr<audio::Engine> engine) { impl_->audio.setEngine(std::move(engine)); }
 
 std::shared_ptr<audio::Engine> Runtime::audio() const { return impl_->audio.engine(); }
+
+void Runtime::setSpeech(std::shared_ptr<speech::Recogniser> recogniser) {
+	impl_->listening.setRecogniser(std::move(recogniser));
+}
 
 void Runtime::setAudioSource(const std::string& name, std::shared_ptr<audio::Source> source) {
 	impl_->audio.setSource(name, std::move(source));

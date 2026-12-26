@@ -37,7 +37,7 @@ constexpr auto stepNames = std::to_array<std::string_view>(
 	 "cancelAsk", "openWindow",    "closeWindow",   "fullscreen",    "saveFile",  "openFile",
 	 "export",    "runInTerminal", "clearTerminal", "closeTerminal", "lisp",      "pick",
 	 "unpick",    "allowRun",      "denyRun",       "undoRun",       "paste",     "openUrl",
-	 "copyImage", "form",          "portal"});
+	 "copyImage", "form",          "portal",        "listen"});
 
 /// The data layer's write steps (DataSteps.cpp): `then` sees `result`, `onError` sees `error` ({code, message}).
 constexpr auto dataSteps =
@@ -45,7 +45,7 @@ constexpr auto dataSteps =
 
 /// Steps whose `onError` sees an `error` of the services' kind, {code, message}.
 constexpr auto codedErrorSteps = std::to_array<std::string_view>(
-    {"invoke", "request", "subscribe", "signIn", "chooseFolder", "attach", "saveFile", "openFile", "export"});
+    {"invoke", "request", "subscribe", "signIn", "chooseFolder", "attach", "saveFile", "openFile", "export", "listen"});
 
 /// Whether a step writes records (DataSteps.cpp).
 /// @param step The step.
@@ -150,12 +150,12 @@ bool mayReferTo(const std::string& key, const json& value) {
 /// @param kind The step.
 /// @param key A key of it.
 /// @return true for the target of a state step, "to" of set, "value" of push and "into", "loading" and
-/// "progress" of call, and "into" of ask, attach and edit (a cut).
+/// "progress" of call, and "into" of ask, attach, listen and edit (a cut).
 bool writtenKey(std::string_view kind, std::string_view key) {
 	return (among(stateSteps, kind) && key == kind) || (kind == "set" && key == "to") ||
 	       (kind == "push" && key == "value") ||
 	       (kind == "call" && (key == "into" || key == "loading" || key == "progress")) ||
-	       ((kind == "ask" || kind == "attach" || kind == "edit") && key == "into") ||
+	       ((kind == "ask" || kind == "attach" || kind == "edit" || kind == "listen") && key == "into") ||
 	       (kind == "openFile" && key == kind);
 }
 
@@ -621,8 +621,8 @@ void Checker::walkWrite(std::string_view kind, const json& step, const Scope& sc
 			if(step.contains(name))
 				write(step[name], std::string_view(name) == "into" ? anything : single, Change::set, scope,
 				      place + "." + name);
-	if(kind == "edit" && step.contains("into"))
-		write(step["into"], single, Change::set, scope, place + ".into"); // the text a cut took
+	if((kind == "edit" || kind == "listen") && step.contains("into"))
+		write(step["into"], single, Change::set, scope, place + ".into"); // the text a cut took, or the words heard
 }
 
 void Checker::walkRun(const json& step, const Scope& scope, const std::string& place) {
