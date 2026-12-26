@@ -64,7 +64,7 @@ an error. Each definition is versioned on its own.
 
 | Form | What it defines | What it builds in the document |
 |---|---|---|
-| `(defscreen main "doc"? :key value ... node)` | The window | `root`, and its options at the top: `:window`, `:fonts`, `:strings`, `:theme`, `:permissions`, `:persist`. Another name builds `screens.name` |
+| `(defscreen main "doc"? :key value ... node)` | The window | `root`, and its options at the top: `:window`, `:fonts`, `:strings`, `:theme`, `:permissions`, `:persist`, `:devices`. Another name builds `screens.name` |
 | `(defform name "doc"? :when binding node)` | Another form of the window ([Forms](SCREEN_FORMAT.md#forms-one-app-many-shapes-of-itself)): `(defform mini :when (<= window.width 380) (panel ...))` | `forms.name`: its `when` a binding, its docstring the `note`, its node a root as in `defscreen`. Without `:when`, shown only when chosen |
 | `(defview name "doc" [params] body)` | A function the build calls | Nothing of its own: the nodes it returns, wherever it is called |
 | `(defcomponent name "doc" {:param default} node)` | A component | `components.name`, used with `:use name :with {...}` |
@@ -198,6 +198,37 @@ In the JSON notation they are `{"portal": "#player"}`, `{"portal": "#card", "ite
   (button#playPause :icon ~(if state.isPlaying "pause" "play") :onClick toggle-play)
   (button#popOut :text "Pop out" :onClick pop-out))
 ```
+
+**On a phone.** The person can open a running app on their phone's browser, both in use at once
+([Devices](SCREEN_FORMAT.md#devices-the-same-app-on-a-phone)). The records and what `:persist` names are the same on
+both; the rest of the state is each device's own. `:devices` names the exceptions, beside `:persist` in `defscreen`:
+
+```clojure
+(defscreen main "A board."
+  :persist ["state.theme" "state.view"]
+  :devices {:own ["state.view"] :shared ["state.filter"]}
+  (panel#app ~(board)))
+```
+
+A form for it is a view of the same state, written for a thumb: a narrow desktop window shows it too.
+`window.safeArea` is what a notch, the home bar or the on-screen keyboard covers:
+
+```clojure
+(defcomputed safe "The edges the device covers." (or-else window.safeArea {:top 0 :right 0 :bottom 0 :left 0}))
+
+(defform phone "One list, and the button to add to it in reach of a thumb."
+  :when (or (<= window.width 640) (= window.device "phone"))
+  (panel#phone
+    (column#cards :scroll vertical :alignItems stretch
+      :anchors {:left 0 :right 0 :top ~computed.safe.top :bottom "#add.top"}
+      ~(repeat [card state.cards :key card.id] (card-row card)))
+    (label#add :role button :align center :color "#2563eb" :textColor "#ffffff" :height 48
+      :anchors {:left 16 :right 16 :bottom ~(+ computed.safe.bottom 8)}
+      :text ~(t "card.add") :onClick add-card)))
+```
+
+A tap is a click, and a long press is a right click or picks up what can be dragged ([Touch](SCREEN_FORMAT.md#touch)).
+`examples/flow/lisp/compact.lisp` is a whole form of this kind.
 
 ## Running
 

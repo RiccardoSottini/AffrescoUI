@@ -157,6 +157,7 @@ All in `state.assistant`:
 | `inset` | Pixels between the launcher (and the panel) and the window's right and bottom edges (`16` by default) |
 | `side` | The corner: `"end"` (the bottom right, the default) or `"start"` (the bottom left) |
 | `floor` | The height of the app's own bar along the bottom (a status bar), which the launcher and the panel stay above (`0` by default). An app whose corner holds content says where the launcher goes with `side`, `floor`, `inset` and `size`, set as it starts, e.g. `"onLoad": [{ "set": "state.assistant.floor", "to": 22 }]` |
+| `floors` | `form → floor`, for the forms whose bar at the bottom isn't as high as `floor` (`{}` by default), e.g. `{ "compact": 60 }`. What the device covers (`window.safeArea`) is added to it and to `inset` |
 | `show` | Whether the launcher shows when no agent is connected and no conversation is kept (`true` by default) |
 | `draft` | The composer's text |
 | `codeFont` | The font of evaluated code and its results (`"default"` until the app names a monospace one) |

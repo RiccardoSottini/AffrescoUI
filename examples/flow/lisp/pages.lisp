@@ -129,6 +129,41 @@
        :height 28
        :align {:horizontal start :vertical center})))
 
+(defcomponent inboxRow "A notification: who, which issue, what happened and when, unread behind a dot"
+  {:n nil :k 0}
+  `(node#inboxRow :anchors {:left 0 :right 0}
+     :height 60
+     :color ~(if (= k state.inboxAt) "@color.accentSoft" "transparent")
+     :hover {:color ~(if (= k state.inboxAt) "@color.accentSoft" "@color.column")}
+     :cursor hand
+     :focusable true
+     :role listitem
+     :label ~(str n.ref
+                  " "
+                  (or-else (:title (find #(= (:ref %) n.ref) computed.allCards)) "")
+                  ": "
+                  (t (str "inbox." n.kind)
+                     {:who (or-else (:name (find #(= (:who %) n.who) state.members)) n.who)
+                      :to (or-else n.to "")}))
+     (node#inboxUnread :when ~(not n.read)
+       :width 6
+       :height 6
+       :radius 3
+       :color @color.accent
+       :anchors {:left 8 :top 27})
+     ~(inbox-who n)
+     (label#inboxRef :font small
+       :width 44
+       :textColor @color.muted
+       :text ~n.ref
+       :padding 0
+       :anchors {:left 54 :top 8}
+       :height 22
+       :align {:horizontal start :vertical center})
+     ~(inbox-title n)
+     ~(inbox-what n)
+     ~(inbox-when n)))
+
 (defcomponent inboxPage "The notifications on the start side, the one picked on the end side with its issue"
   {}
   `(node#panel-inbox-page :color @color.surface :role region :label ~(t "nav.inbox")
@@ -146,7 +181,10 @@
        :onClick markAllRead)
      (column#inboxList :anchors {:left 0 :top 48 :bottom 0} :width 360 :scroll vertical :role list
        ~(repeat [n computed.inboxShown :index k :key n.id]
-         (inbox-item n k)))
+         `(node#inboxItem :use inboxRow
+            :with {:n ~n :k ~k}
+            :onClick ~(handler pick-notification k)
+            :onDoubleClick openNotification)))
      (node#inboxDivider :anchors {:left 360 :top 48 :bottom 0} :width 1 :color @color.border)
      (label#inboxEmpty :when ~(nil? computed.notification)
        :icon inbox
@@ -214,42 +252,6 @@
 (defkey "g r" {:when ~(not context.textInputFocus) :do showRoadmap})
 
 ;;; Views
-
-(defview inbox-item "A notification in the inbox's list." [n k]
-  `(node#inboxItem :anchors {:left 0 :right 0}
-     :height 60
-     :color ~(if (= k state.inboxAt) "@color.accentSoft" "transparent")
-     :hover {:color ~(if (= k state.inboxAt) "@color.accentSoft" "@color.column")}
-     :cursor hand
-     :focusable true
-     :role listitem
-     :label ~(str n.ref
-                  " "
-                  (or-else (:title (find #(= (:ref %) n.ref) computed.allCards)) "")
-                  ": "
-                  (t (str "inbox." n.kind)
-                     {:who (or-else (:name (find #(= (:who %) n.who) state.members)) n.who)
-                      :to (or-else n.to "")}))
-     :onClick ~(handler pick-notification k)
-     :onDoubleClick openNotification
-     (node#inboxUnread :when ~(not n.read)
-       :width 6
-       :height 6
-       :radius 3
-       :color @color.accent
-       :anchors {:left 8 :top 27})
-     ~(inbox-who n)
-     (label#inboxRef :font small
-       :width 44
-       :textColor @color.muted
-       :text ~n.ref
-       :padding 0
-       :anchors {:left 54 :top 8}
-       :height 22
-       :align {:horizontal start :vertical center})
-     ~(inbox-title n)
-     ~(inbox-what n)
-     ~(inbox-when n)))
 
 (defview inbox-when "When a notification came." [n]
   `(node#inboxWhen :style caption

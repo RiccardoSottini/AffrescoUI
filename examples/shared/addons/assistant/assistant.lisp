@@ -41,6 +41,7 @@
    :size 40
    :inset 16
    :floor 0
+   :floors {}
    :side :end
    :open false
    :shown false
@@ -81,6 +82,10 @@
 (def assistant-new-file
   "The file of the program a definition evaluated from the field lands in, when the program has none of that name."
   "evaluated.lisp")
+
+(defcomputed assistantFloor
+  "How high the launcher and the panel start: over the app's bar in the form shown, and what the device covers there."
+  (+ (or-else (get state.assistant.floors form) state.assistant.floor) (or-else window.safeArea.bottom 0)))
 
 (defcomputed assistantForm
   "What the draft would do if it were evaluated, when it reads as forms of Lisp the program knows: what it defines,
@@ -305,7 +310,7 @@ more than itself."
 (defcomponent assistantExtras
   "What a proposal adds beside its edits: its assets (a file card each, with a picture's thumbnail while it is previewed) and its run-once steps, a line each"
   {:id 0 :assets [] :run []}
-  `(column :fitContent height :width 340 :gap 6 :color transparent :role list
+  `(column :fitContent height :width ~(min 340 (- window.width 72)) :gap 6 :color transparent :role list
      ~(repeat [asset assets :index a]
        `(row :id ~(str "assistantAsset" a) :fitContent height :alignSelf stretch :gap 8 :alignItems center
           (image :when ~(and (some? preview)
@@ -342,7 +347,7 @@ more than itself."
    :reviewIcon "files"
    :font "default"
    :compact false}
-  `(column :width 340
+  `(column :width ~(min 340 (- window.width 72))
      :fitContent height
      :padding 14
      :gap 10
@@ -1424,9 +1429,10 @@ run) and overlays: its launcher and its panel."
                                                                    state.assistant.show)
                                   :use chatLauncher
                                   :anchors {:right ~(if (= state.assistant.side :start)
-                                                     (- window.width state.assistant.inset state.assistant.size)
-                                                     state.assistant.inset)
-                                            :bottom ~(+ state.assistant.inset state.assistant.floor state.assistant.lift)}
+                                                     (- window.width state.assistant.inset state.assistant.size
+                                                        (or-else window.safeArea.left 0))
+                                                     (+ state.assistant.inset (or-else window.safeArea.right 0)))
+                                            :bottom ~(+ state.assistant.inset computed.assistantFloor state.assistant.lift)}
                                   :with {:isOpen ~state.assistant.open
                                          :run assistant.toggle
                                          :unread ~(+ state.assistant.unread
@@ -2022,7 +2028,7 @@ head, file by file; the tooltip names the window's shortcut."
               :from ~message.from
               :time ~(formatTime message.time "short")
               :error ~message.error
-              :maxWidth ~(if message.mine 280 340)
+              :maxWidth ~(if message.mine 280 (min 340 (- window.width 72)))
               :padding ~(if (or message.mine message.error) 10 2)
               :radius 14
               :color transparent
@@ -2056,7 +2062,7 @@ code font, with Copy and never Retry."
        :text ~message.text
        :font ~state.assistant.codeFont
        :wrap true
-       :fitText {:maxWidth ~(if message.mine 280 340)}
+       :fitText {:maxWidth ~(if message.mine 280 (min 340 (- window.width 72)))}
        :padding ~(if (or message.mine message.error) 10 2)
        :radius 14
        :alignSelf ~(if message.mine "end" "start")
@@ -2714,11 +2720,12 @@ while the draft is a request: building it would build the field again, and the c
 
 (defview assistant-panel "The assistant's panel over the app: the header, the conversation and the field." []
   `(column#assistantPanel :dir auto
-     :width 380
-     :height ~(min 560 (- window.height state.assistant.inset state.assistant.floor state.assistant.lift
+     :width ~(min 380 (- window.width (* 2 state.assistant.inset)))
+     :height ~(min 560 (- window.height state.assistant.inset computed.assistantFloor state.assistant.lift
                          state.assistant.size 40))
-     :anchors {:right ~(if (= state.assistant.side :start) (- window.width state.assistant.inset 380) state.assistant.inset)
-               :bottom ~(+ state.assistant.inset state.assistant.floor state.assistant.lift state.assistant.size 16)}
+     :anchors {:right ~(if (= state.assistant.side :start) (max state.assistant.inset (- window.width state.assistant.inset 380 (or-else window.safeArea.left 0)))
+                  (+ state.assistant.inset (or-else window.safeArea.right 0)))
+               :bottom ~(+ state.assistant.inset computed.assistantFloor state.assistant.lift state.assistant.size 16)}
      :overlay {:placement window :open state.assistant.shown :modal true}
      :color @assistant.surface
      :radius 12

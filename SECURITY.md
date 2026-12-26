@@ -825,6 +825,48 @@ the history and undone like a colour. They add no authority, and what a document
 - **Accessibility as safety.** With reduced transparency a backdrop is opaque, and the checker warns of text that a
   backdrop could make unreadable.
 
+### Your other devices
+
+The person can open a running app in the browser of their phone or tablet (SCREEN_FORMAT.md, "Devices"). For that the
+app's host serves the browser build of the engine and accepts the device on the **local network**, over plain HTTP: a
+machine at home has no certificate a phone would trust. So once the page has loaded nothing relies on the network
+being honest; while it loads, something does ("The limit of this design", below):
+
+- **Nothing listens until the person asks.** No port is open until the person opens the panel "Open on your phone" by
+  their own click or key. No document, step, timer, peer, agent or revision can open it, or start the server. "Stop
+  sharing" and closing the app end it, and with it every device's connection; so does closing the panel when no device
+  came. It listens on private IPv4 addresses only (never IPv6), takes connections from those only, answers only to
+  its own name and page, and gives out only the engine's files, from a list made when it starts.
+- **The code works once, for two minutes.** The QR code holds the page's address and, after its `#`, 32 random bytes.
+  A browser never sends what follows a `#`, so the secret goes from the screen to the camera and never over the
+  network. Each end proves to the other that it has the secret before anything else is said. A code already used, too
+  old or replaced by a newer one is refused. Five wrong attempts end it, and so does closing the panel.
+- **Every message is encrypted and authenticated**, by the engine itself (Monocypher): a key for each direction made
+  from the secret and a fresh X25519 exchange, so traffic recorded earlier stays closed even to someone who sees the
+  code later; XChaCha20-Poly1305; and a number, so a message changed, repeated, dropped or out of order ends the
+  connection.
+- **What the network can see:** that this machine serves the engine (the same public files for every app), the
+  devices' addresses, and when and how much they send. Not the app, its document, its data, or what the person does.
+- **A device uses the app as the person.** It gets the app's document, its whole state as it was then, its records and
+  the files the app names. It may write the shared state and the records, and ask the assistant. A code is therefore a
+  key to that app: show it only to a device you would hand the app to.
+- **It decides nothing.** A change of the app from a device is a revision by the author `device`, held to the
+  permission rules, the deny rules and the protected sections above, and it waits for review by default. A device
+  can't accept, reject, preview, grant or change the mode, whatever a rule says. It reaches no service, setting,
+  secret, other app or file outside the app's folder; a step that needs one is refused on the device.
+- **A device that comes back** (a phone sleeps after a while) proves a ticket it was given over the encrypted link, kept
+  in the page's own storage. The home keeps devices in memory only: disconnecting one forgets it, "Stop sharing" or
+  quitting the app forgets them all, and a new code is needed. The app's document and data are in the device's memory
+  only: closing the page leaves nothing but the ticket.
+- **Bounded.** At most 4 devices at once; a connection that hasn't proved the secret in 10 seconds is closed; a
+  device's message is at most 32 MiB.
+
+**The limit of this design: the page's own loading.** The page and the engine come over plain HTTP, and the encryption
+can't protect them: it starts inside the page. Someone who can *change* the network's traffic, not only read it, while
+the page loads can put a page of their own in its place, take the secret from its address, and use the app as the
+device would. On a network you don't trust (a café, a conference), don't open an app on your phone. Someone who only
+listens gets nothing. Tracking: G-35.
+
 ### Drawing to ask
 
 The person can draw on a running app to ask for a change there (SCREEN_FORMAT.md, "Drawing to ask"). The engine reads
@@ -1438,6 +1480,11 @@ removes the gap from this list.
   their memory, so a memory-safety bug one app can trigger reaches the others and the Launcher's grants, and a crash
   or a freeze in one closes or stops every window. Open an app on its own (`affrescoui_launcher <app>`) to keep it in a
   process of its own. Tracking: G-33.
+
+- **A device's page loads over plain HTTP.** Someone who alters the local network's traffic while a phone opens an app
+  can replace the page before the encrypted link starts, and take the code's secret with it; the encryption can't
+  prevent that ("Your other devices"). An installed app on the phone, or a
+  certificate it trusts, would close it. Tracking: G-35.
 
 - **Services aren't sandboxed.** A program the host allows (`allowProcess`) runs with the user's rights, and a
   JSON-RPC service may do whatever its program does once started; `fs` keeps paths inside its folder, but a program

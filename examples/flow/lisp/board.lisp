@@ -98,10 +98,12 @@
 
 ;;; What it adds to the screen
 
-(defn start-up "At start: the timeline, and the assistant's launcher in the sidebar's empty bottom, clear of the board." []
+(defn start-up "At start: the timeline, and the assistant's launcher in the sidebar's empty bottom, clear of the board
+  (in the compact form, above the bar at the bottom)." []
   (build-timeline)
   (set "state.assistant.side" :start)
-  (set "state.assistant.floor" 32))
+  (set "state.assistant.floor" 32)
+  (set "state.assistant.floors" {:compact bar-floor}))
 
 (defpart board "What board adds."
   :watch {:computed.columns build-timeline :state.members build-timeline}

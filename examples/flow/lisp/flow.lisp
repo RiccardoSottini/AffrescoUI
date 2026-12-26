@@ -172,6 +172,7 @@
 (defn select-card "Selects a card: c its column, i its place." [c i]
   (when-not (and (some? state.selected) (= state.selected.c c) (= state.selected.i i))
     (set "state.selected" {:c c :i i})
+    (set "state.shownColumn" c)
     (set "state.draft" {:editing false :notes ""})
     (set "state.dueOpen" false)
     (announce-presence)))
@@ -238,18 +239,23 @@
   (show-page :issues)
   (when (= state.view :timeline) (set "state.view" :board))
   (show-everything)
-  (select-card (:c item) (:at item)))
+  (select-card (:c item) (:at item))
+  (when (= form "compact") (openIssue)))
 
 ;;; The selected card's properties
 
-(defn open-prop-pick "A picker over the selected card's status, priority or assignee, on what it is now." [kind]
-  (set "state.propKind" kind)
-  (set "state.propPick"
-       {:open true :query "" :top 0
-        :index (cond (seq state.marked) 0
-                     (= kind :status) state.selected.c
-                     (= kind :priority) (or computed.card.priority 0)
-                     :else (max 0 (indexOf (map :who state.members) computed.card.who)))}))
+(defn open-prop-pick
+  "A picker over the selected card's status, priority or assignee, on what it is now; the compact form's is its sheet."
+  [kind]
+  (if (= form "compact")
+    (open-sheet kind)
+    (do (set "state.propKind" kind)
+        (set "state.propPick"
+             {:open true :query "" :top 0
+              :index (cond (seq state.marked) 0
+                           (= kind :status) state.selected.c
+                           (= kind :priority) (or computed.card.priority 0)
+                           :else (max 0 (indexOf (map :who state.members) computed.card.who)))}))))
 
 ; style: keep, a string of the code names it, and a rename never changes a string
 (defn setPriority "The priority from 0 (none) to 4 (low); every marked card while some are." [p]
@@ -521,6 +527,16 @@
 
 (defn next-composer-priority "The composer's priority chip: the next priority, round to none." []
   (set "state.composer.p" (mod (inc state.composer.p) (count state.priorities))))
+
+(defn next-composer-member "The composer's owner chip: the next member, round to the first." []
+  (let [who (map :who state.members)
+        at  (indexOf who state.composer.who)]
+    (set "state.composer.who" (get who (mod (inc at) (count who))))))
+
+(defn next-composer-tag "The composer's label chip: the next label, round to the first." []
+  ; the first filter is every label: no card's
+  (let [at (mod (indexOf state.filters state.composer.tag) (dec (count state.filters)))]
+    (set "state.composer.tag" (get state.filters (inc at)))))
 
 (defn copy-link "A link clicked in a description: copied, and a notice says so." []
   (copy event.link)
@@ -798,8 +814,10 @@
 (defcommand focusSearch "Opens the search, its field focused."
   :title ~(t "command.focusSearch") :description ~(t "command.focusSearch.about")
   :category ~(t "category.go") :icon "search" []
-  (set "state.searchOpen" true)
-  (focus "#search"))
+  (if (= form "compact")
+    (goToCardCommand)
+    (do (set "state.searchOpen" true)
+        (focus "#search"))))
 
 (defcommand addProject "Adds a project."
   :title ~(t "command.addProject") :description ~(t "command.addProject.about")

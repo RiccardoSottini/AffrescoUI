@@ -47,7 +47,7 @@
   {}
   `(node#settingsCard :dir auto
      :overlay {:placement center :open state.settingsOpen :dismiss outside :modal true}
-     :width 520
+     :width ~(min 520 (- window.width 16))
      :height 420
      :radius @radius.card
      :color @color.menu

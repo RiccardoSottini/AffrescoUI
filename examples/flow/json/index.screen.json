@@ -5,11 +5,12 @@
 	"strings": { "default": "en", "locale": "{{settings.appearance.language}}" },
 	"note": "Flow: an issue tracker with a kanban board. Boards are rows of the sidebar, next to the inbox, the sprints and the projects; the board, a grouped list, swimlanes by member, a table of every card or a timeline of due dates shares a split with the chosen card's drawer, or the board's insights. Drag a card to another column, use the drawer's arrows, Alt and the arrows, or right-click it for its menu; double-click it or press Cmd+Enter to open it as a page, Enter to edit it. Cmd+P goes to a card, Cmd+Shift+P runs a command, Cmd+N types a new card, Cmd+F searches, Cmd+Z undoes, Cmd+J switches light and dark, Cmd+L the language, Cmd+, opens the settings, Escape closes the issue page, then clears the filters.",
 
-	"window": { "title": "{{t('window.title')}}", "width": 1280, "height": 800, "minWidth": 480, "minHeight": 640 },
+	"window": { "title": "{{t('window.title')}}", "width": 1280, "height": 800, "minWidth": 360, "minHeight": 640 },
 
 	"include": ["locales/en.json", "locales/es.json", "locales/fr.json", "../../shared/components/charts.json", "board.json", "drawer.json", "views.json", "sidebar.json", "list.json", "issue.json", "pages.json", "select.json", "compact.json", "../../shared/addons/assistant/assistant.json"],
 
 	"persist": ["state.theme", "state.sizes", "state.view", "state.swimlanes", "state.settings"],
+	"devices": { "own": ["state.view", "state.swimlanes", "state.sizes"], "shared": ["state.nextRef", "state.activity"] },
 
 	"fonts": {
 		"default": { "file": "../../shared/fonts/Roboto-Regular.ttf", "size": 14, "fallback": ["icons", "symbols"] },
@@ -175,7 +176,7 @@
 	"computed": {
 		"columns": "{{map(state.lanes[state.boardId], merge(it, { cards: [data.lane0, data.lane1, data.lane2, data.lane3][index] }))}}",
 		"lastColumn": "{{length(computed.columns) - 1}}",
-		"titleLine": "{{(window.width <= 640 ? window.width - 48 : (window.width - 260) / 4 - 36) / 5.8}}",
+		"titleLine": "{{(form == 'compact' ? window.width - 48 : (window.width - 260) / 4 - 36) / 5.8}}",
 		"card": "{{state.selected == null ? null : computed.columns[state.selected.c].cards[state.selected.i]}}",
 		"counts": "{{map(computed.columns, length(it.cards))}}",
 		"allCards": "{{parseJson('[' + join(filter(map(computed.columns, slice(join(split(json(map(it.cards, { at: index, ref: it.ref, priority: it.priority, due: it.due, points: it.points, start: it.start, tag: it.tag, title: it.title, who: it.who })), '{\"at\":'), '{\"c\":' + index + ',\"at\":'), 1, -1)), it != ''), ',') + ']')}}",
@@ -354,6 +355,7 @@
 			{ "note": "with: c (column), i (card index)" },
 			{ "if": "{{state.selected != null && state.selected.c == c && state.selected.i == i}}", "then": [{ "stop": true }] },
 			{ "set": "state.selected", "to": { "c": "{{c}}", "i": "{{i}}" } },
+			{ "set": "state.shownColumn", "to": "{{c}}" },
 			{ "set": "state.draft", "to": { "editing": false, "notes": "" } },
 			{ "set": "state.dueOpen", "to": false },
 			{ "run": "announcePresence" }
@@ -386,7 +388,8 @@
 			{ "set": "state.fProject", "to": -1 },
 			{ "set": "state.scope", "to": "all" },
 			{ "set": "state.query", "to": "" },
-			{ "run": "selectCard", "with": { "c": "{{item.c}}", "i": "{{item.at}}" } }
+			{ "run": "selectCard", "with": { "c": "{{item.c}}", "i": "{{item.at}}" } },
+			{ "if": "{{form == 'compact'}}", "then": [{ "run": "openIssue" }] }
 		],
 		"openRow": [
 			{ "note": "A table row chosen: its id is 'column-index'" },
@@ -414,7 +417,8 @@
 			{ "run": "moveCard", "with": { "from": "{{state.selected.c}}", "at": "{{state.selected.i}}", "to": "{{state.selected.c + by}}" } }
 		],
 		"openPropPick": [
-			{ "note": "with: kind, 'status', 'priority' or 'assignee': a picker over the selected card's property" },
+			{ "note": "with: kind, 'status', 'priority' or 'assignee': a picker over the selected card's property; the compact form's is its sheet" },
+			{ "if": "{{form == 'compact'}}", "then": [{ "run": "openSheet", "with": { "kind": "{{kind}}" } }, { "stop": true }] },
 			{ "set": "state.propKind", "to": "{{kind}}" },
 			{ "note": "the current value is highlighted, as Enter would keep it" },
 			{ "set": "state.propPick", "to": { "open": true, "query": "", "top": 0,

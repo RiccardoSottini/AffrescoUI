@@ -46,8 +46,9 @@
 	},
 
 	"onLoad": [
-		{ "set": "state.assistant.side", "to": "start", "note": "the assistant's launcher in the sidebar's empty bottom, clear of the board" },
+		{ "set": "state.assistant.side", "to": "start", "note": "the assistant's launcher in the sidebar's empty bottom, clear of the board (in the compact form, above the bar at the bottom)" },
 		{ "set": "state.assistant.floor", "to": 32 },
+		{ "set": "state.assistant.floors", "to": { "compact": 60 } },
 		{ "run": "buildTimeline" }
 	],
 
@@ -174,7 +175,8 @@
 		"closeSettings": [{ "set": "state.settingsOpen", "to": false }],
 		"changeLanguage": { "title": "{{t('command.changeLanguage')}}", "category": "{{t('display.button')}}", "icon": "languages",
 			"do": [{ "set": "settings.appearance.language", "to": "{{settings.appearance.language == 'en' ? 'es' : settings.appearance.language == 'es' ? 'fr' : 'en'}}" }] },
-		"focusSearch": { "title": "{{t('search.placeholder')}}", "category": "{{t('category.go')}}", "icon": "search", "do": [{ "set": "state.searchOpen", "to": true }, { "focus": "#search" }] }
+		"focusSearch": { "title": "{{t('search.placeholder')}}", "category": "{{t('category.go')}}", "icon": "search",
+			"do": [{ "if": "{{form == 'compact'}}", "then": [{ "run": "goToCardCommand" }, { "stop": true }] }, { "set": "state.searchOpen", "to": true }, { "focus": "#search" }] }
 	},
 
 	"keys": {
