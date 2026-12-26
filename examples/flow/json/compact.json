@@ -485,7 +485,7 @@
 									"bottom": "{{computed.safe.bottom}}"
 								},
 								"with": {
-									"margin": 16, "top": 4, "end": 60, "target": 44, "addHeight": 44, "subHeight": 48, "titleFont": "title",
+									"margin": 16, "top": 4, "end": 124, "target": 44, "addHeight": 44, "subHeight": 48, "titleFont": "title",
 									"titleHeight": "{{ceil(length(computed.card.title) * 8.6 / (window.width - 32)) * 26}}"
 								},
 								"children": [

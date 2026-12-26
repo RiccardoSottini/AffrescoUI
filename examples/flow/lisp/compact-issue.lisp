@@ -21,7 +21,7 @@
                  :bottom ~computed.safe.bottom}
        :with {:margin 16
               :top 4
-              :end 60
+              :end 124 ; its last field scrolls clear of the assistant's button
               :target 44
               :addHeight 44
               :subHeight 48

@@ -1429,8 +1429,9 @@ run) and overlays: its launcher and its panel."
                                                                    state.assistant.show)
                                   :use chatLauncher
                                   :anchors {:right ~(if (= state.assistant.side :start)
-                                                     (- window.width state.assistant.inset state.assistant.size)
-                                                     state.assistant.inset)
+                                                     (- window.width state.assistant.inset state.assistant.size
+                                                        (or-else window.safeArea.left 0))
+                                                     (+ state.assistant.inset (or-else window.safeArea.right 0)))
                                             :bottom ~(+ state.assistant.inset computed.assistantFloor state.assistant.lift)}
                                   :with {:isOpen ~state.assistant.open
                                          :run assistant.toggle
@@ -2722,7 +2723,8 @@ while the draft is a request: building it would build the field again, and the c
      :width ~(min 380 (- window.width (* 2 state.assistant.inset)))
      :height ~(min 560 (- window.height state.assistant.inset computed.assistantFloor state.assistant.lift
                          state.assistant.size 40))
-     :anchors {:right ~(if (= state.assistant.side :start) (max state.assistant.inset (- window.width state.assistant.inset 380)) state.assistant.inset)
+     :anchors {:right ~(if (= state.assistant.side :start) (max state.assistant.inset (- window.width state.assistant.inset 380 (or-else window.safeArea.left 0)))
+                  (+ state.assistant.inset (or-else window.safeArea.right 0)))
                :bottom ~(+ state.assistant.inset computed.assistantFloor state.assistant.lift state.assistant.size 16)}
      :overlay {:placement window :open state.assistant.shown :modal true}
      :color @assistant.surface

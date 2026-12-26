@@ -705,7 +705,7 @@
 	"overlays": {
 		"assistantLauncher": {
 			"id": "assistantLauncher",
-			"when": "{{(state.assistant.simulate.online ?? (length(peers) > 0)) || length(state.assistant.messages) > 0 || length(state.assistant.conversations) > 0 || state.assistant.show}}", "use": "chatLauncher", "anchors": { "right": "{{state.assistant.side == 'start' ? window.width - state.assistant.inset - state.assistant.size : state.assistant.inset}}", "bottom": "{{state.assistant.inset + computed.assistantFloor + state.assistant.lift}}" },
+			"when": "{{(state.assistant.simulate.online ?? (length(peers) > 0)) || length(state.assistant.messages) > 0 || length(state.assistant.conversations) > 0 || state.assistant.show}}", "use": "chatLauncher", "anchors": { "right": "{{state.assistant.side == 'start' ? window.width - state.assistant.inset - state.assistant.size - (window.safeArea.left ?? 0) : state.assistant.inset + (window.safeArea.right ?? 0)}}", "bottom": "{{state.assistant.inset + computed.assistantFloor + state.assistant.lift}}" },
 			"with": {
 				"isOpen": "{{state.assistant.open}}", "run": "assistant.toggle", "unread": "{{state.assistant.unread + count(state.assistant.simulate.runs ?? runs, it.state == 'waiting')}}",
 				"label": "{{t(state.assistant.open ? 'assistant.close' : 'assistant.open')}}",
@@ -718,7 +718,7 @@
 		"assistantPanel": {
 			"type": "column", "id": "assistantPanel", "dir": "auto", "width": "{{min(380, window.width - 2 * state.assistant.inset)}}",
 			"height": "{{min(560, window.height - state.assistant.inset - computed.assistantFloor - state.assistant.lift - state.assistant.size - 40)}}",
-			"anchors": { "right": "{{state.assistant.side == 'start' ? max(state.assistant.inset, window.width - state.assistant.inset - 380) : state.assistant.inset}}", "bottom": "{{state.assistant.inset + computed.assistantFloor + state.assistant.lift + state.assistant.size + 16}}" },
+			"anchors": { "right": "{{state.assistant.side == 'start' ? max(state.assistant.inset, window.width - state.assistant.inset - 380 - (window.safeArea.left ?? 0)) : state.assistant.inset + (window.safeArea.right ?? 0)}}", "bottom": "{{state.assistant.inset + computed.assistantFloor + state.assistant.lift + state.assistant.size + 16}}" },
 			"overlay": { "placement": "window", "open": "state.assistant.open", "modal": true },
 			"color": "@assistant.surface", "radius": 12, "borderWidth": 1, "borderColor": "@assistant.border",
 			"shadow": { "x": 0, "y": 8, "blur": 24, "color": "#00000040" },
