@@ -52,6 +52,7 @@
      :placeholder ~(t "composer.notes")
      :label ~(t "composer.notes")
      :placeholderColor @color.muted
+     :maxLength 100000
      :bind state.composer.notes
      :keys {:escape {:set state.composer.open :to false}}))
 
@@ -67,6 +68,7 @@
      :label ~(t "composer.placeholder")
      :placeholderColor @color.muted
      :autofocus true
+     :maxLength 500
      :bind state.newCard
      :onSubmit addCard
      :keys {:escape {:set state.composer.open :to false}}))
@@ -153,6 +155,7 @@
        :textColor @color.text
        :autofocus true
        :label ~(t "edit.title")
+       :maxLength 500
        :bind state.edit.title
        :onSubmit save-card)))
 

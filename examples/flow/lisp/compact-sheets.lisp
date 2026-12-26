@@ -252,6 +252,7 @@
         :textColor @color.text
         :autofocus true
         :label ~(t "edit.title")
+        :maxLength 500
         :bind state.edit.title
         :onSubmit save-card
         :keys {:escape close-edit})

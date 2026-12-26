@@ -1107,6 +1107,7 @@
 						"textColor": "@color.text",
 						"autofocus": true,
 						"label": "{{t('edit.title')}}",
+						"maxLength": 500,
 						"bind": "state.edit.title",
 						"onSubmit": "saveCard"
 					}
@@ -1150,13 +1151,14 @@
 								"label": "{{t('composer.placeholder')}}",
 								"placeholderColor": "@color.muted",
 								"autofocus": true,
+								"maxLength": 500,
 								"bind": "state.newCard",
 								"onSubmit": "addCard",
 								"keys": { "escape": { "set": "state.composer.open", "to": false } }
 							},
 							{ "type": "textarea", "id": "composerNotes", "anchors": { "left": 10, "right": 16, "top": 84 }, "height": 30, "padding": 6, "color": "transparent",
 								"focused": { "color": "transparent" }, "textColor": "@color.text", "placeholder": "{{t('composer.notes')}}", "label": "{{t('composer.notes')}}",
-								"placeholderColor": "@color.muted", "bind": "state.composer.notes", "keys": { "escape": { "set": "state.composer.open", "to": false } } },
+								"placeholderColor": "@color.muted", "maxLength": 100000, "bind": "state.composer.notes", "keys": { "escape": { "set": "state.composer.open", "to": false } } },
 							{ "type": "row", "id": "composerChips", "gap": 6, "anchors": { "left": 16, "right": 16, "bottom": 60 }, "height": 26, "children": [
 								{ "id": "composerStatus", "style": "cardChip", "runs": [{ "icon": "{{state.statusIcons[state.composer.c] ?? 'circle'}}", "color": "{{computed.columns[state.composer.c].color}}" }, "\u00a0{{computed.columns[state.composer.c].name}}"],
 									"cursor": "hand", "focusable": true, "role": "button", "label": "{{t('composer.in', { column: computed.columns[state.composer.c].name })}}", "onClick": { "set": "state.composer.c", "to": "{{(state.composer.c + 1) % length(computed.columns)}}" } },

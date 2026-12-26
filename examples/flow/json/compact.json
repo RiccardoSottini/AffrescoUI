@@ -645,14 +645,14 @@
 										"type": "textarea", "id": "newCard", "anchors": { "left": 10, "right": 16, "top": 42 }, "height": 40, "padding": 6,
 										"font": "title", "color": "transparent", "focused": { "color": "transparent" }, "textColor": "@color.text",
 										"placeholder": "{{t('composer.placeholder')}}", "label": "{{t('composer.placeholder')}}", "placeholderColor": "@color.muted",
-										"autofocus": true, "bind": "state.newCard", "onSubmit": "addCard",
+										"autofocus": true, "maxLength": 500, "bind": "state.newCard", "onSubmit": "addCard",
 										"keys": { "escape": { "set": "state.composer.open", "to": false } }
 									},
 									{
 										"type": "textarea", "id": "composerNotes", "anchors": { "left": 10, "right": 16, "top": 84 }, "height": 30, "padding": 6,
 										"color": "transparent", "focused": { "color": "transparent" }, "textColor": "@color.text",
 										"placeholder": "{{t('composer.notes')}}", "label": "{{t('composer.notes')}}", "placeholderColor": "@color.muted",
-										"bind": "state.composer.notes", "keys": { "escape": { "set": "state.composer.open", "to": false } }
+										"maxLength": 100000, "bind": "state.composer.notes", "keys": { "escape": { "set": "state.composer.open", "to": false } }
 									},
 									{
 										"type": "row", "id": "composerChips", "wrap": true, "gap": 8, "anchors": { "left": 14, "right": 14, "top": 126 }, "height": 98,
@@ -731,7 +731,7 @@
 										"type": "textarea", "id": "editTitle", "anchors": { "left": 12, "right": 12, "top": 44 }, "height": 44, "padding": 12,
 										"radius": 10, "borderWidth": 1, "borderColor": "@color.border", "color": "@color.input",
 										"focused": { "borderColor": "@color.accent" }, "textColor": "@color.text", "autofocus": true, "label": "{{t('edit.title')}}",
-										"bind": "state.edit.title", "onSubmit": "saveCard", "keys": { "escape": "closeEdit" }
+										"maxLength": 500, "bind": "state.edit.title", "onSubmit": "saveCard", "keys": { "escape": "closeEdit" }
 									},
 									{
 										"type": "label", "id": "editCancel", "text": "{{t('detail.cancel')}}", "height": 44, "padding": 14, "fitText": true, "radius": 22,

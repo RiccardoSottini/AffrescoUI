@@ -60,7 +60,8 @@
 						"onLink": [{ "copy": "{{event.link}}" }, { "run": "notify", "with": { "message": "{{t('toast.linkCopied', { link: event.link })}}" } }]
 					},
 					{ "type": "editor", "id": "notesEditor", "when": "{{state.draft.editing}}", "anchors": { "left": 12, "right": 12 }, "height": 110, "radius": "@radius.chip",
-						"color": "@color.input", "textColor": "@color.text", "wrap": true, "grammar": "markdown", "bind": "state.draft.notes", "autofocus": true,
+						"color": "@color.input", "textColor": "@color.text", "lineColor": "transparent", "caretColor": "@color.text", "selectionColor": "@color.accentSoft",
+						"wrap": true, "grammar": "markdown", "bind": "state.draft.notes", "autofocus": true,
 						"label": "{{t('detail.editNotes')}}", "keys": { "mod+enter": "saveNotes", "escape": "cancelNotes" } },
 					{ "type": "row", "id": "notesButtons", "when": "{{state.draft.editing}}", "gap": 8, "anchors": { "left": 12, "right": 12 }, "height": 30, "children": [
 						{ "id": "notesSave", "style": "detailButton", "text": "{{t('detail.save')}}", "focusable": true, "role": "button", "onClick": "saveNotes" },
