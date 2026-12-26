@@ -17,13 +17,13 @@
           :color transparent
           :role group
           :label ~column.name
-          :onDrop ~(handler moveCard event.data.from event.data.at c)
+          :onDrop ~(handler moveCard event.data.ref c)
           ~(list-header column c)
           (column#listRows :when ~(not (contains state.collapsedGroups c)) :anchors {:left 0
                                                                                      :right 0
                                                                                      :top 36
                                                                                      :bottom 0}
-            ~(repeat [row (cards-in-order c) :index k]
+            ~(repeat [row (cards-in-order c) :index k :key row.ref]
               (list-row column c row)))))))
 
 ;;; Views
@@ -86,16 +86,16 @@
        :onClick ~(handler open-composer c))))
 
 (defview list-row "A card as a row of the list." [column c row]
-  `(node#listRow :let {:i ~row.at :card ~(get column.cards row.at)}
+  `(node#listRow :let {:card ~(get column.cards row.at)}
      :when ~(contains computed.visibleRefs card.ref)
      :anchors {:left 0 :right 0}
      :height 36
      :color ~(if (or (contains state.marked card.ref)
-                     (and (some? state.selected) (= state.selected.c c) (= state.selected.i i)))
+                     (= state.selected card.ref))
                  "@color.accentSoft"
                  "transparent")
      :hover {:color ~(if (or (contains state.marked card.ref)
-                             (and (some? state.selected) (= state.selected.c c) (= state.selected.i i)))
+                             (= state.selected card.ref))
                          "@color.accentSoft"
                          "@color.column")}
      :cursor hand
@@ -106,12 +106,12 @@
                  :tag (t (str "tag." card.tag))
                  :who (or-else (:name (find #(= (:who %) card.who) state.members)) card.who)
                  :column column.name})
-     :onFocus ~(handler select-card c i)
+     :onFocus ~(handler select-card card.ref)
      :keys {:enter editCard :space togglePeek}
-     :drag {:data {:from ~c :at ~i}}
-     :onClick ~(handler select-card c i)
-     :onDoubleClick [~(handler select-card c i) ~(handler openIssue)]
-     :onContextMenu ~(handler open-card-menu c i)
+     :drag {:data {:ref ~card.ref}}
+     :onClick ~(handler select-card card.ref)
+     :onDoubleClick [~(handler select-card card.ref) ~(handler openIssue)]
+     :onContextMenu ~(handler open-card-menu card.ref)
      (node#rowLine :anchors {:left 0 :right 0 :bottom 0} :height 1 :color @color.border)
      ~(row-priority)
      ~(row-ref)

@@ -167,7 +167,7 @@ TEST_CASE("checker: typos planted in the Kanban template are each found, with th
 	    {R"("hover":{"color":"@color.chipHover"})", R"("hover":{"color":"@color.chipHovery"})"},
 	    {R"("onSubmit":"addCard")", R"("onSubmit":"addCrad")"},
 	    {R"("with":{"icon":"inbox")", R"("with":{"icno":"inbox")"},
-	    {"(state.selected.c < computed.lastColumn)", "(state.selected.c < computed.lastColum)"},
+	    {"(computed.chosen.c < computed.lastColumn)", "(computed.chosen.c < computed.lastColum)"},
 	    {"{{member.name}}", "{{member.nmae}}"},
 	    {R"("style":"caption")", R"("style":"captoin")"}};
 	for(const auto& [from, to] : typos) {

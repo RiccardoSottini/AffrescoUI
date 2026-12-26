@@ -235,6 +235,7 @@
                 :toast.undone "Annulé"
                 :toast.nothingToUndo "Rien à annuler"
                 :toast.wip "{column} dépasse sa limite de {limit}"
+                :toast.cardGone "Ce ticket n'est plus sur le tableau"
                 :toast.noCard "Il n'y a pas de carte {ref} sur ce tableau"
                 :toast.noColumn "Il n'y a pas de colonne nommée {column}"
                 :toast.noMember "Personne ici ne s'appelle {who}"

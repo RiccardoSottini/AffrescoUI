@@ -235,6 +235,7 @@
                 :toast.undone "Deshecho"
                 :toast.nothingToUndo "Nada que deshacer"
                 :toast.wip "{column} supera su límite de {limit}"
+                :toast.cardGone "Esa incidencia ya no está en el tablero"
                 :toast.noCard "No hay ninguna tarjeta {ref} en este tablero"
                 :toast.noColumn "No hay ninguna columna llamada {column}"
                 :toast.noMember "Aquí no hay nadie llamado {who}"

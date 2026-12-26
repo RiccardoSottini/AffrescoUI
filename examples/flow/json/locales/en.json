@@ -238,6 +238,7 @@
 			"toast.undone": "Undone",
 			"toast.nothingToUndo": "Nothing to undo",
 			"toast.wip": "{column} is over its limit of {limit}",
+			"toast.cardGone": "That issue is no longer on the board",
 			"toast.noCard": "There is no card {ref} on this board",
 			"toast.noColumn": "There is no column named {column}",
 			"toast.noMember": "Nobody here is named {who}",

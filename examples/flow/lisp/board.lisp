@@ -106,7 +106,7 @@
   (set "state.assistant.floors" {:compact bar-floor}))
 
 (defpart board "What board adds."
-  :watch {:computed.columns build-timeline :state.members build-timeline}
+  :watch {:computed.columns build-timeline :state.members build-timeline :computed.cardLost leave-lost-card}
   :onLoad start-up
   :channels {:team {:socket studio.sock :reconnect {:after 2000}}}
   :actions {"team:committed" [~(handler team-committed)]

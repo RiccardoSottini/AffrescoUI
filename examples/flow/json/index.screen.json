@@ -177,11 +177,15 @@
 		"columns": "{{map(state.lanes[state.boardId], merge(it, { cards: [data.lane0, data.lane1, data.lane2, data.lane3][index] }))}}",
 		"lastColumn": "{{length(computed.columns) - 1}}",
 		"titleLine": "{{(form == 'compact' ? window.width - 48 : (window.width - 260) / 4 - 36) / 5.8}}",
-		"card": "{{state.selected == null ? null : computed.columns[state.selected.c].cards[state.selected.i]}}",
+		"chosen": "{{state.selected == null ? null : find(computed.allCards, it.ref == state.selected)}}",
+		"card": "{{computed.chosen == null ? null : computed.columns[computed.chosen.c].cards[computed.chosen.at]}}",
+		"cardLost": "{{state.selected != null && computed.chosen == null}}",
+		"cardSheet": "{{length(state.marked) == 0 && (state.propPick.open == true || (state.sheet.open == true && state.sheet.kind != 'boards'))}}",
+		"cardInUse": "{{state.issueOpen || state.draft.editing || state.edit.open || state.cardMenu || computed.cardSheet}}",
 		"counts": "{{map(computed.columns, length(it.cards))}}",
 		"allCards": "{{parseJson('[' + join(filter(map(computed.columns, slice(join(split(json(map(it.cards, { at: index, ref: it.ref, priority: it.priority, due: it.due, points: it.points, start: it.start, tag: it.tag, title: it.title, who: it.who })), '{\"at\":'), '{\"c\":' + index + ',\"at\":'), 1, -1)), it != ''), ',') + ']')}}",
-		"rows": "{{map(computed.allCards, { id: it.c + '-' + it.at, cells: [it.ref, t('priority.' + (it.priority ?? 0)), it.title, computed.columns[it.c].name, it.tag, it.who, it.points] })}}",
-		"picks": "{{map(computed.allCards, { title: it.title, detail: it.ref + ' · ' + computed.columns[it.c].name, run: 'goToCard', with: { item: { c: it.c, at: it.at } } })}}",
+		"rows": "{{map(computed.allCards, { id: it.ref, cells: [it.ref, t('priority.' + (it.priority ?? 0)), it.title, computed.columns[it.c].name, it.tag, it.who, it.points] })}}",
+		"picks": "{{map(computed.allCards, { title: it.title, detail: it.ref + ' · ' + computed.columns[it.c].name, run: 'goToCard', with: { item: { ref: it.ref } } })}}",
 		"over": "{{map(computed.columns, it.limit != null && length(it.cards) > it.limit && length(computed.activeFilters) == 0)}}",
 		"tableColumns": "{{[{ id: 'ref', title: t('table.id'), width: state.columnWidths.ref }, { id: 'priority', title: t('table.priority'), width: state.columnWidths.priority }, { id: 'title', title: t('table.card'), width: state.columnWidths.title }, { id: 'column', title: t('table.column'), width: state.columnWidths.column }, { id: 'tag', title: t('table.label'), width: state.columnWidths.tag }, { id: 'who', title: t('table.owner'), width: state.columnWidths.who }, { id: 'points', title: t('table.points'), width: state.columnWidths.points }]}}",
 		"paletteFirst": "{{filter(commands, it.enabled && contains(['changeStatus', 'changePriority', 'changeAssignee', 'assignToMe', 'editCard', 'openIssue'], it.name))}}",
@@ -194,9 +198,9 @@
 		"matchRefs": "{{map(computed.matches, it.ref)}}",
 		"visible": "{{filter(computed.matches, state.owner == '' || it.who == state.owner)}}",
 		"visibleRefs": "{{map(computed.visible, it.ref)}}",
-		"next": "{{state.selected == null ? computed.visible[0] : find(computed.visible, it.c > state.selected.c || (it.c == state.selected.c && it.at > state.selected.i))}}",
-		"prev": "{{state.selected == null ? null : computed.visible[count(computed.visible, it.c < state.selected.c || (it.c == state.selected.c && it.at < state.selected.i)) - 1]}}",
-		"propItems": "{{state.propKind == 'status' ? map(computed.columns, { title: it.name, detail: index == state.selected.c ? '✓' : '', run: 'setStatus', with: { to: index } }) : state.propKind == 'priority' ? map(state.priorities, { title: t('priority.' + index), detail: index == (computed.card.priority ?? 0) ? '✓' : '', run: 'setPriority', with: { p: index } }) : map(state.members, { title: it.name, detail: it.who == computed.card.who ? '✓' : it.who, run: 'setAssignee', with: { who: it.who } })}}"
+		"next": "{{computed.chosen == null ? computed.visible[0] : find(computed.visible, it.c > computed.chosen.c || (it.c == computed.chosen.c && it.at > computed.chosen.at))}}",
+		"prev": "{{computed.chosen == null ? null : computed.visible[count(computed.visible, it.c < computed.chosen.c || (it.c == computed.chosen.c && it.at < computed.chosen.at)) - 1]}}",
+		"propItems": "{{state.propKind == 'status' ? map(computed.columns, { title: it.name, detail: index == computed.chosen.c ? '✓' : '', run: 'setStatus', with: { to: index } }) : state.propKind == 'priority' ? map(state.priorities, { title: t('priority.' + index), detail: index == (computed.card.priority ?? 0) ? '✓' : '', run: 'setPriority', with: { p: index } }) : map(state.members, { title: it.name, detail: it.who == computed.card.who ? '✓' : it.who, run: 'setAssignee', with: { who: it.who } })}}"
 	},
 
 	"styles": {
@@ -333,12 +337,12 @@
 			{ "set": "state.composer", "to": { "open": true, "c": "{{c}}", "p": 0, "who": "{{state.me}}", "tag": "{{state.filter == 'all' ? 'feature' : state.filter}}", "notes": "", "more": "{{state.composer.more}}" } }
 		],
 		"moveCard": [
-			{"note": "with: from (column), at (card index), to (column)"},
-			{"if": "{{from == to || to < 0 || to > computed.lastColumn}}", "then": [{"stop": true}]},
+			{"note": "with: ref (the card's id), to (column): to the column's end; it is then the chosen card, unless one is in use"},
+			{"if": "{{to < 0 || to > computed.lastColumn || (find(computed.allCards, it.ref == ref).c ?? to) == to}}", "then": [{"stop": true}]},
 			{"run": "remember"},
-			{"update": "issues", "id": "{{computed.columns[from].cards[at].id}}", "fields": {"status": "{{to}}", "order": "{{max(concat([-1], map(computed.columns[to].cards, it.order))) + 1}}"}},
-			{"set": "state.selected", "to": {"c": "{{to}}", "i": "{{length(computed.columns[to].cards) - 1}}"}},
-			{"run": "logActivity", "with": {"key": "moved", "title": "{{computed.columns[to].cards[length(computed.columns[to].cards) - 1].title}}", "column": "{{computed.columns[to].name}}"}},
+			{"update": "issues", "id": "{{ref}}", "fields": {"status": "{{to}}", "order": "{{max(concat([-1], map(computed.columns[to].cards, it.order))) + 1}}"}},
+			{"if": "{{!computed.cardInUse}}", "then": [{"set": "state.selected", "to": "{{ref}}"}]},
+			{"run": "logActivity", "with": {"key": "moved", "title": "{{find(computed.allCards, it.ref == ref).title}}", "column": "{{computed.columns[to].name}}"}},
 			{"run": "checkLimit", "with": {"c": "{{to}}"}}
 		],
 		"notify": [
@@ -352,17 +356,34 @@
 			{ "debounce": 4000, "do": [{ "set": "state.toast.open", "to": false }] }
 		],
 		"selectCard": [
-			{ "note": "with: c (column), i (card index)" },
-			{ "if": "{{state.selected != null && state.selected.c == c && state.selected.i == i}}", "then": [{ "stop": true }] },
-			{ "set": "state.selected", "to": { "c": "{{c}}", "i": "{{i}}" } },
-			{ "set": "state.shownColumn", "to": "{{c}}" },
+			{ "note": "with: ref, the card's id, never its place: another device may move the cards" },
+			{ "if": "{{state.selected == ref}}", "then": [{ "stop": true }] },
+			{ "set": "state.selected", "to": "{{ref}}" },
+			{ "set": "state.shownColumn", "to": "{{computed.chosen.c ?? 0}}" },
 			{ "set": "state.draft", "to": { "editing": false, "notes": "" } },
 			{ "set": "state.dueOpen", "to": false },
 			{ "run": "announcePresence" }
 		],
+		"unselect": [
+			{ "note": "Leaves the chosen card: its page closes" },
+			{ "set": "state.selected", "to": null },
+			{ "set": "state.issueOpen", "to": false },
+			{ "set": "state.issueDueOpen", "to": false },
+			{ "set": "state.subOpen", "to": false }
+		],
+		"leaveLostCard": [
+			{ "note": "The chosen card is gone, deleted on another device: what was open about it closes, and a notice says why" },
+			{ "if": "{{!computed.cardLost}}", "then": [{ "stop": true }] },
+			{ "if": "{{computed.cardInUse}}", "then": [{ "set": "state.toastUndo", "to": false }, { "run": "notify", "with": { "message": "{{t('toast.cardGone')}}" } }] },
+			{ "if": "{{computed.cardSheet}}", "then": [{ "set": "state.propPick.open", "to": false }, { "run": "closeSheet" }] },
+			{ "set": "state.edit.open", "to": false },
+			{ "set": "state.cardMenu", "to": false },
+			{ "set": "state.draft", "to": { "editing": false, "notes": "" } },
+			{ "run": "unselect" }
+		],
 		"openCardMenu": [
-			{ "note": "with: c, i; at the pointer" },
-			{ "run": "selectCard", "with": { "c": "{{c}}", "i": "{{i}}" } },
+			{ "note": "with: ref; at the pointer" },
+			{ "run": "selectCard", "with": { "ref": "{{ref}}" } },
 			{ "set": "state.menuAt", "to": { "x": "{{event.x}}", "y": "{{event.y}}" } },
 			{ "set": "state.cardMenu", "to": true }
 		],
@@ -388,25 +409,25 @@
 			{ "set": "state.fProject", "to": -1 },
 			{ "set": "state.scope", "to": "all" },
 			{ "set": "state.query", "to": "" },
-			{ "run": "selectCard", "with": { "c": "{{item.c}}", "i": "{{item.at}}" } },
+			{ "run": "selectCard", "with": { "ref": "{{item.ref}}" } },
 			{ "if": "{{form == 'compact'}}", "then": [{ "run": "openIssue" }] }
 		],
 		"openRow": [
-			{ "note": "A table row chosen: its id is 'column-index'" },
-			{ "run": "selectCard", "with": { "c": "{{number(split(event.id ?? event.value, '-')[0])}}", "i": "{{number(split(event.id ?? event.value, '-')[1])}}" } }
+			{ "note": "A table row chosen: its id is its card's" },
+			{ "run": "selectCard", "with": { "ref": "{{event.id ?? event.value}}" } }
 		],
 		"switchBoard": [
 			{"note": "with: id, a board from the sidebar: keeps this board's columns and brings the other's in"},
 			{"if": "{{id == state.boardId}}", "then": [{"stop": true}]},
 			{"set": "state.boardId", "to": "{{id}}"},
 			{"set": "state.board", "to": "{{find(state.boards, it.id == id).label}}"},
-			{"set": "state.selected", "to": null},
+			{"run": "unselect"},
 			{"set": "state.undoStack", "to": [], "note": "undo keeps one board's columns"}
 		],
 		"saveCard": [
 			{"if": "{{computed.card == null || length(trim(state.edit.title)) == 0}}", "then": [{"stop": true}]},
 			{"run": "remember"},
-			{"update": "issues", "id": "{{computed.columns[state.selected.c].cards[state.selected.i].id}}", "fields": {"title": "{{trim(state.edit.title)}}"}},
+			{"update": "issues", "id": "{{computed.card.id}}", "fields": {"title": "{{trim(state.edit.title)}}"}},
 			{"set": "state.edit.open", "to": false},
 			{"run": "notify", "with": {"message": "{{t('toast.renamed')}}"}},
 			{"run": "logActivity", "with": {"key": "renamed", "title": "{{trim(state.edit.title)}}", "column": ""}}
@@ -414,7 +435,7 @@
 		"closeEdit": [{ "set": "state.edit.open", "to": false }],
 		"moveSelected": [
 			{ "note": "with: by, -1 or 1" },
-			{ "run": "moveCard", "with": { "from": "{{state.selected.c}}", "at": "{{state.selected.i}}", "to": "{{state.selected.c + by}}" } }
+			{ "run": "moveCard", "with": { "ref": "{{state.selected}}", "to": "{{computed.chosen.c + by}}" } }
 		],
 		"openPropPick": [
 			{ "note": "with: kind, 'status', 'priority' or 'assignee': a picker over the selected card's property; the compact form's is its sheet" },
@@ -422,12 +443,12 @@
 			{ "set": "state.propKind", "to": "{{kind}}" },
 			{ "note": "the current value is highlighted, as Enter would keep it" },
 			{ "set": "state.propPick", "to": { "open": true, "query": "", "top": 0,
-				"index": "{{length(state.marked) > 0 ? 0 : kind == 'status' ? state.selected.c : kind == 'priority' ? computed.card.priority ?? 0 : max(0, indexOf(map(state.members, it.who), computed.card.who))}}" } }
+				"index": "{{length(state.marked) > 0 ? 0 : kind == 'status' ? computed.chosen.c : kind == 'priority' ? computed.card.priority ?? 0 : max(0, indexOf(map(state.members, it.who), computed.card.who))}}" } }
 		],
 		"selectNext": { "title": "{{t('command.selectNext')}}", "category": "{{t('category.go')}}", "icon": "arrow-down", "enablement": "{{computed.next != null}}",
-			"do": [{ "run": "selectCard", "with": { "c": "{{computed.next.c}}", "i": "{{computed.next.at}}" } }] },
+			"do": [{ "run": "selectCard", "with": { "ref": "{{computed.next.ref}}" } }] },
 		"selectPrev": { "title": "{{t('command.selectPrev')}}", "category": "{{t('category.go')}}", "icon": "arrow-up", "enablement": "{{computed.prev != null}}",
-			"do": [{ "run": "selectCard", "with": { "c": "{{computed.prev.c}}", "i": "{{computed.prev.at}}" } }] },
+			"do": [{ "run": "selectCard", "with": { "ref": "{{computed.prev.ref}}" } }] },
 		"changeStatus": { "title": "{{t('quick.status')}}", "category": "{{t('table.card')}}", "icon": "circle-dashed", "enablement": "{{computed.card != null || length(state.marked) > 0}}",
 			"do": [{ "run": "openPropPick", "with": { "kind": "status" } }] },
 		"changePriority": { "title": "{{t('command.changePriority')}}", "category": "{{t('table.card')}}", "icon": "chevrons-up", "enablement": "{{computed.card != null || length(state.marked) > 0}}",
@@ -440,7 +461,7 @@
 				{ "note": "a card, by its id, to the end of the column with that name; a card or a column that isn't there changes nothing, and the notice says so" },
 				{ "if": "{{find(computed.allCards, it.ref == upper(trim(card))) == null}}", "then": [{ "run": "notify", "with": { "message": "{{t('toast.noCard', { ref: card })}}" } }, { "stop": true }] },
 				{ "if": "{{indexOf(map(computed.columns, lower(it.name)), lower(trim(status))) < 0}}", "then": [{ "run": "notify", "with": { "message": "{{t('toast.noColumn', { column: status })}}" } }, { "stop": true }] },
-				{ "run": "moveCard", "with": { "from": "{{find(computed.allCards, it.ref == upper(trim(card))).c}}", "at": "{{find(computed.allCards, it.ref == upper(trim(card))).at}}", "to": "{{indexOf(map(computed.columns, lower(it.name)), lower(trim(status)))}}" } }
+				{ "run": "moveCard", "with": { "ref": "{{upper(trim(card))}}", "to": "{{indexOf(map(computed.columns, lower(it.name)), lower(trim(status)))}}" } }
 			] },
 		"cardAdd": { "title": "{{t('command.cardAdd')}}", "description": "{{t('command.cardAdd.about')}}", "category": "{{t('table.card')}}", "icon": "plus",
 			"arguments": { "title": { "type": "string", "description": "The card's title" }, "status": { "type": ["string", "null"], "description": "The column's name; the first column when left out" } },
@@ -475,12 +496,12 @@
 			"do": [{ "set": "state.quickPick.query", "to": "" }, { "set": "state.quickPick.open", "to": true }] },
 		"editCard": { "title": "{{t('command.editCard')}}", "category": "{{t('table.card')}}", "icon": "pencil", "enablement": "{{computed.card != null}}",
 			"do": [{ "set": "state.edit", "to": { "open": true, "title": "{{computed.card.title}}" } }] },
-		"deleteCard": {"title": "{{t('command.deleteCard')}}", "category": "{{t('table.card')}}", "icon": "trash-2", "enablement": "{{computed.card != null}}", "do": [{"run": "remember"}, {"run": "notify", "with": {"message": "{{t('toast.deleted', { title: computed.card.title })}}"}}, {"run": "logActivity", "with": {"key": "deleted", "title": "{{computed.card.title}}", "column": ""}}, {"delete": "issues", "id": "{{computed.columns[state.selected.c].cards[state.selected.i].id}}"}, {"set": "state.selected", "to": null}]},
+		"deleteCard": {"title": "{{t('command.deleteCard')}}", "category": "{{t('table.card')}}", "icon": "trash-2", "enablement": "{{computed.card != null}}", "do": [{"run": "remember"}, {"run": "notify", "with": {"message": "{{t('toast.deleted', { title: computed.card.title })}}"}}, {"run": "logActivity", "with": {"key": "deleted", "title": "{{computed.card.title}}", "column": ""}}, {"delete": "issues", "id": "{{computed.card.id}}"}, {"run": "unselect"}]},
 		"moveRight": { "title": "{{t('command.moveRight')}}", "category": "{{t('table.card')}}", "icon": "arrow-right",
-			"enablement": "{{computed.card != null && state.selected.c < computed.lastColumn}}",
+			"enablement": "{{computed.card != null && computed.chosen.c < computed.lastColumn}}",
 			"do": [{ "run": "moveSelected", "with": { "by": 1 } }] },
 		"moveLeft": { "title": "{{t('command.moveLeft')}}", "category": "{{t('table.card')}}", "icon": "arrow-left",
-			"enablement": "{{computed.card != null && state.selected.c > 0}}",
+			"enablement": "{{computed.card != null && computed.chosen.c > 0}}",
 			"do": [{ "run": "moveSelected", "with": { "by": -1 } }] },
 		"showBoard": { "title": "{{t('command.showBoard')}}", "category": "{{t('display.button')}}", "icon": "kanban", "do": [{ "set": "state.view", "to": "board" }] },
 		"showList": { "title": "{{t('command.showList')}}", "category": "{{t('display.button')}}", "icon": "layout-list", "do": [{ "set": "state.view", "to": "list" }] },
@@ -512,7 +533,7 @@
 		"mod+right": "moveRight",
 		"mod+left": "moveLeft",
 		"mod+enter": "openIssue",
-		"escape": [{ "when": "{{state.issueOpen}}", "do": "closeIssue" }, { "when": "{{state.page == 'projects' && state.projectOpen >= 0 && !context.textInputFocus}}", "do": "closeProjectPage" }, { "when": "{{length(state.marked) > 0}}", "do": "clearMarks" }, { "do": "clearFilters" }]
+		"escape": [{ "when": "{{state.issueOpen}}", "do": "closeIssue" }, { "when": "{{state.page == 'projects' && state.projectOpen != '' && !context.textInputFocus}}", "do": "closeProjectPage" }, { "when": "{{length(state.marked) > 0}}", "do": "clearMarks" }, { "do": "clearFilters" }]
 	},
 
 	"root": {
@@ -846,7 +867,7 @@
 										"anchors": { "top": 0, "bottom": 0 },
 										"grow": 1,
 										"color": "transparent",
-										"onDrop": { "run": "moveCard", "with": { "from": "{{event.data.from}}", "at": "{{event.data.at}}", "to": "{{c}}" } },
+										"onDrop": { "run": "moveCard", "with": { "ref": "{{event.data.ref}}", "to": "{{c}}" } },
 										"children": [
 											{
 												"id": "columnBody",
@@ -881,27 +902,27 @@
 														"children": [
 															{
 																"id": "card",
-																"repeat": { "for": "row", "in": "sort(filter(computed.allCards, it.c == c), state.order == 'priority' ? ((it.priority ?? 0) == 0 ? 9 : it.priority) : state.order == 'due' ? (it.due ?? '9999-12-31') : it.at)", "index": "k" }, "let": { "i": "{{row.at}}", "card": "{{column.cards[row.at]}}" },
+																"repeat": { "for": "row", "in": "sort(filter(computed.allCards, it.c == c), state.order == 'priority' ? ((it.priority ?? 0) == 0 ? 9 : it.priority) : state.order == 'due' ? (it.due ?? '9999-12-31') : it.at)", "index": "k" }, "let": { "card": "{{column.cards[row.at]}}" },
 																"when": "{{contains(computed.visibleRefs, card.ref)}}",
 																"anchors": { "left": 0, "right": 0 },
 																"height": "{{length(card.title) > computed.titleLine ? 96 : 82}}",
 																"radius": "@radius.card",
 																"color": "{{contains(state.marked, card.ref) ? '@color.accentSoft' : '@color.card'}}",
 																"borderWidth": 1,
-																"borderColor": "{{(state.selected != null && state.selected.c == c && state.selected.i == i) || contains(state.marked, card.ref) ? '@color.accent' : '@color.border'}}",
+																"borderColor": "{{state.selected == card.ref || contains(state.marked, card.ref) ? '@color.accent' : '@color.border'}}",
 																"shadow": { "y": 1, "blur": 2, "color": "#0000000f" },
-																"hover": { "borderColor": "{{state.selected != null && state.selected.c == c && state.selected.i == i ? '@color.accent' : '@color.muted'}}" },
+																"hover": { "borderColor": "{{state.selected == card.ref ? '@color.accent' : '@color.muted'}}" },
 																"cursor": "hand",
 																"focusable": true,
 																"role": "button",
 																"label": "{{t('card.label', { title: card.title, tag: t('tag.' + card.tag), who: find(state.members, it.who == card.who).name ?? card.who, column: column.name })}}",
-																"onFocus": { "run": "selectCard", "with": { "c": "{{c}}", "i": "{{i}}" } },
+																"onFocus": { "run": "selectCard", "with": { "ref": "{{card.ref}}" } },
 																"keys": { "enter": "editCard", "space": "togglePeek" },
-																"drag": { "data": { "from": "{{c}}", "at": "{{i}}" } },
+																"drag": { "data": { "ref": "{{card.ref}}" } },
 																"dragging": { "color": "@color.column", "borderColor": "@color.border", "shadow": { "y": 0, "blur": 0, "color": "#00000000" } },
-																"onClick": { "run": "selectCard", "with": { "c": "{{c}}", "i": "{{i}}" } },
-																"onDoubleClick": [{ "run": "selectCard", "with": { "c": "{{c}}", "i": "{{i}}" } }, { "run": "openIssue" }],
-																"onContextMenu": { "run": "openCardMenu", "with": { "c": "{{c}}", "i": "{{i}}" } },
+																"onClick": { "run": "selectCard", "with": { "ref": "{{card.ref}}" } },
+																"onDoubleClick": [{ "run": "selectCard", "with": { "ref": "{{card.ref}}" } }, { "run": "openIssue" }],
+																"onContextMenu": { "run": "openCardMenu", "with": { "ref": "{{card.ref}}" } },
 																"children": [
 																	{ "type": "label", "id": "cardRef", "when": "{{!contains(state.hidden, 'id')}}", "font": "small", "text": "{{card.ref ?? ''}}", "textColor": "@color.muted", "fitText": true, "anchors": { "left": 12, "top": 10 } },
 																	{ "id": "cardOwner", "when": "{{!contains(state.hidden, 'assignee')}}", "style": "badge", "font": "tiny", "text": "{{card.who}}", "width": 18, "height": 18, "radius": 999, "anchors": { "right": 10, "top": 8 },
@@ -941,7 +962,7 @@
 								"color": "@color.surface",
 								"rowHeight": 32,
 								"items": "{{computed.rows}}",
-								"value": "{{state.selected == null ? null : state.selected.c + '-' + state.selected.i}}",
+								"value": "{{state.selected}}",
 								"sort": "{{state.tableSort}}",
 								"columns": "{{computed.tableColumns}}",
 								"textColor": "@color.text",
