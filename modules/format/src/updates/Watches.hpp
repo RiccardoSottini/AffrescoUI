@@ -3,6 +3,7 @@
 /// @file
 /// format::Watches: the document's "watch" handlers, run after the update in which their value changed.
 
+#include "MarkedParts.hpp"
 #include "Tracker.hpp"
 
 #include "affresco/core/Json.hpp"
@@ -66,11 +67,12 @@ private:
 		/// @return The name.
 		[[nodiscard]] std::string name() const override { return "watch." + path; }
 
-		std::string path;  ///< The watched path.
-		json value;        ///< The value seen last.
-		ReaderId id = 0;   ///< Its handle in the tracker.
-		bool seen = false; ///< A value was seen after an update.
-		bool due = false;  ///< What it read changed since.
+		std::string path;    ///< The watched path.
+		json value;          ///< The value seen last.
+		MarkedParts parts{}; ///< The parts of it another device wrote.
+		ReaderId id = 0;     ///< Its handle in the tracker.
+		bool seen = false;   ///< A value was seen after an update.
+		bool due = false;    ///< What it read changed since.
 	};
 
 	/// Follows the document's "watch": an entry per path, in its order, keeping what was seen of the others.

@@ -38,24 +38,46 @@ void sendMessage(Channel& channel, const json& message) {
 	}
 }
 
+std::size_t longestFrom(std::string_view beginning) {
+	static constexpr std::string_view start = R"({"type":")";
+	if(!beginning.starts_with(start)) return HomeLimits::smallBytes;
+	const std::string_view rest = beginning.substr(start.size());
+	const std::string_view type = rest.substr(0, rest.find('"'));
+	if(type == "write" || type == "change") return HomeLimits::messageBytes;
+	if(type == "part") return FlowLimits::partBytes * 8U; // its text, escaped
+	return type == "ask" ? 6U * HomeLimits::askBytes + 4U * HomeLimits::askDetails : HomeLimits::smallBytes;
+}
+
+std::size_t Assembler::longest(std::string_view text) const {
+	return longest_ ? longest_(text) : std::max(most_, FlowLimits::partBytes * 8U);
+}
+
+json Assembler::read(const std::string& text) const {
+	if(text.size() > longest(text)) throw DocumentError("a message longer than a device may send");
+	json message = parseUntrusted(text);
+	if(!message.is_object()) throw DocumentError("a message that isn't an object");
+	// A key said twice: the last counts, and its kind may be another than the one the text begins with
+	const std::string beginning = R"({"type":")" + textOf(message, "type") + '"';
+	if(longest_ && text.size() > longest(beginning)) throw DocumentError("a message longer than a device may send");
+	return message;
+}
+
 std::optional<json> Assembler::take(const std::string& text) {
 	const auto refuse = [this](const char* why) {
 		joined_.clear();
 		throw DocumentError(why);
 	};
-	if(text.size() > std::max(most_, FlowLimits::partBytes * 8U)) refuse("a message longer than a device may send");
-	json message = parseUntrusted(text);
-	if(!message.is_object()) refuse("a message that isn't an object");
+	json message = read(text);
 	if(textOf(message, "type") != "part") {
 		if(!joined_.empty()) refuse("a message inside another's parts");
 		if(text.size() > most_) refuse("a message longer than a device may send");
 		return message;
 	}
 	joined_ += textOf(message, "text");
-	if(joined_.size() > most_) refuse("a message longer than a device may send");
+	if(joined_.size() > std::min(most_, longest(joined_))) refuse("a message longer than a device may send");
 	if(member(message, "last") != true) return std::nullopt;
-	message = parseUntrusted(std::exchange(joined_, {}));
-	if(!message.is_object() || textOf(message, "type") == "part") refuse("a message that isn't an object");
+	message = read(std::exchange(joined_, {}));
+	if(textOf(message, "type") == "part") refuse("a message that isn't an object");
 	return message;
 }
 

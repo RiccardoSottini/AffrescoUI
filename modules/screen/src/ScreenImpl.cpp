@@ -4,6 +4,8 @@
 #include "ScreenImpl.hpp"
 #include "StateFile.hpp"
 #include "Reads.hpp"
+#include "DeviceMarks.hpp"
+#include "DeviceWrites.hpp"
 #include "features/FeaturesService.hpp"
 
 #include "affresco/core/Log.hpp"
@@ -125,12 +127,22 @@ const Screen::Impl::PersistedPaths& Screen::Impl::currentPersistedPaths() const 
 
 const std::vector<json::json_pointer>& Screen::Impl::persisted() const { return currentPersistedPaths().pointers; }
 
+namespace {
+
+/// Where a state file keeps which of its places another device wrote (DeviceMarks): no place's key, which start with
+/// '/'.
+constexpr auto marksKey = "~devices";
+
+} // namespace
+
 json Screen::Impl::persistedState() {
 	json result = json::object();
 	const PersistedPaths& paths = currentPersistedPaths();
 	for(std::size_t index = 0; index < paths.pointers.size(); ++index)
 		if(repository.state().contains(paths.pointers[index]))
 			result[paths.keys[index]] = repository.state()[paths.pointers[index]];
+	if(paths.pointers.empty()) return result;
+	if(json marks = runtime.deviceWrites().marks().stateMarks(); !marks.is_null()) result[marksKey] = std::move(marks);
 	return result;
 }
 
@@ -177,6 +189,7 @@ void Screen::Impl::load() {
 			}
 			repository.state()[pointer] = file[key];
 		}
+	if(file.is_object() && file.contains(marksKey)) runtime.deviceWrites().marks().addMarks(file[marksKey]);
 	if(!rejected.empty()) keepRejected(rejected);
 	saved = persistedState();
 }

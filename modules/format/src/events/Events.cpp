@@ -305,6 +305,8 @@ void Events::valueChanged(Panel& panel, const json& value) {
 	const bool typed = panel.takeTyped(); // first: a handler below may edit the same panel
 	Record* record = engine_.reconciler.recordOf(&panel);
 	if(!record) return;
+	const json event = {{"type", "change"}, {"value", value}};
+	const MarkedParts parts = partsOf(panel, *record, event); // as the panel shows it, before the value is written
 	if(record->bind) {
 		try {
 			const DocumentContext::BudgetScope budget(engine_.document);
@@ -319,13 +321,18 @@ void Events::valueChanged(Panel& panel, const json& value) {
 			json& place = statePlace(engine_.versions.state(), pointer, where);
 			if(typed && !setting) engine_.programs.noteTyped(pointer.to_string(), place, value);
 			place = value;
-			engine_.document.markStateChanged(pointer);
+			{
+				const DocumentContext::OwnMarks own(engine_.document);
+				engine_.document.markStateChanged(pointer);
+			}
+			if(DeviceMarks& marks = engine_.deviceWrites.marks(); marks.active())
+				static_cast<void>(marks.wrote(pointer.to_string(), partsWithin(parts, "/value")));
 			engine_.reconciler.requestStateUpdate();
 		} catch(const DocumentError& error) {
 			engine_.report(error.what());
 		}
 	}
-	fire(panel, "onChange", {{"type", "change"}, {"value", value}});
+	fire(panel, "onChange", event, parts);
 }
 
 /* Handlers */
@@ -340,10 +347,20 @@ Panel* Events::handlerOwner(Panel* from, std::string_view handler) {
 }
 
 void Events::fire(Panel& panel, std::string_view handler, const json& event) {
+	const Record* record = engine_.reconciler.recordOf(&panel);
+	if(!record || record->disabled || !record->handlers.contains(std::string(handler))) return;
+	fire(panel, handler, event, partsOf(panel, *record, event));
+}
+
+void Events::fire(Panel& panel, std::string_view handler, const json& event, const MarkedParts& parts) {
 	Record* record = engine_.reconciler.recordOf(&panel);
 	if(!record || record->disabled || !record->handlers.contains(std::string(handler))) return;
 	const json steps = record->handlers[std::string(handler)];
-	const SharedScope locals = record->locals; // the handler may rebuild the panel
+	SharedScope locals = record->locals; // the handler may rebuild the panel
+	if(!parts.empty()) {
+		locals = extend(std::move(locals), json::object());
+		locals->marks = std::make_shared<const ScopeMarks>(ScopeMarks{{}, parts});
+	}
 	if(engine_.owner.usage.enabled()) return runCounted(engine_, *record, panel, handler, event, steps, *locals);
 	engine_.runner.handle(steps, panel, event, *locals, record->path + "." + std::string(handler));
 }

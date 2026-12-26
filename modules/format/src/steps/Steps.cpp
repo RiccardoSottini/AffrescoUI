@@ -39,12 +39,76 @@ bool reachesOutside(const json& step) {
 /// @return true for `lensSet` with a lens chosen.
 bool isLensWrite(const Engine& engine, std::string_view name) { return engine.lenses.active() && name == lensSetName; }
 
+/// What a step reads of what another device wrote, told of nothing outside it: the condition of an "if" doesn't mark
+/// what its branches write.
+class StepMarks {
+public:
+	/// Starts.
+	/// @param engine The runtime.
+	explicit StepMarks(Engine& engine)
+	    : apart_(engine.document, nullptr), reads_{.marks = &engine.deviceWrites.marks()},
+	      scope_(engine.document, &reads_) {}
+
+private:
+	DocumentContext::MarkedScope apart_; ///< Keeps it from those outside.
+	MarkedReads reads_;                  ///< What the step read.
+	DocumentContext::MarkedScope scope_; ///< Has it told.
+};
+
 } // namespace
+
+std::string markedProblem(const MarkedParts& parts, const std::optional<std::vector<std::string>>& names) {
+	const auto decides = [&names](std::string_view part) {
+		if(!names) return true;
+		if(part.empty()) return !names->empty();
+		const std::string_view member = part.substr(1, part.find('/', 1) - 1);
+		return std::ranges::find(*names, member) != names->end();
+	};
+	const auto named = std::ranges::find_if(parts, decides);
+	if(named == parts.end()) return {};
+	return (named->empty() ? "" : "\"" + named->substr(1) + "\": ") +
+	       "another device wrote this, so it can't choose what the app runs or what it reaches";
+}
 
 /* Running */
 
 json Running::value(const json& v, const std::string& at) const {
 	return format::evaluate(v, steps.engine().document.context(locals, event), at);
+}
+
+json Running::value(const json& v, const std::string& at, MarkedParts& parts) const {
+	return steps.engine().document.evaluate(v, locals, event, at, parts);
+}
+
+json Running::deciding(const json& v, const std::string& at) const {
+	MarkedParts parts;
+	json result = value(v, at, parts);
+	if(const std::string problem = markedProblem(parts); !problem.empty()) fail(at, "notAllowed: " + problem);
+	return result;
+}
+
+MarkedParts Running::told() const {
+	const MarkedReads* reads = steps.engine().document.marked();
+	return reads && reads->any ? MarkedParts{std::string()} : MarkedParts{};
+}
+
+Scope Running::with(json vars, MarkedParts parts) const {
+	Scope scope{&locals, nullptr, std::move(vars), {}, {}};
+	if(!parts.empty()) scope.marks = std::make_shared<const ScopeMarks>(ScopeMarks{std::move(parts), std::nullopt});
+	return scope;
+}
+
+SharedScope Running::kept() const { return snapshot(locals, steps.engine().deviceWrites.marks()); }
+
+void Running::store(const char* key, const json& result, const MarkedParts& parts) const {
+	Engine& engine = steps.engine();
+	const std::string at = where + "." + key;
+	const json::json_pointer pointer = target(key);
+	expect::shallowEnough(result, pointerDepth(pointer), at);
+	statePlace(engine.versions.state(), pointer, at) = result;
+	const DocumentContext::OwnMarks own(engine.document);
+	if(engine.deviceWrites.marks().active()) engine.deviceWrites.marks().wrote(pointer.to_string(), parts);
+	engine.document.markStateChanged(pointer);
 }
 
 json::json_pointer Running::target(const char* key) const {
@@ -57,10 +121,31 @@ json::json_pointer Running::target(const char* key) const {
 	return format::statePointer(path, context, at);
 }
 
+json::json_pointer Running::decidingTarget(const char* key) const {
+	const DocumentContext& document = steps.engine().document;
+	if(!document.marked()) return target(key);
+	MarkedReads reads{.marks = document.marked()->marks, .choices = true};
+	const DocumentContext::MarkedScope scope(document, &reads);
+	json::json_pointer place = target(key);
+	if(reads.any) fail(where + "." + key, "notAllowed: " + markedProblem({std::string()}));
+	return place;
+}
+
 json Running::list(const json& source, const std::string& at) const {
 	if(source.is_string() && !source.get_ref<const std::string&>().contains("{{"))
 		return format::lookup(source.get<std::string>(), steps.engine().document.context(locals, event), at);
 	return value(source, at);
+}
+
+json Running::list(const json& source, const std::string& at, MarkedParts& parts) const {
+	const DocumentContext& document = steps.engine().document;
+	if(!source.is_string() || source.get_ref<const std::string&>().contains("{{") || !document.marked())
+		return document.marked() ? value(source, at, parts) : list(source, at);
+	MarkedReads reads{.marks = document.marked()->marks};
+	const DocumentContext::MarkedScope scope(document, &reads);
+	json items = list(source, at);
+	parts = reads.parts(true);
+	return items;
 }
 
 double Running::milliseconds(const char* key) const {
@@ -99,6 +184,7 @@ std::optional<std::string> Steps::attempt(const json& handler, Panel& sender, co
 		}
 	}
 	engine_.mirror.leave();
+	engine_.deviceWrites.marks().keepRecords();
 	if(engine_.document.stateChanged()) engine_.reconciler.requestStateUpdate();
 	return error;
 }
@@ -200,6 +286,8 @@ bool Steps::runStep(const json& step, Panel& sender, const json& event, const Sc
 	if(engine_.authority) engine_.programs.checkStep(step, where);
 	if(outsideSeen_ && !*outsideSeen_) *outsideSeen_ = reachesOutside(step);
 	const Running running{*this, step, sender, event, locals, where};
+	std::optional<StepMarks> marks;
+	if(engine_.deviceWrites.marks().active()) marks.emplace(engine_);
 	if(const std::optional<bool> stopped = engine_.mirror.stop(running)) return *stopped;
 	if(const std::optional<bool> keepGoing = engine_.steps->run(running)) return *keepGoing;
 

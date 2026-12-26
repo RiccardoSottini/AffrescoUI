@@ -28,9 +28,12 @@ enum class Effect {
 /// @return Its name.
 [[nodiscard]] constexpr std::string_view effectName(Effect effect) noexcept {
 	switch(effect) {
-	case Effect::Read: return "read";
-	case Effect::Write: return "write";
-	case Effect::Run: return "run";
+	case Effect::Read:
+		return "read";
+	case Effect::Write:
+		return "write";
+	case Effect::Run:
+		return "run";
 	}
 	return "read";
 }
@@ -43,6 +46,9 @@ struct MethodSpec {
 	bool streams = false;         ///< Whether it is a stream ("subscribe"), not a call ("invoke").
 	json arguments;               ///< A JSON Schema for "with", or null for any value.
 	std::string about;            ///< One line for people, e.g. "reads a text file under the root".
+	/// The arguments that say what the call reaches (a path, a folder, a language): the others are what it carries,
+	/// which may be what another of the person's devices wrote. std::nullopt: every argument may name something.
+	std::optional<std::vector<std::string>> names{};
 };
 
 /// One call to a method, or one subscription to a stream, as the service sees it.

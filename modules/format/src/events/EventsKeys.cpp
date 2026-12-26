@@ -195,8 +195,10 @@ Panel* findMnemonic(Reconciler& reconciler, const Panel& scope, Panel& panel, ch
 json personBindings(Engine& engine, const json& document) {
 	if(!document.contains("keyBindings") || !document["keyBindings"].is_string()) return json::array();
 	try {
+		MarkedParts parts;
 		const json bindings = engine.document.evaluate("{{" + document["keyBindings"].get<std::string>() + "}}",
-		                                               *noVariables(), json::object(), "keyBindings");
+		                                               *noVariables(), json::object(), "keyBindings", parts);
+		if(!parts.empty()) return json::array(); // what another device wrote never says what a key runs
 		return bindings.is_array() ? bindings : json::array();
 	} catch(const DocumentError& error) {
 		engine.report(error.what());
@@ -363,8 +365,12 @@ bool Events::runOneBinding(const json& binding, Panel& owner, const Scope& local
 		if(run.is_string() && !commandEnabled(engine_, run.get<std::string>())) return false;
 		Scope scope{&locals, nullptr, json::object(), {}, {}};
 		if(binding.contains("with") && binding["with"].is_object())
-			for(const auto& [key, value] : binding["with"].items())
-				scope.vars[key] = engine_.document.evaluate(value, locals, event, std::format("{}.with.{}", at, key));
+			for(const auto& [key, value] : binding["with"].items()) {
+				MarkedParts parts;
+				scope.vars[key] =
+				    engine_.document.evaluate(value, locals, event, std::format("{}.with.{}", at, key), parts);
+				markVariable(scope, key, parts);
+			}
 		engine_.runner.handle(run, owner, event, scope, at + ".do");
 		return true;
 	} catch(const DocumentError& error) {

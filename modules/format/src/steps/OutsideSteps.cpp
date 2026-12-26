@@ -22,25 +22,20 @@ bool call(const Running& s) {
 	if(const auto slow = engine.asyncCalls.find(name); slow != engine.asyncCalls.end())
 		return engine.calls.start(s, name, slow->second);
 	if(const auto native = engine.nativeCalls.find(name); native != engine.nativeCalls.end()) {
-		const json arguments = step.contains("with") ? s.value("with") : json::object();
+		const json arguments = step.contains("with") ? s.deciding("with") : json::object();
 		json result;
 		try {
 			result = native->second(arguments);
-			if(step.contains("into")) {
-				const json::json_pointer pointer = s.target("into");
-				expect::shallowEnough(result, pointerDepth(pointer), where + ".into");
-				statePlace(engine.versions.state(), pointer, where + ".into") = result;
-				engine.document.markStateChanged(pointer);
-			}
+			if(step.contains("into")) s.store("into", result, {});
 		} catch(const DocumentError&) {
 			throw;
 		} catch(const std::exception& error) {
 			if(!step.contains("onError")) fail(where + ".call", name + ": " + error.what());
-			const Scope scope{&s.locals, nullptr, {{"error", error.what()}}, {}, {}};
+			const Scope scope = s.with({{"error", error.what()}});
 			return s.run(step["onError"], scope, where + ".onError");
 		}
 		if(step.contains("then")) {
-			const Scope scope{&s.locals, nullptr, {{"result", std::move(result)}}, {}, {}};
+			const Scope scope = s.with({{"result", std::move(result)}});
 			return s.run(step["then"], scope, where + ".then");
 		}
 	} else if(const auto it = engine.nativeActions.find(name); it != engine.nativeActions.end()) {
@@ -49,7 +44,7 @@ bool call(const Running& s) {
 		const std::string error = "no native action '" + name + "' registered";
 		// A host without it is an error the step handles, as one the function throws (a screen that runs elsewhere)
 		if(!step.contains("onError")) fail(where + ".call", error);
-		const Scope scope{&s.locals, nullptr, {{"error", error}}, {}, {}};
+		const Scope scope = s.with({{"error", error}});
 		return s.run(step["onError"], scope, where + ".onError");
 	}
 	return true;
@@ -61,7 +56,7 @@ void patch(const Running& s) {
 	Engine& engine = s.steps.engine();
 	json revision = {{"author", "app"},
 	                 {"message", s.step.contains("message") ? s.value("message") : json("")},
-	                 {"patch", s.value("patch")}};
+	                 {"patch", s.deciding("patch")}};
 	if(!engine.window) return;
 	engine.scheduler.defer([&engine, revision = std::move(revision)] {
 		if(const auto error = engine.versions.commit(revision)) engine.report(*error);

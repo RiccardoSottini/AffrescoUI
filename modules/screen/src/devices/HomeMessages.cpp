@@ -3,6 +3,7 @@
 
 #include "Home.hpp"
 
+#include "DeviceMarks.hpp"
 #include "DeviceWrites.hpp"
 #include "Limits.hpp"
 #include "Mirror.hpp"
@@ -13,7 +14,6 @@
 #include "affresco/format/Devices.hpp"
 
 #include <algorithm>
-#include <ctime>
 #include <map>
 #include <set>
 #include <format>
@@ -155,26 +155,6 @@ void giveId(json& record, const std::string& id) {
 			if(value == was) value = id;
 }
 
-/// Notes how long something keeps the program busy.
-class Work {
-public:
-	/// Starts.
-	/// @param seconds Gets how long it took, when this goes.
-	explicit Work(double& seconds) : seconds_(seconds) {}
-	~Work() {
-		// The program's own time where the platform tells it: what other programs take isn't the device's doing
-		seconds_ = std::min(static_cast<double>(std::clock() - from_) / CLOCKS_PER_SEC, HomeLimits::workAtOnce);
-	}
-	Work(const Work&) = delete;
-	Work& operator=(const Work&) = delete;
-	Work(Work&&) = delete;
-	Work& operator=(Work&&) = delete;
-
-private:
-	double& seconds_;                  ///< See the constructor.
-	std::clock_t from_ = std::clock(); ///< When it started.
-};
-
 /// Turns the references of a record to the ids their records have here.
 /// @param fields The record's fields.
 /// @param model Its model.
@@ -206,12 +186,21 @@ std::set<std::string> topPlaces(const std::vector<PlaceChange>& places) {
 
 } // namespace
 
+bool DeviceHome::State::settle(Visitor& visitor, double now) {
+	if(!visitor.work.spend(visitor.owed, now)) return false;
+	visitor.owed = 0.0;
+	return true;
+}
+
 void DeviceHome::State::receive(Device& device, const std::string& text) {
 	if(device.gone) return;
+	const std::shared_ptr<Visitor> visitor = device.visitor; // all it costs here, whatever the message
 	try {
 		const double now = secondsNow();
-		if(!device.messages.spend(1.0, now) || !device.bytes.spend(static_cast<double>(text.size()), now))
+		if(!visitor->messages.spend(1.0, now) || !visitor->bytes.spend(static_cast<double>(text.size()), now))
 			throw DocumentError("more messages than a device may send");
+		if(!settle(*visitor, now)) throw DocumentError("more work than a device may give");
+		const Work work(visitor->owed);
 		if(const std::optional<json> message = device.parts.take(text)) take(device, *message);
 	} catch(const std::exception& error) {
 		drop(device, error.what(), true);
@@ -230,7 +219,8 @@ void DeviceHome::State::take(Device& device, const json& message) {
 	}
 	if(type == "file") return sendFile(device, message);
 	if(type == "again") {
-		if(!device.requests.spend(1.0, secondsNow())) throw DocumentError("more requests than a device may make");
+		if(!device.visitor->requests.spend(1.0, secondsNow()))
+			throw DocumentError("more requests than a device may make");
 		device.head.clear();
 		return deliver(device);
 	}
@@ -289,10 +279,8 @@ void DeviceHome::State::write(Device& device, const json& message) {
 	if(!places || !areRecords(records, log.latest()) || base > log.latest()) throw DocumentError("a malformed change");
 	const double now = secondsNow();
 	if(!device.visitor->places.spend(static_cast<double>(places->size()), now) ||
-	   !device.visitor->records.spend(static_cast<double>(records.size()), now) ||
-	   !device.visitor->work.spend(device.visitor->owed, now))
+	   !device.visitor->records.spend(static_cast<double>(records.size()), now))
 		throw DocumentError("more changes than a device may make");
-	const Work work(device.visitor->owed);
 	json answer = {{"n", numberOf(message, "n")}};
 	static_cast<void>(followDocument());
 	const bool wide =
@@ -462,17 +450,29 @@ std::optional<std::string> DeviceHome::State::stateProblem(const std::vector<Pla
 
 std::optional<std::string> DeviceHome::State::writeRecords(const json& records) {
 	if(records.empty()) return std::nullopt;
+	data::Store& store = impl.runtime.mirror().records();
 	std::vector<data::SentRecord> sent;
+	std::vector<std::optional<data::Record>> before;
 	for(const json& record : records) {
 		std::optional<json> fields;
 		if(record.contains("fields")) fields = record["fields"];
 		sent.push_back({textOf(record, "collection"), textOf(record, "id"), std::move(fields)});
+		before.push_back(store.models().contains(sent.back().collection)
+		                     ? store.get(sent.back().collection, sent.back().id)
+							 : std::nullopt);
 	}
 	try {
-		impl.runtime.mirror().records().take(sent, "app"); // the person's own use of the app, on another device
+		store.take(sent, "app"); // the person's own use of the app, on another device
 	} catch(const std::exception& error) {
 		return error.what();
 	}
+	format::DeviceMarks& marks = impl.runtime.deviceWrites().marks();
+	for(std::size_t i = 0; i < sent.size(); ++i) {
+		const std::optional<data::Record> now = store.get(sent[i].collection, sent[i].id);
+		marks.changed(format::recordPlace(sent[i].collection, sent[i].id), before[i] ? &before[i]->fields : nullptr,
+		              now ? &now->fields : nullptr);
+	}
+	marks.keepRecords();
 	return std::nullopt;
 }
 
@@ -485,7 +485,7 @@ void DeviceHome::State::change(Device& device, const json& message) {
 	if(!patch.is_array() || sizeOf(revision) > HomeLimits::revisionBytes)
 		throw DocumentError("a malformed change of the app");
 	RevisionResult result{.status = RevisionStatus::Rejected, .commit = {}, .error = {}};
-	if(!device.requests.spend(1.0, secondsNow())) {
+	if(!device.visitor->requests.spend(1.0, secondsNow())) {
 		result.error = "too many changes at once: try again in a moment";
 	} else if(textOf(message, "head") != impl.repository.head().id) {
 		result.error = "the app changed meanwhile: try again";
@@ -543,7 +543,8 @@ void DeviceHome::State::ask(Device& device, const json& message) {
 		request[detail] = value;
 	}
 	if(device.asks.size() >= HomeLimits::openRequests) return refuse("the assistant is still answering");
-	if(!device.requests.spend(1.0, secondsNow())) return refuse("too many requests at once: try again in a moment");
+	if(!device.visitor->requests.spend(1.0, secondsNow()))
+		return refuse("too many requests at once: try again in a moment");
 	const std::string ours = std::format("device-{}-{}", token.substr(0, 8), ++asked);
 	request["id"] = ours;
 	device.asks.insert(ours);

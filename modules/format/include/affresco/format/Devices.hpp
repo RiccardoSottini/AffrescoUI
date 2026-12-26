@@ -20,6 +20,12 @@ namespace affresco::format {
 /// @return JSON Pointers into the state ("state.habits" is "/habits"), sorted.
 [[nodiscard]] std::vector<std::string> sharedPlaces(const json& document);
 
+/// The state places of the person's own key bindings (the "keyBindings" section): each device has its own, and no other
+/// writes them.
+/// @param document The document as built.
+/// @return They, as JSON Pointers; none without the section.
+[[nodiscard]] std::vector<std::string> bindingPlaces(const json& document);
+
 /// Whether the app numbers a collection's records by their ids ("FLO-21"), as "devices.numbered" says: one stored on
 /// two devices at the same moment is two records, and the later takes the next free number.
 /// @param document The document as built.

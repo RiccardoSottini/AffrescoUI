@@ -4,6 +4,7 @@
 /// format::DeviceWrites: at an app's home, what follows from a write another device sent. The steps a `watch`, an
 /// `onShow` or an `onHide` then runs have the authority code by a stranger has, as after an agent's run.
 
+#include "DeviceMarks.hpp"
 #include "ProgramAuthority.hpp"
 #include "Reads.hpp"
 #include "StepAuthority.hpp"
@@ -38,7 +39,14 @@ class DeviceWrites {
 public:
 	/// Nothing yet.
 	/// @param engine The runtime; outlives this object.
-	explicit DeviceWrites(Engine& engine) noexcept : engine_(engine) {}
+	explicit DeviceWrites(Engine& engine) noexcept : engine_(engine), marks_(engine) {}
+
+	/// Which places hold what another device wrote.
+	/// @return They.
+	[[nodiscard]] DeviceMarks& marks() noexcept { return marks_; }
+	/// As marks().
+	/// @return They.
+	[[nodiscard]] const DeviceMarks& marks() const noexcept { return marks_; }
 
 	/// Runs a write another device sent: what it changes is noted.
 	/// @param write Writes the state (Mirror::replace()) or the records.
@@ -62,7 +70,10 @@ public:
 		/// @param writes The writes; outlive the scope.
 		explicit UpdateScope(DeviceWrites& writes);
 		/// Forgets them.
-		~UpdateScope() { writes_.shown_.clear(); }
+		~UpdateScope() {
+			writes_.shown_.clear();
+			writes_.marks_.updated();
+		}
 		UpdateScope(const UpdateScope&) = delete;
 		UpdateScope& operator=(const UpdateScope&) = delete;
 		UpdateScope(UpdateScope&&) = delete;
@@ -83,6 +94,7 @@ private:
 	std::vector<std::string> noted_; ///< Written since the last update began; "" for any place.
 	std::vector<std::string> shown_; ///< Those the running update brings in.
 	bool ledTo_ = false;             ///< See ledTo().
+	DeviceMarks marks_;              ///< See marks().
 };
 
 /// Scheduling a handler the running update set off, as long as it lives: with DeviceWrites::authority(), if there is

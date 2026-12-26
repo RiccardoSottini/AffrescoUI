@@ -221,7 +221,8 @@ Context DocumentContext::context(const Scope& locals, const json& event) const {
 	               &strings_,
 	               &computedValueLookup_,
 	               &programCall_,
-	               engine_.lenses.active() ? &lensCall_ : nullptr};
+	               engine_.lenses.active() ? &lensCall_ : nullptr,
+	               marked_};
 }
 
 const json* DocumentContext::variable(std::string_view name) const {
@@ -246,6 +247,16 @@ void DocumentContext::reviewChanged() {
 void DocumentContext::noteWrite(std::string_view place) noexcept {
 	engine_.mirror.wrote(place);
 	engine_.deviceWrites.wrote(place);
+	DeviceMarks& marks = engine_.deviceWrites.marks();
+	if(!marks.active() || ownMarks_ || place.empty()) return;
+	const std::string written(place);
+	marks.wrote(written, marked_ && marked_->any ? MarkedParts{std::string()} : MarkedParts{});
+}
+
+// NOLINTNEXTLINE(bugprone-exception-escape): as noteWrite()
+void DocumentContext::noteMoved(const std::string& place, std::size_t index, std::size_t count, bool removed) noexcept {
+	DeviceMarks& marks = engine_.deviceWrites.marks();
+	if(marks.active()) marks.moved(place, index, count, removed);
 }
 
 /* The work budget */
@@ -281,6 +292,25 @@ void DocumentContext::spendBytes(const json& value, const std::string& where) co
 json DocumentContext::evaluate(const json& value, const Scope& locals, const json& event,
                                const std::string& where) const {
 	return format::evaluate(value, context(locals, event), where);
+}
+
+json DocumentContext::evaluate(const json& value, const Scope& locals, const json& event, const std::string& where,
+                               MarkedParts& parts) const {
+	const DeviceMarks& marks = engine_.deviceWrites.marks();
+	if(!marks.active()) return evaluate(value, locals, event, where);
+	MarkedReads reads{.marks = &marks};
+	const MarkedScope scope(*this, &reads);
+	const Context context = this->context(locals, event);
+	return format::evaluateMarked(value, context, where, parts);
+}
+
+bool DocumentContext::markedChoice(std::string_view name) const {
+	const json& document = engine_.versions.document();
+	const auto theme = document.find("theme");
+	const json chosen = name == "locale" ? strings_.localeValue() : theme != document.end() ? *theme : json();
+	MarkedParts parts;
+	static_cast<void>(evaluate(chosen, *noVariables(), json::object(), std::string(name), parts));
+	return !parts.empty();
 }
 
 json DocumentContext::node(std::string_view id) const {

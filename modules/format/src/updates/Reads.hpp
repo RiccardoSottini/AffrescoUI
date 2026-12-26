@@ -148,4 +148,13 @@ private:
 /// @param key The key.
 void appendKey(std::string& pointer, std::string_view key);
 
+/// The place of a member of a value: "/<key>", escaped.
+/// @param key The key.
+/// @return The place.
+[[nodiscard]] inline std::string keyPlace(std::string_view key) {
+	std::string place;
+	appendKey(place, key);
+	return place;
+}
+
 } // namespace affresco::format

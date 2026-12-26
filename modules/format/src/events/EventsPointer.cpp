@@ -88,7 +88,9 @@ void Events::dropped(const Press& ended, Vec2 at) {
 		drop["at"] = {{"x", released.x}, {"y", released.y}};
 	}
 	addModifiers(drop);
-	fire(*over, "onDrop", drop);
+	MarkedParts parts = partsOf(*over, *target, drop);
+	addParts(parts, ended.parts, "/data");
+	fire(*over, "onDrop", drop, parts);
 }
 
 Events::DropLanding Events::land(const Press& ended, Window& window) {
@@ -188,9 +190,11 @@ void Events::startDrag() {
 		const DragHooks* hooks = dragHooks(&source);
 		if(source.drag.contains("data") || !hooks || !hooks->data)
 			press_.data = engine_.document.evaluate(source.drag.value("data", json()), *source.locals, json::object(),
-			                                        source.path + ".drag");
-		else // the widget says what is under the press, e.g. a tab
+			                                        source.path + ".drag", press_.parts);
+		else { // the widget says what is under the press, e.g. a tab
 			press_.data = hooks->data(*press_.source, press_.position);
+			press_.parts = partsWithin(partsOf(*press_.source, source, {{"dragged", press_.data}}), "/dragged");
+		}
 		if(press_.data.is_null() && hooks && hooks->data) {
 			press_.source = nullptr; // nothing to drag there
 		} else {

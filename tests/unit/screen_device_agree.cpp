@@ -479,20 +479,18 @@ TEST_CASE("devices, agree: a device knows which agents are at the home, and noth
 		phone.run("look");
 		return phone.state()["seen"];
 	};
-	CHECK(shown() == json::parse(R"([{ "author": "studio" }])")); // it would hear a request
+	CHECK(shown() == json::array()); // another program's name says nothing of who would answer
 	versions.join(&agent, "agent/helper");
 	settle(home, phone);
 	CHECK(shown() == json::parse(R"([{ "author": "agent/helper" }])"));
 	for(const json& message : phone.link.toDevice->all)
-		if(message.contains("agents")) CHECK(message["agents"].size() == 1);
+		if(message.contains("agents")) CHECK_FALSE(message["agents"].dump().contains("studio"));
 	phone.cut(home);
 	versions.leave(&agent);
 	phone.mirror->reconnect(phone.join(home));
 	settle(home, phone);
-	CHECK(shown() == json::parse(R"([{ "author": "studio" }])"));
-	versions.leave(&studio);
-	settle(home, phone);
 	CHECK(shown() == json::array());
+	versions.leave(&studio);
 }
 
 TEST_CASE("devices, agree: whatever three people do over links that break, all end with the same") {

@@ -38,17 +38,31 @@ void Watches::look(Entry& entry, const json& handler, Panel& root) {
 		value =
 		    format::lookup(entry.path, engine_.document.context(*noVariables(), json::object()), "watch." + entry.path);
 	}
+	MarkedParts parts;
+	if(engine_.deviceWrites.marks().active())
+		static_cast<void>(engine_.document.evaluate("{{" + entry.path + "}}", *noVariables(), json::object(),
+		                                            "watch." + entry.path, parts));
 	const bool homes =
 	    engine_.mirror.homeWatches(reads);     // the app's home runs this handler: here it is not the person's
 	const SetOffScope setOff(engine_, &reads); // by a device's write: its handler has no more authority than it
 	engine_.tracker.setReads(entry.id, std::move(reads));
 	entry.due = false;
 	const Mirror::CauseScope cause(engine_.mirror, engine_.mirror.person() && !homes);
-	if(entry.seen && entry.value != value)
+	if(entry.seen && entry.value != value) {
+		SharedScope scope = noVariables();
+		if(!parts.empty() || !entry.parts.empty()) {
+			ScopeMarks marks{{}, MarkedParts{}};
+			addParts(*marks.event, parts, "/value");
+			addParts(*marks.event, entry.parts, "/previous");
+			scope = extend(nullptr, json::object());
+			scope->marks = std::make_shared<const ScopeMarks>(std::move(marks));
+		}
 		engine_.scheduler.defer(engine_.runner.later(handler, root,
 		                                             {{"type", "change"}, {"value", value}, {"previous", entry.value}},
-		                                             noVariables(), "watch." + entry.path));
+		                                             scope, "watch." + entry.path));
+	}
 	entry.value = std::move(value);
+	entry.parts = std::move(parts);
 	entry.seen = true;
 }
 

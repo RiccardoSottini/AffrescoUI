@@ -41,6 +41,7 @@ bool sameScope(const Scope* a, const Scope* b) {
 	for(; a && b; a = a->parent, b = b->parent) {
 		if(a == b) return true;
 		if(a->vars != b->vars) return false;
+		if(a->marks != b->marks && (!a->marks || !b->marks || *a->marks != *b->marks)) return false;
 	}
 	return a == b;
 }

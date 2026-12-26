@@ -349,6 +349,16 @@ public:
 	/// @param value The JSON.
 	/// @return The value.
 	[[nodiscard]] Value viewJson(std::shared_ptr<const json> value);
+	/// As viewJson(), with parts of it marked (Value::marked()): what is worked out from them is marked in turn, so the
+	/// host can tell where a value came from.
+	/// @param value The JSON.
+	/// @param parts The parts, as JSON Pointers; "" for all of it.
+	/// @return The value.
+	[[nodiscard]] Value viewMarked(std::shared_ptr<const json> value, const std::vector<std::string>& parts);
+	/// The marked parts of a value.
+	/// @param value The value.
+	/// @return They, as JSON Pointers into its tree (toTree()); none if nothing of it is marked.
+	[[nodiscard]] static std::vector<std::string> marksOf(const Value& value);
 	/// A value as the JSON tree it stands for: a list is a node, a symbol or a keyword a string.
 	/// @param value The value.
 	/// @return The tree.

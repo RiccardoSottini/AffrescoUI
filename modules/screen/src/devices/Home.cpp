@@ -3,6 +3,7 @@
 
 #include "Home.hpp"
 
+#include "DeviceMarks.hpp"
 #include "DeviceWrites.hpp"
 #include "Mirror.hpp"
 
@@ -68,15 +69,13 @@ bool DeviceHome::State::elsewhere() const {
 }
 
 json DeviceHome::State::agentsHere() const {
-	json all = json::array();
 	json answering = json::array();
 	const json coordination = impl.repository.coordination();
 	for(const json& peer : member(coordination, "peers")) {
 		const std::string name = textOf(peer, "author").substr(0, maxAgentName);
-		if(all.size() < maxAgents) all.push_back(name);
 		if(answering.size() < maxAgents && (name == "agent" || name.starts_with("agent/"))) answering.push_back(name);
 	}
-	return answering.empty() ? all : answering;
+	return answering;
 }
 
 void DeviceHome::State::reviewChanged() {
@@ -96,6 +95,7 @@ void DeviceHome::State::updated() {
 		device->heldBytes = 0;
 		for(const json& message : messages) {
 			if(device->gone) break;
+			const Work work(device->visitor->owed); // paid with its next message
 			try {
 				take(*device, message);
 			} catch(const std::exception& error) {
@@ -144,7 +144,7 @@ void DeviceHome::State::absorbPlace(const std::string& author, const std::string
 		log.note(change.place, root, author);
 		put(values, change);
 		if(!change.value) continue;
-		if(own) files.offer(*change.value);
+		if(own) offerFiles(*change.value, impl.runtime.deviceWrites().marks().parts(change.place));
 		else if(!author.empty()) files.exclude(*change.value);
 	}
 }
@@ -166,7 +166,9 @@ void DeviceHome::State::absorbRecords(const std::string& author) {
 		log.note({record.collection, record.id}, author);
 		if(!own && author.empty()) continue;
 		const auto now = records.get(record.collection, record.id);
-		if(now && own) files.offer(now->fields);
+		if(now && own)
+			offerFiles(now->fields,
+			           impl.runtime.deviceWrites().marks().parts(format::recordPlace(record.collection, record.id)));
 		else if(now) files.exclude(now->fields);
 	}
 }
@@ -177,6 +179,7 @@ bool DeviceHome::State::followDocument() {
 	head = std::move(now);
 	const json& document = impl.repository.document();
 	readRules(document);
+	unsendable = readableProblem();
 	if(limited)
 		files.offerDocument(
 		    impl.repository.readableOf(document, deviceAuthor),
@@ -196,12 +199,19 @@ bool DeviceHome::State::followDocument() {
 	return true;
 }
 
+void DeviceHome::State::offerFiles(const json& value, const format::MarkedParts& marked) {
+	for(const std::string& part : marked) // what another device named, wherever it was copied, whenever the home began
+		if(const json* const theirs = part.empty() ? &value : valueAt(value, part)) files.exclude(*theirs);
+	files.offer(value);
+}
+
 void DeviceHome::State::deliver() {
 	for(const std::shared_ptr<Device>& device : std::vector(list)) deliver(*device);
 }
 
 void DeviceHome::State::deliver(Device& device) {
 	if(!device.ready || elsewhere()) return;
+	if(!unsendable.empty()) return drop(device, unsendable, true);
 	while(!device.gone && device.sent - device.got < FlowLimits::messages) {
 		if(!device.notices.empty()) {
 			const json notice = std::move(device.notices.front());
@@ -230,6 +240,7 @@ void DeviceHome::State::send(Device& device, const json& message) {
 void DeviceHome::State::sendSnapshot(Device& device) {
 	json document = impl.repository.readableOf(impl.repository.committedView(), deviceAuthor);
 	document.erase("state");
+	hideInitialValues(document);
 	json state = readableState(std::exchange(device.visitor->begun, true) ? laterState() : firstState());
 	device.head = head;
 	device.known = device.pagedAt = log.latest();
@@ -342,7 +353,7 @@ json DeviceHome::State::commitFor(const Device& device) const {
 				own.push_back({{"op", "add"}, {"path", "/state" + added->place}, {"value", operation["value"]}});
 		const CommitInfo commit = repository.head();
 		return {{"head", head},
-		        {"patch", limited ? repository.readableDiff(device.head, head, deviceAuthor)
+		        {"patch", limited ? hidingInitialValues(repository.readableDiff(device.head, head, deviceAuthor))
 		                          : repository.diff(device.head, head)},
 		        {"own", std::move(own)},
 		        {"authors", authorsFor()},

@@ -154,6 +154,7 @@ void DataLayer::setStore(data::Store* store, const json* oldState) {
 	own_ = std::move(own);
 	++storeVersion_;
 	recordsChanged({}); // every record may differ
+	engine_.deviceWrites.marks().readRecords();
 }
 
 void DataLayer::groupEvent() {
@@ -239,6 +240,7 @@ void DataLayer::runQuery(const std::string& name, const json& declaration, bool 
 	json arguments;
 	try {
 		const DocumentContext::ReadScope reads(engine_.document, &queryReads_); // what the queries read
+		const DocumentContext::MarkedScope apart(engine_.document, nullptr);    // DeviceMarks::variable() tells
 		arguments = engine_.document.evaluate(declaration, Scope{}, json::object(), "queries." + name);
 	} catch(const DocumentError& error) {
 		engine_.report(error.what());

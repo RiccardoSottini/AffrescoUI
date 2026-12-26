@@ -64,6 +64,18 @@ public:
 	/// @return Its value.
 	/// @throws DocumentError If it is invalid.
 	[[nodiscard]] Value evaluate(std::size_t index) const;
+	/// Evaluates an argument that only chooses among others: where it came from says nothing of the value given
+	/// (MarkedReads).
+	/// @param index The argument.
+	/// @return Its value.
+	/// @throws DocumentError If it can't be evaluated.
+	[[nodiscard]] Value evaluateToChoose(std::size_t index) const;
+	/// Evaluates arguments in order until one is the value given: only that one's origin counts, as the others chose.
+	/// @param gives Whether a value is given; the last one is, whatever it says.
+	/// @param none The value given without arguments.
+	/// @return The value.
+	/// @throws DocumentError If one can't be evaluated.
+	[[nodiscard]] Value firstThat(bool (*gives)(const Value& value), Value none) const;
 	/// An argument written as a value rather than computed (`'status'`, `3`), for functions that read a written
 	/// value differently from an expression of the item (`groupBy(list, 'status')` names a field).
 	/// @param index Its position, below size().

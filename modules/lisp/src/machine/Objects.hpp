@@ -369,6 +369,11 @@ public:
 	const std::string* file(const std::string& name);
 	/// Keeps JSON alive as long as the heap. @param value The JSON.
 	void adopt(std::shared_ptr<const json> value) { adopted_.push_back(std::move(value)); }
+	/// A marked value came in (Value::marked()): what is built from now on is looked at for marks.
+	void traceMarks() noexcept { tracing_ = true; }
+	/// Whether one ever did: until then nothing that is built is looked at.
+	/// @return It.
+	[[nodiscard]] bool tracesMarks() const noexcept { return tracing_; }
 
 private:
 	/// A symbol, a keyword or a string.
@@ -402,7 +407,13 @@ private:
 	/// @param count How many stay.
 	void destroy(std::size_t count) noexcept;
 
+	/// Whether something in some items is marked.
+	/// @param items The items.
+	/// @return It; false until a marked value came in.
+	[[nodiscard]] bool holdMarks(std::span<const Value> items) const noexcept;
+
 	Budget* budget_ = nullptr;                         ///< See setBudget().
+	bool tracing_ = false;                             ///< See tracesMarks().
 	std::uint64_t epoch_ = 0;                          ///< The region being made in (Items::epoch).
 	bool pinned_ = false;                              ///< See pin().
 	std::vector<Object*> objects_;                     ///< What it owns, in the order made, in chunks_.

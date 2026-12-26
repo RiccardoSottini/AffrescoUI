@@ -142,6 +142,7 @@ const json* HostVariables::variable(std::string_view name) const {
 		json value;
 		try {
 			const DocumentContext::ReadScope scope(engine_.document, &built);
+			const DocumentContext::MarkedScope apart(engine_.document, nullptr); // DeviceMarks::variable() tells
 			value = variable.build();
 		} catch(...) {
 			building_.pop_back();

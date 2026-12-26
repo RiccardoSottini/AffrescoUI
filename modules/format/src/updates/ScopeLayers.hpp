@@ -7,6 +7,7 @@
 
 #include "CompiledNode.hpp"
 #include "Expression.hpp"
+#include "MarkedParts.hpp"
 #include "Reads.hpp"
 #include "Tracker.hpp"
 
@@ -21,8 +22,24 @@
 
 namespace affresco::format {
 
+class DocumentContext;
+
 struct Engine;
 class ScopeLayers;
+
+/// Says which parts of a scope's variable another device wrote (Scope::marks), beside those of its others.
+/// @param scope The scope.
+/// @param name The variable.
+/// @param parts They.
+void markVariable(const Scope& scope, const std::string& name, const MarkedParts& parts);
+
+/// Works out a "with" or "let" variable and which parts of it another device wrote.
+/// @param document The document's context.
+/// @param variable The variable.
+/// @param scope Gets it; what it reads of those before it is read there.
+/// @param where Its place, for errors.
+void markedVariable(const DocumentContext& document, const CompiledVariable& variable, const Scope& scope,
+                    const std::string& where);
 
 /// The place of a layer's variables: "/~s/<layer>" (a variable's is below it, by its name).
 /// @param layer The layer's number.
@@ -92,7 +109,8 @@ private:
 	[[nodiscard]] bool rowsMayMove(const StateChanges& changes) const;
 	/// Marks the places of the tracked variables whose values differ from before.
 	/// @param old The values before.
-	void markChanged(const json& old) const;
+	/// @param marks Which parts of them another device wrote, before; nullptr: none.
+	void markChanged(const json& old, const ScopeMarks* marks) const;
 
 	ScopeLayers& owner_;                 ///< The layers.
 	std::uint32_t number_;               ///< Its number.

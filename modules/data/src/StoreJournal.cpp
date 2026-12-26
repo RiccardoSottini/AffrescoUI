@@ -3,8 +3,11 @@
 
 #include "StoreImpl.hpp"
 
+#include <cstdint>
 #include <format>
 #include <ranges>
+#include <set>
+#include <utility>
 
 namespace affresco::data {
 
@@ -53,14 +56,23 @@ struct NextGroup {
 	std::int64_t state = 0; ///< Its JournalState.
 };
 
-/// The group undo would undo, or redo redo.
+/// Which group to look for.
+enum class Which : std::uint8_t {
+	Undo,     ///< The newest done here.
+	Redo,     ///< The oldest undone one.
+	Elsewhere ///< The newest another device did.
+};
+
+/// The group undo would undo, redo redo, or undoElsewhere() take back.
 /// @param impl The store.
-/// @param undo Undo (the newest group done here) or redo (the oldest undone one).
+/// @param which Which.
 /// @return It, or std::nullopt.
-std::optional<NextGroup> nextGroup(Store::Impl& impl, bool undo) {
-	const Prepared read(impl,
-	                    undo ? "SELECT grp, state FROM journal WHERE state = 0 OR state = 3 ORDER BY grp DESC LIMIT 1"
-	                         : "SELECT grp, state FROM journal WHERE state = 1 ORDER BY grp LIMIT 1");
+std::optional<NextGroup> nextGroup(Store::Impl& impl, Which which) {
+	const char* const query =
+	    which == Which::Undo   ? "SELECT grp, state FROM journal WHERE state = 0 OR state = 3 ORDER BY grp DESC LIMIT 1"
+		: which == Which::Redo ? "SELECT grp, state FROM journal WHERE state = 1 ORDER BY grp LIMIT 1"
+		                       : "SELECT grp, state FROM journal WHERE state = 4 ORDER BY grp DESC LIMIT 1";
+	const Prepared read(impl, query);
 	if(!read->step()) return std::nullopt;
 	return NextGroup{read->integer(0), read->integer(1)};
 }
@@ -72,6 +84,69 @@ std::optional<NextGroup> nextGroup(Store::Impl& impl, bool undo) {
 void markGroup(Store::Impl& impl, std::int64_t group, std::int64_t state) {
 	const Prepared mark(impl, "UPDATE journal SET state = ?1 WHERE grp = ?2");
 	mark->bind(1, state).bind(2, group).run();
+}
+
+/// Has records put back fit those written since: another device's group isn't always the last thing done.
+/// @param impl The store; what throws rolls its transaction back.
+/// @param entries The group's.
+/// @param touched Gets the collections written besides.
+/// @throws DataError If one is referred to by a record that needs it, or refers to one that is gone, or takes a value
+/// that must be unique.
+void checkBack(Store::Impl& impl, const std::vector<GroupEntry>& entries, std::set<std::string>& touched) {
+	for(const GroupEntry& it : entries) {
+		const JournalEntry& entry = it.entry;
+		const std::optional<Row> row = impl.row(entry.collection, entry.id);
+		if(!row) {
+			impl.releaseReferences(entry.collection, entry.id, "app", touched);
+			continue;
+		}
+		const Model& model = impl.modelOf(entry.collection, entry.collection);
+		impl.checkLinks(model, Store::Impl::recordOf(model, *row).fields, entry.id, entry.collection);
+	}
+}
+
+/// Puts the records of a group back as they were before it.
+/// @param impl The store.
+/// @param group The group.
+/// @param state Its JournalState after.
+/// @return The collections written.
+std::set<std::string> takeBack(Store::Impl& impl, std::int64_t group, std::int64_t state) {
+	const std::vector<GroupEntry> entries = groupEntries(impl, group);
+	std::set<std::string> touched;
+	sql::Transaction transaction(impl.db);
+	for(const GroupEntry& it : std::views::reverse(entries)) {
+		const JournalEntry& entry = it.entry;
+		const auto model = impl.models.find(entry.collection);
+		if(model == impl.models.end() || model->second.version != it.version)
+			throw DataError("model", entry.collection + ": its model changed since this write: it can't be undone");
+		if(entry.action == "insert") impl.deleteRow(entry.collection, entry.id);
+		else if(entry.action == "delete") {
+			Row row = rowFrom(entry.before, it.sequence);
+			impl.insertRow(entry.collection, row);
+		} else {
+			impl.writeBody(entry.collection, rowFrom(entry.before, it.sequence));
+		}
+		touched.insert(entry.collection);
+	}
+	if(state == JournalState::Settled) checkBack(impl, entries, touched);
+	markGroup(impl, group, state);
+	transaction.commit();
+	return touched;
+}
+
+/// Whether the records of a group are as it left them.
+/// @param impl The store.
+/// @param group The group.
+/// @return It.
+bool asLeft(Store::Impl& impl, std::int64_t group) {
+	std::set<std::pair<std::string, std::string>> seen;
+	for(const GroupEntry& it : std::views::reverse(groupEntries(impl, group))) { // each record's last write
+		if(!seen.insert({it.entry.collection, it.entry.id}).second || !impl.models.contains(it.entry.collection))
+			continue;
+		const std::optional<Row> row = impl.row(it.entry.collection, it.entry.id);
+		if((row ? rowJson(*row) : json()) != it.entry.after) return false;
+	}
+	return true;
 }
 
 } // namespace
@@ -98,9 +173,20 @@ void Store::Impl::journal(const std::string& author, const char* action, const s
 	if(after.is_null()) write->bindNull(10);
 	else write->bind(10, after.dump());
 	write->bind(11, elsewhere ? JournalState::Elsewhere : JournalState::Done).run();
-	// Bounded: the oldest entries go first
-	const Prepared trim(*this, "DELETE FROM journal WHERE seq <= (SELECT MAX(seq) FROM journal) - ?1");
-	trim->bind(1, static_cast<std::int64_t>(Limits::journalEntries)).run();
+	if(untrimmed++ % trimEvery == 0) trim();
+}
+
+// Bounded, the oldest first. Another device's have a bound of their own, so that however much one writes, what was done
+// here can still be undone; its groups go whole.
+void Store::Impl::trim() {
+	const Prepared own(*this,
+	                   "DELETE FROM journal WHERE state != 4 AND seq <= (SELECT seq FROM journal WHERE state != 4 "
+	                   "ORDER BY seq DESC LIMIT 1 OFFSET ?1)");
+	own->bind(1, static_cast<std::int64_t>(Limits::journalEntries)).run();
+	const Prepared others(*this,
+	                      "DELETE FROM journal WHERE state = 4 AND grp < (SELECT grp FROM journal WHERE state = 4 "
+	                      "ORDER BY seq DESC LIMIT 1 OFFSET ?1)");
+	others->bind(1, static_cast<std::int64_t>(Limits::journalElsewhere)).run();
 }
 
 void Store::Impl::changedElsewhere(const std::string& collection, const std::string& id) {
@@ -118,44 +204,43 @@ Store::Batch::~Batch() {
 	if(--store_.impl_->batches == 0) store_.impl_->group = 0;
 }
 
-bool Store::canUndo() const { return nextGroup(*impl_, true).has_value(); }
+bool Store::canUndo() const { return nextGroup(*impl_, Which::Undo).has_value(); }
 
-bool Store::canRedo() const { return nextGroup(*impl_, false).has_value(); }
+bool Store::canRedo() const { return nextGroup(*impl_, Which::Redo).has_value(); }
 
 bool Store::undo() {
 	Impl& impl = *impl_;
-	const std::optional<NextGroup> next = nextGroup(impl, true);
+	const std::optional<NextGroup> next = nextGroup(impl, Which::Undo);
 	if(!next) return false;
 	if(next->state == JournalState::ChangedElsewhere) {
 		markGroup(impl, next->group, JournalState::Settled);
 		throw DataError("changed", "what was done last here was changed on another device since, so it stays");
 	}
-	const std::vector<GroupEntry> entries = groupEntries(impl, next->group);
+	for(const std::string& collection : takeBack(impl, next->group, JournalState::Undone)) notify(collection);
+	return true;
+}
+
+bool Store::canUndoElsewhere() const { return nextGroup(*impl_, Which::Elsewhere).has_value(); }
+
+bool Store::undoElsewhere() {
+	Impl& impl = *impl_;
+	const std::optional<NextGroup> next = nextGroup(impl, Which::Elsewhere);
+	if(!next) return false;
 	std::set<std::string> touched;
-	sql::Transaction transaction(impl.db);
-	for(const GroupEntry& it : std::views::reverse(entries)) {
-		const JournalEntry& entry = it.entry;
-		const auto model = impl.models.find(entry.collection);
-		if(model == impl.models.end() || model->second.version != it.version)
-			throw DataError("model", entry.collection + ": its model changed since this write: it can't be undone");
-		if(entry.action == "insert") impl.deleteRow(entry.collection, entry.id);
-		else if(entry.action == "delete") {
-			Row row = rowFrom(entry.before, it.sequence);
-			impl.insertRow(entry.collection, row);
-		} else {
-			impl.writeBody(entry.collection, rowFrom(entry.before, it.sequence));
-		}
-		touched.insert(entry.collection);
+	try {
+		if(!asLeft(impl, next->group)) throw DataError("changed", "");
+		touched = takeBack(impl, next->group, JournalState::Settled);
+	} catch(const DataError&) { // what was done here since needs it: the next call goes to the one before
+		markGroup(impl, next->group, JournalState::Settled);
+		throw DataError("changed", "what another device did last was changed since, so it stays");
 	}
-	markGroup(impl, next->group, JournalState::Undone);
-	transaction.commit();
 	for(const std::string& collection : touched) notify(collection);
 	return true;
 }
 
 bool Store::redo() {
 	Impl& impl = *impl_;
-	const std::optional<NextGroup> next = nextGroup(impl, false);
+	const std::optional<NextGroup> next = nextGroup(impl, Which::Redo);
 	if(!next) return false;
 	const std::vector<GroupEntry> entries = groupEntries(impl, next->group);
 	std::set<std::string> touched;

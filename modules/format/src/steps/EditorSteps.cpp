@@ -152,7 +152,7 @@ void cut(const Running& s) {
 /// editor has its text; "type" and "cut" act at once, so the steps after them see what they did.
 /// @param s The step.
 void edit(const Running& s) {
-	const std::string command = text(s.value("edit"));
+	const std::string command = text(s.deciding("edit"));
 	if(command == "type") return typeText(s);
 	if(command == "cut") return cut(s);
 	const auto& names = TextEditor::commandNames();
@@ -191,10 +191,10 @@ std::optional<bool> runEditorStep(const Running& s) {
 } // namespace
 
 void registerEditorSteps(StepRegistry& registry) {
-	registry.add({"editor",
-	              {{"edit",
-	                {"in", "line", "column", "toLine", "toColumn", "prefix", "text", "span", "into", "append", "keep"}}},
-	              runEditorStep});
+	registry.add(
+	    {"editor",
+		 {{"edit", {"in", "line", "column", "toLine", "toColumn", "prefix", "text", "span", "into", "append", "keep"}}},
+		 runEditorStep});
 }
 
 } // namespace affresco::format

@@ -158,7 +158,7 @@ bool pick(const Running& s) {
 	// Only the person starts one: a timer, a reply or a peer's message can't put the window in pick mode
 	if(!engine.personPressing()) fail(s.where + ".pick", "a pick starts from the person's own input");
 
-	const SharedScope locals = snapshot(s.locals);
+	const SharedScope locals = s.kept();
 	const auto outcome = std::make_shared<const Scope>(Scope{locals.get(), locals, json::object(), {}, {}});
 	Ending end{
 	    engine,
@@ -213,7 +213,8 @@ std::optional<bool> runPickStep(const Running& s) {
 } // namespace
 
 void registerPickSteps(StepRegistry& registry) {
-	registry.add({"pick", {{"pick", {"hint", "into", "many", "onDone", "onCancel"}, true}, {"unpick", {}, true}}, runPickStep});
+	registry.add(
+	    {"pick", {{"pick", {"hint", "into", "many", "onDone", "onCancel"}, true}, {"unpick", {}, true}}, runPickStep});
 }
 
 } // namespace affresco::format

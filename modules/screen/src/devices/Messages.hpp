@@ -32,8 +32,9 @@ struct HomeLimits {
 	static constexpr double recordsAtOnce = 8192.0;   ///< Records one write after the other.
 	static constexpr double recordsPerSecond = 500.0; ///< Records on average.
 	static constexpr std::size_t membersPassed = std::size_t{16} << 20; ///< membersAround() one write's places.
-	static constexpr double workAtOnce = 2.0;     ///< Seconds of work its writes give, one after the other.
-	static constexpr double workPerSecond = 0.25; ///< The same, on average: the rest is the person's at the home.
+	static constexpr double workAtOnce = 2.0;       ///< Seconds of work its messages give, one after the other.
+	static constexpr double workPerSecond = 0.25;   ///< The same, on average: the rest is the person's at the home.
+	static constexpr std::size_t smallBytes = 4096; ///< One message, but for a write, a change, a request and a part.
 	static constexpr std::size_t revisionBytes = std::size_t{4} << 20; ///< One change of the app.
 	static constexpr std::size_t heldMessages = 64; ///< Messages held while the home looks at another version.
 	static constexpr std::size_t heldBytes = std::size_t{16} << 20; ///< Their size in all.
@@ -73,9 +74,12 @@ void sendMessage(Channel& channel, const json& message);
 /// Joins the parts of long messages back.
 class Assembler {
 public:
+	/// How long a message may be, from how it begins.
+	using Longest = std::size_t (*)(std::string_view beginning);
 	/// An assembler of messages of at most a size.
 	/// @param most The most bytes of one message, parts joined.
-	explicit Assembler(std::size_t most) noexcept : most_(most) {}
+	/// @param longest What a message's own kind allows, asked before it is read; nullptr: `most` for each.
+	explicit Assembler(std::size_t most, Longest longest = nullptr) noexcept : most_(most), longest_(longest) {}
 	/// Takes what a channel delivered.
 	/// @param text The text, from the other end: anything.
 	/// @return A whole message, or std::nullopt when more of it is to come.
@@ -83,9 +87,26 @@ public:
 	[[nodiscard]] std::optional<json> take(const std::string& text);
 
 private:
+	/// Reads a whole message, or a part.
+	/// @param text The text.
+	/// @return It.
+	/// @throws DocumentError If it isn't a message, or is longer than its kind may be.
+	[[nodiscard]] json read(const std::string& text) const;
+	/// How long a text may be.
+	/// @param text The text, or its beginning.
+	/// @return It.
+	[[nodiscard]] std::size_t longest(std::string_view text) const;
+
 	std::size_t most_;   ///< See the constructor.
+	Longest longest_;    ///< See the constructor.
 	std::string joined_; ///< The parts so far.
 };
+
+/// How long a message from a device may be: a few KB, but for a write, a change of the app and a part of one, and a
+/// request to the assistant. The kind comes first in a message, as sendMessage() writes one.
+/// @param beginning How the message begins.
+/// @return The most bytes.
+[[nodiscard]] std::size_t longestFrom(std::string_view beginning);
 
 /// A budget that fills with time: so many at once, so many a second.
 class Allowance {

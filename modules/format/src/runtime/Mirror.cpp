@@ -106,16 +106,28 @@ bool Mirror::replace(const std::string& place, const json* value) {
 		around = childOf(*around, key, value != nullptr);
 		if(!around) return value == nullptr; // nothing there to remove
 	}
+	const bool device = engine_.authority && followsDeviceWrite(engine_.authority->authors);
+	DeviceMarks& marks = engine_.deviceWrites.marks();
 	if(value) {
+		const json* const lying = childOf(*around, last, false);
+		const std::optional<json> before = device && lying ? std::optional(*lying) : std::nullopt;
 		json* target = childOf(*around, last, true);
 		if(!target) return false;
 		*target = *value;
+		if(device) marks.changed(place, before ? &*before : nullptr, value);
 	} else if(around->is_object()) {
 		around->erase(last);
+		if(device) marks.changed(place, nullptr, nullptr);
 	} else if(const json* item = childOf(*around, last, false)) {
-		around->erase(around->begin() + (item - &(*around)[0]));
+		const std::ptrdiff_t index = item - &(*around)[0];
+		around->erase(around->begin() + index);
+		if(device) marks.moved(pointer.parent_pointer().to_string(), static_cast<std::size_t>(index), 1, true);
 	}
-	engine_.document.markStateChanged(pointer);
+	{
+		std::optional<DocumentContext::OwnMarks> own; // said above, part by part
+		if(device) own.emplace(engine_.document);
+		engine_.document.markStateChanged(pointer);
+	}
 	engine_.reconciler.requestStateUpdate();
 	return true;
 }

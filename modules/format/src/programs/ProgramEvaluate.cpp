@@ -255,12 +255,12 @@ void evaluateStep(const Running& s) {
 	checkEvaluateStep(s);
 	Engine& engine = s.steps.engine();
 	const std::string& where = s.where;
-	const std::string text = string(s.value("evaluate"), where + ".evaluate");
+	const std::string text = string(s.deciding("evaluate"), where + ".evaluate");
 	if(text.size() > Programs::maxEvaluatedBytes) fail(where, std::string(textTooLong));
 	const std::string file =
-	    s.step.contains("file") ? string(s.value("file"), where + ".file") : std::string(Programs::defaultFile);
+	    s.step.contains("file") ? string(s.deciding("file"), where + ".file") : std::string(Programs::defaultFile);
 	const bool confirm = s.step.contains("confirm") && boolean(s.value("confirm"), where + ".confirm");
-	const SharedScope kept = snapshot(s.locals);
+	const SharedScope kept = s.kept();
 	const auto pending = std::make_shared<Pending>(
 	    Pending{.text = text,
 		        .file = file,
@@ -305,7 +305,7 @@ void proposeStep(const Running& s) {
 		result.status = RevisionStatus::Rejected;
 		result.error = error.what();
 	}
-	Scope outcome{&s.locals, nullptr, json::object(), {}, {}};
+	Scope outcome = s.with(json::object(), s.told());
 	if(result.status == RevisionStatus::Rejected) {
 		outcome.vars = {{"error", result.error}};
 		if(!s.step.contains("onError")) fail(s.where, result.error);
@@ -332,12 +332,8 @@ void exportChangesStep(const Running& s) {
 		}
 		changes["revisions"] = std::move(kept);
 	}
-	const json::json_pointer pointer = s.target("into");
-	json& place = statePlace(engine.versions.state(), pointer, s.where + ".into");
 	engine.document.spendBytes(changes, s.where + ".into");
-	expect::shallowEnough(changes, pointerDepth(pointer), s.where + ".into");
-	place = std::move(changes);
-	engine.document.markStateChanged(pointer);
+	s.store("into", changes, {std::string()}); // it holds what the versions' authors wrote
 }
 
 /// Runs a step of the loop.
@@ -354,13 +350,14 @@ std::optional<bool> runLoopStep(const Running& s) {
 		exportChangesStep(s);
 	} else if(s.step.contains("runHooks")) {
 		std::vector<json> arguments;
+		MarkedParts parts;
 		if(s.step.contains("with")) {
-			const json with = s.value("with");
+			const json with = s.value(s.step["with"], s.where + ".with", parts);
 			if(!with.is_array()) fail(s.where + ".with", "expected a list: the hooks' arguments, in order");
 			arguments.assign(with.begin(), with.end());
 		}
-		s.steps.engine().programs.runHooks(string(s.value("runHooks"), s.where + ".runHooks"), std::move(arguments),
-		                                   s.sender, s.event, s.locals, s.where);
+		s.steps.engine().programs.runHooks(string(s.deciding("runHooks"), s.where + ".runHooks"), std::move(arguments),
+		                                   s.sender, s.event, s.locals, s.where, parts);
 	} else {
 		return std::nullopt;
 	}

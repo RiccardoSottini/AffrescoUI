@@ -245,7 +245,7 @@ ServiceCalls::Pending ServiceCalls::read(const Running& s, bool stream) const {
 	readTargets(s, stream, call);
 	call.sender = &s.sender;
 	call.event = s.event;
-	call.locals = snapshot(s.locals);
+	call.locals = s.kept();
 	call.where = s.where;
 	call.authority = keptAuthority(engine_);
 	return call;
@@ -253,7 +253,9 @@ ServiceCalls::Pending ServiceCalls::read(const Running& s, bool stream) const {
 
 bool ServiceCalls::start(const Running& s, bool stream) {
 	Pending call = read(s, stream);
-	const json arguments = s.step.contains("with") ? s.value("with") : json::object();
+	MarkedParts marked;
+	const json arguments =
+	    s.step.contains("with") ? s.value(s.step["with"], s.where + ".with", marked) : json::object();
 	const double timeout = timeoutOf(s, stream, call.connection);
 	if(!call.id.empty()) cancel(call.id); // the newer call wins
 	const bool full = busy(stream);
@@ -268,7 +270,7 @@ bool ServiceCalls::start(const Running& s, bool stream) {
 	if(full)
 		job->fail("busy", stream ? "too many subscriptions (at most 256)" : "too many calls running (at most 1024)",
 		          nullptr);
-	else launch(number, name, stream, connection, *job);
+	else launch(number, name, stream, connection, marked, *job);
 	const auto started = pending_.find(number); // a service may have ended it already
 	if(!stream && engine_.window && started != pending_.end())
 		started->second.timeout = engine_.scheduler.once(timeout, [this, number, alive = std::weak_ptr<bool>(alive_)] {
@@ -279,7 +281,8 @@ bool ServiceCalls::start(const Running& s, bool stream) {
 	return true;
 }
 
-void ServiceCalls::launch(std::uint64_t number, const std::string& name, bool stream, bool connection, Job& job) {
+void ServiceCalls::launch(std::uint64_t number, const std::string& name, bool stream, bool connection,
+                          const MarkedParts& marked, Job& job) {
 	const std::size_t dot = name.find('.');
 	const std::string service = name.substr(0, dot), method = name.substr(dot + 1);
 	services::Services* backend = connection ? &engine_.connections : services_;
@@ -290,6 +293,8 @@ void ServiceCalls::launch(std::uint64_t number, const std::string& name, bool st
 	}
 	if(std::string wrong = wrongKind(*spec, name, stream, connection); !wrong.empty())
 		return job.fail("wrong", std::move(wrong), nullptr);
+	if(std::string problem = markedProblem(marked, spec->names); !problem.empty())
+		return job.fail("notAllowed", std::move(problem), nullptr);
 	if(!connection && spec->effect != services::Effect::Read && engine_.versions.previewing()) // connections mock
 		return job.fail("preview", "while a proposal is previewed, a service only reads", nullptr);
 	if(!connection && spec->effect != services::Effect::Read && engine_.versions.previewedCommit())
@@ -458,6 +463,7 @@ void ServiceCalls::runSteps(const Pending& call, const json& steps, const char* 
 	const json event = streamed ? value : call.event;
 	const auto scope = std::make_shared<const Scope>(
 	    Scope{call.locals.get(), call.locals, json{{variable, std::move(value)}}, {}, {}});
+	if(streamed) scope->marks = ownEvent(); // the service's words, not the event's that started the call
 	// The handlers run as the step that started the call did: an answer coming later lends them nothing
 	const KeptAuthority authority = call.authority; // NOLINT(performance-unnecessary-copy-initialization): as above
 	const AuthorityScope holder(engine_, authority);

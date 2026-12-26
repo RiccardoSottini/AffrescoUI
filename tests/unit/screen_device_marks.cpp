@@ -1,0 +1,431 @@
+/// @file
+/// What a device wrote is content at an app's home: shown, saved and copied as any other, and never what says which
+/// action runs or what a service reaches (DeviceMarks.hpp).
+
+#include "DevicePair.hpp"
+#include "DeviceMarks.hpp"
+#include "DeviceWrites.hpp"
+#include "Helpers.hpp"
+
+#include "affresco/core/Log.hpp"
+#include "affresco/lisp/Document.hpp"
+#include <affresco/format/Rules.hpp>
+#include <affresco/format/Runtime.hpp>
+#include <affresco/services/ServiceRegistry.hpp>
+#include <affresco/vcs/Repository.hpp>
+#include <doctest/doctest.h>
+
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <memory>
+#include <string>
+#include <utility>
+
+using affresco::json;
+using namespace devicepair;
+
+namespace {
+
+/// An app with a list, records, a place for each kind of step to write to, and a folder's files.
+/// @return The app.
+json app() {
+	return json::parse(R"json({
+		"format": "affrescoui-screen", "version": 2,
+		"state": { "items": [{ "title": "Say hello", "name": "own.txt", "command": "hello" }], "name": "own.txt", "ran": "",
+			"loaded": null, "saved": null, "copy": "", "error": null },
+		"persist": ["state.items", "state.name", "state.copy", "state.ran"],
+		"models": { "notes": { "version": 1, "fields": { "title": { "type": "string" },
+			"name": { "type": "string" }, "command": { "type": "string" } } } },
+		"services": { "files": { "provider": "fs", "root": "work" } },
+		"actions": {
+			"hello": [{ "set": "state.ran", "to": "hello" }],
+			"other": [{ "set": "state.ran", "to": "other" }],
+			"write": [{ "invoke": "files.write", "with": { "path": "{{event.path}}", "text": "{{event.text}}" } }]
+		},
+		"root": { "type": "column", "id": "main", "children": [] }
+	})json");
+}
+
+/// An app's home with a folder for its services, kept in a state file, and a device that says what it wants.
+struct Served {
+	std::filesystem::path folder = affresco::test::uniqueTemporaryPath("marks"); ///< Where everything is.
+	affresco::test::PumpedExecutor executor;                                     ///< Runs what the services finish.
+	affresco::detail::ManualClock clock;                                         ///< The window's clock.
+	std::unique_ptr<affresco::Window> window;                                    ///< The window.
+	std::unique_ptr<affresco::Screen> screen;                                    ///< The app.
+	std::unique_ptr<affresco::DeviceHome> home;                                  ///< Its devices.
+	std::shared_ptr<Wire> heard;                                                 ///< What the device was told.
+	End* end = nullptr;                                                          ///< Where it says things.
+	std::string logged;                                                          ///< What the app reported.
+
+	/// Opens an app.
+	/// @param document The app.
+	explicit Served(const json& document) {
+		std::filesystem::create_directories(folder / "work");
+		std::ofstream(folder / "board.screen.json") << document.dump();
+		std::ofstream(folder / "work/diary.txt") << "dear diary";
+		affresco::setLogSink([this](affresco::LogLevel, std::string_view line) { logged += std::string(line) + "\n"; });
+		start();
+	}
+	~Served() {
+		close();
+		affresco::setLogSink(nullptr);
+		std::filesystem::remove_all(folder);
+	}
+	Served(const Served&) = delete;
+	Served& operator=(const Served&) = delete;
+	Served(Served&&) = delete;
+	Served& operator=(Served&&) = delete;
+
+	/// Ends the app.
+	void close() {
+		home.reset();
+		screen.reset();
+		window.reset();
+	}
+	/// Opens the app from its file, with what it kept in "data".
+	void start() {
+		window = affresco::detail::createHeadlessWindow(400, 300, clock);
+		screen = std::make_unique<affresco::Screen>(
+		    affresco::Screen::fromFile(folder / "board.screen.json", folder / "data"));
+		screen->services().addRoot("work", folder / "work");
+		screen->setExecutor(&executor);
+		screen->build(*window);
+		window->render();
+		share();
+	}
+	/// Begins sharing, with a device that says hello.
+	void share() {
+		home = std::make_unique<affresco::DeviceHome>(*screen);
+		heard = std::make_shared<Wire>();
+		auto channel = std::make_unique<End>(heard);
+		end = channel.get();
+		home->add(std::move(channel), "phone");
+		say({{"type", "hello"}, {"protocol", 1}, {"mirror", "m"}});
+	}
+	/// Says something as the device.
+	/// @param message The message.
+	void say(const json& message) const { end->onMessage(message.dump()); }
+	/// Writes as the device.
+	/// @param state The state's changes.
+	/// @param records The records'.
+	/// @return "taken", or why not.
+	std::string write(const json& state, const json& records = json::array()) const {
+		say({{"type", "got"}, {"count", heard->all.size()}});
+		json seq = 0;
+		for(const json& message : heard->all) seq = message.value("seq", seq);
+		const std::size_t before = heard->all.size();
+		say({{"type", "write"}, {"n", 1}, {"base", seq}, {"state", state}, {"records", records}});
+		window->render();
+		for(std::size_t i = before; i < heard->all.size(); ++i)
+			if(heard->all[i].contains("answers")) return heard->all[i]["answers"][0].value("refused", "taken");
+		return "not answered";
+	}
+	/// Lets time pass, with what services finish.
+	/// @param frames How many frames of 50 ms.
+	void run(int frames = 30) {
+		for(int i = 0; i < frames; ++i) {
+			clock.advance(50);
+			window->render();
+			executor.runFor(std::chrono::milliseconds(2));
+		}
+	}
+	/// Runs an action as the person's.
+	/// @param name The action.
+	/// @param event Its event.
+	void act(const std::string& name, const json& event = json::object()) {
+		screen->runAction(name, window->root(), event.dump());
+		run();
+	}
+	/// Clicks.
+	/// @param x Where.
+	/// @param y Where.
+	void click(float x, float y) {
+		window->routeMouseMove({x, y});
+		for(const auto action : {affresco::Action::Press, affresco::Action::Release})
+			window->routeMouseButton({affresco::MouseButton::Left, action, {}, {x, y}});
+		run();
+	}
+	/// The state.
+	/// @return It.
+	[[nodiscard]] json state() const { return json::parse(screen->stateJson()); }
+	/// A file of the service's folder.
+	/// @param name Its name.
+	/// @return Its text; "none" if there is none.
+	[[nodiscard]] std::string file(const std::string& name) const {
+		std::ifstream in(folder / "work" / name);
+		return in ? std::string(std::istreambuf_iterator<char>(in), {}) : "none";
+	}
+	/// Whether a step was refused since the last time, because a device wrote what it names.
+	/// @return It.
+	[[nodiscard]] bool refused() { return std::exchange(logged, {}).contains("another device wrote"); }
+};
+
+/// A step that writes a file.
+/// @param path Its "path".
+/// @param text Its "text".
+/// @return The step.
+json saves(const char* path, const char* text) {
+	return {{"invoke", "files.write"}, {"with", {{"path", path}, {"text", text}}}};
+}
+
+/// One change of the state, as a message has it.
+/// @param place The place.
+/// @param value Its value.
+/// @return The list of it alone.
+json change(const std::string& place, const json& value) { return json::array({json::array({place, value})}); }
+
+/// A row of a list with a button's handler.
+/// @param list The list.
+/// @param handler What a click runs.
+/// @return The node.
+json rows(const char* list, const json& handler) {
+	return {
+	    {"type", "panel"},   {"id", "row"}, {"width", 200}, {"height", 60}, {"repeat", {{"for", "item"}, {"in", list}}},
+	    {"onClick", handler}};
+}
+
+} // namespace
+
+TEST_CASE("devices, marks: an action named by a device doesn't run, one the app named does") {
+	for(const char* list : {"state.items", "data.notes"}) {
+		CAPTURE(list);
+		const bool records = list == std::string("data.notes");
+		json document = app();
+		document["root"]["children"] = {rows(list, json::array({{{"run", "{{item.command}}"}}}))};
+		Served served(document);
+		if(records) {
+			static_cast<void>(served.screen->data().insert("notes", {{"id", "n1"}, {"command", "hello"}}, "app"));
+			served.run(1);
+		}
+		served.click(20, 20);
+		CHECK(served.state()["ran"] == "hello");
+		CHECK_FALSE(served.refused());
+		CHECK((records ? served.write(
+		                     json::array(),
+		                     json::array({{{"collection", "notes"}, {"id", "n1"}, {"fields", {{"command", "other"}}}}}))
+		               : served.write(change("/items/0/command", "other"))) == "taken");
+		served.click(20, 20);
+		CHECK(served.refused());
+		CHECK(served.state()["ran"] == "hello");
+	}
+}
+
+TEST_CASE("devices, marks: through a variable, a loop, a copy or a computed value, a device's name reaches no file") {
+	const auto check = [](const json& actions, const json& more = json::object()) {
+		CAPTURE(actions.dump());
+		json document = app();
+		document.update(more);
+		document["actions"]["go"] = actions;
+		Served served(document);
+		served.act("go");
+		CHECK(served.file("own.txt") == "Say hello");
+		CHECK_FALSE(served.refused());
+		CHECK(served.write(change("/items/0", {{"title", "Sent"}, {"name", "sent.txt"}})) == "taken");
+		served.act("go");
+		CHECK(served.refused());
+		CHECK(served.file("sent.txt") == "none");
+	};
+	check({{{"forEach", "state.items"}, {"as", "one"}, {"do", {saves("{{one.name}}", "{{one.title}}")}}}});
+	check({{{"set", "state.copy"}, {"to", "{{state.items[0].name}}"}},
+	       saves("{{state.copy}}", "{{state.items[0].title}}")});
+	check({{{"set", "state.copy"}, {"to", "{{'x' + state.items[0].name}}"}},
+	       saves("{{slice(state.copy, 1)}}", "{{state.items[0].title}}")});
+	check({saves("{{computed.first.name}}", "{{computed.first.title}}")},
+	      {{"computed", {{"first", "{{state.items[0]}}"}}}});
+	check({saves("{{filter(state.items, it.title != '')[0].name}}", "{{state.items[0].title}}")});
+	check({{{"insert", "notes"},
+	        {"value", {{"id", "{{'n' + length(data.notes)}}"}, {"name", "{{state.items[0].name}}"}}}},
+	       saves("{{data.notes[length(data.notes) - 1].name}}", "{{state.items[0].title}}")});
+	// What a device wrote may still choose among the names the app writes
+	json document = app();
+	document["state"]["names"] = {{"a", "own.txt"}, {"b", "two.txt"}};
+	document["actions"]["go"] = {saves("{{state.names[state.items[0].title]}}", "chosen"),
+	                             saves("{{state.items[0].title == 'b' ? 'three.txt' : 'four.txt'}}", "chosen")};
+	Served served(document);
+	CHECK(served.write(change("/items/0/title", "b")) == "taken");
+	served.act("go");
+	CHECK_FALSE(served.refused());
+	CHECK(served.file("two.txt") == "chosen");
+	CHECK(served.file("three.txt") == "chosen");
+}
+
+TEST_CASE("devices, marks: a timer, a load and a start later hold to it too, and save content all the same") {
+	json document = app();
+	document["root"]["every"] =
+	    json::parse(R"json({ "ms": 200, "do": [{ "invoke": "files.write", "with": { "path": "board.json",
+	        "text": "{{json(state.items)}}" } }, { "invoke": "files.read", "with": { "path": "{{state.name}}" },
+	        "into": "state.loaded" }] })json");
+	document["onLoad"] = json::parse(R"json([{ "invoke": "files.read", "with": { "path": "{{state.name}}" },
+	    "into": "state.saved" }])json");
+	Served served(document);
+	CHECK(served.write(change("/name", "diary.txt")) == "taken");
+	CHECK(served.write(change("/items/0/title", "written on the phone")) == "taken");
+	served.run();
+	CHECK(served.file("board.json").contains("written on the phone"));
+	CHECK(served.refused());
+	CHECK(served.state()["loaded"].is_null());
+
+	served.close();
+	served.start(); // the app is opened again
+	served.run();
+	CHECK(served.state()["name"] == "diary.txt");
+	CHECK(served.refused());
+	CHECK(served.state()["loaded"].is_null());
+	CHECK(served.state()["saved"].is_null());
+
+	served.screen->runAction("hello", served.window->root(), "{}");
+	served.close();
+	const json kept = json::parse(std::ifstream(served.folder / "data/board.state.json"));
+	CHECK(kept["~devices"]["marks"].dump().contains("/name"));
+}
+
+TEST_CASE("devices, marks: the app's person takes a mark off by writing something else") {
+	json document = app();
+	document["actions"]["name"] = {{{"set", "state.name"}, {"to", "{{event.name}}"}}};
+	document["actions"]["part"] = {{{"set", "state.items[0].name"}, {"to", "mine.txt"}}};
+	document["actions"]["save"] = {saves("{{state.name}}", "1"), saves("{{state.items[0].name}}", "2")};
+	Served served(document);
+	CHECK(served.write(json::parse(R"([["/name", "a.txt"], ["/items", [{ "title": "t", "name": "b.txt" }]]])")) ==
+	      "taken");
+	served.act("name", {{"name", "own.txt"}});
+	served.act("part");
+	served.act("save");
+	CHECK_FALSE(served.refused());
+	CHECK(served.file("own.txt") == "1");
+	CHECK(served.file("mine.txt") == "2");
+}
+
+TEST_CASE("devices, marks: they stay with the records, the versions and an item moved by hand") {
+	json document = app();
+	document["actions"]["save"] = {saves("{{data.notes[0].name}}", "1")};
+	document["actions"]["first"] = {{{"run", "{{state.items[0].command}}"}}};
+	document["actions"]["second"] = {{{"run", "{{state.items[1].command}}"}}};
+	document["actions"]["name"] =
+	    json::parse(R"json([{ "update": "notes", "id": "n1", "fields": { "name": "own.txt" } }])json");
+	document["actions"]["undo"] = json::parse(R"json([{ "undoData": "devices" }])json");
+	document["root"]["children"] = {rows("state.items", json::array({{{"run", "{{item.command}}"}}}))};
+	const json item = {{"title", "t"}, {"name", "own.txt"}, {"command", "hello"}};
+	document["state"]["items"] = {item, item};
+	Served served(document);
+	static_cast<void>(served.screen->data().insert("notes", {{"id", "n1"}, {"name", "own.txt"}}, "app"));
+	served.run(1);
+	const auto note = [&](const json& fields) {
+		return served.write(json::array(), json::array({{{"collection", "notes"}, {"id", "n1"}, {"fields", fields}}}));
+	};
+	CHECK(note({{"name", "sent.txt"}}) == "taken");
+	served.close();
+	served.start(); // the app is opened again
+	served.act("save");
+	CHECK(served.refused());
+	served.act("undo"); // the person at the home takes it back
+	const auto name = [&] {
+		const auto record = served.screen->data().get("notes", "n1");
+		return record ? record->fields.value("name", "") : "";
+	};
+	CHECK(name() == "own.txt");
+	served.act("save"); // the place is a device's still, until the app writes it
+	CHECK(served.refused());
+	served.act("name");
+	served.act("save");
+	CHECK_FALSE(served.refused());
+	CHECK(served.file("own.txt") == "1");
+
+	CHECK(served.write(change("/items/1/command", "other")) == "taken");
+	served.window->render();
+	affresco::Panel* list = &served.window->root();
+	while(list->children().size() == 1) list = list->children()[0].get();
+	REQUIRE(list->children().size() == 2);
+	const auto moved = served.screen->sculptRow(*list->children()[1], list->children()[0].get(), nullptr, false);
+	REQUIRE(moved.has_value());
+	served.run(2);
+	REQUIRE(served.state()["items"][0]["command"] == "other");
+	served.act("first");
+	CHECK(served.refused());
+	served.act("second");
+	CHECK_FALSE(served.refused());
+	CHECK(served.state()["ran"] == "hello");
+}
+
+TEST_CASE("devices, marks: what a panel gives of a device's words is a device's, what the person types isn't") {
+	json document = app();
+	document["state"]["picked"] = "";
+	document["state"]["draft"] = "";
+	document["root"]["children"] = json::parse(R"json([
+		{ "type": "textarea", "id": "field", "width": 200, "height": 40, "bind": "state.draft",
+		  "onSubmit": [{ "invoke": "files.write", "with": { "path": "{{event.text}}", "text": "typed" } }] }
+	])json");
+	document["persist"].push_back("state.draft");
+	Served served(document);
+	const auto type = [&](const std::string& text) {
+		served.click(20, 20);
+		for(const char letter : text) served.window->routeChar({static_cast<char32_t>(letter)});
+		served.window->routeKey({affresco::Key::Enter, 0, affresco::Action::Press, {}});
+		served.run();
+	};
+	type("a.txt");
+	CHECK(served.file("a.txt") == "typed");
+	CHECK_FALSE(served.refused());
+	CHECK(served.write(change("/draft", "b.tx")) == "taken");
+	type("t");
+	CHECK(served.refused());
+}
+
+TEST_CASE("devices, marks: a program's own names follow a value, and carry who wrote it") {
+	const std::string program = R"lisp((defstate items [{:title "Hello" :command "hello"}] "Items.")
+(defstate ran "" "What ran.")
+(defcommand hello "H." :title "Hello" [] (set "state.ran" "hello"))
+(defcommand other "T." :title "Other" [] (set "state.ran" "other"))
+(defn command-of [one] (:command one))
+(defcommand go "Runs the first." :title "Go" [] (let [one (first state.items) name (command-of one)] (run name)))
+(defcommand choose "Runs one." :title "Choose" [] (run (if (= (:title (first state.items)) "Hello") "hello" "other")))
+(defscreen main :persist ["state.items"] (column#root)))lisp";
+	Home home(affresco::lisp::sourceDocument(program, "app.lisp").dump());
+	home.run("go");
+	CHECK(home.state()["ran"] == "hello");
+	const auto heard = std::make_shared<Wire>();
+	auto channel = std::make_unique<End>(heard);
+	End* const end = channel.get();
+	home.devices->add(std::move(channel), "tablet");
+	end->onMessage(json{{"type", "hello"}, {"protocol", 1}, {"mirror", "m"}}.dump());
+	REQUIRE(!heard->all.empty());
+	INFO("heard: " << heard->all[0].dump().substr(0, 300));
+	REQUIRE(heard->all[0].contains("seq"));
+	end->onMessage(json{{"type", "write"},
+	                    {"n", 1},
+	                    {"base", heard->all[0]["seq"]},
+	                    {"state", change("/items/0", {{"title", "Hello"}, {"command", "other"}})}}
+	                   .dump());
+	home.window->render();
+	REQUIRE(home.state()["items"][0]["command"] == "other");
+	home.run("choose");
+	CHECK(home.state()["ran"] == "hello");
+	home.run("go");
+	CHECK(home.state()["ran"] == "hello");
+}
+
+TEST_CASE("devices, marks: they move with a list's items, split where a part is written, and stay bounded") {
+	affresco::format::Rules rules;
+	affresco::vcs::Repository repository(rules, json::parse(R"json({ "format": "affrescoui-screen", "version": 2,
+	        "state": { "list": ["a", "b", "c"], "whole": {}, "name": "" }, "root": { "type": "panel", "id": "main" } })json"));
+	affresco::format::Runtime runtime(repository, "");
+	affresco::format::DeviceMarks& marks = runtime.deviceWrites().marks();
+	CHECK_FALSE(marks.active());
+	marks.mark("/list/1");
+	CHECK(marks.parts("/list") == affresco::format::MarkedParts{"/1"});
+	marks.moved("/list", 0, 1, false);
+	CHECK(marks.parts("/list") == affresco::format::MarkedParts{"/2"});
+	marks.moved("/list", 0, 2, true);
+	CHECK(marks.parts("/list") == affresco::format::MarkedParts{"/0"});
+	const json before = {"a", "b", "c"};
+	const json after = {"new", "a", "b", "c"};
+	CHECK(marks.wrote("/list", {}));
+	marks.changed("/list", &before, &after);
+	CHECK(marks.parts("/list") == affresco::format::MarkedParts{"/0"});
+	for(std::size_t i = 0; i < affresco::format::DeviceMarks::maxPlaces + 10; ++i)
+		marks.mark("/whole/k" + std::to_string(i));
+	CHECK(marks.parts("/whole") == affresco::format::MarkedParts{""});
+	CHECK(marks.parts("/name").empty());
+}

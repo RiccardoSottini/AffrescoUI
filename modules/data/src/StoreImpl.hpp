@@ -44,6 +44,7 @@ struct Store::Impl {
 	json section;                        ///< Their section, as written.
 	std::int64_t group = 0;              ///< The batch's group of writes, while one is open.
 	int batches = 0;                     ///< Batches open.
+	std::uint32_t untrimmed = 0;         ///< Entries journaled: every trimEvery-th trims.
 	bool elsewhere = false;              ///< What is written is another device's (Store::take()).
 	std::set<std::string> changed;       ///< Collections changed by the running follow().
 	std::uint64_t changes = 0;           ///< See Store::changes().
@@ -187,6 +188,9 @@ struct Store::Impl {
 	/// @param collection The collection.
 	/// @return It.
 	[[nodiscard]] std::string nextId(const std::string& collection);
+	static constexpr std::uint32_t trimEvery = 256; ///< Entries between two looks at how many there are.
+	/// Has the journal keep to its bounds (Limits).
+	void trim();
 
 	/// Notes that another device changed a record: a group of this store's that wrote it is no longer undone or
 	/// redone, so that neither takes back what that device did.

@@ -120,8 +120,10 @@ public:
 		         "the languages with a grammar: {languages}"},
 		        {"highlight", Effect::Read, true, false, lines,
 		         "a text's highlights, by line (columns in bytes; later runs paint over earlier): {styles, spans: "
-		         "[[line, start, end, style]], complete}"},
-		        {"folds", Effect::Read, true, false, parse, "a text's folding ranges: {folds: [[first, last]]}"}};
+		         "[[line, start, end, style]], complete}",
+		         std::vector<std::string>{"language"}},
+		        {"folds", Effect::Read, true, false, parse, "a text's folding ranges: {folds: [[first, last]]}",
+		         std::vector<std::string>{"language"}}};
 	}
 	std::unique_ptr<Service> create(const json& /*configuration*/, ServiceContext context) override {
 		return std::make_unique<SyntaxService>(context.now);

@@ -5,6 +5,7 @@
 /// read and change the running app only through the existing steps, each checked against who wrote the code that got
 /// there (SECURITY.md, "The Lisp language").
 
+#include "MarkedParts.hpp"
 #include "Expression.hpp"
 #include "ProgramAuthority.hpp"
 #include "StepAuthority.hpp"
@@ -150,8 +151,9 @@ public:
 	/// @param event The event.
 	/// @param locals The variables.
 	/// @param where Its place, for errors.
+	/// @param parts Which parts of the arguments another device wrote, "/<position>/..." each.
 	void runHooks(const std::string& hook, std::vector<json> arguments, Panel& sender, const json& event,
-	              const Scope& locals, const std::string& where);
+	              const Scope& locals, const std::string& where, const MarkedParts& parts = {});
 	/// Tells whether an action of the document that isn't a function has advice.
 	/// @param name The action.
 	/// @return true if it has; always false for a document without a program.
@@ -183,9 +185,10 @@ public:
 	/// @param event The event.
 	/// @param locals The variables.
 	/// @param where Its place, for errors.
+	/// @param parts Which parts of the arguments another device wrote, "/<position>/..." each.
 	/// @throws DocumentError If it fails, or is refused.
 	void runWith(const std::string& name, std::vector<json> arguments, Panel& sender, const json& event,
-	             const Scope& locals, const std::string& where);
+	             const Scope& locals, const std::string& where, const MarkedParts& parts = {});
 	/// Calls a function for a value the screen reads: nothing it reaches can have an effect.
 	/// @param name The function.
 	/// @param arguments Its arguments.
@@ -516,17 +519,19 @@ private:
 	/// JSON read from the app, as a value: it costs what its size costs.
 	/// @param interpreter The interpreter.
 	/// @param value The JSON.
+	/// @param parts Which parts of it another device wrote: the program's values keep their marks.
 	/// @return The value.
 	/// @throws lisp::LispError If the budget runs out.
-	static lisp::Value viewOf(lisp::Interpreter& interpreter, json value);
+	static lisp::Value viewOf(lisp::Interpreter& interpreter, json value, const MarkedParts& parts = {});
 	/// JSON read from the app while a value is read for the screen, as a value viewing it where it lies, with
 	/// no copy: nothing can change it until the read returns, and the read's result is its own tree. It costs what
 	/// its size costs, worked out once a place per read.
 	/// @param interpreter The interpreter.
 	/// @param value The JSON, where it lies; it stays there until the read returns.
+	/// @param parts As viewOf()'s.
 	/// @return The value.
 	/// @throws lisp::LispError If the budget runs out.
-	lisp::Value viewInPlace(lisp::Interpreter& interpreter, const json& value);
+	lisp::Value viewInPlace(lisp::Interpreter& interpreter, const json& value, const MarkedParts& parts);
 	/// Spends what a value read from the app costs: its size in bytes, and an operation per 16 of them.
 	/// @param interpreter The interpreter.
 	/// @param size The size.

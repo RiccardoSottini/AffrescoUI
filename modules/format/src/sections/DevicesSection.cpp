@@ -3,7 +3,6 @@
 /// and which each keeps for itself (Devices.hpp).
 
 #include "SectionRegistry.hpp"
-#include "DecidingPlaces.hpp"
 #include "affresco/format/Devices.hpp"
 
 #include "affresco/core/DocumentRules.hpp"
@@ -125,6 +124,13 @@ void checkDevices(const json& value, const std::string& name) {
 }
 
 } // namespace
+
+std::vector<std::string> bindingPlaces(const json& document) {
+	const auto path = document.find("keyBindings");
+	if(path == document.end() || !path->is_string()) return {};
+	const std::string pointer = pointerOf(path->get_ref<const std::string&>());
+	return pointer.empty() ? std::vector<std::string>{} : std::vector{pointer};
+}
 
 std::vector<std::string> sharedPlaces(const json& document) {
 	const json* devices = memberOf(&document, "devices");

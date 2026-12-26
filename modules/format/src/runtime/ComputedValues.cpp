@@ -100,6 +100,7 @@ void ComputedValues::evaluate(Entry& entry, const json& definition) {
 	const std::uint32_t outer = std::exchange(deepest_, 0U);
 	try {
 		const DocumentContext::ReadScope scope(context, &read);
+		const DocumentContext::MarkedScope apart(context, nullptr); // DeviceMarks::marksComputed() tells
 		const json none = json::object();
 		result = format::evaluate(definition, context.context(*noVariables(), none), "computed." + key);
 	} catch(...) {

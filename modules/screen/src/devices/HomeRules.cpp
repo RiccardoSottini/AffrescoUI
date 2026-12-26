@@ -1,11 +1,12 @@
 /// @file
 /// DeviceHome::State: what a device may be sent, and what it may write: the document's data rules for "device", the
-/// places each device keeps for itself, and those that decide what a press at the home does (Home.hpp).
+/// places each device keeps for itself, and the person's own keys (Home.hpp).
 
 #include "Home.hpp"
 
-#include "DecidingPlaces.hpp"
 #include "Mirror.hpp"
+
+#include "affresco/format/Devices.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -17,8 +18,6 @@ using namespace devices;
 
 namespace {
 
-/// Why an item that says what runs is refused.
-constexpr auto bringsActionReason = "it says what runs when it is pressed, which only the computer changes";
 constexpr std::size_t visitorsKept = 64; ///< Devices remembered after they left.
 
 /// Whether a place meets any of a list.
@@ -55,8 +54,6 @@ void DeviceHome::State::readRules(const json& document) {
 	ruled = document.contains("permissions");
 	limited = impl.repository.limitsReads(deviceAuthor);
 	bindings = format::bindingPlaces(document);
-	deciding = format::decidingPlaces(document, &impl.services);
-	runnable = format::runnableNames(document);
 }
 
 json DeviceHome::State::readableState(json state) const {
@@ -130,34 +127,20 @@ std::optional<std::string> DeviceHome::State::placesRefusal(const std::vector<Pl
 	for(const PlaceChange& change : places) {
 		if(std::ranges::none_of(shared, [&](const std::string& root) { return isWithin(change.place, root); }))
 			return "that part of the app isn't shared between devices";
-		if(meetsAny(change.place, deciding))
-			return "that part of the app says what it does on the computer it is open on: change it there";
+		if(meetsAny(change.place, bindings)) return "each device has its own keys: change them there";
 	}
 	return std::nullopt;
 }
 
 std::optional<std::string> DeviceHome::State::stateRefusal(const json& before, const json& after) const {
-	for(const auto& [key, value] : after.items()) {
-		const auto was = before.find(key);
-		if(format::bringsAction(was == before.end() ? nullptr : &*was, value, runnable)) return bringsActionReason;
-	}
 	if(!ruled) return std::nullopt;
 	return impl.repository.writeDenial(std::string(deviceAuthor), {{"state", before}}, {{"state", after}});
 }
 
 std::optional<std::string> DeviceHome::State::recordsRefusal(const json& records) const {
-	const data::Store& store = impl.runtime.mirror().records();
-	std::set<std::string, std::less<>> collections;
-	for(const json& record : records) {
-		std::string collection = textOf(record, "collection");
-		if(record.contains("fields") && store.models().contains(collection)) {
-			const std::optional<data::Record> now = store.get(collection, textOf(record, "id"));
-			if(format::bringsAction(now ? &now->fields : nullptr, record["fields"], runnable))
-				return bringsActionReason;
-		}
-		collections.insert(std::move(collection));
-	}
 	if(!ruled) return std::nullopt;
+	std::set<std::string, std::less<>> collections;
+	for(const json& record : records) collections.insert(textOf(record, "collection"));
 	for(const std::string& collection : collections)
 		if(auto denied = impl.repository.writeDenial(std::string(deviceAuthor), within("data", collection, false),
 		                                             within("data", collection, true)))

@@ -105,6 +105,7 @@ AuthorityScope::~AuthorityScope() {
 		if(!refusal) return;
 		engine_.versions.state() = std::move(before_);
 		engine_.document.markStateChanged();
+		engine_.deviceWrites.marks().restored({});
 		engine_.reconciler.requestStateUpdate();
 		engine_.report("what a run by '" + run_->runner + "' scheduled was put back: " + *refusal);
 	} catch(const std::exception& error) { // never out of a destructor: the change stays, and is told
@@ -227,17 +228,11 @@ void Programs::run(const std::string& name, Panel& sender, const json& event, co
 		log(LogLevel::Info, where + ": the program no longer has '" + name + "'");
 		return;
 	}
-	std::vector<json> arguments;
-	for(const std::string& parameter : lisp::Interpreter::parametersOf(functionOf(*live_, name, where))) {
-		const json* value = parameter.empty() ? nullptr : locals.find(parameter);
-		if(value) arguments.push_back(*value);
-		else arguments.push_back(parameter == "event" ? event : json());
-	}
-	runWith(name, std::move(arguments), sender, event, locals, where);
+	runWith(name, {}, sender, event, locals, where); // each parameter by its name
 }
 
 void Programs::runWith(const std::string& name, std::vector<json> arguments, Panel& sender, const json& event,
-                       const Scope& locals, const std::string& where) {
+                       const Scope& locals, const std::string& where, const MarkedParts& parts) {
 	if(!defines(name)) {
 		log(LogLevel::Info, where + ": the program no longer has '" + name + "'");
 		return;
@@ -248,13 +243,19 @@ void Programs::runWith(const std::string& name, std::vector<json> arguments, Pan
 	// The parameters past those given come by name from the variables around it, as run's do: a callback given its
 	// first arguments ([opened path]) reads `result` or `error` so
 	const std::vector<std::string> parameters = lisp::Interpreter::parametersOf(function);
+	const DeviceMarks& marks = engine_.deviceWrites.marks();
+	MarkedParts all = parts;
 	for(std::size_t at = arguments.size(); at < parameters.size(); ++at) {
 		const json* value = parameters[at].empty() ? nullptr : locals.find(parameters[at]);
 		arguments.push_back(value ? *value : parameters[at] == "event" ? event : json());
+		if(marks.active()) addParts(all, marks.inScope(locals, value ? parameters[at] : ""), "/" + std::to_string(at));
 	}
 	std::vector<lisp::Value> values;
 	values.reserve(arguments.size());
-	for(json& argument : arguments) values.push_back(viewOf(interpreter, std::move(argument)));
+	for(json& argument : arguments) {
+		const std::string at = "/" + std::to_string(values.size());
+		values.push_back(viewOf(interpreter, std::move(argument), partsWithin(all, at)));
+	}
 	static_cast<void>(interpreter.call(function, values));
 }
 
@@ -266,9 +267,16 @@ json Programs::read(const std::string& name, std::vector<json> arguments, const 
 	const Reading reading(*this);
 	std::vector<lisp::Value> values;
 	values.reserve(arguments.size());
-	for(json& argument : arguments) values.push_back(viewOf(interpreter, std::move(argument)));
+	MarkedReads* told = engine_.document.marked();
+	const MarkedParts parts = told && told->any ? MarkedParts{std::string()} : MarkedParts{};
+	for(json& argument : arguments) values.push_back(viewOf(interpreter, std::move(argument), parts));
+	const lisp::Value result = [&] { // what it reads is told by its result's marks, not one by one
+		const DocumentContext::MarkedScope apart(engine_.document, nullptr);
+		return interpreter.call(functionOf(interpreter, name, where), values);
+	}();
+	if(told && result.holdsMarks()) told->note({std::string()});
 	// Its own tree before the read ends: nothing of the state it viewed in place escapes it
-	return interpreter.toTree(interpreter.call(functionOf(interpreter, name, where), values));
+	return interpreter.toTree(result);
 }
 
 // A read inside a read (an expression's function calling lisp()) starts its own: the variables it views go with it

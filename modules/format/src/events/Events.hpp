@@ -73,6 +73,12 @@ public:
 	/// @param handler E.g. "onHover".
 	/// @param event The event.
 	void fire(Panel& panel, std::string_view handler, const json& event);
+	/// As fire(), knowing which parts of the event another device wrote (partsOf()).
+	/// @param panel The panel.
+	/// @param handler E.g. "onDrop".
+	/// @param event The event.
+	/// @param parts They.
+	void fire(Panel& panel, std::string_view handler, const json& event, const MarkedParts& parts);
 	/// The chord in progress: the presses so far of a key with several ("ctrl+k"), or empty.
 	/// @return It, normalised.
 	[[nodiscard]] const std::string& chord() const noexcept { return chord_; }
@@ -151,6 +157,7 @@ private:
 		bool carried = false;    ///< Its source has momentum, so the window's carry carries it (Window::carry()).
 		bool cancelled = false;  ///< A carried drag was cancelled (Escape, a tool): its release drops nothing.
 		json data;               ///< The drag's data.
+		MarkedParts parts{};     ///< The parts of it another device wrote.
 		Panel* over = nullptr;   ///< The drop target under the pointer.
 	};
 	/// The last click, for double clicks.
@@ -188,6 +195,18 @@ private:
 	/// @param sets Its type's property sets.
 	/// @return The connection, or 0 if it has none.
 	Connection hookValue(Panel& panel, const PropertySets& sets);
+	/// Which parts of an event a panel gives may have come from another device: what it says is what the panel shows
+	/// (an item's id, a link, the text typed over), so it is marked when a part of that is, unless what isn't marked
+	/// offers the same.
+	/// @param panel The panel.
+	/// @param record Its record.
+	/// @param event The event; its "data", a drag's, is left to who knows it.
+	/// @return They; none while no place is marked.
+	[[nodiscard]] MarkedParts partsOf(const Panel& panel, const Record& record, const json& event) const;
+	/// Whether the place a panel's value is bound to holds something another device wrote.
+	/// @param record Its record.
+	/// @return It.
+	[[nodiscard]] bool boundMarked(const Record& record) const;
 	/// Writes a value to a bound state path and runs the panel's "onChange".
 	/// @param panel The panel.
 	/// @param value The new value.
@@ -512,14 +531,14 @@ private:
 	/// @return true if the click leaves it as it is.
 	[[nodiscard]] bool clickKeepsOpen(const Panel& panel, const Record& record, Vec2 position) const;
 
-	Engine& engine_;           ///< The runtime.
-	Press press_;              ///< The press in progress.
-	Click lastClick_;          ///< For double clicks.
-	std::string chord_;        ///< The chord in progress (chord()).
-	ChordForms chordForms_;    ///< The document's chords, normalised (runDocumentKeys()).
-	bool keyResolved_ = false; ///< The focused panel resolved the press the window is about to get.
-	bool keyUsed_ = false;     ///< See keyUsed().
-	bool pressing_ = false;    ///< A key of press() is being delivered: no binding runs for it.
+	Engine& engine_;              ///< The runtime.
+	Press press_;                 ///< The press in progress.
+	Click lastClick_;             ///< For double clicks.
+	std::string chord_;           ///< The chord in progress (chord()).
+	ChordForms chordForms_;       ///< The document's chords, normalised (runDocumentKeys()).
+	bool keyResolved_ = false;    ///< The focused panel resolved the press the window is about to get.
+	bool keyUsed_ = false;        ///< See keyUsed().
+	bool pressing_ = false;       ///< A key of press() is being delivered: no binding runs for it.
 	Window* keyWindow_ = nullptr; ///< The portal's window whose key is being delivered, or nullptr (keyWindow()).
 	/// An open modal overlay, and who had the focus before it.
 	struct Modal {

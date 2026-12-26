@@ -85,7 +85,7 @@ std::optional<bool> runImageStep(const Running& s) {
 	engine.types.imageDocuments()->changed(image, true); // the screen and the views that show it
 	if(!problem) return true;
 	if(!step.contains("onError")) fail(where + ".image", operation + ": " + *problem);
-	const Scope scope{&s.locals, nullptr, {{"error", *problem}}, {}, {}};
+	const Scope scope = s.with({{"error", *problem}}, s.told());
 	return s.run(step["onError"], scope, where + ".onError");
 }
 

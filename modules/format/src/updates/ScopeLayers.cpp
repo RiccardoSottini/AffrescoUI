@@ -77,6 +77,26 @@ void LayerReads::expand(ReadSet& reads) const {
 	reads = std::move(result);
 }
 
+void markVariable(const Scope& scope, const std::string& name, const MarkedParts& parts) {
+	std::string own;
+	appendKey(own, name);
+	const bool shadows = scope.marks && !partsWithin(scope.marks->vars, own).empty();
+	if(parts.empty() && !shadows) return;
+	ScopeMarks marks = scope.marks ? *scope.marks : ScopeMarks{};
+	std::erase_if(marks.vars, [&own](const std::string& part) { return contains(own, part); });
+	addParts(marks.vars, parts, own);
+	scope.marks = std::make_shared<const ScopeMarks>(std::move(marks));
+}
+
+void markedVariable(const DocumentContext& document, const CompiledVariable& variable, const Scope& scope,
+                    const std::string& where) {
+	MarkedParts parts;
+	scope.vars[variable.name] = variable.value.dynamic()
+	                                ? document.evaluate(variable.value.written(), scope, emptyObject(), where, parts)
+	                                : variable.value.written();
+	markVariable(scope, variable.name, parts);
+}
+
 bool ScopeLayer::tracks(std::string_view variable) const noexcept {
 	return std::ranges::find(tracked_, variable) != tracked_.end();
 }
@@ -98,7 +118,9 @@ void ScopeLayer::evaluate(LayerReads& reads) const {
 			{
 				const DocumentContext::ReadScope reading(document, &read); // what the lookups record
 				context.reads = &read;                                     // what the expression records
-				scope_->vars[variable.name] = variable.value.evaluate(context, at_, key, variable.name);
+				if(owner_.engine().deviceWrites.marks().active())
+					markedVariable(document, variable, *scope_, std::format("{}.{}.{}", at_, key, variable.name));
+				else scope_->vars[variable.name] = variable.value.evaluate(context, at_, key, variable.name);
 			}
 			reads.expand(read); // what it read of the ones before it: what those read
 			std::string name;
@@ -134,12 +156,13 @@ bool ScopeLayer::rowsMayMove(const StateChanges& changes) const {
 	return false;
 }
 
-void ScopeLayer::markChanged(const json& old) const {
+void ScopeLayer::markChanged(const json& old, const ScopeMarks* marks) const {
 	DocumentContext& document = owner_.engine().document;
+	const bool marked = marks ? !scope_->marks || *marks != *scope_->marks : scope_->marks != nullptr;
 	for(const std::string& variable : tracked_) {
 		const auto before = old.find(variable);
 		const auto now = scope_->vars.find(variable);
-		if(before != old.end() && now != scope_->vars.end() && *before == *now) continue;
+		if(!marked && before != old.end() && now != scope_->vars.end() && *before == *now) continue;
 		std::string place = layerPlace(number_);
 		appendKey(place, variable);
 		document.markPlaceChanged(place);
@@ -157,15 +180,17 @@ void ScopeLayer::update(const StateChanges& changes) {
 	}
 	json old = std::move(scope_->vars);
 	scope_->vars = json::object();
+	const std::shared_ptr<const ScopeMarks> marks = std::exchange(scope_->marks, nullptr);
 	LayerReads reads{.prefix = layerPlace(number_) + "/"};
 	try {
 		evaluate(reads);
 	} catch(const DocumentError&) {
+		scope_->marks = marks;
 		scope_->vars = std::move(old); // the full pass builds the instance as before, and reports what is wrong
 		if(!changes.all) document.requestUpdate("a variable can't be evaluated");
 		return;
 	}
-	markChanged(old);
+	markChanged(old, marks.get());
 	read(reads);
 	const bool rowsCovered = std::ranges::all_of(reads.rows.paths, [this](const std::string& path) {
 		return std::ranges::any_of(rows_.paths, [&](const std::string& known) { return contains(known, path); });

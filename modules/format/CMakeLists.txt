@@ -19,6 +19,7 @@ target_sources(affrescoui_format PRIVATE
 	src/expression/ExpressionParser.cpp
 	src/expression/ExpressionLower.cpp
 	src/expression/ExpressionMachine.cpp
+	src/expression/MarkedParts.cpp
 	src/expression/Value.cpp)
 target_include_directories(affrescoui_format PRIVATE src/expression)
 # src/functions/: the expression functions, by family
@@ -82,7 +83,6 @@ target_sources(affrescoui_format PRIVATE
 	src/rules/NodeIds.cpp
 	src/rules/Limits.cpp
 	src/rules/Migrate.cpp
-	src/rules/DecidingPlaces.cpp
 	src/rules/ServiceRules.cpp
 	src/rules/AssetRules.cpp
 	src/rules/ProgramRules.cpp
@@ -99,6 +99,7 @@ target_sources(affrescoui_format PRIVATE
 	src/runtime/Settings.cpp
 	src/runtime/Scheduler.cpp
 	src/runtime/DeviceWrites.cpp
+	src/runtime/DeviceMarks.cpp
 	src/runtime/Mirror.cpp
 	src/runtime/Usage.cpp
 	src/runtime/RuntimeShapes.cpp)
@@ -172,6 +173,7 @@ target_include_directories(affrescoui_format PRIVATE src/updates)
 # src/events/: pointer, keys, focus and shortcuts
 target_sources(affrescoui_format PRIVATE
 	src/events/Events.cpp
+	src/events/EventMarks.cpp
 	src/events/EventsPointer.cpp
 	src/events/EventsKeys.cpp
 	src/events/EventsFocus.cpp

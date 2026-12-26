@@ -173,6 +173,50 @@ TEST_CASE("data: undo takes back only what this store wrote, and nothing another
 	CHECK_FALSE(store.get("notes", b));
 }
 
+TEST_CASE("data: what another device wrote is taken back only when it is asked for, its newest first") {
+	Store store;
+	follow(store);
+	std::vector<affresco::data::SentRecord> gone;
+	for(int i = 0; i < 200; ++i)
+		gone.push_back({"notes", store.insert("notes", {{"title", std::to_string(i)}}, "app").id, std::nullopt});
+	const std::string own = store.insert("notes", {{"title", "own"}}, "app").id;
+	CHECK_FALSE(store.canUndoElsewhere());
+	store.take(gone, "app");
+	CHECK(store.size("notes") == 1);
+	CHECK(store.canUndoElsewhere());
+	CHECK(store.undoElsewhere());
+	CHECK(store.size("notes") == 201);
+	CHECK_FALSE(store.canUndoElsewhere());
+	CHECK_FALSE(store.undoElsewhere());
+	CHECK(store.undo()); // this store's own is as it was
+	CHECK_FALSE(store.get("notes", own));
+
+	store.take({{"notes", "x1", json{{"title", "theirs"}}}}, "app");
+	store.take({{"notes", "x2", json{{"title", "theirs"}}}}, "app");
+	(void)store.update("notes", "x2", {{"title", "mine"}}, "app");
+	CHECK(codeOf([&] { (void)store.undoElsewhere(); }) == "changed"); // written here since
+	CHECK(fieldOf(store, "notes", "x2", "title") == "mine");
+	CHECK(store.undoElsewhere());
+	CHECK_FALSE(store.get("notes", "x1"));
+}
+
+TEST_CASE("data: however much other devices write, what this one wrote stays to be undone") {
+	Store store;
+	follow(store);
+	const std::string own = store.insert("notes", {{"title", "own"}}, "app").id;
+	for(std::size_t i = 0; i <= affresco::data::Limits::journalElsewhere / 1000 + 1; ++i) {
+		std::vector<affresco::data::SentRecord> many;
+		for(int j = 0; j < 1000; ++j)
+			many.push_back({"notes", "x" + std::to_string(j), json{{"title", std::to_string(i)}}});
+		store.take(many, "app");
+	}
+	CHECK(store.canUndo());
+	CHECK(store.undo());
+	CHECK_FALSE(store.get("notes", own));
+	CHECK(store.undoElsewhere());
+	CHECK(fieldOf(store, "notes", "x0", "title") == std::to_string(affresco::data::Limits::journalElsewhere / 1000));
+}
+
 TEST_CASE("data: what another device wrote comes in any order, all of it or none") {
 	Store store;
 	follow(store);

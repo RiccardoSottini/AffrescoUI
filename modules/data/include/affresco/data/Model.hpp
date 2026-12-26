@@ -21,8 +21,8 @@ namespace affresco::data {
 class DataError : public DocumentError {
 public:
 	/// An error.
-	/// @param code "invalid", "notFound", "unique", "reference", "limit", "model", "migration", "denied", "changed" (an undo of
-	/// what another device changed since) or "io".
+	/// @param code "invalid", "notFound", "unique", "reference", "limit", "model", "migration", "denied", "changed" (an
+	/// undo of what another device changed since) or "io".
 	/// @param message The message, with its place.
 	DataError(std::string code, const std::string& message) : DocumentError(message), code_(std::move(code)) {}
 	/// What kind of refusal it is.
@@ -48,6 +48,7 @@ struct Limits {
 	static constexpr std::size_t migrations = 256;           ///< Migrations one model keeps.
 	static constexpr std::size_t steps = 64;                 ///< Steps of one migration.
 	static constexpr std::int64_t databaseBytes = 1ll << 30; ///< The database file: 1 GiB.
+	static constexpr std::size_t journalElsewhere = 20000;   ///< Those of other devices, beside them.
 	static constexpr std::size_t journalEntries = 100000;    ///< Journal entries kept (the oldest go first).
 	static constexpr std::size_t csvBytes = 16u << 20;       ///< A CSV file imported: 16 MiB.
 	static constexpr std::size_t csvRows = 100000;           ///< Its rows.

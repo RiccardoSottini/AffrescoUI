@@ -567,4 +567,22 @@ json FollowReport::toJson() const {
 	return list;
 }
 
+void Store::keep(std::string_view name, const json& value) {
+	const std::string key = "kept/" + std::string(name);
+	if(value.is_null()) {
+		sql::Statement(impl_->db, "DELETE FROM meta WHERE key = ?1").bind(1, key).run();
+		return;
+	}
+	sql::Statement write(impl_->db, "INSERT OR REPLACE INTO meta(key, value) VALUES(?1, ?2)");
+	write.bind(1, key).bind(2, value.dump()).run();
+}
+
+json Store::kept(std::string_view name) const {
+	sql::Statement read(impl_->db, "SELECT value FROM meta WHERE key = ?1");
+	read.bind(1, "kept/" + std::string(name));
+	if(!read.step()) return nullptr;
+	json value = json::parse(read.textView(0), nullptr, false);
+	return value.is_discarded() ? json() : value;
+}
+
 } // namespace affresco::data

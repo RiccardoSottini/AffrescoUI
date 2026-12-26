@@ -89,37 +89,43 @@ public:
 	/// @param locals The variables in scope.
 	/// @param at Its place, for errors.
 	/// @param place Set to where the list lies in the state, or in a data model, when it lies there.
+	/// @param marked Gets the parts of the list another device wrote (DeviceMarks).
 	/// @return The items.
 	/// @throws DocumentError If the list can't be read.
 	[[nodiscard]] json itemsOf(const CompiledRepeat& repeat, const Scope& locals, const std::string& at,
-	                           std::optional<ItemPlace>& place) const;
+	                           std::optional<ItemPlace>& place, MarkedParts& marked) const;
 	/// The variables of a repeat's row, as the builder gives them: its item and its number, and where the item lies.
 	/// @param repeat The repeat.
 	/// @param locals The parent's variables.
 	/// @param place Where the list lies (listPlace()), or nullptr.
 	/// @param item The item.
 	/// @param number Its number.
+	/// @param marked The parts of the list another device wrote, when it lies nowhere (itemsOf()).
 	/// @return The scope.
 	[[nodiscard]] static SharedScope rowVariables(const CompiledRepeat& repeat, const SharedScope& locals,
-	                                              const ItemPlace* place, const json& item, std::size_t number);
+	                                              const ItemPlace* place, const json& item, std::size_t number,
+	                                              const MarkedParts& marked);
 
 private:
 	/// The list a "repeat" goes over.
 	/// @param repeat The node's "repeat", compiled.
 	/// @param locals The variables.
 	/// @param at The node's place, for errors.
+	/// @param marked Gets the parts of the list another device wrote.
 	/// @return The list, or null to build nothing.
 	/// @throws DocumentError If it isn't a list.
-	[[nodiscard]] json repeated(const CompiledRepeat& repeat, const Scope& locals, const std::string& at) const;
+	[[nodiscard]] json repeated(const CompiledRepeat& repeat, const Scope& locals, const std::string& at,
+	                            MarkedParts& marked) const;
 	/// The list a "repeat" goes over, a data model's rows or repeated(), and records what it read.
 	/// @param repeat The node's "repeat", compiled.
 	/// @param locals The variables.
 	/// @param at The node's place, for errors.
 	/// @param place Gets where the list lies, if its items lie in the state or in a model.
+	/// @param marked Gets the parts of the list another device wrote.
 	/// @return The list, or null to build nothing.
 	/// @throws DocumentError If it isn't a list, or names no registered model.
 	[[nodiscard]] json listOf(const CompiledRepeat& repeat, const Scope& locals, const std::string& at,
-	                          std::optional<ItemPlace>& place) const;
+	                          std::optional<ItemPlace>& place, MarkedParts& marked) const;
 	/// A data model's rows, for a "repeat" over "models.<name>" (listOf()), read for their shape only.
 	/// @param name The model.
 	/// @param at The node's place, for errors.
@@ -176,6 +182,11 @@ private:
 	/// @param source What its morph key is made from; a keyed row's own key (rule 2) is added here.
 	void instance(const CompiledRef& node, SharedScope scope, std::string where, const Binding* key,
 	              std::vector<Item>& items, ListRow* row, MorphSource source) const;
+	/// Works out the "with" and "let" variables of an instance.
+	/// @param node The node.
+	/// @param layer Gets them, and which parts of them another device wrote.
+	/// @param at Its place, for errors.
+	void variables(const CompiledNode& node, Scope& layer, const std::string& at) const;
 	/// The "check" variables of an instance: value, valid and error.
 	/// @param node The node.
 	/// @param layer The instance's variables so far; gets the new ones.

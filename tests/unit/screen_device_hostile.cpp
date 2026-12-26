@@ -7,6 +7,7 @@
 #include "devices/Places.hpp"
 
 #include "affresco/core/Log.hpp"
+#include "affresco/lisp/Document.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -299,6 +300,15 @@ TEST_CASE("devices, hostile: too much, too fast or too long is let go") {
 	many.say({{"type", "write"}, {"n", 1}, {"base", 0}, {"state", changes}});
 	CHECK_FALSE(many.connected());
 
+	const Attack padded; // only what holds something may be long, and it is refused before it is read
+	padded.say({{"type", "got"}, {"count", 1}, {"more", std::string(5000, 'x')}});
+	CHECK_FALSE(padded.connected());
+	const Attack inParts;
+	const std::string text = json{{"type", "got"}, {"count", 1}, {"more", std::string(5000, 'x')}}.dump();
+	inParts.say({{"type", "part"}, {"last", false}, {"text", text.substr(0, 3000)}});
+	inParts.say({{"type", "part"}, {"last", true}, {"text", text.substr(3000)}});
+	CHECK_FALSE(inParts.connected());
+
 	const Attack asks;
 	for(int i = 0; i < 40; ++i) asks.say({{"type", "ask"}, {"id", std::to_string(i)}, {"text", "again"}});
 	CHECK(asks.connected()); // a person who asks a lot is told, not let go
@@ -338,33 +348,6 @@ TEST_CASE("devices, hostile: only the app's own files, and never by a name a dev
 	CHECK(attack.heard->all.back()["type"] == "ready");
 	CHECK(attack.heard->all[0]["files"].size() == 1);
 	std::filesystem::remove_all(folder);
-}
-
-TEST_CASE("devices, rules: what says which of the app's steps a press at the home runs is changed there only") {
-	json document = app();
-	document["state"].update(json::parse(R"json({ "keys": [], "next": "add", "menu": [{ "title": "Add", "run": "add" }],
-	    "seen": false, "name": "a.txt" })json"));
-	document["keyBindings"] = "state.keys";
-	for(const char* place : {"state.keys", "state.next", "state.menu", "state.seen", "state.name"})
-		document["persist"].push_back(place);
-	document["actions"] = json::parse(R"json({
-	    "add": [{ "push": "state.items", "value": "b" }], "clear": [{ "set": "state.items", "to": [] }],
-	    "go": [{ "run": "{{state.next}}" }], "tell": [{ "run": "{{state.seen ? 'add' : 'clear'}}" }],
-	    "decide": [{ "accept": "{{proposals[0].id}}", "head": "{{state.name}}" }]
-	})json");
-	const Attack attack(document);
-	const json before = attack.home.state();
-	CHECK_FALSE(attack.write(change("/keys", json::parse(R"([{ "keys": "a", "command": "clear" }])"))) == "taken");
-	CHECK_FALSE(attack.write(change("/next", "clear")) == "taken");
-	CHECK_FALSE(attack.write(change("/name", "other")) == "taken");
-	CHECK_FALSE(attack.write(change("/menu/0/run", "clear")) == "taken");
-	CHECK_FALSE(attack.write(change("/items", json::parse(R"([{ "title": "Add", "command": "clear" }])"))) == "taken");
-	CHECK_FALSE(attack.write(change("/items", json::parse(R"([{ "title": "Add", "do": [{ "run": "clear" }] }])"))) ==
-	            "taken");
-	CHECK(attack.home.state() == before);
-	// Which of the names the app writes out runs is ordinary state, and so is a text that names nothing of the app
-	CHECK(attack.write(change("/seen", true)) == "taken");
-	CHECK(attack.write(change("/items", json::parse(R"([{ "do": "Buy milk" }])"))) == "taken");
 }
 
 TEST_CASE("devices, rules: the person's key bindings stay on the computer") {
@@ -469,6 +452,59 @@ TEST_CASE("devices, rules: a device's changes are counted, over all its connecti
 	CHECK(taken >= 16); // a backlog passes at once
 	CHECK(taken < 36);
 	CHECK(attack.write(change("/count", 1)).is_null() == !attack.connected());
+}
+
+TEST_CASE("devices, rules: its messages are counted over all its connections") {
+	Attack attack;
+	int sent = 0;
+	for(int i = 0; i < 20; ++i) {
+		attack.again();
+		for(int j = 0; j < 500 && attack.connected(); ++j, ++sent) attack.say({{"type", "got"}, {"count", 0}});
+	}
+	CHECK(sent < 5000);
+}
+
+TEST_CASE("devices, rules: what a program's kept part begins with isn't in the program a device gets") {
+	const auto program = [](const std::string& token) {
+		return affresco::lisp::sourceDocument(token + R"lisp(
+(defstate items ["a"] "Items.")
+(defcommand note "Notes." :title "Note" [] (set "state.items" ["b"]))
+(defscreen main :persist ["state.items"] (column#root)))lisp",
+		                                      "app.lisp");
+	};
+	const auto limited = [&](const std::string& token) {
+		json document = program(token);
+		document["permissions"] = json::parse(R"json({ "allow": ["studio"], "ask": ["*"], "reviewers": ["studio"],
+		    "data": [{ "author": "device", "read": ["/program", "/state"], "never": ["/state/token"] }] })json");
+		return document;
+	};
+	Attack attack(limited(R"((defstate token "s3cret" "What opens it."))"));
+	attack.hear();
+	REQUIRE(attack.connected());
+	CHECK(attack.said().contains("defstate token"));
+	CHECK_FALSE(attack.said().contains("s3cret"));
+	CHECK(json::parse(attack.home.screen.stateJson())["token"] == "s3cret");
+	// Nor in a change of the program
+	const json path = "/program/app.lisp/state.token";
+	std::string error;
+	const bool applied = attack.home.screen.applyRevision(
+	    json{{"author", "app"},
+		     {"message", "Another"},
+		     {"patch", {{{"op", "replace"}, {"path", path}, {"value", R"((defstate token "s3cret2" "It."))"}}}}}
+	        .dump(),
+	    &error);
+	INFO(error);
+	CHECK(applied);
+	attack.home.window->render();
+	attack.hear();
+	CHECK_FALSE(attack.said().contains("s3cret"));
+
+	// Where it can't be taken out, the app isn't sent
+	const Attack other(limited(R"((defmacro kept [name] (list (quote defstate) name "s3cret" "It."))
+(kept token))"));
+	other.hear();
+	CHECK_FALSE(other.said().contains("s3cret"));
+	CHECK_FALSE(other.connected());
 }
 
 TEST_CASE("devices, rules: what a write costs grows with what is around its places, and is counted up to a limit") {
@@ -579,7 +615,14 @@ TEST_CASE("devices, rules: what follows at the home from a device's write uses n
 	CHECK(state("hops") == 1);
 	CHECK(logged.contains("actions.read[0]: code by \"device/write\" led here"));
 	CHECK_FALSE(state("loaded").is_object());
-	screen.runAction("read", window->root(), "{}"); // the same steps by the person at the home
+	logged.clear();
+	affresco::setLogSink([&](affresco::LogLevel, std::string_view line) { logged += line; });
+	screen.runAction("read", window->root(), "{}"); // the same steps by the person at the home: the name is a device's
+	runs([&] { return !logged.empty(); });
+	affresco::setLogSink(nullptr);
+	CHECK_FALSE(state("loaded").is_object());
+	screen.runAction("open", window->root(), "{}"); // until the app writes one
+	screen.runAction("read", window->root(), "{}");
 	runs([&] { return state("loaded").is_object(); });
 	CHECK(state("loaded")["text"] == "dear diary");
 	say({{"type", "write"}, {"n", 2}, {"base", seq}, {"state", change("/wanted", "diary")}});

@@ -27,10 +27,10 @@ namespace {
 
 namespace fs = std::filesystem;
 
-constexpr std::size_t mostWaiting = 64;                     ///< Calls kept while the server initializes.
-constexpr std::size_t mostSubscriptions = 256;              ///< Subscriptions to the diagnostics.
-constexpr std::size_t longestName = 256;                    ///< Bytes of a rename's new name, or a symbol query.
-constexpr std::size_t mostConfigurationItems = 256;         ///< Sections a `workspace/configuration` may ask for.
+constexpr std::size_t mostWaiting = 64;             ///< Calls kept while the server initializes.
+constexpr std::size_t mostSubscriptions = 256;      ///< Subscriptions to the diagnostics.
+constexpr std::size_t longestName = 256;            ///< Bytes of a rename's new name, or a symbol query.
+constexpr std::size_t mostConfigurationItems = 256; ///< Sections a `workspace/configuration` may ask for.
 
 /// A request a screen may make, and what it asks the server.
 struct Kind {
@@ -45,13 +45,15 @@ struct Kind {
 constexpr std::array<Kind, 10> kinds = {{
     {"hover", "textDocument/hover", "hoverProvider", true, "what is at a position, as markdown"},
     {"completion", "textDocument/completion", "completionProvider", true, "what may be typed at a position"},
-    {"signature", "textDocument/signatureHelp", "signatureHelpProvider", true, "the signature of the call around a position"},
+    {"signature", "textDocument/signatureHelp", "signatureHelpProvider", true,
+	 "the signature of the call around a position"},
     {"definition", "textDocument/definition", "definitionProvider", true, "where what is at a position is defined"},
     {"references", "textDocument/references", "referencesProvider", true, "where what is at a position is used"},
     {"rename", "textDocument/rename", "renameProvider", true, "the edits that rename what is at a position"},
     {"format", "textDocument/formatting", "documentFormattingProvider", false, "the edits that format a file"},
     {"symbols", "textDocument/documentSymbol", "documentSymbolProvider", false, "the symbols of a file, nested"},
-    {"workspaceSymbols", "workspace/symbol", "workspaceSymbolProvider", false, "the folder's symbols that match a query"},
+    {"workspaceSymbols", "workspace/symbol", "workspaceSymbolProvider", false,
+	 "the folder's symbols that match a query"},
     {"tokens", "textDocument/semanticTokens/full", "semanticTokensProvider", false, "a file's semantic tokens, styled"},
 }};
 
@@ -89,9 +91,7 @@ json clientCapabilities() {
 /// A method of the jsonrpc service, as the client invokes it.
 /// @param method The LSP method.
 /// @return Its spec (the jsonrpc service takes any name).
-MethodSpec methodOf(std::string_view method) {
-	return {std::string(method), Effect::Run, false, false, nullptr, {}};
-}
+MethodSpec methodOf(std::string_view method) { return {std::string(method), Effect::Run, false, false, nullptr, {}}; }
 
 /// A value of a JSON object, or null.
 /// @param object The object.
@@ -202,14 +202,16 @@ private:
 	void end(std::optional<json> result, std::string code, std::string message) {
 		if(ended_.exchange(true) || !answer_) return;
 		executor_.post([answer = std::move(answer_), result = std::move(result), code = std::move(code),
-		                message = std::move(message)]() mutable { answer(std::move(result), std::move(code), std::move(message)); });
+		                message = std::move(message)]() mutable {
+			answer(std::move(result), std::move(code), std::move(message));
+		});
 	}
 
-	json arguments_;              ///< See the constructor.
-	std::stop_token stop_;        ///< See the constructor.
-	Executor& executor_;          ///< See the constructor.
-	Answer answer_;               ///< See the constructor.
-	Events events_;               ///< See the constructor.
+	json arguments_;                 ///< See the constructor.
+	std::stop_token stop_;           ///< See the constructor.
+	Executor& executor_;             ///< See the constructor.
+	Answer answer_;                  ///< See the constructor.
+	Events events_;                  ///< See the constructor.
 	std::atomic<bool> ended_{false}; ///< Whether it was answered.
 };
 
@@ -367,7 +369,8 @@ private:
 		const json& with = call->arguments();
 		std::string path;
 		json params = json::object();
-		if(kind.name == "workspaceSymbols") params["query"] = member(with, "query").is_string() ? with["query"] : json("");
+		if(kind.name == "workspaceSymbols")
+			params["query"] = member(with, "query").is_string() ? with["query"] : json("");
 		else {
 			path = relative(with);
 			if(with.contains("text") || !documents_.isOpen(path)) (void)sync(path, with);
@@ -379,7 +382,8 @@ private:
 		if(kind.name == "references") params["context"] = {{"includeDeclaration", true}};
 		if(kind.name == "rename") params["newName"] = with.value("newName", std::string());
 		if(kind.name == "format")
-			params["options"] = {{"tabSize", with.value("tabSize", 4)}, {"insertSpaces", with.value("insertSpaces", false)}};
+			params["options"] = {{"tabSize", with.value("tabSize", 4)},
+			                     {"insertSpaces", with.value("insertSpaces", false)}};
 		const std::string name(kind.name);
 		request(kind.method, std::move(params), call->stopToken(),
 		        [call, name, path](Client& self, std::optional<json> result, const std::string& code,
@@ -462,22 +466,23 @@ private:
 	/// @param params Its params.
 	/// @throws std::runtime_error If it can't be sent (the server's input is full, or it ended).
 	void notify(std::string_view method, json params) {
-		const auto call = std::make_shared<InnerCall>(std::move(params), stop_.get_token(), executor_, InnerCall::Answer());
+		const auto call =
+		    std::make_shared<InnerCall>(std::move(params), stop_.get_token(), executor_, InnerCall::Answer());
 		if(auto problem = inner_->invoke(methodOf(method), call)) throw std::runtime_error(*problem);
 	}
 
-	Executor& executor_;                                      ///< The main thread.
-	fs::path root_;                                           ///< The granted folder.
-	std::unique_ptr<Service> inner_;                          ///< The jsonrpc service.
-	json options_;                                            ///< The configuration's `initializationOptions`.
-	std::stop_source stop_;                                   ///< Stops the client's own calls when it ends.
-	State state_ = State::Down;                               ///< How far the server is.
-	json capabilities_ = json::object();                      ///< What it offers.
-	bool utf16_ = true;                                       ///< Its columns are UTF-16 units (else code points).
-	std::vector<std::shared_ptr<Call>> waiting_;              ///< Calls waiting for the server to initialize.
-	std::vector<std::string> methods_;                        ///< Their methods.
-	std::vector<std::shared_ptr<Call>> subscribers_;          ///< The diagnostics' subscribers.
-	lsp::Documents documents_;                                ///< Open with the server; after notify's members.
+	Executor& executor_;                             ///< The main thread.
+	fs::path root_;                                  ///< The granted folder.
+	std::unique_ptr<Service> inner_;                 ///< The jsonrpc service.
+	json options_;                                   ///< The configuration's `initializationOptions`.
+	std::stop_source stop_;                          ///< Stops the client's own calls when it ends.
+	State state_ = State::Down;                      ///< How far the server is.
+	json capabilities_ = json::object();             ///< What it offers.
+	bool utf16_ = true;                              ///< Its columns are UTF-16 units (else code points).
+	std::vector<std::shared_ptr<Call>> waiting_;     ///< Calls waiting for the server to initialize.
+	std::vector<std::string> methods_;               ///< Their methods.
+	std::vector<std::shared_ptr<Call>> subscribers_; ///< The diagnostics' subscribers.
+	lsp::Documents documents_;                       ///< Open with the server; after notify's members.
 };
 
 /// The service: its client, which the answers find by weak pointer.
@@ -535,7 +540,8 @@ public:
 		std::vector<MethodSpec> specs;
 		specs.push_back({"sync", Effect::Read, true, false,
 		                 object({{"path", path}, {"text", text}, {"language", language}}, {"path"}),
-		                 "opens a file with the server, or sends its new text: `{ version }`"});
+		                 "opens a file with the server, or sends its new text: `{ version }`",
+		                 std::vector<std::string>{"path", "language"}});
 		specs.push_back({"close", Effect::Read, true, false, object({{"path", path}}, {"path"}), "closes a file"});
 		for(const Kind& kind : kinds) {
 			json properties = {{"path", path}, {"text", text}, {"language", language}};
@@ -559,7 +565,8 @@ public:
 				required = json::array();
 			}
 			specs.push_back({std::string(kind.name), Effect::Read, true, false,
-			                 object(std::move(properties), std::move(required)), std::string(kind.about)});
+			                 object(std::move(properties), std::move(required)), std::string(kind.about),
+			                 std::vector<std::string>{"path", "language"}});
 		}
 		specs.push_back({"diagnostics", Effect::Read, true, true, nullptr, "the server's diagnostics, file by file"});
 		return specs;

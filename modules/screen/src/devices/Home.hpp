@@ -7,6 +7,7 @@
 
 #include "AppFiles.hpp"
 #include "ChangeLog.hpp"
+#include "MarkedParts.hpp"
 #include "Messages.hpp"
 #include "Places.hpp"
 #include "ScreenImpl.hpp"
@@ -15,6 +16,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <ctime>
 #include <deque>
 #include <functional>
 #include <map>
@@ -38,28 +40,28 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 
 	/// What is remembered of a device that connects again: a new connection gives it nothing more.
 	struct Visitor {
-		devices::Allowance places{devices::HomeLimits::placesAtOnce,
-		                          devices::HomeLimits::placesPerSecond}; ///< The state places it writes.
-		devices::Allowance records{devices::HomeLimits::recordsAtOnce,
-		                           devices::HomeLimits::recordsPerSecond}; ///< The records it writes.
-		devices::Allowance work{devices::HomeLimits::workAtOnce,
-		                        devices::HomeLimits::workPerSecond}; ///< The seconds its writes keep the home busy.
-		double owed = 0.0;  ///< Those of its last write, taken from `work` before the next one.
-		bool begun = false; ///< It was sent the state as it was here: from then on, only what every device shares.
-	};
-
-	/// A device connected.
-	struct Device {
-		std::string id;                                              ///< Its id (DeviceHome::add()).
-		std::shared_ptr<Visitor> visitor;                            ///< What is remembered of it.
-		std::unique_ptr<Channel> channel;                            ///< Its channel; closed when this goes.
-		devices::Assembler parts{devices::HomeLimits::messageBytes}; ///< Its long messages.
 		devices::Allowance messages{devices::HomeLimits::messagesAtOnce,
 		                            devices::HomeLimits::messagesPerSecond}; ///< Its messages.
 		devices::Allowance bytes{devices::HomeLimits::bytesAtOnce,
 		                         devices::HomeLimits::bytesPerSecond}; ///< Their size.
 		devices::Allowance requests{devices::HomeLimits::requestsAtOnce,
 		                            devices::HomeLimits::requestsPerSecond}; ///< Requests and changes of the app.
+		devices::Allowance places{devices::HomeLimits::placesAtOnce,
+		                          devices::HomeLimits::placesPerSecond}; ///< The state places it writes.
+		devices::Allowance records{devices::HomeLimits::recordsAtOnce,
+		                           devices::HomeLimits::recordsPerSecond}; ///< The records it writes.
+		devices::Allowance work{devices::HomeLimits::workAtOnce,
+		                        devices::HomeLimits::workPerSecond}; ///< The seconds its messages keep the home busy.
+		double owed = 0.0;  ///< Those of its last ones, taken from `work` before the next.
+		bool begun = false; ///< It was sent the state as it was here: from then on, only what every device shares.
+	};
+
+	/// A device connected.
+	struct Device {
+		std::string id;                   ///< Its id (DeviceHome::add()).
+		std::shared_ptr<Visitor> visitor; ///< What is remembered of it.
+		std::unique_ptr<Channel> channel; ///< Its channel; closed when this goes.
+		devices::Assembler parts{devices::HomeLimits::messageBytes, devices::longestFrom}; ///< Its long messages.
 		std::string author;                 ///< Whose its changes are, in the log: this mirror's alone.
 		bool ready = false;                 ///< It said hello, and gets what changes.
 		bool gone = false;                  ///< Removed: nothing more is sent to it or read from it.
@@ -95,6 +97,27 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	/// Connects to the screen's signals: after the constructor, as they hold this weakly.
 	void follow();
 
+	/// Notes how long something keeps the program busy.
+	class Work {
+	public:
+		/// Starts.
+		/// @param seconds Gets how long it took, added when this goes.
+		explicit Work(double& seconds) : seconds_(seconds) {}
+		~Work() {
+			// The program's own time where the platform tells it: what other programs take isn't the device's doing
+			seconds_ += static_cast<double>(std::clock() - from_) / CLOCKS_PER_SEC;
+			seconds_ = std::min(seconds_, devices::HomeLimits::workAtOnce);
+		}
+		Work(const Work&) = delete;
+		Work& operator=(const Work&) = delete;
+		Work(Work&&) = delete;
+		Work& operator=(Work&&) = delete;
+
+	private:
+		double& seconds_;                  ///< See the constructor.
+		std::clock_t from_ = std::clock(); ///< When it started.
+	};
+
 	/* What changed here (Home.cpp) */
 
 	/// Whether the screen shows something that isn't the app as it is: a proposal, a past version, a picture being
@@ -105,7 +128,7 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	void updated();
 	/// The review, or who is connected, changed: devices are told of the agents.
 	void reviewChanged();
-	/// Who would answer a request here: the agents connected, else every program connected.
+	/// Who would answer a request here: the agents connected, and no other program.
 	/// @return Their names, and nothing else of them.
 	[[nodiscard]] json agentsHere() const;
 	/// Notes what changed since the last time, so that every device is told.
@@ -122,6 +145,10 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	/// @param root The shared place it is in.
 	/// @param begun Whether the change has its number; set when it takes one.
 	void absorbPlace(const std::string& author, const std::string& place, const std::string& root, bool& begun);
+	/// Offers the files a value this home wrote names, but for those another device wrote in it.
+	/// @param value A part of the state, or a record's fields.
+	/// @param marked The parts of it another device wrote.
+	void offerFiles(const json& value, const format::MarkedParts& marked);
 	/// Notes the records written since the last time.
 	/// @param author Who wrote them.
 	void absorbRecords(const std::string& author);
@@ -222,6 +249,11 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	/// The time, for an allowance.
 	/// @return Seconds of a clock that never goes back.
 	[[nodiscard]] static double secondsNow();
+	/// Takes the time a device's last messages took from what it may take.
+	/// @param visitor The device.
+	/// @param now The time (secondsNow()).
+	/// @return Whether there was enough: its messages wait otherwise, or it goes.
+	[[nodiscard]] static bool settle(Visitor& visitor, double now);
 
 	/* What devices send (HomeMessages.cpp) */
 
@@ -343,6 +375,22 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	/// @param decision The decision.
 	void decided(const Decision& decision);
 
+	/* What a device may read of a program (HomeReadable.cpp) */
+
+	/// The state's keys that a rule keeps from devices, in whole or in part, as the document begins them.
+	/// @return Their names.
+	[[nodiscard]] std::set<std::string, std::less<>> hiddenKeys() const;
+	/// Takes the values `defstate` gives the hidden keys out of a document's program: it says `nil` there.
+	/// @param document The document, as devices may read it; its program, and its features', change.
+	void hideInitialValues(json& document) const;
+	/// The same, of the changes that bring a device to a version.
+	/// @param patch The JSON Patch.
+	/// @return It.
+	[[nodiscard]] json hidingInitialValues(json patch) const;
+	/// Whether the program devices would get still gives a hidden key a value: one a macro defines, for example.
+	/// @return Why this version can't be sent then; empty when it can.
+	[[nodiscard]] std::string readableProblem() const;
+
 	/// Tells a device something once there is room, before the app's changes.
 	/// @param device The device.
 	/// @param notice The message.
@@ -371,8 +419,7 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	bool limited = false;                      ///< A data rule of the document keeps something from devices.
 	bool ruled = false;                        ///< The document has "permissions".
 	std::vector<std::string> bindings;         ///< Where the person's own key bindings are (format::bindingPlaces()).
-	std::vector<std::string> deciding;         ///< The places no device writes (format::decidingPlaces()).
-	std::set<std::string, std::less<>> runnable;              ///< See format::runnableNames().
+	std::string unsendable;                    ///< Why no device can be sent this version; empty when it can.
 	std::map<std::string, std::shared_ptr<Visitor>> visitors; ///< The devices seen, by id.
 	std::string head;                                         ///< The version whose places and files are known.
 	devices::OfferedFiles files;                              ///< The app's files.

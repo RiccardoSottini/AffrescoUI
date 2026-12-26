@@ -3,6 +3,7 @@
 /// @file
 /// format::StepRegistry: the steps an action can have, registered by group, each group from its own file.
 
+#include "MarkedParts.hpp"
 #include "affresco/core/Json.hpp"
 #include "affresco/render/Panel.hpp"
 
@@ -10,6 +11,7 @@
 
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -36,15 +38,60 @@ struct Running {
 	/// @param key The key, e.g. "to".
 	/// @return The evaluated value.
 	[[nodiscard]] json value(const char* key) const { return value(step[key], where + "." + key); }
+	/// As value(), telling which parts of it another device wrote (DeviceMarks).
+	/// @param value The value.
+	/// @param at Its place, for errors.
+	/// @param parts Gets them.
+	/// @return The evaluated value.
+	[[nodiscard]] json value(const json& value, const std::string& at, MarkedParts& parts) const;
+	/// Evaluates what decides which of the app's steps run or what they reach: the name of an action, a decision's
+	/// argument, what a use of a service names. None of it may be what another device wrote.
+	/// @param value The value.
+	/// @param at Its place, for errors.
+	/// @return The evaluated value.
+	/// @throws DocumentError "notAllowed: ..." if another device wrote a part of it.
+	[[nodiscard]] json deciding(const json& value, const std::string& at) const;
+	/// As deciding(), of the step's value under a key.
+	/// @param key The key.
+	/// @return The evaluated value.
+	[[nodiscard]] json deciding(const char* key) const { return deciding(step[key], where + "." + key); }
+	/// The marked parts of what the step made of all it read so far.
+	/// @return All of it if it read any that another device wrote, else none.
+	[[nodiscard]] MarkedParts told() const;
+	/// Variables for the steps inside this one.
+	/// @param vars They.
+	/// @param parts Which parts of them another device wrote, "/<name>/..." each.
+	/// @return The scope, over the step's.
+	[[nodiscard]] Scope with(json vars, MarkedParts parts = {}) const;
+	/// The step's variables as one scope, for work that runs later.
+	/// @return It.
+	[[nodiscard]] SharedScope kept() const;
+	/// Writes a result at the state path under a key, with its marks.
+	/// @param key The key ("into").
+	/// @param result The result.
+	/// @param parts Which parts of it another device wrote.
+	void store(const char* key, const json& result, const MarkedParts& parts) const;
 	/// The state path the step changes, for example "set": "state.count" is /count.
 	/// @param key The key holding the path.
 	/// @return The pointer into the state.
 	[[nodiscard]] json::json_pointer target(const char* key) const;
+	/// As target(), for a place that decides where the person's own input goes: nothing another device wrote may lead
+	/// there, not even as a key or an index on the way.
+	/// @param key The key holding the path.
+	/// @return The pointer into the state.
+	/// @throws DocumentError "notAllowed: ..." if something did.
+	[[nodiscard]] json::json_pointer decidingTarget(const char* key) const;
 	/// A list given as a path ("state.items") or as any value.
 	/// @param source The path or value.
 	/// @param at Its place, for errors.
 	/// @return The list (not checked to be one).
 	[[nodiscard]] json list(const json& source, const std::string& at) const;
+	/// As list(), telling which parts of it another device wrote.
+	/// @param source The path or value.
+	/// @param at Its place, for errors.
+	/// @param parts Gets them.
+	/// @return The list.
+	[[nodiscard]] json list(const json& source, const std::string& at, MarkedParts& parts) const;
 	/// A duration under a key, never negative.
 	/// @param key The key.
 	/// @return Milliseconds, at most Scheduler::maxDelayMs; 0 for NaN.
@@ -56,6 +103,13 @@ struct Running {
 	/// @return false if a "stop" step ended them.
 	bool run(const json& nested, const Scope& scope, const std::string& at) const;
 };
+
+/// What is wrong with a value that decides what runs or what is reached, when another device wrote a part of it.
+/// @param parts The parts another device wrote.
+/// @param names The members that decide, when the others are content; std::nullopt: all of the value does.
+/// @return The problem, naming the part; empty if there is none.
+[[nodiscard]] std::string markedProblem(const MarkedParts& parts,
+                                        const std::optional<std::vector<std::string>>& names = std::nullopt);
 
 /// Runs a group's steps: std::nullopt for a step that isn't one of its kinds, else whether to keep going
 /// (false after "stop").

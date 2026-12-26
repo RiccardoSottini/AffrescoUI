@@ -20,7 +20,7 @@ void later(const Running& s) {
 	if(!engine.window) return;
 	if(!debounce && engine.scheduler.waiting() >= Scheduler::maxWaiting) // each frame looks at every one
 		fail(s.where, "too many \"after\" steps waiting (at most " + std::to_string(Scheduler::maxWaiting) + ")");
-	auto task = s.steps.later(s.step["do"], s.sender, s.event, snapshot(s.locals), s.where + ".do");
+	auto task = s.steps.later(s.step["do"], s.sender, s.event, s.kept(), s.where + ".do");
 	if(debounce) {
 		const std::string key = s.where + "@" + std::to_string(reinterpret_cast<std::uintptr_t>(&s.sender));
 		engine.scheduler.debounce(key, ms, std::move(task));

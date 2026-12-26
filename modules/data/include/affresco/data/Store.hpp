@@ -193,6 +193,17 @@ public:
 	/// @return The copy, with the same evaluator and clock.
 	[[nodiscard]] std::unique_ptr<Store> copy() const;
 
+	/// Keeps a value beside the records, which isn't one of them: a note of the store's owner about them.
+	/// @param name Its name.
+	/// @param value It; null forgets it.
+	/// @throws DataError "io" on failure.
+	void keep(std::string_view name, const json& value);
+	/// A value keep() kept.
+	/// @param name Its name.
+	/// @return It, or null.
+	/// @throws DataError "io" on failure.
+	[[nodiscard]] json kept(std::string_view name) const;
+
 	/// Whether a version of the models differs from the one followed last.
 	/// @param section The models.
 	/// @return true if it does.
@@ -295,7 +306,7 @@ public:
 	               const std::vector<std::string>& kept = {});
 	/// Takes what another device wrote, checked against the models and journaled as any write. All or nothing, in
 	/// any order: references and unique fields are checked once everything is in. It is that device's to undo: undo()
-	/// here never takes it back, nor a write of this store's to one of these records before it.
+	/// here never takes it back, nor a write of this store's to one of these records before it; undoElsewhere() does.
 	/// @param records The records, each once.
 	/// @param author Who.
 	/// @throws DataError As insert(), update() and remove(); nothing changes then.
@@ -331,6 +342,15 @@ public:
 	/// @throws DataError "model" if the collection's model changed since (undo stops at a migration); "changed" if
 	/// another device changed one of its records since: the group stays done, and the next undo goes to the one before.
 	bool undo();
+	/// Whether another device wrote something undoElsewhere() would take back.
+	/// @return true if it did.
+	[[nodiscard]] bool canUndoElsewhere() const;
+	/// Takes back the last group of writes another device made (take()), apart from undo(): the person here decides on
+	/// what a device did to their records. It isn't redone.
+	/// @return Whether there was one.
+	/// @throws DataError "changed" if one of its records was changed since, or is needed by one that was: the group
+	/// stays, and the next call goes to the one before.
+	bool undoElsewhere();
 	/// Redoes the last undone group.
 	/// @return Whether there was one.
 	/// @throws DataError As undo().
