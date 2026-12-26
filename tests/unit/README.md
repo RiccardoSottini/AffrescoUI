@@ -46,6 +46,9 @@ job and never sleep. Only drawing needs an OpenGL context: the tests of pictures
 | `lisp_runtime.cpp` | A document's live program: handlers and bindings calling functions, reloads, limits, and the attacks on the checks by author, one per route (with the revision's scan off, so the check at run time holds by itself) |
 | `rules_sections.cpp` | `format::Rules` on the capability sections (`permissions`, `channels`, `persist`, `include`): `validate` and `checkChange`, as tables |
 | `sockets.cpp` | `channel::SocketServer` and `SocketChannel` over a real local socket in a temporary folder: lines both ways, a peer going away, the file's owner-only access, a busy or stale socket file |
+| `screen_device_sync.cpp` | An app open on several devices, a `DeviceHome` and `DeviceMirror`s joined in memory (`DevicePair.hpp`): the snapshot, state and records both ways, conflicts, `devices`, timers, versions, a program, requests to the assistant, reconnecting |
+| `screen_device_hostile.cpp` | A device that means harm: unknown and malformed messages, places it doesn't share, values and records that don't fit, changes of the app, floods, files |
+| `device_changes.cpp` | What that is built on: places that differ, the log of changes, long messages in parts, the `devices` section, `Store::replicate`, `Repository::follow` |
 | `screen.cpp` | `Screen`'s paths: the default socket directory, where `persist` state is read from; the nesting limit on screen files |
 | `text.cpp` | UTF-8 decoding, `Font` glyphs rasterised on demand into atlas pages, fallback fonts, the atlas limit, `fonts` with `fallback` (reads the examples' font files) |
 | `shaping.cpp` | Shaped text: ligatures and their carets, kerning, marks, Arabic joining and right-to-left runs, fallback by coverage at the font's em, colour emoji and sequences, the shaping caches, wrapping by shaped widths; font files that aren't fonts |

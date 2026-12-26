@@ -80,6 +80,9 @@ target_include_directories(affrescoui_fuzz_portals PRIVATE ${PROJECT_SOURCE_DIR}
 affrescoui_fuzzer(forms affrescoui)
 target_include_directories(affrescoui_fuzz_forms PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src # Headless.hpp
 	${PROJECT_SOURCE_DIR}/tests/unit ${PROJECT_SOURCE_DIR}/apps/shared) # MorphTwins.hpp, and the Templates.hpp it uses
+# An app open on several devices: what a device sends its home (DeviceSync.hpp), as anyone's program could
+affrescoui_fuzzer(device_sync affrescoui)
+target_include_directories(affrescoui_fuzz_device_sync PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src) # Headless.hpp
 # Style: backdrop, elevation and drag values, backdrops and springs set on parts, and pointer streams over nested,
 # turned, cached and translucent blurred parts; within the ranges, at most eight blurs a frame, region frames equal
 # fresh ones, idle once settled

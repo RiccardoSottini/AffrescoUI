@@ -14,6 +14,7 @@
               definition changed on both sides);
 - session:    every message a peer may send (the table in SCREEN_FORMAT.md, "Peers and the live protocol"), alone
               and in short conversations between the agent and the reviewer (lines starting with '>');
+- device_sync: each message a device sends an app's home, alone, one after the other, and between the home's own changes;
 - commands:   each command message from each peer, and short conversations with runs that wait;
 - text:       every text of the templates and of the rendering check's screens;
 - cli:        the templates and the rendering check's screens as written, and nodes without ids;
@@ -295,6 +296,27 @@ def session_seeds():
     renames = [compact({"type": "revision", "id": i, "set": {"#boardName/text": f"B{i}"}}) for i in range(8)]
     seeds.append("\n".join(renames + [compact({"type": "getHistory", "id": 9, "padding": "x" * 5000})]))
     return seeds
+
+
+DEVICE_MESSAGES = [
+    {"type": "hello", "protocol": 1, "mirror": "m", "known": {"home": "h", "head": "0", "seq": 2}},
+    {"type": "got", "count": 3}, {"type": "again"}, {"type": "file", "sha256": "0" * 64, "offset": 0},
+    {"type": "write", "n": 1, "base": 2, "state": [["/count", 4], ["/items/1/b", 2], ["/settings/size"]]},
+    {"type": "write", "n": 2, "base": 2, "records": [{"collection": "notes", "id": "x-1", "fields": {"title": "a"}},
+                                                     {"collection": "notes", "id": "n1"}]},
+    {"type": "write", "n": 3, "base": 2, "state": [["/private", 1]]},
+    {"type": "change", "n": 1, "head": "0", "revision": {"message": "m", "patch": [
+        {"op": "replace", "path": "/root/children/0/text", "value": "b"}]}},
+    {"type": "ask", "id": "a1", "text": "Make it blue", "options": {}, "picks": []}, {"type": "cancel", "request": "a1"},
+    {"type": "part", "last": False, "text": "{\"type\":"}, {"type": "part", "last": True, "text": "\"got\",\"count\":1}"}]
+
+
+def device_sync_seeds():
+    """The device target's seeds: each message a device sends, alone and one after the other, with the home's own changes."""
+    lines = [compact(message) for message in DEVICE_MESSAGES]
+    said = lines[1:]
+    return said + ["!" + lines[0], "\n".join(said), "\n".join(line + "\n~" for line in said),
+                   "?\n" + "\n".join(said) + "\n?"]
 
 
 def commands_seeds():
@@ -1627,6 +1649,8 @@ def screen_targets(words):
                                                       "\"lens.table\"", "\"lens.board\"", "\"lens.calendar\"",
                                                       "\"lens.gallery\"", "\"date\"", "\"title\"", "\"status\"",
                                                       "lensItems", "lensSet", "lensOf", "lensItem"]),
+        ("device_sync", device_sync_seeds(), JSON_TOKENS + sorted({key for message in DEVICE_MESSAGES for key in message}) +
+         [message["type"] for message in DEVICE_MESSAGES] + ["/count", "/items/0", "/settings", "/private", "notes"]),
         ("portals", portals_seeds(), words["layout"] + ["steps", "screen", "open", "close", "action", "event",
                                                         "revision", "move", "wrap", "delete", "undo", "restore",
                                                         "wait", "sculpt", "to", "into", "box", "then", "\"#task\"", "\"#ticket\"", "\"#counter\""]),
