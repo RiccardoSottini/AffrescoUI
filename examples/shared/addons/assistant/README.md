@@ -28,6 +28,13 @@ screen without meeting the app's own names.
   Launcher's Settings (the host then runs an agent of its own, `modules/intelligence`, for an app whose `app.json`
   declares the `assistant` capability and that the person allowed it), or to connect an agent over MCP. An empty conversation shows three suggestions
   to ask with a click.
+- **Moving and folding it**: drag the header, and the panel follows the pointer, always wholly inside the window; the
+  arrow keys move it too, with the header focused. Its place is kept on this computer (`persist`), as its distance from
+  the nearest corner, so it stays there when the window's size changes, and *Back to the corner* (in the header, once
+  moved) puts it back over the launcher. *Fold* (the chevron), or a double click on the header, leaves only the header,
+  which then says how many proposals wait and whether the agent works; the same again, the launcher or the shortcut
+  unfolds it, and it opens unfolded. The app under it stays usable: a click outside reaches the app and closes nothing.
+  In a window narrower than 480 pixels it stays in its corner.
 - **Past conversations**: *New conversation* (the pen in the header) keeps the one shown
   with the past ones and empties the panel, and *Past conversations* (the clock beside it) lists them in place of the
   conversation, newest first, 50 at most, each with its title (its first request, on one line), when it was and how many
@@ -113,8 +120,8 @@ screen without meeting the app's own names.
   *Stop* button: it cancels the requests in progress (`cancelAsk`), the agents are told, and what they send after is
   dropped. Enter sends, Shift+Enter starts a new line, Cmd+Enter (Ctrl+Enter) sends the draft as a request even when
   it reads as Lisp, Escape closes the panel and gives the focus back to the launcher (in the Lisp version, from the
-  review history or the past conversations Escape first goes back to the conversation). The panel is modal: Tab cycles
-  inside it.
+  review history or the past conversations Escape first goes back to the conversation). Tab goes on
+  from the panel to the app.
 
 A chat request is a request, never an approval. The agent's change waits as a proposal, and only the person's
 *Accept* on the card (or another reviewing client's) merges it; the reviewer is the person, not the agent.

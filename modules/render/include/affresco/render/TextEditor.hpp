@@ -464,6 +464,7 @@ public:
 	/// @param word true to go a word.
 	/// @return It; from itself at the text's ends.
 	[[nodiscard]] Position nextPosition(Position from, bool forward, bool word) const;
+	[[nodiscard]] std::optional<ScrollBar> scrollBar(ScrollBar::Axis axis) const override;
 
 	/// A finger scrolls the text; once it has rested, it selects. On the minimap it scrolls by it at once.
 	/// @param position The finger, in the editor's layout space.
@@ -507,7 +508,9 @@ protected:
 	void focusEvent(bool focused) override;
 	void hoverEvent(bool hovered) override;
 	void arrange() override;
+	void scrollBarTo(ScrollBar::Axis axis, float offset) override;
 	void paint(Painter& painter) const override;
+	void paintOver(Painter& painter) const override;
 
 	/// Colours one line; called for each drawn line, top to bottom. The state each line starts with is kept, so
 	/// lines above the drawn ones are coloured once, and again only after an edit above them or recolor(). The default
@@ -1009,10 +1012,10 @@ private:
 	/// @param line The line.
 	/// @param top Its first row's top, in window units.
 	void paintFoldMark(Painter& painter, const Layout& layout, std::size_t line, float top) const;
-	/// Draws the caret, when focused, and the scroll bar's thumb.
+	/// Draws the caret, when focused.
 	/// @param painter The painter.
 	/// @param layout The frame's layout.
-	void paintCaretAndScrollBar(Painter& painter, const Layout& layout) const;
+	void paintFocusedCaret(Painter& painter, const Layout& layout) const;
 
 	/* The minimap: TextEditorMinimap.cpp */
 

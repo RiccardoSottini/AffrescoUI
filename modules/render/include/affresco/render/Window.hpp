@@ -800,6 +800,11 @@ public:
 	[[nodiscard]] Vec2 pointer() const noexcept { return cursor_; }
 	/// The panel holding the mouse during a drag (from button press to release), or nullptr.
 	[[nodiscard]] Panel* mouseGrabber() const noexcept { return grabbed_; }
+	/// Whether the pointer is near a panel's scroll bar, or holds it: the bar is then drawn wider.
+	/// @param panel The panel.
+	/// @param axis The bar's axis.
+	/// @return true if so.
+	[[nodiscard]] bool isScrollBarActive(const Panel& panel, ScrollBar::Axis axis) const noexcept;
 
 	/* Signals, fired after the focused or hovered panel handled the event */
 
@@ -1365,10 +1370,46 @@ private:
 	/// Answers the question shown, if the person's own press is being delivered, and takes it away.
 	/// @param accepted The answer.
 	void answerConfirmation(bool accepted);
+	/// Hands a button to what is above the screen: a scroll bar held, the frame, the Toolbox or a drawing.
+	/// @param event The button.
+	/// @param hit The panel under the pointer.
+	/// @return true if one took it: nothing else hears it.
+	bool takenAbove(const MouseButtonEvent& event, Panel* hit);
 	/// Delivers a button to the screen, the window asking nothing: a press focuses (left button) and captures.
 	/// @param event The button.
 	/// @param hit The panel under the pointer.
 	void deliverButton(const MouseButtonEvent& event, Panel* hit);
+	/// Finds the innermost scroll bar under a point, and shows it wider.
+	/// @param hit The panel under the point, or nullptr.
+	/// @param position In window units.
+	void offerScrollBar(Panel* hit, Vec2 position);
+	/// Makes a bar the one the pointer is near.
+	/// @param panel Its panel, or nullptr for none.
+	/// @param axis Its axis.
+	void showScrollBar(Panel* panel, ScrollBar::Axis axis);
+	/// The bar being held, as it is now.
+	/// @return The bar, or std::nullopt while a question or a tool has the pointer, or if it scrolls nothing any more.
+	[[nodiscard]] std::optional<ScrollBar> heldScrollBar() const;
+	/// Hears a move for the scroll bars: scrolls with the one being dragged, else looks for one under the pointer.
+	/// @param position In window units.
+	/// @return true if a bar has the pointer: nothing else hears the move.
+	bool scrollBarMove(Vec2 position);
+	/// Takes a button on a scroll bar: a press on the thumb drags it, one beside it pages.
+	/// @param event The button.
+	/// @param hit The panel under the pointer.
+	/// @return true if a bar took it: nothing else hears it.
+	bool scrollBarButton(const MouseButtonEvent& event, Panel* hit);
+	/// Tells the window's own listeners of a button a scroll bar took (an open menu closes on it), and no panel.
+	/// @param event The button.
+	/// @return true, as scrollBarButton() does.
+	bool heardBesideBar(const MouseButtonEvent& event);
+	/// Scrolls one page towards the pointer, held beside the thumb, and again later while it is.
+	/// @param nextMs When it does it again, in milliseconds.
+	void pageScrollBar(double nextMs);
+	/// Lets go of the scroll bar held.
+	void releaseScrollBar();
+	/// Takes the tooltip away, or no longer shows the one about to.
+	void cancelTooltip();
 	/// Offers the panel under a point, while picking (a move, a scroll).
 	/// @param position In window units.
 	void pickAt(Vec2 position);
@@ -1623,10 +1664,22 @@ private:
 	Panel* focused_ = nullptr;                ///< See focusedPanel().
 	Panel* hovered_ = nullptr;                ///< See hoveredPanel().
 	Panel* grabbed_ = nullptr;                ///< See mouseGrabber().
-	std::vector<const Panel*> forgotten_;     ///< Panels forgotten while a ForgottenWatch is alive; empty otherwise.
-	int watching_ = 0;                        ///< ForgottenWatches alive.
-	bool forgottenUncounted_ = false;         ///< A panel was forgotten that forgotten_ had no room for: every panel
-	                                          ///< then counts as forgotten until no ForgottenWatch is alive.
+	/// The scroll bar the pointer is near, or holds.
+	struct BarUse {
+		Panel* panel = nullptr;                           ///< Its panel; nullptr when none is, or it went while held.
+		ScrollBar::Axis axis = ScrollBar::Axis::Vertical; ///< Its axis.
+		bool held = false;                                ///< Whether a press on it isn't over.
+		bool dragging = false;                            ///< Whether the press was on the thumb, which follows.
+		MouseButton button = MouseButton::Left;           ///< The button that holds it.
+		int side = 0;                                     ///< Which way a press beside the thumb pages: -1 or 1.
+		float grip = 0;                                   ///< Where on the thumb it was pressed.
+		std::uint64_t timer = 0;                          ///< The next page's timer, or 0.
+	};
+	BarUse barUse_;                       ///< See BarUse.
+	std::vector<const Panel*> forgotten_; ///< Panels forgotten while a ForgottenWatch is alive; empty otherwise.
+	int watching_ = 0;                    ///< ForgottenWatches alive.
+	bool forgottenUncounted_ = false;     ///< A panel was forgotten that forgotten_ had no room for: every panel
+	                                      ///< then counts as forgotten until no ForgottenWatch is alive.
 
 	/// A task waiting for its time.
 	struct Timer {
