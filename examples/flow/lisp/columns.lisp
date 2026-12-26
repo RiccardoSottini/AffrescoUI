@@ -20,6 +20,7 @@
        (node#listView :use listView :when ~(= state.view :list) :fill 6)
        (node#timelineView :use timelineView :when ~(= state.view :timeline) :fill 6)
        (row#board :when ~(and (= state.view :board) (not state.swimlanes)) :fill true
+         :color @color.surface ; what shows behind it, so it blends from that into the compact form's
          ~(repeat [column computed.columns :index c]
            (column-view column c)))
        ~(card-table))

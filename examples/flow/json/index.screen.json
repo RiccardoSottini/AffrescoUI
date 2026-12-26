@@ -861,6 +861,7 @@
 								"id": "board",
 								"when": "{{state.view == 'board' && !state.swimlanes}}",
 								"fill": true,
+								"color": "@color.surface",
 								"children": [
 									{
 										"id": "column",
