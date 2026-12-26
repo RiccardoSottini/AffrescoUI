@@ -49,6 +49,28 @@ template <typename Found> [[nodiscard]] std::optional<Vec2> nearest(Vec2 positio
 	return std::nullopt;
 }
 
+/// Whether a finger drags a panel it touched through something in it that scrolls.
+/// @param drag What the panel says a finger does to it.
+/// @param sideways Whether what is in between scrolls sideways.
+/// @param upDown Whether it scrolls up and down.
+/// @return true if nothing in between takes the finger's way first; false for a panel not dragged at once.
+[[nodiscard]] bool reached(TouchDrag drag, bool sideways, bool upDown) noexcept {
+	switch(drag) {
+	case TouchDrag::None:
+	case TouchDrag::AfterHold:
+		return false;
+	case TouchDrag::Horizontal:
+		return !sideways;
+	case TouchDrag::Vertical:
+		return !upDown;
+	case TouchDrag::Any:
+	case TouchDrag::Handle:
+	case TouchDrag::Held:
+		break;
+	}
+	return !sideways && !upDown;
+}
+
 /// A covered edge as a window can use it.
 /// @param value What the platform said, in window units.
 /// @return It; 0 when it isn't a finite number or is negative.
@@ -96,11 +118,11 @@ TouchDrag Window::dragFrom(const Panel* hit, Vec2 position) {
 	for(const Panel* panel = hit; panel; panel = panel->parent_) {
 		const TouchDrag drag = dragOn(*panel, position);
 		if(drag == TouchDrag::AfterHold) held = true;
-		else if(drag == TouchDrag::Horizontal && !sideways && !held) return drag;
-		else if(drag == TouchDrag::Vertical && !upDown && !held) return drag;
-		else if((drag == TouchDrag::Any || drag == TouchDrag::Handle || drag == TouchDrag::Held) && !sideways &&
-		        !upDown)
-			return held ? TouchDrag::Any : drag; // on what moves with any drag, as the mouse has it: at once
+		else if(reached(drag, sideways, upDown)) {
+			if(!held) return drag;
+			// On what moves with any drag, as the mouse has it: at once
+			if(drag != TouchDrag::Horizontal && drag != TouchDrag::Vertical) return TouchDrag::Any;
+		}
 		sideways = sideways || panel->pans(true);
 		upDown = upDown || panel->pans(false);
 	}
@@ -170,7 +192,6 @@ void Window::routeTouch(const TouchPoint& point) {
 
 void Window::act(const detail::Gesture& gesture) {
 	Touching& touch = *touching_;
-	const Vec2 held{gesture.position.x + touch.reached.x, gesture.position.y + touch.reached.y};
 	switch(gesture.kind) {
 	case detail::GestureKind::Tap:
 		if(touch.stopped) return; // it stopped a scroll: that is all it did
@@ -180,6 +201,36 @@ void Window::act(const detail::Gesture& gesture) {
 	case detail::GestureKind::LongPress:
 		if(!touch.stopped) touchClick(gesture.position, MouseButton::Right);
 		return;
+	case detail::GestureKind::DragBegan:
+	case detail::GestureKind::Dragged:
+	case detail::GestureKind::DragEnded:
+	case detail::GestureKind::DragDropped:
+	case detail::GestureKind::HoldLifted:
+		actOnHeld(gesture);
+		return;
+	case detail::GestureKind::Pan:
+		static_cast<void>(touchScroll(gesture.moved));
+		return;
+	case detail::GestureKind::PanEnded:
+		if(touch.gliding.start(gesture.velocity, clock_->seconds()))
+			touch.glideTimer = setTimer(glideStepMs, [this] { glide(); });
+		return;
+	case detail::GestureKind::PinchBegan:
+		startPinch(gesture.position);
+		return;
+	case detail::GestureKind::Pinched:
+		followPinch(gesture);
+		return;
+	case detail::GestureKind::PinchEnded:
+		touch.pinched = nullptr;
+		return;
+	}
+}
+
+void Window::actOnHeld(const detail::Gesture& gesture) {
+	const Vec2 offset = touching_->reached;
+	const Vec2 held{gesture.position.x + offset.x, gesture.position.y + offset.y};
+	switch(gesture.kind) {
 	case detail::GestureKind::DragBegan:
 		touchButton(held, MouseButton::Left, Action::Press);
 		return;
@@ -201,21 +252,7 @@ void Window::act(const detail::Gesture& gesture) {
 		touchClick(gesture.position, MouseButton::Right);
 		syncKeyboard(true);
 		return;
-	case detail::GestureKind::Pan:
-		static_cast<void>(touchScroll(gesture.moved));
-		return;
-	case detail::GestureKind::PanEnded:
-		if(touch.gliding.start(gesture.velocity, clock_->seconds()))
-			touch.glideTimer = setTimer(glideStepMs, [this] { glide(); });
-		return;
-	case detail::GestureKind::PinchBegan:
-		startPinch(gesture.position);
-		return;
-	case detail::GestureKind::Pinched:
-		followPinch(gesture);
-		return;
-	case detail::GestureKind::PinchEnded:
-		touch.pinched = nullptr;
+	default:
 		return;
 	}
 }

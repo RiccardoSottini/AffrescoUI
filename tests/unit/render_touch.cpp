@@ -77,7 +77,7 @@ struct Touched {
 	/// Moves the time on in steps of 5 ms, running the timers.
 	/// @param milliseconds How long.
 	void wait(double milliseconds) {
-		for(double gone = 0.0; gone < milliseconds; gone += 5.0) {
+		for(int left = static_cast<int>(milliseconds); left > 0; left -= 5) {
 			clock.advance(5.0);
 			window->render();
 		}
@@ -126,29 +126,32 @@ affresco::Panel& scroller(affresco::Panel& parent, Vec2 at, Vec2 size) {
 	return panel;
 }
 
-/// Counts the presses a panel gets, as the mouse's buttons.
+/// The presses a panel got, as the mouse's buttons.
 struct Presses {
 	int clicks = 0;   ///< Left presses released over it.
 	int releases = 0; ///< Left releases, wherever.
-	int rights = 0;   ///< Right presses.
+	int rights = 0;   ///< Right presses->
 	int persons = 0;  ///< Presses that count as the person's own.
-
-	/// Counts a panel's.
-	/// @param window Its window.
-	/// @param panel The panel; the counter must outlive it.
-	Presses(affresco::Window& window, affresco::Panel& panel) {
-		panel.onMouseButton.connect([this, &window, &panel](const affresco::MouseButtonEvent& event) {
-			const bool left = event.button == affresco::MouseButton::Left;
-			if(event.action == affresco::Action::Press) {
-				persons += window.routingOwnPress() ? 1 : 0;
-				rights += left ? 0 : 1;
-			} else if(left) {
-				++releases;
-				clicks += panel.frame().contains(event.position) ? 1 : 0;
-			}
-		});
-	}
 };
+
+/// Counts the presses a panel gets from now on.
+/// @param window Its window.
+/// @param panel The panel.
+/// @return The counts, which go on changing.
+std::shared_ptr<const Presses> countPresses(affresco::Window& window, affresco::Panel& panel) {
+	auto counts = std::make_shared<Presses>();
+	panel.onMouseButton.connect([counts, &window, &panel](const affresco::MouseButtonEvent& event) {
+		const bool left = event.button == affresco::MouseButton::Left;
+		if(event.action == affresco::Action::Press) {
+			counts->persons += window.routingOwnPress() ? 1 : 0;
+			counts->rights += left ? 0 : 1;
+		} else if(left) {
+			++counts->releases;
+			counts->clicks += panel.frame().contains(event.position) ? 1 : 0;
+		}
+	});
+	return counts;
+}
 
 } // namespace
 
@@ -169,8 +172,7 @@ TEST_CASE("touch: a finger that touches and lifts in one place taps") {
 TEST_CASE("touch: a finger that rests is a long press, told once, whether its time comes or it is lifted late") {
 	GestureRecogniser fingers;
 	static_cast<void>(fingers.feed({1, TouchPhase::Began, {50, 50}, 1.0}, plain));
-	REQUIRE(fingers.due());
-	CHECK(*fingers.due() == doctest::Approx(1.45));
+	CHECK(fingers.due().value_or(0.0) == doctest::Approx(1.45));
 	CHECK(fingers.tick(1.44).empty());
 	CHECK(are(fingers.tick(1.45), {GestureKind::LongPress}));
 	CHECK_FALSE(fingers.due());
@@ -364,14 +366,14 @@ TEST_CASE("touch: a tap clicks, focuses, counts as the person's press and leaves
 	Touched touched;
 	affresco::Panel& button = place(touched.window->root().add<affresco::Panel>(), {20, 20}, {80, 30});
 	button.setCursor(affresco::Cursor::Hand);
-	Presses presses(*touched.window, button);
+	const std::shared_ptr<const Presses> presses = countPresses(*touched.window, button);
 	std::vector<bool> hovers;
 	button.onHover.connect([&hovers](bool over) { hovers.push_back(over); });
 	CHECK(touched.window->pointerDevice() == InputDevice::Mouse);
 
 	touched.tap({60, 35});
-	CHECK(presses.clicks == 1);
-	CHECK(presses.persons == 1);
+	CHECK(presses->clicks == 1);
+	CHECK(presses->persons == 1);
 	CHECK(button.hasFocus());
 	CHECK_FALSE(touched.window->hoveredPanel());
 	CHECK((hovers.empty() || !hovers.back()));
@@ -386,38 +388,38 @@ TEST_CASE("touch: a tap beside a small target reaches it, within the reach only"
 	Touched touched;
 	affresco::Panel& button = place(touched.window->root().add<affresco::Panel>(), {100, 100}, {16, 16});
 	button.setCursor(affresco::Cursor::Hand);
-	Presses presses(*touched.window, button);
+	const std::shared_ptr<const Presses> presses = countPresses(*touched.window, button);
 	touched.tap({92, 108});
-	CHECK(presses.clicks == 1);
+	CHECK(presses->clicks == 1);
 	touched.tap({108, 125});
-	CHECK(presses.clicks == 2);
+	CHECK(presses->clicks == 2);
 	touched.tap({80, 108});
-	CHECK(presses.clicks == 2);
+	CHECK(presses->clicks == 2);
 	// Precise as ever with the mouse
 	touched.window->routeMouseButton({affresco::MouseButton::Left, affresco::Action::Press, {}, {92, 108}});
 	touched.window->routeMouseButton({affresco::MouseButton::Left, affresco::Action::Release, {}, {92, 108}});
-	CHECK(presses.clicks == 2);
+	CHECK(presses->clicks == 2);
 }
 
 TEST_CASE("touch: a long press is a right click, and no click") {
 	Touched touched;
 	affresco::Panel& panel = place(touched.window->root().add<affresco::Panel>(), {0, 0}, {200, 200});
-	Presses presses(*touched.window, panel);
+	const std::shared_ptr<const Presses> presses = countPresses(*touched.window, panel);
 	touched.finger(TouchPhase::Began, {50, 50});
 	touched.wait(440.0);
-	CHECK(presses.rights == 0);
+	CHECK(presses->rights == 0);
 	touched.wait(20.0);
-	CHECK(presses.rights == 1); // before the finger is lifted
+	CHECK(presses->rights == 1); // before the finger is lifted
 	touched.finger(TouchPhase::Ended, {50, 50});
-	CHECK(presses.clicks == 0);
-	CHECK(presses.rights == 1);
+	CHECK(presses->clicks == 0);
+	CHECK(presses->rights == 1);
 }
 
 TEST_CASE("touch: a pan scrolls with the finger, glides on, and the next touch stops it without a tap") {
 	Touched touched;
 	affresco::Panel& list = scroller(touched.window->root(), {0, 0}, {200, 1000});
 	list.setSize(affresco::px(200.0f), affresco::px(200.0f)); // 1,800 units to scroll
-	Presses presses(*touched.window, *list.children().front());
+	const std::shared_ptr<const Presses> presses = countPresses(*touched.window, *list.children().front());
 	touched.window->render();
 	touched.slide({100, 180}, {100, 80});
 	CHECK(list.scrollOffset().y == doctest::Approx(90.0f).epsilon(0.02)); // all but the slop
@@ -427,12 +429,12 @@ TEST_CASE("touch: a pan scrolls with the finger, glides on, and the next touch s
 	const float gliding = list.scrollOffset().y;
 	CHECK(gliding > lifted + 20.0f);
 	touched.tap({100, 100});
-	CHECK(presses.clicks == 0);
+	CHECK(presses->clicks == 0);
 	const float stopped = list.scrollOffset().y;
 	touched.wait(300.0);
 	CHECK(list.scrollOffset().y == stopped);
 	touched.tap({100, 100});
-	CHECK(presses.clicks == 1);
+	CHECK(presses->clicks == 1);
 }
 
 TEST_CASE("touch: a pan goes to the innermost scroller that can move, then to the one around it") {
@@ -440,7 +442,7 @@ TEST_CASE("touch: a pan goes to the innermost scroller that can move, then to th
 	affresco::Panel& outer = place(touched.window->root().add<affresco::Panel>(), {0, 0}, {300, 200});
 	outer.setScrollable(false, true);
 	place(outer.add<affresco::Panel>(), {0, 0}, {300, 800});
-	affresco::Panel& inner = scroller(outer, {0, 0}, {300, 100}); // 100 units to scroll
+	const affresco::Panel& inner = scroller(outer, {0, 0}, {300, 100}); // 100 units to scroll
 	touched.window->render();
 	touched.slide({100, 90}, {100, 20});
 	CHECK(inner.scrollOffset().y == doctest::Approx(60.0f).epsilon(0.02));
@@ -487,15 +489,15 @@ TEST_CASE("touch: a finger taken away undoes the press without a click") {
 	Touched touched;
 	affresco::Panel& panel = place(touched.window->root().add<affresco::Panel>(), {0, 0}, {200, 200});
 	panel.setTouchDrag(TouchDrag::Held);
-	Presses presses(*touched.window, panel);
+	const std::shared_ptr<const Presses> presses = countPresses(*touched.window, panel);
 	touched.finger(TouchPhase::Began, {50, 50});
-	CHECK(presses.persons == 1);
+	CHECK(presses->persons == 1);
 	touched.finger(TouchPhase::Cancelled, {50, 50});
-	CHECK(presses.clicks == 0);
-	CHECK(presses.releases == 1);
+	CHECK(presses->clicks == 0);
+	CHECK(presses->releases == 1);
 	touched.finger(TouchPhase::Began, {50, 50});
 	touched.finger(TouchPhase::Ended, {50, 50});
-	CHECK(presses.clicks == 1);
+	CHECK(presses->clicks == 1);
 }
 
 TEST_CASE("touch: a swipe turns one page of a carousel") {

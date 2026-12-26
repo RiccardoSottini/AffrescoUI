@@ -1069,6 +1069,9 @@ private:
 	/// Does what a gesture means.
 	/// @param gesture It.
 	void act(const detail::Gesture& gesture);
+	/// Does what a gesture that holds something means: presses it, moves it, lets it go or takes its press back.
+	/// @param gesture One of DragBegan to HoldLifted; another does nothing.
+	void actOnHeld(const detail::Gesture& gesture);
 	/// Moves the pointer somewhere and presses or releases a button there.
 	/// @param position Where, in window units.
 	/// @param button The button.

@@ -57,19 +57,19 @@ constexpr double pinchGrace = 0.3;     ///< A second finger this soon after a dr
 /* FingerSpeed */
 
 void FingerSpeed::add(Vec2 position, double time) noexcept {
-	samples_.at(count_ % samples_.size()) = {position, time};
+	samples_[count_ % samples_.size()] = {position, time};
 	++count_;
 }
 
 Vec2 FingerSpeed::at(double now) const noexcept {
 	if(count_ < 2) return {};
-	const Sample& last = samples_.at((count_ - 1) % samples_.size());
+	const Sample& last = samples_[(count_ - 1) % samples_.size()];
 	if(now - last.time > stillSeconds) return {};
 	// The oldest position within the time looked at, of those kept
 	const std::size_t kept = std::min(count_, samples_.size());
 	const Sample* first = &last;
 	for(std::size_t back = 2; back <= kept; ++back) {
-		const Sample& earlier = samples_.at((count_ - back) % samples_.size());
+		const Sample& earlier = samples_[(count_ - back) % samples_.size()];
 		if(last.time - earlier.time > speedSeconds) break;
 		first = &earlier;
 	}
