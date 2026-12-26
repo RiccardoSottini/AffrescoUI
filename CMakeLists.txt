@@ -194,7 +194,11 @@ if(AFFRESCOUI_BUILD_EXAMPLES)
 	target_include_directories(affrescoui_launcher SYSTEM PRIVATE external/glad/include)
 	if(NOT EMSCRIPTEN) # the open apps' live tiles, drawn offscreen in the Launcher's context (a browser tab opens no app)
 		target_sources(affrescoui_launcher PRIVATE apps/host/Tiles.cpp)
+		# "Open on your phone": the panel, the code and the devices (a browser tab is the phone's end, below)
+		target_sources(affrescoui_launcher PRIVATE apps/host/Devices.cpp apps/host/DevicesLink.cpp)
 		target_include_directories(affrescoui_launcher SYSTEM PRIVATE $<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES>)
+	else()
+		target_sources(affrescoui_launcher PRIVATE apps/host/Mirror.cpp apps/host/MirrorLink.cpp) # the phone's end
 	endif()
 	# A proposal's evidence plays its scenarios; automation brings the library with it (linking both twice makes the
 	# linker warn about a duplicate library)

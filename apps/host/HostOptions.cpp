@@ -31,7 +31,7 @@ constexpr std::array<Option, 3> switches = {{
 }};
 
 /// The options that take any value, --mode aside: each is two arguments.
-constexpr std::array<Option, 10> valued = {{
+constexpr std::array<Option, 11> valued = {{
     {"--socket", [](Options& options, const char* value) { options.socketDir = value; }},
     {"--data", [](Options& options, const char* value) { options.dataDir = value; }},
     {"--plugin", [](Options& options, const char* value) { options.plugins.emplace_back(value); }},
@@ -42,6 +42,7 @@ constexpr std::array<Option, 10> valued = {{
     {"--grant", [](Options& options, const char* value) { options.grants.emplace_back(value); }},
     {"--permissions", [](Options& options, const char* value) { options.forget = value; }},
     {"--catalogue", [](Options& options, const char* value) { options.catalogue = value; }},
+    {"--device-site", [](Options& options, const char* value) { options.deviceSite = value; }},
 }};
 
 /// The option of a table with a name.
@@ -113,7 +114,7 @@ std::optional<Options> parseArguments(int argc, const char* const* argv, std::os
 			errors << "usage: affrescoui_launcher [file.screen.json] [--socket DIR] [--data DIR] "
 			          "[--mode default|acceptEdits|plan] [--auto-accept] [--plugin changes.json] [--usage] "
 			          "[--folder DIR] [--allow NAME[=PROGRAM ARG...]] [--ask TEXT] [--apps DIR] [--grant KEY] "
-			          "[--nrepl [PORT]] [--catalogue DIR [--trust-unsigned-catalogue]]\n"
+			          "[--nrepl [PORT]] [--catalogue DIR [--trust-unsigned-catalogue]] [--device-site DIR]\n"
 			          "       affrescoui_launcher --permissions APP\n";
 			return std::nullopt;
 		}

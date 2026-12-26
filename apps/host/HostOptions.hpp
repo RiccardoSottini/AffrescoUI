@@ -33,6 +33,7 @@ struct Options {
 	bool editor = false;                 ///< Let nREPL clients connect (--nrepl), each once the person says yes.
 	std::uint16_t editorPort = 0;        ///< Their port on 127.0.0.1 (--nrepl PORT); 0 for any free one.
 	std::filesystem::path catalogue;     ///< The Launcher's catalogue (--catalogue DIR); empty for the one shipped.
+	std::filesystem::path deviceSite;    ///< The browser build a phone is given (--device-site DIR, Devices.hpp).
 	bool trustUnsignedCatalogue = false; ///< Read --catalogue DIR's index unsigned: development only, with a warning.
 };
 
