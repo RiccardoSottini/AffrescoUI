@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -42,6 +43,14 @@ enum class StepKind : std::uint8_t {
 /// @param name What it names, written out: the method, or the image's operation; empty if it isn't.
 /// @return true if so.
 [[nodiscard]] bool judgedByUse(std::string_view step, std::string_view name);
+
+/// Whether a control step runs as any other step because it is judged by what it uses (judgedByUse()). What follows
+/// from another device's write uses no service and no connection: nobody reviewed the values it brings.
+/// @param step The step's key.
+/// @param name What it names, written out.
+/// @param ran Every author whose code led to it.
+/// @return true if so.
+[[nodiscard]] bool freeByUse(std::string_view step, std::string_view name, std::span<const std::string> ran);
 
 /// The step a word of the language runs: its own name, but for those the language has for something else.
 /// @param word The word.

@@ -36,6 +36,8 @@ struct MirrorHooks {
 	/// Shared places were written: called once the event that wrote them ends, and before an update reads the state, so
 	/// a value put back here is never shown nor watched. A place around the ones written may be named, "" for all.
 	std::function<void(const MirroredWrites& writes)> wrote;
+	/// Something the person should know, in a sentence: an undo that took nothing back.
+	std::function<void(const std::string& notice)> notice;
 };
 
 /// A runtime as the mirror of an app whose home is another device's.
@@ -75,6 +77,11 @@ public:
 	void enter() noexcept { ++depth_; }
 	/// An event handler ends: with the outermost, the host is told what was written.
 	void leave();
+	/// Tells the device's person something, if this is a mirror.
+	/// @param notice The sentence.
+	void notify(const std::string& notice) const {
+		if(on_ && hooks_.notice) hooks_.notice(notice);
+	}
 	/// Forgets the writes noted and not told yet: the host's own (it brought the state in line with the home's).
 	void forget();
 
@@ -137,7 +144,7 @@ public:
 		/// @param mirror The mirror; outlives the scope.
 		explicit UpdateScope(Mirror& mirror) : mirror_(mirror) { mirror.beginUpdate(); }
 		/// Ends it.
-		~UpdateScope() { mirror_.update_ = false; }
+		~UpdateScope() { mirror_.endUpdate(); }
 		UpdateScope(const UpdateScope&) = delete;
 		UpdateScope& operator=(const UpdateScope&) = delete;
 		UpdateScope(UpdateScope&&) = delete;
@@ -150,6 +157,8 @@ public:
 private:
 	/// Begins an update (UpdateScope).
 	void beginUpdate();
+	/// Ends an update (UpdateScope): what it wrote itself starts no other of the person's.
+	void endUpdate() noexcept { update_ = personActed_ = false; }
 	/// What the running work follows from, when a scope says so.
 	struct Cause {
 		static constexpr int Unsaid = 0; ///< No scope says: the input being delivered decides.

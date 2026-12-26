@@ -269,9 +269,11 @@ Panel& ChildList::build(Panel& panel, std::size_t index, Item& item, int depth, 
 	reconciler_.applyValues(child, record, item, std::move(values), std::move(reads), true);
 	static_cast<void>(keyPanel(child, record, siblings));           // after its values: its id as evaluated
 	reconcileChildren(*item.node, child, record, item.path, depth); // everything below
-	if(!engine_.handlersSuspended && record.handlers.contains("onShow"))
+	if(!engine_.handlersSuspended && record.handlers.contains("onShow")) {
+		const SetOffScope setOff(engine_, nullptr);
 		engine_.scheduler.defer(engine_.runner.later(record.handlers["onShow"], child, {{"type", "show"}},
 		                                             record.locals, record.path + ".onShow"));
+	}
 	return child;
 }
 
@@ -526,7 +528,7 @@ bool ChildList::prepare(ListState& state, std::size_t index, const StateChanges&
                         const Panel& panel, std::size_t first) {
 	if(!plan.shape) return prepareRows(state, index, changes, plan, panel, first);
 	ListEntry& entry = state.entries[index];
-	if(!plan.inside.empty() || entry.otherRows) return false; // rows read their numbers or each other
+	if(!plan.inside.empty() || entry.otherRows) return false;      // rows read their numbers or each other
 	if(engine_.tracker.rebuiltInFull(entry.place())) return false; // its rows' reads can't be shifted alone now
 	const json* list = findInState(engine_.versions.state(), json::json_pointer(entry.place()));
 	if(!list || !list->is_array()) return false;

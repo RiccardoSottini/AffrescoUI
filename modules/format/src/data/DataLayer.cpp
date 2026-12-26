@@ -125,6 +125,7 @@ void DataLayer::recordsChanged(const std::string& collection) {
 	if(collection.empty()) allChanged_ = true;
 	else changed_.insert(collection);
 	const std::string place = collection.empty() ? std::string(dataPlaces) : dataPlace(collection);
+	engine_.deviceWrites.wrote(place);
 	engine_.document.markPlaceChanged(place); // what reads its records, and the queries (Queries reads "/~d")
 	engine_.computed.placeChanged(place);     // computed values that read them are stale
 	for(const auto& [name, arguments] : queryArguments_) { // and those reading a query over them, read before an update

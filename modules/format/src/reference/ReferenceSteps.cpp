@@ -251,7 +251,7 @@ constexpr auto stepTable = std::to_array<KeyReference>({
     {"delete", "", R"(`{ "delete": "songs", "id": "{{song.id}}" }`: deletes records (an `id`, a list, or a `where`))",
 	 "steps"},
     {"undoData", R"json({"const": true})json",
-	 R"(`{ "undoData": true }`, `{ "redoData": true }`: undoes or redoes the last write step's records)", "steps"},
+	 R"(`{ "undoData": true }`, `{ "redoData": true }`: undoes or redoes the last write step's records, of those made on this device)", "steps"},
     {"redoData", R"json({"const": true})json", "", "steps"},
     {"importCsv", "",
 	 R"(`{ "importCsv": "songs", "file": "songs.csv", "columns": { "title": "Title" }, "into": "state.report" }`: )"

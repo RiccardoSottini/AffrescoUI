@@ -128,6 +128,11 @@ who caused it, before an update reads the state. The app's own record writes, re
 home makes them, and a step that reaches the computer is refused with `notAllowed`. `sharedPlaces()`
 (`format/Devices.hpp`) says which state places are shared.
 
+At the home, `format::DeviceWrites` (`src/runtime/DeviceWrites.hpp`) runs a device's write so that whatever follows from
+it, now or later, has the authority of code the person didn't write. `decidingPlaces()` and `bringsAction()`
+(`src/rules/DecidingPlaces.hpp`) find the state places, and the items, that decide what a press runs: a device writes
+none of them. They follow what the document says in place: a value copied to another place first isn't followed.
+
 ## Morph keys and causes
 
 The format tells the window's `Morph` (`modules/render`, `Morph.hpp`) two things; the animation itself is the

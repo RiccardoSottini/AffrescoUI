@@ -3,6 +3,7 @@
 /// and which each keeps for itself (Devices.hpp).
 
 #include "SectionRegistry.hpp"
+#include "DecidingPlaces.hpp"
 #include "affresco/format/Devices.hpp"
 
 #include "affresco/core/DocumentRules.hpp"
@@ -42,6 +43,15 @@ std::string pointerOf(std::string_view path) {
 /// @return Whether it is.
 bool within(std::string_view place, std::string_view around) {
 	return place.starts_with(around) && (place.size() == around.size() || place[around.size()] == '/');
+}
+
+/// Whether a place is, holds or is inside the person's own key bindings, which each device has for itself.
+/// @param place The place.
+/// @param bindings Where they are (bindingPlaces()).
+/// @return Whether it is.
+bool meetsBindings(std::string_view place, const std::vector<std::string>& bindings) {
+	return std::ranges::any_of(bindings,
+	                           [&](const std::string& other) { return within(place, other) || within(other, place); });
 }
 
 /// The state paths a list holds.
@@ -109,7 +119,8 @@ std::vector<std::string> sharedPlaces(const json& document) {
 	std::vector<std::string> places = pointersOf(memberOf(devices, "shared"));
 	for(std::string& place : pointersOf(memberOf(&document, "persist")))
 		if(!kept(place)) places.push_back(std::move(place));
-	std::erase(places, std::string());
+	const std::vector<std::string> bindings = bindingPlaces(document);
+	std::erase_if(places, [&](const std::string& place) { return place.empty() || meetsBindings(place, bindings); });
 	std::ranges::sort(places);
 	// Sorted, a place comes right after one around it, or after another place inside that one
 	std::vector<std::string> outermost;
@@ -124,6 +135,12 @@ std::optional<std::string> devicePlacesProblem(const json& document) {
 	const std::vector<std::string> own = pointersOf(memberOf(devices, "own"));
 	const std::vector<std::string> added = pointersOf(memberOf(devices, "shared"));
 	const std::vector<std::string> shared = sharedPlaces(document);
+	const std::vector<std::string> bindings = bindingPlaces(document);
+	for(std::size_t i = 0; i < added.size(); ++i)
+		if(!added[i].empty() && meetsBindings(added[i], bindings))
+			return std::format("devices.shared[{}]: the person's own key bindings (\"keyBindings\") are each device's "
+			                   "own: share the parts beside them instead",
+			                   i);
 	for(std::size_t i = 0; i < own.size(); ++i) {
 		if(own[i].empty()) continue;
 		if(std::ranges::find(added, own[i]) != added.end())

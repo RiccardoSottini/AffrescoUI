@@ -82,6 +82,7 @@ target_sources(affrescoui_format PRIVATE
 	src/rules/NodeIds.cpp
 	src/rules/Limits.cpp
 	src/rules/Migrate.cpp
+	src/rules/DecidingPlaces.cpp
 	src/rules/ServiceRules.cpp
 	src/rules/AssetRules.cpp
 	src/rules/ProgramRules.cpp
@@ -97,6 +98,7 @@ target_sources(affrescoui_format PRIVATE
 	src/runtime/EngineVersions.cpp
 	src/runtime/Settings.cpp
 	src/runtime/Scheduler.cpp
+	src/runtime/DeviceWrites.cpp
 	src/runtime/Mirror.cpp
 	src/runtime/Usage.cpp
 	src/runtime/RuntimeShapes.cpp)
