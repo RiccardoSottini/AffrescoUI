@@ -195,7 +195,7 @@ TEST_CASE("devices, marks: an action named by a device doesn't run, one the app 
 		CAPTURE(list);
 		const bool records = list == std::string("data.notes");
 		json document = app();
-		document["root"]["children"] = {rows(list, json::array({{{"run", "{{item.command}}"}}}))};
+		document["root"]["children"] = json::array({rows(list, json::array({{{"run", "{{item.command}}"}}}))});
 		Served served(document);
 		if(records) {
 			static_cast<void>(served.screen->data().insert("notes", {{"id", "n1"}, {"command", "hello"}}, "app"));
@@ -305,7 +305,7 @@ TEST_CASE("devices, marks: the app's person takes a mark off by writing somethin
 
 TEST_CASE("devices, marks: they stay with the records, the versions and an item moved by hand") {
 	json document = app();
-	document["actions"]["save"] = {saves("{{data.notes[0].name}}", "1")};
+	document["actions"]["save"] = json::array({saves("{{data.notes[0].name}}", "1")});
 	document["actions"]["first"] = {{{"run", "{{state.items[0].command}}"}}};
 	document["actions"]["second"] = {{{"run", "{{state.items[1].command}}"}}};
 	document["actions"]["name"] =
@@ -313,7 +313,7 @@ TEST_CASE("devices, marks: they stay with the records, the versions and an item 
 	document["actions"]["remove"] = json::parse(R"json([{ "delete": "notes", "id": "n1" }])json");
 	document["actions"]["back"] = json::parse(R"json([{ "undoData": true }])json");
 	document["actions"]["undo"] = json::parse(R"json([{ "undoData": "devices" }])json");
-	document["root"]["children"] = {rows("state.items", json::array({{{"run", "{{item.command}}"}}}))};
+	document["root"]["children"] = json::array({rows("state.items", json::array({{{"run", "{{item.command}}"}}}))});
 	const json item = {{"title", "t"}, {"name", "own.txt"}, {"command", "hello"}};
 	document["state"]["items"] = {item, item};
 	Served served(document);
@@ -379,7 +379,7 @@ TEST_CASE("devices, marks: where the person's own words are written is the app's
 	    "tongue": "en" })json"));
 	for(const char* place : {"state.which", "state.where", "state.tongue", "state.drafts"})
 		document["persist"].push_back(place);
-	document["actions"]["save"] = {saves("{{state.name}}", "1")};
+	document["actions"]["save"] = json::array({saves("{{state.name}}", "1")});
 	const auto listens = [&](const json& step) {
 		json with = {{"listen", "toggle"}, {"into", "state.name"}};
 		with.update(step);
@@ -546,7 +546,7 @@ TEST_CASE("devices, marks: a row's own data in an event is a device's when its n
 		json tabs = json::parse(R"json({ "type": "tabs", "id": "tabs", "width": 300, "height": 32,
 			"tabs": "{{map(state.items, { id: it.command, title: it.title })}}" })json");
 		(parent ? document["root"] : tabs)["onContextMenu"] = handler;
-		document["root"]["children"] = {tabs};
+		document["root"]["children"] = json::array({tabs});
 		Served served(document);
 		rightClick(served);
 		CHECK(served.state()["ran"] == "hello");
