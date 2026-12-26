@@ -10,6 +10,7 @@
 	"include": ["locales/en.json", "locales/es.json", "locales/fr.json", "../../shared/components/charts.json", "board.json", "drawer.json", "views.json", "sidebar.json", "list.json", "issue.json", "pages.json", "select.json", "compact.json", "../../shared/addons/assistant/assistant.json"],
 
 	"persist": ["state.theme", "state.sizes", "state.view", "state.swimlanes", "state.settings"],
+	"devices": { "own": ["state.view", "state.swimlanes", "state.sizes"], "shared": ["state.nextRef", "state.activity"] },
 
 	"fonts": {
 		"default": { "file": "../../shared/fonts/Roboto-Regular.ttf", "size": 14, "fallback": ["icons", "symbols"] },
