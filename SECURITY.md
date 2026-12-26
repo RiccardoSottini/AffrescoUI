@@ -834,8 +834,9 @@ page has loaded:
 
 - **Nothing listens until the person asks.** No port is open until the person opens the panel "Open on your phone" by
   their own click or key. No document, step, timer, peer, agent or revision can open it, or start the server. "Stop
-  sharing" and closing the app end it, and with it every device's connection. It listens on private addresses only,
-  takes connections from those only, and gives out only the engine's files, from a list made when it starts.
+  sharing" and closing the app end it, and with it every device's connection; so does closing the panel when no device
+  came. It listens on private addresses only, takes connections from those only, and gives out only the engine's
+  files, from a list made when it starts.
 - **The code works once, for two minutes.** The QR code holds the page's address and, after its `#`, 32 random bytes.
   A browser never sends what follows a `#`, so the secret goes from the screen to the camera and never over the
   network. Each end proves to the other that it has the secret before anything else is said. A code already used, too

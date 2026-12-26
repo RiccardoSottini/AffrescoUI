@@ -51,7 +51,7 @@ Its fonts are in [`../shared/fonts`](../shared/fonts/README.md).
   so no drag is needed. Targets are at least 44 units high, and what a notch, the home bar or the keyboard covers stays
   clear. The same state, cards, keys and commands, and the same ids, so the column glides between the forms and
   Mod+Shift+L over the cards still offers their lenses. The window narrows to 360 pixels. Open it on your phone with
-  Mod+Shift+O (SCREEN_FORMAT.md, "Devices").
+  Mod+Shift+Y (SCREEN_FORMAT.md, "Devices").
 
 ## How it holds together
 

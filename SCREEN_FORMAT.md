@@ -1916,7 +1916,7 @@ desktop"), an agent says to use Cut out, or proposes a pop-out button with a `po
 
 ## Devices: the same app on a phone
 
-The person can open a running app on their phone or tablet: "Open on your phone" (Mod+Shift+O) shows a code, and the
+The person can open a running app on their phone or tablet: "Open on your phone" (Mod+Shift+Y) shows a code, and the
 phone's camera opens it in the browser, with nothing to install. Both are then in use at once: a card moved on the
 phone moves on the desktop. Every app can do it as it is. It works between devices on the same local network, while
 the app is open on the desktop; [SECURITY.md](SECURITY.md#your-other-devices) says what the network and the phone can
@@ -1939,6 +1939,9 @@ changes the rule for the places it names:
 |---|---|
 | `own` | State places that `persist` would share and each device keeps for itself |
 | `shared` | State places every device shares though they aren't persisted |
+
+A place can't be in both, nor in `own` while it is inside a shared one: list the parts that are shared instead. Like
+`persist`, `devices` is the app's own: no revision changes it.
 
 **Two changes at once.** A device sends what it changed with what it had last heard from the home. When the place
 changed in between, the home's value stands and the device takes it: nothing is merged by guesswork.
