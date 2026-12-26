@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <map>
 #include <memory>
@@ -182,8 +183,10 @@ Value markedView(Heap& heap, const json& value, const std::vector<std::string_vi
 
 Value carried(std::string_view name, std::span<const Value> arguments, const Value& result) {
 	if(clean(arguments)) return result;
-	const auto* const keeper = std::ranges::lower_bound(keepers, name, {}, &Keeper::name);
-	if(keeper != keepers.end() && keeper->name == name && tellsItself(keeper->keeps, arguments)) return result;
+	const auto index =
+	    static_cast<std::size_t>(std::ranges::lower_bound(keepers, name, {}, &Keeper::name) - keepers.begin());
+	if(index < keepers.size() && keepers[index].name == name && tellsItself(keepers[index].keeps, arguments))
+		return result;
 	return result.withMark(true);
 }
 
