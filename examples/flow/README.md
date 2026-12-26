@@ -21,6 +21,7 @@ the handlers name them.
 | `lisp/board.lisp` | The board's settings, state and keys, the timeline's watch, presence from the host's channel |
 | `lisp/drawer.lisp` | The card drawer, included: notes, due date, labels, assignees, checklist, comments, attachments |
 | `lisp/issue.lisp`, `lisp/pages.lisp`, `lisp/select.lisp` | The issue page; the inbox, sprints, projects with each one's page and the roadmap; marking several cards |
+| `lisp/compact.lisp`, `lisp/compact-issue.lisp`, `lisp/compact-sheets.lisp` | The form for a phone or a narrow window: the board, the list and the inbox; an issue; the sheet, the composer and the search |
 | `lisp/list.lisp`, `lisp/sidebar.lisp`, `lisp/views.lisp` | The list view; the sidebar; the insights, swimlanes, the timeline, the settings |
 | `lisp/locales/` | Its text, one file per language: English, Spanish and French |
 | `lisp/index.policy.lisp` | Its approval rules' example revisions (`affrescoui policy test`) |
@@ -44,9 +45,13 @@ Its fonts are in [`../shared/fonts`](../shared/fonts/README.md).
 - **Accessibility:** roles, names, live regions, toolbars with arrow keys, the focus kept in modal overlays.
 - **Shared editing:** a document-server channel for presence and other people's revisions in the activity feed.
 - **Layouts** from 1040 × 640 (icon-only buttons with names and tooltips) to full screen.
-- **A compact form** (`compact.lisp`, `compact.json`): at 900 pixels wide or less, the board one column at a time, a
-  tab per column at the top. The same state, cards, keys and menus, and the same ids, so the column glides between the
-  forms and Mod+Shift+L over the cards still offers their lenses. The window narrows to 480 pixels.
+- **A form for a phone** (`compact*.lisp`, `compact.json`): at 640 pixels wide or less, or on a phone however it is held,
+  one thing at a time. The board shows a column under a tab per column; a bar at the bottom holds the board, the list, a new
+  issue, the inbox and the search. A card opens as a page; its … button, a long press or a right-click opens a sheet that moves it,
+  so no drag is needed. Targets are at least 44 units high, and what a notch, the home bar or the keyboard covers stays
+  clear. The same state, cards, keys and commands, and the same ids, so the column glides between the forms and
+  Mod+Shift+L over the cards still offers their lenses. The window narrows to 360 pixels. Open it on your phone with
+  Mod+Shift+O (SCREEN_FORMAT.md, "Devices").
 
 ## How it holds together
 

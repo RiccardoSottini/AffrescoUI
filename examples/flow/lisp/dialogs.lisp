@@ -115,9 +115,7 @@
        :focusable true
        :role button
        :label ~(t "issue.labels")
-       :onClick {:set state.composer.tag
-                 :to ~(get state.filters
-                           (inc (mod (indexOf state.filters state.composer.tag) (dec (count state.filters)))))})))
+       :onClick next-composer-tag)))
 
 (defview composer-who "The composer's owner chip, which goes round the members." []
   `(node#composerWho :style cardChip
@@ -127,11 +125,7 @@
      :focusable true
      :role button
      :label ~(t "quick.assignee")
-     :onClick {:set state.composer.who
-               :to ~(get-in state.members
-                            [(mod (inc (indexOf (map :who state.members) state.composer.who))
-                                  (count state.members))
-                             :who])}))
+     :onClick next-composer-member))
 
 ;;; The edit dialog
 

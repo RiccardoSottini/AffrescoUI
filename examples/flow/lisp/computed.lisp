@@ -16,7 +16,7 @@
 
 (defcomputed titleLine
   "How many characters a card's title line holds: one of the board's four columns, or the compact form's one."
-  (/ (if (<= window.width 640) (- window.width 48) (- (/ (- window.width 260) 4) 36)) 5.8))
+  (/ (if (= form "compact") (- window.width 48) (- (/ (- window.width 260) 4) 36)) 5.8))
 
 (defcomputed card (when-some [at state.selected] (get-in computed.columns [at.c :cards at.i])))
 

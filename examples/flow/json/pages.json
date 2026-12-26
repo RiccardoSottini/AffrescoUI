@@ -196,6 +196,35 @@
 			] }
 		},
 
+		"inboxRow": {
+			"note": "A notification: who, which issue, what happened and when, unread behind a dot",
+			"params": { "n": null, "k": 0 },
+			"node": {
+				"id": "inboxRow",
+				"anchors": { "left": 0, "right": 0 },
+				"height": 60,
+				"color": "{{k == state.inboxAt ? '@color.accentSoft' : 'transparent'}}",
+				"hover": { "color": "{{k == state.inboxAt ? '@color.accentSoft' : '@color.column'}}" },
+				"cursor": "hand",
+				"focusable": true,
+				"role": "listitem",
+				"label": "{{n.ref}} {{find(computed.allCards, it.ref == n.ref).title ?? ''}}: {{t('inbox.' + n.kind, { who: find(state.members, it.who == n.who).name ?? n.who, to: n.to ?? '' })}}",
+				"children": [
+					{ "id": "inboxUnread", "when": "{{!n.read}}", "width": 6, "height": 6, "radius": 3, "color": "@color.accent", "anchors": { "left": 8, "top": 27 } },
+					{ "id": "inboxWho", "style": "badge", "text": "{{n.who}}", "width": 24, "height": 24, "radius": 999, "anchors": { "left": 20, "top": 10 },
+						"color": "{{find(state.members, it.who == n.who).color ?? '@color.muted'}}", "textColor": "#ffffff" },
+					{ "type": "label", "id": "inboxRef", "font": "small", "width": 44, "textColor": "@color.muted", "text": "{{n.ref}}", "padding": 0, "anchors": { "left": 54, "top": 8 }, "height": 22, "align": { "horizontal": "start", "vertical": "center" } },
+					{ "type": "label", "id": "inboxTitle", "font": "small", "anchors": { "left": 98, "right": 64, "top": 8 }, "height": 22, "padding": 0,
+						"textColor": "{{n.read ? '@color.muted' : '@color.text'}}", "align": { "horizontal": "start", "vertical": "center" },
+						"text": "{{find(computed.allCards, it.ref == n.ref).title ?? ''}}" },
+					{ "id": "inboxWhat", "style": "caption", "anchors": { "left": 54, "right": 16, "top": 30 }, "height": 20,
+						"align": { "horizontal": "start", "vertical": "center" },
+						"text": "{{t('inbox.' + n.kind, { who: find(state.members, it.who == n.who).name ?? n.who, to: n.to ?? '' })}}" },
+					{ "id": "inboxWhen", "style": "caption", "anchors": { "right": 16, "top": 8 }, "height": 22, "width": 48, "fitText": false,
+						"align": { "horizontal": "end", "vertical": "center" }, "text": "{{formatDate(dateMs(n.when), 'MMM d', 'utc')}}" }
+				]
+			}
+		},
 		"inboxPage": {
 			"note": "The notifications on the start side, the one picked on the end side with its issue",
 			"params": {},
@@ -219,30 +248,10 @@
 							{
 								"id": "inboxItem",
 								"repeat": { "for": "n", "in": "computed.inboxShown", "index": "k", "key": "{{n.id}}" },
-								"anchors": { "left": 0, "right": 0 },
-								"height": 60,
-								"color": "{{k == state.inboxAt ? '@color.accentSoft' : 'transparent'}}",
-								"hover": { "color": "{{k == state.inboxAt ? '@color.accentSoft' : '@color.column'}}" },
-								"cursor": "hand",
-								"focusable": true,
-								"role": "listitem",
-								"label": "{{n.ref}} {{find(computed.allCards, it.ref == n.ref).title ?? ''}}: {{t('inbox.' + n.kind, { who: find(state.members, it.who == n.who).name ?? n.who, to: n.to ?? '' })}}",
+								"use": "inboxRow",
+								"with": { "n": "{{n}}", "k": "{{k}}" },
 								"onClick": { "run": "pickNotification", "with": { "at": "{{k}}" } },
-								"onDoubleClick": "openNotification",
-								"children": [
-									{ "id": "inboxUnread", "when": "{{!n.read}}", "width": 6, "height": 6, "radius": 3, "color": "@color.accent", "anchors": { "left": 8, "top": 27 } },
-									{ "id": "inboxWho", "style": "badge", "text": "{{n.who}}", "width": 24, "height": 24, "radius": 999, "anchors": { "left": 20, "top": 10 },
-										"color": "{{find(state.members, it.who == n.who).color ?? '@color.muted'}}", "textColor": "#ffffff" },
-									{ "type": "label", "id": "inboxRef", "font": "small", "width": 44, "textColor": "@color.muted", "text": "{{n.ref}}", "padding": 0, "anchors": { "left": 54, "top": 8 }, "height": 22, "align": { "horizontal": "start", "vertical": "center" } },
-									{ "type": "label", "id": "inboxTitle", "font": "small", "anchors": { "left": 98, "right": 64, "top": 8 }, "height": 22, "padding": 0,
-										"textColor": "{{n.read ? '@color.muted' : '@color.text'}}", "align": { "horizontal": "start", "vertical": "center" },
-										"text": "{{find(computed.allCards, it.ref == n.ref).title ?? ''}}" },
-									{ "id": "inboxWhat", "style": "caption", "anchors": { "left": 54, "right": 16, "top": 30 }, "height": 20,
-										"align": { "horizontal": "start", "vertical": "center" },
-										"text": "{{t('inbox.' + n.kind, { who: find(state.members, it.who == n.who).name ?? n.who, to: n.to ?? '' })}}" },
-									{ "id": "inboxWhen", "style": "caption", "anchors": { "right": 16, "top": 8 }, "height": 22, "width": 48, "fitText": false,
-										"align": { "horizontal": "end", "vertical": "center" }, "text": "{{formatDate(dateMs(n.when), 'MMM d', 'utc')}}" }
-								]
+								"onDoubleClick": "openNotification"
 							}
 						]
 					},
