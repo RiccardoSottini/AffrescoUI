@@ -28,12 +28,6 @@ namespace affresco {
 using panel::edgeBit;
 using panel::index;
 
-namespace {
-
-constexpr float scrollBarWidth = 4.0f; ///< Thickness of the scroll bar, in pixels.
-
-} // namespace
-
 Panel& Panel::addChild(std::unique_ptr<Panel> child) {
 	Panel& ref = *child;
 	adopt(std::move(child));
@@ -584,24 +578,32 @@ void Panel::paint(Painter& painter) const {
 }
 
 void Panel::paintOver(Painter& painter) const {
-	if(!isScrollable()) return;
-	const Color thumb = colors::muted.withAlpha(0.7f);
+	paintScrollBar(painter, ScrollBar::Axis::Vertical);
+	paintScrollBar(painter, ScrollBar::Axis::Horizontal);
+}
 
-	// A thumb as long as the visible share of the content, where the visible part is
-	const float contentHeight = contentMax_.y - std::min(contentMin_.y, 0.0f);
-	if(scrollY_ && contentHeight > size_.y + 0.5f) {
-		const float length = std::max(size_.y * size_.y / contentHeight, 16.0f);
-		const float top =
-		    frame_.top + (scroll_.y - std::min(contentMin_.y, 0.0f)) / (contentHeight - size_.y) * (size_.y - length);
-		painter.fillRect({frame_.right - scrollBarWidth - 2.0f, top, frame_.right - 2.0f, top + length}, thumb);
-	}
-	const float contentWidth = contentMax_.x - std::min(contentMin_.x, 0.0f);
-	if(scrollX_ && contentWidth > size_.x + 0.5f) {
-		const float length = std::max(size_.x * size_.x / contentWidth, 16.0f);
-		const float left =
-		    frame_.left + (scroll_.x - std::min(contentMin_.x, 0.0f)) / (contentWidth - size_.x) * (size_.x - length);
-		painter.fillRect({left, frame_.bottom - scrollBarWidth - 2.0f, left + length, frame_.bottom - 2.0f}, thumb);
-	}
+void Panel::paintScrollBar(Painter& painter, ScrollBar::Axis axis) const {
+	const std::optional<ScrollBar> bar = scrollBar(axis);
+	if(bar) bar->paint(painter, window_ && window_->isScrollBarActive(*this, axis));
+}
+
+// As long as the content laid out last time, which may start before the panel does (scrollBy())
+std::optional<ScrollBar> Panel::scrollBar(ScrollBar::Axis axis) const {
+	const bool vertical = axis == ScrollBar::Axis::Vertical;
+	if(!(vertical ? scrollY_ : scrollX_)) return std::nullopt;
+	const float first = std::min(vertical ? contentMin_.y : contentMin_.x, 0.0f);
+	return ScrollBar{.area = frame_,
+	                 .content = (vertical ? contentMax_.y : contentMax_.x) - first,
+	                 .offset = (vertical ? scroll_.y : scroll_.x) - first,
+	                 .axis = axis,
+	                 .color = colors::muted.withAlpha(0.7f)};
+}
+
+void Panel::scrollBarTo(ScrollBar::Axis axis, float offset) {
+	const std::optional<ScrollBar> bar = scrollBar(axis);
+	if(!bar) return;
+	const float delta = std::clamp(offset, 0.0f, bar->reach()) - bar->offset;
+	scrollContent(axis == ScrollBar::Axis::Vertical ? Vec2{0.0f, delta} : Vec2{delta, 0.0f});
 }
 
 bool Panel::hasFocus() const noexcept { return window_ && window_->focusedPanel() == this; }

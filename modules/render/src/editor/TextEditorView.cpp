@@ -83,6 +83,21 @@ void TextEditor::setScroll(Vec2 offset) {
 	noteView();
 }
 
+// The text and the room below it: the last row can scroll up to the top (clampScroll())
+std::optional<ScrollBar> TextEditor::scrollBar(ScrollBar::Axis axis) const {
+	const float rows = static_cast<float>(rowCount()) * lineHeight();
+	if(axis != ScrollBar::Axis::Vertical || rows + textPadding <= frame().height()) return std::nullopt;
+	return ScrollBar{.area = frame(),
+	                 .content = rows + frame().height() - lineHeight(),
+	                 .offset = scroll_.y,
+	                 .axis = axis,
+	                 .color = lineNumberColor_.withAlpha(0.9f)};
+}
+
+void TextEditor::scrollBarTo(ScrollBar::Axis axis, float offset) {
+	if(axis == ScrollBar::Axis::Vertical) setScroll({scroll_.x, offset});
+}
+
 void TextEditor::setComposition(std::u32string text) {
 	if(text.size() > maxCompositionLength) text.resize(maxCompositionLength);
 	composition_ = std::move(text);

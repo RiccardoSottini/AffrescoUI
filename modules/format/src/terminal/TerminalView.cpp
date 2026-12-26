@@ -202,6 +202,30 @@ bool TerminalView::scrollContent(Vec2 delta) {
 	return true;
 }
 
+/// The scrollback's bar, which shows only with the pointer near it.
+/// @param axis The axis: it scrolls up and down.
+/// @return The bar, or std::nullopt along the other axis and with no scrollback.
+std::optional<ScrollBar> TerminalView::scrollBar(ScrollBar::Axis axis) const {
+	const TerminalSession* shown = session();
+	if(axis != ScrollBar::Axis::Vertical || !shown || shown->model->alternateScreen()) return std::nullopt;
+	const std::size_t behind = shown->model->scrollbackSize();
+	const float row = cellSize().y;
+	return ScrollBar{.area = frame(),
+	                 .content = frame().height() + static_cast<float>(behind) * row,
+	                 .offset = static_cast<float>(behind - std::min(scrolledBack_, behind)) * row,
+	                 .axis = axis,
+	                 .color = textColor_.withAlpha(textColor_.a * 0.45f),
+	                 .atRest = false};
+}
+
+/// Scrolls the scrollback to where its bar was dragged, by whole lines.
+/// @param axis The bar's axis.
+/// @param offset From the oldest line, in pixels.
+void TerminalView::scrollBarTo(ScrollBar::Axis axis, float offset) {
+	const std::optional<ScrollBar> bar = scrollBar(axis);
+	if(bar) scrollLines(std::lround((bar->offset - offset) / cellSize().y));
+}
+
 /// Draws the cursor as focused or not.
 /// @param focused Whether it has the focus.
 void TerminalView::focusEvent(bool focused) {

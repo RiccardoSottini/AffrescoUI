@@ -12,6 +12,7 @@
 #include "affresco/render/Momentum.hpp"
 #include "affresco/render/Morph.hpp"
 #include "affresco/render/Painter.hpp"
+#include "affresco/render/ScrollBar.hpp"
 #include "affresco/render/Transform.hpp"
 #include "affresco/core/Signal.hpp"
 
@@ -353,6 +354,11 @@ public:
 	bool scrollBy(Vec2 delta);
 	/// Scrolls back to the start, as a new panel is: for a panel kept to show another node.
 	void scrollToStart();
+	/// Its scroll bar along an axis, for the window, which lets the person drag it. The default is a scrollable
+	/// panel's; widgets that scroll what they draw themselves override it. paintOver() draws it.
+	/// @param axis The axis.
+	/// @return The bar, or std::nullopt if it has none. One with nothing to scroll neither shows nor takes a press.
+	[[nodiscard]] virtual std::optional<ScrollBar> scrollBar(ScrollBar::Axis axis) const;
 	/// Scrolls every scrollable ancestor so this panel's frame is inside their visible area.
 	void scrollIntoView();
 
@@ -719,6 +725,10 @@ protected:
 	/// @param delta Pixels; positive scrolls towards the end.
 	/// @return true if it scrolled.
 	virtual bool scrollContent(Vec2 delta) { return isScrollable() && scrollBy(delta); }
+	/// Scrolls to where the person dragged its bar.
+	/// @param axis The bar's axis.
+	/// @param offset From the content's start, as ScrollBar::offset; past the ends, the nearest end.
+	virtual void scrollBarTo(ScrollBar::Axis axis, float offset);
 	/// Handles a focus change.
 	/// @param focused true if it gained the focus.
 	virtual void focusEvent(bool focused) { onFocusChanged(focused); }
@@ -754,9 +764,13 @@ protected:
 	/// @param painter Clips to bounds().
 	virtual void paint(Painter& painter) const;
 
-	/// Draws over the children (the default draws the scroll bar of a scrollable panel).
+	/// Draws over the children (the default draws its scroll bars).
 	/// @param painter Clips to bounds().
 	virtual void paintOver(Painter& painter) const;
+	/// Draws its bar along an axis, if it has one with something to scroll: wider while the pointer is near it.
+	/// @param painter Clips to bounds().
+	/// @param axis The axis.
+	void paintScrollBar(Painter& painter, ScrollBar::Axis axis) const;
 
 	/// Tells the window that this panel's layout or drawing changed: the next layout pass lays it out again
 	/// (with its ancestors and whatever they place differently), and the next frame draws it again.

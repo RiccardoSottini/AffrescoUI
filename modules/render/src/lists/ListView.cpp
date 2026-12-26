@@ -23,8 +23,6 @@ constexpr std::size_t decodeMargin = 16; ///< Rows decoded beyond the view, so a
 constexpr double doubleClickTime = 0.4;  ///< Seconds between two presses on a row that open it.
 constexpr double typeToFindTime = 1.0;   ///< Seconds after which typing starts a new search.
 constexpr std::size_t maxTyped = 64;     ///< The most bytes type-to-find keeps.
-constexpr float scrollBarWidth = 4.0f;   ///< The scroll bar's thumb, in pixels.
-constexpr float minimumThumb = 16.0f;    ///< The shortest thumb, in pixels.
 
 /// Whether text starts with a prefix, ignoring the case of ASCII letters.
 /// @param text UTF-8 text.
@@ -477,7 +475,7 @@ float ListView::paintIcon(Painter& painter, const Font& font, const ListItem& it
 
 void ListView::paintOverRows(Painter& painter) const {
 	const Rect& f = frame();
-	const float top = f.top + headerHeight(), total = window_.total(), view = viewport();
+	const float top = f.top + headerHeight();
 	if(dropIndicator_) {
 		const std::size_t row = dropIndicator_->row;
 		const float y = std::round(top + window_.offsetOf(row) - scroll_);
@@ -489,12 +487,18 @@ void ListView::paintOverRows(Painter& painter) const {
 			painter.fillRect({f.left, std::round(at) - 1.0f, f.right, std::round(at) + 1.0f}, accent_);
 		}
 	}
-	if(total > view && view > 0.0f) {
-		const float thumb = std::max(view * view / total, minimumThumb);
-		const float y = std::round(top + (view - thumb) * scroll_ / (total - view));
-		painter.fillRoundedRect({f.right - scrollBarWidth - 2.0f, y, f.right - 2.0f, y + std::round(thumb)},
-		                        CornerRadii::all(scrollBarWidth / 2.0f), colors::muted.withAlpha(0.6f));
-	}
+}
+
+std::optional<ScrollBar> ListView::scrollBar(ScrollBar::Axis axis) const {
+	if(axis != ScrollBar::Axis::Vertical) return std::nullopt;
+	Rect area = frame();
+	area.top += headerHeight();
+	return ScrollBar{.area = area,
+	                 .content = window_.total(),
+	                 .offset = scroll_,
+	                 .axis = axis,
+	                 .color = colors::muted.withAlpha(0.6f),
+	                 .rounded = true};
 }
 
 } // namespace affresco

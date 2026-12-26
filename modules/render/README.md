@@ -25,6 +25,7 @@ header exposes OpenGL, GLFW, FreeType, HarfBuzz or stb_image. Target: `affrescou
 | `RichText.hpp` | `TextRun` (a part of a text with its own font, colour, link or inline icon) and `TextLayout` (runs broken into lines across styles, hit testing, carets) |
 | `TextArea.hpp` | `TextArea`: a single-line input |
 | `TextEditor.hpp` | `TextEditor`: multi-line editing, undo, clipboard, a gutter; a colouring hook for subclasses; its text is a `TextModel` (`model()`); an `EditorHighlighter` (`setHighlighter`) colours lines, folds and pairs brackets as it follows the model's edits. Word wrap (`setWrap`), folding (`fold`, `unfold`, `toggleFold`, `setFolds`, `offerFolds`), decorations (`EditorDecoration`: background, squiggle, gutter icon, inline text), extra cursors and column selection (`addCursor`, Cmd/Ctrl+D, Cmd+Alt+Up/Down, Alt+drag), find and replace (`setFind`, `findNext`, `replaceNext`, `replaceAll`, `matchCount`; Cmd/Ctrl+G), bracket matching, indentation guides and an IME composition (`setComposition`); `setLineLabels` numbers rows its own way |
+| `ScrollBar.hpp` | `ScrollBar`: a bar's geometry (what it scrolls, its thumb, where a press takes it, the offset a thumb's place stands for) and its drawing. A panel describes its bar (`Panel::scrollBar`), the window drags it and pages beside it (`Panel::scrollBarTo`) |
 | `DiffView.hpp` | `DiffView`: two texts compared in read-only editors, side by side (rows aligned, scrolled together) or inline (`setMode`), each text's line numbers, changed lines and characters marked (`DiffColors`); an `EditorFactory` gives syntax-coloured editors |
 | `TextModel.hpp` | `TextModel`: UTF-8 text of any size as a piece tree, with a line index (`line`, `offsetOf`, `positionOf`), O(log n) edits, undo as operations (`beginStep`, `endStep`, `undo`) and `onChanged` (`TextChange`); `TextLines`, its lines decoded and kept for reading again |
 | `Controls.hpp` | `Toggle` (a switch or a checkbox) and `Slider` |
@@ -399,6 +400,7 @@ src/
   window/Toolbox.cpp       the Toolbox (Window::setTool()): its strip (Toolboxing.hpp), its keys, and the corner mark
   window/WindowPlacement.cpp where a window is on the desktop and whether it stays on top
   window/Frame.cpp         the frame a host draws around a window (Frame.hpp: its bar), its grip, controls and keys
+  window/WindowScrollBar.cpp the scroll bar under the pointer: dragging its thumb, paging beside it
   window/WindowInput.cpp   input routing (each event checked first), hover, capture, tooltips, the cursor
   window/Accessibility.cpp roles, accessible names, the tree, values, states, actions, finding by role or id
   Headless.hpp / .cpp      a headless window and a manual clock, for tests (internal)
@@ -452,6 +454,7 @@ src/
   detail/                  Utf8.hpp (UTF-8 decoding), Ppm.hpp (PPM screenshots), ShelfPacker.hpp (shelf packing,
                            shared by the glyph atlas and the image pages)
   panel/Drawer.cpp         the More button that ends a container with tucked children, and its menu
+  panel/ScrollBar.cpp      a scroll bar's thumb, what takes a press, and its drawing
   panel/Panel.cpp          the tree, scrolling, overlays, painting the panel's own shape
   panel/PanelLayout.cpp    measuring, anchors, a layout pass's frames and clips; PanelEdges.hpp the edge arithmetic
   panel/ChildMarks.hpp     the marks of a container of many children; LayoutVerify.* the verify mode,

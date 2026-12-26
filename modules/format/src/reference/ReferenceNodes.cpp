@@ -235,8 +235,8 @@ constexpr auto commonTable = std::to_array<KeyReference>({
     {"disabled", "flag", "`true`: no events (hover styling still applies).", "look"},
     {"scroll", R"json({"anyOf": [{"enum": ["vertical", "horizontal", "both", "none"]}, {"type": "boolean"},
 		{"$ref": "#/$defs/v2/dynamic"}]})json",
-	 "`\"vertical\"`, `\"horizontal\"`, `\"both\"` or `\"none\"`: the wheel or trackpad scrolls the children; a thin "
-	 "bar shows where.",
+	 "`\"vertical\"`, `\"horizontal\"`, `\"both\"` or `\"none\"`: the wheel or trackpad scrolls the children; a bar "
+	 "shows where, and scrolls when its thumb is dragged or the track beside it pressed.",
 	 "look"},
     {"overlay", R"json({"type": "object", "additionalProperties": false,
 		"description": "Drawn above everything, next to its anchor",

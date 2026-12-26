@@ -470,4 +470,24 @@ bool TimelineView::scrollContent(Vec2 delta) {
 	return true;
 }
 
+// Its rows: the bar shows only with the pointer near it. Along the time there is no end to show
+std::optional<ScrollBar> TimelineView::scrollBar(ScrollBar::Axis axis) const {
+	if(axis != ScrollBar::Axis::Vertical || rows_.size() <= rowsInView()) return std::nullopt;
+	Rect area = frame();
+	area.top += rulerHeight;
+	const auto hidden = static_cast<float>(rows_.size() - rowsInView());
+	return ScrollBar{.area = area,
+	                 .content = area.height() + hidden * trackHeight_,
+	                 .offset = static_cast<float>(firstRow_) * trackHeight_,
+	                 .axis = axis,
+	                 .color = colors::muted.withAlpha(0.7f),
+	                 .atRest = false};
+}
+
+void TimelineView::scrollBarTo(ScrollBar::Axis axis, float offset) {
+	if(axis != ScrollBar::Axis::Vertical) return;
+	firstRow_ = static_cast<std::size_t>(std::max(std::lround(offset / trackHeight_), 0L)); // arrange() keeps it in
+	invalidate();
+}
+
 } // namespace affresco

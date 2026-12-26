@@ -170,6 +170,7 @@ protected:
 	/// @param focused Whether it gained the focus.
 	void focusEvent(bool focused) override;
 	bool scrollContent(Vec2 delta) override;
+	[[nodiscard]] std::optional<ScrollBar> scrollBar(ScrollBar::Axis axis) const override;
 	void paint(Painter& painter) const override;
 
 	/// Fills the rows from the model: every item, in order. A tree skips collapsed subtrees, a table sorts.
@@ -270,7 +271,7 @@ private:
 	[[nodiscard]] std::size_t findTyped(std::size_t from) const noexcept;
 	/// The height of the viewport the rows scroll in.
 	[[nodiscard]] float viewport() const noexcept;
-	/// Draws the drop indicator and the scroll bar.
+	/// Draws the drop indicator.
 	/// @param painter Where.
 	void paintOverRows(Painter& painter) const;
 

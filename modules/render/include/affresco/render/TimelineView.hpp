@@ -312,6 +312,8 @@ protected:
 	void mouseButtonEvent(const MouseButtonEvent& event) override;
 	void mouseMoveEvent(const MouseMoveEvent& event) override;
 	bool scrollContent(Vec2 delta) override;
+	[[nodiscard]] std::optional<ScrollBar> scrollBar(ScrollBar::Axis axis) const override;
+	void scrollBarTo(ScrollBar::Axis axis, float offset) override;
 	void keyEvent(const KeyEvent& event) override;
 	/// Repaints: the keyboard's track shows only while the timeline has the focus.
 	/// @param focused Whether it gained the focus.
