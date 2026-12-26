@@ -31,6 +31,10 @@
 			{ "set": "state.intelligence.modelsError", "to": "" },
 			{ "set": "state.intelligence.modelsLoaded", "to": true }
 		],
+		"test.voice": [
+			{ "set": "state.intelligence.voice", "to": { "native": true, "system": false, "baseUrl": "http://127.0.0.1:8080/v1", "model": "", "testing": false, "test": { "ok": true, "message": "Connected: the server answered." }, "notice": "" } },
+			{ "after": 20, "do": [{ "scrollTo": "#intelligenceVoiceFeedback" }] }
+		],
 		"test.dark": [{ "set": "state.theme", "to": "dark" }],
 		"test.french": [{ "set": "state.locale", "to": "fr" }]
 	},

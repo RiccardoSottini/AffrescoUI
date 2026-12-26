@@ -9,6 +9,7 @@
 #include "affresco/core/Executor.hpp"
 #include "affresco/core/Json.hpp"
 #include "affresco/core/Signal.hpp"
+#include "affresco/core/Speech.hpp"
 #include "affresco/core/VersionControl.hpp"
 #include "affresco/net/Client.hpp"
 #include "affresco/net/EditorServer.hpp"
@@ -1079,6 +1080,13 @@ public:
 	/// @param name The name.
 	/// @param source The source, or nullptr to remove it.
 	void setAudioSource(const std::string& name, std::shared_ptr<audio::Source> source);
+
+	/// Sets what recognises speech for the file's "listen" steps: the speech module's recogniser
+	/// (affresco/speech/Speech.hpp), or a test's. Giving one is the host's choice to let the screen turn the microphone
+	/// on, which only the person's own press does, under a mark the window draws: ask the person first (the stock
+	/// host's "microphone" capability). Without one, a "listen" step says that nothing recognises speech.
+	/// @param recogniser The recogniser, or null for none; a listening under way ends.
+	void setSpeech(std::shared_ptr<speech::Recogniser> recogniser);
 	/// Allows the screen's sound files to come from a folder too. By default only the screen file's own folder
 	/// (and the folders inside it) is allowed.
 	/// @param directory The folder.

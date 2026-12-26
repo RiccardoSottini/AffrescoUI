@@ -113,13 +113,14 @@ phone must be on the same network; its browser runs the same engine and draws th
 `Devices.cpp` is what is shared and the panel, `DevicesLink.cpp` joins it to the server (`net::DeviceServer`) and to the
 app's screen (`DeviceHome`), and in the browser build `Mirror.cpp` and `MirrorLink.cpp` are the phone's end.
 
-The app may use nothing its `app.json` declares (origins, folders, programs, sound, the assistant) until the person
-allows it. The host asks in a window of its own
+The app may use nothing its `app.json` declares (origins, folders, programs, sound, the microphone, the assistant) until
+the person allows it. The host asks in a window of its own
 ([`../../examples/shared/host`](../../examples/shared/host/permissions.screen.json), the `.screen.lisp` program for an app opened
 from its Lisp version: `HostScreens.hpp`) the first time, for this app only,
 and remembers the answer in `<data folder>/apps/<id>/grants.json`. `--grant KEY` (`network:https://api.example.com`,
-`folder:workspace:write`, `program:git`, `audio`, `assistant`) allows one for a single run; a screenshot asks nothing
-and allows only those.
+`folder:workspace:write`, `program:git`, `audio`, `microphone`, `assistant`) allows one for a single run; a screenshot asks nothing
+and allows only those. A script that starts an app this way gives one for each capability the manifest declares, or
+the host waits for the person's answer.
 
 `--nrepl [PORT]` lets an nREPL client (CIDER, Calva, Conjure) evaluate in an app written as a program, as the person:
 the host listens on 127.0.0.1 (the port given, or one the system picks), prints the port, and writes it to `.nrepl-port`

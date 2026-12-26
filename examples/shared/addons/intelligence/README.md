@@ -21,6 +21,7 @@ providers, and saving says the settings are changed in the Launcher.
 
 - `<data folder>/intelligence.json` (`--data`, else `~/.affrescoui`): the provider in use, its model, and the base URL and
   model chosen per provider. Never a key. Written atomically, readable by its user only.
+- The speech-to-text server's address and model (`speech`), in the same file, once one is set.
 - The keys: the system's keychain (Keychain, Credential Manager, Secret Service), one entry per provider
   (`intelligence/<provider>` under the service `AffrescoUI`).
 - The key field isn't bound to the state: each change goes to the host's memory (`intelligence.stageKey`), *Save and
@@ -55,14 +56,24 @@ form shows a line on what it can't do (`intelligence.claudeCode`, `intelligence.
 isn't installed. Copilot's line also says that it keeps its own history of each run on this computer, as it does for the
 person's other Copilot use.
 
+## Voice
+
+Under the provider's form, *Voice* sets what writes down what the person says to an assistant (the microphone's button,
+`../assistant/README.md`): the base URL, and optionally the model, of a speech-to-text server on this computer that
+speaks OpenAI's `POST /v1/audio/transcriptions`, kept in `intelligence.json` as `speech`. Only a loopback address is
+taken. whisper.cpp's `whisper-server` answers there when started with `--inference-path /v1/audio/transcriptions`. *Test
+server* sends half a second of silence. An empty address removes the server: macOS then uses its own recogniser, on the
+device, and other systems have none. The section shows only where the host has the natives (`intelligence.speech`,
+`intelligence.saveSpeech`, `intelligence.testSpeech`).
+
 ## State, actions and strings
 
 All in `state.intelligence`: `data` (what `intelligence.providers` answered, or the stand-in), `selected`, `baseUrl`,
 `model`, `query`, `models` (the live list), `modelsError` (why the live list couldn't be read, or ""), `test`
 (`{ ok, message }`), `error`, `notice`, and the flags `native`, `loadingModels`, `modelsLoaded` (a live list came,
-perhaps empty), `testing`, `keyShown`. The actions are `intelligence.load` (run when it is shown), `intelligence.pick`,
+perhaps empty), `testing`, `keyShown`, and `voice` (`native`, `system`, `baseUrl`, `model`, `testing`, `test`, `notice`). The actions are `intelligence.load` (run when it is shown), `intelligence.pick`,
 `intelligence.refresh`, `intelligence.preset` (`{ url }`: a server's base URL, then its models),
-`intelligence.pickModel`, `intelligence.apply`, `intelligence.check`, `intelligence.removeKey` and
+`intelligence.pickModel`, `intelligence.saveVoice`, `intelligence.checkVoice`, `intelligence.apply`, `intelligence.check`, `intelligence.removeKey` and
 `intelligence.getKey`. The colours are the `intelligence.*` tokens (light and dark), the strings the
 `intelligence.*` keys in English, Spanish and French; a screen's own win.
 

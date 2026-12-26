@@ -13,6 +13,7 @@
 		"assistant.text": { "light": "#1f2328", "dark": "#e6edf3" },
 		"assistant.dim": { "light": "#57606a", "dark": "#8d96a0" },
 		"assistant.dot": { "light": "#8c959f", "dark": "#6e7681" },
+		"assistant.accentSoft": { "light": "#ddf4ff", "dark": "#388bfd26" },
 		"assistant.success": { "light": "#1f883d", "dark": "#3fb950" },
 		"assistant.danger": { "light": "#cf222e", "dark": "#f85149" },
 		"assistant.warningBackground": { "light": "#fff8c5", "dark": "#3b2e0a" }
@@ -93,6 +94,17 @@
 			"assistant.drawnInside": "Where you drew",
 			"assistant.drawnAlso": "Also changes {n, plural, one {# other part} other {# other parts}}",
 			"assistant.drawnOutside": "Not where you drew",
+			"assistant.speak": "Speak your request",
+			"assistant.speakShortcut": "Speak your request (Ctrl+Alt+V)",
+			"assistant.speakStop": "Stop listening",
+			"assistant.speakSetup": "Speak your request: needs a speech-to-text server",
+			"assistant.voice.none": "This app can't listen: it wasn't allowed the microphone, or nothing on this computer turns speech into text.",
+			"assistant.voice.setup": "To speak your requests, start a speech-to-text server on this computer (whisper.cpp's, for example), then set its address in the AffrescoUI Launcher's Settings, under Voice.",
+			"assistant.voice.permission": "The microphone isn't allowed. Allow the microphone and speech recognition for AffrescoUI in the system's privacy settings, then try again.",
+			"assistant.voice.language": "This language isn't recognised on this computer. Turn on dictation for it in the system's settings, or set a speech-to-text server in the AffrescoUI Launcher's Settings.",
+			"assistant.voice.device": "The microphone can't be used. Is one connected?",
+			"assistant.voice.nothing": "No words were heard. Try again, a little closer to the microphone.",
+			"assistant.voice.failed": "What you said couldn't be turned into text: {why}.",
 			"assistant.run.wants": "{author} wants to run this",
 			"assistant.run.windowAsks": "The window asks you whether to run this",
 			"assistant.run.ranFor": "Ran for {author}",
@@ -184,6 +196,17 @@
 			"assistant.drawnInside": "Donde dibujaste",
 			"assistant.drawnAlso": "Cambia además {n, plural, one {# parte más} other {# partes más}}",
 			"assistant.drawnOutside": "No donde dibujaste",
+			"assistant.speak": "Dictar la petición",
+			"assistant.speakShortcut": "Dictar la petición (Ctrl+Alt+V)",
+			"assistant.speakStop": "Dejar de escuchar",
+			"assistant.speakSetup": "Dictar la petición: necesita un servidor de voz a texto",
+			"assistant.voice.none": "Esta aplicación no puede escuchar: no se le ha permitido el micrófono, o nada en este equipo convierte la voz en texto.",
+			"assistant.voice.setup": "Para dictar tus peticiones, inicia un servidor de voz a texto en este equipo (el de whisper.cpp, por ejemplo) y pon su dirección en los ajustes de AffrescoUI Launcher, en Voz.",
+			"assistant.voice.permission": "El micrófono no está permitido. Permite el micrófono y el reconocimiento de voz a AffrescoUI en los ajustes de privacidad del sistema y vuelve a intentarlo.",
+			"assistant.voice.language": "Este idioma no se reconoce en este equipo. Activa el dictado en ese idioma en los ajustes del sistema, o configura un servidor de voz a texto en los ajustes de AffrescoUI Launcher.",
+			"assistant.voice.device": "No se puede usar el micrófono. ¿Hay alguno conectado?",
+			"assistant.voice.nothing": "No se ha oído ninguna palabra. Inténtalo de nuevo, un poco más cerca del micrófono.",
+			"assistant.voice.failed": "No se ha podido convertir en texto lo que has dicho: {why}.",
 			"assistant.run.wants": "{author} quiere ejecutar esto",
 			"assistant.run.windowAsks": "La ventana te pregunta si ejecutarlo",
 			"assistant.run.ranFor": "Ejecutado para {author}",
@@ -275,6 +298,17 @@
 			"assistant.drawnInside": "Là où vous avez dessiné",
 			"assistant.drawnAlso": "Modifie aussi {n, plural, one {# autre partie} other {# autres parties}}",
 			"assistant.drawnOutside": "Pas là où vous avez dessiné",
+			"assistant.speak": "Dicter la demande",
+			"assistant.speakShortcut": "Dicter la demande (Ctrl+Alt+V)",
+			"assistant.speakStop": "Arrêter l'écoute",
+			"assistant.speakSetup": "Dicter la demande : il faut un serveur de reconnaissance vocale",
+			"assistant.voice.none": "Cette application ne peut pas écouter : le micro ne lui a pas été autorisé, ou rien sur cet ordinateur ne transforme la voix en texte.",
+			"assistant.voice.setup": "Pour dicter vos demandes, lancez un serveur de reconnaissance vocale sur cet ordinateur (celui de whisper.cpp, par exemple), puis indiquez son adresse dans les réglages d'AffrescoUI Launcher, sous Voix.",
+			"assistant.voice.permission": "Le micro n'est pas autorisé. Autorisez le micro et la reconnaissance vocale pour AffrescoUI dans les réglages de confidentialité du système, puis réessayez.",
+			"assistant.voice.language": "Cette langue n'est pas reconnue sur cet ordinateur. Activez la dictée dans cette langue dans les réglages du système, ou indiquez un serveur de reconnaissance vocale dans les réglages d'AffrescoUI Launcher.",
+			"assistant.voice.device": "Le micro est inutilisable. Y en a-t-il un de branché ?",
+			"assistant.voice.nothing": "Aucun mot n'a été entendu. Réessayez, un peu plus près du micro.",
+			"assistant.voice.failed": "Ce que vous avez dit n'a pas pu être transformé en texte : {why}.",
 			"assistant.run.wants": "{author} veut exécuter ceci",
 			"assistant.run.windowAsks": "La fenêtre vous demande s'il faut l'exécuter",
 			"assistant.run.ranFor": "Exécuté pour {author}",
@@ -308,7 +342,7 @@
 	},
 	"persist": ["state.assistant.messages", "state.assistant.decided", "state.assistant.model", "state.assistant.conversation",
 	            "state.assistant.conversations"],
-	"keys": { "mod+shift+a": "assistant.toggle", "mod+alt+a": "assistant.point", "mod+alt+d": "assistant.draw" },
+	"keys": { "mod+shift+a": "assistant.toggle", "mod+alt+a": "assistant.point", "mod+alt+d": "assistant.draw", "mod+alt+v": "assistant.listen" },
 	"components": {
 		"assistantChip": {
 			"params": { "text": "" },
@@ -458,7 +492,8 @@
 			{ "focus": "#assistantComposer" },
 			{ "scrollTo": "#assistantEnd" }
 		],
-		"assistant.close": [{ "set": "state.assistant.open", "to": false }, { "focus": "#assistantLauncher" }],
+		"assistant.close": [{ "set": "state.assistant.open", "to": false }, { "focus": "#assistantLauncher" },
+		                    { "if": "{{listening.state != 'off'}}", "then": [{ "listen": "stop" }] }],
 		"assistant.start": [
 			{ "note": "What the host was asked to ask (its --ask) starts a conversation of its own: the one before is kept with the past ones. The parts it is about (event.picks, the engine's records with their ids) join the next message's first, four at most, so the request carries them" },
 			{ "run": "assistant.new" },
@@ -469,7 +504,8 @@
 		],
 		"assistant.send": [
 			{ "run": "assistant.ask", "with": { "text": "{{trim(state.assistant.draft)}}" } },
-			{ "set": "state.assistant.draft", "to": "" }
+			{ "set": "state.assistant.draft", "to": "" },
+			{ "if": "{{listening.state != 'off'}}", "then": [{ "listen": "cancel" }] }
 		],
 		"assistant.ask": [
 			{ "if": "{{length(text) == 0}}", "then": [{ "stop": true }] },
@@ -560,6 +596,22 @@
 			{ "set": "state.assistant.justDrawn", "to": null },
 			{ "set": "state.assistant.pointing", "to": false },
 			{ "run": "assistant.open" }
+		],
+		"assistant.listen": [
+			{ "note": "The microphone on, what the person says written in the field at its caret, or off, keeping the words. Nothing is sent: they read it, correct it and press Enter" },
+			{ "if": "{{!state.assistant.open}}", "then": [{ "run": "assistant.open" }] },
+			{ "if": "{{state.assistant.history}}", "then": [{ "set": "state.assistant.history", "to": false }] },
+			{ "listen": "toggle", "into": "state.assistant.draft", "onError": [{ "run": "assistant.notHeard", "with": { "code": "{{error.code}}", "why": "{{error.message}}" } }] },
+			{ "focus": "#assistantComposer" }
+		],
+		"assistant.notHeard": [
+			{ "push": "state.assistant.messages", "value": "{{ {mine: false, from: t('assistant.title'), text: contains(['none', 'setup', 'permission', 'language', 'device', 'nothing'], code) ? t('assistant.voice.' + code) : t('assistant.voice.failed', {why: why}), time: now(), error: true} }}" },
+			{ "run": "assistant.trim" },
+			{ "scrollTo": "#assistantEnd" }
+		],
+		"assistant.escape": [
+			{ "note": "Escape: gives up the last words said while they are awaited, else closes the panel" },
+			{ "if": "{{listening.state == 'finishing'}}", "then": [{ "listen": "cancel" }], "else": [{ "run": "assistant.close" }] }
 		],
 		"assistant.pointCancelled": [
 			{ "note": "When the person cancels pointing or drawing: the panel as it was" },
@@ -724,7 +776,7 @@
 			"shadow": { "x": 0, "y": 8, "blur": 24, "color": "#00000040" },
 			"translate": "{{[0, (1 - state.assistant.anim) * 16]}}", "scale": "{{0.96 + 0.04 * state.assistant.anim}}",
 			"transformOrigin": "{{state.assistant.side == 'start' ? 'bottomLeft' : 'bottomRight'}}", "role": "dialog", "label": "{{t('assistant.title')}}",
-			"keys": { "escape": "assistant.close" },
+			"keys": { "escape": "assistant.escape" },
 			"onDrop": [{ "run": "assistant.drop", "with": { "files": "{{event.files ?? []}}" } }],
 			"let": {
 				"assistantOnline": "{{state.assistant.simulate.online ?? (length(peers) > 0)}}",
@@ -980,7 +1032,7 @@
 						{ "id": "assistantComposer", "use": "chatComposer", "anchors": { "left": 1, "right": 1, "top": 1, "bottom": 1 },
 						  "with": {
 							"bind": "state.assistant.draft", "value": "{{state.assistant.draft}}", "send": "assistant.send",
-							"autofocus": true, "close": "assistant.close", "label": "{{t('assistant.message')}}",
+							"autofocus": true, "close": "assistant.escape", "label": "{{t('assistant.message')}}",
 							"placeholder": "{{some(state.assistant.pointed, it.kind == 'sketch') ? t('assistant.drawPlaceholder') : t('assistant.placeholder')}}", "sendLabel": "{{t('assistant.send')}}",
 							"working": "{{assistantWorking}}", "stop": "assistant.stop", "stopLabel": "{{t('assistant.stop')}}",
 							"borderWidth": 0, "radius": 16,
@@ -1006,6 +1058,24 @@
 								{ "type": "path", "anchors": { "left": 7, "top": 7 }, "width": 18, "height": 18, "viewBox": "0 0 24 24",
 								  "d": "M4 4l7 17 2.5-7.5L21 11Z", "stroke": "{{length(state.assistant.pointed) >= 4 ? '@assistant.border' : '@assistant.dim'}}",
 								  "strokeWidth": 2, "strokeJoin": "round" }
+							  ] },
+							{ "id": "assistantVoice", "when": "{{((state.assistant.simulate ?? {}).listening ?? listening).reason != 'none'}}",
+							  "let": { "voice": "{{(state.assistant.simulate ?? {}).listening ?? listening}}", "voiceOn": "{{voice.state == 'starting' || voice.state == 'listening'}}" },
+							  "width": 32, "height": 32, "radius": 8, "color": "transparent", "role": "button",
+							  "focusable": true, "cursor": "hand",
+							  "label": "{{t(voiceOn ? 'assistant.speakStop' : 'assistant.speak')}}",
+							  "tooltip": "{{t(voiceOn ? 'assistant.speakStop' : voice.reason == 'setup' ? 'assistant.speakSetup' : 'assistant.speakShortcut')}}",
+							  "hover": { "color": "@assistant.raised" },
+							  "focused": { "borderWidth": 1, "borderColor": "@assistant.accent" },
+							  "onPress": [{ "run": "assistant.listen" }],
+							  "onClick": [{ "if": "{{event.keyboard ?? false}}", "then": [{ "run": "assistant.listen" }] }],
+							  "children": [
+								{ "id": "assistantVoiceHalo", "when": "{{voiceOn}}", "anchors": { "left": 2, "top": 2 }, "width": 28, "height": 28,
+								  "radius": 14, "color": "@assistant.accentSoft",
+								  "scale": "{{window.reducedMotion ? 1 : 0.7 + 0.45 * voice.level}}" },
+								{ "type": "path", "anchors": { "left": 7, "top": 7 }, "width": 18, "height": 18, "viewBox": "0 0 24 24",
+								  "d": "M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3",
+								  "stroke": "{{voiceOn ? '@assistant.accent' : '@assistant.dim'}}", "strokeWidth": 2, "strokeCap": "round", "strokeJoin": "round" }
 							  ] },
 							{ "type": "row", "id": "assistantModelPicker", "when": "{{length(assistantModels.models ?? []) > 0}}",
 							  "fitContent": "width", "height": 32, "gap": 4, "alignItems": "center", "radius": 8,

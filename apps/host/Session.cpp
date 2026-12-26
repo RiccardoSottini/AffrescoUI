@@ -11,7 +11,9 @@
 
 #include <affresco/automation/Scenarios.hpp>
 #include <affresco/format/Locale.hpp>
+#include <affresco/intelligence/Settings.hpp>
 #include <affresco/services/Grants.hpp>
+#include <affresco/speech/Speech.hpp>
 
 #include <cstdint>
 #include <exception>
@@ -128,6 +130,26 @@ void startAssistant(affresco::intelligence::HostAssistant& assistant, affresco::
 		return;
 	}
 	if(allowed.contains("assistant")) assistant.attach(screen);
+}
+
+/// Gives the screen what recognises speech, when the person allowed the app the `microphone` capability: the local
+/// server set in the Launcher's Settings, or else the system's own recogniser. Never in a hidden run or one whose
+/// sound goes nowhere (scenarios and checks), which must not reach the person's microphone.
+/// @param screen The screen.
+/// @param application The application, which runs what the recogniser tells.
+/// @param options The command line.
+/// @param allowed What the person allowed the app.
+void giveSpeech(affresco::Screen& screen, affresco::Application& application, const Options& options,
+                const Allowed& allowed) {
+	if(!allowed.contains("microphone") || environmentHas("AFFRESCOUI_HIDDEN") ||
+	   environmentHas("AFFRESCOUI_AUDIO_OUTPUT"))
+		return;
+	affresco::speech::RecogniserOptions recogniser;
+	recogniser.server = [dataDir = options.dataDir] {
+		return affresco::intelligence::Settings::load(dataDir).speech; // set at any time, in the Launcher
+	};
+	recogniser.helper = programFile(); // main() runs it as the helper
+	screen.setSpeech(affresco::speech::createRecogniser(application, std::move(recogniser)));
 }
 
 /// Opens the app's screen, with its history, state and data in the data folder.
@@ -277,6 +299,7 @@ Session::Session(affresco::Application& application, const Opened& opened, const
 		grantRun(*screen_, opened, options, allowed, screenshotOnly, grantOwn);
 		window_ = &screen_->createWindow(application);
 		if(!screenshotOnly) startAssistant(*assistant_, *screen_, options, allowed);
+		if(!screenshotOnly) giveSpeech(*screen_, application, options, allowed);
 		if(!screenshotOnly && !options.ask.empty()) ask(options.ask);
 #ifndef __EMSCRIPTEN__ // a browser tab has one window
 		if(!screenshotOnly)

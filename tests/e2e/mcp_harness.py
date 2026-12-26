@@ -78,6 +78,17 @@ def texts(content):
     return "\n".join(block.get("text", "") for block in content)
 
 
+def asks_microphone(screen):
+    """Whether the host would ask for the microphone before it opens a screen: its folder's manifest, in either
+    notation, declares it, or it has none (a copy in a work folder) and includes the assistant, which uses it."""
+    folder = screen if os.path.isdir(screen) else os.path.dirname(screen)
+    manifests = [path for path in (os.path.join(folder, name) for name in ("app.json", "app.lisp"))
+                 if os.path.exists(path)]
+    with open(manifests[0] if manifests else screen, encoding="utf-8") as file:
+        text = file.read()
+    return "microphone" in text if manifests else "assistant.json" in text or "assistant.lisp" in text
+
+
 class Mcp:
     """The MCP server over stdio, as an agent's client runs it."""
 
@@ -152,7 +163,12 @@ class Session:
 
     def start_host(self, build, screen, *args):
         """Starts the build's affrescoui_launcher on `screen` with this session's sockets and data (and the channels
-        inside screens on the same sockets), and `args`; returns its process."""
+        inside screens on the same sockets), and `args`; returns its process.
+
+        An app that asks for the microphone, as each with the assistant does, is granted it here, so that the host doesn't
+        wait for a person's answer: only the person's own press turns it on, and no test makes one."""
+        if asks_microphone(screen):
+            args += ("--grant", "microphone")
         host = subprocess.Popen([os.path.join(build, "affrescoui_launcher"), screen, "--socket", self.sockets,
                                  "--data", self.data, *args],
                                 env=dict(os.environ, AFFRESCOUI_SOCKET_DIR=self.sockets),

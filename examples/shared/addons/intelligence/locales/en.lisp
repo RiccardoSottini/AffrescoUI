@@ -36,4 +36,15 @@
                 :intelligence.test "Test connection"
                 :intelligence.testing "Testing…"
                 :intelligence.saved "Saved: every app's assistant uses it now."
-                :intelligence.launcherOnly "These settings can only be changed in the AffrescoUI Launcher."}}}
+                :intelligence.launcherOnly "These settings can only be changed in the AffrescoUI Launcher."
+                :intelligence.voice "Voice"
+                :intelligence.voice.intro "The microphone in the assistant writes what you say in its field. Nothing you say leaves this computer."
+                :intelligence.voice.system "macOS writes it down itself. A server on this computer is used instead when you set one here."
+                :intelligence.voice.needed "It needs a speech-to-text server running on this computer: set its address here."
+                :intelligence.voice.url "Server's address"
+                :intelligence.voice.model "Model (optional)"
+                :intelligence.voice.help "whisper.cpp: start whisper-server with --inference-path /v1/audio/transcriptions"
+                :intelligence.voice.save "Save"
+                :intelligence.voice.test "Test server"
+                :intelligence.voice.saved "Saved: every app uses this server now."
+                :intelligence.voice.removed "Saved: no server is used."}}}

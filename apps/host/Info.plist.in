@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Embedded in the affrescoui_launcher program itself (CMakeLists.txt), which isn't a bundle: macOS reads from it who
+the program is, and why it wants the microphone and speech recognition when it asks the person. -->
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>affrescoui.launcher</string>
+	<key>CFBundleName</key>
+	<string>AffrescoUI</string>
+	<key>CFBundleExecutable</key>
+	<string>affrescoui_launcher</string>
+	<key>CFBundleShortVersionString</key>
+	<string>@PROJECT_VERSION@</string>
+	<key>CFBundleVersion</key>
+	<string>@PROJECT_VERSION@</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>To write what you say into the app's text field, only while its microphone button is on. Nothing you say leaves this Mac or is kept.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>To turn what you say into text on this Mac. No audio is sent to Apple or anyone else.</string>
+</dict>
+</plist>

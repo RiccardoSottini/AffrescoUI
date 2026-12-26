@@ -12,6 +12,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -181,6 +182,25 @@ TEST_CASE("app manifest: the capabilities a screen uses, and the ones its app do
 	const json bare = {{"connections", {{"a", {{"url", "https://example.com"}}}}}};
 	CHECK(affresco::format::undeclaredCapabilities(app, sub).empty());      // "*.example.com" covers its subdomains
 	CHECK(affresco::format::undeclaredCapabilities(app, bare).size() == 1); // but not the domain itself
+}
+
+TEST_CASE("app manifest: a screen that listens uses the microphone, which its app declares with a reason") {
+	json manifest = fullManifest();
+	manifest["capabilities"]["microphone"] = "Writes what you say.";
+	const affresco::format::AppManifest app = affresco::format::parseApp(manifest);
+	REQUIRE(app.capabilities.size() == 5);
+	CHECK(std::ranges::any_of(app.capabilities, [](const AppCapability& capability) {
+		return capability.kind == AppCapability::Kind::Microphone && capability.key() == "microphone";
+	}));
+	const auto uses = [](const char* step) {
+		const json screen = {{"actions", {{"speak", json::array({json::parse(step)})}}}};
+		return std::ranges::any_of(affresco::format::usedCapabilities(screen),
+		                           [](const AppCapability& capability) { return capability.key() == "microphone"; });
+	};
+	CHECK(uses(R"({"listen": "toggle", "into": "state.draft"})"));
+	CHECK(uses(R"({"if": "{{true}}", "then": [{"listen": "{{state.how}}", "into": "state.draft"}]})"));
+	CHECK_FALSE(uses(R"({"listen": "stop"})")); // turning it off takes no permission
+	CHECK_FALSE(uses(R"({"set": "state.listen", "to": "start"})"));
 }
 
 TEST_CASE("app manifest: a screen that asks the agents uses the assistant, which its app declares with a reason") {

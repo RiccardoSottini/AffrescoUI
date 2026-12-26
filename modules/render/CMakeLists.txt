@@ -106,7 +106,8 @@ affrescoui_file_dialogs(affrescoui_render)
 # The window, the application loop and the accessibility tree they publish
 target_sources(affrescoui_render PRIVATE src/window/Accessibility.cpp src/window/Application.cpp src/window/Window.cpp
 	src/window/WindowPlacement.cpp src/window/Frame.cpp
-	src/window/WindowConfirm.cpp src/window/WindowInput.cpp src/window/WindowTouch.cpp src/window/WindowPick.cpp src/window/Choose.cpp
+	src/window/WindowConfirm.cpp src/window/WindowInput.cpp src/window/WindowTouch.cpp src/window/WindowListening.cpp
+	src/window/WindowPick.cpp src/window/Choose.cpp
 	src/window/Toolbox.cpp src/window/ToolboxCards.cpp src/window/Sculpt.cpp src/window/SculptLayer.cpp
 	src/window/WindowSketch.cpp src/window/SketchLayer.cpp)
 # What the fingers on a window mean, told from their positions and times

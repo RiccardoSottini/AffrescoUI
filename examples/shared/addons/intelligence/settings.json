@@ -58,7 +58,18 @@
 			"intelligence.test": "Test connection",
 			"intelligence.testing": "Testing…",
 			"intelligence.saved": "Saved: every app's assistant uses it now.",
-			"intelligence.launcherOnly": "These settings can only be changed in the AffrescoUI Launcher."
+			"intelligence.launcherOnly": "These settings can only be changed in the AffrescoUI Launcher.",
+			"intelligence.voice": "Voice",
+			"intelligence.voice.intro": "The microphone in the assistant writes what you say in its field. Nothing you say leaves this computer.",
+			"intelligence.voice.system": "macOS writes it down itself. A server on this computer is used instead when you set one here.",
+			"intelligence.voice.needed": "It needs a speech-to-text server running on this computer: set its address here.",
+			"intelligence.voice.url": "Server's address",
+			"intelligence.voice.model": "Model (optional)",
+			"intelligence.voice.help": "whisper.cpp: start whisper-server with --inference-path /v1/audio/transcriptions",
+			"intelligence.voice.save": "Save",
+			"intelligence.voice.test": "Test server",
+			"intelligence.voice.saved": "Saved: every app uses this server now.",
+			"intelligence.voice.removed": "Saved: no server is used."
 		},
 		"es": {
 			"intelligence.title": "Asistente de IA",
@@ -99,7 +110,18 @@
 			"intelligence.test": "Probar la conexión",
 			"intelligence.testing": "Probando…",
 			"intelligence.saved": "Guardado: el asistente de cada aplicación lo usa ya.",
-			"intelligence.launcherOnly": "Estos ajustes solo se cambian en AffrescoUI Launcher."
+			"intelligence.launcherOnly": "Estos ajustes solo se cambian en AffrescoUI Launcher.",
+			"intelligence.voice": "Voz",
+			"intelligence.voice.intro": "El micrófono del asistente escribe en su campo lo que dices. Nada de lo que dices sale de este equipo.",
+			"intelligence.voice.system": "macOS lo escribe por sí mismo. Si pones aquí un servidor de este equipo, se usa en su lugar.",
+			"intelligence.voice.needed": "Necesita un servidor de voz a texto en marcha en este equipo: pon aquí su dirección.",
+			"intelligence.voice.url": "Dirección del servidor",
+			"intelligence.voice.model": "Modelo (opcional)",
+			"intelligence.voice.help": "whisper.cpp: inicia whisper-server con --inference-path /v1/audio/transcriptions",
+			"intelligence.voice.save": "Guardar",
+			"intelligence.voice.test": "Probar el servidor",
+			"intelligence.voice.saved": "Guardado: todas las aplicaciones usan ya este servidor.",
+			"intelligence.voice.removed": "Guardado: no se usa ningún servidor."
 		},
 		"fr": {
 			"intelligence.title": "Assistant IA",
@@ -140,7 +162,18 @@
 			"intelligence.test": "Tester la connexion",
 			"intelligence.testing": "Test en cours…",
 			"intelligence.saved": "Enregistré : l'assistant de chaque application l'utilise maintenant.",
-			"intelligence.launcherOnly": "Ces réglages ne se changent que dans AffrescoUI Launcher."
+			"intelligence.launcherOnly": "Ces réglages ne se changent que dans AffrescoUI Launcher.",
+			"intelligence.voice": "Voix",
+			"intelligence.voice.intro": "Le micro de l'assistant écrit ce que vous dites dans son champ. Rien de ce que vous dites ne quitte cet ordinateur.",
+			"intelligence.voice.system": "macOS l'écrit lui-même. Un serveur de cet ordinateur le remplace si vous en indiquez un ici.",
+			"intelligence.voice.needed": "Il lui faut un serveur de reconnaissance vocale lancé sur cet ordinateur : indiquez son adresse ici.",
+			"intelligence.voice.url": "Adresse du serveur",
+			"intelligence.voice.model": "Modèle (facultatif)",
+			"intelligence.voice.help": "whisper.cpp : lancez whisper-server avec --inference-path /v1/audio/transcriptions",
+			"intelligence.voice.save": "Enregistrer",
+			"intelligence.voice.test": "Tester le serveur",
+			"intelligence.voice.saved": "Enregistré : toutes les applications utilisent maintenant ce serveur.",
+			"intelligence.voice.removed": "Enregistré : aucun serveur n'est utilisé."
 		}
 	},
 	"state": {
@@ -148,6 +181,7 @@
 			"native": false, "loaded": false, "selected": "", "baseUrl": "", "model": "", "query": "", "models": [],
 			"loadingModels": false, "testing": false, "test": null, "notice": "", "error": "", "keyShown": true,
 			"modelsError": "", "modelsLoaded": false,
+			"voice": { "native": false, "system": false, "baseUrl": "", "model": "", "testing": false, "test": null, "notice": "" },
 			"data": {
 				"current": { "provider": "", "model": "" },
 				"keyStore": "Keychain",
@@ -389,6 +423,44 @@
 							  "textColor": "{{state.intelligence.error != '' || (state.intelligence.test != null && !state.intelligence.test.ok) ? '@intelligence.danger' : '@intelligence.success'}}",
 							  "text": "{{state.intelligence.error != '' ? state.intelligence.error : state.intelligence.test != null ? state.intelligence.test.message : state.intelligence.notice}}" }
 						  ] },
+						{ "type": "column", "id": "intelligenceVoice", "when": "{{state.intelligence.voice.native}}", "gap": 10, "fitContent": "height",
+						  "color": "@intelligence.surface", "radius": 8, "borderWidth": 1, "borderColor": "@intelligence.border",
+						  "children": [
+							{ "type": "label", "id": "intelligenceVoiceTitle", "height": 40, "anchors": { "left": 14, "right": 14 },
+							  "align": "start center", "role": "heading", "textColor": "@intelligence.text",
+							  "runs": [{ "text": "{{t('intelligence.voice')}}", "bold": true, "size": 16 }] },
+							{ "type": "label", "id": "intelligenceVoiceIntro", "wrap": true, "height": 60, "anchors": { "left": 14, "right": 14 },
+							  "textColor": "@intelligence.dim",
+							  "text": "{{t('intelligence.voice.intro') + ' ' + t(state.intelligence.voice.system ? 'intelligence.voice.system' : 'intelligence.voice.needed')}}" },
+							{ "type": "label", "id": "intelligenceVoiceUrlLabel", "height": 18, "anchors": { "left": 14, "right": 14 },
+							  "textColor": "@intelligence.text", "text": "{{t('intelligence.voice.url')}}" },
+							{ "type": "textarea", "id": "intelligenceVoiceUrl", "height": 32, "padding": 8, "radius": 6, "anchors": { "left": 14, "right": 14 },
+							  "borderWidth": 1, "color": "@intelligence.raised", "borderColor": "@intelligence.border",
+							  "focused": { "borderColor": "@intelligence.accent" }, "textColor": "@intelligence.text",
+							  "bind": "state.intelligence.voice.baseUrl", "maxLength": 512, "label": "{{t('intelligence.voice.url')}}",
+							  "placeholder": "http://127.0.0.1:8080/v1", "placeholderColor": "@intelligence.dim", "onSubmit": [{ "run": "intelligence.saveVoice" }] },
+							{ "type": "label", "id": "intelligenceVoiceHelp", "wrap": true, "height": 20, "anchors": { "left": 14, "right": 14 },
+							  "textColor": "@intelligence.dim", "text": "{{t('intelligence.voice.help')}}" },
+							{ "type": "label", "id": "intelligenceVoiceModelLabel", "height": 18, "anchors": { "left": 14, "right": 14 },
+							  "textColor": "@intelligence.text", "text": "{{t('intelligence.voice.model')}}" },
+							{ "type": "textarea", "id": "intelligenceVoiceModel", "height": 32, "padding": 8, "radius": 6, "anchors": { "left": 14, "right": 14 },
+							  "borderWidth": 1, "color": "@intelligence.raised", "borderColor": "@intelligence.border",
+							  "focused": { "borderColor": "@intelligence.accent" }, "textColor": "@intelligence.text",
+							  "bind": "state.intelligence.voice.model", "maxLength": 512, "label": "{{t('intelligence.voice.model')}}",
+							  "placeholder": "whisper-1", "placeholderColor": "@intelligence.dim", "onSubmit": [{ "run": "intelligence.saveVoice" }] },
+							{ "type": "row", "id": "intelligenceVoiceActions", "height": 32, "gap": 8, "anchors": { "left": 14, "right": 14 },
+							  "children": [
+								{ "id": "intelligenceVoiceSave", "use": "intelligenceButton",
+								  "with": { "text": "{{t('intelligence.voice.save')}}", "run": "intelligence.saveVoice", "primary": true } },
+								{ "id": "intelligenceVoiceTest", "use": "intelligenceButton",
+								  "with": { "text": "{{t(state.intelligence.voice.testing ? 'intelligence.testing' : 'intelligence.voice.test')}}", "run": "intelligence.checkVoice",
+								            "enabled": "{{state.intelligence.voice.baseUrl != '' && !state.intelligence.voice.testing}}" } }
+							  ] },
+							{ "type": "label", "id": "intelligenceVoiceFeedback", "role": "status", "live": "polite", "wrap": true, "height": 40,
+							  "anchors": { "left": 14, "right": 14 },
+							  "textColor": "{{state.intelligence.voice.test != null && !state.intelligence.voice.test.ok ? '@intelligence.danger' : '@intelligence.success'}}",
+							  "text": "{{state.intelligence.voice.test.message ?? state.intelligence.voice.notice}}" }
+						  ] },
 						{ "id": "panel-intelligence-column", "height": 24, "color": "transparent" }
 					]
 				}]
@@ -409,7 +481,32 @@
 					{ "run": "intelligence.choose",
 					  "with": { "id": "{{state.intelligence.data.current.provider != '' ? state.intelligence.data.current.provider : some(state.intelligence.data.providers, it.id == state.intelligence.selected) ? state.intelligence.selected : state.intelligence.data.providers[0].id ?? ''}}" } }
 				] }
-			  ] }
+			  ] },
+			{ "call": "intelligence.speech", "then": [{ "run": "intelligence.voiceLoaded", "with": { "server": "{{result}}" } }], "onError": [] }
+		],
+		"intelligence.voiceLoaded": [
+			{ "note": "with: server, the speech-to-text server on this computer the host keeps for the microphone in every app's assistant, perhaps none: its form shows" },
+			{ "set": "state.intelligence.voice.native", "to": true },
+			{ "set": "state.intelligence.voice.system", "to": "{{server.system}}" },
+			{ "set": "state.intelligence.voice.baseUrl", "to": "{{server.baseUrl}}" },
+			{ "set": "state.intelligence.voice.model", "to": "{{server.model}}" }
+		],
+		"intelligence.saveVoice": [
+			{ "note": "Keeps the server the form shows, or none for an empty address" },
+			{ "set": "state.intelligence.voice.test", "to": null },
+			{ "set": "state.intelligence.voice.notice", "to": "" },
+			{ "call": "intelligence.saveSpeech", "with": { "baseUrl": "{{state.intelligence.voice.baseUrl}}", "model": "{{state.intelligence.voice.model}}" },
+			  "then": [{ "run": "intelligence.voiceLoaded", "with": { "server": "{{result}}" } },
+			           { "set": "state.intelligence.voice.notice", "to": "{{t(result.baseUrl == '' ? 'intelligence.voice.removed' : 'intelligence.voice.saved')}}" }],
+			  "onError": [{ "set": "state.intelligence.voice.test", "to": "{{ {ok: false, message: error} }}" }] }
+		],
+		"intelligence.checkVoice": [
+			{ "note": "Sends the server the form shows, saved or not, a moment of silence, to see that it answers" },
+			{ "set": "state.intelligence.voice.test", "to": null },
+			{ "set": "state.intelligence.voice.notice", "to": "" },
+			{ "call": "intelligence.testSpeech", "with": { "baseUrl": "{{state.intelligence.voice.baseUrl}}", "model": "{{state.intelligence.voice.model}}" },
+			  "into": "state.intelligence.voice.test", "loading": "state.intelligence.voice.testing", "timeout": 40000,
+			  "onError": [{ "set": "state.intelligence.voice.test", "to": "{{ {ok: false, message: error} }}" }] }
 		],
 		"intelligence.pick": [{ "run": "intelligence.choose", "with": { "id": "{{id}}" } }, { "run": "intelligence.resetKey" }],
 		"intelligence.choose": [

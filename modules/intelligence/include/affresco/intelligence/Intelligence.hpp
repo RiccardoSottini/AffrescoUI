@@ -56,6 +56,12 @@ struct CallsOptions {
 /// - `intelligence.test` `{ provider?, model?, baseUrl? }` (slow) → `{ ok, message }`: one tiny request to the
 ///   provider given, with the model and base URL given (the form's, not yet saved; the key goes only to the origin
 ///   it was saved for, as for `intelligence.models`), else to the provider in use with its model.
+/// - `intelligence.speech` → `{ baseUrl, model, system }`: the speech-to-text server on this computer that writes what
+///   the person says ("" for none), and whether the system recognises speech itself without one.
+/// - `intelligence.saveSpeech` `{ baseUrl, model? }` → as `intelligence.speech`: keeps the server, or none for an empty
+///   address; only a loopback address is taken.
+/// - `intelligence.testSpeech` `{ baseUrl, model? }` (slow) → `{ ok, message }`: half a second of silence sent to the
+///   server the form shows, saved or not.
 /// @param screen The screen.
 /// @param dataDir The data folder of intelligence.json.
 /// @param options What they use.

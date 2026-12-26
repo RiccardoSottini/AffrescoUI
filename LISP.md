@@ -181,6 +181,25 @@ among its picks, as the record without its ink:
   (set "state.drawn" nil))
 ```
 
+**Speaking into a field.** `listen` writes what the person says into the state, where the caret of the `editor` bound to
+it is, from their own press only ([Speaking into a field](SCREEN_FORMAT.md#speaking-into-a-field)). It sends nothing:
+they read the words, correct them and go on as if they had typed them. `listening` says where the microphone is, for
+the button's look:
+
+```clojure
+(defn speak "Turns the microphone on, or off: the words go in the draft." []
+  (listen "toggle" :into "state.draft" :onError not-heard))
+
+(defn not-heard "Says why nothing was written." [error]
+  (set "state.problem" (:message error)))
+
+(defview speak-button "The microphone's button, where there is one." []
+  `(label#speak :when ~(not= listening.reason "none")
+     :text ~(if (= listening.state "listening") "Listening…" "Speak")
+     :role button
+     :onPress speak))
+```
+
 **Cut out.** The person can also cut any part out into a window of its own that floats on the desktop and stays live,
 with Sculpt's Cut out (Mod+T, then Mod+S, then Cut out on the part's bar or Mod+Enter), by dragging it past the
 window's edge in Sculpt, or by dragging it with Alt held

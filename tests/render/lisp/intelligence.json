@@ -269,6 +269,17 @@
 					}
 				}
 			]
+		},
+		{
+			"name": "intelligence-voice",
+			"screen": "intelligence-settings.screen.lisp",
+			"note": "The same as scenarios/intelligence.json, on the add-on's Lisp version, compared with the same pictures: where the host has the calls, the Voice section: a speech-to-text server on this computer, its model, Save and Test server, and what the test said",
+			"steps": [
+				{ "wait": 50 },
+				{ "action": "test.voice" },
+				{ "wait": 200 },
+				{ "expect": { "image": "voice" } }
+			]
 		}
 	]
 }

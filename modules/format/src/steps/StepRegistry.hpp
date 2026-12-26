@@ -171,6 +171,9 @@ void registerAttachSteps(StepRegistry& registry);
 /// Registers the pick steps: pick, the person pointing at an element, and unpick (PickSteps.cpp, in pick/).
 /// @param registry The registry.
 void registerPickSteps(StepRegistry& registry);
+/// Registers the speech step: listen, the person speaking into a field (SpeechSteps.cpp, in speech/).
+/// @param registry The registry.
+void registerSpeechSteps(StepRegistry& registry);
 /// Registers the folder step: chooseFolder (FolderSteps.cpp).
 /// @param registry The registry.
 void registerFolderSteps(StepRegistry& registry);

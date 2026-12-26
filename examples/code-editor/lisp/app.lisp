@@ -5,4 +5,5 @@
  :name "Quaderno"
  :description "A code editor: files and folders, tabs, a minimap, search and a terminal."
  :entry index.screen.lisp
- :capabilities {:assistant "Answers your questions about your code, with the assistant you set up in Settings."}}
+ :capabilities {:assistant "Answers your questions about your code, with the assistant you set up in Settings."
+                :microphone "Writes what you say in the assistant's field, only while its microphone button is on."}}
