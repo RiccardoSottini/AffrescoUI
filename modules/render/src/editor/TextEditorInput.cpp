@@ -183,7 +183,7 @@ void TextEditor::commandKey(const KeyEvent& event) {
 	case Key::Z:
 		return undo(event.mods.shift());
 	case Key::Y:
-		if(event.mods.control()) undo(true);
+		if(event.mods.control() && !event.mods.shift()) undo(true); // Ctrl+Shift+Y is the host's
 		return;
 	default:
 		return;
