@@ -71,7 +71,7 @@ struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
 	bool take(const json& message);
 	/// Asks the home for the next piece of a file, if one is missing.
 	/// @return Whether one is.
-	bool fetch();
+	bool fetch() const;
 	/// Sends a message.
 	/// @param message The message.
 	void send(const json& message) const;

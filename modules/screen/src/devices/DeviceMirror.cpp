@@ -131,7 +131,7 @@ bool DeviceMirror::State::take(const json& message) {
 	return true;
 }
 
-bool DeviceMirror::State::fetch() {
+bool DeviceMirror::State::fetch() const {
 	const auto next = files.next();
 	if(!next) return false;
 	send({{"type", "file"}, {"sha256", next->first}, {"offset", next->second}});
