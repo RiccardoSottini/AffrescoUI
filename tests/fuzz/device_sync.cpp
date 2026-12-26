@@ -44,14 +44,20 @@ constexpr std::string_view document = R"json({
 /// The device's channel: checks what the home sends, and drops it.
 class CheckedChannel final : public affresco::Channel {
 public:
+	/// A channel to a device.
+	/// @param known Whether the device says a proposal's text itself: what it hears back isn't a leak then.
+	explicit CheckedChannel(bool known) : known_(known) {}
 	/// Checks a message.
 	/// @param message The message.
 	void send(std::string_view message) override {
 		const json parsed = json::parse(message, nullptr, false);
 		if(!parsed.is_object() || !parsed.contains("type") || !parsed["type"].is_string())
 			affresco::fuzz::broken("a home sends objects with a \"type\"");
-		if(message.contains(secret)) affresco::fuzz::broken("a device never reads a proposal");
+		if(!known_ && message.contains(secret)) affresco::fuzz::broken("a device never reads a proposal");
 	}
+
+private:
+	bool known_; ///< See the constructor.
 };
 
 /// Checks what must hold whatever the device said.
@@ -95,7 +101,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 	static_cast<void>(screen.submitRevision(
 	    json{{"author", "agent"}, {"message", secret}, {"set", {{"#count/text", secret}}}}.dump()));
 	affresco::DeviceHome home(screen);
-	auto channel = std::make_unique<CheckedChannel>();
+	auto channel = std::make_unique<CheckedChannel>(rest.contains(secret));
 	affresco::Channel& device = *channel; // lives as long as the home, or until the home lets the device go and updates
 	home.add(std::move(channel), "device");
 	if(!rest.starts_with('!')) device.onMessage(R"({"type": "hello", "protocol": 1, "mirror": "m"})");

@@ -169,6 +169,8 @@ void DeviceHome::State::hello(Device& device, const json& message) {
 
 void DeviceHome::State::sendFile(Device& device, const json& message) {
 	const std::string sha256 = required(message, "sha256", 64);
+	if(sha256.size() != 64 || sha256.find_first_not_of("0123456789abcdef") != std::string::npos)
+		throw DocumentError("a file asked for by something else than its hash");
 	const std::uint64_t offset = numberOf(message, "offset");
 	json answer = {{"type", "file"}, {"sha256", sha256}, {"offset", offset}};
 	if(const std::optional<std::string> piece = files.piece(sha256, offset)) answer["data"] = encodeBase64(*piece);
@@ -256,7 +258,8 @@ std::optional<std::string> DeviceHome::State::stateProblem(const std::vector<Pla
 	}
 	const json& types = member(impl.repository.document(), "stateTypes");
 	for(const std::string& top : topPlaces(places))
-		if(!valueAt(after, top) && valueAt(types, top)) return "a part of the app that is always there can't be removed";
+		if(!valueAt(after, top) && valueAt(types, top))
+			return "a part of the app that is always there can't be removed";
 	for(const auto& [key, value] : after.items())
 		if(const json& type = member(types, key.c_str()); !type.is_null())
 			if(const auto mismatch = format::typeMismatch(value, type, "state." + key))

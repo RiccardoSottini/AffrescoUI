@@ -114,6 +114,7 @@ TEST_CASE("devices, hostile: only this protocol's messages, or the device is let
 	                                      R"({"type": "ask"})",
 	                                      R"({"type": "ask", "id": "a", "text": "b", "options": []})",
 	                                      R"({"type": "file"})",
+	                                      R"({"type": "file", "sha256": "../../etc/passwd", "offset": 0})",
 	                                      R"({"type": "part", "last": true, "text": "[]"})",
 	                                      R"({"type": "part", "last": true, "text": "{\"type\": \"part\"}"})",
 	                                      std::string(600, '[')};
