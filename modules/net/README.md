@@ -1,4 +1,4 @@
-# net: HTTP(S), server-sent events and WebSocket clients, and remote peers
+# net: HTTP(S), server-sent events and WebSocket clients, remote peers and the person's other devices
 
 `net` reaches servers for the app. `Client` implements `core`'s `network::Network` (`Network.hpp`): requests with a
 timeout, retries, a proxy and cancellation, bodies streamed as server-sent events, one line at a time or as raw bytes
@@ -7,14 +7,17 @@ WebSocket connections. The `connections` section of screens and remote peers are
 it directly. The transport is libcurl with the platform's TLS (the system's libcurl on macOS; a pinned curl 8.22.0
 built statically elsewhere, over OpenSSL 3 on Linux and Schannel on Windows). WebSocket frames are read and written by
 the module itself (RFC 6455) over a connection curl opens. Remote peers (`RemotePeers.hpp`) are peers of a screen
-over WebSocket: `PeerServer` accepts them with a token, and `connectPeer` connects as one. Target: `affrescoui::net` (uses `core` and libcurl;
-Winsock on Windows).
+over WebSocket: `PeerServer` accepts them with a token, and `connectPeer` connects as one. The device link
+(`DeviceLink.hpp`) opens the app on a phone from a scanned code: `DeviceServer` gives out the browser build on the
+local network and accepts the device, and `openDeviceLink` is the device's end, natively and in a page. Target:
+`affrescoui::net` (uses `core`, libcurl and Monocypher, compiled in; Winsock on Windows).
 
 ## Public headers (`include/affresco/net/`)
 
 | Header | Offers |
 |---|---|
 | `EditorServer.hpp` | `EditorServer`, `EditorServerOptions` and `EditorHost`: an nREPL server on 127.0.0.1 for a screen's program, each connection paired by the person (below) |
+| `DeviceLink.hpp` | `DeviceServer`, `DeviceServerOptions` and `DeviceInfo` (codes, devices), `openDeviceLink` (a `Channel` to the server that gave out the page): below |
 | `Client.hpp` | `Client` (the `Network`: `allow`, `check`, `start`, `connect`), `ClientOptions` (proxy, extra certificate authorities, the concurrency limits) and `checkHeaders` |
 | `RemotePeers.hpp` | `TokenVerifier` (checks a token, names the author), `PeerServer` and `PeerServerOptions` (origins, caps, timeouts), `connectPeer` (a `Channel` to a server, with a token) |
 | `SignIn.hpp` | `SignIn`, the `identity::Identity` of a host: OAuth 2 / OpenID Connect for public clients (authorization code with PKCE and a loopback redirect, device flow, refresh); `SignInOptions` (the `SecretStore`, how the browser opens), `systemSecretStore` (Keychain, Credential Manager, Secret Service), `openInBrowser` |
@@ -48,6 +51,11 @@ requests depend on the interface, not on this module.
   token; past its rate, an address is told once (429), and its next connections are closed at once until it may
   connect again. The server listens on the loopback unless `allowRemote` is set, and has no TLS of its own (a proxy in front
   does it: `apps/server/deploy/Caddyfile`). Limits: `SECURITY.md`.
+- **A device is let in by a secret only the screen showed.** The secret works once, for two minutes, and never travels:
+  both ends prove they have it, and every message after that is encrypted and numbered ("The device link", below). The
+  device server listens on private IPv4 addresses only, takes connections from those only, answers only to its own
+  name (`Host`) and its own page (`Origin`), and gives out only the files on a list made when it starts. Nothing is on
+  disk and no secret is logged.
 - **Tokens stay in `SignIn`.** Its `status()` holds a state, an account, an expiry and, during the device flow, the
   code to type; never a token. The refresh token goes to the `SecretStore` (in memory unless the application passes
   `systemSecretStore`), and logs name the provider, never a value. The browser flow sends a PKCE S256 challenge, a
@@ -69,6 +77,11 @@ it. The verifier runs on the reading thread (so it must be thread-safe); the `Co
 `onClosed` run on the main thread. Destroying the server stops accepting and closes the connections still opening;
 peers already handed over belong to their owner.
 
+A `DeviceServer` has a thread that accepts connections and sleeps until one comes, and each connection a thread that
+reads it; an open link has one more, that seals and sends. `Connected`, `onMessage` and `onClosed` run on the main
+thread. Destroying the server stops listening and forgets every device; channels already handed over belong to their
+owner. In a page, everything runs on its one thread.
+
 Sign-in's requests go through the same `Network` and post to the `Executor`; its loopback listener has a thread
 that waits for one connection. `signIn`'s `done` and `onStatus` run on the main thread.
 
@@ -85,6 +98,11 @@ that waits for one connection. `signIn`'s `done` and `onStatus` run on the main 
 - A `PeerServer` that can't listen (a malformed address, one off the loopback without `allowRemote`, a port taken,
   no verifier) throws `std::runtime_error`. `connectPeer` returns null for a URL or a token it refuses.
 
+- A `DeviceServer` whose site has no `device.html`, or that can't listen, throws `std::runtime_error`; in a browser it
+  always does. `newCode()` returns an empty address while the machine is on no local network. `openDeviceLink` returns
+  null for an address or a secret no server makes; a refusal, or a server that can't prove it has the secret, is
+  `onClosed`, after `onTicket("")` if the ticket is what was refused.
+
 ## Extension points
 
 - **How tokens are checked:** derive from `TokenVerifier`. It returns the author for a good token (e.g. `agent/ci`),
@@ -95,6 +113,52 @@ that waits for one connection. `signIn`'s `done` and `onStatus` run on the main 
 - **Another transport** (a test double, a mock for previews): implement `network::Network`. The format only sees the
   interface: `format::Runtime::setNetwork` takes any, and `Screen::network()` gives a screen's `connections` a
   `Client`.
+
+## The device link
+
+`DeviceServer` (`DeviceLink.hpp`) exists only while the person shares an app with their devices: the host makes it from
+their own press, never from a document, a peer or an agent. `src/devices/DeviceProtocol.hpp` has the exact protocol.
+
+**The code.** `newCode()` gives `http://192.168.1.4:49200/device.html#` and 43 characters: 32 random bytes in base64url.
+A browser never sends what follows the `#`. A code works once, for `codeLifetime`; a new one, `endCode()` or five wrong
+attempts end it. The address is the machine's private IPv4 one a phone most likely reaches: Wi-Fi first, and VPNs,
+virtual machines and containers only if there is nothing else. It is looked up at each code, so a machine that changed
+network gives an address that works.
+
+**The page.** HTTP/1.1, GET and HEAD, one request a connection. The files are `device.html` and the scripts, programs,
+data, styles, pictures and fonts right beside it: no other page, no hidden file, no subfolder, no link that leads out.
+A request's path is looked up as it was sent, never decoded or made into a file's path. `name.gz` beside a file is
+sent in its place to a browser that takes gzip. The page's policy (`Content-Security-Policy`) lets it run its own
+scripts and the WebAssembly program and connect to this server alone: no inline script or style.
+
+**The opening.** Over a WebSocket on `/link`, each end sends a fresh nonce and a fresh X25519 key, and proves that it
+has the secret, or the ticket, without sending it. The keys come from the X25519 exchange and the secret together, one
+per direction, so recorded traffic stays closed even to someone who sees the code later.
+
+**The messages.** One JSON text per message (`core`'s `Channel`), cut into records of at most 64 KiB, each sealed with
+XChaCha20-Poly1305 under its number. A record that was changed, repeated, reordered or left out closes the link.
+
+**Connecting again.** After each connection the device has a new ticket, for a phone that slept to come back without a
+code. The ticket before stops working once the page has the new one. `forget()` and the end of the server end them all.
+
+**Limits.**
+
+| What | Limit |
+|---|---|
+| Devices connected at once | `maxDevices` (4); 32 remembered |
+| Connections | 32 in all, 16 from one address; 60 at once, then 10 a second |
+| From a connection to the proof | `handshakeTimeout` (10 s), a request's head included |
+| Wrong codes, tickets or proofs from one address | 5, then one in ten seconds |
+| A request's head | 16 KiB, 64 header lines, a path of 256 bytes |
+| A message from a device | `maxMessageBytes` (32 MiB), and 64 MiB or 4,096 messages not handled yet |
+| Waiting to be sent to a device | 96 MiB, or 15 s for one record |
+| Silence | A check each `heartbeat` (10 s); after 25 s of silence the link closes at the next one |
+
+An IPv6 address is counted by its /64 (`AddressRate.hpp`); the server itself is IPv4 only, as a browser can't name the
+interface of a link-local IPv6 address.
+
+**What it doesn't protect.** The page itself comes over plain HTTP: someone who actively changes the network's traffic
+while it loads can put another page in its place, which then has the secret (`SECURITY.md`).
 
 ## The editor server (nREPL)
 
@@ -181,7 +245,8 @@ include/affresco/net/   the public API (above)
 src/
   Client.cpp           Client: each request checked on the calling thread, then handed to the worker or a connection
   Url.cpp              URL parsing, the origin allowlist, percent-encoding
-  Tcp.hpp, .cpp        plain TCP for the peer server and the tests: every wait bounded, ended by close()
+  Tcp.hpp, .cpp        plain TCP for the servers and the tests: every wait bounded, ended by close()
+  AddressRate.hpp, .cpp  how often one address may connect, for the servers
   Random.hpp, .cpp     random bytes from the system's cryptographic generator
   http/                requests over libcurl
     Curl.hpp, .cpp       handle owners, starting libcurl once, the options every connection shares (TLS, proxy)
@@ -198,6 +263,16 @@ src/
     PeerHandshake.hpp, .cpp    the server side of the opening: upgrade, Origin, the "auth" message
     PeerConnection.hpp, .cpp   one peer's connection on the server side, as a core Channel
     RemotePeers.cpp      PeerServer (its caps) and connectPeer
+  devices/             the device link
+    DeviceProtocol.hpp, .cpp   the protocol without a transport: secrets, the opening, records (Monocypher)
+    DeviceAddress.hpp, .cpp    which addresses are local, the one a code names, reading a page's address
+    LocalAddresses.cpp   this machine's addresses, from the system
+    DeviceKeys.hpp, .cpp       the code that works now, the devices and their tickets
+    DeviceSite.hpp, .cpp       requests, and the files given out
+    DeviceConnection.hpp, .cpp one connection: a file, or a device's link as a core Channel
+    DeviceServer.cpp     DeviceServer; DeviceServerWeb.cpp: none in a page
+    DeviceLink.cpp       openDeviceLink: the device's end, over a DeviceSocket
+    DeviceSocket.hpp     its WebSocket: DeviceSocketTcp.cpp natively, DeviceSocketWeb.cpp in a browser
   oauth/               sign-in (OAuth 2 and OpenID Connect)
     OAuth.hpp, .cpp      the protocol without a transport: PKCE, the authorization URL, the token answers
     OAuthSignIn.hpp, .cpp      SignIn: providers, states, tokens, the browser flow and refresh

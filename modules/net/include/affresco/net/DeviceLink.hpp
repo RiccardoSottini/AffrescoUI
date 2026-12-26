@@ -30,6 +30,8 @@ struct DeviceServerOptions {
 	std::chrono::milliseconds codeLifetime{120'000};     ///< How long a code can be used, once.
 	std::chrono::milliseconds handshakeTimeout{10'000};  ///< From a connection to its proof of the secret.
 	std::size_t maxMessageBytes = std::size_t{32} << 20; ///< The longest message a device may send.
+	/// How often a link is checked: a device that says nothing for two and a half times that is gone.
+	std::chrono::milliseconds heartbeat{10'000};
 };
 
 /// A device that connected.
@@ -43,7 +45,8 @@ struct DeviceInfo {
 /// forgets every device. Threads: its own; every callback runs through the executor.
 class DeviceServer {
 public:
-	/// Receives each device that proved it has the secret, with its encrypted channel.
+	/// Receives each device that proved it has the secret, with its encrypted channel. A device that connects again
+	/// has its old channel closed first (onClosed), if that was still open.
 	using Connected = std::function<void(std::unique_ptr<Channel> channel, DeviceInfo device)>;
 
 	/// Listens on the local network.
@@ -82,7 +85,9 @@ private:
 /// @param executor Delivers messages on the main thread; outlives the channel.
 /// @param url The page's address as opened, its secret after the `#`; or without one, to connect again with @p ticket.
 /// @param ticket What an earlier connection was given (@p onTicket), or empty.
-/// @param onTicket Receives the secret this device connects again with, for the page to keep (never logged).
+/// @param onTicket Receives the secret this device connects again with, for the page to keep (never logged): a new one
+/// after every connection, in place of the last. Empty if the server doesn't take @p ticket any more: the page forgets
+/// it, and only a new code helps. onClosed follows.
 /// @return The channel (messages sent before the handshake wait for it; a refusal closes it), or nullptr if the
 /// address or the secret isn't one a DeviceServer makes.
 [[nodiscard]] std::unique_ptr<Channel> openDeviceLink(Executor& executor, std::string_view url, std::string_view ticket,

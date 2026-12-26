@@ -248,8 +248,11 @@ std::optional<FrameEvent> FrameReader::frame(Opcode opcode, bool final, std::str
 	case Opcode::Pong: return FrameEvent{FrameEvent::Kind::Pong, {}, 0};
 	case Opcode::Close:
 		return closeFrame(payload);
-	case Opcode::Binary: return fail(1003, "binary messages aren't accepted");
+	case Opcode::Binary:
 	case Opcode::Text:
+		if(opcode != messages_)
+			return fail(1003,
+			            opcode == Opcode::Text ? "text messages aren't accepted" : "binary messages aren't accepted");
 		if(inMessage_) return fail(1002, "a new message inside a fragmented one");
 		message_ = std::move(payload);
 		inMessage_ = !final;
@@ -261,7 +264,7 @@ std::optional<FrameEvent> FrameReader::frame(Opcode opcode, bool final, std::str
 		break;
 	}
 	if(inMessage_) return std::nullopt;
-	if(!isUtf8(message_)) return fail(1007, "a text message that isn't UTF-8");
+	if(messages_ == Opcode::Text && !isUtf8(message_)) return fail(1007, "a text message that isn't UTF-8");
 	return FrameEvent{FrameEvent::Kind::Message, std::exchange(message_, {}), 0};
 }
 

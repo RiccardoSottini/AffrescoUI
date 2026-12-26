@@ -10,9 +10,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace affresco::net::tcp {
 
@@ -46,6 +48,15 @@ public:
 	/// @param port The port.
 	/// @return The connection, or nullptr.
 	[[nodiscard]] static std::unique_ptr<Connection> open(const std::string& host, std::uint16_t port);
+	/// Connects to an address, waiting at most a timeout.
+	/// @param address An IP address, not a name.
+	/// @param port The port.
+	/// @param timeout The longest wait.
+	/// @param cancelled Ends the wait once it is true (looked at within the poll slice).
+	/// @return The connection, or nullptr.
+	[[nodiscard]] static std::unique_ptr<Connection> open(const std::string& address, std::uint16_t port,
+	                                                      std::chrono::milliseconds timeout,
+	                                                      const std::atomic<bool>& cancelled);
 
 	/// Waits for bytes, at most a timeout.
 	/// @param into Receives them (appended), at most 64 KiB at a time.
@@ -60,6 +71,10 @@ public:
 	/// Ends the connection: waits in receive() and send() return at once (within their poll slice), and so does
 	/// a send the system blocks in. What was sent before still reaches the peer; the socket closes in the destructor.
 	void close() noexcept;
+	/// Makes this connection's waits wake seldom, for one that is quiet most of its life. close() still ends them at
+	/// once where the system wakes a wait on a socket that was shut down (POSIX); elsewhere nothing changes. Call it
+	/// before the connection's threads start waiting.
+	void waitQuietly() noexcept;
 	/// The peer's address, without its port.
 	[[nodiscard]] const std::string& peer() const noexcept { return peer_; }
 
@@ -73,6 +88,7 @@ private:
 	Handle handle_;                   ///< The socket.
 	std::string peer_;                ///< See peer().
 	std::atomic<bool> closed_{false}; ///< close() was called.
+	std::chrono::milliseconds slice_{100}; ///< The longest one poll waits before looking at close() again.
 	/// What receive() reads into, made on its first call and not zero-filled (each read writes what it
 	/// returns), so a connection that only sends never pays for it. Used only by the thread that receives.
 	std::unique_ptr<char[]> received_; // NOLINT(*-avoid-c-arrays): a buffer for the system to fill
@@ -106,11 +122,69 @@ public:
 	void close() noexcept { closed_ = true; }
 	/// The port it listens on.
 	[[nodiscard]] std::uint16_t port() const noexcept { return port_; }
+	/// The socket.
+	[[nodiscard]] Handle handle() const noexcept { return handle_; }
 
 private:
 	Handle handle_;                   ///< The socket.
 	std::uint16_t port_;              ///< See port().
 	std::atomic<bool> closed_{false}; ///< close() was called.
+};
+
+/// Several listening sockets at one port, waited on together by one thread that sleeps until something comes: no
+/// polling slices, so a server nobody connects to costs no CPU. accept() runs on one thread, everything else on any.
+class Listeners {
+public:
+	/// Starts with none.
+	/// @param error Receives why it failed.
+	/// @return It, or nullptr.
+	[[nodiscard]] static std::unique_ptr<Listeners> open(std::string& error);
+	/// Takes the socket that wakes accept().
+	/// @param waker A UDP socket on the loopback, connected to itself.
+	explicit Listeners(Handle waker) noexcept : waker_(waker) {}
+	/// Closes the sockets.
+	~Listeners();
+	Listeners(const Listeners&) = delete;
+	Listeners& operator=(const Listeners&) = delete;
+	Listeners(Listeners&&) = delete;
+	Listeners& operator=(Listeners&&) = delete;
+
+	/// Listens on these addresses and no others: those already listened on go on, the rest stop.
+	/// @param addresses The addresses (not names).
+	/// @param port The port, or 0 for any free one, the same for all; once port() isn't 0, it is that one.
+	/// @param error Receives why an address couldn't be listened on, if one couldn't.
+	/// @return The addresses listened on now, in the order given.
+	std::vector<std::string> listenOn(const std::vector<std::string>& addresses, std::uint16_t port,
+	                                  std::string& error);
+	/// Waits for the next connection, wake() or close().
+	/// @return A connection, or nullptr after wake() or close(), or when one went away before it was accepted.
+	[[nodiscard]] std::unique_ptr<Connection> accept();
+	/// Makes accept() return, now or at its next call.
+	void wake() noexcept;
+	/// Ends accept(), now and at every later call.
+	void close() noexcept;
+	/// Whether close() was called.
+	[[nodiscard]] bool closed() const noexcept { return closed_; }
+	/// The port, once an address is listened on; else 0.
+	[[nodiscard]] std::uint16_t port() const noexcept { return port_; }
+
+private:
+	/// A listening socket and its address.
+	struct Entry {
+		std::string address;              ///< The address.
+		std::shared_ptr<Listener> socket; ///< Closed once accept() no longer waits on it.
+	};
+
+	/// Accepts from a socket that is ready.
+	/// @param socket The listening socket.
+	/// @return The connection, or nullptr if it went away.
+	[[nodiscard]] static std::unique_ptr<Connection> take(const Listener& socket);
+
+	Handle waker_;                       ///< See the constructor.
+	std::atomic<bool> closed_{false};    ///< close() was called.
+	std::atomic<std::uint16_t> port_{0}; ///< See port().
+	std::mutex mutex_;                   ///< Guards entries_.
+	std::vector<Entry> entries_;         ///< What is listened on.
 };
 
 /// Splits "host:port" ("127.0.0.1:7420", "[::1]:7420").
