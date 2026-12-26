@@ -53,7 +53,7 @@ class Mirror {
 public:
 	/// The mirror of an engine, off.
 	/// @param engine The runtime; outlives this object.
-	explicit Mirror(Engine& engine) noexcept : engine_(engine) {}
+	explicit Mirror(Engine& engine) : engine_(engine) {}
 
 	/// Turns the runtime into a mirror, before its window is built: its program is loaded again with the authority
 	/// its definitions have in the app's home (Repository::commitFollowed()).
