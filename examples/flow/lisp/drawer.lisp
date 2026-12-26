@@ -129,6 +129,9 @@
      :radius @radius.chip
      :color @color.input
      :textColor @color.text
+     :lineColor transparent
+     :caretColor @color.text
+     :selectionColor @color.accentSoft
      :wrap true
      :grammar markdown
      :bind state.draft.notes

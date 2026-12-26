@@ -133,6 +133,14 @@ constexpr auto stepTable = std::to_array<KeyReference>({
 	 "`{ \"unpick\": \"{{state.pointed.id}}\" }`: forgets pick records (an id or a list); an unknown id is "
 	 "ignored. A control step",
 	 "outsideSteps"},
+    {"listen", R"json({"enum": ["start", "stop", "cancel", "toggle"]})json",
+	 "`{ \"listen\": \"toggle\", \"into\": \"state.draft\" }`: turns the microphone on, from the person's own press "
+	 "only, and writes what they say into a state path as they speak, where the caret of the `editor` bound to it is; "
+	 "`language` (a tag) is the screen's locale without it. `stop` keeps the words, `cancel` puts the text back; "
+	 "`onDone` gets `result`, the words, `onError` gets `error`, `{code, message}`, and `onCancel` runs when the "
+	 "person "
+	 "gave up (Speaking into a field). A control step",
+	 "outsideSteps"},
     {"patch", "", R"(`{ "patch": [JSON Patch ops], "message": "..." }`: the app revises its own document)", "steps"},
     {"navigate", "", R"(`{ "navigate": "settings" }` or `"back"`)", "steps"},
     {"focus", "",
@@ -230,6 +238,7 @@ constexpr auto stepTable = std::to_array<KeyReference>({
     {"attachments", "", "", ""},
     {"picks", "", "", ""},
     {"hint", "", "", ""},
+    {"language", "", "", ""},
     {"loading", "", "", ""},
     {"progress", "", "", ""},
     {"timeout", "", "", ""},

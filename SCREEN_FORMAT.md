@@ -1093,8 +1093,10 @@ a name of `forms`, or `"full"` for the root); `nodes` (`nodes.sidebar.width`: a 
 `message`, `time`); `history`; `proposals` (`id`, `author`, `message`, `base`, `head`, `short`, `commits`, `operations`,
 `touches`, `changes`, `remember`, `reason`, `time`) (an entry of `history` or `proposals` made by an undo that keeps
 later changes has `undo`: `{"of", "drop", "then"}`, what it undid and the later changes it took out or rebuilt);
-`preview`; `mode`; `peers` (`author`, `role`; on a device the agents at the desktop, by name only); `windows` (see Windows);
-`requests` (the `ask` requests, see "Asking the agents"); and the names given by `repeat`, `let`,
+`preview`; `mode`; `peers` (`author`, `role`; on a device the agents at the desktop, by name only);
+`windows` (see Windows);
+`requests` (the `ask` requests, see "Asking the agents"); `listening` (`state`, `level`, `into`, `available`, `reason`,
+`message`: the microphone, see "Speaking into a field"); and the names given by `repeat`, `let`,
 `with`, `forEach`, a component's params, `it`/`index` inside list functions.
 
 **`computed`** values are evaluated when first read after the state changed, then cached; they may use each other
@@ -1474,6 +1476,7 @@ Native functions, services and servers, sign-in, files, terminals, peers, the ag
 | `attach` | `{ "attach": { "accept": ["audio/*"] }, "into": "state.files" }`: the person's files as attachments (Assets). A control step |
 | `pick` | `{ "pick": "node", "hint": "Point at what to change", "into": "state.pointed" }`: after the person's own press, they point at an element (at several with `"many": true`, Shift adding each, `result` then a list), or draw on the window with `"sketch"`; the engine keeps its record (where it is written, never its data; a drawing's marks, places and parts, its ink kept apart) and runs `onDone` with `result`, or `onCancel` (Pointing at a node). A control step |
 | `unpick` | `{ "unpick": "{{state.pointed.id}}" }`: forgets pick records (an id or a list); an unknown id is ignored. A control step |
+| `listen` | `{ "listen": "toggle", "into": "state.draft" }`: turns the microphone on, from the person's own press only, and writes what they say into a state path as they speak, where the caret of the `editor` bound to it is; `language` (a tag) is the screen's locale without it. `stop` keeps the words, `cancel` puts the text back; `onDone` gets `result`, the words, `onError` gets `error`, `{code, message}`, and `onCancel` runs when the person gave up (Speaking into a field). A control step |
 <!-- end generated -->
 
 ### Control steps and paths
@@ -1919,9 +1922,10 @@ desktop"), an agent says to use Cut out, or proposes a pop-out button with a `po
 
 The person can open a running app on their phone or tablet: "Open on your phone" (Mod+Shift+Y) shows a code, and the
 phone's camera opens it in the browser, with nothing to install. Both are then in use at once: a card moved on the
-phone moves on the desktop. Every app can do it as it is. It works between devices on the same local network, while
-the app is open on the desktop; [SECURITY.md](SECURITY.md#your-other-devices) says what the network and the phone can
-do.
+phone moves on the desktop. An app needs no change to open there, but one laid out only for a wide window is squeezed
+until it has a [form](#forms-one-app-many-shapes-of-itself) for a phone. It works between devices on the same local
+network, while the app is open on the desktop; [SECURITY.md](SECURITY.md#your-other-devices) says what the network and
+the phone can do.
 
 **The desktop is the home.** It keeps the only history, records and services. The phone runs the same engine on the
 app's document, so it draws the app itself, and its own size picks its [form](#forms-one-app-many-shapes-of-itself).
@@ -2710,7 +2714,7 @@ without `app.json` reads `app.lisp`. A generated example:
   root names its `services` use, `read` or `write`; the person picks the folder. `programs`: what its `process`
   services run. `audio`: sound. `assistant`: the host's own agent, which answers its `ask` steps (Asking the agents)
   with the provider of intelligence the person set up (an agent the person connects, such as an MCP server, needs
-  none). `files`: the open and save dialogs (`saveFile`, `openFile`, `export`, an `image` step's `open` and `save`;
+  none). `microphone`: its `listen` steps (Speaking into a field; refused, `listening.reason` is `none`). `files`: the open and save dialogs (`saveFile`, `openFile`, `export`, an `image` step's `open` and `save`;
   refused, a step runs its `onError` with the code `notAllowed`). `windows`: its other windows (the `windows`
   section; refused, `openWindow` opens nothing). `channels`: its `channels` (Channels and persistence), to its own
   host's socket folder only; refused, each runs its `name:closed` and never connects. Nothing is allowed by default: the host asks the person the first
@@ -3069,6 +3073,57 @@ what they want in words. A drawing is a request, never authority: it grants noth
   and the parts the proposal adds grow out of its first region (Morph). `render` with `"sketch": "<pick id>"` draws a
   picture with the drawing's ink over it (see Pictures), for a full reader; the built-in agent sends no
   picture to a model.
+
+### Speaking into a field
+The person can say what they would type. A `listen` step turns the microphone on, and what they say is written into the
+state as they speak:
+
+```json
+{ "id": "mic", "text": "{{listening.state == 'listening' ? 'Listening…' : 'Speak'}}", "role": "button",
+  "when": "{{listening.reason != 'none'}}",
+  "onPress": [{ "listen": "toggle", "into": "state.draft",
+                "onError": [{ "set": "state.problem", "to": "{{error.message}}" }] }] },
+{ "type": "editor", "id": "draft", "bind": "state.draft" }
+```
+
+- **`listen`** is `start`, `stop` (the microphone goes off, and the last words are still written), `cancel` (the text goes
+  back to what it was), or `toggle` (`start`, or `stop` while it is on).
+- **`into`** is the state path the words go to. They go where the caret of the `editor` bound to that path is, with the
+  spaces they need, else at the end of the text, and each new result replaces the words of the one before: an engine
+  corrects itself as it hears more. Once the person changes the text, or an action empties it, it is theirs: the
+  listening ends there and nothing more is written. The place must hold a text or null. In a list, give the records an
+  `id`: the words stay with their record while others are added, removed or moved. If the record is removed the
+  listening ends; so it does if the list changes and its records have none.
+- **`language`** is a tag such as `"en"` or `"fr-CA"`; without it, the screen's locale. A tag without a region takes the
+  computer's, if that is the same language ("en" on a computer set to "en-GB").
+- **`onDone`** runs once it ended with words, `result` being the words; **`onCancel`** when the person gave up; **`onError`**
+  gets `error`, `{code, message}`: `none` (nothing here recognises speech, or the person didn't allow the app the
+  microphone), `setup` (they can set something up: say what), `permission` (the person or the system refused),
+  `language` (not recognised here), `device` (no microphone), `nothing` (no words were heard), `timeout`, or `failed`.
+  What was written before a failure stays.
+
+A `listen` never sends anything: it fills a field, and the person reads, corrects and sends it as if they had typed it.
+Words that were said don't count as typed code (The loop: evaluating from inside the app).
+
+**What only the window and the person decide.** It starts only from the person's own press, on a mouse button or a key:
+never from a timer, `onLoad`, a watch, a reply, a peer or a revision. It is a control step, so a revision can't add
+one. While the microphone is on, the window shows a mark of its own at the top, above everything the screen draws,
+which nothing in the document can cover, restyle or remove, until the microphone is off. The microphone goes off by itself after 3 seconds of
+silence (8 if nothing was said), after 20 seconds of sound without a word, after 60 seconds whatever is said, on Escape
+(as `cancel`, before the screen hears the key), when the field it writes to is no longer shown, and when the window
+loses the focus, asks a question, or closes. A press of the mouse held half a second or
+more is held to talk: letting go stops. So an `onPress` gives both, a tap and a hold; the keyboard's click comes as an
+`onClick` whose `event.keyboard` is true.
+
+**`listening`** says where it is, for the button's look: `state` (`off`, `starting` while the system may be asking the
+person, `listening`, `finishing` while the last words are awaited), `level` (how loud, 0 to 1, in steps of 0.05),
+`into`, and whether a `listen` could start: `available`, and if not `reason` (`none` or `setup`, or another code above) and
+`message`.
+
+Which engine recognises speech is the host's choice (`Screen::setSpeech`); without one, `reason` is `none`. The stock
+host uses the system's own recogniser on macOS, only where it recognises on the device, or a speech-to-text server the
+person runs on their own computer, set in the Launcher's Settings (`modules/speech/README.md`). No audio leaves the
+computer, is written to disk or reaches the document: only the words do.
 
 ### Assets
 A revision can bring files: a picture an agent drew (an SVG it writes), a sound it described (a `.sound.json`), or a

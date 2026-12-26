@@ -161,6 +161,27 @@ void DeviceMirror::State::again(const std::string& reason) {
 
 /* The screen */
 
+namespace {
+
+/// Takes out of a state what the app's features keep there: composing the app refuses a state that already has a
+/// feature's name.
+/// @param document The app's document.
+/// @param state Its state.
+/// @return What was taken, by feature.
+json takeFeatureStates(const json& document, json& state) {
+	json taken = json::object();
+	const auto features = document.find("features");
+	if(features == document.end() || !features->is_object() || !state.is_object()) return taken;
+	for(const auto& [name, record] : features->items())
+		if(const auto found = state.find(name); found != state.end()) {
+			taken[name] = std::move(*found);
+			state.erase(found);
+		}
+	return taken;
+}
+
+} // namespace
+
 void DeviceMirror::State::make(const json& message) {
 	if(numberOf(message, "protocol") != static_cast<std::uint64_t>(protocolVersion))
 		throw DocumentError("this app and this device are of different versions: update the older one");
@@ -173,6 +194,7 @@ void DeviceMirror::State::make(const json& message) {
 	app = textOf(message, "app");
 	seq = numberOf(message, "seq");
 	json document = member(message, "document");
+	const json ofFeatures = takeFeatureStates(document, state);
 	document["state"] = std::move(state);
 	impl = nullptr;
 	screen.reset();
@@ -183,6 +205,7 @@ void DeviceMirror::State::make(const json& message) {
 		throw DocumentError(std::string("the app's rules keep a part it needs from this device: ") + error.what());
 	}
 	impl = screen->impl_.get();
+	impl->repository.state().update(ofFeatures);
 	confine(*screen);
 	screen->setLocale(textOf(message, "locale"));
 	for(const AssetInfo& asset : impl->repository.assets())

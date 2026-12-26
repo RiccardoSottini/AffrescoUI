@@ -31,6 +31,7 @@ struct Window::Touching {
 	detail::GestureRecogniser fingers{}; ///< Tells the gestures.
 	std::uint64_t holdTimer = 0;         ///< Runs when a finger has rested for a long press, or 0.
 	bool stopped = false; ///< The first finger stopped a scroll that was going on: its tap or its rest is no other.
+	bool tapped = false;  ///< The touch being delivered tapped: see Window::settleTap().
 	Vec2 reached{};       ///< How far the thin part a finger took hold of is from it.
 	std::uint64_t gesture = 0;    ///< Counts the gestures (Panel::panContent()).
 	Vec2 start{};                 ///< Where the finger that pans landed, or the middle of two that do.

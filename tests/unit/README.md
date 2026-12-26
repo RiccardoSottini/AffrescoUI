@@ -36,7 +36,12 @@ job and never sleep. Only drawing needs an OpenGL context: the tests of pictures
 | `protocol.cpp` | The live protocol as a table: every message `SCREEN_FORMAT.md` lists, and its answer or error |
 | `peers.cpp` | Limits on peers: the token bucket, a `Session`'s size and rate limits, the user check on accepted sockets, a `SocketChannel`'s bounded send queue |
 | `audio_engine.cpp` | The audio module on engines the test pulls (`Output::Manual`) and on the null device: WAV made in the test decoded, resampled and seeked, tones, voices' gains, fades, balance and rate, PCM and encoded streams in chunks, underruns, events on the executor, the limits, NaN samples and a parser hang the fuzzer found |
+| `listen_step.cpp` | The `listen` step and the `listening` variable with a recogniser the test drives: words at the caret, corrections, cancel, a press held, silence, a fan, a minute, the focus lost, its field or its row gone, rows moved around it, the mark until the microphone is off and in a small window, only the person's press starts it, errors, hostile words |
+| `speech_server.cpp` | The `speech` module: a server's address, the WAV and the form sent, answers read with care, a session against a stub server on the loopback with a microphone the test speaks into, transcripts and the helper's frames |
+| `intelligence_speech.cpp` | The settings' natives for a speech-to-text server: only the loopback, kept, tried and removed |
+| `assistant_voice.cpp` | The assistant's microphone in both notations, with a recogniser the test drives: the words in its field, sent only by the person, Escape, closing and sending, a spoken draft that reads as code, and what each reason says |
 | `audio_format.cpp` | The format's `audio` section and step on a Manual engine: a sound's state and actions, files only from allowed folders, URLs only through the host's network, the host's own sources, and revisions that can't change the section |
+| `audio_capture.cpp` | `audio::Capture` on a device without hardware: blocks of silence until it is let go; no test opens a real microphone |
 | `checker.cpp` | `format` checker: tables of screens and their findings, the revision policy, the templates (none) |
 | `painter.cpp` | What a `Panel` asks its `Painter` to draw (shadow, rounded fill, border), and a `Painter`'s fallbacks |
 | `png.cpp` | The PNG encoder behind `render` (`modules/screen/src/Png.hpp`): each image decoded again and compared |
@@ -67,6 +72,7 @@ job and never sleep. Only drawing needs an OpenGL context: the tests of pictures
 | `window/images.cpp` | `affrescoui_window_tests`: pictures of main and of a proposal, with the person's view left as it was |
 | `window/changes_window.cpp` | `affrescoui_window_tests`: the Changes window: its proposal, accept and undo, rejection, the Source page; an undo that keeps a later change, its plan, a plan main moved past, the person's undo of a definition, the app's assistant asked to undo another way |
 | `window/glyphs.cpp` | `affrescoui_window_tests`: colour emoji add no draw call to the text around them; the GPU textures of a font that is gone are freed (it draws with OpenGL) |
+| `window/listening_mark.cpp` | `affrescoui_window_tests`: the microphone's mark above a screen that covers the window, in a very small one, and in no picture an agent gets |
 | `Helpers.hpp` | What tests share: a screen with permissions, `MemoryChannel` |
 | `main.cpp` | doctest's `main`, for both programs |
 | `CMakeLists.txt` | The two programs: every `*.cpp` here, and every `window/*.cpp` with `main.cpp` |

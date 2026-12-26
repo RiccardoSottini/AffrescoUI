@@ -85,8 +85,9 @@ flowchart TB
 | [`channel`](modules/channel/README.md) | `affrescoui::channel` | Transports and the live protocol | `Channel` | `Executor`, `VersionControl`, `ScreenImages`, `notation` |
 | [`screen`](modules/screen/README.md) | `affrescoui::affrescoui` | The composition root, `affresco::Screen` | `ScreenImages` | every module |
 | [`audio`](modules/audio/README.md) | `affrescoui::audio` | Sound: an output that mixes voices of files, bytes, streams and generators (miniaudio); optional (`AFFRESCOUI_AUDIO`) | | `Executor` |
+| [`speech`](modules/speech/README.md) | `affrescoui::speech` | What the person says as text: a speech-to-text server on their own computer, or macOS's recogniser on the device, behind the `microphone` capability | `speech::Recogniser` | `core`, `net`, `audio` |
 | [`automation`](modules/automation/README.md) | `affrescoui::automation` | Scenarios: the checks a screen ships with, played headless, pictures against golden images | | `screen` |
-| [`intelligence`](modules/intelligence/README.md) | `affrescoui::intelligence` | The providers an app's assistant asks (APIs, or a command line the person has), configured by JSON, behind the `assistant` capability | | `screen`, `net`, `services` |
+| [`intelligence`](modules/intelligence/README.md) | `affrescoui::intelligence` | The providers an app's assistant asks (APIs, or a command line the person has), configured by JSON, behind the `assistant` capability | | `screen`, `net`, `services`, `speech` |
 
 Outside the library: `apps/host` (the stock host, which opens an app's folder), `examples/` (the apps, each a folder
 with an `app.json`, the Launcher among them, and an application type), `mcp/` (an MCP server that is a peer like any

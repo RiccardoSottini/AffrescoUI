@@ -3,7 +3,7 @@
 ;;; The page of intelligence-settings.screen.json, on the add-on's settings.lisp, compared with the same pictures
 ;;; (lisp/intelligence.json). The check's runner has none of the host's intelligence.* natives, so it shows the
 ;;; add-on's stand-in providers; test actions stand in for a saved provider, a test's answer and a local server's
-;;; models list.
+;;; models list, and for a speech-to-text server.
 
 (include "../../../examples/shared/addons/intelligence/settings.lisp")
 
@@ -22,6 +22,15 @@
             :test.noServer [{:set state.intelligence.modelsError :to "Can't reach Local LLM (connection refused)."}]
             :test.noModel [{:set state.intelligence.modelsError :to ""}
                            {:set state.intelligence.modelsLoaded :to true}]
+            :test.voice [{:set state.intelligence.voice
+                          :to {:native true
+                               :system false
+                               :baseUrl "http://127.0.0.1:8080/v1"
+                               :model ""
+                               :testing false
+                               :test {:ok true :message "Connected: the server answered."}
+                               :notice ""}}
+                         {:after 20 :do [{:scrollTo "#intelligenceVoiceFeedback"}]}]
             :test.dark [{:set state.theme :to dark}]
             :test.french [{:set state.locale :to fr}]})
 

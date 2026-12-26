@@ -7,6 +7,7 @@
 
 #include <affresco/core/Json.hpp>
 #include <affresco/core/SecretStore.hpp>
+#include <affresco/speech/Server.hpp>
 
 #include <chrono>
 #include <filesystem>
@@ -121,6 +122,8 @@ struct Settings {
 	std::string provider;                            ///< The provider in use, or "" for none.
 	std::string model;                               ///< Its model, or "" for its default.
 	std::map<std::string, ProviderChoice> providers; ///< What was chosen per provider.
+	/// The speech-to-text server on this computer that writes what the person says; nullopt until they set one.
+	std::optional<affresco::speech::Server> speech;
 
 	/// The settings file in a data folder.
 	/// @param dataDir The folder (Screen::defaultDataDirectory() or --data).
@@ -136,7 +139,7 @@ struct Settings {
 	void save(const std::filesystem::path& dataDir) const;
 
 	/// The settings as JSON.
-	/// @return `{ provider, model, providers: { id: { baseUrl?, model? } } }`.
+	/// @return `{ provider, model, providers: { id: { baseUrl?, model? } }, speech?: { baseUrl, model? } }`.
 	[[nodiscard]] affresco::json toJson() const;
 	/// Reads settings from JSON, ignoring what is malformed (and any field but those of toJson()).
 	/// @param value The JSON.

@@ -72,6 +72,7 @@
 					"description": "Programs its process services run: a name on the PATH, \"shell\" or \"git\"."
 				},
 				"audio": { "$ref": "#/$defs/why", "description": "Sound on the system's output (the screen's audio section)." },
+				"microphone": { "$ref": "#/$defs/why", "description": "The microphone, for the screen's listen steps: on only from the person's own press, under a mark the window draws, the speech recognised on this computer." },
 				"assistant": {
 					"$ref": "#/$defs/why",
 					"description": "The host's own agent, which answers the screen's ask steps with the provider of intelligence the person set up."

@@ -26,6 +26,7 @@ match text (render, services) link privately.
 | `ProgramConsole.hpp` | `ProgramConsole`: a screen's running program as an editor connected to the app sees it (`ConsoleRequest`, `ConsoleResult`, `ConsoleName`); the format module's runtime implements it, the net module's editor server uses it |
 | `ScreenImages.hpp` | `ScreenImages::render`: a picture of the screen or of a proposal (`ImageRequest`, `Image`); `ScreenImages::evidence`: a proposal's evidence (`Evidence`); `ScreenImages::inspect`: the host's inspector on or off |
 | `Network.hpp` | `network::Network` (`allow`, `check`, `start`, `connect`): what the `net` module offers to the others; `Request`, `Response`, `Failure`, `StreamEvent`, `Handlers`, `Transfer`, `WebSocket`, `SocketHandlers`; `Stream` (none, server-sent events, lines, or raw bytes as they arrive) |
+| `Speech.hpp` | `speech::Recogniser` (`problem`, `listen`): what turns the person's speech into text on their own computer, as the format's `listen` step sees it; `Session` (`stop`; destroying it cancels), `Request` (the language), `Handlers` (`started`, `partial`, `finished`, `level`, `failed`), `Problem`. Text and a level, never audio |
 | `Services.hpp` | `services::Services` (`load`, `method`, `invoke`, `subscribe`, `status`, `onStatus`, `onRequest`): what the `services` module offers to the others; `Call` (one call or subscription: `arguments`, `stopToken`, `progress`, `event`, `finish`, `fail`), `MethodSpec`, `Effect`, `RequestHandler` |
 | `Identity.hpp` | `identity::Identity` (`declare`, `signIn`, `signOut`, `bearer`, `refused`, `status`, `onStatus`): sign-in as the format sees it, never a token in `status`; `identity::Provider` |
 | `SecretStore.hpp` | `SecretStore` (`read`, `write`, `erase`, `name`; thread-safe) and `MemorySecretStore`, one kept in memory for tests |
@@ -102,6 +103,7 @@ include/affresco/core/
   Network.hpp         the Network interface the net module implements
   Portable.hpp        environment and time calls, portable
   ProgramConsole.hpp  the ProgramConsole interface the format module implements
+  Speech.hpp          the Recogniser interface the speech module implements
   Services.hpp        the Services interface the services module implements
   TextPattern.hpp     plain, whole-word and PCRE2 patterns, bounded
   TextDiff.hpp        line and sequence diffs, bounded

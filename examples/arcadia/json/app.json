@@ -8,6 +8,7 @@
 	"entry": "index.screen.json",
 	"capabilities": {
 		"assistant": "Answers your questions in the chat, with the assistant you set up in Settings.",
+		"microphone": "Writes what you say in the assistant's field, only while its microphone button is on.",
 		"files": "Backs up your games' settings to a file you choose, and restores them from one."
 	},
 	"data": {

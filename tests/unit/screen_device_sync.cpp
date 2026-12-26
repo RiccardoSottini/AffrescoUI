@@ -141,6 +141,26 @@ TEST_CASE("devices: a device starts with the app, its state and its records") {
 	CHECK(home.devices->devices() == std::vector<std::string>{"phone"});
 }
 
+TEST_CASE("devices: a device starts with what the app's features keep") {
+	json app = json::parse(board());
+	app["features"]["counter"] = {
+	    {"release", "1.0.0"},
+	    {"enabled", true},
+	    {"provides",
+		 {{"state", {{"count", 0}}},
+		  {"actions", {{"add", {{{"set", "state.counter.count"}, {"to", "{{state.counter.count + 1}}"}}}}}}}}};
+	Home home(app.dump());
+	home.run("counter.add");
+	Device phone(home);
+	settle(home, phone);
+	CHECK(phone.failures.empty());
+	REQUIRE(phone.opened == 1);
+	CHECK(phone.state()["counter"]["count"] == 1);
+	phone.run("counter.add");
+	settle(home, phone);
+	CHECK(phone.state()["counter"]["count"] == 2);
+	CHECK(home.state()["counter"]["count"] == 1); // neither kept nor shared: each device's own
+}
 TEST_CASE("devices: changes of the state go both ways, and each device keeps its own places") {
 	Home home(board());
 	Device phone(home);

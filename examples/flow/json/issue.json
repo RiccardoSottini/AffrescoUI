@@ -114,7 +114,8 @@
 						"runs": "{{concat(computed.card.notes == null || computed.card.notes == '' ? [t('detail.noNotes')] : map(split(computed.card.notes, '*'), { text: it, bold: index % 2 == 1 }), [' ', { text: computed.card.linkText ?? '', link: computed.card.link ?? '' }])}}",
 						"onClick": "editNotes", "onLink": [{ "copy": "{{event.link}}" }, { "run": "notify", "with": { "message": "{{t('toast.linkCopied', { link: event.link })}}" } }] },
 					{ "type": "editor", "id": "issueNotesEditor", "when": "{{state.draft.editing}}", "anchors": { "left": "{{margin}}", "right": "{{margin}}" }, "height": 110, "radius": "@radius.chip",
-						"color": "@color.input", "textColor": "@color.text", "wrap": true, "grammar": "markdown", "bind": "state.draft.notes", "autofocus": true,
+						"color": "@color.input", "textColor": "@color.text", "lineColor": "transparent", "caretColor": "@color.text", "selectionColor": "@color.accentSoft",
+						"wrap": true, "grammar": "markdown", "bind": "state.draft.notes", "autofocus": true,
 						"label": "{{t('detail.editNotes')}}", "keys": { "mod+enter": "saveNotes", "escape": "cancelNotes" } },
 					{ "type": "row", "id": "issueNotesButtons", "when": "{{state.draft.editing}}", "gap": 8, "anchors": { "left": "{{margin}}", "right": "{{margin}}" }, "height": "{{target}}", "children": [
 						{ "id": "issueNotesSave", "style": "detailButton", "height": "{{target}}", "text": "{{t('detail.save')}}", "focusable": true, "role": "button", "onClick": "saveNotes" },

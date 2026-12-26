@@ -1,6 +1,6 @@
 # The AffrescoUI package (cmake/AffrescoUIInstall.cmake): find_package(AffrescoUI 2.0 CONFIG) defines the targets
-# affrescoui::affrescoui (everything) and affrescoui::core, ::render, ::format, ::themes, ::vcs, ::channel, ::net, ::services
-# and, when built with it, ::audio (one module each).
+# affrescoui::affrescoui (everything) and affrescoui::core, ::render, ::format, ::themes, ::vcs, ::channel, ::net, ::services,
+# ::speech and, when built with it, ::audio (one module each).
 
 @PACKAGE_INIT@
 

@@ -48,6 +48,7 @@ void registerBuiltInSteps(StepRegistry& registry) {
 	registerAssistantSteps(registry);
 	registerAttachSteps(registry);
 	registerPickSteps(registry);
+	registerSpeechSteps(registry);
 	registerFolderSteps(registry);
 	registerFileSteps(registry);
 	registerExportSteps(registry);

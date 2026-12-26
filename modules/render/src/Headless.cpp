@@ -83,6 +83,12 @@ struct WindowFactory {
 		window.clearDamage();
 		return pixels;
 	}
+
+	/// Puts the microphone's mark up in a window that is on no screen.
+	/// @param window The window.
+	/// @param mark The mark.
+	/// @return Its id, or 0.
+	static std::uint64_t listening(Window& window, ListeningMark mark) { return window.putListening(std::move(mark)); }
 };
 
 std::unique_ptr<Window> createHeadlessWindow(int width, int height, const Clock& clock, std::string title) {
@@ -104,6 +110,10 @@ std::vector<std::uint8_t> drawFromScratch(Window& window, float scale, bool pres
 }
 
 std::vector<std::uint8_t> drawOffscreen(Window& window, float scale) { return WindowFactory::offscreen(window, scale); }
+
+std::uint64_t showListeningOffScreen(Window& window, ListeningMark mark) {
+	return WindowFactory::listening(window, std::move(mark));
+}
 
 Frame takeFrame(Window& window) { return WindowFactory::take(window); }
 

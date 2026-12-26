@@ -75,6 +75,13 @@ private:
 /// above 0.
 [[nodiscard]] std::vector<std::uint8_t> drawOffscreen(Window& window, float scale);
 
+/// Window::showListening() for a window that is on no screen, which that refuses: for tests of how the mark is drawn.
+/// No microphone may be turned on under it.
+/// @param window The window.
+/// @param mark The mark.
+/// @return Its id for Window::hideListening(), or 0 as there.
+std::uint64_t showListeningOffScreen(Window& window, ListeningMark mark);
+
 /// Does what Window::render() does, but doesn't present the frame: timers, deferred tasks, layout, and drawing
 /// into the window's canvas (copied to its back buffer). What a frame costs the library, without the windowing
 /// system's own cost of showing it (benchmarks).

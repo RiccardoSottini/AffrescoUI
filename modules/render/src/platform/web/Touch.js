@@ -9,6 +9,7 @@
  */
 
 addToLibrary({
+	$affrescoTouch__deps: ["$stringToNewUTF8", "free"],
 	$affrescoTouch: {
 		/** What each window (by its address) listens with: see listen(). */
 		windows: new Map(),
@@ -17,6 +18,8 @@ addToLibrary({
 		padding: 16,
 		/** The most characters a field gathers before it starts again: a keyboard's corrections look at a few words. */
 		longest: 400,
+		/** The most characters of a paste the program is handed; no app keeps as many. */
+		mostPasted: 1 << 24,
 
 		/** GLFW's codes of the keys that type nothing, by `KeyboardEvent.code`. */
 		keys: {
@@ -144,6 +147,12 @@ addToLibrary({
 				if (state.field !== field) return;
 				affrescoTouch.edited(state, event.isComposing || state.composing);
 			});
+			field.addEventListener("paste", (event) => { // whole, past the field, which only knows what is typed
+				const text = event.clipboardData?.getData("text/plain") ?? "";
+				if (text === "" || state.field !== field) return;
+				event.preventDefault();
+				affrescoTouch.paste(state, text);
+			});
 			field.addEventListener("compositionstart", () => { state.composing = true; });
 			field.addEventListener("compositionend", () => {
 				state.composing = false;
@@ -213,6 +222,12 @@ addToLibrary({
 			state.text = state.field.value;
 			for (let i = 0; i < deleted; ++i) affrescoTouch.press(state, 259, 0);
 			let lines = false;
+			// A keyboard's own clipboard fills the field: a block of text, whose line feeds are no presses of Enter
+			if (typed.length > affrescoTouch.longest || typed.lastIndexOf("\n", typed.length - 2) >= 0 && typed.length > 1) {
+				affrescoTouch.paste(state, typed.join(""));
+				typed = [];
+				lines = true;
+			}
 			for (const character of typed) {
 				if (character === "\n") {
 					affrescoTouch.press(state, 257, 0);
@@ -223,6 +238,12 @@ addToLibrary({
 			}
 			if (composing || state.entry === 0 || document.activeElement !== state.field) return;
 			if (lines || after.length < affrescoTouch.padding / 4 || after.length > affrescoTouch.longest) affrescoTouch.restart(state);
+		},
+		/** Hands pasted text to the program in one call. */
+		paste(state, text) {
+			const bytes = stringToNewUTF8(text.slice(0, affrescoTouch.mostPasted));
+			_affresco_touch_paste(state.window, bytes);
+			_free(bytes);
 		},
 		/** Presses and lets go of a key. */
 		press(state, key, mods) {

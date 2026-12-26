@@ -159,6 +159,18 @@
 				{ "expect": { "state": "assistant.pointed[0].kind", "is": "sketch" } },
 				{ "expect": { "image": "chip" } }
 			]
+		},
+		{
+			"name": "assistant-lisp-listening",
+			"screen": "assistant-lisp.screen.lisp",
+			"note": "The Lisp add-on: the microphone on: its button tinted with a halo that follows the voice, beside the words said so far (the window's own mark isn't in the picture: no microphone is)",
+			"steps": [
+				{ "action": "test.listening" },
+				{ "action": "assistant.open" },
+				{ "wait": 400 },
+				{ "expect": { "state": "assistant.draft", "is": "make the board calmer" } },
+				{ "expect": { "image": "listening" } }
+			]
 		}
 	]
 }

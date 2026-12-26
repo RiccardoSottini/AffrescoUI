@@ -224,6 +224,10 @@ target_include_directories(affrescoui_format PRIVATE src/assistant)
 # src/pick/: the person pointing at an element ("pick"), the engine's records of it, and where a node is written
 target_sources(affrescoui_format PRIVATE src/pick/Picks.cpp src/pick/PickSteps.cpp src/pick/NodeSource.cpp)
 target_include_directories(affrescoui_format PRIVATE src/pick)
+# src/speech/: the microphone from the person's own press, the words written where the caret is ("listen")
+target_sources(affrescoui_format PRIVATE src/speech/HeldPlace.cpp src/speech/Listening.cpp
+               src/speech/SpeechSteps.cpp)
+target_include_directories(affrescoui_format PRIVATE src/speech)
 # src/draw/: the person drawing on the app ("pick": "sketch"): what the marks mean in the tree, and the record
 target_sources(affrescoui_format PRIVATE src/draw/Places.cpp src/draw/SketchPreviews.cpp src/draw/Sketches.cpp)
 target_include_directories(affrescoui_format PRIVATE src/draw)

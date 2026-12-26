@@ -226,8 +226,13 @@ ImageCache::Request ImageCache::load(const std::filesystem::path& file, Delivery
 	state.waiting.push_back({id, path, std::move(delivery)});
 	if(asked) return {state_, id};
 
+#ifdef __EMSCRIPTEN__ // the browser build has one thread: every image is decoded now, on it (web/README.md)
+	constexpr bool now = true;
+#else
+	const bool now = !state.executor; // no main loop to post to
+#endif
 	std::unique_lock lock(state.mutex);
-	if(!state.executor) { // no main loop to post to: decode now
+	if(now) {
 		lock.unlock();
 		State::Result result = state.decode(path);
 		lock.lock();

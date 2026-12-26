@@ -7,6 +7,10 @@
 
 #include <miniaudio.h>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten/eventloop.h>
+#endif
+
 #include <algorithm>
 #include <thread>
 #include <utility>
@@ -122,7 +126,11 @@ struct Engine::Device {
 	std::string error;              ///< See Engine::deviceError().
 	std::unique_ptr<ma_context> context; ///< While open.
 	std::unique_ptr<ma_device> device;   ///< While open.
-	std::thread events;                  ///< Gathers events (System and Null).
+#ifdef __EMSCRIPTEN__
+	int timer = 0; ///< Gathers events in the browser build, which has one thread; 0 is none.
+#else
+	std::thread events; ///< Gathers events (System and Null).
+#endif
 	detail::Shared* shared = nullptr;    ///< The engine's state, for the event thread.
 
 	Device() = default;
@@ -133,6 +141,9 @@ struct Engine::Device {
 	/// Stops the device, then the event thread.
 	~Device() {
 		close();
+#ifdef __EMSCRIPTEN__
+		if(timer != 0) emscripten_clear_interval(timer);
+#else
 		if(events.joinable()) {
 			{
 				const std::scoped_lock lock(shared->mutex);
@@ -141,6 +152,7 @@ struct Engine::Device {
 			shared->wake.notify_all();
 			events.join();
 		}
+#endif
 	}
 
 	/// Stops and closes the device, if open.
@@ -193,11 +205,15 @@ struct Engine::Device {
 		return {};
 	}
 
-	/// Starts the thread that gathers events while any voice exists.
+	/// Starts the thread (in the browser build, the timer) that gathers events while any voice exists.
 	/// @param state The engine's state.
 	/// @param interval How often.
 	void startEvents(detail::Shared& state, std::chrono::milliseconds interval) {
 		shared = &state;
+#ifdef __EMSCRIPTEN__
+		timer = emscripten_set_interval([](void* open) { static_cast<detail::Shared*>(open)->gather(); },
+		                                static_cast<double>(interval.count()), &state);
+#else
 		events = std::thread([&state, interval] {
 			std::unique_lock lock(state.mutex);
 			while(!state.stopping) {
@@ -209,6 +225,7 @@ struct Engine::Device {
 				lock.lock();
 			}
 		});
+#endif
 	}
 };
 

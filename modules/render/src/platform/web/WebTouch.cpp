@@ -69,6 +69,11 @@ EMSCRIPTEN_KEEPALIVE void affresco_touch_char(void* window, int codepoint) {
 	windowAt(window).routeChar({static_cast<char32_t>(codepoint)});
 }
 
+/// Text was pasted.
+/// @param window The window.
+/// @param text It, as UTF-8; the page's.
+EMSCRIPTEN_KEEPALIVE void affresco_touch_paste(void* window, const char* text) { windowAt(window).routePaste(text); }
+
 /// What covers the canvas's edges changed.
 /// @param window The window.
 /// @param top In CSS pixels, as the others.

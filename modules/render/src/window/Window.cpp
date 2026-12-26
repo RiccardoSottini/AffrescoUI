@@ -7,6 +7,7 @@
 #include "Confirmation.hpp"
 #include "Frame.hpp"
 #include "Headless.hpp"
+#include "Listening.hpp"
 #include "Picking.hpp"
 #include "Sculpting.hpp"
 #include "Sketching.hpp"
@@ -30,6 +31,8 @@
 #include <cstdint>
 #include <exception>
 #include <iterator>
+#include <memory>
+#include <optional>
 #include <ranges>
 #include <string>
 #include <utility>
@@ -74,7 +77,7 @@ void platform::NativeWindow::chosen(Window& window, std::function<void()> run) {
 
 bool platform::NativeWindow::closeRequested(Window& window) { return window.routeCloseRequest(); }
 
-void platform::NativeWindow::focusChanged(Window& window, bool focused) { window.frameShowing(std::nullopt, focused); }
+void platform::NativeWindow::focusChanged(Window& window, bool focused) { window.routeFocus(focused); }
 
 Window::Window(std::unique_ptr<platform::NativeWindow> native, std::unique_ptr<detail::Renderer> renderer,
                const Clock& clock, std::string title, int width, int height)
@@ -89,6 +92,7 @@ Window::Window(std::unique_ptr<platform::NativeWindow> native, std::unique_ptr<d
 }
 
 Window::~Window() {
+	endListening(ListeningEnd::Closed); // the microphone goes off with its mark: who turned it on hears of it
 	picking_.reset();   // ends without its callback; its layer forgets itself while the window is whole
 	sketching_.reset(); // and so does a drawing
 	choosing_.reset();  // and so does a choice, and the mark
@@ -150,6 +154,7 @@ void Window::setVisible(bool visible) {
 		endPick();
 		finishSketch(std::nullopt);
 		endChoose();
+		endListening(ListeningEnd::Closed);
 	}
 	if(native_) native_->setVisible(visible);
 	else visible_ = visible;
@@ -162,6 +167,7 @@ void Window::setShouldClose(bool close) {
 		endPick();
 		finishSketch(std::nullopt);
 		endChoose();
+		endListening(ListeningEnd::Closed);
 	} else {
 		closeAnnounced_ = false; // opened again: its next closing is announced too, even before the loop sees it open
 	}
@@ -237,6 +243,7 @@ void Window::resized(int width, int height) {
 	height_ = height;
 	requestLayout(); // the root's size changes, and with it what depends on it
 	damageAll_ = true;
+	fitListening();
 	onResize(ResizeEvent{width, height});
 }
 
@@ -263,7 +270,22 @@ void Window::setFocusRing(std::optional<FocusRing> ring) {
 	requestLayout();
 }
 
-std::string Window::clipboardText() const { return capped(native_ ? native_->clipboardText() : clipboard_); }
+void Window::routePaste(std::string utf8) {
+	if(utf8.empty()) return;
+	// The clipboard is its own again even if a handler throws
+	const std::unique_ptr<std::optional<std::string>, void (*)(std::optional<std::string>*)> ends(
+	    &pasted_, [](std::optional<std::string>* pasted) { pasted->reset(); });
+	pasted_ = capped(std::move(utf8));
+	KeyEvent press{Key::V, 0, Action::Press, Mods{detail::commandModifier}};
+	routeKey(press);
+	press.action = Action::Release;
+	routeKey(press);
+}
+
+std::string Window::clipboardText() const {
+	if(pasted_) return *pasted_;
+	return capped(native_ ? native_->clipboardText() : clipboard_);
+}
 
 void Window::setClipboardText(const std::string& utf8) {
 	if(native_) native_->setClipboardText(utf8);
@@ -272,6 +294,7 @@ void Window::setClipboardText(const std::string& utf8) {
 
 // Decoded within the default limits: what another app copied is input like any file
 std::shared_ptr<const Bitmap> Window::clipboardImage() const {
+	if(pasted_) return nullptr; // it is text
 	if(!native_) return clipboardImage_;
 	const Bitmap::Limits limits;
 	const std::vector<std::uint8_t> png = native_->clipboardImagePng(limits.fileBytes);
@@ -357,6 +380,7 @@ void Window::updateLayout() {
 	layoutChoice();  // so is a choice, and the mark
 	layoutToolbox(); // and above them, the Toolbox
 	layoutFrame();   // then the frame a host draws around the window
+	layoutListening(); // and above that, that the microphone is on
 	layoutConfirmation();
 	layingOut_ = false;
 

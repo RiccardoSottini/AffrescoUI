@@ -15,12 +15,16 @@ namespace affresco::format {
 /* WorkerPool */
 
 bool WorkerPool::run(std::function<void()> task) {
+#ifdef __EMSCRIPTEN__ // the browser build has one thread: every task runs now, on it (web/README.md)
+	task();
+#else
 	const std::scoped_lock lock(mutex_);
 	if(queue_.size() >= maxWaiting_) return false;
 	queue_.push_back(std::move(task));
 	if(workers_.size() < threads_) // one more thread while there are fewer than asked for
 		workers_.emplace_back([this](const std::stop_token& stop) { work(stop); });
 	wake_.notify_one();
+#endif
 	return true;
 }
 
