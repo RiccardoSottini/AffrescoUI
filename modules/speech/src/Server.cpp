@@ -35,9 +35,10 @@ std::string newBoundary() {
 	constexpr std::string_view digits = "0123456789abcdef";
 	std::random_device random;
 	std::string boundary = "affrescoui-";
-	for(int word = 0; word < 4; ++word)
-		for(std::uint32_t bits = random(), digit = 0; digit < 8; ++digit)
-			boundary += digits[(bits >> (4 * digit)) & 0xFU];
+	for(int word = 0; word < 4; ++word) {
+		const std::uint32_t bits = random();
+		for(int digit = 0; digit < 8; ++digit) boundary += digits[(bits >> (4 * digit)) & 0xFU];
+	}
 	return boundary;
 }
 
