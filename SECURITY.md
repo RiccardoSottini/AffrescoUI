@@ -859,7 +859,7 @@ being honest; while it loads, something does ("The limit of this design", below)
   quitting the app forgets them all, and a new code is needed. The app's document and data are in the device's memory
   only: closing the page leaves nothing but the ticket.
 - **Bounded.** At most 4 devices at once; a connection that hasn't proved the secret in 10 seconds is closed; a
-  device's message is at most 32 MiB.
+  device's message is at most 8 MiB, its parts joined, and what it sends and asks for is held to a rate.
 
 **The limit of this design: the page's own loading.** The page and the engine come over plain HTTP, and the encryption
 can't protect them: it starts inside the page. Someone who can *change* the network's traffic, not only read it, while
@@ -1483,8 +1483,8 @@ removes the gap from this list.
 
 - **A device's page loads over plain HTTP.** Someone who alters the local network's traffic while a phone opens an app
   can replace the page before the encrypted link starts, and take the code's secret with it; the encryption can't
-  prevent that ("Your other devices"). An installed app on the phone, or a
-  certificate it trusts, would close it. Tracking: G-35.
+  prevent that ("Your other devices"). An installed app on the phone, or a certificate it trusts, would close it.
+  Tracking: G-35.
 
 - **Services aren't sandboxed.** A program the host allows (`allowProcess`) runs with the user's rights, and a
   JSON-RPC service may do whatever its program does once started; `fs` keeps paths inside its folder, but a program
