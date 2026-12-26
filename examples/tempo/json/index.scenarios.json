@@ -2256,6 +2256,75 @@
 			]
 		},
 		{
+			"name": "palette-in-spanish-and-french",
+			"note": "The palette lists the commands in the language shown, and finds them by their words in it",
+			"steps": [
+				{
+					"click": "#languageButton"
+				},
+				{
+					"expect": {
+						"node": "#languageButton",
+						"text": "ES"
+					}
+				},
+				{
+					"key": "mod+shift+p"
+				},
+				{
+					"wait": 100
+				},
+				{
+					"type": "mostrar el ecualizador"
+				},
+				{
+					"key": "enter"
+				},
+				{
+					"expect": {
+						"state": "page",
+						"is": "sound"
+					}
+				},
+				{
+					"click": "#languageButton"
+				},
+				{
+					"expect": {
+						"node": "#languageButton",
+						"text": "FR"
+					}
+				},
+				{
+					"key": "mod+shift+p"
+				},
+				{
+					"wait": 100
+				},
+				{
+					"type": "masquer la file"
+				},
+				{
+					"key": "enter"
+				},
+				{
+					"expect": {
+						"state": "queueOpen",
+						"is": false
+					}
+				},
+				{
+					"key": "mod+alt+l"
+				},
+				{
+					"expect": {
+						"node": "#languageButton",
+						"text": "EN"
+					}
+				}
+			]
+		},
+		{
 			"name": "an-agent-uses-the-player",
 			"note": "An agent runs the player's commands (Commands as tools), all allowed by permissions.run: it plays a library song by its title, pauses and resumes, queues and likes a song; a liked song stays liked, and a song that isn't there changes nothing but the page: the search shows what its title finds",
 			"steps": [
@@ -2643,6 +2712,50 @@
 					"expect": {
 						"node": "#elapsed",
 						"text": "1:27"
+					}
+				}
+			]
+		},
+		{
+			"name": "queue-in-a-narrow-full-window",
+			"note": "At 900 pixels the full window keeps the queue at its 240 pixels, the page giving way, and the songs drop their album column; at 1280 both come back",
+			"steps": [
+				{
+					"resize": [
+						900,
+						800
+					]
+				},
+				{
+					"expect": {
+						"node": "#queuePane",
+						"property": "width",
+						"is": 240
+					}
+				},
+				{
+					"expect": {
+						"node": "#label-album",
+						"exists": false
+					}
+				},
+				{
+					"resize": [
+						1280,
+						800
+					]
+				},
+				{
+					"expect": {
+						"node": "#queuePane",
+						"property": "width",
+						"is": 284
+					}
+				},
+				{
+					"expect": {
+						"node": "#label-album",
+						"exists": true
 					}
 				}
 			]

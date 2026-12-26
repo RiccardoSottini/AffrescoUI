@@ -48,8 +48,12 @@ constexpr std::array<Command, 8> screenCommands() {
 		 checkScreen},
 	    {"contributions", "<file> [--json] [--document FILE]",
 		 "List a screen's contribution points, typed exports and installable parts, compactly", listContributions},
-	    {"test", "<scenarios.json>... [--json] [--only NAME] [--goldens DIR] [--update] [--out DIR] [--document FILE]",
-		 "Play a screen's scenarios and report what failed", testScreen},
+	    {"test",
+		 "<scenarios.json>... [--json] [--only NAME] [--goldens DIR] [--update] [--out DIR] [--document FILE] "
+		 "[--locale TAG]",
+		 "Play a screen's scenarios and report what failed (--locale plays them in that language; --json gives each "
+		 "step's time)",
+		 testScreen},
 	    {"policy", "test <policy-file>... [--json]",
 		 "Play policy files' example revisions and report the decisions that aren't the expected ones", policyCommand},
 	    {"render", "<file> -o out.png [--scale 1|1.25|1.5|1.75|2] [--size WIDTHxHEIGHT]",
@@ -127,9 +131,9 @@ constexpr std::array<Command, 3> upkeepCommands() {
 		 "Print where a node is written: for a program the definition that built it, for a JSON document the node; "
 		 "what an agent reads with getSource",
 		 printNodeSource},
-	    {"shapes", "<file | app> [--json]",
+	    {"shapes", "<file | app> [--json] [--time]",
 		 "Print what each collection of a screen holds, as lenses read it: its address, count, kind, roles, group "
-		 "and the data collection its records are in",
+		 "and the data collection its records are in; --time: how long finding them takes",
 		 printShapes},
 	}};
 }

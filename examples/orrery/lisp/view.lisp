@@ -132,7 +132,7 @@
 
 (defcomputed info "What the view's card says of the selected body: name, distance, how much is lit."
   (if computed.sight
-    {:name computed.selectedBody.name
+    {:name (body-name computed.selectedBody)
      :distance (/ computed.range 4.3)
      :lit (if (= computed.sight.parent "")
             1
@@ -227,7 +227,7 @@
 (defcomputed bodyNodes "The bodies as the scene's spheres."
   (map (fn [it]
          {:id (str "" it.id)
-          :name it.name
+          :name (body-name it)
           :translation [it.x 0 it.z]
           :scale [(max it.size (/ (* 3 it.depth) computed.view.f))
                   (max it.size (/ (* 3 it.depth) computed.view.f))
@@ -324,7 +324,7 @@
      :height 18
      :fitText true
      :font small
-     :text ~b.name
+     :text ~(body-name b)
      :textColor ~(if (= b.id state.selected) "@accent" "@skyLabel")
      :visible ~(and state.showLabels (> b.depth 0.3))))
 

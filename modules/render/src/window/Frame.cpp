@@ -241,12 +241,10 @@ void Window::Framing::run(detail::FrameControl control, Window& window) const {
 bool Window::overlaysKey(const KeyEvent& event) { return frameKey(event) || toolboxKey(event) || sketchKey(event); }
 
 bool Window::overlaysButton(const MouseButtonEvent& event) {
-	return frameButton(event) || (!asking_ && (toolboxButton(event) || layerMarksButton(event)));
+	return frameButton(event) || (!asking_ && toolboxButton(event));
 }
 
-bool Window::overOverlays(Vec2 point) const noexcept {
-	return overToolbox(point) || overFrame(point) || overLayerMarks(point);
-}
+bool Window::overOverlays(Vec2 point) const noexcept { return overToolbox(point) || overFrame(point); }
 
 bool Window::frameDragged(Vec2 position) {
 	if(!frame_ || !frame_->dragging) return false;

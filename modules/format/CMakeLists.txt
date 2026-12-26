@@ -121,11 +121,9 @@ target_include_directories(affrescoui_format PRIVATE src/forms)
 # src/styling/: a node's "backdrop" and "elevation", and the momentum of its "drag" (Styling.hpp)
 target_sources(affrescoui_format PRIVATE src/styling/Styling.cpp)
 target_include_directories(affrescoui_format PRIVATE src/styling)
-# src/wires/: what a wire between two parts can do (Wires.hpp): the catalogue, what its revision writes, the wires shown
-target_sources(affrescoui_format PRIVATE src/wires/Wires.cpp src/wires/WireRevision.cpp src/wires/WireLinks.cpp)
-# src/sculpt/: the edits a person's Sculpt, Wire and Style gestures make, in a JSON document or a program
+# src/sculpt/: the edits a person's Sculpt and Style gestures make, in a JSON document or a program
 target_sources(affrescoui_format PRIVATE src/sculpt/SculptEdits.cpp src/sculpt/SculptStyle.cpp
-                                           src/sculpt/SculptProgram.cpp)
+                                           src/sculpt/SculptProgram.cpp src/sculpt/SculptRows.cpp)
 target_include_directories(affrescoui_format PRIVATE src/sculpt)
 # src/lenses/: the lens layer: collections shown through a lens, the person's own view (LensLayer.hpp)
 target_sources(affrescoui_format PRIVATE
@@ -222,7 +220,7 @@ target_include_directories(affrescoui_format PRIVATE src/assistant)
 target_sources(affrescoui_format PRIVATE src/pick/Picks.cpp src/pick/PickSteps.cpp src/pick/NodeSource.cpp)
 target_include_directories(affrescoui_format PRIVATE src/pick)
 # src/draw/: the person drawing on the app ("pick": "sketch"): what the marks mean in the tree, and the record
-target_sources(affrescoui_format PRIVATE src/draw/Places.cpp src/draw/Sketches.cpp)
+target_sources(affrescoui_format PRIVATE src/draw/Places.cpp src/draw/SketchPreviews.cpp src/draw/Sketches.cpp)
 target_include_directories(affrescoui_format PRIVATE src/draw)
 # src/commands/: the app's commands as tools for peers
 target_sources(affrescoui_format PRIVATE
@@ -322,7 +320,7 @@ target_sources(affrescoui_format PRIVATE src/packages/Package.cpp src/packages/P
 	src/packages/PackageInstall.cpp)
 # composition: features merged into a screen and proven, contribution points, contributions (RFC 0001), versions
 target_sources(affrescoui_format PRIVATE src/composition/Composition.cpp src/composition/CompositionValues.cpp
-	src/composition/ComposedVersions.cpp src/composition/RuntimeLayers.cpp
+	src/composition/ComposedVersions.cpp
 	src/composition/CompositionProof.cpp src/composition/ContributionPoints.cpp src/composition/Contributions.cpp)
 # adapters: other UI formats (A2UI, Adaptive Cards) read into screens, and a feature's needs bound to an app
 target_sources(affrescoui_format PRIVATE src/adapters/Layout.cpp src/adapters/A2ui.cpp src/adapters/A2uiComponents.cpp

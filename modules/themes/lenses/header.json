@@ -1,0 +1,76 @@
+{
+	"note": "lensHeader: the strip above every lens's items. A text field filters them: only the items with a field whose text holds it, ignoring case, are shown (each lens filters its items in its `let`, and says here how many it shows of how many). With `sortable`, a chip sorts them by one of `fields`, a click moving to the next one (then back to the order they come in), and an arrow turns the order rising or falling; a table sorts by its headers instead. Both are kept in the lens's own view state, state[name].filter and state[name].sort, as a table's header sort is. The lens contract is in the module's README (Lenses).",
+	"components": {
+		"lensHeader": {
+			"params": {
+				"name": "lens", "fields": [], "sortable": true, "count": 0, "matched": 0,
+				"labels": {
+					"en": {
+						"filter": "Filter", "sort": "Sort", "none": "as listed", "rising": "Rising",
+						"falling": "Falling", "of": "of {count}"
+					},
+					"es": {
+						"filter": "Filtrar", "sort": "Orden", "none": "como vienen", "rising": "Ascendente",
+						"falling": "Descendente", "of": "de {count}"
+					},
+					"fr": {
+						"filter": "Filtrer", "sort": "Tri", "none": "dans l’ordre", "rising": "Croissant",
+						"falling": "Décroissant", "of": "sur {count}"
+					}
+				},
+				"color": "@kit.bar", "fieldColor": "@kit.surface", "textColor": "@kit.text", "dimColor": "@kit.dim",
+				"borderColor": "@kit.border", "accentColor": "@kit.accent"
+			},
+			"node": {
+				"let": {
+					"base": "{{'state.' + name}}", "words": "{{labels[split(locale ?? 'en', '-')[0]] ?? labels.en}}",
+					"view": "{{state[name] ?? {} }}",
+					"sortBy": "{{contains(fields, view.sort.column) ? view.sort.column : null}}",
+					"down": "{{view.sort.descending == true}}",
+					"at": "{{sortBy == null ? -1 : indexOf(fields, sortBy)}}",
+					"next": "{{at + 1 < length(fields) ? fields[at + 1] : null}}",
+					"named": "{{sortBy == null ? words.none : slice(sortBy, 0, 2) == '__' ? slice(sortBy, 2) : sortBy}}"
+				},
+				"type": "row", "height": 36, "padding": [0, 12], "gap": 8, "alignItems": "center",
+				"color": "{{color}}", "role": "toolbar", "label": "{{words.filter}}",
+				"children": [
+					{
+						"type": "textarea", "width": 200, "shrink": 1, "minWidth": 48, "height": 24, "padding": 6,
+						"radius": 6, "color": "{{fieldColor}}", "borderWidth": 1, "borderColor": "{{borderColor}}",
+						"focused": {"borderColor": "{{accentColor}}"}, "textColor": "{{textColor}}",
+						"placeholder": "{{words.filter}}", "placeholderColor": "{{dimColor}}",
+						"label": "{{words.filter}}", "bind": "{{base + '.filter'}}"
+					},
+					{
+						"when": "{{matched < count}}", "type": "label", "fitText": true, "height": 20,
+						"textColor": "{{dimColor}}",
+						"text": "{{formatNumber(matched) + ' ' + join(split(words.of, '{count}'), formatNumber(count))}}"
+					},
+					{"type": "row", "grow": 1, "height": 1},
+					{
+						"when": "{{sortable && length(fields) > 0}}", "type": "row", "height": 24,
+						"fitContent": "width", "padding": [0, 10], "alignItems": "center", "radius": 12,
+						"color": "{{fieldColor}}", "borderWidth": 1, "borderColor": "{{borderColor}}",
+						"hover": {"borderColor": "{{accentColor}}"}, "role": "button", "focusable": true,
+						"cursor": "hand", "label": "{{words.sort + ': ' + named}}",
+						"onClick": [{"set": "{{base + '.sort'}}", "to": "{{ {column: next, descending: down} }}"}],
+						"children": [
+							{
+								"type": "label", "fitText": true, "textColor": "{{textColor}}",
+								"text": "{{words.sort + ': ' + named}}"
+							}
+						]
+					},
+					{
+						"when": "{{sortable && sortBy != null}}", "type": "label", "width": 28, "height": 24,
+						"align": "center", "radius": 12, "color": "{{fieldColor}}", "borderWidth": 1,
+						"borderColor": "{{borderColor}}", "hover": {"borderColor": "{{accentColor}}"},
+						"role": "button", "focusable": true, "cursor": "hand", "textColor": "{{textColor}}",
+						"label": "{{down ? words.falling : words.rising}}", "text": "{{down ? '↓' : '↑'}}",
+						"onClick": [{"set": "{{base + '.sort'}}", "to": "{{ {column: sortBy, descending: !down} }}"}]
+					}
+				]
+			}
+		}
+	}
+}

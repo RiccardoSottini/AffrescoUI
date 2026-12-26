@@ -93,6 +93,16 @@ void addArrow(VectorPath& path, Vec2 from, Vec2 to) {
 	path.lineTo({to.x - back - acrossX, to.y - down - acrossY});
 }
 
+/// Adds a tick: from its bounds' side away from its top, down at 45° to its corner, then straight to its top.
+/// @param path The path.
+/// @param tick The tick (Mark::from its corner, Mark::to its top).
+void addTick(VectorPath& path, const Mark& tick) {
+	const float start = tick.to.x >= tick.from.x ? tick.bounds.left : tick.bounds.right;
+	path.moveTo({start, std::max(tick.bounds.top, tick.from.y - std::abs(tick.from.x - start))});
+	path.lineTo(tick.from);
+	path.lineTo(tick.to);
+}
+
 } // namespace
 
 VectorPath tidy(const Mark& mark) {
@@ -117,6 +127,9 @@ VectorPath tidy(const Mark& mark) {
 	case MarkShape::Line:
 		path.moveTo(mark.from);
 		path.lineTo(mark.to);
+		break;
+	case MarkShape::Tick:
+		addTick(path, mark);
 		break;
 	case MarkShape::Ink:
 	case MarkShape::Place:

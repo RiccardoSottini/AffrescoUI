@@ -1,8 +1,8 @@
 /// @file
 /// recognise(): what strokes say, on the device, by rules rather than templates (four shapes need none, and rules
 /// can be tested exactly). Each stroke is simplified and measured (Measures.hpp), read alone, then grouped with the
-/// strokes after it: two crossing strokes are a cross, a line with a head drawn after it is an arrow, and small
-/// marks written together with ink, or three of them, are ink.
+/// strokes after it: a stroke that goes down, then up for longer, is a tick; two crossing strokes are a cross, a line
+/// with a head drawn after it is an arrow, and small marks written together with ink, or three of them, are ink.
 ///
 /// Every threshold is a share of the stroke's own size, so a mark reads the same at any scale, with an absolute floor
 /// where a share would fall below the pointer's precision.
@@ -82,15 +82,29 @@ constexpr double inkStroke = 40.0;
 constexpr double inkSizes = 3.0;
 /// This many marks written together are writing (ink), whatever each says alone.
 constexpr std::size_t inkRun = 3;
+/// Each leg of a tick is at least this straight.
+constexpr double tickStraightness = 0.9;
+/// A tick's second leg is at least this many times its first,
+constexpr double tickLongest = 1.3;
+/// and at most this many.
+constexpr double tickShortest = 5.0;
+/// A tick's first leg goes down: its direction at least this far down (y down, 1 straight down),
+constexpr double tickDown = 0.3;
+/// and its second up, at least this far.
+constexpr double tickUp = 0.5;
+/// A tick's legs go the same way across, or one nearly straight down: their across parts' product at least minus this.
+constexpr double tickAcross = 0.04;
+/// A tick's first leg is at least this share of its size long.
+constexpr double tickFirst = 0.12;
 
 /// One stroke, read alone.
 struct Reading {
-	MarkShape shape = MarkShape::Ink; ///< What it says alone: Box, Ellipse, Arrow, Line or Ink.
+	MarkShape shape = MarkShape::Ink; ///< What it says alone: Box, Ellipse, Arrow, Line, Tick or Ink.
 	bool empty = true;                ///< Without a finite point: in no mark.
 	Rect whole{};                     ///< Its points' box.
 	Rect bounds{};                    ///< Its mark's box: a region's loop, without a tail; else whole.
-	Vec2 from{};                      ///< A line's or an arrow's start; else the centre of bounds.
-	Vec2 to{};                        ///< A line's end or an arrow's tip; else the centre of bounds.
+	Vec2 from{};                      ///< A line's or an arrow's start, a tick's corner; else the centre of bounds.
+	Vec2 to{};                        ///< A line's end, an arrow's tip, a tick's top; else the centre of bounds.
 	double size = 0.0;                ///< The diagonal of whole.
 	double straightness = 0.0;        ///< How far apart its ends are, as a share of its length (1: straight).
 	std::vector<Vec2> points{};       ///< Its finite points, simplified.
@@ -231,7 +245,44 @@ bool readArrow(Reading& reading) {
 	return true;
 }
 
-/// Reads one stroke alone: measured, then a region, an arrow, a line or ink.
+/// How straight a part of a stroke is: how far apart its ends are, as a share of its length.
+/// @param points The part.
+/// @return The share; 0 for a part of no length.
+double straightnessOf(std::span<const Vec2> points) noexcept {
+	const double length = sketch::pathLength(points);
+	return length > 0.0 ? sketch::distance(points.front(), points.back()) / length : 0.0;
+}
+
+/// Reads a stroke as a tick: two straight legs meeting at its farthest point from the line between its ends, the
+/// first going down, the second up and longer, both the same way across.
+/// @param reading The stroke, measured; its shape and ends (the corner, the top) are set when it is one.
+/// @return Whether it is a tick.
+bool readTick(Reading& reading) {
+	const std::vector<Vec2>& points = reading.points;
+	if(points.size() < 3) return false;
+	std::size_t corner = 1;
+	for(std::size_t i = 1; i + 1 < points.size(); ++i)
+		if(sketch::distanceToSegment(points[i], points.front(), points.back()) >
+		   sketch::distanceToSegment(points[corner], points.front(), points.back()))
+			corner = i;
+	const std::span<const Vec2> all(points);
+	const std::span<const Vec2> first = all.first(corner + 1), second = all.subspan(corner);
+	const double down = sketch::distance(points.front(), points[corner]);
+	const double up = sketch::distance(points[corner], points.back());
+	if(straightnessOf(first) < tickStraightness || straightnessOf(second) < tickStraightness) return false;
+	if(down < std::max(minimumMarkSize / 2.0, tickFirst * reading.size) || up < tickLongest * down ||
+	   up > tickShortest * down)
+		return false;
+	const Direction downward = sketch::directionOf(points.front(), points[corner]);
+	const Direction upward = sketch::directionOf(points[corner], points.back());
+	if(downward.y < tickDown || upward.y > -tickUp || downward.x * upward.x < -tickAcross) return false;
+	reading.shape = MarkShape::Tick;
+	reading.from = points[corner];
+	reading.to = points.back();
+	return true;
+}
+
+/// Reads one stroke alone: measured, then a region, an arrow, a line, a tick or ink.
 /// @param stroke The stroke.
 /// @return What it says.
 Reading readStroke(const Stroke& stroke) {
@@ -251,7 +302,9 @@ Reading readStroke(const Stroke& stroke) {
 		reading.shape = MarkShape::Line;
 		reading.from = reading.points.front();
 		reading.to = reading.points.back();
+		return reading;
 	}
+	readTick(reading);
 	return reading;
 }
 

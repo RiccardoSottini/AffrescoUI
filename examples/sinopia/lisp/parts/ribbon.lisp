@@ -55,7 +55,7 @@
      :cursor hand
      :hover {:borderColor @rbFieldHover}
      :alignItems center
-     (label :grow 1 :height 20 :padding 7 :textColor @rbInk :runs [{:text ~text :size 12}])
+     (label :grow 1 :height 20 :padding 7 :align "start center" :textColor @rbInk :runs [{:text ~text :size 12}])
      (label :width 16 :height 20 :align center :textColor @rbInk :runs [{:icon chevron-down :size 11}])))
 
 (defcomponent rbGroup

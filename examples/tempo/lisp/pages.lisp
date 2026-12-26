@@ -6,7 +6,7 @@
 ;;; What the pages show
 
 (defcomputed contentWidth "How wide the page is: the window but the sidebar, and the queue while it is open."
-  (if state.queueOpen (clamp state.sizes.0 480 (- window.width 492)) (- window.width 248)))
+  (if state.queueOpen (clamp state.sizes.0 (min 480 (- window.width 492)) (- window.width 492)) (- window.width 248)))
 
 (defcomputed browseItems "The albums or the artists, as tiles: a name, a kind, a count of songs and a colour."
   (if (= state.page :artists)

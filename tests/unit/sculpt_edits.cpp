@@ -1,23 +1,20 @@
 /// @file
-/// Sculpt, Wire and Style's gestures as revisions (Screen::sculpt()): a part moved among its siblings, parts tucked
-/// and brought back, a text wired to a list's filter, parts made translucent, raised or given momentum, each one
-/// revision by the person, in a JSON document as compact operations and in a program as its definitions' text; a
-/// part neither writes literally is a request for the assistant; and undo gives the document back byte for byte. Over
-/// test screens in both notations and over Flow.
+/// Sculpt and Style's gestures as revisions (Screen::sculpt()): a part moved among its siblings, parts tucked and
+/// brought back, parts made translucent, raised or given momentum, each one revision by the person, in a JSON document
+/// as compact operations and in a program as its definitions' text; a part neither writes literally is a request for
+/// the assistant; and undo gives the document back byte for byte. Over test screens in both notations and over Flow.
 
 #include <affresco/affresco.hpp>
 #include <affresco/lisp/Document.hpp>
 
-#include "Headless.hpp"
 #include "Picks.hpp"
 #include "SculptEdits.hpp"
 #include "SculptStyle.hpp"
 
 #include <doctest/doctest.h>
 
-#include <algorithm>
+#include <array>
 #include <filesystem>
-#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -115,46 +112,14 @@ json nodeOf(affresco::Screen& screen, std::string_view id) {
 	return document.at(json::json_pointer(pointer.value_or(std::string())));
 }
 
-/// Where the test screen's repeat of cards is written, as the host's Wire names a collection (Runtime::wireAt()).
-constexpr std::string_view cardsRepeat = "/root/children/3/children/0";
-
-/// The node a wire to the cards filters: the repeat's own in JSON; in the program, which makes the repeat by a
-/// call, the column it is the only child of.
-/// @param screen The screen.
-/// @param lisp Whether it is the program.
-/// @return The node.
-json filteredNode(affresco::Screen& screen, bool lisp) { return nodeOf(screen, lisp ? "cards" : "card"); }
-
-/// An address as a wire's message quotes it: cut at 64 bytes, then "...".
-/// @param address The address.
-/// @return It, quoted.
-std::string quoted(const std::string& address) {
-	return address.size() <= 64 ? address : address.substr(0, 64) + "...";
-}
-
-/// A screen built in a headless window, as the host shows it: its collections, which a wire is checked against,
-/// are there.
-struct Shown {
-	affresco::detail::ManualClock clock{};    ///< The window's clock.
-	std::unique_ptr<affresco::Window> window; ///< The window.
-	affresco::Screen screen;                  ///< The screen, built in it.
-
-	/// Builds the screen in a new window, and draws once.
-	/// @param made The screen.
-	explicit Shown(affresco::Screen made)
-	    : window(affresco::detail::createHeadlessWindow(400, 300, clock)), screen(std::move(made)) {
-		screen.build(*window);
-		window->render();
-	}
-};
-
 /// The ids of a node's children in the document as built.
 /// @param screen The screen.
 /// @param id The node's id.
 /// @return The ids, in order ("" for one without).
 std::vector<std::string> childIds(affresco::Screen& screen, std::string_view id) {
 	std::vector<std::string> ids;
-	const json node = nodeOf(screen, id); // held: a loop over a temporary's member would read freed memory
+	const json node = nodeOf(screen, id);      // held: a loop over a temporary's member would read freed memory
+	if(!node.contains("children")) return ids; // a program writes none for a node left empty
 	for(const json& child : node.at("children")) ids.push_back(child.value("id", std::string()));
 	return ids;
 }
@@ -284,47 +249,6 @@ TEST_CASE("sculpt edits: tuck and untuck set and remove the key, in either notat
 	}
 }
 
-TEST_CASE("sculpt edits: a wire binds the text to a new state value when it writes none, and filters the list") {
-	for(const bool lisp : {false, true}) {
-		INFO((lisp ? "lisp" : "json"));
-		Shown shown(cardsScreen(lisp));
-		affresco::Screen& screen = shown.screen;
-		const Gesture wire{.kind = GestureKind::Wire,
-		                   .wire = {.from = "#search", .to = std::string(cardsRepeat), .behaviour = "filter"}};
-		landsAndUndoes(screen, wire, "Sculpt: wired #search to " + std::string(cardsRepeat) + " (filter)", [&] {
-			CHECK(nodeOf(screen, "search")["bind"] == "state.search2"); // "search" is taken
-			CHECK(filteredNode(screen, lisp)["filter"] == "{{state.search2}}");
-			CHECK(screen.versions().state().value("search2", json()) == "");
-		});
-		REQUIRE(screen.sculpt(wire).outcome == SculptOutcome::Landed);
-		refused(screen, wire); // wired so already
-		Gesture sort = wire;
-		sort.wire.behaviour = "sort";
-		refused(screen, sort);
-		refused(screen, {.kind = GestureKind::Wire, .wire = {.from = "#cards", .to = "#cards", .behaviour = "filter"}});
-		refused(screen, {.kind = GestureKind::Wire,
-		                 .wire = {.from = "#a",
-		                          .to = std::string(cardsRepeat),
-		                          .behaviour = "filter"}}); // a label isn't a text input
-		refused(screen,
-		        {.kind = GestureKind::Wire, .wire = {.from = "#search", .to = "#buttons", .behaviour = "filter"}});
-	}
-}
-
-TEST_CASE("sculpt edits: a wire from a text that writes a value filters by it, and adds nothing else") {
-	std::string text(cardsJson);
-	text.replace(text.find(R"("type": "textarea")"), 18, R"("type": "textarea", "bind": "state.search")");
-	Shown shown(affresco::Screen::fromString(text));
-	affresco::Screen& screen = shown.screen;
-	landsAndUndoes(
-	    screen,
-	    {.kind = GestureKind::Wire, .wire = {.from = "#search", .to = std::string(cardsRepeat), .behaviour = "filter"}},
-	    "Sculpt: wired #search to " + std::string(cardsRepeat) + " (filter)", [&] {
-		    CHECK(nodeOf(screen, "card")["filter"] == "{{state.search}}");
-		    CHECK_FALSE(screen.versions().state().contains("search2"));
-	    });
-}
-
 TEST_CASE("sculpt edits: a part not written literally is a request for the assistant, with its pick") {
 	for(const bool lisp : {false, true}) {
 		INFO((lisp ? "lisp" : "json"));
@@ -335,14 +259,40 @@ TEST_CASE("sculpt edits: a part not written literally is a request for the assis
 		asked(screen, {.kind = GestureKind::Move, .addresses = {"#made-at-run-time"}, .toIndex = 0},
 		      {"#made-at-run-time"});
 	}
-	// In the program, a view's call makes the tools' middle button: its siblings can't be moved around it as written.
-	affresco::Screen program = cardsScreen(true);
-	const std::string request =
-	    asked(program, {.kind = GestureKind::Move, .addresses = {"#last"}, .toIndex = 0}, {"#last"});
-	CHECK(request.find("siblings") != std::string::npos);
-	affresco::Screen document = cardsScreen(false);
-	CHECK(document.sculpt({.kind = GestureKind::Move, .addresses = {"#last"}, .toIndex = 0}).outcome ==
-	      SculptOutcome::Landed);
+	// In the program, a view's call makes the tools' middle button: the last one's form is cut and written again
+	// before the others, and the program read back builds the tools so moved
+	for(const bool lisp : {false, true}) {
+		INFO((lisp ? "lisp" : "json"));
+		affresco::Screen screen = cardsScreen(lisp);
+		CHECK(screen.sculpt({.kind = GestureKind::Move, .addresses = {"#last"}, .toIndex = 0}).outcome ==
+		      SculptOutcome::Landed);
+	}
+}
+
+TEST_CASE("sculpt edits: reverting a move of parts without ids gives the document back, with no id made up") {
+	// A row whose children have no id but one: a revert puts each back in its slot as it was, so neither gets an id
+	// made for it nor the id of the node whose slot it takes back
+	affresco::Screen screen = affresco::Screen::fromString(R"({
+		"format": "affrescoui-screen", "version": 2,
+		"root": { "id": "root", "type": "column", "children": [
+			{ "id": "menu", "type": "row", "height": 24, "children": [
+				{ "type": "label", "text": "Bell" },
+				{ "id": "line", "type": "label", "text": "Line", "width": 1 },
+				{ "type": "label", "text": "Account" }
+			] }
+		] }
+	})");
+	const std::string before = screen.versions().sourceDocument().dump();
+	for(const std::size_t to : {std::size_t{2}, std::size_t{1}}) {
+		INFO(to);
+		const SculptResult moved =
+		    screen.sculpt({.kind = GestureKind::Move, .addresses = {"/root/children/0/children/0"}, .toIndex = to});
+		REQUIRE(moved.outcome == SculptOutcome::Landed);
+		std::string error;
+		REQUIRE(screen.revert(moved.revision, &error));
+		CHECK(error.empty());
+		CHECK(screen.versions().sourceDocument().dump() == before);
+	}
 }
 
 TEST_CASE("sculpt edits: what isn't a gesture on a part is refused, and changes nothing") {
@@ -390,25 +340,6 @@ TEST_CASE("sculpt edits: in the Plan mode a gesture waits as a proposal, and mai
 	CHECK(screen.versions().sourceDocument().dump() == before);
 }
 
-TEST_CASE("sculpt edits: a wire writes what the format describes, its new state named apart from the live state") {
-	for(const bool lisp : {false, true}) {
-		INFO((lisp ? "lisp" : "json"));
-		Shown shown(cardsScreen(lisp));
-		affresco::Screen& screen = shown.screen;
-		std::string error;
-		REQUIRE_MESSAGE(screen.applyRevision(R"({"message": "a live value", "set": {"/state/search2": "x"}})", &error),
-		                error);
-		landsAndUndoes(screen,
-		               {.kind = GestureKind::Wire,
-		                .wire = {.from = "#search", .to = std::string(cardsRepeat), .behaviour = "filter"}},
-		               "Sculpt: wired #search to " + std::string(cardsRepeat) + " (filter)", [&] {
-			               CHECK(nodeOf(screen, "search")["bind"] == "state.search3"); // search2 is live
-			               CHECK(filteredNode(screen, lisp)["filter"] == "{{state.search3}}");
-			               CHECK(screen.versions().state().value("search2", json()) == "x");
-		               });
-	}
-}
-
 TEST_CASE("sculpt edits: Flow, in both notations: move and tuck a detail action, and undo") {
 	for(const std::string notation : {"json", "lisp"}) {
 		INFO(notation);
@@ -416,57 +347,10 @@ TEST_CASE("sculpt edits: Flow, in both notations: move and tuck a detail action,
 		landsAndUndoes(screen, {.kind = GestureKind::Tuck, .addresses = {"#detailEdit", "#detailNotesEdit"}},
 		               "Sculpt: tucked detailEdit, detailNotesEdit",
 		               [&] { CHECK(nodeOf(screen, "detailEdit")["tucked"] == true); });
+		// In the program, views' calls make some of its siblings: its form is cut and written again among theirs
 		const Gesture move{.kind = GestureKind::Move, .addresses = {"#detailMore"}, .toIndex = 0};
-		if(notation == "json") {
-			landsAndUndoes(screen, move, "Sculpt: moved detailMore to place 1 of its row",
-			               [&] { CHECK(childIds(screen, "detailActions").front() == "detailMore"); });
-		} else {
-			asked(screen, move, {"#detailMore"}); // views' calls make some of its siblings
-		}
-	}
-}
-
-TEST_CASE(
-    "sculpt edits: Flow, as the host does: a wire drawn from the search to a card filters the cards, and undoes") {
-	for(const std::string notation : {"json", "lisp"}) {
-		INFO(notation);
-		const affresco::detail::ManualClock clock;
-		const std::unique_ptr<affresco::Window> window = affresco::detail::createHeadlessWindow(1200, 800, clock);
-		affresco::Screen screen = flowScreen(notation);
-		screen.build(*window);
-		window->render();
-		screen.runAction("focusSearch", window->root()); // as its button does: the search shows
-		window->render();
-		const affresco::Panel* search = screen.find("search");
-		const affresco::Panel* cards = screen.find("cards");
-		REQUIRE(search);
-		REQUIRE(cards);
-		REQUIRE_FALSE(cards->children().empty());
-		const std::optional<affresco::format::WireAt> wire = screen.wireAt(*search, *cards->children().front());
-		REQUIRE(wire.has_value());
-		const affresco::format::WireAt& ends = wire.value();
-		INFO(std::string("from " + ends.from + " to " + ends.to));
-		REQUIRE(std::ranges::any_of(ends.offers, [](const auto& offer) { return offer.behaviour == "filter"; }));
-		const Gesture gesture{.kind = GestureKind::Wire,
-		                      .wire = {.from = ends.from, .to = ends.to, .behaviour = "filter"}};
-		if(notation == "lisp") {
-			// Flow's program makes the cards in one view shared by the board and the compact form (column-body): a
-			// filter written there would filter both, more than the gesture shows, so it is asked about, not dropped
-			const SculptResult asked = screen.sculpt(gesture);
-			CHECK(asked.outcome == SculptOutcome::Ask);
-			CHECK(asked.request.find("builds something else") != std::string::npos);
-			continue;
-		}
-		// The search writes state.query already: only a filter is set, on the cards' repeat (the host may name the
-		// columns' one, the cards grouped by column), or in the program on the stack the repeat's call is the only
-		// child of
-		landsAndUndoes(screen, gesture, "Sculpt: wired " + quoted(ends.from) + " to " + quoted(ends.to) + " (filter)",
-		               [&] {
-			               const json filtered = nodeOf(screen, "cards");
-			               const json& repeat = filtered["children"][0];
-			               CHECK((notation == "json" ? repeat : filtered)["filter"] == "{{state.query}}");
-			               CHECK_FALSE(screen.versions().state().contains("search2"));
-		               });
+		landsAndUndoes(screen, move, "Sculpt: moved detailMore to place 1 of its row",
+		               [&] { CHECK(childIds(screen, "detailActions").front() == "detailMore"); });
 	}
 }
 
@@ -541,6 +425,267 @@ TEST_CASE("sculpt edits: in the Plan mode, a gesture's preview and merge keep an
 	REQUIRE_FALSE(refused.has_value());
 	CHECK(nodeOf(screen, "a")["tucked"] == true);
 	CHECK(mainAuthor(screen) == "agent/x");
+}
+
+namespace {
+
+/// The layout test screen in JSON: a toolbar, a sidebar of a fixed width beside a part that grows, a board that
+/// places its parts by offsets (one by x and y, one by its right and bottom anchors), a half-width part, and a button
+/// whose click scrolls to the sidebar's second part.
+constexpr std::string_view layoutJson = R"({
+	"format": "affrescoui-screen", "version": 2,
+	"root": { "id": "root", "type": "column", "children": [
+		{ "id": "toolbar", "type": "row", "height": 30, "children": [
+			{ "id": "open", "type": "label", "text": "Open" }
+		] },
+		{ "id": "body", "type": "row", "height": 100, "children": [
+			{ "id": "sidebar", "type": "column", "width": 200, "children": [
+				{ "id": "save", "type": "label", "text": "Save", "height": 20 },
+				{ "id": "keep", "type": "label", "text": "Keep", "height": 20 }
+			] },
+			{ "id": "main", "type": "column", "grow": 1 }
+		] },
+		{ "id": "board", "type": "panel", "height": 200, "children": [
+			{ "id": "note", "type": "label", "text": "Note", "x": 10, "y": 20, "width": 40, "height": 20 },
+			{ "id": "pin", "type": "label", "text": "Pin", "anchors": { "right": 10, "bottom": 10 }, "width": 20, "height": 20 }
+		] },
+		{ "id": "half", "type": "label", "text": "Half", "width": "50%", "height": 20 },
+		{ "id": "go", "type": "label", "text": "Go", "height": 20, "onClick": [ { "scrollTo": "#keep" } ] }
+	] }
+})";
+
+/// The same screen as a program.
+constexpr std::string_view layoutLisp = R"((ns layout.index)
+
+(defscreen main "A toolbar, a sidebar beside a growing part, a board of placed parts, a half and a button."
+  (column#root
+    (row#toolbar :height 30
+      (label#open :text "Open"))
+    (row#body :height 100
+      (column#sidebar :width 200
+        (label#save :text "Save" :height 20)
+        (label#keep :text "Keep" :height 20))
+      (column#main :grow 1))
+    (panel#board :height 200
+      (label#note :text "Note" :x 10 :y 20 :width 40 :height 20)
+      (label#pin :text "Pin" :anchors {:right 10 :bottom 10} :width 20 :height 20))
+    (label#half :text "Half" :width "50%" :height 20)
+    (label#go :text "Go" :height 20 :onClick [{:scrollTo "#keep"}])))
+)";
+
+/// The layout test screen in a notation.
+/// @param lisp Whether the program's.
+/// @return The screen, not built.
+affresco::Screen layoutScreen(bool lisp) {
+	if(!lisp) return affresco::Screen::fromString(layoutJson);
+	return affresco::Screen::fromString(affresco::lisp::jsonText(layoutLisp, "index.screen.lisp"));
+}
+
+/// The documents a planner reads, of a screen.
+/// @param screen The screen.
+/// @return Them, as built and as versioned.
+affresco::format::SculptDocuments documentsOf(affresco::Screen& screen) {
+	return {.built = &screen.versions().document(), .source = &screen.versions().sourceDocument()};
+}
+
+/// A gesture with a box.
+/// @param kind Place or Resize.
+/// @param address The part.
+/// @param box Its box in its parent.
+/// @return The gesture.
+Gesture boxed(GestureKind kind, std::string address, affresco::GestureBox box) {
+	return {.kind = kind, .addresses = {std::move(address)}, .box = box};
+}
+
+} // namespace
+
+TEST_CASE("sculpt edits: a part moves into another row or column, in either notation, keeping its id") {
+	for(const bool lisp : {false, true}) {
+		INFO((lisp ? "lisp" : "json"));
+		affresco::Screen screen = layoutScreen(lisp);
+		landsAndUndoes(screen, {.kind = GestureKind::Move, .addresses = {"#save"}, .toIndex = 1, .into = "#toolbar"},
+		               "Sculpt: moved save into the toolbar, place 2", [&] {
+			               CHECK(childIds(screen, "toolbar") == std::vector<std::string>{"open", "save"});
+			               CHECK(childIds(screen, "sidebar") == std::vector<std::string>{"keep"});
+		               });
+		landsAndUndoes(screen, {.kind = GestureKind::Move, .addresses = {"#open"}, .toIndex = 0, .into = "#main"},
+		               "Sculpt: moved open into the main, place 1", [&] {
+			               CHECK(childIds(screen, "main") == std::vector<std::string>{"open"});
+			               CHECK(childIds(screen, "toolbar").empty());
+		               });
+		refused(screen, {.kind = GestureKind::Move, .addresses = {"#body"}, .toIndex = 0, .into = "#sidebar"});
+		refused(screen, {.kind = GestureKind::Move, .addresses = {"#save"}, .toIndex = 0, .into = "#half"});
+		refused(screen, {.kind = GestureKind::Move, .addresses = {"#save"}, .toIndex = 5, .into = "#toolbar"});
+		refused(screen, {.kind = GestureKind::Move, .addresses = {"#save"}, .toIndex = 0, .into = "#nowhere"});
+	}
+	affresco::Screen document = layoutScreen(false);
+	const affresco::format::SculptPlan plan = affresco::format::planMove(documentsOf(document), "#save", 1, "#toolbar");
+	REQUIRE(plan.step == affresco::format::SculptStep::Edit);
+	CHECK(plan.patch == json::parse(R"([{"op": "move", "from": "/root/children/1/children/0/children/0",
+		"path": "/root/children/0/children/1"}])"));
+	affresco::Screen program = layoutScreen(true);
+	const affresco::format::SculptPlan edit = affresco::format::planMove(documentsOf(program), "#save", 1, "#toolbar");
+	REQUIRE(edit.step == affresco::format::SculptStep::Edit);
+	REQUIRE(edit.patch.size() == 1);
+	CHECK(edit.patch[0]["path"] == "/program/index.screen.lisp/main");
+	const std::string text = edit.patch[0]["value"].get<std::string>();
+	CHECK(text.find("(label#open :text \"Open\")\n      (label#save :text \"Save\" :height 20))") != std::string::npos);
+}
+
+TEST_CASE("sculpt edits: a removal is a remove, or the form deleted, and undo gives the part back") {
+	for(const bool lisp : {false, true}) {
+		INFO((lisp ? "lisp" : "json"));
+		affresco::Screen screen = layoutScreen(lisp);
+		landsAndUndoes(screen, {.kind = GestureKind::Remove, .addresses = {"#save"}}, "Sculpt: removed save",
+		               [&] { CHECK(childIds(screen, "sidebar") == std::vector<std::string>{"keep"}); });
+		landsAndUndoes(screen, {.kind = GestureKind::Remove, .addresses = {"#half", "#open"}},
+		               "Sculpt: removed open, half", [&] { CHECK(childIds(screen, "toolbar").empty()); });
+		refused(screen, {.kind = GestureKind::Remove, .addresses = {"#root"}});    // the app itself
+		refused(screen, {.kind = GestureKind::Remove, .addresses = {"#keep"}});    // the button scrolls to it
+		refused(screen, {.kind = GestureKind::Remove, .addresses = {"#sidebar"}}); // which holds it
+		refused(screen, {.kind = GestureKind::Remove});
+		landsAndUndoes(screen, {.kind = GestureKind::Remove, .addresses = {"#go", "#keep"}}, "Sculpt: removed keep, go",
+		               [&] { CHECK(childIds(screen, "sidebar") == std::vector<std::string>{"save"}); });
+	}
+	affresco::Screen document = layoutScreen(false);
+	const std::array<std::string, 1> keep{"#keep"};
+	const affresco::format::SculptPlan refusal = affresco::format::planRemove(documentsOf(document), keep);
+	CHECK(refusal.text.starts_with("keep is still named at /root/children/4/onClick"));
+	json denied = json::parse(layoutJson);
+	denied["permissions"] = {{"allow", {"studio"}}, {"deny", {"user(#toolbar)"}}};
+	affresco::Screen ruled = affresco::Screen::fromString(denied.dump());
+	const SculptResult result = ruled.sculpt({.kind = GestureKind::Remove, .addresses = {"#open"}});
+	CHECK(result.outcome == SculptOutcome::Refused);
+	CHECK(result.reason.find("permission denied") != std::string::npos);
+}
+
+namespace {
+
+/// A program whose views are used in two forms: a header with a logo, and a narrow form whose header has none.
+constexpr std::string_view formsLisp = R"((ns forms.index)
+
+(defview header-with "The header, with `extra` before its title." [extra]
+  `(row#header :height 40
+     ~@extra
+     (label#title :text "Title")
+     ~(subtitle)
+     (label#count :text "3")))
+
+(defview subtitle "The subtitle: all this view makes." []
+  `(label#subtitle :text "Sub"))
+
+(defview logo "The logo." []
+  `(label#logo :text "Logo"))
+
+(defview foot "The foot, in both forms." []
+  `(label#foot :text "Foot"))
+
+(defscreen main "A header with a logo, and the foot."
+  (column#root
+    ~(header-with [(logo)])
+    ~(foot)))
+
+(defform narrow "The narrow window: no logo." :when (<= window.width 300)
+  (column#root
+    ~(header-with [])
+    ~(foot)))
+)";
+
+/// The ids of the narrow form's header's children, as built.
+/// @param screen The screen of formsLisp.
+/// @return The ids.
+std::vector<std::string> narrowHeader(affresco::Screen& screen) {
+	std::vector<std::string> ids;
+	const json header = screen.versions().document().at(json::json_pointer("/forms/narrow/node/children/0"));
+	for(const json& child : header.at("children")) ids.push_back(child.value("id", std::string()));
+	return ids;
+}
+
+} // namespace
+
+TEST_CASE("sculpt edits: a view used in two forms changes in both; a part all a view makes goes by its call") {
+	affresco::Screen screen = affresco::Screen::fromString(affresco::lisp::jsonText(formsLisp, "index.screen.lisp"));
+	using Ids = std::vector<std::string>;
+	REQUIRE(childIds(screen, "header") == Ids{"logo", "title", "subtitle", "count"});
+	REQUIRE(narrowHeader(screen) == Ids{"title", "subtitle", "count"});
+	// The narrow form has no logo: the count goes before the first sibling it has, the title
+	landsAndUndoes(screen, {.kind = GestureKind::Move, .addresses = {"#count"}, .toIndex = 0},
+	               "Sculpt: moved count to place 1 of its row", [&] {
+		               CHECK(childIds(screen, "header") == Ids{"count", "logo", "title", "subtitle"});
+		               CHECK(narrowHeader(screen) == Ids{"count", "title", "subtitle"});
+	               });
+	// All `subtitle` makes: its one call goes, in both forms, and the view stays as written
+	landsAndUndoes(screen, {.kind = GestureKind::Remove, .addresses = {"#subtitle"}}, "Sculpt: removed subtitle", [&] {
+		CHECK(childIds(screen, "header") == Ids{"logo", "title", "count"});
+		CHECK(narrowHeader(screen) == Ids{"title", "count"});
+		CHECK(screen.versions().sourceDocument().dump().find("(defview subtitle") != std::string::npos);
+	});
+	landsAndUndoes(screen, {.kind = GestureKind::Move, .addresses = {"#subtitle"}, .toIndex = 0},
+	               "Sculpt: moved subtitle to place 1 of its row", [&] {
+		               CHECK(childIds(screen, "header") == Ids{"subtitle", "logo", "title", "count"});
+		               CHECK(narrowHeader(screen) == Ids{"subtitle", "title", "count"});
+	               });
+	// `foot` is called twice: which call is the person's isn't the text's to say
+	const SculptResult foot = screen.sculpt({.kind = GestureKind::Remove, .addresses = {"#foot"}});
+	CHECK(foot.outcome == SculptOutcome::Ask);
+	CHECK(foot.request.find("it is all that `foot` makes, which is named 2 times") != std::string::npos);
+}
+
+TEST_CASE("sculpt edits: a resize writes the size in its unit; a size from the layout has none to write") {
+	for(const bool lisp : {false, true}) {
+		INFO((lisp ? "lisp" : "json"));
+		affresco::Screen screen = layoutScreen(lisp);
+		landsAndUndoes(screen,
+		               boxed(GestureKind::Resize, "#sidebar", {.width = 280.4, .height = 100, .changesWidth = true}),
+		               "Sculpt: resized sidebar to 280", [&] { CHECK(nodeOf(screen, "sidebar")["width"] == 280); });
+		landsAndUndoes(
+		    screen,
+		    boxed(GestureKind::Resize, "#half", {.width = 300, .height = 20, .parentWidth = 800, .changesWidth = true}),
+		    "Sculpt: resized half to 37.5%", [&] { CHECK(nodeOf(screen, "half")["width"] == "37.5%"); });
+		landsAndUndoes(screen,
+		               boxed(GestureKind::Resize, "#note",
+		                     {.width = 60, .height = 30, .changesWidth = true, .changesHeight = true}),
+		               "Sculpt: resized note to 60 by 30", [&] {
+			               CHECK(nodeOf(screen, "note")["width"] == 60);
+			               CHECK(nodeOf(screen, "note")["height"] == 30);
+		               });
+		refused(screen, boxed(GestureKind::Resize, "#main", {.width = 90, .changesWidth = true}));     // it grows
+		refused(screen, boxed(GestureKind::Resize, "#open", {.width = 90, .changesWidth = true}));     // its content's
+		refused(screen, boxed(GestureKind::Resize, "#sidebar", {.width = 200, .changesWidth = true})); // already
+		refused(screen, boxed(GestureKind::Resize, "#sidebar", {.width = 90}));                        // no size
+	}
+	affresco::Screen document = layoutScreen(false);
+	const affresco::format::SculptReach sidebar =
+	    affresco::format::sculptReach(document.versions().document(), "#sidebar");
+	CHECK(sidebar.width);
+	CHECK_FALSE(sidebar.height); // a row's child is as high as the row
+	CHECK(sidebar.holds);
+	const affresco::format::SculptReach grown = affresco::format::sculptReach(document.versions().document(), "#main");
+	CHECK_FALSE(grown.width);
+	CHECK(affresco::format::sculptReach(document.versions().document(), "#note").placed);
+	CHECK_FALSE(affresco::format::sculptReach(document.versions().document(), "#save").placed);
+}
+
+TEST_CASE("sculpt edits: a part a board places by offsets goes to any spot, in the offsets it uses") {
+	for(const bool lisp : {false, true}) {
+		INFO((lisp ? "lisp" : "json"));
+		affresco::Screen screen = layoutScreen(lisp);
+		const affresco::GestureBox note{
+		    .left = 100.2, .top = 50, .width = 40, .height = 20, .parentWidth = 800, .parentHeight = 200};
+		landsAndUndoes(screen, boxed(GestureKind::Place, "#note", note), "Sculpt: placed note at 100, 50", [&] {
+			CHECK(nodeOf(screen, "note")["x"] == 100);
+			CHECK(nodeOf(screen, "note")["y"] == 50);
+		});
+		const affresco::GestureBox pin{
+		    .left = 700, .top = 100, .width = 20, .height = 20, .parentWidth = 800, .parentHeight = 200};
+		landsAndUndoes(screen, boxed(GestureKind::Place, "#pin", pin), "Sculpt: placed pin at 700, 100", [&] {
+			CHECK(nodeOf(screen, "pin")["anchors"] == json::parse(R"({"right": 80, "bottom": 80})"));
+		});
+		refused(screen, boxed(GestureKind::Place, "#save", note)); // a column lays it out in order
+		refused(screen,
+		        boxed(GestureKind::Place, "#note",
+		              {.left = 10, .top = 20, .width = 40, .height = 20, .parentWidth = 800, .parentHeight = 200}));
+	}
 }
 
 namespace {
@@ -707,3 +852,41 @@ TEST_CASE("style edits: what isn't a style is refused, and changes nothing") {
 }
 
 // NOLINTEND(bugprone-unchecked-optional-access)
+
+TEST_CASE("sculpt edits: in a JSON document, an id written on two parts names neither, so it is refused") {
+	affresco::Screen screen = affresco::Screen::fromString(R"({
+		"format": "affrescoui-screen", "version": 2,
+		"root": { "id": "root", "type": "column", "children": [
+			{ "id": "top", "type": "row", "children": [
+				{ "id": "save", "type": "button", "text": "Save" }, { "id": "x", "type": "button", "text": "X" }] },
+			{ "id": "bottom", "type": "row", "children": [
+				{ "id": "y", "type": "button", "text": "Y" }, { "id": "save", "type": "button", "text": "Save" }] },
+			{ "id": "box", "type": "column", "children": [{ "id": "z", "type": "label", "text": "Z" }] },
+			{ "id": "box", "type": "column", "children": [] }] }
+	})");
+	refused(screen, {.kind = GestureKind::Move, .addresses = {"#save"}, .toIndex = 1});
+	refused(screen, {.kind = GestureKind::Remove, .addresses = {"#save"}});
+	refused(screen, {.kind = GestureKind::Tuck, .addresses = {"#save"}});
+	refused(screen, boxed(GestureKind::Resize, "#save", {.width = 10, .height = 10, .changesWidth = true}));
+	refused(screen, {.kind = GestureKind::Move, .addresses = {"#x"}, .toIndex = 0, .into = "#box"});
+	// The part a pointer names is one, so it still lands.
+	landsAndUndoes(screen, {.kind = GestureKind::Tuck, .addresses = {"/root/children/1/children/1"}},
+	               "Sculpt: tucked save", [&] {
+		               CHECK(screen.versions()
+					             .sourceDocument()
+					             .at("root")
+					             .at("children")
+					             .at(1)
+					             .at("children")
+					             .at(1)
+					             .value("tucked", false));
+		               CHECK_FALSE(screen.versions()
+					                   .sourceDocument()
+					                   .at("root")
+					                   .at("children")
+					                   .at(0)
+					                   .at("children")
+					                   .at(0)
+					                   .value("tucked", false));
+	               });
+}

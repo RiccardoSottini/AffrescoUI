@@ -152,13 +152,16 @@ std::vector<std::string> keyTexts(const std::vector<SortKey>& keys) {
 	return texts;
 }
 
-/// Compares two sort keys: numbers by size, anything else by its text.
+/// Compares two sort keys: numbers by size and before anything else, anything else by its text. Numbers never
+/// compare by their text with the rest: 9 < 10 by size, 10 < "1z" and "1z" < 9 by text would be a circle, and a
+/// sort over a circle depends on the order the items came in.
 /// @param a A key.
 /// @param b Another.
 /// @param texts The keys' texts, from keyTexts().
 /// @return Less than 0 if a comes first, 0 if they are equal, more than 0 if b does.
 int compareKeys(const SortKey& a, const SortKey& b, const std::vector<std::string>& texts) {
-	if(a.first.isNumber() && b.first.isNumber()) {
+	if(a.first.isNumber() != b.first.isNumber()) return a.first.isNumber() ? -1 : 1;
+	if(a.first.isNumber()) {
 		const double x = a.first.number(), y = b.first.number();
 		return x < y ? -1 : x > y ? 1 : 0;
 	}
@@ -168,7 +171,7 @@ int compareKeys(const SortKey& a, const SortKey& b, const std::vector<std::strin
 	return text(a).compare(text(b));
 }
 
-/// `sort`: stable; numbers by size, texts alphabetically. It is called as `sort(list, key?, 'desc'?)`.
+/// `sort`: stable; numbers by size first, then the rest by its text (texts alphabetically). It is called as `sort(list, key?, 'desc'?)`.
 /// @param call [list, key?, direction?].
 /// @return The items, sorted by the key's value (by themselves without one).
 Value sort(const Call& call) {

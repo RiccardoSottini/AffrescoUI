@@ -289,7 +289,7 @@ std::optional<std::string> Programs::refusal(std::string_view what, StepKind kin
 		       step;
 	const bool input = ownInput_ || engine_.personPressing();
 	if(kind == StepKind::Review && !input) return step + " runs only from the person's own input";
-	if(engine_.previewing() && !input)
+	if(engine_.versions.previewing() && !input)
 		return "while a proposal is previewed, control steps run only from the user's input";
 	return std::nullopt;
 }

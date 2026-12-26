@@ -47,6 +47,7 @@ enum class MarkShape : std::uint8_t {
 	Arrow,   ///< A straight stroke with a head: *from this to there*.
 	Cross,   ///< Two short straight strokes crossing near their middles: *not this*.
 	Line,    ///< A straight stroke without a head: *along here*, or *between these*.
+	Tick,    ///< One stroke down, then a longer one up, as a check mark: *yes, this*, keep it as it is.
 	Ink,     ///< Anything else (handwriting, a scribble): kept with its bounds, never read.
 	Place    ///< A place the person marked with the keyboard (no stroke): a container and an index in it.
 };
@@ -55,8 +56,8 @@ enum class MarkShape : std::uint8_t {
 struct Mark {
 	MarkShape shape = MarkShape::Ink;   ///< What it says.
 	Rect bounds{};                      ///< Its box, in window units: the region it marks.
-	Vec2 from{};                        ///< An arrow's or a line's start; its bounds' centre for other shapes.
-	Vec2 to{};                          ///< An arrow's head or a line's end; its bounds' centre for other shapes.
+	Vec2 from{};                        ///< An arrow's or a line's start, a tick's corner; else its bounds' centre.
+	Vec2 to{};                          ///< An arrow's head, a line's end, a tick's top; else its bounds' centre.
 	std::vector<std::size_t> strokes{}; ///< The strokes it is made of (indexes of Sketch::strokes); none for a Place.
 	const Panel* container = nullptr;   ///< A Place's container, valid only while the drawing's callback runs; else
 	                                    ///< nullptr.

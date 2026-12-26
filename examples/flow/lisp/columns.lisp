@@ -167,7 +167,7 @@
   `(node#card :let {:i ~row.at :card ~(get column.cards row.at)}
      :when ~(contains computed.visibleRefs card.ref)
      :anchors {:left 0 :right 0}
-     :height ~(if (> (count card.title) (/ (- (/ (- window.width 260) 4) 36) 5.8)) 96 82)
+     :height ~(if (> (count card.title) computed.titleLine) 96 82)
      :radius @radius.card
      :color ~(if (contains state.marked card.ref) "@color.accentSoft" "@color.card")
      :borderWidth 1
@@ -211,7 +211,7 @@
   `(label#cardTitle :text ~card.title
      :textColor @color.text
      :anchors {:left 12 :right 12 :top 30}
-     :height ~(if (> (count card.title) (/ (- (/ (- window.width 260) 4) 36) 5.8)) 34 17)
+     :height ~(if (> (count card.title) computed.titleLine) 34 17)
      :wrap true
      :align {:horizontal start :vertical start}))
 

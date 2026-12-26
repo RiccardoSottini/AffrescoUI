@@ -32,7 +32,7 @@
 	},
 
 	"computed": {
-		"contentWidth": "{{state.queueOpen ? clamp(state.sizes[0], 480, window.width - 492) : window.width - 248}}",
+		"contentWidth": "{{state.queueOpen ? clamp(state.sizes[0], min(480, window.width - 492), window.width - 492) : window.width - 248}}",
 		"browseItems": "{{state.page == 'artists' ? map(state.words.artists, { name: it, kind: 'artist', count: 250, hue: index }) : map(state.words.albums, { name: it, kind: 'album', count: (33 + (index < 6 ? 1 : 0)) * 5, hue: index })}}",
 		"browseColumns": "{{clamp(floor((computed.contentWidth - 48) / 176), 2, 8)}}",
 		"collectionRows": "{{state.page != 'collection' ? [] : filter(computed.library, state.collection.kind == 'album' ? it.cells[3] == state.collection.name : it.cells[2] == state.collection.name)}}",

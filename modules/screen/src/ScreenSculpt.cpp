@@ -7,9 +7,8 @@
 
 #include "SculptEdits.hpp"
 #include "SculptStyle.hpp"
-#include "affresco/format/Wires.hpp"
 
-#include <algorithm>
+#include <cctype>
 #include <exception>
 #include <optional>
 
@@ -20,49 +19,41 @@ namespace {
 /// The person's name in the history: what they do in their own app is theirs.
 constexpr std::string_view personAuthor = "user";
 
-/// Whether the runtime offers "filter" for a wire from one node to another now (format::Runtime::wireAt()'s offers):
-/// the ending part's collection by the address the gesture gives, the kinds as written.
-/// @param runtime The runtime.
-/// @param to The ending part's address, as the gesture gives it (Collection::address).
-/// @return The check, for format::planFilterWire().
-format::WireOffered filterOffered(format::Runtime& runtime, const std::string& to) {
-	// NOLINTNEXTLINE(bugprone-exception-escape): its body catches everything, and copying `to` happens out here
-	return [&runtime, to](const json& from, const json& list) {
-		try {
-			const std::optional<format::Shape> shape = runtime.shapeOf(to);
-			const std::string fromKind = from.value("type", std::string());
-			const std::string toKind = list.value("type", std::string());
-			return std::ranges::any_of(runtime.wires().offers(nullptr, shape ? &*shape : nullptr, fromKind, toKind),
-			                           [](const format::WireOffer& offer) { return offer.behaviour == "filter"; });
-		} catch(...) { // no shape or no offer to tell: not offered
-			return false;
-		}
-	};
-}
-
 /// What a gesture becomes in a document.
 /// @param gesture The gesture.
 /// @param documents The document, as built and as versioned.
-/// @param runtime The runtime, whose wires say what a wire may do.
 /// @return The plan.
-format::SculptPlan planOf(const Gesture& gesture, const format::SculptDocuments& documents, format::Runtime& runtime) {
+format::SculptPlan planOf(const Gesture& gesture, const format::SculptDocuments& documents) {
 	switch(gesture.kind) {
 	case GestureKind::Move:
 		if(gesture.addresses.size() != 1) return {.step = format::SculptStep::Refuse, .text = "A move names one part."};
-		return format::planMove(documents, gesture.addresses.front(), gesture.toIndex);
+		return format::planMove(documents, gesture.addresses.front(), gesture.toIndex, gesture.into);
+	case GestureKind::Remove:
+		return format::planRemove(documents, gesture.addresses);
+	case GestureKind::Place:
+	case GestureKind::Resize: {
+		if(gesture.addresses.size() != 1)
+			return {.step = format::SculptStep::Refuse, .text = "A gesture places or resizes one part."};
+		const GestureBox& box = gesture.box;
+		const format::SculptBox inParent{.left = box.left,
+		                                 .top = box.top,
+		                                 .width = box.width,
+		                                 .height = box.height,
+		                                 .parentWidth = box.parentWidth,
+		                                 .parentHeight = box.parentHeight};
+		if(gesture.kind == GestureKind::Place) return format::planPlace(documents, gesture.addresses.front(), inParent);
+		return format::planResize(documents, gesture.addresses.front(), inParent, box.changesWidth, box.changesHeight);
+	}
 	case GestureKind::Tuck:
 	case GestureKind::Untuck:
 		return format::planTuck(documents, gesture.addresses, gesture.kind == GestureKind::Tuck);
-	case GestureKind::Wire:
-		if(gesture.wire.behaviour != "filter")
-			return {.step = format::SculptStep::Refuse, .text = "A wire can only filter a list by a text for now."};
-		return format::planFilterWire(documents, gesture.wire.from, gesture.wire.to,
-		                              filterOffered(runtime, gesture.wire.to));
 	case GestureKind::Style:
 		return format::planStyle(documents, gesture.addresses,
 		                         {.backdrop = gesture.style.backdrop,
 		                          .elevation = gesture.style.elevation,
-		                          .momentum = gesture.style.momentum});
+		                          .momentum = gesture.style.momentum,
+		                          .keys = gesture.style.keys,
+		                          .reset = gesture.style.reset});
 	}
 	return {.step = format::SculptStep::Refuse, .text = "Nothing does that gesture."};
 }
@@ -87,10 +78,8 @@ SculptResult Screen::sculpt(const Gesture& gesture) {
 	vcs::Repository& repository = impl_->repository;
 	if(repository.previewing() || repository.previewedCommit())
 		return {.outcome = SculptOutcome::Refused, .reason = "Close the change you are looking at to sculpt the app."};
-	format::SculptPlan plan = planOf(
-	    gesture,
-	    {.built = &repository.document(), .source = &repository.sourceDocument(), .liveState = &repository.state()},
-	    impl_->runtime);
+	format::SculptPlan plan =
+	    planOf(gesture, {.built = &repository.document(), .source = &repository.sourceDocument()});
 	if(plan.step == format::SculptStep::Refuse)
 		return {.outcome = SculptOutcome::Refused, .reason = std::move(plan.text)};
 	if(plan.step == format::SculptStep::Ask) {
@@ -108,13 +97,38 @@ SculptResult Screen::sculpt(const Gesture& gesture) {
 		return {.outcome = SculptOutcome::Landed, .revision = result.revision, .proposal = result.proposal};
 	}
 	// Not reviewed: the person reviews their own hand edits, as their undo and revert. The deny rules and what no
-	// revision may change still hold, and refuse it with their reason. This is the only way a gesture reaches
-	// commit(), and sculpt() is reached only from the person's own input (the host's Toolbox and its Wire menu,
-	// apps/host/Wiring.cpp): no peer, agent or app action calls it. Marked as a gesture, it never makes the code of
-	// the definitions it rewrites the person's: an agent's stays the agent's (Repository::programAuthors()).
+	// revision may change still hold, and refuse it with their reason. This is the only way a gesture reaches commit(),
+	// and sculpt() is reached only from the person's own input (the host's Toolbox): no peer, agent or app action calls
+	// it. Marked as a gesture, it never makes the code of the definitions it rewrites the person's: an agent's stays
+	// the agent's (Repository::programAuthors()).
 	if(std::optional<std::string> error = repository.commitGesture(revision))
 		return {.outcome = SculptOutcome::Refused, .reason = std::move(*error)};
 	return {.outcome = SculptOutcome::Landed, .revision = repository.head().number};
+}
+
+std::optional<SculptResult> Screen::sculptRow(Panel& row, const Panel* before, const Panel* after, bool remove) {
+	const vcs::Repository& repository = impl_->repository;
+	if(repository.previewing() || repository.previewedCommit())
+		return SculptResult{.outcome = SculptOutcome::Refused,
+		                    .reason = "Close the change you are looking at to sculpt the app."};
+	format::RowSculpt made = impl_->runtime.sculptRow(row, before, after, remove);
+	if(!made.row) return std::nullopt;
+	if(made.written) return SculptResult{.outcome = SculptOutcome::Landed, .request = "Sculpt: " + made.text};
+	if(!made.ask) return SculptResult{.outcome = SculptOutcome::Refused, .reason = std::move(made.text)};
+	if(!made.text.empty()) made.text[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(made.text[0])));
+	json picks = json::array();
+	if(const json record = impl_->runtime.describePart(row); record.is_object()) picks.push_back(record);
+	return SculptResult{.outcome = SculptOutcome::Ask, .request = std::move(made.text), .picks = std::move(picks)};
+}
+
+SculptReach Screen::sculptReach(std::string_view address) const {
+	const format::SculptReach reach = format::sculptReach(impl_->repository.document(), address);
+	return {.name = reach.name,
+	        .kind = reach.kind,
+	        .holds = reach.holds,
+	        .width = reach.width,
+	        .height = reach.height,
+	        .placed = reach.placed};
 }
 
 } // namespace affresco

@@ -8,6 +8,7 @@
 #include "HistoryFiles.hpp"
 #include "ScreenImpl.hpp"
 #include "draw/Places.hpp"
+#include "draw/Sketches.hpp"
 #include "layout/Grid.hpp"
 
 #include <affresco/affresco.hpp>
@@ -409,6 +410,37 @@ TEST_CASE("places: an arrow starts at a part and ends at another mark or at a pl
 	CHECK(place.value("before", json()) == "#email");
 	CHECK(place["container"].value("node", json()) == "#form");
 	CHECK(affresco::format::placeIn(engine, *column, 9U).value("relation", json()) == "end");
+}
+
+TEST_CASE("places: a mark under way says what it resolved to: the part it strikes, starts from or covers") {
+	const Built built(fixtures() / "column.screen.json");
+	affresco::format::Engine& engine = built.engine();
+	const auto mark = [](affresco::MarkShape shape, affresco::Rect bounds, affresco::Vec2 from = {},
+	                     affresco::Vec2 to = {}) {
+		affresco::Mark made;
+		made.shape = shape;
+		made.bounds = bounds;
+		made.from = from;
+		made.to = to;
+		return made;
+	};
+	const auto caption = [&engine](const affresco::Mark& drawn) {
+		return affresco::format::previewOf(engine, drawn)
+		    .transform([](const auto& look) { return look.caption; })
+		    .value_or("");
+	};
+	const affresco::Rect email{14.0f, 46.0f, 140.0f, 74.0f};
+	CHECK(caption(mark(affresco::MarkShape::Cross, email)) == "Not this: Email");
+	CHECK(caption(mark(affresco::MarkShape::Tick, email, {40.0f, 74.0f}, {140.0f, 46.0f})) == "Keep this: Email");
+	const std::optional<affresco::PlacePreview> struck =
+	    affresco::format::previewOf(engine, mark(affresco::MarkShape::Cross, email));
+	REQUIRE(struck.has_value());
+	CHECK(struck.transform([](const auto& look) { return look.outline.top < 74.0f && look.outline.bottom > 46.0f; })
+	          .value_or(false)); // the email's own frame
+	CHECK(caption(mark(affresco::MarkShape::Box, {10.0f, 10.0f, 140.0f, 80.0f}))
+	          .starts_with("Around Name and 1 more · In "));
+	CHECK(caption(mark(affresco::MarkShape::Arrow, {}, {40.0f, 28.0f}, {60.0f, 44.0f})).starts_with("From Name · In "));
+	CHECK(caption(mark(affresco::MarkShape::Ink, email)).empty()); // ink is never read
 }
 
 TEST_CASE("places: a region on the largest example screen, and how long it takes") {

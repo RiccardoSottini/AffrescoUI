@@ -44,17 +44,17 @@
 		"accounts.document": {
 			"type": "string",
 			"default": "forge",
-			"title": "Shared document",
-			"description": "The document on the server whose collaborators the status bar shows."
+			"title": "{{t('settings.accounts.document')}}",
+			"description": "{{t('settings.accounts.document.about')}}"
 		}
 	},
 
 	"actions": {
 		"accountsSignIn": {
-			"title": "Sign In",
-			"category": "Accounts",
+			"title": "{{t('command.accountsSignIn')}}",
+			"category": "{{t('category.accounts')}}",
 			"icon": "user",
-			"description": "Sign in to the document server with a device code, to sync settings and see collaborators.",
+			"description": "{{t('command.accountsSignIn.about')}}",
 			"do": [
 				{
 					"signIn": "accountsServer",
@@ -63,24 +63,24 @@
 							"run": "notify",
 							"with": {
 								"severity": "info",
-								"message": "{{'Signed in as ' + (auth.accountsServer.account ?? 'you')}}"
+								"message": "{{t('notify.signedIn', { account: (auth.accountsServer.account ?? t('account.you')) })}}"
 							}
 						}
 					],
 					"onError": [
 						{
 							"run": "notify",
-							"with": { "severity": "error", "message": "{{'Not signed in: ' + error.message}}" }
+							"with": { "severity": "error", "message": "{{t('notify.notSignedIn', { error: error.message })}}" }
 						}
 					]
 				}
 			]
 		},
 		"accountsSignOut": {
-			"title": "Sign Out",
-			"category": "Accounts",
+			"title": "{{t('command.accountsSignOut')}}",
+			"category": "{{t('category.accounts')}}",
 			"icon": "user",
-			"description": "Forget the sign-in; settings stay as they are on this machine.",
+			"description": "{{t('command.accountsSignOut.about')}}",
 			"do": [
 				{ "signOut": "accountsServer" },
 				{ "set": "state.accounts.peers", "to": [] },
@@ -88,10 +88,10 @@
 			]
 		},
 		"accountsMenu": {
-			"title": "Accounts",
-			"category": "Accounts",
+			"title": "{{t('category.accounts')}}",
+			"category": "{{t('category.accounts')}}",
 			"icon": "user",
-			"description": "Sign in, or see who else is on the shared document.",
+			"description": "{{t('command.accountsMenu.about')}}",
 			"do": [
 				{
 					"if": "{{auth.accountsServer.state == 'signedIn'}}",
@@ -183,9 +183,9 @@
 						"height": 42,
 						"align": "center",
 						"cursor": "hand",
-						"label": "{{auth.accountsServer.state == 'signedIn' ? (auth.accountsServer.account ?? 'Signed in') + (length(state.accounts.peers) > 1 ? ' · ' + text(length(state.accounts.peers)) + ' here' : '') : auth.accountsServer.state == 'signingIn' && auth.accountsServer.code != null ? 'Code ' + auth.accountsServer.code + ' at ' + auth.accountsServer.verificationUrl : 'Sign in'}}",
+						"label": "{{auth.accountsServer.state == 'signedIn' ? (auth.accountsServer.account ?? t('account.signedIn')) + (length(state.accounts.peers) > 1 ? t('account.here', { n: length(state.accounts.peers) }) : '') : auth.accountsServer.state == 'signingIn' && auth.accountsServer.code != null ? t('account.code', { code: auth.accountsServer.code, url: auth.accountsServer.verificationUrl }) : t('account.signIn')}}",
 						"textColor": "{{auth.accountsServer.state == 'signedIn' ? '@color.text' : '@color.muted'}}",
-						"tooltip": "{{auth.accountsServer.state == 'signedIn' ? (auth.accountsServer.account ?? 'Signed in') + (length(state.accounts.peers) > 1 ? ' · ' + text(length(state.accounts.peers)) + ' here' : '') : auth.accountsServer.state == 'signingIn' && auth.accountsServer.code != null ? 'Code ' + auth.accountsServer.code + ' at ' + auth.accountsServer.verificationUrl : 'Sign in'}}",
+						"tooltip": "{{auth.accountsServer.state == 'signedIn' ? (auth.accountsServer.account ?? t('account.signedIn')) + (length(state.accounts.peers) > 1 ? t('account.here', { n: length(state.accounts.peers) }) : '') : auth.accountsServer.state == 'signingIn' && auth.accountsServer.code != null ? t('account.code', { code: auth.accountsServer.code, url: auth.accountsServer.verificationUrl }) : t('account.signIn')}}",
 						"hover": { "textColor": "@color.text" },
 						"onClick": { "run": "accountsMenu" }
 					},
@@ -205,7 +205,7 @@
 							{
 								"type": "label",
 								"id": "status-accounts-title",
-								"text": "{{'On ' + settings.accounts.document}}",
+								"text": "{{t('account.on', { document: settings.accounts.document })}}",
 								"padding": 4,
 								"fitText": true,
 								"textColor": "@color.statusText"
@@ -222,7 +222,7 @@
 							{
 								"type": "label",
 								"id": "status-accounts-signout",
-								"text": "Sign Out",
+								"text": "{{t('command.accountsSignOut')}}",
 								"padding": 4,
 								"fitText": true,
 								"cursor": "hand",

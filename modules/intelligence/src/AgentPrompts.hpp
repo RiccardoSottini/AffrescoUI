@@ -37,7 +37,7 @@ extern const char* const formRules;
 /// How to add a form to a program: a `defform` definition, in place of formRules.
 extern const char* const programFormRules;
 
-/// What portals are (SCREEN_FORMAT.md, "Portals"): the person's, opened with the Toolbox's Cut out or an app's own
+/// What portals are (SCREEN_FORMAT.md, "Portals"): the person's, opened with Sculpt's Cut out or an app's own
 /// `portal` step, never by an agent, and never in what an agent reads.
 extern const char* const portalRules;
 
@@ -48,10 +48,6 @@ extern const char* const styleRules;
 
 /// How a program writes them (`:backdrop`, `:elevation`, the drag's map), after styleRules.
 extern const char* const programStyleRules;
-
-/// What layers are (VERSION_CONTROL.md, "Layers"): the person's view of the history, which can hide an agent's
-/// changes and shows its proposals as pending layers; never landed by a layer's eye, and never in what an agent reads.
-extern const char* const layerRules;
 
 /// How to work from what the person pointed at, when a request has picks.
 extern const char* const pickRules;

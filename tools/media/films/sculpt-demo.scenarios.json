@@ -8,13 +8,13 @@
 	"scenarios": [
 		{
 			"name": "sculpt-demo",
-			"note": "Flow's board, about 15 s: the person opens the Toolbox, moves a toolbar button, tucks two away, wires the search box to the cards, types, and undoes the wire. Every gesture is one revision by the person; no app was written for it",
+			"note": "Flow's board, about 15 s: the person opens the Toolbox, moves a toolbar button, tucks two away, and undoes the tuck. Every gesture is one revision by the person; no app was written for it",
 			"steps": [
 				{ "wait": 0 },
 				{ "wait": 800 },
-				{ "note": "T: the Toolbox's strip, Use, Ask, Sculpt, Wire, Lens, each with its key", "key": "t" },
+				{ "note": "Mod+T: the Toolbox's strip, Use, Ask, Sculpt, Lens, Forms, Draw and Style, each with its chord", "key": "mod+t" },
 				{ "wait": 900 },
-				{ "note": "S: Sculpt, the app is clay and hears no pointer or key", "key": "s" },
+				{ "note": "Mod+S: Sculpt, the app is clay and hears no pointer or key", "key": "mod+s" },
 				{ "wait": 500 },
 				{ "note": "The Display button's halo: its box, its grip, its row's other parts outlined", "move": "#displayButton" },
 				{ "wait": 900 },
@@ -24,22 +24,7 @@
 				{ "wait": 1400 },
 				{ "note": "Escape: back to Use, the app hears its pointer and keys again", "key": "escape" },
 				{ "wait": 500 },
-				{ "note": "Flow's own search key: the search box opens, focused", "key": "slash" },
-				{ "wait": 600 },
-				{ "note": "Mod+Shift+T: the Toolbox, even from a focused text field; W: Wire", "key": "mod+shift+t" },
-				{ "wait": 400 },
-				{ "key": "w" },
-				{ "wait": 500 },
-				{ "note": "A line from the search box to the cards: the menu offers Filter, what their shapes allow", "drag": "#search", "to": "#card", "moves": 14 },
-				{ "wait": 800 },
-				{ "note": "Filter: the cards' filter bound to what the search box writes, one revision", "key": "enter" },
-				{ "wait": 700 },
-				{ "click": "#search" },
-				{ "note": "Typing narrows the cards to those whose title, description or tags hold the text", "type": "launch" },
-				{ "wait": 1800 },
-				{ "note": "The focus leaves the search box, so Flow's Mod+Z undoes a revision, not the typing", "click": [640, 780] },
-				{ "wait": 300 },
-				{ "note": "Mod+Z: the wire undone, every card back", "key": "mod+z" },
+				{ "note": "Mod+Z: the tuck undone, Display and Filter back in their row", "key": "mod+z" },
 				{ "wait": 1600 }
 			]
 		}

@@ -16,7 +16,7 @@
 			  "label": "{{(empty(context.frame.path) ? context.frame.name : reverse(split(context.frame.path, '/'))[0]) + ' (read-only)'}}", "content": "{{slice(text(body.content ?? ''), 0, 4194304)}}" } }
 		],
 		"debugOnSourceRefused": [
-			{ "run": "notify", "with": { "severity": "info", "message": "{{'The debugger has no source for this frame: ' + message}}" } }
+			{ "run": "notify", "with": { "severity": "info", "message": "{{t('debug.noSource', { error: message })}}" } }
 		],
 		"debugShowSource": [
 			{ "set": "state.docs", "to": "{{filter(state.docs, it.id != id)}}" },
@@ -33,23 +33,23 @@
 				"children": [
 					{ "type": "row", "id": "debug-head", "width": "100%", "height": 35, "alignItems": "center",
 					  "children": [
-						{ "type": "label", "id": "debug-title", "text": "Debugger", "textColor": "@color.muted", "grow": 1, "height": 35, "padding": 12 },
+						{ "type": "label", "id": "debug-title", "text": "{{t('activity.debug')}}", "textColor": "@color.muted", "grow": 1, "height": 35, "padding": 12 },
 						{ "type": "label", "id": "debug-start", "icon": "play", "padding": 6, "fitText": true, "cursor": "hand",
-						  "textColor": "{{state.debug.status == 'inactive' ? '@color.accent' : '@color.muted'}}", "tooltip": "Start Debugging (F5)",
+						  "textColor": "{{state.debug.status == 'inactive' ? '@color.accent' : '@color.muted'}}", "tooltip": "{{t('debug-start.tip')}}",
 						  "hover": { "textColor": "@color.text" }, "onClick": { "run": "debugContinueOrStart" } },
 						{ "type": "label", "id": "debug-reload", "icon": "refresh-cw", "padding": 6, "fitText": true, "cursor": "hand",
-						  "textColor": "@color.muted", "tooltip": "Reload .forge/launch.json",
+						  "textColor": "@color.muted", "tooltip": "{{t('debug-reload.tip')}}",
 						  "hover": { "textColor": "@color.text" }, "onClick": { "run": "debugLoadConfigurations" } }
 					  ] },
 					{ "type": "column", "id": "debug-empty", "when": "{{length(state.debug.configurations) == 0 && empty(state.debug.error) && state.debug.status == 'inactive'}}",
 					  "width": "100%", "height": 124, "gap": 10, "children": [
 						{ "id": "debug-empty-top", "height": 4 },
 						{ "use": "forgeInset", "height": 28, "children": [
-							{ "type": "label", "id": "debug-empty-start", "role": "button", "label": "Start Debugging", "text": "Start Debugging", "grow": 1,
+							{ "type": "label", "id": "debug-empty-start", "role": "button", "label": "{{t('command.debugStart')}}", "text": "{{t('command.debugStart')}}", "grow": 1,
 							  "height": 28, "align": "center", "radius": 2, "cursor": "hand", "focusable": true, "color": "@color.accent",
 							  "textColor": "#ffffff", "onClick": { "run": "debugContinueOrStart" } } ] },
 						{ "type": "label", "id": "debug-empty-text", "wrap": true, "width": "100%", "height": 70, "padding": 12, "textColor": "@color.text",
-						  "text": "{{'To choose what runs, add a configuration of type lldb or python to ' + (empty(state.folder.root) ? 'the open folder' : 'this folder') + '\\'s .forge/launch.json.' + (state.debug.skipped > 0 ? ' ' + plural(state.debug.skipped, 'configuration') + ' Forge can\\'t run were left out.' : '')}}" }
+						  "text": "{{(empty(state.folder.root) ? t('debug-empty.noFolder') : t('debug-empty.folder')) + (state.debug.skipped > 0 ? t('debug-empty.skipped', { n: state.debug.skipped }) : '')}}" }
 					  ] },
 					{ "type": "label", "id": "debug-error", "when": "{{!empty(state.debug.error)}}", "icon": "circle-x", "wrap": true,
 					  "width": "100%", "padding": 8, "textColor": "@color.text", "text": "{{state.debug.error}}" },
@@ -60,13 +60,13 @@
 					  "onOpen": { "run": "debugStart" } },
 					{ "type": "label", "id": "debug-status", "when": "{{state.debug.status != 'inactive'}}", "width": "100%", "height": 22,
 					  "padding": 8, "icon": "bug", "textColor": "{{state.debug.status == 'stopped' ? '#e5c07b' : '@color.muted'}}",
-					  "text": "{{state.debug.status == 'stopped' ? 'Paused on ' + state.debug.reason : state.debug.status == 'starting' ? 'Starting…' : 'Running'}}" },
+					  "text": "{{state.debug.status == 'stopped' ? t('debug-status.paused', { reason: state.debug.reason }) : state.debug.status == 'starting' ? t('debug-status.starting') : t('debug-status.running')}}" },
 
 					{ "type": "row", "id": "debug-variables-head", "width": "100%", "height": 22, "alignItems": "center",
 					  "children": [
-						{ "type": "label", "id": "debug-variables-title", "role": "button", "label": "Variables", "icon": "{{contains(state.debug.collapsed, 'variables') ? 'chevron-right' : 'chevron-down'}}", "text": "VARIABLES", "cursor": "hand", "focusable": true, "isOpen": "{{!contains(state.debug.collapsed, 'variables')}}", "onClick": { "run": "debugToggleSection", "with": { "section": "variables" } }, "textColor": "@color.text", "grow": 1, "height": 22, "padding": 4 },
+						{ "type": "label", "id": "debug-variables-title", "role": "button", "label": "{{t('debug-variables-title.label')}}", "icon": "{{contains(state.debug.collapsed, 'variables') ? 'chevron-right' : 'chevron-down'}}", "text": "{{t('debug-variables-title')}}", "cursor": "hand", "focusable": true, "isOpen": "{{!contains(state.debug.collapsed, 'variables')}}", "onClick": { "run": "debugToggleSection", "with": { "section": "variables" } }, "textColor": "@color.text", "grow": 1, "height": 22, "padding": 4 },
 						{ "type": "label", "id": "debug-set-value", "icon": "pencil", "padding": 4, "fitText": true, "cursor": "hand",
-						  "textColor": "@color.muted", "tooltip": "Set Value", "hover": { "textColor": "@color.text" },
+						  "textColor": "@color.muted", "tooltip": "{{t('command.debugEditValue')}}", "hover": { "textColor": "@color.text" },
 						  "onClick": { "run": "debugEditValue" } }
 					  ] },
 					{ "type": "list", "id": "debug-variables", "when": "{{!contains(state.debug.collapsed, 'variables')}}", "width": "100%", "grow": 2, "font": "code", "items": "{{computed.debugVariableRows}}",
@@ -76,21 +76,21 @@
 
 					{ "type": "row", "id": "debug-watch-head", "width": "100%", "height": 22, "alignItems": "center",
 					  "children": [
-						{ "type": "label", "id": "debug-watch-title", "role": "button", "label": "Watch", "icon": "{{contains(state.debug.collapsed, 'watch') ? 'chevron-right' : 'chevron-down'}}", "text": "WATCH", "cursor": "hand", "focusable": true, "isOpen": "{{!contains(state.debug.collapsed, 'watch')}}", "onClick": { "run": "debugToggleSection", "with": { "section": "watch" } }, "textColor": "@color.text", "grow": 1, "height": 22, "padding": 4 },
+						{ "type": "label", "id": "debug-watch-title", "role": "button", "label": "{{t('debug-watch-title.label')}}", "icon": "{{contains(state.debug.collapsed, 'watch') ? 'chevron-right' : 'chevron-down'}}", "text": "{{t('debug-watch-title')}}", "cursor": "hand", "focusable": true, "isOpen": "{{!contains(state.debug.collapsed, 'watch')}}", "onClick": { "run": "debugToggleSection", "with": { "section": "watch" } }, "textColor": "@color.text", "grow": 1, "height": 22, "padding": 4 },
 						{ "type": "label", "id": "debug-watch-remove", "icon": "x", "padding": 4, "fitText": true, "cursor": "hand",
-						  "textColor": "@color.muted", "tooltip": "Remove the selected expression", "hover": { "textColor": "@color.text" },
+						  "textColor": "@color.muted", "tooltip": "{{t('debug-watch-remove.tip')}}", "hover": { "textColor": "@color.text" },
 						  "onClick": { "run": "debugRemoveWatch" } }
 					  ] },
 					{ "id": "debug-watch-row", "when": "{{!contains(state.debug.collapsed, 'watch')}}", "use": "forgeInset", "height": 24, "children": [
 						{ "type": "textarea", "id": "debug-watch-input", "grow": 1, "height": 24, "padding": 5, "color": "@color.input",
 						  "textColor": "@color.text", "placeholderColor": "@color.muted", "bind": "state.debug.watchDraft",
-						  "placeholder": "Expression to watch (Enter)", "onSubmit": { "run": "debugAddWatch" } }
+						  "placeholder": "{{t('debug-watch-input.placeholder')}}", "onSubmit": { "run": "debugAddWatch" } }
 					] },
 					{ "type": "list", "id": "debug-watches", "when": "{{!contains(state.debug.collapsed, 'watch')}}", "width": "100%", "grow": 1, "font": "code", "items": "{{computed.debugWatchRows}}",
 					  "bind": "state.debug.selectedWatch", "rowHeight": 20, "color": "@color.sideBar", "textColor": "@color.text",
 					  "selectedTextColor": "@color.text", "selectedBackground": "@color.selection", "accentColor": "@color.accent" },
 
-					{ "type": "label", "id": "debug-stack-title", "role": "button", "label": "Call Stack", "icon": "{{contains(state.debug.collapsed, 'stack') ? 'chevron-right' : 'chevron-down'}}", "text": "CALL STACK", "cursor": "hand", "focusable": true, "isOpen": "{{!contains(state.debug.collapsed, 'stack')}}", "onClick": { "run": "debugToggleSection", "with": { "section": "stack" } }, "width": "100%", "height": 22, "textColor": "@color.text",
+					{ "type": "label", "id": "debug-stack-title", "role": "button", "label": "{{t('debug-stack-title.label')}}", "icon": "{{contains(state.debug.collapsed, 'stack') ? 'chevron-right' : 'chevron-down'}}", "text": "{{t('debug-stack-title')}}", "cursor": "hand", "focusable": true, "isOpen": "{{!contains(state.debug.collapsed, 'stack')}}", "onClick": { "run": "debugToggleSection", "with": { "section": "stack" } }, "width": "100%", "height": 22, "textColor": "@color.text",
 					  "padding": 4 },
 					{ "type": "list", "id": "debug-stack", "when": "{{!contains(state.debug.collapsed, 'stack')}}", "width": "100%", "grow": 1, "items": "{{computed.debugStackRows}}",
 					  "bind": "state.debug.selectedStack", "rowHeight": 22, "color": "@color.sideBar", "textColor": "@color.text",
@@ -99,18 +99,18 @@
 
 					{ "type": "row", "id": "debug-breakpoints-head", "width": "100%", "height": 22, "alignItems": "center",
 					  "children": [
-						{ "type": "label", "id": "debug-breakpoints-title", "role": "button", "label": "Breakpoints", "icon": "{{contains(state.debug.collapsed, 'breakpoints') ? 'chevron-right' : 'chevron-down'}}", "text": "BREAKPOINTS", "cursor": "hand", "focusable": true, "isOpen": "{{!contains(state.debug.collapsed, 'breakpoints')}}", "onClick": { "run": "debugToggleSection", "with": { "section": "breakpoints" } }, "textColor": "@color.text", "grow": 1, "height": 22, "padding": 4 },
+						{ "type": "label", "id": "debug-breakpoints-title", "role": "button", "label": "{{t('debug-breakpoints-title.label')}}", "icon": "{{contains(state.debug.collapsed, 'breakpoints') ? 'chevron-right' : 'chevron-down'}}", "text": "{{t('debug-breakpoints-title')}}", "cursor": "hand", "focusable": true, "isOpen": "{{!contains(state.debug.collapsed, 'breakpoints')}}", "onClick": { "run": "debugToggleSection", "with": { "section": "breakpoints" } }, "textColor": "@color.text", "grow": 1, "height": 22, "padding": 4 },
 						{ "type": "label", "id": "debug-breakpoint-edit", "icon": "pencil", "padding": 4, "fitText": true, "cursor": "hand",
-						  "textColor": "@color.muted", "tooltip": "Edit Condition, Hit Count or Log Message",
+						  "textColor": "@color.muted", "tooltip": "{{t('debug-breakpoint-edit.tip')}}",
 						  "hover": { "textColor": "@color.text" }, "onClick": { "run": "debugEditSelectedBreakpoint" } },
 						{ "type": "label", "id": "debug-breakpoint-enable", "icon": "circle-off", "padding": 4, "fitText": true, "cursor": "hand",
-						  "textColor": "@color.muted", "tooltip": "Enable or Disable the selected breakpoint",
+						  "textColor": "@color.muted", "tooltip": "{{t('debug-breakpoint-enable.tip')}}",
 						  "hover": { "textColor": "@color.text" }, "onClick": { "run": "debugToggleSelectedEnabled" } },
 						{ "type": "label", "id": "debug-breakpoint-remove", "icon": "x", "padding": 4, "fitText": true, "cursor": "hand",
-						  "textColor": "@color.muted", "tooltip": "Remove the selected breakpoint",
+						  "textColor": "@color.muted", "tooltip": "{{t('debug-breakpoint-remove.tip')}}",
 						  "hover": { "textColor": "@color.text" }, "onClick": { "run": "debugRemoveBreakpoint" } },
 						{ "type": "label", "id": "debug-breakpoint-remove-all", "icon": "list-x", "padding": 4, "fitText": true, "cursor": "hand",
-						  "textColor": "@color.muted", "tooltip": "Remove All Breakpoints",
+						  "textColor": "@color.muted", "tooltip": "{{t('command.debugRemoveAllBreakpoints')}}",
 						  "hover": { "textColor": "@color.text" }, "onClick": { "run": "debugRemoveAllBreakpoints" } }
 					  ] },
 					{ "type": "label", "id": "debug-filter", "when": "{{!contains(state.debug.collapsed, 'breakpoints')}}", "repeat": { "for": "f", "in": "state.debug.exceptionFilters", "key": "{{f.filter}}" },
@@ -140,11 +140,11 @@
 						  "textColor": "@color.info" },
 						{ "type": "textarea", "id": "debug-console-input", "grow": 1, "height": 24, "padding": 5, "font": "code",
 						  "color": "@color.input", "textColor": "@color.text", "placeholderColor": "@color.muted", "bind": "state.debug.input",
-						  "placeholder": "{{state.debug.status == 'inactive' ? 'Start a debug session to evaluate expressions' : 'Evaluate (Enter; Up and Down for history; Tab to complete)'}}",
+						  "placeholder": "{{state.debug.status == 'inactive' ? t('debug-console.inactive') : t('debug-console.placeholder')}}",
 						  "onSubmit": { "run": "debugEvaluate" },
 						  "keys": { "up": "debugHistoryBack", "down": "debugHistoryForward", "tab": "debugComplete" } },
 						{ "type": "label", "id": "debug-console-clear", "icon": "trash-2", "padding": 6, "fitText": true, "cursor": "hand",
-						  "textColor": "@color.muted", "tooltip": "Clear Console", "hover": { "textColor": "@color.text" },
+						  "textColor": "@color.muted", "tooltip": "{{t('command.debugClearConsole')}}", "hover": { "textColor": "@color.text" },
 						  "onClick": { "run": "debugClearConsole" } }
 					  ] }
 				]
@@ -162,55 +162,55 @@
 					  "children": [
 						{ "type": "label", "id": "debug-toolbar-continue", "icon": "{{state.debug.status == 'stopped' ? 'play' : 'pause'}}",
 						  "padding": 6, "fitText": true, "cursor": "hand", "textColor": "@color.accent",
-						  "tooltip": "{{state.debug.status == 'stopped' ? 'Continue (F5)' : 'Pause (F6)'}}", "hover": { "color": "@color.hover" },
+						  "tooltip": "{{state.debug.status == 'stopped' ? t('debug-toolbar.continue') : t('debug-toolbar.pause')}}", "hover": { "color": "@color.hover" },
 						  "onClick": { "run": "{{state.debug.status == 'stopped' ? 'debugContinue' : 'debugPause'}}" } },
 						{ "type": "label", "id": "debug-toolbar-over", "icon": "redo-dot", "padding": 6, "fitText": true, "cursor": "hand",
-						  "textColor": "{{state.debug.status == 'stopped' ? '@color.info' : '@color.muted'}}", "tooltip": "Step Over (F10)",
+						  "textColor": "{{state.debug.status == 'stopped' ? '@color.info' : '@color.muted'}}", "tooltip": "{{t('debug-toolbar-over.tip')}}",
 						  "hover": { "color": "@color.hover" }, "onClick": { "run": "debugStepOver" } },
 						{ "type": "label", "id": "debug-toolbar-into", "icon": "arrow-down-to-dot", "padding": 6, "fitText": true, "cursor": "hand",
-						  "textColor": "{{state.debug.status == 'stopped' ? '@color.info' : '@color.muted'}}", "tooltip": "Step Into (F11)",
+						  "textColor": "{{state.debug.status == 'stopped' ? '@color.info' : '@color.muted'}}", "tooltip": "{{t('debug-toolbar-into.tip')}}",
 						  "hover": { "color": "@color.hover" }, "onClick": { "run": "debugStepInto" } },
 						{ "type": "label", "id": "debug-toolbar-out", "icon": "arrow-up-from-dot", "padding": 6, "fitText": true, "cursor": "hand",
-						  "textColor": "{{state.debug.status == 'stopped' ? '@color.info' : '@color.muted'}}", "tooltip": "Step Out (Shift+F11)",
+						  "textColor": "{{state.debug.status == 'stopped' ? '@color.info' : '@color.muted'}}", "tooltip": "{{t('debug-toolbar-out.tip')}}",
 						  "hover": { "color": "@color.hover" }, "onClick": { "run": "debugStepOut" } },
 						{ "type": "label", "id": "debug-toolbar-restart", "icon": "rotate-ccw", "padding": 6, "fitText": true, "cursor": "hand",
-						  "textColor": "@color.accent", "tooltip": "Restart (Cmd+Shift+F5)", "hover": { "color": "@color.hover" },
+						  "textColor": "@color.accent", "tooltip": "{{t('debug-toolbar-restart.tip')}}", "hover": { "color": "@color.hover" },
 						  "onClick": { "run": "debugRestart" } },
 						{ "type": "label", "id": "debug-toolbar-stop", "icon": "square", "padding": 6, "fitText": true, "cursor": "hand",
-						  "textColor": "@color.error", "tooltip": "Stop (Shift+F5)", "hover": { "color": "@color.hover" },
+						  "textColor": "@color.error", "tooltip": "{{t('debug-toolbar-stop.tip')}}", "hover": { "color": "@color.hover" },
 						  "onClick": { "run": "debugStop" } }
 					  ] },
 					{ "id": "debug-edit-dialog", "use": "dialog",
-					  "with": { "open": "state.debug.edit.open", "height": 230, "title": "Edit Breakpoint",
-					            "message": "", "buttons": [{ "title": "OK", "run": "debugSaveBreakpoint" }, { "title": "Cancel" }] },
+					  "with": { "open": "state.debug.edit.open", "height": 230, "title": "{{t('command.debugEditSelectedBreakpoint')}}",
+					            "message": "", "buttons": [{ "title": "{{t('about.ok')}}", "run": "debugSaveBreakpoint" }, { "title": "{{t('debug-edit-dialog.cancel')}}" }] },
 					  "children": [
 						{ "type": "textarea", "id": "debug-edit-condition", "bind": "state.debug.edit.condition", "autofocus": true,
 						  "anchors": { "left": 20, "right": 20, "top": 48 }, "height": 28, "padding": 7, "font": "code", "color": "@color.input",
-						  "textColor": "@color.text", "placeholderColor": "@color.muted", "placeholder": "Condition: break when it is true",
+						  "textColor": "@color.text", "placeholderColor": "@color.muted", "placeholder": "{{t('debug-edit-condition.placeholder')}}",
 						  "onSubmit": { "run": "debugSaveBreakpoint" } },
 						{ "type": "textarea", "id": "debug-edit-hits", "bind": "state.debug.edit.hitCondition",
 						  "anchors": { "left": 20, "right": 20, "top": 84 }, "height": 28, "padding": 7, "font": "code", "color": "@color.input",
-						  "textColor": "@color.text", "placeholderColor": "@color.muted", "placeholder": "Hit count: break when it is reached",
+						  "textColor": "@color.text", "placeholderColor": "@color.muted", "placeholder": "{{t('debug-edit-hits.placeholder')}}",
 						  "onSubmit": { "run": "debugSaveBreakpoint" } },
 						{ "type": "textarea", "id": "debug-edit-log", "bind": "state.debug.edit.logMessage",
 						  "anchors": { "left": 20, "right": 20, "top": 120 }, "height": 28, "padding": 7, "font": "code", "color": "@color.input",
 						  "textColor": "@color.text", "placeholderColor": "@color.muted",
-						  "placeholder": "Log message: log it instead of breaking; {expression} inserts a value",
+						  "placeholder": "{{t('debug-edit-log.placeholder')}}",
 						  "onSubmit": { "run": "debugSaveBreakpoint" } }
 					  ] },
 					{ "id": "debug-value-dialog", "use": "dialog",
-					  "with": { "open": "state.debug.setValue.open", "height": 150, "title": "{{'Set Value of ' + state.debug.setValue.name}}",
-					            "message": "", "buttons": [{ "title": "Set", "run": "debugSetValue" }, { "title": "Cancel" }] },
+					  "with": { "open": "state.debug.setValue.open", "height": 150, "title": "{{t('debug-value-dialog.title', { name: state.debug.setValue.name })}}",
+					            "message": "", "buttons": [{ "title": "{{t('debug-value-dialog.set')}}", "run": "debugSetValue" }, { "title": "{{t('debug-value-dialog.cancel')}}" }] },
 					  "children": [
 						{ "type": "textarea", "id": "debug-value", "bind": "state.debug.setValue.value", "autofocus": true,
 						  "anchors": { "left": 20, "right": 20, "top": 48 }, "height": 28, "padding": 7, "font": "code", "color": "@color.input",
-						  "textColor": "@color.text", "placeholderColor": "@color.muted", "placeholder": "New value",
+						  "textColor": "@color.text", "placeholderColor": "@color.muted", "placeholder": "{{t('debug-value.placeholder')}}",
 						  "onSubmit": { "run": "debugSetValue" } }
 					  ] },
 					{ "id": "debug-outside-dialog", "use": "dialog",
-					  "with": { "open": "state.debug.outside.open", "title": "Open a source outside the folder?",
-					            "message": "{{'The debugger stopped in ' + (state.debug.outside.frame.path || state.debug.outside.frame.name || 'a frame') + ', outside the open folder. Forge asks the debugger for its text and shows it read-only.'}}",
-					            "buttons": [{ "title": "Open", "run": "debugOpenOutside" }, { "title": "Cancel" }] } }
+					  "with": { "open": "state.debug.outside.open", "title": "{{t('debug-outside-dialog.title')}}",
+					            "message": "{{t('debug-outside-dialog.message', { frame: state.debug.outside.frame.path || state.debug.outside.frame.name || t('debug.aFrame') })}}",
+					            "buttons": [{ "title": "{{t('debug-outside-dialog.open')}}", "run": "debugOpenOutside" }, { "title": "{{t('debug-outside-dialog.cancel')}}" }] } }
 				]
 			}
 		},
@@ -221,7 +221,7 @@
 				"type": "column", "id": "debug-source", "width": "100%", "grow": 1, "color": "@color.editor",
 				"children": [
 					{ "type": "label", "id": "debug-source-note", "width": "100%", "height": 22, "padding": 6, "icon": "file-code",
-					  "textColor": "@color.muted", "text": "Read-only: the debugger's text of a source outside the open folder" },
+					  "textColor": "@color.muted", "text": "{{t('debug-source-note')}}" },
 					{ "type": "list", "id": "debug-source-lines", "width": "100%", "grow": 1, "font": "code", "rowHeight": 18,
 					  "items": "{{map(slice(split(doc.text ?? '', '\n'), 0, 20000), {id: text(index + 1), label: pad(text(index + 1), 6) + (state.debug.current.path == doc.id && state.debug.current.line == index + 1 ? ' → ' : '   ') + it})}}",
 					  "color": "@color.editor", "textColor": "@color.editorText", "selectedTextColor": "@color.text",

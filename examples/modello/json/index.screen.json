@@ -10,7 +10,8 @@
 		"icons": { "file": "../../shared/fonts/Lucide.ttf", "size": 14 },
 		"iconsSmall": { "file": "../../shared/fonts/Lucide.ttf", "size": 12 }
 	},
-	"include": ["parts/commands.json", "parts/viewport.json", "parts/editors.json", "parts/shader.json", "parts/editmode.json", "parts/scenes.json", "parts/compact.json", "../../shared/addons/assistant/assistant.json"],
+	"include": ["locales/en.json", "locales/es.json", "locales/fr.json", "parts/commands.json", "parts/viewport.json", "parts/editors.json", "parts/shader.json", "parts/editmode.json", "parts/scenes.json", "parts/compact.json", "../../shared/addons/assistant/assistant.json"],
+	"strings": { "default": "en", "locale": "{{settings.appearance.language}}", "keep": ["Modello", "Modello 1.0"] },
 	"theme": "{{state.theme}}",
 	"tokens": {
 		"gap": { "dark": "#0e1116", "light": "#9aa3ae" },
@@ -66,6 +67,9 @@
 		"assistant.dim": "@dim",
 		"kit.radius": 6,
 		"kit.cardRadius": 6
+	},
+	"settings": {
+		"appearance.language": { "type": "string", "default": "en", "enum": ["en", "es", "fr"], "title": "{{t('settings.language')}}", "description": "{{t('settings.language.about')}}" }
 	},
 	"permissions": { "allow": ["studio"], "ask": ["agent"], "reviewers": ["studio", "user"] },
 	"state": {
@@ -199,12 +203,12 @@
 		{ "id": "popup", "use": "contextMenu", "with": { "open": "state.ctx.open", "x": "{{state.ctx.x}}", "y": "{{state.ctx.y}}",
 		  "items": "{{state.ctx.items ?? menus[state.ctx.menu] ?? []}}", "icons": "{{some(state.ctx.items ?? menus[state.ctx.menu] ?? [], it.icon != null)}}" } },
 		{ "id": "pie", "use": "pieMenu", "with": { "open": "state.pie.open", "x": "{{state.pie.x}}", "y": "{{state.pie.y}}", "items": "{{computed.pieItems}}",
-		  "title": "{{state.pie.menu == 'view' ? 'View' : 'Shading'}}" } },
+		  "title": "{{state.pie.menu == 'view' ? t('header.view') : t('viewport.shading')}}" } },
 		{ "id": "about-dialog", "use": "dialog", "with": { "open": "state.about", "title": "Modello 1.0", "width": 360, "height": 170,
-		  "message": "A 3D modeller written only as AffrescoUI screen documents: the stock host runs it.",
-		  "buttons": [{ "title": "Close" }] } },
-		{ "id": "render-window", "use": "dialog", "with": { "open": "state.rendering", "title": "Render", "width": 760, "height": "{{clamp(100 + round(720 * (state.render.resolution[1] ?? 1080) / (state.render.resolution[0] ?? 1920)), 260, 720)}}",
-		  "buttons": [{ "title": "Close" }, { "title": "Save As Image…", "run": "saveRender", "keepOpen": true }] },
+		  "message": "{{t('about.message')}}",
+		  "buttons": [{ "title": "{{t('dialog.close')}}" }] } },
+		{ "id": "render-window", "use": "dialog", "with": { "open": "state.rendering", "title": "{{t('dialog.render')}}", "width": 760, "height": "{{clamp(100 + round(720 * (state.render.resolution[1] ?? 1080) / (state.render.resolution[0] ?? 1920)), 260, 720)}}",
+		  "buttons": [{ "title": "{{t('dialog.close')}}" }, { "title": "{{t('dialog.saveImage')}}", "run": "saveRender", "keepOpen": true }] },
 		  "children": [{
 			"type": "scene", "id": "render-image", "anchors": { "left": 20, "right": 20, "top": 44, "bottom": 56 },
 			"scene": "{{merge(state.scene, { nodes: map(state.scene.nodes, it.render == false || contains(computed.collectionsOff.render, it.collection ?? 'collection') ? merge(it, { visible: false }) : it) })}}",
@@ -212,8 +216,8 @@
 			"shading": "material", "lighting": "scene", "exposure": "{{state.render.exposure}}", "grid": false, "axes": false,
 			"background": "{{state.world.color}}",
 			"controls": { "orbit": "none", "pan": "none", "select": "none", "zoom": false, "selects": false },
-			"label": "{{'Render of ' + (computed.cameraNode.name ?? 'the camera')}}", "role": "img" }] },
+			"label": "{{t('render.label', { camera: computed.cameraNode.name ?? t('render.theCamera') })}}", "role": "img" }] },
 		{ "id": "search", "when": "{{state.quickPick.open}}", "use": "quickPick", "with": { "width": 460, "rows": 12, "rowHeight": 22,
-		  "providers": [{ "items": "{{computed.searchItems}}", "placeholder": "Search for a command" }] } }]
+		  "providers": [{ "items": "{{computed.searchItems}}", "placeholder": "{{t('search.placeholder')}}" }] } }]
 	}
 }

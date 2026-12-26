@@ -290,7 +290,7 @@ void ServiceCalls::launch(std::uint64_t number, const std::string& name, bool st
 	}
 	if(std::string wrong = wrongKind(*spec, name, stream, connection); !wrong.empty())
 		return job.fail("wrong", std::move(wrong), nullptr);
-	if(!connection && spec->effect != services::Effect::Read && engine_.previewing()) // connections mock
+	if(!connection && spec->effect != services::Effect::Read && engine_.versions.previewing()) // connections mock
 		return job.fail("preview", "while a proposal is previewed, a service only reads", nullptr);
 	if(!connection && spec->effect != services::Effect::Read && engine_.versions.previewedCommit())
 		return job.fail("preview", "while a past version is shown, a service only reads", nullptr);

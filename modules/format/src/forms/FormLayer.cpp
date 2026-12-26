@@ -7,6 +7,7 @@
 #include "FormSection.hpp"
 #include "NodeKeys.hpp"
 
+#include <cstddef>
 #include <format>
 
 namespace affresco::format {
@@ -19,6 +20,37 @@ namespace {
 template <typename Visit> void eachPanel(Panel& panel, const Visit& visit) {
 	visit(panel);
 	for(const std::unique_ptr<Panel>& child : panel.children()) eachPanel(*child, visit);
+}
+
+/// Which of the nodes with its id a node is, in the order of the tree: the copies of a repeat share their id.
+/// @param root The window's root.
+/// @param node The node.
+/// @return Its place among them, from 0.
+std::size_t placeAmongId(Panel& root, const Panel& node) {
+	std::size_t before = 0;
+	bool found = false;
+	eachPanel(root, [&](Panel& panel) {
+		if(&panel == &node) found = true;
+		else if(!found && panel.id() == node.id()) ++before;
+	});
+	return before;
+}
+
+/// The node a switch gives the focus back to: the one in the kept place among the nodes of the kept id (a repeat's
+/// copy, where both forms repeat the same list), else the first of that id.
+/// @param root The window's root.
+/// @param id The id kept; empty for none.
+/// @param place Its place among the nodes of that id.
+/// @return The node, or nullptr.
+Panel* focusTarget(Panel& root, const std::string& id, std::size_t place) {
+	if(id.empty()) return nullptr;
+	Panel* same = nullptr;
+	std::size_t seen = 0;
+	if(place != 0)
+		eachPanel(root, [&](Panel& panel) {
+			if(!same && panel.id() == id && seen++ == place) same = &panel;
+		});
+	return same ? same : root.findById(id);
 }
 
 } // namespace
@@ -175,8 +207,14 @@ void FormLayer::keepScrolls() {
 
 void FormLayer::show(const std::string& next) {
 	if(!quiet_ && engine_.window) {
-		focused_.clear();
-		if(const Panel* focused = engine_.window->focusedPanel()) focused_ = focused->id();
+		// A form a switch took the focus from keeps the id to give it back: a look at a form and back again
+		if(const Panel* focused = engine_.window->focusedPanel()) {
+			focused_ = focused->id();
+			focusedPlace_ = placeAmongId(engine_.window->root(), *focused);
+		} else if(!focusLost_) {
+			focused_.clear();
+			focusedPlace_ = 0;
+		}
 		keepScrolls();
 		engine_.frame.captureNow(MorphCause::Form); // the panels still show the form before
 	}
@@ -193,7 +231,8 @@ void FormLayer::afterSwitch() {
 	if(picture_) return; // a picture's form: the person's focus comes back with theirs
 	const bool quiet = std::exchange(quiet_, false);
 	Window& window = *engine_.window;
-	Panel* focused = focused_.empty() ? nullptr : window.root().findById(focused_);
+	Panel* focused = focusTarget(window.root(), focused_, focusedPlace_);
+	focusLost_ = focused == nullptr;                               // an empty id kept is the same as one cleared
 	if(focused || window.focusedPanel()) window.setFocus(focused); // the node with its id, else none
 	// The scroll positions come back once the new form is laid out (its content's size bounds them)
 	engine_.scheduler.once(0.0, [this, form = shown_] {

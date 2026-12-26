@@ -297,7 +297,8 @@ TEST_CASE("sketch step: every field of the record, the ink kept apart") {
 	               markOf(MarkShape::Ink, {250, 250, 390, 270}),
 	               markOf(MarkShape::Line, {10, 10, 10, 290}, {10, 10}, {10, 290}),
 	               markOf(MarkShape::Place, {0, 0, 0, 0}),
-	               markOf(MarkShape::Arrow, {300, 40, 320, 160}, {310, 40}, {390, 10})};
+	               markOf(MarkShape::Arrow, {300, 40, 320, 160}, {310, 40}, {390, 10}),
+	               markOf(MarkShape::Tick, {300, 200, 340, 240}, {310, 240}, {340, 200})};
 	const json record = affresco::format::sketchRecord(drawn, fakeReader());
 	REQUIRE(record.is_object());
 	CHECK(record["kind"] == "sketch");
@@ -307,7 +308,7 @@ TEST_CASE("sketch step: every field of the record, the ink kept apart") {
 	CHECK(record["ink"].is_string());
 	CHECK(affresco::format::isSketch(record));
 	const json& marks = record["marks"];
-	REQUIRE(marks.size() == 7);
+	REQUIRE(marks.size() == 8);
 
 	// A box: where it lands, every reading, and what it covers, as parts (no id, revision or proposal of their own)
 	CHECK(marks[0]["shape"] == "box");
@@ -335,6 +336,9 @@ TEST_CASE("sketch step: every field of the record, the ink kept apart") {
 	// An arrow to no mark: where its head lands
 	CHECK(marks[6]["to"]["node"] == "#total");
 	CHECK(marks[6]["places"].size() == 3);
+	// A tick over nothing wide enough marks the part under its corner, to keep
+	CHECK(marks[7]["shape"] == "tick");
+	CHECK(marks[7]["parts"] == json::array({{{"node", "#total"}, {"type", "label"}}}));
 
 	const json shared = affresco::format::withoutInk(record);
 	CHECK_FALSE(shared.contains("ink"));

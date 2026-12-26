@@ -124,9 +124,10 @@ constexpr auto stepTable = std::to_array<KeyReference>({
 	 "outsideSteps"},
     {"pick", R"json({"enum": ["node", "sketch"]})json",
 	 "`{ \"pick\": \"node\", \"hint\": \"Point at what to change\", \"into\": \"state.pointed\" }`: after the "
-	 "person's own press, they point at an element, or draw on the window with `\"sketch\"`; the engine keeps its "
-	 "record (where it is written, never its data; a drawing's marks, places and parts, its ink kept apart) and runs "
-	 "`onDone` with `result`, or `onCancel` (Pointing at a node). A control step",
+	 "person's own press, they point at an element (at several with `\"many\": true`, Shift adding each, `result` "
+	 "then a list), or draw on the window with `\"sketch\"`; the engine keeps its record (where it is written, never "
+	 "its data; a drawing's marks, places and parts, its ink kept apart) and runs `onDone` with `result`, or "
+	 "`onCancel` (Pointing at a node). A control step",
 	 "outsideSteps"},
     {"unpick", "",
 	 "`{ \"unpick\": \"{{state.pointed.id}}\" }`: forgets pick records (an id or a list); an unknown id is "
@@ -339,6 +340,7 @@ constexpr auto stepTable = std::to_array<KeyReference>({
     {"name", "", "", ""},
     {"extensions", "", "", ""},
     {"comments", R"json({"type": "boolean"})json", "", ""},
+    {"many", R"json({"type": "boolean"})json", "", ""},
     {"pages", "", "", ""},
     {"size", "", "", ""},
     {"scale", "", "", ""},

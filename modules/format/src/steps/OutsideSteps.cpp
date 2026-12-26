@@ -10,7 +10,8 @@ namespace affresco::format {
 
 namespace {
 
-/// "call": a native function (its result "into" a state path; "onError" if it throws) or a native action.
+/// "call": a native function (its result "into" a state path; "onError" if it throws) or a native action; one
+/// nobody registered is an error, or nothing at all with placeholder calls.
 /// @param s The step.
 /// @return Whether to keep going.
 bool call(const Running& s) {
@@ -44,7 +45,7 @@ bool call(const Running& s) {
 		}
 	} else if(const auto it = engine.nativeActions.find(name); it != engine.nativeActions.end()) {
 		it->second(s.sender);
-	} else {
+	} else if(!engine.placeholderCalls) {
 		const std::string error = "no native action '" + name + "' registered";
 		// A host without it is an error the step handles, as one the function throws (a screen that runs elsewhere)
 		if(!step.contains("onError")) fail(where + ".call", error);

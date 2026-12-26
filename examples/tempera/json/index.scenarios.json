@@ -7082,6 +7082,46 @@
 			]
 		},
 		{
+			"name": "tempera-free-transform-keys",
+			"note": "Enter or Escape ends the box on a layer or a selection, as Done does",
+			"steps": [
+				{
+					"note": "onLoad draws the sample at the first frame",
+					"wait": 0
+				},
+				{
+					"key": "mod+t"
+				},
+				{
+					"expect": {
+						"state": "doc.tool",
+						"is": "free-transform"
+					}
+				},
+				{
+					"key": "enter"
+				},
+				{
+					"expect": {
+						"state": "doc.tool",
+						"is": "move"
+					}
+				},
+				{
+					"key": "mod+t"
+				},
+				{
+					"key": "escape"
+				},
+				{
+					"expect": {
+						"state": "doc.tool",
+						"is": "move"
+					}
+				}
+			]
+		},
+		{
 			"name": "tempera-free-transform-handles",
 			"note": "Cmd+T puts handles on the box around the active layer's pixels: a handle's drag scales the layer, a drag inside moves it",
 			"steps": [

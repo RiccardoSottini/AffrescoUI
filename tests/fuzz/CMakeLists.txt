@@ -43,6 +43,7 @@ affrescoui_fuzzer(expression affrescoui::format) # Expression.hpp
 affrescoui_fuzzer(diff_functions affrescoui::format) # diffLines, atPointer, applyPatch, formatJson
 affrescoui_fuzzer(revision affrescoui::format affrescoui::vcs affrescoui::lisp)
 affrescoui_fuzzer(undo affrescoui::format affrescoui::vcs affrescoui::lisp)
+affrescoui_fuzzer(sculpt affrescoui::format affrescoui::vcs affrescoui::lisp) # Sculpt's planners, both notations
 affrescoui_fuzzer(judge affrescoui::format affrescoui::vcs affrescoui::lisp) # the rules' shortcuts against the full judge
 affrescoui_fuzzer(migrate affrescoui::format) # version 1 files (SCREEN_FORMAT.md, "Migrating from version 1")
 affrescoui_fuzzer(session affrescoui::format affrescoui::vcs affrescoui::channel)
@@ -67,17 +68,12 @@ target_include_directories(affrescoui_fuzz_morph PRIVATE ${PROJECT_SOURCE_DIR}/m
 affrescoui_fuzzer(lenses affrescoui)
 target_include_directories(affrescoui_fuzz_lenses PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src # Headless.hpp
 	${PROJECT_SOURCE_DIR}/tests/unit ${PROJECT_SOURCE_DIR}/apps/shared) # MorphTwins.hpp, and the Templates.hpp it uses
-# Portals: scripts of portals opened and closed, revisions and list changes, beside a twin with none; each portal
-# shows what a fresh one of its part shows, and closed, none leaves a reader behind
+# Portals: scripts of portals opened and closed, revisions, Sculpt gestures and list changes, beside a twin with none;
+# each portal shows what a fresh one of its part shows, and closed, none leaves a reader behind
 affrescoui_fuzzer(places affrescoui affrescoui::format) # where a drawn region lands (format/src/draw/Places.hpp)
 target_include_directories(affrescoui_fuzz_places PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src) # Headless.hpp
 affrescoui_fuzzer(portals affrescoui)
 target_include_directories(affrescoui_fuzz_portals PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src # Headless.hpp
-	${PROJECT_SOURCE_DIR}/tests/unit ${PROJECT_SOURCE_DIR}/apps/shared) # MorphTwins.hpp, and the Templates.hpp it uses
-# Layers: scripts of commits by three authors, proposals, undos and views of the layers, beside a twin never viewed;
-# a view never moves the history, and the empty view shows main's head
-affrescoui_fuzzer(layers affrescoui)
-target_include_directories(affrescoui_fuzz_layers PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src # Headless.hpp
 	${PROJECT_SOURCE_DIR}/tests/unit ${PROJECT_SOURCE_DIR}/apps/shared) # MorphTwins.hpp, and the Templates.hpp it uses
 # Forms: scripts of widths, forms added, changed and removed by revisions, pins and actions, beside a twin kept at
 # its size; the choice stable for a size, and settled at the twin's size, the same panels

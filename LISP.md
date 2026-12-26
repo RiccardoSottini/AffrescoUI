@@ -148,13 +148,11 @@ form over the item `it`. A game library whose covers are built from each game's 
 `:shape false` keeps a list out of lenses. The key goes on a repeat's node, on the node a repeat fills, or on a
 `list`, `table` or `tree`, and changes nothing drawn ([Shapes](SCREEN_FORMAT.md#shapes-what-a-collection-holds)).
 
-**Changed by hand.** The person can change a program's app while it runs, with the Toolbox (Mod+T): Sculpt moves a
-part within its row or column and tucks parts away, and Wire makes a search field filter a list
-([The Toolbox](SCREEN_FORMAT.md#the-toolbox-changing-an-app-by-hand)). Each gesture is one revision of the definition
-that writes the part, in the person's name: a move puts the sibling forms in their new order, a tuck writes
-`:tucked true` on the part's form, and a Filter wire writes `:filter ~state.search` on the list's form, with
-`:bind state.search` on the input and a `(defstate search "")` when the input wrote no state yet. `:filter` on a list
-shows only the items whose title, description or tags contain its text:
+**Changed by hand.** The person can change a program's app while it runs, with the Toolbox (Mod+T): Sculpt moves a part
+within its row or column and tucks parts away ([The Toolbox](SCREEN_FORMAT.md#the-toolbox-changing-an-app-by-hand)).
+Each gesture is one revision of the definition that writes the part, in the person's name: a move puts the sibling forms
+in their new order, and a tuck writes `:tucked true` on the part's form. `:filter` on a list shows only the items whose
+title, description or tags contain its text:
 
 ```clojure
 (row#toolbar :gap 6
@@ -184,7 +182,8 @@ among its picks, as the record without its ink:
 ```
 
 **Cut out.** The person can also cut any part out into a window of its own that floats on the desktop and stays live,
-with the Toolbox's Cut out (Mod+T, then Mod+C) or by dragging it with Alt held
+with Sculpt's Cut out (Mod+T, then Mod+S, then Cut out on the part's bar or Mod+Enter), by dragging it past the
+window's edge in Sculpt, or by dragging it with Alt held
 ([Portals](SCREEN_FORMAT.md#portals-any-part-in-a-window-of-its-own)). Nothing is written into the program. An app
 offers its own pop-out with the `portal` step, from the person's own click or key only: `(portal "#player")` opens the
 part with that id, `(portal "#card" :item (:id card))` the row of that item, and `(portal-close "#player")` closes it.

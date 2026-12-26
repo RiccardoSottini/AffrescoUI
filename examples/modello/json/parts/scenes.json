@@ -14,7 +14,7 @@
 		"sceneStore": []
 	},
 	"computed": {
-		"sceneItems": "{{concat(map(state.scenes, { title: it.name, checked: it.id == state.activeScene, run: 'switchScene', with: { args: { id: it.id } } }), [{ title: 'New Scene', icon: 'plus', run: 'addScene', group: '2' }, { title: 'Delete Scene', icon: 'trash-2', run: 'deleteScene', group: '2', enabled: length(state.scenes) > 1 }])}}"
+		"sceneItems": "{{concat(map(state.scenes, { title: it.name, checked: it.id == state.activeScene, run: 'switchScene', with: { args: { id: it.id } } }), [{ title: t('scene.new'), icon: 'plus', run: 'addScene', group: '2' }, { title: t('scene.delete'), icon: 'trash-2', run: 'deleteScene', group: '2', enabled: length(state.scenes) > 1 }])}}"
 	},
 	"actions": {
 		"showScene": [
@@ -55,8 +55,8 @@
 			}
 		],
 		"switchScene": {
-			"title": "Switch Scene",
-			"category": "File",
+			"title": "{{t('command.switchScene')}}",
+			"category": "{{t('category.file')}}",
 			"icon": "shapes",
 			"do": [
 				{
@@ -79,8 +79,8 @@
 			]
 		},
 		"addScene": {
-			"title": "New Scene",
-			"category": "File",
+			"title": "{{t('scene.new')}}",
+			"category": "{{t('category.file')}}",
 			"icon": "plus",
 			"do": [
 				{
@@ -92,7 +92,7 @@
 				},
 				{
 					"set": "state.tmpName",
-					"to": "{{contains(map(state.scenes, it.name), 'Scene') ? 'Scene.' + pad(length(state.scenes), 3, '0') : 'Scene'}}"
+					"to": "{{contains(map(state.scenes, it.name), t('scene.defaultName')) ? t('scene.defaultName') + '.' + pad(length(state.scenes), 3, '0') : t('scene.defaultName')}}"
 				},
 				{
 					"push": "state.scenes",
@@ -124,8 +124,8 @@
 			]
 		},
 		"deleteScene": {
-			"title": "Delete Scene",
-			"category": "File",
+			"title": "{{t('scene.delete')}}",
+			"category": "{{t('category.file')}}",
 			"icon": "trash-2",
 			"enablement": "{{length(state.scenes) > 1}}",
 			"do": [

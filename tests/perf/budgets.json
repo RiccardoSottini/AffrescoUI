@@ -1094,64 +1094,6 @@
       "unit": "ms",
       "ciThreshold": "pending",
       "measured": null
-    },
-    {
-      "id": "layers-list",
-      "budget": "The layers of a 10,000-commit Kanban history listed, after a commit lands: 2 ms at most",
-      "source": "bench",
-      "workloads": [
-        "layers/list/10000"
-      ],
-      "field": "value",
-      "aggregate": "max",
-      "limit": 2,
-      "unit": "ms",
-      "ciThreshold": "pending",
-      "measured": null
-    },
-    {
-      "id": "layers-toggle",
-      "budget": "An agent's layer of three runs hidden on the Kanban board, 1,000 commits deep: its document composed, the board updated and laid out, Morph's capture and plan included: 40 ms at most",
-      "source": "bench",
-      "workloads": [
-        "layers/toggle/1000"
-      ],
-      "field": "value",
-      "aggregate": "max",
-      "limit": 40,
-      "unit": "ms",
-      "ciThreshold": "pending",
-      "measured": null
-    },
-    {
-      "id": "layers-fade",
-      "budget": "A drag frame of a layer's fade on the Kanban board, drawn: at most 1 ms more than Morph's own frame for the same change",
-      "source": "bench",
-      "workloads": [
-        "layers/fade/1000"
-      ],
-      "field": "overMorph",
-      "aggregate": "max",
-      "limit": 1,
-      "unit": "ms",
-      "ciThreshold": null,
-      "ciReason": "A difference of two workloads' times in one run: CI's callgrind job measures each workload alone, so the 1 ms over Morph's own frame is checked here, with run.py --budgets.",
-      "measured": null
-    },
-    {
-      "id": "layers-none",
-      "budget": "An update on the Kanban board with the empty view, after a layer was hidden and shown again: at most 1% more instructions than the same update on a twin never viewed",
-      "source": "bench",
-      "workloads": [
-        "layers/none"
-      ],
-      "field": "overTwinInstructions",
-      "aggregate": "max",
-      "limit": 1,
-      "unit": "percent",
-      "ciThreshold": null,
-      "ciReason": "A ratio of two workloads in one run, counted by the processor: CI's callgrind job measures each workload alone, so the bound against the twin is checked here, with run.py --budgets.",
-      "measured": null
     }
   ]
 }

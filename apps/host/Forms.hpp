@@ -35,7 +35,35 @@ inline constexpr std::string_view fullFormName = "full";
 struct FormEntry {
 	std::string name{}; ///< Its name in "forms".
 	std::string note{}; ///< Its note, the line under it in the chooser; empty for none.
+	/// The window sizes it is shown at, read from its "when" and those of the forms before it ("381–700 wide"); empty
+	/// when its "when" says more than the window's width and height, or a form before it does.
+	std::string size{};
 };
+
+/// The window sizes a form's "when" asks for, when it asks only that: comparisons of `window.width` or
+/// `window.height` with a whole number, joined by `&&` (`{{window.width <= 380}}`).
+struct SizeRange {
+	std::optional<long> minWidth{};  ///< The least width, in window units; none for no least.
+	std::optional<long> maxWidth{};  ///< The most width; none for no most.
+	std::optional<long> minHeight{}; ///< The least height; none for no least.
+	std::optional<long> maxHeight{}; ///< The most height; none for no most.
+};
+
+/// Reads the window sizes a form's "when" asks for: comparisons of the window's width or height with whole numbers,
+/// joined by `&&`, with or without the parentheses the Lisp notation writes around them.
+/// @param when Its "when" as written.
+/// @return The sizes; nullopt if it asks anything else, or nothing.
+[[nodiscard]] std::optional<SizeRange> sizeRangeOf(std::string_view when);
+
+/// How the chooser names a range of sizes: "≤ 380 wide", "381–700 wide", "≥ 700 tall", each axis it bounds.
+/// @param range The sizes.
+/// @return The text; empty if it bounds neither axis, or no size fits it.
+[[nodiscard]] std::string sizeText(const SizeRange& range);
+
+/// What the corner mark says while a form is pinned (Window::setToolNote()).
+/// @param pinned The form pinned, or automaticFormName.
+/// @return "Pinned form: <name>" ("Full" for fullFormName); empty for automaticFormName.
+[[nodiscard]] std::string pinnedFormNote(std::string_view pinned);
 
 /// Whether a text names a form the person can pin: a form name (a letter or '_', then letters, digits, '_' and '-')
 /// of at most maxFormNameBytes bytes, or fullFormName; never automaticFormName.
@@ -43,13 +71,15 @@ struct FormEntry {
 /// @return true if it does.
 [[nodiscard]] bool pinnableFormName(std::string_view name) noexcept;
 
-/// An app's forms as the chooser offers them (Screen::forms()), each with its note cut to maxFormNoteBytes. Entries
-/// whose name isn't pinnable (pinnableFormName()) or is fullFormName are left out.
+/// An app's forms as the chooser offers them (Screen::forms()), each with its note cut to maxFormNoteBytes and the
+/// sizes it is shown at: those its "when" asks for that no form before it takes (the first whose "when" holds is
+/// shown). Entries whose name isn't pinnable (pinnableFormName()) or is fullFormName are left out.
 /// @param forms The app's forms, in the order written.
 /// @return Them; empty if it has none.
 [[nodiscard]] std::vector<FormEntry> formsOf(const std::vector<affresco::format::FormInfo>& forms);
 
-/// The chooser's options: Auto, each form, Full, the pinned one selected (Auto with none).
+/// The chooser's options: Auto, each form named with its sizes ("mini · ≤ 380 wide"), Full, the pinned one selected
+/// (Auto with none).
 /// @param forms The app's forms (formsOf()).
 /// @param pinned The form pinned now, or automaticFormName for none.
 /// @param shown The form shown now, which Auto's note names; empty to name none.
@@ -88,9 +118,11 @@ bool savePinnedForm(const std::filesystem::path& file, std::string_view pinned);
 [[nodiscard]] std::optional<std::string> loadPinnedForm(const std::filesystem::path& file);
 
 /// The form chooser of one app's window. It opens when the Toolbox's Forms tool is chosen (host::Toolbox), over the
-/// whole window, and pins what the person chooses. The pin is written to the forms file as it changes, and restored
-/// when it opens if the app still has that form; when the app changes the pin itself (its "form" step), the file
-/// follows.
+/// whole window, and pins what the person chooses. While it is open, each option the person moves to with the keys
+/// (Left and Right, Mod+Alt with an arrow) is shown live, for a look; closing it puts back the form pinned before.
+/// The pin is written to the forms file as it changes, and restored when it opens if the app still has that form;
+/// when the app changes the pin itself (its "form" step), the file follows. The corner mark names a pinned form
+/// (pinnedFormNote()).
 class Forms {
 public:
 	/// How it reaches the app: its forms, the one shown, and showing another.
@@ -111,7 +143,7 @@ public:
 	/// @param link How it reaches the app.
 	/// @param file The forms file (formsFile()); empty to keep nothing.
 	Forms(affresco::Window& window, Link link, std::filesystem::path file);
-	/// Closes the chooser.
+	/// Closes the chooser, and takes the corner mark's note away.
 	~Forms();
 
 	Forms(const Forms&) = delete;            ///< The chooser's callback refers to it.
@@ -120,7 +152,8 @@ public:
 	/// Whether the app has forms to choose from now, and a way to show them (Link::show).
 	/// @return true if it has.
 	[[nodiscard]] bool any() const;
-	/// The form pinned now (the app's own steps can change it), or automaticFormName.
+	/// The form pinned now (the app's own steps can change it), or automaticFormName; while the chooser is open, the
+	/// one pinned before it opened, whatever is shown for a look.
 	/// @return It.
 	[[nodiscard]] std::string pinned() const;
 	/// Opens the chooser over the window.

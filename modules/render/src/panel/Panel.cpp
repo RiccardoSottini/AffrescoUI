@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <exception>
 #include <new>
 #include <ranges>
@@ -377,6 +378,12 @@ void Panel::setScrollable(bool horizontal, bool vertical) {
 	setProperty(scrollY_, vertical);
 	if(!scrollX_) setProperty(scroll_.x, 0.0f);
 	if(!scrollY_) setProperty(scroll_.y, 0.0f);
+}
+
+void Panel::scrollToStart() {
+	if(scroll_ == Vec2{}) return;
+	scroll_ = {};
+	invalidate();
 }
 
 // Within the content laid out last time: the offset ranges over the part that doesn't fit

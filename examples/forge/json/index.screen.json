@@ -6,8 +6,16 @@
 
 	"window": {
 		"title": "Forge", "width": 1200, "height": 760, "minWidth": 800, "minHeight": 500,
-		"menuBar": [{ "menu": "file", "title": "File" }, { "menu": "view", "title": "View" }, { "menu": "go", "title": "Go" },
-		            { "menu": "preferences", "title": "Preferences" }, { "menu": "help", "title": "Help" }]
+		"menuBar": [{ "menu": "file", "title": "{{t('menu.file')}}" }, { "menu": "view", "title": "{{t('menu.view')}}" }, { "menu": "go", "title": "{{t('menu.go')}}" },
+		            { "menu": "preferences", "title": "{{t('menu.preferences')}}" }, { "menu": "help", "title": "{{t('menu.help')}}" }]
+	},
+
+	"strings": { "default": "en", "locale": "{{settings.workbench.language}}",
+	             "keep": ["Forge", "AffrescoUI", "Forge Dark", "Forge Light", "Forge High Contrast"] },
+
+	"settings": {
+		"workbench.language": { "type": "string", "default": "en", "enum": ["en", "es", "fr"],
+			"title": "{{t('settings.workbench.language')}}", "description": "{{t('settings.workbench.language.about')}}" }
 	},
 
 	"fonts": {
@@ -19,7 +27,8 @@
 		"code": { "file": "../../shared/fonts/JetBrainsMono-Regular.ttf", "size": 13, "fallback": ["icons"] }
 	},
 
-	"include": ["features/editor/editor.json", "features/themes/themes.json", "features/panels/panels.json",
+	"include": ["locales/en.json", "locales/es.json", "locales/fr.json",
+	            "features/editor/editor.json", "features/themes/themes.json", "features/panels/panels.json",
 	            "features/palette/palette.json", "features/search/search.json", "features/shell/shell.json",
 	            "features/accounts/accounts.json", "features/explorer/explorer.json", "features/terminal/terminal.json",
 	            "features/scm/scm.json", "features/agent/agent.json", "features/lsp/lsp.json",
@@ -114,8 +123,8 @@
 			{ "use": "toast", "with": { "open": "state.toast.open", "message": "{{state.toast.message}}",
 				"progress": "{{state.toast.progress}}" } },
 			{ "use": "dialog", "with": { "open": "state.about", "title": "Forge",
-				"message": "A demo IDE built with AffrescoUI: its whole workbench is a screen document that people and agents change while it runs.",
-				"buttons": [{ "title": "OK" }] } }
+				"message": "{{t('about.message')}}",
+				"buttons": [{ "title": "{{t('about.ok')}}" }] } }
 		]
 	}
 }

@@ -1,0 +1,30 @@
+{
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"screens": "../screens",
+	"scenarios": [
+		{
+			"name": "assistant-picks",
+			"screen": "assistant-picks.screen.lisp",
+			"note": "Pointing at three parts with the add-on's Lisp version: Shift+click adds the title and the note, each outlined while the pointer offers the button; a plain click on the button ends it, and the panel comes back with a chip for each",
+			"steps": [
+				{ "action": "test.online" },
+				{ "action": "assistant.open" },
+				{ "wait": 250 },
+				{ "click": "#assistantPoint" },
+				{ "wait": 250 },
+				{ "click": "#pageTitle", "mods": "shift" },
+				{ "click": "#pageNote", "mods": "shift" },
+				{ "move": "#pageSave" },
+				{ "wait": 16 },
+				{ "expect": { "image": "outlined" } },
+				{ "click": "#pageSave" },
+				{ "wait": 250 },
+				{ "expect": { "state": "assistant.pointed[0].node", "is": "#pageTitle" } },
+				{ "expect": { "state": "assistant.pointed[1].node", "is": "#pageNote" } },
+				{ "expect": { "state": "assistant.pointed[2].node", "is": "#pageSave" } },
+				{ "expect": { "image": "chips" } }
+			]
+		}
+	]
+}

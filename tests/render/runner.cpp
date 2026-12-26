@@ -16,7 +16,10 @@
 /// starts again in the same process, with the same arguments and environment plus AFFRESCOUI_RUNNER_RESTARTED=1. A
 /// second hang, or a hang on Windows, ends it with exit status 75, which check.py answers by running it once more.
 
-#include "Lenses.hpp" // the host's lens chooser (apps/host)
+#include "Lenses.hpp"  // the host's lens chooser (apps/host)
+#include "Sculpt.hpp"  // the host's Sculpt (apps/host)
+#include "Style.hpp"   // the host's Style tool, for the scenarios that ask for the host's Toolbox
+#include "Toolbox.hpp" // the host's Toolbox
 #include "surfaces/Surfaces.hpp"
 
 #include <glad/glad.h>
@@ -286,6 +289,37 @@ std::size_t playAll(const std::vector<std::string>& files, const automation::Opt
 	return failed;
 }
 
+/// What the host attaches to an app's window here: always the lens chooser and Sculpt (the halo, its bar, drags and
+/// handles; no portals); the Toolbox with Style only once a scenario asks for it (the action "test.hostTools"), so
+/// that the other scenarios' strip stays as it was drawn.
+class HostTools {
+public:
+	/// Attaches the lens chooser and Sculpt.
+	/// @param screen The app's screen; must outlive this.
+	/// @param window Its window; must outlive this.
+	HostTools(affresco::Screen& screen, affresco::Window& window)
+	    : screen_(screen), window_(window),
+	      lenses_(
+	          screen, window, [&screen](const affresco::Panel& panel) { return screen.collectionAt(panel); },
+	          std::filesystem::path{}, false),
+	      sculpt_(screen, window) {}
+
+	/// Attaches Style and the host's Toolbox, which offers Lens and Style and keeps no place; again does nothing.
+	void offer() {
+		if(toolbox_) return;
+		style_ = std::make_unique<host::Style>(screen_, window_);
+		toolbox_ = std::make_unique<host::Toolbox>(screen_, window_, &lenses_, nullptr, style_.get());
+	}
+
+private:
+	affresco::Screen& screen_;               ///< The app's screen.
+	affresco::Window& window_;               ///< Its window.
+	host::Lenses lenses_;                    ///< The lens chooser.
+	host::Sculpt sculpt_;                    ///< The tool Sculpt.
+	std::unique_ptr<host::Style> style_;     ///< Style, once asked for.
+	std::unique_ptr<host::Toolbox> toolbox_; ///< The Toolbox, once asked for; goes before Style.
+};
+
 } // namespace
 
 /// Plays the scenario files named by the arguments.
@@ -318,11 +352,14 @@ int main(int argc, char** argv) {
 			// The inspector's overlay (inspector.json), without its times so that each picture is the same
 			screen.onAction("inspector:on", [&screen](affresco::Panel&) { screen.setInspector(true, false); });
 		};
-		// As the host does for an app's window: Mod+Shift+L over a collection opens the lens chooser (no hover mark, no file)
+		// As the host does for an app's window: Mod+Shift+L over a collection opens the lens chooser (no hover mark, no
+		// file), and the tool Sculpt halos and moves its parts (no portals, so its bar has no Cut out); a scenario that runs "test.hostTools" gets the host's Toolbox with Style too (HostTools)
 		options.attach = [](affresco::Screen& screen, affresco::Window& window) -> std::shared_ptr<void> {
-			return std::make_shared<host::Lenses>(
-			    screen, window, [&screen](const affresco::Panel& panel) { return screen.collectionAt(panel); },
-			    std::filesystem::path{}, false);
+			auto tools = std::make_shared<HostTools>(screen, window);
+			screen.onAction("test.hostTools", [weak = std::weak_ptr<HostTools>(tools)](affresco::Panel&) {
+				if(const std::shared_ptr<HostTools> held = weak.lock()) held->offer();
+			});
+			return tools;
 		};
 		std::vector<std::string> files;
 		if(!readArguments(std::vector<std::string_view>(argv + 1, argv + argc), options, files)) return 2;

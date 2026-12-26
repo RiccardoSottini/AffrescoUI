@@ -14,32 +14,32 @@
 	},
 
 	"actions": {
-		"terminalNew": { "title": "New Terminal", "category": "Terminal", "icon": "terminal",
+		"terminalNew": { "title": "{{t('command.terminalNew')}}", "category": "{{t('category.terminal')}}", "icon": "terminal",
 			"enablement": "{{length(state.terminals.list) < 8}}",
 			"do": [
-				{ "push": "state.terminals.list", "value": "{{ {id: 't' + state.terminals.next, label: 'Terminal ' + state.terminals.next, closable: true} }}" },
+				{ "push": "state.terminals.list", "value": "{{ {id: 't' + state.terminals.next, label: t('terminal.label', { n: state.terminals.next }), closable: true} }}" },
 				{ "set": "state.terminals.active", "to": "{{'t' + state.terminals.next}}" },
 				{ "increment": "state.terminals.next", "by": 1 },
 				{ "set": "state.layout.panel", "to": true },
 				{ "set": "state.panelTab", "to": "terminal" },
 				{ "after": 0, "do": [{ "focus": "#terminal" }] }
 			] },
-		"terminalSplit": { "title": "Split Terminal", "category": "Terminal", "icon": "columns-2",
-			"description": "Split the terminal: a new shell shows beside the one shown, and gets the focus.",
+		"terminalSplit": { "title": "{{t('command.terminalSplit')}}", "category": "{{t('category.terminal')}}", "icon": "columns-2",
+			"description": "{{t('command.terminalSplit.about')}}",
 			"enablement": "{{length(state.terminals.list) < 8}}",
 			"do": [
 				{ "if": "{{empty(state.terminals.active)}}",
 				  "then": [{ "run": "terminalNew" }],
 				  "else": [
 					{ "set": "state.terminals.split", "to": "{{'t' + state.terminals.next}}" },
-					{ "push": "state.terminals.list", "value": "{{ {id: 't' + state.terminals.next, label: 'Terminal ' + state.terminals.next, closable: true} }}" },
+					{ "push": "state.terminals.list", "value": "{{ {id: 't' + state.terminals.next, label: t('terminal.label', { n: state.terminals.next }), closable: true} }}" },
 					{ "increment": "state.terminals.next", "by": 1 },
 					{ "set": "state.layout.panel", "to": true },
 					{ "set": "state.panelTab", "to": "terminal" },
 					{ "after": 0, "do": [{ "focus": "#terminal-split" }] }
 				  ] }
 			] },
-		"terminalUnsplit": { "title": "Unsplit Terminal", "category": "Terminal", "icon": "square",
+		"terminalUnsplit": { "title": "{{t('command.terminalUnsplit')}}", "category": "{{t('category.terminal')}}", "icon": "square",
 			"enablement": "{{!empty(state.terminals.split)}}",
 			"do": [{ "set": "state.terminals.split", "to": "" }] },
 		"terminalClose": [
@@ -51,24 +51,24 @@
 			{ "if": "{{length(state.terminals.list) == 0 && state.panelTab == 'terminal'}}",
 			  "then": [{ "set": "state.panelTab", "to": "output" }] }
 		],
-		"terminalKill": { "title": "Kill the Active Terminal", "category": "Terminal", "icon": "trash-2",
+		"terminalKill": { "title": "{{t('command.terminalKill')}}", "category": "{{t('category.terminal')}}", "icon": "trash-2",
 			"enablement": "{{!empty(state.terminals.active)}}",
 			"do": [{ "run": "terminalClose", "with": { "id": "{{state.terminals.active}}" } }] },
-		"showTerminal": { "title": "Focus Terminal", "category": "View", "icon": "terminal",
+		"showTerminal": { "title": "{{t('command.showTerminal')}}", "category": "{{t('category.view')}}", "icon": "terminal",
 			"do": [
 				{ "if": "{{length(state.terminals.list) == 0}}",
 				  "then": [{ "run": "terminalNew" }],
 				  "else": [{ "set": "state.layout.panel", "to": true }, { "set": "state.panelTab", "to": "terminal" }, { "after": 0, "do": [{ "focus": "#terminal" }] }] }
 			] },
-		"terminalClear": { "title": "Clear Terminal", "category": "Terminal", "icon": "eraser",
+		"terminalClear": { "title": "{{t('command.terminalClear')}}", "category": "{{t('category.terminal')}}", "icon": "eraser",
 			"enablement": "{{!empty(state.terminals.active)}}",
 			"do": [{ "clearTerminal": "{{state.terminals.active}}" }] },
 		"terminalKeepTab": [],
-		"runTask": { "title": "Run Task...", "category": "Terminal", "icon": "play",
-			"description": "Pick a task of the open folder's .forge/tasks.json and run it in a new terminal.",
+		"runTask": { "title": "{{t('command.runTask')}}", "category": "{{t('category.terminal')}}", "icon": "play",
+			"description": "{{t('command.runTask.about')}}",
 			"do": [{ "run": "tasksLoad", "with": { "then": "pick" } }] },
-		"runBuildTask": { "title": "Run Build Task...", "category": "Terminal", "icon": "play",
-			"description": "Run the build task of .forge/tasks.json, or pick one if there are several.",
+		"runBuildTask": { "title": "{{t('command.runBuildTask')}}", "category": "{{t('category.terminal')}}", "icon": "play",
+			"description": "{{t('command.runBuildTask.about')}}",
 			"do": [{ "run": "tasksLoad", "with": { "then": "build" } }] },
 		"tasksLoad": [{ "if": "{{empty(state.folder.root)}}",
 			"then": [{ "run": "tasksApply", "with": { "found": { "tasks": [], "skipped": 0 }, "then": "{{then}}" } }],
@@ -77,7 +77,7 @@
 					"then": [{ "run": "tasksApply", "with": { "found": { "tasks": [], "skipped": 0 }, "then": "{{then}}" } }],
 					"else": [{ "run": "tasksFail", "with": { "reason": "{{error.message}}" } }] }],
 				"onDone": [{ "run": "tasksReadFile", "with": { "file": "{{parseJsonc(result.text)}}", "then": "{{then}}" } }] }] }],
-		"tasksFail": [{ "set": "state.tasks.error", "to": "{{'Cannot read .forge/tasks.json: ' + reason}}" },
+		"tasksFail": [{ "set": "state.tasks.error", "to": "{{t('tasks.cannotRead', { reason: reason })}}" },
 		              { "run": "notify", "with": { "severity": "error", "message": "{{state.tasks.error}}" } }],
 		"tasksReadFile": [{ "if": "{{file == null}}", "then": [{ "run": "tasksFail", "with": { "reason": "it isn't JSON" } }],
 			"else": [{ "run": "tasksRead", "with": { "then": "{{then}}", "listed": "{{type(file) == 'object' && type(file.tasks) == 'list' ? file.tasks : []}}" } }] }],
@@ -97,7 +97,7 @@
 			{ "if": "{{then == 'build' && length(filter(state.tasks.items, it.group == 'build')) == 1}}",
 			  "then": [{ "run": "taskStart", "with": { "item": "{{find(state.tasks.items, it.group == 'build')}}" } }],
 			  "else": [{ "if": "{{then != '' && empty(state.tasks.items)}}",
-			             "then": [{ "run": "notify", "with": { "severity": "info", "message": "No tasks in .forge/tasks.json" } }],
+			             "then": [{ "run": "notify", "with": { "severity": "info", "message": "{{t('tasks.none')}}" } }],
 			             "else": [{ "if": "{{then != ''}}", "then": [{ "set": "state.quickPick.query", "to": "task " },
 			                                                         { "set": "state.quickPick.open", "to": true }] }] }] }
 		],
@@ -105,15 +105,15 @@
 		"taskRunEvent": [{ "run": "taskStart", "with": { "item": "{{event}}" } }],
 		"taskStart": [
 			{ "if": "{{length(state.terminals.list) >= 8}}",
-			  "then": [{ "run": "notify", "with": { "severity": "warning", "message": "Close a terminal to run a task" } }],
+			  "then": [{ "run": "notify", "with": { "severity": "warning", "message": "{{t('tasks.tooMany')}}" } }],
 			  "else": [
 				{ "runInTerminal": "{{'t' + state.terminals.next}}", "text": "{{item.line}}" },
 				{ "set": "state.tasks.last", "to": "{{item.title}}" },
 				{ "run": "terminalNew" },
-				{ "set": "state.terminals.list", "to": "{{map(state.terminals.list, it.id == state.terminals.active ? merge(it, {label: 'Task - ' + item.title}) : it)}}" }
+				{ "set": "state.terminals.list", "to": "{{map(state.terminals.list, it.id == state.terminals.active ? merge(it, {label: t('terminal.task', { title: item.title })}) : it)}}" }
 			  ] }
 		],
-		"rerunLastTask": { "title": "Rerun Last Task", "category": "Terminal", "icon": "refresh-cw",
+		"rerunLastTask": { "title": "{{t('command.rerunLastTask')}}", "category": "{{t('category.terminal')}}", "icon": "refresh-cw",
 			"enablement": "{{state.tasks.last != ''}}",
 			"do": [{ "run": "taskStart", "with": { "item": "{{find(state.tasks.items, it.title == state.tasks.last)}}" } }] }
 	},
@@ -143,10 +143,10 @@
 						  "tabs": "{{state.terminals.list}}",
 						  "onClose": { "run": "terminalClose", "with": { "id": "{{event.id}}" } } },
 						{ "type": "label", "id": "terminal-new", "icon": "plus", "textColor": "@color.muted", "padding": 8,
-						  "fitText": true, "cursor": "hand", "tooltip": "New Terminal", "hover": { "color": "@color.hover" },
+						  "fitText": true, "cursor": "hand", "tooltip": "{{t('command.terminalNew')}}", "hover": { "color": "@color.hover" },
 						  "onClick": { "run": "terminalNew" } },
 						{ "type": "label", "id": "terminal-split-button", "icon": "columns-2", "textColor": "@color.muted", "padding": 8,
-						  "fitText": true, "cursor": "hand", "tooltip": "Split Terminal (Cmd+Shift+5)", "hover": { "color": "@color.hover" },
+						  "fitText": true, "cursor": "hand", "tooltip": "{{t('terminal-split.tip')}}", "hover": { "color": "@color.hover" },
 						  "onClick": { "run": "terminalSplit" } }
 					  ] },
 					{ "type": "row", "id": "terminal-body", "width": "100%", "grow": 1, "children": [

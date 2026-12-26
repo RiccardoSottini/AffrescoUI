@@ -83,6 +83,13 @@ struct Shape {
 	std::string record{}; ///< The data collection whose records its items are; empty if they are none's.
 	/// Where it is written: a JSON pointer into the document, or a program's definition and form.
 	std::string address{};
+	/// The roles it takes from what its rows draw, not from its fields ("as the app shows it"): for a repeat whose
+	/// items name no title and no image, the first text a row shows is its title and the first image its image. Each
+	/// names its expression in `roles`, evaluated in the row's variables.
+	std::vector<std::string> fromView{};
+	/// Whether it is written out item by item, not repeated: three siblings or more of one kind (uses of one
+	/// component, or nodes of one type with the same keys and children), each item made from its node.
+	bool written = false;
 };
 
 /// One collection of a running screen: its shape, its items now, and the panel that shows it.
@@ -106,6 +113,10 @@ struct LensChoice {
 inline constexpr std::array<std::string_view, 14> shapeRoles{"title",  "description", "date",   "start",    "end",
                                                              "status", "priority",    "person", "place",    "image",
                                                              "amount", "progress",    "tags",   "reference"};
+
+/// The field a lens's mapping names to show, as an item's picture, the app's own row for it: the row as the app draws
+/// it, drawn into an image that never leaves the process. Only a collection of rows a repeat writes, ungrouped, has it.
+inline constexpr std::string_view rowViewField = "__row";
 
 /// Tells whether a name is one of the format's roles (shapeRoles).
 /// @param name The name.

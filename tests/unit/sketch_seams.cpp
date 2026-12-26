@@ -140,7 +140,7 @@ TEST_CASE("sketch seams: sketch() starts one drawing at a time, and endSketch() 
 	CHECK(window->picking());
 }
 
-TEST_CASE("sketch seams: Tool::Draw is declared but not offered, after Layers, on D, and its bit fits the mask") {
+TEST_CASE("sketch seams: Tool::Draw is declared but not offered, after Forms, on D, and its bit fits the mask") {
 	namespace toolbox = affresco::detail;
 	const ManualClock clock;
 	const std::unique_ptr<affresco::Window> window = createHeadlessWindow(400, 300, clock);
@@ -152,7 +152,7 @@ TEST_CASE("sketch seams: Tool::Draw is declared but not offered, after Layers, o
 	const std::ptrdiff_t at =
 	    std::ranges::find(toolbox::toolKinds, Tool::Draw, &toolbox::ToolKind::tool) - toolbox::toolKinds.begin();
 	REQUIRE(at < std::ssize(toolbox::toolKinds));
-	CHECK(at == std::to_underlying(Tool::Layers) + 1);
+	CHECK(at == std::to_underlying(Tool::Forms) + 1);
 	const toolbox::ToolKind& draw = toolbox::toolKinds[static_cast<std::size_t>(at)];
 	CHECK(draw.key == affresco::Key::D);
 	CHECK_FALSE(draw.offered);

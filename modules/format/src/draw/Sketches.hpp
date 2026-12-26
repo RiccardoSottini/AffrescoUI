@@ -71,9 +71,26 @@ struct SketchReader {
 /// @return Whether it is.
 [[nodiscard]] bool isSketch(const json& record);
 
+/// The panel a node is built as, in the engine's window.
+/// @param engine The runtime.
+/// @param node "#id"; anything else names none.
+/// @return The panel, or nullptr.
+[[nodiscard]] Panel* panelOfNode(const Engine& engine, std::string_view node);
+
+/// The point a cross, a tick or ink marks when it covers no part: a tick's corner, else its bounds' middle.
+/// @param mark The mark.
+/// @return The point, in window units.
+[[nodiscard]] Vec2 struckPoint(const Mark& mark);
+
+/// The record of the part at a point, as a pick names it (describePick() of pickCandidate()).
+/// @param engine The runtime.
+/// @param point The point, in window units.
+/// @return The record, or null for none (or without a window).
+[[nodiscard]] json partAt(Engine& engine, Vec2 point);
+
 /// What a mark's shape is called in a record.
 /// @param shape The shape.
-/// @return "box", "ellipse", "arrow", "cross", "line", "ink" or "place".
+/// @return "box", "ellipse", "arrow", "cross", "line", "tick", "ink" or "place".
 [[nodiscard]] std::string_view shapeName(MarkShape shape);
 
 /// What a place reads as for the person while they draw: the container's name (its id in words, else its type),
@@ -83,7 +100,9 @@ struct SketchReader {
 [[nodiscard]] std::string placeCaption(const json& place);
 
 /// What a mark under way shows where it lands: its first place's container outlined, the line between the parts it
-/// lands between, and the place's caption. A cross and ink land nowhere.
+/// lands between, and the place's caption, after the part an arrow starts from ("From Archive · In Sidebar · ...")
+/// or the parts a region covers ("Around Archive · ..."). A cross or a tick outlines the part it strikes and says
+/// what of it ("Not this: Archive", "Keep this: Archive"); ink lands nowhere.
 /// @param engine The runtime, its window laid out.
 /// @param mark The mark.
 /// @return The preview, or std::nullopt for none.

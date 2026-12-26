@@ -291,7 +291,7 @@ std::optional<std::string> Connections::start(std::string_view service, std::str
 	if(declared == live.spec.operations.end())
 		return "connection '" + live.spec.name + "' declares no '" + std::string(name) + "'";
 	const Operation& operation = declared->second;
-	const bool shown = engine_.previewing() || engine_.versions.previewedCommit(); // a past commit's too
+	const bool shown = engine_.versions.previewing() || engine_.versions.previewedCommit(); // a past commit's too
 	if(shown && previewed(operation, *call, stream)) return std::nullopt;
 	if(live.state == "refused") return live.error.value_or("connection '" + live.spec.name + "' is refused");
 	if(!admit(live)) return "too many requests on '" + live.spec.name + "' (at most 50 a second)";

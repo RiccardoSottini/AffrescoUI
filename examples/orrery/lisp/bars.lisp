@@ -135,11 +135,10 @@
    {:side "end"
     :text (cond (not computed.selectedBody) (t "status.nothing")
                 computed.selectedBody.parent (t "status.orbits"
-                   {:name computed.selectedBody.name
-                    :parent (or-else (:name (find #(= (:id %) computed.selectedBody.parent) state.bodies))
-                                     computed.selectedBody.parent)
+                   {:name (body-name computed.selectedBody)
+                    :parent (parent-name computed.selectedBody)
                     :days (text computed.selectedBody.period)})
-                :else (t "status.centre" {:name computed.selectedBody.name}))}])
+                :else (t "status.centre" {:name (body-name computed.selectedBody)}))}])
 
 ;;; The top bar, the side and the status bar
 

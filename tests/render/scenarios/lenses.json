@@ -25,7 +25,7 @@
 				{ "expect": { "image": "160ms" } },
 				{ "wait": 2000 },
 				{ "expect": { "image": "calendar" } },
-				{ "drag": [897, 503], "to": [455, 615], "note": "FLO-1 from its due day (20 March) to the 24th: onSet writes due" },
+				{ "drag": [897, 521], "to": [455, 625], "note": "FLO-1 from its due day (20 March) to the 24th: onSet writes due" },
 				{ "wait": 2000 },
 				{ "expect": { "data": "issues[0].due", "is": "2026-03-24", "note": "written through the model's checks" } },
 				{ "expect": { "image": "moved" } },
@@ -58,7 +58,7 @@
 				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
 				{ "wait": 2000 },
 				{ "expect": { "image": "calendar" } },
-				{ "drag": [897, 503], "to": [455, 615], "note": "FLO-1 from its due day (20 March) to the 24th: onSet writes due" },
+				{ "drag": [897, 521], "to": [455, 625], "note": "FLO-1 from its due day (20 March) to the 24th: onSet writes due" },
 				{ "wait": 2000 },
 				{ "expect": { "data": "issues[0].due", "is": "2026-03-24", "note": "written through the model's checks" } },
 				{ "expect": { "image": "moved" } },
@@ -185,6 +185,41 @@
 				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
 				{ "wait": 96 },
 				{ "expect": { "image": "96ms" } }
+			]
+		},
+		{
+			"name": "lens-sinopia-gallery-lisp",
+			"screen": "sinopia/lisp/index.screen.lisp",
+			"morph": true,
+			"note": "The slides down the side as a gallery: each card the slide's own picture, titled as the app titles it",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame, captured as the picture before" },
+				{ "move": "#thumb-s1" },
+				{ "key": "mod+shift+l", "note": "the chooser opens over the hovered collection, Original selected" },
+				{ "expect": { "image": "open" } },
+				{ "key": "right" },
+				{ "key": "right" },
+				{ "key": "enter", "note": "Original, Table, Gallery" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 2000 },
+				{ "expect": { "image": "gallery" } }
+			]
+		},
+		{
+			"name": "lens-streak-table-lisp",
+			"screen": "streak/lisp/index.screen.lisp",
+			"morph": true,
+			"note": "A habit's overview, five tiles written out one by one, as a table: read-only",
+			"steps": [
+				{ "wait": 16, "note": "the window draws its first frame, captured as the picture before" },
+				{ "move": "#overviewStats" },
+				{ "key": "mod+shift+l", "note": "the chooser opens over the hovered collection, Original selected" },
+				{ "expect": { "image": "open" } },
+				{ "key": "right" },
+				{ "key": "enter", "note": "Original, Table" },
+				{ "wait": 0, "note": "Morph's first frame, the picture before: its time counts from here" },
+				{ "wait": 2000 },
+				{ "expect": { "image": "table" } }
 			]
 		}
 	]

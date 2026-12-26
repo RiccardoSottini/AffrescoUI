@@ -3,6 +3,7 @@
 /// tells the person.
 
 #include "Sculpt.hpp"
+#include "Portals.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -25,7 +26,7 @@ constexpr std::string_view partPicked = "the part picked";
 
 /// What a move whose place the document can't tell says to the person.
 constexpr std::string_view movedElsewhere =
-    "That place is in another list in the document: drop the part between its own siblings.";
+    "That place is written in another list in the document: drop the part between parts written beside it.";
 
 /// A JSON Pointer's list and place in it: "/root/children/2" is "/root/children" and 2.
 struct Place {
@@ -89,6 +90,17 @@ MadeGesture gestureFor(const affresco::Screen& screen, const affresco::SculptGes
 	case affresco::SculptAction::Untuck:
 		made.kind = affresco::GestureKind::Untuck;
 		break;
+	case affresco::SculptAction::Remove:
+		made.kind = affresco::GestureKind::Remove;
+		break;
+	case affresco::SculptAction::Place:
+		made.kind = affresco::GestureKind::Place;
+		break;
+	case affresco::SculptAction::Resize:
+		made.kind = affresco::GestureKind::Resize;
+		break;
+	case affresco::SculptAction::CutOut: // a portal, not a revision (Sculpt::State::cutOut())
+		return {.gesture = std::nullopt, .reason = {}};
 	}
 	std::vector<Written> parts;
 	for(const affresco::Panel* part : gesture.parts) {
@@ -99,11 +111,34 @@ MadeGesture gestureFor(const affresco::Screen& screen, const affresco::SculptGes
 	}
 	if(parts.empty()) return {.gesture = std::nullopt, .reason = {}};
 	made.toIndex = gesture.toIndex; // alone in its list, it has no other place
+	if(made.kind == affresco::GestureKind::Place || made.kind == affresco::GestureKind::Resize) {
+		made.box = {.left = gesture.box.left,
+		            .top = gesture.box.top,
+		            .width = gesture.box.width(),
+		            .height = gesture.box.height(),
+		            .parentWidth = gesture.room.x,
+		            .parentHeight = gesture.room.y,
+		            .changesWidth = gesture.width,
+		            .changesHeight = gesture.height};
+		return {.gesture = std::move(made), .reason = {}};
+	}
 	if(made.kind != affresco::GestureKind::Move) return {.gesture = std::move(made), .reason = {}};
-	// Before the sibling it goes before, or else after the one it goes after, as the document holds them
+	// Before the part it goes before, or else after the one it goes after, as the document holds them
 	const affresco::Panel* const neighbour = gesture.before != nullptr ? gesture.before : gesture.after;
+	const std::optional<Written> written = neighbour != nullptr ? writtenOf(screen, *neighbour) : std::nullopt;
+	if(gesture.into != nullptr) { // into another part: its place among the children the document gives it
+		const std::optional<Written> into = writtenOf(screen, *gesture.into);
+		if(!into) return {.gesture = std::nullopt, .reason = {}};
+		made.into = into->address;
+		made.toIndex = 0;
+		if(neighbour == nullptr) return {.gesture = std::move(made), .reason = {}};
+		const std::optional<Place> at = written ? placeOf(written->pointer) : std::nullopt;
+		if(!at || at->list != into->pointer + "/children")
+			return {.gesture = std::nullopt, .reason = std::string(movedElsewhere)};
+		made.toIndex = gesture.before != nullptr ? at->index : at->index + 1U;
+		return {.gesture = std::move(made), .reason = {}};
+	}
 	if(neighbour == nullptr) return {.gesture = std::move(made), .reason = {}};
-	const std::optional<Written> written = writtenOf(screen, *neighbour);
 	const std::string& moved = parts.front().pointer;
 	std::optional<std::size_t> place;
 	if(written)
@@ -112,6 +147,19 @@ MadeGesture gestureFor(const affresco::Screen& screen, const affresco::SculptGes
 	if(!place) return {.gesture = std::nullopt, .reason = std::string(movedElsewhere)};
 	made.toIndex = *place;
 	return {.gesture = std::move(made), .reason = {}};
+}
+
+affresco::SculptTraits traitsOf(const affresco::Screen& screen, affresco::Panel& part) {
+	const std::optional<Written> written = writtenOf(screen, part);
+	if(!written) return {};
+	const affresco::SculptReach reach = screen.sculptReach(written->address);
+	return {.name = reach.name,
+	        .kind = reach.kind,
+	        .holds = reach.holds,
+	        .width = reach.width,
+	        .height = reach.height,
+	        .placed = reach.placed,
+	        .cuttable = screen.portalPartAt(&part).has_value()};
 }
 
 std::string spokenAbout(std::string text, std::vector<std::string> addresses) {
@@ -129,13 +177,29 @@ std::string spokenAbout(std::string text, std::vector<std::string> addresses) {
 struct Sculpt::State {
 	affresco::Screen& screen;       ///< The app's screen.
 	affresco::Window& window;       ///< Its window.
+	Portals* portals = nullptr;     ///< The app's portals, or nullptr: nothing is cut out.
 	affresco::Connection tools = 0; ///< The window's onToolChanged.
 	std::uint64_t sculpting = 0;    ///< Window::sculpt()'s id while on, or 0.
 
-	/// Holds the screen and the window.
+	/// Holds the screen, the window and the portals.
 	/// @param screenIn The app's screen.
 	/// @param windowIn Its window.
-	State(affresco::Screen& screenIn, affresco::Window& windowIn) : screen(screenIn), window(windowIn) {}
+	/// @param portalsIn Its portals, or nullptr.
+	State(affresco::Screen& screenIn, affresco::Window& windowIn, Portals* portalsIn)
+	    : screen(screenIn), window(windowIn), portals(portalsIn) {}
+
+	/// Cuts a part out into a portal, under the rules Portals::cut() keeps; why not goes in the note.
+	/// @param gesture The gesture: its part, and where the portal opens.
+	void cutOut(const affresco::SculptGesture& gesture) {
+		affresco::Panel* const part = gesture.parts.empty() ? nullptr : gesture.parts.front();
+		const std::optional<affresco::format::PortalPart> portal =
+		    part != nullptr ? screen.portalPartAt(part) : std::nullopt;
+		if(!portals || !portal) {
+			window.noteSculpt("This part can't be cut out here.");
+			return;
+		}
+		if(!portals->cut(*portal, gesture.at)) window.noteSculpt(portals->error());
+	}
 
 	/// Whether the app has an assistant to ask: the document's actions hold its start.
 	/// @return Whether it does.
@@ -148,6 +212,11 @@ struct Sculpt::State {
 	/// Makes a gesture a revision, and tells the person what became of it.
 	/// @param gesture What the person did.
 	void gestured(const affresco::SculptGesture& gesture) {
+		if(gesture.action == affresco::SculptAction::CutOut) {
+			cutOut(gesture);
+			return;
+		}
+		if(row(gesture)) return;
 		const MadeGesture made = gestureFor(screen, gesture);
 		if(!made.gesture) { // refused here, or a part went since and there is nothing to do
 			if(!made.reason.empty()) window.noteSculpt(made.reason);
@@ -159,6 +228,31 @@ struct Sculpt::State {
 		} else if(result.outcome == affresco::SculptOutcome::Ask) {
 			ask(result, *made.gesture, gesture.parts);
 		}
+	}
+
+	/// Writes a move among its rows, or a removal, of a repeat's row in the list the rows come from
+	/// (Screen::sculptRow()), and tells the person what became of it: the document's template stays as written.
+	/// @param gesture What the person did.
+	/// @return Whether the gesture was a row's, and so handled.
+	[[nodiscard]] bool row(const affresco::SculptGesture& gesture) {
+		const bool remove = gesture.action == affresco::SculptAction::Remove;
+		const bool among = gesture.action == affresco::SculptAction::Move && gesture.into == nullptr;
+		if((!remove && !among) || gesture.parts.size() != 1U || gesture.parts.front() == nullptr) return false;
+		affresco::Panel& part = *gesture.parts.front();
+		const std::optional<affresco::SculptResult> result =
+		    screen.sculptRow(part, gesture.before, gesture.after, remove);
+		if(!result) return false;
+		if(result->outcome == affresco::SculptOutcome::Landed) {
+			window.noteSculpt(result->request);
+		} else if(result->outcome == affresco::SculptOutcome::Refused) {
+			window.noteSculpt(result->reason);
+		} else {
+			affresco::Gesture asked;
+			if(const std::optional<Written> written = writtenOf(screen, part))
+				asked.addresses.push_back(written->address);
+			ask(*result, asked, gesture.parts);
+		}
+		return true;
 	}
 
 	/// Keeps the parts a question is about as the engine's picks (Screen::keepPick()), so the request carries them as
@@ -213,12 +307,18 @@ struct Sculpt::State {
 		}
 		affresco::SculptOptions options;
 		options.part = [this](affresco::Panel* panel) { return screen.partOf(panel); };
+		options.traits = [this](affresco::Panel& panel) {
+			affresco::SculptTraits traits = traitsOf(screen, panel);
+			traits.cuttable = traits.cuttable && portals != nullptr;
+			return traits;
+		};
 		sculpting =
 		    window.sculpt(std::move(options), [this](const affresco::SculptGesture& gesture) { gestured(gesture); });
 	}
 };
 
-Sculpt::Sculpt(affresco::Screen& screen, affresco::Window& window) : state_(std::make_shared<State>(screen, window)) {
+Sculpt::Sculpt(affresco::Screen& screen, affresco::Window& window, Portals* portals)
+    : state_(std::make_shared<State>(screen, window, portals)) {
 	state_->tools = window.onToolChanged.connect(
 	    [state = state_.get()](affresco::Tool tool) { state->set(tool == affresco::Tool::Sculpt); });
 	follow(window.tool());

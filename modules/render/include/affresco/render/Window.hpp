@@ -108,6 +108,8 @@ struct PickOptions {
 	std::function<Panel*(Panel*)> candidate{}; ///< The panel offered for a hit panel (it, an ancestor, ...), or
 	                                           ///< nullptr to offer nothing there; empty offers the hit panel.
 	std::function<std::string(const Panel&)> caption{}; ///< The text beside the panel offered; empty shows none.
+	std::string none{}; ///< Shown in the hint's place while the pointer is over a part that offers nothing; empty
+	                    ///< keeps the hint.
 	Panel* start = nullptr;                             ///< Where the keyboard starts; nullptr: the focused panel, else
 	                                                    ///< the hovered one, else the first offered in tree order.
 	Color color = Color::hex(0x3b82f6);                 ///< The outline; the tint over the panel is it at 15%.
@@ -147,13 +149,17 @@ struct ChooseChip {
 	std::size_t selected = 0;           ///< The one chosen when it opens (an index of choices).
 };
 
-/// What Window::choose() offers, and where.
+/// What Window::choose() offers, and where, and who hears the person move between its options.
 struct ChooseOptions {
 	Rect area{};                         ///< The part of the window it is about, in window coordinates; it shows by it.
 	std::vector<ChooseOption> options{}; ///< The options, in order.
 	std::size_t selected = 0;            ///< The one chosen when it opens (an index of options).
 	std::vector<ChooseChip> chips{};     ///< The choices under the options; none for none.
 	std::string caption{};               ///< A line under it all, but a marked option's note; empty for none.
+	/// Hears each option the person marks with the keys as they move (Left and Right, or Mod+Alt with an arrow,
+	/// Up and Left going back), after the key is delivered; never at open, for a chip, or for a click, which chooses.
+	/// None for none.
+	std::function<void(std::size_t option)> marked{};
 };
 
 /// What the person chose in Window::choose().
@@ -163,79 +169,75 @@ struct ChooseResult {
 	std::vector<std::size_t> chips{}; ///< Each chip's choice, in the order of ChooseOptions::chips.
 };
 
-/// What a wire the person drew can do (WireHandlers::offers), and what to do with the one chosen.
-struct WireMenu {
-	ChooseOptions options{}; ///< The behaviours offered (their area is the target's); none for none.
-	std::function<void(std::size_t option)> chosen{}; ///< Runs with the option chosen; never if the menu is closed.
-};
-
-/// A wire the window draws while Sculpt or Wire is on (WireHandlers::wires): from one panel to another.
-struct WireEnds {
-	const Panel* from = nullptr; ///< Where it starts: valid until the next update.
-	const Panel* to = nullptr;   ///< Where it ends: likewise.
-};
-
-/// The app's side of the Toolbox's Wire (Window::setWiring()): what a wire from one part to another can do, and the
-/// wires there are. The window calls both on the main thread, from the person's own input or its layout.
-struct WireHandlers {
-	/// What a wire from one panel to another can do; a menu with no option offers nothing. Called on release.
-	std::function<WireMenu(const Panel& from, const Panel& to)> offers{};
-	/// The wires to draw now, read at each layout while Sculpt or Wire is on.
-	std::function<std::vector<WireEnds>()> wires{};
-};
-
-/// What the window marks of the person's view of the app's layers (Window::setLayerMarks()), above the app and drawn
-/// by the window, never by the document. Empty: nothing is drawn.
-struct LayerMarks {
-	std::string corner{};         ///< The corner mark's words ("2 layers hidden"); empty for none.
-	std::vector<Rect> overlaps{}; ///< The parts two layers both changed, outlined, in window coordinates.
-	/// A line the Toolbox's strip shows while it is open, saying why some tools are paused ("Show every layer to
-	/// change the app"); empty for none.
-	std::string toolbox{};
-};
-
 /// What the person's pointer and keys do to the app (Window::setTool()), chosen from the Toolbox the window draws
 /// itself, the same in every app. Only the person's own input changes it.
 enum class Tool : std::uint8_t {
-	Use,    ///< The app as its author made it: every event goes to it (the default).
-	Ask,    ///< The part under the pointer goes to the app's assistant as a pick.
-	Sculpt, ///< Parts are clay: moved within their row or column, or tucked away.
-	Wire,   ///< A line drawn from one part to another connects them.
-	Lens,   ///< The collection under the pointer is shown another way (choose()).
-	Forms,  ///< Another form of the app is shown (its "forms"), chosen in a choice (choose()).
-	Cut,    ///< The part under the pointer is cut out: it opens, live, in a small window of its own (a portal).
-	Layers, ///< The app's history is shown as a stack of layers to hide, fade or explode, in a panel of its own.
-	Draw,   ///< The person draws on the app (sketch()): where a box, an arrow or a cross lands is a request's place.
+	Use, ///< The app as its author made it: every event goes to it (the default).
+	Ask, ///< The part under the pointer goes to the app's assistant as a pick.
+	/// Parts are clay: moved anywhere, placed, resized, put away, removed or cut out into a small window of their own
+	/// (a portal), by hand (Window::sculpt()).
+	Sculpt,
+	Lens,  ///< The collection under the pointer is shown another way (choose()).
+	Forms, ///< Another form of the app is shown (its "forms"), chosen in a choice (choose()).
+	Draw,  ///< The person draws on the app (sketch()): where a box, an arrow or a cross lands is a request's place.
 	/// The part under the pointer is styled: translucent over what is behind it, raised by a shadow, or given momentum
 	/// when it can be dragged, chosen in a choice (choose()).
 	Style
 };
 
-/// What Window::sculpt() needs from its caller: which panels are parts the person can move or tuck. It knows panels,
-/// not what built them.
+/// What the document lets the person do to a part in Window::sculpt(), told by its caller (SculptOptions::traits).
+struct SculptTraits {
+	std::string name{};    ///< What the halo's bar calls it ("save", "the toolbar"); empty: "this part".
+	std::string kind{};    ///< What lays out its parts ("row", "column"): Alt+Shift with an arrow moves among these.
+	bool holds = false;    ///< It lays out parts: a drag can drop a part among them, or into it while it is empty.
+	bool width = false;    ///< Its width is the document's to write: handles on its left and right edges.
+	bool height = false;   ///< Its height is the document's to write: handles on its top and bottom edges.
+	bool placed = false;   ///< Its parent places it by offsets: a drag puts it anywhere in its parent.
+	bool cuttable = false; ///< It can be cut out into a portal: the bar offers Cut out.
+};
+
+/// What Window::sculpt() needs from its caller: which panels are parts the person can sculpt, and what each lets them
+/// do. It knows panels, not what built them.
 struct SculptOptions {
 	/// The part a hit panel is or is inside (it or an ancestor), or nullptr for none; empty: no panel is a part. A
 	/// part's siblings are the parts right below its nearest ancestor part, in tree order.
 	std::function<Panel*(Panel*)> part{};
+	/// What a part lets the person do, asked when the halo lands on it and for the parts a drag passes over; empty:
+	/// every part is moved among its siblings, put away and removed, and nothing more.
+	std::function<SculptTraits(Panel&)> traits{};
 	Color color = Color::hex(0x8b5cf6); ///< The halo and its grip; the siblings' outlines are it at 35%.
 };
 
 /// What a gesture in Window::sculpt() does (SculptGesture::action).
 enum class SculptAction : std::uint8_t {
-	Move,  ///< A part moves to another place among its siblings.
-	Tuck,  ///< Parts are tucked away.
-	Untuck ///< A tucked part, shown ghosted in its parent's drawer (Panel::isGhosted()), comes back.
+	Move,   ///< A part moves to another place among its siblings, or into another part (SculptGesture::into).
+	Tuck,   ///< Parts are tucked away (put away).
+	Untuck, ///< A tucked part, shown ghosted in its parent's drawer (Panel::isGhosted()), comes back.
+	Remove, ///< Parts are removed.
+	CutOut, ///< A part is cut out into a portal (SculptGesture::at).
+	Place,  ///< A part its parent places by offsets moves to another spot in it (SculptGesture::box).
+	Resize  ///< A part's width, height or both change (SculptGesture::box).
 };
 
 /// A person's gesture in Window::sculpt(), for its caller to turn into a change.
 struct SculptGesture {
 	SculptAction action = SculptAction::Move; ///< What it does.
-	/// Move: the part moved; Tuck: the parts painted over, none inside another and none without a parent part, in
-	/// tree order. Valid until the callback returns.
+	/// Move, Untuck, CutOut, Place and Resize: the part; Tuck and Remove: the parts, none inside another and none
+	/// without a parent part, in tree order. Valid until the callback returns.
 	std::vector<Panel*> parts{};
-	Panel* before = nullptr; ///< Move: the sibling it goes before now, or nullptr for after the last.
-	Panel* after = nullptr;  ///< Move: the sibling it goes after now, or nullptr for before the first.
-	std::size_t toIndex = 0; ///< Move: its place among its siblings, counted without it.
+	Panel* before = nullptr; ///< Move: the part it goes before now, or nullptr for after the last.
+	Panel* after = nullptr;  ///< Move: the part it goes after now, or nullptr for before the first.
+	std::size_t toIndex = 0; ///< Move: its place among the parts it goes among, counted without it.
+	/// Move: the part it goes into, when that is not its parent part; before, after and toIndex are then among the
+	/// parts right below it. nullptr: among its siblings.
+	Panel* into = nullptr;
+	/// Place and Resize: its box now, from its parent panel's top-left corner, in window units; rounded to whole
+	/// units.
+	Rect box{};
+	Vec2 room{};         ///< Place and Resize: the size of its parent panel, in window units.
+	bool width = false;  ///< Resize: whether its width changes.
+	bool height = false; ///< Resize: whether its height changes.
+	Vec2 at{};           ///< CutOut: where the portal opens, in window units: its top-left corner.
 };
 
 /// A small mark Window::showMark() draws at the top-right corner of a part of the window: a way into a choice.
@@ -473,6 +475,14 @@ public:
 	/// delivered (defer()), and never after cancelPick(). A panel picked but destroyed before then comes as nullptr.
 	/// @return An id for cancelPick(), or 0 if one is running or a question is shown (this one doesn't start).
 	std::uint64_t pick(PickOptions options, std::function<void(Panel* picked)> done);
+	/// Asks the person to point at one or more panels, as pick() does, but Shift with a click, Enter or Space adds
+	/// the panel offered and the pick goes on: each panel added stays outlined, and adding one again takes it off. A
+	/// plain click, Enter or Space ends it with the panels added and the one offered last.
+	/// @param options What it offers and shows.
+	/// @param done Gets the panels picked, in the order they were added (none if the person cancelled), as pick()'s
+	/// callback is called; a panel destroyed before then is left out.
+	/// @return An id for cancelPick(), or 0 if one is running or a question is shown (this one doesn't start).
+	std::uint64_t pickMany(PickOptions options, std::function<void(std::vector<Panel*> picked)> done);
 	/// Ends a pick without calling its callback: its caller cancelled it.
 	/// @param id From pick(); an unknown or ended one is ignored.
 	void cancelPick(std::uint64_t id);
@@ -531,7 +541,8 @@ public:
 	/// chosen marked, the chips ("label: choice ▾") and the caption (the marked option's note instead, if it has one),
 	/// above everything a screen draws but the question confirm() asks. Meanwhile the screen hears no input, as while
 	/// picking, and the hover stays as it was. Left and Right move between the options (on a chip, they cycle its
-	/// choices), Tab and Shift+Tab move between the options and the chips, Space or Enter on a chip cycles its choices,
+	/// choices), Mod+Alt with an arrow moves between the options wherever the keys are (ChooseOptions::marked hears
+	/// each move), Tab and Shift+Tab move between the options and the chips, Space or Enter on a chip cycles its choices,
 	/// Enter on the options chooses and Escape closes: those two act when let go, if pressed while the strip is open. A
 	/// click on an option chooses it, a click on a chip cycles it, and a click outside the strip closes it, each when
 	/// the click ends where it began. Only the person's own press chooses or closes it (routingOwnPress()). The options
@@ -567,37 +578,25 @@ public:
 
 	/* The Toolbox: what the person's own pointer and keys do to the app (Tool), a strip the window draws itself */
 
-	/// Chooses what the person's pointer and keys do; onToolChanged hears a change, at once. With Tool::Use every
-	/// event goes to the app as before. With any other, the app hears none of the person's pointer, keys, characters
-	/// or drops: its hover ends, a drag under way ends, and the pointer and keys go to onToolMouseMove,
-	/// onToolMouseButton and onToolKey instead (the wheel still scrolls, unheard). Tool::Ask, Tool::Lens, Tool::Cut and
-	/// Tool::Style point at one part through a pick (pick()), and Tool::Draw at places through a drawing (sketch()),
-	/// that a listener of onToolChanged starts: if none starts, or once it ends, the tool is Tool::Use again.
-	/// Tool::Forms and Tool::Layers point at nothing: a listener of onToolChanged opens their choice (choose()) or
-	/// panel, and the tool is Tool::Use again at once, as it is once a pointing tool's pick ends. The person chooses
-	/// one with the keys (Mod+T, then Mod and V, A, S, W, L, F, C, Y, D or P, Mod being Cmd on macOS and Ctrl
-	/// elsewhere; Escape for Use, once a drag, a stroke or a wire under way is dropped) or the pointer on the strip
-	/// (setToolboxOpen()). A tool not offered (setToolOffered()) is ignored. Tool::Wire draws wires (setWiring()).
+	/// Chooses what the person's pointer and keys do; onToolChanged hears a change, at once. With Tool::Use every event
+	/// goes to the app as before. With any other, the app hears none of the person's pointer, keys, characters or
+	/// drops: its hover ends, a drag under way ends, and the pointer and keys go to onToolMouseMove, onToolMouseButton
+	/// and onToolKey instead (the wheel still scrolls, unheard). Tool::Ask, Tool::Lens and Tool::Style point at one
+	/// part through a pick (pick()), and Tool::Draw at places through a drawing (sketch()), that a listener of
+	/// onToolChanged starts: if none starts, or once it ends, the tool is Tool::Use again. Tool::Forms points at
+	/// nothing: a listener of onToolChanged opens its choice (choose()), and the tool is Tool::Use again at once, as it
+	/// is once a pointing tool's pick ends. The person chooses one with the keys (Mod+T, then Mod and V, A, S, L, F, D
+	/// or P, Mod being Cmd on macOS and Ctrl elsewhere; Escape for Use, once a drag or a stroke under way is dropped)
+	/// or the pointer on the strip (setToolboxOpen()). A tool not offered (setToolOffered()) is ignored.
 	/// @param tool The tool.
 	void setTool(Tool tool);
-	/// Says what wires drawn with Tool::Wire can do, and which there are. With Tool::Wire, a press on a part and a
-	/// drag draw a line from it, and the release over another part asks @p handlers.offers and shows the offer in a
-	/// choice (choose()): the option chosen runs its callback. With Tool::Wire the app hears none of the person's
-	/// pointer, keys or characters (but the wheel, which scrolls unheard as ever). With Tool::Sculpt or
-	/// Tool::Wire, the wires @p handlers.wires gives are drawn as thin lines above the app. Escape, or another tool,
-	/// drops a line being drawn.
-	/// @param handlers The app's side; empty functions offer and draw nothing.
-	void setWiring(WireHandlers handlers);
-	/// The layer the wires and the line being drawn are in (setWiring()), or nullptr while none is drawn.
-	[[nodiscard]] Panel* wiresLayer() const noexcept;
 	/// What the person's pointer and keys do now (setTool()).
 	/// @return The tool; Tool::Use until one is chosen.
 	[[nodiscard]] Tool tool() const noexcept { return tool_; }
 	/// Offers a tool on the strip, or not: a host hides one it can't serve (Tool::Ask for an app with no assistant).
-	/// Every tool but Tool::Forms, Tool::Cut, Tool::Layers, Tool::Draw and Tool::Style is offered until told otherwise
-	/// (a host offers Forms to an app that has forms, Cut where it opens portals, Layers where it shows the app's
-	/// layers, Draw to an app whose assistant takes drawings, and Style where it styles parts), and Tool::Use always
-	/// is. Hiding the tool on returns to Tool::Use.
+	/// Every tool but Tool::Forms, Tool::Draw and Tool::Style is offered until told otherwise (a host offers Forms
+	/// to an app that has forms, Draw to an app whose assistant takes drawings, and Style where it styles parts), and
+	/// Tool::Use always is. Hiding the tool on returns to Tool::Use.
 	/// @param tool The tool.
 	/// @param offered Whether the strip shows it and its key chooses it.
 	void setToolOffered(Tool tool, bool offered);
@@ -608,47 +607,60 @@ public:
 	/// Opens or closes the Toolbox: a strip at the bottom of the window, above everything a screen draws but a
 	/// question, holding a button per tool offered, with its chord ("⌘L" on macOS, "Ctrl+L" elsewhere), the tool on
 	/// marked. Mod is Cmd on macOS and Ctrl elsewhere. The person opens and closes it with Mod+T, when no binding of
-	/// the app takes it and no text field has the keys, or Mod+Shift+T always; while it is open Mod and V, A, S, W,
-	/// L, F, C or Y choose a tool, unless a text field has the keys (Mod+C copies there). A bare letter never does
-	/// anything to it. Escape returns to Tool::Use, or with Use on closes it. Closed by default; onToolboxToggled
-	/// hears it open and close. While a tool other than Tool::Use is on, a 6 px dot marks the window's bottom-right
-	/// corner, and "⌘T: tools" ("Ctrl+T: tools") shows when the pointer is over it.
+	/// the app takes it and no text field has the keys, or Mod+Shift+T always; while it is open Mod and V, A, S, L,
+	/// F, D or P choose a tool, even while a text field has the keys (no tool is on C: Mod+C copies), and Mod+/ shows or
+	/// hides a line of every chord above it. A bare letter never does anything to it. Escape returns to Tool::Use, or
+	/// with Use on closes it. Closed by default; onToolboxToggled hears it open and close. The pointer over a tool's
+	/// button shows a card with its name, its chord and what it does. While a tool other than Tool::Use is on, a 6 px
+	/// dot marks the window's bottom-right corner, and "⌘T: tools" ("Ctrl+T: tools") shows when the pointer is over
+	/// it; a click on it opens or closes the strip.
 	/// @param open Whether the strip shows.
 	void setToolboxOpen(bool open);
 	/// Whether the strip shows (setToolboxOpen()).
 	/// @return true if it does.
 	[[nodiscard]] bool toolboxOpen() const noexcept;
-	/// Marks the person's view of the app's layers above the app: the corner mark's words, beside the Toolbox's, so a
-	/// hidden layer is never forgotten, a thin outline over each overlap, and the strip's line (LayerMarks::toolbox).
-	/// Drawn by the window, never by the document, above the app and below the strip, while the pick layer is visible;
-	/// onLayerMarkPressed hears a press on the corner mark.
-	/// @param marks What to mark; empty marks nothing.
-	void setLayerMarks(const LayerMarks& marks);
-	/// The corner mark setLayerMarks() shows, for the accessibility tree and tests: a "button" named by its words.
-	/// @return It, or nullptr while the marks have no words.
-	[[nodiscard]] Panel* layerMark() const noexcept;
-	/// The outlines setLayerMarks() shows over the overlaps, for tests.
-	/// @return How many show.
-	[[nodiscard]] std::size_t layerOutlines() const noexcept;
 	/// The strip (setToolboxOpen()), for the accessibility tree and tests: a "toolbar" of "radio" buttons, the tool
 	/// on selected.
 	/// @return It, or nullptr while it is closed.
 	[[nodiscard]] Panel* toolbox() const noexcept;
 	/// The corner mark (setToolboxOpen()).
-	/// @return It, or nullptr while the tool is Tool::Use.
+	/// @return It, or nullptr while the tool is Tool::Use and no note (setToolNote()) or taken chord shows it.
 	[[nodiscard]] Panel* toolMark() const noexcept;
+	/// Puts the strip where the person left it (a host restores it): 0 to 1 across the room the window leaves it on
+	/// each axis, so it keeps its corner as the window resizes. The person drags the strip by any part of it (a press
+	/// that moves more than 4 px chooses no tool); onToolboxMoved hears where it ends.
+	/// @param place Where; none (or a coordinate that isn't finite): the bottom's middle, the default.
+	void setToolboxPlace(std::optional<Vec2> place);
+	/// Where the strip is put (setToolboxPlace()).
+	/// @return It; none: the default.
+	[[nodiscard]] std::optional<Vec2> toolboxPlace() const noexcept;
+	/// Gives the corner mark a note to show with Tool::Use on (a host names the form it pinned): the mark shows, and
+	/// its hint reads the note, then the Toolbox's chord. The mark also shows, with no note, once the app took Mod+T,
+	/// its hint naming Mod+Shift+T, and a click on it opens the strip.
+	/// @param note The note; empty: none.
+	void setToolNote(std::string note);
 
 	/// Lets the person sculpt the window's parts, in a mode the window owns (the Toolbox's Sculpt), until endSculpt().
 	///
-	/// The part under the pointer gets a halo: its box outlined, a grip on the side it moves along when it has
-	/// siblings (the axis they are laid out on, told by where they are), and its siblings faintly outlined. Dragging
-	/// the part (from its grip or anywhere on it) shows a drop line between its siblings; the release there is a move.
-	/// Shift+drag is the eraser: the parts it paints over are tinted, and the release tucks them; Escape drops a drag
-	/// or a stroke. With the keyboard, the halo starts on the focused part; Tab and Shift+Tab move it through the
-	/// parts, Alt with an arrow moves its part one place (Left or Up earlier, Right or Down later), and Delete or
-	/// Backspace tucks it. A click, Delete or Backspace on a tucked part (ghosted in its parent's open drawer) brings
-	/// it back. A part without a parent part (the top one) is outlined but neither moved nor tucked. Escape, which
-	/// otherwise returns to Tool::Use, first drops a drag or a stroke under way.
+	/// The part under the pointer gets a halo: its box outlined, a grip on the side it moves along, its siblings
+	/// faintly outlined, and above it a bar with its name and Put away (Bring back on a tucked part), Remove and, when
+	/// it can be cut out (SculptTraits::cuttable), Cut out; a press on a button is that gesture. Dragging the part
+	/// shows where it lands among the parts of any part under the pointer that lays out parts (SculptTraits::holds),
+	/// its own parent among them: a drop line, or the target lit when it is empty; the release there is a move, and
+	/// one past the window's edge cuts it out there. A part its parent places by offsets (SculptTraits::placed) is
+	/// dragged to any spot instead, snapping to its parent's edges and centre and to its siblings' edges within 6
+	/// units (Shift: no snap); the release is a placement. Handles on the edges whose size the document writes
+	/// (SculptTraits::width, SculptTraits::height) resize it, a corner with Shift keeping the ratio; the release is a
+	/// resize. Shift+drag is the eraser: the parts it paints over are tinted, and the release tucks them.
+	///
+	/// With the keyboard, the halo starts on the focused part; Tab and Shift+Tab move it through the parts, Alt with an
+	/// arrow moves its part one place (Left or Up earlier, Right or Down later), Alt+Shift with an arrow moves it into
+	/// the earlier or later part of the same kind (SculptTraits::kind), Delete or Backspace removes it, Shift with
+	/// either tucks it, and Mod+Enter cuts it out (Mod being Cmd on macOS and Ctrl elsewhere). A click, Delete or
+	/// Backspace on a tucked part (ghosted in its parent's open drawer) brings it back. A part without a parent part
+	/// (the top one) is outlined but neither moved, tucked, removed nor cut out. A gesture that would change nothing
+	/// (a drop at its own place, Alt with an arrow at the end of its row) shows a note saying so instead. Escape,
+	/// which otherwise returns to Tool::Use, first drops a drag, a placement, a resize or a stroke under way.
 	///
 	/// Meanwhile the screen hears no input, as while picking: no panel gets a move, a button, a key, a character or a
 	/// drop, the focus, hover and capture stay as they were, and none of the window's signals fire but onResize and
@@ -667,9 +679,12 @@ public:
 	[[nodiscard]] bool sculpting() const noexcept { return sculpting_ != nullptr; }
 	/// The part the halo is on, or nullptr: what the keyboard's gestures act on.
 	[[nodiscard]] Panel* sculptedPart() const noexcept;
-	/// What sculpting draws (the halo, the grip, the siblings' outlines, the drop line, the eraser's tint and the
-	/// note), or nullptr when it is off: for tests and automation.
+	/// What sculpting draws (the halo, its grip, its bar and handles, the siblings' outlines, the drop line, the lit
+	/// target, the guides, the eraser's tint and the note), or nullptr when it is off: for tests and automation.
 	[[nodiscard]] const Panel* sculptLayer() const noexcept;
+	/// What sculpting draws, to act on: automation presses the bar's buttons and drags the handles by their roles.
+	/// @return The layer, or nullptr when sculpting is off.
+	[[nodiscard]] Panel* sculptLayer() noexcept;
 	/// Shows a short note to the person at the bottom of the window while sculpting (why a gesture was refused, say),
 	/// in place of the one shown, for noteMs; a polite live region. Ignored when sculpting is off.
 	/// @param text The note; empty hides it.
@@ -751,9 +766,9 @@ public:
 	Signal<const DropEvent&> onDrop;               ///< Files were dropped from the OS.
 	Signal<Tool> onToolChanged;                    ///< The tool changed (setTool()), with the new one.
 	Signal<bool> onToolboxToggled;                 ///< The strip opened (true) or closed (setToolboxOpen()).
-	Signal<> onLayerMarkPressed;                   ///< The person pressed the layers' corner mark (setLayerMarks()).
-	Signal<const KeyEvent&> onToolKey;             ///< A key the app doesn't hear, with a tool other than Use on.
-	Signal<const MouseMoveEvent&> onToolMouseMove; ///< A pointer move the app doesn't hear, with a tool on.
+	Signal<Vec2> onToolboxMoved;       ///< The person dragged the strip, with where it ended (setToolboxPlace()).
+	Signal<const KeyEvent&> onToolKey; ///< A key the app doesn't hear, with a tool other than Use on.
+	Signal<const MouseMoveEvent&> onToolMouseMove;     ///< A pointer move the app doesn't hear, with a tool on.
 	Signal<const MouseButtonEvent&> onToolMouseButton; ///< A button the app doesn't hear, with a tool on.
 	Signal<const DisplayEvent&>
 	    onDisplay; ///< The display's scale, the system's colour scheme or its motion setting changed.
@@ -1020,25 +1035,13 @@ private:
 	void finishChoose(bool chosen);
 	/// Ends the choice open without calling its callback (cancelChoose(), the window closing).
 	void endChoose();
-	/// Lays out the layer marks (setLayerMarks()), if there are any and the pick layer is visible, and adds them to
-	/// what is drawn: the outlines, the strip's line while the strip is open, then the corner mark (LayerMarks.cpp).
-	void layoutLayerMarks();
-	/// Takes a mouse button on the layer marks' corner mark: a click begun and ended on it, from the person's own
-	/// press, emits onLayerMarkPressed.
-	/// @param event The button.
-	/// @return Whether the mark took it: nothing else hears it.
-	bool layerMarksButton(const MouseButtonEvent& event);
-	/// Whether the layer marks' corner mark covers a point, as last laid out.
-	/// @param point The point, in window coordinates.
-	/// @return true if it does.
-	[[nodiscard]] bool overLayerMarks(Vec2 point) const noexcept;
 	/// Lays out the Toolbox's strip, its corner mark and the mark's hint, if they show and the pick layer is
 	/// visible, and adds them to what is drawn (Toolbox.cpp).
 	void layoutToolbox();
 	/// Takes a key the Toolbox acts on before anything else but a question: Mod+Shift+T (Cmd+Shift+T on macOS,
 	/// Ctrl+Shift+T elsewhere) with a tool on, a pick or a choice open (with no tool on, the app hears it first:
-	/// toolboxAfterApp()); and, unless a pick or a choice is open, Mod and a tool's letter while the strip shows and no
-	/// text field has the focus, Escape while the strip shows, Escape with a tool on, and Mod+T with a tool on. A key
+	/// toolboxAfterApp()); and, unless a pick or a choice is open, Mod and a tool's letter (or /) while the strip
+	/// shows, Escape while the strip shows, Escape with a tool on, and Mod+T with a tool on. A key
 	/// taken is taken whole: its repeats and its release too, and its character.
 	/// @param event The key.
 	/// @return Whether it took it: nothing else hears it.
@@ -1052,22 +1055,23 @@ private:
 	/// (toolboxAfterApp()).
 	/// @return Whether it did something: the key is the Toolbox's.
 	bool toolboxShortcut();
-	/// Does what Escape does to the Toolbox: back to Use with a tool on, else closes the strip; nothing while a drag,
-	/// a stroke or a wire is under way, which hears it first.
+	/// Does what Escape does to the Toolbox: back to Use with a tool on, else closes the strip; nothing while a drag
+	/// or a stroke is under way, which hears it first.
 	/// @return Whether it did something: the key is the Toolbox's.
 	bool toolboxEscape();
 	/// Makes the app clay for a tool that was just turned on: its tooltip and a press under way end, nothing is
 	/// hovered, and the corner mark names the tool.
 	/// @param tool The tool turned on (not Tool::Use).
 	void becomeClay(Tool tool);
-	/// Chooses the offered tool a key's letter stands for, pressed with Mod while the strip shows and no text field has
-	/// the focus.
+	/// Chooses the offered tool a key's letter stands for, pressed with Mod while the strip shows; C is never a tool's,
+	/// and stays a text field's (Mod+C copies) while one has the focus.
 	/// @param key The key.
 	/// @return Whether a tool has that key.
 	bool chooseToolByKey(Key key);
 	/// Takes Mod+T (Cmd+T on macOS, Ctrl+T elsewhere) after the app heard it, with Tool::Use on: unless a binding took
 	/// it, a text field has the keys, or a pick or a choice is open, it opens or closes the strip. Mod+Shift+T does the
-	/// same unless a binding took it, so an app that binds either keeps it. A bare T is the app's.
+	/// same unless a binding took it, so an app that binds either keeps it. A bare T is the app's. Once a binding or a
+	/// text field kept Mod+T, the corner mark shows, naming Mod+Shift+T, and a click on it opens the strip.
 	/// @param event The key.
 	void toolboxAfterApp(const KeyEvent& event);
 	/// Takes a mouse button on the strip or the corner mark: a click begun and ended on a tool's button chooses it,
@@ -1103,11 +1107,11 @@ private:
 	/// @return Whether one took it: nothing else hears it.
 	bool overlaysKey(const KeyEvent& event);
 	/// Gives a mouse button to what is drawn above the app: the frame (frameButton()), then, outside a question, the
-	/// Toolbox (toolboxButton()) and the layer marks (layerMarksButton()).
+	/// Toolbox (toolboxButton()).
 	/// @param event The button.
 	/// @return Whether one took it: nothing else hears it.
 	bool overlaysButton(const MouseButtonEvent& event);
-	/// Whether the Toolbox, the frame or the layer marks' corner mark covers a point, so no panel under it is hovered.
+	/// Whether the Toolbox or the frame covers a point, so no panel under it is hovered.
 	/// @param point The point, in window coordinates.
 	/// @return true if one does.
 	[[nodiscard]] bool overOverlays(Vec2 point) const noexcept;
@@ -1119,12 +1123,20 @@ private:
 	/// @param point The point, in window coordinates.
 	/// @return true if it is.
 	[[nodiscard]] bool overToolbox(Vec2 point) const noexcept;
-	/// Follows the pointer for the corner mark's hint.
+	/// Follows the pointer for the corner mark's hint and the strip's hover card, and drags the strip.
 	/// @param position Where the pointer is.
 	void toolboxPointerMoved(Vec2 position);
+	/// Shows the corner mark with Tool::Use on, or not, as its note and the taken chord ask (setToolNote()).
+	void showUseMark();
+	/// Lays out the strip's hover card and its line of chords above it, if they show (ToolboxCards.cpp).
+	void layoutToolCards();
+	/// Moves the strip with a press on it that became a drag (setToolboxPlace()).
+	/// @param position Where the pointer is.
+	/// @return Whether the press is a drag now.
+	bool dragToolbox(Vec2 position);
 	/// Makes the strip again from the tools offered, the tool on marked (setToolboxOpen(), setToolOffered()).
 	void buildToolStrip();
-	/// Returns to Tool::Use once the pick Tool::Ask, Tool::Lens, Tool::Cut or Tool::Style points with ends
+	/// Returns to Tool::Use once the pick Tool::Ask, Tool::Lens or Tool::Style points with ends
 	/// (WindowPick.cpp), or the drawing Tool::Draw points with (WindowSketch.cpp).
 	/// @param pick The pick or the drawing that ended (their ids are counted together).
 	void toolPickEnded(std::uint64_t pick);
@@ -1138,23 +1150,6 @@ private:
 	bool markButton(const MouseButtonEvent& event);
 	/// Lays out the question confirm() asks over the window, if one is shown, and adds it last to what is drawn.
 	void layoutConfirmation();
-	/// Lays out the wires and the line being drawn (setWiring()), while Sculpt or Wire is on and the pick layer is
-	/// visible, and adds them to what is drawn.
-	void layoutWires();
-	/// Takes a mouse button with Tool::Wire: a press on a part starts a line, the release over another part offers
-	/// what the wire can do (setWiring()).
-	/// @param event The button.
-	/// @param hit The panel under the pointer, or nullptr.
-	/// @return Whether it took the button (every one, with Tool::Wire): the app hears nothing.
-	bool wireButton(const MouseButtonEvent& event, Panel* hit);
-	/// Moves the end of the line being drawn, if one is.
-	/// @param position The pointer, in window coordinates.
-	/// @return Whether it took the move (every one, with Tool::Wire): no panel hears it, and the hover stays.
-	bool wireMove(Vec2 position);
-	/// Takes a key with Tool::Wire: Escape drops a line being drawn, and no key reaches the app.
-	/// @param event The key.
-	/// @return Whether it took the key (every one, with Tool::Wire).
-	bool wireKey(const KeyEvent& event);
 	/// Takes a key while a question is shown: Enter and Escape answer it, other keys reach its text.
 	/// @param event The key.
 	void confirmationKey(const KeyEvent& event);
@@ -1179,18 +1174,27 @@ private:
 	/// Takes a key while picking: it moves between the panels offered, picks or cancels; nothing else hears it.
 	/// @param event The key.
 	void pickKey(const KeyEvent& event);
-	/// Takes a key that picks (Enter or Space, without modifiers) or cancels (Escape) while picking: it acts
-	/// when let go, if it was pressed while picking.
+	/// Takes a key that picks (Enter or Space, without modifiers), adds (with Shift, pickMany()) or cancels (Escape)
+	/// while picking: it acts when let go, if it was pressed while picking.
 	/// @param event The key.
 	void pickAnswerKey(const KeyEvent& event);
-	/// Takes a mouse button while picking: a left click begun and ended on one panel picks it, a right click
-	/// cancels; nothing else hears it.
+	/// Takes a mouse button while picking: a left click begun and ended on one panel picks it (or adds it, with
+	/// Shift, pickMany()), a right click cancels; nothing else hears it.
 	/// @param event The button.
 	/// @param hit The panel under the pointer.
 	void pickButton(const MouseButtonEvent& event, Panel* hit);
 	/// Ends the pick running, and gives its callback what was picked once the event is delivered.
 	/// @param picked The panel, or nullptr for a cancel.
 	void finishPick(Panel* picked);
+	/// Adds the panel offered to the pick running, or takes it off if it was added (pickMany()); the pick goes on.
+	/// @param panel The panel.
+	void addPick(Panel* panel);
+	/// Starts a pick (pick(), pickMany()).
+	/// @param options What it offers and shows.
+	/// @param many Whether Shift adds a panel (pickMany()).
+	/// @param done Gets the panels picked, nullptr for one destroyed since; none for a cancel.
+	/// @return Its id, or 0 if it doesn't start.
+	std::uint64_t startPick(PickOptions options, bool many, std::function<void(std::vector<Panel*>)> done);
 	/// Ends the pick running without calling its callback (cancelPick(), the window closing).
 	void endPick();
 	/// Takes a mouse button while drawing: a left press starts a stroke, its release ends it; nothing else hears it.
@@ -1295,17 +1299,53 @@ private:
 	/// Follows the pointer while sculpting: the halo, a drag's drop line, or the eraser's stroke.
 	/// @param position In window units.
 	void sculptMove(Vec2 position);
-	/// Gives a pointer move to the tool that is on (routeMouseMove()): wiring first, then sculpting, else
-	/// onToolMouseMove; while a question is asked, none of them. The hover stays as it was.
+	/// Follows a drag under way while sculpting: a placement, a resize, or a move's drop target and place, or past the
+	/// window's edge.
+	/// @param position The pointer, in window units.
+	/// @param travel How far it moved since the press.
+	void sculptDrag(Vec2 position, Vec2 travel);
+	/// Gives a pointer move to the tool that is on (routeMouseMove()): sculpting, else onToolMouseMove; while a
+	/// question is asked, neither. The hover stays as it was.
 	/// @param position In window units.
 	void toolMove(Vec2 position);
-	/// Takes a mouse button while sculpting: a left press starts a drag (Shift: a stroke), its release ends it; a
-	/// click on a tucked part brings it back.
+	/// Takes a mouse button while sculpting: a left press starts a drag, a placement or a resize (Shift: a stroke),
+	/// or runs a button of the halo's bar; its release ends it; a click on a tucked part brings it back.
 	/// @param event The button.
 	void sculptButton(const MouseButtonEvent& event);
-	/// Takes a key while sculpting: Tab, Alt+arrows, Delete, Backspace and Escape (sculpt()).
+	/// Takes a left press while sculpting: a button of the halo's bar, a resize handle, a stroke with Shift, else a
+	/// drag or a placement of the part under the pointer.
+	/// @param event The press.
+	void sculptPress(const MouseButtonEvent& event);
+	/// Takes a left release while sculpting: it ends a stroke, a drag, a placement or a resize with its gesture, or
+	/// the note saying why there is none.
+	/// @param event The release.
+	void sculptRelease(const MouseButtonEvent& event);
+	/// Ends a placement or a resize of the halo's part: its gesture, or a note when it lands where it was.
+	/// @param resized Whether it was a resize, else a placement.
+	/// @param landed Where the part's box lands, in window units; std::nullopt for nowhere.
+	/// @param edges The edges a resize dragged (edgeBit()).
+	void sculptBoxed(bool resized, std::optional<Rect> landed, unsigned edges);
+	/// Ends a drag that moves the halo's part: past the window's edge a cut out there, else the move to its drop.
+	/// @param gesture The move to the drop, if there is one.
+	/// @param drop Where it drops among the parts a drag drops among, or std::nullopt.
+	/// @param outside Whether the release is past the window's edge.
+	/// @param travel How far the pointer moved since the press.
+	void sculptDropped(SculptGesture gesture, std::optional<std::size_t> drop, bool outside, Vec2 travel);
+	/// Takes a key while sculpting: Tab, Alt+arrows, Alt+Shift+arrows, Delete, Backspace, Mod+Enter, Escape and Shift
+	/// (sculpt()).
 	/// @param event The key.
 	void sculptKey(const KeyEvent& event);
+	/// Takes a key pressed on the halo's part: Delete and Backspace (with Shift, put away), Mod+Enter, Alt+arrows.
+	/// @param event The key.
+	void sculptPartKey(const KeyEvent& event);
+	/// Moves the halo's part by an Alt+arrow: among its siblings, or with Shift into the next container of their
+	/// kind; or notes why it stays.
+	/// @param event The key.
+	void sculptArrow(const KeyEvent& event);
+	/// Gives the gesture of the halo's bar or a key on the halo's part (Tuck, Untuck, Remove or CutOut), or the note
+	/// saying why not: the top part, a part that can't be cut out.
+	/// @param action The gesture's action.
+	void sculptAct(SculptAction action);
 	/// Lays out what sculpting draws, if it is on and the pick layer is visible, and adds it to what is drawn.
 	void layoutSculpt();
 	/// Gives a gesture to sculpting's caller once the event is delivered, if it comes from the person's own input.
@@ -1419,7 +1459,8 @@ private:
 	/// A pick that ended, until its callback runs.
 	struct PickResult {
 		std::uint64_t id = 0;   ///< The pick's id.
-		Panel* panel = nullptr; ///< What was picked; nullptr once destroyed (forget()), or for a cancel.
+		std::vector<Panel*> panels{}; ///< What was picked, in order; each nullptr once destroyed (forget()); none for a
+		                              ///< cancel.
 	};
 	std::vector<PickResult> pickResults_; ///< Picks that ended, whose callbacks are still to run.
 	/// A drawing that ended, until its callback runs.
@@ -1441,15 +1482,10 @@ private:
 	struct Sculpting;                         ///< Sculpting, while on (Sculpting.hpp).
 	std::unique_ptr<Sculpting> sculpting_;    ///< It, while on.
 	std::uint64_t nextSculpt_ = 1;            ///< The next id sculpt() gives.
-	struct Wiring;                            ///< The wires and the line being drawn (WiresLayer.hpp).
-	std::unique_ptr<Wiring> wiring_;          ///< Them, once setWiring() is called.
 	struct Toolboxing;                        ///< The Toolbox's strip, its mark and what they hold (Toolboxing.hpp).
 	std::unique_ptr<Toolboxing> toolbox_;     ///< It, made when first needed; nullptr until then.
 	struct Framing;                           ///< The frame's bar and what it holds (Frame.hpp).
 	std::unique_ptr<Framing> frame_;          ///< It, while set (setFrame()).
-
-	struct LayerMarking;                       ///< The layer marks and what draws them (LayerMarks.hpp).
-	std::unique_ptr<LayerMarking> layerMarks_; ///< Them, while there are any (setLayerMarks()).
 
 	Cursor currentCursor_ = Cursor::Arrow; ///< Shape shown now.
 	Panel root_;                           ///< Fills the window.

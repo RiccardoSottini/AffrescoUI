@@ -36,7 +36,9 @@ struct LensOffer {
 /// The options for a collection: the app as written first, then the lenses its shape fits (a table for records; a
 /// board for a status, priority or tags, or a group; a calendar for a date or a start; a gallery for an image), the
 /// current one selected; and a chip per role those lenses use, offering the fields that can play it, the shape's own
-/// first.
+/// first ("as the app shows it" for a role read from what the rows draw). The pictures' chip comes last and, for rows
+/// a repeat writes, also offers the app's own row (rowViewField), which a board's cards show only when chosen. The
+/// caption says how many items there are and what they were read from.
 /// @param collection The collection.
 /// @param chosen The lenses chosen now (Screen::lenses()).
 /// @return The offer; its area is left for the caller.
@@ -105,9 +107,10 @@ public:
 	Lenses(const Lenses&) = delete;            ///< It holds connections to the window.
 	Lenses& operator=(const Lenses&) = delete; ///< It holds connections to the window.
 
-	/// Opens the chooser over the collection a panel shows, or one of its ancestors.
+	/// Opens the chooser over the collection a panel is in, as the person sees it (Screen::collectionAt()).
 	/// @param over The panel; nullptr for none.
-	/// @return Whether it opened: false with no collection there, or a choice already open.
+	/// @return Whether it opened: false with no collection there, a choice already open, or nothing to choose but
+	/// the app as written (no lens fits, and none is chosen to leave).
 	bool open(const affresco::Panel* over);
 
 private:

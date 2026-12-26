@@ -425,7 +425,7 @@
                 :panel.shadow "Shadow"
                 :panel.depthOfField "Depth of Field"
                 :panel.normals "Normals"
-                :panel.depthOfField.needs "Depth of field aren't available yet"
+                :panel.depthOfField.needs "Depth of field isn't available yet"
                 :panel.normals.needs "Normals are set on a mesh made of a primitive"
                 :panel.surfaceMaterial.needs "This object has no material: New adds one"
                 :properties.search "Search the properties"

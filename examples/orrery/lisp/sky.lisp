@@ -117,7 +117,7 @@
 (defcomputed skyEcliptic "The ecliptic's tilt, turning the bodies' places into the sky's."
   (map (fn [it]
          {:id it.id
-          :name it.name
+          :name (body-name it)
           :hex it.hex
           :parent it.parent
           :longitude (atan2 (- computed.skyHome.z it.z) (- it.x computed.skyHome.x))})

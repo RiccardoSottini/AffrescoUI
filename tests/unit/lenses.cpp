@@ -439,6 +439,25 @@ TEST_CASE("lenses: a lens over a grid's items takes the whole grid, not the firs
 	CHECK(lensed.panels("note").size() == 2u);
 }
 
+TEST_CASE("lenses: a lens over a grid takes its columns, however the grid counts them") {
+	for(const json& columns : {json("{{1 + 1}}"), json::array({"1fr", "1fr"}), json::array({"auto", "auto"})}) {
+		CAPTURE(columns.dump());
+		json document = listsScreen();
+		json& notesGrid = document["root"]["children"][0]["children"][2];
+		notesGrid["type"] = "grid";
+		notesGrid["columns"] = columns;
+		Lensed lensed(affresco::Screen::fromString(document.dump()));
+		REQUIRE(lensed.screen.setLens(notes, "lens.list"));
+		lensed.settle();
+		CHECK(lensed.errors.empty());
+		const std::vector<Panel*> shown = lensed.panels("note");
+		REQUIRE(shown.size() == 1u);
+		const affresco::Rect grid = lensed.panels("notes").front()->bounds(); // auto tracks fit what they hold
+		CHECK(shown.front()->bounds().left == grid.left);
+		CHECK(shown.front()->bounds().right == grid.right); // no columns of its own past the grid's
+	}
+}
+
 TEST_CASE("lenses: a lens over a column's items stretched across by anchors takes the column's height too") {
 	json document = listsScreen();
 	document["root"]["children"][0]["children"][2]["children"][0]["anchors"] = {{"left", 0}, {"right", 0}};
@@ -491,6 +510,35 @@ TEST_CASE("lenses: what a lens is refused") {
 	CHECK(lensed.screen.setLens(tasks, "lens.list", {{"title", "ref"}}));
 	CHECK(lensed.screen.lenses().front().mapping == json{{"title", "ref"}});
 	CHECK(lensed.changes == 1);
+}
+
+TEST_CASE("lenses: a list that is a screen's or an overlay's own node takes a lens, and keeps it through a revision") {
+	// Regression: its address ends in the screen's name, not an index, and reading a run's place from it threw
+	json items = json::array();
+	for(const char* title : {"One", "Two", "Three"}) items.push_back({{"id", title}, {"title", title}});
+	for(const char* trees : {"screens", "overlays"}) {
+		CAPTURE(trees);
+		const json list = {
+		    {"type", "list"}, {"id", "list"}, {"items", "{{state.items}}"}, {"width", 100}, {"height", 100}};
+		const json document = {{"version", 1},
+		                       {"state", {{"items", items}, {"seen", 0}}},
+		                       {"root", {{"type", "column"}, {"id", "root"}}},
+		                       {trees, {{"main", list}}}};
+		Lensed lensed(affresco::Screen::fromString(document.dump()));
+		const std::string address = std::string("/") + trees + "/main";
+		CHECK(lensed.screen.setLens(address, "lens.table"));
+		lensed.settle();
+		const affresco::RevisionResult result = lensed.screen.submitRevision(
+		    json{{"author", "agent"},
+			     {"message", "Change"},
+			     {"patch", json::array({{{"op", "replace"}, {"path", "/state/seen"}, {"value", 1}}})}}
+		        .dump());
+		CHECK(result.status == affresco::RevisionStatus::Applied);
+		lensed.settle();
+		REQUIRE(lensed.screen.lenses().size() == 1u);
+		CHECK(lensed.screen.lenses().front().address == address);
+		CHECK(lensed.errors.empty());
+	}
 }
 
 TEST_CASE("lenses: only a node of the document's own trees, never the state, a component or a quote") {
@@ -578,6 +626,27 @@ TEST_CASE("lenses: what a collection's shape computes runs within a work budget,
 	CHECK(lensed.panels("task").size() == 3u); // the collection as it was shown
 }
 
+TEST_CASE("lenses: the collections written out node by node are found in a time that grows with the list, not faster") {
+	// Regression: each run of like siblings read the whole list's runs again; 6000 of them in runs of 3 took seconds
+	json children = json::array();
+	for(int i = 0; i < 6000; ++i) {
+		json inner = {{"type", "label"}, {"text", "Item"}};
+		inner[(i / 3) % 2 != 0 ? "color" : "align"] = (i / 3) % 2 != 0 ? "#ffffff" : "start";
+		children.push_back({{"type", "column"},
+		                    {"id", "item" + std::to_string(i)},
+		                    {"width", 10},
+		                    {"height", 2},
+		                    {"children", json::array({inner})}});
+	}
+	const json document = {{"version", 1}, {"root", {{"type", "column"}, {"id", "root"}, {"children", children}}}};
+	const Lensed lensed(affresco::Screen::fromString(document.dump()));
+	const auto started = std::chrono::steady_clock::now();
+	static_cast<void>(lensed.screen.collections());
+	const double took = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+	CHECK(took < affresco::test::timeLimit(1));
+	CHECK(lensed.errors.empty());
+}
+
 TEST_CASE("lenses: the items follow the data, and a lens writes one field through the app's update") {
 	Lensed lensed(affresco::Screen::fromString(listsScreen().dump()));
 	REQUIRE(lensed.screen.setLens(tasks, "lens.list"));
@@ -609,6 +678,12 @@ TEST_CASE("lenses: the items follow the data, and a lens writes one field throug
 	REQUIRE(at.is_number_integer());
 	CHECK(at.get<std::int64_t>() % 86400000 == 1796126400000 % 86400000); // noon
 	CHECK(at.get<std::int64_t>() / 86400000 == (1796126400000 / 86400000) + 23);
+	// A number typed as a text, as a table sends it for an item without the field, is read as the model's number
+	lensed.change(0, "status", "2");
+	CHECK(taskField(store, "t1", "status") == 2);
+	lensed.change(0, "status", "2.5"); // not whole
+	CHECK(taskField(store, "t1", "status") == 2);
+	CHECK(lensed.errors.size() == 4u);
 }
 
 TEST_CASE("lenses: a record is written in its own collection, never another that holds its id") {
@@ -743,13 +818,16 @@ TEST_CASE("lenses: a document, a program or a revision that names the layer's ow
 	                           &error)); // a word that only starts like one is not one
 }
 
-TEST_CASE("lenses: a document can't define the kit's own lens, shown as the one a person chose") {
+TEST_CASE("lenses: a document can't define the kit's own lens or its header, shown as the one a person chose") {
 	affresco::Screen screen = affresco::Screen::fromString(listsScreen().dump()); // installs the kit
 	const affresco::format::Rules rules;
 	json table = listsScreen();
 	table["components"]["lens.table"] = table["components"]["lens.list"]; // its own, writing through lensSet
 	CHECK_THROWS_WITH_AS(rules.validate(table), doctest::Contains("components.lens.table"), affresco::DocumentError);
 	CHECK_NOTHROW(rules.validate(listsScreen())); // a lens of its own name, which the kit doesn't have
+	json header = listsScreen(); // the header every lens of the kit shows, the person's filter in it
+	header["components"]["lensHeader"] = {{"node", {{"type", "label"}, {"text", "Not the kit's"}}}};
+	CHECK_THROWS_WITH_AS(rules.validate(header), doctest::Contains("components.lensHeader"), affresco::DocumentError);
 	std::string error;
 	CHECK_FALSE(screen.applyRevision(
 	    json{{"author", "agent"},
@@ -995,9 +1073,11 @@ TEST_CASE("lenses: a collection inside another's rows is no lens's: a lens would
 	CHECK(lensed.screen.lenses().empty());
 	const std::vector<Panel*> shown = lensed.panels("card");
 	REQUIRE(shown.size() == 3u);
-	const std::optional<affresco::format::Collection> offered = lensed.screen.collectionAt(*shown.back());
+	REQUIRE(shown.front()->isShown()); // the last card is cut off below its lane: only what is seen offers a lens
+	const std::optional<affresco::format::Collection> offered = lensed.screen.collectionAt(*shown.front());
 	REQUIRE(offered);
 	CHECK(offered->address == lanes); // a card offers its lanes' lens, never its own
+	CHECK_FALSE(lensed.screen.collectionAt(*shown.back()));
 	CHECK(lensed.errors.empty());
 }
 

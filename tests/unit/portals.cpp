@@ -292,6 +292,25 @@ TEST_CASE("portals: a revision that wraps the part finds it again") {
 	}
 }
 
+TEST_CASE("portals: a part put away in the app is still the whole of its portal, open before or after") {
+	for(const bool lisp : {false, true}) {
+		INFO((lisp ? "lisp" : "json"));
+		Built built(lisp);
+		const PortalId before = built.open("#count");
+		const affresco::SculptResult tucked =
+		    built.screen.sculpt({.kind = affresco::GestureKind::Tuck, .addresses = {"#count"}});
+		REQUIRE(tucked.outcome == affresco::SculptOutcome::Landed);
+		built.settle();
+		built.screen.closePortal(before);
+		built.open("#count"); // built afresh from a node with `tucked`
+		const affresco::Panel* part = built.other->root().children().front()->children().front().get();
+		CHECK_FALSE(part->isTucked());
+		CHECK(part->screenBounds().height() > 0.0f);
+		CHECK(built.shown() == texts({"1"}));
+		CHECK(built.errors.empty());
+	}
+}
+
 TEST_CASE("portals: a definition's program address opens the part it builds") {
 	Built built(true);
 	built.open("/program/app.lisp/counter");

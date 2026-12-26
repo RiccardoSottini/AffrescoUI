@@ -350,9 +350,9 @@
 			{ "if": "{{answer.error != null}}",
 			  "then": [
 				{ "if": "{{answer.kind == 'rename' || answer.kind == 'format'}}",
-				  "then": [{ "run": "notify", "with": { "severity": "warning", "message": "{{'Not applied: ' + answer.error.message}}" } }],
+				  "then": [{ "run": "notify", "with": { "severity": "warning", "message": "{{t('lsp.notApplied', { error: answer.error.message })}}" } }],
 				  "else": [{ "if": "{{answer.kind != 'hover' && answer.kind != 'completion' && answer.kind != 'signature' && answer.kind != 'tokens' && answer.kind != 'outline'}}",
-				             "then": [{ "run": "notify", "with": { "severity": "info", "message": "{{'Language server: ' + answer.error.message}}" } }] }] }
+				             "then": [{ "run": "notify", "with": { "severity": "info", "message": "{{t('lsp.refused', { error: answer.error.message })}}" } }] }] }
 			  ],
 			  "else": [
 				{ "if": "{{answer.kind == 'hover' && answer.request == state.lsp.hover.request}}",
@@ -368,11 +368,11 @@
 				{ "if": "{{answer.kind == 'definition' && length(answer.result.locations) == 1}}",
 				  "then": [{ "run": "lspOpenLocation", "with": { "at": "{{answer.result.locations[0]}}" } }] },
 				{ "if": "{{(answer.kind == 'definition' && length(answer.result.locations) != 1) || answer.kind == 'references'}}",
-				  "then": [{ "set": "state.lsp.peek", "to": "{{ {open: true, index: 0, items: answer.result.locations, title: (answer.kind == 'definition' ? 'Definitions: ' : 'References: ') + length(answer.result.locations) + (answer.result.truncated ? '+' : '')} }}" }] },
+				  "then": [{ "set": "state.lsp.peek", "to": "{{ {open: true, index: 0, items: answer.result.locations, title: t(answer.kind == 'definition' ? 'lsp.definitions' : 'lsp.references', { n: length(answer.result.locations), more: answer.result.truncated ? '+' : '' })} }}" }] },
 				{ "if": "{{answer.kind == 'rename' || answer.kind == 'format'}}",
 				  "then": [
 					{ "if": "{{length(answer.result.edits) == 0}}",
-					  "then": [{ "run": "log", "with": { "text": "Language server: nothing to change" } }],
+					  "then": [{ "run": "log", "with": { "text": "{{t('lsp.nothingToChange')}}" } }],
 					  "else": [{ "set": "state.lsp.review", "to": "{{ {open: true, kind: answer.kind, edits: answer.result.edits, files: answer.result.files, truncated: answer.result.truncated} }}" }] }
 				  ] },
 				{ "if": "{{answer.kind == 'outline' && answer.path == (computed.activeDoc.id ?? '')}}",
@@ -416,23 +416,23 @@
 				{ "run": "lspApplyTo", "with": { "file": "{{file}}",
 				  "edits": "{{map(filter(state.lsp.review.edits, it.path == file), {line: it.line, column: it.column, endLine: it.endLine, endColumn: it.endColumn, text: it.text})}}" } }
 			] },
-			{ "run": "log", "with": { "text": "{{'Applied ' + plural(length(state.lsp.review.edits), 'edit') + ' in ' + plural(state.lsp.review.files, 'file')}}" } },
+			{ "run": "log", "with": { "text": "{{t('lsp.applied', { edits: length(state.lsp.review.edits), files: state.lsp.review.files })}}" } },
 			{ "set": "state.lsp.review.open", "to": false }
 		],
 		"lspApplyTo": [
 			{ "if": "{{some(state.docs, it.id == file && it.kind == 'file')}}",
 			  "then": [{ "forEach": "{{filter(state.docs, it.id == file && it.kind == 'file')}}", "as": "doc", "do": [
 				{ "if": "{{applyEdits(doc.text, edits) == null}}",
-				  "then": [{ "run": "notify", "with": { "severity": "error", "message": "{{'Not applied to ' + file + ': an edit is past its text, or two overlap'}}" } }],
+				  "then": [{ "run": "notify", "with": { "severity": "error", "message": "{{t('lsp.overlap', { file: file })}}" } }],
 				  "else": [{ "set": "state.docs", "to": "{{map(state.docs, it.id == file ? merge(it, {text: applyEdits(it.text, edits), dirty: applyEdits(it.text, edits) != it.saved}) : it)}}" }] }
 			  ] }],
 			  "else": [{ "invoke": "files.read", "with": { "path": "{{file}}" },
-				"onError": [{ "run": "notify", "with": { "severity": "error", "message": "{{'Not applied to ' + file + ': ' + error.message}}" } }],
+				"onError": [{ "run": "notify", "with": { "severity": "error", "message": "{{t('lsp.notAppliedTo', { file: file, error: error.message })}}" } }],
 				"onDone": [
 					{ "if": "{{applyEdits(result.text, edits) == null}}",
-					  "then": [{ "run": "notify", "with": { "severity": "error", "message": "{{'Not applied to ' + file + ': an edit is past its text, or two overlap'}}" } }],
+					  "then": [{ "run": "notify", "with": { "severity": "error", "message": "{{t('lsp.overlap', { file: file })}}" } }],
 					  "else": [{ "invoke": "files.write", "with": { "path": "{{file}}", "text": "{{applyEdits(result.text, edits)}}" },
-						"onError": [{ "run": "notify", "with": { "severity": "error", "message": "{{'Not applied to ' + file + ': ' + error.message}}" } }] }] }
+						"onError": [{ "run": "notify", "with": { "severity": "error", "message": "{{t('lsp.notAppliedTo', { file: file, error: error.message })}}" } }] }] }
 				] }] }
 		],
 		"lspRenameSend": [
@@ -443,33 +443,33 @@
 		"lspSymbolPicked": [
 			{ "run": "lspOpenLocation", "with": { "at": "{{item}}" } }
 		],
-		"goToDefinition": { "title": "Go to Definition", "category": "Go", "icon": "arrow-right",
+		"goToDefinition": { "title": "{{t('command.goToDefinition')}}", "category": "{{t('category.go')}}", "icon": "arrow-right",
 			"enablement": "{{computed.activeDoc != null}}",
 			"do": [{ "run": "lspAsk", "with": { "kind": "definition", "line": null, "column": null, "newName": null, "query": null } }] },
-		"findReferences": { "title": "Find All References", "category": "Go", "icon": "list",
+		"findReferences": { "title": "{{t('command.findReferences')}}", "category": "{{t('category.go')}}", "icon": "list",
 			"enablement": "{{computed.activeDoc != null}}",
 			"do": [{ "run": "lspAsk", "with": { "kind": "references", "line": null, "column": null, "newName": null, "query": null } }] },
-		"renameSymbol": { "title": "Rename Symbol", "category": "Edit", "icon": "pencil",
+		"renameSymbol": { "title": "{{t('command.renameSymbol')}}", "category": "{{t('category.edit')}}", "icon": "pencil",
 			"enablement": "{{computed.activeDoc != null}}",
 			"do": [{ "set": "state.lsp.rename", "to": { "open": true, "name": "" } }] },
-		"formatDocument": { "title": "Format Document", "category": "Edit", "icon": "align-left",
+		"formatDocument": { "title": "{{t('command.formatDocument')}}", "category": "{{t('category.edit')}}", "icon": "align-left",
 			"enablement": "{{computed.activeDoc != null}}",
 			"do": [{ "run": "lspAsk", "with": { "kind": "format", "line": null, "column": null, "newName": null, "query": null } }] },
-		"triggerSuggest": { "title": "Trigger Suggest", "category": "Edit", "icon": "list",
+		"triggerSuggest": { "title": "{{t('command.triggerSuggest')}}", "category": "{{t('category.edit')}}", "icon": "list",
 			"enablement": "{{computed.activeDoc != null}}",
 			"do": [
 				{ "run": "lspAsk", "with": { "kind": "completion", "line": null, "column": null, "newName": null, "query": null } },
 				{ "set": "state.lsp.completion.request", "to": "{{state.lsp.request}}" },
 				{ "set": "state.lsp.completion.word", "to": "" }
 			] },
-		"goToSymbol": { "title": "Go to Symbol in Editor...", "category": "Go", "icon": "hash",
+		"goToSymbol": { "title": "{{t('command.goToSymbol')}}", "category": "{{t('category.go')}}", "icon": "hash",
 			"enablement": "{{computed.activeDoc != null}}",
 			"do": [
 				{ "set": "state.lsp.symbols", "to": [] },
 				{ "set": "state.symbolPick.query", "to": "@" }, { "set": "state.symbolPick.open", "to": true },
 				{ "run": "lspAsk", "with": { "kind": "symbols", "line": null, "column": null, "newName": null, "query": null } }
 			] },
-		"goToWorkspaceSymbol": { "title": "Go to Symbol in Workspace...", "category": "Go", "icon": "hash",
+		"goToWorkspaceSymbol": { "title": "{{t('command.goToWorkspaceSymbol')}}", "category": "{{t('category.go')}}", "icon": "hash",
 			"enablement": "{{computed.activeDoc != null}}",
 			"do": [
 				{ "set": "state.lsp.symbols", "to": [] },
@@ -552,39 +552,39 @@
 						{ "type": "table", "id": "lsp-peek-list", "width": "100%", "grow": 1, "items": "{{computed.lspPeekRows}}",
 						  "rowHeight": 22, "color": "@color.widget", "textColor": "@color.text",
 						  "selectedBackground": "@color.selection", "accentColor": "@color.accent",
-						  "columns": [{ "id": "text", "title": "", "width": 360 }, { "id": "file", "title": "File", "width": 200 },
-						              { "id": "line", "title": "Line", "width": 60 }],
+						  "columns": [{ "id": "text", "title": "", "width": 360 }, { "id": "file", "title": "{{t('category.file')}}", "width": 200 },
+						              { "id": "line", "title": "{{t('lsp-peek-list.line')}}", "width": 60 }],
 						  "onOpen": { "run": "lspPeekOpen" } }
 					  ] },
 					{ "id": "lsp-rename-dialog", "use": "dialog",
-					  "with": { "open": "state.lsp.rename.open", "height": 150, "title": "Rename Symbol", "message": "",
-					            "buttons": [{ "title": "Rename", "run": "lspRenameSend" }, { "title": "Cancel" }] },
+					  "with": { "open": "state.lsp.rename.open", "height": 150, "title": "{{t('command.renameSymbol')}}", "message": "",
+					            "buttons": [{ "title": "{{t('explorer-name-dialog.rename')}}", "run": "lspRenameSend" }, { "title": "{{t('lsp-rename-dialog.cancel')}}" }] },
 					  "children": [
 						{ "type": "textarea", "id": "lsp-rename-name", "bind": "state.lsp.rename.name", "autofocus": true,
 						  "anchors": { "left": 20, "right": 20, "top": 48 }, "height": 28, "padding": 7, "color": "@color.input",
-						  "textColor": "@color.text", "placeholderColor": "@color.muted", "placeholder": "New name",
+						  "textColor": "@color.text", "placeholderColor": "@color.muted", "placeholder": "{{t('lsp-rename-name.placeholder')}}",
 						  "onSubmit": { "run": "lspRenameSend" } }
 					  ] },
 					{ "id": "lsp-review-dialog", "use": "dialog",
 					  "with": { "open": "state.lsp.review.open", "height": 320,
-					            "title": "{{state.lsp.review.kind == 'rename' ? 'Rename Symbol' : 'Format Document'}}",
-					            "message": "{{'Apply ' + plural(length(state.lsp.review.edits), 'edit') + ' in ' + plural(state.lsp.review.files, 'file') + '? Open files are changed in their editors and left unsaved; others are written.'}}",
-					            "buttons": [{ "title": "Apply", "run": "lspApply" }, { "title": "Cancel" }] },
+					            "title": "{{state.lsp.review.kind == 'rename' ? t('command.renameSymbol') : t('command.formatDocument')}}",
+					            "message": "{{t('lsp-review-dialog.message', { edits: length(state.lsp.review.edits), files: state.lsp.review.files })}}",
+					            "buttons": [{ "title": "{{t('lsp-review-dialog.apply')}}", "run": "lspApply" }, { "title": "{{t('lsp-review-dialog.cancel')}}" }] },
 					  "children": [
 						{ "type": "table", "id": "lsp-review-list", "anchors": { "left": 20, "right": 20, "top": 80, "bottom": 56 },
 						  "items": "{{map(state.lsp.review.edits, {id: index, cells: [it.path, (it.line + 1) + ':' + (it.column + 1), slice(join(split(it.text, '\n'), '⏎'), 0, 80)]})}}",
 						  "rowHeight": 20, "color": "@color.widget", "textColor": "@color.text",
-						  "columns": [{ "id": "file", "title": "File", "width": 200 }, { "id": "at", "title": "At", "width": 70 },
-						              { "id": "text", "title": "New text", "width": 260 }] }
+						  "columns": [{ "id": "file", "title": "{{t('category.file')}}", "width": 200 }, { "id": "at", "title": "{{t('lsp-review-list.at')}}", "width": 70 },
+						              { "id": "text", "title": "{{t('lsp-review-list.newText')}}", "width": 260 }] }
 					  ] },
 					{ "id": "lsp-symbols", "use": "quickPick", "with": {
 						"name": "symbolPick", "width": 600, "color": "@color.widget", "textColor": "@color.text", "dimColor": "@color.muted",
 						"accent": "@color.accent", "highlight": "@color.selection", "field": "@color.input",
 						"providers": [
 							{ "prefix": "@", "items": "{{computed.lspSymbolItems}}", "key": "name", "run": "lspSymbolPicked",
-							  "placeholder": "Go to a symbol in this file" },
+							  "placeholder": "{{t('lsp-symbols.goToA')}}" },
 							{ "prefix": "#", "items": "{{computed.lspSymbolItems}}", "key": "name", "run": "lspSymbolPicked",
-							  "placeholder": "Type to search the workspace's symbols" }
+							  "placeholder": "{{t('lsp-symbols.typeToSearch')}}" }
 						] } }
 				]
 			}

@@ -111,10 +111,16 @@ bool hasFields(const Shape& shape, const json& fields) {
 	});
 }
 
-/// A shape's roles, in the order of their names, to compare whatever order they were written in.
+/// A shape's roles, in the order of their names, to compare whatever order they were written in; but those read from
+/// what its rows draw (Shape::fromView), whose expressions each notation writes its own way.
 /// @param shape The shape.
 /// @return `{role: field}`.
-std::map<std::string, std::string> rolesOf(const Shape& shape) { return {shape.roles.begin(), shape.roles.end()}; }
+std::map<std::string, std::string> rolesOf(const Shape& shape) {
+	std::map<std::string, std::string> roles;
+	for(const auto& [role, field] : shape.roles)
+		if(std::ranges::find(shape.fromView, role) == shape.fromView.end()) roles.emplace(role, field);
+	return roles;
+}
 
 /// The collections of an example, built in a window never shown, after its state takes some values.
 /// @param folder The example's folder.
@@ -212,6 +218,7 @@ TEST_CASE("shapes examples: every app's collections, in both notations, as shape
 				CHECK(shape.identity == wanted.value("identity", ""));
 				CHECK(shape.record == wanted.value("record", ""));
 				CHECK(rolesOf(shape) == wanted.at("roles").get<std::map<std::string, std::string>>());
+				CHECK(json(shape.fromView) == wanted.value("fromView", json::array()));
 				if(wanted.contains("count")) CHECK(shape.count == wanted["count"].get<std::size_t>());
 				if(const auto group = wanted.find("group"); group != wanted.end()) {
 					REQUIRE(shape.group);

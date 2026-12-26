@@ -12,8 +12,10 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <exception>
 #include <ranges>
 #include <set>
+#include <string>
 #include <utility>
 
 namespace affresco::format {
@@ -177,6 +179,64 @@ std::string labelOf(const json& row) {
 	return {};
 }
 
+/// Whether a lens maps its items' image to the rows the app draws (rowViewField).
+/// @param use The lens's use, as chosen.
+/// @return true if it does.
+bool mapsRowView(const json& use) {
+	return use.contains("with") &&
+	       use["with"].value("map", json::object()).value("image", json()) == json(rowViewField);
+}
+
+/// Takes out of a written run's items the fields every one holds alike: the app's look, as the shape reads it.
+/// @param items The items, changed.
+void dropAlike(json& items) {
+	if(items.size() < 2U) return;
+	std::vector<std::string> alike;
+	for(const auto& [field, value] : items.front().items())
+		if(!field.starts_with("__") &&
+		   std::ranges::all_of(items, [&](const json& item) { return item.value(field, json()) == value; }))
+			alike.push_back(field);
+	for(json& item : items)
+		for(const std::string& field : alike) item.erase(field);
+}
+
+/// One item of a written run: what shapes::writtenItem() reads of its node, each value evaluated around it. A value
+/// it can't compute now, or an empty one, is left out.
+/// @param engine The runtime.
+/// @param node The node.
+/// @param document The document, for the components the node uses.
+/// @param locals The variables around it.
+/// @param at Where it is built.
+/// @return The item.
+json writtenFields(const Engine& engine, const json& node, const json& document, const Scope& locals,
+                   const std::string& at) {
+	json item = json::object();
+	// Named, as in addViewRoles(): items() keeps a pointer to the fields, which a temporary wouldn't keep for the loop
+	const shapes::WrittenItem written = shapes::writtenItem(node, document);
+	for(const auto& [field, value] : written.fields.items()) {
+		json evaluated;
+		try {
+			evaluated = engine.document.evaluate(value, locals, emptyObject(), at);
+		} catch(const std::exception&) {
+			evaluated = nullptr; // a value it can't compute now: the item shows without it
+		}
+		if(!evaluated.is_null() && evaluated != json("")) item[field] = std::move(evaluated);
+	}
+	return item;
+}
+
+/// Gives a lens's shown items, without the lens's marks: each object a walk read.
+/// @param read The items, emptied.
+/// @param items Gets them.
+void takeShown(json& read, json& items) {
+	for(json& item : read) {
+		if(!item.is_object()) continue;
+		item.erase("__identity");
+		item.erase("__group");
+		items.push_back(std::move(item));
+	}
+}
+
 } // namespace
 
 json identityIn(const Scope& row, const CompiledRepeat& repeat, const json& key) {
@@ -222,6 +282,22 @@ std::optional<InnerRepeat> innerRepeat(const CompiledCache& compiler, const Comp
 	return std::nullopt;
 }
 
+void LensLayer::addViewRoles(const json& written, std::string_view address, Walk& read) const {
+	const auto choice = choices_.find(address);
+	if(choice == choices_.end()) return;
+	const json& use = choice->second.use;
+	if(!use.contains("with") || !use["with"].contains("map") || !use["with"]["map"].is_object()) return;
+	const json& map = use["with"]["map"];
+	// Named: items() keeps a pointer to the roles, and before C++23's range-for lifetime rule (GCC 13 doesn't have it)
+	// a temporary would be gone before the loop reads it
+	const json roles = shapes::viewRoles(written);
+	for(const auto& [role, expression] : roles.items()) {
+		if(read.computed.contains(role) || map.value(role, json()) != json(computedField(role))) continue;
+		read.computed[role] = expression;
+		read.fromView.push_back(role);
+	}
+}
+
 LensLayer::Walk LensLayer::walk(std::string_view address, const SharedScope& locals, std::size_t most) const {
 	const DocumentContext::BudgetScope budget(engine_.document); // the update's, when one reads the items
 	Walk result;
@@ -230,15 +306,33 @@ LensLayer::Walk LensLayer::walk(std::string_view address, const SharedScope& loc
 	if(!written) fail(at, "no collection is written here now");
 	const CompiledCache& compiler = engine_.builder.compiler();
 	const CompiledRef outer = compiler.resolve(*written, at);
-	if(!outer->repeat) fail(at, "no collection is written here now");
+	if(!outer->repeat && isListed(*written)) {
+		walkListed(result, *written, locals, at, most);
+		return result;
+	}
+	if(!outer->repeat) {
+		if(writtenCount(composed().unlensed(), address) == 0) fail(at, "no collection is written here now");
+		walkWritten(result, address, locals, most);
+		return result;
+	}
 	result.computed = computedRoles(*written);
-	// NOLINTNEXTLINE(bugprone-unchecked-optional-access): fail() has thrown when it is empty
+	addViewRoles(*written, address, result);
+	walkRepeat(result, address, *written, locals, at, most);
+	return result;
+}
+
+void LensLayer::walkRepeat(Walk& result, std::string_view address, const json& written, const SharedScope& locals,
+                           const std::string& at, std::size_t most) const {
+	const CompiledRef outer = engine_.builder.compiler().resolve(written, at); // compiled once, for walk()
+	if(!outer->repeat) return;
 	const CompiledRepeat& repeat = *outer->repeat;
-	const std::optional<InnerRepeat> inner = innerRepeat(compiler, *outer);
+	const std::optional<InnerRepeat> inner = innerRepeat(engine_.builder.compiler(), *outer);
 	std::optional<ItemPlace> place;
 	const json rows = engine_.builder.itemsOf(repeat, *locals, at, place);
-	if(!rows.is_array()) return result;
+	if(!rows.is_array()) return;
 	if(inner) result.groups.emplace();
+	const auto choice = choices_.find(address);
+	const bool rowView = !inner && choice != choices_.end() && mapsRowView(choice->second.use);
 	for(std::size_t k = 0; k < rows.size() && result.items.size() < most; ++k) {
 		const std::string rowAt = at + "[" + std::to_string(k) + "]";
 		if(result.groups) result.groups->push_back(labelOf(rows[k]));
@@ -248,9 +342,54 @@ LensLayer::Walk LensLayer::walk(std::string_view address, const SharedScope& loc
 		if(!isShown(engine_, *node, *scope, rowAt)) continue;
 		if(inner) walkInner(result, *inner, scope, rowAt, k, most);
 		else addItem(result, rows[k], *row, *scope, repeat, keyOf(engine_, repeat, *scope, rowAt), std::nullopt);
+		if(rowView) // the image its row is drawn into, for the first ones (rowViews())
+			result.items.back()[std::string(rowViewField)] =
+			    k < mostRowViews ? json{{"source", rowViewImage(address, k)}} : json();
 	}
 	if(result.groups) endGroups(result, *result.groups);
-	return result;
+}
+
+void LensLayer::walkWritten(Walk& result, std::string_view address, const SharedScope& locals, std::size_t most) const {
+	const json& document = composed().unlensed();
+	const json::json_pointer first{std::string(address)};
+	const json::json_pointer list = first.parent_pointer();
+	const json& children = document.at(list);
+	const std::size_t start = std::stoul(first.back());
+	const std::size_t count = writtenCount(document, address);
+	const CompiledCache& compiler = engine_.builder.compiler();
+	for(std::size_t i = start; i < start + count && i < children.size() && result.items.size() < most; ++i) {
+		const json& node = children[i];
+		const std::string place = (list / i).to_string();
+		const std::string at = lensBuiltPath(engine_.forms.builtPointer(place));
+		const CompiledRef compiled = compiler.resolve(node, at);
+		if(!isShown(engine_, *compiled, *locals, at)) continue;
+		json item = writtenFields(engine_, node, document, *locals, at);
+		const auto id = node.find("id");
+		item["__identity"] = id != node.end() && id->is_string() ? *id : json(i - start);
+		item["__writable"] = false; // written in the document: an edit of the document changes it, not a lens
+		result.items.push_back(std::move(item));
+	}
+	dropAlike(result.items);
+	for(std::size_t k = 0; k < result.items.size() && k < sampled; ++k) addFields(result.fields, result.items[k]);
+}
+
+void LensLayer::walkListed(Walk& result, const json& node, const SharedScope& locals, const std::string& at,
+                           std::size_t most) const {
+	json items;
+	try {
+		items = engine_.document.evaluate(node.at("items"), *locals, emptyObject(), at);
+	} catch(const std::exception&) {
+		return; // items it can't compute now: none
+	}
+	if(!items.is_array()) return;
+	for(std::size_t i = 0; i < items.size() && result.items.size() < most; ++i) {
+		json item = items[i].is_object() ? items[i] : json{{"value", items[i]}};
+		const json id = item.value("id", json());
+		item["__identity"] = id.is_string() || id.is_number() ? id : json(i);
+		item["__writable"] = false; // what the node's value works out: the app's to change, not a lens's
+		result.items.push_back(std::move(item));
+	}
+	for(std::size_t k = 0; k < result.items.size() && k < sampled; ++k) addFields(result.fields, result.items[k]);
 }
 
 void LensLayer::endGroups(Walk& result, const std::vector<std::string>& labels) const {
@@ -448,16 +587,13 @@ std::optional<LensLayer::Shown> LensLayer::shown(const Panel& panel) const {
 	} catch(const DocumentError&) {
 		return std::nullopt;
 	}
-	for(json& item : read.items) {
-		if(!item.is_object()) continue;
-		item.erase("__identity");
-		item.erase("__group");
-		shown.items.push_back(std::move(item));
-	}
+	takeShown(read.items, shown.items);
 	if(read.groups && !read.known.groupField.empty()) shown.group = ShapeGroup{read.known.groupField, *read.groups};
+	shown.fromView = std::move(read.fromView);
 	if(const json* target = lensTarget(composed().unlensed(), shown.address)) {
-		const auto shape = target->find("shape");
-		if(shape != target->end()) shown.shape = &*shape;
+		shown.written = !target->contains("repeat") && !isListed(*target);
+		const auto shape = target->find("shape"); // a written run's first node's is its own, not the run's
+		if(shape != target->end() && !shown.written) shown.shape = &*shape;
 	}
 	return shown;
 }

@@ -41,7 +41,7 @@
                   :height 20
                   :color "transparent"
                   :borderWidth 0
-                  :text it.name
+                  :text (body-name it)
                   :textSize 16
                   :textColor "#aab2c5"})
                (filter #(= (:parent %) "sun") computed.placed))
@@ -136,7 +136,7 @@
      :anchors {:left 8 :top 6}
      :width 260
      :gap 2
-     (label#chart-info-name :height 22 :fitText true :font title :text ~computed.selectedBody.name :textColor @onSky)
+     (label#chart-info-name :height 22 :fitText true :font title :text ~(body-name computed.selectedBody) :textColor @onSky)
      (label#chart-info-line :height 18
        :fitText true
        :font small
@@ -148,7 +148,7 @@
                        {:au (fixed (/ (hypot computed.selectedPosition.x computed.selectedPosition.z) 4.3) 2)
                         :parent (if (= computed.selectedBody.parent "sun")
                                   (t "chart.theSun")
-                                  (:name (find #(= (:id %) computed.selectedBody.parent) state.bodies)))
+                                  (parent-name computed.selectedBody))
                         :days (text computed.selectedBody.period)})))
      (label#chart-info-sky :visible ~(= state.skyMode "ground")
        :height 18

@@ -179,7 +179,7 @@
 														"let": { "i": "{{row.at}}", "card": "{{column.cards[row.at]}}" },
 														"when": "{{contains(computed.visibleRefs, card.ref)}}",
 														"anchors": { "left": 0, "right": 0 },
-														"height": "{{length(card.title) > ((window.width - 260) / 4 - 36) / 5.8 ? 96 : 82}}",
+														"height": "{{length(card.title) > computed.titleLine ? 96 : 82}}",
 														"radius": "@radius.card",
 														"color": "{{contains(state.marked, card.ref) ? '@color.accentSoft' : '@color.card'}}",
 														"borderWidth": 1,
@@ -228,7 +228,7 @@
 																"text": "{{card.title}}",
 																"textColor": "@color.text",
 																"anchors": { "left": 12, "right": 12, "top": 30 },
-																"height": "{{length(card.title) > ((window.width - 260) / 4 - 36) / 5.8 ? 34 : 17}}",
+																"height": "{{length(card.title) > computed.titleLine ? 34 : 17}}",
 																"wrap": true,
 																"align": { "horizontal": "start", "vertical": "start" }
 															},
@@ -653,7 +653,7 @@
 										"style": "propValue",
 										"icon": "circle-dashed",
 										"text": " {{t('issue.status')}}",
-										"tooltip": "S",
+										"tooltip": "{{t('key.s')}}",
 										"onClick": "changeStatus"
 									},
 									{
@@ -661,7 +661,7 @@
 										"style": "propValue",
 										"icon": "chevrons-up",
 										"text": " {{t('issue.priority')}}",
-										"tooltip": "P",
+										"tooltip": "{{t('key.p')}}",
 										"onClick": "changePriority"
 									},
 									{
@@ -669,7 +669,7 @@
 										"style": "propValue",
 										"icon": "user",
 										"text": " {{t('issue.assignee')}}",
-										"tooltip": "A",
+										"tooltip": "{{t('key.a')}}",
 										"onClick": "changeAssignee"
 									},
 									{

@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// The host's portals: parts of an app the person cut out (the Toolbox's Cut out, or Alt-drag) into small borderless
+/// The host's portals: parts of an app the person cut out (Sculpt's Cut out, or Alt-drag) into small borderless
 /// windows that float over the desktop and stay live, each a second root of the app's own runtime
 /// (format::Runtime::openPortal()). They are the person's: kept per app in their data (`portals.json`), reopened at
 /// their places when the app opens, and never opened by a peer, an agent or a document. While portals live, closing
@@ -106,11 +106,13 @@ public:
 	Portals(const Portals&) = delete;            ///< It owns windows.
 	Portals& operator=(const Portals&) = delete; ///< It owns windows.
 
-	/// Opens a portal of a part exactly over it, as the Toolbox's Cut out does; a part that has one already brings
-	/// that one forward instead.
+	/// Opens a portal of a part exactly over it, as Sculpt's Cut out does, or where a drag past the window's edge let
+	/// it go; a part that has one already brings that one forward instead.
 	/// @param part The part (Screen::portalPartAt()), shown in the main window.
+	/// @param at Where the portal's top-left corner goes, in the main window's units (outside it, say); std::nullopt:
+	/// over the part.
 	/// @return false if it couldn't be opened, with the reason in error().
-	bool cut(const affresco::format::PortalPart& part);
+	bool cut(const affresco::format::PortalPart& part, std::optional<affresco::Vec2> at = std::nullopt);
 	/// Reopens the portals the file keeps, each at its place; those whose part is gone, or that the limits refuse, are
 	/// left out (and out of the file).
 	void restore();

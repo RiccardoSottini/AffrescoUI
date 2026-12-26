@@ -167,7 +167,7 @@
         :else state.theme))
 
 (defcomputed syntaxes "The syntaxes the picker lists."
-  [{:title "Plain Text" :language "" :grammar "plain.txt"}
+  [{:title (t "ui.plainText") :language "" :grammar "plain.txt"}
    {:title "C++" :language "C++" :grammar "cpp"}
    {:title "CMake" :language "CMake" :grammar "CMakeLists.txt"}
    {:title "JavaScript" :language "JavaScript" :grammar "javascript"}
@@ -214,7 +214,7 @@
 (defcomputed findSummary "The find panel's status: how many matches."
   (cond (empty? state.findBar.text) ""
         (zero? computed.findMatches) (t "ui.noResults")
-        :else (plural computed.findMatches "match" "matches")))
+        :else (t "ui.matches" {:n computed.findMatches})))
 
 (defcomputed snippetItems "The snippet picker's rows: the file's language's snippets, each by its prefix and first line."
   ; style: keep, #(...) can't give a map, and a binding's function names its item it

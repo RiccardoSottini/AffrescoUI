@@ -71,34 +71,24 @@ goes when the preview ends ([`Draw.cpp`](Draw.cpp), `Screen::sketchFor()`). The 
 the state or a request. A gesture Sculpt can't make a plain edit goes to the assistant (`assistant.start`) with its
 parts kept as the engine's own picks (`Screen::keepPick()`), which show as chips and go with the request.
 
-A part of an app can be cut out into a portal ([`Portals.cpp`](Portals.cpp)): the Toolbox's Cut out (Mod+T, then Mod+C)
-lets the person point at a part, the nearest one with an `id` (inside a list, the row, which follows its item by its
-`id` or `ref`), and Alt-drag on a part that takes no press itself (no `onClick`, `onPress`, drag or control in the way)
-does the same, the portal following the pointer until the release. The part opens live in a borderless window exactly
-over it, above other apps' windows until its pin is turned off, with a frame showing the app's name and the part's, the
-pin, *Open the app* and Close. Portals are the person's: kept in `<data folder>/apps/<id>/portals.json` (where, which
-item, the window's place and size, the pin), written as they open, are dragged, resize, pin and close, and as the app
-ends, and reopened at their places with the app; a damaged file, or one over 16 KiB, is ignored. No peer, agent or
-document opens one, and the pictures drawn for them never show one. While portals are open, closing the app's window
-hides it: the app, its timers and its sound keep running, and *Open the app*, the Dock icon or the Launcher show it
-again. When the last portal closes with the window hidden, the app ends; Quit ends everything. An app has at most 8
-portals, the process 24, each at least 48×32 units. The Launcher has none.
+Where the person drags the Toolbox's strip is kept per app in `<data folder>/apps/<id>/toolbox.json` (`{"strip": [x,
+y]}`, each 0 to 1 across the room the window leaves it), beside the lenses, and the strip goes there again when the app
+opens ([`Toolbox.cpp`](Toolbox.cpp)). A damaged file, one over 4 KiB, a place out of range, a folder or a link is
+ignored, and the strip opens where it always does. No tool is kept: each app opens with Use. A `layers.json` that a
+host with the Layers tool kept there is neither read nor removed.
 
-An app's history can be seen as a stack of layers ([`Layers.cpp`](Layers.cpp), VERSION_CONTROL.md, "Layers: the
-history as a stack"): the Toolbox's Layers (Mod+T, then Mod+Y) opens the Layers panel
-([`LayersWindow.cpp`](LayersWindow.cpp)), a host screen (`layers.screen.json` and its Lisp twin in
-[`../../examples/shared/host`](../../examples/shared/host)) in a window beside the app's that closes with it. Its eyes,
-solo and fade change only what the person sees (`Screen::setLayerView`, `fadeLayer`); Accept and Reject on a pending
-layer are the review's own calls, as the person, and Accept lands the proposal only at the head the panel listed
-(refused if an author pushed to it since); *Keep it this way* is one revision by the person through `commit()`,
-undone like any other. *Explode* opens [`Exploded.cpp`](Exploded.cpp): the host screen `exploded.screen.json` (and its
-Lisp twin), whose `scene` node shows a plane per layer (`Screen::drawLayerPictures`), in a borderless window exactly
-over the app's that takes no input for the app. The view is the person's: kept in `<data folder>/apps/<id>/layers.json`
-(`{version: 1, hidden: [keys], shown: [proposal heads]}`) beside the lenses, written on each change, and applied
-before the app's first frame; a damaged file, one over 16 KiB, or keys past 64 are ignored, and a key that names no
-layer now is left out. While the view isn't `main`'s head, the window's corner mark says how many layers are hidden
-(`Window::setLayerMarks`), and Sculpt, Wire, Cut out, Ask, Draw and Style are not offered. No peer, agent or
-document opens the panel or changes the view, and the pictures drawn for them show `main`.
+A part of an app can be cut out into a portal ([`Portals.cpp`](Portals.cpp)): Sculpt's Cut out (its bar's button, or
+Mod+Enter, on the haloed part, and a drag past the window's edge) takes a part, the nearest one with an `id` (inside a
+list, the row, which follows its item by its `id` or `ref`), and Alt-drag on a part that takes no press itself (no
+`onClick`, `onPress`, drag or control in the way) does the same, the portal following the pointer until the release. The
+part opens live in a borderless window exactly over it, above other apps' windows until its pin is turned off, with a
+frame showing the app's name and the part's, the pin, *Open the app* and Close. Portals are the person's: kept in `<data
+folder>/apps/<id>/portals.json` (where, which item, the window's place and size, the pin), written as they open, are
+dragged, resize, pin and close, and as the app ends, and reopened at their places with the app; a damaged file, or one
+over 16 KiB, is ignored. No peer, agent or document opens one, and the pictures drawn for them never show one. While
+portals are open, closing the app's window hides it: the app, its timers and its sound keep running, and *Open the app*,
+the Dock icon or the Launcher show it again. When the last portal closes with the window hidden, the app ends; Quit ends
+everything. An app has at most 8 portals, the process 24, each at least 48×32 units. The Launcher has none.
 
 The app may use nothing its `app.json` declares (origins, folders, programs, sound, the assistant) until the person
 allows it. The host asks in a window of its own

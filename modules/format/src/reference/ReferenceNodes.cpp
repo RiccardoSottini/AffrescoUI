@@ -89,10 +89,9 @@ constexpr auto commonTable = std::to_array<KeyReference>({
 	 "node"},
     {"cell",
 	 R"json({"description": "In a grid: its first column and row (from 1) and how many it spans; left out, the next free cell",
-		"type": "object", "additionalProperties": false, "properties": {"column": {"type": "integer",
-		"minimum": 1, "maximum": 1000}, "row": {"type": "integer", "minimum": 1, "maximum": 1000},
-		"columnSpan": {"type": "integer", "minimum": 1, "maximum": 1000},
-		"rowSpan": {"type": "integer", "minimum": 1, "maximum": 1000}}})json",
+		"type": "object", "additionalProperties": false, "properties": {"column": {"$ref": "#/$defs/v2/cellIndex"},
+		"row": {"$ref": "#/$defs/v2/cellIndex"}, "columnSpan": {"$ref": "#/$defs/v2/cellIndex"},
+		"rowSpan": {"$ref": "#/$defs/v2/cellIndex"}}})json",
 	 "In a `grid`: `{ \"column\": 2, \"row\": 1, \"columnSpan\": 2, \"rowSpan\": 1 }`, counted from 1 (each key "
 	 "optional). Without `column` and `row`, it takes the next free cell, row after row.",
 	 "node"},
@@ -342,7 +341,7 @@ constexpr auto commonTable = std::to_array<KeyReference>({
     {"filter", R"json({"type": "string", "description": "Text, or a {{binding}} to one"})json",
 	 "On a repeat, or a `list`, `table` or `tree` (or the node a repeat fills): a text, usually bound to an input "
 	 "(`\"{{state.search}}\"`); when not empty, only the items whose title, description or tags (their `shape`) "
-	 "contain it, ignoring case, are shown (a person's Wire gesture writes it).",
+	 "contain it, ignoring case, are shown.",
 	 "behaviour"},
     {"when", R"json({"description": "Build the node only if truthy"})json",
 	 "Build the node only if the value is truthy.", "behaviour"},
@@ -402,8 +401,8 @@ constexpr auto commonTable = std::to_array<KeyReference>({
 	 "label"},
     {"wrap", "flag", "Break lines that don't fit the width.", "label"},
     {"fitText", R"json({"oneOf": [{"type": "boolean"}, {"type": "object", "required": ["maxWidth"],
-		"additionalProperties": false, "properties": {"maxWidth": {"type": "number",
-		"exclusiveMinimum": 0}}}]})json",
+		"additionalProperties": false, "properties": {"maxWidth": {"anyOf": [{"type": "number",
+		"exclusiveMinimum": 0}, {"$ref": "#/$defs/v2/dynamic"}]}}}]})json",
 	 "`true` or `{ \"maxWidth\" }`: the label sizes itself to its text (plus padding).", "label"},
     {"icon", R"json({"type": "string",
 		"description": "label: an icon before the text, by its glyph name in the label's font or its fallbacks (e.g. Lucide's \"search\")"})json",

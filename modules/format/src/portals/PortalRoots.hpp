@@ -130,7 +130,8 @@ private:
 	/// @param full Whether the update was full.
 	/// @param created Whether it created panels.
 	void refind(Portal& portal, bool full, bool created);
-	/// Builds a portal's part from its source, again in place if it is built (keeping focus, scroll and text).
+	/// Builds a portal's part from its source, again in place if it is built (keeping focus, scroll and text), never
+	/// tucked: a part put away in the app's window is still the whole of its portal's.
 	/// @param portal The portal.
 	/// @param found Its source.
 	void build(Portal& portal, const Found& found);

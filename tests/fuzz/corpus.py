@@ -8,6 +8,8 @@
 - delta:      the JSON template and changed copies of it (keys reordered, a node added), with deltas to apply;
 - undo:       a few revisions on the JSON template and on a program, later ones changing again what earlier ones did,
               and the undo of one of them with each kind of choice (drop, keep, then);
+- sculpt:     each gesture on each kind of part of Sculpt's own screen (tests/fuzz/sculpt.cpp), and a few on a
+              program of the input's own;
 - merge:      the JSON template as base, and two changed copies of it (a node added, a key added in the middle, a
               definition changed on both sides);
 - session:    every message a peer may send (the table in SCREEN_FORMAT.md, "Peers and the live protocol"), alone
@@ -26,9 +28,6 @@
 - portals:    scripts over the target's own small app, and the templates' screens: portals opened and closed on
               parts, rows (by `id` and by `ref`) and a component's use, under list changes and revisions that move,
               wrap, delete and restore their parts.
-- layers:     scripts over the target's own small app: commits by the person, their gestures and an agent, proposals
-              opened, accepted and rejected, undos, layers hidden, shown and faded, and views as a forged layers file
-              writes them (keys that name no layer, closed proposals).
 - forms:      scripts over the target's own small app (three forms sharing their parts' ids): widths across each
               form's bound, forms added, changed and removed by revisions (reserved, long and odd names, nodes that
               aren't roots), pins of forms, of "auto" and of none, actions that pin, waits mid-morph; and a Tempo-like
@@ -335,6 +334,35 @@ def delta_seeds():
     return seeds
 
 
+def sculpt_seeds():
+    """The sculpt target's seeds (tests/fuzz/sculpt.cpp): each gesture on each kind of part of its screen, the root,
+    a repeat's part, a view's, a tucked one, one a handler names, one in a hidden dialog and the only child included,
+    then a few on a program the input writes, with a comment and strings holding parentheses."""
+    parts = ["#body", "#toolbar", "#open", "#save", "#more", "#keep", "#sidebar", "#main", "#board", "#note", "#pin",
+             "#list", "#item", "#go", "#dialog", "#only", "/root", "/root/children/0", "#nowhere", ""]
+    intos = ["", "#toolbar", "#sidebar", "#main", "#board", "#dialog", "#list", "#open"]
+    box = [5, 7, 33, 21, 200, 100]
+    seeds = []
+    for part in parts:
+        for kind in ["remove", "tuck", "untuck"]:
+            seeds.append(compact({"gestures": [{"kind": kind, "addresses": [part]}]}))
+        for into in intos:
+            seeds.append(compact({"gestures": [{"kind": "move", "address": part, "to": 1, "into": into}]}))
+        seeds.append(compact({"gestures": [{"kind": "place", "address": part, "box": box}]}))
+        seeds.append(compact({"gestures": [{"kind": "resize", "address": part, "box": box, "width": True,
+                                            "height": True}]}))
+    seeds.append(compact({"gestures": [{"kind": "move", "address": "#save", "to": 0},
+                                       {"kind": "move", "address": "#save", "to": 2},
+                                       {"kind": "remove", "addresses": ["#save", "#toolbar", "#save"]}]}))
+    program = ('(defscreen app\n  (row#top ; a comment (with parentheses)\n    (label#a :text "a ) (")\n'
+               '    (label#b :text "b" :width 10)) (column#c))\n')
+    for gesture in [{"kind": "move", "address": "#a", "to": 1}, {"kind": "move", "address": "#b", "into": "#c"},
+                    {"kind": "remove", "addresses": ["#a"]}, {"kind": "tuck", "addresses": ["#b"]},
+                    {"kind": "resize", "address": "#b", "box": box}]:
+        seeds.append(compact({"program": program, "gestures": [gesture]}))
+    return seeds
+
+
 def undo_seeds():
     """The undo target's seeds (tests/fuzz/undo.cpp): revisions where later ones build on an earlier one, then the
     undo of that one with no choice, with drop and keep (all, or the conflict's path) and with a node rebuilt."""
@@ -478,7 +506,7 @@ def portals_seeds():
     """Scripts for the portals target (tests/fuzz/portals.cpp): over its built-in app, portals of a plain part, of
     rows known by `id` and by `ref`, of a component's use and of a list with no identity, under list changes (sort,
     insert, remove, move between lists) and revisions that move, wrap, delete and restore their parts; and the
-    templates' screens, with portals on their first ids."""
+    templates' screens, with portals on their first ids; and the person's Sculpt gestures among them."""
     card = {"open": ["#counter"]}
     row = {"open": ["#task", "b", [140, 22]]}
     ticket = {"open": ["#ticket", "T-2", [140, 22]]}
@@ -500,6 +528,17 @@ def portals_seeds():
          {"restore": 1}, {"wait": 300}],
         [{"close": 0}, row, {"revision": {"author": "user", "set": {"/state/todo": []}}}, {"wait": 16},
          {"revision": {"author": "user", "set": {"/state/todo": [{"id": "b", "title": "Back", "n": 9}]}}}],
+        # The person's Sculpt gestures beside portals: moves among siblings and into another container, removals
+        # (some refused), tucks, a free placement and a resize, some undone at once
+        [card, {"sculpt": [0, "#counter"], "to": 1}, {"sculpt": [0, "#done"], "into": "header", "to": 0, "then": 1},
+         {"sculpt": [3, "#tags"]}, {"sculpt": [3, "#root"]}, {"sculpt": [1, "#counter"]}, {"sculpt": [2, "#counter"]},
+         {"sculpt": [5, "#done"], "box": [0, 0, 200, 40], "then": 1}, {"sculpt": [4, "#tags"], "box": [10, 10, 60, 20]},
+         {"undo": 1}, {"close": 0}],
+        [row, ticket, {"sculpt": [0, "#task"], "to": 2}, {"sculpt": [3, "#ticket"], "then": 1},
+         {"sculpt": [0, "#tickets"], "into": "lists", "to": 0}, {"sculpt": [0, 3, 5], "into": 2}, {"wait": 16}],
+        # A part put away while its portal is open is still the whole of its portal's
+        [card, {"sculpt": [1, "#counter"]}, {"wait": 16}, {"sculpt": [2, "#counter"]}, {"sculpt": [1, "#counter"]},
+         {"open": ["#counter"]}, {"undo": 1}],
     ]
     seeds = [compact({"steps": steps}).encode() for steps in scripts]
     for path in templates("*.screen.json")[:6]:
@@ -508,26 +547,6 @@ def portals_seeds():
                                                      {"close": 0}]
         seeds.append(compact({"screen": screen, "steps": steps}).encode())
     return seeds
-
-
-def layers_seeds():
-    """Scripts for the layers target, over its built-in app (tests/fuzz/layers.cpp): the person's edits and gestures,
-    an agent's changes applied on its part and proposed elsewhere, proposals accepted and rejected, undos, and views:
-    layers hidden then shown, faded and released, and views as a forged layers file writes them."""
-    history = [{"person": ["title", "Hello"]}, {"agent": ["a", "Agent A"]}, {"agent": ["b", "Agent B"]},
-               {"gesture": ["c", 0]}, {"agent": ["statusBar", "Busy"]}, {"propose": ["note", "Proposed"]}]
-    scripts = [
-        history + [{"hide": 1}, {"hide": 2}, {"show": 1}, {"view": {}}],
-        history + [{"view": {"hidden": [1, 2, 3], "shown": [0]}}, {"person": ["d", "While hidden"]},
-                   {"accept": 0}, {"view": {}}],
-        history + [{"view": {"shown": [0, 1]}}, {"reject": 0}, {"wait": 16}, {"view": {"shown": [99, -1]}}],
-        history + [{"fade": [1, 0.2]}, {"fade": [1, 0.7]}, {"release": True}, {"fade": [2, 0.4]}, {"release": 0}],
-        history + [{"undo": 2}, {"hide": 1}, {"undo": 0}, {"tuck": "e"}, {"untuck": "e"}, {"view": {}}],
-        history + [{"view": {"hidden": ["revision:0", "gestures:user", "user", "agent", "feature:x", "proposal:1",
-                                        "", "\u0000", "x" * 300]}}, {"hide": 0}],
-        [{"view": {"hidden": [0]}}, {"fade": [0, 1]}, {"release": 1}, {"undo": 0}, {"accept": 0}],
-    ]
-    return [compact({"steps": steps}).encode() for steps in scripts]
 
 
 def forms_seeds():
@@ -1585,6 +1604,9 @@ def document_targets(words):
         ("delta", delta_seeds(), words["delta"]),
         ("merge", merge_seeds(), words["merge"]),
         ("undo", undo_seeds(), words["revision"] + ["revisions", "target", "drop", "keep", "then", "all", "HEAD"]),
+        ("sculpt", sculpt_seeds(), ["gestures", "kind", "move", "remove", "tuck", "untuck", "place", "resize",
+                                    "address", "addresses", "to", "into", "box", "width", "height", "program", "#",
+                                    "/root/children/"]),
         ("policy", policy_seeds(), words["revision"] + ["budgets", "data", "read", "write", "never", "over", "role:"]),
     ]
 
@@ -1607,11 +1629,7 @@ def screen_targets(words):
                                                       "lensItems", "lensSet", "lensOf", "lensItem"]),
         ("portals", portals_seeds(), words["layout"] + ["steps", "screen", "open", "close", "action", "event",
                                                         "revision", "move", "wrap", "delete", "undo", "restore",
-                                                        "wait", "\"#task\"", "\"#ticket\"", "\"#counter\""]),
-        ("layers", layers_seeds(), words["layout"] + ["steps", "person", "agent", "propose", "gesture", "tuck",
-                                                      "untuck", "accept", "reject", "undo", "view", "hidden", "shown",
-                                                      "hide", "show", "fade", "release", "wait", "\"revision:0\"",
-                                                      "\"gestures:\"", "\"feature:\"", "\"proposal:\""]),
+                                                        "wait", "sculpt", "to", "into", "box", "then", "\"#task\"", "\"#ticket\"", "\"#counter\""]),
         ("forms", forms_seeds(), words["layout"] + ["steps", "screen", "revision", "action", "event", "width",
                                                     "height", "form", "drop", "pin", "wait", "when", "node",
                                                     "\"auto\"", "\"full\"", "\"tile\"", "\"mini\"",

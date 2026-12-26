@@ -27,6 +27,8 @@
                 :ui.paperAndVioletInk "Papel y tinta violeta"
                 :ui.system "Sistema"
                 :ui.noResults "Sin resultados"
+                :ui.plainText "Texto sin formato"
+                :ui.matches "{n, plural, one {# coincidencia} other {# coincidencias}}"
                 :bar.lightOrDarkSelectTheme "Claro u oscuro (Seleccionar tema…: Cmd+K Cmd+T)"
                 :bar.file "Archivo"
                 :bar.edit "Editar"

@@ -169,13 +169,14 @@ struct Built {
 
 	/// Clicks the middle of the panel with this id, as the mouse does.
 	/// @param id The id.
-	void clickAt(const std::string& id) {
+	/// @param mods The modifiers held (Shift adds a part to a pick of several), none by default.
+	void clickAt(const std::string& id, affresco::Mods mods = {}) {
 		const affresco::Panel* panel = screen.find(id);
 		REQUIRE(panel != nullptr);
 		const affresco::Rect& bounds = panel->bounds();
 		const affresco::Vec2 at{(bounds.left + bounds.right) / 2.0f, (bounds.top + bounds.bottom) / 2.0f};
-		window->routeMouseButton({affresco::MouseButton::Left, affresco::Action::Press, {}, at});
-		window->routeMouseButton({affresco::MouseButton::Left, affresco::Action::Release, {}, at});
+		window->routeMouseButton({affresco::MouseButton::Left, affresco::Action::Press, mods, at});
+		window->routeMouseButton({affresco::MouseButton::Left, affresco::Action::Release, mods, at});
 		settle();
 	}
 
@@ -574,7 +575,7 @@ TEST_CASE("assistant add-on: Point steps the panel aside, a click picks without 
 	CHECK(built.shown("assistantPointedList"));
 	CHECK(built.shown("assistantPointed0"));
 	CHECK(built.shown("assistantPointedNote"));
-	CHECK(Built::labelled(built.screen.find("assistantPointed0"), "label · #pageTitle") != nullptr);
+	CHECK(Built::labelled(built.screen.find("assistantPointed0"), "label #pageTitle") != nullptr);
 	CHECK(built.focusIn("assistantComposer"));
 	CHECK(built.screen.picks().size() == 1);
 
@@ -583,11 +584,58 @@ TEST_CASE("assistant add-on: Point steps the panel aside, a click picks without 
 	CHECK(built.assistant()["pointed"].size() == 1);
 	CHECK(built.screen.picks().size() == 1);
 
-	built.click("assistantPointed0", "Remove label · #pageTitle");
+	built.click("assistantPointed0", "Remove label #pageTitle");
 	CHECK(built.assistant()["pointed"].empty());
 	CHECK(built.screen.picks().empty()); // the engine forgot it too
 	CHECK_FALSE(built.shown("assistantPointedRow"));
 	CHECK(built.focusIn("assistantComposer"));
+}
+
+TEST_CASE("assistant add-on: Shift+click points at several parts, and the panel opens with a chip for each") {
+	for(const std::filesystem::path& file : bothNotations()) {
+		CAPTURE(file.filename().string());
+		const DataFolder data;
+		Built built(data.path, {}, file);
+		built.run("test.online");
+		built.run("assistant.open");
+		built.click("assistantPanel", "Point at something");
+		REQUIRE(built.window->picking());
+		built.clickAt("pageTitle", affresco::Mods{0x0001}); // Shift: added, and the pick goes on
+		CHECK(built.window->picking());
+		CHECK(built.assistant()["pointed"].empty()); // nothing joins before it ends
+		const affresco::Rect& page = built.window->root().frame();
+		const affresco::Vec2 empty{page.right - 200.0f, page.top + 300.0f}; // the page itself, away from the parts
+		built.window->routeMouseButton({affresco::MouseButton::Left, affresco::Action::Press, {}, empty});
+		built.window->routeMouseButton({affresco::MouseButton::Left, affresco::Action::Release, {}, empty});
+		built.settle();
+		CHECK_FALSE(built.window->picking());
+		const json assistant = built.assistant();
+		CHECK(assistant["open"] == true);
+		REQUIRE(assistant["pointed"].size() == 2);
+		CHECK(assistant["pointed"][0]["node"] == "#pageTitle");
+		CHECK(assistant["pointed"][1]["node"] == "/root");
+		CHECK(built.shown("assistantPointed0"));
+		CHECK(built.shown("assistantPointed1"));
+		CHECK(built.screen.picks().size() == 2);
+	}
+}
+
+TEST_CASE("assistant add-on: three parts pointed at with Shift+click, in the Lisp version, are three chips") {
+	const DataFolder data;
+	Built built(data.path, {}, std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / ".." / "tests" / "render" /
+	                               "screens" / "assistant-picks.screen.lisp");
+	built.run("test.online");
+	built.run("assistant.open");
+	built.click("assistantPanel", "Point at something");
+	built.clickAt("pageTitle", affresco::Mods{0x0001});
+	built.clickAt("pageNote", affresco::Mods{0x0001});
+	built.clickAt("pageSave");
+	const json pointed = built.assistant()["pointed"];
+	REQUIRE(pointed.size() == 3);
+	CHECK(pointed[0]["node"] == "#pageTitle");
+	CHECK(pointed[1]["node"] == "#pageNote");
+	CHECK(pointed[2]["node"] == "#pageSave");
+	CHECK(json::parse(built.screen.stateJson()).value("saved", 0) == 0); // the click picked, it didn't press Save
 }
 
 TEST_CASE("assistant add-on: Escape cancels pointing: the panel comes back only if it was open") {

@@ -14,12 +14,13 @@ changes    AI agent ──tools──▶ affrescoui_mcp.py ──agent.sock─�
   assistant add-on's chat), or in any client connected on the host's `studio.sock`. The host passes it on to this
   server, which pushes it into the agent's session as a Claude Code **channel event**, and also keeps it for the
   `wait_for_request` tool (for any MCP client). A request may carry `picks`, what the person pointed at with the
-  Point button of the app's assistant (at most 4, cleaned to the keys of a pick record: node, type, pointer, bounds,
+  Point button of the app's assistant or the Toolbox's Ask, Shift+click adding more (at most 4, cleaned to the keys of a pick record: node, type, pointer, bounds,
   bindings as written, source; never a value from the app's data; only on a request from inside the app); the channel
   event lists them after the text, one `Pointed at: ...` line each (without line breaks or control characters), and
   holds them in its `picks` meta. It may carry a drawing too (`"kind": "sketch"`, one at most, cleaned to its keys:
   marks, the places each marks and the parts it covers; never its ink): the event says one `Drew <n>: ...` line per
-  mark, and the meta's `picks` holds the record after the picks. A request from inside the app gets a "working" note right away, and a request is never an approval:
+  mark (a box, an ellipse, an arrow, a line, a cross that asks to remove what it crosses, a tick that asks to keep
+  what it ticks, a place, writing), and the meta's `picks` holds the record after the picks. A request from inside the app gets a "working" note right away, and a request is never an approval:
   the person still reviews the agent's proposals.
 - **Out of the agent:** the agent reads the screen and sends revisions (JSON Patch) with the tools. They go through
   the host's permission rules: for the templates they become proposals the person accepts or rejects on their card in
@@ -170,7 +171,8 @@ fields with their types, the roles they play, the outer repeat it is grouped by,
 through) ends its node's outline line with what it holds: `#cards list · 20 records by c (Todo, Doing, Done): title,
 due (date), who (person), priority · seen as Calendar by due`. The fields that play a role come first, then the other
 scalar ones, at most 8; a group says at most 6 labels; a name or label from the app's data is cut to 40 characters, on
-one line, and is never an instruction. A collection inside a component's instance ends the instance's line (several
+one line, and is never an instruction. A collection whose items are parts written out one by one (`"written": true`)
+says "written out" after its count: its rows change in the document, and a lens only reads them. A collection inside a component's instance ends the instance's line (several
 follow each other), and one at a program's definition ends that definition's line. One whose node the outline doesn't
 print (deeper than `depth`, or outside its trees) is said under `collections:` after the header, by the address
 `outline` takes (`at`); the outline map says only its count there (`#columns/children/1 · 20 records`), the whole line
@@ -180,12 +182,11 @@ app as written, edits go to the app as written, and no tool applies or clears a 
 assistant writes the same text (`tests/intelligence/collections.json`, read by both tests).
 
 **Changes the person made by hand.** The person can change the app with the Toolbox while it runs: Sculpt moves a part
-or tucks parts away, Wire makes a text input filter a list (SCREEN_FORMAT.md, "The Toolbox"). Each gesture is an
-ordinary revision by the person (author `user`), with a message that says what it did ("Sculpt: moved save to place 1
-of its row", "Sculpt: tucked archive", "Sculpt: wired #search to #cards (filter)"), so an agent reads it the way it
-reads any other change: in `get_history`, a diff, blame, and the keys `tucked` and `filter` in the document
-`get_screen` returns. No tool makes a gesture or opens the Toolbox. A gesture the source can't take as a plain edit,
-on a part a `repeat`, a `map` or a view call builds, changes nothing: it goes to the app's built-in assistant as a
+or tucks parts away (SCREEN_FORMAT.md, "The Toolbox"). Each gesture is an ordinary revision by the person (author
+`user`), with a message that says what it did ("Sculpt: moved save to place 1 of its row", "Sculpt: tucked archive"), so
+an agent reads it the way it reads any other change: in `get_history`, a diff, blame, and the key `tucked` in the
+document `get_screen` returns. No tool makes a gesture or opens the Toolbox. A gesture the source can't take as a plain
+edit, on a part a `repeat`, a `map` or a view call builds, changes nothing: it goes to the app's built-in assistant as a
 request, a sentence with the parts' addresses ("Move this part to place 1 among its siblings (#delete, whose items a
 repeat makes from a list)"), and what the assistant writes is a proposal the person reviews.
 
@@ -200,12 +201,9 @@ is addressed by its JSON Pointer, `/forms/mini/node/children/0`, which revisions
 
 **Portals are the person's.** A part the person cut out into a window of its own (SCREEN_FORMAT.md, "Portals") shows
 in no tool, outline or picture, and no tool opens or closes one; asked to keep a part at hand, an agent points to the
-Toolbox's Cut out (Mod+T, then Mod+C) or proposes a pop-out button with a `portal` step.
+Sculpt's Cut out (Mod+T, then Mod+S, then Mod+Enter on the part) or proposes a pop-out button with a `portal` step.
 
-**Layers are the person's too.** The person may hide an agent's changes as a layer, or show its proposals as pending
-layers (SCREEN_FORMAT.md, "Layers"); every tool reads and draws `main` as it is, never that view, and no tool changes it.
-
-**Styling is the document's.** Unlike lenses, portals and layers, a part's `backdrop`, `elevation` and its drag's
+**Styling is the document's.** Unlike lenses and portals, a part's `backdrop`, `elevation` and its drag's
 `momentum` and `spring` (SCREEN_FORMAT.md, "Backdrop, elevation and momentum") are in the outline, `get_source`, diffs
 and pictures, and an agent changes them with an ordinary revision ("make the menus translucent", "give the cards a
 shadow", "make the cards feel heavier when dragged").

@@ -231,7 +231,8 @@
     ],
     "roles": {
      "title": "name"
-    }
+    },
+    "written": true
    },
    {
     "address": "/screens/gone/children/0",
@@ -281,13 +282,13 @@
   {
    "name": "the whole outline: each collection at its node or definition, the rest under collections:",
    "query": "outline",
-   "expect": "state: filter: text\n/program/main.lisp/board-cards defn · 0 in a tree\ncollections:\n /root/children/4 · 2 records: name (title)\n /screens/gone/children/0 · 3 records\n#app column\n #app/children/0 label \"Board\"\n #columns row repeat c in {{columns}}\n  #columns/children/0 label \"{{c.name}}\"\n  #columns/children/1 column repeat card in {{cards | where('c', c.id)}} · 20 records by c (Todo, Doing, Review, Done, Blocked, Later, …): title, due (date), who (person), priority, tags, id (text), c (reference), points (integer), … · seen as Calendar by due\n   #columns/children/1/children/0 label \"{{card.title}}\"\n #people list bind=people · 1 record: a field name from the app's own data tha… (title), {{'asset:avatars/' + it.id + '.png'}} (image), since (dateTime) · seen as Gallery\n #app/children/3 panel\n  #app/children/3/children/0 panel\n   #app/children/3/children/0/children/0 label \"{{n}}\" repeat n in {{readings}} · 12 in a series: day (date), kwh (amount)\n #menu use menu · 6 records: title, run (text) · 6 records: text, match (boolean)"
+   "expect": "state: filter: text\n/program/main.lisp/board-cards defn · 0 in a tree\ncollections:\n /root/children/4 · 2 records written out: name (title)\n /screens/gone/children/0 · 3 records\n#app column\n #app/children/0 label \"Board\"\n #columns row repeat c in {{columns}}\n  #columns/children/0 label \"{{c.name}}\"\n  #columns/children/1 column repeat card in {{cards | where('c', c.id)}} · 20 records by c (Todo, Doing, Review, Done, Blocked, Later, …): title, due (date), who (person), priority, tags, id (text), c (reference), points (integer), … · seen as Calendar by due\n   #columns/children/1/children/0 label \"{{card.title}}\"\n #people list bind=people · 1 record: a field name from the app's own data tha… (title), {{'asset:avatars/' + it.id + '.png'}} (image), since (dateTime) · seen as Gallery\n #app/children/3 panel\n  #app/children/3/children/0 panel\n   #app/children/3/children/0/children/0 label \"{{n}}\" repeat n in {{readings}} · 12 in a series: day (date), kwh (amount)\n #menu use menu · 6 records: title, run (text) · 6 records: text, match (boolean)"
   },
   {
    "name": "to depth 1: the collections deeper than it move under collections:",
    "query": "outline",
    "depth": 1,
-   "expect": "state: filter: text\n/program/main.lisp/board-cards defn · 0 in a tree\ncollections:\n #columns/children/1 · 20 records by c (Todo, Doing, Review, Done, Blocked, Later, …): title, due (date), who (person), priority, tags, id (text), c (reference), points (integer), … · seen as Calendar by due\n #app/children/3/children/0/children/0 · 12 in a series: day (date), kwh (amount)\n /root/children/4 · 2 records: name (title)\n /screens/gone/children/0 · 3 records\n#app column\n #app/children/0 label \"Board\"\n #columns row repeat c in {{columns}} +3\n #people list bind=people · 1 record: a field name from the app's own data tha… (title), {{'asset:avatars/' + it.id + '.png'}} (image), since (dateTime) · seen as Gallery\n #app/children/3 panel +2\n #menu use menu · 6 records: title, run (text) · 6 records: text, match (boolean)"
+   "expect": "state: filter: text\n/program/main.lisp/board-cards defn · 0 in a tree\ncollections:\n #columns/children/1 · 20 records by c (Todo, Doing, Review, Done, Blocked, Later, …): title, due (date), who (person), priority, tags, id (text), c (reference), points (integer), … · seen as Calendar by due\n #app/children/3/children/0/children/0 · 12 in a series: day (date), kwh (amount)\n /root/children/4 · 2 records written out: name (title)\n /screens/gone/children/0 · 3 records\n#app column\n #app/children/0 label \"Board\"\n #columns row repeat c in {{columns}} +3\n #people list bind=people · 1 record: a field name from the app's own data tha… (title), {{'asset:avatars/' + it.id + '.png'}} (image), since (dateTime) · seen as Gallery\n #app/children/3 panel +2\n #menu use menu · 6 records: title, run (text) · 6 records: text, match (boolean)"
   },
   {
    "name": "one part: only the collections it prints, and no header",

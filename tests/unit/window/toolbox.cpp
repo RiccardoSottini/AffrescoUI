@@ -199,7 +199,7 @@ TEST_CASE("toolbox: Mod+Shift+T opens and closes it when the app takes it not, a
 	CHECK(f.windowSignals == heard);
 }
 
-TEST_CASE("toolbox: while open, Mod and V, A, S, W or L choose a tool; Escape returns to Use, then closes it") {
+TEST_CASE("toolbox: while open, Mod and V, A, S or L choose a tool; Escape returns to Use, then closes it") {
 	Fixture f;
 	f.type(Key::S, command);
 	CHECK(f.window->tool() == Tool::Use); // closed: the app's chord (Mod+S saves)
@@ -208,11 +208,9 @@ TEST_CASE("toolbox: while open, Mod and V, A, S, W or L choose a tool; Escape re
 	CHECK(f.window->tool() == Tool::Use); // a bare letter: the app's, even with the strip open
 	f.type(Key::S, command);
 	CHECK(f.window->tool() == Tool::Sculpt);
-	f.type(Key::W, command);
-	CHECK(f.window->tool() == Tool::Wire);
 	f.type(Key::V, command);
 	CHECK(f.window->tool() == Tool::Use);
-	CHECK(f.tools == std::vector<Tool>{Tool::Sculpt, Tool::Wire, Tool::Use});
+	CHECK(f.tools == std::vector<Tool>{Tool::Sculpt, Tool::Use});
 	f.type(Key::S, command);
 	f.type(Key::Escape);
 	CHECK(f.window->tool() == Tool::Use);
@@ -221,26 +219,29 @@ TEST_CASE("toolbox: while open, Mod and V, A, S, W or L choose a tool; Escape re
 	CHECK_FALSE(f.window->toolboxOpen());
 }
 
-// Regression (review M1): with the strip open, typing into a field switched tools, and "a" ran the app's Ask
-TEST_CASE("toolbox: with a text field focused, the tools' chords are the text's; Mod+Shift+T and Escape work") {
+// The strip is a mode the person opened: its chords are its own even while a text field has the keys (an editor that
+// always has them, as a code editor's, could choose no tool by key otherwise). A bare letter still types
+TEST_CASE("toolbox: with a text field focused and the strip open, the tools' chords choose; bare letters type") {
 	Fixture f;
 	f.type(Key::T, command);
 	REQUIRE(f.window->toolboxOpen());
 	auto& field = f.window->root().add<affresco::TextArea>();
 	f.window->setFocus(&field);
 	const int before = f.windowSignals;
-	for(const Key key : {Key::V, Key::A, Key::S, Key::W, Key::L}) f.type(key, command);
+	f.type(Key::S);
 	CHECK(f.window->tool() == Tool::Use);
-	CHECK(f.tools.empty());
-	CHECK(f.window->toolboxOpen());
-	CHECK(f.windowSignals == before + 15); // each key's press, character and release reach the app
-	f.type(Key::Escape);
-	CHECK_FALSE(f.window->toolboxOpen());
-	f.type(Key::T, commandShift);
-	CHECK(f.window->toolboxOpen());
-	f.window->setFocus(nullptr);
+	CHECK(f.windowSignals == before + 3); // its press, character and release reach the app
 	f.type(Key::S, command);
 	CHECK(f.window->tool() == Tool::Sculpt);
+	CHECK(f.windowSignals == before + 3); // the chord was the strip's, whole
+	f.type(Key::Escape);
+	CHECK(f.window->tool() == Tool::Use);
+	f.type(Key::Escape);
+	CHECK_FALSE(f.window->toolboxOpen());
+	f.type(Key::S, command); // closed: the text's
+	CHECK(f.window->tool() == Tool::Use);
+	f.type(Key::T, commandShift);
+	CHECK(f.window->toolboxOpen());
 }
 
 TEST_CASE("toolbox: with the strip open, Mod+C copies in a text field") {
@@ -248,21 +249,18 @@ TEST_CASE("toolbox: with the strip open, Mod+C copies in a text field") {
 	auto& field = f.window->root().add<affresco::TextArea>();
 	field.setText("words");
 	f.window->setFocus(&field);
-	f.window->setToolOffered(Tool::Cut, true);
 	f.window->setToolboxOpen(true);
 	f.window->render();
-	for(const Key key : {Key::A, Key::C}) { // selects it all, then copies: a chord with Mod types no character
-		f.window->routeKey({key, 0, Action::Press, Mods{command}});
-		f.window->routeKey({key, 0, Action::Release, Mods{command}});
-	}
+	field.selectAll(); // Mod+A would choose Ask: the strip's chords beat the text's while it is open
+	f.window->routeKey({Key::C, 0, Action::Press, Mods{command}});
+	f.window->routeKey({Key::C, 0, Action::Release, Mods{command}});
 	CHECK(f.window->tool() == Tool::Use);
 	CHECK(f.tools.empty());
 	CHECK(f.window->clipboardText() == "words");
 }
 
-TEST_CASE("toolbox: with the strip closed, Mod+C and Mod+V reach the app, even with Cut out offered") {
+TEST_CASE("toolbox: Mod+C and Mod+V reach the app, the strip open or closed: no tool is on C or V") {
 	Fixture f;
-	f.window->setToolOffered(Tool::Cut, true);
 	std::vector<Key> heard;
 	f.window->onKey.connect([&heard](const KeyEvent& event) {
 		if(event.action == Action::Press) heard.push_back(event.key);
@@ -271,25 +269,13 @@ TEST_CASE("toolbox: with the strip closed, Mod+C and Mod+V reach the app, even w
 	f.type(Key::V, command);
 	CHECK(heard == std::vector<Key>{Key::C, Key::V});
 	CHECK(f.tools.empty());
-	f.window->setToolboxOpen(true); // open, the same chords choose a tool and the app hears nothing of them
-	f.type(Key::C, command);
-	CHECK(heard.size() == 2);
-	CHECK(f.tools == std::vector<Tool>{Tool::Cut, Tool::Use}); // no listener points: Use again at once
-}
-
-TEST_CASE("toolbox: Layers, once offered, is chosen by Mod+Y with the strip open and is Use again at once") {
-	Fixture f;
 	f.window->setToolboxOpen(true);
-	f.type(Key::Y, command); // not offered: nothing
+	f.type(Key::C, command);
+	CHECK(heard == std::vector<Key>{Key::C, Key::V, Key::C});
 	CHECK(f.tools.empty());
-	f.window->setToolOffered(Tool::Layers, true);
-	CHECK(f.window->toolOffered(Tool::Layers));
-	CHECK(f.window->toolOffered(Tool::Cut) == false); // the bit next to it is its own
-	f.type(Key::Y, command);
-	CHECK(f.tools == std::vector<Tool>{Tool::Layers, Tool::Use}); // it points at nothing: its listener opens a panel
 }
 
-TEST_CASE("toolbox: with Sculpt or Wire on, the app hears none of the pointer, the keys or the characters") {
+TEST_CASE("toolbox: with Sculpt on, the app hears none of the pointer, the keys or the characters") {
 	Fixture f;
 	f.window->routeMouseMove({50.0f, 50.0f}); // hovered, before
 	const int heardBefore = f.heard, signalsBefore = f.windowSignals;
@@ -299,11 +285,9 @@ TEST_CASE("toolbox: with Sculpt or Wire on, the app hears none of the pointer, t
 	f.click({60.0f, 60.0f});
 	f.type(Key::X);
 	f.window->routeScroll({{0.0f, 1.0f}, {60.0f, 60.0f}});
-	f.window->setTool(Tool::Wire);
-	f.click({60.0f, 60.0f});
 	CHECK(f.heard == heardBefore);
 	CHECK(f.windowSignals == signalsBefore);
-	CHECK(f.toolSignals == 5); // Sculpt's move, key and click; Wire draws its own lines (Wires.cpp)
+	CHECK(f.toolSignals == 5); // Sculpt's move, key and click
 	CHECK(f.window->hoveredPanel() == nullptr);
 	f.window->setTool(Tool::Use);
 	f.window->routeMouseMove({61.0f, 61.0f});
@@ -326,10 +310,10 @@ TEST_CASE("toolbox: the strip is a toolbar of radio buttons, the tool on selecte
 	f.window->setToolboxOpen(true);
 	CHECK(f.nodes("toolbar").size() == 1);
 	const std::vector<AccessibleNode> buttons = f.nodes("radio");
-	REQUIRE(buttons.size() == 5);
+	REQUIRE(buttons.size() == 4);
 	CHECK(buttons[0].name == "Use");
 	CHECK(buttons[1].name == "Ask");
-	CHECK(buttons[4].name == "Lens");
+	CHECK(buttons[3].name == "Lens");
 	CHECK(buttons[0].state.selected == true);
 	CHECK(buttons[2].state.selected == false);
 	f.window->setTool(Tool::Sculpt);
@@ -357,12 +341,12 @@ TEST_CASE("toolbox: the strip sits at the bottom of the window, in the middle, a
 TEST_CASE("toolbox: a click chooses a tool when it ends where it began") {
 	Fixture f;
 	f.window->setToolboxOpen(true);
-	const Vec2 sculpt = f.centreOf("Sculpt"), wire = f.centreOf("Wire");
-	f.window->routeMouseButton({MouseButton::Left, Action::Press, Mods{}, sculpt});
-	f.window->routeMouseButton({MouseButton::Left, Action::Release, Mods{}, wire});
+	const Vec2 ask = f.centreOf("Ask"), sculpt = f.centreOf("Sculpt");
+	f.window->routeMouseButton({MouseButton::Left, Action::Press, Mods{}, ask});
+	f.window->routeMouseButton({MouseButton::Left, Action::Release, Mods{}, sculpt});
 	CHECK(f.window->tool() == Tool::Use);
-	f.click(wire);
-	CHECK(f.window->tool() == Tool::Wire);
+	f.click(sculpt);
+	CHECK(f.window->tool() == Tool::Sculpt);
 	CHECK(f.windowSignals == 0);
 	CHECK(f.toolSignals == 0); // the strip's clicks are no tool's
 }
@@ -373,14 +357,14 @@ TEST_CASE("toolbox: a tool not offered is neither shown nor chosen, and hiding t
 	CHECK_FALSE(f.window->toolOffered(Tool::Ask));
 	CHECK(f.window->toolOffered(Tool::Use));
 	f.window->setToolboxOpen(true);
-	REQUIRE(f.nodes("radio").size() == 4);
+	REQUIRE(f.nodes("radio").size() == 3);
 	CHECK(f.nodes("radio")[1].name == "Sculpt");
 	f.type(Key::A, command);
 	CHECK(f.window->tool() == Tool::Use);
 	f.window->setTool(Tool::Ask);
 	CHECK(f.window->tool() == Tool::Use);
-	f.window->setTool(Tool::Wire);
-	f.window->setToolOffered(Tool::Wire, false);
+	f.window->setTool(Tool::Sculpt);
+	f.window->setToolOffered(Tool::Sculpt, false);
 	CHECK(f.window->tool() == Tool::Use);
 	f.window->setToolOffered(Tool::Use, false); // always offered
 	CHECK(f.window->toolOffered(Tool::Use));
@@ -468,30 +452,23 @@ TEST_CASE("toolbox: a question has the keys first; the strip's keys wait for it"
 
 TEST_CASE("toolbox: the tools' names, icons and keys") {
 	using affresco::detail::toolKinds;
-	CHECK(toolKinds.size() == 10);
+	CHECK(toolKinds.size() == 7);
 	for(std::size_t index = 0; index < toolKinds.size(); ++index) // a tool's entry is at its value: tools only append
 		CHECK(static_cast<std::size_t>(std::to_underlying(toolKinds[index].tool)) == index);
 	CHECK(toolKinds[0].tool == Tool::Use);
 	CHECK(toolKinds[0].key == Key::V);
 	CHECK(toolKinds[1].key == Key::A);
 	CHECK(toolKinds[2].key == Key::S);
-	CHECK(toolKinds[3].key == Key::W);
-	CHECK(toolKinds[4].key == Key::L);
-	CHECK(toolKinds[5].tool == Tool::Forms);
-	CHECK(toolKinds[5].key == Key::F);
-	CHECK_FALSE(toolKinds[5].offered); // a host offers it to an app with forms
-	CHECK(toolKinds[6].tool == Tool::Cut);
-	CHECK(toolKinds[6].key == Key::C);
-	CHECK_FALSE(toolKinds[6].offered); // a host offers it where it opens portals
-	CHECK(toolKinds[7].tool == Tool::Layers);
-	CHECK(toolKinds[7].key == Key::Y);
-	CHECK_FALSE(toolKinds[7].offered); // a host offers it where it shows the app's layers
-	CHECK(toolKinds[8].tool == Tool::Draw);
-	CHECK(toolKinds[8].key == Key::D);
-	CHECK_FALSE(toolKinds[8].offered); // a host offers it to an app whose assistant takes drawings
-	CHECK(toolKinds[9].tool == Tool::Style);
-	CHECK(toolKinds[9].key == Key::P);
-	CHECK_FALSE(toolKinds[9].offered); // a host offers it where it styles parts
+	CHECK(toolKinds[3].key == Key::L);
+	CHECK(toolKinds[4].tool == Tool::Forms);
+	CHECK(toolKinds[4].key == Key::F);
+	CHECK_FALSE(toolKinds[4].offered);      // a host offers it to an app with forms
+	CHECK(toolKinds[5].tool == Tool::Draw); // Cut out is Sculpt's, on the haloed part (Mod+Enter)
+	CHECK(toolKinds[5].key == Key::D);
+	CHECK_FALSE(toolKinds[5].offered); // a host offers it to an app whose assistant takes drawings
+	CHECK(toolKinds[6].tool == Tool::Style);
+	CHECK(toolKinds[6].key == Key::P);
+	CHECK_FALSE(toolKinds[6].offered); // a host offers it where it styles parts
 	for(const affresco::detail::ToolKind& kind : toolKinds) CHECK_FALSE(kind.icon.empty());
 }
 
@@ -512,11 +489,11 @@ TEST_CASE("toolbox: each button says its tool's chord") {
 	Fixture f;
 	f.window->setToolboxOpen(true);
 	const std::vector<AccessibleNode> buttons = f.nodes("radio");
-	REQUIRE(buttons.size() == 5);
-	CHECK(buttons[4].description == affresco::detail::chordOf("L").spoken);
+	REQUIRE(buttons.size() == 4);
+	CHECK(buttons[3].description == affresco::detail::chordOf("L").spoken);
 #ifdef __APPLE__
-	CHECK(buttons[4].description == "Command L");
+	CHECK(buttons[3].description == "Command L");
 #else
-	CHECK(buttons[4].description == "Control L");
+	CHECK(buttons[3].description == "Control L");
 #endif
 }

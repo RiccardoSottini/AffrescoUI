@@ -12,8 +12,10 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <ranges>
+#include <string>
 #include <utility>
 
 namespace affresco::format {
@@ -43,6 +45,8 @@ std::optional<std::int64_t> daysOf(std::string_view text) {
 	if(!ymd.ok()) return std::nullopt;
 	return std::chrono::sys_days(ymd).time_since_epoch().count();
 }
+
+constexpr std::size_t maximumNumberText = 64; ///< The longest text readTyped() reads as a number.
 
 /// What a field of a type takes, and how to tell a value is one (an enum's is told by its values).
 struct Takes {
@@ -81,14 +85,33 @@ void keepTimeOfDay(json& value, const json& current) {
 		value = *days * day + timeOfDay(current); // only the date changes
 }
 
-/// Why a value can't be written to a field of a record's model, after making a date given for a moment keep the
-/// moment's time of day.
+/// Reads a text typed for a field that takes a number or true or false as one: a lens tells what to send by the
+/// value the item has, and an item without the field has none, so the person's "5" comes as a text.
 /// @param field The field.
-/// @param value The value; changed for a date given for a moment.
+/// @param value The value; changed when it is a text that reads as the field's number or truth value.
+void readTyped(const data::Field& field, json& value) {
+	if(!value.is_string()) return;
+	const std::string& text = value.get_ref<const std::string&>();
+	if(field.type == data::FieldType::Boolean) {
+		const bool truth = text == "true";
+		if(truth || text == "false") value = truth;
+		return;
+	}
+	if(field.type != data::FieldType::Number && field.type != data::FieldType::Integer) return;
+	if(text.empty() || text.size() > maximumNumberText) return;
+	json number = json::parse(text, nullptr, false);
+	if(number.is_number() && std::isfinite(number.get<double>())) value = std::move(number);
+}
+
+/// Why a value can't be written to a field of a record's model, after reading a text typed for a number or a truth
+/// value as one (readTyped()) and making a date given for a moment keep the moment's time of day.
+/// @param field The field.
+/// @param value The value; changed for a typed number or truth value, and for a date given for a moment.
 /// @param current The field's value now.
 /// @return Why not, or empty when it can.
 std::string_view modelProblem(const data::Field& field, json& value, const json& current) {
 	if(value.is_null()) return field.required ? "it is required" : "";
+	readTyped(field, value);
 	if(field.type == data::FieldType::DateTime) keepTimeOfDay(value, current);
 	if(field.type == data::FieldType::Enum)
 		return value.is_string() &&
@@ -188,24 +211,29 @@ void asGroup(json& value, const json& now, const std::vector<std::string>& label
 		value = labels[value.get<std::size_t>()];
 }
 
-/// Whether a person's mapping is well formed: an object of at most one field per role, each a field's name.
+/// Whether a person's mapping is well formed: an object of at most one field per role, each a field's name or the
+/// app's own row (rowViewField).
 /// @param mapping The mapping.
 /// @return Whether it is.
 bool isMapping(const json& mapping) {
 	if(!mapping.is_object() || mapping.size() > shapeRoles.size()) return false;
 	return std::ranges::all_of(mapping.items(), [](const auto& entry) {
 		const json& field = entry.value();
-		return isShapeRole(entry.key()) && field.is_string() && data::isName(field.get_ref<const std::string&>());
+		if(!isShapeRole(entry.key()) || !field.is_string()) return false;
+		const std::string& name = field.get_ref<const std::string&>();
+		return name == rowViewField || data::isName(name);
 	});
 }
 
-/// Whether a mapping names only fields the collection's items were read to hold (any, when none were read).
+/// Whether a mapping names only fields the collection's items were read to hold (any, when none were read), or the
+/// app's own row (rowViewField).
 /// @param mapping The mapping, well formed (isMapping()).
 /// @param fields The fields read.
 /// @return Whether it does.
 bool namesRead(const json& mapping, const std::vector<std::string>& fields) {
 	return fields.empty() || std::ranges::all_of(mapping.items(), [&](const auto& entry) {
-		       return std::ranges::find(fields, entry.value().template get<std::string>()) != fields.end();
+		       const auto& field = entry.value().template get_ref<const std::string&>();
+		       return field == rowViewField || std::ranges::find(fields, field) != fields.end();
 	       });
 }
 

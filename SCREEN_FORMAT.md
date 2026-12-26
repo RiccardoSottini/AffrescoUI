@@ -219,7 +219,7 @@ only for the elements that changed.
 | `repeat` | `{ "for": "card", "in": "state.cards", "index": "i", "key": "{{card.id}}" }`: one node per list item. With `key`, a node follows its item when the list is reordered (keeping focus and scroll). |
 | `shape` | On a repeat, or a `list`, `table` or `tree` (or the node a repeat fills): what the collection's items hold, where the engine's guess is wrong. Each role (`title`, `description`, `date`, `start`, `end`, `status`, `priority`, `person`, `place`, `image`, `amount`, `progress`, `tags`, `reference`) names a field of the item (`"due"`) or an expression over it (`"{{'covers/' + it.id + '.svg'}}"`). `false` keeps the collection out of lenses; an object makes a list of the app's commands (a menu, a bar, a palette) a collection. A description only: it changes nothing drawn. |
 | `tucked` | On a child of a row, a column, a grid or a stack: `true` puts the part away in a "More" drawer at the end of its parent, never removing it (a person's Sculpt gesture writes it). The drawer's menu offers it by its name and runs its click; with the tool Sculpt the drawer is open, its parts placed after it, ghosted. |
-| `filter` | On a repeat, or a `list`, `table` or `tree` (or the node a repeat fills): a text, usually bound to an input (`"{{state.search}}"`); when not empty, only the items whose title, description or tags (their `shape`) contain it, ignoring case, are shown (a person's Wire gesture writes it). |
+| `filter` | On a repeat, or a `list`, `table` or `tree` (or the node a repeat fills): a text, usually bound to an input (`"{{state.search}}"`); when not empty, only the items whose title, description or tags (their `shape`) contain it, ignoring case, are shown. |
 | `when` | Build the node only if the value is truthy. |
 | `let` | `{ "on": "{{tag == state.filter}}" }`: named values for the node and its children, evaluated in order. |
 | `use`, `with` | Build a component: `{ "use": "chip", "with": { "label": "{{tag}}" } }` (see Components). |
@@ -1452,7 +1452,7 @@ Native functions, services and servers, sign-in, files, terminals, peers, the ag
 | `ask` | `{ "ask": "{{state.draft}}", "into": "state.asked" }`: asks the agents in plain words, with `options` (an object) passed on to them, and `picks` (at most one a drawing); replies run `ask:reply`, with `drawn` if a drawing went, never as the person's decision (Asking the agents). A control step |
 | `cancelAsk` | `{ "cancelAsk": "{{state.asked}}" }`: stops requests of `ask` still in progress (an id or a list): they become `cancelled`, the agents are told, and their later replies are dropped. A control step |
 | `attach` | `{ "attach": { "accept": ["audio/*"] }, "into": "state.files" }`: the person's files as attachments (Assets). A control step |
-| `pick` | `{ "pick": "node", "hint": "Point at what to change", "into": "state.pointed" }`: after the person's own press, they point at an element, or draw on the window with `"sketch"`; the engine keeps its record (where it is written, never its data; a drawing's marks, places and parts, its ink kept apart) and runs `onDone` with `result`, or `onCancel` (Pointing at a node). A control step |
+| `pick` | `{ "pick": "node", "hint": "Point at what to change", "into": "state.pointed" }`: after the person's own press, they point at an element (at several with `"many": true`, Shift adding each, `result` then a list), or draw on the window with `"sketch"`; the engine keeps its record (where it is written, never its data; a drawing's marks, places and parts, its ink kept apart) and runs `onDone` with `result`, or `onCancel` (Pointing at a node). A control step |
 | `unpick` | `{ "unpick": "{{state.pointed.id}}" }`: forgets pick records (an id or a list); an unknown id is ignored. A control step |
 <!-- end generated -->
 
@@ -1613,7 +1613,12 @@ reserved: "full" is the root, "auto" unpins a form`. A form holds only `node`, `
 it is never shown by size unless its `when` says so.
 
 **The person chooses.** The Toolbox's Forms tool (F) is shown when the app has forms. It opens a chooser: *Auto* (by
-size, the default), each form by name with its `note` under it, and *Full*. The choice is the person's, kept per app
+size, the default), each form by name with its `note` under it, and *Full*. A form whose `when` only compares the
+window's width or height with whole numbers, joined by `&&`, is named with the sizes it is shown at, those of the
+forms before it taken off ("compact · ≤ 640 wide"); once a `when` asks anything else, the forms after it are named
+without. As the keys move through the options the window shows each one, a look that changes nothing: Enter keeps it,
+Escape puts back the form that was showing. While a form is kept, the corner mark names it. The choice is the
+person's, kept per app
 beside its lenses (`forms.json`), never in the document or its history, and it comes back when the app opens; *Auto*
 removes it. No peer, agent or document reads or makes it, and the pictures drawn for them show the form the window's
 size picks. The keys are in [ACCESSIBILITY.md](ACCESSIBILITY.md#an-app-in-another-form).
@@ -1676,6 +1681,14 @@ roles with `Shapes::registerRole` (`Runtime::shapes()`), each a test of a field'
 - **Records.** Items are identified by `id`, else `ref`, else the repeat's key. When every item sampled is a record of
   one data collection (one record holds its id, and every field they share is equal), the collection is *records of*
   it, and its items carry the record's other fields too. It is found by id, never by a search through the data.
+- **From what the rows draw.** A repeat of records with no title and no image field, whose node writes no `shape`,
+  takes them from its row: the first text that changes with the row is the title, the first picture (a file or a
+  named image) the image. The chooser says "as the app shows it" for them, and a lens writes neither.
+- **Written out one by one.** Three or more siblings that use one component, or that are of one type with the same
+  keys and children, are a collection when the person sees them: its items are the uses' `with` values, or the texts
+  and the picture each draws, identified by the node's id (else its place), and read-only. Siblings that hold one
+  field in all, that show only what every one shows alike, or that are the app's commands are not. A lens takes the
+  place of the first, and the others build nothing.
 - **The app's commands.** A list whose every item is a separator (`"separator": true`), an item of a menu or a bar
   (it runs an action, `run`, or opens a `submenu`), a command of the `commands` variable or a key of the
   `keybindings` variable, or holds them (a menu of a bar, whose `items` are such; a match of a palette, whose `item`
@@ -1722,6 +1735,19 @@ anywhere else, and an unknown role. It is a description only: nothing drawn chan
 an ordinary change. A role an expression works out is worked out for each item a lens draws, within the screen's work
 budget, and the chooser shows it as "as the app says"; a lens writes only a role held in a field.
 
+### `filter`: only the items that match
+
+`filter` on a repeat, or on a `list`, `table` or `tree` (or the node a repeat fills), is a text, usually bound to an
+input: when it isn't empty, only the items whose title, description or tags (the roles of their shape) contain it,
+ignoring case, are shown.
+
+```json
+{ "type": "column", "id": "board", "children": [
+	{ "type": "textarea", "id": "search", "bind": "state.search" },
+	{ "id": "card", "repeat": { "for": "card", "in": "state.cards" }, "filter": "{{state.search}}", "text": "{{card.title}}" }
+] }
+```
+
 ## Lenses: any list, seen another way
 
 A lens shows a collection of any app another way, for the person looking at it: as a table, a board, a calendar or a
@@ -1738,12 +1764,26 @@ field that can play it. Enter or a click chooses, Escape closes; the keys are in
 mark at its corner says a lens is there to choose; it takes only a press on itself, and a scroll, a resize or a key
 hides it.
 
+Only a list the person sees is offered: one of its rows is the part pointed at or holds it, or the part pointed at is
+a `list`, `table` or `tree`, a lens, or the panel the rows are built in. It holds two items or more, one of them shown.
+A hidden repeat, a list drawn into an image and the parts around a list (a window's root, a split, a sidebar) offer
+nothing: the Toolbox's Lens says "No list here", and the chooser doesn't open with nothing to choose but *Original*.
+The strip says how many items there are and what they were read from ("12 items, from the tasks records."). For a
+gallery, and a board's cards, the picture chip also offers "the app's own row": each row as the app draws it.
+
 | Lens | Offered when the collection has | Shows | Edits |
 |---|---|---|---|
-| Table | records | a column per role, then the other plain fields; a header click sorts by the items' own values | none |
+| Table | records | a column per role, then the other plain fields; a header click sorts by the items' own values; a Columns chip hides and shows columns | a field of the selected row, typed below the table: a number for a number, yes or no for a yes-or-no, nothing for an empty field |
 | Board | a status, priority or tags role, or a group | a column per value, each card with its title, person and date | a card dragged to another column |
 | Calendar | a date or start role | a month from the locale's first day; each item on its day, three a day then "+N more"; Previous, Today, Next; the items with no date under the month | an item dragged to another day, keeping its time |
 | Gallery | an image role (found, or named by `shape`) | each item's picture with its title, or its title's first letter | none |
+
+Above its items, every lens has a filter field, which keeps the items with a field holding the text (ignoring
+case) and says "2 of 12" while it hides some, and a chip that sorts them by any field, an arrow beside it turning the
+order (a table sorts by its column headers). The filter, the sort, a table's hidden columns and a calendar's month
+are the lens's own view state, `state.lensTable` and the like: one each for the lens kinds a screen shows. In a room
+written under 120 pixels high (the node that holds the list says so in its `height`: a strip of tabs or tiles), a
+lens leaves the header out and filters nothing, so that its items keep the room.
 
 *Original* takes the lens away. A board, a calendar or a gallery draws at most 2,000 items and says how many more there
 are; a table, 100,000 rows.
@@ -1758,8 +1798,10 @@ morphs as before. The pointer over a lensed list opens the chooser again, on the
 - **A stored record** (the shape's *records of*): the ordinary `update` of that one field, by the person, under every
   check and data rule of its model. What the app would refuse, the lens can't write.
 - **An item of a state list** that has an identity: a `set` of that field where the item lies.
-- **Anything else is read-only.** A value the app computes, an item with no identity, a system field or a value of the
-  wrong type is refused, and the reason goes where the screen's errors go.
+- **Anything else is read-only.** A value the app computes, a list written out one by one, the items a `list`,
+  `table` or `tree` holds in its own `items`, an item with no identity, a system field or a value of the wrong type is
+  refused, and the reason goes where the screen's errors go. A table says so under the selected row, and offers no
+  field to type in.
 
 A card dragged to another column writes the group's field: the column's label, or its position, as that field holds
 it. An item dragged to another day keeps its time of day.
@@ -1771,7 +1813,7 @@ chooser or chooses a lens: only the person's own keys and clicks do.
 
 **What agents read.** The app as written: `get_screen`, `get_source`, the history, diffs and the pictures agents ask
 for show no lens. getDocument's `collections` lists each collection's address, count, kind, fields, roles and group,
-and adds the lens the person sees it through, so an agent's outline notes `· seen as Calendar by due` and knows why the
+`"written": true` for a list written out one by one, and adds the lens the person sees it through, so an agent's outline notes `· seen as Calendar by due` and knows why the
 person speaks of days ([mcp/README.md](mcp/README.md)). `lensItems`, `lensSet` and the marks `lensOf` and `lensItem`
 belong to the lenses: the checker refuses them in a document, a feature or a revision, in either notation, and in
 what a program builds.
@@ -1791,10 +1833,11 @@ writes it into the app. A portal is a second root of the same app, built from th
 scope: the same state, the same handlers, the same rules. It is the person's view, never a copy, a picture or a
 revision: Pause pressed in a portal pauses the song in the app, and a card moved in the app moves in its portal.
 
-**Cutting a part out.** The Toolbox's Cut out (Mod+T, then Mod+C) is a pointing tool. The part under the pointer is
-outlined: inside a repeat, the row the repeat makes, when its node has an `id` and its item an `id` or a `ref`; else
-the nearest part with an `id` outside every repeat. A click opens the portal over the part, at its place and its
-size, and the tool goes back to Use. Dragging a part with Alt held, in Use, does the same, and the portal follows the
+**Cutting a part out.** Cut out is Sculpt's (Mod+T, then Mod+S): the button "Cut out" on the halo's bar, or
+Mod+Enter, opens the portal of the haloed part over it, at its place and its size, and a part dragged past the
+window's edge in Sculpt opens there instead. The part a portal takes is, inside a repeat, the row the repeat makes,
+when its node has an `id` and its item an `id` or a `ref`; else the nearest part with an `id` outside every repeat.
+The bar offers Cut out only on a part that can be cut out, and only in a host with portals. Dragging a part with Alt held, in Use, does the same, and the portal follows the
 pointer until it is let go. Alt-drag applies only where the press is not the app's: no part from the pointer up to
 the one cut out has a press, click or drag handler or is a control (a button, a slider, a text field), so it never
 takes a gesture from the app. A part has one portal: cutting it out again brings that one forward.
@@ -1916,61 +1959,18 @@ a translucent part with a backdrop, over a black and over a white background, fa
 In a program: `:backdrop {:blur 20}`, `:elevation 8` and `:drag {:data id :momentum true :spring gentle}` on a form
 ([LISP.md](LISP.md)).
 
-## Layers: the app as a stack
-
-The person can see a running app as the stack of layers its history made, and play with it: the app as it was loaded,
-their own tweaks, their other changes, each other author's work, each installed feature and each pending proposal.
-Nobody writes it into the app. Like a lens, a form or a portal, it is the person's view: hiding a layer never changes
-the app, its history or its data. What a layer is, and how the document without it is worked out, is in
-[VERSION_CONTROL.md](VERSION_CONTROL.md#layers-the-history-as-a-stack).
-
-**The panel.** The Toolbox's Layers (Mod+T, then Mod+Y) opens a small window beside the app's, a host screen, and the
-tool goes back to Use. It has a row per layer, the top one first: its eye, its name, who made it, how many changes it
-holds, the overlaps it leaves, and why it can't hide, if it can't. A row offers **solo** (only it over the base) and a
-**fade** slider; a pending proposal's row offers **Accept** and **Reject**, the review's own; while landed layers are
-hidden, **Keep it this way** makes the view real. At the bottom, **Show all** and **Explode**. The keys are in
-[ACCESSIBILITY.md](ACCESSIBILITY.md#layers).
-
-**Hide, show, fade.** An eye turned off takes the layer out of what is drawn, and the app morphs without it
-([Morph](#morph-changes-that-move-by-themselves)); turned on, it morphs back. A pending proposal's eye shows it over
-the app, not landed, and proposals are hidden until the person shows them. The slider fades a layer in and out as a
-glaze; let go, it settles shown or hidden. Under reduced motion the slider still fades (it is the person's hand) and
-the settle is at once.
-
-**Explode.** The app comes apart into 3D, one translucent plane per layer holding what that layer painted, the base at
-the back, in a borderless window over the app's own (a host screen with a [`scene`](#scene) node). A drag orbits,
-the wheel zooms, a click on a plane picks its row in the panel, and Escape or Explode again folds it back. It is a
-picture: no input reaches the app, which keeps running behind it. At most 8 planes (the base and the 7 upper layers
-shown), each at most 2048 pixels a side.
-
-**While layers are hidden.** A mark in the window's corner says so ("2 layers hidden"), drawn by the window, never by
-the document; a click on it opens the panel. While the panel is open, each overlap (a part two layers changed, kept as
-the later one left it) has a thin outline. Sculpt, Wire, Cut out, Ask, Draw and Style pause until every layer shows
-again ("Show every layer to change the app"); Lens and Forms still work, on top. The app's own steps and peers'
-revisions land on the app as it is, and the view follows.
-
-**Kept for the person.** The view is kept per app beside its lenses, forms and portals (`layers.json`: the hidden
-layers' keys and the shown proposals), never in the document or its history, and applied before the app's first frame.
-A key that names no layer now (a proposal that closed) is left out.
-
-**What agents read.** The app as it is on `main`. The document, its outline, history and diffs, and the pictures
-agents ask for never show the view, and no protocol message, MCP tool, revision, timer or document step opens the
-panel, hides a layer or fades one. An agent's proposals show as pending layers by themselves. An app is drawn and runs
-exactly as before while nothing is hidden or shown: nothing of layers runs.
-
 ## The Toolbox: changing an app by hand
 
-The person using an app can change it by hand while it runs: move a button, put parts away, make a search field
-filter a list. Nobody writes this into the app. Every app has the same Toolbox, and each gesture becomes one revision
-of the app, in the person's name, written where the part is written (a JSON document or a program), and undone like
-any other.
+The person using an app can change it by hand while it runs: move a button or put parts away. Nobody writes this into
+the app. Every app has the same Toolbox, and each gesture becomes one revision of the app, in the person's name, written
+where the part is written (a JSON document or a program), and undone like any other.
 
 **Opening it.** Mod+T (Cmd+T on macOS, Ctrl+T on Windows and Linux) shows the Toolbox, a strip of tools the window
 draws above everything the app draws, and Mod+T again hides it. Mod+T goes to the app first: it opens the strip only
 when the app takes no Mod+T itself and no text field or editor has the keys. Mod+Shift+T opens or closes it too,
 unless the app binds that key itself (with a tool on, it always does). While the strip shows, Mod and a tool's key
-(Mod+L for Lens), or a click on it, chooses it; while a text field or editor has the keys, those chords stay its own
-(Mod+C copies), and outside the strip they keep their usual meaning. A bare letter never does anything to the
+(Mod+L for Lens), or a click on it, chooses it, even while a text field or editor has the keys (no tool is on C, so
+Mod+C always copies), and outside the strip they keep their usual meaning. A bare letter never does anything to the
 Toolbox, so typing never switches a tool. Escape goes back to Use, and from Use closes the strip. The strip shows each
 chord the platform's way: "⌘L" on macOS, "Ctrl+L" elsewhere. The keys are in
 [ACCESSIBILITY.md](ACCESSIBILITY.md#changing-an-app-by-hand).
@@ -1978,21 +1978,25 @@ chord the platform's way: "⌘L" on macOS, "Ctrl+L" elsewhere. The keys are in
 | Tool | Key (with Mod) | Does |
 |---|---|---|
 | Use | V | The app as it is: it hears its pointer and keys. The default |
-| Ask | A | The person points at a part, and the app's assistant opens with it picked ([Pointing at a node](#pointing-at-a-node)). Shown only when the app has an assistant |
-| Sculpt | S | Moves parts within their row or column, and tucks them away ([Sculpt](#sculpt-move-and-tuck)) |
-| Wire | W | Draws a wire from one part to another ([Wire](#wire-one-part-drives-another)) |
+| Ask | A | The person points at a part, and the app's assistant opens with it picked ([Pointing at a node](#pointing-at-a-node)); Shift with a click adds a part and goes on, each outlined, and the assistant opens with them all. Shown only when the app has an assistant |
+| Sculpt | S | The one hand tool: moves parts anywhere, places and resizes them, puts them away, removes them and cuts them out ([Sculpt](#sculpt-move-resize-remove-and-cut-out)) |
 | Lens | L | The person points at a list, and the lens chooser opens over it ([Lenses](#lenses-any-list-seen-another-way)) |
-| Forms | F | The form chooser: Auto, each form with its note, Full ([Forms](#forms-one-app-many-shapes-of-itself)). Shown only when the app has forms |
-| Cut out | Mod+C | The person points at a part, and a click opens it in a window of its own, live ([Portals](#portals-any-part-in-a-window-of-its-own)) |
-| Layers | Y | The app's history as a stack of layers, in a panel beside the app: hide, fade or explode them ([Layers](#layers-the-app-as-a-stack)). Shown where the host shows layers |
-| Draw | D | The person draws on the app to ask for a change there: a box says where, an arrow from what, a cross not this (see Drawing to ask). Shown only when the app's assistant takes a drawing |
-| Style | P | The person points at a part, and the style chooser opens by it: Translucent, Elevation and, for a part that can be dragged, Momentum ([Style](#style-backdrop-elevation-and-momentum-by-hand)) |
+| Forms | F | The form chooser: Auto, each form with its note and the window sizes it is shown at, Full ([Forms](#forms-one-app-many-shapes-of-itself)); the window shows each option as the keys reach it, and Escape puts the form back. Shown only when the app has forms |
+| Draw | D | The person draws on the app to ask for a change there: a box says where, an arrow from what, a cross not this, a tick keep this (see Drawing to ask). Shown only when the app's assistant takes a drawing |
+| Style | P | The person points at a part, and the style chooser opens by it: Translucent, Elevation, Momentum for a part that can be dragged, and the theme's corners, padding, gap, opacity, text size and text colour, with Reset ([Style](#style-backdrop-elevation-and-momentum-by-hand)) |
 
-The strip shows only the tools the app can use. Ask, Lens, Cut out and Style go back to Use once the pointing ends,
-and Draw once the drawing does; Forms and Layers open their chooser or panel and go back to Use at once. While Sculpt
-or Wire is on, the app hears none of the pointer and keys: it is clay to be shaped, and Use gives them back.
-While a tool other than Use is on, a small mark in the window's bottom-right corner says so; the pointer resting on it
-shows "⌘T: tools" ("Ctrl+T: tools" on Windows and Linux), and a click on it opens or closes the strip.
+The strip shows only the tools the app can use. Ask, Lens and Style go back to Use once the pointing ends, and
+Draw once the drawing does; Forms opens its chooser and goes back to Use at once. While Sculpt is on, the app hears none
+of the pointer and keys: it is clay to be shaped, and Use gives them back. While a tool other than Use is on, a small
+mark in the window's bottom-right corner says so; the pointer resting on it shows "⌘T: tools" ("Ctrl+T: tools" on
+Windows and Linux), and a click on it opens or closes the strip. While the person keeps a form (Forms), the mark names
+it too ("Pinned form: compact").
+
+The pointer resting on a tool shows a card above the strip with what the tool does and its chord, and Mod+/ shows or
+hides a line of every chord the strip takes. The person can drag the strip by any part of it (a press that moves more
+than 4 pixels drags; a shorter one clicks), and the host keeps where it was left for the app, on this computer, in the
+app's `toolbox.json`, so it opens there next time; a place that would leave the strip outside the window is brought
+back in.
 
 **The person's own, and nobody else's.** The Toolbox is outside the app's tree: no document can draw it, hide it, open
 it or choose a tool, and no protocol message, MCP tool or document step makes a gesture. Only the person's own keys and
@@ -2000,32 +2004,50 @@ pointer do. What a gesture writes lands as the person's other revisions do: the 
 Plan mode it becomes a proposal. While the person looks at an earlier change, a gesture is refused ("Close the change
 you are looking at to sculpt the app.").
 
-### Sculpt: move and tuck
+### Sculpt: move, resize, remove and cut out
 
-With Sculpt on, the part under the pointer gets a halo: its box outlined, a grip on the edge it moves along, and its
-row's or column's other parts faintly outlined. The app's top part has no siblings, so it is neither moved nor tucked.
+With Sculpt on, the part under the pointer gets a halo: its box outlined, a grip on the edge it moves along, its
+siblings faintly outlined, and a bar the window draws above it with the part's name and three buttons: **Put away**,
+**Remove** and, when the part can be cut out, **Cut out**. Tab and Shift+Tab move the halo from part to part.
 
-- **Move.** Dragging a part shows a line between its siblings where it would go; letting go moves it there. With the
-  keyboard, Tab and Shift+Tab move the halo from part to part, and Alt with an arrow moves the haloed part one place
-  (Left or Up earlier, Right or Down later).
-- **Tuck.** The eraser, Shift and a drag across parts, or Delete (or Backspace) on the haloed part, puts the parts
-  away: they leave their place for a "More" drawer at the end of their parent ([`tucked`](#tucked-put-away-not-removed)).
-  Nothing is removed. In Sculpt the drawers are open: their parts are placed after the More button, ghosted.
-- Escape drops a drag or a stroke under way.
+- **Move anywhere.** Dragging a part shows where it would go: a line between the parts of any row, column or stack, a
+  cell in a grid, and the outline of an empty container lit. Letting go moves it there, into another container too.
+  With the keyboard, Alt and an arrow move the haloed part one place among its siblings (Left or Up earlier, Right or
+  Down later), and Alt+Shift and an arrow move it into the previous or the next container of the same kind. Dragged
+  past the window's edge, the part is cut out into a portal there instead.
+- **Place freely.** In a container that places its parts by offsets (an `anchors` stack), dragging sets the part's
+  offsets, in the units it already uses. The part snaps within 6 units to the container's edges and centre and to its
+  siblings' edges; Shift held turns snapping off.
+- **Resize.** A part whose size the document writes (in pixels or `%`) has handles on its edges and corners; a part
+  that fills, grows or takes its content's size has none. Shift keeps the ratio on a corner. Letting go writes the size,
+  in the unit it had.
+- **Put away.** Shift+Delete, the bar's Put away, or the eraser (Shift and a drag across parts) puts parts away into a
+  "More" drawer at the end of their parent ([`tucked`](#tucked-put-away-not-removed)). In Sculpt the drawers are open:
+  their parts are placed after the More button, ghosted, and Delete on one brings it back.
+- **Remove.** Delete (or Backspace), or the bar's Remove, removes the part: a real removal, undone like any revision.
+  It is refused, with the reason, for the app's top part, for a part another part still names (the note says where), and where the deny rules protect it.
+- **Cut out.** Mod+Enter, or the bar's Cut out, opens the part in a window of its own
+  ([Portals](#portals-any-part-in-a-window-of-its-own)).
+- Escape drops a drag, a resize or a stroke under way.
 
-**Where a gesture lands.** One gesture is one revision, written where the part is written:
+**Where a gesture lands.** One gesture (one drop, one release, one key) is one revision, written where the part is
+written:
 
 | The part is written | The revision |
 |---|---|
-| As a node of a JSON document | A `move` within the same children list, or an `add` of the node's `tucked` |
-| As a form of a program ([The Lisp notation](#the-lisp-notation)) | The definition's text, with its sibling forms in the new order, or with `:tucked true` on the part's form; the program must read back to the same tree but for the change, or nothing lands |
-| By a `repeat`, a `map` or a view call, so not written literally | Nothing changes: the gesture becomes a request for the app's assistant, with the parts picked and a sentence ("Move this part to place 1 among its siblings (#delete, whose items a repeat makes from a list)") |
+| As a node of a JSON document | A `move` that keeps the node and its id, within its list or into another container; a `replace` of its offsets (`anchors`) or of its `width` and `height`; a `remove`; an `add` of its `tucked` |
+| As a form of a program ([The Lisp notation](#the-lisp-notation)) | The definition's text: its sibling forms in the new order, the form cut from one definition and written into the other, the offsets or size written on the form, the form deleted, or `:tucked true` on it. The program is read back and must build the same tree as the JSON change would; otherwise nothing lands and the note says why |
+| As a row a `repeat` makes from a list of the state | The list's items in the new order, or without the removed one: one change of the state, through the app's rules, as a lens writes it ("Sculpt: moved note 'Fix login' to place 1 (its list)") |
+| As a row of stored records, shown in the order of a field named `order`, `position`, `rank` or `index` | An `update` of the records whose order value changes (the values the rows had, given out again in the new order), or a `delete` of the removed one ("... (its records)") |
+| By a `repeat` over a value the app computes, a `map` or a view call, so not written literally | Nothing changes: the gesture becomes a request for the app's assistant, with the parts picked and a sentence that says why ("Moved word 'y!' to place 1 (its rows come from a value the app computes)") |
 
-Its author is the person, and its message says what was done: "Sculpt: moved save to place 1 of its row",
-"Sculpt: tucked archive, share", "Sculpt: wired #search to #cards (filter)". A tuck is undone like any revision, in
-the Changes window. A gesture refused (a part not among a row's, column's, grid's or stack's children, a move to where
-it is already, a revision the deny rules refuse) changes nothing, and a note in the window says why. When the app has
-no assistant, an asked gesture's sentence shows in that note instead.
+Its author is the person, and its message says what was done: "Sculpt: moved save into the toolbar, place 2",
+"Sculpt: moved save to place 1 of its row", "Sculpt: placed badge at 12, 40", "Sculpt: resized sidebar to 280",
+"Sculpt: removed archive", "Sculpt: tucked archive, share". A gesture is undone like any revision, in the Changes window;
+a change of a list of the state or of records is the app's data, as a lens's edit is, not a revision of the app. A gesture refused (a part not
+among a container's children, a move to where it is already, a revision the deny rules refuse) changes nothing, and
+the note in the window says why ("Already last in its row.", "The top part can't move: it is the app itself."). When
+the app has no assistant, an asked gesture's sentence shows in that note instead.
 
 ### `tucked`: put away, not removed
 
@@ -2040,45 +2062,32 @@ of those children, each by its name, and choosing one runs the child's click.
 ] }
 ```
 
-### Wire: one part drives another
-
-With Wire on, the person draws a line from one part to another, and a small menu offers what the two parts can do
-together, from what each is and holds ([Shapes](#shapes-what-a-collection-holds)). For now there is one wire: from a
-text input (`textarea`) to a collection whose records have a title, a description or tags, **Filter**.
-
-- **Filter** sets the collection's `filter` to the input's text. An input that doesn't write a state yet gets a state
-  value of its own, named from its id (its letters and digits, numbered from 2 if the name is taken), and its `bind`;
-  all of it lands in the same revision.
-- `filter` on a repeat, or on a `list`, `table` or `tree` (or the node a repeat fills), is a text, usually bound: when
-  it isn't empty, only the items whose title, description or tags (the roles of their shape) contain it, ignoring
-  case, are shown.
-
-```json
-{ "type": "column", "id": "board", "children": [
-	{ "type": "textarea", "id": "search", "bind": "state.search" },
-	{ "id": "card", "repeat": { "for": "card", "in": "state.cards" }, "filter": "{{state.search}}", "text": "{{card.title}}" }
-] }
-```
-
-While Sculpt or Wire is on, each wire the screen has is drawn as a thin line from the input to the collection.
-
-**What agents read.** A gesture's revision is an ordinary one: in the history, diffs and blame, by the person, with
-its message. `tucked` and `filter` are plain keys, in the outline and in `get_screen` ([mcp/README.md](mcp/README.md)).
+**What agents read.** A gesture's revision is an ordinary one: in the history, diffs and blame, by the person, with its
+message. `tucked` is a plain key, in the outline and in `get_screen` ([mcp/README.md](mcp/README.md)).
 
 ### Style: backdrop, elevation and momentum by hand
 
 With Style on, the part under the pointer is outlined, as in Sculpt: any part with an address. A click opens the
-chooser by it, with three chips, each at the part's value now (a value of its own is added as a choice, so it stays
+chooser by it, with its chips, each at the part's value now (a value of its own is added as a choice, so it stays
 while that chip isn't turned):
 
 - **Translucent:** Off, Light (`blur` 8), Medium (20) and Strong (36).
 - **Elevation:** None, Low (2), Medium (8) and High (16).
 - **Momentum,** only for a part that can be dragged: Off, Smooth, Gentle, Snappy and Bouncy.
+- **Corners** (`radius`): None, Small (4), Medium (8), Large (16) and Round (a pill). **Opacity:** Full, 75%, 50%, 25%.
+- **Padding** on a part with text or children, and **Gap** on one with children: None, Small (4), Medium (8), Large
+  (16).
+- On a part with text, **Text size** (`font`): Default, then the screen's own fonts; and **Text colour**
+  (`textColor`): Default, then the screen's colour tokens (`colors` and `tokens`, a colour or another token; those
+  named `color.` first, ten at most, each by the last part of its name), written as `@name`.
+  A chip with nothing to offer (no fonts, no tokens) is left out.
 - The caption names what changes: "All 24 cards" when the part is a repeat's template, "Only the filter menu" otherwise.
 
 Apply writes what the chips that were turned say, as one revision by the person, written where the part is written,
-as Sculpt's are: `backdrop`, `elevation` or `drag`'s `momentum` and `spring` on the part's node, or the same keywords
-on its form in a program. Turning Translucent on gives a part whose colour is a literal `#rrggbb` that colour 80%
+as Sculpt's are: `backdrop`, `elevation`, `drag`'s `momentum` and `spring`, `radius`, `padding`, `gap`, `opacity`,
+`font` or `textColor` on the part's node, or the same keywords on its form in a program; Default or None takes the key
+off. Reset takes off every one of those keys the part has of its own (its `color` stays), as one revision; when Apply
+or Reset would change nothing, the person is told why ("It is styled so already.", "It has no style of its own."). Turning Translucent on gives a part whose colour is a literal `#rrggbb` that colour 80%
 opaque (`#rrggbbcc`), so the blur shows, and Off makes it opaque again; a colour that comes from a theme or a binding,
 or a part neither notation writes literally, becomes a request for the app's assistant. The screen's permissions judge
 it, and its message says what was done: "Style: made filterMenu translucent". Mod+Z undoes the latest choice, unless
@@ -2833,10 +2842,15 @@ they picked with their words.
 
 - `pick` starts only from the person's own press (a click, a key); a timer, a reply or a peer's message can't start
   one, and neither can a revision: it is a control step. Without a window (a check, a preview) nothing happens.
-- While it runs, the panel under the pointer is outlined with a caption, its type, its id and, for a program, the
-  definition that wrote it (`label #cardTitle · card-title`); `hint` (at most 200 bytes) is shown at the top. A click
-  picks, Escape or a right click cancels, and the keyboard does all the mouse does (ACCESSIBILITY.md, "Pointing with
-  the keyboard"). One pick at a time.
+- While it runs, the panel under the pointer is outlined with a caption, its type, its id, for a program the
+  definition that wrote it, and inside a repeat the item, by its key or else its place counted from 1
+  (`label #cardTitle · card-title · item 3`); `hint` (at most 200 bytes) is shown at the top. A click picks, Escape or
+  a right click cancels, and the keyboard does all the mouse does (ACCESSIBILITY.md, "Pointing with the keyboard").
+  One pick at a time.
+- With `"many": true` the person can point at several: Shift with a click, Enter or Space adds the element offered,
+  outlined, and the pick goes on (again takes it off); a plain click, Enter or Space ends it with those added and the
+  one offered last. `result` (and what goes `into` the state) is then the list of records, in that order: the first
+  four, as many as a request carries.
 - A pick offers the nearest panel a node built, and describes the nearest node a revision can address: one with an
   id, or the root. Its record goes `into` a state path and `onDone` runs with `result`; a cancel runs `onCancel`.
 - The engine keeps the records (at most 16, the oldest going first) until `unpick` forgets them or `ask` sends them.
@@ -2851,7 +2865,7 @@ they picked with their words.
 | `node`, `type`, `pointer` | The node as a revision addresses it (`#id`), its type, and the JSON Pointer where it is written |
 | `bounds` | `[x, y, width, height]` of its panel, in the window's pixels |
 | `bindings`, `handlers` | Its properties written with `{{...}}`, as written (each cut to 200 bytes), and its event names; 16 each |
-| `repeat`? | The repeats it is an item of, outermost first, the innermost 4: `{for, in, index}`; never the item itself |
+| `repeat`?, `item`? | The repeats it is an item of, outermost first, the innermost 4: `{for, in, index, key?}`, `key` the item's key where the repeat has one (a text or a number); `item` is the innermost one's key. Never the item itself |
 | `component`? | `{name, kit, usedAt}`: the component it lies in and the node that uses it; `kit` true for the library's |
 | `exact`, `hitType`? | Whether the panel clicked is the node's own; if not, the type of the one clicked |
 | `source` | Where it is written: for a program, the definition that built it `{address, kind, file, line, column, shared}`, the address `/program/<file>/<name>`; for a JSON document `{address, file?, shared?}` |
@@ -2863,9 +2877,9 @@ JSON document, at most 16 KiB (`cut` true when cut). A peer whose reads are limi
 
 ### Drawing to ask
 A person can draw on the running app to ask for a change there: a box or an ellipse says *here*, an arrow *from this
-to there*, a cross *not this*. The engine reads the drawing against the tree, so an agent is told exactly where (a
-container and an index in it, a grid's cell, an anchor) and about which parts, and the person types what they want in
-words. A drawing is a request, never authority: it grants nothing, approves nothing and changes no rule.
+to there*, a cross *not this*, a tick *keep this*. The engine reads the drawing against the tree, so an agent is told
+exactly where (a container and an index in it, a grid's cell, an anchor) and about which parts, and the person types
+what they want in words. A drawing is a request, never authority: it grants nothing, approves nothing and changes no rule.
 
 ```json
 "actions": {
@@ -2878,10 +2892,12 @@ words. A drawing is a request, never authority: it grants nothing, approves noth
   `pick` step with `"sketch"`, which follows a node pick's rules: a control step, from the person's own press only,
   nothing without a window, one at a time, `hint` at most 200 bytes, `onDone` with `result` and `onCancel`.
 - **Drawing.** The person presses and drags; the ink is drawn as it goes (amber, round ends). When a stroke is let go
-  it snaps into its tidy shape (a dashed box or ellipse, a straight arrow with a head, a cross) and the raw ink fades.
-  Each region shows where it lands: the container outlined, the line where a new part would go, and a caption
-  ("In Sidebar · after Archive (5 of 5)"). Enter, or the hint's Done, ends the drawing; Backspace takes back the last
-  stroke; Escape, a right click, another tool, a question or the window closing cancels it. The app hears no press,
+  it snaps into its tidy shape (a dashed box or ellipse, a straight arrow with a head, a cross, a tick) and the raw
+  ink fades. Each region shows where it lands: the container outlined, the line where a new part would go, and a
+  caption ("In Sidebar · after Archive (5 of 5)"), after the parts it covers ("Around Archive and 1 more · ...") or
+  the part an arrow starts from ("From Archive · ..."). A cross or a tick outlines the part it strikes and says so
+  ("Not this: Archive", "Keep this: Archive"). Enter, or the hint's Done, ends the drawing; Backspace takes back the
+  last stroke; Escape, a right click, another tool, a question or the window closing cancels it. The app hears no press,
   key, hover or drop meanwhile; the wheel still scrolls. With the keyboard alone, a place is marked without a stroke
   ([ACCESSIBILITY.md](ACCESSIBILITY.md#drawing-with-the-keyboard)).
 - **Marks.** Each stroke is recognised on the device, by geometric rules, the same way on every machine. Handwriting is
@@ -2894,6 +2910,7 @@ words. A drawing is a request, never authority: it grants nothing, approves noth
 | `arrow` | A straight stroke with a head | From the part at its tail to where its head points |
 | `line` | A straight stroke without a head | Along here, or between these |
 | `cross` | Two short straight strokes crossing near their middles | Not this: the agent is asked to remove it; the drawing removes nothing |
+| `tick` | One stroke: a straight leg down, then one 1.3 to 5 times as long up, the same way across | Keep this as it is: the parts it covers, else the one under its corner |
 | `ink` | Anything else, writing included | Something is written here: kept with its bounds and the part it is near, never read |
 | `place` | The keyboard's place, no stroke | Here: a container and an index in it |
 

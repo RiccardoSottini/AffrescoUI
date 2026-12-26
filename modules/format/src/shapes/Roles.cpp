@@ -5,6 +5,9 @@
 
 #include "ShapeInference.hpp"
 
+#include "Expression.hpp"
+#include "Library.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -200,6 +203,224 @@ std::map<std::string, std::string, std::less<>> assignRoles(const Shapes& shapes
 		assigned.emplace(field.role, field.name);
 	}
 	return assigned;
+}
+
+namespace {
+
+/// How many nodes of a row viewRoles() reads at most: a row is a handful of nodes, a larger one is read in part.
+constexpr std::size_t mostViewNodes = 256;
+
+/// Tells whether a value a node writes changes with its row: an expression, a text with one in it, or an operator
+/// (as a program writes it).
+/// @param value The value.
+/// @return Whether it does.
+bool isRowValue(const json& value) {
+	return value.is_string() ? value.get_ref<const std::string&>().contains("{{") : isDynamic(value);
+}
+
+/// The text a node shows that changes with its row: its `text`, else its first run's, else its `label` (the name a
+/// container gives the row).
+/// @param node The node, as written.
+/// @return It, or nullptr for none.
+const json* rowText(const json& node) {
+	if(const auto text = node.find("text"); text != node.end() && isRowValue(*text)) return &*text;
+	if(const auto runs = node.find("runs"); runs != node.end() && runs->is_array())
+		for(const json& run : *runs)
+			if(run.is_object())
+				if(const auto text = run.find("text"); text != run.end() && isRowValue(*text)) return &*text;
+	if(const auto label = node.find("label"); label != node.end() && isRowValue(*label)) return &*label;
+	return nullptr;
+}
+
+/// The picture an image node shows that changes with its row: its `file`, or its named image (`source`) as the
+/// object `{source}` lenses draw a named image from.
+/// @param node The image node.
+/// @return The value to evaluate, or null for none.
+json rowPicture(const json& node) {
+	if(const auto file = node.find("file"); file != node.end() && isRowValue(*file)) return *file;
+	const auto source = node.find("source");
+	if(source == node.end() || !isRowValue(*source)) return nullptr;
+	if(!source->is_string()) return json{{"source", *source}}; // an operator: evaluated inside the object
+	const std::string_view written = source->get_ref<const std::string&>();
+	if(!written.starts_with("{{") || !written.ends_with("}}")) return json{{"source", *source}};
+	const std::string_view inner = written.substr(2, written.size() - 4);
+	if(inner.contains("{{") || inner.contains("}}")) return json{{"source", *source}};
+	return "{{ {source: (" + std::string(inner) + ")} }}";
+}
+
+/// What viewRoles() found so far.
+struct ViewFound {
+	json title{};         ///< The first text, or null.
+	json image{};         ///< The first picture, or null.
+	std::size_t left = 0; ///< How many more nodes it may read.
+};
+
+/// Whether a reading of what a node draws leaves it out: it uses a component, is drawn elsewhere (`snapshot`,
+/// `overlay`), is hidden, or repeats where a repeat is no part of it.
+/// @param node The node, as written.
+/// @param repeats Whether a node that repeats is left out.
+/// @return true if it is.
+bool isLeftOut(const json& node, bool repeats) {
+	return (repeats && node.contains("repeat")) || node.contains("use") || node.contains("snapshot") ||
+	       node.contains("overlay") || node.value("visible", json(true)) == json(false);
+}
+
+/// Reads what a node of a row draws itself, not its children: its text and, for an image, its picture, each where
+/// none was found yet.
+/// @param node The node, as written.
+/// @param found Gets what it shows.
+void readOwn(const json& node, ViewFound& found) {
+	if(found.title.is_null())
+		if(const json* text = rowText(node)) found.title = *text;
+	if(found.image.is_null() && node.value("type", json("")) == json("image")) found.image = rowPicture(node);
+}
+
+/// Reads a node of a row, depth first, for its first text and its first picture. A node shown for some rows only
+/// (`when`) is read only for its children; one that repeats, uses a component, is drawn elsewhere (`snapshot`,
+/// `overlay`) or is hidden is left out.
+/// @param node The node, as written.
+/// @param top Whether it is the row's own node.
+/// @param found Gets what it shows.
+void readView(const json& node, bool top, ViewFound& found) {
+	if(!node.is_object() || found.left == 0 || (!found.title.is_null() && !found.image.is_null())) return;
+	--found.left;
+	if(isLeftOut(node, !top)) return;
+	const auto children = node.find("children");
+	const bool leaf = children == node.end() || !children->is_array() || children->empty();
+	if(leaf && node.contains("when")) return;
+	readOwn(node, found);
+	if(!leaf)
+		for(const json& child : *children) readView(child, false, found);
+}
+
+/// Tells whether a key names a handler: `on` and a capital (`onClick`, `onPress`).
+/// @param key The key.
+/// @return Whether it does.
+bool isHandlerKey(std::string_view key) {
+	return key.size() > 2 && key.starts_with("on") && key[2] >= 'A' && key[2] <= 'Z';
+}
+
+/// The text a node written out shows: its `text`, else its first run's (a run written as a text, or its `text`),
+/// else its `label`.
+/// @param node The node, as written.
+/// @return It, or nullptr for none.
+const json* shownText(const json& node) {
+	if(const auto text = node.find("text"); text != node.end() && !text->is_null()) return &*text;
+	if(const auto runs = node.find("runs"); runs != node.end() && runs->is_array())
+		for(const json& run : *runs) {
+			if(run.is_string() && !run.get_ref<const std::string&>().empty()) return &run;
+			if(run.is_object())
+				if(const auto text = run.find("text"); text != run.end() && !text->is_null()) return &*text;
+		}
+	if(const auto label = node.find("label"); label != node.end() && !label->is_null()) return &*label;
+	return nullptr;
+}
+
+/// The picture an image node written out draws: its `file`, else its named image (`source`), as lenses draw one.
+/// @param node The node, as written.
+/// @return It, or null for a node that is no image or draws none.
+json writtenPicture(const json& node) {
+	if(node.value("type", json("")) != json("image")) return nullptr;
+	if(const auto file = node.find("file"); file != node.end() && !file->is_null()) return *file;
+	if(const auto source = node.find("source"); source != node.end() && !source->is_null())
+		return json{{"source", *source}};
+	return nullptr;
+}
+
+/// Reads a node written out, depth first, for the texts and the picture it draws (writtenItem()): the first text is
+/// the title, the second the description, the first image the picture. A text said again (a part's label, then the
+/// text it draws) counts once; a hidden node, or one drawn elsewhere, is left out.
+/// @param node The node, as written.
+/// @param item Gets the values.
+/// @param left How many more nodes it may read.
+void readWritten(const json& node, json& item, std::size_t& left) {
+	if(!node.is_object() || left == 0 || item.size() == 3U) return;
+	--left;
+	if(isLeftOut(node, true)) return;
+	if(const json* text = shownText(node); text && item.value("title", json()) != *text) { // said again, not new
+		if(!item.contains("title")) item["title"] = *text;
+		else if(!item.contains("description")) item["description"] = *text;
+	}
+	if(!item.contains("image"))
+		if(json picture = writtenPicture(node); !picture.is_null()) item["image"] = std::move(picture);
+	if(const auto children = node.find("children"); children != node.end() && children->is_array())
+		for(const json& child : *children) readWritten(child, item, left);
+}
+
+/// The node of the component a node uses: the document's own component of that name, else the library's.
+/// @param node The node, as written.
+/// @param document The document.
+/// @return It, or nullptr for a node that uses none, or a component with no node.
+const json* usedNode(const json& node, const json& document) {
+	const auto use = node.find("use");
+	if(use == node.end() || !use->is_string()) return nullptr;
+	const std::string& name = use->get_ref<const std::string&>();
+	const auto components = document.find("components");
+	const bool own = components != document.end() && components->is_object() && components->contains(name);
+	const json* component = own ? &components->at(name) : libraryComponent(name);
+	if(!component || !component->is_object()) return nullptr;
+	const auto root = component->find("node");
+	return root != component->end() ? &*root : nullptr;
+}
+
+/// Whether a node written out has a handler of its own (isHandlerKey()) that does something.
+/// @param node The node, as written, or nullptr.
+/// @return true if it has.
+bool hasHandler(const json* node) {
+	return node && node->is_object() && std::ranges::any_of(node->items(), [](const auto& entry) {
+		       return isHandlerKey(entry.key()) && !entry.value().is_null();
+	       });
+}
+
+} // namespace
+
+WrittenItem writtenItem(const json& node, const json& document) {
+	WrittenItem read;
+	if(!node.is_object()) return read;
+	read.acts = hasHandler(&node) || hasHandler(usedNode(node, document));
+	if(const auto use = node.find("use"); use != node.end() && use->is_string()) {
+		const auto with = node.find("with");
+		if(with == node.end() || !with->is_object()) return read;
+		for(const auto& [key, value] : with->items()) {
+			if(isHandlerKey(key)) read.acts = read.acts || !value.is_null();
+			else read.fields[key] = value;
+		}
+		return read;
+	}
+	std::size_t left = mostViewNodes;
+	readWritten(node, read.fields, left);
+	return read;
+}
+
+void nameWrittenRoles(Shape& shape) {
+	for(ShapeField& field : shape.fields) // what each draws plays its role, unless another field does
+		if((field.name == "title" || field.name == "description" || field.name == "image") && field.role.empty() &&
+		   !shape.roles.contains(field.name)) {
+			field.role = field.name;
+			shape.roles[field.name] = field.name;
+		}
+}
+
+bool isCommandItem(const json& item, bool acts) {
+	static constexpr std::array<std::string_view, 13> plain = {"id",     "title",   "label",   "text",     "name",
+	                                                           "icon",   "tooltip", "on",      "selected", "checked",
+	                                                           "active", "enabled", "keyLabel"};
+	return acts && item.is_object() && std::ranges::all_of(item.items(), [](const auto& field) {
+		       return std::ranges::find(plain, field.key()) != plain.end();
+	       });
+}
+
+json viewRoles(const json& node) {
+	ViewFound found{.left = mostViewNodes};
+	readView(node, true, found);
+	json roles = json::object();
+	if(!found.title.is_null()) roles["title"] = std::move(found.title);
+	if(!found.image.is_null()) roles["image"] = std::move(found.image);
+	return roles;
+}
+
+std::string viewRoleText(const json& value) {
+	return value.is_string() ? value.get<std::string>() : "{{" + value.dump() + "}}";
 }
 
 } // namespace affresco::format::shapes

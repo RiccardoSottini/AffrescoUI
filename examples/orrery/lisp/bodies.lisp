@@ -69,6 +69,20 @@
 
 ;;; The selected and the followed
 
+(defn localized
+  "A seeded name in the shown language: the message `key` when a locale has one, else `given`, the name in the data (a
+  body, a view or an event that a person or an agent added has no message, and keeps its own)."
+  [key given]
+  (let [found (t key)] (if (= found key) given found)))
+
+(defn body-name "A body's name in the shown language." [it] (localized (str "body." (:id it)) (:name it)))
+
+(defn place-name "A saved view's name in the shown language." [it] (localized (str "place." (:id it)) (:label it)))
+
+(defn parent-name "The name of the body that body `it` orbits, in the shown language; its id if there is none."
+  [it]
+  (if-some [parent (find #(= (:id %) (:parent it)) state.bodies)] (body-name parent) (:parent it)))
+
 (defcomputed selectedBody "The selected body." (find #(= (:id %) state.selected) state.bodies))
 
 (defcomputed selectedPosition "Where the selected body is now."
@@ -82,7 +96,7 @@
 
 (defcomputed catalogue "Every body for the features: id, name, parent and its thumbnail."
   ; style: keep, #(...) can't give a map
-  (map (fn [it] {:id it.id :name it.name :parent it.parent :thumbnail (str "body:" (or-else it.look it.id))})
+  (map (fn [it] {:id it.id :name (body-name it) :parent it.parent :thumbnail (str "body:" (or-else it.look it.id))})
        state.bodies))
 
 ;;; The tour
@@ -95,13 +109,13 @@
 
 (defcomputed tourViews "The saved views for the tour strip: id, name and the thumbnail of the body each looks at."
   ; style: keep, #(...) can't give a map
-  (map (fn [it] {:id it.id :name it.label :image (view-image it)}) state.bookmarks))
+  (map (fn [it] {:id it.id :name (place-name it) :image (view-image it)}) state.bookmarks))
 
 ;;; The search
 
 (defcomputed searchBodies "The bodies, for the search: a row flies to one."
   ; style: keep, #(...) can't give a map
-  (map (fn [it] {:title it.name :detail (t "search.body") :icon "circle" :run "find-body" :with {:id it.id}})
+  (map (fn [it] {:title (body-name it) :detail (t "search.body") :icon "circle" :run "find-body" :with {:id it.id}})
        state.bodies))
 
 (defcomputed searchEvents "The events, for the search: a row goes to its day."
@@ -139,7 +153,7 @@
 (defcomputed bodyRows "The browser's rows, a body and its satellites."
   (map (fn [it]
          {:id it.id
-          :label it.name
+          :label (body-name it)
           :icon (case it.parent "" "sun" "sun" "circle" "moon")
           :iconColor it.hex})
        state.bodies))
@@ -171,19 +185,19 @@
 
 (defcomputed bookmarkRows "The bookmarks, as the browser's list."
   ; style: keep, #(...) can't give a map
-  (map (fn [it] {:id it.id :label it.label :icon "bookmark"}) state.bookmarks))
+  (map (fn [it] {:id it.id :label (place-name it) :icon "bookmark"}) state.bookmarks))
 
 ;;; The orbit graph
 
 (defcomputed graphNodes "The bodies as the orbit graph's nodes, each with its orbit in and its satellites out."
   (map-indexed (fn [index it]
                  {:id it.id
-                  :title it.name
+                  :title (body-name it)
                   :x (or-else it.gx 400)
                   :y (or-else it.gy (+ 20 (* index 40)))
                   :width 120
-                  :inputs (if (= it.parent "") [] [{:id "orbits" :label "orbits" :kind "orbit" :links 1}])
-                  :outputs [{:id "satellites" :label "satellites" :kind "orbit"}]})
+                  :inputs (if (= it.parent "") [] [{:id "orbits" :label (t "graph.orbits") :kind "orbit" :links 1}])
+                  :outputs [{:id "satellites" :label (t "graph.satellites") :kind "orbit"}]})
                state.bodies))
 
 (defcomputed graphLinks "What orbits what, as the graph's links."

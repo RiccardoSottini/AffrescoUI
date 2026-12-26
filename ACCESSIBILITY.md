@@ -37,6 +37,7 @@ It starts on the focused panel (else the first one offered), outlined with its n
 | Left, Right | the panel before or after it, at the same level (it stops at the ends) |
 | Tab, Shift+Tab | the next or previous panel in the screen's order (it wraps) |
 | Enter, Space | picks it (when let go) |
+| Shift+Enter, Shift+Space | adds it and goes on, when the app lets the person point at several (`Window::pickMany()`); again takes it off |
 | Escape, right click | cancels (when let go) |
 
 The caption is a polite live region, read as it changes; for now only the window's own layer carries it, so a screen
@@ -84,8 +85,9 @@ While it shows:
 
 | Key | Does |
 |---|---|
-| Mod+V, Mod+A, Mod+S, Mod+W, Mod+L, Mod+F, Mod+C, Mod+Y, Mod+D, Mod+P | Use, Ask, Sculpt, Wire, Lens, Forms, Cut out, Layers, Draw, Style (each only when the strip shows it; while a text field or editor has the keys, they are its own: Mod+C copies) |
+| Mod+V, Mod+A, Mod+S, Mod+L, Mod+F, Mod+D, Mod+P | Use, Ask, Sculpt, Lens, Forms, Draw, Style (each only when the strip shows it, even while a text field or editor has the keys). No tool is on C, so Mod+C always copies |
 | Escape | back to Use; from Use, closes the strip |
+| Mod+/ | shows or hides the line of every chord the strip takes |
 | Mod+T | closes the strip |
 
 Outside the strip, Mod and a letter keep their usual meaning (copy, paste, save, find). The strip and the corner mark
@@ -97,21 +99,26 @@ In Sculpt, every gesture has its keys:
 |---|---|
 | Tab, Shift+Tab | moves the halo to the next or the previous part |
 | Alt and an arrow | moves the haloed part one place among its siblings: Left or Up earlier, Right or Down later |
-| Delete, Backspace | tucks the haloed part into its parent's More drawer |
-| Escape | drops a drag or a stroke under way |
+| Alt+Shift and an arrow | moves the haloed part into the previous or the next container of the same kind (row, column, grid or stack) |
+| Delete, Backspace | removes the haloed part (a tucked one comes back instead) |
+| Shift+Delete | puts the haloed part away into its parent's More drawer |
+| Mod+Enter | cuts the haloed part out into a window of its own |
+| Escape | drops a drag, a resize or a stroke under way |
 
-Wire is drawn with the pointer only for now: there is no key yet to start a wire, and Escape drops a line being drawn.
-The menu a wire offers is the window's chooser, with the lens chooser's keys.
+The halo carries a bar with the part's name and three buttons, "Put away", "Remove" and "Cut out" (the last only when
+the part can be cut out), each a `button` named with the part ("Remove sidebar") and described by its keys, in a
+`toolbar` named "Sculpt". A part whose size the document sets has resize handles at its edges and corners, each a
+`separator` named by its edge ("Resize from the right edge", "Resize from the bottom right corner"). A gesture Sculpt can't make, or one with nothing
+to do, says why in the note ("Already last in its row.", "The top part can't move: it is the app itself.").
 
 A tucked part stays reachable: its parent's More button is an ordinary button in the focus order, and its menu lists
-each tucked part by its name. While Sculpt or Wire is on, the app hears no key or pointer, so a key meant for the
-Toolbox never reaches the app by mistake; Use gives them back. The strip is a `toolbar` named "Tools", of `radio`
-buttons named by their tool with the description "Command S" (macOS) or "Control S" and the like, the current one
-checked; the corner mark is a `status` that says which tool is on ("Sculpt is on. Command T: tools"), and Sculpt's
-note, which says why a gesture was refused, is a live region. Like the lens chooser, they are in the window's own
-layer, which a screen reader doesn't read yet.
-Each gesture is a revision with a message that says what it did ("Sculpt: moved …"), read in the Changes window and
-undone there.
+each tucked part by its name. While Sculpt is on, the app hears no key or pointer, so a key meant for the Toolbox never
+reaches the app by mistake; Use gives them back. The strip is a `toolbar` named "Tools", of `radio` buttons named by
+their tool with the description "Command S" (macOS) or "Control S" and the like, the current one checked; the corner
+mark is a `status` that says which tool is on ("Sculpt is on. Command T: tools"), and Sculpt's note, which says why a
+gesture was refused, is a live region. Like the lens chooser, they are in the window's own layer, which a screen reader
+doesn't read yet. Each gesture is a revision with a message that says what it did ("Sculpt: moved …"), read in the
+Changes window and undone there.
 
 ## Drawing with the keyboard
 
@@ -149,10 +156,13 @@ chooser:
 | Key | Does |
 |---|---|
 | Left, Right | the choice before or after: *Auto* (by size), each form, *Full*, wrapping at either end |
+| Mod+Alt+Left, Mod+Alt+Right | the same, in any chooser, even while a text field has the keys; the form chosen shows at once, a look |
 | Enter | shows the app in the chosen form, and keeps it for this app |
-| Escape, a click outside | closes the chooser, changing nothing |
+| Escape, a click outside | closes the chooser and puts back the form that was showing, changing nothing |
 
-Each form is listed with its note, which says what it keeps. As with the lens strip, keys act when they are let go,
+Each form is listed with its note, which says what it keeps, and the window sizes it is shown at ("compact · ≤ 640
+wide") when its `when` asks only for sizes. While the window shows a pinned form, the corner mark names it ("Pinned
+form: compact"), and the option marked in the chooser is the pinned one. As with the lens strip, keys act when they are let go,
 and the app hears no key or pointer while the chooser is open. The choice is kept for the app, on this computer, and
 comes back when it opens; *Auto* gives the choice back to the window's size. A form is made of ordinary nodes, with
 the roles and names of any screen. When the form changes, the focus stays on the same part if the new form has it,
@@ -162,9 +172,9 @@ and parts fly to their new places with Morph; with reduced motion (below) the ne
 
 The control a person uses most can sit in a small window of its own, always at hand, instead of in a large window they
 must find, scroll and zoom: a player's transport, one card, the lights of one room
-([Portals](SCREEN_FORMAT.md#portals-any-part-in-a-window-of-its-own)). The Toolbox's Cut out (Mod+T, then Mod+C)
-outlines the part under the pointer, and a click opens it in a portal, live: the same part, with the same roles, names
-and keys.
+([Portals](SCREEN_FORMAT.md#portals-any-part-in-a-window-of-its-own)). In Sculpt (Mod+T, then Mod+S), the halo
+outlines a part, and Cut out on its bar, or Mod+Enter, opens it in a portal, live: the same part, with the same roles,
+names and keys.
 The app's window can then be closed: the app runs on behind its portals.
 
 A portal is a window with its own accessibility tree, whose root is the part, and its own focus: Tab moves through the
@@ -211,36 +221,14 @@ never costs anyone the app:
 **Style by hand.** The Toolbox's Style (Mod+T, then Mod+P) outlines the part under the pointer, and a click opens its
 chooser. Both are the window's own: the keyboard points as in
 [Pointing with the keyboard](#pointing-with-the-keyboard), and the chooser has the lens chooser's keys: Tab and
-Shift+Tab move between Apply and the chips (Translucent, Elevation, and Momentum for a part that can be dragged), Left
-and Right change the chip, Enter on Apply applies, Escape closes changing nothing.
+Shift+Tab move between Apply and the chips (Translucent, Elevation, Momentum for a part that can be dragged, Corners,
+Opacity, and the theme's padding, gap, text size and text colour where they apply), Left and Right change the chip,
+Enter on Apply applies, Reset takes the part's own style off, Escape closes changing nothing. The caption names what
+a choice changes, and how many parts it reaches ("All 12 cards").
 
 Each choice is one revision with a message that says what it did ("Style: made card translucent"), read in the
 Changes window and reverted there. Mod+Z undoes the latest choice, unless the app binds Mod+Z itself. Like the other
 choosers, it is in the window's own layer, which a screen reader doesn't read yet.
-
-## Layers
-
-What an agent changed, or what a pending proposal would change, can be seen by turning it off and on, instead of
-reading a diff ([Layers](SCREEN_FORMAT.md#layers-the-app-as-a-stack)). The Toolbox's Layers (Mod+T, then Mod+Y)
-opens the panel in a window beside the app's: a host screen, read by a screen reader like any other, and the focus
-goes to it. Each layer is a list item whose name says the layer, who made it, how many changes it holds, whether it
-is hidden or shown, its overlaps, and why it can't hide, if it can't; its eye, solo, slider, and Accept, Reject or
-Keep it this way are its controls, each with its role and name.
-
-| Key | Does |
-|---|---|
-| Up, Down | moves between the layers |
-| Space | turns the layer's eye off or on |
-| Mod+Enter | solo: only that layer over the base |
-| Left, Right | moves the fade slider when it has the focus, then settles on release |
-| Mod+E | Explode, or folds it back |
-| Escape | folds the exploded view back, else closes the panel |
-
-Turning an eye animates the change ([Morph](SCREEN_FORMAT.md#morph-changes-that-move-by-themselves)); under reduced
-motion it shows at once, while the slider still fades by the person's hand. While a layer is hidden, a mark in the
-app window's corner says how many ("2 layers hidden"); like the Toolbox it is in the window's own layer, which a
-screen reader doesn't read yet, and the panel says the same. The exploded view is a picture only: everything in it is
-also in the panel, and its keys are Escape (fold back) and the arrow keys (orbit).
 
 ## Reduced motion
 

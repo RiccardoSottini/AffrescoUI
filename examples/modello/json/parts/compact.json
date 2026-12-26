@@ -44,7 +44,7 @@
 							"x": "{{state.pie.x}}",
 							"y": "{{state.pie.y}}",
 							"items": "{{computed.pieItems}}",
-							"title": "{{state.pie.menu == 'view' ? 'View' : 'Shading'}}"
+							"title": "{{state.pie.menu == 'view' ? t('header.view') : t('viewport.shading')}}"
 						}
 					},
 					{
@@ -55,8 +55,8 @@
 							"title": "Modello 1.0",
 							"width": 360,
 							"height": 170,
-							"message": "A 3D modeller written only as AffrescoUI screen documents: the stock host runs it.",
-							"buttons": [{ "title": "Close" }]
+							"message": "{{t('about.message')}}",
+							"buttons": [{ "title": "{{t('dialog.close')}}" }]
 						}
 					},
 					{
@@ -64,10 +64,10 @@
 						"use": "dialog",
 						"with": {
 							"open": "state.rendering",
-							"title": "Render",
+							"title": "{{t('dialog.render')}}",
 							"width": 760,
 							"height": "{{clamp(100 + round(720 * (state.render.resolution[1] ?? 1080) / (state.render.resolution[0] ?? 1920)), 260, 720)}}",
-							"buttons": [{ "title": "Close" }, { "title": "Save As Image…", "run": "saveRender", "keepOpen": true }]
+							"buttons": [{ "title": "{{t('dialog.close')}}" }, { "title": "{{t('dialog.saveImage')}}", "run": "saveRender", "keepOpen": true }]
 						},
 						"children": [
 							{
@@ -85,7 +85,7 @@
 								"axes": false,
 								"background": "{{state.world.color}}",
 								"controls": { "orbit": "none", "pan": "none", "select": "none", "zoom": false, "selects": false },
-								"label": "{{'Render of ' + (computed.cameraNode.name ?? 'the camera')}}",
+								"label": "{{t('render.label', { camera: computed.cameraNode.name ?? t('render.theCamera') })}}",
 								"role": "img"
 							}
 						]
@@ -94,7 +94,7 @@
 						"id": "search",
 						"when": "{{state.quickPick.open}}",
 						"use": "quickPick",
-						"with": { "width": 460, "rows": 12, "rowHeight": 22, "providers": [{ "items": "{{computed.searchItems}}", "placeholder": "Search for a command" }] }
+						"with": { "width": 460, "rows": 12, "rowHeight": 22, "providers": [{ "items": "{{computed.searchItems}}", "placeholder": "{{t('search.placeholder')}}" }] }
 					}
 				]
 			}

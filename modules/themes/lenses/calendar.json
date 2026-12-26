@@ -1,10 +1,10 @@
 {
-	"note": "lens.calendar: a collection on a month, six weeks of seven days from the locale's first day of the week (firstDayOfWeek, else Sunday in the regions that start there, Saturday in some Arabic ones, else Monday). Each item sits on the day of its date role (else its start role: a range shows on its first day); a day shows `most` items (3), then how many more. Previous, Today and Next change the month, kept at state[name].month. Dragging an item to another day runs onSet with {item, field, value}: the new day, keeping a date and time's time. Items with no date are listed under the month, to drag onto a day. `today` (default: the local date) is the day marked. The lens contract is in the module's README (Lenses).",
+	"note": "lens.calendar: a collection on a month, six weeks of seven days from the locale's first day of the week (firstDayOfWeek, else Sunday in the regions that start there, Saturday in some Arabic ones, else Monday). Each item sits on the day of its date role (else its start role: a range shows on its first day); a day shows `most` items (3), then how many more. Previous, Today and Next change the month, kept at state[name].month. Dragging an item to another day runs onSet with {item, field, value}: the new day, keeping a date and time's time. Items with no date are listed under the month, to drag onto a day. `today` (default: the local date) is the day marked. Above them, the lensHeader filters the items by a text and sorts them by any field, rising or falling, kept at state[name].filter and state[name].sort. The lens contract is in the module's README (Lenses).",
 	"components": {
 		"lens.calendar": {
 			"runsActions": "onSet",
 			"params": {
-				"name": "lensCalendar", "items": [], "map": {}, "group": null, "onSet": "", "most": 3,
+				"name": "lensCalendar", "items": [], "short": false, "map": {}, "group": null, "onSet": "", "most": 3,
 				"today": null, "firstDayOfWeek": null, "undatedMost": 24, "smallSize": 12, "captionSize": 11, "headingSize": 18,
 				"label": "Calendar",
 				"labels": {
@@ -25,6 +25,12 @@
 					"words": "{{labels[split(locale ?? 'en', '-')[0]] ?? labels.en}}",
 					"roles": "{{merge({title: null, description: null, date: null, start: null, end: null, status: null, priority: null, person: null, place: null, image: null, amount: null, progress: null, tags: null, reference: null}, map ?? {})}}",
 					"view": "{{state[name] ?? {} }}",
+					"q": "{{short ? '' : lower(trim(text(view.filter ?? '')))}}",
+					"kept": "{{q == '' ? items : filter(items, contains(lower(join(map(filter(entries(it), it.value != null && type(it.value) != 'list' && type(it.value) != 'object' && !contains(['__identity', '__writable', '__group', '__row'], it.key)), text(it.value)), ' ')), q))}}",
+					"fields": "{{filter(distinct(flat(map(slice(items, 0, 200), map(filter(entries(it), type(it.value) != 'list' && type(it.value) != 'object'), it.key)))), !contains(['__identity', '__writable', '__group', '__row'], it))}}",
+					"sortBy": "{{contains(fields, view.sort.column) ? view.sort.column : null}}",
+					"down": "{{view.sort.descending == true}}",
+					"ordered": "{{sortBy == null ? kept : concat(sort(filter(kept, it[sortBy] != null), type(it[sortBy]) == 'string' ? lower(it[sortBy]) : it[sortBy], down ? 'desc' : 'asc'), filter(kept, it[sortBy] == null))}}",
 					"day0": "{{isDate(today) ? today : today()}}",
 					"region": "{{upper(split(locale ?? 'en', '-')[1] ?? '')}}",
 					"first": "{{firstDayOfWeek ?? (contains(['US', 'CA', 'MX', 'BR', 'JP', 'KR', 'TW', 'HK', 'IL', 'PH', 'IN', 'ZA'], region) ? 0 : contains(['AE', 'AF', 'BH', 'DJ', 'DZ', 'EG', 'IQ', 'IR', 'JO', 'KW', 'LY', 'OM', 'QA', 'SD', 'SY'], region) ? 6 : 1)}}",
@@ -34,104 +40,111 @@
 					"days": "{{map(range(42), addDays(gridStart, it))}}",
 					"dateField": "{{roles.date ?? roles.start ?? 'date'}}",
 					"titleField": "{{roles.title ?? 'title'}}",
-					"dated": "{{filter(items, type(it[dateField]) == 'string' && isDate(slice(it[dateField], 0, 10)))}}",
-					"undated": "{{filter(items, !(type(it[dateField]) == 'string' && isDate(slice(it[dateField], 0, 10))))}}",
+					"dated": "{{filter(ordered, type(it[dateField]) == 'string' && isDate(slice(it[dateField], 0, 10)))}}",
+					"undated": "{{filter(ordered, !(type(it[dateField]) == 'string' && isDate(slice(it[dateField], 0, 10))))}}",
 					"byDay": "{{fromEntries(map(groupBy(dated, slice(it[dateField], 0, 10)), {key: it.key, value: it.items}))}}"
 				},
-				"type": "column", "color": "{{color}}", "padding": 12, "gap": 8, "alignItems": "stretch",
-				"role": "region", "label": "{{label}}",
+				"type": "column", "color": "{{color}}", "alignItems": "stretch", "role": "region", "label": "{{label}}",
 				"children": [
-					{ "type": "row", "height": 36, "gap": 4, "alignItems": "center", "children": [
-						{ "type": "label", "grow": 1, "height": 28, "textColor": "{{textColor}}",
-						  "runs": [{ "text": "{{formatDate(dateMs(monthStart), 'MMMM y', 'utc')}}", "bold": true, "size": "{{headingSize}}" }] },
-						{ "width": 28, "height": 28, "radius": "@kit.radius", "color": "transparent", "role": "button",
-						  "label": "{{words.previous}}", "tooltip": "{{words.previous}}", "focusable": true, "cursor": "hand",
-						  "hover": { "color": "{{hoverColor}}" }, "focused": { "borderWidth": "@kit.borderWidth", "borderColor": "@kit.focus" },
-						  "onClick": { "set": "{{base + '.month'}}", "to": "{{addMonths(monthStart, -1)}}" },
-						  "children": [{ "type": "label", "fill": 0, "icon": "chevron-left", "mirror": true, "align": "center",
-						                 "textColor": "{{textColor}}" }] },
-						{ "type": "label", "height": 28, "width": "{{length(words.today) * 7 + 24}}", "radius": "@kit.radius",
-						  "borderWidth": "@kit.borderWidth", "borderColor": "{{lineColor}}", "align": "center",
-						  "textColor": "{{textColor}}", "text": "{{words.today}}", "role": "button", "focusable": true,
-						  "cursor": "hand", "hover": { "color": "{{hoverColor}}" },
-						  "focused": { "borderColor": "@kit.focus" },
-						  "onClick": { "set": "{{base + '.month'}}", "to": "{{slice(day0, 0, 8) + '01'}}" } },
-						{ "width": 28, "height": 28, "radius": "@kit.radius", "color": "transparent", "role": "button",
-						  "label": "{{words.next}}", "tooltip": "{{words.next}}", "focusable": true, "cursor": "hand",
-						  "hover": { "color": "{{hoverColor}}" }, "focused": { "borderWidth": "@kit.borderWidth", "borderColor": "@kit.focus" },
-						  "onClick": { "set": "{{base + '.month'}}", "to": "{{addMonths(monthStart, 1)}}" },
-						  "children": [{ "type": "label", "fill": 0, "icon": "chevron-right", "mirror": true, "align": "center",
-						                 "textColor": "{{textColor}}" }] }
-					] },
-					{ "type": "grid", "columns": 7, "height": 20, "children": [{
-						"repeat": { "for": "d", "in": "{{slice(days, 0, 7)}}" },
-						"type": "row", "height": 20, "padding": [0, 8], "alignItems": "center", "children": [
-							{ "type": "label", "grow": 1, "height": 16, "textColor": "{{dimColor}}",
-							  "runs": [{ "text": "{{formatDate(dateMs(d), 'EEE', 'utc')}}", "size": "{{smallSize}}" }] }
-						]
-					}] },
-					{ "type": "grid", "grow": 1, "columns": 7, "rows": ["1fr", "1fr", "1fr", "1fr", "1fr", "1fr"],
-					  "gap": 1, "alignItems": "stretch", "color": "{{lineColor}}", "borderWidth": "@kit.borderWidth",
-					  "borderColor": "{{lineColor}}", "radius": "@kit.cardRadius", "padding": 1, "role": "grid",
-					  "label": "{{formatDate(dateMs(monthStart), 'MMMM y', 'utc')}}",
-					  "children": [{
-						"repeat": { "for": "day", "in": "{{days}}", "key": "{{day}}" },
-						"let": {
-							"inMonth": "{{slice(day, 0, 7) == month}}",
-							"isToday": "{{day == day0}}",
-							"here": "{{byDay[day] ?? []}}"
-						},
-						"type": "column", "padding": [4, 6], "gap": 2, "alignItems": "stretch",
-						"color": "{{inMonth ? dayColor : otherDayColor}}", "dragOver": { "color": "{{itemColor}}" },
-						"role": "gridcell", "label": "{{formatDate(dateMs(day), 'long', 'utc')}}",
-						"onDrop": [{
-							"if": "{{event.data.item != null && slice(event.data.value ?? '', 0, 10) != day && onSet != ''}}",
-							"then": [{ "run": "{{onSet}}",
-							           "with": "{{ {item: event.data.item, field: dateField, value: length(event.data.value ?? '') > 10 ? day + slice(event.data.value, 10) : day} }}" }]
-						}],
+					{ "use": "lensHeader", "when": "{{!short}}", "with": { "name": "{{name}}", "fields": "{{fields}}", "count": "{{length(items)}}",
+					           "matched": "{{length(kept)}}" } },
+					{
+						"type": "column", "grow": 1, "padding": 12, "gap": 8, "alignItems": "stretch", "role": "group",
+						"label": "{{label}}",
 						"children": [
-							{ "type": "row", "height": 22, "children": [
-								{ "type": "label", "height": 22, "width": "{{slice(day, 8, 10) == '01' ? 48 : 22}}", "radius": 11,
-								  "align": "{{slice(day, 8, 10) == '01' && !isToday ? 'start center' : 'center'}}", "color": "{{isToday ? accentColor : 'transparent'}}",
-								  "textColor": "{{isToday ? onAccentColor : inMonth ? textColor : dimColor}}",
-								  "runs": [{ "text": "{{slice(day, 8, 10) == '01' ? formatDate(dateMs(day), 'MMM d', 'utc') : text(number(slice(day, 8, 10)))}}",
-								             "size": "{{smallSize}}", "bold": "{{isToday}}" }] },
-								{ "when": "{{length(here) > most}}", "type": "label", "grow": 1, "height": 22, "align": "end center",
-								  "textColor": "{{dimColor}}",
-								  "runs": [{ "text": "{{join(split(words.more, '{count}'), formatNumber(length(here) - most))}}",
-								             "size": "{{captionSize}}" }] }
+							{ "type": "row", "height": 36, "gap": 4, "alignItems": "center", "children": [
+								{ "type": "label", "grow": 1, "height": 28, "textColor": "{{textColor}}",
+								  "runs": [{ "text": "{{formatDate(dateMs(monthStart), 'MMMM y', 'utc')}}", "bold": true, "size": "{{headingSize}}" }] },
+								{ "width": 28, "height": 28, "radius": "@kit.radius", "color": "transparent", "role": "button",
+								  "label": "{{words.previous}}", "tooltip": "{{words.previous}}", "focusable": true, "cursor": "hand",
+								  "hover": { "color": "{{hoverColor}}" }, "focused": { "borderWidth": "@kit.borderWidth", "borderColor": "@kit.focus" },
+								  "onClick": { "set": "{{base + '.month'}}", "to": "{{addMonths(monthStart, -1)}}" },
+								  "children": [{ "type": "label", "fill": 0, "icon": "chevron-left", "mirror": true, "align": "center",
+								                 "textColor": "{{textColor}}" }] },
+								{ "type": "label", "height": 28, "width": "{{length(words.today) * 7 + 24}}", "radius": "@kit.radius",
+								  "borderWidth": "@kit.borderWidth", "borderColor": "{{lineColor}}", "align": "center",
+								  "textColor": "{{textColor}}", "text": "{{words.today}}", "role": "button", "focusable": true,
+								  "cursor": "hand", "hover": { "color": "{{hoverColor}}" },
+								  "focused": { "borderColor": "@kit.focus" },
+								  "onClick": { "set": "{{base + '.month'}}", "to": "{{slice(day0, 0, 8) + '01'}}" } },
+								{ "width": 28, "height": 28, "radius": "@kit.radius", "color": "transparent", "role": "button",
+								  "label": "{{words.next}}", "tooltip": "{{words.next}}", "focusable": true, "cursor": "hand",
+								  "hover": { "color": "{{hoverColor}}" }, "focused": { "borderWidth": "@kit.borderWidth", "borderColor": "@kit.focus" },
+								  "onClick": { "set": "{{base + '.month'}}", "to": "{{addMonths(monthStart, 1)}}" },
+								  "children": [{ "type": "label", "fill": 0, "icon": "chevron-right", "mirror": true, "align": "center",
+								                 "textColor": "{{textColor}}" }] }
 							] },
-							{
-								"repeat": { "for": "ev", "in": "{{slice(here, 0, most)}}", "key": "{{ev.__identity}}" },
-								"type": "row", "height": 20, "padding": [0, 6], "alignItems": "center", "radius": "@kit.radius",
-								"color": "{{itemColor}}", "cursor": "hand", "role": "listitem",
-								"label": "{{text(ev[titleField] ?? words.untitled)}}",
-								"hover": { "color": "{{hoverColor}}" }, "dragging": { "opacity": 0.5 },
-								"drag": { "data": "{{ {item: ev.__identity, value: ev[dateField]} }}" },
-								"children": [{ "type": "label", "grow": 1, "height": 16, "textColor": "{{textColor}}",
-								               "runs": [{ "text": "{{text(ev[titleField] ?? words.untitled)}}", "size": "{{smallSize}}" }] }]
-							}
+							{ "type": "grid", "columns": 7, "height": 20, "children": [{
+								"repeat": { "for": "d", "in": "{{slice(days, 0, 7)}}" },
+								"type": "row", "height": 20, "padding": [0, 8], "alignItems": "center", "children": [
+									{ "type": "label", "grow": 1, "height": 16, "textColor": "{{dimColor}}",
+									  "runs": [{ "text": "{{formatDate(dateMs(d), 'EEE', 'utc')}}", "size": "{{smallSize}}" }] }
+								]
+							}] },
+							{ "type": "grid", "grow": 1, "columns": 7, "rows": ["1fr", "1fr", "1fr", "1fr", "1fr", "1fr"],
+							  "gap": 1, "alignItems": "stretch", "color": "{{lineColor}}", "borderWidth": "@kit.borderWidth",
+							  "borderColor": "{{lineColor}}", "radius": "@kit.cardRadius", "padding": 1, "role": "grid",
+							  "label": "{{formatDate(dateMs(monthStart), 'MMMM y', 'utc')}}",
+							  "children": [{
+								"repeat": { "for": "day", "in": "{{days}}", "key": "{{day}}" },
+								"let": {
+									"inMonth": "{{slice(day, 0, 7) == month}}",
+									"isToday": "{{day == day0}}",
+									"here": "{{byDay[day] ?? []}}"
+								},
+								"type": "column", "padding": [4, 6], "gap": 2, "alignItems": "stretch",
+								"color": "{{inMonth ? dayColor : otherDayColor}}", "dragOver": { "color": "{{itemColor}}" },
+								"role": "gridcell", "label": "{{formatDate(dateMs(day), 'long', 'utc')}}",
+								"onDrop": [{
+									"if": "{{event.data.item != null && slice(event.data.value ?? '', 0, 10) != day && onSet != ''}}",
+									"then": [{ "run": "{{onSet}}",
+									           "with": "{{ {item: event.data.item, field: dateField, value: length(event.data.value ?? '') > 10 ? day + slice(event.data.value, 10) : day} }}" }]
+								}],
+								"children": [
+									{ "type": "row", "height": 22, "children": [
+										{ "type": "label", "height": 22, "width": "{{slice(day, 8, 10) == '01' ? 48 : 22}}", "radius": 11,
+										  "align": "{{slice(day, 8, 10) == '01' && !isToday ? 'start center' : 'center'}}", "color": "{{isToday ? accentColor : 'transparent'}}",
+										  "textColor": "{{isToday ? onAccentColor : inMonth ? textColor : dimColor}}",
+										  "runs": [{ "text": "{{slice(day, 8, 10) == '01' ? formatDate(dateMs(day), 'MMM d', 'utc') : text(number(slice(day, 8, 10)))}}",
+										             "size": "{{smallSize}}", "bold": "{{isToday}}" }] },
+										{ "when": "{{length(here) > most}}", "type": "label", "grow": 1, "height": 22, "align": "end center",
+										  "textColor": "{{dimColor}}",
+										  "runs": [{ "text": "{{join(split(words.more, '{count}'), formatNumber(length(here) - most))}}",
+										             "size": "{{captionSize}}" }] }
+									] },
+									{
+										"repeat": { "for": "ev", "in": "{{slice(here, 0, most)}}", "key": "{{ev.__identity}}" },
+										"type": "row", "height": 20, "padding": [0, 6], "alignItems": "center", "radius": "@kit.radius",
+										"color": "{{itemColor}}", "cursor": "hand", "role": "listitem",
+										"label": "{{text(ev[titleField] ?? words.untitled)}}",
+										"hover": { "color": "{{hoverColor}}" }, "dragging": { "opacity": 0.5 },
+										"drag": { "data": "{{ {item: ev.__identity, value: ev[dateField]} }}" },
+										"children": [{ "type": "label", "grow": 1, "height": 16, "textColor": "{{textColor}}",
+										               "runs": [{ "text": "{{text(ev[titleField] ?? words.untitled)}}", "size": "{{smallSize}}" }] }]
+									}
+								]
+							  }] },
+							{ "when": "{{length(undated) > 0}}", "type": "row", "wrap": true, "fitContent": "height", "gap": 6,
+							  "alignItems": "center", "role": "list", "label": "{{join(split(words.noDate, '{count}'), formatNumber(length(undated)))}}",
+							  "children": [
+								{ "type": "label", "height": 22, "fitText": true, "textColor": "{{dimColor}}",
+								  "text": "{{join(split(words.noDate, '{count}'), formatNumber(length(undated)))}}" },
+								{
+									"repeat": { "for": "ev", "in": "{{slice(undated, 0, undatedMost)}}", "key": "{{ev.__identity}}" },
+									"type": "row", "height": 24, "fitContent": "width", "padding": [0, 8], "alignItems": "center",
+									"radius": "@kit.radius", "color": "{{dayColor}}", "borderWidth": "@kit.borderWidth",
+									"borderColor": "{{lineColor}}", "cursor": "hand", "role": "listitem",
+									"label": "{{text(ev[titleField] ?? words.untitled)}}", "hover": { "borderColor": "{{accentColor}}" },
+									"dragging": { "opacity": 0.5 }, "drag": { "data": "{{ {item: ev.__identity, value: ''} }}" },
+									"children": [{ "type": "label", "fitText": true, "textColor": "{{textColor}}",
+									               "runs": [{ "text": "{{text(ev[titleField] ?? words.untitled)}}", "size": "{{smallSize}}" }] }]
+								},
+								{ "when": "{{length(undated) > undatedMost}}", "type": "label", "height": 22, "fitText": true,
+								  "textColor": "{{dimColor}}",
+								  "text": "{{join(split(words.more, '{count}'), formatNumber(length(undated) - undatedMost))}}" }
+							  ] }
 						]
-					  }] },
-					{ "when": "{{length(undated) > 0}}", "type": "row", "wrap": true, "fitContent": "height", "gap": 6,
-					  "alignItems": "center", "role": "list", "label": "{{join(split(words.noDate, '{count}'), formatNumber(length(undated)))}}",
-					  "children": [
-						{ "type": "label", "height": 22, "fitText": true, "textColor": "{{dimColor}}",
-						  "text": "{{join(split(words.noDate, '{count}'), formatNumber(length(undated)))}}" },
-						{
-							"repeat": { "for": "ev", "in": "{{slice(undated, 0, undatedMost)}}", "key": "{{ev.__identity}}" },
-							"type": "row", "height": 24, "fitContent": "width", "padding": [0, 8], "alignItems": "center",
-							"radius": "@kit.radius", "color": "{{dayColor}}", "borderWidth": "@kit.borderWidth",
-							"borderColor": "{{lineColor}}", "cursor": "hand", "role": "listitem",
-							"label": "{{text(ev[titleField] ?? words.untitled)}}", "hover": { "borderColor": "{{accentColor}}" },
-							"dragging": { "opacity": 0.5 }, "drag": { "data": "{{ {item: ev.__identity, value: ''} }}" },
-							"children": [{ "type": "label", "fitText": true, "textColor": "{{textColor}}",
-							               "runs": [{ "text": "{{text(ev[titleField] ?? words.untitled)}}", "size": "{{smallSize}}" }] }]
-						},
-						{ "when": "{{length(undated) > undatedMost}}", "type": "label", "height": 22, "fitText": true,
-						  "textColor": "{{dimColor}}",
-						  "text": "{{join(split(words.more, '{count}'), formatNumber(length(undated) - undatedMost))}}" }
-					  ] }
+					}
 				]
 			}
 		}

@@ -61,9 +61,9 @@
                    :time (/ (round (* it.time 10)) 10)
                    :solar (not= (mod it.n 2) 0)
                    :moon it.m.id
-                   :moonName it.m.name
+                   :moonName (body-name it.m)
                    :host it.m.host.id
-                   :hostName it.m.host.name
+                   :hostName (body-name it.m.host)
                    :hours (-> (if (odd? it.n) 0.0186 0.0405)
                               (* 24)
                               (/ (* 2 (pi) (abs it.m.d))))
@@ -90,7 +90,7 @@
 
 (defcomputed events "Every event, eclipses, conjunctions and oppositions, in order."
   (sort-by :time
-           (concat state.events
+           (concat (map #(assoc % :label (localized (str "event." (:id %)) (:label %))) state.events)
                    (map (fn [it]
                           {:id it.id
                            :time it.time

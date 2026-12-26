@@ -1,13 +1,12 @@
 /// @file
 /// Window::setTool(): the Toolbox, what the person's own pointer and keys do to the app; detail::ToolStrip, the strip
 /// the window draws for it, its keys and clicks, and the corner mark that says a tool is on. Where the app hears
-/// nothing while a tool is on is WindowInput.cpp's routing; what Wire draws and does is Wires.cpp's.
+/// nothing while a tool is on is WindowInput.cpp's routing.
 
 #include "Picking.hpp"
 #include "Sculpting.hpp"
 #include "Sketching.hpp"
 #include "Toolboxing.hpp"
-#include "WiresLayer.hpp"
 
 #include "affresco/render/TextArea.hpp"
 #include "affresco/render/TextEditor.hpp"
@@ -28,7 +27,6 @@ namespace {
 
 constexpr float padding = 6.0f;             ///< The room inside the strip, around its buttons.
 constexpr float gap = 4.0f;                 ///< The room between two buttons.
-constexpr float bottomGap = 12.0f;          ///< The room between the strip and the window's bottom edge.
 constexpr float dotSize = 6.0f;             ///< The corner mark's diameter.
 constexpr float dotInset = 6.0f;            ///< The corner mark's distance from the window's edges.
 constexpr float markReach = 24.0f;          ///< The corner's square in which the pointer shows the mark's hint.
@@ -37,10 +35,10 @@ constexpr Color ink = Color::hex(0x111827); ///< The strip's text, as the choose
 
 /// Whether a tool points at one part of the app, with a pick a listener of Window::onToolChanged starts.
 /// @param tool The tool.
-/// @return true for Tool::Ask, Tool::Lens, Tool::Cut, Tool::Style and Tool::Draw (which points with a drawing:
+/// @return true for Tool::Ask, Tool::Lens, Tool::Style and Tool::Draw (which points with a drawing:
 /// Window::sketch()).
 constexpr bool pointsAtAPart(Tool tool) noexcept {
-	return tool == Tool::Ask || tool == Tool::Lens || tool == Tool::Cut || tool == Tool::Draw || tool == Tool::Style;
+	return tool == Tool::Ask || tool == Tool::Lens || tool == Tool::Draw || tool == Tool::Style;
 }
 
 /// A tool's entry in detail::toolKinds.
@@ -102,6 +100,53 @@ bool typing(const Panel* focused) {
 	return dynamic_cast<const TextArea*>(focused) || dynamic_cast<const TextEditor*>(focused);
 }
 
+/// The corner mark's hint: the note, then the chord that opens the strip, then ": tools".
+/// @param note The note (Window::setToolNote()); empty: none.
+/// @param shifted Whether the chord is Mod+Shift+T, as the app took Mod+T.
+/// @return Its runs.
+std::vector<TextRun> markHint(const std::string& note, bool shifted) {
+	std::vector<TextRun> runs;
+	if(!note.empty()) {
+		TextRun text;
+		text.text = codepointsOf(note + " · ");
+		runs.push_back(std::move(text));
+	}
+	detail::Chord chord = detail::chordOf(shifted ? "Shift+T" : "T");
+	chord.text += ": tools";
+	std::ranges::move(chordRuns(chord, std::nullopt), std::back_inserter(runs));
+	return runs;
+}
+
+/// Whether any of these owners holds something.
+/// @param owned The owners (pointers, say).
+/// @return true if one does.
+template <typename... Owned> bool anyHeld(const Owned&... owned) noexcept { return (static_cast<bool>(owned) || ...); }
+
+/// The tool whose button is under a point of the strip, if the strip is shown and there is one.
+/// @tparam Box Window::Toolboxing, which is the window's own.
+/// @param box The Toolbox's state.
+/// @param point The point, in window pixels.
+/// @return The tool, or none.
+template <class Box> std::optional<Tool> toolAt(const Box& box, Vec2 point) {
+	if(!box.strip || !box.stripArea.contains(point)) return std::nullopt;
+	return box.strip->toolOf(box.strip->hitTest(point));
+}
+
+/// Keeps what a press on the strip or the corner mark began on, for its release, and where a drag may start.
+/// @tparam Box Window::Toolboxing, which is the window's own.
+/// @param box The Toolbox's state.
+/// @param position Where the press is, in window pixels.
+/// @param onMark Whether it is on the corner mark.
+/// @param onTool The tool whose button it is on, if any.
+template <class Box> void pressToolbox(Box& box, Vec2 position, bool onMark, std::optional<Tool> onTool) {
+	box.pressed = true;
+	box.pressedOnMark = onMark;
+	box.pressedOn = onTool;
+	box.dragFrom = box.strip && box.stripArea.contains(position) ? std::optional{position} : std::nullopt;
+	box.dragStart = Vec2{box.stripArea.left, box.stripArea.top};
+	box.dragged = false;
+}
+
 } // namespace
 
 /* What it draws */
@@ -131,7 +176,7 @@ detail::ToolStrip::ToolStrip(const std::vector<Tool>& tools) : tools_(tools) {
 	}
 }
 
-Rect detail::ToolStrip::place(Vec2 window) {
+Rect detail::ToolStrip::place(Vec2 window, std::optional<Vec2> at) {
 	float x = padding, height = 0.0f;
 	for(Label* button : buttons_) {
 		const float width = std::ceil(button->measuredWidth(window.x));
@@ -141,8 +186,10 @@ Rect detail::ToolStrip::place(Vec2 window) {
 	}
 	const Vec2 size{x - gap + padding, height + padding * 2.0f};
 	setSize(px(size.x), px(size.y));
-	const float left = std::round(std::max((window.x - size.x) / 2.0f, 0.0f));
-	const float top = std::round(std::max(window.y - bottomGap - size.y, 0.0f));
+	const Vec2 room{std::max(window.x - size.x, 0.0f), std::max(window.y - detail::stripBottomGap - size.y, 0.0f)};
+	const Vec2 share = at.value_or(Vec2{0.5f, 1.0f});
+	const float left = std::round(room.x * std::clamp(share.x, 0.0f, 1.0f));
+	const float top = std::round(room.y * std::clamp(share.y, 0.0f, 1.0f));
 	return Rect{left, top, left + size.x, top + size.y};
 }
 
@@ -176,6 +223,12 @@ std::optional<Tool> detail::ToolStrip::toolOf(const Panel* panel) const noexcept
 	return std::nullopt;
 }
 
+const Label* detail::ToolStrip::buttonOf(Tool tool) const noexcept {
+	const auto found = std::ranges::find(tools_, tool);
+	if(found == tools_.end()) return nullptr;
+	return buttons_[static_cast<std::size_t>(std::distance(tools_.begin(), found))];
+}
+
 /* The tool */
 
 void Window::setTool(Tool tool) {
@@ -189,6 +242,7 @@ void Window::setTool(Tool tool) {
 		box.dot.reset();
 		box.hint.reset();
 		box.overMark = false;
+		showUseMark(); // a note, or the chord the app took, keeps it
 	} else {
 		becomeClay(tool);
 	}
@@ -199,7 +253,7 @@ void Window::setTool(Tool tool) {
 	const bool wasSketching = sketching_ != nullptr;
 	onToolChanged(tool);
 	if(tool_ != tool) return;
-	if(tool == Tool::Forms || tool == Tool::Layers) { // its listener opened the choice or panel: its part is done
+	if(tool == Tool::Forms) { // its listener opened the choice: the tool has done its part
 		setTool(Tool::Use);
 		return;
 	}
@@ -246,10 +300,19 @@ void Window::setToolboxOpen(bool open) {
 	if(!toolbox_) toolbox_ = std::make_unique<Toolboxing>();
 	Toolboxing& box = *toolbox_;
 	box.open = open;
-	if(open) buildToolStrip();
-	else {
+	if(open) {
+		buildToolStrip();
+		if(box.keyTaken) { // the person found the chord that works: the corner mark has said what it had to
+			box.keyTaken = false;
+			showUseMark();
+		}
+	} else {
 		box.strip.reset();
 		box.stripArea = {};
+		box.card.reset();
+		box.keys.reset();
+		box.overTool.reset();
+		box.keysShown = false;
 	}
 	requestLayout();
 	onToolboxToggled(open);
@@ -281,9 +344,10 @@ void Window::layoutToolbox() {
 	const Rect area{0.0f, 0.0f, width, height};
 	const Vec2 size{width, height};
 	if(box.strip) {
-		box.stripArea = box.strip->place(size);
+		box.stripArea = box.strip->place(size, box.place);
 		box.strip->layout(box.stripArea, area, size, true);
 		drawn_.push_back(box.strip.get());
+		layoutToolCards();
 	}
 	if(!box.dot) return;
 	const Rect dot{width - dotInset - dotSize, height - dotInset - dotSize, width - dotInset, height - dotInset};
@@ -295,9 +359,6 @@ void Window::layoutToolbox() {
 	if(!box.hint) {
 		box.hint = std::make_unique<Label>();
 		box.hint->attachTo(this);
-		detail::Chord chord = detail::chordOf("T");
-		chord.text += ": tools";
-		box.hint->setRuns(chordRuns(chord, std::nullopt));
 		box.hint->setColor(ink);
 		box.hint->setTextColor(colors::white);
 		box.hint->setCornerRadii(CornerRadii::all(4.0f));
@@ -305,6 +366,7 @@ void Window::layoutToolbox() {
 		box.hint->setFitToText(true);
 	}
 	Label& hint = *box.hint;
+	hint.setRuns(markHint(tool_ == Tool::Use ? box.note : std::string{}, tool_ == Tool::Use && box.keyTaken));
 	const Vec2 hintSize{std::ceil(hint.measuredWidth(width)), std::ceil(hint.measuredHeight(height))};
 	const float left = std::max(dot.left - dotInset - hintSize.x, 0.0f);
 	const float top = std::max(height - dotInset - hintSize.y, 0.0f);
@@ -343,6 +405,25 @@ void Window::becomeClay(Tool tool) {
 	Panel& dot = cornerMark(toolbox_->dot);
 	dot.attachTo(this);
 	dot.setAccessibleLabel(std::string(kindOf(tool).name) + " is on. " + detail::chordOf("T").spoken + ": tools");
+	dot.setColor(colors::accent);
+}
+
+void Window::showUseMark() {
+	if(!toolbox_ || tool_ != Tool::Use) return;
+	Toolboxing& box = *toolbox_;
+	if(box.note.empty() && !box.keyTaken) {
+		box.dot.reset();
+		box.hint.reset();
+		box.overMark = false;
+		requestLayout();
+		return;
+	}
+	Panel& dot = cornerMark(box.dot);
+	dot.attachTo(this);
+	dot.setColor(colors::muted); // no tool is on: the mark only says where the Toolbox is
+	const detail::Chord chord = detail::chordOf(box.keyTaken ? "Shift+T" : "T");
+	dot.setAccessibleLabel((box.note.empty() ? std::string{} : box.note + ". ") + chord.spoken + ": tools");
+	requestLayout();
 }
 
 bool Window::toolboxPress(const KeyEvent& event) {
@@ -350,6 +431,11 @@ bool Window::toolboxPress(const KeyEvent& event) {
 	if(picking_ || sketching_ || choosing_) return false;
 	if(event.key == Key::Escape) return (event.mods.bits & modifierBits) == 0 && toolboxEscape();
 	if(!commandOnly(event.mods)) return false; // a bare letter is never the Toolbox's: typing never switches a tool
+	if(toolboxOpen() && event.key == Key::Slash) {
+		toolbox_->keysShown = !toolbox_->keysShown;
+		requestLayout();
+		return true;
+	}
 	if(toolboxOpen() && chooseToolByKey(event.key)) return true;
 	if(event.key != Key::T || tool_ == Tool::Use) return false;
 	setToolboxOpen(!toolboxOpen());
@@ -364,8 +450,8 @@ bool Window::toolboxShortcut() {
 }
 
 bool Window::toolboxEscape() {
-	// A drag or a stroke in Sculpt, or a wire being drawn, hears Escape first: it drops that, not the tool
-	const bool underWay = (sculpting_ && (sculpting_->pressed || sculpting_->erasing)) || (wiring_ && wiring_->from);
+	// A drag or a stroke in Sculpt hears Escape first: it drops that, not the tool
+	const bool underWay = sculpting_ && (sculpting_->pressed || sculpting_->erasing);
 	if(underWay || (tool_ == Tool::Use && !toolboxOpen())) return false;
 	if(tool_ != Tool::Use) setTool(Tool::Use);
 	else setToolboxOpen(false);
@@ -373,7 +459,8 @@ bool Window::toolboxEscape() {
 }
 
 bool Window::chooseToolByKey(Key key) {
-	if(typing(focused_)) return false; // the chord is the text's, even with the strip open: Mod+C copies
+	// While the strip shows, its chords are its own, even with a text field's keys; C is no tool's: Mod+C copies there
+	if(key == Key::C && typing(focused_)) return false;
 	std::optional<Tool> chosen;
 	for(const detail::ToolKind& kind : detail::toolKinds)
 		if(kind.key == key && toolOffered(kind.tool)) {
@@ -386,12 +473,18 @@ bool Window::chooseToolByKey(Key key) {
 }
 
 void Window::toolboxAfterApp(const KeyEvent& event) {
-	if(event.key != Key::T || event.action != Action::Press || keyTaken_) return; // a binding of the app's keeps it
-	// Mod+Shift+T works even while typing; Mod+T is the text's then, as when a pick or a choice is open
-	const bool shortcut = commandShift(event.mods);
+	if(event.key != Key::T || event.action != Action::Press) return;
+	// Mod+Shift+T works even while typing, unless a binding of the app's keeps T; Mod+T is the text's then, as when a
+	// pick or a choice is open
+	const bool shortcut = !keyTaken_ && commandShift(event.mods);
 	if(!shortcut && !commandOnly(event.mods)) return;
-	if(!shortcut && (picking_ || sketching_ || choosing_ || asking_ || typing(focused_))) return;
+	if(keyTaken_ ? tool_ != Tool::Use : !shortcut && anyHeld(picking_, sketching_, choosing_, asking_)) return;
 	if(!toolbox_) toolbox_ = std::make_unique<Toolboxing>();
+	if(keyTaken_ || (!shortcut && typing(focused_))) { // the app's or the text's: the corner mark names the chord
+		toolbox_->keyTaken = true;                     // that works, and opens it
+		showUseMark();
+		return;
+	}
 	toolbox_->heldKey = event.key; // its repeats and its release are the Toolbox's too
 	takeKey();
 	setToolboxOpen(!toolboxOpen());
@@ -410,18 +503,18 @@ bool Window::toolboxButton(const MouseButtonEvent& event) {
 	Toolboxing& box = *toolbox_;
 	const bool over = overToolbox(event.position);
 	const bool onMark = box.dot && box.markArea.contains(event.position);
-	const std::optional<Tool> onTool = box.strip && box.stripArea.contains(event.position)
-	                                       ? box.strip->toolOf(box.strip->hitTest(event.position))
-	                                       : std::nullopt;
+	const std::optional<Tool> onTool = toolAt(box, event.position);
 	if(event.button != MouseButton::Left) return over;
 	if(event.action == Action::Press) {
-		if(!over) return false;
-		box.pressed = true;
-		box.pressedOnMark = onMark;
-		box.pressedOn = onTool;
-		return true;
+		if(over) pressToolbox(box, event.position, onMark, onTool);
+		return over;
 	}
 	if(event.action != Action::Release || !std::exchange(box.pressed, false)) return false;
+	box.dragFrom.reset();
+	if(std::exchange(box.dragged, false)) { // the strip was moved: no tool is chosen
+		if(box.place) onToolboxMoved(*box.place);
+		return true;
+	}
 	if(!routingOwnPress()) return true;
 	if(box.pressedOnMark && onMark) setToolboxOpen(!box.open);
 	else if(box.pressedOn && onTool == box.pressedOn) setTool(*box.pressedOn);
@@ -429,9 +522,14 @@ bool Window::toolboxButton(const MouseButtonEvent& event) {
 }
 
 void Window::toolboxPointerMoved(Vec2 position) {
-	if(!toolbox_ || !toolbox_->dot) return;
-	const bool over = toolbox_->markArea.contains(position);
-	if(std::exchange(toolbox_->overMark, over) != over) requestLayout();
+	if(!toolbox_) return;
+	Toolboxing& box = *toolbox_;
+	if(dragToolbox(position)) return;
+	const std::optional<Tool> overTool = toolAt(box, position);
+	if(std::exchange(box.overTool, overTool) != overTool) requestLayout();
+	if(!box.dot) return;
+	const bool over = box.markArea.contains(position);
+	if(std::exchange(box.overMark, over) != over) requestLayout();
 }
 
 } // namespace affresco

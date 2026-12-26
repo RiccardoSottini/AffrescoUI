@@ -46,7 +46,8 @@ constexpr std::size_t maxDefinition = 8000;
 constexpr std::size_t maxNode = 4000;
 
 /// A drawing's marks, as the engine reads strokes (affresco/render/Sketch.hpp's MarkShape).
-constexpr std::array<std::string_view, 7> markShapes = {"box", "ellipse", "arrow", "cross", "line", "ink", "place"};
+constexpr std::array<std::string_view, 8> markShapes = {"box",  "ellipse", "arrow", "cross",
+                                                        "line", "tick",    "ink",   "place"};
 
 /// The most marks a drawing keeps, places a mark keeps, and parts a mark keeps, as the engine makes them.
 constexpr std::size_t maxMarks = 8;
@@ -550,6 +551,7 @@ std::string_view shapeName(std::string_view shape) {
 	if(shape == "ellipse") return "An ellipse";
 	if(shape == "arrow") return "An arrow";
 	if(shape == "cross") return "A cross";
+	if(shape == "tick") return "A tick";
 	if(shape == "line") return "A line";
 	if(shape == "ink") return "Writing";
 	if(shape == "place") return "A place marked with the keyboard";
@@ -587,6 +589,7 @@ std::string markLine(const json& mark, std::size_t number) {
 	} else {
 		line += markedText(mark);
 		if(shape == "cross") line += ". The person asks to remove what it crosses";
+		if(shape == "tick") line += ". The person asks to keep what it ticks as it is";
 	}
 	line += '.';
 	return line.size() <= maxMarkLine ? line : clipped(line, maxMarkLine) + "...";

@@ -235,6 +235,12 @@ TEST_CASE("intelligence sketch: the block has the marks in plain lines, then the
 	// a cleaned record's block is the same as the record's as sent: the ink never gets in
 	CHECK(intelligence::pickBlock(json::array({toolbarSketch()}), toolbarProgram()) == block);
 
+	// a tick asks to keep what it ticks
+	json ticked = toolbarSketch();
+	ticked["marks"][1]["shape"] = "tick";
+	CHECK(intelligence::pickBlock(intelligence::sketchesOf(json::array({ticked})), toolbarProgram())
+	          .contains("2. A tick over button #filter. The person asks to keep what it ticks as it is.\n"));
+
 	// with a node pick, the pick comes first and the definition is shown once
 	json pick = toolbarPart();
 	pick["id"] = "pick-1";
@@ -268,6 +274,7 @@ TEST_CASE("intelligence sketch: on a program, the agent gets the block and the r
 	CHECK(system.contains(intelligence::sketchRules));
 	CHECK(system.contains("Build at a mark's first place"));
 	CHECK(system.contains("A cross asks to remove what it crosses, and removes nothing by itself"));
+	CHECK(system.contains("A tick asks to keep what it ticks as it is."));
 	CHECK(system.contains("A place inside a list is a new item of that list, which is data"));
 	CHECK(system.contains("Change nothing outside the places and parts drawn unless the person's words ask"));
 }

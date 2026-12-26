@@ -51,7 +51,7 @@
      :controls {:selects false}
      :label ~(t "editor.viewport")
      :role img
-     :onSelect pick
+     :onSelect viewport-pick
      :onTransform transformed))
 
 ;;; What is written over the scene
@@ -203,8 +203,11 @@
 
 ;;; The header
 
-(defcomponent viewportHeader "The viewport's header: modes and menus, the transform's settings, and what is displayed." {}
-  `(row#viewport-header :anchors {:left 6 :right 6 :top 6} :height 28 :color transparent :alignItems center :gap 0
+(defcomponent viewportHeader
+  "The viewport's header: modes and menus, the transform's settings, and what is displayed; it scrolls sideways
+  when the viewport is too narrow for all three." {}
+  `(row#viewport-header :anchors {:left 6 :right 6 :top 6} :height 28 :scroll horizontal
+     :color transparent :alignItems center :gap 0
      ~(header-modes)
      {:grow 1 :height 1 :color transparent}
      ~(header-transform)

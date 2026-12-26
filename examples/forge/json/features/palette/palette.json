@@ -13,41 +13,41 @@
 
 	"computed": {
 		"commandItems": "{{map(filter(commands, it.enabled), {title: (it.category && it.category != it.title ? it.category + ': ' : '') + it.title, detail: it.keyLabel ?? '', run: it.name})}}",
-		"indentItems": "{{map([2, 4, 8], {title: 'Spaces: ' + text(it), detail: it == (settings.editor.tabSize ?? 4) ? 'Current' : '', run: 'setTabSize', with: {spaces: it}})}}",
-		"eolItems": "{{map(['LF', 'CRLF'], {title: it, detail: it == (computed.activeDoc.eol ?? 'LF') ? 'Current' : '', run: 'setEol', with: {eol: it}})}}",
-		"languageItems": "{{map(concat(filter(values(state.languages), indexOf(values(state.languages), it) == index), ['Plain Text']), {title: it, detail: (it == 'Plain Text' ? '' : it) == (computed.activeDoc.language ?? '') ? 'Current' : '', run: 'setLanguage', with: {language: it == 'Plain Text' ? '' : it}})}}",
-		"lineItems": "{{(number(slice(state.quickPick.query ?? '', 1)) ?? 0) > 0 ? [{title: 'Go to line ' + trim(slice(state.quickPick.query, 1)), line: number(slice(state.quickPick.query, 1))}] : []}}",
+		"indentItems": "{{map([2, 4, 8], {title: t('pick.spaces', { n: it }), detail: it == (settings.editor.tabSize ?? 4) ? t('pick.current') : '', run: 'setTabSize', with: {spaces: it}})}}",
+		"eolItems": "{{map(['LF', 'CRLF'], {title: it, detail: it == (computed.activeDoc.eol ?? 'LF') ? t('pick.current') : '', run: 'setEol', with: {eol: it}})}}",
+		"languageItems": "{{map(concat(filter(values(state.languages), indexOf(values(state.languages), it) == index), ['']), {title: empty(it) ? t('pick.plainText') : it, detail: it == (computed.activeDoc.language ?? '') ? t('pick.current') : '', run: 'setLanguage', with: {language: it}})}}",
+		"lineItems": "{{(number(slice(state.quickPick.query ?? '', 1)) ?? 0) > 0 ? [{title: t('pick.goToLine', { line: trim(slice(state.quickPick.query, 1)) }), line: number(slice(state.quickPick.query, 1))}] : []}}",
 		"settingsGroups": "{{map(settingsList, split(it.key, '.')[0])}}",
-		"settingsToc": "{{concat([{query: '', label: 'All settings'}], map(filter(computed.settingsGroups, indexOf(computed.settingsGroups, it) == index), {query: it + '.', label: it == 'editor' ? 'Text Editor' : it == 'diffEditor' ? 'Diff Editor' : it == 'accounts' ? 'Accounts' : upper(slice(it, 0, 1)) + slice(it, 1)}))}}",
+		"settingsToc": "{{concat([{query: '', label: t('settingsToc.all')}], map(filter(computed.settingsGroups, indexOf(computed.settingsGroups, it) == index), {query: it + '.', label: it == 'editor' ? t('settingsToc.editor') : it == 'diffEditor' ? t('settingsToc.diffEditor') : it == 'accounts' ? t('settingsToc.accounts') : upper(slice(it, 0, 1)) + slice(it, 1)}))}}",
 		"settingsRows": "{{filter(settingsList, contains(lower(it.title + ' ' + it.key + ' ' + (it.description ?? '')), lower(state.settingsQuery)))}}",
 		"keyRows": "{{map(filter(keybindings, empty(state.keysQuery) || contains(lower((it.title ?? it.command ?? '') + ' ' + it.keyLabel), lower(state.keysQuery))), {id: index, cells: [it.title ?? it.command ?? '', it.keyLabel, it.when ?? '', it.scope]})}}"
 	},
 
 	"settings": {
-		"workbench.statusBar.visible": { "type": "boolean", "default": true, "title": "Status bar",
-			"description": "Show the status bar at the bottom of the window." },
-		"workbench.activityBar.visible": { "type": "boolean", "default": true, "title": "View rail",
-			"description": "Show the activity bar on the left." },
+		"workbench.statusBar.visible": { "type": "boolean", "default": true, "title": "{{t('settings.workbench.statusBar.visible')}}",
+			"description": "{{t('settings.workbench.statusBar.visible.about')}}" },
+		"workbench.activityBar.visible": { "type": "boolean", "default": true, "title": "{{t('settings.workbench.activityBar.visible')}}",
+			"description": "{{t('settings.workbench.activityBar.visible.about')}}" },
 		"workbench.startupEditor": { "type": "string", "enum": ["welcome", "none"], "default": "welcome",
-			"title": "Startup editor", "description": "What the editor area shows when no file is open." },
-		"editor.lineNumbers": { "type": "boolean", "default": true, "title": "Line numbers",
-			"description": "Show line numbers in the editor's gutter." }
+			"title": "{{t('settings.workbench.startupEditor')}}", "description": "{{t('settings.workbench.startupEditor.about')}}" },
+		"editor.lineNumbers": { "type": "boolean", "default": true, "title": "{{t('settings.editor.lineNumbers')}}",
+			"description": "{{t('settings.editor.lineNumbers.about')}}" }
 	},
 
 	"actions": {
-		"quickOpen": { "title": "Go to File...", "category": "Go", "icon": "search",
+		"quickOpen": { "title": "{{t('command.quickOpen')}}", "category": "{{t('category.go')}}", "icon": "search",
 			"do": [{ "set": "state.quickPick.query", "to": "" }, { "set": "state.quickPick.open", "to": true }] },
-		"showCommands": { "title": "Run a Command...", "category": "View", "icon": "search",
+		"showCommands": { "title": "{{t('command.showCommands')}}", "category": "{{t('category.view')}}", "icon": "search",
 			"do": [{ "set": "state.quickPick.query", "to": ">" }, { "set": "state.quickPick.open", "to": true }] },
-		"goToLinePick": { "title": "Go to Line...", "category": "Go", "icon": "hash",
+		"goToLinePick": { "title": "{{t('command.goToLinePick')}}", "category": "{{t('category.go')}}", "icon": "hash",
 			"do": [{ "set": "state.quickPick.query", "to": ":" }, { "set": "state.quickPick.open", "to": true }] },
-		"changeIndentation": { "title": "Change Indentation", "category": "View", "icon": "indent-increase",
+		"changeIndentation": { "title": "{{t('command.changeIndentation')}}", "category": "{{t('category.view')}}", "icon": "indent-increase",
 			"enablement": "{{computed.activeDoc.kind == 'file'}}",
 			"do": [{ "set": "state.quickPick.query", "to": "indent " }, { "set": "state.quickPick.open", "to": true }] },
-		"changeEndOfLine": { "title": "Change End of Line Sequence", "category": "View", "icon": "corner-down-left",
+		"changeEndOfLine": { "title": "{{t('command.changeEndOfLine')}}", "category": "{{t('category.view')}}", "icon": "corner-down-left",
 			"enablement": "{{computed.activeDoc.kind == 'file'}}",
 			"do": [{ "set": "state.quickPick.query", "to": "eol " }, { "set": "state.quickPick.open", "to": true }] },
-		"changeLanguageMode": { "title": "Change Language Mode", "category": "View", "icon": "braces",
+		"changeLanguageMode": { "title": "{{t('command.changeLanguageMode')}}", "category": "{{t('category.view')}}", "icon": "braces",
 			"enablement": "{{computed.activeDoc.kind == 'file'}}",
 			"do": [{ "set": "state.quickPick.query", "to": "language " }, { "set": "state.quickPick.open", "to": true }] },
 		"setTabSize": [{ "note": "spaces: per indentation level, for every editor (a file's text keeps the spaces it has)" },
@@ -61,10 +61,10 @@
 		"openPicked": [{ "run": "openPath", "with": { "path": "{{item.id}}", "label": "{{item.title}}" } }],
 		"goToPicked": [{ "run": "goToLine", "with": { "line": "{{item.line}}" } }],
 		"goToLine": [{ "set": "state.goTo.line", "to": "{{line}}" }, { "increment": "state.goTo.request", "by": 1 }],
-		"openSettings": { "title": "Open Settings", "category": "Preferences", "icon": "settings",
-			"do": [{ "run": "openPage", "with": { "id": "forge:settings", "label": "Settings", "kind": "settings" } }] },
-		"openKeybindings": { "title": "Open Keyboard Shortcuts", "category": "Preferences", "icon": "keyboard",
-			"do": [{ "run": "openPage", "with": { "id": "forge:keybindings", "label": "Keyboard Shortcuts", "kind": "keybindings" } }] }
+		"openSettings": { "title": "{{t('command.openSettings')}}", "category": "{{t('category.preferences')}}", "icon": "settings",
+			"do": [{ "run": "openPage", "with": { "id": "forge:settings", "label": "{{t('activity-settings.label')}}", "kind": "settings" } }] },
+		"openKeybindings": { "title": "{{t('command.openKeybindings')}}", "category": "{{t('category.preferences')}}", "icon": "keyboard",
+			"do": [{ "run": "openPage", "with": { "id": "forge:keybindings", "label": "{{t('keybindings-table.label')}}", "kind": "keybindings" } }] }
 	},
 
 	"keys": {
@@ -96,33 +96,33 @@
 				"accent": "@color.accent", "highlight": "@color.selection", "field": "@color.input",
 				"providers": [
 					{ "items": "{{state.folder.files ?? []}}", "run": "openPicked",
-					  "placeholder": "Search files by name (> for commands, : for a line)" },
-					{ "prefix": ">", "items": "{{computed.commandItems}}", "placeholder": "Run a command" },
+					  "placeholder": "{{t('palette.searchFilesBy')}}" },
+					{ "prefix": ">", "items": "{{computed.commandItems}}", "placeholder": "{{t('palette.runACommand')}}" },
 					{ "prefix": ":", "items": "{{computed.lineItems}}", "run": "goToPicked",
-					  "placeholder": "Type a line number" },
+					  "placeholder": "{{t('palette.typeALine')}}" },
 					{ "prefix": "theme ", "items": "{{state.themes}}", "key": "name", "run": "setTheme",
-					  "placeholder": "Choose a colour theme" },
+					  "placeholder": "{{t('palette.chooseAColour')}}" },
 					{ "prefix": "task ", "items": "{{state.tasks.items}}", "run": "taskStart",
-					  "placeholder": "Choose a task to run" },
-					{ "prefix": "indent ", "items": "{{computed.indentItems}}", "placeholder": "Select the spaces per indentation level" },
-					{ "prefix": "eol ", "items": "{{computed.eolItems}}", "placeholder": "Select the end of line sequence" },
-					{ "prefix": "language ", "items": "{{computed.languageItems}}", "placeholder": "Select a language mode" },
+					  "placeholder": "{{t('palette.chooseATask')}}" },
+					{ "prefix": "indent ", "items": "{{computed.indentItems}}", "placeholder": "{{t('palette.selectTheSpaces')}}" },
+					{ "prefix": "eol ", "items": "{{computed.eolItems}}", "placeholder": "{{t('palette.selectTheEnd')}}" },
+					{ "prefix": "language ", "items": "{{computed.languageItems}}", "placeholder": "{{t('palette.selectALanguage')}}" },
 					{ "prefix": "clone ", "items": "{{computed.cloneItems}}", "run": "clonePicked",
-					  "placeholder": "Type the repository's address, then press Enter" }
+					  "placeholder": "{{t('palette.cloneAddress')}}" }
 				] } }
 		},
 		"forgeSettingsPage": {
 			"node": {
 				"type": "row", "id": "settings-editor", "width": "100%", "grow": 1, "color": "@color.editor",
 				"children": [
-					{ "type": "column", "id": "settings-toc", "label": "Table of contents", "width": 176, "height": "100%",
+					{ "type": "column", "id": "settings-toc", "label": "{{t('settings-toc.label')}}", "width": 176, "height": "100%",
 					  "color": "@color.editor", "gap": 2,
 					  "children": [
 						{ "width": "100%", "height": 6, "color": "@color.editor" },
 						{ "id": "settings-toc-item", "repeat": { "for": "group", "in": "{{computed.settingsToc}}" }, "role": "button",
 						  "label": "{{group.label}}", "width": "100%", "height": 26, "cursor": "hand", "radius": 4,
 						  "color": "{{state.settingsQuery == group.query ? '@color.selection' : '@color.editor'}}",
-						  "tooltip": "{{empty(group.query) ? 'Show every setting' : 'Show the ' + group.label + ' settings'}}",
+						  "tooltip": "{{empty(group.query) ? t('settings-toc.every') : t('settings-toc.group', { group: group.label })}}",
 						  "onClick": { "set": "state.settingsQuery", "to": "{{group.query}}" },
 						  "children": [
 							{ "type": "label", "text": "{{group.label}}", "anchors": { "left": 16, "top": 5 }, "fitText": true,
@@ -131,12 +131,12 @@
 					  ] },
 					{ "type": "column", "id": "settings-page", "height": "100%", "grow": 1, "color": "@color.editor", "gap": 8,
 					  "children": [
-						{ "type": "textarea", "id": "settings-search", "role": "searchbox", "label": "Search Settings", "bind": "state.settingsQuery",
+						{ "type": "textarea", "id": "settings-search", "role": "searchbox", "label": "{{t('settings-search.label')}}", "bind": "state.settingsQuery",
 						  "width": "100%", "height": 30, "padding": 7, "color": "@color.input", "textColor": "@color.text",
-						  "placeholderColor": "@color.muted", "placeholder": "Search settings" },
-						{ "type": "label", "id": "settings-none", "when": "{{empty(computed.settingsRows)}}", "text": "No settings found",
+						  "placeholderColor": "@color.muted", "placeholder": "{{t('settings-search.placeholder')}}" },
+						{ "type": "label", "id": "settings-none", "when": "{{empty(computed.settingsRows)}}", "text": "{{t('settings-none')}}",
 						  "textColor": "@color.muted", "width": "100%", "height": 28, "padding": 8 },
-						{ "type": "column", "id": "settings-list", "label": "Settings", "width": "100%", "grow": 1, "scroll": "vertical", "gap": 2,
+						{ "type": "column", "id": "settings-list", "label": "{{t('activity-settings.label')}}", "width": "100%", "grow": 1, "scroll": "vertical", "gap": 2,
 						  "children": [{ "id": "settings-row", "use": "forgeSettingRow", "repeat": { "for": "s", "in": "{{computed.settingsRows}}" } }] }
 					  ] }
 				]
@@ -181,8 +181,8 @@
 					  "when": "{{s.type != 'boolean' && s.type != 'string' && (s.minimum == null || s.maximum == null)}}", "label": "{{s.title}}", "text": "{{text(s.value)}}", "width": 120, "height": 26, "padding": 5,
 					  "anchors": { "left": 16, "top": 52 }, "color": "@color.input", "textColor": "@color.text",
 					  "onChange": { "if": "{{number(event.value) != null}}", "then": [{ "set": "{{'settings.' + s.key}}", "to": "{{number(event.value)}}" }] } },
-					{ "type": "label", "id": "setting-reset", "when": "{{s.modified}}", "role": "button", "text": "Reset", "label": "Reset {{s.title}}",
-					  "tooltip": "Reset to the default", "textColor": "@color.muted", "hover": { "textColor": "@color.text" }, "cursor": "hand",
+					{ "type": "label", "id": "setting-reset", "when": "{{s.modified}}", "role": "button", "text": "{{t('setting-reset')}}", "label": "{{t('setting-reset.label', { title: s.title })}}",
+					  "tooltip": "{{t('setting-reset.tip')}}", "textColor": "@color.muted", "hover": { "textColor": "@color.text" }, "cursor": "hand",
 					  "fitText": true, "anchors": { "right": 16, "top": 8 }, "onClick": { "remove": "{{'settings.' + s.key}}" } }
 				]
 			}
@@ -191,14 +191,14 @@
 			"node": {
 				"type": "column", "id": "keybindings-page", "width": "100%", "grow": 1, "color": "@color.editor", "gap": 8,
 				"children": [
-					{ "type": "textarea", "id": "keybindings-search", "role": "searchbox", "label": "Search Keybindings", "bind": "state.keysQuery", "width": "100%", "height": 30,
+					{ "type": "textarea", "id": "keybindings-search", "role": "searchbox", "label": "{{t('keybindings-search.label')}}", "bind": "state.keysQuery", "width": "100%", "height": 30,
 					  "padding": 7, "color": "@color.input", "textColor": "@color.text", "placeholderColor": "@color.muted",
-					  "placeholder": "Search keybindings" },
-					{ "type": "table", "id": "keybindings-table", "label": "Keyboard Shortcuts", "width": "100%", "grow": 1, "items": "{{computed.keyRows}}",
+					  "placeholder": "{{t('keybindings-search.placeholder')}}" },
+					{ "type": "table", "id": "keybindings-table", "label": "{{t('keybindings-table.label')}}", "width": "100%", "grow": 1, "items": "{{computed.keyRows}}",
 					  "rowHeight": 24, "color": "@color.editor", "textColor": "@color.text",
 					  "selectedBackground": "@color.selection", "accentColor": "@color.accent",
-					  "columns": [{ "id": "command", "title": "Command", "width": 280 }, { "id": "key", "title": "Keybinding", "width": 160 },
-					              { "id": "when", "title": "When", "width": 200 }, { "id": "source", "title": "Source", "width": 100 }] }
+					  "columns": [{ "id": "command", "title": "{{t('keybindings-table.command')}}", "width": 280 }, { "id": "key", "title": "{{t('keybindings-table.keybinding')}}", "width": 160 },
+					              { "id": "when", "title": "{{t('keybindings-table.when')}}", "width": 200 }, { "id": "source", "title": "{{t('keybindings-table.source')}}", "width": 100 }] }
 				]
 			}
 		}

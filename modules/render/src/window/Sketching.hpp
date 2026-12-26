@@ -2,8 +2,8 @@
 
 /// @file
 /// Window::Sketching: the drawing Window::sketch() runs (its strokes, its marks, the keyboard's place), and
-/// detail::SketchLayer, what it draws above the tree and the wires, under the pick and the Toolbox: the ink, the tidy
-/// shapes, where each mark lands, and the hint with its Done.
+/// detail::SketchLayer, what it draws above the tree, under the pick and the Toolbox: the ink, the tidy shapes, where
+/// each mark lands, and the hint with its Done.
 
 #include "affresco/render/Label.hpp"
 #include "affresco/render/PathView.hpp"

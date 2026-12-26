@@ -48,7 +48,6 @@ Runtime::Runtime(VersionControl& versions, std::filesystem::path baseDirectory)
 	impl_->composed.setObserver(impl_.get());
 	impl_->lenses.onChanged([this] { onLensesChanged(); });
 	impl_->forms.onChanged([this] { onFormChanged(); });
-	impl_->composed.onLayersChanged([this] { onLayersChanged(); });
 }
 
 Runtime::~Runtime() {
@@ -91,6 +90,8 @@ void Runtime::registerSurface(std::string name, SurfaceFactory factory, SurfaceO
 }
 
 void Runtime::setPlaceholderTypes(bool enabled) { impl_->placeholderTypes = enabled; }
+
+void Runtime::setPlaceholderCalls(bool enabled) { impl_->placeholderCalls = enabled; }
 
 void Runtime::allowFileDialogs(bool allowed) { impl_->fileDialogsAllowed = allowed; }
 

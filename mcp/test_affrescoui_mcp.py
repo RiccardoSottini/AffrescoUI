@@ -468,36 +468,6 @@ class Forms(unittest.TestCase):
                          ("error: AffrescoUI screen: render: no form 'tile'", True))
 
 
-class Layers(unittest.TestCase):
-    """Layers are the person's view of the history: what agents read is the real document whatever layer the person
-    hides, and no tool asks for a view, names one or changes one."""
-
-    # The head, with the agent's change the person may hide as a layer: the host sends it as it is
-    SCREEN = {"root": {"id": "page", "type": "panel", "children": [
-        {"id": "title", "type": "label", "text": "Agent's title"}]}}
-
-    def test_no_tool_names_or_changes_a_view(self):
-        for tool in mcp.TOOLS:
-            words = [tool["name"]] + list(tool["inputSchema"].get("properties", {}))
-            self.assertFalse([word for word in words if "layer" in word.lower() or "view" == word.lower()],
-                             tool["name"])
-
-    def test_get_screen_and_render_screen_read_the_real_document(self):
-        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
-        server.host = Evidence.FakeHost({"type": "document", "document": self.SCREEN, "state": {}, "revision": 5})
-        text, failed = server.call_tool("get_screen", {"outline": True})
-        self.assertFalse(failed)
-        self.assertEqual(server.host.asked, [{"type": "getDocument"}])  # nothing of a view asked for
-        self.assertIn("#title", text)
-        self.assertIn("Agent's title", text)  # the change shows, hidden or not
-        server.host = Evidence.FakeHost({"type": "image", "format": "png", "data": "iVBORw==", "width": 320,
-                                         "height": 200, "scale": 1, "proposal": None, "revision": 5})
-        blocks, failed = server.call_tool("render_screen", {})
-        self.assertFalse(failed)
-        self.assertEqual(server.host.asked, [{"type": "render"}])
-        self.assertEqual(blocks[1]["text"], "main at revision 5: 320x200 pixels, scale 1")
-
-
 class Models(unittest.TestCase):
     """The data layer: the models in the outline and from get_models, the impact of a diff; never a record."""
 
@@ -1141,6 +1111,15 @@ class Sketches(unittest.TestCase):
             "the list state.cards: a new item there is data",
             "Drew 5: writing near #toolbar, not read (the words are the request's)"])
 
+    def test_a_tick_is_kept_and_told_as_a_request_to_keep(self):
+        """Draw's tick reaches the agent like a cross: kept by the cleaning and told with what it asks."""
+        tick = {"shape": "tick", "bounds": [430, 10, 30, 30], "parts": [{"node": "#filter", "type": "button",
+                                                                           "exact": True}]}
+        drawing = {**self.SKETCH, "marks": [tick]}
+        self.assertEqual(mcp.picks.sketches_of([drawing]), [drawing])
+        self.assertEqual(mcp.pick_lines([drawing]),
+                         ["Drew 1: tick over button #filter: the person asks to keep what it ticks as it is"])
+
     def test_a_relayed_request_brings_no_drawing(self):
         server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
         server.host = Requests.SendingHost()
@@ -1190,6 +1169,24 @@ class Sketches(unittest.TestCase):
         server.host = Evidence.FakeHost({"type": "rejected", "error": "getPicks: refused to a limited reader"})
         self.assertEqual(server.call_tool("get_pick", {}), ("error: getPicks: refused to a limited reader", True))
 
+    def test_a_tick_is_kept_and_told_and_the_marks_after_it_keep_their_numbers(self):
+        ticked = {**self.SKETCH, "marks": [{"shape": "tick", "bounds": [430, 10, 60, 40],
+                                             "parts": [{"node": "#filter", "type": "button", "exact": True}]},
+                                            {"shape": "arrow", "bounds": [300, 50, 200, 100], "from": {"mark": 0},
+                                             "to": {"point": [500.4, 149.6]}}]}
+        server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
+        server.host = Requests.SendingHost()
+        server.ready = True
+        pushed = io.StringIO()
+        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(pushed):
+            server.on_request({"type": "request", "id": "ask-1", "from": "user", "text": "Keep this",
+                               "source": "screen", "picks": [ticked]})
+            request = server.wait_for_request(1)
+        self.assertEqual(request["picks"], [ticked])
+        self.assertEqual(json.loads(pushed.getvalue())["params"]["content"].split("\n")[-2:], [
+            "Drew 1: tick over button #filter: the person asks to keep what it ticks as it is",
+            "Drew 2: arrow from mark 1 to the point 500, 150"])
+
     def test_render_screen_passes_the_drawing(self):
         server = mcp.Server(os.path.join(HERE, "no-such-folder"), None)
         server.host = Evidence.FakeHost({"type": "image", "format": "png", "data": "iVBORw==", "width": 1280,
@@ -1208,7 +1205,12 @@ class Sketches(unittest.TestCase):
 
     def test_the_instructions_tell_of_drawings(self):
         self.assertIn("A drawing (kind \"sketch\") gives places", mcp.INSTRUCTIONS)
-        self.assertIn("a cross asks to remove, a place in a list is a new item (data)", mcp.INSTRUCTIONS)
+        self.assertIn("a cross asks to remove, a tick to keep, a place in a list is a new item (data)", mcp.INSTRUCTIONS)
+
+    def test_the_instructions_tell_of_several_picks_and_written_collections(self):
+        for instructions in (mcp.INSTRUCTIONS, mcp.tools.SERVE_PROMPT):
+            self.assertIn("a request keeps at most 4 picks", instructions)
+            self.assertIn("\"written out\" holds parts written one by one", instructions)
 
 
 def load_tokens():

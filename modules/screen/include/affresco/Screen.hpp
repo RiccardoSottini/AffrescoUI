@@ -8,7 +8,6 @@
 #include "affresco/core/DataModel.hpp"
 #include "affresco/core/Executor.hpp"
 #include "affresco/core/Json.hpp"
-#include "affresco/core/Layers.hpp"
 #include "affresco/core/Signal.hpp"
 #include "affresco/core/VersionControl.hpp"
 #include "affresco/net/Client.hpp"
@@ -29,7 +28,6 @@
 #include "affresco/format/PackageFiles.hpp"
 #include "affresco/format/Portals.hpp"
 #include "affresco/format/Shapes.hpp"
-#include "affresco/format/Wires.hpp"
 #include "affresco/services/ServiceRegistry.hpp"
 
 #include <concepts>
@@ -37,6 +35,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <span>
@@ -64,13 +63,37 @@ using ScreenError = DocumentError;
 
 /// What a person's gesture on a part does (Gesture::kind).
 enum class GestureKind : std::uint8_t {
-	Move,   ///< Moves a part to another place among its siblings, in its row or column.
+	Move,   ///< Moves a part to another place among its siblings, or into another node (Gesture::into).
 	Tuck,   ///< Tucks parts away into their parent's "More" drawer (the node key `tucked`); nothing is removed.
 	Untuck, ///< Brings tucked parts back to their place.
-	Wire,   ///< Connects one part to another with a behaviour (format::Wires).
 	/// Styles parts (Gesture::style): makes them translucent (`backdrop`), raises them (`elevation`) or gives their
-	/// drag momentum, or takes any of these off.
-	Style
+	/// drag momentum, changes their corners, padding, gap, opacity, font or text colour, or takes any of these off.
+	Style,
+	Remove, ///< Removes parts from the document; refused for the top part and for a part something still names.
+	Place,  ///< Places a part at a spot of a parent that places its children by their offsets (Gesture::box).
+	Resize  ///< Resizes a part whose size the document writes (Gesture::box).
+};
+
+/// A part's new box in its parent, in pixels, for a Place or Resize gesture.
+struct GestureBox {
+	double left = 0.0;          ///< Its left edge, from its parent's left.
+	double top = 0.0;           ///< Its top edge, from its parent's top.
+	double width = 0.0;         ///< Its width.
+	double height = 0.0;        ///< Its height.
+	double parentWidth = 0.0;   ///< Its parent's width: a percentage and a right anchor are of it.
+	double parentHeight = 0.0;  ///< Its parent's height: a percentage and a bottom anchor are of it.
+	bool changesWidth = false;  ///< Resize: whether the width changes.
+	bool changesHeight = false; ///< Resize: whether the height changes.
+};
+
+/// What Sculpt may do to a part beyond moving it among its siblings (Screen::sculptReach()).
+struct SculptReach {
+	std::string name{};  ///< What Sculpt's messages call it: its id, else its type; empty when no node is there.
+	std::string kind{};  ///< Its type ("row", "column", "panel"); empty when no node is there.
+	bool holds = false;  ///< It lays out children the document writes (no repeat makes them): a move can go in.
+	bool width = false;  ///< Its width is the document's to write (a length in pixels or a percentage): it resizes.
+	bool height = false; ///< Its height is, so.
+	bool placed = false; ///< Its parent places it by its own offsets: it goes to any spot (GestureKind::Place).
 };
 
 /// What a Style gesture changes; each value left unset stays as the parts have it.
@@ -80,13 +103,10 @@ struct GestureStyle {
 	std::optional<json> backdrop{};
 	std::optional<double> elevation{};     ///< Their `elevation`, 0 to 24; 0 takes it off.
 	std::optional<std::string> momentum{}; ///< Their drag's spring ("gentle") for momentum, or "" to take it off.
-};
-
-/// A wire a gesture draws: from one part to another, with what it does.
-struct GestureWire {
-	std::string from{};      ///< The starting part's address (as Gesture::addresses).
-	std::string to{};        ///< The ending part's address.
-	std::string behaviour{}; ///< What it does: one of format::Wires::offers() for the two parts ("filter").
+	/// Their `radius`, `padding`, `gap`, `opacity`, `font` or `textColor`, each set to a value (a token as
+	/// `"@accent"`) or taken off (null).
+	std::map<std::string, json> keys{};
+	bool reset = false; ///< Takes off every one of these the parts have of their own; the rest is then ignored.
 };
 
 /// A person's own gesture on the running app (Screen::sculpt()): one revision of the document, in their name.
@@ -95,9 +115,12 @@ struct Gesture {
 	/// The parts it acts on, each where it is written (SCREEN_FORMAT.md, "Pointing at a node"): "#id", a JSON Pointer
 	/// to a node, or a definition's address (`/program/<file>/<name>`). One for a move; those tucked or untucked.
 	std::vector<std::string> addresses{};
-	std::size_t toIndex = 0; ///< A move's place among the part's siblings, counted without it; others ignore it.
-	GestureWire wire{};      ///< A wire's ends and behaviour; others ignore it.
-	GestureStyle style{};    ///< A Style gesture's change; others ignore it.
+	/// A move's place among the part's siblings, counted without it, or among the children of Gesture::into; others
+	/// ignore it.
+	std::size_t toIndex = 0;
+	std::string into{};   ///< A move's new parent, "#id" or a JSON Pointer; empty for its own.
+	GestureBox box{};     ///< A Place or Resize gesture's box; others ignore it.
+	GestureStyle style{}; ///< A Style gesture's change; others ignore it.
 };
 
 /// How a gesture ended (SculptResult::outcome).
@@ -111,9 +134,11 @@ enum class SculptOutcome : std::uint8_t {
 struct SculptResult {
 	SculptOutcome outcome = SculptOutcome::Refused; ///< How it ended.
 	int revision = 0;                               ///< Landed: the revision's number (Screen::revision()).
-	int proposal = 0;      ///< Landed as a proposal, in the Plan mode: its id; 0 when it is on main.
-	std::string reason{};  ///< Refused: why, in a sentence for the person.
-	std::string request{}; ///< Ask: the gesture in a sentence ("move this card's Delete button to the start").
+	int proposal = 0;     ///< Landed as a proposal, in the Plan mode: its id; 0 when it is on main.
+	std::string reason{}; ///< Refused: why, in a sentence for the person.
+	/// Ask: the gesture in a sentence ("move this card's Delete button to the start"); landed in a row's list
+	/// (Screen::sculptRow()): what it wrote ("Sculpt: moved card 'Fix login' to place 1 (its list)").
+	std::string request{};
 	/// Ask: the parts it is about, as pick records (SCREEN_FORMAT.md, "Pointing at a node").
 	json picks = json::array();
 };
@@ -274,6 +299,10 @@ public:
 	/// Makes unknown types plain panels instead of an error.
 	/// @param enabled true to allow them.
 	void setPlaceholderTypes(bool enabled);
+	/// Makes a `call` of a native nobody registered do nothing instead of an error: for a check of a screen
+	/// without the host that registers its natives (a host's own window). Off by default.
+	/// @param enabled true to allow them.
+	void setPlaceholderCalls(bool enabled);
 	/// Lets the screen show the open and save dialogs (`saveFile`, `openFile`, `export`, an image's open and
 	/// save), or not: a step refused runs its "onError" with the code "notAllowed". On by default; a host that asks
 	/// the person (the stock host's "files" capability) turns it off until they allow it.
@@ -788,8 +817,8 @@ public:
 	/// handler, moving the focus, or typing into the focused panel. A host's own key gives way to it.
 	/// @return true if it did.
 	[[nodiscard]] bool keyUsed() const;
-	/// The collection a panel shows or is inside that a lens can show (format::Runtime::collectionAt()): where a host
-	/// offers lenses.
+	/// The collection a panel is inside that a lens can show, as the person sees it (format::Runtime::collectionAt()):
+	/// where a host offers lenses.
 	/// @param panel A panel of the screen's window.
 	/// @return It, or std::nullopt if the panel is in none.
 	[[nodiscard]] std::optional<format::Collection> collectionAt(const Panel& panel) const;
@@ -865,49 +894,6 @@ public:
 	/// @return The drawing's record, with its ink; std::nullopt if the proposal answers none, or it is forgotten.
 	[[nodiscard]] std::optional<json> sketchFor(int proposal) const;
 
-	/* Layers: the app's history as a stack the person hides, fades and explodes (affresco/core/Layers.hpp), the
-	   person's view only, as lenses are: never a commit, a step, a change of the live state or a message to a peer */
-
-	/// The app's layers, bottom first: the base, the person's gestures and other changes, each other author's work,
-	/// each installed feature and each open proposal (VersionControl::layers()). Listing them rebuilds no document.
-	/// @return Them; empty without history.
-	[[nodiscard]] std::vector<LayerInfo> layers() const;
-	/// Shows the app through a view of its layers: without the hidden ones and with the shown proposals, the change
-	/// flying with Morph; the history, what agents read and the live state stay as they are. A key that names no layer
-	/// (a proposal that closed) is left out, a preview shows itself without the view, and each commit on main is
-	/// shown through it again. A fade going on ends first. Only the host calls it, from the person's own input.
-	/// @param view The view; the empty one for main's head.
-	/// @return Why it can't be shown (a layer that can't be hidden, layers that don't compose): nothing changed
-	///         then; std::nullopt when it is shown.
-	std::optional<std::string> setLayerView(LayerView view);
-	/// The view shown (setLayerView()), with the layer being faded, if any.
-	/// @return It; empty for main's head.
-	[[nodiscard]] const LayerView& layerView() const;
-	/// Fades a layer in or out by the person's hand, as a glaze: Morph is held between the app without it and with
-	/// it, both computed when the fade starts, so each later call only moves the progress. A preview, never kept:
-	/// endFade() settles it. Without Morph (off, or reduced motion) the app steps from one end to the other at 0.5.
-	/// @param key The layer (LayerInfo::key); another key starts a new fade.
-	/// @param progress 0 without the layer to 1 with it; clamped.
-	/// @return false if the layer can't be faded (no such layer, or it can't be hidden).
-	bool fadeLayer(std::string_view key, float progress);
-	/// Ends a fade: the layer settles shown at a progress of 0.5 or more, else hidden (at once under reduced motion),
-	/// and layerView() says which. Without a fade it does nothing.
-	void endFade();
-	/// Draws a picture per layer offscreen, at the window's size, for the exploded view: the base, then each layer
-	/// shown added in stack order, each keeping only the pixels it changed. The person's view is put back after;
-	/// nothing they see changes. At most maxLayerPictures, each at most maxLayerPictureSide a side. Not built yet: it
-	/// draws none.
-	/// @param view The view whose layers are drawn.
-	/// @param scale Pixels per window unit, 1 to ScreenImages::maxScale.
-	/// @param pictures Receives the pictures, bottom first.
-	/// @return Why they can't be drawn (no window, too many layers, ...), or std::nullopt.
-	[[nodiscard]] std::optional<std::string> drawLayerPictures(const LayerView& view, int scale,
-	                                                           std::vector<LayerPicture>& pictures);
-	/// Listens to the layers changing (layers()): a commit landing, a proposal opening or closing.
-	/// @param listener Called after each change.
-	/// @return The connection.
-	Connection onLayersChanged(std::function<void()> listener);
-
 	/* Tiles: what a launcher shows of an open app */
 
 	/// The app's `tile` form: the node the document writes (`forms.tile.node`), else one derived from its shapes as
@@ -919,11 +905,11 @@ public:
 	/// @return The tile's root node.
 	[[nodiscard]] json tileForm(bool written = true) const;
 
-	/* Sculpt: the person changes the running app by hand (the Toolbox's Sculpt, Wire and Style), each gesture one
-	   revision */
+	/* Sculpt: the person changes the running app by hand (the Toolbox's Sculpt and Style), each gesture one revision */
 
 	/// Turns a person's gesture into one revision of the document by `user`, the person, with the message
-	/// "Sculpt: moved …", "tucked …", "untucked …" or "wired …" (a style: "Style: made … translucent", "raised …",
+	/// "Sculpt: moved …", "removed …", "placed …", "resized …", "tucked …" or "untucked …" (a style: "Style: made …
+	/// translucent", "raised …",
 	/// "gave … momentum"), written where each part is: compact operations on
 	/// a JSON document's nodes, or a program's definition text, re-built and checked to give the tree expected before
 	/// it lands. It lands as the person's other revisions do (an undo, a revert): not reviewed, as they review their
@@ -935,16 +921,23 @@ public:
 	/// @return It landed, with the revision's number (and the proposal's, if it waits); it was refused, with why; or
 	/// it is a request for the assistant, with a pick record of each part.
 	SculptResult sculpt(const Gesture& gesture);
-	/// What a wire a person drew from one panel to another names and can do (format::Runtime::wireAt()): where the
-	/// host's Wire tool asks what to offer, before sculpt() lands the one chosen.
-	/// @param from The panel it starts at, one of the screen's window.
-	/// @param to The panel it ends at.
-	/// @return Its ends and offers, or std::nullopt off the built nodes or if both ends are one part.
-	[[nodiscard]] std::optional<format::WireAt> wireAt(const Panel& from, const Panel& to) const;
-	/// The wires the screen shows now (format::Runtime::wireLinks()), for the Toolbox to draw while Sculpt or Wire is
-	/// on. Panels are the window's: valid until the next update.
-	/// @return Them, in document order of their lists.
-	[[nodiscard]] std::vector<format::WireLink> wireLinks() const;
+	/// Moves or removes the item a repeat's row shows, in the list it reads (format::Runtime::sculptRow()): a `set`
+	/// of a list of the state, or an `update` or a `delete` of stored records, through the app's rules as its own
+	/// steps; the document stays as written. Refused while a change is looked at, as sculpt() is. Only the host
+	/// calls it, from the person's own input.
+	/// @param row A part partOf() gave, built by a repeat.
+	/// @param before The row it goes before, or nullptr.
+	/// @param after The row it goes after, when @p before is nullptr.
+	/// @param remove Whether to take its item out instead.
+	/// @return std::nullopt when @p row isn't a repeat's row; else it landed (no revision: SculptResult::revision is
+	/// 0, and SculptResult::request says what it wrote), it was refused, with why, or it is a request for the
+	/// assistant.
+	std::optional<SculptResult> sculptRow(Panel& row, const Panel* before, const Panel* after, bool remove);
+	/// What Sculpt may do to a part beyond moving it, for the window's handles: resize it where the document writes
+	/// its size, place it anywhere where its parent places its children by their offsets.
+	/// @param address The part, "#id" or a JSON Pointer to a node as built.
+	/// @return Its reach; nothing for an address that names no node.
+	[[nodiscard]] SculptReach sculptReach(std::string_view address) const;
 
 	/* Peers: programs that read and change the screen over the live protocol (SCREEN_FORMAT.md, "Live screens").
 	   A peer's changes are authored by the name it was connected with, whatever name it gives itself. Every peer hears

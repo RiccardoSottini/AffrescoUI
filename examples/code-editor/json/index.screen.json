@@ -14,7 +14,13 @@
 		"focusRing": false
 	},
 
-	"include": ["parts/look.json", "../../shared/languages/languages.json", "../../shared/addons/assistant/assistant.json"],
+	"strings": { "default": "en", "locale": "{{settings.appearance.language}}" },
+
+	"settings": {
+		"appearance.language": { "type": "string", "default": "en", "enum": ["en", "es", "fr"], "title": "{{t('settings.language')}}", "description": "{{t('settings.language.about')}}" }
+	},
+
+	"include": ["locales/en.json", "locales/es.json", "locales/fr.json", "parts/look.json", "../../shared/languages/languages.json", "../../shared/addons/assistant/assistant.json"],
 
 	"theme": "{{computed.theme}}",
 
@@ -162,8 +168,8 @@
 		"path": "{{computed.file ? (computed.file.folder ? computed.file.folder + '  /  ' : '') + computed.file.name : ''}}",
 		"tree": "{{[{ id: 'd:root', label: state.project, children: concat([{ id: 'd:src', label: 'src', children: map(filter(range(length(state.files)), state.files[it].folder == 'src'), { id: 'f' + it, label: state.files[it].name }) }, { id: 'd:screens', label: 'screens', children: map(filter(range(length(state.files)), state.files[it].folder == 'screens'), { id: 'f' + it, label: state.files[it].name }) }], map(filter(range(length(state.files)), state.files[it].folder == ''), { id: 'f' + it, label: state.files[it].name })) }]}}",
 		"tabItems": "{{map(state.tabs, { id: text(it), label: state.files[it].name, marker: state.files[it].dirty })}}",
-		"errors": "{{length(filter(state.problems, it.cells[0] == 'Error'))}}",
-		"warnings": "{{length(filter(state.problems, it.cells[0] == 'Warning'))}}",
+		"errors": "{{length(filter(state.problems, it.cells[0] == t('problem.error')))}}",
+		"warnings": "{{length(filter(state.problems, it.cells[0] == t('problem.warning')))}}",
 		"picks": "{{map(filter(range(length(state.files)), !state.files[it].scratch), { title: state.files[it].name, detail: state.project + '/' + (state.files[it].folder ? state.files[it].folder + '/' : '') + state.files[it].name, file: it })}}",
 		"gotoMark": "{{min(concat([length(state.quickPick.query)], filter(map(['@', ':', '#'], indexOf(state.quickPick.query, it)), it >= 0)))}}",
 		"gotoKind": "{{slice(state.quickPick.query, computed.gotoMark, computed.gotoMark + 1)}}",
@@ -185,15 +191,15 @@
 		"palette": "{{map(filter(commands, it.enabled), { title: it.category + ': ' + it.title, detail: it.keyLabel || '', run: it.name })}}",
 		"findQuery": "{{state.findBar.open && !state.findBar.inFiles && !empty(state.findBar.text) ? {text: state.findBar.text, regex: state.findBar.regex, wholeWord: state.findBar.wholeWord, caseSensitive: state.findBar.caseSensitive, inSelection: state.findBar.inSelection, replace: state.findBar.replace, step: state.findBar.step, request: state.findBar.request} : state.active >= 0 && state.active == computed.resultsFile ? {text: state.results.query, caseSensitive: state.findBar.caseSensitive} : null}}",
 		"findMatches": "{{merge({matches: 0}, state.caret).matches}}",
-		"themes": "{{[{ title: 'Dark', detail: 'Charcoal and violet ink', theme: 'dark', pick: 'dark' }, { title: 'Light', detail: 'Paper and violet ink', theme: 'light', pick: 'light' }, { title: 'System', detail: 'Follows the system, now ' + window.colorScheme, theme: window.colorScheme, pick: 'system' }]}}",
+		"themes": "{{[{ title: t('ui.dark'), detail: t('ui.charcoalAndVioletInk'), theme: 'dark', pick: 'dark' }, { title: t('ui.light'), detail: t('ui.paperAndVioletInk'), theme: 'light', pick: 'light' }, { title: t('ui.system'), detail: t('theme.followsSystem', { scheme: window.colorScheme }), theme: window.colorScheme, pick: 'system' }]}}",
 		"theme": "{{state.themePick.open ? (computed.themes[state.themePick.index ?? 0] ?? computed.themes[0]).theme : state.theme == 'system' ? window.colorScheme : state.theme}}",
-		"syntaxes": "{{[{ title: 'Plain Text', language: '', grammar: 'plain.txt' }, { title: 'C++', language: 'C++', grammar: 'cpp' }, { title: 'CMake', language: 'CMake', grammar: 'CMakeLists.txt' }, { title: 'JavaScript', language: 'JavaScript', grammar: 'javascript' }, { title: 'JSON', language: 'JSON', grammar: 'json' }, { title: 'Markdown', language: 'Markdown', grammar: 'markdown' }, { title: 'Python', language: 'Python', grammar: 'python' }, { title: 'Shell', language: 'Shell', grammar: 'script.sh' }, { title: 'TypeScript', language: 'TypeScript', grammar: 'typescript' }]}}",
+		"syntaxes": "{{[{ title: t('ui.plainText'), language: '', grammar: 'plain.txt' }, { title: 'C++', language: 'C++', grammar: 'cpp' }, { title: 'CMake', language: 'CMake', grammar: 'CMakeLists.txt' }, { title: 'JavaScript', language: 'JavaScript', grammar: 'javascript' }, { title: 'JSON', language: 'JSON', grammar: 'json' }, { title: 'Markdown', language: 'Markdown', grammar: 'markdown' }, { title: 'Python', language: 'Python', grammar: 'python' }, { title: 'Shell', language: 'Shell', grammar: 'script.sh' }, { title: 'TypeScript', language: 'TypeScript', grammar: 'typescript' }]}}",
 		"settingsText": "{{'{\\n\\t// Quaderno settings: save this file (Cmd+S) to apply them.\\n\\t// theme: \"dark\", \"light\" or \"system\"\\n\\t\"theme\": ' + json(state.theme) + ',\\n\\t\"wordWrap\": ' + json(state.wrap) + ',\\n\\t\"ruler\": ' + json(state.ruler) + ',\\n\\t\"minimap\": ' + json(state.minimap) + ',\\n\\t\"sideBar\": ' + json(state.sidebarOpen) + '\\n}\\n'}}",
 		"keysText": "{{'// Quaderno key bindings: add yours to the list at the end, then save (Cmd+S) to apply them.\\n// \"keys\" as in the list below (mod is cmd on macOS, ctrl elsewhere; two presses for a chord, apart).\\n// \"command\" is a command’s name. The built-in bindings:\\n' + join(map(filter(commands, it.key), '//\\t{ \"keys\": ' + json(it.key) + ', \"command\": ' + json(it.name) + ' }'), '\\n') + '\\n[\\n' + join(map(state.userKeys, '\\t{ \"keys\": ' + json(it.keys) + ', \"command\": ' + json(it.command) + ' }'), ',\\n') + '\\n]\\n'}}",
-		"indentations": "{{map([2, 4, 8], { title: 'Spaces: ' + it, size: it, detail: it == (computed.file.tabSize ?? 4) ? 'Current' : '' })}}",
+		"indentations": "{{map([2, 4, 8], { title: t('bar.spaces', { n: it }), size: it, detail: it == (computed.file.tabSize ?? 4) ? t('ui.current') : '' })}}",
 		"snippetItems": "{{map(state.snippets[computed.file.language ?? ''] ?? [], { title: it.prefix, detail: split(it.text, '\\n')[0], text: it.text })}}",
-		"branches": "{{map(state.branches, { title: it, detail: it == state.branch ? 'Current' : '' })}}",
-		"findSummary": "{{empty(state.findBar.text) ? '' : computed.findMatches == 0 ? 'No results' : plural(computed.findMatches, 'match', 'matches')}}"
+		"branches": "{{map(state.branches, { title: it, detail: it == state.branch ? t('ui.current') : '' })}}",
+		"findSummary": "{{empty(state.findBar.text) ? '' : computed.findMatches == 0 ? t('ui.noResults') : t('ui.matches', { n: computed.findMatches })}}"
 	},
 
 	"styles": {
@@ -366,7 +372,7 @@
 					{ "set": "state.scan", "to": "{{split(state.files[f].saved ?? state.files[f].text, '\\n')}}" },
 					{
 						"set": "state.problems",
-						"to": "{{concat(state.problems, map(filter(range(length(state.scan)), contains(state.scan[it], 'TODO') || contains(state.scan[it], 'FIXME')), { id: f + ':' + (it + 1), cells: [contains(state.scan[it], 'FIXME') ? 'Error' : 'Warning', state.files[f].name, it + 1, slice(state.scan[it], indexOf(state.scan[it], contains(state.scan[it], 'FIXME') ? 'FIXME' : 'TODO'))] }))}}"
+						"to": "{{concat(state.problems, map(filter(range(length(state.scan)), contains(state.scan[it], 'TODO') || contains(state.scan[it], 'FIXME')), { id: f + ':' + (it + 1), cells: [contains(state.scan[it], 'FIXME') ? t('problem.error') : t('problem.warning'), state.files[f].name, it + 1, slice(state.scan[it], indexOf(state.scan[it], contains(state.scan[it], 'FIXME') ? 'FIXME' : 'TODO'))] }))}}"
 					}
 				]
 			},
@@ -450,146 +456,146 @@
 			{ "set": "state.command", "to": "{{name}}" },
 			{ "run": "runCommand" }
 		],
-		"newFile": { "title": "New File", "category": "File", "icon": "file-plus",
+		"newFile": { "title": "{{t('command.newFile')}}", "category": "{{t('bar.file')}}", "icon": "file-plus",
 			"do": [
 				{ "push": "state.files", "value": { "name": "Untitled-{{length(state.files) - 6}}.md", "folder": "", "language": "Markdown", "dirty": true, "text": "", "saved": "" } },
 				{ "run": "open", "with": { "file": "{{length(state.files) - 1}}" } }
 			] },
-		"quickOpen": { "title": "Quick Switcher…", "category": "Go", "icon": "search",
+		"quickOpen": { "title": "{{t('command.quickOpen')}}", "category": "{{t('bar.go')}}", "icon": "search",
 			"do": [{ "if": "{{state.active >= 0}}", "then": [{ "run": "indexFile", "with": { "file": "{{state.active}}" } }] }, { "set": "state.quickPick.query", "to": "" }, { "set": "state.quickPick.open", "to": true }] },
-		"commandPalette": { "title": "All Commands…", "category": "View", "icon": "command",
+		"commandPalette": { "title": "{{t('command.commandPalette')}}", "category": "{{t('bar.view')}}", "icon": "command",
 			"do": [{ "set": "state.palette.query", "to": "" }, { "set": "state.palette.open", "to": true }] },
-		"openFind": { "title": "Find…", "category": "Find", "icon": "search", "enablement": "{{state.active >= 0}}",
+		"openFind": { "title": "{{t('command.openFind')}}", "category": "{{t('bar.find')}}", "icon": "search", "enablement": "{{state.active >= 0}}",
 			"do": [{ "set": "state.findBar.open", "to": true }, { "set": "state.findBar.replacing", "to": false }, { "set": "state.findBar.inFiles", "to": false }, { "focus": "#findText" }] },
-		"openReplace": { "title": "Replace…", "category": "Find", "icon": "replace", "enablement": "{{state.active >= 0}}",
+		"openReplace": { "title": "{{t('command.openReplace')}}", "category": "{{t('bar.find')}}", "icon": "replace", "enablement": "{{state.active >= 0}}",
 			"do": [{ "set": "state.findBar.open", "to": true }, { "set": "state.findBar.replacing", "to": true }, { "focus": "#findText" }] },
-		"closeFind": { "title": "Hide Find Panel", "category": "Find", "enablement": "{{state.findBar.open}}",
+		"closeFind": { "title": "{{t('command.closeFind')}}", "category": "{{t('bar.find')}}", "enablement": "{{state.findBar.open}}",
 			"do": [{ "set": "state.findBar.open", "to": false }, { "set": "state.findBar.inSelection", "to": false }, { "focus": "#editor" }] },
 		"findStep": [{ "set": "state.findBar.step", "to": "{{step}}" }, { "increment": "state.findBar.request", "by": 1 }],
-		"findNext": { "title": "Find Next", "category": "Find", "enablement": "{{state.findBar.open}}",
+		"findNext": { "title": "{{t('command.findNext')}}", "category": "{{t('bar.find')}}", "enablement": "{{state.findBar.open}}",
 			"do": [{ "run": "findStep", "with": { "step": "next" } }] },
-		"findPrevious": { "title": "Find Previous", "category": "Find", "enablement": "{{state.findBar.open}}",
+		"findPrevious": { "title": "{{t('command.findPrevious')}}", "category": "{{t('bar.find')}}", "enablement": "{{state.findBar.open}}",
 			"do": [{ "run": "findStep", "with": { "step": "previous" } }] },
-		"replaceOne": { "title": "Replace Next", "category": "Find", "enablement": "{{state.findBar.open}}",
+		"replaceOne": { "title": "{{t('command.replaceOne')}}", "category": "{{t('bar.find')}}", "enablement": "{{state.findBar.open}}",
 			"do": [{ "run": "findStep", "with": { "step": "replace" } }] },
-		"replaceAllInFile": { "title": "Replace All", "category": "Find", "enablement": "{{state.findBar.open}}",
+		"replaceAllInFile": { "title": "{{t('command.replaceAllInFile')}}", "category": "{{t('bar.find')}}", "enablement": "{{state.findBar.open}}",
 			"do": [{ "run": "findStep", "with": { "step": "replaceAll" } }] },
-		"toggleFindRegex": { "title": "Toggle Regular Expression", "category": "Find",
+		"toggleFindRegex": { "title": "{{t('command.toggleFindRegex')}}", "category": "{{t('bar.find')}}",
 			"do": [{ "set": "state.findBar.regex", "to": "{{!state.findBar.regex}}" }, { "run": "findStep", "with": { "step": "first" } }] },
-		"toggleFindCase": { "title": "Toggle Case Sensitive", "category": "Find",
+		"toggleFindCase": { "title": "{{t('command.toggleFindCase')}}", "category": "{{t('bar.find')}}",
 			"do": [{ "set": "state.findBar.caseSensitive", "to": "{{!state.findBar.caseSensitive}}" }, { "run": "findStep", "with": { "step": "first" } }] },
-		"toggleFindWord": { "title": "Toggle Whole Word", "category": "Find",
+		"toggleFindWord": { "title": "{{t('command.toggleFindWord')}}", "category": "{{t('bar.find')}}",
 			"do": [{ "set": "state.findBar.wholeWord", "to": "{{!state.findBar.wholeWord}}" }, { "run": "findStep", "with": { "step": "first" } }] },
-		"toggleFindInSelection": { "title": "Toggle In Selection", "category": "Find",
+		"toggleFindInSelection": { "title": "{{t('command.toggleFindInSelection')}}", "category": "{{t('bar.find')}}",
 			"do": [{ "set": "state.findBar.inSelection", "to": "{{!state.findBar.inSelection}}" }, { "run": "findStep", "with": { "step": "first" } }] },
-		"toggleWordWrap": { "title": "Toggle Word Wrap", "category": "View", "icon": "wrap",
+		"toggleWordWrap": { "title": "{{t('command.toggleWordWrap')}}", "category": "{{t('bar.view')}}", "icon": "wrap",
 			"do": [{ "set": "state.wrap", "to": "{{!state.wrap}}" }] },
-		"toggleRuler": { "title": "Toggle Ruler", "category": "View", "icon": "ruler",
+		"toggleRuler": { "title": "{{t('command.toggleRuler')}}", "category": "{{t('bar.view')}}", "icon": "ruler",
 			"do": [{ "set": "state.ruler", "to": "{{!state.ruler}}" }] },
-		"save": { "title": "Save", "category": "File", "icon": "save", "enablement": "{{state.active >= 0}}",
+		"save": { "title": "{{t('command.save')}}", "category": "{{t('bar.file')}}", "icon": "save", "enablement": "{{state.active >= 0}}",
 			"do": [{ "run": "saveFile", "with": { "file": "{{state.active}}" } }, { "run": "findProblems" }] },
-		"saveAll": { "title": "Save All", "category": "File", "icon": "save",
+		"saveAll": { "title": "{{t('command.saveAll')}}", "category": "{{t('bar.file')}}", "icon": "save",
 			"do": [
 				{ "forEach": "{{range(length(state.files))}}", "as": "f", "do": [{ "run": "saveFile", "with": { "file": "{{f}}" } }] },
 				{ "run": "findProblems" }
 			] },
-		"closeTab": { "title": "Close File", "category": "File", "icon": "x", "enablement": "{{state.active >= 0}}",
+		"closeTab": { "title": "{{t('command.closeTab')}}", "category": "{{t('bar.file')}}", "icon": "x", "enablement": "{{state.active >= 0}}",
 			"do": [{ "run": "close", "with": { "file": "{{state.active}}" } }] },
-		"closeAll": { "title": "Close All Files", "category": "File", "enablement": "{{length(state.tabs) > 0}}",
+		"closeAll": { "title": "{{t('command.closeAll')}}", "category": "{{t('bar.file')}}", "enablement": "{{length(state.tabs) > 0}}",
 			"do": [
 				{ "forEach": "{{filter(state.tabs, !state.files[it].dirty)}}", "as": "f", "do": [{ "run": "closeNow", "with": { "file": "{{f}}" } }] },
 				{ "if": "{{length(state.tabs) > 0}}", "then": [{ "run": "close", "with": { "file": "{{state.tabs[0]}}" } }] }
 			] },
-		"reopenClosed": { "title": "Reopen Closed File", "category": "File", "enablement": "{{length(state.closed) > 0}}",
+		"reopenClosed": { "title": "{{t('command.reopenClosed')}}", "category": "{{t('bar.file')}}", "enablement": "{{length(state.closed) > 0}}",
 			"do": [
 				{ "run": "open", "with": { "file": "{{reverse(state.closed)[0]}}" } },
 				{ "remove": "state.closed", "at": "{{length(state.closed) - 1}}" }
 			] },
-		"revertFile": { "title": "Revert File", "category": "File", "enablement": "{{state.active >= 0 && state.files[state.active].dirty}}",
+		"revertFile": { "title": "{{t('command.revertFile')}}", "category": "{{t('bar.file')}}", "enablement": "{{state.active >= 0 && state.files[state.active].dirty}}",
 			"do": [{ "set": "state.files[state.active].text", "to": "{{state.files[state.active].saved}}" }, { "set": "state.files[state.active].dirty", "to": false }] },
-		"refreshFolders": { "title": "Refresh Folders", "category": "Project",
+		"refreshFolders": { "title": "{{t('command.refreshFolders')}}", "category": "{{t('bar.project')}}",
 			"do": [{ "forEach": "{{range(length(state.files))}}", "as": "f", "do": [{ "run": "indexFile", "with": { "file": "{{f}}" } }] }, { "run": "findProblems" }] },
-		"nextTab": { "title": "Next File", "category": "Go", "icon": "chevron-right", "enablement": "{{length(state.tabs) > 1}}",
+		"nextTab": { "title": "{{t('command.nextTab')}}", "category": "{{t('bar.go')}}", "icon": "chevron-right", "enablement": "{{length(state.tabs) > 1}}",
 			"do": [{ "set": "state.active", "to": "{{state.tabs[(indexOf(state.tabs, state.active) + 1) % length(state.tabs)]}}" }] },
-		"previousTab": { "title": "Previous File", "category": "Go", "icon": "chevron-left", "enablement": "{{length(state.tabs) > 1}}",
+		"previousTab": { "title": "{{t('command.previousTab')}}", "category": "{{t('bar.go')}}", "icon": "chevron-left", "enablement": "{{length(state.tabs) > 1}}",
 			"do": [{ "set": "state.active", "to": "{{state.tabs[(indexOf(state.tabs, state.active) + length(state.tabs) - 1) % length(state.tabs)]}}" }] },
-		"toggleSidebar": { "title": "Toggle Side Bar", "category": "View", "icon": "panel-left",
+		"toggleSidebar": { "title": "{{t('command.toggleSidebar')}}", "category": "{{t('bar.view')}}", "icon": "panel-left",
 			"do": [{ "toggle": "state.sidebarOpen" }] },
-		"togglePanel": { "title": "Toggle Panel", "category": "View", "icon": "square-terminal",
+		"togglePanel": { "title": "{{t('command.togglePanel')}}", "category": "{{t('bar.view')}}", "icon": "square-terminal",
 			"do": [{ "toggle": "state.panelOpen" }] },
-		"showProblems": { "title": "Show Problems", "category": "View", "icon": "alert-triangle",
+		"showProblems": { "title": "{{t('command.showProblems')}}", "category": "{{t('bar.view')}}", "icon": "alert-triangle",
 			"do": [{ "set": "state.panelOpen", "to": true }, { "set": "state.panelTab", "to": "problems" }] },
-		"showTerminal": { "title": "Show Console", "category": "View", "icon": "square-terminal",
+		"showTerminal": { "title": "{{t('command.showTerminal')}}", "category": "{{t('bar.view')}}", "icon": "square-terminal",
 			"do": [{ "set": "state.panelOpen", "to": true }, { "set": "state.panelTab", "to": "terminal" }, { "focus": "#command" }] },
-		"build": { "title": "Build", "category": "Tools", "icon": "hammer",
+		"build": { "title": "{{t('command.build')}}", "category": "{{t('bar.tools')}}", "icon": "hammer",
 			"do": [{ "run": "typeCommand", "with": { "name": "build" } }] },
-		"runApp": { "title": "Run", "category": "Tools", "icon": "play",
+		"runApp": { "title": "{{t('command.runApp')}}", "category": "{{t('bar.tools')}}", "icon": "play",
 			"do": [{ "run": "typeCommand", "with": { "name": "run" } }] },
-		"clearConsole": { "title": "Clear Console", "category": "Tools", "icon": "eraser",
+		"clearConsole": { "title": "{{t('command.clearConsole')}}", "category": "{{t('bar.tools')}}", "icon": "eraser",
 			"do": [{ "set": "state.terminal", "to": [] }] },
-		"undo": { "title": "Undo", "category": "Edit", "icon": "undo-2", "enablement": "{{state.active >= 0}}",
+		"undo": { "title": "{{t('command.undo')}}", "category": "{{t('bar.edit')}}", "icon": "undo-2", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "undo", "in": "#editor" }] },
-		"redo": { "title": "Redo", "category": "Edit", "icon": "redo-2", "enablement": "{{state.active >= 0}}",
+		"redo": { "title": "{{t('command.redo')}}", "category": "{{t('bar.edit')}}", "icon": "redo-2", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "redo", "in": "#editor" }] },
-		"cut": { "title": "Cut", "category": "Edit", "icon": "scissors", "enablement": "{{state.active >= 0}}",
+		"cut": { "title": "{{t('command.cut')}}", "category": "{{t('bar.edit')}}", "icon": "scissors", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "cut", "in": "#editor" }] },
-		"copy": { "title": "Copy", "category": "Edit", "icon": "copy", "enablement": "{{state.active >= 0}}",
+		"copy": { "title": "{{t('command.copy')}}", "category": "{{t('bar.edit')}}", "icon": "copy", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "copy", "in": "#editor" }] },
-		"paste": { "title": "Paste", "category": "Edit", "icon": "clipboard-paste", "enablement": "{{state.active >= 0}}",
+		"paste": { "title": "{{t('command.paste')}}", "category": "{{t('bar.edit')}}", "icon": "clipboard-paste", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "paste", "in": "#editor" }] },
-		"selectAll": { "title": "Select All", "category": "Selection", "icon": "text-select", "enablement": "{{state.active >= 0}}",
+		"selectAll": { "title": "{{t('command.selectAll')}}", "category": "{{t('bar.selection')}}", "icon": "text-select", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "selectAll", "in": "#editor" }] },
-		"indentLines": { "title": "Indent", "category": "Edit", "icon": "indent", "enablement": "{{state.active >= 0}}",
+		"indentLines": { "title": "{{t('command.indentLines')}}", "category": "{{t('bar.edit')}}", "icon": "indent", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "indentLines", "in": "#editor" }] },
-		"outdentLines": { "title": "Outdent", "category": "Edit", "icon": "outdent", "enablement": "{{state.active >= 0}}",
+		"outdentLines": { "title": "{{t('command.outdentLines')}}", "category": "{{t('bar.edit')}}", "icon": "outdent", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "outdentLines", "in": "#editor" }] },
-		"unfoldAll": { "title": "Unfold All", "category": "View", "icon": "unfold-vertical", "enablement": "{{state.active >= 0}}",
+		"unfoldAll": { "title": "{{t('command.unfoldAll')}}", "category": "{{t('bar.view')}}", "icon": "unfold-vertical", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "unfoldAll", "in": "#editor" }] },
-		"duplicateLines": { "title": "Duplicate Line", "category": "Edit", "icon": "copy-plus", "enablement": "{{state.active >= 0}}",
+		"duplicateLines": { "title": "{{t('command.duplicateLines')}}", "category": "{{t('bar.edit')}}", "icon": "copy-plus", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "duplicateLines", "in": "#editor" }] },
-		"deleteLines": { "title": "Delete Line", "category": "Edit", "icon": "trash-2", "enablement": "{{state.active >= 0}}",
+		"deleteLines": { "title": "{{t('command.deleteLines')}}", "category": "{{t('bar.edit')}}", "icon": "trash-2", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "deleteLines", "in": "#editor" }] },
-		"moveLinesUp": { "title": "Move Line Up", "category": "Edit", "icon": "arrow-up", "enablement": "{{state.active >= 0}}",
+		"moveLinesUp": { "title": "{{t('command.moveLinesUp')}}", "category": "{{t('bar.edit')}}", "icon": "arrow-up", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "moveLinesUp", "in": "#editor" }] },
-		"moveLinesDown": { "title": "Move Line Down", "category": "Edit", "icon": "arrow-down", "enablement": "{{state.active >= 0}}",
+		"moveLinesDown": { "title": "{{t('command.moveLinesDown')}}", "category": "{{t('bar.edit')}}", "icon": "arrow-down", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "moveLinesDown", "in": "#editor" }] },
-		"joinLines": { "title": "Join Lines", "category": "Edit", "icon": "merge", "enablement": "{{state.active >= 0}}",
+		"joinLines": { "title": "{{t('command.joinLines')}}", "category": "{{t('bar.edit')}}", "icon": "merge", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "joinLines", "in": "#editor" }] },
-		"insertLineAfter": { "title": "Insert Line After", "category": "Edit", "icon": "corner-down-left", "enablement": "{{state.active >= 0}}",
+		"insertLineAfter": { "title": "{{t('command.insertLineAfter')}}", "category": "{{t('bar.edit')}}", "icon": "corner-down-left", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "insertLineAfter", "in": "#editor" }] },
-		"insertLineBefore": { "title": "Insert Line Before", "category": "Edit", "icon": "corner-up-left", "enablement": "{{state.active >= 0}}",
+		"insertLineBefore": { "title": "{{t('command.insertLineBefore')}}", "category": "{{t('bar.edit')}}", "icon": "corner-up-left", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "insertLineBefore", "in": "#editor" }] },
-		"transpose": { "title": "Transpose", "category": "Edit", "icon": "repeat", "enablement": "{{state.active >= 0}}",
+		"transpose": { "title": "{{t('command.transpose')}}", "category": "{{t('bar.edit')}}", "icon": "repeat", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "transpose", "in": "#editor" }] },
-		"sortLines": { "title": "Sort Lines", "category": "Edit", "icon": "arrow-down-a-z", "enablement": "{{state.active >= 0}}",
+		"sortLines": { "title": "{{t('command.sortLines')}}", "category": "{{t('bar.edit')}}", "icon": "arrow-down-a-z", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "sortLines", "in": "#editor" }] },
-		"reverseLines": { "title": "Reverse Lines", "category": "Edit", "icon": "arrow-up-down", "enablement": "{{state.active >= 0}}",
+		"reverseLines": { "title": "{{t('command.reverseLines')}}", "category": "{{t('bar.edit')}}", "icon": "arrow-up-down", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "reverseLines", "in": "#editor" }] },
-		"uniqueLines": { "title": "Unique Lines", "category": "Edit", "icon": "list-filter", "enablement": "{{state.active >= 0}}",
+		"uniqueLines": { "title": "{{t('command.uniqueLines')}}", "category": "{{t('bar.edit')}}", "icon": "list-filter", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "uniqueLines", "in": "#editor" }] },
-		"upperCase": { "title": "Upper Case", "category": "Convert Case", "icon": "case-upper", "enablement": "{{state.active >= 0}}",
+		"upperCase": { "title": "{{t('command.upperCase')}}", "category": "{{t('category.convertcase')}}", "icon": "case-upper", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "upperCase", "in": "#editor" }] },
-		"lowerCase": { "title": "Lower Case", "category": "Convert Case", "icon": "case-lower", "enablement": "{{state.active >= 0}}",
+		"lowerCase": { "title": "{{t('command.lowerCase')}}", "category": "{{t('category.convertcase')}}", "icon": "case-lower", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "lowerCase", "in": "#editor" }] },
-		"titleCase": { "title": "Title Case", "category": "Convert Case", "icon": "case-sensitive", "enablement": "{{state.active >= 0}}",
+		"titleCase": { "title": "{{t('command.titleCase')}}", "category": "{{t('category.convertcase')}}", "icon": "case-sensitive", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "titleCase", "in": "#editor" }] },
-		"swapCase": { "title": "Swap Case", "category": "Convert Case", "icon": "case-sensitive", "enablement": "{{state.active >= 0}}",
+		"swapCase": { "title": "{{t('command.swapCase')}}", "category": "{{t('category.convertcase')}}", "icon": "case-sensitive", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "swapCase", "in": "#editor" }] },
-		"expandToLine": { "title": "Expand Selection to Line", "category": "Selection", "icon": "text-select", "enablement": "{{state.active >= 0}}",
+		"expandToLine": { "title": "{{t('command.expandToLine')}}", "category": "{{t('bar.selection')}}", "icon": "text-select", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "expandToLine", "in": "#editor" }] },
-		"expandToWord": { "title": "Expand Selection to Word", "category": "Selection", "icon": "text-select", "enablement": "{{state.active >= 0}}",
+		"expandToWord": { "title": "{{t('command.expandToWord')}}", "category": "{{t('bar.selection')}}", "icon": "text-select", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "expandToWord", "in": "#editor" }] },
-		"splitIntoLines": { "title": "Split into Lines", "category": "Selection", "icon": "text-cursor", "enablement": "{{state.active >= 0}}",
+		"splitIntoLines": { "title": "{{t('command.splitIntoLines')}}", "category": "{{t('bar.selection')}}", "icon": "text-cursor", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "splitIntoLines", "in": "#editor" }] },
-		"selectAllOccurrences": { "title": "Select All Occurrences", "category": "Selection", "icon": "text-cursor", "enablement": "{{state.active >= 0}}",
+		"selectAllOccurrences": { "title": "{{t('command.selectAllOccurrences')}}", "category": "{{t('bar.selection')}}", "icon": "text-cursor", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "selectAllOccurrences", "in": "#editor" }] },
-		"toggleComment": { "title": "Toggle Comment", "category": "Edit", "icon": "message-square", "enablement": "{{state.active >= 0}}",
+		"toggleComment": { "title": "{{t('command.toggleComment')}}", "category": "{{t('bar.edit')}}", "icon": "message-square", "enablement": "{{state.active >= 0}}",
 			"do": [{ "edit": "toggleComment", "in": "#editor", "prefix": "{{computed.commentMark}}" }] },
-		"goToSymbol": { "title": "Find Symbol…", "category": "Go", "icon": "at-sign", "enablement": "{{state.active >= 0}}",
+		"goToSymbol": { "title": "{{t('command.goToSymbol')}}", "category": "{{t('bar.go')}}", "icon": "at-sign", "enablement": "{{state.active >= 0}}",
 			"do": [{ "run": "indexFile", "with": { "file": "{{state.active}}" } }, { "set": "state.quickPick.query", "to": "@" }, { "set": "state.quickPick.open", "to": true }] },
-		"goToLine": { "title": "Go to Line…", "category": "Go", "icon": "hash", "enablement": "{{state.active >= 0}}",
+		"goToLine": { "title": "{{t('command.goToLine')}}", "category": "{{t('bar.go')}}", "icon": "hash", "enablement": "{{state.active >= 0}}",
 			"do": [{ "set": "state.quickPick.query", "to": ":" }, { "set": "state.quickPick.open", "to": true }] },
-		"findInFile": { "title": "Search in File…", "category": "Go", "icon": "search", "enablement": "{{state.active >= 0}}",
+		"findInFile": { "title": "{{t('command.findInFile')}}", "category": "{{t('bar.go')}}", "icon": "search", "enablement": "{{state.active >= 0}}",
 			"do": [{ "set": "state.quickPick.query", "to": "#" }, { "set": "state.quickPick.open", "to": true }] },
 		"goToPlace": [
 			{ "note": "with: item, a row with a file (opened) and a line (and a column and a length: selects them)" },
@@ -598,11 +604,11 @@
 			{ "focus": "#editor" },
 			{ "edit": "select", "in": "#editor", "line": "{{item.line}}", "column": "{{item.column ?? 1}}", "toLine": "{{item.line}}", "toColumn": "{{(item.column ?? 1) + (item.length ?? 0)}}" }
 		],
-		"goToSymbolInProject": { "title": "Find Symbol in Project…", "category": "Go", "icon": "at-sign",
+		"goToSymbolInProject": { "title": "{{t('command.goToSymbolInProject')}}", "category": "{{t('bar.go')}}", "icon": "at-sign",
 			"do": [{ "run": "indexFile", "with": { "file": "{{state.active}}" } }, { "set": "state.symbolPick.query", "to": "" }, { "set": "state.symbolPick.open", "to": true }] },
-		"showAssistant": { "title": "Assistant…", "category": "Tools", "icon": "message-circle",
+		"showAssistant": { "title": "{{t('command.showAssistant')}}", "category": "{{t('bar.tools')}}", "icon": "message-circle",
 			"do": [{ "set": "state.assistant.show", "to": true }, { "run": "assistant.open" }] },
-		"findInFiles": { "title": "Find in Files…", "category": "Find", "icon": "folder-search",
+		"findInFiles": { "title": "{{t('command.findInFiles')}}", "category": "{{t('bar.find')}}", "icon": "folder-search",
 			"do": [{ "set": "state.findBar.open", "to": true }, { "set": "state.findBar.inFiles", "to": true }, { "set": "state.findBar.replacing", "to": true },
 				{ "set": "state.findBar.where", "to": "{{state.findBar.where || '<open folders>'}}" }, { "focus": "#findText" }] },
 		"searchFiles": [
@@ -622,7 +628,7 @@
 						] }
 					] }
 			] },
-			{ "set": "state.results.text", "to": "{{'Searching ' + plural(state.results.searched, 'file') + ' for \"' + state.results.query + '\"\\n\\n' + state.results.text + plural(state.results.matches, 'match', 'matches') + ' across ' + plural(state.results.files, 'file') + '\\n'}}" },
+			{ "set": "state.results.text", "to": "{{t('search.header', { searched: state.results.searched, query: state.results.query }) + state.results.text + t('search.footer', { matches: state.results.matches, files: state.results.files })}}" },
 			{ "if": "{{computed.resultsFile < 0}}",
 				"then": [{ "push": "state.files", "value": { "name": "Search Results", "folder": null, "language": "Search Results", "scratch": true, "dirty": false, "text": "{{state.results.text}}" } }],
 				"else": [{ "set": "state.files[computed.resultsFile].text", "to": "{{state.results.text}}" }] },
@@ -636,7 +642,7 @@
 					"then": [{ "push": "state.findBar.scope", "value": "{{f}}" }] }
 			] }
 		],
-		"replaceInFiles": { "title": "Replace in Files", "category": "Find", "enablement": "{{state.findBar.inFiles && !empty(state.findBar.text)}}",
+		"replaceInFiles": { "title": "{{t('command.replaceInFiles')}}", "category": "{{t('bar.find')}}", "enablement": "{{state.findBar.inFiles && !empty(state.findBar.text)}}",
 			"do": [
 				{ "note": "Lists the matches in Search Results, then replaces them (plain text, case sensitive) in the files 'Where' names" },
 				{ "run": "searchFiles" },
@@ -661,20 +667,20 @@
 				] }
 			] }
 		],
-		"nextResult": { "title": "Next Result", "category": "Find", "enablement": "{{length(computed.resultLines) > 0}}",
+		"nextResult": { "title": "{{t('command.nextResult')}}", "category": "{{t('bar.find')}}", "enablement": "{{length(computed.resultLines) > 0}}",
 			"do": [{ "run": "openResult", "with": { "line": "{{find(computed.resultLines, it > state.results.at) ?? computed.resultLines[0]}}" } }] },
-		"previousResult": { "title": "Previous Result", "category": "Find", "enablement": "{{length(computed.resultLines) > 0}}",
+		"previousResult": { "title": "{{t('command.previousResult')}}", "category": "{{t('bar.find')}}", "enablement": "{{length(computed.resultLines) > 0}}",
 			"do": [{ "run": "openResult", "with": { "line": "{{find(reverse(computed.resultLines), it < state.results.at) ?? slice(computed.resultLines, -1)[0]}}" } }] },
-		"toggleMinimap": { "title": "Toggle Minimap", "category": "View", "icon": "map",
+		"toggleMinimap": { "title": "{{t('command.toggleMinimap')}}", "category": "{{t('bar.view')}}", "icon": "map",
 			"do": [{ "toggle": "state.minimap" }] },
-		"toggleZen": { "title": "Toggle Distraction Free", "category": "View", "icon": "maximize",
+		"toggleZen": { "title": "{{t('command.toggleZen')}}", "category": "{{t('bar.view')}}", "icon": "maximize",
 			"do": [{ "toggle": "state.zen" }, { "focus": "#editor" }] },
-		"selectTheme": { "title": "Select Theme…", "category": "Preferences", "icon": "palette",
+		"selectTheme": { "title": "{{t('command.selectTheme')}}", "category": "{{t('category.preferences')}}", "icon": "palette",
 			"do": [{ "set": "state.themePick", "to": { "open": true, "query": "", "index": "{{indexOf(map(computed.themes, it.pick), state.theme)}}" } }] },
 		"setTheme": [{ "note": "with: item, a row of computed.themes" }, { "set": "state.theme", "to": "{{item.pick}}" }],
-		"toggleTheme": { "title": "Toggle Light and Dark", "category": "Preferences", "icon": "sun-moon",
+		"toggleTheme": { "title": "{{t('command.toggleTheme')}}", "category": "{{t('category.preferences')}}", "icon": "sun-moon",
 			"do": [{ "set": "state.theme", "to": "{{computed.theme == 'dark' ? 'light' : 'dark'}}" }] },
-		"selectSyntax": { "title": "Syntax…", "category": "View", "icon": "code", "enablement": "{{state.active >= 0}}",
+		"selectSyntax": { "title": "{{t('command.selectSyntax')}}", "category": "{{t('bar.view')}}", "icon": "code", "enablement": "{{state.active >= 0}}",
 			"do": [{ "set": "state.syntaxPick", "to": { "open": true, "query": "" } }] },
 		"setSyntax": [
 			{ "note": "with: item, a row of computed.syntaxes: the language (commands, comments) and the grammar (colours) of the open file" },
@@ -687,9 +693,9 @@
 				"then": [{ "push": "state.files", "value": { "name": "{{name}}", "folder": null, "language": "JSON", "dirty": false, "text": "{{text}}", "saved": "{{text}}", "settings": "{{kind}}" } }] },
 			{ "run": "open", "with": { "file": "{{find(range(length(state.files)), state.files[it].name == name && state.files[it].folder == null)}}" } }
 		],
-		"openSettings": { "title": "Settings", "category": "Preferences", "icon": "settings",
+		"openSettings": { "title": "{{t('command.openSettings')}}", "category": "{{t('category.preferences')}}", "icon": "settings",
 			"do": [{ "run": "openVirtual", "with": { "name": "Settings.json", "text": "{{computed.settingsText}}", "kind": "settings" } }] },
-		"openKeyBindings": { "title": "Key Bindings", "category": "Preferences", "icon": "keyboard",
+		"openKeyBindings": { "title": "{{t('command.openKeyBindings')}}", "category": "{{t('category.preferences')}}", "icon": "keyboard",
 			"do": [{ "run": "openVirtual", "with": { "name": "Key Bindings.json", "text": "{{computed.keysText}}", "kind": "keys" } }] },
 		"applySettings": [
 			{ "note": "with: file, the Settings file; a valid file is saved and its values applied, a broken one stays unsaved with an error in the console" },
@@ -717,7 +723,7 @@
 				{ "set": "state.files[file].dirty", "to": false }
 			] }
 		],
-		"closeOthers": { "title": "Close Other Files", "category": "File", "enablement": "{{length(state.tabs) > 1}}",
+		"closeOthers": { "title": "{{t('command.closeOthers')}}", "category": "{{t('bar.file')}}", "enablement": "{{length(state.tabs) > 1}}",
 			"do": [{ "forEach": "{{filter(state.tabs, it != state.active)}}", "as": "f", "do": [{ "if": "{{!state.files[f].dirty}}", "then": [{ "run": "closeNow", "with": { "file": "{{f}}" } }] }] }] },
 		"closeOthersOf": [
 			{ "note": "with: file; shows that tab and closes the other saved ones" },
@@ -728,26 +734,26 @@
 			{ "note": "with: file; closes the saved tabs after it" },
 			{ "forEach": "{{slice(state.tabs, indexOf(state.tabs, file) + 1)}}", "as": "f", "do": [{ "if": "{{!state.files[f].dirty}}", "then": [{ "run": "closeNow", "with": { "file": "{{f}}" } }] }] }
 		],
-		"about": { "title": "About Quaderno", "category": "Help", "icon": "info",
+		"about": { "title": "{{t('command.about')}}", "category": "{{t('bar.help')}}", "icon": "info",
 			"do": [{ "set": "state.aboutOpen", "to": true }] },
-		"splitEditor": { "title": "Split Editor", "category": "View", "icon": "columns-2", "enablement": "{{computed.file != null || state.split >= 0}}",
-			"description": "Shows the file in a second editor group too; again, closes it.",
+		"splitEditor": { "title": "{{t('command.splitEditor')}}", "category": "{{t('bar.view')}}", "icon": "columns-2", "enablement": "{{computed.file != null || state.split >= 0}}",
+			"description": "{{t('command.splitEditor.about')}}",
 			"do": [{ "set": "state.split", "to": "{{state.split >= 0 ? -1 : state.active}}" }] },
-		"closeSplit": { "title": "Close Second Group", "category": "View", "icon": "x", "enablement": "{{state.split >= 0}}",
-			"description": "Closes the second editor group; its file stays open.",
+		"closeSplit": { "title": "{{t('command.closeSplit')}}", "category": "{{t('bar.view')}}", "icon": "x", "enablement": "{{state.split >= 0}}",
+			"description": "{{t('command.closeSplit.about')}}",
 			"do": [{ "set": "state.split", "to": -1 }] },
-		"toggleLayout": { "title": "Toggle Layout: Columns or Rows", "category": "View", "icon": "rows-2",
-			"description": "Puts the two editor groups side by side, or one under the other.",
+		"toggleLayout": { "title": "{{t('command.toggleLayout')}}", "category": "{{t('bar.view')}}", "icon": "rows-2",
+			"description": "{{t('command.toggleLayout.about')}}",
 			"do": [
 				{ "set": "state.splitSizes", "to": [] },
 				{ "set": "state.layout", "to": "{{state.layout == 'row' ? 'column' : 'row'}}" },
 				{ "if": "{{state.split < 0}}", "then": [{ "set": "state.split", "to": "{{state.active}}" }] }
 			] },
 		"openToTheSide": [{ "note": "with: file; shows it in the second editor group" }, { "set": "state.split", "to": "{{file}}" }],
-		"selectIndentation": { "title": "Indentation", "category": "View", "icon": "indent", "enablement": "{{state.active >= 0}}",
-			"description": "Picks how many spaces an indentation level is, for the file shown.",
+		"selectIndentation": { "title": "{{t('command.selectIndentation')}}", "category": "{{t('bar.view')}}", "icon": "indent", "enablement": "{{state.active >= 0}}",
+			"description": "{{t('command.selectIndentation.about')}}",
 			"do": [{ "set": "state.indentPick", "to": { "open": true, "query": "" } }] },
-		"insertSnippet": { "title": "Insert Snippet…", "category": "Edit", "icon": "braces", "enablement": "{{state.active >= 0 && !(computed.file.readOnly ?? false)}}",
+		"insertSnippet": { "title": "{{t('command.insertSnippet')}}", "category": "{{t('bar.edit')}}", "icon": "braces", "enablement": "{{state.active >= 0 && !(computed.file.readOnly ?? false)}}",
 			"description": "Inserts a snippet of the file's language at the caret; a prefix just typed becomes its snippet.",
 			"do": [{ "set": "state.snippetPick", "to": { "open": true, "query": "" } }] },
 		"insertSnippetItem": [
@@ -759,8 +765,8 @@
 			{ "set": "state.snippetRequest", "to": "{{state.snippetRequest + 1}}" },
 			{ "set": "state.snippetInsert", "to": { "text": "{{item.text}}", "before": "{{length(before) >= length(item.title) && slice(before, length(before) - length(item.title)) == item.title ? length(item.title) : 0}}", "request": "{{state.snippetRequest}}" } }
 		],
-		"switchBranch": { "title": "Switch Branch…", "category": "Tools", "icon": "git-branch",
-			"description": "Picks the branch the status bar shows.",
+		"switchBranch": { "title": "{{t('command.switchBranch')}}", "category": "{{t('bar.tools')}}", "icon": "git-branch",
+			"description": "{{t('command.switchBranch.about')}}",
 			"do": [{ "set": "state.branchPick", "to": { "open": true, "query": "" } }] },
 		"setBranch": [{ "note": "with: item, a row of computed.branches" }, { "set": "state.branch", "to": "{{item.title}}" }],
 		"setIndentation": [{ "note": "with: item, a row of computed.indentations" }, { "set": "state.files[state.active].tabSize", "to": "{{item.size}}" }]
@@ -831,19 +837,19 @@
 						"id": "menuBar",
 						"use": "menuBar",
 						"anchors": { "left": 4, "top": 0 },
-						"width": 500,
+						"width": 700,
 						"with": {
 							"menus": [
-								{ "name": "file", "title": "File", "width": 40, "items": "{{menus.file}}" },
-								{ "name": "edit", "title": "Edit", "width": 40, "items": "{{menus.edit}}" },
-								{ "name": "selection", "title": "Selection", "width": 70, "items": "{{menus.selection}}" },
-								{ "name": "find", "title": "Find", "width": 40, "items": "{{menus.find}}" },
-								{ "name": "view", "title": "View", "width": 44, "items": "{{menus.view}}" },
-								{ "name": "go", "title": "Go", "width": 32, "items": "{{menus.go}}" },
-								{ "name": "terminal", "title": "Tools", "width": 46, "items": "{{menus.terminal}}" },
-								{ "name": "project", "title": "Project", "width": 58, "items": "{{menus.project}}" },
-								{ "name": "window", "title": "Window", "width": 62, "items": "{{menus.window}}" },
-								{ "name": "help", "title": "Help", "width": 42, "items": "{{menus.help}}" }
+								{ "name": "file", "title": "{{t('bar.file')}}", "width": "{{max(40, length(t('bar.file')) * 6.2 + 14)}}", "items": "{{menus.file}}" },
+								{ "name": "edit", "title": "{{t('bar.edit')}}", "width": "{{max(40, length(t('bar.edit')) * 6.2 + 14)}}", "items": "{{menus.edit}}" },
+								{ "name": "selection", "title": "{{t('bar.selection')}}", "width": "{{max(70, length(t('bar.selection')) * 6.2 + 14)}}", "items": "{{menus.selection}}" },
+								{ "name": "find", "title": "{{t('bar.find')}}", "width": "{{max(40, length(t('bar.find')) * 6.2 + 14)}}", "items": "{{menus.find}}" },
+								{ "name": "view", "title": "{{t('bar.view')}}", "width": "{{max(44, length(t('bar.view')) * 6.2 + 14)}}", "items": "{{menus.view}}" },
+								{ "name": "go", "title": "{{t('bar.go')}}", "width": "{{max(32, length(t('bar.go')) * 6.2 + 14)}}", "items": "{{menus.go}}" },
+								{ "name": "terminal", "title": "{{t('bar.tools')}}", "width": "{{max(46, length(t('bar.tools')) * 6.2 + 14)}}", "items": "{{menus.terminal}}" },
+								{ "name": "project", "title": "{{t('bar.project')}}", "width": "{{max(58, length(t('bar.project')) * 6.2 + 14)}}", "items": "{{menus.project}}" },
+								{ "name": "window", "title": "{{t('bar.window')}}", "width": "{{max(62, length(t('bar.window')) * 6.2 + 14)}}", "items": "{{menus.window}}" },
+								{ "name": "help", "title": "{{t('bar.help')}}", "width": "{{max(42, length(t('bar.help')) * 6.2 + 14)}}", "items": "{{menus.help}}" }
 							],
 							"open": "state.menuBar",
 							"width": 260,
@@ -876,7 +882,7 @@
 						"textColor": "@muted",
 						"hover": { "textColor": "@accent", "color": "@hover" },
 						"cursor": "hand",
-						"tooltip": "Light or dark (Select Theme…: Cmd+K Cmd+T)",
+						"tooltip": "{{t('bar.lightOrDarkSelectTheme')}}",
 						"onClick": "toggleTheme"
 					}
 				]
@@ -898,7 +904,7 @@
 						"when": "{{state.sidebarOpen && !state.zen}}",
 						"color": "@sidebar",
 						"children": [
-							{ "id": "label-openFiles", "style": "caption", "text": "Open Files", "anchors": { "left": 14, "top": 10 } },
+							{ "id": "label-openFiles", "style": "caption", "text": "{{t('side.openFiles')}}", "anchors": { "left": 14, "top": 10 } },
 							{
 								"type": "column",
 								"id": "openFiles",
@@ -924,7 +930,7 @@
 									}
 								]
 							},
-							{ "id": "label-folders", "style": "caption", "text": "Project", "anchors": { "left": 14, "top": "{{44 + 24 * length(state.tabs)}}" } },
+							{ "id": "label-folders", "style": "caption", "text": "{{t('bar.project')}}", "anchors": { "left": 14, "top": "{{44 + 24 * length(state.tabs)}}" } },
 							{
 								"type": "tree",
 								"id": "fileTree",
@@ -1052,7 +1058,7 @@
 										"type": "label",
 										"id": "welcome",
 										"when": "{{!computed.file}}",
-										"text": "No file open. Pick one in the side bar, or press Cmd+P.",
+										"text": "{{t('ui.noFileOpenPickOne')}}",
 										"textColor": "@faint",
 										"anchors": { "left": 0, "right": 0, "top": 32, "bottom": 0 },
 										"align": "center"
@@ -1128,19 +1134,19 @@
 								"keys": { "escape": "togglePanel" },
 								"children": [
 									{ "id": "panelEdge", "anchors": { "left": 0, "right": 0, "top": 0 }, "height": 1, "color": "@border" },
-									{ "type": "label", "id": "panelProblems", "text": "Problems", "font": "small", "anchors": { "left": 10, "top": 4 }, "height": 22, "width": 78,
+									{ "type": "label", "id": "panelProblems", "text": "{{t('panel.problems')}}", "font": "small", "anchors": { "left": 10, "top": 4 }, "height": 22, "width": 78,
 									  "align": "center", "radius": 4, "cursor": "hand",
 									  "color": "{{state.panelTab == 'problems' ? '@rowSelected' : 'transparent'}}",
 									  "textColor": "{{state.panelTab == 'problems' ? '@text' : '@muted'}}",
 									  "hover": { "textColor": "@text" }, "onClick": "showProblems" },
-									{ "type": "label", "id": "panelConsole", "text": "Console", "font": "small", "anchors": { "left": 92, "top": 4 }, "height": 22, "width": 72,
+									{ "type": "label", "id": "panelConsole", "text": "{{t('panel.console')}}", "font": "small", "anchors": { "left": 92, "top": 4 }, "height": 22, "width": 72,
 									  "align": "center", "radius": 4, "cursor": "hand",
 									  "color": "{{state.panelTab == 'terminal' ? '@rowSelected' : 'transparent'}}",
 									  "textColor": "{{state.panelTab == 'terminal' ? '@text' : '@muted'}}",
 									  "hover": { "textColor": "@text" }, "onClick": "showTerminal" },
 									{ "type": "label", "id": "panelClose", "text": "×", "font": "default", "anchors": { "right": 10, "top": 4 },
 									  "width": 22, "height": 22, "align": "center", "radius": 4, "textColor": "@muted", "cursor": "hand",
-									  "hover": { "textColor": "@text", "color": "@hover" }, "tooltip": "Hide the panel (Escape)", "onClick": "togglePanel" },
+									  "hover": { "textColor": "@text", "color": "@hover" }, "tooltip": "{{t('panel.hideThePanelEscape')}}", "onClick": "togglePanel" },
 									{
 										"type": "table",
 										"id": "problemsTable",
@@ -1152,10 +1158,10 @@
 										"items": "{{state.problems}}",
 										"value": "{{state.problemPick}}",
 										"columns": [
-											{ "id": "severity", "title": "Severity", "width": 96 },
-											{ "id": "file", "title": "File", "width": 170 },
-											{ "id": "line", "title": "Line", "width": 70 },
-											{ "id": "message", "title": "Message", "width": 560 }
+											{ "id": "severity", "title": "{{t('panel.severity')}}", "width": 96 },
+											{ "id": "file", "title": "{{t('bar.file')}}", "width": 170 },
+											{ "id": "line", "title": "{{t('panel.line')}}", "width": 70 },
+											{ "id": "message", "title": "{{t('panel.message')}}", "width": 560 }
 										],
 										"textColor": "@text",
 										"selectedTextColor": "@text",
@@ -1167,7 +1173,7 @@
 										"id": "noProblems",
 										"when": "{{state.panelTab == 'problems' && length(state.problems) == 0}}",
 										"style": "caption",
-										"text": "No problems: no TODO or FIXME left in the saved files.",
+										"text": "{{t('panel.noProblemsNoTodoOr')}}",
 										"anchors": { "left": 20, "top": 70 }
 									},
 									{
@@ -1227,39 +1233,39 @@
 				"children": [
 						{ "id": "findRegex", "style": "findToggle", "text": ".*", "anchors": { "left": 8, "top": 6 },
 						  "color": "{{state.findBar.regex ? '@rowSelected' : 'transparent'}}", "textColor": "{{state.findBar.regex ? '@accent' : '@muted'}}",
-						  "tooltip": "Regular expression", "onClick": "toggleFindRegex" },
+						  "tooltip": "{{t('ui.regularExpression')}}", "onClick": "toggleFindRegex" },
 						{ "id": "findCase", "style": "findToggle", "text": "Aa", "anchors": { "left": 36, "top": 6 },
 						  "color": "{{state.findBar.caseSensitive ? '@rowSelected' : 'transparent'}}", "textColor": "{{state.findBar.caseSensitive ? '@accent' : '@muted'}}",
-						  "tooltip": "Case sensitive", "onClick": "toggleFindCase" },
+						  "tooltip": "{{t('ui.caseSensitive')}}", "onClick": "toggleFindCase" },
 						{ "id": "findWord", "style": "findToggle", "text": "\"\"", "anchors": { "left": 64, "top": 6 },
 						  "color": "{{state.findBar.wholeWord ? '@rowSelected' : 'transparent'}}", "textColor": "{{state.findBar.wholeWord ? '@accent' : '@muted'}}",
-						  "tooltip": "Whole word", "onClick": "toggleFindWord" },
+						  "tooltip": "{{t('ui.wholeWord')}}", "onClick": "toggleFindWord" },
 						{ "id": "findSelection", "style": "findToggle", "text": "[ ]", "anchors": { "left": 92, "top": 6 },
 						  "color": "{{state.findBar.inSelection ? '@rowSelected' : 'transparent'}}", "textColor": "{{state.findBar.inSelection ? '@accent' : '@muted'}}",
-						  "tooltip": "In selection", "onClick": "toggleFindInSelection" },
+						  "tooltip": "{{t('ui.inSelection')}}", "onClick": "toggleFindInSelection" },
 						{
 							"id": "findText",
 							"style": "findField",
 							"anchors": { "left": "{{computed.findLeft}}", "right": "{{state.findBar.inFiles ? 112 : 300}}", "top": 5 },
-							"placeholder": "{{computed.findLeft > 128 ? '' : 'Find'}}",
+							"placeholder": "{{computed.findLeft > 128 ? '' : t('bar.find')}}",
 							"bind": "state.findBar.text",
 							"autofocus": true,
 							"onChange": { "if": "{{!state.findBar.inFiles}}", "then": [{ "run": "findStep", "with": { "step": "first" } }] },
 							"onSubmit": { "if": "{{state.findBar.inFiles}}", "then": [{ "run": "searchFiles" }], "else": [{ "run": "findNext" }] }
 						},
 						{ "id": "findCount", "when": "{{!state.findBar.inFiles}}", "style": "caption", "text": "{{computed.findSummary}}", "anchors": { "right": 220, "top": 10 } },
-						{ "id": "findNextButton", "when": "{{!state.findBar.inFiles}}", "style": "findButton", "text": "Find", "anchors": { "right": 112, "top": 5 }, "onClick": "findNext" },
-						{ "id": "findPreviousButton", "when": "{{!state.findBar.inFiles}}", "style": "findButton", "text": "Find Prev", "anchors": { "right": 12, "top": 5 }, "onClick": "findPrevious" },
-						{ "id": "findFilesButton", "when": "{{state.findBar.inFiles}}", "style": "findButton", "text": "Find", "anchors": { "right": 12, "top": 5 }, "onClick": "searchFiles" },
-						{ "id": "label-find", "when": "{{computed.findLeft > 128}}", "style": "findLabel", "text": "Find:", "anchors": { "left": 128, "top": 9 } },
-						{ "id": "label-where", "when": "{{state.findBar.inFiles}}", "style": "findLabel", "text": "Where:", "anchors": { "left": 128, "top": 39 } },
-						{ "id": "label-replace", "when": "{{state.findBar.replacing}}", "style": "findLabel", "text": "Replace:", "anchors": { "left": 128, "top": "{{computed.replaceTop + 4}}" } },
+						{ "id": "findNextButton", "when": "{{!state.findBar.inFiles}}", "style": "findButton", "text": "{{t('bar.find')}}", "anchors": { "right": 112, "top": 5 }, "onClick": "findNext" },
+						{ "id": "findPreviousButton", "when": "{{!state.findBar.inFiles}}", "style": "findButton", "text": "{{t('ui.findPrev')}}", "anchors": { "right": 12, "top": 5 }, "onClick": "findPrevious" },
+						{ "id": "findFilesButton", "when": "{{state.findBar.inFiles}}", "style": "findButton", "text": "{{t('bar.find')}}", "anchors": { "right": 12, "top": 5 }, "onClick": "searchFiles" },
+						{ "id": "label-find", "when": "{{computed.findLeft > 128}}", "style": "findLabel", "text": "{{t('ui.find2')}}", "anchors": { "left": 128, "top": 9 } },
+						{ "id": "label-where", "when": "{{state.findBar.inFiles}}", "style": "findLabel", "text": "{{t('ui.where')}}", "anchors": { "left": 128, "top": 39 } },
+						{ "id": "label-replace", "when": "{{state.findBar.replacing}}", "style": "findLabel", "text": "{{t('ui.replace2')}}", "anchors": { "left": 128, "top": "{{computed.replaceTop + 4}}" } },
 						{
 							"id": "whereText",
 							"style": "findField",
 							"when": "{{state.findBar.inFiles}}",
 							"anchors": { "left": "{{computed.findLeft}}", "right": 112, "top": 35 },
-							"placeholder": "Where: <open folders>, <open files>, or folders and files separated by commas",
+							"placeholder": "{{t('ui.whereOpenFoldersOpenFiles')}}",
 							"bind": "state.findBar.where",
 							"onSubmit": "searchFiles"
 						},
@@ -1271,9 +1277,9 @@
 							"bind": "state.findBar.replace",
 							"onSubmit": { "if": "{{state.findBar.inFiles}}", "then": [{ "run": "replaceInFiles" }], "else": [{ "run": "replaceOne" }] }
 						},
-						{ "id": "replaceButton", "style": "findButton", "text": "Replace", "when": "{{state.findBar.replacing && !state.findBar.inFiles}}", "anchors": { "right": 112, "top": 35 }, "onClick": "replaceOne" },
-						{ "id": "replaceAllButton", "style": "findButton", "text": "Replace All", "when": "{{state.findBar.replacing && !state.findBar.inFiles}}", "anchors": { "right": 12, "top": 35 }, "onClick": "replaceAllInFile" },
-						{ "id": "replaceFilesButton", "style": "findButton", "text": "Replace", "when": "{{state.findBar.replacing && state.findBar.inFiles}}", "anchors": { "right": 12, "top": 65 }, "onClick": "replaceInFiles" }
+						{ "id": "replaceButton", "style": "findButton", "text": "{{t('ui.replace')}}", "when": "{{state.findBar.replacing && !state.findBar.inFiles}}", "anchors": { "right": 112, "top": 35 }, "onClick": "replaceOne" },
+						{ "id": "replaceAllButton", "style": "findButton", "text": "{{t('ui.replaceAll')}}", "when": "{{state.findBar.replacing && !state.findBar.inFiles}}", "anchors": { "right": 12, "top": 35 }, "onClick": "replaceAllInFile" },
+						{ "id": "replaceFilesButton", "style": "findButton", "text": "{{t('ui.replace')}}", "when": "{{state.findBar.replacing && state.findBar.inFiles}}", "anchors": { "right": 12, "top": 65 }, "onClick": "replaceInFiles" }
 				]
 			},
 			{
@@ -1300,7 +1306,7 @@
 						"textColor": "{{state.panelOpen ? '@accent' : '@muted'}}",
 						"hover": { "textColor": "@text", "color": "@hover" },
 						"cursor": "hand",
-						"tooltip": "Show or hide the panel",
+						"tooltip": "{{t('bar.showOrHideThePanel')}}",
 						"onClick": "togglePanel"
 					},
 					{
@@ -1312,48 +1318,48 @@
 						"hover": { "textColor": "@text" },
 						"anchors": { "left": 36 },
 						"cursor": "hand",
-						"tooltip": "Switch Branch…",
+						"tooltip": "{{t('command.switchBranch')}}",
 						"onClick": "switchBranch"
 					},
 					{
 						"id": "statusProblems",
 						"style": "statusItem",
-						"text": "{{computed.errors}} {{computed.errors == 1 ? 'error' : 'errors'}}, {{computed.warnings}} {{computed.warnings == 1 ? 'warning' : 'warnings'}}",
+						"text": "{{t('status.problems', { errors: computed.errors, warnings: computed.warnings })}}",
 						"textColor": "{{computed.errors > 0 ? '@error' : '@muted'}}",
 						"hover": { "textColor": "@text" },
 						"anchors": { "left": 104 },
 						"cursor": "hand",
-						"tooltip": "Show the problems (Cmd+Shift+M)",
+						"tooltip": "{{t('bar.showTheProblemsCmdShift')}}",
 						"onClick": "showProblems"
 					},
 					{
 						"id": "statusSize",
 						"style": "statusItem",
-						"text": "{{computed.file ? 'Ln ' + state.caret.line + ', Col ' + state.caret.column + (state.caret.selected ? '  (' + state.caret.selected + ' selected)' : '') : ''}}",
+						"text": "{{computed.file ? (state.caret.selected ? t('status.caretSelected', { line: text(state.caret.line), column: text(state.caret.column), n: state.caret.selected }) : t('status.caret', { line: text(state.caret.line), column: text(state.caret.column) })) : ''}}",
 						"hover": { "textColor": "@text" },
 						"anchors": { "right": 236 },
 						"cursor": "hand",
-						"tooltip": "Go to Line (Ctrl+G)",
+						"tooltip": "{{t('bar.goToLineCtrlG')}}",
 						"onClick": "goToLine"
 					},
 					{
 						"id": "statusIndent",
 						"style": "statusItem",
-						"text": "{{computed.file ? 'Spaces: ' + (computed.file.tabSize ?? 4) : ''}}",
+						"text": "{{computed.file ? t('bar.spaces', { n: computed.file.tabSize ?? 4 }) : ''}}",
 						"hover": { "textColor": "@text" },
 						"anchors": { "right": 140 },
 						"cursor": "hand",
-						"tooltip": "Indentation",
+						"tooltip": "{{t('command.selectIndentation')}}",
 						"onClick": "selectIndentation"
 					},
 					{
 						"id": "statusSyntax",
 						"style": "statusItem",
-						"text": "{{computed.file ? (computed.file.language || 'Plain Text') : ''}}",
+						"text": "{{computed.file ? (computed.file.language || t('ui.plainText')) : ''}}",
 						"hover": { "textColor": "@text" },
 						"anchors": { "right": 16 },
 						"cursor": "hand",
-						"tooltip": "Select the syntax",
+						"tooltip": "{{t('bar.selectTheSyntax')}}",
 						"onClick": "selectSyntax"
 					}
 				]
@@ -1374,9 +1380,9 @@
 					"highlight": "@accent",
 					"backdrop": "@backdrop",
 					"buttons": [
-						{ "title": "Save", "run": "saveAndClose" },
-						{ "title": "Cancel" },
-						{ "title": "Don't Save", "run": "discardAndClose" }
+						{ "title": "{{t('command.save')}}", "run": "saveAndClose" },
+						{ "title": "{{t('ui.cancel')}}" },
+						{ "title": "{{t('ui.donTSave')}}", "run": "discardAndClose" }
 					]
 				}
 			},
@@ -1394,7 +1400,7 @@
 					"dimColor": "@muted",
 					"highlight": "@selection",
 					"backdrop": "@backdrop",
-					"buttons": [{ "title": "OK" }]
+					"buttons": [{ "title": "{{t('ui.ok')}}" }]
 				}
 			},
 			{
@@ -1427,7 +1433,7 @@
 					"accent": "@accent",
 					"highlight": "@rowSelected",
 					"field": "@input",
-					"providers": [{ "items": "{{computed.projectSymbols}}", "run": "goToPlace", "placeholder": "Go to a symbol in the project" }]
+					"providers": [{ "items": "{{computed.projectSymbols}}", "run": "goToPlace", "placeholder": "{{t('ui.goToASymbolIn')}}" }]
 				}
 			},
 			{
@@ -1445,10 +1451,10 @@
 					"highlight": "@rowSelected",
 					"field": "@input",
 					"providers": [
-						{ "items": "{{computed.gotoKind == '' ? computed.picks : computed.gotoItems}}", "filter": "{{computed.gotoKind == ''}}", "run": "goToPlace", "placeholder": "Go to a file; then @ a symbol, : a line, # a word in it" },
-						{ "prefix": "@", "items": "{{computed.gotoItems}}", "filter": false, "run": "goToPlace", "placeholder": "Go to a symbol in the file" },
-						{ "prefix": ":", "items": "{{computed.gotoItems}}", "filter": false, "run": "goToPlace", "placeholder": "Go to a line" },
-						{ "prefix": "#", "items": "{{computed.gotoItems}}", "filter": false, "run": "goToPlace", "placeholder": "Search the file" }
+						{ "items": "{{computed.gotoKind == '' ? computed.picks : computed.gotoItems}}", "filter": "{{computed.gotoKind == ''}}", "run": "goToPlace", "placeholder": "{{t('bar.goToAFileThen')}}" },
+						{ "prefix": "@", "items": "{{computed.gotoItems}}", "filter": false, "run": "goToPlace", "placeholder": "{{t('bar.goToASymbolIn')}}" },
+						{ "prefix": ":", "items": "{{computed.gotoItems}}", "filter": false, "run": "goToPlace", "placeholder": "{{t('bar.goToALine')}}" },
+						{ "prefix": "#", "items": "{{computed.gotoItems}}", "filter": false, "run": "goToPlace", "placeholder": "{{t('bar.searchTheFile')}}" }
 					]
 				}
 			},
@@ -1460,13 +1466,13 @@
 					"x": "{{state.tabMenu.x}}",
 					"y": "{{state.tabMenu.y}}",
 					"items": [
-						{ "title": "Close", "run": "close", "with": { "file": "{{state.tabMenu.file}}" } },
-						{ "title": "Close Others", "run": "closeOthersOf", "with": { "file": "{{state.tabMenu.file}}" }, "enabled": "{{length(state.tabs) > 1}}" },
-						{ "title": "Close Tabs to the Right", "run": "closeToTheRight", "with": { "file": "{{state.tabMenu.file}}" }, "enabled": "{{indexOf(state.tabs, state.tabMenu.file) < length(state.tabs) - 1}}" },
+						{ "title": "{{t('ui.close')}}", "run": "close", "with": { "file": "{{state.tabMenu.file}}" } },
+						{ "title": "{{t('ui.closeOthers')}}", "run": "closeOthersOf", "with": { "file": "{{state.tabMenu.file}}" }, "enabled": "{{length(state.tabs) > 1}}" },
+						{ "title": "{{t('ui.closeTabsToTheRight')}}", "run": "closeToTheRight", "with": { "file": "{{state.tabMenu.file}}" }, "enabled": "{{indexOf(state.tabs, state.tabMenu.file) < length(state.tabs) - 1}}" },
 						{ "separator": true },
-						{ "title": "Open to the Side", "run": "openToTheSide", "with": { "file": "{{state.tabMenu.file}}" } },
+						{ "title": "{{t('ui.openToTheSide')}}", "run": "openToTheSide", "with": { "file": "{{state.tabMenu.file}}" } },
 						{ "separator": true },
-						{ "title": "Reopen Closed File", "run": "reopenClosed", "enabled": "{{length(state.closed) > 0}}" }
+						{ "title": "{{t('command.reopenClosed')}}", "run": "reopenClosed", "enabled": "{{length(state.closed) > 0}}" }
 					]
 				}
 			},
@@ -1478,15 +1484,15 @@
 					"x": "{{state.editorMenu.x}}",
 					"y": "{{state.editorMenu.y}}",
 					"items": [
-						{ "title": "Cut", "run": "cut", "enabled": "{{!(computed.file.readOnly ?? false)}}" },
-						{ "title": "Copy", "run": "copy" },
-						{ "title": "Paste", "run": "paste", "enabled": "{{!(computed.file.readOnly ?? false)}}" },
+						{ "title": "{{t('command.cut')}}", "run": "cut", "enabled": "{{!(computed.file.readOnly ?? false)}}" },
+						{ "title": "{{t('command.copy')}}", "run": "copy" },
+						{ "title": "{{t('command.paste')}}", "run": "paste", "enabled": "{{!(computed.file.readOnly ?? false)}}" },
 						{ "separator": true },
-						{ "title": "Select All", "run": "selectAll" },
-						{ "title": "Toggle Comment", "run": "toggleComment" },
+						{ "title": "{{t('command.selectAll')}}", "run": "selectAll" },
+						{ "title": "{{t('command.toggleComment')}}", "run": "toggleComment" },
 						{ "separator": true },
-						{ "title": "Find…", "run": "openFind" },
-						{ "title": "Syntax…", "run": "selectSyntax" }
+						{ "title": "{{t('command.openFind')}}", "run": "openFind" },
+						{ "title": "{{t('command.selectSyntax')}}", "run": "selectSyntax" }
 					]
 				}
 			},
@@ -1505,7 +1511,7 @@
 					"accent": "@accent",
 					"highlight": "@rowSelected",
 					"field": "@input",
-					"providers": [{ "items": "{{computed.themes}}", "filter": false, "run": "setTheme", "placeholder": "Select a theme: the arrows preview it" }]
+					"providers": [{ "items": "{{computed.themes}}", "filter": false, "run": "setTheme", "placeholder": "{{t('bar.selectAThemeTheArrows')}}" }]
 				}
 			},
 			{
@@ -1520,7 +1526,7 @@
 					"accent": "@accent",
 					"highlight": "@rowSelected",
 					"field": "@input",
-					"providers": [{ "items": "{{computed.syntaxes}}", "run": "setSyntax", "placeholder": "Select the syntax of the file" }]
+					"providers": [{ "items": "{{computed.syntaxes}}", "run": "setSyntax", "placeholder": "{{t('ui.selectTheSyntaxOfThe')}}" }]
 				}
 			},
 			{
@@ -1535,7 +1541,7 @@
 					"accent": "@accent",
 					"highlight": "@rowSelected",
 					"field": "@input",
-					"providers": [{ "items": "{{computed.indentations}}", "run": "setIndentation", "placeholder": "Select the indentation of the file" }]
+					"providers": [{ "items": "{{computed.indentations}}", "run": "setIndentation", "placeholder": "{{t('ui.selectIndentation')}}" }]
 				}
 			},
 			{
@@ -1550,7 +1556,7 @@
 					"accent": "@accent",
 					"highlight": "@rowSelected",
 					"field": "@input",
-					"providers": [{ "items": "{{computed.snippetItems}}", "run": "insertSnippetItem", "placeholder": "Select a snippet: its prefix, typed before the caret, is replaced" }]
+					"providers": [{ "items": "{{computed.snippetItems}}", "run": "insertSnippetItem", "placeholder": "{{t('ui.selectASnippet')}}" }]
 				}
 			},
 			{
@@ -1565,7 +1571,7 @@
 					"accent": "@accent",
 					"highlight": "@rowSelected",
 					"field": "@input",
-					"providers": [{ "items": "{{computed.branches}}", "run": "setBranch", "placeholder": "Select a branch" }]
+					"providers": [{ "items": "{{computed.branches}}", "run": "setBranch", "placeholder": "{{t('ui.selectABranch')}}" }]
 				}
 			}
 		]

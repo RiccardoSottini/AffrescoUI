@@ -222,11 +222,12 @@
   (explorer-show to))
 
 (defn explorer-show "Lists and opens the folders holding a path, then selects it." [id]
-  (let [parts (str/split id "/" -1)
-        folders (map #(str/join "/" (take % parts)) (range (count parts)))
-        opened (rest folders)]
-    (doseq [folder folders] (explorer-list folder))
-    (set "state.explorer.expanded" (concat (remove (into #{} opened) state.explorer.expanded) opened)))
+  (when-some [_ id]
+    (let [parts (str/split id "/" -1)
+          folders (map #(str/join "/" (take % parts)) (range (count parts)))
+          opened (rest folders)]
+      (doseq [folder folders] (explorer-list folder))
+      (set "state.explorer.expanded" (concat (remove (into #{} opened) state.explorer.expanded) opened))))
   (set "state.explorer.selected" id))
 
 ;;; Deleting

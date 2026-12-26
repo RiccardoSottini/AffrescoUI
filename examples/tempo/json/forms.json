@@ -345,6 +345,7 @@
 													},
 													{
 														"id": "label-album",
+														"when": "{{computed.contentWidth >= 480}}",
 														"style": "caption",
 														"text": "{{upper(t('column.album'))}}",
 														"x": "55%",
@@ -431,6 +432,7 @@
 															{
 																"type": "label",
 																"id": "label-track-album",
+																"when": "{{computed.contentWidth >= 480}}",
 																"text": "{{track.album}}",
 																"textColor": "@muted",
 																"x": "55%",
@@ -933,7 +935,7 @@
 							{
 								"type": "label",
 								"id": "statusText",
-								"text": "Revision {{revision.number}}  ·  {{revision.author}}: {{revision.message}}",
+								"text": "{{t('status.revision', { number: revision.number, author: revision.author, message: revision.message })}}",
 								"font": "small",
 								"textColor": "@muted",
 								"anchors": { "left": 24, "top": 0, "bottom": 0, "right": 200 },

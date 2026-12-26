@@ -1,0 +1,76 @@
+{
+	"$schema": "../../../schema/affrescoui-scenarios.schema.json",
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"scenarios": [
+		{
+			"name": "toolbox-lisp",
+			"screen": "flow/lisp/index.screen.lisp",
+			"note": "The host's Toolbox over Flow in Lisp: the pointer resting on Style shows its hover card (what it does, and its chord); Mod+/ shows the line of every chord; then Style on the first card opens the chooser by it with its chips (Translucent, Elevation, Corners, Padding, Gap, Opacity), Reset, and a caption naming all the cards it reaches",
+			"steps": [
+				{
+					"action": "test.hostTools"
+				},
+				{
+					"key": "mod+t"
+				},
+				{
+					"wait": 16
+				},
+				{
+					"move": [
+						818,
+						768
+					],
+					"note": "over Style on the strip, laid out in the frame before"
+				},
+				{
+					"wait": 600
+				},
+				{
+					"expect": {
+						"image": "hover-card"
+					}
+				},
+				{
+					"key": "mod+slash"
+				},
+				{
+					"wait": 16
+				},
+				{
+					"expect": {
+						"image": "chords"
+					}
+				},
+				{
+					"key": "mod+slash"
+				},
+				{
+					"key": "mod+p"
+				},
+				{
+					"move": "#card"
+				},
+				{
+					"wait": 16
+				},
+				{
+					"click": "#card"
+				},
+				{
+					"wait": 250
+				},
+				{
+					"expect": {
+						"image": "style-chips"
+					}
+				},
+				{
+					"key": "escape"
+				}
+			]
+		}
+	],
+	"screens": "../../../examples"
+}

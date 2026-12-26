@@ -1,7 +1,8 @@
 /// @file
 /// `affrescoui shapes`: what each collection of a screen or an app holds (format::Shape), as lenses read it: its
 /// address, how many items, its kind, its fields' roles, its group and the data collection its records are in. The
-/// screen loads as `source` loads it and is built in a window never shown; nothing is written.
+/// screen loads as `source` loads it and is built in a window never shown; nothing is written. `--time` finds them
+/// five more times and prints the median time it took to stderr.
 
 #include "Cli.hpp"
 
@@ -11,7 +12,9 @@
 #include <affresco/lisp/Document.hpp>
 #include <affresco/notation/Notation.hpp>
 
+#include <algorithm>
 #include <array>
+#include <chrono>
 #include <filesystem>
 #include <iostream>
 #include <string>
@@ -99,6 +102,8 @@ json describe(const format::Collection& collection, const json& source) {
 	                  {"identity", shape.identity},    {"record", shape.record}, {"roles", std::move(roles)},
 	                  {"fields", std::move(fields)}};
 	if(shape.group) described["group"] = {{"field", shape.group->field}, {"labels", shape.group->labels}};
+	if(!shape.fromView.empty()) described["fromView"] = shape.fromView;
+	if(shape.written) described["written"] = true;
 	if(!source.is_null()) described["source"] = source;
 	return described;
 }
@@ -128,6 +133,7 @@ void print(const json& described) {
 		std::cout << "  records of " << record;
 	if(const std::string& identity = described["identity"].get_ref<const std::string&>(); !identity.empty())
 		std::cout << "  by " << identity;
+	if(described.contains("written")) std::cout << "  written out";
 	std::cout << '\n';
 	if(described.contains("source"))
 		std::cout << "  written in " << described["source"]["address"].get<std::string>() << "  "
@@ -137,6 +143,11 @@ void print(const json& described) {
 		std::cout << "  roles:";
 		for(const auto& [role, field] : described["roles"].items())
 			std::cout << ' ' << role << '=' << field.get<std::string>();
+		if(described.contains("fromView")) {
+			std::cout << "  (as the app shows it:";
+			for(const json& role : described["fromView"]) std::cout << ' ' << role.get<std::string>();
+			std::cout << ')';
+		}
 		std::cout << '\n';
 	}
 	if(described.contains("group")) {
@@ -151,10 +162,25 @@ void print(const json& described) {
 	std::cout << '\n';
 }
 
+/// How long finding a screen's collections takes: the median of five finds, the screen built.
+/// @param screen The screen, built.
+/// @return The median, in milliseconds.
+double medianFind(const Screen& screen) {
+	constexpr std::size_t runs = 5;
+	std::array<double, runs> took{};
+	for(double& one : took) {
+		const auto start = std::chrono::steady_clock::now();
+		static_cast<void>(screen.collections());
+		one = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+	}
+	std::ranges::sort(took);
+	return took[runs / 2];
+}
+
 } // namespace
 
 Exit printShapes(std::span<const std::string_view> args) {
-	static constexpr std::array<std::string_view, 1> flags = {"--json"};
+	static constexpr std::array<std::string_view, 2> flags = {"--json", "--time"};
 	const Arguments arguments(args, {}, flags);
 	if(arguments.positional().size() != 1) throw UsageError("expected a screen file or an app");
 	const std::filesystem::path file = arguments.positional()[0];
@@ -169,6 +195,7 @@ Exit printShapes(std::span<const std::string_view> args) {
 		screen.createWindow(app);
 		for(const format::Collection& collection : screen.collections())
 			described.push_back(describe(collection, programSource(screen, collection.address)));
+		if(arguments.flag("--time")) std::cerr << "found in " << medianFind(screen) << " ms (median of 5)\n";
 	} catch(const DocumentError& error) {
 		setLogSink({});
 		throw FileProblem(error.what());

@@ -641,7 +641,7 @@ app's own file shipped of a feature it never installed, which is the app's own c
 - **`describe-*`, `apropos` and `program-file`** give no value, and obey read masks: for code with a limited reader among its authors, what its `read` doesn't name isn't there.
 - **A history on disk with `ownInput` commits** is held to what a person's revision may do, not to the scan: a commit so marked must be by the person's channel and only touch the program, or the history is refused, but anyone who can write that folder can write such a commit (below, "A history on disk is only as safe as its folder"). Treat a history you didn't make as you would a screen file.
   **Decided: the mark isn't signed.** It relies on the trust of the app's history folder, as everything else in it does: anyone who can write that folder can claim the person's typing, as they can already change anything in it. A signature would need a key that same folder's owner holds, so it would protect nothing more.
-- **A person's Sculpt gesture never makes a definition's code theirs** (`tests/unit/sculpt_edits.cpp`): a move, tuck or wire rewrites the text of the definition holding the part, in the person's name, and lands marked `gesture`, which the commit's hash covers. The history says the person did it, but the definition keeps the author it had, so an agent's code beside the part stays the agent's; only an entry the gesture adds (a wire's new state value) is the person's. The mark is honoured only on the person's commits, in a proposal's preview and merge too, and it only keeps an earlier author.
+- **A person's Sculpt gesture never makes a definition's code theirs** (`tests/unit/sculpt_edits.cpp`): a gesture rewrites the text of the definition holding the part, in the person's name, and lands marked `gesture`, which the commit's hash covers. The history says the person did it, but the definition keeps the author it had, so an agent's code beside the part stays the agent's. The mark is honoured only on the person's commits, in a proposal's preview and merge too, and it only keeps an earlier author.
 
 **Hooks and advice** (`tests/unit/lisp_hooks.cpp`):
 
@@ -703,6 +703,27 @@ the running interpreter instead of a new one. Neither is a way around a rule:
 - **What follows a panel follows its change.** The keybindings list is built again when any panel's keys change, even to
   as many keys, so a key a revision rebinds is never shown or run with its former action.
 
+### The Toolbox and Sculpt
+
+The Toolbox (Use, Ask, Sculpt, Lens, Forms, Draw, Style) is the window's own layer, drawn above every part of the
+document. It adds no authority: each tool is the person changing their own app, as their editor would.
+
+- **Only the person gestures.** A tool is chosen, and a gesture made, only by the person's own key or pointer
+  (`Window::routingOwnPress()`); no document step, timer, peer, MCP tool, agent or revision starts Sculpt, a lens,
+  Style, Forms or Ask.
+- **A gesture is one revision by the person, through the rules.** A move, a put away (`tucked`), a removal, a place,
+  a resize, a cut out and a Style change each become one revision in the person's name, marked `gesture`
+  (`Screen::sculpt()`). The deny rules, what no revision may change and the checker judge it as any other revision's,
+  a removal included, and in Plan mode it is a proposal the person reviews. A gesture that would need more than a
+  patch is a request to an agent instead, with the parts as picks.
+- **A row is the app's data.** Moving or removing a repeat's row writes the list it shows, as the app's own steps would
+  (`Runtime::sculptRow()`): a `set` of a list in the state, an `update` of the field that orders stored records, or a
+  `delete` of one. These go through the app's data rules, as a lens's edit does: they are not revisions, so they have
+  no Undo and Plan mode doesn't hold them for review. The template is never changed.
+- **`toolbox.json` is the person's file,** read and written as the lenses file is: bound to the app's data folder,
+  refused when it is a link, not a regular file or over 4,096 bytes, and written owner-only under a temporary name and
+  renamed. It holds only where the strip sits, two numbers from 0 to 1; anything else is ignored.
+
 ### Shapes and lenses
 
 The runtime infers what each list of the screen holds (its shape: fields, types, roles) and the person can see a list
@@ -715,7 +736,8 @@ through a lens of the kit (a table, a board, a calendar, a gallery). A lens is t
   is written owner-only, in an owner-only folder, under a temporary name of its own (random per process, counted per
   write) renamed over the old file, and each write merges with the file as it is then, so two windows never undo each
   other's choices. The file of the form the person pins is read and written the same way. A document can't define a
-  component named as the kit's lens (`lens.table`, ...): what the person chose is always the kit's. Pictures for
+  component named as the kit's lens (`lens.table`, ...) or the header each of them shows (`lensHeader`): what the
+  person chose is always the kit's. Pictures for
   peers and agents leave both out: the app as written, in the form the window's size picks.
 - **A lens shows a node of the document's own trees.** A list is lensed only at an address under `root`, `screens`
   or `overlays`, never inside a component's definition, a quote, the state or another list's rows; a lens the screen
@@ -731,6 +753,9 @@ through a lens of the kit (a table, a board, a calendar, a gallery). A lens is t
   by an object its row's `let` or `with` holds. The edit is an ordinary `update` or `set` of the record under the
   app's data rules; a record is written only in the one list that holds it, never in another that holds a record with
   the same id.
+- **A collection written out node by node is read-only.** Three or more like siblings written in the document read
+  as a list (`"written": true`): a lens shows them, and its edits are refused, since changing them is a revision of
+  the document, not a write of the app's data.
 - **Inferring is bounded.** A list's shape expressions run within the screen's work budget (once it is spent, the rest
   of the items read as null without being evaluated), items are typed by their first 256 fields, and what peers read
   of the lists (getDocument's `collections`) gives at most 64 lists, 32 fields, 16 roles and 32 group labels each,
@@ -748,7 +773,7 @@ The person can cut a part of a running app out into a window of its own that flo
   person is pressing (`Engine::personPressing()`, `personRouting()`, `personStarted()`) count the app's own portal
   windows, the windows its host made for that app (`Engine::portalWindows`), and nothing else: no other app's window,
   peer, timer, agent or revision counts as the person.
-- **Only the person opens one.** The Toolbox's Cut out and Alt-drag are the person's own pointer, outside the app's
+- **Only the person opens one.** Sculpt's Cut out and Alt-drag are the person's own pointer or keys, outside the app's
   tree. An app's `portal` step is a control step: it runs only from the person's own click or key, like `openWindow`,
   and a revision can't add it or move it to another trigger. No timer, `onLoad`, watch, peer message, MCP tool, agent
   or revision opens a portal; when the app starts, its host reopens only those the person left open (`portals.json`,
@@ -799,38 +824,6 @@ the history and undone like a colour. They add no authority, and what a document
   drop target's own `onDrop`, as a drop under the pointer does.
 - **Accessibility as safety.** With reduced transparency a backdrop is opaque, and the checker warns of text that a
   backdrop could make unreadable.
-
-### Layers
-
-The person can see an app's history as a stack of layers, hide or fade any of them, and explode the app into a plane
-per layer (SCREEN_FORMAT.md, "Layers"; VERSION_CONTROL.md, "Layers: the history as a stack"). A layer is a view, held
-as a lens is:
-
-- **No new authority.** An eye, solo, the fade and Explode never commit, run no step and no `run`, change neither the
-  live state nor the records, and tell no peer. Landing stays where it was: **Accept** and **Reject** on a pending
-  layer are the review's own calls, under the same permissions (the person as reviewer), and **Keep it this way** is
-  one revision by the person through `commit()` and its deny rules, shown in the Changes window and undone like any
-  other. A layer whose run changed a data model can't be hidden, so a view never touches data.
-- **Showing a proposal is not accepting it.** A shown proposal runs no step and no `run`, attaches no asset to `main`,
-  and its changes to the live state aren't shown. Its handlers run while it shows, as a previewed proposal's do, with
-  no capability, channel or grant a preview couldn't reach: every check a preview's document passes (a control step
-  only from the person's input, a service only reading, no program or command run) asks whether a proposal is
-  previewed or shown in the view. Proposals are hidden until the person shows them.
-- **Only the person changes the view,** with the panel and the corner mark, which the host draws, or through their own
-  `layers.json`. No protocol message, MCP tool, revision, timer or document step opens the panel or changes the view,
-  and peers aren't told of it.
-- **Hiding can't fake safety.** A hidden layer is still on `main`: while the view isn't `main`'s head, the window's
-  corner mark says so on every frame, drawn in the window's own layer where no document reaches; agents read the real
-  document, and the Changes window lists every commit. Sculpt, Wire, Cut out, Ask, Draw and Style pause, so nothing
-  is placed by what isn't `main`.
-- **Agents never see it.** The document peers read, its outline, history and diffs, and the pictures drawn for them
-  show `main`, as with a lens.
-- **The exploded view is a picture** in a borderless host window over the app's own: it takes no input for the app,
-  opens without taking the focus, and its planes are bounded (below, "Limits").
-- **`layers.json` is the person's file,** read and written as the lenses file is: bound to the app's data folder,
-  refused when it is a link, not a regular file or too large, written owner-only under a temporary name and renamed.
-  A key that names no layer now (an unknown author, a closed proposal) is left out. A file written by anyone else can
-  hide only layers of that same app, and the corner mark shows it.
 
 ### Drawing to ask
 
@@ -1368,7 +1361,9 @@ Input from peers, revisions and change sets is limited so that one message can't
 | A screen's other windows (`windows`) | 4 windows, each only one the screen's `windows` section declares, showing a node of that screen; they close with the screen |
 | Portals (SCREEN_FORMAT.md, "Portals") | 8 per app and 24 per process; each at least 48 by 32 units and at most 80% of the display's work area (else no larger than the app's window); an address of at most 256 bytes and an item identity of at most 128 |
 | Backdrop, elevation and momentum (SCREEN_FORMAT.md) | 8 parts' backdrops blurred a frame, a blur of at most 48 units and a saturation of at most 2; an elevation of at most 24; one of four springs, each ending within 2,000 ms |
-| Layers (SCREEN_FORMAT.md, "Layers") | `layers.json` of 16 KiB and 64 keys; 16 shown proposals (the open proposals a channel may have); one view cached; the exploded view: 8 planes (the base and the 7 upper layers), each at most 2048 pixels a side and an RGBA PNG `data:` URI of at most 8 MiB (a `scene` texture's bound) |
+| Picks (SCREEN_FORMAT.md, "Pointing at a node") | 16 records kept, the oldest going first; a pick of several (`"many"`) keeps its first 4, as many as a request carries |
+| A lens's written collection (SCREEN_FORMAT.md, "Shapes: what a collection holds") | 3 or more like siblings; found in time linear in the document |
+| The Toolbox's file (`toolbox.json`) | 4,096 bytes; the strip's place as two numbers from 0 to 1 |
 | A drawing (SCREEN_FORMAT.md, "Drawing to ask") | 32 strokes of 4,096 points each (points closer than 1.5 units dropped); 8 marks, 3 places and 4 parts a mark; a record of 8 KiB as JSON and its ink of 4 KiB; a hint of 200 bytes; one drawing a request; a `stroke` scenario step of 512 points; `render`'s `sketch` an id of 64 bytes |
 | An image of `modules/imaging` (`imaging::Limits`) | 32,768 pixels across and down, and a gigapixel; 256 layers and groups, groups 2 deep |
 | Memory of an image's tiles (`imaging::Limits`) | 512 MiB of loaded tiles and mips per image on the CPU (the least recently used go), 256 MiB of resident tiles per view on the GPU |

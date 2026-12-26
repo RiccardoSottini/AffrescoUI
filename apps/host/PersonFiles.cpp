@@ -66,6 +66,7 @@ std::optional<std::string> readPersonFile(const std::filesystem::path& file, std
 	if(error || status.type() != fs::file_type::regular || fs::file_size(file, error) > maxBytes || error)
 		return std::nullopt;
 	std::ifstream in(file, std::ios::binary);
+	if(!in) return std::nullopt; // not readable: no text, rather than an empty one
 	std::string text(maxBytes + 1U, '\0');
 	in.read(text.data(), static_cast<std::streamsize>(text.size()));
 	text.resize(static_cast<std::size_t>(in.gcount()));
@@ -90,8 +91,9 @@ bool writePersonFile(const std::filesystem::path& file, std::string_view text) {
 		}
 	}
 	fs::rename(written, file, error);
-	if(error) fs::remove(written, error);
-	return !error;
+	if(!error) return true;
+	fs::remove(written, error); // its own error must not hide the rename's
+	return false;
 }
 
 } // namespace host

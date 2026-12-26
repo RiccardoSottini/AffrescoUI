@@ -3,7 +3,7 @@
 		"flow/lisp"
 	],
 	"allowed": {
-		"four-nested-calls": 18
+		"four-nested-calls": 17
 	},
 	"kept": {
 		"camel-case-name": 9,

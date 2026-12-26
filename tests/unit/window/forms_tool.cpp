@@ -1,6 +1,7 @@
 /// @file
 /// The Toolbox's Forms tool and the form chooser: Tool::Forms offered only when a host offers it and Use again at
-/// once, the chooser's options (Auto, each form with its note, Full) and the note shown under them, the person's pin
+/// once, the chooser's options (Auto, each form with its note and sizes, Full) and the note shown under them, a look
+/// at each form as the keys move, the pinned form named in the corner mark, the person's pin
 /// kept in forms.json beside the lenses (written for them alone, read back untrusted), and host::Forms restoring,
 /// pinning and unpinning through the Toolbox.
 
@@ -14,6 +15,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -161,7 +163,8 @@ TEST_CASE("forms tool: the options are Auto, each form with its note, then Full,
 	CHECK(automatic.selected == 0);
 	CHECK(automatic.options[0].label == "Auto");
 	CHECK(automatic.options[0].note == "The window's size chooses: compact now");
-	CHECK(automatic.options[1].label == "mini");
+	CHECK(automatic.options[1].label == "mini \u00b7 \u2264 380 wide");
+	CHECK(automatic.options[2].label == "compact"); // shown only when chosen: no size
 	CHECK(automatic.options[1].note == "Cover, title and play");
 	CHECK(automatic.options[4].label == "Full");
 	CHECK(host::formsChoice(forms, "compact", "").selected == 2);
@@ -284,7 +287,7 @@ TEST_CASE("forms tool: the Toolbox offers Forms with forms, F opens the chooser,
 	type(window, Key::Right); // mini
 	type(window, Key::Enter);
 	CHECK_FALSE(window.choosing());
-	CHECK(fake.asked == std::vector<std::string>{"mini"});
+	CHECK(fake.asked == std::vector<std::string>{"mini", "mini"}); // a look as the key moved, then the pin
 	CHECK(forms.pinned() == "mini");
 	CHECK(host::loadPinnedForm(file) == "mini");
 
@@ -292,13 +295,13 @@ TEST_CASE("forms tool: the Toolbox offers Forms with forms, F opens the chooser,
 	CHECK_FALSE(forms.open()); // one at a time
 	type(window, Key::Left);
 	type(window, Key::Enter);
-	CHECK(fake.asked == std::vector<std::string>{"mini", "auto"});
+	CHECK(fake.asked == std::vector<std::string>{"mini", "mini", "auto", "auto"});
 	CHECK(forms.pinned() == "auto");
 	CHECK_FALSE(std::filesystem::exists(file));
 
 	CHECK(forms.open()); // closing chooses nothing
 	type(window, Key::Escape);
-	CHECK(fake.asked.size() == 2);
+	CHECK(fake.asked.size() == 4); // no look: nothing to put back
 
 	fake.forms.clear(); // the app lost its forms: the strip no longer offers the tool, and nothing opens
 	window.setToolboxOpen(false);
@@ -438,4 +441,131 @@ TEST_CASE("forms tool: when the app unpins itself, the file follows, and choosin
 	CHECK(screen.form() == "tile");
 	CHECK(forms.pinned() == "tile");
 	CHECK(host::loadPinnedForm(file) == "tile");
+}
+
+TEST_CASE("forms tool: each form is named with the sizes it is shown at, those before it taken; else with none") {
+	const auto range = [](std::string_view when) { return host::sizeRangeOf(when).transform(host::sizeText); };
+	CHECK(range("{{window.width <= 380}}") == "\u2264 380 wide");
+	CHECK(range("{{window.width < 400}}") == "\u2264 399 wide");
+	CHECK(range("{{ 640 <= window.width && window.width < 900 }}") == "640\u2013899 wide");
+	CHECK(range("{{window.height >= 700}}") == "\u2265 700 tall");
+	CHECK(range("{{window.width > 600 && window.height <= 500}}") == "\u2265 601 wide, \u2264 500 tall");
+	CHECK(range("{{window.width > 600 && window.width < 500}}") == ""); // no size fits
+	CHECK(range("{{(window.width <= 640)}}") == "\u2264 640 wide");     // as the Lisp notation writes it
+	CHECK(range("{{((window.width > 600) && (window.height <= 500))}}") == "\u2265 601 wide, \u2264 500 tall");
+	for(const std::string_view other :
+	    {"{{window.width <= 380 || state.mini}}", "{{state.mini}}", "{{window.width - computed.side > 860}}",
+	     "{{window.width <= 38.5}}", "window.width <= 380", "{{}}", "{{window.depth <= 3}}",
+	     "{{(window.width <= 380) || (state.mini)}}"})
+		CHECK_FALSE(host::sizeRangeOf(other).has_value());
+
+	const std::vector<host::FormEntry> forms = host::formsOf({{"mini", "{{window.width <= 380}}", ""},
+	                                                          {"compact", "{{window.width <= 700}}", ""},
+	                                                          {"pinnedOnly", "", ""},
+	                                                          {"tall", "{{window.height >= 900}}", ""},
+	                                                          {"other", "{{state.x}}", ""},
+	                                                          {"after", "{{window.width <= 1200}}", ""}});
+	REQUIRE(forms.size() == 6);
+	CHECK(forms[0].size == "\u2264 380 wide");
+	CHECK(forms[1].size == "381\u2013700 wide"); // a window up to 380 wide shows mini
+	CHECK(forms[2].size.empty());                // shown only when chosen
+	CHECK(forms[3].size == "\u2265 701 wide, \u2265 900 tall");
+	CHECK(forms[4].size.empty()); // its "when" says more than sizes...
+	CHECK(forms[5].size.empty()); // ...so no size after it is sure
+}
+
+TEST_CASE(
+    "forms tool: the keys show each form for a look; Escape puts the pin back, Enter keeps it, and Mod+Alt steps") {
+	const Folder folder("look");
+	const std::filesystem::path file = folder.path / "forms.json";
+	affresco::Application app({nullptr, true});
+	Screen screen = Screen::fromString(tiledScreen, {});
+	affresco::Window& window = screen.createWindow(app);
+	host::Forms forms(window, screenLink(screen), file);
+	window.render();
+	const auto settle = [&window] {
+		window.runDeferredTasks();
+		window.render();
+	};
+	CHECK(window.toolMark() == nullptr); // nothing pinned: no note
+	REQUIRE(forms.open());
+	type(window, Key::Right); // tile, for a look
+	settle();
+	CHECK(screen.form() == "tile");
+	CHECK(screen.find("tileOnly"));
+	CHECK(window.choosing());
+	CHECK(forms.pinned() == "auto"); // a look is not a pin
+	CHECK_FALSE(std::filesystem::exists(file));
+	type(window, Key::Escape);
+	settle();
+	CHECK_FALSE(window.choosing());
+	CHECK(screen.form() == "full"); // put back
+	CHECK(screen.pinnedForm().empty());
+	CHECK(window.toolMark() == nullptr);
+
+	REQUIRE(forms.open());
+	type(window, Key::Down, command | 0x0004); // Mod+Alt+Down: the next, tile
+	settle();
+	CHECK(screen.form() == "tile");
+	type(window, Key::Up, command | 0x0004); // and back: Auto
+	settle();
+	CHECK(screen.form() == "full");
+	type(window, Key::Right, command | 0x0004); // tile
+	settle();
+	type(window, Key::Enter);
+	settle();
+	CHECK(screen.form() == "tile");
+	CHECK(forms.pinned() == "tile");
+	CHECK(host::loadPinnedForm(file) == "tile");
+	REQUIRE(window.toolMark() != nullptr); // the corner mark names the pin
+	CHECK(window.toolMark()->accessibleLabel().starts_with("Pinned form: tile. "));
+
+	REQUIRE(forms.open());
+	type(window, Key::Up, 0x0004); // Alt alone steps nothing
+	settle();
+	CHECK(screen.form() == "tile");
+	type(window, Key::Left); // Auto, for a look, then Escape: tile stays pinned
+	settle();
+	CHECK(screen.form() == "full");
+	type(window, Key::Escape);
+	settle();
+	CHECK(screen.form() == "tile");
+	CHECK(host::loadPinnedForm(file) == "tile");
+}
+
+TEST_CASE("forms tool: the corner mark's note names the form pinned, Full by name, and none for Auto") {
+	CHECK(host::pinnedFormNote("mini") == "Pinned form: mini");
+	CHECK(host::pinnedFormNote("full") == "Pinned form: Full");
+	CHECK(host::pinnedFormNote("auto").empty());
+}
+
+TEST_CASE("forms tool: Escape after a look at a form without the focused part gives the focus back") {
+	affresco::Application app({nullptr, true});
+	Screen screen = Screen::fromString(R"json({ "format": "affrescoui-screen", "version": 2,
+		"window": { "title": "t", "width": 400, "height": 300 },
+		"root": { "type": "column", "id": "fullOnly", "children": [ { "type": "toggle", "id": "go", "text": "Go" } ] },
+		"forms": { "tile": { "node": { "type": "label", "id": "tileOnly", "text": "Tile" } },
+		           "mini": { "node": { "type": "label", "id": "miniOnly", "text": "Mini" } } }
+	})json",
+	                                   {});
+	affresco::Window& window = screen.createWindow(app);
+	host::Forms forms(window, screenLink(screen), {});
+	const auto settle = [&window] {
+		window.runDeferredTasks();
+		window.render();
+	};
+	settle();
+	REQUIRE(screen.find("go"));
+	window.setFocus(screen.find("go"));
+	REQUIRE(forms.open());
+	type(window, Key::Right); // a look at the first form, which hasn't the toggle
+	settle();
+	REQUIRE(screen.find("tileOnly"));
+	type(window, Key::Right); // and at the next
+	settle();
+	type(window, Key::Escape);
+	settle();
+	CHECK(screen.form() == "full");
+	REQUIRE(window.focusedPanel() != nullptr);
+	CHECK(window.focusedPanel()->id() == "go");
 }

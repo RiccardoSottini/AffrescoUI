@@ -2271,11 +2271,11 @@
 			}
 		],
 		"signOut": {
-			"title": "Sign out",
-			"category": "Account",
+			"title": "{{t('command', { name: 'signOut' })}}",
+			"category": "{{t('category', { name: 'account' })}}",
 			"icon": "log-out",
 			"enablement": "{{screen == 'signedIn'}}",
-			"description": "Ends the session on this device",
+			"description": "{{t('commandAbout', { name: 'signOut' })}}",
 			"do": [
 				{
 					"if": "{{state.user.provider}}",
@@ -2864,8 +2864,9 @@
 			}
 		],
 		"toggleTheme": {
-			"title": "Switch light and dark",
-			"category": "View",
+			"title": "{{t('command', { name: 'toggleTheme' })}}",
+			"description": "{{t('commandAbout', { name: 'toggleTheme' })}}",
+			"category": "{{t('category', { name: 'view' })}}",
 			"icon": "moon",
 			"do": [
 				{
@@ -2875,8 +2876,9 @@
 			]
 		},
 		"nextLanguage": {
-			"title": "Next language",
-			"category": "View",
+			"title": "{{t('command', { name: 'nextLanguage' })}}",
+			"description": "{{t('commandAbout', { name: 'nextLanguage' })}}",
+			"category": "{{t('category', { name: 'view' })}}",
 			"icon": "languages",
 			"do": [
 				{
@@ -2886,8 +2888,9 @@
 			]
 		},
 		"togglePassword": {
-			"title": "Show or hide the password",
-			"category": "Account",
+			"title": "{{t('command', { name: 'togglePassword' })}}",
+			"description": "{{t('commandAbout', { name: 'togglePassword' })}}",
+			"category": "{{t('category', { name: 'account' })}}",
 			"icon": "eye",
 			"do": [
 				{
@@ -2897,8 +2900,9 @@
 			]
 		},
 		"openShortcuts": {
-			"title": "Keyboard shortcuts",
-			"category": "Help",
+			"title": "{{t('command', { name: 'openShortcuts' })}}",
+			"description": "{{t('commandAbout', { name: 'openShortcuts' })}}",
+			"category": "{{t('category', { name: 'help' })}}",
 			"icon": "keyboard",
 			"do": [
 				{
@@ -2908,10 +2912,10 @@
 			]
 		},
 		"toggleSlow": {
-			"title": "Slow network (demo)",
-			"category": "Help",
+			"title": "{{t('command', { name: 'toggleSlow' })}}",
+			"category": "{{t('category', { name: 'help' })}}",
 			"icon": "wifi",
-			"description": "The fake server answers after 800 ms, to see the busy states",
+			"description": "{{t('commandAbout', { name: 'toggleSlow' })}}",
 			"do": [
 				{
 					"set": "state.slow",

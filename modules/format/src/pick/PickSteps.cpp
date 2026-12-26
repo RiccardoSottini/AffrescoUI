@@ -9,11 +9,13 @@
 
 #include "affresco/render/Window.hpp"
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace affresco::format {
 
@@ -61,15 +63,24 @@ void writeInto(Engine& engine, const std::optional<json::json_pointer>& into, js
 	}
 }
 
-/// Keeps a record the engine made, and writes its copy without ink "into" a state path.
+/// Keeps a record the engine made, or each of the first Picks::maxMany of a list of them (`"many"`), and writes its
+/// copy without ink "into" a state path. More would push the records before them out of the table, and a request
+/// carries no more.
 /// @param engine The runtime.
-/// @param record What describePick() or describeSketch() made, or null for none.
+/// @param record What describePick() or describeSketch() made, a list of what describePick() made, or null for none.
 /// @param into The state path, or std::nullopt.
 /// @param where The step, for errors.
 /// @return The copy the state and `result` get (a drawing's without its ink), or null if there was none.
 json keep(Engine& engine, json record, const std::optional<json::json_pointer>& into, const std::string& where) {
 	if(record.is_null()) return record;
-	json copy = withoutInk(engine.picks.add(std::move(record))); // the ink stays in the table
+	json copy;
+	if(record.is_array()) {
+		copy = json::array();
+		for(std::size_t i = 0; i < record.size() && i < Picks::maxMany; ++i)
+			copy.push_back(engine.picks.add(std::move(record[i])));
+	} else {
+		copy = withoutInk(engine.picks.add(std::move(record))); // the ink stays in the table
+	}
 	writeInto(engine, into, copy, where);
 	return copy;
 }
@@ -104,15 +115,39 @@ struct Ending {
 	}
 };
 
-/// "pick": after the person's own press, the window lets them point at a panel (Window::pick()), or draw on it with
-/// `"pick": "sketch"` (Window::sketch()). The engine keeps its record (Picks; a drawing's with its ink), writes a copy
-/// without ink "into" a state path and runs "onDone" with it as `result`; a cancel runs "onCancel". Without a window
-/// (a check, a preview) nothing happens.
+/// The records of the panels a pick of several gave (Window::pickMany()): one for each a node built.
+/// @param engine The runtime.
+/// @param panels The panels picked.
+/// @return `[record]`, or null if none has one.
+json describePicks(Engine& engine, const std::vector<Panel*>& panels) {
+	json records = json::array();
+	for(const Panel* panel : panels)
+		if(json record = describePick(engine, *panel); !record.is_null()) records.push_back(std::move(record));
+	return records.empty() ? json() : records;
+}
+
+/// Whether a pick step points at several parts: its "many", true or false (false without it).
+/// @param s The step.
+/// @return Whether it does.
+bool pointsAtMany(const Running& s) {
+	if(!s.step.contains("many")) return false;
+	const json given = s.value("many");
+	if(!given.is_boolean()) fail(s.where + ".many", "must be true or false");
+	return given.get<bool>();
+}
+
+/// "pick": after the person's own press, the window lets them point at a panel (Window::pick()), at several with
+/// `"many": true` (Window::pickMany(): Shift adds one), or draw on it with `"pick": "sketch"` (Window::sketch()). The
+/// engine keeps each record (Picks; a drawing's with its ink), writes a copy without ink (a list of them, for many)
+/// "into" a state path and runs "onDone" with it as `result`; a cancel runs "onCancel". Without a window (a check, a
+/// preview) nothing happens.
 /// @param s The step.
 /// @return true.
 bool pick(const Running& s) {
 	const bool drawing = s.value("pick") == "sketch";
 	if(!drawing && s.value("pick") != "node") fail(s.where + ".pick", R"(expected "node" or "sketch")");
+	const bool many = pointsAtMany(s);
+	if(many && drawing) fail(s.where + ".many", R"(is for "pick": "node")");
 	std::string hint = s.step.contains("hint") ? string(s.value("hint"), s.where + ".hint") : std::string();
 	if(hint.size() > maxHint) fail(s.where + ".hint", "is longer than " + std::to_string(maxHint) + " bytes");
 	const std::optional<json::json_pointer> into =
@@ -137,6 +172,10 @@ bool pick(const Running& s) {
 	if(drawing) {
 		id = engine.window->sketch(sketchOptions(engine, std::move(hint)), [end](std::optional<Sketch> drawn) {
 			end([&] { return drawn ? describeSketch(end.engine, *drawn) : json(); });
+		});
+	} else if(many) {
+		id = engine.window->pickMany(pickOptions(engine, std::move(hint)), [end](const std::vector<Panel*>& panels) {
+			end([&] { return describePicks(end.engine, panels); });
 		});
 	} else {
 		id = engine.window->pick(pickOptions(engine, std::move(hint)), [end](Panel* panel) {
@@ -174,7 +213,7 @@ std::optional<bool> runPickStep(const Running& s) {
 } // namespace
 
 void registerPickSteps(StepRegistry& registry) {
-	registry.add({"pick", {{"pick", {"hint", "into", "onDone", "onCancel"}, true}, {"unpick", {}, true}}, runPickStep});
+	registry.add({"pick", {{"pick", {"hint", "into", "many", "onDone", "onCancel"}, true}, {"unpick", {}, true}}, runPickStep});
 }
 
 } // namespace affresco::format

@@ -77,7 +77,7 @@ const char* typeName(format::ShapeFieldType type) {
 }
 
 /// A collection as peers read it: its shape's names, types, roles, count and group (with the outer rows' labels),
-/// and its lens; never its items. Each name and label is capped().
+/// whether it is written out node by node (`"written": true`), and its lens; never its items. Each name and label is capped().
 /// @param collection The collection.
 /// @param lenses The lenses chosen.
 /// @return It.
@@ -101,6 +101,7 @@ json collectionJson(const format::Collection& collection, const std::vector<form
 		out["group"] = {{"field", capped(shape.group->field)}, {"labels", std::move(labels)}};
 	}
 	if(!shape.record.empty()) out["record"] = shape.record;
+	if(shape.written) out["written"] = true; // its items are nodes written out one by one, read-only to a lens
 	const auto lens = std::ranges::find(lenses, collection.address, &format::LensChoice::address);
 	if(lens != lenses.end()) out["lens"] = {{"name", lens->lens}, {"mapping", lens->mapping}};
 	return out;
