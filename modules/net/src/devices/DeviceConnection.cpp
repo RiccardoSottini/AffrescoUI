@@ -16,7 +16,9 @@ namespace affresco::net::device {
 namespace {
 
 constexpr std::size_t maxConnections = 32;           ///< Connections open at once.
-constexpr std::size_t maxConnectionsPerAddress = 16; ///< Of one address: a browser loads with six, and links with one.
+constexpr std::size_t maxConnectionsPerAddress = 12; ///< Of one address: a browser loads with six, and links with one.
+constexpr std::size_t maxFiles = 20;                 ///< Of them, those a file is sent on: the rest is for links.
+constexpr std::size_t maxFilesPerAddress = 8;        ///< Of one address: a browser's six, and two that just ended.
 constexpr double failureBurst = 5;                   ///< Wrong secrets one address may try at once.
 constexpr double failuresPerSecond = 0.1;            ///< And then, one in ten seconds.
 
@@ -50,11 +52,28 @@ std::string closeFrame(std::uint16_t code, std::string_view reason = {}) {
 bool OpenConnections::enter(const std::string& address) {
 	const std::scoped_lock lock(mutex_);
 	if(total_ >= maxConnections) return false;
-	std::size_t& count = byAddress_[address];
-	if(count >= maxConnectionsPerAddress) return false;
-	++count;
+	Counts& counts = byAddress_[address];
+	if(counts.open >= maxConnectionsPerAddress) return false;
+	++counts.open;
 	++total_;
 	return true;
+}
+
+bool OpenConnections::enterFile(const std::string& address) {
+	const std::scoped_lock lock(mutex_);
+	const auto found = byAddress_.find(address);
+	if(found == byAddress_.end() || files_ >= maxFiles || found->second.files >= maxFilesPerAddress) return false;
+	++found->second.files;
+	++files_;
+	return true;
+}
+
+void OpenConnections::leaveFile(const std::string& address) {
+	const std::scoped_lock lock(mutex_);
+	const auto found = byAddress_.find(address);
+	if(found == byAddress_.end() || found->second.files == 0) return;
+	--found->second.files;
+	--files_;
 }
 
 void OpenConnections::leave(const std::string& address) {
@@ -62,7 +81,7 @@ void OpenConnections::leave(const std::string& address) {
 	const auto found = byAddress_.find(address);
 	if(found == byAddress_.end()) return;
 	--total_;
-	if(--found->second == 0) byAddress_.erase(found);
+	if(--found->second.open == 0) byAddress_.erase(found);
 }
 
 DeviceShared::DeviceShared(Executor& mainThread, DeviceServerOptions given)
@@ -145,7 +164,9 @@ bool DeviceConnection::open() {
 	if(request.status != 0) return refuse(request.status);
 	if(!shared_->isHost(request.host)) return refuse(403);
 	if(request.path == linkPath) return upgrade(head, request) && openLink(request.agent);
+	if(!shared_->connections.enterFile(address_)) return refuse(503);
 	shared_->site.serve(*connection_, request);
+	shared_->connections.leaveFile(address_);
 	return false;
 }
 
@@ -206,10 +227,9 @@ std::optional<Credential> DeviceConnection::credentialFor(const Hello& hello) {
 	}
 	auto credential = shared_->keys.find(hello);
 	if(credential) return credential;
-	if(!shared_->keys.wasCode(hello)) { // a page left open tries an old code: that is no guess
-		shared_->keys.failed(hello);
-		static_cast<void>(shared_->failures.admit(address_));
-	}
+	// It counts against the address, not against the code it doesn't name. A page left open tries an old code: that is
+	// no guess
+	if(!shared_->keys.wasCode(hello)) static_cast<void>(shared_->failures.admit(address_));
 	closeOpening(CloseCode::Refused, "its code or its ticket doesn't work any more");
 	return std::nullopt;
 }

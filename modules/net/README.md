@@ -120,10 +120,11 @@ that waits for one connection. `signIn`'s `done` and `onStatus` run on the main 
 their own press, never from a document, a peer or an agent. `src/devices/DeviceProtocol.hpp` has the exact protocol.
 
 **The code.** `newCode()` gives `http://192.168.1.4:49200/device.html#` and 43 characters: 32 random bytes in base64url.
-A browser never sends what follows the `#`. A code works once, for `codeLifetime`; a new one, `endCode()` or five wrong
-attempts end it. The address is the machine's private IPv4 one a phone most likely reaches: Wi-Fi first, and VPNs,
-virtual machines and containers only if there is nothing else. It is looked up at each code, so a machine that changed
-network gives an address that works.
+A browser never sends what follows the `#`. A code works once, for `codeLifetime`; a new one, `endCode()` or five
+connections that name this very code with a wrong proof end it. One that names no code of this server doesn't touch it:
+it only counts against its own address. The address is the machine's private IPv4 one a phone most likely reaches:
+Wi-Fi first, and VPNs, virtual machines and containers only if there is nothing else. It is looked up at each code, so
+a machine that changed network gives an address that works.
 
 **The page.** HTTP/1.1, GET and HEAD, one request a connection. The files are `device.html` and the scripts, programs,
 data, styles, pictures and fonts right beside it: no other page, no hidden file, no subfolder, no link that leads out.
@@ -146,7 +147,9 @@ code. The ticket before stops working once the page has the new one. `forget()` 
 | What | Limit |
 |---|---|
 | Devices connected at once | `maxDevices` (4); 32 remembered |
-| Connections | 32 in all, 16 from one address; 60 at once, then 10 a second |
+| Connections | 32 in all, 12 from one address; 60 at once, then 10 a second |
+| Files being sent | On 20 of those connections, 8 from one address, so places stay for links; past it, 503 |
+| Sending a file | 32 KiB a second on average, after 10 s of grace; five minutes in all |
 | From a connection to the proof | `handshakeTimeout` (10 s), a request's head included |
 | Wrong codes, tickets or proofs from one address | 5, then one in ten seconds |
 | A request's head | 16 KiB, 64 header lines, a path of 256 bytes |

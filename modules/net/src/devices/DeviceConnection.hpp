@@ -34,7 +34,8 @@ namespace affresco::net::device {
 
 class DeviceConnection;
 
-/// The connections open, in all and by address. Thread-safe.
+/// The connections open, in all and by address, and those of them that a file is sent on, which never take every place:
+/// some are left for devices' links. Thread-safe.
 class OpenConnections {
 public:
 	/// Counts one more, if there is room.
@@ -44,11 +45,25 @@ public:
 	/// Counts one less.
 	/// @param address Its address.
 	void leave(const std::string& address);
+	/// Counts a connection that is open already as one a file is sent on, if there is room for another.
+	/// @param address Its address.
+	/// @return Whether there was room.
+	[[nodiscard]] bool enterFile(const std::string& address);
+	/// Counts one less that a file is sent on; leave() still follows.
+	/// @param address Its address.
+	void leaveFile(const std::string& address);
 
 private:
-	std::mutex mutex_;                                       ///< Guards the counts.
-	std::size_t total_ = 0;                                  ///< All of them.
-	std::unordered_map<std::string, std::size_t> byAddress_; ///< Those of each address.
+	/// One address's connections.
+	struct Counts {
+		std::size_t open = 0;  ///< All of them.
+		std::size_t files = 0; ///< Those a file is sent on.
+	};
+
+	std::mutex mutex_;                                  ///< Guards the counts.
+	std::size_t total_ = 0;                             ///< All of them.
+	std::size_t files_ = 0;                             ///< Those a file is sent on.
+	std::unordered_map<std::string, Counts> byAddress_; ///< Those of each address.
 };
 
 /// What the connections of a server share. It may outlive the server: the devices handed over do.

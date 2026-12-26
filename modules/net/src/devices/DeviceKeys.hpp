@@ -56,8 +56,8 @@ public:
 	/// Whether an id is that of a code this server made earlier: a page left open, not someone guessing.
 	/// @param hello The Hello.
 	[[nodiscard]] bool wasCode(const Hello& hello) const;
-	/// Counts a wrong proof or an unknown code; a few of them end the current code. Tickets don't count: they
-	/// can't be a guess at the code.
+	/// Counts a wrong proof for the current code; a few of them end it. Anything else that was named doesn't count: an
+	/// id is 128 random bits, so only an attempt that names the code's own is one at the code.
 	/// @param hello What the attempt named.
 	void failed(const Hello& hello);
 	/// Lets in a device that proved it has its secret: uses the code up, or makes the ticket's device current.
@@ -87,7 +87,7 @@ private:
 	struct Code {
 		Credential credential;     ///< What is kept of it.
 		Clock::time_point until{}; ///< When it stops working.
-		int failures = 0;          ///< Wrong attempts so far.
+		int failures = 0;          ///< Wrong proofs so far.
 	};
 	/// A device that connected.
 	struct Device {

@@ -4,6 +4,7 @@
 
 #include "AddressRate.hpp"
 #include "devices/DeviceAddress.hpp"
+#include "devices/DeviceConnection.hpp"
 #include "devices/DeviceKeys.hpp"
 #include "devices/DeviceProtocol.hpp"
 #include "devices/DeviceSite.hpp"
@@ -438,7 +439,7 @@ TEST_CASE("device link: a device's name is one of a few, never its browser's own
 
 /* Codes and tickets */
 
-TEST_CASE("device link: a few wrong attempts end the code, and tickets or old codes don't count") {
+TEST_CASE("device link: only wrong proofs for the code itself end it") {
 	DeviceKeys keys(1min, 4);
 	const auto hello = [](SecretKind kind, const Secret& secret) {
 		return Hello{.kind = kind, .id = credentialOf(kind, secret).id};
@@ -450,9 +451,12 @@ TEST_CASE("device link: a few wrong attempts end the code, and tickets or old co
 	CHECK_FALSE(keys.wasCode(hello(SecretKind::Code, Secret::random())));
 	for(int i = 0; i < 20; ++i) keys.failed(hello(SecretKind::Ticket, Secret::random()));
 	CHECK(keys.codeLive());
-	for(int i = 0; i < 4; ++i) keys.failed(hello(SecretKind::Code, Secret::random()));
+	for(int i = 0; i < 20; ++i) keys.failed(hello(SecretKind::Code, Secret::random()));
+	for(int i = 0; i < 20; ++i) keys.failed(hello(SecretKind::Code, old));
+	CHECK(keys.codeLive()); // none of them named it
+	for(int i = 0; i < 4; ++i) keys.failed(hello(SecretKind::Code, code));
 	CHECK(keys.codeLive());
-	keys.failed(hello(SecretKind::Code, Secret::random()));
+	keys.failed(hello(SecretKind::Code, code));
 	CHECK_FALSE(keys.codeLive());
 	CHECK(keys.take(hello(SecretKind::Code, code), "Mac").taken == DeviceKeys::Taken::Gone);
 }
@@ -677,6 +681,22 @@ TEST_CASE("device link: a wrong proof is refused, and one address can't go on tr
 	CHECK(server.seen.empty());
 }
 
+TEST_CASE("device link: an address that names unknown codes is refused for a while, and the code goes on") {
+	Server server;
+	static_cast<void>(server.server->newCode());
+	const auto attempt = [&] {
+		RawDevice device(server);
+		device.send(DeviceOpening(credentialOf(SecretKind::Code, Secret::random()), Fresh::random()).hello());
+		const FrameEvent end = device.next();
+		CHECK(end.kind == FrameEvent::Kind::Close);
+		return end.code;
+	};
+	for(int i = 0; i < 5; ++i) CHECK(attempt() == static_cast<int>(CloseCode::Refused));
+	CHECK(attempt() == static_cast<int>(CloseCode::Busy));
+	CHECK(server.server->codeLive());
+	CHECK(server.seen.empty());
+}
+
 TEST_CASE("device link: an opening that says nothing, or something else, is closed in time") {
 	Server server(with(&DeviceServerOptions::handshakeTimeout, 300ms));
 	RawDevice quiet(server);
@@ -789,7 +809,7 @@ TEST_CASE("device link: only the server's own page may open the link") {
 TEST_CASE("device link: one address can't take every connection") {
 	const Server server;
 	std::vector<std::unique_ptr<tcp::Connection>> idle;
-	for(int i = 0; i < 16; ++i) {
+	for(int i = 0; i < 12; ++i) {
 		idle.push_back(tcp::Connection::open("127.0.0.1", server.server->port()));
 		REQUIRE(idle.back());
 	}
@@ -798,6 +818,91 @@ TEST_CASE("device link: one address can't take every connection") {
 	std::string bytes;
 	CHECK(extra->receive(bytes, 5s) != tcp::Received::TimedOut); // closed at once
 	CHECK(bytes.empty());
+}
+
+TEST_CASE("device link: files being sent leave places for links, in all and for one address") {
+	OpenConnections connections;
+	const auto address = [](int i) { return "192.168.1." + std::to_string(i / 8); };
+	for(int i = 0; i < 20; ++i) {
+		REQUIRE(connections.enter(address(i)));
+		CHECK(connections.enterFile(address(i)));
+	}
+	REQUIRE(connections.enter("192.168.1.9"));
+	CHECK_FALSE(connections.enterFile("192.168.1.9"));
+	connections.leaveFile(address(0));
+	CHECK(connections.enterFile("192.168.1.9"));
+	CHECK_FALSE(connections.enterFile(address(0)));
+	for(int i = 0; i < 11; ++i) CHECK(connections.enter("192.168.1.10"));
+	CHECK_FALSE(connections.enter("192.168.1.11")); // 32 are open
+
+	OpenConnections one;
+	for(int i = 0; i < 8; ++i) REQUIRE((one.enter("192.168.1.4") && one.enterFile("192.168.1.4")));
+	REQUIRE(one.enter("192.168.1.4"));
+	CHECK_FALSE(one.enterFile("192.168.1.4"));
+}
+
+TEST_CASE("device link: a device connects while others keep files waiting") {
+	Server server;
+	write(server.site.root() / "app.data", std::string(std::size_t{16} << 20, 'd')); // more than the system keeps
+	std::vector<std::unique_ptr<tcp::Connection>> waiting;
+	for(int i = 0; i < 8; ++i) {
+		waiting.push_back(tcp::Connection::open("127.0.0.1", server.server->port()));
+		REQUIRE(waiting.back());
+		REQUIRE(waiting.back()->send("GET /app.data HTTP/1.1\r\nHost: " + server.host() + "\r\n\r\n", 5s));
+		std::string first;
+		REQUIRE(waiting.back()->receive(first, 5s) == tcp::Received::Data);
+	}
+	CHECK(get(server, "/app.js").starts_with("HTTP/1.1 503 "));
+	const Device device(server, server.server->newCode());
+	CHECK(server.executor.runUntil([&] { return server.seen.size() == 1; }));
+	waiting.clear();
+	CHECK(server.executor.runUntil([&] { return get(server, "/app.js").starts_with("HTTP/1.1 200 "); }));
+}
+
+TEST_CASE("device link: a file must be taken at a slow Wi-Fi's pace at least") {
+	const FilePace pace;
+	CHECK(pace.allowed(0) == 10s);
+	CHECK(pace.allowed(std::uintmax_t{32} << 10) == 11s);
+	CHECK(pace.allowed(7'400'000) > 230s);
+	CHECK(pace.allowed(7'400'000) < 240s);
+	CHECK(pace.allowed(std::uintmax_t{1} << 40) == 5min);
+	CHECK(pace.allowed(~std::uintmax_t{0}) == 5min);
+
+	const SiteFolder site;
+	constexpr std::size_t size = std::size_t{16} << 20;
+	write(site.root() / "app.data", std::string(size, 'd'));
+	const DeviceSite files(site.root());
+	// How much arrives when so much is taken every 20 ms, of what must be taken at 1 MiB a second
+	const auto taken = [&](std::size_t atOnce) {
+		std::string error;
+		const auto listener = tcp::Listener::open("127.0.0.1", 0, error);
+		REQUIRE(listener);
+		const auto device = tcp::Connection::open("127.0.0.1", listener->port());
+		const auto connection = listener->accept();
+		REQUIRE((device && connection));
+		std::atomic<bool> over = false;
+		std::thread server([&] {
+			DeviceRequest request;
+			request.path = "/app.data";
+			request.method = "GET";
+			files.serve(*connection, request, {.bytesPerSecond = std::uintmax_t{1} << 20, .grace = 1s});
+			connection->close();
+			over = true;
+		});
+		std::string bytes;
+		for(std::size_t due = 0; !over && bytes.size() < size;) {
+			due += atOnce;
+			while(bytes.size() < due && device->receive(bytes, 20ms) == tcp::Received::Data) {
+			}
+			std::this_thread::sleep_for(20ms);
+		}
+		server.join();
+		while(device->receive(bytes, 1s) == tcp::Received::Data) {
+		}
+		return bytes.size();
+	};
+	CHECK(taken(std::size_t{1} << 20) > size); // with the head
+	CHECK(taken(std::size_t{4} << 10) < size);
 }
 
 TEST_CASE("device link: an idle server costs no processor time") {

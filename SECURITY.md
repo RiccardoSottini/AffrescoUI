@@ -840,7 +840,9 @@ being honest; while it loads, something does ("The limit of this design", below)
 - **The code works once, for two minutes.** The QR code holds the page's address and, after its `#`, 32 random bytes.
   A browser never sends what follows a `#`, so the secret goes from the screen to the camera and never over the
   network. Each end proves to the other that it has the secret before anything else is said. A code already used, too
-  old or replaced by a newer one is refused. Five wrong attempts end it, and so does closing the panel.
+  old or replaced by a newer one is refused. Closing the panel ends it, and so do five connections that name this code
+  but can't prove its secret. A connection that names another code never ends it: it counts against its own address,
+  which is refused for a while after five.
 - **Every message is encrypted and authenticated**, by the engine itself (Monocypher): a key for each direction made
   from the secret and a fresh X25519 exchange, so traffic recorded earlier stays closed even to someone who sees the
   code later; XChaCha20-Poly1305; and a number, so a message changed, repeated, dropped or out of order ends the
@@ -859,7 +861,8 @@ being honest; while it loads, something does ("The limit of this design", below)
   quitting the app forgets them all, and a new code is needed. The app's document and data are in the device's memory
   only: closing the page leaves nothing but the ticket.
 - **Bounded.** At most 4 devices at once; a connection that hasn't proved the secret in 10 seconds is closed; a
-  device's message is at most 32 MiB.
+  device's message is at most 32 MiB. The connections that load the page have a limit of their own, which leaves
+  places for the devices' links, and one that takes a file too slowly is closed.
 
 **The limit of this design: the page's own loading.** The page and the engine come over plain HTTP, and the encryption
 can't protect them: it starts inside the page. Someone who can *change* the network's traffic, not only read it, while
