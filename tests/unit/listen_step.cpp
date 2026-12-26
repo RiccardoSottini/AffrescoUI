@@ -80,6 +80,7 @@ struct Speaking {
 			clock.advance(20.0);
 			window->runDeferredTasks();
 			window->render();
+			microphone->heard->tell();
 		}
 	}
 
@@ -184,7 +185,7 @@ TEST_CASE("listen: the words are written at the caret as they come, and nothing 
 	CHECK(person.field().caret() == affresco::TextPosition{0, 18}); // after the words, as if typed
 
 	person.click("mic");
-	CHECK_FALSE(person.microphone->heard->on); // at once, before the last words come
+	CHECK_FALSE(person.microphone->heard->on); // before the last words come
 	CHECK_FALSE(person.window->listening());
 	CHECK(person.shown() == "finishing 0 ready");
 	person.finish("Make calmer.");
@@ -254,7 +255,8 @@ TEST_CASE("listen: a press held is let go to stop, a tap goes on") {
 	CHECK(person.microphone->heard->on);
 }
 
-TEST_CASE("listen: it stops by itself after silence, a minute, the focus lost, a question or the window closing") {
+TEST_CASE(
+    "listen: it stops by itself after silence, sound without a word, a minute, or a microphone that never goes on") {
 	SUBCASE("silence once something was said") {
 		Speaking person;
 		person.begin();
@@ -298,14 +300,40 @@ TEST_CASE("listen: it stops by itself after silence, a minute, the focus lost, a
 		}
 		CHECK_FALSE(person.microphone->heard->on);
 	}
+	SUBCASE("a fan: sound without a word") {
+		Speaking person;
+		person.begin();
+		int seconds = 0;
+		while(person.microphone->heard->on && seconds < 60) {
+			person.microphone->heard->handlers.level(0.5f);
+			person.settle(1000.0);
+			++seconds;
+		}
+		CHECK(seconds >= 19);
+		CHECK(seconds <= 21);
+	}
+	SUBCASE("a microphone that never goes on") {
+		Speaking person;
+		person.click("mic");
+		person.settle(59'000.0);
+		CHECK(person.window->listening());
+		person.settle(2'000.0);
+		CHECK_FALSE(person.microphone->heard->on);
+		CHECK_FALSE(person.window->listening());
+		CHECK(person.state()["error"]["code"] == "timeout");
+	}
+}
+
+TEST_CASE("listen: it stops with the focus lost, a question, the window closing, or last words that never come") {
 	SUBCASE("the focus lost keeps the words") {
 		Speaking person;
 		person.begin();
 		person.hear("kept");
 		person.window->routeFocus(false);
+		CHECK(person.window->listening()); // until the microphone is off
+		person.settle();
 		CHECK_FALSE(person.microphone->heard->on);
 		CHECK_FALSE(person.window->listening());
-		person.settle();
 		person.finish("kept");
 		CHECK(person.state()["draft"] == "kept");
 	}
@@ -313,7 +341,10 @@ TEST_CASE("listen: it stops by itself after silence, a minute, the focus lost, a
 		Speaking person;
 		person.begin();
 		(void)person.window->confirm({}, [](bool) {});
+		CHECK(person.microphone->heard->stops == 1);
+		person.settle();
 		CHECK_FALSE(person.microphone->heard->on);
+		CHECK_FALSE(person.window->listening());
 	}
 	SUBCASE("the window closes") {
 		Speaking person;
@@ -353,18 +384,31 @@ TEST_CASE("listen: only the person's own press turns the microphone on") {
 	CHECK(loading.microphone->sessions == 0);
 }
 
-TEST_CASE("listen: an agent's change can't bring a listen step without the person's yes") {
+TEST_CASE("listen: an agent's change can't bring a listen step nor a way to run one") {
 	Speaking person;
 	affresco::test::MemoryChannel agent;
 	person.screen.connect(agent, "agent");
-	const auto revision = [](json changes) {
-		return json{{"type", "revision"}, {"message", "a change"}, {"changes", std::move(changes)}}.dump();
+	const auto answer = [&](const char* path, const char* value) {
+		agent.sent.clear();
+		agent.receive(json{{"type", "revision"},
+		                   {"message", "a change"},
+		                   {"patch", json::array({{{"op", "add"}, {"path", path}, {"value", json::parse(value)}}})}}
+		                  .dump());
+		person.settle();
+		REQUIRE_FALSE(agent.sent.empty());
+		return agent.sent.back();
 	};
-	agent.receive(revision({{{"op", "add"},
-	                         {"path", "/actions/sneak"},
-	                         {"value", json::parse(R"([{"listen": "start", "into": "state.draft"}])")}}}));
-	person.settle();
-	CHECK_FALSE(person.screen.versions().document()["actions"].contains("sneak")); // it waits, or was refused
+	for(const auto& [path, value] : std::vector<std::pair<const char*, const char*>>{
+	        {"/actions/sneak", R"([{"listen": "start", "into": "state.draft"}])"},
+	        {"/actions/sneak", R"([{"run": "speak"}])"}}) {
+		CAPTURE(value);
+		const json refused = answer(path, value);
+		CHECK(refused["type"] == "rejected");
+		CHECK(refused.value("error", "").find("permission denied") != std::string::npos);
+		CHECK_FALSE(person.screen.versions().document()["actions"].contains("sneak"));
+		CHECK(person.screen.versions().proposals().empty()); // nor does it wait for a yes
+	}
+	CHECK(answer("/actions/calm", R"([{"set": "state.n", "to": 1}])")["type"] != "rejected"); // what it may ask
 }
 
 TEST_CASE("listen: what goes wrong comes to onError, by its code") {
@@ -450,12 +494,158 @@ TEST_CASE("listen: the microphone goes off with what holds it") {
 	CHECK_FALSE(person.window->listening());
 }
 
-TEST_CASE("listen: spoken words are no typed code") {
-	// What is dictated is a request: the console's rule (Programs: typed text runs at once) must not take it as typed
+TEST_CASE("listen: the mark stays until the microphone is off, and one that doesn't go off is ended") {
+	Speaking person;
+	person.microphone->heard->slow = true;
+	person.begin();
+	person.hear("so far");
+	person.click("mic");
+	person.settle(500.0);
+	CHECK(person.microphone->heard->on);
+	CHECK(person.window->listening());
+	person.settle(1000.0);
+	CHECK_FALSE(person.microphone->heard->on); // its session was destroyed
+	CHECK_FALSE(person.window->listening());
+	CHECK(person.state()["draft"] == "so far");
+	CHECK(person.state()["error"]["code"] == "timeout");
+
+	person.begin(); // Escape doesn't wait either
+	person.window->routeFocus(false);
+	CHECK(person.window->listening());
+	person.type(Key::Escape);
+	CHECK_FALSE(person.microphone->heard->on);
+	CHECK_FALSE(person.window->listening());
+}
+
+TEST_CASE("listen: the mark fits the window, and one with no room for it has no microphone") {
 	Speaking person;
 	person.begin();
-	person.hear("(evaluate this)");
+	person.window->setSize(48, 32); // the smallest a person may make a part's window: the dot alone
+	person.settle();
+	CHECK(person.window->listening());
+	CHECK(person.microphone->heard->on);
+	person.window->setSize(12, 12);
+	CHECK_FALSE(person.microphone->heard->on);
+	CHECK_FALSE(person.window->listening());
+
+	CHECK(person.window->showListening({"Listening", nullptr}) == 0);
+	person.window->setSize(48, 32);
+	CHECK(person.window->showListening({"Listening", nullptr}) != 0);
+}
+
+namespace {
+
+/// Notes, each with its field; "above" puts one on top, "drop" takes the first away, "hide" hides the fields.
+constexpr const char* notesScreen = R"json({
+	"format": "affrescoui-screen", "version": 2,
+	"state": { "notes": [{ "id": "a", "text": "first" }, { "id": "b", "text": "second" }], "plain": ["one", "two"],
+	           "count": 3, "next": 1, "hidden": false, "ended": [], "error": null },
+	"actions": {
+		"above": [{ "set": "state.notes", "to": "{{concat([{ 'id': state.next, 'text': '' }], state.notes)}}" },
+		          { "increment": "state.next" }],
+		"abovePlain": [{ "set": "state.plain", "to": "{{concat(['two'], state.plain)}}" }],
+		"drop": [{ "remove": "state.notes", "at": 0 }],
+		"hide": [{ "set": "state.hidden", "to": true }]
+	},
+	"root": { "id": "root", "children": [{ "type": "column", "id": "main", "width": 300, "height": 390, "children": [
+		{ "type": "label", "id": "speak", "text": "Speak", "height": 24, "width": 120,
+		  "onPress": [{ "listen": "toggle", "into": "state.notes[0].text",
+		                "onDone": [{ "push": "state.ended", "value": "done" }],
+		                "onCancel": [{ "push": "state.ended", "value": "cancelled" }] }] },
+		{ "type": "label", "id": "speakPlain", "text": "Speak", "height": 24, "width": 120,
+		  "onPress": [{ "listen": "toggle", "into": "state.plain[1]" }] },
+		{ "type": "label", "id": "speakCount", "text": "Speak", "height": 24, "width": 120,
+		  "onPress": [{ "listen": "start", "into": "state.count", "onError": [{ "set": "state.error", "to": "{{error}}" }] }] },
+		{ "type": "label", "id": "speakPast", "text": "Speak", "height": 24, "width": 120,
+		  "onPress": [{ "listen": "start", "into": "state.notes[9].text", "onError": [{ "set": "state.error", "to": "{{error}}" }] }] },
+		{ "type": "column", "id": "rows", "width": 280, "height": 200, "when": "{{!state.hidden}}", "children": [
+			{ "type": "editor", "repeat": { "for": "note", "in": "state.notes", "key": "{{note.id}}" },
+			  "width": 280, "height": 40, "bind": "state.notes[index].text" }] }
+	] }] }
+})json";
+
+} // namespace
+
+TEST_CASE("listen: the words stay with their record, whatever happens to the list around it") {
+	Speaking person(notesScreen);
+	const auto texts = [&] {
+		std::vector<std::string> all;
+		for(const json& note : person.state()["notes"]) all.push_back(note["text"]);
+		return all;
+	};
+	person.click("speak");
+	person.microphone->heard->handlers.started();
+	person.settle();
+	SUBCASE("a row above before the first words") {
+		person.screen.runAction("above", person.window->root(), "{}");
+		person.settle();
+		person.hear("aloud");
+		CHECK(texts() == std::vector<std::string>{"", "aloud first", "second"});
+		person.screen.runAction("above", person.window->root(), "{}"); // and between words
+		person.hear("aloud again");
+		CHECK(texts() == std::vector<std::string>{"", "", "aloud again first", "second"});
+		person.type(Key::Escape);
+		CHECK(texts() == std::vector<std::string>{"", "", "first", "second"});
+	}
+	SUBCASE("its row is removed") {
+		person.hear("aloud");
+		person.screen.runAction("drop", person.window->root(), "{}");
+		person.hear("aloud and lost");
+		CHECK_FALSE(person.microphone->heard->on);
+		CHECK_FALSE(person.window->listening());
+		CHECK(texts() == std::vector<std::string>{"second"});
+		CHECK(person.state()["ended"] == json{"done"});
+	}
+	SUBCASE("its row is removed before a word") {
+		person.screen.runAction("drop", person.window->root(), "{}");
+		person.settle(300.0);
+		CHECK_FALSE(person.microphone->heard->on);
+		CHECK(texts() == std::vector<std::string>{"second"});
+		CHECK(person.state()["ended"] == json{"cancelled"});
+	}
+	SUBCASE("its field is hidden") {
+		person.settle(600.0);
+		CHECK(person.microphone->heard->on);
+		person.screen.runAction("hide", person.window->root(), "{}");
+		person.settle(800.0);
+		CHECK_FALSE(person.microphone->heard->on);
+		CHECK(person.microphone->heard->stops == 1); // the last words are still written
+		person.finish("kept");
+		CHECK(texts() == std::vector<std::string>{"first kept", "second"});
+	}
+}
+
+TEST_CASE("listen: a list without ids, and a place that is no text") {
+	Speaking person(notesScreen);
+	person.click("speakPlain");
+	person.microphone->heard->handlers.started();
+	person.screen.runAction("abovePlain", person.window->root(), "{}");
+	person.hear("aloud"); // which one it was can't be told: nothing is written
+	CHECK(person.state()["plain"] == json{"two", "one", "two"});
+	CHECK_FALSE(person.microphone->heard->on);
+
+	const int sessions = person.microphone->sessions;
+	for(const char* id : {"speakCount", "speakPast"}) {
+		CAPTURE(id);
+		person.click(id);
+		CHECK(person.microphone->sessions == sessions); // the microphone was never asked for
+		CHECK_FALSE(person.window->listening());
+		CHECK(person.state()["error"]["code"] == "failed");
+	}
+	CHECK(person.state()["count"] == 3);
+}
+
+TEST_CASE("listen: a language without a region takes the computer's own, if it speaks it") {
+	Speaking person;
+	person.screen.setLocale("en-GB");
+	person.settle();
 	person.click("mic");
-	person.finish("(evaluate this)");
-	CHECK(person.state()["sent"].empty());
+	CHECK(person.microphone->heard->language == "en-GB");
+	person.click("mic");
+
+	Speaking italian;
+	italian.screen.setLocale("it-IT");
+	italian.settle();
+	italian.click("french");
+	CHECK(italian.microphone->heard->language == "fr-CA");
 }

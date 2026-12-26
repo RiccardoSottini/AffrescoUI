@@ -9,6 +9,7 @@
 #include "affresco/render/Window.hpp"
 
 #include "Expression.hpp"
+#include "HeldPlace.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -42,15 +43,20 @@ struct ListenRequest {
 /// The words heard so far are written "into" the state as they come, where the caret of the text editor bound to it
 /// is (or at the end), and replace each other until the last. It writes nothing else, and never again once the person
 /// changed the text: they corrected it or sent it, so the listening ends there. Invariants: the microphone is on only
-/// while the window's mark is up (Window::showListening()); a session ends by itself after silence, after maxSeconds,
+/// while the window's mark is up (Window::showListening()): the mark goes once the session says that the microphone is
+/// off, and a session that doesn't say so in time is destroyed. The words only ever go to the record they were asked
+/// for (HeldPlace). A session ends by itself after silence, after maxSeconds, when the field it writes to goes away,
 /// and when the window loses the focus, asks a question or closes; nothing is kept of it but the text in the state.
 /// Callers: the "listen" step, the `listening` variable and ~Runtime. Main thread only.
 class Listening {
 public:
+	static constexpr double startingSeconds = 60.0;  ///< How long the microphone is waited for: the system may ask.
 	static constexpr double maxSeconds = 60.0;       ///< The longest it listens.
 	static constexpr double quietSeconds = 3.0;      ///< Silence that ends it, once something was heard.
 	static constexpr double nothingSeconds = 8.0;    ///< Silence that ends it when nothing was heard.
 	static constexpr double sameWordsSeconds = 6.0;  ///< No new word for this long ends it, however loud the room is.
+	static constexpr double noWordsSeconds = 20.0;   ///< Sound without a word for this long ends it: a fan, a street.
+	static constexpr double offSeconds = 1.0;        ///< How long the microphone has to go off once it is asked to.
 	static constexpr double finishingSeconds = 30.0; ///< How long the last words are waited for.
 	static constexpr std::size_t maxWords = 16384;   ///< The most text one listening writes, in bytes.
 
@@ -74,7 +80,8 @@ public:
 	/// @param request What it asks for.
 	/// @param window The window the person pressed in: it shows the mark.
 	void start(ListenRequest request, Window& window);
-	/// Turns the microphone off and waits for the last words, which are then written; nothing if it is off.
+	/// Turns the microphone off and waits for the last words, which are then written; nothing if it is off. The mark
+	/// goes once the microphone is off.
 	void stop();
 	/// Turns the microphone off, puts the text back as it was before the words (unless the person changed it since),
 	/// and runs "onCancel"; nothing if it is off.
@@ -106,9 +113,23 @@ private:
 	/// The window ended the listening.
 	/// @param why Why.
 	void windowEnded(ListeningEnd why);
-	/// Ends it when it lasted long enough, when nothing is said any more, or when the person changed the text; else
-	/// looks again in a moment.
+	/// Ends it when it lasted long enough, when nothing is said any more, when the person changed the text, or when
+	/// its place or its field went away; else looks again in a moment.
 	void tick();
+	/// Ends it if its place is gone or the person changed the text: the words are theirs, or nobody's.
+	/// @return true if it ended.
+	bool endIfTaken();
+	/// Ends it for a phase that lasted too long.
+	/// @return true if it ended.
+	bool endIfLate();
+	/// Whether the field it writes to was shown, and isn't any more: seen twice in a row, since a field may be missing
+	/// for a moment while its row moves.
+	/// @return true if it is gone.
+	[[nodiscard]] bool fieldGone();
+	/// The language to recognise: the one asked for, or the screen's; one without a region takes the computer's own
+	/// ("en" on a computer set to "en-GB"), since engines tell regions apart.
+	/// @return Its tag.
+	[[nodiscard]] std::string spokenLanguage() const;
 	/// Whether it has gone on long enough, by the clock and by what was heard.
 	/// @return true if it should stop.
 	[[nodiscard]] bool overdue() const;
@@ -116,6 +137,9 @@ private:
 	/// @param words The words, as the engine gave them.
 	/// @return false if the person changed the text since: nothing was written.
 	bool write(const std::string& words);
+	/// Where the words go now.
+	/// @return It, or nullopt if it is off or the place is gone.
+	[[nodiscard]] std::optional<json::json_pointer> target() const;
 	/// The text now at the place the words go.
 	/// @return It; "" for none, or for what isn't a text.
 	[[nodiscard]] std::string current() const;
@@ -125,9 +149,10 @@ private:
 	/// The text editor bound to the place the words go: the focused one, else the first shown.
 	/// @return It, or nullptr.
 	[[nodiscard]] TextEditor* editor() const;
-	/// Whether the person changed the text since the words were last written.
+	/// Whether the person changed the text since the words were last written. Before the first words they may type; in
+	/// a list whose records have no ids, another text is another record's then.
 	/// @return true if they did.
-	[[nodiscard]] bool changed() const { return place_ && current() != written_; }
+	[[nodiscard]] bool changed() const { return (place_ || (held_ && !held_->certain())) && current() != written_; }
 	/// Ends the listening: the microphone and the mark go off.
 	/// @param handler What runs then, or nullptr for nothing.
 	/// @param vars What it sees beside the step's own variables.
@@ -151,8 +176,11 @@ private:
 	Window* window_ = nullptr;                       ///< The window with the mark, or nullptr.
 	std::uint64_t mark_ = 0;                         ///< The mark's id, or 0.
 	std::uint64_t timer_ = 0;                        ///< The next tick(), or 0.
-	std::optional<Place> place_;                     ///< Where the words go, once some were written.
-	std::string written_;                            ///< The whole text as last written.
+	std::optional<HeldPlace> held_;                  ///< The place in the state; none while it is off.
+	std::optional<Place> place_;                     ///< Where the words go in the text, once some were written.
+	std::string written_;                            ///< The whole text as last written, or as it was at the start.
+	bool fieldSeen_ = false;                         ///< An editor bound to the place was shown.
+	int fieldMissed_ = 0;                            ///< How many ticks in a row none was, after that.
 	std::string words_;                              ///< The words in it.
 	float level_ = 0.0f;                             ///< How loud it is, in steps of a twentieth.
 	bool heard_ = false;                             ///< Something was said, or the microphone was loud.

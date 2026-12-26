@@ -2973,8 +2973,11 @@ state as they speak:
 - **`into`** is the state path the words go to. They go where the caret of the `editor` bound to that path is, with the
   spaces they need, else at the end of the text, and each new result replaces the words of the one before: an engine
   corrects itself as it hears more. Once the person changes the text, or an action empties it, it is theirs: the
-  listening ends there and nothing more is written.
-- **`language`** is a tag such as `"en"` or `"fr-CA"`; without it, the screen's locale.
+  listening ends there and nothing more is written. The place must hold a text or null. In a list, give the records an
+  `id`: the words stay with their record while others are added, removed or moved. If the record is removed the
+  listening ends; so it does if the list changes and its records have none.
+- **`language`** is a tag such as `"en"` or `"fr-CA"`; without it, the screen's locale. A tag without a region takes the
+  computer's, if that is the same language ("en" on a computer set to "en-GB").
 - **`onDone`** runs once it ended with words, `result` being the words; **`onCancel`** when the person gave up; **`onError`**
   gets `error`, `{code, message}`: `none` (nothing here recognises speech, or the person didn't allow the app the
   microphone), `setup` (they can set something up: say what), `permission` (the person or the system refused),
@@ -2987,9 +2990,10 @@ Words that were said don't count as typed code (The loop: evaluating from inside
 **What only the window and the person decide.** It starts only from the person's own press, on a mouse button or a key:
 never from a timer, `onLoad`, a watch, a reply, a peer or a revision. It is a control step, so a revision can't add
 one. While the microphone is on, the window shows a mark of its own at the top, above everything the screen draws,
-which nothing in the document can cover, restyle or remove. The microphone goes off by itself after 3 seconds of
-silence (8 if nothing was said), after 60 seconds whatever is said, on Escape (as `cancel`, before the screen hears
-the key), when the window loses the focus, asks a question, or closes. A press of the mouse held half a second or
+which nothing in the document can cover, restyle or remove, until the microphone is off. The microphone goes off by itself after 3 seconds of
+silence (8 if nothing was said), after 20 seconds of sound without a word, after 60 seconds whatever is said, on Escape
+(as `cancel`, before the screen hears the key), when the field it writes to is no longer shown, and when the window
+loses the focus, asks a question, or closes. A press of the mouse held half a second or
 more is held to talk: letting go stops. So an `onPress` gives both, a tap and a hold; the keyboard's click comes as an
 `onClick` whose `event.keyboard` is true.
 

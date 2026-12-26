@@ -76,6 +76,7 @@ struct Speaking {
 			clock.advance(50.0);
 			window->runDeferredTasks();
 			window->render();
+			microphone->heard->tell();
 		}
 	}
 
@@ -232,4 +233,27 @@ TEST_CASE("assistant voice: no button without a recogniser; one that says what t
 		CHECK(person.assistant()["messages"].back()["text"].get<std::string>().find("the engine said so") !=
 		      std::string::npos);
 	}
+}
+
+TEST_CASE("assistant voice: a spoken draft that reads as code is no typed code: it runs only on the person's yes") {
+	Speaking person(lisp_);
+	person.press(Key::V, mod | alt);
+	person.microphone->heard->handlers.started();
+	person.microphone->heard->handlers.finished("(+ 1 2)");
+	person.settle();
+	REQUIRE(person.assistant()["draft"] == "(+ 1 2)");
+	person.press(Key::Enter);
+	CHECK(person.window->confirmation() != nullptr); // typed, it would have run
+	CHECK(person.requests() == 0);
+	for(const json& message : person.assistant()["messages"]) CHECK(message.value("kind", "") != "result");
+
+	Speaking typing(lisp_); // the same draft, typed
+	typing.press(Key::A, mod | shift);
+	for(const char character : std::string("(+ 1 2)")) typing.window->routeChar({static_cast<char32_t>(character)});
+	typing.settle();
+	REQUIRE(typing.assistant()["draft"] == "(+ 1 2)");
+	typing.press(Key::Enter);
+	CHECK(typing.window->confirmation() == nullptr);
+	REQUIRE_FALSE(typing.assistant()["messages"].empty());
+	CHECK(typing.assistant()["messages"].back()["text"] == "=> 3");
 }

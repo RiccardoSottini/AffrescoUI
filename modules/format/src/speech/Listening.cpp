@@ -161,11 +161,18 @@ void Listening::setRecogniser(std::shared_ptr<speech::Recogniser> recogniser) {
 void Listening::start(ListenRequest request, Window& window) {
 	request_ = std::move(request);
 	place_.reset();
-	written_.clear();
 	words_.clear();
 	level_ = 0.0f;
 	heard_ = false;
+	fieldSeen_ = false;
+	fieldMissed_ = 0;
+	held_ = HeldPlace::hold(engine_.versions.state(), request_.into);
 	enter(Phase::Starting);
+	if(!held_) {
+		fail({"failed", "'" + request_.path + "' isn't a text the words can go to"});
+		return;
+	}
+	written_ = current();
 	if(!recogniser_) {
 		fail({"none", "nothing here recognises speech"});
 		return;
@@ -174,10 +181,10 @@ void Listening::start(ListenRequest request, Window& window) {
 		fail(*problem);
 		return;
 	}
-	const std::string& locale = engine_.document.strings().locale();
-	if(request_.language.empty()) request_.language = locale;
+	request_.language = spokenLanguage();
 	window_ = &window;
-	mark_ = window.showListening({markText(locale), [this](ListeningEnd why) { windowEnded(why); }});
+	mark_ = window.showListening(
+	    {markText(engine_.document.strings().locale()), [this](ListeningEnd why) { windowEnded(why); }});
 	if(mark_ == 0) { // no mark, no microphone
 		fail({"failed", "the window can't show that the microphone is on"});
 		return;
@@ -192,15 +199,20 @@ void Listening::stop() {
 		return;
 	}
 	if(phase_ != Phase::On) return;
-	hideMark();
 	level_ = 0.0f;
 	enter(Phase::Finishing);
 	if(session_) session_->stop();
 }
 
+std::string Listening::spokenLanguage() const {
+	const std::string& asked = request_.language.empty() ? engine_.document.strings().locale() : request_.language;
+	const std::string& own = engine_.document.hostLocale();
+	return !asked.contains('-') && own.starts_with(asked + "-") ? own : asked;
+}
+
 void Listening::cancel() {
 	if(!active()) return;
-	if(place_ && !changed()) put(place_->before + place_->after);
+	if(place_ && target() && !changed()) put(place_->before + place_->after);
 	end(&ListenRequest::cancelled, json::object());
 }
 
@@ -210,6 +222,7 @@ void Listening::shutDown() noexcept {
 	if(timer_ != 0) engine_.scheduler.cancelOnce(std::exchange(timer_, 0));
 	request_.outcome.reset(); // and the handlers, which hold the step's variables
 	request_.done = request_.cancelled = request_.failed = nullptr;
+	held_.reset();
 	phase_ = Phase::Off;
 }
 
@@ -256,6 +269,9 @@ speech::Handlers Listening::handlers() {
 		level_ = shown;
 		variableChanged();
 	};
+	told.off = [this] {
+		if(phase_ == Phase::Finishing) hideMark();
+	};
 	told.finished = [this](const std::string& words) {
 		if(!active() || !write(words)) return;
 		if(words_.empty()) fail({"nothing", "no words were heard"});
@@ -268,8 +284,6 @@ speech::Handlers Listening::handlers() {
 }
 
 void Listening::windowEnded(ListeningEnd why) {
-	mark_ = 0; // the window took it away already
-	window_ = nullptr;
 	if(why == ListeningEnd::Cancelled) cancel();
 	else if(why == ListeningEnd::Closed) end(nullptr, json::object()); // no one is there to hear more
 	else stop();
@@ -277,33 +291,47 @@ void Listening::windowEnded(ListeningEnd why) {
 
 void Listening::tick() {
 	timer_ = 0;
-	if(!active()) return;
-	if(changed()) { // corrected or sent: the words are the person's now
-		end(&ListenRequest::done, {{"result", words_}});
-		return;
-	}
-	if(phase_ == Phase::Finishing && engine_.now() - since_ > finishingSeconds) {
-		fail({"timeout", "the last words didn't come"});
-		return;
-	}
-	if(phase_ == Phase::On && overdue()) stop();
+	if(!active() || endIfTaken() || endIfLate()) return;
+	if(fieldGone() || (phase_ == Phase::On && overdue())) stop();
 	if(active()) timer_ = engine_.scheduler.once(tickMs, [this] { tick(); });
+}
+
+bool Listening::endIfTaken() {
+	if(target() && !changed()) return false;
+	if(words_.empty()) end(&ListenRequest::cancelled, json::object()); // nothing was written
+	else end(&ListenRequest::done, {{"result", words_}});
+	return true;
+}
+
+bool Listening::endIfLate() {
+	const double lasted = engine_.now() - since_;
+	if(phase_ == Phase::Starting && lasted > startingSeconds) fail({"timeout", "the microphone didn't go on"});
+	else if(phase_ == Phase::Finishing && mark_ != 0 && lasted > offSeconds)
+		fail({"timeout", "the microphone didn't go off when asked, and was ended"}); // with the session
+	else if(phase_ == Phase::Finishing && lasted > finishingSeconds) fail({"timeout", "the last words didn't come"});
+	return !active();
+}
+
+bool Listening::fieldGone() {
+	if(phase_ == Phase::Finishing) return false;
+	if(editor()) {
+		fieldSeen_ = true;
+		fieldMissed_ = 0;
+	} else if(fieldSeen_) ++fieldMissed_;
+	return fieldMissed_ >= 2;
 }
 
 bool Listening::overdue() const {
 	const double now = engine_.now();
 	if(now - since_ >= maxSeconds) return true;
-	if(!words_.empty() && now - lastWords_ >= sameWordsSeconds) return true;
+	if(words_.empty() ? now - since_ >= noWordsSeconds : now - lastWords_ >= sameWordsSeconds) return true;
 	return now - std::max(lastLoud_, lastWords_) >= (heard_ ? quietSeconds : nothingSeconds);
 }
 
 /* The text */
 
 bool Listening::write(const std::string& words) {
-	if(changed()) {
-		end(&ListenRequest::done, {{"result", words_}});
-		return false;
-	}
+	if(endIfTaken()) return false;
 	const std::string clean = cleaned(words);
 	if(clean == words_) return true;
 	TextEditor* const field = editor();
@@ -330,18 +358,23 @@ bool Listening::write(const std::string& words) {
 	return active();
 }
 
+std::optional<json::json_pointer> Listening::target() const {
+	return held_ ? held_->now(engine_.versions.state()) : std::nullopt;
+}
+
 std::string Listening::current() const {
-	const json& state = engine_.versions.state();
-	if(!active() || !state.contains(request_.into)) return {};
-	const json& value = state[request_.into];
-	return value.is_string() ? value.get<std::string>() : std::string();
+	const std::optional<json::json_pointer> into = target();
+	const json* const value = into ? findInState(engine_.versions.state(), *into) : nullptr;
+	return value && value->is_string() ? value->get<std::string>() : std::string();
 }
 
 void Listening::put(const std::string& text) {
+	const std::optional<json::json_pointer> into = target();
+	if(!into) return;
 	try {
-		statePlace(engine_.versions.state(), request_.into, request_.where + ".into") = text;
+		statePlace(engine_.versions.state(), *into, request_.where + ".into") = text;
 		written_ = text;
-		engine_.document.markStateChanged(request_.into);
+		engine_.document.markStateChanged(*into);
 		engine_.reconciler.requestStateUpdate();
 	} catch(const DocumentError& error) { // a revision took the place away
 		fail({"failed", error.what()});
@@ -349,6 +382,8 @@ void Listening::put(const std::string& text) {
 }
 
 TextEditor* Listening::editor() const {
+	const std::optional<json::json_pointer> into = target();
+	if(!into) return nullptr;
 	TextEditor* first = nullptr;
 	for(const auto& [panel, record] : engine_.reconciler.records()) {
 		if(!record.bind || !panel->isShown()) continue;
@@ -356,7 +391,7 @@ TextEditor* Listening::editor() const {
 		if(!field) continue;
 		try {
 			const auto context = engine_.document.context(*record.locals, json::object());
-			if(statePointer(*record.bind, context, record.path + ".bind") != request_.into) continue;
+			if(statePointer(*record.bind, context, record.path + ".bind") != *into) continue;
 		} catch(const DocumentError&) {
 			continue; // bound to a setting, say
 		}

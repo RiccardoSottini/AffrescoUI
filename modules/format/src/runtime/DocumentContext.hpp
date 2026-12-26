@@ -318,6 +318,8 @@ public:
 	/// Sets the locale the host found on the computer (systemLocale()), used where "strings" names none.
 	/// @param tag "fr-CA"; "" for none.
 	void setHostLocale(std::string tag) { hostLocale_ = std::move(tag); }
+	/// The locale setHostLocale() gave.
+	[[nodiscard]] const std::string& hostLocale() const noexcept { return hostLocale_; }
 	/// The document's translations and the locale chosen.
 	[[nodiscard]] const Strings& strings() const noexcept { return strings_; }
 	/// Counts what changes how the same values look: the theme, the colours, the fonts, the node types. A panel
