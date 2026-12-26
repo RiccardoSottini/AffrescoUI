@@ -9,6 +9,7 @@
 #include <affresco/render/ListView.hpp>
 #include <affresco/render/ScrollBar.hpp>
 #include <affresco/render/TextEditor.hpp>
+#include <affresco/render/TimelineView.hpp>
 #include <affresco/render/Window.hpp>
 
 #include <doctest/doctest.h>
@@ -73,7 +74,7 @@ Panel& addScrolled(Panel& parent, Vec2 size) {
 ScrollBar barOf(const Panel& panel, ScrollBar::Axis axis = vertical) {
 	const std::optional<ScrollBar> bar = panel.scrollBar(axis);
 	REQUIRE(bar);
-	return *bar;
+	return bar.value_or(ScrollBar{});
 }
 
 } // namespace
@@ -236,7 +237,7 @@ TEST_CASE("scroll bar: other buttons on it do nothing, and a tool or a question 
 	test.window->setTool(affresco::Tool::Use);
 
 	test.press({195.0f, 5.0f});
-	test.window->confirm({.title = "Sure?"}, [](bool) {});
+	test.window->confirm({.title = "Sure?", .message = "", .text = ""}, [](bool) {});
 	test.window->routeMouseMove({195.0f, 90.0f}); // the bar stays where it is under the question
 	CHECK(panel.scrollOffset().y == 0.0f);
 	test.button(Action::Release);
@@ -285,4 +286,26 @@ TEST_CASE("scroll bar: an editor's, with a minimap and marks, never moves the ca
 	test.button(Action::Release);
 	CHECK(editor.caret() == affresco::TextPosition{0, 0});
 	CHECK_FALSE(editor.hasFocus());
+}
+
+TEST_CASE("scroll bar: a timeline's rows have one near the pointer, and it scrolls by whole rows") {
+	const BarWindow test;
+	auto& timeline = test.window->root().add<affresco::TimelineView>();
+	timeline.setSize(px(400.0f), px(200.0f));
+	affresco::TimelineModel model;
+	model.tracks.resize(60);
+	for(std::size_t row = 0; row < model.tracks.size(); ++row) model.tracks[row].id = std::to_string(row);
+	timeline.setModel(std::move(model));
+	test.window->render();
+	const ScrollBar bar = barOf(timeline);
+	REQUIRE(bar.scrolls());
+	CHECK_FALSE(bar.atRest); // it never showed one
+
+	test.press({395.0f, bar.area.top + 2.0f});
+	test.window->routeMouseMove({395.0f, 1000.0f});
+	test.window->render();
+	CHECK(timeline.firstRow() > 0);
+	CHECK(barOf(timeline).offset == doctest::Approx(bar.reach()));
+	CHECK_FALSE(timeline.scrollBar(horizontal));
+	test.button(Action::Release);
 }

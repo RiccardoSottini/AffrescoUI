@@ -1241,6 +1241,11 @@ private:
 	/// Answers the question shown, if the person's own press is being delivered, and takes it away.
 	/// @param accepted The answer.
 	void answerConfirmation(bool accepted);
+	/// Hands a button to what is above the screen: a scroll bar held, the frame, the Toolbox or a drawing.
+	/// @param event The button.
+	/// @param hit The panel under the pointer.
+	/// @return true if one took it: nothing else hears it.
+	bool takenAbove(const MouseButtonEvent& event, Panel* hit);
 	/// Delivers a button to the screen, the window asking nothing: a press focuses (left button) and captures.
 	/// @param event The button.
 	/// @param hit The panel under the pointer.

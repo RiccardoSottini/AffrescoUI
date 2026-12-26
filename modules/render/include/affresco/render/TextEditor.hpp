@@ -464,6 +464,7 @@ public:
 	/// @param word true to go a word.
 	/// @return It; from itself at the text's ends.
 	[[nodiscard]] Position nextPosition(Position from, bool forward, bool word) const;
+	[[nodiscard]] std::optional<ScrollBar> scrollBar(ScrollBar::Axis axis) const override;
 
 protected:
 	/// What an edit was, so consecutive typing can be undone in one step.
@@ -484,7 +485,6 @@ protected:
 	void focusEvent(bool focused) override;
 	void hoverEvent(bool hovered) override;
 	void arrange() override;
-	[[nodiscard]] std::optional<ScrollBar> scrollBar(ScrollBar::Axis axis) const override;
 	void scrollBarTo(ScrollBar::Axis axis, float offset) override;
 	void paint(Painter& painter) const override;
 	void paintOver(Painter& painter) const override;

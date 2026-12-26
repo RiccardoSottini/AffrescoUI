@@ -49,12 +49,12 @@ public:
 	[[nodiscard]] std::size_t scrollback() const noexcept { return scrollback_; }
 	/// Its session's screen changed: draws it again.
 	void contentChanged() noexcept { invalidatePaint(); }
+	[[nodiscard]] std::optional<ScrollBar> scrollBar(ScrollBar::Axis axis) const override;
 
 protected:
 	void keyEvent(const KeyEvent& event) override;
 	void charEvent(const CharEvent& event) override;
 	bool scrollContent(Vec2 delta) override;
-	[[nodiscard]] std::optional<ScrollBar> scrollBar(ScrollBar::Axis axis) const override;
 	void scrollBarTo(ScrollBar::Axis axis, float offset) override;
 	void focusEvent(bool focused) override;
 	void arrange() override;

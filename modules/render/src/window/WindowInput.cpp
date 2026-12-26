@@ -200,11 +200,8 @@ void Window::routeMouseButton(const MouseButtonEvent& event) {
 	cursor_ = event.position;
 	listeningButton(event);
 	Panel* hit = panelAt(event.position);
-	if(barUse_.held) { // a scroll bar being dragged has the pointer until it is let go
-		scrollBarButton(event, hit);
-	} else if(overlaysButton(event) ||
-	          sketchButton(event)) { // the frame is above it all, then the Toolbox, then a drawing
-	} else if(picking_) {            // only the pick hears it: no focus, no capture, no hover
+	if(takenAbove(event, hit)) { // the frame is above it all, then the Toolbox, then a drawing
+	} else if(picking_) {        // only the pick hears it: no focus, no capture, no hover
 		pickButton(event, hit);
 	} else if(choosing_) { // and while choosing, only the choice
 		chooseButton(event);
@@ -221,6 +218,11 @@ void Window::routeMouseButton(const MouseButtonEvent& event) {
 
 	--pressing_;
 	if(--routing_ == 0) runDeferred();
+}
+
+bool Window::takenAbove(const MouseButtonEvent& event, Panel* hit) {
+	if(barUse_.held) return scrollBarButton(event, hit); // a scroll bar held has the pointer until it is let go
+	return overlaysButton(event) || sketchButton(event);
 }
 
 void Window::deliverButton(const MouseButtonEvent& event, Panel* hit) {

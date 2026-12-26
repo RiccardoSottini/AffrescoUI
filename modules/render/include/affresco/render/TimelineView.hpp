@@ -306,13 +306,13 @@ public:
 	[[nodiscard]] float trackY(std::size_t track) const noexcept;
 
 	Signal<const TimelineEvent&> onEdit; ///< The user scrubbed or edited the timeline; the owner changes the model.
+	[[nodiscard]] std::optional<ScrollBar> scrollBar(ScrollBar::Axis axis) const override;
 
 protected:
 	void arrange() override;
 	void mouseButtonEvent(const MouseButtonEvent& event) override;
 	void mouseMoveEvent(const MouseMoveEvent& event) override;
 	bool scrollContent(Vec2 delta) override;
-	[[nodiscard]] std::optional<ScrollBar> scrollBar(ScrollBar::Axis axis) const override;
 	void scrollBarTo(ScrollBar::Axis axis, float offset) override;
 	void keyEvent(const KeyEvent& event) override;
 	/// Repaints: the keyboard's track shows only while the timeline has the focus.

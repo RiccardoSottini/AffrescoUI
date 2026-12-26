@@ -59,8 +59,8 @@ std::optional<ScrollBar> Window::heldScrollBar() const {
 	// With a question or a tool on, a bar held stays where it is until it is let go
 	if(!barUse_.panel || asking_ || picking_ || sketching_ || choosing_ || sculpting_ || tool_ != Tool::Use)
 		return std::nullopt;
-	std::optional<ScrollBar> bar = barUse_.panel->scrollBar(barUse_.axis);
-	return bar && bar->scrolls() ? std::move(bar) : std::nullopt;
+	const std::optional<ScrollBar> bar = barUse_.panel->scrollBar(barUse_.axis);
+	return bar && bar->scrolls() ? bar : std::nullopt;
 }
 
 bool Window::scrollBarMove(Vec2 position) {

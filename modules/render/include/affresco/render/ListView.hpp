@@ -160,6 +160,7 @@ public:
 
 	Signal<const std::vector<std::string>&> onSelectionChanged; ///< The user changed the selection (the ids, sorted).
 	Signal<const std::string&> onOpened; ///< The user pressed Enter on an item or double-clicked it (its id).
+	[[nodiscard]] std::optional<ScrollBar> scrollBar(ScrollBar::Axis axis) const override;
 
 protected:
 	void arrange() override;
@@ -170,7 +171,6 @@ protected:
 	/// @param focused Whether it gained the focus.
 	void focusEvent(bool focused) override;
 	bool scrollContent(Vec2 delta) override;
-	[[nodiscard]] std::optional<ScrollBar> scrollBar(ScrollBar::Axis axis) const override;
 	void paint(Painter& painter) const override;
 
 	/// Fills the rows from the model: every item, in order. A tree skips collapsed subtrees, a table sorts.
