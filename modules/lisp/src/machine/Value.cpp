@@ -399,6 +399,11 @@ Value Heap::appended(const Value& from, const Value& item) {
 	return carrying(sequence(from.kind(), std::move(items)), from);
 }
 
+Value Heap::keyOf(const Value& from, std::size_t index) {
+	const Value key = string(from.keyAt(index));
+	return from.holdsMarks() ? key.withMark(true) : key;
+}
+
 Value Heap::map(std::vector<MapEntry>&& entries, Place place) {
 	auto* object = make<MapObject>(entries.size() * sizeof(MapEntry));
 	object->entries = std::move(entries);

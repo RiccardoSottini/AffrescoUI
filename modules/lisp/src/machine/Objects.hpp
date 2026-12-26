@@ -345,6 +345,12 @@ public:
 	/// @param item The item.
 	/// @return The value.
 	Value appended(const Value& from, const Value& item);
+	/// A map's key as a value. The key of a member another device added is its word, and only the member's mark says
+	/// so, maybe on a part of it: while the map holds any mark, all its keys are marked.
+	/// @param from The map.
+	/// @param index The member.
+	/// @return The key, a string.
+	Value keyOf(const Value& from, std::size_t index);
 	/// A map. @param entries Its members. @param place Where it was read. @return The value.
 	Value map(std::vector<MapEntry>&& entries, Place place = {});
 	/// A set of distinct members.
