@@ -223,6 +223,14 @@ Catalog Catalog::fromJson(const json& document, const std::string& source) {
 
 Catalog Catalog::standard() { return fromJson(json::parse(standardCatalog()), "providers.json"); }
 
+std::string viewName(AssistantView view) { return view == AssistantView::Advanced ? "advanced" : "simple"; }
+
+std::optional<AssistantView> viewOf(const std::string& name) {
+	if(name == "simple") return AssistantView::Simple;
+	if(name == "advanced") return AssistantView::Advanced;
+	return std::nullopt;
+}
+
 std::filesystem::path Settings::file(const std::filesystem::path& dataDir) { return dataDir / "intelligence.json"; }
 
 Settings Settings::load(const std::filesystem::path& dataDir) {
@@ -253,6 +261,7 @@ json Settings::toJson() const {
 		settings["speech"] = {{"baseUrl", speech->baseUrl}};
 		if(!speech->model.empty()) settings["speech"]["model"] = speech->model;
 	}
+	if(view) settings["assistant"] = {{"view", viewName(*view)}};
 	return settings;
 }
 
@@ -268,6 +277,8 @@ Settings Settings::fromJson(const json& value) {
 	const auto speech = value.find("speech");
 	if(speech != value.end() && speech->is_object() && !text(*speech, "baseUrl").empty())
 		settings.speech = affresco::speech::Server{text(*speech, "baseUrl"), text(*speech, "model")};
+	const auto assistant = value.find("assistant");
+	if(assistant != value.end() && assistant->is_object()) settings.view = viewOf(text(*assistant, "view"));
 	return settings;
 }
 

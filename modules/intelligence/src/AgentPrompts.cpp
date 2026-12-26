@@ -142,6 +142,13 @@ const char* const programStyleRules =
     "In a program they are keywords of the part's form: :backdrop {:blur 20} with :color \"#1e293bcc\", :elevation "
     "8, and :drag {:data ... :momentum true :spring gentle}.";
 
+const char* const plainRules =
+    "This person reviews your changes in words: they see the revision's message, what it affects and a preview, and "
+    "no code. Write the message and the reply for someone who doesn't program: say what will be different for them "
+    "on the screen or in what the app does, in everyday words (\"Add a due date to every card\"). Never name ids, "
+    "paths, properties, definitions, files, colour codes or the format in either. If the change alters or removes "
+    "their data, or has a risk or a limit, say so plainly.";
+
 const char* const pickRules =
     "The person pointed at an element on the screen: its record is given first, with the definition or the node that "
     "makes it. Start there, and read more of the screen only if the change needs it. In a program, change the "

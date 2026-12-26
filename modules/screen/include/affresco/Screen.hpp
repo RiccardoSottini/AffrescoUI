@@ -364,6 +364,12 @@ public:
 	/// @param call The function.
 	void onCall(std::string name, Call call);
 
+	/// Whether the person's own press is being delivered to one of the screen's windows: a key, a click or a menu
+	/// choice from outside, never a key a step presses, a timer, an agent's reply or a peer's message. A native function
+	/// that only the person may start asks this, on the main thread.
+	/// @return true while one is.
+	[[nodiscard]] bool personPressing() const;
+
 	/// Registers a slow native function for "call" steps: it runs on a worker thread, so no frame waits for it,
 	/// with the step's "loading", "progress", "timeout" and "then", and `{"cancel": name}` to stop it (see
 	/// format::Runtime::onAsyncCall()). Destroying the Screen waits for the functions running.

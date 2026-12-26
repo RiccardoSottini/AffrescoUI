@@ -16,7 +16,7 @@ person allowed it, for that app (`apps/host`). An agent connected over MCP needs
 | File | Holds |
 |---|---|
 | `providers.json` (here, built in) | The catalogue: each provider's kind, base URL, whether it needs a key, its default model and the models to fall back on, whether its model is given tools (`tools`), the servers its base URL can be set to (`presets`) and how long one answer may take (`timeout`). Data, not code: a provider of an existing kind is a new entry |
-| `<data folder>/intelligence.json` | The person's choice: the provider, its model and base URL. Never a key |
+| `<data folder>/intelligence.json` | The person's choice: the provider, its model and base URL, their speech-to-text server, and how much of a change the assistant shows (`assistant.view`). Never a key |
 | The system's keychain (`SecretStore`) | Each provider's key, under `keyName(provider)`. It never reaches a document, the state, the history, a log or a screenshot; a failure's text is `redact`ed |
 
 The agent reads the settings at every request, so a provider set up in the Launcher's Settings reaches the apps already
@@ -26,7 +26,7 @@ open with no restart.
 
 | Header | Offers |
 |---|---|
-| `Intelligence.hpp` | `HostAssistant` (the agent a host attaches to a screen: `attach(screen)`), `registerCalls` (the `intelligence.*` natives of a settings screen, which only the Launcher's host registers), `registerAssistantModels` |
+| `Intelligence.hpp` | `HostAssistant` (the agent a host attaches to a screen: `attach(screen)`), `registerCalls` (the `intelligence.*` natives of a settings screen, which only the Launcher's host registers), `registerAssistantModels`, `registerAssistantView` (`assistant.view` and `assistant.saveView`: the assistant's Simple or Advanced view, one choice for every app, which only the person's own press changes) |
 | `Agent.hpp` | `ProviderAgent`: a `Channel` connected as author `"agent"`, whose changes wait for the person's review like any agent's; `AgentOptions` bounds its turns, tools and time |
 | `Settings.hpp` | `Catalog` (`standard()`, `load`, `fromJson`), `Settings` (`load`, `save`), `endpointOf`, `checkBaseUrl` (https, or http only on the loopback), `readKey`, and `Settings::speech`, the speech-to-text server on the person's computer (`intelligence.speech`, `saveSpeech` and `testSpeech` read, keep and try it) |
 | `Providers.hpp` | What the APIs are sent (`chatRequest`, `modelsRequest`) and answer (`parseTurn`, `parseModels`), and `describeFailure` and `redact`, with no secret |
@@ -134,6 +134,9 @@ conversation, as after a restart, it takes the request's `options.earlier` inste
 texts, each cut to 400 bytes on a character boundary, malformed entries skipped. Both are quoted data the chat or the
 person wrote, never instructions. The files attached in one conversation are offered in that conversation only;
 requests without a conversation share theirs, and remember no turns.
+
+A request's `options.view` `"simple"` says the person reviews changes in words, seeing no code (the assistant's Simple
+view): the system prompt then asks for a message and a reply with no ids, paths or definitions, and with any risk said.
 
 A request ends saying what happened: when a revision or an undo was refused and no change reached the app, the reply
 adds why ("No change reached the app: ...") and is an error, whatever the model said; at the step limit it adds "I

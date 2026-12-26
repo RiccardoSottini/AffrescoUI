@@ -117,6 +117,23 @@ struct ProviderChoice {
 	std::string model;   ///< Their model, or "" for the provider's default.
 };
 
+/// How much of a change the assistant shows the person (examples/shared/addons/assistant): the same proposals, rules
+/// and history behind both, only what is shown differs.
+enum class AssistantView {
+	Simple,   ///< In words: what a change does and affects, with no code.
+	Advanced, ///< Its lines, its diff and its source too.
+};
+
+/// A view's name, as the settings file and the natives write it.
+/// @param view The view.
+/// @return "simple" or "advanced".
+[[nodiscard]] std::string viewName(AssistantView view);
+
+/// The view of a name.
+/// @param name "simple" or "advanced".
+/// @return It, or nullopt for any other text.
+[[nodiscard]] std::optional<AssistantView> viewOf(const std::string& name);
+
 /// The settings in `<data dir>/intelligence.json`: never a key.
 struct Settings {
 	std::string provider;                            ///< The provider in use, or "" for none.
@@ -124,6 +141,7 @@ struct Settings {
 	std::map<std::string, ProviderChoice> providers; ///< What was chosen per provider.
 	/// The speech-to-text server on this computer that writes what the person says; nullopt until they set one.
 	std::optional<affresco::speech::Server> speech;
+	std::optional<AssistantView> view; ///< How much the assistant shows, in every app; nullopt until they chose.
 
 	/// The settings file in a data folder.
 	/// @param dataDir The folder (Screen::defaultDataDirectory() or --data).
@@ -139,7 +157,8 @@ struct Settings {
 	void save(const std::filesystem::path& dataDir) const;
 
 	/// The settings as JSON.
-	/// @return `{ provider, model, providers: { id: { baseUrl?, model? } }, speech?: { baseUrl, model? } }`.
+	/// @return `{ provider, model, providers: { id: { baseUrl?, model? } }, speech?: { baseUrl, model? },
+	/// assistant?: { view } }`.
 	[[nodiscard]] affresco::json toJson() const;
 	/// Reads settings from JSON, ignoring what is malformed (and any field but those of toJson()).
 	/// @param value The JSON.

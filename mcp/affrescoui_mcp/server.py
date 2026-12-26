@@ -86,10 +86,13 @@ def request_of(message, unnamed):
 
 def channel_event(request):
     """A request as the channel event pushed to an agent that listens: its text, with a line per pick and per mark
-    drawn and the attachments said after it, and its id, sender, origin, chosen model, picks and attachments in the meta."""
+    drawn and the attachments said after it, and its id, sender, origin, chosen model, view, picks and attachments in
+    the meta."""
     meta = {"request_id": request["request_id"], "sender": request["from"], "origin": request["origin"]}
     if isinstance(request.get("options", {}).get("model"), str):  # the model the chat chose
         meta["model"] = request["options"]["model"]
+    if request.get("options", {}).get("view") in ("simple", "advanced"):  # how much of a change the person sees
+        meta["view"] = request["options"]["view"]
     content = request["text"]
     if request.get("picks"):
         meta["picks"] = json.dumps(request["picks"], separators=(",", ":"))
