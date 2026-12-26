@@ -67,7 +67,7 @@ void DeviceHome::State::updated() {
 		return;
 	}
 	for(const std::shared_ptr<Device>& device : std::vector(list)) {
-		std::deque<json> messages = std::exchange(device->held, {});
+		const std::deque<json> messages = std::exchange(device->held, {});
 		device->heldBytes = 0;
 		for(const json& message : messages) {
 			if(device->gone) break;
@@ -216,17 +216,17 @@ void DeviceHome::State::sendSnapshot(Device& device) {
 	device.pages.clear();
 	const data::Store& records = impl.runtime.mirror().records();
 	for(const auto& [name, model] : records.models()) device.pages.push_back({name, 0});
-	json message = {{"type", "snapshot"},
-	                {"protocol", protocolVersion},
-	                {"home", token},
-	                {"seq", device.known},
-	                {"head", head},
-	                {"app", impl.app ? impl.app->name : std::string()},
-	                {"locale", impl.runtime.mirror().locale()},
-	                {"document", std::move(document)},
-	                {"authors", impl.repository.programAuthors()},
-	                {"state", std::move(state)},
-	                {"files", files.listed(0)}};
+	const json message = {{"type", "snapshot"},
+	                      {"protocol", protocolVersion},
+	                      {"home", token},
+	                      {"seq", device.known},
+	                      {"head", head},
+	                      {"app", impl.app ? impl.app->name : std::string()},
+	                      {"locale", impl.runtime.mirror().locale()},
+	                      {"document", std::move(document)},
+	                      {"authors", impl.repository.programAuthors()},
+	                      {"state", std::move(state)},
+	                      {"files", files.listed(0)}};
 	device.files = files.count();
 	send(device, message);
 }
@@ -266,12 +266,7 @@ json DeviceHome::State::changesFor(Device& device) {
 		device.head = head;
 	}
 	if(files.count() > device.files) message["files"] = files.listed(std::exchange(device.files, files.count()));
-	std::vector<PlaceChange> places;
-	for(const std::string& place : log.placesSince(device.known, device.author)) {
-		const json* value = valueAt(values, place);
-		places.push_back({place, value ? std::optional(*value) : std::nullopt});
-	}
-	if(!places.empty()) message["state"] = toMessage(places);
+	if(json state = stateFor(device); !state.empty()) message["state"] = std::move(state);
 	if(json records = recordsFor(device); !records.empty()) message["records"] = std::move(records);
 	if(!device.answers.empty()) message["answers"] = std::exchange(device.answers, json::array());
 	for(const std::string& collection : log.collectionsSince(device.pagedAt)) device.pages.push_back({collection, 0});
@@ -282,6 +277,15 @@ json DeviceHome::State::changesFor(Device& device) {
 	if(!told) return nullptr;
 	message["seq"] = device.known;
 	return message;
+}
+
+json DeviceHome::State::stateFor(const Device& device) const {
+	std::vector<PlaceChange> places;
+	for(const std::string& place : log.placesSince(device.known, device.author)) {
+		const json* value = valueAt(values, place);
+		places.push_back({place, value ? std::optional(*value) : std::nullopt});
+	}
+	return toMessage(places);
 }
 
 json DeviceHome::State::commitFor(const Device& device) const {

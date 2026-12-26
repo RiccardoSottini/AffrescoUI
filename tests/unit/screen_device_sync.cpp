@@ -139,7 +139,7 @@ TEST_CASE("devices: records go both ways with their ids and times") {
 
 	phone.run("done", {{"id", "n1"}});
 	settle(home, phone);
-	CHECK(home.screen.data().get("notes", "n1")->fields["done"] == true);
+	CHECK(home.screen.data().get("notes", "n1").value_or(affresco::data::Record{}).fields["done"] == true);
 	checkSame(home, phone);
 
 	home.run("drop", {{"id", "n1"}});
@@ -475,7 +475,7 @@ TEST_CASE("devices: a device's requests go to the home's assistant, whose replie
 	document["actions"]["ask"] = json::parse(R"([{ "ask": "Make it blue" }])");
 	document["actions"]["ask:reply"] =
 	    json::parse(R"([{ "set": "state.filter", "to": "{{event.text + event.error}}" }])");
-	auto wire = std::make_shared<Wire>();
+	const auto wire = std::make_shared<Wire>();
 	const auto agent = std::make_unique<End>(wire); // outlives the screen it is connected to
 	End& end = *agent;
 	Home home(document.dump());

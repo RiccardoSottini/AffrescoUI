@@ -68,7 +68,7 @@ struct Attack {
 	/// @param state The state's changes.
 	/// @param records The records'.
 	/// @return What the home said of it: null if nothing, "taken", or why it refused them.
-	json write(const json& state, const json& records = json::array()) {
+	json write(const json& state, const json& records = json::array()) const {
 		const std::size_t before = heard->all.size();
 		say({{"type", "got"}, {"count", heard->all.size() - countOf(*heard, "file")}});
 		std::uint64_t seq = 0;
@@ -130,11 +130,11 @@ TEST_CASE("devices, hostile: only this protocol's messages, or the device is let
 		attack.sayText(R"({"type": "write", "n": 2, "base": 0, "state": [["/count", 7]]})"); // nothing after is heard
 		if(!attack.connected()) CHECK(attack.home.state() == before);
 	}
-	Attack silent(app(), {}, false);
+	const Attack silent(app(), {}, false);
 	CHECK(silent.heard->all.empty()); // nothing is said before a hello
 	silent.sayText(R"({"type": "write", "n": 1, "base": 0, "state": [["/count", 7]]})");
 	CHECK_FALSE(silent.connected());
-	Attack old(app(), {}, false);
+	const Attack old(app(), {}, false);
 	old.sayText(R"({"type": "hello", "protocol": 99, "mirror": "m"})");
 	CHECK_FALSE(old.connected());
 	CHECK(old.heard->all.back()["type"] == "bye");
@@ -222,7 +222,7 @@ TEST_CASE("devices, hostile: a change of the app is only ever proposed, by \"dev
 	CHECK(attack.home.screen.revision() == 0);
 	json open = app();
 	open.erase("permissions"); // even an app without rules asks its person first
-	Attack easy(open);
+	const Attack easy(open);
 	easy.say({{"type", "change"},
 	          {"n", 1},
 	          {"head", easy.heard->all[0]["head"]},
@@ -232,22 +232,22 @@ TEST_CASE("devices, hostile: a change of the app is only ever proposed, by \"dev
 }
 
 TEST_CASE("devices, hostile: too much, too fast or too long is let go") {
-	Attack fast;
+	const Attack fast;
 	for(int i = 0; i < 5000 && fast.connected(); ++i) fast.say({{"type", "got"}, {"count", 1}});
 	CHECK_FALSE(fast.connected());
 
-	Attack longText;
+	const Attack longText;
 	const std::string part = json{{"type", "part"}, {"last", false}, {"text", std::string(1 << 20, 'x')}}.dump();
 	for(int i = 0; i < 20 && longText.connected(); ++i) longText.sayText(part);
 	CHECK_FALSE(longText.connected());
 
-	Attack many;
+	const Attack many;
 	json changes = json::array();
 	for(int i = 0; i < 5000; ++i) changes.push_back({"/deep/k" + std::to_string(i), i});
 	many.say({{"type", "write"}, {"n", 1}, {"base", 0}, {"state", changes}});
 	CHECK_FALSE(many.connected());
 
-	Attack asks;
+	const Attack asks;
 	for(int i = 0; i < 40; ++i) asks.say({{"type", "ask"}, {"id", std::to_string(i)}, {"text", "again"}});
 	CHECK(asks.connected()); // a person who asks a lot is told, not let go
 	CHECK(asks.heard->all.size() <= 8);

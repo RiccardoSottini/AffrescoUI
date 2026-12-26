@@ -180,7 +180,7 @@ void DeviceMirror::State::wrote(const format::MirroredWrites& writes) {
 }
 
 void DeviceMirror::State::collectRecords() {
-	data::Store& store = impl->runtime.mirror().records();
+	const data::Store& store = impl->runtime.mirror().records();
 	if(recordsAt == store.changes()) return;
 	const auto writes = store.writtenSince(recordsAt);
 	recordsAt = store.changes();

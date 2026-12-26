@@ -74,7 +74,7 @@ struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
 	bool fetch();
 	/// Sends a message.
 	/// @param message The message.
-	void send(const json& message);
+	void send(const json& message) const;
 	/// Gives up: the home's app can't be opened here, or it let this device go.
 	/// @param reason Why, for the person.
 	void fail(const std::string& reason);

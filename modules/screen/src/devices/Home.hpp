@@ -67,9 +67,9 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	};
 
 	/// Starts following a screen.
-	/// @param home The home this is of; outlives it.
-	/// @param impl The screen's modules; outlive it.
-	State(DeviceHome& home, Screen::Impl& impl);
+	/// @param owner The home this is of; outlives it.
+	/// @param modules The screen's modules; outlive it.
+	State(DeviceHome& owner, Screen::Impl& modules);
 	/// Lets go of the screen and closes the channels.
 	~State();
 	State(const State&) = delete;
@@ -118,6 +118,10 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	/// @param device The device.
 	/// @return How to get to it from the one it shows; null if it can't be told.
 	[[nodiscard]] json commitFor(const Device& device) const;
+	/// The shared places a device lacks.
+	/// @param device The device.
+	/// @return `[[place, value?]]`.
+	[[nodiscard]] json stateFor(const Device& device) const;
 	/// The records a device lacks.
 	/// @param device The device.
 	/// @return `[{"collection", "put", "gone"}]`.
@@ -125,7 +129,7 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	/// Sends a message that counts against a device's room.
 	/// @param device The device.
 	/// @param message The message.
-	void send(Device& device, const json& message);
+	static void send(Device& device, const json& message);
 
 	/* What devices send (HomeMessages.cpp) */
 

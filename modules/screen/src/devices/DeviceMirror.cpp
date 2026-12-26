@@ -138,7 +138,7 @@ bool DeviceMirror::State::fetch() {
 	return true;
 }
 
-void DeviceMirror::State::send(const json& message) {
+void DeviceMirror::State::send(const json& message) const {
 	if(channel && line) sendMessage(*channel, message);
 }
 

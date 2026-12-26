@@ -102,7 +102,7 @@ bool Mirror::replace(const std::string& place, const json* value) {
 		*target = *value;
 	} else if(around->is_object()) {
 		around->erase(last);
-	} else if(json* item = childOf(*around, last, false)) {
+	} else if(const json* item = childOf(*around, last, false)) {
 		around->erase(around->begin() + (item - &(*around)[0]));
 	}
 	engine_.document.markStateChanged(pointer);

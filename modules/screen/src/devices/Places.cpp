@@ -43,7 +43,8 @@ std::optional<std::vector<std::string>> keysOf(std::string_view place) {
 			keys.back() += place[i];
 			continue;
 		}
-		if(++i == place.size() || (place[i] != '0' && place[i] != '1')) return std::nullopt;
+		++i;
+		if(i == place.size() || (place[i] != '0' && place[i] != '1')) return std::nullopt;
 		keys.back() += place[i] == '0' ? '~' : '/';
 	}
 	return keys;

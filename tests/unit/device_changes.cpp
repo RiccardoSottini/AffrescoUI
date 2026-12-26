@@ -58,7 +58,7 @@ TEST_CASE("devices, places: changes put one after the other give the same value"
 	const auto changes = changesIn(changesOf(before, after), 100);
 	REQUIRE(changes.has_value());
 	json value = before;
-	for(const PlaceChange& change : *changes) CHECK(put(value, change));
+	for(const PlaceChange& change : changes.value_or(std::vector<PlaceChange>())) CHECK(put(value, change));
 	CHECK(changesOf(value, after).empty()); // the same members, in any order
 	CHECK_FALSE(put(value, {"/n/inside", 1}));
 	CHECK_FALSE(put(value, {"/x/y/9", 1}));
@@ -105,8 +105,7 @@ TEST_CASE("devices, messages: a long one goes in parts, no character split") {
 		CHECK_FALSE(joined.has_value());
 		joined = whole.take(part.dump());
 	}
-	REQUIRE(joined.has_value());
-	CHECK(*joined == message);
+	CHECK(joined.value_or(json()) == message);
 	Assembler shortest(100);
 	CHECK_THROWS_AS(static_cast<void>(shortest.take(channel.sent[0].dump())), affresco::DocumentError);
 }
@@ -173,15 +172,19 @@ TEST_CASE("devices, records: a second store holds them as the first does") {
 	};
 	same();
 	const std::uint64_t since = home.changes();
-	CHECK(home.writtenSince(since)->empty());
+	const auto writtenAfter = [&home](std::uint64_t from) {
+		const auto written = home.writtenSince(from);
+		return written ? std::optional(written->size()) : std::nullopt;
+	};
+	CHECK(writtenAfter(since) == 0U);
 	home.update("notes", "1", {{"title", "c"}}, "app");
 	home.remove("notes", "2", "app");
-	const auto written = home.writtenSince(since);
-	REQUIRE(written.has_value());
-	CHECK(written->size() == 2);
-	device.replicate("notes", {*home.placed("notes", "1")}, {"2"});
+	CHECK(writtenAfter(since) == 2U);
+	const std::optional<affresco::data::PlacedRecord> placed = home.placed("notes", "1");
+	if(!placed) FAIL("the record is there");
+	else device.replicate("notes", {*placed}, {"2"});
 	same();
-	CHECK_FALSE(home.writtenSince(since + 100).has_value());
+	CHECK_FALSE(writtenAfter(since + 100).has_value());
 	const bool undone = device.canUndo(); // a copy isn't something the person did
 	device.replicate("notes", home.placedAfter("notes", 0, 10), {}, true);
 	CHECK(device.canUndo() == undone);

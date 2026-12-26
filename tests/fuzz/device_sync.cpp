@@ -76,7 +76,7 @@ void check(const affresco::Screen& screen) {
 
 /// Silences the log before the first input.
 /// @return 0.
-extern "C" int LLVMFuzzerInitialize(int*, char***) {
+extern "C" int LLVMFuzzerInitialize(int* /*count*/, char*** /*arguments*/) {
 	affresco::fuzz::silenceLog();
 	return 0;
 }

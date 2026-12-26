@@ -846,12 +846,15 @@ void Repository::judgeChange(const json& before, const json& after, const Docume
 	else rules_.checkChangeWith(before, after, change);
 }
 
-RevisionResult Repository::submit(const json& revision) { return submitRevision(revision, false, {}); }
+RevisionResult Repository::submit(const json& revision) {
+	return forward_ ? forward_(revision) : submitRevision(revision, false, {});
+}
 
-RevisionResult Repository::propose(const json& revision) { return submitRevision(revision, true, {}); }
+RevisionResult Repository::propose(const json& revision) {
+	return forward_ ? forward_(revision) : submitRevision(revision, true, {});
+}
 
 RevisionResult Repository::submitRevision(const json& revision, bool alwaysReview, const Opening& opening) {
-	if(forward_) return forward_(revision);
 	const int number = mainHead().number;
 	try {
 		expect::object(revision, "revision");
