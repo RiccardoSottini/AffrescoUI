@@ -207,6 +207,7 @@ void DeviceMirror::State::make(const json& message) {
 	                            [self](const std::string& notice) {
 		                            if(const std::shared_ptr<State> open = self.lock()) open->owner.onNotice(notice);
 	                            }});
+	impl->runtime.mirror().setPeers(member(message, "agents"));
 	data::Store& store = impl->runtime.mirror().records();
 	store.setIdPrefix(randomName().substr(0, 12) + "-");
 	recordsAt = store.changes();

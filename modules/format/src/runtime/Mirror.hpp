@@ -77,6 +77,12 @@ public:
 	void enter() noexcept { ++depth_; }
 	/// An event handler ends: with the outermost, the host is told what was written.
 	void leave();
+	/// Sets who answers this device's requests, at the home: the `peers` variable here, as this device has none.
+	/// @param names Their names; anything else in the list is left out.
+	void setPeers(const json& names);
+	/// They, as the `peers` variable has them.
+	/// @return `[{"author"}]`.
+	[[nodiscard]] const json& peers() const noexcept { return peers_; }
 	/// Tells the device's person something, if this is a mirror.
 	/// @param notice The sentence.
 	void notify(const std::string& notice) const {
@@ -173,15 +179,16 @@ private:
 	/// @return It.
 	[[nodiscard]] bool sharedRead(std::string_view place, int depth) const;
 
-	Engine& engine_;            ///< The runtime.
-	MirrorHooks hooks_;         ///< See MirrorHooks.
-	MirroredWrites writes_;     ///< Written since the host was last told.
-	bool on_ = false;           ///< See on().
-	int cause_ = Cause::Unsaid; ///< See CauseScope.
-	int depth_ = 0;             ///< Handlers running.
-	bool personActed_ = false;  ///< The person did something since the last update.
-	bool update_ = false;       ///< An update runs that follows from the person.
-	bool telling_ = false;      ///< The host is being told: what it writes isn't noted.
+	Engine& engine_;             ///< The runtime.
+	MirrorHooks hooks_;          ///< See MirrorHooks.
+	MirroredWrites writes_;      ///< Written since the host was last told.
+	json peers_ = json::array(); ///< See peers().
+	bool on_ = false;            ///< See on().
+	int cause_ = Cause::Unsaid;  ///< See CauseScope.
+	int depth_ = 0;              ///< Handlers running.
+	bool personActed_ = false;   ///< The person did something since the last update.
+	bool update_ = false;        ///< An update runs that follows from the person.
+	bool telling_ = false;       ///< The host is being told: what it writes isn't noted.
 };
 
 } // namespace affresco::format

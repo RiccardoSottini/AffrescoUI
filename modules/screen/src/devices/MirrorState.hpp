@@ -38,6 +38,8 @@ struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
 		std::uint64_t base = 0;  ///< The home's latest change when it was made, and no write before it is unanswered.
 		std::uint64_t order = 0; ///< When it was first changed: a record goes after those it may refer to.
 		std::optional<json> fields; ///< What it holds; std::nullopt if it was deleted.
+		std::int64_t created = 0;   ///< When it was stored, which tells it from another with its id.
+		bool made = false;          ///< Whether it was made here: the home never told of it.
 	};
 	/// Changes sent to the home, until it answers.
 	struct Write {
@@ -116,7 +118,7 @@ struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
 	/// @param message `{"seq", "answers"?, "commit"?, "state"?, "records"?}`.
 	void apply(const json& message);
 	/// Takes the home's answers to what was sent.
-	/// @param answers `[{"n", "refused"?, "lost"?}]`.
+	/// @param answers `[{"n", "refused"?, "lost"?, "renumbered"?}]`.
 	void takeAnswers(const json& answers);
 	/// Takes the home's answer to one: what it took is the home's now, and the person is told of what it didn't.
 	/// @param write What was sent.
@@ -197,6 +199,7 @@ struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
 	std::map<devices::RecordKey, RecordWrite> records; ///< The same, of records.
 	std::deque<Write> sent;                            ///< Sent and not answered.
 	std::uint64_t written = 0;                         ///< Writes sent.
+	int unanswered = 0;                                ///< Links that closed in a row on changes sent.
 	std::uint64_t counted = 0;                         ///< Records changed here, for RecordWrite::order.
 	std::vector<std::string> asking;                   ///< Requests to the assistant not answered yet.
 	std::uint64_t edits = 0;                           ///< Changes of the app sent.

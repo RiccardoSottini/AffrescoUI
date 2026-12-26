@@ -4,7 +4,8 @@
 ;;; what happens. A function reads the running app through paths (`state.selected`, `computed.card`, `data.inbox`) and
 ;;; changes it only through steps (`set`, `insert`, `update-record`...). A view runs one by name, its parameters
 ;;; taken by name from the variables around it (`:onClick sortTable`), or with its arguments, (handler moveCard
-;;; event.data.from event.data.at c). The keys are in keys.lisp.
+;;; event.data.ref c). The keys are in keys.lisp. A card, a notification or a project is always named by its id, never
+;;; by its place in a list: another device or an agent may move it at any time.
 
 (ns flow.flow)
 
@@ -18,9 +19,6 @@
 
 (defn next-order "The order that puts a card at the end of a column." [c]
   (->> (cards-of c) (map :order) (reduce max -1) inc))
-
-(defn last-card "The card at the end of a column." [c]
-  (last (cards-of c)))
 
 (defn column-of "The column that holds a card, or -1." [ref]
   (or (first (keep-indexed (fn [c col]
@@ -56,7 +54,7 @@
 (defn insert-card "A new card at the end of column c, with the next id, as one step undo can take back." [title c p who tag notes]
   (remember)
   (insert "issues"
-    :value {:id (str "FLO-" state.nextRef) :ref (str "FLO-" state.nextRef) :board state.boardId :status c
+    :value {:id (str "FLO-" computed.nextNumber) :ref (str "FLO-" computed.nextNumber) :board state.boardId :status c
             :order (next-order c) :priority p :title title :tag tag :who who :points 1 :notes notes})
   (notify (t "toast.added" {:title title :column (:name (column c))}))
   (log-activity "added" title "")
@@ -77,36 +75,35 @@
                          :notes "" :more state.composer.more}))
 
 ; style: keep, named in tests/render/lisp/changes.json, tests/render/scenarios/changes.json
-(defn moveCard "A card from one column to the end of another." [from at to]
-  (when (and (not= from to) (>= to 0) (<= to computed.lastColumn))
-    (remember)
-    (update-record "issues" :id (-> (cards-of from) (get at) :id) :fields {:status to :order (next-order to)})
-    (set "state.selected" {:c to :i (dec (count (cards-of to)))})
-    (log-activity "moved" (:title (last-card to)) (:name (column to)))
-    (check-limit to)))
+(defn moveCard "A card to the end of another column; it is then the chosen one, unless one is in use." [ref to]
+  (let [card (find-card ref)]
+    (when (and (some? card) (not= (:c card) to) (>= to 0) (<= to computed.lastColumn))
+      (remember)
+      (update-record "issues" :id ref :fields {:status to :order (next-order to)})
+      (when-not computed.cardInUse (set "state.selected" ref))
+      (log-activity "moved" (:title card) (:name (column to)))
+      (check-limit to))))
 
 (defn move-selected "The selected card one column on (1) or back (-1)." [by]
-  (moveCard state.selected.c state.selected.i (+ state.selected.c by)))
+  (moveCard state.selected (+ computed.chosen.c by)))
 
-(defn reorder-card "Swaps a card with its neighbour in the column." [c i by]
-  (let [cards (cards-of c)
-        at (+ i by)
-        {:keys [id order]} (get cards i)
+(defn reorder-card "Swaps the chosen card with its neighbour in the column." [by]
+  (let [cards (cards-of computed.chosen.c)
+        at (+ computed.chosen.at by)
+        {:keys [id order]} computed.card
         other (get cards at)]
     (when (and (>= at 0) (< at (count cards)))
       (remember)
       (update-record "issues" :id id :fields {:order (:order other)})
-      (update-record "issues" :id (:id other) :fields {:order order})
-      (set "state.selected" {:c c :i at}))))
+      (update-record "issues" :id (:id other) :fields {:order order}))))
 
-(defn move-to-lane "A card dropped in a swimlane takes that column and that owner." [from at to who]
-  (if (not= from to)
-    (do (moveCard from at to)
-        (update-record "issues" :id (:id (last-card to)) :fields {:who who}))
-    (let [card (get (cards-of from) at)]
-      (when (not= (:who card) who)
-        (remember)
-        (update-record "issues" :id (:id card) :fields {:who who})))))
+(defn move-to-lane "A card dropped in a swimlane takes that column and that owner." [ref to who]
+  (let [card (find-card ref)]
+    (cond (nil? card) nil
+          (not= (:c card) to) (do (moveCard ref to)
+                                  (update-record "issues" :id ref :fields {:who who}))
+          (not= (:who card) who) (do (remember)
+                                     (update-record "issues" :id ref :fields {:who who})))))
 
 ;;; By ids and names: what the commands an agent runs (cardMove, cardAdd...) do. A card, a column or a member that
 ;;; isn't there changes nothing, and the notice in the corner says so.
@@ -132,7 +129,7 @@
         to (column-named status)]
     (cond (nil? card) (notify (t "toast.noCard" {:ref ref}))
           (neg? to) (notify (t "toast.noColumn" {:column status}))
-          :else (moveCard (:c card) (:at card) to))))
+          :else (moveCard (:ref card) to))))
 
 (defn add-card-to "A card with that title, mine, at the end of the column with that name, or of the first one." [title status]
   (let [typed (str/trim title)
@@ -169,16 +166,37 @@
 (defn announce-presence "Tells the other people on this board which card is open." []
   (emit "presence" :data {:who "RS" :card (:title computed.card)}))
 
-(defn select-card "Selects a card: c its column, i its place." [c i]
-  (when-not (and (some? state.selected) (= state.selected.c c) (= state.selected.i i))
-    (set "state.selected" {:c c :i i})
-    (set "state.shownColumn" c)
+(defn select-card "Selects a card, by its id." [ref]
+  (when-not (= state.selected ref)
+    (set "state.selected" ref)
+    (set "state.shownColumn" (or-else computed.chosen.c 0))
     (set "state.draft" {:editing false :notes ""})
     (set "state.dueOpen" false)
     (announce-presence)))
 
-(defn open-card-menu "A card's menu, at the pointer." [c i]
-  (select-card c i)
+(defn unselect "Leaves the chosen card: its page closes." []
+  (set "state.selected" nil)
+  (set "state.issueOpen" false)
+  (set "state.issueDueOpen" false)
+  (set "state.subOpen" false))
+
+(defn leave-lost-card
+  "The chosen card is gone, deleted on another device: what was open about it closes, and a notice says why."
+  []
+  (when computed.cardLost
+    (when computed.cardInUse
+      (set "state.toastUndo" false)
+      (notify (t "toast.cardGone")))
+    (when computed.cardSheet
+      (set "state.propPick.open" false)
+      (close-sheet))
+    (set "state.edit.open" false)
+    (set "state.cardMenu" false)
+    (set "state.draft" {:editing false :notes ""})
+    (unselect)))
+
+(defn open-card-menu "A card's menu, at the pointer." [ref]
+  (select-card ref)
   (set "state.menuAt" {:x event.x :y event.y})
   (set "state.cardMenu" true))
 
@@ -187,15 +205,14 @@
   (set "state.menuAt" {:x (or event.x 244) :y (+ (or event.y 108) 12)})
   (set "state.columnMenu" true))
 
-(defn open-row "A table row chosen: its id is column-index." []
-  (let [[c i] (map number (str/split (or event.id event.value) "-"))]
-    (select-card c i)))
+(defn open-row "A table row chosen: its id is its card's." []
+  (select-card (or event.id event.value)))
 
 (defn switch-board "Another board of the sidebar: undo keeps one board's columns." [id]
   (when (not= id state.boardId)
     (set "state.boardId" id)
     (set "state.board" (:label (find #(= (:id %) id) state.boards)))
-    (set "state.selected" nil)
+    (unselect)
     (set "state.undoStack" [])))
 
 ;;; Filters
@@ -239,7 +256,7 @@
   (show-page :issues)
   (when (= state.view :timeline) (set "state.view" :board))
   (show-everything)
-  (select-card (:c item) (:at item))
+  (select-card (:ref item))
   (when (= form "compact") (openIssue)))
 
 ;;; The selected card's properties
@@ -253,7 +270,7 @@
         (set "state.propPick"
              {:open true :query "" :top 0
               :index (cond (seq state.marked) 0
-                           (= kind :status) state.selected.c
+                           (= kind :status) computed.chosen.c
                            (= kind :priority) (or computed.card.priority 0)
                            :else (max 0 (indexOf (map :who state.members) computed.card.who)))}))))
 
@@ -286,16 +303,16 @@
   (set "state.issueStatusOpen" false)
   (if (seq state.marked)
     (bulk-status to)
-    (when-some [_ computed.card] (moveCard state.selected.c state.selected.i to))))
+    (when-some [_ computed.card] (moveCard state.selected to))))
 
 (defn set-due "A date, or nil to clear it." [date]
   (when-some [_ computed.card]
     (update-card {:due date})
     (set "state.dueOpen" false)))
 
-(defn set-card-dates "A card's dates and owner, from the timeline." [c i start due who]
+(defn set-card-dates "A card's dates and owner, from the timeline." [ref start due who]
   (remember)
-  (update-record "issues" :id (-> (cards-of c) (get i) :id) :fields {:start start :due due :who who}))
+  (update-record "issues" :id ref :fields {:start start :due due :who who}))
 
 (defn list-of "A list field of the selected card: labels, assignees, checklist, comments, attachments." [field]
   (or (get computed.card field) []))
@@ -342,9 +359,9 @@
 ;;; The timeline
 
 (defn clip-of "A card with a due date as a timeline clip, coloured as its column; days are frames." [card columns]
-  (let [{:keys [c at title start due]} card
+  (let [{:keys [ref c title start due]} card
         from (or start due)]
-    {:id (str c "-" at) :label title
+    {:id ref :label title
      :start (max 0 (daysBetween state.sprintStart from)) :duration (max 1 (daysBetween from due))
      :color (get-in columns [c :color])}))
 
@@ -357,11 +374,10 @@
               state.members))))
 
 (defn change-clip "A clip moved or trimmed: its card gets the new dates, and the track's owner." []
-  (let [[c i] (map number (str/split event.id "-"))]
-    (set-card-dates c i
+  (set-card-dates event.id
                   (addDays state.sprintStart (round event.start))
                   (addDays state.sprintStart (round (+ event.start event.duration)))
-                  event.track)))
+                  event.track))
 
 ;;; Marking several cards
 
@@ -388,7 +404,7 @@
 (defn bulk-status "Moves every marked card to the end of a column, in the order they were marked." [to]
   (remember)
   (doseq [ref state.marked] (move-marked ref (column-of ref) to))
-  (set "state.selected" nil)
+  (unselect)
   (bulk-changed))
 
 ;;; Pages and the inbox
@@ -401,10 +417,10 @@
   (set "state.fProject" at)
   (show-page :issues))
 
-(defn open-project-page "A project's own page: its properties, milestones and updates." [at]
-  (let [project (get data.projects at)
+(defn open-project-page "A project's own page: its properties, milestones and updates." [id]
+  (let [project (find #(= (:id %) id) data.projects)
         health (:health project)]
-    (set "state.projectOpen" at)
+    (set "state.projectOpen" id)
     (set "state.projectDraft" {:text "" :health (if (= health "completed") "onTrack" health)})
     (set "state.milestoneDraft" "")
     (set "state.projectName" (:name project))
@@ -421,23 +437,21 @@
   (update-record "projects" :id computed.project.id :fields {:summary (str/trim state.projectSummary)}))
 
 (defn close-project-page "Back from a project's page to the list of projects." []
-  (set "state.projectOpen" -1))
+  (set "state.projectOpen" ""))
 
 (defn same-name? "Whether a typed name is this one, in any case and with spaces around it." [typed name]
   (= (-> typed str/trim str/lower-case) (str/lower-case name)))
 
-(defn project-named "A project's place among the projects by its name, in any case; -1 if there is none." [name]
-  (let [named? (fn [i {n :name}] (when (same-name? name n) i))]
-    (or-else (first (keep-indexed named? data.projects)) -1)))
+(defn project-named "A project by its name, in any case; nil if there is none." [name]
+  (find #(same-name? name (:name %)) data.projects))
 
 (defn health-named "A health by its name or key (on track, atRisk...); nil if there is none." [name]
   (let [wanted (str/replace name " " "")]
     (first (filter #(same-name? wanted %) ["onTrack" "atRisk" "offTrack" "completed"]))))
 
 (defn post-project-update
-  "A project update, newest first, from the person; the project takes the update's health." [at health text]
-  (let [project (get data.projects at)
-        typed (str/trim text)
+  "A project update, newest first, from the person; the project takes the update's health." [project health text]
+  (let [typed (str/trim text)
         entry {:who state.me :health health :when state.today :text typed}
         updates (into [entry] (:updates project))]
     (cond (nil? project) (notify (t "toast.noProject"))
@@ -448,7 +462,7 @@
 
 (defn submit-project-update "The project page's composer: posts what is typed with the health picked, then clears it." []
   (when-not (str/blank? state.projectDraft.text)
-    (post-project-update state.projectOpen state.projectDraft.health state.projectDraft.text)
+    (post-project-update computed.project state.projectDraft.health state.projectDraft.text)
     (set "state.projectDraft.text" "")))
 
 (defn toggle-milestone "Marks one of the open project's milestones done, or not done again." [k]
@@ -466,13 +480,16 @@
 (defn change-roadmap-clip "A project's bar moved or trimmed on the roadmap: its start and target dates follow." []
   (let [from (round event.start)
         to (round (+ event.start event.duration))]
-    (when-some [project (get data.projects (number event.id))]
+    (when-some [project (find #(= (:id %) event.id) data.projects)]
       (update-record "projects" :id (:id project)
                      :fields {:start (addDays state.roadmapStart from) :target (addDays state.roadmapStart to)}))))
 
-(defn pick-notification "A notification among the shown ones, marked read." [at]
-  (set "state.inboxAt" at)
-  (update-record "inbox" :id (:id (get computed.inboxShown at)) :fields {:read true}))
+(defn pick-notification "A notification, by its id, marked read." [id]
+  (set "state.inboxPick" id)
+  (update-record "inbox" :id id :fields {:read true}))
+
+(defn step-notification "The notification by places after the picked one, or before it." [by]
+  (-> computed.inboxShown (get (+ computed.inboxAt by)) :id pick-notification))
 
 ;;; What the controls of the views do
 
@@ -607,13 +624,13 @@
   :title ~(t "command.selectNext") :description ~(t "command.selectNext.about")
   :category ~(t "category.go") :icon "arrow-down"
   :enablement ~(some? computed.next) []
-  (select-card computed.next.c computed.next.at))
+  (select-card computed.next.ref))
 
 (defcommand selectPrev "Chooses the card shown before."
   :title ~(t "command.selectPrev") :description ~(t "command.selectPrev.about")
   :category ~(t "category.go") :icon "arrow-up"
   :enablement ~(some? computed.prev) []
-  (select-card computed.prev.c computed.prev.at))
+  (select-card computed.prev.ref))
 
 (defcommand changeStatus "Opens the status picker for the chosen or marked cards."
   :title ~(t "command.changeStatus") :description ~(t "command.changeStatus.about")
@@ -671,32 +688,32 @@
     (notify (t "toast.deleted" {:title (:title card)}))
     (log-activity "deleted" (:title card) "")
     (delete "issues" :id (:id card))
-    (set "state.selected" nil)))
+    (unselect)))
 
 (defcommand moveRight "Moves the chosen card to the next column."
   :title ~(t "command.moveRight") :description ~(t "command.moveRight.about")
   :category ~(t "category.issue") :icon "arrow-right"
-  :enablement ~(and (some? computed.card) (< state.selected.c computed.lastColumn)) []
+  :enablement ~(and (some? computed.card) (< computed.chosen.c computed.lastColumn)) []
   (move-selected 1))
 
 (defcommand moveLeft "Moves the chosen card to the column before."
   :title ~(t "command.moveLeft") :description ~(t "command.moveLeft.about")
   :category ~(t "category.issue") :icon "arrow-left"
-  :enablement ~(and (some? computed.card) (> state.selected.c 0)) []
+  :enablement ~(and (some? computed.card) (> computed.chosen.c 0)) []
   (move-selected -1))
 
 (defcommand moveUp "Moves the chosen card up its column."
   :title ~(t "command.moveUp") :description ~(t "command.moveUp.about")
   :category ~(t "category.issue") :icon "arrow-up"
-  :enablement ~(and (some? computed.card) (> state.selected.i 0)) []
-  (reorder-card state.selected.c state.selected.i -1))
+  :enablement ~(and (some? computed.card) (> computed.chosen.at 0)) []
+  (reorder-card -1))
 
 (defcommand moveDown "Moves the chosen card down its column."
   :title ~(t "command.moveDown") :description ~(t "command.moveDown.about")
   :category ~(t "category.issue") :icon "arrow-down"
   :enablement ~(and (some? computed.card)
-                    (< state.selected.i (dec (count (get-in computed.columns [state.selected.c :cards]))))) []
-  (reorder-card state.selected.c state.selected.i 1))
+                    (< computed.chosen.at (dec (get computed.counts computed.chosen.c)))) []
+  (reorder-card 1))
 
 (defcommand undoChange "Takes back the last change to the cards."
   :title ~(t "command.undoChange") :description ~(t "command.undoChange.about")
@@ -705,7 +722,7 @@
     (notify (t "toast.nothingToUndo"))
     (do (undoData true)
         (remove-state "state.undoStack" :at (dec (count state.undoStack)))
-        (set "state.selected" nil)
+        (unselect)
         (log-activity "undone" "" "")
         (notify (t "toast.undone")))))
 
@@ -764,7 +781,7 @@
   (notify (t "bulk.deleted" {:n (count state.marked)}))
   (delete "issues" :id state.marked)
   (set "state.marked" [])
-  (set "state.selected" nil))
+  (unselect))
 
 (defcommand showBoard "Shows the cards as a board."
   :title ~(t "command.showBoard") :description ~(t "command.showBoard.about")
@@ -826,7 +843,7 @@
                              :health "onTrack" :lead state.me :start state.today :target state.cycle.end :progress 0
                              :issues 0 :milestones [] :updates []})
   (set "state.projectScope" :all)
-  (open-project-page (dec (count data.projects)))
+  (open-project-page (:id (last data.projects)))
   (set "state.projectName" ""))
 
 (defcommand projectUpdate "Posts an update on a project, by its name, with its health."
@@ -836,11 +853,11 @@
               :health {:type string :description "on track, at risk, off track or completed"}
               :text {:type string :description "What changed, in a sentence or two"}}
   [project health text]
-  (let [at (project-named project)
+  (let [found (project-named project)
         named (health-named health)]
-    (cond (neg? at) (notify (t "toast.noProjectNamed" {:project project}))
+    (cond (nil? found) (notify (t "toast.noProjectNamed" {:project project}))
           (nil? named) (notify (t "toast.noHealth" {:health health}))
-          :else (post-project-update at named text))))
+          :else (post-project-update found named text))))
 
 (defcommand showRoadmap "Shows the projects on a timeline."
   :title ~(t "command.showRoadmap") :description ~(t "command.showRoadmap.about")
@@ -870,14 +887,14 @@
 (defcommand nextNotification "Chooses the next notification."
   :title ~(t "command.nextNotification") :description ~(t "command.nextNotification.about")
   :category ~(t "category.inbox") :icon "arrow-down"
-  :enablement ~(and (= state.page :inbox) (< (inc state.inboxAt) (count computed.inboxShown))) []
-  (pick-notification (inc state.inboxAt)))
+  :enablement ~(and (= state.page :inbox) (< (inc computed.inboxAt) (count computed.inboxShown))) []
+  (step-notification 1))
 
 (defcommand previousNotification "Chooses the notification before."
   :title ~(t "command.previousNotification") :description ~(t "command.previousNotification.about")
   :category ~(t "category.inbox") :icon "arrow-up"
-  :enablement ~(and (= state.page :inbox) (> state.inboxAt 0)) []
-  (pick-notification (dec state.inboxAt)))
+  :enablement ~(and (= state.page :inbox) (> computed.inboxAt 0)) []
+  (step-notification -1))
 
 (defcommand toggleRead "Marks the chosen notification read, or unread."
   :title ~(t "command.toggleRead") :description ~(t "command.toggleRead.about")
@@ -894,14 +911,16 @@
   :title ~(t "command.snoozeNotification") :description ~(t "command.snoozeNotification.about")
   :category ~(t "category.inbox") :icon "alarm-clock"
   :enablement ~(some? computed.notification) []
-  (update-record "inbox" :id computed.notification.id :fields {:snoozed true})
-  (set "state.inboxAt" (-> state.inboxAt (min (- (count computed.inboxShown) 2)) (max 0)))
+  (let [left (remove #(= (:id %) computed.notification.id) computed.inboxShown)
+        at (-> computed.inboxAt (min (dec (count left))) (max 0))]
+    (update-record "inbox" :id computed.notification.id :fields {:snoozed true})
+    (set "state.inboxPick" (or-else (:id (get left at)) "")))
   (notify (t "inbox.snoozed")))
 
 (defcommand openNotification "Opens the issue of the chosen notification."
   :title ~(t "command.openNotification") :description ~(t "command.openNotification.about")
   :category ~(t "category.inbox") :icon "maximize-2"
   :enablement ~(some? computed.notificationCard) []
-  (select-card computed.notificationCard.c computed.notificationCard.at)
+  (select-card computed.notificationCard.ref)
   (set "state.page" :issues)
   (set "state.issueOpen" true))

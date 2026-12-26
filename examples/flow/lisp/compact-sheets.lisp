@@ -18,11 +18,12 @@
 (defn close-sheet "Closes the sheet, and nothing under it." []
   (set "state.sheet.open" false))
 
-(defn open-card-sheet "What to do with a card, from its … button, a long press or a right-click." [c i]
-  (select-card c i)
+(defn open-card-sheet "What to do with a card, from its … button, a long press or a right-click." [ref]
+  (select-card ref)
   (open-sheet "card"))
 
 (defn move-to-column "Moves the chosen card, or every marked one, to a column, and says so with Undo." [to]
+  (set "state.toastUndo" false) ; an earlier change's, which would say the card moved when it is there already
   (setStatus to)
   (when state.toastUndo
     (notify (t "compact.moved" {:column (:name (column to))}))))
@@ -38,7 +39,7 @@
 
 (defcomputed sheetMoves "A row per column a card can move to: all but its own."
   ; style: keep, #(...) can't give a map, and a binding's function names its item it
-  (filter #(not= (:c (:with %)) state.selected.c)
+  (filter #(not= (:c (:with %)) computed.chosen.c)
           (map-indexed (fn [index it]
                          {:title (t "compact.moveTo" {:column it.name}) :color it.color
                           :icon (or-else (get state.statusIcons index) "circle")
@@ -56,7 +57,7 @@
                    {:title (t "command.deleteCard") :icon "trash-2" :color "@bug" :run "deleteCard"}])
     :status (map-indexed (fn [index it]
                            {:title it.name :icon (or-else (get state.statusIcons index) "circle") :color it.color
-                            :on (= index state.selected.c) :run "move-to-column" :with {:to index}})
+                            :on (= index computed.chosen.c) :run "move-to-column" :with {:to index}})
                          computed.columns)
     :priority (map-indexed (fn [index it]
                              {:title (t (str "priority." index)) :icon it

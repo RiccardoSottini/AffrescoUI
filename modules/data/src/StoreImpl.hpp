@@ -56,6 +56,7 @@ struct Store::Impl {
 		std::string id;                  ///< The record ("": every record of every collection).
 		bool moved = false;              ///< Inserted or deleted: its place in the stored order may differ.
 		std::vector<std::string> fields; ///< The fields it wrote (empty: any).
+		bool made = false;               ///< Inserted: it wasn't there before.
 	};
 	/// What was written to one record since a change: Touches merged.
 	struct Touched {

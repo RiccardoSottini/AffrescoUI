@@ -534,8 +534,8 @@ TEST_CASE("devices, rules: what follows at the home from a device's write uses n
 	std::filesystem::create_directories(folder);
 	std::ofstream(folder / "diary.txt") << "dear diary";
 	json document = app();
-	document["state"].update(
-	    json::parse(R"json({ "path": "", "wanted": "", "loaded": "", "shown": "", "hops": 0 })json"));
+	document["state"].update(json::parse(
+	    R"json({ "path": "", "wanted": "", "loaded": "", "shown": "", "feeds": { "diary": "diary.txt" }, "hops": 0 })json"));
 	document["persist"] = json::parse(R"(["state.path", "state.wanted"])");
 	document["services"] = json::parse(R"({ "files": { "provider": "fs", "root": "work" } })");
 	document["actions"] = json::parse(R"json({
@@ -544,8 +544,9 @@ TEST_CASE("devices, rules: what follows at the home from a device's write uses n
 	document["computed"] = json::parse(R"json({ "place": "{{state.path}}" })json");
 	document["watch"] = json::parse(R"json({ "computed.place": [{ "set": "state.hops", "to": "{{state.hops + 1}}" }],
 	    "state.hops": [{ "after": 10, "do": [{ "run": "read" }] }] })json");
-	document["root"]["every"] = json::parse(R"json({ "ms": 5000, "do": [{ "if": "{{state.wanted == 'diary'}}", "then": [
-	    { "invoke": "files.read", "with": { "path": "diary.txt" }, "into": "state.shown" }] }] })json");
+	document["root"]["every"] =
+	    json::parse(R"json({ "ms": 5000, "do": [{ "if": "{{state.feeds[state.wanted] != null}}", "then": [
+	    { "invoke": "files.read", "with": { "path": "{{state.feeds[state.wanted]}}" }, "into": "state.shown" }] }] })json");
 	affresco::test::PumpedExecutor executor;
 	affresco::detail::ManualClock clock;
 	const auto window = affresco::detail::createHeadlessWindow(400, 300, clock);
@@ -586,4 +587,39 @@ TEST_CASE("devices, rules: what follows at the home from a device's write uses n
 	runs([&] { return state("shown").is_object(); });
 	CHECK(state("shown")["text"] == "dear diary");
 	std::filesystem::remove_all(folder);
+}
+
+TEST_CASE("devices, hostile: free numbers are looked for a bounded number of times, however many are taken") {
+	json document = app();
+	document["devices"]["numbered"] = {"notes"};
+	Attack attack(document);
+	attack.say({{"type", "got"}, {"count", attack.heard->all.size()}});
+	const json base = attack.heard->all[0]["seq"];
+	constexpr int taken = 1300;
+	const auto id = [](int number) { return "n-" + std::to_string(number); };
+	for(int number = 1; number <= taken; ++number) {
+		static_cast<void>(attack.home.screen.data().insert("notes", {{"id", id(number)}, {"title", "home"}}, "app"));
+		if(number % 200 == 0) attack.home.window->render(); // told one by one, not as a whole collection
+	}
+	json records = json::array();
+	for(int number = 1; number <= 300; ++number)
+		records.push_back({{"collection", "notes"},
+		                   {"id", id(number)},
+		                   {"fields", {{"title", "phone"}}},
+		                   {"created", number},
+		                   {"new", true}});
+	attack.say({{"type", "write"}, {"n", 1}, {"base", base}, {"records", records}});
+	json answer;
+	for(int turn = 0; turn < 100 && answer.is_null(); ++turn) { // after the pages of what the home made meanwhile
+		attack.home.window->render();
+		for(const json& message : attack.heard->all)
+			if(message.contains("answers")) answer = message["answers"][0];
+		attack.say({{"type", "got"}, {"count", attack.heard->all.size()}});
+	}
+	// 1,000 numbers past one for each record: the first record takes them all, and the others are conflicts
+	CHECK(answer["renumbered"] == json::parse(R"([["notes", "n-1", "n-1301"]])"));
+	CHECK(answer["lost"]["records"].size() == 299);
+	CHECK(attack.home.screen.data().size("notes") == taken + 1);
+	const std::optional<affresco::data::Record> made = attack.home.screen.data().get("notes", "n-1301");
+	CHECK((made && made->fields["title"] == "phone"));
 }

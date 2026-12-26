@@ -43,6 +43,7 @@ struct PlacedRecord {
 struct WrittenRecord {
 	std::string collection; ///< The collection.
 	std::string id;         ///< The record: read it again to know whether it was stored, changed or deleted.
+	bool made = false;      ///< Whether the first of these writes stored it: it wasn't there before.
 };
 
 /// A record as another device of the app left it (Store::take()).

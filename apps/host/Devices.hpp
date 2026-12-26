@@ -162,6 +162,11 @@ public:
 
 	/// Opens the panel with a new code, or brings the one open to the front. Only the person's own press may lead here.
 	void open();
+#ifdef AFFRESCOUI_TEST_DEVICES
+	/// Opens the panel and says on the terminal the address of its code, and of each after it: a code used is followed
+	/// by another. Only for a hidden test run, reachable from this computer alone.
+	void openForTest();
+#endif
 	/// The panel's screen while it is open; for tests.
 	/// @return It, or nullptr.
 	[[nodiscard]] affresco::Screen* panel() const noexcept;

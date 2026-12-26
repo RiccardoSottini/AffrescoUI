@@ -104,8 +104,9 @@ phone must be on the same network; its browser runs the same engine and draws th
   host's, from its assets (`devices.screen.json`, or the `.screen.lisp` program), which nobody connects to: no app can
   open, read or draw over it. The code is in no picture made for a peer and in no log.
 - Nothing about devices is kept on disk: quitting forgets them. The Launcher has no panel, and a hidden
-  (`AFFRESCOUI_HIDDEN`) or screenshot run offers none. For tests, a hidden run with `AFFRESCOUI_DEVICES_TEST` set opens it
-  by itself, reachable from this computer alone, and prints the code's address.
+  (`AFFRESCOUI_HIDDEN`) or screenshot run offers none. A build for tests (the CMake option `AFFRESCOUI_TEST_DEVICES`, off by default and never
+  in a release) lets a hidden run with `AFFRESCOUI_DEVICES_TEST` set open it by itself, reachable from this computer
+  alone, and print the code's address, then another's each time one is used.
 - The phone is given the browser build: the folder `--device-site DIR` names, else `device-site` beside the program, else
   `build-web/site` in the source tree (`tools/web/build.sh` makes it). Without one, the panel says so and nothing listens.
 

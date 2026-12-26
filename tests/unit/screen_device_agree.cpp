@@ -393,6 +393,108 @@ public:
 
 } // namespace
 
+TEST_CASE("devices, agree: a change too large to send is taken back, and said; the others go") {
+	json document = shelf();
+	document["state"]["draft"] = "";
+	Home home(document.dump());
+	Device phone(home);
+	settle(home, phone);
+	const std::string near(std::size_t{4000000}, 'n');
+	const std::string over(std::size_t{4500000}, 'o');
+	const std::string escaped(std::size_t{900000}, '\x01'); // six characters each in a message
+	phone.run("theme", {{"to", near}});
+	settle(home, phone);
+	CHECK(home.state()["settings"]["theme"] == near);
+	CHECK(phone.notices.empty());
+
+	std::size_t writes = countOf(*phone.link.toHome, "write") + countOf(*phone.link.toHome, "part");
+	for(const std::string* text : {&over, &escaped}) {
+		phone.notices.clear();
+		phone.screen().runAction("theme", phone.window->root(), json{{"to", *text}}.dump());
+		phone.screen().runAction("push", phone.window->root(), R"({"to": "with it"})");
+		phone.window->render();
+		settle(home, phone);
+		CHECK(phone.notices ==
+		      std::vector<std::string>{
+		          "What you just changed is too large to send from this device, so it was taken back."});
+		CHECK(home.state()["settings"]["theme"] == near);
+		CHECK(home.state()["items"].back() == "with it");
+		CHECK((phone.state()["settings"] == home.state()["settings"]));
+		CHECK((phone.state()["items"] == home.state()["items"]));
+		CHECK(countOf(*phone.link.toHome, "write") + countOf(*phone.link.toHome, "part") == ++writes); // once
+	}
+	CHECK(phone.opened == 1);
+
+	CHECK(home.devices->devices().size() == 1);
+}
+
+TEST_CASE("devices, agree: many records of some size go in as many messages as they need") {
+	Home home(shelf().dump());
+	Device phone(home);
+	settle(home, phone);
+	for(int i = 0; i < 12; ++i)
+		phone.screen().runAction("card", phone.window->root(), json{{"to", std::string(300000, 'x')}}.dump());
+	phone.window->render();
+	settle(home, phone);
+	CHECK(home.screen.data().size("cards") == 13);
+	CHECK(phone.notices.empty());
+	CHECK(phone.opened == 1);
+}
+
+TEST_CASE("devices, agree: a change on which the link closes each time is given up, and said") {
+	Home home(shelf().dump());
+	Device phone(home);
+	settle(home, phone);
+	phone.run("size", {{"to", 9}});
+	for(int i = 0; i < 5; ++i) {
+		CHECK(phone.notices.empty());
+		phone.cut(home); // before the home heard it
+		phone.mirror->reconnect(phone.join(home));
+		while(deliver(*phone.link.toHome, phone.link.home) && countOf(*phone.link.toDevice, "resumed") == 0) {
+		}
+		while(countOf(*phone.link.toHome, "write") == 0 && deliver(*phone.link.toDevice, phone.link.device)) {
+		}
+	}
+	settle(home, phone);
+	CHECK(phone.notices ==
+	      std::vector<std::string>{
+	          "Some of what you changed here couldn't be kept: the app was opened again as it is now."});
+	CHECK(phone.state()["settings"]["size"] == 3);
+	phone.run("size", {{"to", 4}});
+	settle(home, phone);
+	CHECK(home.state()["settings"]["size"] == 4);
+}
+
+TEST_CASE("devices, agree: a device knows which agents are at the home, and nothing else of them") {
+	json document = shelf();
+	document["actions"]["look"] = json::parse(R"json([{ "set": "state.seen", "to": "{{peers}}" }])json");
+	Home home(document.dump());
+	const int studio = 0;
+	const int agent = 0;
+	affresco::VersionControl& versions = home.screen.versions();
+	versions.join(&studio, "studio");
+	Device phone(home);
+	settle(home, phone);
+	const auto shown = [&] {
+		phone.run("look");
+		return phone.state()["seen"];
+	};
+	CHECK(shown() == json::parse(R"([{ "author": "studio" }])")); // it would hear a request
+	versions.join(&agent, "agent/helper");
+	settle(home, phone);
+	CHECK(shown() == json::parse(R"([{ "author": "agent/helper" }])"));
+	for(const json& message : phone.link.toDevice->all)
+		if(message.contains("agents")) CHECK(message["agents"].size() == 1);
+	phone.cut(home);
+	versions.leave(&agent);
+	phone.mirror->reconnect(phone.join(home));
+	settle(home, phone);
+	CHECK(shown() == json::parse(R"([{ "author": "studio" }])"));
+	versions.leave(&studio);
+	settle(home, phone);
+	CHECK(shown() == json::array());
+}
+
 TEST_CASE("devices, agree: whatever three people do over links that break, all end with the same") {
 	for(std::uint32_t seed = 1; seed <= 12; ++seed) {
 		CAPTURE(seed);

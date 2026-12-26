@@ -72,6 +72,16 @@ void Mirror::set(MirrorHooks hooks) {
 	engine_.programs.reload();
 }
 
+void Mirror::setPeers(const json& names) {
+	json peers = json::array();
+	for(const json& name : names)
+		if(name.is_string()) peers.push_back({{"author", name}});
+	if(peers == peers_) return;
+	peers_ = std::move(peers);
+	engine_.document.markVariableChanged("peers");
+	engine_.reconciler.requestStateUpdate();
+}
+
 data::Store& Mirror::records() { return engine_.data.mainStore(); }
 
 const std::string& Mirror::locale() const { return engine_.document.hostLocale(); }

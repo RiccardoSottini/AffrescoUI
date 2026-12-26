@@ -12,13 +12,31 @@
   (map-indexed (fn [index it] (merge it {:cards (get [data.lane0 data.lane1 data.lane2 data.lane3] index)}))
                (get state.lanes state.boardId)))
 
+(defcomputed nextNumber
+  "The number of the next issue: past the newest ones', as another device may have made some too."
+  (max (conj (map #(-> (:id %) (subs 4) parse-long inc) data.newest) state.nextRef)))
+
 (defcomputed lastColumn (dec (count computed.columns)))
 
 (defcomputed titleLine
   "How many characters a card's title line holds: one of the board's four columns, or the compact form's one."
   (/ (if (= form "compact") (- window.width 48) (- (/ (- window.width 260) 4) 36)) 5.8))
 
-(defcomputed card (when-some [at state.selected] (get-in computed.columns [at.c :cards at.i])))
+(defcomputed chosen
+  "Where the chosen card is now: its entry of allCards, with its column `c` and its place `at`; nil once it is gone."
+  (when-some [ref state.selected] (find #(= (:ref %) ref) computed.allCards)))
+
+(defcomputed card (when-some [place computed.chosen] (get-in computed.columns [place.c :cards place.at])))
+
+(defcomputed cardLost "Whether the chosen card isn't on the board any more: deleted, here or on another device."
+  (and (some? state.selected) (nil? computed.chosen)))
+
+(defcomputed cardSheet "Whether a sheet or a picker about the chosen card alone is open."
+  (and (empty? state.marked)
+       (or state.propPick.open (and state.sheet.open (not= state.sheet.kind "boards")))))
+
+(defcomputed cardInUse "Whether the chosen card is being read, described or changed: no other one may take its place."
+  (or state.issueOpen state.draft.editing state.edit.open state.cardMenu computed.cardSheet))
 
 (defcomputed counts (map #(count (:cards %)) computed.columns))
 
@@ -31,14 +49,15 @@
        computed.columns))
 
 (defcomputed next
-  (if-some [at state.selected]
-    (find #(or (> (:c %) at.c) (and (= (:c %) at.c) (> (:at %) at.i))) computed.visible)
+  (if-some [place computed.chosen]
+    (find #(or (> (:c %) place.c) (and (= (:c %) place.c) (> (:at %) place.at))) computed.visible)
     computed.visible.0))
 
 (defcomputed prev
-  (when-some [at state.selected]
+  (when-some [place computed.chosen]
     (get computed.visible
-         (dec (count (filter #(or (< (:c %) at.c) (and (= (:c %) at.c) (< (:at %) at.i))) computed.visible))))))
+         (dec (count (filter #(or (< (:c %) place.c) (and (= (:c %) place.c) (< (:at %) place.at)))
+                             computed.visible))))))
 
 ;;; What the filters, the search and the scope leave
 
@@ -101,7 +120,7 @@
 
 (defcomputed rows
   (map (fn [it]
-         {:id (str it.c "-" it.at)
+         {:id it.ref
           :cells [it.ref
                   (t (str "priority." (or-else it.priority 0)))
                   it.title
@@ -125,7 +144,7 @@
          {:title it.title
           :detail (str it.ref " · " (get-in computed.columns [it.c :name]))
           :run "goToCard"
-          :with {:item {:c it.c :at it.at}}})
+          :with {:item {:ref it.ref}}})
        computed.allCards))
 
 (defcomputed paletteFirst
@@ -149,7 +168,7 @@
 (defcomputed propItems
   (case state.propKind
     :status (map-indexed (fn [index it]
-                           {:title it.name :detail (if (= index state.selected.c) "✓" "") :run "setStatus"
+                           {:title it.name :detail (if (= index computed.chosen.c) "✓" "") :run "setStatus"
                             :with {:to index}})
                          computed.columns)
     :priority (map-indexed (fn [index it]

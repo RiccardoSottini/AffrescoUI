@@ -67,6 +67,7 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 		std::uint64_t known = 0;            ///< The latest change it was sent.
 		std::uint64_t pagedAt = 0;          ///< Collections changed whole until here were sent again, or are in pages.
 		std::size_t files = 0;              ///< The files it was told of.
+		json agents;                        ///< The agents it was told of; null if it wasn't.
 		std::deque<Page> pages;             ///< The collections it is being sent whole.
 		bool opening = false;               ///< It waits for "ready", after a snapshot's pages.
 		std::uint64_t sent = 0;             ///< Messages it was sent, but for pieces of files.
@@ -102,6 +103,11 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	[[nodiscard]] bool elsewhere() const;
 	/// The screen was updated.
 	void updated();
+	/// The review, or who is connected, changed: devices are told of the agents.
+	void reviewChanged();
+	/// Who would answer a request here: the agents connected, else every program connected.
+	/// @return Their names, and nothing else of them.
+	[[nodiscard]] json agentsHere() const;
 	/// Notes what changed since the last time, so that every device is told.
 	/// @param author Who changed it: a Device::author, or "" for this home.
 	/// @param only The places to look at: what no place meets is left for later. nullptr for all.
@@ -269,6 +275,37 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	/// @return The reason, for a person; std::nullopt if they don't.
 	[[nodiscard]] std::optional<std::string> excess(Device& device,
 	                                                const std::vector<devices::PlaceChange>& places) const;
+	/// A record a device made in a collection the app numbers, and what it is here.
+	struct Numbered {
+		std::string author;        ///< The device.
+		devices::RecordKey made;   ///< What it made.
+		std::string id;            ///< Its id here.
+		std::uint64_t created = 0; ///< When the device stored it, which tells it from another with its id.
+		std::uint64_t at = 0;      ///< The latest change before it was written here.
+	};
+	/// What a device's change of a record is about, when the device made that record and may not know its id here.
+	/// @param device The device.
+	/// @param key The record, as the device names it.
+	/// @param record The change.
+	/// @param base The latest change it knew of.
+	/// @return It; nullptr if it isn't one of those remembered.
+	[[nodiscard]] const Numbered* numberedAs(const Device& device, const devices::RecordKey& key, const json& record,
+	                                         std::uint64_t base) const;
+	/// Gives the records a device made the next free numbers, where the app numbers them ("devices.numbered") and
+	/// someone else made one with the same number meanwhile. They are two records, not one changed twice. A message
+	/// tries a number once, and a bounded count of them: a record no free one is found for stays a conflict.
+	/// @param device The device.
+	/// @param records Its changes of the records: their ids, and the fields that held them, are changed.
+	/// @param base The latest change it knew of.
+	/// @return Those that are new here, to remember once they are written.
+	[[nodiscard]] std::vector<Numbered> renumber(const Device& device, json& records, std::uint64_t base) const;
+	/// Makes the references of a device's records those of the records it meant: one it made may have another id here.
+	/// @param device The device.
+	/// @param records Its changes of the records.
+	/// @param base The latest change it knew of.
+	/// @param made Those just given their numbers; the ones before are remembered.
+	void followNumbers(const Device& device, json& records, std::uint64_t base,
+	                   const std::vector<Numbered>& made) const;
 	/// Takes out of a device's changes those of what someone else changed meanwhile: what is here is kept.
 	/// @param device The device.
 	/// @param places Its changes of the state; those are taken out.
@@ -343,9 +380,11 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	std::vector<std::shared_ptr<Device>> list;   ///< The devices connected, in order.
 	std::vector<std::shared_ptr<Device>> buried; ///< Let go, not destroyed yet (bury()).
 	int running = 0;                             ///< Messages of channels being taken: none of those is destroyed.
+	std::deque<Numbered> numbered;               ///< The latest numbered records devices made.
 	std::map<int, std::pair<std::string, std::uint64_t>>
-	    proposals;           ///< Who sent each proposal, and their number for it.
-	std::uint64_t asked = 0; ///< Requests to the assistant passed on.
+	    proposals;               ///< Who sent each proposal, and their number for it.
+	json agents = json::array(); ///< agentsHere(), as last looked at.
+	std::uint64_t asked = 0;     ///< Requests to the assistant passed on.
 	std::map<std::string, std::pair<std::string, std::string>> asks; ///< Who asked each, and their id for it.
 	std::vector<std::pair<Signal<>*, Connection>> updates;           ///< The connections to signals without arguments.
 	Connection decisions = 0;                                        ///< To VersionControl::onDecision.

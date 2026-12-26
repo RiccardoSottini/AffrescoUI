@@ -50,7 +50,7 @@
           :iconsLarge {:file "../../shared/fonts/Lucide.ttf" :size 20}
           :symbols {:file "../../shared/fonts/JetBrainsMono-Regular.ttf" :size 13}}
   :persist [state.theme state.sizes state.view state.swimlanes state.settings]
-  :devices {:own [state.view state.swimlanes state.sizes] :shared [state.nextRef state.activity]}
+  :devices {:own [state.view state.swimlanes state.sizes] :shared [state.nextRef state.activity] :numbered [issues]}
   :permissions {:allow [studio]
                 :ask ["agent(/actions)" "agent(/program)"]
                 :deny ["*(#statusBar)"]

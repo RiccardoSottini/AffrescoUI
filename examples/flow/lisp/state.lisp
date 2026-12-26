@@ -29,7 +29,7 @@
 
 (defstate statusIcons [circle loader eye check-circle])
 
-(defstate selected nil)
+(defstate selected nil "The chosen card's id, never its place: another device may move the cards.")
 
 (defstate peek false)
 

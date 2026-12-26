@@ -54,7 +54,9 @@ network's), version `protocolVersion` in `src/devices/Messages.hpp`.
   value; the others of the message are taken. A list is one place: changed on both sides, the home's stays. The home
   sends again what a write lost or was refused, so a device whose link broke before the answer shows it too. Records
   written together are taken together, in any order (`data::Store::take()`), and each names its own base: that of the
-  oldest unanswered write of it.
+  oldest unanswered write of it. A record two
+  devices numbered the same (`devices.numbered`) is no conflict but two records: the home gives the later one the next
+  free number (`DeviceHome::State::renumber()`), and knows it by that when the device, not told yet, sends it again.
 - **Undo is each device's own.** A journal group keeps the device it was made on. `undoData` takes back the latest made
   where it is pressed, unless a record of it changed elsewhere since.
 - **The app's own work is done once.** `every`, `onLoad` and `watch` run on both sides, so a device sends only what its
@@ -72,7 +74,11 @@ network's), version `protocolVersion` in `src/devices/Messages.hpp`.
   (`format::DeviceWrites`), which runs no control step.
 - **Steps that reach the computer** (services, folders, files, connections, channels, portals, review steps) are refused
   on a device: their `onError` gets `{code: "notAllowed", message}`. An `ask` goes to the home's agent, and its replies
-  come back to that device alone.
+  come back to that device alone. The device is told the names of the agents there, at the snapshot and when they change,
+  and its `peers` variable lists them.
+- **What can't be sent is taken back, and said.** Changes go in messages of about 2 MiB, one place of the state up to
+  4 MiB; a larger one shows the home's value again, with a notice. The same happens to changes on which the link closed
+  five times in a row: nothing is sent for ever.
 - **When the link breaks** the screen stays and keeps what the person does. `reconnect()` sends it if it is still based
   on what the home has; `onNotice` says what was dropped.
 

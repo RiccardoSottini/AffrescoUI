@@ -20,6 +20,16 @@ using namespace devices;
 
 namespace {
 
+constexpr std::size_t messageGoal = HomeLimits::messageBytes / 4U; ///< About the size changes are put together to.
+constexpr int triesOfOneChange = 5; ///< Links that may close in a row on the same changes before they are given up.
+
+/// How long a value is in a message.
+/// @param value The value.
+/// @return Its size as JSON, its escaped characters as they are written.
+std::size_t writtenBytes(const json& value) {
+	return value.dump(-1, ' ', false, json::error_handler_t::replace).size();
+}
+
 /// Whether a place meets any of a list.
 /// @param place The place.
 /// @param places The list; "" in it is every place.
@@ -40,7 +50,11 @@ json DeviceMirror::State::writeMessage(const Write& write) {
 	for(const auto* entry : ordered) {
 		const auto& [key, record] = *entry;
 		json change = {{"collection", key.first}, {"id", key.second}, {"base", record.base}};
-		if(record.fields) change["fields"] = *record.fields;
+		if(record.fields) {
+			change["fields"] = *record.fields;
+			change["created"] = record.created;
+			if(record.made) change["new"] = true;
+		}
 		message["records"].push_back(std::move(change));
 	}
 	return message;
@@ -52,6 +66,7 @@ void DeviceMirror::State::apply(const json& message) {
 	collectRecords(); // what was changed here first is still this device's
 	if(message.contains("answers")) takeAnswers(message["answers"]);
 	seq = numberOf(message, "seq");
+	if(message.contains("agents")) impl->runtime.mirror().setPeers(message["agents"]);
 	if(message.contains("state")) {
 		const auto news = changesIn(message["state"], ChangeLog::maxPlaces + 1);
 		bool fit = news.has_value();
@@ -66,6 +81,7 @@ void DeviceMirror::State::apply(const json& message) {
 }
 
 void DeviceMirror::State::takeAnswers(const json& answers) {
+	unanswered = 0;
 	for(const json& answer : answers) {
 		const std::uint64_t number = numberOf(answer, "n");
 		while(!sent.empty() && sent.front().number <= number) {
@@ -85,8 +101,13 @@ void DeviceMirror::State::takeAnswer(const Write& write, const json& answer) {
 			if(!gone.is_array() || std::ranges::find(gone, json(change.place)) == gone.end())
 				static_cast<void>(put(values, change));
 	}
+	const json& renumbered = member(answer, "renumbered");
+	for(const json& change : renumbered)
+		if(change.is_array() && change.size() == 3U && change[1].is_string() && change[2].is_string())
+			owner.onNotice(change[1].get<std::string>() + " was made somewhere else first: yours is now " +
+			               change[2].get<std::string>() + ".");
 	if(!why.empty()) owner.onNotice("What you just changed couldn't be kept: " + why);
-	else if(answer.contains("refused") || !lost.is_null())
+	else if(answer.contains("refused") || (!lost.is_null() && renumbered.is_null()))
 		owner.onNotice("What you just changed was changed somewhere else first: that change was kept.");
 }
 
@@ -224,7 +245,9 @@ void DeviceMirror::State::collectRecords() {
 		RecordWrite& waiting = found->second;
 		if(first) waiting.base = baseOf(key);
 		if(first) waiting.order = ++counted;
+		if(first) waiting.made = write.made;
 		waiting.fields = now ? std::optional(now->fields) : std::nullopt;
+		if(now) waiting.created = now->created;
 	}
 	std::size_t bytes = 0;
 	for(const auto& [key, waiting] : records)
@@ -235,11 +258,18 @@ void DeviceMirror::State::collectRecords() {
 }
 
 void DeviceMirror::State::flush() {
+	if(unanswered >= triesOfOneChange) {
+		unanswered = 0;
+		return again("the link closed each time on the same changes");
+	}
 	while(ready && !stale && sent.size() < FlowLimits::messages && !(places.empty() && records.empty())) {
 		Write write = nextWrite();
 		const json message = writeMessage(write);
-		if(format::approximateBytes(message, HomeLimits::messageBytes) > HomeLimits::messageBytes / 2U)
-			return again("a change too large for the home");
+		if(writtenBytes(message) > HomeLimits::messageBytes / 2U) { // half of what it takes
+			owner.onNotice("What you just changed is too large to send from this device, so it was taken back.");
+			show(); // it was one place alone (nextWrite()), as a record is never that large: the others stay
+			continue;
+		}
 		send(message);
 		sent.push_back(std::move(write));
 	}
@@ -248,12 +278,19 @@ void DeviceMirror::State::flush() {
 DeviceMirror::State::Write DeviceMirror::State::nextWrite() {
 	Write write{++written, seq, {}, {}};
 	for(const auto& [place, base] : places) write.base = std::min(write.base, base);
+	std::size_t bytes = 0; // one larger than this goes alone
+	const auto fits = [&](const std::string& key, const json* value) {
+		const std::size_t before = bytes;
+		bytes += key.size() + (value ? writtenBytes(*value) : 0);
+		return before == 0 || bytes <= messageGoal;
+	};
 	for(auto it = places.begin(); it != places.end() && write.places.size() < HomeLimits::stateChanges / 2U;) {
 		if(it->second != write.base) { // on something newer: a message of its own, or it would be refused for nothing
 			++it;
 			continue;
 		}
 		const json* value = valueAt(shown, it->first);
+		if(!fits(it->first, value)) return write;
 		write.places.push_back({it->first, value ? std::optional(*value) : std::nullopt});
 		it = places.erase(it);
 	}
@@ -261,12 +298,16 @@ DeviceMirror::State::Write DeviceMirror::State::nextWrite() {
 	next.reserve(records.size());
 	for(const auto& [key, record] : records) next.emplace_back(record.order, key);
 	std::ranges::sort(next);
-	for(const auto& [order, key] : next | std::views::take(HomeLimits::recordChanges / 2U))
+	for(const auto& [order, key] : next | std::views::take(HomeLimits::recordChanges / 2U)) {
+		const std::optional<json>& fields = records.at(key).fields;
+		if(!fits(key.second, fields ? &*fields : nullptr)) break;
 		write.records.insert(records.extract(key));
+	}
 	return write;
 }
 
 void DeviceMirror::State::takeBack() {
+	if(!sent.empty()) ++unanswered;
 	for(Write& write : sent | std::views::reverse) {
 		for(const PlaceChange& change : write.places) {
 			std::uint64_t& base = places.try_emplace(change.place, write.base).first->second;
@@ -277,6 +318,7 @@ void DeviceMirror::State::takeBack() {
 			if(added) continue;
 			waiting->second.base = std::min(waiting->second.base, record.base);
 			waiting->second.order = std::min(waiting->second.order, record.order);
+			waiting->second.made = waiting->second.made || record.made;
 		}
 	}
 	sent.clear();

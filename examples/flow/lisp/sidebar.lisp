@@ -205,13 +205,13 @@
      (node#navProjects :use navItem
        :with {:icon box
               :text ~(t "nav.projects")
-              :active ~(and (= state.page :projects) (or (>= state.projectOpen 0) (not= state.projectLayout :roadmap)))}
+              :active ~(and (= state.page :projects) (or (not= state.projectOpen "") (not= state.projectLayout :roadmap)))}
        :padding 26
        :onClick [{:set state.projectLayout :to list} ~(handler goToProjects)])
      (node#navRoadmap :use navItem
        :with {:icon chart-gantt
               :text ~(t "nav.roadmap")
-              :active ~(and (= state.page :projects) (neg? state.projectOpen) (= state.projectLayout :roadmap))}
+              :active ~(and (= state.page :projects) (= state.projectOpen "") (= state.projectLayout :roadmap))}
        :padding 26
        :onClick showRoadmap)))
 

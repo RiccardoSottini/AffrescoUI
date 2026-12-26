@@ -269,10 +269,12 @@ constexpr auto sectionTable = std::to_array<KeyReference>({
     {"devices", R"json({"type": "object", "additionalProperties": false,
 		"description": "What the devices the app is open on share. Revisions can't change it.",
 		"properties": {"own": {"type": "array", "maxItems": 256, "items": {"type": "string", "pattern": "^state\\."}},
-		"shared": {"type": "array", "maxItems": 256, "items": {"type": "string", "pattern": "^state\\."}}}})json",
+		"shared": {"type": "array", "maxItems": 256, "items": {"type": "string", "pattern": "^state\\."}},
+		"numbered": {"type": "array", "maxItems": 256, "items": {"type": "string", "minLength": 1}}}})json",
 	 "`{\"own\": [\"state.filter\"], \"shared\": [\"state.board\"]}`: which state places every device the app is open "
 	 "on shares. Without it the records and the `persist` places are shared, and every other place is each device's "
-	 "own. A capability: revisions can't change it.",
+	 "own. `numbered` lists the models whose records the app numbers by their ids (`FLO-21`): one made on two devices "
+	 "at once is two. A capability: revisions can't change it.",
 	 "capabilities"},
     {"include", R"json({"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]})json",
 	 "`[\"parts/sidebar.json\", ...]`: files merged in at load, section by section (this file's entries win; `menus` "

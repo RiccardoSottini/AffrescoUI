@@ -55,7 +55,7 @@
 (defn open-popup "Opens the day's popup, with what is written on it." [h d x y]
   (let [current (habit h)
         amount (get (get computed.vals h) (day-index current d) 0)]
-    (set "state.popup" {:open true :h h :date d :x x :y y
+    (set "state.popup" {:open true :id (:id current) :date d :x x :y y
                         :note (get (:notes current) d "")
                         :value (if (and (measurable? current) (pos? amount)) (text amount) "")})))
 
@@ -69,17 +69,20 @@
                     "y"))))
 
 (defn popup-note-only "Keeps the popup's note and closes it." []
-  (let [current (habit state.popup.h)]
+  (when-some [current (habit computed.popupAt)]
     (update-record "habits" :id (:id current)
-      :fields {:notes (assoc (:notes current) state.popup.date (str/trim state.popup.note))})
-    (set "state.popup.open" false)))
+      :fields {:notes (assoc (:notes current) state.popup.date (str/trim state.popup.note))}))
+  (set "state.popup.open" false))
+
+(defn put-popup-entry "Writes the popup's day, unless its habit was deleted meanwhile." [value]
+  (when (>= computed.popupAt 0) (put-entry computed.popupAt state.popup.date value)))
 
 (defn popup-set "From the popup's buttons: y, s or -." [value]
-  (put-entry state.popup.h state.popup.date value)
+  (put-popup-entry value)
   (popup-note-only))
 
 (defn popup-save "Keeps the number the popup holds." []
-  (put-entry state.popup.h state.popup.date (-> state.popup.value number (or 0) (max 0) text))
+  (put-popup-entry (-> state.popup.value number (or 0) (max 0) text))
   (popup-note-only))
 
 (defn check-today-at "Marks today on a row." [h]
@@ -87,13 +90,14 @@
 
 ;;; Order, filters and settings
 
-(defn move-habit "A row dragged onto another, in manual order: a position between its new neighbours." [from to]
-  (when (and (= state.sort :manual) (not= from to))
+(defn move-habit "A row, by its id, dragged onto another, in manual order: a position between its new neighbours." [id to]
+  (when (and (= state.sort :manual) (not= (get-in data.ordered [to :id]) id))
     (let [ordered data.ordered
+          from (indexOf (map :id ordered) id)
           others (concat (take from ordered) (drop (inc from) ordered))
           position #(get-in others [% :position])
           last-row (dec (count ordered))]
-      (update-record "habits" :id (get-in ordered [from :id])
+      (update-record "habits" :id id
         :fields {:position (cond (<= to 0) (dec (or (position 0) 0))
                                  (>= to last-row) (inc (or (position (dec last-row)) 0))
                                  :else (/ (+ (position (dec to)) (position to)) 2))}))))

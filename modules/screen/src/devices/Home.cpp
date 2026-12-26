@@ -22,6 +22,9 @@ namespace {
 constexpr std::size_t pageRecords = 256;                ///< Records in one page.
 constexpr std::size_t pageBytes = std::size_t{1} << 20; ///< About its size: a page ends past this.
 
+constexpr std::size_t maxAgents = 16;    ///< Agents a device is told of.
+constexpr std::size_t maxAgentName = 64; ///< The longest name it is told.
+
 /// Whether a place meets any of a list.
 /// @param place The place.
 /// @param places The list.
@@ -48,6 +51,9 @@ void DeviceHome::State::follow() {
 		};
 	};
 	updates.emplace_back(&impl.runtime.onUpdated, impl.runtime.onUpdated.connect(later(&State::updated)));
+	updates.emplace_back(&impl.repository.onReviewChanged,
+	                     impl.repository.onReviewChanged.connect(later(&State::reviewChanged)));
+	agents = agentsHere();
 	decisions = impl.repository.onDecision.connect([self = weak_from_this()](const Decision& decision) {
 		if(const std::shared_ptr<State> state = self.lock()) state->decided(decision);
 	});
@@ -59,6 +65,25 @@ void DeviceHome::State::follow() {
 
 bool DeviceHome::State::elsewhere() const {
 	return impl.images.rendering() || impl.repository.previewing() || impl.repository.previewedCommit();
+}
+
+json DeviceHome::State::agentsHere() const {
+	json all = json::array();
+	json answering = json::array();
+	const json coordination = impl.repository.coordination();
+	for(const json& peer : member(coordination, "peers")) {
+		const std::string name = textOf(peer, "author").substr(0, maxAgentName);
+		if(all.size() < maxAgents) all.push_back(name);
+		if(answering.size() < maxAgents && (name == "agent" || name.starts_with("agent/"))) answering.push_back(name);
+	}
+	return answering.empty() ? all : answering;
+}
+
+void DeviceHome::State::reviewChanged() {
+	json now = agentsHere();
+	if(now == agents) return;
+	agents = std::move(now);
+	deliver();
 }
 
 void DeviceHome::State::updated() {
@@ -227,7 +252,9 @@ void DeviceHome::State::sendSnapshot(Device& device) {
 	                      {"authors", authorsFor()},
 	                      {"limited", limited},
 	                      {"state", std::move(state)},
+	                      {"agents", agents},
 	                      {"files", files.listed(0)}};
+	device.agents = agents;
 	device.files = files.count();
 	send(device, message);
 }
@@ -254,7 +281,7 @@ void DeviceHome::State::sendPage(Device& device) {
 
 bool DeviceHome::State::upToDate(const Device& device) const {
 	return device.known == log.latest() && device.head == head && device.files == files.count() &&
-	       device.answers.empty() && device.again.empty() && device.againPlaces.empty();
+	       device.agents == agents && device.answers.empty() && device.again.empty() && device.againPlaces.empty();
 }
 
 json DeviceHome::State::changesFor(Device& device) {
@@ -270,6 +297,7 @@ json DeviceHome::State::changesFor(Device& device) {
 		device.head = head;
 	}
 	if(files.count() > device.files) message["files"] = files.listed(std::exchange(device.files, files.count()));
+	if(device.agents != agents) message["agents"] = device.agents = agents;
 	if(json state = stateFor(device); !state.empty()) message["state"] = std::move(state);
 	if(json records = recordsFor(device); !records.empty()) message["records"] = std::move(records);
 	if(!device.answers.empty()) message["answers"] = std::exchange(device.answers, json::array());

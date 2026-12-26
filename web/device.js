@@ -66,6 +66,49 @@ function mirrorShow(state, detail) {
 	document.getElementById("state-text").textContent = detail || text;
 }
 
+/** How long a notice stays, in milliseconds. */
+const mirrorNoticeTime = 7000;
+
+/** Where a notice waits while the page starts again: gone with the tab. */
+const mirrorNoticeKey = "affrescoui.notice";
+
+/** The timer that takes the notice away. */
+let mirrorNoticeTimer = 0;
+
+/**
+ * Says something in passing over the app, which stays usable under it.
+ * @param {string} text The sentence, from the app's home: text, never markup.
+ */
+function mirrorNotice(text) {
+	const notice = document.getElementById("notice");
+	notice.textContent = text;
+	notice.hidden = false;
+	clearTimeout(mirrorNoticeTimer);
+	mirrorNoticeTimer = setTimeout(() => { notice.hidden = true; }, mirrorNoticeTime);
+}
+
+/** Starts the page again; a notice still shown is shown on. */
+function mirrorRestart() {
+	const notice = document.getElementById("notice");
+	try {
+		if (!notice.hidden) sessionStorage.setItem(mirrorNoticeKey, notice.textContent);
+	} catch {
+		// a browser that keeps nothing: the notice goes
+	}
+	location.reload();
+}
+
+/** Shows the notice left by the page before this one, if it started this one. */
+function mirrorNoticeAgain() {
+	try {
+		const text = sessionStorage.getItem(mirrorNoticeKey);
+		sessionStorage.removeItem(mirrorNoticeKey);
+		if (text) mirrorNotice(text);
+	} catch {
+		// nothing kept
+	}
+}
+
 /**
  * The ticket kept from an earlier visit.
  * @return {string} It, or "" if there is none or the browser keeps nothing (a private window).
@@ -145,14 +188,16 @@ function mirrorStart(opened) {
 			ticket: mirrorTicket,
 			keep: mirrorKeep,
 			show: mirrorShow,
+			notice: mirrorNotice,
 			title: (name) => { document.title = name; },
-			restart: () => location.reload(),
+			restart: mirrorRestart,
 			reachable: mirrorReachable,
 		},
 		print: (text) => console.log(text),
 		printErr: (text) => console.warn(text),
 		onAbort: () => mirrorShow("failed", ""),
 	};
+	mirrorNoticeAgain();
 	mirrorLoad();
 }
 

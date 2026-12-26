@@ -113,6 +113,7 @@ TEST_CASE("mirror link: the code connects once, then the ticket does") {
 	REQUIRE(fake.openings.size() == 2);
 	CHECK(fake.openings[1].url == plainAddress); // the secret is gone
 	CHECK(fake.openings[1].ticket == "first");
+	fake.openings[1].onTicket("second");           // which comes first, before anything is said
 	CHECK(fake.shown.back() == MirrorState::Lost); // until the computer answers
 	fake.wire->onMessage.emit("{}");
 	CHECK(fake.shown.back() == MirrorState::Open);

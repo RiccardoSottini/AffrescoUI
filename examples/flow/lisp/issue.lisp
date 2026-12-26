@@ -353,8 +353,8 @@
        `(node#statusPick :style pickRow
           :icon ~(or-else (get state.statusIcons k) "circle")
           :text ~column.name
-          :selected ~(= k state.selected.c)
-          :children [(label#statusCheck :when ~(= k state.selected.c)
+          :selected ~(= k computed.chosen.c)
+          :children [(label#statusCheck :when ~(= k computed.chosen.c)
                        :icon check
                        :text ""
                        :width 28
@@ -530,10 +530,10 @@
      (row#propStatus :anchors {:left 8 :right 16} :height 32 :alignItems center
        (node#propStatusValue :style propValue
          :isOpen ~state.issueStatusOpen
-         :label ~(get-in computed.columns [state.selected.c :name])
-         :runs [{:icon ~(or-else (get state.statusIcons state.selected.c) "circle")
-                 :color ~(get-in computed.columns [state.selected.c :color])}
-                ~(str "  " (get-in computed.columns [state.selected.c :name]))]
+         :label ~(get-in computed.columns [computed.chosen.c :name])
+         :runs [{:icon ~(or-else (get state.statusIcons computed.chosen.c) "circle")
+                 :color ~(get-in computed.columns [computed.chosen.c :color])}
+                ~(str "  " (get-in computed.columns [computed.chosen.c :name]))]
          :onClick {:toggle state.issueStatusOpen})
        ~(status-picker))
      ~(prop-priority)
@@ -599,7 +599,7 @@
        :isOpen ~state.issueDueOpen
        :textColor ~(if (and (some? computed.dueDays)
                             (< computed.dueDays 0)
-                            (not= state.selected.c computed.lastColumn))
+                            (not= computed.chosen.c computed.lastColumn))
                        "@bug"
                        "@color.text")
        :text ~(if-some [due computed.card.due]

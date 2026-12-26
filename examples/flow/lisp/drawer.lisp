@@ -199,7 +199,7 @@
        :color ~(str "@" computed.card.tag "Soft")
        :textColor ~(str "@" computed.card.tag))
      (node#detailColumn :style caption
-       :text ~(str (get-in computed.columns [state.selected.c :name])
+       :text ~(str (get-in computed.columns [computed.chosen.c :name])
                    " · "
                    (t "card.points" {:n computed.card.points}))
        :anchors {:right 0 :top 2})))
@@ -249,7 +249,7 @@
        :role button
        :tooltip ~(t "detail.more")
        :label ~(t "detail.more")
-       :onClick ~(handler open-card-menu state.selected.c state.selected.i))))
+       :onClick ~(handler open-card-menu state.selected))))
 
 (defview detail-left "The drawer's button that moves the card a column back." []
   `(node#detailLeft :style detailButton
@@ -260,7 +260,7 @@
      :mirror true
      :focusable true
      :role button
-     :when ~(> state.selected.c 0)
+     :when ~(> computed.chosen.c 0)
      :onClick moveLeft))
 
 (defview detail-delete "The drawer's button that deletes the card." []
@@ -283,7 +283,7 @@
      :mirror true
      :focusable true
      :role button
-     :when ~(< state.selected.c computed.lastColumn)
+     :when ~(< computed.chosen.c computed.lastColumn)
      :onClick moveRight))
 
 (defview due-picker "The drawer's date picker, below the due date." []
@@ -325,7 +325,7 @@
        :fitText true
        :anchors {:top 0 :bottom 0}
        :align {:horizontal start :vertical center}
-       :textColor ~(if (and (< computed.dueDays 0) (not= state.selected.c computed.lastColumn)) "@bug" "@color.muted")
+       :textColor ~(if (and (< computed.dueDays 0) (not= computed.chosen.c computed.lastColumn)) "@bug" "@color.muted")
        :text ~(if (< computed.dueDays 0)
                   (t "drawer.late" {:n (- computed.dueDays)})
                   (t "drawer.dueIn" {:n computed.dueDays})))

@@ -79,7 +79,8 @@ void MirrorLink::connect() {
 		if(alive.expired()) return;
 		wait_ = firstWaitMs;
 		refusals_ = 0;
-		if(!std::exchange(accepted_, true) && opened_) page_.show(MirrorState::Open);
+		accepted_ = true;
+		if(opened_ && std::exchange(lost_, false)) page_.show(MirrorState::Open);
 	}));
 }
 
@@ -122,7 +123,7 @@ void MirrorLink::refused() {
 }
 
 void MirrorLink::retry() {
-	waiting_ = true;
+	waiting_ = lost_ = true;
 	page_.show(MirrorState::Lost);
 	page_.after(wait_, guarded([this] { connect(); }));
 	wait_ = std::min(wait_ * 2.0, longestWaitMs);

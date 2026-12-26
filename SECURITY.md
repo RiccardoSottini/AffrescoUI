@@ -840,7 +840,9 @@ being honest; while it loads, something does ("The limit of this design", below)
 - **The code works once, for two minutes.** The QR code holds the page's address and, after its `#`, 32 random bytes.
   A browser never sends what follows a `#`, so the secret goes from the screen to the camera and never over the
   network. Each end proves to the other that it has the secret before anything else is said. A code already used, too
-  old or replaced by a newer one is refused. Five wrong attempts end it, and so does closing the panel.
+  old or replaced by a newer one is refused. Closing the panel ends it, and so do five connections that name this code
+  but can't prove its secret. A connection that names another code never ends it: it counts against its own address,
+  which is refused for a while after five.
 - **Every message is encrypted and authenticated**, by the engine itself (Monocypher): a key for each direction made
   from the secret and a fresh X25519 exchange, so traffic recorded earlier stays closed even to someone who sees the
   code later; XChaCha20-Poly1305; and a number, so a message changed, repeated, dropped or out of order ends the
@@ -849,7 +851,7 @@ being honest; while it loads, something does ("The limit of this design", below)
   devices' addresses, and when and how much they send. Not the app, its document, its data, or what the person does.
 - **A device uses the app as the person.** It gets the app's document, its records, its whole state as it is when the
   device first comes (from then on only the shared places) and the files the app names. It may write the shared state
-  and the records, and ask the assistant. A code is therefore a key to that app: show it only to a device you would
+  and the records, and ask the assistant, of which it knows the names of the agents connected and no more. A code is therefore a key to that app: show it only to a device you would
   hand the app to. An app that keeps something from its devices says so with `permissions.data` rules for the author
   `device` (VERSION_CONTROL.md, "Devices"): what they hide is in nothing a device is sent, and what they forbid is
   refused.
@@ -870,9 +872,10 @@ being honest; while it loads, something does ("The limit of this design", below)
   quitting the app forgets them all, and a new code is needed. The app's document and data are in the device's memory
   only: closing the page leaves nothing but the ticket.
 - **Bounded.** At most 4 devices at once; a connection that hasn't proved the secret in 10 seconds is closed; a
-  device's message is at most 32 MiB, and one of the app's at most 8 MiB. A device writes at most 512 state places
-  and 512 records at once, 1,000 and 500 a second on average, and may keep the desktop busy for a quarter of the time
-  on average; one that goes over is disconnected, and what it wrote before it comes back still counts.
+  device's message is at most 8 MiB, its parts joined. A device writes at most 512 state places and 512 records at once,
+  1,000 and 500 a second on average, and may keep the desktop busy for a quarter of the time on average; one that goes
+  over is disconnected, and what it wrote before still counts when it comes back. The connections that load the page
+  have a limit of their own, which leaves places for the devices' links, and one that takes a file too slowly is closed.
 
 **The limit of this design: the page's own loading.** The page and the engine come over plain HTTP, and the encryption
 can't protect them: it starts inside the page. Someone who can *change* the network's traffic, not only read it, while
@@ -1496,8 +1499,8 @@ removes the gap from this list.
 
 - **A device's page loads over plain HTTP.** Someone who alters the local network's traffic while a phone opens an app
   can replace the page before the encrypted link starts, and take the code's secret with it; the encryption can't
-  prevent that ("Your other devices"). An installed app on the phone, or a
-  certificate it trusts, would close it. Tracking: G-35.
+  prevent that ("Your other devices"). An installed app on the phone, or a certificate it trusts, would close it.
+  Tracking: G-35.
 
 - **Services aren't sandboxed.** A program the host allows (`allowProcess`) runs with the user's rights, and a
   JSON-RPC service may do whatever its program does once started; `fs` keeps paths inside its folder, but a program

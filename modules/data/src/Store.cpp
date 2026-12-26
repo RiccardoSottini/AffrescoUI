@@ -240,7 +240,7 @@ std::vector<Row> Store::Impl::rows(const std::string& collection, std::int64_t a
 
 void Store::Impl::touch(const std::string& collection, const std::string& id, bool moved,
                         std::vector<std::string> fields) {
-	touches.push_back({changes, collection, id, moved, std::move(fields)});
+	touches.push_back({changes, collection, id, moved, std::move(fields), false});
 	if(touches.size() <= maxTouches) return;
 	touchesFrom = touches.front().change + 1; // the oldest change may have other writes still kept: not all of them
 	touches.pop_front();
@@ -289,6 +289,7 @@ void Store::Impl::insertRow(const std::string& collection, Row& row) {
 	write->bind(2, collection).bind(3, row.id).bind(4, row.created).bind(5, row.updated).bind(6, row.body.dump()).run();
 	row.sequence = db.lastRow();
 	touch(collection, row.id, true);
+	touches.back().made = true;
 }
 
 void Store::Impl::deleteRow(const std::string& collection, const std::string& id) {
