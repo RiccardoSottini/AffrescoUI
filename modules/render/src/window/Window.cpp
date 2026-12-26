@@ -240,6 +240,7 @@ void Window::resized(int width, int height) {
 	height_ = height;
 	requestLayout(); // the root's size changes, and with it what depends on it
 	damageAll_ = true;
+	fitListening();
 	onResize(ResizeEvent{width, height});
 }
 

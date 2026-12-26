@@ -66,7 +66,8 @@ header exposes OpenGL, GLFW, FreeType, HarfBuzz or stb_image. Target: `affrescou
 - **The microphone's mark can't be hidden.** While `Window::showListening()` is up, the window draws a mark above
   everything a screen draws but `confirm`'s question, and no part of a screen can cover, change or take it away. It
   ends on the person's own Escape (which reaches nothing else), a held press let go, the focus lost, a question, or the
-  window hidden or closed, and tells its caller at once, who turns the microphone off. Pictures for agents and tools,
+  window hidden, closed or made too small for it, and tells its caller at once, who turns the microphone off; the mark
+  stays until the caller says that it is. Where its text has no room it is the red dot alone. Pictures for agents and tools,
   which hide the pick layer, never show it.
 - **A choice is the person's too.** While `Window::choose()` runs, the screen hears no key, character, move, button,
   scroll, drop or cursor change, and the hover stays where it was. Keys act on their release, and only when they were

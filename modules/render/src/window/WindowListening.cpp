@@ -21,6 +21,7 @@ constexpr float side = 14.0f;            ///< The pill's room beside what it hol
 constexpr float pillHeight = 34.0f;      ///< The pill's height.
 constexpr float dotSize = 10.0f;         ///< The dot's diameter.
 constexpr float dotGap = 8.0f;           ///< The room between the dot and the text.
+constexpr float leastRoom = 4.0f;        ///< The room around the dot in the smallest window that shows it.
 constexpr double holdSeconds = 0.5;      ///< A press held this long and let go was held to talk; a shorter one a tap.
 constexpr double focusGraceMs = 3'000.0; ///< How long the focus has to come back once the microphone is on.
 
@@ -45,17 +46,33 @@ detail::ListeningLayer::ListeningLayer(const std::string& text)
 	text_->setAccessibleState(live);
 }
 
+bool detail::ListeningLayer::fits(int width, int height) noexcept {
+	constexpr auto least = static_cast<int>(dotSize + 2.0f * leastRoom);
+	return width >= least && height >= least;
+}
+
 void detail::ListeningLayer::place(float top, Vec2 window) {
 	setSize(px(window.x), px(window.y));
 	const Vec2 size{text_->measuredWidth(window.x), text_->measuredHeight(window.y)};
-	const float width = side + dotSize + dotGap + size.x + side;
-	pill_->setSize(px(width), px(pillHeight));
-	pill_->setPosition(px(std::round(std::max((window.x - width) / 2.0f, 0.0f))), px(top));
+	const float whole = side + dotSize + dotGap + size.x + side;
+	const bool worded = whole <= window.x && pillHeight <= window.y;
+	const float height = std::min(pillHeight, window.y);
+	const float width = worded ? whole : std::min(height, window.x); // the dot in a circle
+	pill_->setSize(px(width), px(height));
+	pill_->setCornerRadii(CornerRadii::all(std::min(width, height) / 2.0f));
+	pill_->setPosition(px(std::round((window.x - width) / 2.0f)), px(std::max(std::min(top, window.y - height), 0.0f)));
+	dot_->setPosition(px(worded ? side : (width - dotSize) / 2.0f), px((height - dotSize) / 2.0f));
+	text_->setVisible(worded);
+	dot_->setAccessibleLabel(worded ? std::string() : text_->text()); // said, if not shown
 	text_->setPosition(px(side + dotSize + dotGap), px(std::round((pillHeight - size.y) / 2.0f)));
 }
 
 std::uint64_t Window::showListening(ListeningMark mark) {
-	if(listening_ || asking_ || !isVisible() || shouldClose()) return 0;
+	return isVisible() ? putListening(std::move(mark)) : 0; // on no screen, nobody would see it
+}
+
+std::uint64_t Window::putListening(ListeningMark mark) {
+	if(listening_ || asking_ || shouldClose() || !detail::ListeningLayer::fits(width_, height_)) return 0;
 	auto listening = std::make_unique<Listening>();
 	listening->id = nextListening_++;
 	listening->layer = std::make_unique<detail::ListeningLayer>(mark.text);
@@ -88,9 +105,16 @@ void Window::hideListening(std::uint64_t id) {
 
 void Window::endListening(ListeningEnd why) {
 	if(!listening_) return;
-	const std::function<void(ListeningEnd)> ended = std::move(listening_->mark.ended);
-	hideListening(listening_->id); // before the callback: it may show another
+	const bool atOnce = why == ListeningEnd::Cancelled || why == ListeningEnd::Closed;
+	if(!atOnce && std::exchange(listening_->told, true)) return; // it is on its way off
+	const std::uint64_t id = listening_->id;
+	const std::function<void(ListeningEnd)> ended = listening_->mark.ended; // a copy: it may hide the mark
 	if(ended) ended(why);
+	if(atOnce) hideListening(id);
+}
+
+void Window::fitListening() {
+	if(listening_ && !detail::ListeningLayer::fits(width_, height_)) endListening(ListeningEnd::Closed);
 }
 
 void Window::routeFocus(bool focused) {

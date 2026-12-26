@@ -253,13 +253,16 @@ enum class ListeningEnd {
 	Released,    ///< The mouse press that began it was held to talk, and let go.
 	Unfocused,   ///< The window lost the keyboard focus.
 	Interrupted, ///< A question took the window (Window::confirm()).
-	Closed,      ///< The window was hidden or closed.
+	Closed,      ///< The window was hidden or closed, or made too small for the mark.
 };
 
 /// What Window::showListening() shows while the microphone is on, and who hears that the listening ended.
 struct ListeningMark {
 	std::string text{};                            ///< What it says: that the microphone is on, and the way out.
-	std::function<void(ListeningEnd why)> ended{}; ///< Called at once, once, when the window ends it.
+	/// Called at once when the window ends it. After Released, Unfocused and Interrupted the mark stays up until
+	/// Window::hideListening(), as the microphone may take a moment to go off: a later Cancelled or Closed, which leave
+	/// no time for it, may still follow.
+	std::function<void(ListeningEnd why)> ended{};
 };
 
 /// How Application::createWindow() opens a window: its border, its layer, its place and its focus. The default is
@@ -592,16 +595,19 @@ public:
 	[[nodiscard]] Panel* areaMark() const noexcept;
 
 	/// Says that the microphone is on, with a mark the window draws itself at its top centre, above everything a screen
-	/// draws but the question confirm() asks: nothing a screen draws can cover it, change it or take it away. The app
-	/// goes on hearing its input meanwhile, except the Escape that ends it.
+	/// draws but the question confirm() asks: nothing a screen draws can cover it, change it or take it away. In a
+	/// window too narrow for the text it is the red dot alone. The app goes on hearing its input meanwhile, except the
+	/// Escape that ends it.
 	///
 	/// The window ends it, telling ListeningMark::ended, on Escape (the person's own, routingOwnPress()), when it loses
 	/// the keyboard focus once the microphone is on, when a question is asked, and when it is hidden or closed. A mouse
 	/// press under way when it starts, held half a second or more, is held to talk: letting it go ends it. The caller
-	/// turns the microphone off at once, whatever the reason.
+	/// turns the microphone off at once, whatever the reason, and calls hideListening() when it is off: before
+	/// ListeningMark::ended returns for Cancelled and Closed, after which the window takes the mark away itself.
 	/// @param mark What it says, and who hears its end.
 	/// @return An id for listeningLive() and hideListening(), or 0 if one is shown, a question is shown or the window
-	/// isn't visible: the microphone stays off then.
+	/// isn't on screen (one an Application opened hidden never is) or is too small for the mark: the microphone stays
+	/// off then.
 	std::uint64_t showListening(ListeningMark mark);
 	/// Notes that the microphone is on: from now on, losing the focus ends the listening (before, the system may be
 	/// asking the person, which takes the focus). If the window doesn't have it now, it has 3 seconds to come back.
@@ -1057,9 +1063,16 @@ private:
 	/// Lays out the microphone's mark (showListening()), if it is up and the pick layer is visible, and adds it to what
 	/// is drawn.
 	void layoutListening();
+	/// Puts the microphone's mark up, if there is room for it (showListening(), which asks first whether anyone sees
+	/// the window).
+	/// @param mark What it says, and who hears its end.
+	/// @return Its id, or 0.
+	std::uint64_t putListening(ListeningMark mark);
 	/// Ends the listening and tells who started it (ListeningMark::ended), if it is on.
 	/// @param why Why.
 	void endListening(ListeningEnd why);
+	/// Ends the listening if the window is now too small for its mark.
+	void fitListening();
 	/// Gives a key to what has the keyboard: a question, the frame, the Toolbox or a mode of the window, else the
 	/// focused panel and onKey.
 	/// @param event The key.
