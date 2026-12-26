@@ -299,7 +299,7 @@ public:
 		methods.push_back(
 		    {"write", Effect::Write, true, false,
 			 object({{"path", path}, {"text", {{"type", "string"}, {"maxLength", largestFile}}}}, {"path", "text"}),
-			 "replaces a text file under the root: {bytes}"});
+			 "replaces a text file under the root: {bytes}", std::vector<std::string>{"path"}});
 		methods.push_back({"mkdir", Effect::Write, true, false, object({{"path", path}}, {"path"}),
 		                   "makes a folder under the root, and the folders missing above it: {path}"});
 		methods.push_back(

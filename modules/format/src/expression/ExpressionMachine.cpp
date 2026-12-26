@@ -3,6 +3,7 @@
 
 #include "ExpressionMachine.hpp"
 
+#include "DeviceMarks.hpp"
 #include "ExpressionParser.hpp"
 #include "Models.hpp"
 #include "Reads.hpp"
@@ -172,6 +173,21 @@ bool Call::allIntegers() const noexcept { return std::ranges::all_of(values_, &V
 
 Value Call::evaluate(std::size_t index) const { return machine_.run(node_.children[index], at_); }
 
+Value Call::evaluateToChoose(std::size_t index) const { return machine_.runToChoose(node_.children[index], at_); }
+
+Value Call::firstThat(bool (*gives)(const Value& value), Value none) const {
+	Value last = std::move(none);
+	for(std::size_t i = 0; i < node_.children.size(); ++i) {
+		const Machine::ChoiceScope choice(machine_);
+		last = evaluate(i);
+		if(i + 1 == node_.children.size() || gives(last)) {
+			choice.given();
+			break;
+		}
+	}
+	return last;
+}
+
 const Value* Call::literal(std::size_t index) const noexcept {
 	const Node& argument = node_.children[index];
 	return argument.kind == Node::Kind::Literal ? &argument.value : nullptr;
@@ -237,6 +253,54 @@ json Machine::evaluateDocument(const json& value, const Place& place) {
 		return result;
 	}
 	return value;
+}
+
+namespace {
+
+/// Whether a text is one path and nothing else, so that it gives what lies there as it is.
+/// @param text The text.
+/// @param place Its place, for errors.
+/// @return It.
+bool isOnePath(std::string_view text, const Place& place) {
+	const std::shared_ptr<const Template> shape = templateOf(text, place);
+	if(!shape->whole) return false;
+	const Node& program = shape->pieces.front().expression->program;
+	return program.kind == Node::Kind::Path || (program.kind == Node::Kind::Get && !program.fromValue);
+}
+
+} // namespace
+
+json Machine::evaluateMarked(const json& value, const Place& place, const std::string& inside, MarkedParts& parts) {
+	const bool operation = value.is_object() && value.size() == 1 && value.begin().key().starts_with('$');
+	if(value.is_string() || operation) {
+		if(value.is_string() && !value.get_ref<const std::string&>().contains("{{")) return value;
+		const bool before = context_.marked->any;
+		*context_.marked = {.marks = context_.marked->marks};
+		json result = evaluateDocument(value, place);
+		const bool path =
+		    value.is_string() && context_.marked->any && isOnePath(value.get_ref<const std::string&>(), place);
+		addParts(parts, context_.marked->parts(path), inside);
+		context_.marked->any = before || context_.marked->any;
+		return result;
+	}
+	if(!value.is_structured()) return value;
+	const auto below = [&inside](std::string_view key) {
+		std::string pointer = inside;
+		appendKey(pointer, key);
+		return pointer;
+	};
+	if(value.is_array()) {
+		json list = json::array();
+		for(std::size_t i = 0; i < value.size(); ++i)
+			list.push_back(evaluateMarked(value[i], Place(place, i), below(std::to_string(i)), parts));
+		return list;
+	}
+	json object = json::object();
+	auto& members = object.get_ref<json::object_t&>(); // as evaluateDocument(): each key is there once
+	members.reserve(value.size());
+	for(const auto& [key, item] : value.items())
+		members.emplace_back(key, evaluateMarked(item, Place(place, key), below(key), parts));
+	return object;
 }
 
 // NOLINTNEXTLINE(readability-make-member-function-const): it spends the event's budget, which the machine holds
@@ -327,6 +391,20 @@ Value Machine::call(const Node& node, const Place& place) {
 	return result;
 }
 
+Value Machine::runToChoose(const Node& node, const Place& place) {
+	const ChoiceScope choice(*this);
+	return run(node, place);
+}
+
+Machine::ChoiceScope::ChoiceScope(Machine& machine) : marked_(machine.context_.marked) {
+	if(marked_ && marked_->choices) given();
+	if(marked_) before_ = *marked_;
+}
+
+Machine::ChoiceScope::~ChoiceScope() {
+	if(marked_) *marked_ = std::move(before_);
+}
+
 Value Machine::decide(const Function& function, const Node& node, const Place& at) {
 	if(!takesCount(function, node.children.size())) fail(at, std::string(function.shape));
 	return function.decide(Call(*this, node, at, {}));
@@ -348,7 +426,7 @@ Value Machine::get(const Node& node, const Place& place) {
 	// The evaluated keys first, then the variable, as evaluating the JSON form did
 	std::vector<Value> evaluated(node.children.size()); // most paths have only names and positions: nothing allocated
 	for(const Key& key : node.keys)
-		if(key.kind == Key::Kind::Expression) evaluated[key.child] = run(node.children[key.child], at);
+		if(key.kind == Key::Kind::Expression) evaluated[key.child] = runToChoose(node.children[key.child], at);
 	SmallList<PathKey> keys(node.keys.size());
 	const std::span<PathKey> path = keys.items();
 	for(std::size_t i = 0; i < node.keys.size(); ++i) {
@@ -367,6 +445,7 @@ Value Machine::walk(Root root, std::string_view name, std::span<const PathKey> k
 		if(readPlace) noteStaticRead(*readPlace);
 		else noteRead(root, name, keys);
 	}
+	if(context_.marked) noteMarked(root, name, keys);
 	if(std::optional<Value> start = variable(root, name, place)) return follow(std::move(*start), keys);
 	// computed.<name>: evaluated now; nodes.<id>: a built panel's geometry
 	if(keys.empty() || keys.front().kind != PathKey::Kind::Name)
@@ -397,6 +476,65 @@ void Machine::noteRead(Root root, std::string_view name, std::span<const PathKey
 		else break;
 	}
 	context_.reads->addPath(pointer);
+}
+
+void Machine::noteMarked(Root root, std::string_view name, std::span<const PathKey> keys) const {
+	std::string place;
+	std::string around;
+	for(const PathKey& key : keys) { // up to the first key that leads nowhere, as noteRead()
+		if(key.kind == PathKey::Kind::Missing) break;
+		around = place;
+		appendKey(place, key.kind == PathKey::Kind::Name ? std::string(key.name) : std::to_string(key.index));
+	}
+	MarkedParts parts = markedAt(root, name, place);
+	// A list's or a text's length follows from all there is in it
+	const bool length = !keys.empty() && keys.back().kind == PathKey::Kind::Name && keys.back().name == "length";
+	if(length && parts.empty() && !markedAt(root, name, around).empty()) parts.emplace_back();
+	context_.marked->note(std::move(parts));
+}
+
+MarkedParts Machine::markedAt(Root root, std::string_view name, const std::string& place) const {
+	const DeviceMarks& marks = *context_.marked->marks;
+	switch(root) {
+	case Root::State:
+		return marks.parts(place);
+	case Root::Event:
+		for(const Scope* scope = &context_.locals; scope; scope = scope->parent)
+			if(const MarkedParts* event = scope->marks ? scope->marks->ofEvent() : nullptr)
+				return partsWithin(*event, place);
+		return {};
+	case Root::Computed: {
+		std::string_view key = std::string_view(place).substr(place.empty() ? 0 : 1);
+		key = key.substr(0, key.find('/'));
+		return marks.marksComputed(key) ? MarkedParts{std::string()} : MarkedParts{};
+	}
+	case Root::Nodes: // a panel's geometry, unless a variable is called that
+		if(!context_.locals.find(name)) return {};
+		break;
+	case Root::Window:
+	case Root::Revision:
+	case Root::Named:
+		break;
+	}
+	return namedMarkedAt(name, place);
+}
+
+MarkedParts Machine::namedMarkedAt(std::string_view name, const std::string& place) const {
+	// A list function's own item: the list was read, and what is worked out from it counts whole
+	if((item_ && (name == "it" || name == "index")) || (name == "acc" && accumulator())) return {};
+	const DeviceMarks& marks = *context_.marked->marks;
+	for(const Scope* scope = &context_.locals; scope; scope = scope->parent) {
+		if(!scope->vars.contains(name)) continue;
+		MarkedParts parts;
+		if(scope->fromState == name) parts = marks.partsShown(scope->origin() + place);
+		if(scope->marks) {
+			std::string own;
+			appendKey(own, name);
+			addParts(parts, partsWithin(scope->marks->vars, own + place));
+		}
+		return parts;
+	}
+	return marks.variable(name, place);
 }
 
 namespace {
@@ -597,7 +735,7 @@ Value Machine::bracketAt(std::string_view path, std::size_t& i, const Place& pla
 	                    std::ranges::all_of(inner, [](char c) { return std::isdigit(static_cast<unsigned char>(c)); });
 	const std::optional<std::int64_t> index = number ? wholeNumber(inner) : std::nullopt;
 	if(number && !index) fail(place, "index '" + std::string(inner) + "' is too large");
-	Value key = index ? Value::fromInteger(*index) : run(compiled(inner, place)->program, place);
+	Value key = index ? Value::fromInteger(*index) : runToChoose(compiled(inner, place)->program, place);
 	if(!key.isInteger() && !key.isText())
 		fail(place, "index '" + std::string(inner) + "' is neither a number nor a key");
 	return key;

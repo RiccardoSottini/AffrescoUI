@@ -107,6 +107,17 @@ public:
 	/// How far the strip is scrolled, in pixels.
 	[[nodiscard]] float scrollPosition() const noexcept { return scroll_; }
 
+	/// A press picks a tab.
+	/// @return true.
+	[[nodiscard]] bool takesPress() const noexcept override { return true; }
+	/// A finger scrolls the strip; once it has rested on a tab, it moves it.
+	/// @param position Unused.
+	/// @return TouchDrag::AfterHold.
+	[[nodiscard]] TouchDrag touchDrag(Vec2 position) const noexcept override {
+		static_cast<void>(position);
+		return TouchDrag::AfterHold;
+	}
+
 	Signal<const std::string&> onActivated;      ///< The user picked a tab (its id).
 	Signal<const std::string&> onCloseRequested; ///< The user clicked a tab's close button or pressed Delete.
 	Signal<const TabMove&> onMoved;              ///< The user dragged a tab to another place.
@@ -118,6 +129,20 @@ protected:
 	void keyEvent(const KeyEvent& event) override;
 	void hoverEvent(bool hovered) override;
 	bool scrollContent(Vec2 delta) override;
+	/// Scrolls the strip sideways only: up and down, a finger scrolls what holds it.
+	/// @param delta Pixels, along one axis.
+	/// @param gesture Unused.
+	/// @return true if it scrolled.
+	bool panContent(Vec2 delta, std::uint64_t gesture) override {
+		static_cast<void>(gesture);
+		return delta.x != 0.0f && scrollContent(delta);
+	}
+	/// Whether the tabs go past the strip's ends.
+	/// @param horizontal Whether along x: up and down, they never do.
+	/// @return true if they do.
+	[[nodiscard]] bool pans(bool horizontal) const noexcept override {
+		return horizontal && contentWidth_ > resolvedSize().x;
+	}
 	void paint(Painter& painter) const override;
 
 private:

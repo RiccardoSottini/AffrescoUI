@@ -219,6 +219,54 @@ void checkDrag(const json& step, const std::string& place) {
 			     "expected milliseconds from 0 to " + std::to_string(static_cast<int>(detail::maxDragMs)));
 }
 
+/// Checks the numbers a step may have, each in a range.
+/// @param step The step.
+/// @param names Their keys.
+/// @param least The least each may be.
+/// @param most The most.
+/// @param place The step's place.
+/// @throws DocumentError If one isn't a number in the range.
+void checkRange(const json& step, std::initializer_list<const char*> names, double least, double most,
+                const std::string& place) {
+	for(const char* name : names)
+		if(step.contains(name) &&
+		   (!step[name].is_number() || !(step[name].get<double>() >= least) || !(step[name].get<double>() <= most)))
+			fail(place + "." + name, std::format("expected a number from {} to {}", least, most));
+}
+
+/// Checks the step of a finger: tap, longPress, swipe or pinch, with a target.
+/// @param step The step.
+/// @param kind Its kind.
+/// @param place Its place.
+/// @throws DocumentError If it is malformed.
+void checkTouch(const json& step, std::string_view kind, const std::string& place) {
+	if(kind == "swipe") onlyKeys(step, {kind, "dx", "dy", "ms", "rest", "hold", "nth", "note"}, place);
+	else if(kind == "pinch") onlyKeys(step, {kind, "factor", "dx", "dy", "ms", "nth", "note"}, place);
+	else onlyKeys(step, {kind, "nth", "note"}, place);
+	checkTarget(step[std::string(kind)], place + "." + std::string(kind));
+	checkRange(step, {"dx", "dy"}, -detail::maxWindowSide, detail::maxWindowSide, place);
+	checkRange(step, {"ms", "rest", "hold"}, 0.0, detail::maxDragMs, place);
+	checkRange(step, {"factor"}, 1.0 / static_cast<double>(detail::maxPinchFactor), detail::maxPinchFactor, place);
+}
+
+/// Checks the device a step says the window is on.
+/// @param value { "pointer", "kind", "safeArea" }, at least one.
+/// @param at Its place.
+/// @throws DocumentError If it is malformed.
+void checkDevice(const json& value, const std::string& at) {
+	if(!value.is_object() || value.empty())
+		fail(at, R"(expected {"pointer": "touch", "kind": "phone", "safeArea": {"bottom": 34}}, or some of them)");
+	onlyKeys(value, {"pointer", "kind", "safeArea"}, at);
+	if(value.contains("pointer") && value["pointer"] != "mouse" && value["pointer"] != "touch")
+		fail(at + ".pointer", R"(expected "mouse" or "touch")");
+	if(value.contains("kind") && value["kind"] != "desktop" && value["kind"] != "tablet" && value["kind"] != "phone")
+		fail(at + ".kind", R"(expected "desktop", "tablet" or "phone")");
+	if(!value.contains("safeArea")) return;
+	if(!value["safeArea"].is_object()) fail(at + ".safeArea", "expected top, right, bottom and left, in window units");
+	onlyKeys(value["safeArea"], {"top", "right", "bottom", "left"}, at + ".safeArea");
+	checkRange(value["safeArea"], {"top", "right", "bottom", "left"}, 0.0, detail::maxWindowSide, at + ".safeArea");
+}
+
 /// Checks a stroke: the points the pointer goes through with the left button down, [x, y] each in window units.
 /// @param step The step.
 /// @param place Its place.
@@ -357,8 +405,8 @@ void checkChosenFrom(const json& step, const std::string& place) {
 		if(part == "..") fail(at, "must stay inside the scenario's screens folder (no '..')");
 }
 
-/// Checks the steps whose one value says it all: type, key, revision, propose, resize, wait, capture, choose,
-/// expect.
+/// Checks the steps whose one value says it all: type, key, revision, propose, resize, device, wait, capture,
+/// choose, expect.
 /// @param step The step.
 /// @param kind Its kind.
 /// @param place Its place.
@@ -376,6 +424,8 @@ void checkValueStep(const json& step, std::string_view kind, const std::string& 
 		if(!value.is_object()) fail(at, R"(expected a revision: {"message": ..., "set": {...}})");
 	} else if(kind == "resize") {
 		checkSize(value, at);
+	} else if(kind == "device") {
+		checkDevice(value, at);
 	} else if(kind == "wait") {
 		checkWait(value, at);
 	} else if(kind == "capture") {
@@ -389,9 +439,10 @@ void checkValueStep(const json& step, std::string_view kind, const std::string& 
 }
 
 /// The step kinds: the key that says what a step does. Every step has exactly one, or is only a "note".
-constexpr std::array<std::string_view, 19> stepKinds = {
-    "capture", "move",     "click",   "rightClick", "press",   "release", "drag", "stroke", "scroll", "type",
-    "key",     "revision", "propose", "action",     "command", "resize",  "wait", "choose", "expect"};
+constexpr std::array<std::string_view, 24> stepKinds = {
+    "capture", "move",   "click",  "rightClick", "press",     "release", "drag",    "stroke",
+    "scroll",  "type",   "key",    "revision",   "propose",   "action",  "command", "resize",
+    "wait",    "choose", "expect", "tap",        "longPress", "swipe",   "pinch",   "device"};
 
 /// Finds what a step does: the one key of stepKinds it has.
 /// @param step The step.
@@ -405,9 +456,11 @@ std::optional<std::string_view> kindOf(const json& step, const std::string& plac
 		if(step.contains(std::string(kind))) kinds.push_back(kind);
 	if(kinds.empty()) {
 		if(step.size() == 1 && step.contains("note")) return std::nullopt;
-		fail(place, "unknown step " + toText(step).substr(0, 80) +
-		                ": expected one of capture, move, click, rightClick, press, release, drag, stroke, scroll, "
-		                "type, key, revision, propose, action, command, resize, wait, choose, expect");
+		fail(place,
+		     "unknown step " + toText(step).substr(0, 80) +
+		         ": expected one of capture, move, click, rightClick, press, release, drag, stroke, scroll, "
+		         "type, key, tap, longPress, swipe, pinch, revision, propose, action, command, resize, device, wait, "
+		         "choose, expect");
 	}
 	if(kinds.size() > 1)
 		fail(place, "one step does one thing: '" + std::string(kinds[0]) + "' and '" + std::string(kinds[1]) + "'");
@@ -422,6 +475,7 @@ std::optional<std::string_view> kindOf(const json& step, const std::string& plac
 void checkKind(const json& step, std::string_view kind, const std::string& place) {
 	if(kind == "move" || kind == "click" || kind == "rightClick" || kind == "press" || kind == "release")
 		checkPointer(step, kind, place);
+	else if(kind == "tap" || kind == "longPress" || kind == "swipe" || kind == "pinch") checkTouch(step, kind, place);
 	else if(kind == "drag") checkDrag(step, place);
 	else if(kind == "stroke") checkStroke(step, place);
 	else if(kind == "scroll") checkScroll(step, place);

@@ -234,6 +234,16 @@ std::vector<std::string> serviceReviewLines(const json& before, const json& afte
 	return lines;
 }
 
+std::vector<std::string> changingUses(const json& document, const services::Services* services) {
+	const ConnectionMap connections = connectionsIn(document);
+	std::vector<std::string> uses = usesIn(document);
+	std::erase_if(uses, [&](const std::string& use) {
+		const auto [step, name] = split(use);
+		return !useLine(step, name, connections, services);
+	});
+	return uses;
+}
+
 std::optional<std::string> serviceUseLine(const json& document, const std::string& step, const std::string& name,
                                           const services::Services* services) {
 	const std::size_t dot = name.find('.');

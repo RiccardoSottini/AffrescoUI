@@ -38,9 +38,14 @@ void Events::mouseButton(Panel& panel, const MouseButtonEvent& event) {
 		if(event.action != affresco::Action::Release || !panel.bounds().contains(at)) return;
 		// The item under the pointer (a tab, a row), as a drag from there would carry it
 		json fields = {{"type", "contextMenu"}};
-		if(const DragHooks* hooks = dragHooks(engine_.reconciler.recordOf(&panel)); hooks && hooks->data)
-			if(json data = hooks->data(panel, at); !data.is_null()) fields["data"] = std::move(data);
-		bubble(panel, "onContextMenu", std::move(fields), &at);
+		MarkedParts parts; // of the panel that shows it, whichever handles the event
+		const Record* const record = engine_.reconciler.recordOf(&panel);
+		if(const DragHooks* hooks = dragHooks(record); hooks && hooks->data)
+			if(json data = hooks->data(panel, at); !data.is_null()) {
+				fields["data"] = std::move(data);
+				parts = partsOf(panel, *record, fields);
+			}
+		bubble(panel, "onContextMenu", std::move(fields), &at, parts);
 		return;
 	}
 	if(event.button != MouseButton::Left) return;
@@ -81,6 +86,7 @@ void Events::dropped(const Press& ended, Vec2 at) {
 		hooks->dropAt(*over, nullptr);
 		if(own) return;
 	}
+	MarkedParts parts = partsOf(*over, *target, drop); // what the target gave; the data is the source's
 	drop["data"] = ended.data;
 	if(landing.flick) { // where the pointer let go; x and y are where it landed
 		const Vec2 released = over->toLocal(window->pointer()).value_or(at);
@@ -88,7 +94,8 @@ void Events::dropped(const Press& ended, Vec2 at) {
 		drop["at"] = {{"x", released.x}, {"y", released.y}};
 	}
 	addModifiers(drop);
-	fire(*over, "onDrop", drop);
+	addParts(parts, ended.parts, "/data");
+	fire(*over, "onDrop", drop, parts);
 }
 
 Events::DropLanding Events::land(const Press& ended, Window& window) {
@@ -130,6 +137,8 @@ void Events::leftTarget(Panel* target) {
 
 void Events::released(Panel& panel, Vec2 at) {
 	setFlagUpwards(&panel, &Record::down, false);
+	// A press taken back is let go far from everything: no click, and what was dragged drops nowhere
+	if(const Window* window = panel.window(); window && window->cancellingPress()) giveUpDrag();
 	const Press ended = std::exchange(press_, {});
 	if(ended.dragging) {
 		dropped(ended, at);
@@ -186,9 +195,11 @@ void Events::startDrag() {
 		const DragHooks* hooks = dragHooks(&source);
 		if(source.drag.contains("data") || !hooks || !hooks->data)
 			press_.data = engine_.document.evaluate(source.drag.value("data", json()), *source.locals, json::object(),
-			                                        source.path + ".drag");
-		else // the widget says what is under the press, e.g. a tab
+			                                        source.path + ".drag", press_.parts);
+		else { // the widget says what is under the press, e.g. a tab
 			press_.data = hooks->data(*press_.source, press_.position);
+			press_.parts = partsWithin(partsOf(*press_.source, source, {{"dragged", press_.data}}), "/dragged");
+		}
 		if(press_.data.is_null() && hooks && hooks->data) {
 			press_.source = nullptr; // nothing to drag there
 		} else {
@@ -219,6 +230,12 @@ bool Events::cancelCarriedDrag() {
 	setFlag(press_.source, &Record::dragging, false);
 	leftTarget(std::exchange(press_.over, nullptr));
 	return true;
+}
+
+void Events::giveUpDrag() {
+	if(!press_.dragging || cancelCarriedDrag()) return;
+	press_.cancelled = true;
+	leftTarget(std::exchange(press_.over, nullptr));
 }
 
 void Events::dragOver(Vec2 at) {

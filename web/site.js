@@ -10,8 +10,8 @@
 const affrescoPrograms = new Set(["affrescoui_launcher"]);
 const affrescoScreenName = /^[a-z][a-z0-9-]{0,63}$/;
 
-/** A template's folder, an example's JSON folder: the same words, in the same place, with /json after them. */
-const affrescoFolderName = /^[a-z][a-z0-9-]{0,63}\/json$/;
+/** A template's folder, an example's JSON or Lisp one: the same words, in the same place, with /json or /lisp after them. */
+const affrescoFolderName = /^[a-z][a-z0-9-]{0,63}\/(json|lisp)$/;
 
 /**
  * Shows a line in the page's status bar.

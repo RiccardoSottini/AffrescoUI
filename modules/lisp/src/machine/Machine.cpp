@@ -2,6 +2,7 @@
 /// The machine (Machine.hpp): one function per instruction, and calls on its own stack.
 
 #include "machine/Machine.hpp"
+#include "machine/Marks.hpp"
 #include "natives/Sets.hpp"
 
 #include <affresco/notation/Lexer.hpp>
@@ -266,7 +267,8 @@ void Machine::raise(const Problem& problem, std::size_t floor) {
 		stack_.push_back(problem.value);
 	} else {
 		std::vector<MapEntry> entries;
-		entries.push_back({"message", heap.string(problem.message)});
+		const Value message = heap.string(problem.message); // it may quote any value
+		entries.push_back({"message", heap.tracesMarks() ? message.withMark(true) : message});
 		stack_.push_back(heap.map(std::move(entries)));
 	}
 	if(handler.whole) { // a finally runs, then raises it again as it was
@@ -297,14 +299,18 @@ Value calledCollection(Machine& machine, const Value& callee, std::span<const Va
 		throw Problem("a " + std::string(callee.kind() == Kind::Set ? "set" : "vector") +
 		              " as a function takes one argument, and was given " + std::to_string(arguments.size()));
 	const Value& argument = arguments.front();
-	if(callee.kind() == Kind::Set) return setMember(machine, callee, argument).value_or(Value());
+	if(callee.kind() == Kind::Set) {
+		const Value member = setMember(machine, callee, argument).value_or(Value());
+		return argument.holdsMarks() || callee.holdsMarks() ? member.withMark(true) : member;
+	}
 	const std::optional<std::int64_t> index = wholeNumber(argument);
 	if(!index)
 		throw Problem("a vector as a function takes an index, and was given " + std::string(describeKind(argument)));
 	if(*index < 0 || static_cast<std::size_t>(*index) >= callee.count())
 		throw Problem("a vector as a function: the index " + std::to_string(*index) + " is outside it, of " +
 		              std::to_string(callee.count()) + (callee.count() == 1 ? " item" : " items"));
-	return callee.at(static_cast<std::size_t>(*index));
+	const Value item = callee.at(static_cast<std::size_t>(*index));
+	return argument.marked() ? item.withMark(true) : item;
 }
 
 } // namespace
@@ -343,7 +349,9 @@ void Machine::invokeLookup(const Value& callee, std::uint32_t count) {
 	spendLookup(map, key);
 	bool found = false;
 	const Value member = map.lookup(key, &found);
-	finishCall(found || count == 1 ? member : arguments[1], count);
+	const Value given = found || count == 1 ? member : arguments[1];
+	const bool named = callee.marked() || (callee.kind() == Kind::Map && arguments[0].marked());
+	finishCall(named ? given.withMark(true) : given, count);
 }
 
 void Machine::bindArguments(const Code* code, std::uint32_t count) {
@@ -412,11 +420,14 @@ void Machine::callNative(const NativeObject* native, std::uint32_t count, bool t
 	}
 	if(native->function) {
 		const std::span<const Value> arguments(stack_.data() + stack_.size() - count, count);
-		finishCall(native->function(*this, arguments), count);
+		const Value result = native->function(*this, arguments);
+		finishCall(heap.tracesMarks() ? carried(native->name, arguments, result) : result, count);
 		return;
 	}
 	const CopiedArguments arguments(std::span<const Value>(stack_.data() + stack_.size() - count, count));
-	finishCall(callHost(native, arguments.values()), count); // a copy: the host may run code that grows the stack
+	const Value result = callHost(native, arguments.values());
+	finishCall(heap.tracesMarks() ? carried(native->name, arguments.values(), result) : result,
+	           count); // a copy: the host may run code that grows the stack
 }
 
 Value Machine::callHost(const NativeObject* native, std::span<const Value> arguments) {
@@ -586,14 +597,17 @@ void Machine::opBuildMap(const Instruction& instruction) {
 	std::vector<MapEntry> entries;
 	entries.reserve(instruction.a);
 	std::set<std::string_view> seen;
+	bool named = false; // whether a key is marked: the map then tells it
 	for(auto item = first; item != stack_.end(); item += 2) {
 		const std::string_view key = keyText(*item);
 		if(!seen.insert(key).second) throw Problem("a map with the same key twice");
 		entries.push_back({key, *(item + 1)});
+		named = named || item->marked();
 	}
 	const Place place = frames_.back().code->places[frames_.back().ip - 1];
 	stack_.erase(first, stack_.end());
-	stack_.push_back(heap.map(std::move(entries), place));
+	const Value made = heap.map(std::move(entries), place);
+	stack_.push_back(named ? made.withMark(true) : made);
 }
 
 void Machine::opSplice(const Instruction& /*instruction*/) {

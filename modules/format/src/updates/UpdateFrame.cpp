@@ -9,6 +9,7 @@
 #include "affresco/core/Assets.hpp"
 
 #include <format>
+#include <iterator>
 #include <optional>
 #include <utility>
 
@@ -177,6 +178,9 @@ bool UpdateFrame::begin(StateChanges& changes) {
 	std::string windowNow = std::format("{}x{}@{}{}{}{}{}{}", window.width(), window.height(), window.contentScale(),
 	                                    window.colorScheme() == ColorScheme::Dark ? 'd' : 'l', window.nativeMenuBar(),
 	                                    window.reducedMotion(), window.reducedTransparency(), window.capsLock());
+	const SafeArea& safe = window.safeArea();
+	std::format_to(std::back_inserter(windowNow), " {}{} {} {} {} {}", static_cast<int>(window.pointerDevice()),
+	               static_cast<int>(window.device()), safe.top, safe.right, safe.bottom, safe.left);
 	bool resized = false;
 	if(windowNow != window_) {
 		resized = !window_.empty();

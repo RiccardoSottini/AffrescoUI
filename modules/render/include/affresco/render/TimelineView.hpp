@@ -307,11 +307,23 @@ public:
 
 	Signal<const TimelineEvent&> onEdit; ///< The user scrubbed or edited the timeline; the owner changes the model.
 
+	/// A finger drags what it touches; on the tracks' headers it scrolls them.
+	/// @param position The finger, in the view's layout space.
+	/// @return TouchDrag::Any, or None on a header.
+	[[nodiscard]] TouchDrag touchDrag(Vec2 position) const noexcept override;
+	/// A press on a header does something, as one on a clip does.
+	/// @return true.
+	[[nodiscard]] bool takesPress() const noexcept override { return true; }
+
 protected:
 	void arrange() override;
 	void mouseButtonEvent(const MouseButtonEvent& event) override;
 	void mouseMoveEvent(const MouseMoveEvent& event) override;
 	bool scrollContent(Vec2 delta) override;
+	/// Zooms the time about the middle of two fingers, and pans with it.
+	/// @param event What they did.
+	/// @return true.
+	bool pinchContent(const PinchEvent& event) override;
 	void keyEvent(const KeyEvent& event) override;
 	/// Repaints: the keyboard's track shows only while the timeline has the focus.
 	/// @param focused Whether it gained the focus.

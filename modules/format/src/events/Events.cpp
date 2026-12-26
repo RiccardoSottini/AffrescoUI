@@ -48,7 +48,7 @@ void runCounted(Engine& engine, const Record& record, Panel& panel, std::string_
 /* Connections */
 
 void Events::connect(Window& window) {
-	// What reads `window` is evaluated again: its size, scale, colour scheme or caps lock changed
+	// What reads `window` is evaluated again: its size, scale, colour scheme, caps lock or device changed
 	const auto windowChanged = [this] {
 		engine_.document.markGlobalChanged("window");
 		engine_.reconciler.requestStateUpdate();
@@ -67,6 +67,8 @@ void Events::connect(Window& window) {
 	});
 	// The display's scale or the system's colour scheme changed: bindings can use them
 	windowHooks_.display = window.onDisplay.connect([windowChanged](const DisplayEvent&) { windowChanged(); });
+	// So did the pointer used, the kind of device or what it covers of the window's edges
+	windowHooks_.device = window.onDevice.connect(windowChanged);
 	// Files dropped from the OS: the node under the pointer with "onDrop" (or an ancestor) gets their paths
 	// The window's tool: a carried drag ends, and Sculpt opens every drawer, so the parts tucked away show, ghosted
 	windowHooks_.tool = window.onToolChanged.connect([this](Tool tool) {
@@ -193,8 +195,7 @@ Connection Events::hookCaret(Panel& panel) {
 		try {
 			const DocumentContext::BudgetScope budget(engine_.document); // the path may hold expressions
 			const std::string where = record->path + ".caret";
-			const json::json_pointer pointer =
-			    format::statePointer(*record->caret, engine_.document.context(*record->locals, json::object()), where);
+			const json::json_pointer pointer = engine_.document.writtenPlace(*record->caret, *record->locals, where);
 			json written = {
 			    {"line", caret.line + 1}, {"column", caret.column + 1}, {"selected", editor->selectedLength()}};
 			if(editor->finding()) written["matches"] = editor->matchCount();
@@ -216,8 +217,7 @@ Connection Events::hookView(Panel& panel) {
 		try {
 			const DocumentContext::BudgetScope budget(engine_.document); // the path may hold expressions
 			const std::string where = record->path + ".viewport";
-			const json::json_pointer pointer =
-			    format::statePointer(*record->view, engine_.document.context(*record->locals, json::object()), where);
+			const json::json_pointer pointer = engine_.document.writtenPlace(*record->view, *record->locals, where);
 			statePlace(engine_.versions.state(), pointer, where) = json{{"first", view.first},
 			                                                            {"last", view.last},
 			                                                            {"rows", view.rows},
@@ -269,6 +269,7 @@ void Events::disconnectAll() {
 	window->onKey.disconnect(windowHooks_.key);
 	window->onMouseButton.disconnect(windowHooks_.button);
 	window->onDisplay.disconnect(windowHooks_.display);
+	window->onDevice.disconnect(windowHooks_.device);
 	window->onDrop.disconnect(windowHooks_.drop);
 	window->onToolChanged.disconnect(windowHooks_.tool);
 	hideMenuBar(engine_);
@@ -302,6 +303,8 @@ void Events::valueChanged(Panel& panel, const json& value) {
 	const bool typed = panel.takeTyped(); // first: a handler below may edit the same panel
 	Record* record = engine_.reconciler.recordOf(&panel);
 	if(!record) return;
+	const json event = {{"type", "change"}, {"value", value}};
+	const MarkedParts parts = partsOf(panel, *record, event); // as the panel shows it, before the value is written
 	if(record->bind) {
 		try {
 			const DocumentContext::BudgetScope budget(engine_.document);
@@ -310,19 +313,22 @@ void Events::valueChanged(Panel& panel, const json& value) {
 			const std::optional<json::json_pointer> setting = settingPointer(document, *record->bind, where);
 			if(setting) checkSettingValue(document, setting->back(), &value, where); // "bind": "settings.x"
 			const json::json_pointer pointer =
-			    setting ? *setting
-				        : format::statePointer(*record->bind, engine_.document.context(*record->locals, json::object()),
-				                               where);
+			    setting ? *setting : engine_.document.writtenPlace(*record->bind, *record->locals, where);
 			json& place = statePlace(engine_.versions.state(), pointer, where);
 			if(typed && !setting) engine_.programs.noteTyped(pointer.to_string(), place, value);
 			place = value;
-			engine_.document.markStateChanged(pointer);
+			{
+				const DocumentContext::OwnMarks own(engine_.document);
+				engine_.document.markStateChanged(pointer);
+			}
+			if(DeviceMarks& marks = engine_.deviceWrites.marks(); marks.active())
+				static_cast<void>(marks.wrote(pointer.to_string(), partsWithin(parts, "/value")));
 			engine_.reconciler.requestStateUpdate();
 		} catch(const DocumentError& error) {
 			engine_.report(error.what());
 		}
 	}
-	fire(panel, "onChange", {{"type", "change"}, {"value", value}});
+	fire(panel, "onChange", event, parts);
 }
 
 /* Handlers */
@@ -337,10 +343,20 @@ Panel* Events::handlerOwner(Panel* from, std::string_view handler) {
 }
 
 void Events::fire(Panel& panel, std::string_view handler, const json& event) {
+	const Record* record = engine_.reconciler.recordOf(&panel);
+	if(!record || record->disabled || !record->handlers.contains(std::string(handler))) return;
+	fire(panel, handler, event, partsOf(panel, *record, event));
+}
+
+void Events::fire(Panel& panel, std::string_view handler, const json& event, const MarkedParts& parts) {
 	Record* record = engine_.reconciler.recordOf(&panel);
 	if(!record || record->disabled || !record->handlers.contains(std::string(handler))) return;
 	const json steps = record->handlers[std::string(handler)];
-	const SharedScope locals = record->locals; // the handler may rebuild the panel
+	SharedScope locals = record->locals; // the handler may rebuild the panel
+	if(!parts.empty()) {
+		locals = extend(std::move(locals), json::object());
+		locals->marks = std::make_shared<const ScopeMarks>(ScopeMarks{{}, parts});
+	}
 	if(engine_.owner.usage.enabled()) return runCounted(engine_, *record, panel, handler, event, steps, *locals);
 	engine_.runner.handle(steps, panel, event, *locals, record->path + "." + std::string(handler));
 }
@@ -374,7 +390,7 @@ void Events::keepModifiers(const KeyEvent& event) noexcept {
 	else modifiers_.bits |= bit;
 }
 
-bool Events::bubble(Panel& from, std::string_view handler, json event, const Vec2* position) {
+bool Events::bubble(Panel& from, std::string_view handler, json event, const Vec2* position, const MarkedParts& parts) {
 	Panel* target = handlerOwner(&from, handler);
 	if(!target) return false;
 	if(position) {
@@ -383,7 +399,8 @@ bool Events::bubble(Panel& from, std::string_view handler, json event, const Vec
 		event = std::move(fields);
 	}
 	if(position || event.value("type", "") == "scroll") addModifiers(event);
-	fire(*target, handler, event);
+	if(parts.empty()) fire(*target, handler, event);
+	else fire(*target, handler, event, parts);
 	return true;
 }
 

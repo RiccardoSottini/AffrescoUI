@@ -189,9 +189,9 @@ TEST_CASE("format: the capability sections are the ones a revision can't change"
 	std::vector<std::string> capabilities;
 	for(const SectionType& section : sections.sections())
 		if(section.capability) capabilities.push_back(section.name);
-	CHECK(capabilities ==
-	      std::vector<std::string>{"channels", "services", "connections", "persist", "permissions", "images", "windows",
-	                               "points"}); // "audio" is the person's to change (VERSION_CONTROL.md, "Assets")
+	CHECK(capabilities == std::vector<std::string>{
+	                          "channels", "services", "connections", "persist", "devices", "permissions", "images",
+	                          "windows", "points"}); // "audio" is the person's to change (VERSION_CONTROL.md, "Assets")
 
 	const Rules rules;
 	const json before = {{"format", "affrescoui-screen"}, {"version", 2}, {"root", {{"type", "panel"}}}};

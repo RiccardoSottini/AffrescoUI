@@ -317,6 +317,10 @@ json Runtime::picks() const { return impl_->picks.current(); }
 
 ProgramConsole& Runtime::console() noexcept { return impl_->console; }
 
+Mirror& Runtime::mirror() noexcept { return impl_->mirror; }
+
+DeviceWrites& Runtime::deviceWrites() noexcept { return impl_->deviceWrites; }
+
 void Runtime::setFileOf(std::function<FileOf(std::string_view pointer)> fileOf) { impl_->fileOf = std::move(fileOf); }
 
 void Runtime::setWebOpener(std::function<bool(const std::string& url)> open) {

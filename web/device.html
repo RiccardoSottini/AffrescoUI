@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- The page a phone opens from the code "Open on your phone" shows (web/README.md, "On your phone"): the app that runs
+     on the computer, drawn here. The computer's own server gives it out; device.js starts the program. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'self' ws:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f4ef">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1a18">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AffrescoUI">
+<title>AffrescoUI</title>
+<link rel="stylesheet" href="device.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="device.js" defer></script>
+</head>
+<body>
+<div id="canvas-container"><canvas id="canvas" tabindex="0"></canvas></div>
+<main id="state" role="status" data-state="connecting">
+<img src="affrescoui-mark.svg" alt="" width="60" height="48">
+<p id="state-title"></p>
+<p id="state-text"></p>
+</main>
+<p id="notice" role="status" hidden></p>
+</body>
+</html>

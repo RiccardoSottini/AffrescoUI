@@ -79,15 +79,20 @@ std::optional<ItemPlace> placeOf(std::string_view path, const Scope& locals) {
 /// @param place Where the list lies, or nullptr.
 /// @param item The item.
 /// @param number Its number.
+/// @param marked The parts of the list another device wrote; an item that lies in the state is marked there instead.
 /// @return The scope.
 SharedScope rowScope(const CompiledRepeat& repeat, const SharedScope& locals, const ItemPlace* place, const json& item,
-                     std::size_t number) {
+                     std::size_t number, const MarkedParts& marked = {}) {
 	json vars = json::object();
 	json::object_t& fields = vars.get_ref<json::object_t&>();
 	fields.reserve(2U); // grown once, the item copied once: an object's growth copies the values it holds
 	fields.emplace(repeat.item, json(item));
 	fields.emplace(repeat.index, json(number));
-	if(!place) return extend(locals, std::move(vars));
+	if(!place) {
+		SharedScope scope = extend(locals, std::move(vars));
+		if(!marked.empty()) markVariable(*scope, repeat.item, partsWithin(marked, "/" + std::to_string(number)));
+		return scope;
+	}
 	ItemPlace at{.base = place->base, .list = place->list, .index = repeat.index, .row = number};
 	return extend(locals, std::move(vars), repeat.item, std::move(at));
 }
@@ -222,17 +227,29 @@ void Builder::check(const json& node, Scope& layer, const std::string& at) const
 	const json none = json::object();
 	const json& rules = object(node["check"], at + ".check");
 	// The value checked: "value", else the node's bound value
-	const json value = rules.contains("value") ? document.evaluate(rules["value"], layer, none, at + ".check.value")
+	MarkedParts marked;
+	const json value = rules.contains("value")
+	                       ? document.evaluate(rules["value"], layer, none, at + ".check.value", marked)
 	                   : node.contains("bind") && node["bind"].is_string()
 	                       ? format::lookup(text(document.evaluate(node["bind"], layer, none, at + ".bind")),
 	                                        document.context(layer, none), at + ".bind")
 	                       : json();
+	if(!rules.contains("value") && engine_.deviceWrites.marks().active() && node.contains("bind")) {
+		const json bound = document.evaluate(node["bind"], layer, none, at + ".bind");
+		if(bound.is_string())
+			static_cast<void>(
+			    document.evaluate("{{" + bound.get<std::string>() + "}}", layer, none, at + ".bind", marked));
+	}
 	layer.vars["value"] = value;
+	markVariable(layer, "value", marked);
 	const bool valid =
 	    !rules.contains("rule") || truthy(document.evaluate(rules["rule"], layer, none, at + ".check.rule"));
 	layer.vars["valid"] = valid;
+	marked.clear();
 	layer.vars["error"] =
-	    valid ? json("") : document.evaluate(rules.value("message", json("Invalid")), layer, none, at + ".check");
+	    valid ? json("")
+		      : document.evaluate(rules.value("message", json("Invalid")), layer, none, at + ".check", marked);
+	markVariable(layer, "error", marked);
 }
 
 // The new variables form one layer over the parent's scope; with and let see the ones before them
@@ -259,40 +276,56 @@ CompiledRef Builder::scoped(const CompiledRef& node, SharedScope& scope, const s
 	Scope layer{scope.get(), nullptr, json::object(), {}, {}};
 	// Grown once: an object's growth copies the values it holds (they can't be moved)
 	layer.vars.get_ref<json::object_t&>().reserve(node->with.size() + node->let.size());
-	const Context context = engine_.document.context(layer, emptyObject()); // reads the layer as it grows
-	if(node->malformedWith) object(own["with"], at + ".with");
-	for(const CompiledVariable& variable : node->with)
-		layer.vars[variable.name] = variable.value.evaluate(context, at, "with", variable.name);
-	if(node->malformedLet) object(own["let"], at + ".let");
-	for(const CompiledVariable& variable : node->let) // in order: each sees the ones before it
-		layer.vars[variable.name] = variable.value.evaluate(context, at, "let", variable.name);
+	variables(*node, layer, at);
 	if(own.contains("check")) check(own, layer, at);
 	CompiledRef result = node;
-	if(node->style) result = compiler_.styled(node, node->style->evaluate(context, at, "style"), at);
-	if(!layer.vars.empty()) scope = extend(std::move(scope), std::move(layer.vars));
+	if(const std::optional<Binding>& style = node->style)
+		result =
+		    compiler_.styled(node, style->evaluate(engine_.document.context(layer, emptyObject()), at, "style"), at);
+	if(!layer.vars.empty()) {
+		scope = extend(std::move(scope), std::move(layer.vars));
+		scope->marks = std::move(layer.marks);
+	}
 	return result;
 }
 
+void Builder::variables(const CompiledNode& node, Scope& layer, const std::string& at) const {
+	const Context context = engine_.document.context(layer, emptyObject()); // reads the layer as it grows
+	const bool traced = engine_.deviceWrites.marks().active();
+	const auto add = [&](const CompiledVariable& variable, std::string_view key) {
+		if(traced) markedVariable(engine_.document, variable, layer, std::format("{}.{}.{}", at, key, variable.name));
+		else layer.vars[variable.name] = variable.value.evaluate(context, at, key, variable.name);
+	};
+	if(node.malformedWith) object(node.own["with"], at + ".with");
+	for(const CompiledVariable& variable : node.with) add(variable, "with");
+	if(node.malformedLet) object(node.own["let"], at + ".let");
+	for(const CompiledVariable& variable : node.let) add(variable, "let"); // in order: each sees the ones before it
+}
+
 json Builder::itemsOf(const CompiledRepeat& repeat, const Scope& locals, const std::string& at,
-                      std::optional<ItemPlace>& place) const {
+                      std::optional<ItemPlace>& place, MarkedParts& marked) const {
 	const std::string* path = repeat.path ? &repeat.path->get_ref<const std::string&>() : nullptr;
 	if(const std::optional<std::string_view> name = path ? modelName(*path) : std::nullopt) {
 		json rows = modelRows(*name, at, place);
 		if(ReadSet* const outer = engine_.document.reads(); outer && place) outer->addPath(place->list);
 		return rows;
 	}
-	json list = repeated(repeat, locals, at);
+	json list = repeated(repeat, locals, at, marked);
 	if(path && list.is_array() && repeat.item != repeat.index) place = placeOf(*path, locals);
 	return list;
 }
 
 SharedScope Builder::rowVariables(const CompiledRepeat& repeat, const SharedScope& locals, const ItemPlace* place,
-                                  const json& item, std::size_t number) {
-	return rowScope(repeat, locals, place, item, number);
+                                  const json& item, std::size_t number, const MarkedParts& marked) {
+	return rowScope(repeat, locals, place, item, number, marked);
 }
 
-json Builder::repeated(const CompiledRepeat& repeat, const Scope& locals, const std::string& at) const {
-	const json list = repeat.list.evaluate(engine_.document.context(locals, emptyObject()), at, "repeat.in");
+json Builder::repeated(const CompiledRepeat& repeat, const Scope& locals, const std::string& at,
+                       MarkedParts& marked) const {
+	const DocumentContext& document = engine_.document;
+	json list = engine_.deviceWrites.marks().active()
+	                ? document.evaluate(repeat.list.written(), locals, emptyObject(), at + ".repeat.in", marked)
+	                : repeat.list.evaluate(document.context(locals, emptyObject()), at, "repeat.in");
 	if(!list.is_null() && !list.is_array()) fail(at + ".repeat.in", "expected a list, got " + list.dump());
 	return list;
 }
@@ -312,7 +345,7 @@ json Builder::modelRows(std::string_view name, const std::string& at, std::optio
 // A list that lies in the state, or a data model's rows, is read for its shape only: its items read what they read
 // inside it, so a change inside one item updates what reads it and leaves the list alone (Reads.hpp, shapeKey)
 json Builder::listOf(const CompiledRepeat& repeat, const Scope& locals, const std::string& at,
-                     std::optional<ItemPlace>& place) const {
+                     std::optional<ItemPlace>& place, MarkedParts& marked) const {
 	ReadSet* const outer = engine_.document.reads();
 	const std::string* path = repeat.path ? &repeat.path->get_ref<const std::string&>() : nullptr;
 	if(const std::optional<std::string_view> name = path ? modelName(*path) : std::nullopt)
@@ -321,7 +354,7 @@ json Builder::listOf(const CompiledRepeat& repeat, const Scope& locals, const st
 	json list;
 	{
 		const DocumentContext::ReadScope scope(engine_.document, outer ? &listReads : nullptr);
-		list = repeated(repeat, locals, at);
+		list = repeated(repeat, locals, at, marked);
 	}
 	if(path && list.is_array() && repeat.item != repeat.index) place = placeOf(*path, locals);
 	if(outer) {
@@ -384,7 +417,8 @@ void Builder::repeated(const CompiledRef& node, const SharedScope& locals, const
 	if(!compiled) reportRepeat(node->own["repeat"], at);
 	const CompiledRepeat& repeat = *compiled;
 	std::optional<ItemPlace> found;
-	const json list = listOf(repeat, *locals, at, found);
+	MarkedParts marked;
+	const json list = listOf(repeat, *locals, at, found, marked);
 	engine_.reconciler.counters().rowsExpanded += list.size(); // a null list has none
 	const ItemPlace* place = found ? &*found : nullptr;
 	if(entry) describe(*entry, place, list.size());
@@ -392,7 +426,7 @@ void Builder::repeated(const CompiledRef& node, const SharedScope& locals, const
 	std::optional<ItemFilter> filter = rowFilter(*node, parent, *locals, at, list);
 	for(std::size_t k = 0; k < list.size(); ++k) { // a null list has none
 		ListRow* row = entry ? &entry->rows.emplace_back() : nullptr;
-		SharedScope scope = rowScope(repeat, locals, place, list[k], k);
+		SharedScope scope = rowScope(repeat, locals, place, list[k], k, marked);
 		if(shows(filter ? &*filter : nullptr, list[k], scope, row)) {
 			instance(node, std::move(scope), at + "[" + std::to_string(k) + "]", key, items, row,
 			         rowSource(source, k, list[k], key != nullptr));

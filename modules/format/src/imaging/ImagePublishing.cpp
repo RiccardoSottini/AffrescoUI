@@ -23,8 +23,7 @@ void publish(Engine& engine, editing::ImageDocument& image) {
 	if(image.definition.into.empty()) return;
 	const std::string at = "images." + image.name + ".into";
 	const Scope none{};
-	const json::json_pointer pointer =
-	    statePointer(image.definition.into, engine.document.context(none, emptyObject()), at);
+	const json::json_pointer pointer = engine.document.writtenPlace(image.definition.into, none, at);
 	json snapshot = editing::snapshot(image);
 	expect::shallowEnough(snapshot, pointerDepth(pointer), at);
 	statePlace(engine.versions.state(), pointer, at) = std::move(snapshot);

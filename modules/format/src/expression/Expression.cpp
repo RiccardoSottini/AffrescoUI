@@ -150,6 +150,12 @@ json evaluate(const json& value, const Context& context, const std::string& wher
 	return machine.evaluateDocument(value, outermost(where));
 }
 
+json evaluateMarked(const json& value, const Context& context, const std::string& where,
+                    std::vector<std::string>& parts) {
+	detail::Machine machine(context);
+	return machine.evaluateMarked(value, outermost(where), {}, parts);
+}
+
 Placeholders placeholders(std::string_view text) {
 	Placeholders result;
 	const std::string_view whole = detail::trim(text);

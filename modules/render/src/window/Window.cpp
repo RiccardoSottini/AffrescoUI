@@ -12,6 +12,7 @@
 #include "Sculpting.hpp"
 #include "Sketching.hpp"
 #include "Toolboxing.hpp"
+#include "Touching.hpp"
 
 #include "paint/GeometryCache.hpp"
 #include "paint/Renderer.hpp"
@@ -30,6 +31,8 @@
 #include <cstdint>
 #include <exception>
 #include <iterator>
+#include <memory>
+#include <optional>
 #include <ranges>
 #include <string>
 #include <utility>
@@ -267,7 +270,22 @@ void Window::setFocusRing(std::optional<FocusRing> ring) {
 	requestLayout();
 }
 
-std::string Window::clipboardText() const { return capped(native_ ? native_->clipboardText() : clipboard_); }
+void Window::routePaste(std::string utf8) {
+	if(utf8.empty()) return;
+	// The clipboard is its own again even if a handler throws
+	const std::unique_ptr<std::optional<std::string>, void (*)(std::optional<std::string>*)> ends(
+	    &pasted_, [](std::optional<std::string>* pasted) { pasted->reset(); });
+	pasted_ = capped(std::move(utf8));
+	KeyEvent press{Key::V, 0, Action::Press, Mods{detail::commandModifier}};
+	routeKey(press);
+	press.action = Action::Release;
+	routeKey(press);
+}
+
+std::string Window::clipboardText() const {
+	if(pasted_) return *pasted_;
+	return capped(native_ ? native_->clipboardText() : clipboard_);
+}
 
 void Window::setClipboardText(const std::string& utf8) {
 	if(native_) native_->setClipboardText(utf8);
@@ -276,6 +294,7 @@ void Window::setClipboardText(const std::string& utf8) {
 
 // Decoded within the default limits: what another app copied is input like any file
 std::shared_ptr<const Bitmap> Window::clipboardImage() const {
+	if(pasted_) return nullptr; // it is text
 	if(!native_) return clipboardImage_;
 	const Bitmap::Limits limits;
 	const std::vector<std::uint8_t> png = native_->clipboardImagePng(limits.fileBytes);
@@ -324,13 +343,14 @@ void Window::updateLayout() {
 	root_.height_ = px(height);
 	layingOut_ = true;
 	const Rect area{0.0f, 0.0f, width, height};
+	const Rect placed{0.0f, 0.0f - lifted_, width, height - lifted_}; // moved up, out of an on-screen keyboard's way
 
 	// A panel anchored to a later one (not placed yet) is placed again in a second pass, from the first pass's frames
 	forwardAnchor_ = false;
 	for(int pass = 0; pass < 2 && (pass == 0 || forwardAnchor_); ++pass) {
 		++layoutPass_;
 		forwardAnchor_ = false;
-		root_.layout(area, area, Vec2{width, height}, true);
+		root_.layout(placed, area, Vec2{width, height}, true);
 		overlays_.clear();
 		snapshots_.clear();
 		layoutOverlays(root_);
@@ -526,6 +546,7 @@ void Window::runTimers() {
 void Window::render() {
 	runTimers();
 	runDeferred();
+	if(keyboard_ != TextEntry::None || lifted_ != 0.0f) keepEntryVisible();
 	if(accessibility_) accessibility_->poll();
 	if(!redrawDirty_) return;
 

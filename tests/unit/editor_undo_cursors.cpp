@@ -22,8 +22,9 @@ using affresco::detail::ManualClock;
 
 namespace {
 
-constexpr int shiftKey = 0x1; ///< GLFW_MOD_SHIFT.
-constexpr int superKey = 0x8; ///< GLFW_MOD_SUPER.
+constexpr int shiftKey = 0x1;   ///< GLFW_MOD_SHIFT.
+constexpr int controlKey = 0x2; ///< GLFW_MOD_CONTROL.
+constexpr int superKey = 0x8;   ///< GLFW_MOD_SUPER.
 
 /// A headless window holding one focused editor, 400 by 300.
 struct UndoWindow {
@@ -84,4 +85,14 @@ TEST_CASE("editor undo cursors: a step typed with one caret undoes with one care
 	test.press(Key::Z, superKey);
 	CHECK(test.editor.text() == "ab\nab");
 	CHECK(test.editor.cursors().empty());
+}
+
+TEST_CASE("editor undo cursors: Ctrl+Y is a redo, and Ctrl+Shift+Y isn't") {
+	const UndoWindow test("a");
+	test.type("b");
+	test.press(Key::Z, superKey);
+	test.press(Key::Y, controlKey | shiftKey);
+	CHECK(test.editor.text() == "a");
+	test.press(Key::Y, controlKey);
+	CHECK(test.editor.text() == "ba");
 }

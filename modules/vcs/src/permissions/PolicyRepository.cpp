@@ -106,6 +106,26 @@ std::optional<json> Repository::readable(std::string_view author) const {
 	return detail::readableView(policy, detail::view(document(), state_), author, roles_);
 }
 
+bool Repository::limitsReads(std::string_view author) const {
+	return detail::readLimited(detail::policyOf(rulesDocument()), author, roles_);
+}
+
+json Repository::readableOf(json view, std::string_view author) const {
+	const detail::Policy policy = detail::policyOf(rulesDocument());
+	if(!detail::readLimited(policy, author, roles_)) return view;
+	return detail::readableView(policy, view, author, roles_);
+}
+
+json Repository::readableDiff(const json& from, const json& to, std::string_view author) const {
+	return json::diff(readableOf(documentOf(find(from)), author), readableOf(documentOf(find(to)), author));
+}
+
+std::optional<std::string> Repository::writeDenial(const std::string& author, const json& before,
+                                                   const json& after) const {
+	return refusal({rules_, before, after, author, roles_}, rules_.permissions(rulesDocument()).deny,
+	               detail::policyOf(rulesDocument()));
+}
+
 // Deny beats ask beats allow; what no rule allows asks. Rules are judged by the change's effect.
 Repository::Verdict Repository::evaluate(const json& before, const json& after, const std::string& author,
                                          bool reviewed, const json& run) const {

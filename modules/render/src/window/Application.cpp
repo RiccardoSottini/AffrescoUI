@@ -218,6 +218,7 @@ int Application::run() {
 	emscripten_set_main_loop_arg(
 	    [](void* self) {
 		    auto& application = *static_cast<Application*>(self);
+		    application.platform_->waitEvents(0.0); // the canvas follows its place on the page
 		    if(application.running_) renderOpenWindows(application.windows_);
 		    application.announceClosed(); // its slots may open a window, or destroy those closed
 		    if(!anyWindowOpen(application.windows_)) {

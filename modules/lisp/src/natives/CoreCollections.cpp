@@ -36,7 +36,7 @@ Value pairsOf(Machine& machine, const Value& map) {
 	pairs.reserve(map.count());
 	machine.spend(map.count());
 	for(std::size_t at = 0; at < map.count(); ++at) {
-		const std::vector<Value> pair = {machine.heap.string(map.keyAt(at)), map.valueAt(at)};
+		const std::vector<Value> pair = {machine.heap.keyOf(map, at), map.valueAt(at)};
 		pairs.push_back(machine.heap.sequence(Kind::Vector, std::span<const Value>(pair)));
 	}
 	return machine.heap.sequence(Kind::Vector, std::move(pairs));
@@ -159,7 +159,7 @@ Value conjMap(Machine& machine, Arguments arguments) {
 	};
 	for(const Value& item : arguments.subspan(1)) {
 		if(item.kind() == Kind::Map) {
-			for(std::size_t at = 0; at < item.count(); ++at) set(machine.heap.string(item.keyAt(at)), item.valueAt(at));
+			for(std::size_t at = 0; at < item.count(); ++at) set(machine.heap.keyOf(item, at), item.valueAt(at));
 		} else if(item.kind() == Kind::Vector && item.count() == 2) {
 			set(item.at(0), item.at(1));
 		} else if(!item.isNil()) {
@@ -341,8 +341,7 @@ Value keysOf(Machine& machine, Arguments arguments) {
 	std::vector<Value> keys;
 	machine.spend(arguments[0].count());
 	keys.reserve(arguments[0].count());
-	for(std::size_t at = 0; at < arguments[0].count(); ++at)
-		keys.push_back(machine.heap.string(arguments[0].keyAt(at)));
+	for(std::size_t at = 0; at < arguments[0].count(); ++at) keys.push_back(machine.heap.keyOf(arguments[0], at));
 	return machine.heap.sequence(Kind::Vector, std::move(keys));
 }
 

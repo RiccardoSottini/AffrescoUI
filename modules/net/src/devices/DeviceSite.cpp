@@ -1,0 +1,274 @@
+/// @file
+/// The web server of a device link.
+
+#include "devices/DeviceSite.hpp"
+
+#include "devices/DeviceProtocol.hpp"
+#include "http/Http.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <fstream>
+#include <optional>
+#include <stdexcept>
+#include <system_error>
+#include <utility>
+#include <vector>
+
+namespace affresco::net::device {
+
+namespace {
+
+constexpr std::size_t maxHeaderLines = 64; ///< The most header lines of a request.
+constexpr std::size_t maxPathBytes = 256;  ///< The longest target.
+constexpr std::size_t maxFiles = 256;      ///< The most files on a site's list.
+constexpr std::size_t chunkBytes = 65536;  ///< How much of a file is read and sent at once.
+
+/// The longest one chunk may take to send.
+constexpr std::chrono::milliseconds chunkTimeout{10'000};
+/// The longest a whole file may take to send, however long it is.
+constexpr std::chrono::milliseconds fileTimeout{300'000};
+
+/// The Content-Type of a file a page is made of.
+/// @param name The file's name.
+/// @return It, or empty for a file that isn't given out.
+std::string_view typeOf(std::string_view name) {
+	static constexpr std::array<std::pair<std::string_view, std::string_view>, 13> types{{
+	    {".js", "text/javascript; charset=utf-8"},
+	    {".mjs", "text/javascript; charset=utf-8"},
+	    {".wasm", "application/wasm"},
+	    {".data", "application/octet-stream"},
+	    {".css", "text/css; charset=utf-8"},
+	    {".svg", "image/svg+xml"},
+	    {".png", "image/png"},
+	    {".ico", "image/x-icon"},
+	    {".jpg", "image/jpeg"},
+	    {".webp", "image/webp"},
+	    {".woff2", "font/woff2"},
+	    {".ttf", "font/ttf"},
+	    {".webmanifest", "application/manifest+json"},
+	}};
+	static constexpr std::string_view page = pagePath.substr(1);
+	if(name == page) return "text/html; charset=utf-8"; // no other page
+	const auto dot = name.rfind('.');
+	if(dot == std::string_view::npos) return {};
+	name.remove_prefix(dot);
+	for(const auto& [extension, type] : types)
+		if(name == extension) return type;
+	return {};
+}
+
+/// Whether a file's name can be a request's path as it is: letters, digits, dashes, underscores and dots, not hidden.
+/// @param name The name.
+bool isPlainName(std::string_view name) noexcept {
+	static constexpr std::string_view allowed = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.";
+	return !name.empty() && name.size() < maxPathBytes && name.front() != '.' &&
+	       name.find_first_not_of(allowed) == std::string_view::npos;
+}
+
+/// The reason phrase of a status.
+/// @param status The status.
+std::string_view phrase(int status) noexcept {
+	switch(status) {
+	case 200:
+		return "OK";
+	case 304:
+		return "Not Modified";
+	case 400:
+		return "Bad Request";
+	case 403:
+		return "Forbidden";
+	case 404:
+		return "Not Found";
+	case 405:
+		return "Method Not Allowed";
+	case 408:
+		return "Request Timeout";
+	case 431:
+		return "Request Header Fields Too Large";
+	case 503:
+		return "Service Unavailable";
+	default:
+		return "Error";
+	}
+}
+
+/// An answer's status line and the headers every answer has.
+/// @param status The HTTP status.
+/// @param policy The Content-Security-Policy.
+/// @return The lines, without the blank one that ends them.
+std::string headOf(int status, std::string_view policy) {
+	std::string head = "HTTP/1.1 " + std::to_string(status) + " ";
+	head += phrase(status);
+	head += "\r\nConnection: close\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n"
+	        "Cross-Origin-Resource-Policy: same-origin\r\nContent-Security-Policy: ";
+	head += policy;
+	head += "\r\n";
+	return head;
+}
+
+/// The policy of the page: its own scripts, styles, pictures and sounds, starting the WebAssembly program, and
+/// connections to this server alone. No inline script or style, no frame, no form, nothing from elsewhere.
+/// @param host This server, as the page's address names it.
+std::string pagePolicy(std::string_view host) {
+	return "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; "
+	       "font-src 'self'; media-src 'self' data: blob:; manifest-src 'self'; connect-src 'self' ws://" +
+	       std::string(host) + "; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+}
+
+/// A file as it is now.
+struct Version {
+	std::uintmax_t size = 0; ///< Its size.
+	std::string tag;         ///< Its ETag.
+};
+
+/// Looks at a file.
+/// @param path The file.
+/// @return It, or nullopt if it is gone.
+std::optional<Version> versionOf(const std::filesystem::path& path) {
+	std::error_code error;
+	const auto size = std::filesystem::file_size(path, error);
+	if(error) return std::nullopt;
+	const auto time = std::filesystem::last_write_time(path, error);
+	if(error) return std::nullopt;
+	const auto ticks = static_cast<long long>(time.time_since_epoch().count());
+	// The compressed copy is another file, with its own time and size: it has its own tag
+	return Version{.size = size, .tag = "\"" + std::to_string(size) + "-" + std::to_string(ticks) + "\""};
+}
+
+/// Sends a file's bytes.
+/// @param connection The connection.
+/// @param path The file.
+/// @param size How many, as the answer's head said.
+/// @param pace How fast the device must take them.
+void sendFile(tcp::Connection& connection, const std::filesystem::path& path, std::uintmax_t size,
+              const FilePace& pace) {
+	std::ifstream file(path, std::ios::binary);
+	std::vector<char> chunk(chunkBytes);
+	const auto start = std::chrono::steady_clock::now();
+	std::uintmax_t sent = 0;
+	while(sent < size && file) {
+		const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(start + pace.allowed(sent) -
+		                                                                        std::chrono::steady_clock::now());
+		if(left.count() <= 0) return;
+		file.read(chunk.data(), static_cast<std::streamsize>(std::min<std::uintmax_t>(chunk.size(), size - sent)));
+		const auto count = static_cast<std::size_t>(file.gcount());
+		if(count == 0 || !connection.send({chunk.data(), count}, std::min(left, chunkTimeout))) return;
+		sent += count;
+	}
+}
+
+/// The request line's parts.
+/// @param line The line.
+/// @param request Receives them.
+/// @return 0, or the status of the refusal.
+int readRequestLine(std::string_view line, DeviceRequest& request) {
+	const auto first = line.find(' ');
+	const auto last = line.rfind(' ');
+	if(first == std::string_view::npos || first == last || line.substr(last + 1) != "HTTP/1.1") return 400;
+	const std::string_view target = line.substr(first + 1, last - first - 1);
+	if(!target.starts_with('/') || target.size() > maxPathBytes) return 400;
+	if(!std::ranges::all_of(target, [](char c) { return c > ' ' && c < 0x7f; })) return 400;
+	request.method = line.substr(0, first);
+	request.path = target.substr(0, target.find('?'));
+	return request.method == "GET" || request.method == "HEAD" ? 0 : 405;
+}
+
+} // namespace
+
+DeviceRequest parseDeviceRequest(std::string_view head) {
+	DeviceRequest request;
+	const auto refuse = [](int status) {
+		DeviceRequest refused;
+		refused.status = status;
+		return refused;
+	};
+	if(head.size() > maxRequestBytes) return refuse(431);
+	if(head.contains('\0')) return refuse(400);
+	const auto block = parseHeaderBlock(head);
+	if(!block) return refuse(400);
+	if(block->headers.size() > maxHeaderLines) return refuse(431);
+	if(const int status = readRequestLine(block->firstLine, request); status != 0) return refuse(status);
+	if(std::ranges::count(block->headers, "host", [](const auto& header) { return std::string_view(header.first); }) !=
+	   1)
+		return refuse(400);
+	request.host = findHeader(block->headers, "host").value_or("");
+	request.agent = findHeader(block->headers, "user-agent").value_or("");
+	request.knownTag = findHeader(block->headers, "if-none-match").value_or("");
+	request.acceptsGzip = hasToken(findHeader(block->headers, "accept-encoding").value_or(""), "gzip");
+	request.upgrade = findHeader(block->headers, "upgrade").has_value();
+	return request;
+}
+
+std::string deviceRefusal(int status) {
+	const std::string body = std::string(phrase(status)) + "\n";
+	std::string answer = headOf(status, "default-src 'none'; frame-ancestors 'none'");
+	if(status == 405) answer += "Allow: GET, HEAD\r\n";
+	return answer + "Cache-Control: no-store\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: " +
+	       std::to_string(body.size()) + "\r\n\r\n" + body;
+}
+
+std::filesystem::path DeviceSite::inside(const std::filesystem::path& root, const std::filesystem::path& path) {
+	std::error_code error;
+	const auto real = std::filesystem::canonical(path, error);
+	if(error || !std::filesystem::is_regular_file(real, error)) return {};
+	const auto [end, rest] = std::ranges::mismatch(root, real);
+	static_cast<void>(rest);
+	return end == root.end() ? real : std::filesystem::path{};
+}
+
+std::chrono::milliseconds FilePace::allowed(std::uintmax_t sent) const noexcept {
+	const std::uintmax_t seconds = sent / bytesPerSecond;
+	if(seconds >= static_cast<std::uintmax_t>(fileTimeout.count() / 1000)) return fileTimeout;
+	const auto taking = std::chrono::milliseconds(sent * 1000 / bytesPerSecond); // small: it is minutes at most
+	return std::min(grace + taking, fileTimeout);
+}
+
+DeviceSite::DeviceSite(const std::filesystem::path& folder) {
+	std::error_code error;
+	const auto root = std::filesystem::canonical(folder, error);
+	for(auto at = std::filesystem::directory_iterator(root, error);
+	    !error && at != std::filesystem::directory_iterator{}; at.increment(error)) {
+		std::string name;
+		try {
+			name = at->path().filename().string();
+		} catch(const std::system_error&) { // Windows: a name its code page can't write, so not a plain one
+			continue;
+		}
+		const std::string_view type = isPlainName(name) ? typeOf(name) : std::string_view{};
+		if(type.empty() || files_.size() >= maxFiles) continue;
+		auto real = inside(root, at->path());
+		if(real.empty()) continue;
+		auto compressed = inside(root, root / (name + ".gz"));
+		files_.emplace("/" + name, File{.path = std::move(real), .compressed = std::move(compressed), .type = type});
+	}
+	if(!has(pagePath)) throw std::runtime_error("The browser build has no " + std::string(pagePath.substr(1)));
+}
+
+void DeviceSite::serve(tcp::Connection& connection, const DeviceRequest& request, const FilePace& pace) const {
+	const auto found = files_.find(request.path);
+	const bool compressed = found != files_.end() && request.acceptsGzip && !found->second.compressed.empty();
+	const auto version =
+	    found == files_.end() ? std::nullopt : versionOf(compressed ? found->second.compressed : found->second.path);
+	if(!version) {
+		static_cast<void>(connection.send(deviceRefusal(404), chunkTimeout));
+		return;
+	}
+	const File& file = found->second;
+	const bool known = request.knownTag == version->tag;
+	std::string head = headOf(known ? 304 : 200, pagePolicy(request.host));
+	// Kept by the browser, and asked about each time: a phone that wakes up doesn't load the program again
+	head += "Cache-Control: private, no-cache\r\nETag: " + version->tag + "\r\n";
+	if(!file.compressed.empty()) head += "Vary: Accept-Encoding\r\n";
+	if(!known) {
+		head +=
+		    "Content-Type: " + std::string(file.type) + "\r\nContent-Length: " + std::to_string(version->size) + "\r\n";
+		if(compressed) head += "Content-Encoding: gzip\r\n";
+	}
+	head += "\r\n";
+	if(!connection.send(head, chunkTimeout) || known || request.method == "HEAD") return;
+	sendFile(connection, compressed ? file.compressed : file.path, version->size, pace);
+}
+
+} // namespace affresco::net::device

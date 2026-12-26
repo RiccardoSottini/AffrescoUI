@@ -52,6 +52,7 @@
      :placeholder ~(t "composer.notes")
      :label ~(t "composer.notes")
      :placeholderColor @color.muted
+     :maxLength 100000
      :bind state.composer.notes
      :keys {:escape {:set state.composer.open :to false}}))
 
@@ -67,6 +68,7 @@
      :label ~(t "composer.placeholder")
      :placeholderColor @color.muted
      :autofocus true
+     :maxLength 500
      :bind state.newCard
      :onSubmit addCard
      :keys {:escape {:set state.composer.open :to false}}))
@@ -115,9 +117,7 @@
        :focusable true
        :role button
        :label ~(t "issue.labels")
-       :onClick {:set state.composer.tag
-                 :to ~(get state.filters
-                           (inc (mod (indexOf state.filters state.composer.tag) (dec (count state.filters)))))})))
+       :onClick next-composer-tag)))
 
 (defview composer-who "The composer's owner chip, which goes round the members." []
   `(node#composerWho :style cardChip
@@ -127,11 +127,7 @@
      :focusable true
      :role button
      :label ~(t "quick.assignee")
-     :onClick {:set state.composer.who
-               :to ~(get-in state.members
-                            [(mod (inc (indexOf (map :who state.members) state.composer.who))
-                                  (count state.members))
-                             :who])}))
+     :onClick next-composer-member))
 
 ;;; The edit dialog
 
@@ -159,6 +155,7 @@
        :textColor @color.text
        :autofocus true
        :label ~(t "edit.title")
+       :maxLength 500
        :bind state.edit.title
        :onSubmit save-card)))
 

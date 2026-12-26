@@ -18,8 +18,8 @@ namespace affresco::format {
 
 namespace {
 
-constexpr std::size_t maxTitle = 200;     ///< The longest dialog title, in bytes (untrusted input).
-constexpr std::size_t maxNameBytes = 120; ///< The longest suggested file name, in bytes.
+constexpr std::size_t maxTitle = 200;                       ///< The longest dialog title, in bytes (untrusted input).
+constexpr std::size_t maxNameBytes = 120;                   ///< The longest suggested file name, in bytes.
 constexpr std::size_t maxImageBytes = std::size_t{8} << 20; ///< The largest picture openFile reads ("as": "image").
 
 /// A big-endian number of two or four bytes.
@@ -282,7 +282,7 @@ std::optional<bool> runFileStep(const Running& s) {
 } // namespace
 
 Followers followersOf(const Running& s) {
-	const SharedScope locals = snapshot(s.locals);
+	const SharedScope locals = s.kept();
 	auto outcome = std::make_shared<Scope>(Scope{locals.get(), locals, json::object(), {}, {}});
 	auto succeeded =
 	    s.steps.later(s.step.value("onDone", json::array()), s.sender, s.event, outcome, s.where + ".onDone");

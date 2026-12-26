@@ -10,6 +10,7 @@
 #include <cmath>
 #include <numbers>
 #include <ranges>
+#include <utility>
 
 namespace affresco::format::editing {
 
@@ -585,6 +586,21 @@ void stretchTo(ImageDocument& image, const imaging::CanvasPointer& event, Point 
 double withinReach(double coordinate) noexcept {
 	constexpr double farthest = 1e9;
 	return std::clamp(coordinate, -farthest, farthest);
+}
+
+bool cancelPointer(ImageDocument& image) {
+	if(!std::exchange(image.press.down, false)) return false;
+	image.stroke.reset(); // which puts its step back
+	image.path.clear();
+	return true;
+}
+
+void pinchView(ImageDocument& image, Vec2 middle, Vec2 moved, float factor) {
+	imaging::CanvasView& view = image.view;
+	view.x = withinReach(view.x - static_cast<double>(moved.x) / view.zoom);
+	view.y = withinReach(view.y - static_cast<double>(moved.y) / view.zoom);
+	const auto [x, y] = view.toDocument(static_cast<double>(middle.x), static_cast<double>(middle.y));
+	zoomAt(image, {static_cast<float>(x), static_cast<float>(y)}, static_cast<double>(factor));
 }
 
 bool applyPointer(ImageDocument& image, const imaging::CanvasPointer& event) {

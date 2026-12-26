@@ -179,6 +179,9 @@
 
 (defcomputed sel "Where the selected habit is, or -1." (indexOf (map :id data.ordered) state.selected))
 
+(defcomputed popupAt "Where the day's popup's habit is now, or -1: another device may have moved or deleted it."
+  (indexOf (map :id data.ordered) state.popup.id))
+
 (defcomputed h "The selected habit." (get data.ordered computed.sel))
 
 (defcomputed col "The selected habit's colour." (if (>= computed.sel 0) (get computed.pal computed.h.color) "#757575"))

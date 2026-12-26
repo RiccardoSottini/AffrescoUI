@@ -18,7 +18,10 @@ json evaluateRun(const Running& s) {
 	const std::string& where = s.where;
 	json control = s.step;
 	for(const char* key : {"allowRun", "denyRun", "undoRun", "always", "for", "reason"})
-		if(control.contains(key)) control[key] = s.value(control[key], where + "." + key);
+		if(control.contains(key)) {
+			const std::string at = where + "." + key;
+			control[key] = std::string_view(key) == "reason" ? s.value(control[key], at) : s.deciding(control[key], at);
+		}
 	for(const char* key : {"allowRun", "denyRun", "undoRun"})
 		if(control.contains(key) && !control[key].is_number_integer())
 			fail(where + "." + key, "expected a run's number");

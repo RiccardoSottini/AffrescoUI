@@ -28,6 +28,7 @@ cmake --build "$build" --target affrescoui_launcher affrescoui_cli
 rm -rf "$site"
 mkdir -p "$site"
 cp "$root/web/index.html" "$root/web/site.css" "$root/web/site.js" "$site/"
+cp "$root/web/device.html" "$root/web/device.css" "$root/web/device.js" "$site/" # the page a phone opens
 cp "$root/brand/favicon.ico" "$root/brand/favicon.svg" "$root/brand/apple-touch-icon.png" "$root/brand/affrescoui-mark.svg" "$site/"
 cp "$build/affrescoui_launcher.js" "$build/affrescoui_launcher.wasm" "$build/affrescoui_launcher.data" "$site/"
 
@@ -66,5 +67,8 @@ awk -v links="$links" '/<!-- templates -->/ { while ((getline line < links) > 0)
 rm "$links" "$templates"
 
 echo "Site: $site"
-echo "affrescoui_launcher.wasm: $(wc -c <"$site/affrescoui_launcher.wasm" | tr -d ' ') bytes, $(gzip -9 -c "$site/affrescoui_launcher.wasm" | wc -c | tr -d ' ') gzipped"
-echo "assets (affrescoui_launcher.data): $(wc -c <"$site/affrescoui_launcher.data" | tr -d ' ') bytes, $(gzip -9 -c "$site/affrescoui_launcher.data" | wc -c | tr -d ' ') gzipped"
+# Compressed copies: the computer that gives the page to a phone sends these, a third of the size
+for file in affrescoui_launcher.js affrescoui_launcher.wasm affrescoui_launcher.data; do gzip -9 -c "$site/$file" >"$site/$file.gz"; done
+
+echo "affrescoui_launcher.wasm: $(wc -c <"$site/affrescoui_launcher.wasm" | tr -d ' ') bytes, $(wc -c <"$site/affrescoui_launcher.wasm.gz" | tr -d ' ') gzipped"
+echo "assets (affrescoui_launcher.data): $(wc -c <"$site/affrescoui_launcher.data" | tr -d ' ') bytes, $(wc -c <"$site/affrescoui_launcher.data.gz" | tr -d ' ') gzipped"

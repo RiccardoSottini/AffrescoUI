@@ -30,7 +30,7 @@ namespace {
 /// The sections a kind "changes" package never changes: what a revision of a person's app can't change either,
 /// or what reaches beyond the app (its peers, its saved state, its services and servers).
 constexpr auto fixedSections =
-    std::to_array<std::string_view>({"permissions", "channels", "persist", "services", "connections"});
+    std::to_array<std::string_view>({"permissions", "channels", "persist", "devices", "services", "connections"});
 /// The steps that write records, as a JSON action writes them and as a program's code names them.
 constexpr auto jsonWrites =
     std::to_array<std::string_view>({"insert", "update", "delete", "undoData", "redoData", "importCsv"});

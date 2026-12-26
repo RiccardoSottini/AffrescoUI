@@ -11,7 +11,7 @@ what. So the same module can keep any JSON document. Target: `affrescoui::vcs` (
 
 | Header | Offers |
 |---|---|
-| `Repository.hpp` | `Repository`: the `VersionControl` implementation; `openHistory` (the history on disk) and `OpenedHistory`; `blame`; `maxOpenProposals` (16 per channel); `snapshotInterval` (64) |
+| `Repository.hpp` | `Repository`: the `VersionControl` implementation; `openHistory` (the history on disk) and `OpenedHistory`; `blame`; `maxOpenProposals` (16 per channel); `snapshotInterval` (64); `follow` and `commitFollowed`, for a repository that follows another device's; `limitsReads`, `readableOf`, `readableDiff` and `writeDenial`, what the data rules let an author read and write, for a host that sends or takes values itself |
 | `Merge.hpp` | `mergeDocuments`: the three-way merge of JSON documents that rebases proposals (objects key by key in `main`'s order, lists of nodes by id, a string whole), for any caller with two versions and their common ancestor; `MergeResult` (`merged`, `conflicts`, `clean()`) |
 | `Leases.hpp` | `Leases`: a part of a document (an `#id` or a pointer) one person holds for a while, bounded; `LeasedRules`: a document's rules plus a deny rule for everyone else per running lease |
 | `Roles.hpp` | `Roles`: the role each author plays for this run (`design`, `data`, `builder`), set by the host or a reviewer, never by a revision; `ruleCovers`: whether a rule's author (`role:<name>` too) covers an author |
@@ -215,6 +215,7 @@ src/
     HistoryStore.hpp / .cpp the history folder: the lock, atomic writes, bounded reads, packs
     RepositoryHistory.cpp   writing and loading objects and refs, every hash checked
     RepositoryChanges.cpp   the log, and exporting, checking and importing change sets
+    RepositoryFollow.cpp    following another repository: revisions made here go there, and main moves with it
     RepositoryUndo.cpp      undoing an earlier commit: the plan, the choices, the undo mark
   CompositionProofRevision.hpp / .cpp   the revision that installs a feature from another app
   Reasons.hpp               an error's reason without its prefix, for messages that wrap it

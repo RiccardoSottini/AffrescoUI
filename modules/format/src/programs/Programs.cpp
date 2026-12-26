@@ -54,6 +54,10 @@ bool judgedByUse(std::string_view step, std::string_view name) {
 	return step == "image" && name != "open" && name != "save";
 }
 
+bool freeByUse(std::string_view step, std::string_view name, std::span<const std::string> ran) {
+	return judgedByUse(step, name) && (step == "image" || !followsDeviceWrite(ran));
+}
+
 StepKind stepKind(std::string_view name) {
 	if(std::ranges::find(reviewSteps, name) != reviewSteps.end()) return StepKind::Review;
 	if(std::ranges::find(freeSteps, name) != freeSteps.end()) return StepKind::Free;
@@ -73,7 +77,12 @@ bool isPersonsAuthor(std::string_view author) noexcept {
 }
 
 KeptAuthority keptAuthority(const Engine& engine) {
-	return engine.authority ? KeptAuthority(*engine.authority) : std::nullopt;
+	return {engine.authority ? std::optional<StepAuthority>(*engine.authority) : std::nullopt, engine.mirror.person()};
+}
+
+AuthorityScope::AuthorityScope(Engine& engine, const KeptAuthority& kept)
+    : AuthorityScope(engine, kept.who ? &*kept.who : nullptr) {
+	cause_.emplace(engine.mirror, kept.person);
 }
 
 AuthorityScope::AuthorityScope(Engine& engine, const StepAuthority* authority, bool judged)
@@ -96,6 +105,7 @@ AuthorityScope::~AuthorityScope() {
 		if(!refusal) return;
 		engine_.versions.state() = std::move(before_);
 		engine_.document.markStateChanged();
+		engine_.deviceWrites.marks().restored({});
 		engine_.reconciler.requestStateUpdate();
 		engine_.report("what a run by '" + run_->runner + "' scheduled was put back: " + *refusal);
 	} catch(const std::exception& error) { // never out of a destructor: the change stays, and is told
@@ -218,17 +228,11 @@ void Programs::run(const std::string& name, Panel& sender, const json& event, co
 		log(LogLevel::Info, where + ": the program no longer has '" + name + "'");
 		return;
 	}
-	std::vector<json> arguments;
-	for(const std::string& parameter : lisp::Interpreter::parametersOf(functionOf(*live_, name, where))) {
-		const json* value = parameter.empty() ? nullptr : locals.find(parameter);
-		if(value) arguments.push_back(*value);
-		else arguments.push_back(parameter == "event" ? event : json());
-	}
-	runWith(name, std::move(arguments), sender, event, locals, where);
+	runWith(name, {}, sender, event, locals, where); // each parameter by its name
 }
 
 void Programs::runWith(const std::string& name, std::vector<json> arguments, Panel& sender, const json& event,
-                       const Scope& locals, const std::string& where) {
+                       const Scope& locals, const std::string& where, const MarkedParts& parts) {
 	if(!defines(name)) {
 		log(LogLevel::Info, where + ": the program no longer has '" + name + "'");
 		return;
@@ -239,13 +243,19 @@ void Programs::runWith(const std::string& name, std::vector<json> arguments, Pan
 	// The parameters past those given come by name from the variables around it, as run's do: a callback given its
 	// first arguments ([opened path]) reads `result` or `error` so
 	const std::vector<std::string> parameters = lisp::Interpreter::parametersOf(function);
+	const DeviceMarks& marks = engine_.deviceWrites.marks();
+	MarkedParts all = parts;
 	for(std::size_t at = arguments.size(); at < parameters.size(); ++at) {
 		const json* value = parameters[at].empty() ? nullptr : locals.find(parameters[at]);
 		arguments.push_back(value ? *value : parameters[at] == "event" ? event : json());
+		if(marks.active()) addParts(all, marks.inScope(locals, value ? parameters[at] : ""), "/" + std::to_string(at));
 	}
 	std::vector<lisp::Value> values;
 	values.reserve(arguments.size());
-	for(json& argument : arguments) values.push_back(viewOf(interpreter, std::move(argument)));
+	for(json& argument : arguments) {
+		const std::string at = "/" + std::to_string(values.size());
+		values.push_back(viewOf(interpreter, std::move(argument), partsWithin(all, at)));
+	}
 	static_cast<void>(interpreter.call(function, values));
 }
 
@@ -257,9 +267,16 @@ json Programs::read(const std::string& name, std::vector<json> arguments, const 
 	const Reading reading(*this);
 	std::vector<lisp::Value> values;
 	values.reserve(arguments.size());
-	for(json& argument : arguments) values.push_back(viewOf(interpreter, std::move(argument)));
+	MarkedReads* told = engine_.document.marked();
+	const MarkedParts parts = told && told->any ? MarkedParts{std::string()} : MarkedParts{};
+	for(json& argument : arguments) values.push_back(viewOf(interpreter, std::move(argument), parts));
+	const lisp::Value result = [&] { // what it reads is told by its result's marks, not one by one
+		const DocumentContext::MarkedScope apart(engine_.document, nullptr);
+		return interpreter.call(functionOf(interpreter, name, where), values);
+	}();
+	if(told && result.holdsMarks()) told->note({std::string()});
 	// Its own tree before the read ends: nothing of the state it viewed in place escapes it
-	return interpreter.toTree(interpreter.call(functionOf(interpreter, name, where), values));
+	return interpreter.toTree(result);
 }
 
 // A read inside a read (an expression's function calling lisp()) starts its own: the variables it views go with it
@@ -306,7 +323,7 @@ void Programs::check(const lisp::CallContext& call) const {
 	                                               : StepKind::Free;
 	if(kind != StepKind::Free) checkFeatureCall(call.primitive, ran);
 	// What the calling code names written out is judged by its use, as its text was (ServiceRules.cpp)
-	if(kind == StepKind::Control && judgedByUse(call.primitive, call.named)) kind = StepKind::Free;
+	if(kind == StepKind::Control && freeByUse(call.primitive, call.named, ran)) kind = StepKind::Free;
 	if(const std::optional<std::string> why = refusal(call.primitive, kind, ran)) throw lisp::Refusal(*why);
 }
 
@@ -316,7 +333,8 @@ void Programs::checkStep(const json& step, const std::string& where) const {
 	for(const auto& [key, value] : step.items()) {
 		StepKind kind = stepKind(key);
 		// A use written out in the document, judged by its use as the revision that wrote it was
-		if(kind == StepKind::Control && value.is_string() && judgedByUse(key, value.get_ref<const std::string&>()))
+		if(kind == StepKind::Control && value.is_string() &&
+		   freeByUse(key, value.get_ref<const std::string&>(), engine_.authority->authors))
 			kind = StepKind::Free;
 		if(const auto why = refusal(key, kind, engine_.authority->authors)) fail(where, *why);
 	}

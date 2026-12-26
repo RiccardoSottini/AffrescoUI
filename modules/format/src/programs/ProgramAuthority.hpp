@@ -5,6 +5,7 @@
 /// feature or nobody; and AuthorityScope, which sets who the steps now running come from (SECURITY.md, "The Lisp
 /// language"). Programs.hpp includes it.
 
+#include "Mirror.hpp"
 #include "StepAuthority.hpp"
 
 #include "affresco/core/Json.hpp"
@@ -12,6 +13,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -41,6 +43,14 @@ enum class StepKind : std::uint8_t {
 /// @param name What it names, written out: the method, or the image's operation; empty if it isn't.
 /// @return true if so.
 [[nodiscard]] bool judgedByUse(std::string_view step, std::string_view name);
+
+/// Whether a control step runs as any other step because it is judged by what it uses (judgedByUse()). What follows
+/// from another device's write uses no service and no connection: nobody reviewed the values it brings.
+/// @param step The step's key.
+/// @param name What it names, written out.
+/// @param ran Every author whose code led to it.
+/// @return true if so.
+[[nodiscard]] bool freeByUse(std::string_view step, std::string_view name, std::span<const std::string> ran);
 
 /// The step a word of the language runs: its own name, but for those the language has for something else.
 /// @param word The word.
@@ -90,7 +100,7 @@ void creditFeatures(const json& source, const json& section, json& authors);
 /// Who the steps now running come from, for a piece of work that runs after them to keep (a timer, a call's
 /// callbacks, a sound's actions): restored around it with an AuthorityScope, running later lends it nothing.
 /// @param engine The runtime.
-/// @return A copy of the authority now, or std::nullopt for the screen's own steps.
+/// @return A copy of the authority now, and whether the work follows from the person.
 [[nodiscard]] KeptAuthority keptAuthority(const Engine& engine);
 
 /// Sets who the steps now running come from, as long as it lives. Work a peer's run scheduled is judged by
@@ -105,7 +115,7 @@ public:
 	/// Sets what a piece of later work kept (keptAuthority()).
 	/// @param engine The runtime.
 	/// @param kept What it kept; outlives the scope.
-	AuthorityScope(Engine& engine, const KeptAuthority& kept) : AuthorityScope(engine, kept ? &*kept : nullptr) {}
+	AuthorityScope(Engine& engine, const KeptAuthority& kept);
 	/// Puts back what it was.
 	~AuthorityScope();
 	AuthorityScope(const AuthorityScope&) = delete;
@@ -118,6 +128,7 @@ private:
 	const StepAuthority* outer_;                    ///< What it was.
 	std::shared_ptr<const StepAuthority::Run> run_; ///< The run whose scheduled work is judged here, or null.
 	json before_;                                   ///< The state when that work began.
+	std::optional<Mirror::CauseScope> cause_;       ///< Whether later work follows from the person.
 };
 
 } // namespace affresco::format

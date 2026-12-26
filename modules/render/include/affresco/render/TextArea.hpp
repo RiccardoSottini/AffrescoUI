@@ -79,6 +79,13 @@ public:
 	/// @copydoc affresco::Panel::takeTyped
 	[[nodiscard]] bool takeTyped() noexcept override { return std::exchange(typedNow_, false); }
 
+	/// An on-screen keyboard types a line into it, digits, or a password.
+	/// @return Which.
+	[[nodiscard]] TextEntry textEntry() const noexcept override {
+		if(secret_) return TextEntry::Password;
+		return accept_ == Accept::Digits ? TextEntry::Number : TextEntry::Line;
+	}
+
 	Signal<const std::string&> onTextChanged; ///< The user edited the text (not setText() or clear()); UTF-8.
 
 protected:

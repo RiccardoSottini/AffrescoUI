@@ -53,6 +53,9 @@ target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/server/D
 target_include_directories(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/server)
 # host_options.cpp tests the Launcher's command line (apps/host/HostOptions.cpp), which needs no window
 target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/HostOptions.cpp)
+# host_devices.cpp tests what "Open on your phone" shares and its panel, and host_mirror.cpp the phone's end, on fakes
+target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/Devices.cpp
+	${PROJECT_SOURCE_DIR}/apps/host/MirrorLink.cpp)
 # scene3d*.cpp test the 3D module on Modello's sample models (examples/modello/assets/samples)
 target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui::scene3d)
 if(AFFRESCOUI_AUDIO)
@@ -75,7 +78,7 @@ set_tests_properties(unit PROPERTIES COST 100000)
 file(GLOB affrescoui_window_test_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/window/*.cpp)
 add_executable(affrescoui_window_tests ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp ${affrescoui_window_test_files}
 	${CMAKE_CURRENT_SOURCE_DIR}/second_window.cpp ${PROJECT_SOURCE_DIR}/apps/host/ChangesWindow.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/Draw.cpp
+	${PROJECT_SOURCE_DIR}/apps/host/Devices.cpp ${PROJECT_SOURCE_DIR}/apps/host/Draw.cpp
 	${PROJECT_SOURCE_DIR}/apps/host/Forms.cpp ${PROJECT_SOURCE_DIR}/apps/host/Lenses.cpp
 	${PROJECT_SOURCE_DIR}/apps/host/PersonFiles.cpp ${PROJECT_SOURCE_DIR}/apps/host/Style.cpp
 	${PROJECT_SOURCE_DIR}/apps/host/Portals.cpp ${PROJECT_SOURCE_DIR}/apps/host/Sculpt.cpp

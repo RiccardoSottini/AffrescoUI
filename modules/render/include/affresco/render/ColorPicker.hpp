@@ -107,6 +107,14 @@ public:
 
 	Signal<Color> onValueChanged; ///< The user changed the colour (not setValue()).
 
+	/// A finger drags what it touches.
+	/// @param position Unused.
+	/// @return TouchDrag::Any.
+	[[nodiscard]] TouchDrag touchDrag(Vec2 position) const noexcept override {
+		static_cast<void>(position);
+		return TouchDrag::Any;
+	}
+
 protected:
 	void keyEvent(const KeyEvent& event) override;
 	void charEvent(const CharEvent& event) override;

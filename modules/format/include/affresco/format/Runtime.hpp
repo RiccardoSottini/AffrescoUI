@@ -51,6 +51,8 @@ class Store;
 namespace affresco::format {
 
 struct Engine;
+class Mirror;
+class DeviceWrites;
 
 /// Which file holds an entry of a JSON document, as a reviewer knows it (Runtime::setFileOf()).
 struct FileOf {
@@ -380,6 +382,12 @@ public:
 	/// and looking names up. Only the host's own code evaluates through it, after the person paired the editor.
 	/// @return It, owned by the runtime and valid for its life.
 	[[nodiscard]] ProgramConsole& console() noexcept;
+	/// What makes this runtime show an app whose home is another device, for the screen module (DeviceMirror).
+	/// @return It, owned by the runtime and valid for its life.
+	[[nodiscard]] Mirror& mirror() noexcept;
+	/// What other devices write into this app, whose home is here, for the screen module (DeviceHome).
+	/// @return It, owned by the runtime and valid for its life.
+	[[nodiscard]] DeviceWrites& deviceWrites() noexcept;
 	/// Says which file holds an entry of a JSON document, for the `file` of a pick's and a source's `source`;
 	/// without it, `file` is left out.
 	/// @param fileOf Gives the file holding a JSON Pointer of the document; must not outlive what it reads.

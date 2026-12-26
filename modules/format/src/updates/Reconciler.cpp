@@ -232,10 +232,12 @@ void Reconciler::forgetSubtree(const Panel& panel) {
 	if(Record* record = recordOf(&panel)) {
 		if(Window* window = engine_.window) {
 			engine_.scheduler.cancel(*record);
-			if(!engine_.handlersSuspended && record->handlers.contains("onHide"))
+			if(!engine_.handlersSuspended && record->handlers.contains("onHide")) {
+				const SetOffScope setOff(engine_, nullptr);
 				engine_.scheduler.defer(engine_.runner.later(record->handlers["onHide"], window->root(),
 				                                             {{"type", "hide"}}, record->locals,
 				                                             record->path + ".onHide"));
+			}
 		}
 		engine_.events.forget(panel);
 		if(!engine_.portals.empty()) engine_.portals.forgotten(panel); // a portal that follows it finds its part again
@@ -299,6 +301,8 @@ void Reconciler::update(bool full, std::string_view reason) {
 	Window* window = engine_.window;
 	if(!window) return;
 	reconcileQueued_ = false;
+	const Mirror::UpdateScope mirrored(engine_.mirror); // first: it puts back what isn't this device's to write
+	const DeviceWrites::UpdateScope fromDevices(engine_.deviceWrites);
 	const auto start = std::chrono::steady_clock::now();
 	statistics_ = {.updates = statistics_.updates,
 	               .milliseconds = statistics_.milliseconds,
@@ -403,9 +407,11 @@ Panel& Reconciler::buildPortal(const Panel& source, Panel& root, Panel* built) {
 	record->locals = item.locals;
 	applyValues(*built, *record, item, std::move(values), std::move(reads), created);
 	children_.reconcileChildren(*item.node, *built, *record, item.path, depth);
-	if(created && !engine_.handlersSuspended && record->handlers.contains("onShow"))
+	if(created && !engine_.handlersSuspended && record->handlers.contains("onShow")) {
+		const SetOffScope setOff(engine_, nullptr);
 		engine_.scheduler.defer(engine_.runner.later(record->handlers["onShow"], *built, {{"type", "show"}},
 		                                             record->locals, record->path + ".onShow"));
+	}
 	return *built;
 }
 

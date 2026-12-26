@@ -11,15 +11,15 @@ namespace {
 /// "signIn": signs in to a connection's provider, then runs "onDone", or "onError" with the error.
 /// @param s The step.
 void signIn(const Running& s) {
-	const std::string name = string(s.value("signIn"), s.where + ".signIn");
+	const std::string name = string(s.deciding("signIn"), s.where + ".signIn");
 	s.steps.checkControl(s.where);
 	Engine& engine = s.steps.engine();
 	if(!engine.identity) fail(s.where, "this host has no sign-in");
 	const json onDone = s.step.value("onDone", json()), onError = s.step.value("onError", json());
-	auto succeeded = s.steps.later(onDone, s.sender, s.event, snapshot(s.locals), s.where + ".onDone");
+	auto succeeded = s.steps.later(onDone, s.sender, s.event, s.kept(), s.where + ".onDone");
 	// Both tasks are made now, while the sender is alive: a task finds it again by its record, or runs from the root.
 	// The error goes into a scope of its own that the failure task reads once it is filled.
-	const SharedScope locals = snapshot(s.locals);
+	const SharedScope locals = s.kept();
 	const auto failure = std::make_shared<const Scope>(Scope{locals.get(), locals, json::object(), {}, {}});
 	auto failed = s.steps.later(onError, s.sender, s.event, failure, s.where + ".onError");
 	// `name = name` captures a std::string, not a const one, so moving the callback never copies (or throws).
@@ -47,7 +47,7 @@ std::optional<bool> runAuthStep(const Running& s) {
 		return true;
 	}
 	if(!s.step.contains("signOut")) return std::nullopt;
-	const std::string name = string(s.value("signOut"), s.where + ".signOut");
+	const std::string name = string(s.deciding("signOut"), s.where + ".signOut");
 	s.steps.checkControl(s.where);
 	if(const Engine& engine = s.steps.engine(); engine.identity) engine.identity->signOut(name);
 	return true;

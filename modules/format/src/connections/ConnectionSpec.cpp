@@ -6,6 +6,9 @@
 #include "SectionRegistry.hpp"
 #include "NodeKeys.hpp"
 
+#include <string>
+#include <vector>
+#include <utility>
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -30,7 +33,7 @@ bool sameName(std::string_view a, std::string_view b) {
 /// @param key The key.
 /// @param allowed The keys allowed.
 /// @param at Its place.
-template<std::size_t N>
+template <std::size_t N>
 void knownKey(const std::string& key, const std::array<std::string_view, N>& allowed, const std::string& at) {
 	if(std::ranges::find(allowed, key) != allowed.end()) return;
 	std::string list;
@@ -127,9 +130,8 @@ std::string readPath(const json& value, const std::string& at) {
 	for(std::size_t open = path.find('{'); open != std::string::npos; open = path.find('{', open + 1)) {
 		const std::size_t close = path.find('}', open);
 		const std::string_view name = std::string_view(path).substr(open + 1, close - open - 1);
-		if(close == std::string::npos || name.empty() || !std::ranges::all_of(name, [](char c) {
-			   return std::isalnum(static_cast<unsigned char>(c)) || c == '_';
-		   }))
+		if(close == std::string::npos || name.empty() ||
+		   !std::ranges::all_of(name, [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; }))
 			expect::fail(at, "a placeholder is {name}, letters, digits and _");
 	}
 	return path;
@@ -184,8 +186,8 @@ json::json_pointer readResult(const json& value, const std::string& at) {
 /// @param at Its place.
 /// @return It.
 Operation readOperation(const json& definition, const std::string& at) {
-	static constexpr std::array<std::string_view, 11> keys = {"method", "path",   "query",  "body",   "form", "headers",
-	                                                          "effect", "stream", "result", "timeout", "mock"};
+	static constexpr std::array<std::string_view, 11> keys = {
+	    "method", "path", "query", "body", "form", "headers", "effect", "stream", "result", "timeout", "mock"};
 	expect::object(definition, at);
 	Operation operation;
 	for(const auto& [key, item] : definition.items()) knownKey(key, keys, at);
@@ -288,7 +290,7 @@ void readReconnect(const json& value, ConnectionSpec& connection, const std::str
 /// @param at Its place.
 /// @return It.
 ConnectionSpec readConnection(const json& definition, const std::string& name, const std::string& at) {
-	static constexpr std::array<std::string_view, 9> keys = {"url",      "auth",       "headers",   "timeout", "retry",
+	static constexpr std::array<std::string_view, 9> keys = {"url",        "auth",     "headers",   "timeout", "retry",
 	                                                         "operations", "messages", "reconnect", "note"};
 	expect::object(definition, at);
 	for(const auto& [key, item] : definition.items()) knownKey(key, keys, at);
@@ -313,12 +315,33 @@ void checkConnections(const json& value, const std::string& name) { static_cast<
 
 } // namespace
 
+namespace {
+
+/// The names an address may read: what its path fills in, and every word of its query's expressions.
+/// @param path The path.
+/// @param query The query, or null.
+/// @return They, and maybe others.
+std::vector<std::string> addressNames(const std::string& path, const json& query) {
+	std::vector<std::string> names;
+	for(std::size_t open = path.find('{'); open != std::string::npos; open = path.find('{', open + 1))
+		names.push_back(path.substr(open + 1, path.find('}', open) - open - 1));
+	std::string word;
+	for(const char c : query.is_null() ? std::string() : query.dump() + " ") {
+		if(std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '-') word += c;
+		else if(!word.empty()) names.push_back(std::exchange(word, {}));
+	}
+	return names;
+}
+
+} // namespace
+
 services::MethodSpec Operation::spec() const {
 	services::MethodSpec out;
 	out.name = name;
 	out.effect = effect;
 	out.streams = stream != network::Stream::None;
 	out.about = message ? std::string("a WebSocket message") : method + " " + path;
+	out.names = addressNames(path, query);
 	return out;
 }
 

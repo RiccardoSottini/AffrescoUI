@@ -1,7 +1,7 @@
 {
 	"format": "affrescoui-scenarios",
 	"version": 2,
-	"note": "Flow's compact form: narrowed to 640 pixels or less, the board shows one column at a time under a column picker; the cards' lenses still work there; widened, it is the board again.",
+	"note": "Flow's compact form: narrowed to 640 pixels or less, the board shows one column at a time under a column picker; the cards' lenses still work there; widened, it is the board again. At a phone's size, its sheet, an issue and the composer.",
 	"screens": "../../../examples/flow",
 	"scenarios": [
 		{
@@ -51,6 +51,46 @@
 				{ "expect": { "image": "in-progress" } },
 				{ "resize": [1280, 800] },
 				{ "expect": { "image": "full" } }
+			]
+		},
+		{
+			"name": "forms-flow-phone-lisp",
+			"screen": "lisp/index.screen.lisp",
+			"note": "at a phone's size: a card's sheet, the card as a page, and the composer",
+			"steps": [
+				{ "resize": [390, 844] },
+				{ "wait": 100, "note": "the next frame chooses the form" },
+				{ "click": "#cardMore", "nth": 0, "note": "what to do with the card, moves first" },
+				{ "wait": 100 },
+				{ "expect": { "image": "sheet" } },
+				{ "key": "escape" },
+				{ "click": "#cardTitle", "nth": 0 },
+				{ "wait": 100 },
+				{ "expect": { "image": "issue" } },
+				{ "click": "#compactBack" },
+				{ "click": "#newIssue" },
+				{ "wait": 100 },
+				{ "expect": { "image": "composer" } }
+			]
+		},
+		{
+			"name": "forms-flow-phone-json",
+			"screen": "json/index.screen.json",
+			"note": "at a phone's size: a card's sheet, the card as a page, and the composer, in the JSON notation",
+			"steps": [
+				{ "resize": [390, 844] },
+				{ "wait": 100, "note": "the next frame chooses the form" },
+				{ "click": "#cardMore", "nth": 0, "note": "what to do with the card, moves first" },
+				{ "wait": 100 },
+				{ "expect": { "image": "sheet" } },
+				{ "key": "escape" },
+				{ "click": "#cardTitle", "nth": 0 },
+				{ "wait": 100 },
+				{ "expect": { "image": "issue" } },
+				{ "click": "#compactBack" },
+				{ "click": "#newIssue" },
+				{ "wait": 100 },
+				{ "expect": { "image": "composer" } }
 			]
 		}
 	]

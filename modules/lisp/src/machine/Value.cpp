@@ -137,10 +137,13 @@ std::size_t Value::count() const noexcept {
 }
 
 Value Value::at(std::size_t index) const {
-	if(view_) return view((*bits_.viewed)[index]);
-	if(kind_ == Kind::Set) return setObjectOf(*this).storage->items->values[index];
-	const SequenceObject& sequence = sequenceOf(*this);
-	return sequence.items->values[sequence.offset + index];
+	const auto item = [&] {
+		if(view_) return view((*bits_.viewed)[index]);
+		if(kind_ == Kind::Set) return setObjectOf(*this).storage->items->values[index];
+		const SequenceObject& sequence = sequenceOf(*this);
+		return sequence.items->values[sequence.offset + index];
+	};
+	return mark_ == Mark::Whole ? item().withMark(true) : item();
 }
 
 std::string_view Value::keyAt(std::size_t index) const {
@@ -148,7 +151,8 @@ std::string_view Value::keyAt(std::size_t index) const {
 }
 
 Value Value::valueAt(std::size_t index) const {
-	return view_ ? view(memberOf(*bits_.viewed, index).second) : mapOf(*this).entries[index].value;
+	const Value member = view_ ? view(memberOf(*bits_.viewed, index).second) : mapOf(*this).entries[index].value;
+	return mark_ == Mark::Whole ? member.withMark(true) : member;
 }
 
 Value Value::lookup(std::string_view key, bool* found) const {
@@ -158,13 +162,13 @@ Value Value::lookup(std::string_view key, bool* found) const {
 		const auto member = bits_.viewed->find(key);
 		if(member == bits_.viewed->end()) return {};
 		if(found) *found = true;
-		return view(*member);
+		return mark_ == Mark::Whole ? view(*member).withMark(true) : view(*member);
 	}
 	const MapObject& map = mapOf(*this);
 	const std::size_t index = map.find(key);
 	if(index == map.entries.size()) return {};
 	if(found) *found = true;
-	return map.entries[index].value;
+	return mark_ == Mark::Whole ? map.entries[index].value.withMark(true) : map.entries[index].value;
 }
 
 Place Value::place() const noexcept {
@@ -320,6 +324,24 @@ Value Heap::symbol(std::string_view written, Place place) { return text(Kind::Sy
 
 Value Heap::keyword(std::string_view written, Place place) { return text(Kind::Keyword, written, place); }
 
+namespace {
+
+/// What was made of a value, with its mark, and that of an item put in it.
+/// @param made It.
+/// @param from The value.
+/// @param item The item, or nil.
+/// @return It, marked.
+Value carrying(const Value& made, const Value& from, const Value& item = {}) noexcept {
+	if(from.holdsMarks()) return made.withMark(from.marked());
+	return item.holdsMarks() ? made.withMark(false) : made;
+}
+
+} // namespace
+
+bool Heap::holdMarks(std::span<const Value> items) const noexcept {
+	return tracing_ && std::ranges::any_of(items, [](const Value& item) { return item.holdsMarks(); });
+}
+
 Value Heap::sequence(Kind kind, std::span<const Value> items, Place place) {
 	return sequence(kind, std::vector<Value>(items.begin(), items.end()), place);
 }
@@ -332,7 +354,8 @@ Value Heap::sequence(Kind kind, std::vector<Value>&& items, Place place) {
 	object->items = storage;
 	object->size = static_cast<std::uint32_t>(storage->values.size());
 	object->place = place;
-	return Value::object(kind, object);
+	const Value made = Value::object(kind, object);
+	return holdMarks(storage->values) ? made.withMark(false) : made;
 }
 
 Value Heap::part(const Value& from, std::size_t offset, std::size_t size) {
@@ -341,7 +364,7 @@ Value Heap::part(const Value& from, std::size_t offset, std::size_t size) {
 		charge(size * sizeof(Value));
 		items.reserve(size);
 		for(std::size_t index = 0; index < size; ++index) items.push_back(from.at(offset + index));
-		return sequence(from.kind(), std::move(items));
+		return carrying(sequence(from.kind(), std::move(items)), from);
 	}
 	const SequenceObject& whole = sequenceOf(from);
 	auto* object = make<SequenceObject>();
@@ -349,7 +372,7 @@ Value Heap::part(const Value& from, std::size_t offset, std::size_t size) {
 	object->offset = whole.offset + static_cast<std::uint32_t>(offset);
 	object->size = static_cast<std::uint32_t>(size);
 	object->place = whole.place;
-	return Value::object(from.kind(), object);
+	return carrying(Value::object(from.kind(), object), from);
 }
 
 Value Heap::appended(const Value& from, const Value& item) {
@@ -365,7 +388,7 @@ Value Heap::appended(const Value& from, const Value& item) {
 			object->offset = whole.offset;
 			object->size = whole.size + 1;
 			object->place = whole.place;
-			return Value::object(from.kind(), object);
+			return carrying(Value::object(from.kind(), object), from, item);
 		}
 	}
 	std::vector<Value> items;
@@ -373,14 +396,22 @@ Value Heap::appended(const Value& from, const Value& item) {
 	items.reserve(from.count() + 1);
 	for(std::size_t index = 0; index < from.count(); ++index) items.push_back(from.at(index));
 	items.push_back(item);
-	return sequence(from.kind(), std::move(items));
+	return carrying(sequence(from.kind(), std::move(items)), from);
+}
+
+Value Heap::keyOf(const Value& from, std::size_t index) {
+	const Value key = string(from.keyAt(index));
+	return from.holdsMarks() ? key.withMark(true) : key;
 }
 
 Value Heap::map(std::vector<MapEntry>&& entries, Place place) {
 	auto* object = make<MapObject>(entries.size() * sizeof(MapEntry));
 	object->entries = std::move(entries);
 	object->place = place;
-	return Value::object(Kind::Map, object);
+	const Value made = Value::object(Kind::Map, object);
+	const bool holds = tracing_ && std::ranges::any_of(object->entries,
+	                                                   [](const MapEntry& entry) { return entry.value.holdsMarks(); });
+	return holds ? made.withMark(false) : made;
 }
 
 Value Heap::set(std::vector<Value>&& members, std::span<const std::size_t> hashes, Place place) {
@@ -396,7 +427,7 @@ Value Heap::set(std::vector<Value>&& members, std::span<const std::size_t> hashe
 	object->storage = storage;
 	object->size = static_cast<std::uint32_t>(hashes.size());
 	object->place = place;
-	return Value::object(Kind::Set, object);
+	return carrying(Value::object(Kind::Set, object), items);
 }
 
 Value Heap::setAppended(const Value& from, const Value& item, std::size_t hash) {
@@ -413,7 +444,7 @@ Value Heap::setAppended(const Value& from, const Value& item, std::size_t hash) 
 		object->storage = storage;
 		object->size = whole.size + 1;
 		object->place = whole.place;
-		return Value::object(Kind::Set, object);
+		return carrying(Value::object(Kind::Set, object), from, item);
 	}
 	const auto end = static_cast<std::ptrdiff_t>(whole.size);
 	charge((whole.size + 1) * (sizeof(Value) + sizeof(std::size_t)));
@@ -421,7 +452,7 @@ Value Heap::setAppended(const Value& from, const Value& item, std::size_t hash) 
 	std::vector<std::size_t> hashes(whole.storage->hashes.begin(), whole.storage->hashes.begin() + end);
 	members.push_back(item);
 	hashes.push_back(hash);
-	return set(std::move(members), hashes, whole.place);
+	return carrying(set(std::move(members), hashes, whole.place), from, item);
 }
 
 Value Heap::setItems(const Value& from) {
@@ -429,7 +460,7 @@ Value Heap::setItems(const Value& from) {
 	auto* object = make<SequenceObject>();
 	object->items = whole.storage->items;
 	object->size = whole.size;
-	return Value::object(Kind::Vector, object);
+	return carrying(Value::object(Kind::Vector, object), from);
 }
 
 std::string_view Heap::keep(std::string_view written) {

@@ -10,6 +10,7 @@
 
 #include "Expression.hpp"
 #include "ExpressionFunctions.hpp"
+#include "MarkedParts.hpp"
 #include "Value.hpp"
 
 #include <cstddef>
@@ -174,12 +175,47 @@ public:
 	/// @return The result.
 	/// @throws DocumentError If something in it is invalid.
 	[[nodiscard]] json evaluateDocument(const json& value, const Place& place);
+	/// As evaluateDocument(), telling which parts of the result came from another device: each text and operator
+	/// written in the value is told apart from those around it. The context's `marked` is set; it ends as what the
+	/// whole value read.
+	/// @param value The value.
+	/// @param place Its place.
+	/// @param inside Where the value lies in the whole, as a JSON Pointer.
+	/// @param parts Gets the parts, as places in the whole.
+	/// @return The result.
+	/// @throws DocumentError If something in it is invalid.
+	[[nodiscard]] json evaluateMarked(const json& value, const Place& place, const std::string& inside,
+	                                  MarkedParts& parts);
 	/// Evaluates a node.
 	/// @param node The node.
 	/// @param place Its place.
 	/// @return Its value.
 	/// @throws DocumentError If it is invalid.
 	[[nodiscard]] Value run(const Node& node, const Place& place);
+	/// Runs what only chooses which value is given, a condition or a key: where it came from isn't noted (MarkedReads).
+	/// @param node The node.
+	/// @param place Its place, for errors.
+	/// @return Its value.
+	/// @throws DocumentError As run().
+	[[nodiscard]] Value runToChoose(const Node& node, const Place& place);
+	/// As long as it lives, what is read only chooses: it forgets where that came from, unless given() was called.
+	class ChoiceScope {
+	public:
+		/// Begins.
+		/// @param machine The machine; outlives the scope.
+		explicit ChoiceScope(Machine& machine);
+		~ChoiceScope();
+		ChoiceScope(const ChoiceScope&) = delete;
+		ChoiceScope& operator=(const ChoiceScope&) = delete;
+		ChoiceScope(ChoiceScope&&) = delete;
+		ChoiceScope& operator=(ChoiceScope&&) = delete;
+		/// What was read is the value given: it counts.
+		void given() const noexcept { marked_ = nullptr; }
+
+	private:
+		mutable MarkedReads* marked_; ///< What is told of the reads; nullptr when nothing is.
+		MarkedReads before_{};        ///< What it was told before.
+	};
 	/// Spends operations from the work budget, if there is one.
 	/// @param operations How many.
 	/// @param place Its place, for the error.
@@ -344,6 +380,22 @@ private:
 	/// @param name Its name (a repeat's item reads where it lies in the state).
 	/// @param keys Its keys.
 	void noteRead(Root root, std::string_view name, std::span<const PathKey> keys) const;
+	/// Tells the context's `marked` which parts of what a path gives came from another device.
+	/// @param root The path's variable.
+	/// @param name Its name.
+	/// @param keys Its keys.
+	void noteMarked(Root root, std::string_view name, std::span<const PathKey> keys) const;
+	/// Which parts of a value at a place inside a variable came from another device.
+	/// @param root What kind of variable.
+	/// @param name Its name.
+	/// @param place The place inside it, as a JSON Pointer.
+	/// @return They.
+	[[nodiscard]] MarkedParts markedAt(Root root, std::string_view name, const std::string& place) const;
+	/// As markedAt(), for a named variable.
+	/// @param name Its name.
+	/// @param place The place inside it.
+	/// @return They.
+	[[nodiscard]] MarkedParts namedMarkedAt(std::string_view name, const std::string& place) const;
 	/// Records a place of the state built ahead, as noteRead() would, unless this machine recorded the same
 	/// text already: the reads only ever cover more of the state while it runs, so recording it again changes nothing.
 	/// @param place The place, as a JSON Pointer.

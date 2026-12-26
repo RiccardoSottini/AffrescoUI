@@ -128,7 +128,28 @@ public:
 	/// The interpreter's object it points at (internal). @return It.
 	[[nodiscard]] const void* pointer() const noexcept { return bits_.pointer; }
 
+	/// Whether a host marked it, and with it all it holds (Interpreter::viewMarked()), or it was worked out from what
+	/// one marked. A mark changes nothing a program sees.
+	/// @return true if so.
+	[[nodiscard]] bool marked() const noexcept { return mark_ == Mark::Whole; }
+	/// Whether something in it is marked, or it is itself. @return true if so.
+	[[nodiscard]] bool holdsMarks() const noexcept { return mark_ != Mark::None; }
+	/// The value with a mark (internal).
+	/// @param whole Whether all of it is marked, or something in it.
+	/// @return The value; marked whole already, it stays so.
+	[[nodiscard]] Value withMark(bool whole) const noexcept {
+		Value made = *this;
+		if(mark_ != Mark::Whole) made.mark_ = whole ? Mark::Whole : Mark::Inside;
+		return made;
+	}
+
 private:
+	/// What of a value is marked.
+	enum class Mark : std::uint8_t {
+		None,   ///< Nothing.
+		Inside, ///< Something it holds.
+		Whole   ///< All of it.
+	};
 	/// The value's contents.
 	union Bits {
 		bool boolean;          ///< A Boolean's value.
@@ -140,6 +161,7 @@ private:
 	};
 	Kind kind_ = Kind::Nil;   ///< See kind().
 	bool view_ = false;       ///< See isView().
+	Mark mark_ = Mark::None;  ///< See marked() and holdsMarks().
 	Bits bits_{.natural = 0}; ///< Its contents, read as kind_ and view_ say.
 };
 

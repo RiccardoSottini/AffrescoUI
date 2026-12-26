@@ -30,8 +30,9 @@ namespace {
 /// @return The kind, or "note" for a step that is only a comment.
 std::string kindOf(const json& step) {
 	// What qualifies a step rather than says what it does
-	static constexpr std::array<std::string_view, 11> qualifiers{"nth",   "note",  "to",   "toNth", "dx",     "dy",
-	                                                             "moves", "event", "with", "as",    "verdict"};
+	static constexpr std::array<std::string_view, 15> qualifiers{"nth",     "note",  "to",    "toNth", "dx",
+	                                                             "dy",      "moves", "event", "with",  "as",
+	                                                             "verdict", "ms",    "rest",  "hold",  "factor"};
 	for(const auto& [key, value] : step.items())
 		if(std::ranges::find(qualifiers, key) == qualifiers.end()) return key;
 	return "note";
@@ -96,7 +97,7 @@ void Player::play() {
 }
 
 void Player::playStep(const json& step, std::size_t number) {
-	if(playPointer(step)) return;
+	if(playPointer(step) || playTouch(step)) return;
 	using Play = void (*)(Player&, const json&, std::size_t);
 	// The first of these keys the step has says what it does, in this order
 	static constexpr std::array<std::pair<const char*, Play>, 11> plays{{

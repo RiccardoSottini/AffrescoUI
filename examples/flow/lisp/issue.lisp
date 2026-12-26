@@ -1,5 +1,8 @@
 ;;; issue.lisp --- Flow's issue page, included by index.screen.lisp: the selected card on a page of its own, its
 ;;; description and activity on the left, its properties on the right.
+;;;
+;;; The main column is a component of its own, issueBody, as the compact form shows it too, closer to the edges and
+;;; with larger targets (compact-issue.lisp).
 
 (ns flow.issue)
 
@@ -81,6 +84,37 @@
      (node#issueSideLine :anchors {:right 300 :top 48 :bottom 0} :width 1 :color @color.border)
      ~(issue-side)))
 
+(defcomponent issueBody
+  "An issue's title, description, sub-issues and activity, in a column that scrolls; what the use holds is under the title"
+  {:margin 40 :top 28 :end 0 :target 30 :addHeight 28 :subHeight 34 :titleFont display :titleHeight 44}
+  `(column#issueBody :scroll vertical :gap 12 :color transparent
+     (node#issueTop :height ~top :width 1 :color transparent)
+     (label#issueTitle :font ~titleFont
+       :text ~computed.card.title
+       :textColor @color.text
+       :wrap true
+       :anchors {:left ~margin :right ~margin}
+       :height ~titleHeight
+       :onDoubleClick editCard)
+     {:slot true}
+     ~(issue-notes)
+     ~(issue-notes-editor)
+     ~(issue-notes-buttons)
+     ~(issue-add-sub)
+     ~(issue-sub-title)
+     (column#issueSubs :anchors {:left ~margin :right ~margin}
+       :height ~(* (count (or-else computed.card.checklist [])) subHeight)
+       ~(repeat [item computed.card.checklist :index k]
+         (issue-sub item k)))
+     ~(issue-new-sub)
+     ~(issue-activity-title)
+     ~(issue-created)
+     ~(issue-events)
+     ~(repeat [note computed.card.comments]
+       (issue-comment note))
+     ~(issue-new-comment)
+     (node#issueEnd :when ~(> end 0) :height ~end :width 1 :color transparent)))
+
 ;;; Views
 
 (defview issue-nav "The issue page's arrows to the previous and next issue, and the way back." []
@@ -138,11 +172,11 @@
      (node#issueHeaderLine :anchors {:left 0 :right 0 :bottom 0} :height 1 :color @color.border)))
 
 (defview issue-sub "A sub-issue of the issue page: a check box and its text." [item k]
-  `(node#issueSub :anchors {:left 0 :right 0} :height 34 :color transparent :hover {:color @color.column}
+  `(node#issueSub :anchors {:left 0 :right 0} :height ~subHeight :color transparent :hover {:color @color.column}
      (node#issueSubLine :anchors {:left 0 :right 0 :bottom 0} :height 1 :color @color.border)
      (checkbox#issueSubBox :checked ~item.done
        :label ~item.text
-       :anchors {:left 8 :top 8}
+       :anchors {:left 8 :top ~(/ (- subHeight 18) 2)}
        :width 18
        :height 18
        :activeColor @color.accent
@@ -150,15 +184,18 @@
        :onChange ~(handler check-item k event.value))
      (label#issueSubText :text ~item.text
        :textColor ~(if item.done "@color.muted" "@color.text")
-       :anchors {:left 36 :right 30 :top 0 :bottom 0}
-       :align {:horizontal start :vertical center})
+       :anchors {:left 36 :right ~(- subHeight 4) :top 0 :bottom 0}
+       :align {:horizontal start :vertical center}
+       :onClick ~(handler check-item k (not item.done)))
      (node#issueSubRemove :style removeButton
+       :width ~(- subHeight 10)
+       :height ~(- subHeight 10)
        :anchors {:right 4 :top 5}
        :label ~(t "drawer.remove" {:name item.text})
        :onClick ~(handler remove-from-card "checklist" k))))
 
 (defview issue-comment "A comment on the issue page: who wrote it and what it says." [note]
-  `(node#issueComment :anchors {:left 40 :right 40}
+  `(node#issueComment :anchors {:left ~margin :right ~margin}
      :height 64
      :radius @radius.card
      :borderWidth 1
@@ -184,62 +221,43 @@
        :wrap true
        :anchors {:left 40 :right 12 :top 32 :bottom 6})))
 
-(defview issue-main "The issue page's main column: the title, the description, the sub-issues and the activity." []
-  `(column#issueMain :anchors {:left 0 :right 301 :top 49 :bottom 0} :scroll vertical :gap 12 :color transparent
-     (node#issueTop :height 28 :width 1 :color transparent)
-     (label#issueTitle :font display
-       :text ~computed.card.title
-       :textColor @color.text
-       :wrap true
-       :anchors {:left 40 :right 40}
-       :height 44
-       :onDoubleClick editCard)
-     ~(issue-notes)
-     ~(issue-notes-editor)
-     ~(issue-notes-buttons)
-     ~(issue-add-sub)
-     ~(issue-sub-title)
-     (column#issueSubs :anchors {:left 40 :right 40} :height ~(* (count (or-else computed.card.checklist [])) 34)
-       ~(repeat [item computed.card.checklist :index k]
-         (issue-sub item k)))
-     ~(issue-new-sub)
-     ~(issue-activity-title)
-     ~(issue-created)
-     ~(repeat [entry computed.issueEvents]
-       `(label#issueEvent :font small
-          :icon history
-          :textColor @color.muted
-          :anchors {:left 40 :right 40}
-          :height 22
-          :align {:horizontal start :vertical center}
-          :text ~(t (str "activity." entry.key)
-                         {:who (or-else (:name (find #(= (:who %) entry.who) state.members)) entry.who)
-                          :title entry.title
-                          :column entry.column})))
-     ~(repeat [note computed.card.comments]
-       (issue-comment note))
-     ~(issue-new-comment)))
+(defview issue-main "The issue page's main column." []
+  `(node#issueMain :use issueBody :anchors {:left 0 :right 301 :top 49 :bottom 0} :with {}))
+
+(defview issue-events "What happened to the issue, newest first." []
+  (repeat [entry computed.issueEvents]
+    `(label#issueEvent :font small
+       :icon history
+       :textColor @color.muted
+       :anchors {:left ~margin :right ~margin}
+       :height 22
+       :align {:horizontal start :vertical center}
+       :text ~(t (str "activity." entry.key)
+                      {:who (or-else (:name (find #(= (:who %) entry.who) state.members)) entry.who)
+                       :title entry.title
+                       :column entry.column}))))
 
 (defview issue-activity-title "The heading of the issue page's activity." []
   `(label#issueActivityTitle :font heading
      :text ~(t "issue.activity")
      :textColor @color.text
-     :anchors {:left 40 :right 40}
+     :anchors {:left ~margin :right ~margin}
      :height 40
      :align {:horizontal start :vertical end}))
 
 (defview issue-sub-title "The heading of the issue page's sub-issues." []
   `(node#issueSubTitle :when ~(> (count (or-else computed.card.checklist [])) 0)
      :style section
-     :anchors {:left 40 :right 40}
+     :anchors {:left ~margin :right ~margin}
      :height 28
      :text ~(t "issue.subIssues" {:done computed.checklistDone :total (count (or-else computed.card.checklist []))})))
 
 (defview issue-add-sub "The issue page's button that adds a sub-issue." []
   `(row#issueAddSub :when ~(and (empty? (or-else computed.card.checklist [])) (not state.subOpen))
-     :anchors {:left 40 :right 40}
-     :height 28
+     :anchors {:left ~margin :right ~margin}
+     :height ~addHeight
      (node#issueAddSubButton :style propValue
+       :height ~addHeight
        :icon plus
        :text ~(str " " (t "issue.addSubs"))
        :textColor @color.muted
@@ -247,11 +265,14 @@
 
 (defview issue-notes-editor "The issue page's description, being edited." []
   `(editor#issueNotesEditor :when ~state.draft.editing
-     :anchors {:left 40 :right 40}
+     :anchors {:left ~margin :right ~margin}
      :height 110
      :radius @radius.chip
      :color @color.input
      :textColor @color.text
+     :lineColor transparent
+     :caretColor @color.text
+     :selectionColor @color.accentSoft
      :wrap true
      :grammar markdown
      :bind state.draft.notes
@@ -263,7 +284,7 @@
   `(label#issueCreated :font small
      :icon circle-plus
      :textColor @color.muted
-     :anchors {:left 40 :right 40}
+     :anchors {:left ~margin :right ~margin}
      :height 22
      :align {:horizontal start :vertical center}
      :text ~(t "issue.created"
@@ -271,13 +292,15 @@
                                    computed.card.who)})))
 
 (defview issue-notes-buttons "Save and Cancel, under the issue page's description being edited." []
-  `(row#issueNotesButtons :when ~state.draft.editing :gap 8 :anchors {:left 40 :right 40} :height 30
+  `(row#issueNotesButtons :when ~state.draft.editing :gap 8 :anchors {:left ~margin :right ~margin} :height ~target
      (node#issueNotesSave :style detailButton
+       :height ~target
        :text ~(t "detail.save")
        :focusable true
        :role button
        :onClick save-notes)
      (node#issueNotesCancel :style detailButton
+       :height ~target
        :text ~(t "detail.cancel")
        :focusable true
        :role button
@@ -285,7 +308,7 @@
 
 (defview issue-new-comment "The issue page's field that adds a comment." []
   `(node#issueNewComment :style drawerInput
-     :anchors {:left 40 :right 40}
+     :anchors {:left ~margin :right ~margin}
      :height 44
      :placeholder ~(t "issue.comment")
      :label ~(t "issue.comment")
@@ -300,7 +323,8 @@
   `(node#issueNewSub :when ~(or (> (count (or-else computed.card.checklist [])) 0) state.subOpen)
      :autofocus ~state.subOpen
      :style drawerInput
-     :anchors {:left 40 :right 40}
+     :height ~target
+     :anchors {:left ~margin :right ~margin}
      :placeholder ~(t "issue.addSub")
      :label ~(t "issue.addSub")
      :bind state.newItem
@@ -310,7 +334,7 @@
 
 (defview issue-notes "The issue page's description." []
   `(label#issueNotes :when ~(not state.draft.editing)
-     :anchors {:left 40 :right 40}
+     :anchors {:left ~margin :right ~margin}
      :height 64
      :wrap true
      :cursor ibeam
@@ -332,8 +356,8 @@
        `(node#statusPick :style pickRow
           :icon ~(or-else (get state.statusIcons k) "circle")
           :text ~column.name
-          :selected ~(= k state.selected.c)
-          :children [(label#statusCheck :when ~(= k state.selected.c)
+          :selected ~(= k computed.chosen.c)
+          :children [(label#statusCheck :when ~(= k computed.chosen.c)
                        :icon check
                        :text ""
                        :width 28
@@ -383,15 +407,16 @@
        :color ~member.color
        :textColor "#ffffff")))
 
-(defview issue-due-picker "The issue page's date picker." []
-  `(node#issueDuePicker :overlay {:placement below :open state.issueDueOpen :dismiss outside :modal true}
+(defview issue-due-picker "The date picker of an issue's due date; `id` and `calendar` name it and its calendar."
+  [id calendar]
+  `(node :id ~id :overlay {:placement below :open state.issueDueOpen :dismiss outside :modal true}
      :y 6
      :width 280
      :height 292
      :radius @radius.card
      :shadow {:y 6 :blur 16 :color "#0000002e"}
      :color @color.menu
-     (calendar#issueCalendar :fill 10
+     (calendar :id ~calendar :fill 10
        :focusable true
        :label ~(t "issue.due")
        :value ~(or-else computed.card.due state.today)
@@ -402,6 +427,7 @@
        :textColor @color.text
        :accentColor @color.accent
        :pickedTextColor @color.chipOnText
+       :keys {:escape {:set state.issueDueOpen :to false}}
        :onChange [~(handler set-due event.value) {:set state.issueDueOpen :to false}])))
 
 (defview prop-estimate "The issue page's estimate: its points, with a menu of the sizes." []
@@ -507,10 +533,10 @@
      (row#propStatus :anchors {:left 8 :right 16} :height 32 :alignItems center
        (node#propStatusValue :style propValue
          :isOpen ~state.issueStatusOpen
-         :label ~(get-in computed.columns [state.selected.c :name])
-         :runs [{:icon ~(or-else (get state.statusIcons state.selected.c) "circle")
-                 :color ~(get-in computed.columns [state.selected.c :color])}
-                ~(str "  " (get-in computed.columns [state.selected.c :name]))]
+         :label ~(get-in computed.columns [computed.chosen.c :name])
+         :runs [{:icon ~(or-else (get state.statusIcons computed.chosen.c) "circle")
+                 :color ~(get-in computed.columns [computed.chosen.c :color])}
+                ~(str "  " (get-in computed.columns [computed.chosen.c :name]))]
          :onClick {:toggle state.issueStatusOpen})
        ~(status-picker))
      ~(prop-priority)
@@ -576,11 +602,11 @@
        :isOpen ~state.issueDueOpen
        :textColor ~(if (and (some? computed.dueDays)
                             (< computed.dueDays 0)
-                            (not= state.selected.c computed.lastColumn))
+                            (not= computed.chosen.c computed.lastColumn))
                        "@bug"
                        "@color.text")
        :text ~(if-some [due computed.card.due]
                 (formatDate (dateMs due) "MMM d" "utc")
                 (t "drawer.noDue"))
        :onClick {:toggle state.issueDueOpen})
-     ~(issue-due-picker)))
+     ~(issue-due-picker "issueDuePicker" "issueCalendar")))

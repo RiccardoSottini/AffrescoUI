@@ -14,6 +14,7 @@
               definition changed on both sides);
 - session:    every message a peer may send (the table in SCREEN_FORMAT.md, "Peers and the live protocol"), alone
               and in short conversations between the agent and the reviewer (lines starting with '>');
+- device_sync: each message a device sends an app's home, alone, one after the other, and between the home's own changes;
 - commands:   each command message from each peer, and short conversations with runs that wait;
 - text:       every text of the templates and of the rendering check's screens;
 - cli:        the templates and the rendering check's screens as written, and nodes without ids;
@@ -42,6 +43,7 @@
 - scenarios:  every scenarios file, the templates' and the rendering check's;
 - png:        small PNG files of every kind the golden-image reader takes (RGB, RGBA, each row filter, stored data);
 - frames:     Content-Length frames and lines, as a service process writes them;
+- device_link: a phone's requests, openings with nothing and with a byte changed, records, page addresses and frames.
 - peer_handshake: a remote peer's upgrade requests, well formed and not, and first "auth" messages.
 - bencode, nrepl: an editor's first nREPL messages, then (bencode) the files kept in seeds/bencode/.
 - feature_manifest, catalog_index, signature: Forge's feature manifests and its catalogue (examples/forge).
@@ -295,6 +297,27 @@ def session_seeds():
     renames = [compact({"type": "revision", "id": i, "set": {"#boardName/text": f"B{i}"}}) for i in range(8)]
     seeds.append("\n".join(renames + [compact({"type": "getHistory", "id": 9, "padding": "x" * 5000})]))
     return seeds
+
+
+DEVICE_MESSAGES = [
+    {"type": "hello", "protocol": 1, "mirror": "m", "known": {"home": "h", "head": "0", "seq": 2}},
+    {"type": "got", "count": 3}, {"type": "again"}, {"type": "file", "sha256": "0" * 64, "offset": 0},
+    {"type": "write", "n": 1, "base": 2, "state": [["/count", 4], ["/items/1/b", 2], ["/settings/size"]]},
+    {"type": "write", "n": 2, "base": 2, "records": [{"collection": "notes", "id": "x-1", "fields": {"title": "a"}},
+                                                     {"collection": "notes", "id": "n1"}]},
+    {"type": "write", "n": 3, "base": 2, "state": [["/private", 1]]},
+    {"type": "change", "n": 1, "head": "0", "revision": {"message": "m", "patch": [
+        {"op": "replace", "path": "/root/children/0/text", "value": "b"}]}},
+    {"type": "ask", "id": "a1", "text": "Make it blue", "options": {}, "picks": []}, {"type": "cancel", "request": "a1"},
+    {"type": "part", "last": False, "text": "{\"type\":"}, {"type": "part", "last": True, "text": "\"got\",\"count\":1}"}]
+
+
+def device_sync_seeds():
+    """The device target's seeds: each message a device sends, alone and one after the other, with the home's own changes."""
+    lines = [compact(message) for message in DEVICE_MESSAGES]
+    said = lines[1:]
+    return said + ["!" + lines[0], "\n".join(said), "\n".join(line + "\n~" for line in said),
+                   "?\n" + "\n".join(said) + "\n?"]
 
 
 def commands_seeds():
@@ -895,6 +918,17 @@ def peer_handshake_seeds():
             "\x01" + head + "Origin: https://studio.example.com\r\nOrigin: https://other.example.com\r\n\r\n",
             "\x01GET / HTTP/1.0\r\nUpgrade: h2c\r\n\r\n", '\x00{"type": "auth", "token": "good"}',
             '\x00{"type": "auth", "token": ""}', '\x00{"type": "hello"}']
+
+
+def device_link_seeds():
+    """A phone's requests (first byte 0), a Hello (1), changes to an opening (2), records (3), addresses (4), frames (5)."""
+    head = "GET /device.html?v=1 HTTP/1.1\r\nHost: 192.168.1.4:49200\r\nUser-Agent: Mozilla/5.0 (iPhone)\r\n"
+    texts = ["\x00" + head + "Accept-Encoding: gzip\r\n\r\n", "\x00HEAD /app.wasm HTTP/1.1\r\nHost: x\r\n\r\n",
+             "\x00" + head + "Upgrade: websocket\r\nOrigin: http://192.168.1.4:49200\r\n\r\n",
+             "\x03{\"type\": \"hello\"}", "\x04http://192.168.1.4:49200/device.html#" + "A" * 43, "\x04" + "A" * 43]
+    changes = [bytes([2, which]) + change for which in range(3) for change in (b"", b"\x00\x01", b"\x00" * 97 + b"x")]
+    hello = b"\x01\x01\x01\x00" + bytes(16) + bytes(range(64))
+    return [text.encode("latin-1") for text in texts] + changes + [hello, b"\x05\x82\x83\x01\x02\x03\x04\x00\x01\x02"]
 
 
 EDITOR_MESSAGES = [b"d2:op5:clonee", b"d2:op8:describee", b"d4:code7:(+ 1 2)2:id1:12:op4:eval7:session3:abce"]
@@ -1501,6 +1535,8 @@ def network_words():
             "peer_handshake": ["GET ", " HTTP/1.1", "\r\n", "\r\n\r\n", ": ", "Upgrade", "websocket", "Connection",
                                "Sec-WebSocket-Key", "Sec-WebSocket-Version", "13", "Origin", "Authorization",
                                "Bearer ", '"type"', '"auth"', '"token"'],
+            "device_link": ["GET ", "HEAD ", " HTTP/1.1", "\r\n", "\r\n\r\n", ": ", "Host", "Origin", "Upgrade",
+                            "User-Agent", "/device.html", "/link", "http://", "192.168.", "#", "Android", "Mobile"],
             "websocket": ["\x81", "\x01", "\x80", "\x88", "\x89", "\x8a", "\x7e", "\x7f", "\x03\xe8"],
             "url": ["https://", "http://", "wss://", "ws://", "\n", "localhost", "127.0.0.1", "[::1]", ":443", ":0",
                     "*.", "/", "?", "#", "%2e", "%2F", "@", ".."],
@@ -1627,6 +1663,8 @@ def screen_targets(words):
                                                       "\"lens.table\"", "\"lens.board\"", "\"lens.calendar\"",
                                                       "\"lens.gallery\"", "\"date\"", "\"title\"", "\"status\"",
                                                       "lensItems", "lensSet", "lensOf", "lensItem"]),
+        ("device_sync", device_sync_seeds(), JSON_TOKENS + sorted({key for message in DEVICE_MESSAGES for key in message}) +
+         [message["type"] for message in DEVICE_MESSAGES] + ["/count", "/items/0", "/settings", "/private", "notes"]),
         ("portals", portals_seeds(), words["layout"] + ["steps", "screen", "open", "close", "action", "event",
                                                         "revision", "move", "wrap", "delete", "undo", "restore",
                                                         "wait", "sculpt", "to", "into", "box", "then", "\"#task\"", "\"#ticket\"", "\"#counter\""]),
@@ -1648,7 +1686,8 @@ def screen_targets(words):
             ("find_pattern", find_pattern_seeds()), ("search_glob", search_glob_seeds()),
             ("scenarios", scenario_seeds()), ("png", png_seeds()), ("audio", audio_seeds()),
             ("http_response", http_response_seeds()), ("sse", sse_seeds()), ("websocket", websocket_seeds()),
-            ("frames", frames_seeds()), ("peer_handshake", peer_handshake_seeds())]],
+            ("frames", frames_seeds()), ("peer_handshake", peer_handshake_seeds()),
+            ("device_link", device_link_seeds())]],
         ("bencode", bencode_seeds(), EDITOR_WORDS),
         ("nrepl", nrepl_seeds(), EDITOR_WORDS + ["9:load-file", "11:completions", "4:info", "5:close", "9:interrupt"]),
     ]

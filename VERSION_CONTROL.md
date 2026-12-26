@@ -219,6 +219,43 @@ name it as `role:design`.
 { "type": "setRole", "id": 7, "author": "agent/claude-code", "role": "design" }
 ```
 
+### Devices
+A phone or a tablet the person opened the app on (SCREEN_FORMAT.md, "Devices") is the author **`device`**. What it
+does is of two kinds, and only one is a revision:
+
+- **Using the app** (a record added, a shared state place set) is the person's use of it, as on the desktop. It makes
+  no commit and asks nobody.
+- **A change of the app itself** (its layout, its actions, its program) is a revision by `device`. It becomes a
+  proposal and waits for the person at the desktop, whatever the mode, an `allow` rule or a grant say; a `deny` rule
+  refuses it, and the sections no revision may touch stay closed to it.
+
+`device` is never a reviewer, whatever the rules say: a device can't accept or reject a proposal (its own or
+another's), change the mode, give a grant, set a role or start a preview. Every device has this one name, so a rule
+for `device` covers them all. A request typed to the assistant on a device is a request like any other, and the
+agent's proposal waits at the desktop. An app that wants none of its program changed from a device says so:
+
+```json
+"permissions": { "deny": ["device(/program)"] }
+```
+
+**`data` rules hold for `device` too**, for the use of the app as for its changes: what it may not read is in nothing
+it is sent (the document, the state, the records, a commit), and what it may not write is refused.
+
+```json
+"permissions": { "data": [{ "author": "device", "never": ["/state/accountNumber", "/data/salaries"] }] }
+```
+
+A program's text is hidden from a limited author unless `read` names it, and a device can't show an app without it. So
+in an app that is a program, a rule for `device` also says `"read": ["/program", "/state"]`. A device limited this way
+gets the app's new versions without their messages and without who wrote what. The value a hidden place begins with is
+taken out of its `defstate` (`(defstate token nil)`); an app that gives it where it can't be taken out, in a macro, isn't
+shown on the device.
+
+**What a device wrote never decides.** A proposal's id, a head, a mode or a role that a device wrote is refused by the
+steps that review (`accept`, `reject`, `restore` and the others), also when the person at the desktop presses
+(SCREEN_FORMAT.md, "Devices").
+A `deny` rule for `device` at a place of the state refuses its writes there as well.
+
 ### Leases
 Several agents at once claim the parts they work on, so one doesn't undo another's work:
 

@@ -85,7 +85,7 @@
 										"anchors": { "top": 0, "bottom": 0 },
 										"radius": "@radius.chip",
 										"color": "@color.field",
-										"onDrop": { "run": "moveToLane", "with": { "from": "{{event.data.from}}", "at": "{{event.data.at}}", "to": "{{c}}", "who": "{{member.who}}" } },
+										"onDrop": { "run": "moveToLane", "with": { "ref": "{{event.data.ref}}", "to": "{{c}}", "who": "{{member.who}}" } },
 										"children": [
 											{ "id": "laneColumnName", "style": "caption", "text": "{{column.name}}", "anchors": { "left": 8, "top": 4 } },
 											{
@@ -97,8 +97,8 @@
 												"children": [
 													{
 														"type": "label",
-														"id": "laneCard", "repeat": { "for": "row", "in": "sort(filter(computed.allCards, it.c == c), state.order == 'priority' ? ((it.priority ?? 0) == 0 ? 9 : it.priority) : state.order == 'due' ? (it.due ?? '9999-12-31') : it.at)", "index": "k" },
-														"let": { "i": "{{row.at}}", "card": "{{column.cards[row.at]}}" },
+														"id": "laneCard", "repeat": { "for": "row", "in": "sort(filter(computed.allCards, it.c == c), state.order == 'priority' ? ((it.priority ?? 0) == 0 ? 9 : it.priority) : state.order == 'due' ? (it.due ?? '9999-12-31') : it.at)", "key": "{{row.ref}}" },
+														"let": { "card": "{{column.cards[row.at]}}" },
 														"when": "{{card.who == member.who && contains(computed.matchRefs, card.ref)}}",
 														"font": "small",
 														"text": "{{card.title}}",
@@ -108,16 +108,16 @@
 														"radius": 4,
 														"color": "@color.surface",
 														"textColor": "@color.text",
-														"borderWidth": "{{state.selected != null && state.selected.c == c && state.selected.i == i ? 2 : 0}}",
+														"borderWidth": "{{state.selected == card.ref ? 2 : 0}}",
 														"borderColor": "@color.accent",
 														"focusable": true,
 														"role": "button",
 														"label": "{{t('card.label', { title: card.title, tag: t('tag.' + card.tag), who: member.name, column: column.name })}}",
 														"cursor": "hand",
-														"drag": { "data": { "from": "{{c}}", "at": "{{i}}" } },
+														"drag": { "data": { "ref": "{{card.ref}}" } },
 														"dragging": { "color": "@color.accentSoft" },
-														"onClick": { "run": "selectCard", "with": { "c": "{{c}}", "i": "{{i}}" } },
-														"onFocus": { "run": "selectCard", "with": { "c": "{{c}}", "i": "{{i}}" } }
+														"onClick": { "run": "selectCard", "with": { "ref": "{{card.ref}}" } },
+														"onFocus": { "run": "selectCard", "with": { "ref": "{{card.ref}}" } }
 													}
 												]
 											}
@@ -178,7 +178,7 @@
 				"id": "settingsCard",
 				"dir": "auto",
 				"overlay": { "placement": "center", "open": "state.settingsOpen", "dismiss": "outside", "modal": true },
-				"width": 520,
+				"width": "{{min(520, window.width - 16)}}",
 				"height": 420,
 				"radius": "@radius.card",
 				"color": "@color.menu",

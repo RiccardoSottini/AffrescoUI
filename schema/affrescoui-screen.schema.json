@@ -831,6 +831,37 @@
 						},
 						"description": "State paths kept on disk. Revisions can't change it."
 					},
+					"devices": {
+						"type": "object",
+						"additionalProperties": false,
+						"description": "What the devices the app is open on share. Revisions can't change it.",
+						"properties": {
+							"own": {
+								"type": "array",
+								"maxItems": 256,
+								"items": {
+									"type": "string",
+									"pattern": "^state\\."
+								}
+							},
+							"shared": {
+								"type": "array",
+								"maxItems": 256,
+								"items": {
+									"type": "string",
+									"pattern": "^state\\."
+								}
+							},
+							"numbered": {
+								"type": "array",
+								"maxItems": 256,
+								"items": {
+									"type": "string",
+									"minLength": 1
+								}
+							}
+						}
+					},
 					"include": {
 						"anyOf": [
 							{
@@ -4846,7 +4877,10 @@
 					"update": {},
 					"delete": {},
 					"undoData": {
-						"const": true
+						"enum": [
+							true,
+							"devices"
+						]
 					},
 					"redoData": {
 						"const": true

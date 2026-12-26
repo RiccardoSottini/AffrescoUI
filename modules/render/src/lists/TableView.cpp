@@ -113,6 +113,11 @@ std::size_t TableView::edgeAt(float x) const noexcept {
 	return columns_.size();
 }
 
+TouchDrag TableView::touchDrag(Vec2 position) const noexcept {
+	const bool onEdge = position.y < frame().top + headerSize() && edgeAt(position.x) < columns_.size();
+	return onEdge ? TouchDrag::Handle : ListView::touchDrag(position);
+}
+
 std::size_t TableView::columnAt(float x) const noexcept {
 	float right = frame().left;
 	for(std::size_t i = 0; i < columns_.size(); ++i) {

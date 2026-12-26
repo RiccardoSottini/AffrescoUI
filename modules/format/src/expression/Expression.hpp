@@ -28,7 +28,9 @@
 
 namespace affresco::format {
 
+struct MarkedReads;
 struct ReadSet;
+struct ScopeMarks;
 class Strings;
 
 struct Scope;
@@ -73,6 +75,9 @@ struct Scope {
 	std::uint32_t layer = 0;
 	const ScopeLayer* tracking = nullptr; ///< The layer when there is one: which variables it tracks.
 	std::shared_ptr<void> hold{};         ///< Gives the layer back when the scope dies (null: no layer).
+	/// Which parts of its own variables, and of the event below it, came from another device (DeviceMarks); null: none.
+	/// Mutable for whoever refreshes vars. An item of fromState is marked where it lies instead.
+	mutable std::shared_ptr<const ScopeMarks> marks{};
 
 	/// Where in the state (or under a place outside it, Reads.hpp, `places`) the item of fromState lies now,
 	/// as a JSON Pointer: the list's place, its base's origin first, then the row's number. Built when asked, and
@@ -220,6 +225,7 @@ struct Context {
 	const VariableLookup* computedValues = nullptr;
 	const ProgramCall* program = nullptr; ///< For the function `lisp` (none: there is no program to call).
 	const LensCall* lenses = nullptr;     ///< For the function `lensItems` (none: no lens is shown).
+	MarkedReads* marked = nullptr;        ///< Told of each read, for what came from another device (none: not traced).
 };
 
 /// Evaluates templates, expressions and operators, recursing into objects and arrays.
@@ -229,6 +235,17 @@ struct Context {
 /// @return The evaluated value.
 /// @throws DocumentError If a path, expression or operator is invalid.
 [[nodiscard]] json evaluate(const json& value, const Context& context, const std::string& where);
+
+/// As evaluate(), telling which parts of the value came from another device: each text and operator written in the
+/// value apart from the others.
+/// @param value The value.
+/// @param context What paths can see; its `marked` is set.
+/// @param where Its place in the document, for errors.
+/// @param parts Gets the parts (MarkedParts).
+/// @return The evaluated value.
+/// @throws DocumentError If a path, expression or operator is invalid.
+[[nodiscard]] json evaluateMarked(const json& value, const Context& context, const std::string& where,
+                                  std::vector<std::string>& parts);
 
 /// How many compiled expressions the cache holds: one more compile clears it, so a tree compile() returned is
 /// valid only until the next compile.

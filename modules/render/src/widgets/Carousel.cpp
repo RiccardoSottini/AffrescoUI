@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <optional>
+#include <utility>
 
 namespace affresco {
 
@@ -168,6 +169,20 @@ bool Carousel::scrollContent(Vec2 delta) {
 		swipe_ = 0.0f;
 		turn(step);
 	}
+	return true;
+}
+
+bool Carousel::panContent(Vec2 delta, std::uint64_t gesture) {
+	if(delta.x == 0.0f) return false;
+	if(std::exchange(swiping_, gesture) != gesture) {
+		swipe_ = 0.0f;
+		swiped_ = false;
+	}
+	if(swiped_) return true;
+	const std::size_t before = index_;
+	swipe_ = std::clamp(swipe_, -swipeTurn, swipeTurn); // so that going back a little turns nothing more
+	static_cast<void>(scrollContent(delta));
+	swiped_ = index_ != before;
 	return true;
 }
 

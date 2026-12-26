@@ -20,6 +20,7 @@
        (node#listView :use listView :when ~(= state.view :list) :fill 6)
        (node#timelineView :use timelineView :when ~(= state.view :timeline) :fill 6)
        (row#board :when ~(and (= state.view :board) (not state.swimlanes)) :fill true
+         :color @color.surface ; what shows behind it, so it blends from that into the compact form's
          ~(repeat [column computed.columns :index c]
            (column-view column c)))
        ~(card-table))
@@ -81,7 +82,7 @@
   `(node#column :anchors {:top 0 :bottom 0}
      :grow 1
      :color transparent
-     :onDrop ~(handler moveCard event.data.from event.data.at c)
+     :onDrop ~(handler moveCard event.data.ref c)
      ~(column-body column c)))
 
 (defview column-body "A column's body, on the board and in the compact form: its title, buttons and cards." [column c]
@@ -164,19 +165,19 @@
 (defview card-view
   "A card on the board: its id, title and chips; it is dragged to another column, and right-clicked for its menu."
   [column c row]
-  `(node#card :let {:i ~row.at :card ~(get column.cards row.at)}
+  `(node#card :let {:card ~(get column.cards row.at)}
      :when ~(contains computed.visibleRefs card.ref)
      :anchors {:left 0 :right 0}
      :height ~(if (> (count card.title) computed.titleLine) 96 82)
      :radius @radius.card
      :color ~(if (contains state.marked card.ref) "@color.accentSoft" "@color.card")
      :borderWidth 1
-     :borderColor ~(if (or (and (some? state.selected) (= state.selected.c c) (= state.selected.i i))
+     :borderColor ~(if (or (= state.selected card.ref)
                            (contains state.marked card.ref))
                        "@color.accent"
                        "@color.border")
      :shadow {:y 1 :blur 2 :color "#0000000f"}
-     :hover {:borderColor ~(if (and (some? state.selected) (= state.selected.c c) (= state.selected.i i))
+     :hover {:borderColor ~(if (= state.selected card.ref)
                                "@color.accent"
                                "@color.muted")}
      :cursor hand
@@ -187,13 +188,13 @@
                  :tag (t (str "tag." card.tag))
                  :who (or-else (:name (find #(= (:who %) card.who) state.members)) card.who)
                  :column column.name})
-     :onFocus ~(handler select-card c i)
+     :onFocus ~(handler select-card card.ref)
      :keys {:enter editCard :space togglePeek}
-     :drag {:data {:from ~c :at ~i}}
+     :drag {:data {:ref ~card.ref}}
      :dragging {:color @color.column :borderColor @color.border :shadow {:y 0 :blur 0 :color "#00000000"}}
-     :onClick ~(handler select-card c i)
-     :onDoubleClick [~(handler select-card c i) ~(handler openIssue)]
-     :onContextMenu ~(handler open-card-menu c i)
+     :onClick ~(handler select-card card.ref)
+     :onDoubleClick [~(handler select-card card.ref) ~(handler openIssue)]
+     :onContextMenu ~(handler open-card-menu card.ref)
      ~(card-ref)
      ~(card-owner)
      ~(card-title)
@@ -282,7 +283,7 @@
      :color @color.surface
      :rowHeight 32
      :items ~computed.rows
-     :value ~(when-some [at state.selected] (str at.c "-" at.i))
+     :value ~state.selected
      :sort ~state.tableSort
      :columns ~computed.tableColumns
      :textColor @color.text

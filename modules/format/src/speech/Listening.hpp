@@ -10,6 +10,7 @@
 
 #include "Expression.hpp"
 #include "HeldPlace.hpp"
+#include "MarkedParts.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -105,6 +106,7 @@ private:
 	struct Place {
 		std::string before; ///< What comes before the words.
 		std::string after;  ///< What comes after them.
+		MarkedParts marked; ///< The parts of the text there before that another device wrote (DeviceMarks).
 	};
 
 	/// What the session tells.
@@ -143,9 +145,13 @@ private:
 	/// The text now at the place the words go.
 	/// @return It; "" for none, or for what isn't a text.
 	[[nodiscard]] std::string current() const;
+	/// The parts of that text that another device wrote.
+	/// @return They; none of an empty one.
+	[[nodiscard]] MarkedParts marked() const;
 	/// Puts a text in the state, and asks for an update.
 	/// @param text The text.
-	void put(const std::string& text);
+	/// @param marked Its parts that another device wrote.
+	void put(const std::string& text, const MarkedParts& marked);
 	/// The text editor bound to the place the words go: the focused one, else the first shown.
 	/// @return It, or nullptr.
 	[[nodiscard]] TextEditor* editor() const;

@@ -7,6 +7,7 @@
 #include "ComposedVersions.hpp"
 #include "Engine.hpp"
 #include "MorphKeys.hpp"
+#include "ScopeLayers.hpp"
 
 #include <algorithm>
 #include <array>
@@ -620,6 +621,8 @@ std::string LensLayer::writeState(Panel& sender, const Scope& locals, Change& ch
 void LensLayer::runChange(Panel& sender, const Scope& locals, const json& step, json value, const std::string& where) {
 	const SharedScope scope = extend(SharedScope(SharedScope{}, &locals), json{{"lensValue", nullptr}});
 	scope->vars["lensValue"] = std::move(value);
+	const DeviceMarks& marks = engine_.deviceWrites.marks();
+	if(marks.active() && !marks.inScope(locals, "value").empty()) markVariable(*scope, "lensValue", {std::string()});
 	static_cast<void>(engine_.runner.runSteps(step, sender, emptyObject(), *scope, where));
 }
 

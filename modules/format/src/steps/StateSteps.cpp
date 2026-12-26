@@ -189,6 +189,8 @@ struct Written {
 	std::optional<ListChange::Kind> list; ///< How, if it is a list that changed shape.
 	std::size_t index = 0;                ///< Where in the list.
 	bool unchanged = false;               ///< It wrote the value the place held: nothing changed.
+	MarkedParts parts{};                  ///< Which parts of what it wrote another device wrote.
+	bool adds = false;                    ///< It changed what the place held: what was marked of it stays so.
 };
 
 /// "set": writes "to" at a state path.
@@ -200,7 +202,7 @@ Written setStep(const Running& s, json& state) {
 	Written written;
 	written.pointer = s.target("set");
 	written.changed = createdPlace(state, written.pointer);
-	json value = s.value("to");
+	json value = s.value(s.step["to"], s.where + ".to", written.parts);
 	expect::shallowEnough(value, pointerDepth(written.pointer), s.where + ".to");
 	s.steps.engine().document.spendBytes(value, s.where + ".to");
 	written.unchanged = !writeChanged(s, state, written.pointer, std::move(value));
@@ -218,7 +220,7 @@ Written pushStep(const Running& s, json& state) {
 	json& array = statePlace(state, written.pointer, s.where);
 	if(array.is_null()) array = json::array();
 	if(!array.is_array()) fail(s.where + ".push", "is not a list");
-	json value = s.value(s.step.value("value", json()), s.where + ".value");
+	json value = s.value(s.step.value("value", json()), s.where + ".value", written.parts);
 	expect::shallowEnough(value, pointerDepth(written.pointer) + 1, s.where + ".value");
 	s.steps.engine().document.spendBytes(value, s.where + ".value");
 	array.push_back(std::move(value));
@@ -239,6 +241,7 @@ Written toggleStep(const Running& s, json& state) {
 	if(!found) found = settingDefault(s.steps.engine().versions.document(), written.pointer);
 	const bool on = found && format::truthy(*found);
 	written.unchanged = !writeChanged(s, state, written.pointer, !on);
+	written.adds = true;
 	return written;
 }
 
@@ -273,7 +276,24 @@ Written writeStep(const Running& s, const std::string_view key, json& state) {
 	written.pointer = s.target("increment");
 	written.changed = createdPlace(state, written.pointer);
 	written.unchanged = !increment(s, state, written.pointer);
+	written.adds = true;
+	written.parts = s.told();
 	return written;
+}
+
+/// Marks what a state step wrote as what another device wrote, or as the app's own.
+/// @param s The step.
+/// @param written What it wrote.
+/// @param elsewhere Whether another device's words chose the place.
+/// @return Whether a mark went or came.
+bool markWritten(const Running& s, const Written& written, bool elsewhere) {
+	DeviceMarks& marks = s.steps.engine().deviceWrites.marks();
+	if(!marks.active() || written.list == ListChange::Kind::Removed) return false;
+	std::string place = written.pointer.to_string();
+	if(s.step.contains("push")) place += "/" + std::to_string(written.index);
+	MarkedParts parts = elsewhere || marks.named(place) ? MarkedParts{std::string()} : written.parts;
+	if(written.adds) addParts(parts, marks.parts(place));
+	return parts != marks.parts(place) && marks.wrote(place, parts);
 }
 
 /// Runs a state step.
@@ -288,18 +308,26 @@ std::optional<bool> runStateStep(const Running& s) {
 	const json before = settings && state.contains("settings") ? state["settings"] : json::object();
 
 	// A write that fails may have made the places on its way first (a list grown with nulls, a member added)
-	const json::json_pointer made = createdPlace(state, s.target(key));
+	const json::json_pointer place = s.target(key);
+	const json::json_pointer made = createdPlace(state, place);
+	const bool elsewhere = !s.told().empty();
+	const DocumentContext::OwnMarks own(engine.document);
 	Written written;
 	try {
 		written = writeStep(s, key, state);
 	} catch(const DocumentError&) {
+		engine.deviceWrites.marks().keepNamed(place.to_string());
 		engine.document.markStateChanged(made);
 		throw;
 	}
-	if(written.unchanged) return true; // an equal write: nothing to check, mark or update
+	if(written.unchanged) { // an equal write: nothing to check, mark or update, but whose words it is
+		if(markWritten(s, written, elsewhere)) engine.document.markStateChanged(written.pointer);
+		return true;
+	}
 	if(settings) checkSettingsWritten(engine, before, s.where);
 	if(written.list) engine.document.markListChanged(written.pointer, *written.list, written.index);
 	else engine.document.markStateChanged(written.changed.empty() ? written.pointer : written.changed);
+	static_cast<void>(markWritten(s, written, elsewhere));
 	return true;
 }
 

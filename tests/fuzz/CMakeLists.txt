@@ -80,6 +80,9 @@ target_include_directories(affrescoui_fuzz_portals PRIVATE ${PROJECT_SOURCE_DIR}
 affrescoui_fuzzer(forms affrescoui)
 target_include_directories(affrescoui_fuzz_forms PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src # Headless.hpp
 	${PROJECT_SOURCE_DIR}/tests/unit ${PROJECT_SOURCE_DIR}/apps/shared) # MorphTwins.hpp, and the Templates.hpp it uses
+# An app open on several devices: what a device sends its home (DeviceSync.hpp), as anyone's program could
+affrescoui_fuzzer(device_sync affrescoui)
+target_include_directories(affrescoui_fuzz_device_sync PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src) # Headless.hpp
 # Style: backdrop, elevation and drag values, backdrops and springs set on parts, and pointer streams over nested,
 # turned, cached and translucent blurred parts; within the ranges, at most eight blurs a frame, region frames equal
 # fresh ones, idle once settled
@@ -122,6 +125,8 @@ affrescoui_fuzzer(websocket affrescoui::net)
 target_include_directories(affrescoui_fuzz_websocket PRIVATE ${PROJECT_SOURCE_DIR}/modules/net/src) # WebSocketFrames.hpp
 affrescoui_fuzzer(peer_handshake affrescoui::net)
 target_include_directories(affrescoui_fuzz_peer_handshake PRIVATE ${PROJECT_SOURCE_DIR}/modules/net/src) # PeerHandshake.hpp
+affrescoui_fuzzer(device_link affrescoui::net) # what a stranger sends to a device server, or to a device
+target_include_directories(affrescoui_fuzz_device_link PRIVATE ${PROJECT_SOURCE_DIR}/modules/net/src) # devices/*.hpp
 affrescoui_fuzzer(bencode affrescoui::net) # an editor's bytes, to the editor server's bencode reader
 target_include_directories(affrescoui_fuzz_bencode PRIVATE ${PROJECT_SOURCE_DIR}/modules/net/src) # nrepl/Bencode.hpp
 affrescoui_fuzzer(nrepl affrescoui::net) # an editor's messages, to a connection's nREPL protocol
