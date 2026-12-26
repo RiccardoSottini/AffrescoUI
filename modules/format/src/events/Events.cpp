@@ -48,7 +48,7 @@ void runCounted(Engine& engine, const Record& record, Panel& panel, std::string_
 /* Connections */
 
 void Events::connect(Window& window) {
-	// What reads `window` is evaluated again: its size, scale, colour scheme or caps lock changed
+	// What reads `window` is evaluated again: its size, scale, colour scheme, caps lock or device changed
 	const auto windowChanged = [this] {
 		engine_.document.markGlobalChanged("window");
 		engine_.reconciler.requestStateUpdate();
@@ -67,6 +67,8 @@ void Events::connect(Window& window) {
 	});
 	// The display's scale or the system's colour scheme changed: bindings can use them
 	windowHooks_.display = window.onDisplay.connect([windowChanged](const DisplayEvent&) { windowChanged(); });
+	// So did the pointer used, the kind of device or what it covers of the window's edges
+	windowHooks_.device = window.onDevice.connect(windowChanged);
 	// Files dropped from the OS: the node under the pointer with "onDrop" (or an ancestor) gets their paths
 	// The window's tool: a carried drag ends, and Sculpt opens every drawer, so the parts tucked away show, ghosted
 	windowHooks_.tool = window.onToolChanged.connect([this](Tool tool) {
@@ -269,6 +271,7 @@ void Events::disconnectAll() {
 	window->onKey.disconnect(windowHooks_.key);
 	window->onMouseButton.disconnect(windowHooks_.button);
 	window->onDisplay.disconnect(windowHooks_.display);
+	window->onDevice.disconnect(windowHooks_.device);
 	window->onDrop.disconnect(windowHooks_.drop);
 	window->onToolChanged.disconnect(windowHooks_.tool);
 	hideMenuBar(engine_);

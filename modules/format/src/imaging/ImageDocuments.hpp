@@ -373,6 +373,16 @@ void updateThumbnails(ImageDocument& image, ImageCache& images);
 /// @param event The event, in surface and document pixels.
 /// @return Whether the screen should hear of it (the document, the view or a colour changed).
 bool applyPointer(ImageDocument& image, const imaging::CanvasPointer& event);
+/// Ends the press under way without what its release would do: a stroke under way is put back.
+/// @param image The image.
+/// @return Whether there was one.
+bool cancelPointer(ImageDocument& image);
+/// Moves and zooms the view as two fingers do.
+/// @param image The image.
+/// @param middle The middle of the two fingers now, on the surface, in pixels.
+/// @param moved How far it moved, in pixels.
+/// @param factor How much further apart the fingers are; more than 0 and finite.
+void pinchView(ImageDocument& image, Vec2 middle, Vec2 moved, float factor);
 
 /// Draws a type or shape layer's content into new pixels of the document's size (type with the screen's
 /// fonts).

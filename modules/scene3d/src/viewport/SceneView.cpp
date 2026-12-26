@@ -445,6 +445,16 @@ void SceneView::scrollEvent(const ScrollEvent& event) {
 	cameraMoved();
 }
 
+bool SceneView::pinchContent(const PinchEvent& event) {
+	if(event.moved.x == 0.0f && event.moved.y == 0.0f && event.factor == 1.0f) return true;
+	Internals& in = *internals_;
+	in.camera.pan(event.moved.x, event.moved.y, std::max(frame().height(), 1.0f));
+	// A step of the wheel brings the camera a tenth closer: as many as make the scene the factor larger
+	if(in.controls.zoom) in.camera.zoom(-std::log(event.factor) / std::log(0.9f));
+	cameraMoved();
+	return true;
+}
+
 void SceneView::press(MouseButton button, Mods mods, Vec2 at) {
 	Internals& in = *internals_;
 	if(in.gesture == Gesture::Gizmo && in.modal)
@@ -525,6 +535,12 @@ bool SceneView::transforming() const noexcept { return internals_->gesture == Ge
 void SceneView::release(MouseButton button, Vec2 at) {
 	Internals& in = *internals_;
 	if(in.gesture == Gesture::None || button != in.button || in.modal) return;
+	if(pressCancelled()) { // what was dragged goes back where it was, and nothing is picked
+		in.box.reset();
+		if(in.gesture == Gesture::Gizmo) return endDrag(TransformPhase::Cancel);
+		in.gesture = Gesture::None;
+		return refresh();
+	}
 	const Gesture gesture = in.gesture;
 	in.gesture = Gesture::None;
 	if(gesture == Gesture::Pending) click(at, button, in.shift);

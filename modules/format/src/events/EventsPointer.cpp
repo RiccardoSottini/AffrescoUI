@@ -130,6 +130,8 @@ void Events::leftTarget(Panel* target) {
 
 void Events::released(Panel& panel, Vec2 at) {
 	setFlagUpwards(&panel, &Record::down, false);
+	// A press taken back is let go far from everything: no click, and what was dragged drops nowhere
+	if(const Window* window = panel.window(); window && window->cancellingPress()) giveUpDrag();
 	const Press ended = std::exchange(press_, {});
 	if(ended.dragging) {
 		dropped(ended, at);
@@ -219,6 +221,12 @@ bool Events::cancelCarriedDrag() {
 	setFlag(press_.source, &Record::dragging, false);
 	leftTarget(std::exchange(press_.over, nullptr));
 	return true;
+}
+
+void Events::giveUpDrag() {
+	if(!press_.dragging || cancelCarriedDrag()) return;
+	press_.cancelled = true;
+	leftTarget(std::exchange(press_.over, nullptr));
 }
 
 void Events::dragOver(Vec2 at) {
