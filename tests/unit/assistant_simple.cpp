@@ -126,7 +126,7 @@ struct App {
 	/// @return What became of it.
 	[[nodiscard]] affresco::RevisionResult submit(const std::string& title, const std::string& author) const {
 		const json set = lisp ? json{{"/program/assistant-lisp.screen.lisp/page-title",
-		                              "(defn page-title \"The page's title.\" [] \"" + title + "\")"}}
+		                              R"((defn page-title "The page's title." [] ")" + title + R"("))"}}
 		                      : json{{"#pageTitle/text", title}};
 		return screen->submitRevision(json{{"author", author}, {"message", title}, {"set", set}}.dump());
 	}
@@ -152,7 +152,7 @@ struct App {
 
 	/// The id of the simulated proposal's card, which no message brought (test.warnings).
 	/// @return The node's id.
-	[[nodiscard]] std::string warned() const { return lisp ? "assistantWaiting9" : "assistantSimpleWaitingp9"; }
+	[[nodiscard]] const char* warned() const { return lisp ? "assistantWaiting9" : "assistantSimpleWaitingp9"; }
 
 	/// Finds a panel by its accessible label.
 	/// @param in Where to look (it and its descendants), or nullptr.
@@ -241,6 +241,11 @@ struct NowCase {
 	bool changes = false; ///< Whether it changes what is in the app now, else the data stays as it is.
 };
 
+/// What a card says of who may accept the simulated change (test.warnings).
+constexpr const char* onlyTheyMayAccept = "Only you can accept this: it changes the app's files or shows a new one, it "
+                                          "does something once when accepted, and "
+                                          "it uses something outside the app";
+
 } // namespace
 
 TEST_CASE("assistant simple: a card says every warning of a change in words, and none of its code") {
@@ -258,10 +263,7 @@ TEST_CASE("assistant simple: a card says every warning of a change in words, and
 		     "Removes 1 file from the app: old-map.png",
 		     "When you accept, it also does this, once: Fills in the city from the postcode",
 		     "When you accept, it also does something once, without saying what",
-		     "Leaves 1 part as it is now: it changed",
-		     "Only you can accept this: it changes the app's files or shows a new one, it does something once when "
-		     "accepted, and it uses something outside the app",
-		     "Accept", "Preview", "Reject"})
+		     "Leaves 1 part as it is now: it changed", onlyTheyMayAccept, "Accept", "Preview", "Reject"})
 			CHECK_MESSAGE(card.contains(line), line);
 		checkNoCode(card);
 
@@ -298,7 +300,7 @@ TEST_CASE("assistant simple: a change of what is in the app now says so, and nev
 			CAPTURE(each.what);
 			App app(file);
 			json seeds{{"/state/items", json::array({"One", "Two"})}};
-			if(lisp) seeds[program + "state.seeds"] = "(defstate seeds [\"One\" \"Two\"])";
+			if(lisp) seeds[program + "state.seeds"] = R"((defstate seeds ["One" "Two"]))";
 			app.put(seeds);
 
 			each.revision["author"] = "agent";
@@ -438,7 +440,7 @@ TEST_CASE("assistant simple: the history has no code, and Undo on the changes th
 	CHECK(app.screen->find("assistantOpenChanges") == nullptr);
 	CHECK(app.screen->find("assistantEntryDiff0") == nullptr);
 	CHECK(app.screen->find("assistantEntryUndo1") == nullptr); // the rejected one is not in the app
-	CHECK_FALSE(app.screen->find("assistantEntry1")->accessibleDescription().contains("#"));
+	CHECK_FALSE(app.screen->find("assistantEntry1")->accessibleDescription().contains('#'));
 
 	const int before = app.screen->revision();
 	app.click(app.screen->find("assistantEntryUndo2")); // the first: the second title was built on it

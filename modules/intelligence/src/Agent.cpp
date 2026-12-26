@@ -476,7 +476,7 @@ private:
 		if(input.value("outline", false))
 			return options_.outlineMap && at.empty() && depth < 0
 			           ? outlineMap(document_, options_.outlineMap, collections_, form_)
-			           : outline(document_, at, depth, collections_, form_);
+					   : outline(document_, at, depth, collections_, form_);
 		if(!at.empty()) return compact(nodeAt(document_, at, depth));
 		return compact(document_);
 	}

@@ -365,8 +365,8 @@ public:
 	void onCall(std::string name, Call call);
 
 	/// Whether the person's own press is being delivered to one of the screen's windows: a key, a click or a menu
-	/// choice from outside, never a key a step presses, a timer, an agent's reply or a peer's message. A native function
-	/// that only the person may start asks this, on the main thread.
+	/// choice from outside, never a key a step presses, a timer, an agent's reply or a peer's message. A native
+	/// function that only the person may start asks this, on the main thread.
 	/// @return true while one is.
 	[[nodiscard]] bool personPressing() const;
 

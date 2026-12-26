@@ -906,7 +906,7 @@ and, for a request with a drawing, whether it landed where the person drew. The 
                 :lines (slice (or (:changes proposal) []) 0 20)
                 :total (count (or (:changes proposal) []))
                 :facts (assistant-facts-of proposal)
-                :drawn (when (some? drawn) (select-keys drawn [:inside :outside]))})
+                :drawn (when-some [_ drawn] (select-keys drawn [:inside :outside]))})
   (when (or (seq (:assets proposal)) (seq (:run proposal)))
     (push "state.assistant.messages"
           :value {:kind "extras"
@@ -1058,7 +1058,9 @@ undoes nothing."
   [commits]
   (reduce (fn [undone commit]
             (let [of (-> commit :undo :of)]
-              (if (and (some? of) (not (get undone (:id commit)))) (assoc undone of true) undone)))
+              (if (or (nil? of) (get undone (:id commit)))
+                undone
+                (assoc undone of true))))
           {}
           (reverse commits)))
 
@@ -1172,8 +1174,9 @@ most), and how many don't say."
      :untold (- (count steps) (min 4 (count told)))}))
 
 (defn assistant-file-names "Files' names on one line: six at most." [files]
-  (let [names (->> files (take 6) (map #(assistant-one-line (:name %) 40)))]
-    (str (str/join ", " names) (if (> (count files) 6) "…" ""))))
+  (let [names (->> files (take 6) (map #(assistant-one-line (:name %) 40)))
+        more (if (> (count files) 6) "…" "")]
+    (str (str/join ", " names) more)))
 
 (defn assistant-facts-of
   "What a proposal affects and warns of, small enough for its card to keep: how many parts look different, whether what
@@ -1228,7 +1231,9 @@ records, nor what is in the app now, nor a step run once may change it. A card k
 
 (defn assistant-landed-effect "Whether a change landed where the person drew, as a line; nil without a drawing." [drawn]
   (when-some [landed (assistant-landed drawn)]
-    (assistant-effect (if (and (:inside drawn) (zero? (or-else (:outside drawn) 0))) "plain" "warning") landed)))
+    (let [outside (or-else (:outside drawn) 0)
+          tone (if (and (:inside drawn) (zero? outside)) "plain" "warning")]
+      (assistant-effect tone landed))))
 
 (defn assistant-files-effect "The files a change brings or removes, as a line, or nil without any." [words files]
   (when (pos? (:count files))
@@ -2375,7 +2380,7 @@ Entry) tells the button's id apart."
                     :size 12}]
        :textColor @assistant.text
        :wrap true
-       :fitText {:maxWidth 264})
+       :fitText {:maxWidth ~(min 264 (- window.width 148))})
      (row :id ~(str "assistantAskUndo" place commit)
        :fitContent width
        :height 28
@@ -2694,8 +2699,8 @@ it waits for a yes, and Undo once it ran."
          :strokeCap round
          :strokeJoin round))
      (column :grow 1 :fitContent height :gap 3
-       (label :runs [{:text ~title :bold true}] :textColor @assistant.text :wrap true :fitText {:maxWidth 266})
-       (label :runs [{:text ~meta :size 12}] :textColor @assistant.dim :wrap true :fitText {:maxWidth 266})
+       (label :runs [{:text ~title :bold true}] :textColor @assistant.text :wrap true :fitText {:maxWidth ~(min 266 (- window.width 146))})
+       (label :runs [{:text ~meta :size 12}] :textColor @assistant.dim :wrap true :fitText {:maxWidth ~(min 266 (- window.width 146))})
        ~(assistant-card-pill status labels))))
 
 (defview assistant-card-pill "A card's status as a pill: a dot and a word, in the status's tone." [status labels]
@@ -2766,7 +2771,7 @@ in a box of its own."
          `(label :runs [{:text ~effect.text :size 13}]
             :textColor @assistant.text
             :wrap true
-            :fitText {:maxWidth 266}
+            :fitText {:maxWidth ~(min 266 (- window.width 146))}
             :role listitem)))
      ~(repeat [effect (filter #(not= (:tone %) "plain") effects)]
        `(row :alignSelf stretch
@@ -2789,7 +2794,7 @@ in a box of its own."
           (label :runs [{:text ~effect.text :size 12}]
             :textColor ~(if (= effect.tone "danger") "@assistant.danger" "@assistant.text")
             :wrap true
-            :fitText {:maxWidth 268})))))
+            :fitText {:maxWidth ~(min 268 (- window.width 144))})))))
 
 (defview assistant-card-previewing "A note on a card while its change shows in the app." [status]
   `(row :when ~(= status "previewing")

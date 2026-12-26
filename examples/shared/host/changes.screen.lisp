@@ -235,11 +235,12 @@
 (defn files-affected "The files the change brings, or those it removes, by their names: six at most, then an ellipsis."
   [removed key]
   (let [files (filter #(= (true? (:removed %)) removed) (or-else state.view.assets []))
-        names (map #(last (str/split (:name %) "/")) (take 6 files))]
+        names (map #(last (str/split (:name %) "/")) (take 6 files))
+        more (if (> (count files) 6) "…" "")]
     (when (seq files)
       {:icon "paperclip"
        :tone :warning
-       :text (t key {:n (count files) :names (str (str/join ", " names) (if (> (count files) 6) "…" ""))})})))
+       :text (t key {:n (count files) :names (str (str/join ", " names) more)})})))
 
 (defn step-in-words
   "What a step run once when the change is accepted does, if it says so: its note, or the picture it opens; else nil."
@@ -277,16 +278,18 @@
         looks (or-else (:view impact) 0)
         behaviour (count (or-else state.view.behaviour []))
         ;; The engine counts what is in the app now among the logic too: that has a line of its own
-        does (max behaviour (- (or-else (:logic impact) 0) (or-else (:state impact) 0)))]
+        now (or-else (:state impact) 0)
+        logic (or-else (:logic impact) 0)
+        does (max behaviour (- logic now))]
     (->> (concat
           [(when (pos? looks) {:icon "eye" :text (t "changes.affectsLook" {:n looks})})
            (when (pos? does)
              {:icon "zap"
               :tone (when (pos? behaviour) :warning)
               :text (t "changes.affectsLogic" {:n (if (> behaviour 40) 0 does)})}) ; the host lists only so many
-           (when (pos? (or-else (:state impact) 0))
+           (when (pos? now)
              {:icon "layers" :tone :warning :text (t "changes.affectsNow")})]
-          (when (some? (:data impact)) (data-affected (:data impact)))
+          (when-some [told (:data impact)] (data-affected told))
           [(files-affected false "changes.addsFiles") (files-affected true "changes.removesFiles")]
           (runs-affected))
          (filterv some?))))

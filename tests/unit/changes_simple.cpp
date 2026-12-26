@@ -123,9 +123,11 @@ struct Changes {
 constexpr const char* commitId = "c0ffee5";
 
 /// What no text may have in it on the Simple face: paths, ids, operations and the names of code.
-const std::vector<std::string> code = {"/root", "/program", "/components", "#board",    commitId,
-                                       ".json", "moveCard", "revision ",   "Revision ", "defn",
-                                       "{",     "agent/",   "files.write", "revert: ",  "+2"};
+/// @return Them.
+std::vector<std::string> codeWords() {
+	return {"/root",     "/program", "/components", "#board", commitId,      ".json",    "moveCard", "revision ",
+	        "Revision ", "defn",     "{",           "agent/", "files.write", "revert: ", "+2"};
+}
 
 /// What is said of a change that alters what the person has in the app now.
 constexpr const char* altersNow = "Changes what is in the app now, such as the items of a list";
@@ -259,7 +261,7 @@ TEST_CASE("changes in words: a proposal shows every warning, and no path, id or 
 		CHECK(changes.screen.find("changesPreview") != nullptr);
 		CHECK(changes.screen.find("changesBody") == nullptr);
 		CHECK(changes.mentions({"From helper · Dec 26"}).has_value());
-		const std::optional<std::string> leaked = changes.mentions(code);
+		const std::optional<std::string> leaked = changes.mentions(codeWords());
 		CHECK_MESSAGE(!leaked, *leaked);
 	}
 }
@@ -295,13 +297,13 @@ TEST_CASE("changes in words: the person's data is said to stay only when what is
 	for(const std::string notation : {"json", "lisp"}) {
 		CAPTURE(notation);
 		json change = applied();
-		Changes changes(notation, simply(listed(), change));
+		const Changes changes(notation, simply(listed(), change));
 		CHECK(changes.says(altersNow));
 		CHECK_FALSE(changes.says(dataStays));
 		CHECK_FALSE(changes.mentions({"what the app does"})); // the logic counts the same item
 
 		change["impact"].erase("state"); // a host that can't tell: neither is said
-		Changes unknown(notation, simply(listed(), change));
+		const Changes unknown(notation, simply(listed(), change));
 		CHECK_FALSE(unknown.says(altersNow));
 		CHECK_FALSE(unknown.says(dataStays));
 
@@ -377,7 +379,7 @@ TEST_CASE("changes in words: an undo that meets later changes is chosen in words
 		CHECK(changes.says("1 other part of the app may stop working"));
 		CHECK(changes.says("What it ran once when it was accepted is not undone"));
 		CHECK(changes.says("Ask the assistant to undo it"));
-		const std::optional<std::string> leaked = changes.mentions(code);
+		const std::optional<std::string> leaked = changes.mentions(codeWords());
 		CHECK_MESSAGE(!leaked, *leaked);
 		changes.click("changesUndoDropping");
 		REQUIRE(changes.asked.size() == 1);
@@ -388,7 +390,7 @@ TEST_CASE("changes in words: an undo that meets later changes is chosen in words
 		Changes blocked(notation, answers);
 		CHECK(blocked.says("This change can't be undone on its own."));
 		CHECK(blocked.screen.find("changesAskUndo") != nullptr);
-		CHECK_FALSE(blocked.mentions(code));
+		CHECK_FALSE(blocked.mentions(codeWords()));
 	}
 }
 
@@ -402,11 +404,11 @@ TEST_CASE("changes in words: who made a change and an undo's title carry no chan
 		    {{"number", 3},
 			 {"id", "c3"},
 			 {"author", "app"},
-			 {"message", "Revert \"Say \"hi\"\" (with what revision 2 built on it)"}},
+			 {"message", R"(Revert "Say "hi"" (with what revision 2 built on it))"}},
 		    {{"number", 2}, {"id", "c2"}, {"author", "agent"}, {"message", "Say \"hi\""}},
 		    {{"number", 1}, {"id", "c1"}, {"author", "plugin:dark"}, {"message", "A dark theme"}},
 		    {{"number", 0}, {"id", "c0"}, {"author", "file"}, {"message", "original"}}};
-		Changes changes(notation, simply(list, applied()));
+		const Changes changes(notation, simply(list, applied()));
 		CHECK(changes.says("Undone: An earlier version, brought back"));
 		CHECK(changes.says("An earlier version, brought back"));
 		CHECK(changes.says("Undone: Say \"hi\""));
@@ -416,7 +418,7 @@ TEST_CASE("changes in words: who made a change and an undo's title carry no chan
 		CHECK(changes.says("From dark"));
 		CHECK(changes.says("The app as it first opened"));
 		CHECK(changes.says("Before any change"));
-		const std::optional<std::string> leaked = changes.mentions(code);
+		const std::optional<std::string> leaked = changes.mentions(codeWords());
 		CHECK_MESSAGE(!leaked, *leaked);
 	}
 }
@@ -435,7 +437,7 @@ TEST_CASE("changes in words: a part changed on both sides is settled without its
 		CHECK(
 		    changes.says("Its two versions can only be read as code. If you use theirs, preview the change before you "
 			             "accept it."));
-		const std::optional<std::string> leaked = changes.mentions(code);
+		const std::optional<std::string> leaked = changes.mentions(codeWords());
 		CHECK_MESSAGE(!leaked, *leaked);
 		changes.click("changesUseTheirs0");
 		REQUIRE(changes.asked.size() == 1);
@@ -451,7 +453,7 @@ TEST_CASE("changes in words: what went wrong is said in words, and a source aske
 		Changes changes(notation, answers);
 		changes.click("changesUndo");
 		CHECK(changes.says("That could not be done, and nothing was changed."));
-		CHECK_FALSE(changes.mentions(code));
+		CHECK_FALSE(changes.mentions(codeWords()));
 		changes.answers["changes.undo"] = {{"error", "nothing to undo here"}}; // readable as it is
 		changes.click("changesUndo");
 		CHECK(changes.says("nothing to undo here"));

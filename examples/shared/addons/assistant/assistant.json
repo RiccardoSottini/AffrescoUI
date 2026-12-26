@@ -450,15 +450,13 @@
 		               "pointed": [], "justPointed": null, "justDrawn": null, "pointing": false, "wasOpen": false, "copied": null,
 		               "conversation": "", "conversations": [], "history": false }
 	},
-	"computed": {
-		"assistantFloor": "{{(state.assistant.floors[form] ?? state.assistant.floor) + (window.safeArea.bottom ?? 0)}}"
-	},
 	"watch": {
 		"state.assistant.picked": [{ "if": "{{state.assistant.picked != null}}", "then": [{ "run": "assistant.attachPicked" }] }]
 	},
 	"persist": ["state.assistant.messages", "state.assistant.decided", "state.assistant.model", "state.assistant.conversation",
 	            "state.assistant.conversations", "state.assistant.view"],
 	"computed": {
+		"assistantFloor": "{{(state.assistant.floors[form] ?? state.assistant.floor) + (window.safeArea.bottom ?? 0)}}",
 		"assistantPreviewed": "{{preview}}",
 		"assistantUndone": "{{reduce(reverse((state.assistant.simulate ?? {}).history ?? history), it.undo.of != null && acc[it.id] == null ? merge(acc, fromEntries([{key: it.undo.of, value: true}])) : acc, {})}}",
 		"assistantFacts": "{{fromEntries(map(state.assistant.simulate.proposals ?? proposals, {key: text(it.id), value: {known: it.impact != null, parts: length(it.touches ?? []), looks: it.impact.view ?? 0, does: length(it.behaviour ?? []) > 0 || (it.impact.logic ?? 0) > (it.impact.state ?? 0), places: length(it.behaviour ?? []) > 40 ? 0 : max(length(it.behaviour ?? []), (it.impact.logic ?? 0) - (it.impact.state ?? 0)), data: {kind: slice(it.impact.data ?? '', 0, 11) == 'destructive' ? 'loses' : slice(it.impact.data ?? '', 0, 8) == 'migrates' ? 'moves' : slice(it.impact.data ?? '', 0, 4) == 'none' ? 'kept' : 'unknown', changed: filter(map(split(split(it.impact.data ?? '', 'refused: ')[0], ' '), number(it)), it != null)[0], archived: filter(map(split(split(it.impact.data ?? '', 'refused: ')[0], ' '), number(it)), it != null)[1], refused: contains(it.impact.data ?? '', 'refused: ')}, now: it.impact.state, files: {count: count(it.assets ?? [], !it.removed), names: join(map(slice(filter(it.assets ?? [], !it.removed), 0, 6), join(slice(split(join(split(it.name, '\\n'), ' '), ''), 0, 40), '')), ', ') + (count(it.assets ?? [], !it.removed) > 6 ? '…' : '')}, gone: {count: count(it.assets ?? [], it.removed), names: join(map(slice(filter(it.assets ?? [], it.removed), 0, 6), join(slice(split(join(split(it.name, '\\n'), ' '), ''), 0, 40), '')), ', ') + (count(it.assets ?? [], it.removed) > 6 ? '…' : '')}, once: {told: map(slice(filter(it.run ?? [], it.note != null || contains(['open', 'openAsset'], it.image)), 0, 4), it.note != null ? {note: join(slice(split(join(split(it.note, '\\n'), ' '), ''), 0, 120), '')} : {opens: join(slice(split(join(split((it.with.asset ?? it.asset ?? ''), '\\n'), ' '), ''), 0, 60), '')}), untold: length(it.run ?? []) - min(4, count(it.run ?? [], it.note != null || contains(['open', 'openAsset'], it.image)))}, leftOut: length(it.leftOut ?? []), person: distinct(map(it.person ?? [], slice(it, 0, 5) == 'runs ' ? 'once' : slice(it, 0, 11) == 'was opened ' ? 'sent' : contains(it, ' the sound ') ? 'sound' : contains(it, ' the asset ') ? 'file' : slice(it, 0, 5) == 'uses ' ? 'service' : 'other')), conflicts: length(it.conflicts ?? [])}}))}}"
@@ -613,7 +611,7 @@
 					  "strokeWidth": 2, "strokeCap": "round", "strokeJoin": "round" },
 					{ "type": "label", "runs": [{ "text": "{{text}}", "size": "{{tone == 'plain' ? 13 : 12}}" }],
 					  "textColor": "{{tone == 'danger' ? '@assistant.danger' : '@assistant.text'}}", "wrap": true,
-					  "fitText": { "maxWidth": "{{tone == 'plain' ? 266 : 268}}" } }
+					  "fitText": { "maxWidth": "{{min(tone == 'plain' ? 266 : 268, window.width - 146)}}" } }
 				]
 			}
 		},
@@ -639,7 +637,7 @@
 			"note": "A proposal's card in the Simple view: its title, who it is from, its status, what it affects and each thing to know before a yes, in words (facts, of computed.assistantFacts), its buttons while it waits, and Undo once it is in the app. No code, path or number of a change; a card kept from before the facts says how much it changed (summary)",
 			"params": { "id": 0, "title": "", "author": "", "facts": null, "drawn": null, "summary": "", "status": "pending", "commit": null },
 			"node": {
-				"type": "column", "width": 340, "fitContent": "height", "padding": 14, "gap": 8, "radius": 12, "color": "@assistant.surface",
+				"type": "column", "width": "{{min(340, window.width - 72)}}", "fitContent": "height", "padding": 14, "gap": 8, "radius": 12, "color": "@assistant.surface",
 				"borderWidth": 1, "borderColor": "{{status == 'previewing' ? '@assistant.accent' : '@assistant.border'}}",
 				"shadow": { "x": 0, "y": 1, "blur": 3, "color": "#0000000f" },
 				"alignSelf": "start", "justifySelf": "start", "role": "group", "label": "{{title}}",
@@ -656,8 +654,8 @@
 						] },
 						{ "type": "column", "grow": 1, "fitContent": "height", "gap": 3, "children": [
 							{ "type": "label", "runs": [{ "text": "{{title}}", "bold": true }], "textColor": "@assistant.text", "wrap": true,
-							  "fitText": { "maxWidth": 266 } },
-							{ "type": "label", "when": "{{length(author) > 0}}", "textColor": "@assistant.dim", "wrap": true, "fitText": { "maxWidth": 266 },
+							  "fitText": { "maxWidth": "{{min(266, window.width - 146)}}" } },
+							{ "type": "label", "when": "{{length(author) > 0}}", "textColor": "@assistant.dim", "wrap": true, "fitText": { "maxWidth": "{{min(266, window.width - 146)}}" },
 							  "runs": [{ "text": "{{t('assistant.simple.from', {name: author == 'agent' ? t('assistant.simple.assistant') : slice(author, 0, 6) == 'agent/' ? slice(author, 6) : author})}}", "size": 12 }] },
 							{ "type": "row", "fitContent": "width", "height": 22, "gap": 5, "alignItems": "center", "alignSelf": "start",
 							  "color": "transparent", "role": "status", "children": [
@@ -693,7 +691,7 @@
 					{ "use": "assistantFact", "when": "{{facts == null && length(summary ?? '') > 0}}", "with": { "text": "{{summary}}" } },
 					{ "type": "label", "when": "{{status == 'previewing'}}", "runs": [{ "text": "{{t('assistant.simple.showing')}}", "size": 12 }],
 					  "textColor": "@assistant.accent", "wrap": true, "padding": 8, "radius": 8, "color": "@assistant.accentSoft", "role": "status",
-					  "alignSelf": "stretch", "fitText": { "maxWidth": 312 } },
+					  "alignSelf": "stretch", "fitText": { "maxWidth": "{{min(312, window.width - 100)}}" } },
 					{ "type": "row", "when": "{{assistantWaits}}", "alignSelf": "stretch", "wrap": true, "fitContent": "height", "gap": 8, "arrows": "horizontal", "children": [
 						{ "id": "assistantAccept{{id}}", "use": "assistantAction", "with": { "text": "{{t('assistant.accept')}}", "icon": "M20 6 9 17l-5-5", "primary": true, "run": "assistant.accept", "with": { "id": "{{id}}" } } },
 						{ "id": "assistantPreview{{id}}", "use": "assistantAction", "with": { "text": "{{status == 'previewing' ? t('assistant.simple.stopPreview') : t('assistant.preview')}}",
