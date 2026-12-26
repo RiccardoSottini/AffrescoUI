@@ -261,6 +261,62 @@
 				{ "expect": { "state": "assistant.draft", "is": "make the board calmer" } },
 				{ "expect": { "image": "listening" } }
 			]
+		},
+		{
+			"name": "assistant-simple",
+			"screen": "assistant.screen.json",
+			"note": "The Simple view: a proposal's card says what it affects in words, with no code; previewing it, and once accepted, Undo, which undoes it",
+			"steps": [
+				{ "wait": 50 },
+				{ "action": "test.simple" },
+				{ "expect": { "state": "assistant.view", "is": "simple" } },
+				{ "action": "assistant.open" },
+				{ "wait": 250 },
+				{ "propose": { "author": "agent", "message": "Move the title down", "set": { "#pageTitle/anchors/top": 60 } } },
+				{ "action": "ask:reply", "event": { "from": "assistant", "text": "I moved it down. It's waiting for you.", "time": 1773501000000, "proposals": [1] } },
+				{ "wait": 300 },
+				{ "expect": { "image": "waiting" } },
+				{ "click": "#assistantPreview1" },
+				{ "wait": 300 },
+				{ "expect": { "image": "previewing" } },
+				{ "click": "#assistantAccept1" },
+				{ "wait": 500 },
+				{ "expect": { "image": "accepted" } },
+				{ "click": "#assistantUndo1" },
+				{ "wait": 500 },
+				{ "expect": { "state": "assistant.decided", "is": { "1": "undone" } } }
+			]
+		},
+		{
+			"name": "assistant-simple-warnings",
+			"screen": "assistant.screen.json",
+			"note": "A Simple card with everything a person should know before a yes: data it removes (in the danger colour), a conflict, files, steps run once, parts left out, and why only they may accept it",
+			"steps": [
+				{ "wait": 50 },
+				{ "action": "test.simple" },
+				{ "expect": { "state": "assistant.view", "is": "simple" } },
+				{ "action": "test.warnings" },
+				{ "action": "assistant.open" },
+				{ "wait": 250 },
+				{ "expect": { "image": "warnings" } }
+			]
+		},
+		{
+			"name": "assistant-simple-kept",
+			"screen": "assistant.screen.json",
+			"note": "Cards kept from before the Simple view: they say how much they changed; the header's button shows their code again",
+			"steps": [
+				{ "wait": 50 },
+				{ "action": "test.simple" },
+				{ "expect": { "state": "assistant.view", "is": "simple" } },
+				{ "action": "test.conversation" },
+				{ "action": "assistant.open" },
+				{ "wait": 250 },
+				{ "expect": { "image": "kept" } },
+				{ "click": "#assistantViewButton" },
+				{ "wait": 150 },
+				{ "expect": { "state": "assistant.view", "is": "advanced" } }
+			]
 		}
 	]
 }

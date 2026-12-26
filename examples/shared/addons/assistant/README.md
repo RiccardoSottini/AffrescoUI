@@ -119,9 +119,36 @@ screen without meeting the app's own names.
 A chat request is a request, never an approval. The agent's change waits as a proposal, and only the person's
 *Accept* on the card (or another reviewing client's) merges it; the reviewer is the person, not the agent.
 
+## The two views
+
+The person reads changes in one of two views, chosen with the `</>` button in the header (lit in Advanced) or in the
+AffrescoUI Launcher's Settings. **Simple**, the default, says what a change does; **Advanced** shows its code too, and is
+what the rest of this file describes. Simple hides code, never a warning.
+
+| | Simple | Advanced |
+|---|---|---|
+| A card | *From the assistant*, then what the change affects in words: *Changes how 3 parts look*, *Changes what the app does*, and what becomes of the data. *Your data stays as it is* shows only when neither the records (`impact.data`), nor what is in the app now (`impact.state`), nor a step run once may change it | Who it is from, how many elements changed, and each change with its path and value |
+| Warnings | Each in a box of its own, those about losing data and conflicts in the danger colour: data removed or changed (with how many records, and how many can be put back), data the change no longer fits, a change of what is in the app now, a conflict, files it brings or removes, what it does once when accepted, parts it leaves out, *Not where you drew*, and why only the person may accept it | As its lines and tags show them |
+| After it is accepted | *Undo*, on the card | *Review changes*, where the host has a changes window |
+| The review history (Lisp version) | *Accepted*, *Changed*, *Undone*, *Rejected*, with who and when, and *Undo* on each change that is in the app | *Applied* for *Changed*, the numbers, the changes window and *Open diff* |
+| The field (Lisp version) | Takes requests only: Lisp is sent as a request, never evaluated | Evaluates Lisp |
+| The elements pointed at | Their chips | Their chips, with *Show source* |
+
+The run cards are the same in both. A card keeps the facts it was drawn from, so it says the same once the proposal is
+decided; one from before the Simple view says how much it changed, and nothing of the data.
+
+*Undo* on a change made a while ago asks the engine what it would take (the `undoPlan` step in the Lisp version). When
+nothing later was built on the change, it is undone at once. Otherwise the card or the entry says so, and *Ask the
+assistant to undo it* sends that as a request.
+
+The host keeps the choice, one for every app, through two natives (`modules/intelligence`): `assistant.view`, read when
+the panel shows, and `assistant.saveView`, which takes only the person's own press. On a host without them the choice is
+the app's own, kept with `persist`. Every request says which view its answer is read in (`options.view`), so an agent can
+write for it.
+
 ## The input takes Lisp
 
-In the Lisp version (`assistant.lisp`), the field also evaluates Lisp. A draft counts as Lisp when `describe-form`
+In the Lisp version (`assistant.lisp`), in the Advanced view, the field also evaluates Lisp. A draft counts as Lisp when `describe-form`
 says so: it starts with `(`, reads, and every form is a definition or a call of something the program can run, so
 `(+ 1 2)` and `(defn greet [] "hi")` are Lisp, `(please make it blue)` and `make the title blue` are requests.
 `computed.assistantForm` holds what `describe-form` answered, `nil` for a request.
@@ -165,6 +192,10 @@ All in `state.assistant`:
 | `decided` | `proposal id → "accepted" or "rejected"`, as the person decided on the card |
 | `unread` | The replies since the panel was last open |
 | `pending` | The id of the last request sent |
+| `view` | How the person reads a change: `"simple"` (in words, the default) or `"advanced"` (its code too) (persisted) |
+| `viewShared` | Whether the host keeps the view, for every app |
+| `undoStuck` | The change an *Undo* couldn't undo by itself, `{ commit }` (and `later`, in the Lisp version: whether later changes were built on it), or `null` |
+| `undoing` | In the Lisp version: the commit whose undo is being planned, or `null` |
 | `model` | The model the person chose in the picker, or `""` for their default (persisted) |
 | `models` | What `assistant.models` answered, or `null` (the picker hides) |
 | `modelMenu` | Whether the picker's menu is open |
@@ -183,9 +214,10 @@ All in `state.assistant`:
 | `confirmed` | In the Lisp version: what the person just decided on a card, `{ id, kind }`, for six seconds, or `null` |
 | `simulate` | For tests only: see below |
 
-`messages`, `decided`, `model`, `conversation`, `conversations` and `rejected` are persisted (`persist`); whether the
+`messages`, `decided`, `model`, `view`, `conversation`, `conversations` and `rejected` are persisted (`persist`); whether the
 panel is open, or a list shows, is not. In the Lisp version a card message keeps the proposal's `author` and its first 20
-`changes` as `lines`.
+`changes` as `lines`. In both versions it keeps `facts`, what the change affects and warns of (`computed.assistantFacts`,
+the same for a proposal that waits), and `drawn`, where it landed.
 
 | Action | What it does |
 |---|---|
@@ -197,6 +229,10 @@ panel is open, or a list shows, is not. In the Lisp version a card message keeps
 | `assistant.askDraft` | Sends the draft as a request, Lisp or not (*Ask instead*, Cmd+Enter) |
 | `assistant.preview`, `assistant.accept`, `assistant.reject` | Review the proposal `id` |
 | `assistant.undoAccepted` | In the Lisp version: reverts the commit that merged the proposal `id` (its card's *Undo*) |
+| `assistant.setView` | Chooses the `view`, `"simple"` or `"advanced"`; where the host keeps it, only from the person's own press |
+| `assistant.loadView` | Asks the host for the view (run each time the panel opens) |
+| `assistant.undoMerged` | In the Lisp version: undoes the proposal `id`, accepted a while ago, or says why it takes more than a click |
+| `assistant.undoChange`, `assistant.askUndo` | In the JSON version: undo the commit `commit`, or say why not; and ask the assistant to undo it |
 | `assistant.openChanges` | In the Lisp version: opens the host's changes window on its own page (`changes.open`); a host without it does nothing |
 | `assistant.loadModels` | Asks the host for the models (run when the panel shows) |
 | `assistant.pickModel` | Uses the model `id` for the next requests (the default is kept as `""`) |
@@ -237,10 +273,10 @@ on Windows and Linux), the button is there and says how. What goes wrong is said
 ## Restyling and strings
 
 The colours are the `assistant.*` tokens, each with a light and a dark value: `accent`, `accentHover`, `onAccent`,
-`surface`, `raised`, `border`, `text`, `dim`, `dot`, `accentSoft`, `success`, `danger`, `warningBackground`, and in the Lisp version
-`successHover`, `successSoft` and `dangerSoft`, the pale tints behind the status pills, the operation tags
-and the review history's dots. `warningBackground` is
-the pale tint behind the note shown when no agent is online, under `text`: map it to a background colour, not
+`surface`, `raised`, `border`, `text`, `dim`, `dot`, `accentSoft`, `success`, `danger`, `dangerSoft`, `warningBackground`, and in the Lisp version
+`successHover` and `successSoft`; `successSoft` and `dangerSoft` are the pale tints behind the status pills, the
+operation tags, the review history's dots and the Simple cards' warnings about data. `warningBackground` is
+the pale tint behind the note shown when no agent is online and a Simple card's warnings, under `text`: map it to a background colour, not
 to a bright warning colour. A screen's own `tokens` win over an included file's, so an app restyles the add-on by
 redefining them, e.g. `"assistant.accent": "@accent"`.
 
@@ -263,6 +299,13 @@ and *Show source*), and drawing (the chip, one per message, the request, the car
 `e2e.screen.json`, where a timer stands in for the person: the offline answer, then a request taken with
 `wait_for_request` (`origin: "app"`), the agent's proposal and reply, the card accepted (the change is on main), and a
 second card rejected. ctest runs it as `assistant_e2e`.
+
+The test screens open in the Advanced view; `test.simple` shows the Simple one. `tests/unit/assistant_simple.cpp` drives
+it in both notations: a proposal with every warning loses none of them and shows no code, a card keeps what it said once
+decided, *Undo* undoes a change or says why not and asks the assistant, Lisp typed in the field is a request, the
+header's button chooses the view here or on a host that keeps it, where no action without the person's press does, and a
+request says its view. The `assistant-simple*` and `assistant-lisp-simple*` scenarios draw it, with `test.warnings`
+standing in for the proposal with every warning.
 
 `tests/unit/assistant_runs.cpp` drives the run cards on both test screens, whose command `test.note` an agent
 connected in the process asks to run: it waits on its card under the agent's name, *Run* runs it and *Undo* puts it

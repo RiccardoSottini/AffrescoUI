@@ -171,6 +171,101 @@
 				{ "expect": { "state": "assistant.draft", "is": "make the board calmer" } },
 				{ "expect": { "image": "listening" } }
 			]
+		},
+		{
+			"name": "assistant-lisp-simple",
+			"screen": "assistant-lisp.screen.lisp",
+			"note": "The Simple view: a proposal's card says what it affects in words, with no code; previewing it, and once accepted the word on it with Undo, then Undo for good under the card, which undoes it",
+			"steps": [
+				{ "wait": 50 },
+				{ "action": "test.simple" },
+				{ "expect": { "state": "assistant.view", "is": "simple" } },
+				{ "action": "assistant.open" },
+				{ "wait": 250 },
+				{ "propose": { "author": "agent", "message": "Call the page My notes", "set": { "/program/assistant-lisp.screen.lisp/page-title": "(defn page-title \"The page's title.\" [] \"My notes\")" } } },
+				{ "action": "ask:reply", "event": { "from": "assistant", "text": "I renamed the page. It's waiting for you.", "time": 1773501000000, "proposals": [1] } },
+				{ "wait": 300 },
+				{ "expect": { "image": "waiting" } },
+				{ "click": "#assistantPreviewp1" },
+				{ "wait": 300 },
+				{ "expect": { "image": "previewing" } },
+				{ "click": "#assistantAcceptp1" },
+				{ "wait": 500 },
+				{ "expect": { "image": "accepted" } },
+				{ "wait": 6500 },
+				{ "expect": { "image": "later" } },
+				{ "click": "#assistantLinkp1" },
+				{ "wait": 500 },
+				{ "expect": { "state": "assistant.decided", "is": { "1": "undone" } } }
+			]
+		},
+		{
+			"name": "assistant-lisp-simple-warnings",
+			"screen": "assistant-lisp.screen.lisp",
+			"note": "A Simple card with everything a person should know before a yes: data it removes (in the danger colour), a conflict, files, steps run once, parts left out, and why only they may accept it",
+			"steps": [
+				{ "wait": 50 },
+				{ "action": "test.simple" },
+				{ "expect": { "state": "assistant.view", "is": "simple" } },
+				{ "action": "test.warnings" },
+				{ "action": "assistant.open" },
+				{ "wait": 250 },
+				{ "expect": { "image": "warnings" } }
+			]
+		},
+		{
+			"name": "assistant-lisp-simple-history",
+			"screen": "assistant-lisp.screen.lisp",
+			"note": "The history in the Simple view, on a host with a Changes window: no link to it, no code and no numbers; Undo on the changes that are in the app",
+			"steps": [
+				{ "wait": 50 },
+				{ "action": "test.simple" },
+				{ "expect": { "state": "assistant.view", "is": "simple" } },
+				{ "action": "test.cards" },
+				{ "action": "test.review" },
+				{ "action": "assistant.open" },
+				{ "wait": 250 },
+				{ "click": "#assistantReviewsButton" },
+				{ "wait": 600 },
+				{ "expect": { "state": "assistant.canReview", "is": true } },
+				{ "expect": { "image": "history" } }
+			]
+		},
+		{
+			"name": "assistant-lisp-simple-undo",
+			"screen": "assistant-lisp.screen.lisp",
+			"note": "Undo from the history when a later change was built on this one: the entry says so, and offers to ask the assistant",
+			"steps": [
+				{ "wait": 50 },
+				{ "action": "test.simple" },
+				{ "expect": { "state": "assistant.view", "is": "simple" } },
+				{ "action": "assistant.open" },
+				{ "wait": 250 },
+				{ "revision": { "message": "Call the page My notes", "set": { "/program/assistant-lisp.screen.lisp/page-title": "(defn page-title \"The page's title.\" [] \"My notes\")" } } },
+				{ "revision": { "message": "Call the page Our notes", "set": { "/program/assistant-lisp.screen.lisp/page-title": "(defn page-title \"The page's title.\" [] \"Our notes\")" } } },
+				{ "click": "#assistantReviewsButton" },
+				{ "wait": 600 },
+				{ "click": "#assistantEntryUndo1" },
+				{ "wait": 500 },
+				{ "expect": { "state": "assistant.undoStuck.later", "is": true } }
+			]
+		},
+		{
+			"name": "assistant-lisp-view",
+			"screen": "assistant-lisp.screen.lisp",
+			"note": "The header's button switches the view: the code of each change hides, and shows again",
+			"steps": [
+				{ "action": "test.cards" },
+				{ "action": "assistant.open" },
+				{ "wait": 250 },
+				{ "click": "#assistantViewButton" },
+				{ "wait": 150 },
+				{ "expect": { "state": "assistant.view", "is": "simple" } },
+				{ "expect": { "image": "simple" } },
+				{ "click": "#assistantViewButton" },
+				{ "wait": 150 },
+				{ "expect": { "state": "assistant.view", "is": "advanced" } }
+			]
 		}
 	]
 }

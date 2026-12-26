@@ -2,7 +2,7 @@
 	"$schema": "../../../schema/affrescoui-screen.schema.json",
 	"format": "affrescoui-screen",
 	"version": 2,
-	"note": "The assistant add-on, for the rendering check: a small page that includes it, and test actions that stand in for what the check's runner has none of (agents, requests and proposals) through the add-on's state.assistant.simulate, so the launcher, the empty, offline and conversation states, a proposal card, the dark theme and right to left can be drawn. The examples ship English, Spanish and French; this page adds the add-on's keys in Arabic to check its right-to-left layout, with a font subset that has their letters (tests/render/fonts/subset.py).",
+	"note": "The assistant add-on, for the rendering check: a small page that includes it, and test actions that stand in for what the check's runner has none of (agents, requests and proposals) through the add-on's state.assistant.simulate, so the launcher, the empty, offline and conversation states, a proposal card, the dark theme and right to left can be drawn. It opens in the Advanced view, whose cards show code; test.simple is for the Simple one's, once the page has loaded. The examples ship English, Spanish and French; this page adds the add-on's keys in Arabic to check its right-to-left layout, with a font subset that has their letters (tests/render/fonts/subset.py).",
 	"include": ["../../../examples/shared/addons/assistant/assistant.json"],
 
 	"window": { "title": "Assistant", "width": 800, "height": 700 },
@@ -64,7 +64,21 @@
 		}
 	},
 
+	"onLoad": [{ "set": "state.assistant.view", "to": "advanced" }],
 	"actions": {
+		"test.simple": [{ "set": "state.assistant.view", "to": "simple" }],
+		"test.choose": [{ "run": "assistant.setView", "with": { "view": "advanced" } }],
+		"test.warnings": [{ "set": "state.assistant.simulate", "to": { "online": true, "pending": ["p9"], "proposals": [{
+			"id": "p9", "author": "agent", "message": "Keep one address for each customer", "touches": ["a", "b"],
+			"changes": ["remove /models/customers/fields/address2", "set #customerForm/children/4 to {...}"],
+			"behaviour": ["#saveCustomer: a click now runs saveOne"],
+			"impact": { "view": 2, "logic": 1, "model": [{ "collection": "customers", "field": "address2", "change": "removed", "class": "destructive" }],
+			            "data": "destructive: 12 records change, 3 archived (restorable)", "state": 1 },
+			"assets": [{ "name": "map-pin.svg", "type": "image/svg+xml", "size": 812 }, { "name": "old-map.png", "type": "image/png", "size": 40112, "removed": true }],
+			"run": [{ "note": "Fills in the city from the postcode" }, { "update": "customers", "id": "c1" }],
+			"leftOut": [{ "path": "#customerForm/children/2", "reason": "both changed it" }],
+			"person": ["brings the asset 'map-pin.svg' (image/svg+xml, 812 bytes)", "runs 2 steps once when it is accepted", "uses maps.lookup (reads)"],
+			"conflicts": [{ "path": "/actions/saveCustomer", "reason": "both changed it" }] }] } }],
 		"test.note": { "title": "Add a note", "description": "Writes the page's note.",
 		               "arguments": { "text": { "type": "string" } }, "do": [{ "set": "state.note", "to": "{{text}}" }] },
 		"test.show": [{ "set": "state.assistant.show", "to": true }],
