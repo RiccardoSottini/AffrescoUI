@@ -42,6 +42,7 @@
 - scenarios:  every scenarios file, the templates' and the rendering check's;
 - png:        small PNG files of every kind the golden-image reader takes (RGB, RGBA, each row filter, stored data);
 - frames:     Content-Length frames and lines, as a service process writes them;
+- device_link: a phone's requests, openings with nothing and with a byte changed, records, page addresses and frames.
 - peer_handshake: a remote peer's upgrade requests, well formed and not, and first "auth" messages.
 - bencode, nrepl: an editor's first nREPL messages, then (bencode) the files kept in seeds/bencode/.
 - feature_manifest, catalog_index, signature: Forge's feature manifests and its catalogue (examples/forge).
@@ -897,6 +898,17 @@ def peer_handshake_seeds():
             '\x00{"type": "auth", "token": ""}', '\x00{"type": "hello"}']
 
 
+def device_link_seeds():
+    """A phone's requests (first byte 0), a Hello (1), changes to an opening (2), records (3), addresses (4), frames (5)."""
+    head = "GET /device.html?v=1 HTTP/1.1\r\nHost: 192.168.1.4:49200\r\nUser-Agent: Mozilla/5.0 (iPhone)\r\n"
+    texts = ["\x00" + head + "Accept-Encoding: gzip\r\n\r\n", "\x00HEAD /app.wasm HTTP/1.1\r\nHost: x\r\n\r\n",
+             "\x00" + head + "Upgrade: websocket\r\nOrigin: http://192.168.1.4:49200\r\n\r\n",
+             "\x03{\"type\": \"hello\"}", "\x04http://192.168.1.4:49200/device.html#" + "A" * 43, "\x04" + "A" * 43]
+    changes = [bytes([2, which]) + change for which in range(3) for change in (b"", b"\x00\x01", b"\x00" * 97 + b"x")]
+    hello = b"\x01\x01\x01\x00" + bytes(16) + bytes(range(64))
+    return [text.encode("latin-1") for text in texts] + changes + [hello, b"\x05\x82\x83\x01\x02\x03\x04\x00\x01\x02"]
+
+
 EDITOR_MESSAGES = [b"d2:op5:clonee", b"d2:op8:describee", b"d4:code7:(+ 1 2)2:id1:12:op4:eval7:session3:abce"]
 
 
@@ -1501,6 +1513,8 @@ def network_words():
             "peer_handshake": ["GET ", " HTTP/1.1", "\r\n", "\r\n\r\n", ": ", "Upgrade", "websocket", "Connection",
                                "Sec-WebSocket-Key", "Sec-WebSocket-Version", "13", "Origin", "Authorization",
                                "Bearer ", '"type"', '"auth"', '"token"'],
+            "device_link": ["GET ", "HEAD ", " HTTP/1.1", "\r\n", "\r\n\r\n", ": ", "Host", "Origin", "Upgrade",
+                            "User-Agent", "/device.html", "/link", "http://", "192.168.", "#", "Android", "Mobile"],
             "websocket": ["\x81", "\x01", "\x80", "\x88", "\x89", "\x8a", "\x7e", "\x7f", "\x03\xe8"],
             "url": ["https://", "http://", "wss://", "ws://", "\n", "localhost", "127.0.0.1", "[::1]", ":443", ":0",
                     "*.", "/", "?", "#", "%2e", "%2F", "@", ".."],
@@ -1648,7 +1662,8 @@ def screen_targets(words):
             ("find_pattern", find_pattern_seeds()), ("search_glob", search_glob_seeds()),
             ("scenarios", scenario_seeds()), ("png", png_seeds()), ("audio", audio_seeds()),
             ("http_response", http_response_seeds()), ("sse", sse_seeds()), ("websocket", websocket_seeds()),
-            ("frames", frames_seeds()), ("peer_handshake", peer_handshake_seeds())]],
+            ("frames", frames_seeds()), ("peer_handshake", peer_handshake_seeds()),
+            ("device_link", device_link_seeds())]],
         ("bencode", bencode_seeds(), EDITOR_WORDS),
         ("nrepl", nrepl_seeds(), EDITOR_WORDS + ["9:load-file", "11:completions", "4:info", "5:close", "9:interrupt"]),
     ]

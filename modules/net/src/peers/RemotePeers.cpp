@@ -3,6 +3,7 @@
 
 #include "affresco/net/RemotePeers.hpp"
 
+#include "AddressRate.hpp"
 #include "http/Curl.hpp"
 #include "peers/PeerConnection.hpp"
 #include "peers/PeerHandshake.hpp"
@@ -28,8 +29,6 @@ namespace {
 constexpr std::chrono::milliseconds turnAwayTimeout{50};
 /// The most of a refused request the acceptor reads: an upgrade request's headers.
 constexpr std::size_t turnAwayRequestBytes = 16384;
-/// Addresses whose rate is tracked; past it, those back to a full burst are forgotten.
-constexpr std::size_t maxTrackedAddresses = 4096;
 
 /// Refuses a connection, and logs why. What the peer has sent of its request is read first, for a short while:
 /// a socket closed with bytes it hasn't read is reset, and Windows then drops the refusal before the peer reads it.
@@ -83,7 +82,8 @@ public:
 	/// @param listener The listening socket.
 	State(std::shared_ptr<PeerConnection::Shared> shared, Connected onConnection,
 	      std::unique_ptr<tcp::Listener> listener)
-	    : shared_(std::move(shared)), onConnection_(std::move(onConnection)), listener_(std::move(listener)) {}
+	    : shared_(std::move(shared)), onConnection_(std::move(onConnection)), listener_(std::move(listener)),
+	      rate_(static_cast<double>(shared_->options.connectionBurst), shared_->options.connectionsPerSecond) {}
 	State(const State&) = delete;
 	State& operator=(const State&) = delete;
 	State(State&&) = delete;
@@ -111,25 +111,11 @@ public:
 	[[nodiscard]] std::uint16_t port() const noexcept { return listener_->port(); }
 
 private:
-	/// A token bucket for one address.
-	struct Bucket {
-		double tokens = 0;                          ///< Connections it may still open now.
-		std::chrono::steady_clock::time_point at{}; ///< When tokens was last brought up to date.
-		bool refused = false;                       ///< It was refused since it was last admitted.
-	};
-
-	/// What admit() decides for a new connection.
-	enum class Admission {
-		Admitted, ///< It may open.
-		Refused,  ///< Over the rate: refuse it with 429.
-		Dropped,  ///< Over the rate again, already told so: close it at once.
-	};
-
 	/// Accepts connections until stop().
 	void acceptLoop() {
 		const std::size_t maxPeers = shared_->options.maxPeers;
 		while(auto connection = listener_->accept()) {
-			const Admission admission = admit(connection->peer());
+			const Admission admission = rate_.admit(connection->peer());
 			if(admission == Admission::Dropped) { // told once already: no read, no answer, no log line each time
 				connection->close();
 				continue;
@@ -159,37 +145,6 @@ private:
 		}
 	}
 
-	/// Whether an address may open one more connection now (its bucket refills at connectionsPerSecond). Only
-	/// its first connection over the rate is answered; the next ones are dropped until it may open one again, so a
-	/// flood from one address doesn't hold the acceptor for a refusal's time each.
-	/// @param address The address.
-	/// @return What to do with the connection.
-	[[nodiscard]] Admission admit(const std::string& address) {
-		const auto now = std::chrono::steady_clock::now();
-		const double burst = static_cast<double>(std::max<std::size_t>(shared_->options.connectionBurst, 1));
-		if(buckets_.size() >= maxTrackedAddresses) forgetFull(now, burst);
-		Bucket& entry =
-		    buckets_.try_emplace(address, Bucket{.tokens = burst, .at = now, .refused = false}).first->second;
-		const std::chrono::duration<double> elapsed = now - entry.at;
-		entry.tokens = std::min(burst, entry.tokens + elapsed.count() * shared_->options.connectionsPerSecond);
-		entry.at = now;
-		if(entry.tokens < 1) return std::exchange(entry.refused, true) ? Admission::Dropped : Admission::Refused;
-		entry.tokens -= 1;
-		entry.refused = false;
-		return Admission::Admitted;
-	}
-
-	/// Forgets the addresses whose bucket is full again (or all, if none is), so the map stays bounded.
-	/// @param now The time.
-	/// @param burst A full bucket.
-	void forgetFull(std::chrono::steady_clock::time_point now, double burst) {
-		std::erase_if(buckets_, [&](const auto& entry) {
-			const std::chrono::duration<double> elapsed = now - entry.second.at;
-			return entry.second.tokens + elapsed.count() * shared_->options.connectionsPerSecond >= burst;
-		});
-		if(buckets_.size() >= maxTrackedAddresses) buckets_.clear();
-	}
-
 	/// Ends a connection's opening, on the main thread: hands an authenticated peer over, drops a refused one.
 	/// @param connection The connection.
 	/// @param author Its author, or nullopt.
@@ -210,8 +165,8 @@ private:
 	std::unique_ptr<tcp::Listener> listener_;        ///< The listening socket.
 	std::mutex mutex_;                               ///< Guards pending_.
 	std::unordered_map<PeerConnection*, std::unique_ptr<PeerConnection>> pending_; ///< Connections still opening.
-	std::unordered_map<std::string, Bucket> buckets_; ///< The rate per address (acceptor thread only).
-	std::thread acceptor_;                            ///< Runs acceptLoop().
+	AddressRate rate_;     ///< How often an address may connect.
+	std::thread acceptor_; ///< Runs acceptLoop().
 };
 
 PeerServer::PeerServer(Executor& executor, std::string_view address, std::shared_ptr<TokenVerifier> verifier,
