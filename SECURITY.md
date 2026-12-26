@@ -868,8 +868,16 @@ microphone is the person's, not the app's:
   and a revision can't add the step nor a way to run one.
 - **It can't be on unseen.** The window shows its own mark before the microphone is asked for, above everything a
   screen draws, and the recogniser isn't asked if the mark can't be shown. The mark isn't part of the screen: no
-  document reads, covers or removes it, and pictures drawn for peers leave it out. It goes off after silence, at 60
-  seconds, on Escape, and when the window loses the focus, asks a question or closes.
+  document reads, covers or removes it, and pictures drawn for peers leave it out. In a window too small for its text
+  it is the red dot alone; in one too small for that the microphone doesn't go on. The mark stays until the engine
+  says that the microphone is off, and an engine that doesn't say so within a second is ended. The microphone goes off
+  after silence, at 60 seconds, on Escape, when its field or its place in the state goes away, and when the window
+  loses the focus, asks a question or closes.
+- **The button is the app's, the mark isn't.** A change the person accepted can word the button otherwise, move it, or
+  have another control run the same step: a press meant for something else may then turn the microphone on. The
+  window's mark shows all the same, and only what the person says while it is up is heard.
+- **The words go where they were asked for.** The place is a text or empty, checked before the microphone goes on, and
+  a record of a list is held by its `id`: rows added or moved around it don't send the words to another one.
 - **No audio reaches a screen, a peer, the disk or a log.** The interface carries text and a level (core,
   `Speech.hpp`). The samples stay in memory, at most 65 seconds of them, and go with the session.
 - **What was said stays on the computer.** On macOS recognition is asked to stay on the device
@@ -885,8 +893,15 @@ microphone is the person's, not the app's:
 
 On macOS the microphone and the system's recogniser run in a second process of the host's own program, started for one
 listening and gone after it, so that macOS asks about AffrescoUI, not the terminal that started it, and so that a
-refusal by the system ends that process, not the host. It serves only a parent that runs the same program, writes only
-frames of text, levels or samples to it, over a pipe, bounded, and ends when the parent does.
+refusal by the system ends that process, not the host. It writes only frames of text, levels or samples to its parent,
+over a pipe, bounded; it ends when the parent does, and by itself 75 seconds after the microphone went on. It gets the
+host's environment without anything but the person's folders and language, and none of the host's open files.
+
+The helper refuses a parent that isn't the same program. That guards against mistakes, not against a hostile program
+running as the person: such a program can already act as any unsigned program of theirs, this one included, and so use
+what they allowed it. What protects the permission there is macOS checking the program's signature, made with the
+hardened runtime. A build of your own and an unsigned download don't have it (their signature names nobody), so what
+you allow them is as safe as your account; the host asks for the microphone per app all the same.
 
 ### Commands run by peers
 
