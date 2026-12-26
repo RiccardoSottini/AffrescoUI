@@ -71,6 +71,7 @@
                 :assistant.voice.setup "Pour dicter vos demandes, lancez un serveur de reconnaissance vocale sur cet ordinateur (celui de whisper.cpp, par exemple), puis indiquez son adresse dans les réglages d'AffrescoUI Launcher, sous Voix."
                 :assistant.voice.permission "Le micro n'est pas autorisé. Autorisez le micro et la reconnaissance vocale pour AffrescoUI dans les réglages de confidentialité du système, puis réessayez."
                 :assistant.voice.language "Cette langue n'est pas reconnue sur cet ordinateur. Activez la dictée dans cette langue dans les réglages du système, ou indiquez un serveur de reconnaissance vocale dans les réglages d'AffrescoUI Launcher."
+                :assistant.voice.dictation "macOS ne reconnaît la voix que si la Dictée est activée. Activez-la dans Réglages Système > Clavier > Dictée, puis réessayez."
                 :assistant.voice.device "Le micro est inutilisable. Y en a-t-il un de branché ?"
                 :assistant.voice.nothing "Aucun mot n'a été entendu. Réessayez, un peu plus près du micro."
                 :assistant.voice.failed "Ce que vous avez dit n'a pas pu être transformé en texte : {why}."

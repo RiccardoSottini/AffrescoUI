@@ -232,6 +232,12 @@ TEST_CASE("assistant voice: no button without a recogniser; one that says what t
 		person.settle();
 		CHECK(person.assistant()["messages"].back()["text"].get<std::string>().find("the engine said so") !=
 		      std::string::npos);
+
+		person.click("assistantVoice");
+		person.microphone->heard->handlers.failed({"dictation", "the engine said so"});
+		person.settle();
+		CHECK(person.assistant()["messages"].back()["text"].get<std::string>().find("Keyboard > Dictation") !=
+		      std::string::npos);
 	}
 }
 

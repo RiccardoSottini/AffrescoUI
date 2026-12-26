@@ -739,7 +739,7 @@ Nothing is sent: they read it, correct it and press Enter. From the keyboard it 
   (assistant-said {:mine false
                    :from (t "assistant.title")
                    :text (case (:code error)
-                           ("none" "setup" "permission" "language" "device" "nothing") (t (str "assistant.voice." (:code error)))
+                           ("none" "setup" "permission" "language" "dictation" "device" "nothing") (t (str "assistant.voice." (:code error)))
                            (t "assistant.voice.failed" {:why (or (:message error) "")}))
                    :time (now)
                    :error true}))
