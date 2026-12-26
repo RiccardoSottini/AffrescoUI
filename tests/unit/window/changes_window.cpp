@@ -3,12 +3,14 @@
 /// whatever that proposal does to the app, and a review it saw is the only one it can accept. Its Source page shows
 /// where an element is written, in either notation, with the line asked for marked and the commit that last changed it.
 /// Before it undoes an applied change, it shows what the undo would do (the host's plan), and undoes as the person.
-/// What a merge left out of a proposal it lists, each part's two sides, for the person to keep or take.
+/// What a merge left out of a proposal it lists, each part's two sides, for the person to keep or take. It shows a
+/// change in words or with its files, as the person chose for every app.
 
 #include "../../../apps/host/ChangesWindow.hpp"
 
 #include <affresco/affresco.hpp>
 #include <affresco/format/PackageFiles.hpp>
+#include <affresco/intelligence/Settings.hpp>
 #include <affresco/lisp/Document.hpp>
 #include <affresco/render/Accessibility.hpp>
 
@@ -240,7 +242,7 @@ TEST_CASE("changes window: it opens on the proposal, and tells the truth while t
 		affresco::Application app({nullptr, true});
 		Screen screen = Screen::fromString(appScreen, {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		CHECK(changes.opened() == nullptr);
 		const int id = proposeTitle(screen, "Nothing to see here");
 		REQUIRE(screen.previewProposal(id)); // the running app is now the proposal
@@ -264,7 +266,7 @@ TEST_CASE("changes window: only the change the person saw can be accepted, and t
 		affresco::Application app({nullptr, true});
 		Screen screen = Screen::fromString(appScreen, {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		const int id = proposeTitle(screen, "Two");
 		pressShortcut(window);
 		Screen* own = changes.opened();
@@ -311,7 +313,7 @@ TEST_CASE("changes window: a person's rejection reaches the author, with the rea
 		affresco::Application app({nullptr, true});
 		Screen screen = Screen::fromString(appScreen, {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		proposeTitle(screen, "Two");
 		pressShortcut(window);
 		REQUIRE(changes.opened() != nullptr);
@@ -333,7 +335,7 @@ TEST_CASE("changes window: the Source page shows a program's definition, the lin
 		affresco::Application app({nullptr, true});
 		Screen screen = Screen::fromString(affresco::lisp::jsonText(lispApp, "index.screen.lisp"), {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		const std::string address = screen.source("#cardTitle")["address"].get<std::string>();
 		const std::string larger = "(defview card \"A card.\" []\n  `(column#card :width 160 :height 40\n"
 		                           "     (label#cardTitle :text \"Card\" :width 160 :height 20)))";
@@ -366,7 +368,7 @@ TEST_CASE("changes window: the Source page shows a JSON node, from the part that
 		Screen screen =
 		    Screen::fromFile(writeJsonApp(folder.path()), folder.path() / "data", Screen::History::InMemory);
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		applyAsStudio(screen,
 		              {{"patch", {{{"op", "replace"}, {"path", "/components/card/node/width"}, {"value", 160}}}}});
 
@@ -389,7 +391,7 @@ TEST_CASE("changes window: a source that names nothing shows the error, and the 
 		affresco::Application app({nullptr, true});
 		Screen screen = Screen::fromString(affresco::lisp::jsonText(lispApp, "index.screen.lisp"), {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		const json state = askForSource(screen, window, changes, {{"source", "#nothing"}});
 		CHECK(state["message"].get<std::string>().contains("#nothing"));
 		REQUIRE(state["source"].is_object()); // still on the Source page, the error under it
@@ -404,7 +406,7 @@ TEST_CASE("changes window: a source too long, or not a text, is ignored: the win
 		affresco::Application app({nullptr, true});
 		Screen screen = Screen::fromString(affresco::lisp::jsonText(lispApp, "index.screen.lisp"), {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		for(const json& asked : {json{{"source", "#" + std::string(512, 'x')}}, json{{"source", 5}, {"line", 2}}}) {
 			CAPTURE(asked.dump().size());
 			const json state = askForSource(screen, window, changes, asked);
@@ -424,7 +426,7 @@ TEST_CASE("changes window: it opens on a commit the app names, as the assistant'
 		document["actions"]["review"] = json::array({{{"call", "changes.open"}, {"with", "{{event}}"}}});
 		Screen screen = Screen::fromString(document.dump(), {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		const std::string first = applyText(screen, 0, "Two", "Rename the title");
 		const std::string second = applyText(screen, 1, "Smaller", "Rename the subtitle");
 
@@ -448,7 +450,7 @@ TEST_CASE("changes window: asked for a change it doesn't know, it comes to the f
 		document["actions"]["review"] = json::array({{{"call", "changes.open"}, {"with", "{{event}}"}}});
 		Screen screen = Screen::fromString(document.dump(), {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		const std::string first = applyText(screen, 0, "Two", "Rename the title");
 		applyText(screen, 1, "Smaller", "Rename the subtitle");
 		screen.runAction("review", window.root(), json{{"commit", first}}.dump());
@@ -480,7 +482,7 @@ TEST_CASE("changes window: a commit older than the newest 50 it lists gets a row
 		document["actions"]["review"] = json::array({{{"call", "changes.open"}, {"with", "{{event}}"}}});
 		Screen screen = Screen::fromString(document.dump(), {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		const std::string oldest = applyText(screen, 0, "Two", "The oldest change");
 		for(int i = 0; i < 55; ++i) applyText(screen, 1, "Sub " + std::to_string(i), "Change " + std::to_string(i));
 
@@ -507,7 +509,7 @@ TEST_CASE("changes window: a commit that changed only the live state shows what 
 		document["state"] = {{"count", 1}};
 		Screen screen = Screen::fromString(document.dump(), {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		const affresco::RevisionResult counted =
 		    screen.versions().submit({{"author", "studio"}, {"message", "Count"}, {"set", {{"/state/count", 9}}}});
 		REQUIRE(counted.status == affresco::RevisionStatus::Applied);
@@ -529,7 +531,7 @@ TEST_CASE("changes window: a rejected proposal opens read-only, with how it ende
 		document["actions"]["review"] = json::array({{{"call", "changes.open"}, {"with", "{{event}}"}}});
 		Screen screen = Screen::fromString(document.dump(), {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		const int id = proposeTitle(screen, "Nope");
 		const std::string head = screen.proposals().front().head;
 		REQUIRE(screen.rejectProposal(id, "Keep the title"));
@@ -574,7 +576,7 @@ TEST_CASE("changes window: undoing an earlier change keeps a later change made o
 		affresco::Application app({nullptr, true});
 		Screen screen = Screen::fromString(twoLabelsScreen, {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		const std::string first = applyText(screen, 0, "Two", "Rename the title");
 		applyText(screen, 1, "Smaller", "Rename the subtitle");
 		Screen& own = openOnNewest(window, changes);
@@ -596,7 +598,7 @@ TEST_CASE("changes window: the plan of an undo says what it would do, and change
 		affresco::Application app({nullptr, true});
 		Screen screen = Screen::fromString(twoLabelsScreen, {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		const std::string commit = applyText(screen, 0, "Two", "Rename the title");
 		const std::size_t commits = screen.versions().log().size();
 		const std::string document = screen.documentJson();
@@ -618,7 +620,7 @@ TEST_CASE("changes window: an undo chosen on a plan that main has moved past is 
 		affresco::Application app({nullptr, true});
 		Screen screen = Screen::fromString(twoLabelsScreen, {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		applyText(screen, 0, "Two", "Rename the title");
 		Screen& own = openOnNewest(window, changes);
 		const std::string seen = stateOf(own)["plan"]["head"].get<std::string>();
@@ -638,7 +640,7 @@ TEST_CASE("changes window: an undo is the person's: a definition changed and und
 		affresco::Application app({nullptr, true});
 		Screen screen = Screen::fromString(affresco::lisp::jsonText(lispApp, "index.screen.lisp"), {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		const json authors = screen.versions().programAuthors();
 		REQUIRE_FALSE(authors.empty());
 		const std::string address = screen.source("#cardTitle")["address"].get<std::string>();
@@ -660,7 +662,7 @@ TEST_CASE("changes window: the app's assistant is asked to undo another way, if 
 		affresco::Application app({nullptr, true});
 		Screen plain = Screen::fromString(twoLabelsScreen, {});
 		affresco::Window& plainWindow = plain.createWindow(app);
-		const host::ChangesWindow plainChanges(app, plain, plainWindow, changesScreen(notation));
+		const host::ChangesWindow plainChanges(app, plain, plainWindow, changesScreen(notation), {});
 		applyText(plain, 0, "Two", "Rename the title");
 		Screen& refusing = openOnNewest(plainWindow, plainChanges);
 		refusing.runAction("changes.askUndo", plainWindow.root());
@@ -669,7 +671,7 @@ TEST_CASE("changes window: the app's assistant is asked to undo another way, if 
 
 		Screen screen = Screen::fromString(assistantScreen, {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		applyText(screen, 0, "Two", "Rename the title");
 		Screen& own = openOnNewest(window, changes);
 		CHECK(stateOf(own)["list"]["canAsk"] == true);
@@ -697,7 +699,7 @@ TEST_CASE("changes window: a program's assistant is found as a JSON document's i
 	affresco::Application app({nullptr, true});
 	Screen screen = Screen::fromString(affresco::lisp::jsonText(program, "index.screen.lisp"), {});
 	affresco::Window& window = screen.createWindow(app);
-	const host::ChangesWindow changes(app, screen, window, changesScreen("lisp"));
+	const host::ChangesWindow changes(app, screen, window, changesScreen("lisp"), {});
 	CHECK(stateOf(openOnNewest(window, changes))["list"]["canAsk"] == true);
 }
 
@@ -717,7 +719,8 @@ std::filesystem::path writeNotes(const std::filesystem::path& folder) {
 	return folder;
 }
 
-/// A package of "notes" whose count is 2, with a definition added, and a proposal of it on a copy whose count the person made 3.
+/// A package of "notes" whose count is 2, with a definition added, and a proposal of it on a copy whose count the
+/// person made 3.
 /// @param root Where both copies are made.
 /// @return The person's copy, with the proposal waiting.
 Screen leftOutProposal(const std::filesystem::path& root) {
@@ -748,7 +751,7 @@ TEST_CASE("changes window: what a merge left out is listed, both sides, and the 
 		affresco::Application app({nullptr, true});
 		Screen screen = leftOutProposal(folder.path());
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		pressShortcut(window);
 		Screen* own = changes.opened();
 		REQUIRE(own != nullptr);
@@ -783,5 +786,45 @@ TEST_CASE("changes window: what a merge left out is listed, both sides, and the 
 		own->runAction("changes.accept", window.root());
 		CHECK(stateOf(*own)["message"] == "");
 		CHECK(screen.versions().sourceDocument()["program"]["app.lisp"]["count"] == "(defn count [] 2)");
+	}
+}
+
+TEST_CASE("changes window: it shows a change in words until the person chose its files, and follows a switch") {
+	for(const std::string notation : {"json", "lisp"}) { // the window in either notation
+		CAPTURE(notation);
+		const TemporaryFolder data; // nothing chosen yet
+		affresco::Application app({nullptr, true});
+		Screen screen = Screen::fromString(affresco::lisp::jsonText(lispApp, "index.screen.lisp"), {});
+		affresco::Window& window = screen.createWindow(app);
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), data.path());
+
+		// The Source page is code: the newest change is shown in its place
+		json state = askForSource(screen, window, changes, {{"source", "#cardTitle"}});
+		CHECK(state["assistantView"] == "simple");
+		CHECK(state["source"].is_null());
+		REQUIRE(state["view"].is_object());
+		Screen& own = *changes.opened();
+		layOut(own);
+		CHECK(own.find("changesAffected") != nullptr);
+		CHECK(own.find("changesDiff") == nullptr);
+		CHECK(own.find("changesSource") == nullptr);
+
+		// Chosen anywhere (the assistant, the Launcher), it shows the next time the window lists the changes
+		affresco::intelligence::Settings settings;
+		settings.view = affresco::intelligence::AssistantView::Advanced;
+		settings.save(data.path());
+		own.runAction("changes.refresh", window.root());
+		layOut(own);
+		CHECK(stateOf(own)["assistantView"] == "advanced");
+		CHECK(own.find("changesAffected") == nullptr);
+		CHECK(own.find("changesBody") != nullptr);
+		CHECK(askForSource(screen, window, changes, {{"source", "#cardTitle"}})["source"].is_object());
+
+		settings.view = affresco::intelligence::AssistantView::Simple;
+		settings.save(data.path());
+		own.runAction("changes.refresh", window.root());
+		layOut(own);
+		CHECK(own.find("changesSource") == nullptr); // even while it shows a source
+		CHECK(own.find("changesAffected") != nullptr);
 	}
 }

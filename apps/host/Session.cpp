@@ -307,7 +307,7 @@ Session::Session(affresco::Application& application, const Opened& opened, const
 		if(!screenshotOnly)
 			changes_ = std::make_unique<ChangesWindow>(
 			    application, *screen_, *window_,
-			    hostScreenFile(assetsDirectory() / "shared" / "host", "changes", opened.entry));
+			    hostScreenFile(assetsDirectory() / "shared" / "host", "changes", opened.entry), options.dataDir);
 #endif
 		if(!screenshotOnly) openTools(opened, options, portalCount);
 		applyPlugins(*screen_, options.plugins);
