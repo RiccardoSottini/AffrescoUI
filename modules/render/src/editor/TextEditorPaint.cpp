@@ -198,7 +198,7 @@ void TextEditor::paint(Painter& painter) const {
 	paintAbove(painter, *f, layout);
 	paintGutter(painter, *f, layout);
 	paintMinimap(painter, layout);
-	paintCaretAndScrollBar(painter, layout);
+	paintFocusedCaret(painter, layout);
 }
 
 float TextEditor::lineTop(const Layout& layout, std::size_t row) noexcept {
@@ -378,26 +378,19 @@ void TextEditor::paintGutter(Painter& painter, const Font& font, const Layout& l
 	}
 }
 
-void TextEditor::paintCaretAndScrollBar(Painter& painter, const Layout& layout) const {
+void TextEditor::paintFocusedCaret(Painter& painter, const Layout& layout) const {
 	const Rect& box = frame();
-	const float lh = layout.lineHeight;
 	if(hasFocus()) {
 		const float x = std::round(layout.textLeft + xOnRow(caret_));
 		const float top = lineTop(layout, rowOf(caret_));
 		if(const Font* f = font(); f && x >= box.left + layout.gutter - 8.0f)
 			paintCaret(painter, *f, layout, caret_, x, top);
 	}
+}
 
-	// A scroll bar thumb as long as the visible share of the text
-	const float rows = static_cast<float>(rowCount());
-	const float content = rows * lh + box.height() - lh;
-	if(rows * lh + textPadding > box.height()) {
-		const float length = std::max(box.height() * box.height() / content, 16.0f);
-		const float top = box.top + scroll_.y / (content - box.height()) * (box.height() - length);
-		painter.fillRect({box.right - scrollBarWidth - 2.0f, top, box.right - 2.0f, top + length},
-		                 lineNumberColor_.withAlpha(0.9f));
-	}
-	paintScrollMarks(painter);
+void TextEditor::paintOver(Painter& painter) const {
+	Panel::paintOver(painter);
+	paintScrollMarks(painter); // over the bar
 }
 
 } // namespace affresco

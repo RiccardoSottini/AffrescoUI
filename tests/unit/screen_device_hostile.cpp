@@ -384,11 +384,11 @@ TEST_CASE("devices, rules: a device reads and writes what the document's data ru
 	CHECK(attack.write(change("/board/budget", 1)) ==
 	      "permission denied: data rule: 'device' may never touch /state/board/budget");
 	attack.home.run("pay", {{"to", "s3cret pay"}});
-	attack.home.run("spend", {{"to", 4242}});
+	attack.home.run("spend", {{"to", 4242424242424242}}); // long, so no random name or hash holds it by chance
 	attack.hear();
 	CHECK_FALSE(attack.said().contains("s3cret"));
 	CHECK_FALSE(attack.said().contains(R"("budget":)"));
-	CHECK_FALSE(attack.said().contains("4242"));
+	CHECK_FALSE(attack.said().contains("4242424242424242"));
 	const json before = attack.home.state();
 	CHECK(attack.write(change("/board", {{"cards", json::array()}})) != "taken"); // nor taken back
 	const json pay = {{{"collection", "salaries"}, {"id", "x1"}, {"fields", {{"title", "more"}}}}};

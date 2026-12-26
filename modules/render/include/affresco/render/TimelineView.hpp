@@ -306,6 +306,7 @@ public:
 	[[nodiscard]] float trackY(std::size_t track) const noexcept;
 
 	Signal<const TimelineEvent&> onEdit; ///< The user scrubbed or edited the timeline; the owner changes the model.
+	[[nodiscard]] std::optional<ScrollBar> scrollBar(ScrollBar::Axis axis) const override;
 
 	/// A finger drags what it touches; on the tracks' headers it scrolls them.
 	/// @param position The finger, in the view's layout space.
@@ -320,6 +321,7 @@ protected:
 	void mouseButtonEvent(const MouseButtonEvent& event) override;
 	void mouseMoveEvent(const MouseMoveEvent& event) override;
 	bool scrollContent(Vec2 delta) override;
+	void scrollBarTo(ScrollBar::Axis axis, float offset) override;
 	/// Zooms the time about the middle of two fingers, and pans with it.
 	/// @param event What they did.
 	/// @return true.
