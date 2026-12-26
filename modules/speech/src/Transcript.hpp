@@ -35,4 +35,11 @@ private:
 /// @return true if it does.
 [[nodiscard]] bool nobodySpoke(std::string_view domain, long code) noexcept;
 
+/// Whether an error macOS's recogniser ends a task with says that Siri and Dictation are both off in the system's
+/// settings: it recognises nothing until the person turns one on.
+/// @param domain The error's domain.
+/// @param code Its code there.
+/// @return true if it does.
+[[nodiscard]] bool dictationOff(std::string_view domain, long code) noexcept;
+
 } // namespace affresco::speech

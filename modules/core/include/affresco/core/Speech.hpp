@@ -18,7 +18,8 @@ namespace affresco::speech {
 struct Problem {
 	/// What went wrong, for code: `none` (this build or system has no engine), `setup` (one can be set up, and isn't),
 	/// `permission` (the person or the system refused the microphone or recognition), `language` (not recognised on
-	/// this computer), `device` (no microphone, or it stopped), `failed` (the engine did), or `timeout`.
+	/// this computer), `dictation` (macOS recognises nothing while its Dictation is off), `device` (no microphone, or it
+	/// stopped), `failed` (the engine did), or `timeout`.
 	std::string code;
 	std::string message; ///< The same for people, in English.
 };

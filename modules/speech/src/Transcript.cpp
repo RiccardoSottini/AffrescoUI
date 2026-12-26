@@ -52,4 +52,9 @@ bool nobodySpoke(std::string_view domain, long code) noexcept {
 	return domain == "kAFAssistantErrorDomain" && code == noSpeechDetected;
 }
 
+bool dictationOff(std::string_view domain, long code) noexcept {
+	constexpr long disabled = 201; // "Siri and Dictation are disabled"
+	return domain == "kLSRErrorDomain" && code == disabled;
+}
+
 } // namespace affresco::speech

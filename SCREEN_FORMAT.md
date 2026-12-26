@@ -2981,7 +2981,8 @@ state as they speak:
 - **`onDone`** runs once it ended with words, `result` being the words; **`onCancel`** when the person gave up; **`onError`**
   gets `error`, `{code, message}`: `none` (nothing here recognises speech, or the person didn't allow the app the
   microphone), `setup` (they can set something up: say what), `permission` (the person or the system refused),
-  `language` (not recognised here), `device` (no microphone), `nothing` (no words were heard), `timeout`, or `failed`.
+  `language` (not recognised here), `dictation` (macOS's own is off, which its recogniser needs), `device` (no
+  microphone), `nothing` (no words were heard), `timeout`, or `failed`.
   What was written before a failure stays.
 
 A `listen` never sends anything: it fills a field, and the person reads, corrects and sends it as if they had typed it.

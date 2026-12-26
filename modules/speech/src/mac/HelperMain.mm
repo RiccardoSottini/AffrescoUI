@@ -151,7 +151,8 @@ bool startedByItself() {
 	}
 	if(!result.isFinal && !error) return;
 	if(error && !speech::nobodySpoke(error.domain.UTF8String, error.code) && (!stopped_ || transcript_.text().empty()))
-		failWith("failed", std::string("macOS's speech recognition failed: ") + error.localizedDescription.UTF8String);
+		failWith(speech::dictationOff(error.domain.UTF8String, error.code) ? "dictation" : "failed",
+		         std::string("macOS's speech recognition failed: ") + error.localizedDescription.UTF8String);
 	if(stopped_) [self end];
 	// Ended by itself while the person may go on: "no speech" after a pause, or its own limit
 	transcript_.next();

@@ -102,6 +102,7 @@
 			"assistant.voice.setup": "To speak your requests, start a speech-to-text server on this computer (whisper.cpp's, for example), then set its address in the AffrescoUI Launcher's Settings, under Voice.",
 			"assistant.voice.permission": "The microphone isn't allowed. Allow the microphone and speech recognition for AffrescoUI in the system's privacy settings, then try again.",
 			"assistant.voice.language": "This language isn't recognised on this computer. Turn on dictation for it in the system's settings, or set a speech-to-text server in the AffrescoUI Launcher's Settings.",
+			"assistant.voice.dictation": "macOS recognises speech only while Dictation is on. Turn it on in System Settings > Keyboard > Dictation, then try again.",
 			"assistant.voice.device": "The microphone can't be used. Is one connected?",
 			"assistant.voice.nothing": "No words were heard. Try again, a little closer to the microphone.",
 			"assistant.voice.failed": "What you said couldn't be turned into text: {why}.",
@@ -204,6 +205,7 @@
 			"assistant.voice.setup": "Para dictar tus peticiones, inicia un servidor de voz a texto en este equipo (el de whisper.cpp, por ejemplo) y pon su dirección en los ajustes de AffrescoUI Launcher, en Voz.",
 			"assistant.voice.permission": "El micrófono no está permitido. Permite el micrófono y el reconocimiento de voz a AffrescoUI en los ajustes de privacidad del sistema y vuelve a intentarlo.",
 			"assistant.voice.language": "Este idioma no se reconoce en este equipo. Activa el dictado en ese idioma en los ajustes del sistema, o configura un servidor de voz a texto en los ajustes de AffrescoUI Launcher.",
+			"assistant.voice.dictation": "macOS solo reconoce la voz con el Dictado activado. Actívalo en Ajustes del Sistema > Teclado > Dictado y vuelve a intentarlo.",
 			"assistant.voice.device": "No se puede usar el micrófono. ¿Hay alguno conectado?",
 			"assistant.voice.nothing": "No se ha oído ninguna palabra. Inténtalo de nuevo, un poco más cerca del micrófono.",
 			"assistant.voice.failed": "No se ha podido convertir en texto lo que has dicho: {why}.",
@@ -306,6 +308,7 @@
 			"assistant.voice.setup": "Pour dicter vos demandes, lancez un serveur de reconnaissance vocale sur cet ordinateur (celui de whisper.cpp, par exemple), puis indiquez son adresse dans les réglages d'AffrescoUI Launcher, sous Voix.",
 			"assistant.voice.permission": "Le micro n'est pas autorisé. Autorisez le micro et la reconnaissance vocale pour AffrescoUI dans les réglages de confidentialité du système, puis réessayez.",
 			"assistant.voice.language": "Cette langue n'est pas reconnue sur cet ordinateur. Activez la dictée dans cette langue dans les réglages du système, ou indiquez un serveur de reconnaissance vocale dans les réglages d'AffrescoUI Launcher.",
+			"assistant.voice.dictation": "macOS ne reconnaît la voix que si la Dictée est activée. Activez-la dans Réglages Système > Clavier > Dictée, puis réessayez.",
 			"assistant.voice.device": "Le micro est inutilisable. Y en a-t-il un de branché ?",
 			"assistant.voice.nothing": "Aucun mot n'a été entendu. Réessayez, un peu plus près du micro.",
 			"assistant.voice.failed": "Ce que vous avez dit n'a pas pu être transformé en texte : {why}.",
@@ -602,7 +605,7 @@
 			{ "focus": "#assistantComposer" }
 		],
 		"assistant.notHeard": [
-			{ "push": "state.assistant.messages", "value": "{{ {mine: false, from: t('assistant.title'), text: contains(['none', 'setup', 'permission', 'language', 'device', 'nothing'], code) ? t('assistant.voice.' + code) : t('assistant.voice.failed', {why: why}), time: now(), error: true} }}" },
+			{ "push": "state.assistant.messages", "value": "{{ {mine: false, from: t('assistant.title'), text: contains(['none', 'setup', 'permission', 'language', 'dictation', 'device', 'nothing'], code) ? t('assistant.voice.' + code) : t('assistant.voice.failed', {why: why}), time: now(), error: true} }}" },
 			{ "run": "assistant.trim" },
 			{ "scrollTo": "#assistantEnd" }
 		],

@@ -71,6 +71,7 @@
                 :assistant.voice.setup "Para dictar tus peticiones, inicia un servidor de voz a texto en este equipo (el de whisper.cpp, por ejemplo) y pon su dirección en los ajustes de AffrescoUI Launcher, en Voz."
                 :assistant.voice.permission "El micrófono no está permitido. Permite el micrófono y el reconocimiento de voz a AffrescoUI en los ajustes de privacidad del sistema y vuelve a intentarlo."
                 :assistant.voice.language "Este idioma no se reconoce en este equipo. Activa el dictado en ese idioma en los ajustes del sistema, o configura un servidor de voz a texto en los ajustes de AffrescoUI Launcher."
+                :assistant.voice.dictation "macOS solo reconoce la voz con el Dictado activado. Actívalo en Ajustes del Sistema > Teclado > Dictado y vuelve a intentarlo."
                 :assistant.voice.device "No se puede usar el micrófono. ¿Hay alguno conectado?"
                 :assistant.voice.nothing "No se ha oído ninguna palabra. Inténtalo de nuevo, un poco más cerca del micrófono."
                 :assistant.voice.failed "No se ha podido convertir en texto lo que has dicho: {why}."

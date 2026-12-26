@@ -71,6 +71,7 @@
                 :assistant.voice.setup "To speak your requests, start a speech-to-text server on this computer (whisper.cpp's, for example), then set its address in the AffrescoUI Launcher's Settings, under Voice."
                 :assistant.voice.permission "The microphone isn't allowed. Allow the microphone and speech recognition for AffrescoUI in the system's privacy settings, then try again."
                 :assistant.voice.language "This language isn't recognised on this computer. Turn on dictation for it in the system's settings, or set a speech-to-text server in the AffrescoUI Launcher's Settings."
+                :assistant.voice.dictation "macOS recognises speech only while Dictation is on. Turn it on in System Settings > Keyboard > Dictation, then try again."
                 :assistant.voice.device "The microphone can't be used. Is one connected?"
                 :assistant.voice.nothing "No words were heard. Try again, a little closer to the microphone."
                 :assistant.voice.failed "What you said couldn't be turned into text: {why}."
