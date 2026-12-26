@@ -38,7 +38,7 @@ void DeviceMirror::State::connect(std::unique_ptr<Channel> next) {
 	ready = false;
 	taken = 0;
 	inbox.clear();
-	expected = false;
+	expected = fetching = false;
 	parts = Assembler(maxMessageBytes);
 	last = std::exchange(channel, std::move(next));
 	line = std::make_shared<int>(0);
@@ -71,6 +71,7 @@ void DeviceMirror::State::receive(const std::string& text) {
 		if(textOf(*message, "type") == "file") {
 			std::optional<std::string> piece;
 			if(message->contains("data")) piece = decodeBase64(textOf(*message, "data"), FileLimits::chunkBytes);
+			fetching = false;
 			files.take(textOf(*message, "sha256"), numberOf(*message, "offset"), piece);
 			if(fetch()) return;
 		} else {
@@ -131,9 +132,10 @@ bool DeviceMirror::State::take(const json& message) {
 	return true;
 }
 
-bool DeviceMirror::State::fetch() const {
+bool DeviceMirror::State::fetch() {
 	const auto next = files.next();
 	if(!next) return false;
+	if(std::exchange(fetching, true)) return true;
 	send({{"type", "file"}, {"sha256", next->first}, {"offset", next->second}});
 	return true;
 }
@@ -163,16 +165,23 @@ void DeviceMirror::State::make(const json& message) {
 	if(numberOf(message, "protocol") != static_cast<std::uint64_t>(protocolVersion))
 		throw DocumentError("this app and this device are of different versions: update the older one");
 	dropWaiting();
-	ready = opened = stale = false;
+	ready = opened = stale = landing = false;
+	json state = member(message, "state");
+	if(home == textOf(message, "home") && head == textOf(message, "head")) keepOwn(state);
 	home = textOf(message, "home");
 	head = textOf(message, "head");
 	app = textOf(message, "app");
 	seq = numberOf(message, "seq");
 	json document = member(message, "document");
-	document["state"] = member(message, "state");
+	document["state"] = std::move(state);
 	impl = nullptr;
 	screen.reset();
-	screen = std::make_unique<Screen>(Screen::fromString(document.dump(), files.appFolder()));
+	try {
+		screen = std::make_unique<Screen>(Screen::fromString(document.dump(), files.appFolder()));
+	} catch(const std::exception& error) {
+		if(member(message, "limited") != true) throw;
+		throw DocumentError(std::string("the app's rules keep a part it needs from this device: ") + error.what());
+	}
 	impl = screen->impl_.get();
 	confine(*screen);
 	screen->setLocale(textOf(message, "locale"));
@@ -182,8 +191,8 @@ void DeviceMirror::State::make(const json& message) {
 	const std::weak_ptr<State> self = weak_from_this();
 	impl->repository.follow(
 	    [self](const json& revision) {
-		    const std::shared_ptr<State> state = self.lock();
-		    return state ? state->forward(revision) : RevisionResult{RevisionStatus::Rejected, 0, {}, 0, "closed"};
+		    const std::shared_ptr<State> open = self.lock();
+		    return open ? open->forward(revision) : RevisionResult{RevisionStatus::Rejected, 0, {}, 0, "closed"};
 	    },
 	    member(message, "authors"));
 	shared = format::sharedPlaces(impl->repository.document());
@@ -191,12 +200,28 @@ void DeviceMirror::State::make(const json& message) {
 	for(const std::string& root : shared)
 		if(const json* value = valueAt(impl->repository.state(), root)) put(values, {root, *value});
 	shown = values;
-	impl->runtime.mirror().set({shared, [self](const format::MirroredWrites& writes) {
-		                            if(const std::shared_ptr<State> state = self.lock()) state->wrote(writes);
+	impl->runtime.mirror().set({shared,
+	                            [self](const format::MirroredWrites& writes) {
+		                            if(const std::shared_ptr<State> open = self.lock()) open->wrote(writes);
+	                            },
+	                            [self](const std::string& notice) {
+		                            if(const std::shared_ptr<State> open = self.lock()) open->owner.onNotice(notice);
 	                            }});
 	data::Store& store = impl->runtime.mirror().records();
 	store.setIdPrefix(randomName().substr(0, 12) + "-");
 	recordsAt = store.changes();
+}
+
+void DeviceMirror::State::keepOwn(json& state) const {
+	if(!impl || !state.is_object()) return;
+	for(const auto& [key, value] : impl->repository.state().items()) {
+		const auto begins = state.find(key);
+		if(begins == state.end() || key.find_first_of("/~") != std::string::npos)
+			continue; // a place writes it otherwise
+		const std::string place = "/" + key;
+		if(std::ranges::none_of(shared, [&](const std::string& root) { return isWithin(root, place); }))
+			*begins = value;
+	}
 }
 
 void DeviceMirror::State::confine(Screen& made) {

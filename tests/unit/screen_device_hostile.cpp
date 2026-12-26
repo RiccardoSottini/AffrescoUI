@@ -4,9 +4,20 @@
 
 #include "DevicePair.hpp"
 #include "Helpers.hpp"
+#include "devices/Places.hpp"
 
+#include "affresco/core/Log.hpp"
+
+#include <algorithm>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <optional>
+#include <ranges>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
 
 using affresco::json;
 using namespace devicepair;
@@ -64,20 +75,60 @@ struct Attack {
 	/// Whether the home still has the device.
 	/// @return It.
 	[[nodiscard]] bool connected() const { return !home.devices->devices().empty(); }
+	/// What the home said, its long messages joined.
+	/// @return The messages.
+	[[nodiscard]] std::vector<json> messages() const {
+		std::vector<json> all;
+		std::string text;
+		for(const json& message : heard->all) {
+			if(message["type"] != "part") {
+				all.push_back(message);
+				continue;
+			}
+			text += message["text"].get<std::string>();
+			if(message["last"] == true) all.push_back(json::parse(std::exchange(text, {})));
+		}
+		return all;
+	}
+	/// Tells the home how much of what it said arrived, as a device does.
+	void got() const {
+		const std::vector<json> all = messages();
+		const auto files = std::ranges::count(all, json("file"), [](const json& message) { return message["type"]; });
+		say({{"type", "got"}, {"count", all.size() - static_cast<std::size_t>(files)}});
+	}
+	/// Takes everything the home has to say.
+	void hear() const {
+		std::size_t before = 0;
+		do {
+			before = heard->all.size();
+			got();
+		} while(heard->all.size() != before);
+	}
+	/// Everything the home said, as text.
+	/// @return It.
+	[[nodiscard]] std::string said() const {
+		std::string text;
+		for(const json& message : heard->all) text += message.dump();
+		return text;
+	}
 	/// Writes, on what the home has now, and takes everything it answers.
 	/// @param state The state's changes.
 	/// @param records The records'.
-	/// @return What the home said of it: null if nothing, "taken", or why it refused them.
+	/// @return What the home said of it: null if nothing, "taken", "lost" if any changed meanwhile, or why it
+	/// refused them.
 	json write(const json& state, const json& records = json::array()) const {
-		const std::size_t before = heard->all.size();
-		say({{"type", "got"}, {"count", heard->all.size() - countOf(*heard, "file")}});
+		const std::size_t before = messages().size();
+		got();
 		std::uint64_t seq = 0;
-		for(const json& message : heard->all)
+		for(const json& message : messages())
 			if(message.contains("seq")) seq = message["seq"];
 		say({{"type", "write"}, {"n", 1}, {"base", seq}, {"state", state}, {"records", records}});
 		home.window->render();
-		for(std::size_t i = before; i < heard->all.size(); ++i)
-			if(heard->all[i].contains("answers")) return heard->all[i]["answers"][0].value("refused", json("taken"));
+		for(const std::vector<json> all = messages(); const json& message : all | std::views::drop(before)) {
+			if(!message.contains("answers")) continue;
+			const json& answer = message["answers"][0];
+			return answer.value("refused", json(answer.contains("lost") ? "lost" : "taken"));
+		}
 		return nullptr;
 	}
 };
@@ -286,5 +337,253 @@ TEST_CASE("devices, hostile: only the app's own files, and never by a name a dev
 	attack.again();
 	CHECK(attack.heard->all.back()["type"] == "ready");
 	CHECK(attack.heard->all[0]["files"].size() == 1);
+	std::filesystem::remove_all(folder);
+}
+
+TEST_CASE("devices, rules: what says which of the app's steps a press at the home runs is changed there only") {
+	json document = app();
+	document["state"].update(json::parse(R"json({ "keys": [], "next": "add", "menu": [{ "title": "Add", "run": "add" }],
+	    "seen": false, "name": "a.txt" })json"));
+	document["keyBindings"] = "state.keys";
+	for(const char* place : {"state.keys", "state.next", "state.menu", "state.seen", "state.name"})
+		document["persist"].push_back(place);
+	document["actions"] = json::parse(R"json({
+	    "add": [{ "push": "state.items", "value": "b" }], "clear": [{ "set": "state.items", "to": [] }],
+	    "go": [{ "run": "{{state.next}}" }], "tell": [{ "run": "{{state.seen ? 'add' : 'clear'}}" }],
+	    "decide": [{ "accept": "{{proposals[0].id}}", "head": "{{state.name}}" }]
+	})json");
+	const Attack attack(document);
+	const json before = attack.home.state();
+	CHECK_FALSE(attack.write(change("/keys", json::parse(R"([{ "keys": "a", "command": "clear" }])"))) == "taken");
+	CHECK_FALSE(attack.write(change("/next", "clear")) == "taken");
+	CHECK_FALSE(attack.write(change("/name", "other")) == "taken");
+	CHECK_FALSE(attack.write(change("/menu/0/run", "clear")) == "taken");
+	CHECK_FALSE(attack.write(change("/items", json::parse(R"([{ "title": "Add", "command": "clear" }])"))) == "taken");
+	CHECK_FALSE(attack.write(change("/items", json::parse(R"([{ "title": "Add", "do": [{ "run": "clear" }] }])"))) ==
+	            "taken");
+	CHECK(attack.home.state() == before);
+	// Which of the names the app writes out runs is ordinary state, and so is a text that names nothing of the app
+	CHECK(attack.write(change("/seen", true)) == "taken");
+	CHECK(attack.write(change("/items", json::parse(R"([{ "do": "Buy milk" }])"))) == "taken");
+}
+
+TEST_CASE("devices, rules: the person's key bindings stay on the computer") {
+	json document = app();
+	document["state"]["own"] = {{"keys", json::array()}};
+	document["keyBindings"] = "state.own.keys";
+	document["persist"].push_back("state.own");
+	document["actions"]["bind"] =
+	    json::parse(R"([{ "push": "state.own.keys", "value": { "keys": "{{event.keys}}", "command": "bind" } }])");
+	Attack attack(document);
+	attack.home.run("bind", {{"keys", "mod+alt+b"}});
+	attack.again();
+	attack.hear();
+	CHECK_FALSE(attack.said().contains("mod+alt+b"));
+	document["devices"]["shared"] = {"state.own.keys"};
+	CHECK_THROWS_WITH_AS(static_cast<void>(affresco::Screen::fromString(document.dump())),
+	                     doctest::Contains("devices.shared[0]: the person's own key bindings"),
+	                     affresco::DocumentError);
+}
+
+TEST_CASE("devices, rules: a device reads and writes what the document's data rules let \"device\"") {
+	json document = app();
+	document["state"]["token"] = "s3cret";
+	document["state"]["board"] = {{"cards", json::array()}, {"budget", 41}};
+	document["persist"].push_back("state.board");
+	document["models"]["salaries"] = document["models"]["notes"];
+	document["actions"] = json::parse(R"json({ "spend": [{ "set": "state.board.budget", "to": "{{event.to}}" }],
+	    "pay": [{ "insert": "salaries", "value": { "title": "{{event.to}}" } }] })json");
+	document["permissions"]["data"] = json::parse(R"json([{ "author": "device",
+	    "never": ["/state/token", "/state/board/budget", "/data/salaries"] }])json");
+	Attack attack(document);
+	CHECK(attack.write(change("/board", {{"cards", json::array()}})) == // what it can't see isn't dropped
+	      "permission denied: data rule: 'device' may never touch /state/board/budget");
+	CHECK(attack.write(change("/board/budget", 1)) ==
+	      "permission denied: data rule: 'device' may never touch /state/board/budget");
+	attack.home.run("pay", {{"to", "s3cret pay"}});
+	attack.home.run("spend", {{"to", 4242}});
+	attack.hear();
+	CHECK_FALSE(attack.said().contains("s3cret"));
+	CHECK_FALSE(attack.said().contains(R"("budget":)"));
+	CHECK_FALSE(attack.said().contains("4242"));
+	const json before = attack.home.state();
+	CHECK(attack.write(change("/board", {{"cards", json::array()}})) != "taken"); // nor taken back
+	const json pay = {{{"collection", "salaries"}, {"id", "x1"}, {"fields", {{"title", "more"}}}}};
+	CHECK(attack.write(json::array(), pay) != "taken");
+	CHECK(attack.home.screen.data().size("salaries") == 1);
+	CHECK(attack.home.state() == before);
+	CHECK(attack.write(change("/board/cards", {"one"})) == "taken");
+	const auto result = attack.home.screen.submitRevision(json::parse(R"json({ "author": "studio",
+	    "message": "Raise the budget to s3cret", "patch": [{ "op": "replace", "path": "/state/token", "value": "s3cret2" },
+	    { "op": "add", "path": "/root/children/-", "value": { "type": "label", "id": "l", "text": "new" } }] })json")
+	                                                          .dump());
+	REQUIRE(result.status == affresco::RevisionStatus::Proposed);
+	const auto proposal = attack.home.screen.proposals()[0];
+	std::string error;
+	REQUIRE(attack.home.screen.acceptProposal(proposal.id, proposal.head, &error));
+	attack.home.window->render();
+	attack.hear();
+	CHECK(attack.said().contains(R"("text":"new")"));
+	CHECK_FALSE(attack.said().contains("s3cret"));
+}
+
+TEST_CASE("devices, rules: a device gets the home's own places once, then only what is shared") {
+	json document = app();
+	document["actions"]["hide"] = json::parse(R"([{ "set": "state.private", "to": "{{event.to}}" }])");
+	Attack attack(document);
+	CHECK(attack.heard->all[0]["state"]["private"] == "mine");
+	attack.home.run("hide", {{"to", "later"}});
+	attack.write(change("/count", 2));
+	const std::size_t before = attack.heard->all.size();
+	attack.say(json::object({{"type", "again"}}));
+	attack.hear();
+	REQUIRE(attack.heard->all.size() > before);
+	attack.again();
+	attack.hear();
+	CHECK_FALSE(attack.said().contains("later"));
+	CHECK(attack.heard->all[0]["state"]["private"] == "mine"); // as the app begins
+	CHECK(attack.heard->all[0]["state"]["count"] == 2);
+}
+
+TEST_CASE("devices, rules: in every mode a device's change of the app waits for the home's yes") {
+	Attack attack;
+	attack.home.screen.versions().setMode(affresco::Mode::AcceptEdits);
+	attack.say({{"type", "change"},
+	            {"n", 1},
+	            {"head", attack.heard->all[0]["head"]},
+	            {"revision",
+	             {{"message", "m"}, {"patch", json::parse(R"([{ "op": "add", "path": "/note", "value": "hi" }])")}}}});
+	CHECK(attack.home.screen.revision() == 0);
+	CHECK(attack.home.screen.proposals().size() == 1);
+}
+
+TEST_CASE("devices, rules: a device's changes are counted, over all its connections") {
+	json changes = json::array();
+	for(int i = 0; i < 512; ++i) changes.push_back({"/deep/k" + std::to_string(i), i});
+	Attack attack;
+	int taken = 0;
+	for(int i = 0; i < 40; ++i) {
+		if(!attack.connected()) attack.again();
+		if(attack.write(changes) == "taken") ++taken;
+	}
+	CHECK(taken >= 16); // a backlog passes at once
+	CHECK(taken < 36);
+	CHECK(attack.write(change("/count", 1)).is_null() == !attack.connected());
+}
+
+TEST_CASE("devices, rules: what a write costs grows with what is around its places, and is counted up to a limit") {
+	json state = {{"deep", json::object()}, {"list", {json::object({{"a", 1}})}}, {"count", 0}};
+	for(int i = 0; i < 100; ++i) state["deep"]["k" + std::to_string(i)] = 0;
+	using affresco::devices::membersAround;
+	CHECK(membersAround(state, {{"/count", 1}}, 1000) == 3);
+	CHECK(membersAround(state, {{"/deep/k1", 1}, {"/deep/new", 1}}, 1000) == 206);
+	CHECK(membersAround(state, {{"/list/0/a", 1}}, 1000) == 5);
+	CHECK(membersAround(state, {{"/none/at/all", 1}}, 1000) == 3);
+	CHECK(membersAround(state, std::vector<affresco::devices::PlaceChange>(512, {"/deep/k1", 1}), 1000) < 1200);
+}
+
+TEST_CASE("devices, rules: a picture is offered by the name the document or the home gave it, not a device") {
+	const std::filesystem::path folder = affresco::test::uniqueTemporaryPath("devices");
+	std::filesystem::create_directories(folder / "app/art");
+	const auto draw = [&](const char* name, int size) {
+		std::ofstream(folder / "app" / name, std::ios::binary)
+		    << R"(<svg xmlns="http://www.w3.org/2000/svg" width=")" << size << R"(" height="4"></svg>)";
+	};
+	draw("art/one.svg", 1);
+	draw("art/two.svg", 2);
+	draw("own.svg", 3);
+	draw("sent.svg", 4);
+	draw("hidden.svg", 5);
+	json document = app();
+	document["persist"].push_back("state.copy");
+	document["state"]["copy"] = "";
+	document["watch"] =
+	    json::parse(R"json({ "state.count": [{ "set": "state.copy", "to": "{{state.items[0]}}" }] })json");
+	document["actions"] = json::parse(R"json({ "show": [{ "push": "state.items", "value": "{{event.file}}" }],
+	    "repeat": [{ "set": "state.private", "to": "{{state.items}}" }, { "set": "state.copy", "to": "{{state.items[0]}}" }] })json");
+	const auto offered = [](const Attack& attack) {
+		std::set<std::string> names;
+		for(const json& message : attack.heard->all)
+			for(const json& file : message.value("files", json::array())) names.insert(file["name"]);
+		return names;
+	};
+	Attack attack(document, folder / "app");
+	attack.hear();
+	attack.home.run("show", {{"file", "art/{{x}}.svg"}});
+	attack.hear();
+	CHECK(offered(attack).empty()); // a pattern in the state is text
+	CHECK(attack.write(change("/items", {"sent.svg", "art/{{x}}.svg"})) == "taken");
+	attack.home.run("repeat"); // the home's person puts it elsewhere: it is the device's text still
+	CHECK(attack.write(change("/count", 1)) == "taken"); // and so does what follows from the device's write
+	attack.home.wait(20);
+	attack.hear();
+	CHECK(offered(attack).empty());
+	attack.home.run("show", {{"file", "own.svg"}});
+	attack.hear();
+	CHECK(offered(attack) == std::set<std::string>{"own.svg"});
+	attack.home.devices.reset(); // begun again, what the state held is of a writer nobody knows
+	attack.home.devices = std::make_unique<affresco::DeviceHome>(attack.home.screen);
+	attack.again();
+	attack.hear();
+	CHECK(offered(attack).empty());
+	std::filesystem::remove_all(folder);
+}
+
+TEST_CASE("devices, rules: what follows at the home from a device's write uses no service; the app's own timer does") {
+	const std::filesystem::path folder = affresco::test::uniqueTemporaryPath("devices");
+	std::filesystem::create_directories(folder);
+	std::ofstream(folder / "diary.txt") << "dear diary";
+	json document = app();
+	document["state"].update(
+	    json::parse(R"json({ "path": "", "wanted": "", "loaded": "", "shown": "", "hops": 0 })json"));
+	document["persist"] = json::parse(R"(["state.path", "state.wanted"])");
+	document["services"] = json::parse(R"({ "files": { "provider": "fs", "root": "work" } })");
+	document["actions"] = json::parse(R"json({
+	    "read": [{ "invoke": "files.read", "with": { "path": "{{state.path}}" }, "into": "state.loaded" }],
+	    "open": [{ "set": "state.path", "to": "diary.txt" }] })json");
+	document["computed"] = json::parse(R"json({ "place": "{{state.path}}" })json");
+	document["watch"] = json::parse(R"json({ "computed.place": [{ "set": "state.hops", "to": "{{state.hops + 1}}" }],
+	    "state.hops": [{ "after": 10, "do": [{ "run": "read" }] }] })json");
+	document["root"]["every"] = json::parse(R"json({ "ms": 5000, "do": [{ "if": "{{state.wanted == 'diary'}}", "then": [
+	    { "invoke": "files.read", "with": { "path": "diary.txt" }, "into": "state.shown" }] }] })json");
+	affresco::test::PumpedExecutor executor;
+	affresco::detail::ManualClock clock;
+	const auto window = affresco::detail::createHeadlessWindow(400, 300, clock);
+	affresco::Screen screen = affresco::Screen::fromString(document.dump());
+	screen.services().addRoot("work", folder);
+	screen.setExecutor(&executor);
+	screen.build(*window);
+	window->render();
+	affresco::DeviceHome home(screen);
+	const auto heard = std::make_shared<Wire>();
+	auto channel = std::make_unique<End>(heard);
+	End* const end = channel.get();
+	home.add(std::move(channel), "phone");
+	const auto say = [&](const json& message) { end->onMessage(message.dump()); };
+	const auto state = [&](const char* key) { return json::parse(screen.stateJson())[key]; };
+	const auto runs = [&](const auto& until) {
+		for(int i = 0; i < 100 && !until(); ++i) {
+			clock.advance(20);
+			window->render();
+			executor.runFor(std::chrono::milliseconds(5));
+		}
+	};
+	say({{"type", "hello"}, {"protocol", 1}, {"mirror", "m"}});
+	const json& seq = heard->all[0]["seq"];
+	say({{"type", "write"}, {"n", 1}, {"base", seq}, {"state", change("/path", "diary.txt")}});
+	std::string logged;
+	affresco::setLogSink([&](affresco::LogLevel, std::string_view line) { logged += line; });
+	runs([&] { return !logged.empty(); });
+	affresco::setLogSink(nullptr);
+	CHECK(state("hops") == 1);
+	CHECK(logged.contains("actions.read[0]: code by \"device/write\" led here"));
+	CHECK_FALSE(state("loaded").is_object());
+	screen.runAction("read", window->root(), "{}"); // the same steps by the person at the home
+	runs([&] { return state("loaded").is_object(); });
+	CHECK(state("loaded")["text"] == "dear diary");
+	say({{"type", "write"}, {"n", 2}, {"base", seq}, {"state", change("/wanted", "diary")}});
+	clock.advance(5000);
+	runs([&] { return state("shown").is_object(); });
+	CHECK(state("shown")["text"] == "dear diary");
 	std::filesystem::remove_all(folder);
 }

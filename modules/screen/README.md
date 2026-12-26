@@ -38,8 +38,10 @@ the only history, records and services. Both ends speak JSON over any `Channel` 
 network's), version `protocolVersion` in `src/devices/Messages.hpp`.
 
 - **A device starts with a snapshot:** the document (a program as its source, with who wrote each definition), the whole
-  state, every record with its id, times and place, the language, and the files the app names. A file goes by its
-  SHA-256 in pieces, so a device that comes back, or that came with the same fonts, doesn't fetch it again.
+  state, every record with its id, times and place, the language, and the files the app names. The state is the home's
+  the first time a device comes; later, what isn't shared begins as the app says. Whatever the document's data rules
+  keep from `device` is in none of it, nor in what follows. A file goes by its SHA-256 in pieces, so a device that comes
+  back, or that came with the same fonts, doesn't fetch it again.
 - **What is shared** is the records, and the state places the document's `persist` and `devices` say
   (`format::sharedPlaces()`). Every other place starts as the home's and is then the device's own.
 - **After it, only what changed.** The home numbers its changes and remembers, for each place and record, the number of
@@ -49,16 +51,25 @@ network's), version `protocolVersion` in `src/devices/Messages.hpp`.
   they do for a revision at home. A device that can't be told how to get there gets a snapshot.
 - **A conflict is the home's.** A device's write names the change it was based on. If someone else changed one of its
   places since, or one around or inside it, or one of its records, that change is dropped and the device shows the home's
-  value; the others of the message are taken. A list is one place: changed on both sides, the home's stays.
+  value; the others of the message are taken. A list is one place: changed on both sides, the home's stays. The home
+  sends again what a write lost or was refused, so a device whose link broke before the answer shows it too. Records
+  written together are taken together, in any order (`data::Store::take()`), and each names its own base: that of the
+  oldest unanswered write of it.
+- **Undo is each device's own.** A journal group keeps the device it was made on. `undoData` takes back the latest made
+  where it is pressed, unless a record of it changed elsewhere since.
 - **The app's own work is done once.** `every`, `onLoad` and `watch` run on both sides, so a device sends only what its
   person caused, their input and what follows from it (`after`, a call's callbacks, a reply), and puts back what the app
   wrote to a shared place by itself (`format::Mirror`, `modules/format/README.md`).
 - **The device is treated as anyone's program** (`src/devices/HomeMessages.cpp`). It can say hello, fetch a file it was
   offered, write shared places (checked against `stateTypes`) and records (through their models), propose a change of the
   app and ask the assistant. A change of the app is authored `device`, goes through the home's permissions, and is
-  always a proposal in an app without any. There is no message to accept, reject, preview, restore, change a mode or read
-  a proposal. Sizes, counts and rates are bounded (`HomeLimits`); a device that breaks one, or says anything else, is
-  let go. While the home shows a proposal or a past version, its devices keep the app as it is and their messages wait.
+  always a proposal, whatever they and the mode say. There is no message to accept, reject, preview, restore, change a mode or read
+  a proposal. Sizes, counts, rates and the time its writes take are bounded (`HomeLimits`), per device and over all its
+  connections; a device that breaks one, or says anything else, is let go. While the home shows a proposal or a past version, its devices keep the app as it is and their messages wait.
+- **What a write may touch and lead to** (`HomeRules.cpp`). The data rules for `device` hold for its writes. A place that
+  decides what the person's press runs at the home (`format::decidingPlaces()`) or an item that says so is refused. What
+  follows at the home from a write (`watch`, `after`, a callback) has the authority of the author `device/write`
+  (`format::DeviceWrites`), which runs no control step.
 - **Steps that reach the computer** (services, folders, files, connections, channels, portals, review steps) are refused
   on a device: their `onError` gets `{code: "notAllowed", message}`. An `ask` goes to the home's agent, and its replies
   come back to that device alone.
@@ -184,7 +195,8 @@ src/
     FeaturesService.hpp / .cpp   the `features` provider: the catalogues, installing a feature by revision
   devices/                one app on several devices
     DeviceHome.cpp         the devices connected; Home.hpp / .cpp what changed at the home and telling each device;
-                           HomeMessages.cpp what devices send, each message checked
+                           HomeMessages.cpp what devices send, each message checked; HomeRules.cpp what a device may
+                           be sent and may write
     DeviceMirror.cpp       the connection to the home and the screen opened from it; MirrorState.hpp what it holds;
                            MirrorChanges.cpp bringing in the home's changes and sending what the person changed
     Messages.hpp / .cpp    the limits, long messages in parts, the rates, a record in a message

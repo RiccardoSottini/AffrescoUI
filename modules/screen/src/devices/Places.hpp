@@ -6,7 +6,9 @@
 
 #include "affresco/core/Json.hpp"
 
+#include <functional>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -51,6 +53,19 @@ void addChanges(const json* before, const json* after, const std::string& place,
 /// @return Whether there was a place for it: false inside a value that isn't an object or a list, or for an item
 ///         that isn't there.
 bool put(json& state, const PlaceChange& change);
+
+/// The places of a set that aren't inside another of it.
+/// @param places The places.
+/// @return They, sorted.
+[[nodiscard]] std::vector<std::string> outermost(const std::set<std::string, std::less<>>& places);
+
+/// How many members the objects around places have in all: about what reading or writing the places costs, as the
+/// members of an object are looked through one after the other.
+/// @param state The state.
+/// @param places The places.
+/// @param most Where to stop counting.
+/// @return It, or something more than `most`.
+[[nodiscard]] std::size_t membersAround(const json& state, const std::vector<PlaceChange>& places, std::size_t most);
 
 /// The place a conflict is judged at: a list changed on two sides is one conflict, whichever item each changed.
 /// @param state The state.

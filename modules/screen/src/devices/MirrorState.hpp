@@ -35,23 +35,24 @@ struct MirroredWrites;
 struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
 	/// A record changed here.
 	struct RecordWrite {
-		std::uint64_t base = 0;     ///< The home's latest change when it was made.
+		std::uint64_t base = 0;  ///< The home's latest change when it was made, and no write before it is unanswered.
+		std::uint64_t order = 0; ///< When it was first changed: a record goes after those it may refer to.
 		std::optional<json> fields; ///< What it holds; std::nullopt if it was deleted.
 	};
 	/// Changes sent to the home, until it answers.
 	struct Write {
 		std::uint64_t number = 0;                          ///< Its number.
-		std::uint64_t base = 0;                            ///< The home's latest change it knew of.
+		std::uint64_t base = 0;                            ///< The home's latest change its places are based on.
 		std::vector<devices::PlaceChange> places;          ///< The state's.
 		std::map<devices::RecordKey, RecordWrite> records; ///< The records'.
 	};
 
 	/// Nothing yet.
 	/// @param mirror The mirror this is of; outlives it.
-	/// @param opened See DeviceMirror.
-	/// @param shared See DeviceMirror.
-	State(DeviceMirror& mirror, Opened opened, std::filesystem::path shared)
-	    : owner(mirror), onOpened(std::move(opened)), files(std::move(shared)) {}
+	/// @param whenOpened See DeviceMirror.
+	/// @param sharedFiles See DeviceMirror.
+	State(DeviceMirror& mirror, Opened whenOpened, std::filesystem::path sharedFiles)
+	    : owner(mirror), onOpened(std::move(whenOpened)), files(std::move(sharedFiles)) {}
 
 	/* The connection (DeviceMirror.cpp) */
 
@@ -69,9 +70,9 @@ struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
 	/// @param message The message.
 	/// @return Whether it was taken: false when files are to be fetched first, and it waits.
 	bool take(const json& message);
-	/// Asks the home for the next piece of a file, if one is missing.
+	/// Asks the home for the next piece of a file, if one is missing: one at a time.
 	/// @return Whether one is.
-	bool fetch() const;
+	bool fetch();
 	/// Sends a message.
 	/// @param message The message.
 	void send(const json& message) const;
@@ -87,6 +88,9 @@ struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
 	/// Makes the screen the home sent, without a window yet.
 	/// @param message The snapshot.
 	void make(const json& message);
+	/// Keeps what is this device's own in a state that replaces the one it shows, of the same version.
+	/// @param state The state the home sent.
+	void keepOwn(json& state) const;
 	/// Takes away what a device doesn't have: channels, services, dialogs, other windows.
 	/// @param made The screen.
 	void confine(Screen& made);
@@ -140,11 +144,23 @@ struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
 	void collectRecords();
 	/// Sends what waits, as long as there is room.
 	void flush();
-	/// The oldest changes that wait, as one message.
+	/// The oldest changes that wait, for one message.
 	/// @return They, taken from those waiting.
 	Write nextWrite();
+	/// A write as a message.
+	/// @param write The write.
+	/// @return `{"type", "n", "base", "state"?, "records"?}`, a record before those that may refer to it.
+	[[nodiscard]] static json writeMessage(const Write& write);
 	/// Puts what was sent and not answered back among what waits: the channel closed.
 	void takeBack();
+	/// What a write of a place made now is based on: a home's change between it and one unanswered isn't seen yet.
+	/// @param place The place.
+	/// @return The home's change.
+	[[nodiscard]] std::uint64_t baseOf(const std::string& place) const;
+	/// The same, of a record.
+	/// @param key The record.
+	/// @return The home's change.
+	[[nodiscard]] std::uint64_t baseOf(const devices::RecordKey& key) const;
 	/// Forgets what waits, telling the person if anything did.
 	void dropWaiting();
 	/// Whether a record was changed here and isn't settled.
@@ -162,6 +178,7 @@ struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
 	std::deque<json> inbox;                      ///< Messages waiting for files.
 	bool expected = false;                       ///< The first one's files were listed.
 	bool taking = false;                         ///< proceed() runs.
+	bool fetching = false;                       ///< A piece of a file was asked for and hasn't come.
 	std::uint64_t taken = 0;                     ///< Messages taken over this channel.
 	std::unique_ptr<Screen> screen;              ///< The screen.
 	Screen::Impl* impl = nullptr;                ///< Its modules.
@@ -180,8 +197,10 @@ struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
 	std::map<devices::RecordKey, RecordWrite> records; ///< The same, of records.
 	std::deque<Write> sent;                            ///< Sent and not answered.
 	std::uint64_t written = 0;                         ///< Writes sent.
+	std::uint64_t counted = 0;                         ///< Records changed here, for RecordWrite::order.
 	std::vector<std::string> asking;                   ///< Requests to the assistant not answered yet.
 	std::uint64_t edits = 0;                           ///< Changes of the app sent.
+	bool landing = false;                              ///< A version lands: what it does to the records is the home's.
 	std::uint64_t recordsAt = 0;                       ///< data::Store::changes() when the records were last looked at.
 };
 

@@ -28,18 +28,23 @@ bool meetsAny(std::string_view place, const std::vector<std::string>& places) {
 	return std::ranges::any_of(places, [&](const std::string& other) { return meet(place, other); });
 }
 
-/// A write as a message.
-/// @param number Its number.
-/// @param base The home's latest change it knew of.
-/// @param places The state's changes.
-/// @return The message, without records.
-json writeMessage(std::uint64_t number, std::uint64_t base, const std::vector<PlaceChange>& places) {
-	json message = {{"type", "write"}, {"n", number}, {"base", base}};
-	if(!places.empty()) message["state"] = toMessage(places);
+} // namespace
+
+json DeviceMirror::State::writeMessage(const Write& write) {
+	json message = {{"type", "write"}, {"n", write.number}, {"base", write.base}};
+	if(!write.places.empty()) message["state"] = toMessage(write.places);
+	std::vector<const std::pair<const RecordKey, RecordWrite>*> ordered;
+	ordered.reserve(write.records.size());
+	for(const auto& entry : write.records) ordered.push_back(&entry);
+	std::ranges::sort(ordered, {}, [](const auto* entry) { return entry->second.order; });
+	for(const auto* entry : ordered) {
+		const auto& [key, record] = *entry;
+		json change = {{"collection", key.first}, {"id", key.second}, {"base", record.base}};
+		if(record.fields) change["fields"] = *record.fields;
+		message["records"].push_back(std::move(change));
+	}
 	return message;
 }
-
-} // namespace
 
 /* What the home changed */
 
@@ -107,22 +112,27 @@ bool DeviceMirror::State::land(const json& commit) {
 	const json& patch = member(commit, "patch");
 	const json& own = member(commit, "own");
 	json with = patch;
-	for(const json& operation : own) with.push_back(operation);
+	const json& state = impl->repository.state();
+	for(const json& operation : own) // a key new here, not one this device has
+		if(!valueAt(state, std::string_view(textOf(operation, "path")).substr(std::string_view("/state").size())))
+			with.push_back(operation);
 	const json& authors = member(commit, "authors");
-	std::optional<std::string> refused;
-	if(!with.empty()) {
-		revision["patch"] = std::move(with);
-		refused = impl->repository.commitFollowed(revision, authors);
-	}
-	if(refused && !own.empty()) { // this device's own places aren't as the home's were
-		revision["patch"] = patch;
-		refused = patch.empty() ? std::nullopt : impl->repository.commitFollowed(revision, authors);
-	}
+	const auto lands = [&](json operations) -> std::optional<std::string> {
+		if(operations.empty()) return std::nullopt;
+		revision["patch"] = std::move(operations);
+		landing = true;
+		std::optional<std::string> refused = impl->repository.commitFollowed(revision, authors);
+		landing = false;
+		return refused;
+	};
+	std::optional<std::string> refused = lands(std::move(with));
+	if(refused && !own.empty()) refused = lands(patch); // this device's own places aren't as the home's were
 	if(refused) {
 		again(*refused);
 		return false;
 	}
 	head = textOf(commit, "head");
+	recordsAt = impl->runtime.mirror().records().changes(); // the home migrates its own, and sends them
 	return true;
 }
 
@@ -136,7 +146,13 @@ void DeviceMirror::State::replicate(const std::string& collection, const json& p
 	}
 	for(const json& id : gone)
 		if(id.is_string() && !unsettled({collection, id.get<std::string>()})) removed.push_back(id.get<std::string>());
-	store.replicate(collection, placed, removed, whole);
+	std::vector<std::string> kept;
+	for(const Write& write : sent)
+		for(const auto& [key, record] : write.records)
+			if(key.first == collection) kept.push_back(key.second);
+	for(const auto& [key, record] : records)
+		if(key.first == collection) kept.push_back(key.second);
+	store.replicate(collection, placed, removed, whole, kept);
 	recordsAt = store.changes();
 }
 
@@ -163,7 +179,7 @@ void DeviceMirror::State::wrote(const format::MirroredWrites& writes) {
 		const auto around =
 		    std::ranges::find_if(places, [&](const auto& waiting) { return isWithin(change.place, waiting.first); });
 		if(around != places.end()) continue; // sent with it
-		std::uint64_t base = seq;
+		std::uint64_t base = baseOf(change.place);
 		std::erase_if(places, [&](const auto& waiting) {
 			if(!isWithin(waiting.first, change.place)) return false;
 			base = std::min(base, waiting.second);
@@ -179,15 +195,35 @@ void DeviceMirror::State::wrote(const format::MirroredWrites& writes) {
 	}
 }
 
+std::uint64_t DeviceMirror::State::baseOf(const std::string& place) const {
+	std::uint64_t base = seq;
+	for(const Write& write : sent)
+		if(std::ranges::any_of(write.places, [&](const PlaceChange& change) { return meet(change.place, place); }))
+			base = std::min(base, write.base);
+	return base;
+}
+
+std::uint64_t DeviceMirror::State::baseOf(const RecordKey& key) const {
+	std::uint64_t base = seq;
+	for(const Write& write : sent)
+		if(const auto before = write.records.find(key); before != write.records.end())
+			base = std::min(base, before->second.base);
+	return base;
+}
+
 void DeviceMirror::State::collectRecords() {
 	const data::Store& store = impl->runtime.mirror().records();
-	if(recordsAt == store.changes()) return;
+	if(landing || recordsAt == store.changes()) return;
 	const auto writes = store.writtenSince(recordsAt);
 	recordsAt = store.changes();
 	if(!writes) return again("more records written at once than can be told apart");
 	for(const data::WrittenRecord& write : *writes) {
 		const std::optional<data::Record> now = store.get(write.collection, write.id);
-		RecordWrite& waiting = records.try_emplace({write.collection, write.id}, RecordWrite{seq, {}}).first->second;
+		const RecordKey key(write.collection, write.id);
+		const auto [found, first] = records.try_emplace(key);
+		RecordWrite& waiting = found->second;
+		if(first) waiting.base = baseOf(key);
+		if(first) waiting.order = ++counted;
 		waiting.fields = now ? std::optional(now->fields) : std::nullopt;
 	}
 	std::size_t bytes = 0;
@@ -201,12 +237,7 @@ void DeviceMirror::State::collectRecords() {
 void DeviceMirror::State::flush() {
 	while(ready && !stale && sent.size() < FlowLimits::messages && !(places.empty() && records.empty())) {
 		Write write = nextWrite();
-		json message = writeMessage(write.number, write.base, write.places);
-		for(const auto& [key, record] : write.records) {
-			json change = {{"collection", key.first}, {"id", key.second}};
-			if(record.fields) change["fields"] = *record.fields;
-			message["records"].push_back(std::move(change));
-		}
+		const json message = writeMessage(write);
 		if(format::approximateBytes(message, HomeLimits::messageBytes) > HomeLimits::messageBytes / 2U)
 			return again("a change too large for the home");
 		send(message);
@@ -217,7 +248,6 @@ void DeviceMirror::State::flush() {
 DeviceMirror::State::Write DeviceMirror::State::nextWrite() {
 	Write write{++written, seq, {}, {}};
 	for(const auto& [place, base] : places) write.base = std::min(write.base, base);
-	for(const auto& [key, record] : records) write.base = std::min(write.base, record.base);
 	for(auto it = places.begin(); it != places.end() && write.places.size() < HomeLimits::stateChanges / 2U;) {
 		if(it->second != write.base) { // on something newer: a message of its own, or it would be refused for nothing
 			++it;
@@ -227,22 +257,26 @@ DeviceMirror::State::Write DeviceMirror::State::nextWrite() {
 		write.places.push_back({it->first, value ? std::optional(*value) : std::nullopt});
 		it = places.erase(it);
 	}
-	for(auto it = records.begin(); it != records.end() && write.records.size() < HomeLimits::recordChanges / 2U;) {
-		if(it->second.base != write.base) {
-			++it;
-			continue;
-		}
-		write.records.insert(records.extract(it++));
-	}
+	std::vector<std::pair<std::uint64_t, RecordKey>> next; // the first changed: one may refer to those before it
+	next.reserve(records.size());
+	for(const auto& [key, record] : records) next.emplace_back(record.order, key);
+	std::ranges::sort(next);
+	for(const auto& [order, key] : next | std::views::take(HomeLimits::recordChanges / 2U))
+		write.records.insert(records.extract(key));
 	return write;
 }
 
 void DeviceMirror::State::takeBack() {
-	for(Write& write : sent | std::views::reverse) { // the oldest last: its base is the one that must hold
-		for(const PlaceChange& change : write.places) places.insert_or_assign(change.place, write.base);
+	for(Write& write : sent | std::views::reverse) {
+		for(const PlaceChange& change : write.places) {
+			std::uint64_t& base = places.try_emplace(change.place, write.base).first->second;
+			base = std::min(base, write.base);
+		}
 		for(auto& [key, record] : write.records) {
 			const auto [waiting, added] = records.try_emplace(key, record);
-			if(!added) waiting->second.base = record.base;
+			if(added) continue;
+			waiting->second.base = std::min(waiting->second.base, record.base);
+			waiting->second.order = std::min(waiting->second.order, record.order);
 		}
 	}
 	sent.clear();

@@ -38,8 +38,10 @@ struct FileEntry {
 	std::uint64_t size = 0; ///< Its size, in bytes.
 };
 
-/// The files a home offers its devices: those its document, state and records name, that the app itself may read, of a
-/// type an app shows. A name a device wrote is never looked up, so a device can't make the home open a file.
+/// The files a home offers its devices, of a type an app shows, that the app itself may read: those its document names,
+/// also by a pattern (`{{...}}` in a name), and those the state and the records name plainly, written here since the
+/// home began. A text a device wrote is never looked up, wherever it is found later, nor is one whose writer isn't
+/// known, which was there when the home began: a device can't make the home open a file.
 class OfferedFiles {
 public:
 	/// The files of a screen.
@@ -52,9 +54,12 @@ public:
 	/// @param program Its program's source; null without one. A folder a text of it names ("../assets/art/") is offered
 	/// with every picture and sound in it, as a name worked out from it can be any of them.
 	void offerDocument(const json& document, const json& program);
-	/// Offers the pictures and sounds a value names.
+	/// Offers the pictures and sounds a value names in full: a pattern in it is text.
 	/// @param value A part of the state, or a record's fields, that the home itself wrote.
 	void offer(const json& value);
+	/// Offers none of the names in a value from now on, unless the document has it.
+	/// @param value What a device wrote.
+	void exclude(const json& value);
 	/// The files offered since the last time, for a device to fetch.
 	/// @param from How many of them the device knows.
 	/// @return `[{"name", "sha256", "size"}]`.
@@ -95,6 +100,8 @@ private:
 	const vcs::Repository& repository_;                  ///< See the constructor.
 	std::vector<FileEntry> entries_;                     ///< The files, in the order they were offered.
 	std::set<std::string, std::less<>> looked_;          ///< The names looked up already.
+	std::set<std::string, std::less<>> excluded_;        ///< The names devices wrote.
+	bool closed_ = false;                                ///< They wrote too many to tell: offer() offers none.
 	std::map<std::string, std::filesystem::path> files_; ///< Where each is, by its SHA-256.
 	std::map<std::string, std::string> assets_;          ///< The assets' names, by their SHA-256.
 	std::uint64_t total_ = 0;                            ///< Their size in all.

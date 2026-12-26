@@ -3,6 +3,7 @@
 
 #include "Home.hpp"
 
+#include "DeviceWrites.hpp"
 #include "Limits.hpp"
 #include "Mirror.hpp"
 #include "StateTypes.hpp"
@@ -11,7 +12,9 @@
 #include "affresco/core/Log.hpp"
 
 #include <algorithm>
-#include <chrono>
+#include <ctime>
+#include <map>
+#include <set>
 #include <format>
 #include <ranges>
 
@@ -26,12 +29,6 @@ constexpr std::size_t noticesKept = 64;   ///< Replies and decisions waiting for
 constexpr std::size_t deepestValue = 96;  ///< How deep a value may lie in the state after a device's write.
 constexpr std::size_t measured = std::size_t{1} << 20; ///< The state is measured again after this much is written.
 constexpr std::size_t proposalsKept = 64;              ///< Proposals whose sender is remembered: the open ones.
-
-/// The time, for an allowance.
-/// @return Seconds of a clock that never goes back.
-double secondsNow() {
-	return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
-}
 
 /// A text of a message, of a bounded length.
 /// @param message The message.
@@ -61,14 +58,15 @@ std::size_t depthOf(const json& value) { // NOLINT(misc-no-recursion): parseUntr
 std::size_t sizeOf(const json& value) { return format::approximateBytes(value, HomeLimits::messageBytes); }
 
 /// Whether records a device sends have the shape they should.
-/// @param records They: a list of `{"collection", "id", "fields"?}`.
+/// @param records They: a list of `{"collection", "id", "base"?, "fields"?}`.
+/// @param latest The latest change here: none can be based on a later one.
 /// @return Whether they do.
-bool areRecords(const json& records) {
+bool areRecords(const json& records, std::uint64_t latest) {
 	if(!records.is_array() || records.size() > HomeLimits::recordChanges) return false;
-	return std::ranges::all_of(records, [](const json& record) {
+	return std::ranges::all_of(records, [latest](const json& record) {
 		const json& fields = member(record, "fields");
 		return !textOf(record, "collection").empty() && !textOf(record, "id").empty() &&
-		       (fields.is_object() || !record.contains("fields"));
+		       numberOf(record, "base") <= latest && (fields.is_object() || !record.contains("fields"));
 	});
 }
 
@@ -89,15 +87,32 @@ json assetsOf(const json& assets) {
 	return list;
 }
 
-/// Adds the first key of each place to a list, once.
-/// @param places The places.
-/// @return The keys as places: "/board".
-std::vector<std::string> topPlaces(const std::vector<PlaceChange>& places) {
-	std::vector<std::string> tops;
-	for(const PlaceChange& change : places) {
-		std::string top = change.place.substr(0, change.place.find('/', 1));
-		if(std::ranges::find(tops, top) == tops.end()) tops.push_back(std::move(top));
+/// Notes how long something keeps the program busy.
+class Work {
+public:
+	/// Starts.
+	/// @param seconds Gets how long it took, when this goes.
+	explicit Work(double& seconds) : seconds_(seconds) {}
+	~Work() {
+		// The program's own time where the platform tells it: what other programs take isn't the device's doing
+		seconds_ = std::min(static_cast<double>(std::clock() - from_) / CLOCKS_PER_SEC, HomeLimits::workAtOnce);
 	}
+	Work(const Work&) = delete;
+	Work& operator=(const Work&) = delete;
+	Work(Work&&) = delete;
+	Work& operator=(Work&&) = delete;
+
+private:
+	double& seconds_;                  ///< See the constructor.
+	std::clock_t from_ = std::clock(); ///< When it started.
+};
+
+/// The first key of each place.
+/// @param places The places.
+/// @return The keys, unescaped and as places ("/board"), each once.
+std::set<std::string> topPlaces(const std::vector<PlaceChange>& places) {
+	std::set<std::string> tops;
+	for(const PlaceChange& change : places) tops.insert(change.place.substr(0, change.place.find('/', 1)));
 	return tops;
 }
 
@@ -183,37 +198,57 @@ void DeviceHome::State::write(Device& device, const json& message) {
 	const std::uint64_t base = numberOf(message, "base");
 	auto places = changesIn(message.value("state", json::array()), HomeLimits::stateChanges);
 	json records = message.value("records", json::array());
-	if(!places || !areRecords(records) || base > log.latest()) throw DocumentError("a malformed change");
+	if(!places || !areRecords(records, log.latest()) || base > log.latest()) throw DocumentError("a malformed change");
+	const double now = secondsNow();
+	if(!device.visitor->places.spend(static_cast<double>(places->size()), now) ||
+	   !device.visitor->records.spend(static_cast<double>(records.size()), now) ||
+	   !device.visitor->work.spend(device.visitor->owed, now))
+		throw DocumentError("more changes than a device may make");
+	const Work work(device.visitor->owed);
 	json answer = {{"n", numberOf(message, "n")}};
-	const std::vector<std::string> tops = topPlaces(*places);
-	absorb({}, &tops); // what happened here first came first
+	static_cast<void>(followDocument());
+	const bool wide =
+	    membersAround(impl.repository.state(), *places, HomeLimits::membersPassed) > HomeLimits::membersPassed;
+	const std::vector<std::string> conflicts = wide ? shared : conflictsOf(*places);
+	absorbPlaces({}, conflicts); // what happened here first came first
 	for(const json& record : records) device.again.insert({textOf(record, "collection"), textOf(record, "id")});
-	std::optional<std::string> refused = refusal(device, *places, base);
-	if(!refused) {
-		if(json lost = takeOutChanged(device, *places, records, base); !lost.empty()) answer["lost"] = std::move(lost);
-		refused = stateProblem(*places);
-	}
-	if(!refused) refused = excess(device, *places);
-	if(!refused) refused = writeRecords(records);
+	const std::optional<std::string> refused = wide ? "too many changes at once to a part of the app this large"
+	                                                : takeWrite(device, *places, records, base, answer);
 	if(refused) {
 		answer["refused"] = *refused;
+		device.againPlaces.insert(conflicts.begin(), conflicts.end()); // it shows what it wrote until it is told
 	} else {
-		format::Mirror& state = impl.runtime.mirror();
-		for(const PlaceChange& change : *places)
-			static_cast<void>(state.replace(change.place, change.value ? &*change.value : nullptr));
-		absorb(device.author, &tops);
+		absorbPlaces(device.author, conflicts);
 	}
 	device.answers.push_back(std::move(answer));
 	deliver();
 }
 
+std::optional<std::string> DeviceHome::State::takeWrite(Device& device, std::vector<PlaceChange>& places, json& records,
+                                                        std::uint64_t base, json& answer) {
+	std::optional<std::string> refused = refusal(device, places, records, base);
+	if(refused) return refused;
+	if(json lost = takeOutChanged(device, places, records, base); !lost.empty()) {
+		for(const json& place : member(lost, "state")) device.againPlaces.insert(conflictOf(place.get<std::string>()));
+		answer["lost"] = std::move(lost);
+	}
+	refused = stateProblem(places);
+	if(!refused) refused = excess(device, places);
+	if(refused) return refused;
+	impl.runtime.deviceWrites().run([&] { // what follows from it here has a stranger's authority
+		refused = writeRecords(records);
+		if(refused) return;
+		for(const PlaceChange& change : places)
+			static_cast<void>(impl.runtime.mirror().replace(change.place, change.value ? &*change.value : nullptr));
+	});
+	return refused;
+}
+
 std::optional<std::string> DeviceHome::State::refusal(const Device& device, const std::vector<PlaceChange>& places,
-                                                      std::uint64_t base) const {
+                                                      const json& records, std::uint64_t base) const {
 	if(base < sharedSince || device.head.empty()) return ""; // it is about to get the app again
-	for(const PlaceChange& change : places)
-		if(std::ranges::none_of(shared, [&](const std::string& root) { return isWithin(change.place, root); }))
-			return "that part of the app isn't shared between devices";
-	return std::nullopt;
+	if(auto refused = placesRefusal(places)) return refused;
+	return recordsRefusal(records);
 }
 
 std::optional<std::string> DeviceHome::State::excess(Device& device, const std::vector<PlaceChange>& places) const {
@@ -230,16 +265,18 @@ std::optional<std::string> DeviceHome::State::excess(Device& device, const std::
 json DeviceHome::State::takeOutChanged(const Device& device, std::vector<PlaceChange>& places, json& records,
                                        std::uint64_t base) const {
 	json lost = json::object();
-	const json& state = impl.repository.state();
+	std::map<std::string, bool> judged; // many places of one list are one conflict
 	std::erase_if(places, [&](const PlaceChange& change) {
-		if(!log.changedByOthers(conflictPlace(state, change.place), base, device.author)) return false;
-		lost["state"].push_back(change.place);
-		return true;
+		const auto [conflict, first] = judged.try_emplace(conflictOf(change.place), false);
+		if(first) conflict->second = log.changedByOthers(conflict->first, base, device.author);
+		if(conflict->second) lost["state"].push_back(change.place);
+		return conflict->second;
 	});
 	json kept = json::array();
 	for(json& record : records) {
 		RecordKey key(textOf(record, "collection"), textOf(record, "id"));
-		if(!log.changedByOthers(key, base, device.author)) kept.push_back(std::move(record));
+		const std::uint64_t from = record.contains("base") ? numberOf(record, "base") : base;
+		if(!log.changedByOthers(key, from, device.author)) kept.push_back(std::move(record));
 		else lost["records"].push_back({std::move(key.first), std::move(key.second)});
 	}
 	records = std::move(kept);
@@ -247,66 +284,42 @@ json DeviceHome::State::takeOutChanged(const Device& device, std::vector<PlaceCh
 }
 
 std::optional<std::string> DeviceHome::State::stateProblem(const std::vector<PlaceChange>& places) const {
-	json after = json::object(); // the top-level keys written, as they would be
+	json before = json::object(); // the top-level keys written, as they are
 	const json& state = impl.repository.state();
-	for(const std::string& top : topPlaces(places))
-		if(const json* value = valueAt(state, top)) put(after, {top, *value});
+	const std::set<std::string> tops = topPlaces(places);
+	for(const std::string& top : tops)
+		if(const json* value = valueAt(state, top)) put(before, {top, *value});
+	json after = before; // and as they would be
 	for(const PlaceChange& change : places) {
 		const auto keys = static_cast<std::size_t>(std::ranges::count(change.place, '/'));
 		if(change.value && keys + depthOf(*change.value) > deepestValue) return "a value nested too deep";
 		if(!put(after, change)) return "that part of the app isn't there any more";
 	}
 	const json& types = member(impl.repository.document(), "stateTypes");
-	for(const std::string& top : topPlaces(places))
+	for(const std::string& top : tops)
 		if(!valueAt(after, top) && valueAt(types, top))
 			return "a part of the app that is always there can't be removed";
 	for(const auto& [key, value] : after.items())
 		if(const json& type = member(types, key.c_str()); !type.is_null())
 			if(const auto mismatch = format::typeMismatch(value, type, "state." + key))
 				return "the value doesn't fit the app: " + mismatch->place + ": " + mismatch->problemWithoutValue();
-	return std::nullopt;
+	return stateRefusal(before, after);
 }
 
 std::optional<std::string> DeviceHome::State::writeRecords(const json& records) {
 	if(records.empty()) return std::nullopt;
-	data::Store& store = impl.runtime.mirror().records();
-	const std::uint64_t before = store.changes();
-	std::optional<std::string> refused;
-	{
-		const data::Store::Batch batch(store); // one step to undo, for the person
-		try {
-			for(const json& record : records) writeRecord(store, record);
-		} catch(const std::exception& error) {
-			refused = error.what();
-		}
+	std::vector<data::SentRecord> sent;
+	for(const json& record : records) {
+		std::optional<json> fields;
+		if(record.contains("fields")) fields = record["fields"];
+		sent.push_back({textOf(record, "collection"), textOf(record, "id"), std::move(fields)});
 	}
-	if(refused && store.changes() != before) static_cast<void>(store.undo());
-	return refused;
-}
-
-void DeviceHome::State::writeRecord(data::Store& store, const json& record) {
-	static const std::string person = "app"; // the person's own use of the app, on another device
-	const std::string collection = textOf(record, "collection");
-	const std::string id = textOf(record, "id");
-	const std::optional<data::Record> now = store.get(collection, id);
-	if(!record.contains("fields")) {
-		if(now) store.remove(collection, id, person);
-		return;
+	try {
+		impl.runtime.mirror().records().take(sent, "app"); // the person's own use of the app, on another device
+	} catch(const std::exception& error) {
+		return error.what();
 	}
-	json fields = record["fields"];
-	if(!now) {
-		fields["id"] = id;
-		static_cast<void>(store.insert(collection, fields, person));
-		return;
-	}
-	for(const auto& [key, value] : now->fields.items())
-		if(!fields.contains(key)) fields[key] = nullptr; // it has it no more
-	json changed = json::object();
-	for(const auto& [key, value] : fields.items()) {
-		const auto was = now->fields.find(key);
-		if(was == now->fields.end() || *was != value) changed[key] = value;
-	}
-	if(!changed.empty()) static_cast<void>(store.update(collection, id, changed, person));
+	return std::nullopt;
 }
 
 /* Changes of the app */
@@ -327,9 +340,7 @@ void DeviceHome::State::change(Device& device, const json& message) {
 		            {"message", textOf(revision, "message").substr(0, maxShortText)},
 		            {"patch", patch}};
 		if(revision.contains("assets")) own["assets"] = assetsOf(revision["assets"]);
-		// An app with no rules lets anyone in; a device isn't the person until they say so
-		const bool ruled = impl.repository.document().contains("permissions");
-		result = ruled ? impl.repository.submit(own) : impl.repository.propose(own);
+		result = impl.repository.propose(own); // a device isn't the person until they say so, whatever the mode
 	}
 	const char* status = result.status == RevisionStatus::Applied    ? "applied"
 	                     : result.status == RevisionStatus::Proposed ? "proposed"
