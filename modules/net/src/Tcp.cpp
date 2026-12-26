@@ -379,7 +379,7 @@ std::unique_ptr<Connection> Connection::open(const std::string& address, std::ui
 }
 
 void Connection::waitQuietly() noexcept {
-	if(closeWakesPoll) slice_ = std::chrono::minutes{1};
+	if constexpr(closeWakesPoll) slice_ = std::chrono::minutes{1};
 }
 
 int Connection::wait(bool write, std::chrono::milliseconds timeout) {

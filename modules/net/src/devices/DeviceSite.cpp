@@ -26,9 +26,9 @@ constexpr std::size_t maxFiles = 256;      ///< The most files on a site's list.
 constexpr std::size_t chunkBytes = 65536;  ///< How much of a file is read and sent at once.
 
 /// The longest one chunk may take to send.
-constexpr std::chrono::seconds chunkTimeout{10};
-/// The longest a whole file may take to send.
-constexpr std::chrono::minutes fileTimeout{5};
+constexpr std::chrono::milliseconds chunkTimeout{10'000};
+/// The longest a whole file may take to send, however long it is.
+constexpr std::chrono::milliseconds fileTimeout{300'000};
 
 /// The Content-Type of a file a page is made of.
 /// @param name The file's name.
@@ -87,6 +87,8 @@ std::string_view phrase(int status) noexcept {
 		return "Request Timeout";
 	case 431:
 		return "Request Header Fields Too Large";
+	case 503:
+		return "Service Unavailable";
 	default:
 		return "Error";
 	}
@@ -138,16 +140,22 @@ std::optional<Version> versionOf(const std::filesystem::path& path) {
 /// Sends a file's bytes.
 /// @param connection The connection.
 /// @param path The file.
-/// @param left How many, as the answer's head said.
-void sendFile(tcp::Connection& connection, const std::filesystem::path& path, std::uintmax_t left) {
+/// @param size How many, as the answer's head said.
+/// @param pace How fast the device must take them.
+void sendFile(tcp::Connection& connection, const std::filesystem::path& path, std::uintmax_t size,
+              const FilePace& pace) {
 	std::ifstream file(path, std::ios::binary);
 	std::vector<char> chunk(chunkBytes);
-	const auto deadline = std::chrono::steady_clock::now() + fileTimeout;
-	while(left > 0 && file && std::chrono::steady_clock::now() < deadline) {
-		file.read(chunk.data(), static_cast<std::streamsize>(std::min<std::uintmax_t>(chunk.size(), left)));
+	const auto start = std::chrono::steady_clock::now();
+	std::uintmax_t sent = 0;
+	while(sent < size && file) {
+		const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(start + pace.allowed(sent) -
+		                                                                        std::chrono::steady_clock::now());
+		if(left.count() <= 0) return;
+		file.read(chunk.data(), static_cast<std::streamsize>(std::min<std::uintmax_t>(chunk.size(), size - sent)));
 		const auto count = static_cast<std::size_t>(file.gcount());
-		if(count == 0 || !connection.send({chunk.data(), count}, chunkTimeout)) return;
-		left -= count;
+		if(count == 0 || !connection.send({chunk.data(), count}, std::min(left, chunkTimeout))) return;
+		sent += count;
 	}
 }
 
@@ -210,6 +218,13 @@ std::filesystem::path DeviceSite::inside(const std::filesystem::path& root, cons
 	return end == root.end() ? real : std::filesystem::path{};
 }
 
+std::chrono::milliseconds FilePace::allowed(std::uintmax_t sent) const noexcept {
+	const std::uintmax_t seconds = sent / bytesPerSecond;
+	if(seconds >= static_cast<std::uintmax_t>(fileTimeout.count() / 1000)) return fileTimeout;
+	const auto taking = std::chrono::milliseconds(sent * 1000 / bytesPerSecond); // small: it is minutes at most
+	return std::min(grace + taking, fileTimeout);
+}
+
 DeviceSite::DeviceSite(const std::filesystem::path& folder) {
 	std::error_code error;
 	const auto root = std::filesystem::canonical(folder, error);
@@ -231,7 +246,7 @@ DeviceSite::DeviceSite(const std::filesystem::path& folder) {
 	if(!has(pagePath)) throw std::runtime_error("The browser build has no " + std::string(pagePath.substr(1)));
 }
 
-void DeviceSite::serve(tcp::Connection& connection, const DeviceRequest& request) const {
+void DeviceSite::serve(tcp::Connection& connection, const DeviceRequest& request, const FilePace& pace) const {
 	const auto found = files_.find(request.path);
 	const bool compressed = found != files_.end() && request.acceptsGzip && !found->second.compressed.empty();
 	const auto version =
@@ -253,7 +268,7 @@ void DeviceSite::serve(tcp::Connection& connection, const DeviceRequest& request
 	}
 	head += "\r\n";
 	if(!connection.send(head, chunkTimeout) || known || request.method == "HEAD") return;
-	sendFile(connection, compressed ? file.compressed : file.path, version->size);
+	sendFile(connection, compressed ? file.compressed : file.path, version->size, pace);
 }
 
 } // namespace affresco::net::device

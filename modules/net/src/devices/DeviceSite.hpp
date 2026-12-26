@@ -7,6 +7,7 @@
 
 #include <chrono>
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <map>
 #include <string>
@@ -40,6 +41,20 @@ struct DeviceRequest {
 /// @return The bytes.
 [[nodiscard]] std::string deviceRefusal(int status);
 
+/// How fast a device must take a file. It is an average over the whole file, so a short stall costs nothing.
+///
+/// 32 KiB a second: the slowest rate of Wi-Fi (1 Mbit/s) carries about 90 KB a second, and a page loads its program and
+/// its data side by side, so each still gets more than that. A program of 7.4 MB may take four minutes.
+struct FilePace {
+	std::uintmax_t bytesPerSecond = std::uintmax_t{32} << 10; ///< The slowest average.
+	std::chrono::milliseconds grace{10'000};                  ///< What it may be behind that.
+
+	/// How long after its start a file may still be on its way.
+	/// @param sent How much of it was sent.
+	/// @return The time, never more than five minutes.
+	[[nodiscard]] std::chrono::milliseconds allowed(std::uintmax_t sent) const noexcept;
+};
+
 /// The files of the browser build that a device may ask for: a list made once from the folder, so a request only ever
 /// picks one of its names and never makes a path.
 ///
@@ -59,7 +74,8 @@ public:
 	/// Answers a request: the file, 304 if the browser has it already, or 404.
 	/// @param connection The connection.
 	/// @param request The request, its Host already checked: the page may open a WebSocket to it and nowhere else.
-	void serve(tcp::Connection& connection, const DeviceRequest& request) const;
+	/// @param pace How fast the file must be taken; a slower connection ends before the file does.
+	void serve(tcp::Connection& connection, const DeviceRequest& request, const FilePace& pace = {}) const;
 
 private:
 	/// A file of the list.

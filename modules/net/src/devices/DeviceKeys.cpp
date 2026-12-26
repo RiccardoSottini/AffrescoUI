@@ -11,7 +11,7 @@ namespace affresco::net::device {
 
 namespace {
 
-/// Wrong attempts that end a code.
+/// Wrong proofs for a code that end it.
 constexpr int maxCodeFailures = 5;
 /// Codes remembered after they stopped working.
 constexpr std::size_t maxOldCodes = 16;
@@ -79,7 +79,8 @@ bool DeviceKeys::wasCode(const Hello& hello) const {
 
 void DeviceKeys::failed(const Hello& hello) {
 	const std::scoped_lock lock(mutex_);
-	if(hello.kind == SecretKind::Code && code_ && ++code_->failures >= maxCodeFailures) retireCode();
+	if(hello.kind != SecretKind::Code || !code_ || code_->credential.id != hello.id) return;
+	if(++code_->failures >= maxCodeFailures) retireCode();
 }
 
 bool DeviceKeys::hasRoom(const Device* device) const {
