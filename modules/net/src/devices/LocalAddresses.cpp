@@ -85,11 +85,12 @@ std::vector<LocalAddress> localAddresses() {
 	for(const ifaddrs* at = list.get(); at; at = at->ifa_next) {
 		if((at->ifa_flags & IFF_UP) == 0 || (at->ifa_flags & IFF_RUNNING) == 0) continue;
 		if((at->ifa_flags & IFF_LOOPBACK) != 0) continue;
-		if(std::string text = ipv4Text(at->ifa_addr); !text.empty())
-			found.push_back({.interface = at->ifa_name,
-			                 .address = std::move(text),
-			                 .wireless = false,
-			                 .virtualInterface = (at->ifa_flags & IFF_POINTOPOINT) != 0});
+		LocalAddress local;
+		local.address = ipv4Text(at->ifa_addr);
+		if(local.address.empty()) continue;
+		local.interface = at->ifa_name;
+		local.virtualInterface = (at->ifa_flags & IFF_POINTOPOINT) != 0;
+		found.push_back(std::move(local));
 	}
 	return found;
 }

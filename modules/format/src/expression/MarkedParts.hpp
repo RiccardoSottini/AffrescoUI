@@ -39,6 +39,9 @@ void addParts(MarkedParts& parts, const MarkedParts& inside, std::string_view pl
 struct ScopeMarks {
 	MarkedParts vars{};                 ///< Of its variables, "/<name>/..." each.
 	std::optional<MarkedParts> event{}; ///< Of the event, from here inwards; nothing: as further out.
+	/// Its event's marks, if it says any.
+	/// @return They, valid as long as it is; null when they are as further out.
+	[[nodiscard]] const MarkedParts* ofEvent() const { return event ? &*event : nullptr; }
 	/// Whether two scopes' are the same.
 	/// @return It.
 	[[nodiscard]] bool operator==(const ScopeMarks&) const = default;

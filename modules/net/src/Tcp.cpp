@@ -519,7 +519,7 @@ std::unique_ptr<Connection> Listeners::accept() {
 	}
 	if(watched.front().revents != 0) {
 		std::array<char, 16> bytes{};
-		while(recv(nativeOf(waker_), bytes.data(), bytes.size(), 0) > 0) {
+		while(receiveNative(nativeOf(waker_), bytes.data(), bytes.size()) > 0) {
 		} // every wake() so far
 		return nullptr;
 	}

@@ -279,9 +279,9 @@ CompiledRef Builder::scoped(const CompiledRef& node, SharedScope& scope, const s
 	variables(*node, layer, at);
 	if(own.contains("check")) check(own, layer, at);
 	CompiledRef result = node;
-	if(node->style)
-		result = compiler_.styled(
-		    node, node->style->evaluate(engine_.document.context(layer, emptyObject()), at, "style"), at);
+	if(const std::optional<Binding>& style = node->style)
+		result =
+		    compiler_.styled(node, style->evaluate(engine_.document.context(layer, emptyObject()), at, "style"), at);
 	if(!layer.vars.empty()) {
 		scope = extend(std::move(scope), std::move(layer.vars));
 		scope->marks = std::move(layer.marks);

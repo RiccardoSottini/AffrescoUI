@@ -500,7 +500,8 @@ MarkedParts Machine::markedAt(Root root, std::string_view name, const std::strin
 		return marks.parts(place);
 	case Root::Event:
 		for(const Scope* scope = &context_.locals; scope; scope = scope->parent)
-			if(scope->marks && scope->marks->event) return partsWithin(*scope->marks->event, place);
+			if(const MarkedParts* event = scope->marks ? scope->marks->ofEvent() : nullptr)
+				return partsWithin(*event, place);
 		return {};
 	case Root::Computed: {
 		std::string_view key = std::string_view(place).substr(place.empty() ? 0 : 1);

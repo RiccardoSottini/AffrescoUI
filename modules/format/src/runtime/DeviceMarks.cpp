@@ -236,7 +236,7 @@ MarkedParts DeviceMarks::records(std::string_view collection, const json& record
 MarkedParts DeviceMarks::inScope(const Scope& scope, std::string_view name) const {
 	MarkedParts parts;
 	for(const Scope* s = &scope; s; s = s->parent) {
-		if(name.empty() && s->marks && s->marks->event) return *s->marks->event;
+		if(const MarkedParts* event = name.empty() && s->marks ? s->marks->ofEvent() : nullptr) return *event;
 		if(name.empty() || !s->vars.contains(name)) continue;
 		if(s->fromState == name) parts = partsShown(s->origin());
 		if(s->marks) addParts(parts, partsWithin(s->marks->vars, keyPlace(name)));
