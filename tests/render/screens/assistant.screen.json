@@ -70,6 +70,10 @@
 		"test.show": [{ "set": "state.assistant.show", "to": true }],
 		"test.hide": [{ "set": "state.assistant.show", "to": false }],
 		"test.online": [{ "set": "state.assistant.simulate", "to": { "online": true } }],
+		"test.listening": [
+			{ "set": "state.assistant.simulate", "to": { "online": true, "listening": { "state": "listening", "level": 0.6, "into": "state.assistant.draft", "available": true, "reason": null, "message": null } } },
+			{ "set": "state.assistant.draft", "to": "make the board calmer" }
+		],
 		"test.offline": [{ "set": "state.assistant.simulate", "to": { "online": false } }],
 		"test.conversation": [
 			{ "set": "state.assistant.simulate", "to": { "online": true, "pending": ["p2"], "working": true } },
