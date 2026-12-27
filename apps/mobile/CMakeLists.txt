@@ -27,8 +27,11 @@ if(ANDROID)
 	set_target_properties(affrescoui_player PROPERTIES OUTPUT_NAME affrescoui)
 	add_custom_command(TARGET affrescoui_player POST_BUILD
 		COMMAND ${CMAKE_COMMAND} -E make_directory ${out}/libraries/${ANDROID_ABI}
-		COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:affrescoui_player> $<TARGET_FILE:SDL3::SDL3>
-			${out}/libraries/${ANDROID_ABI} VERBATIM)
+		# Without what a debugger reads, which is fifteen times the program: that stays in the build folder
+		COMMAND ${CMAKE_STRIP} --strip-unneeded -o ${out}/libraries/${ANDROID_ABI}/$<TARGET_FILE_NAME:affrescoui_player>
+			$<TARGET_FILE:affrescoui_player>
+		COMMAND ${CMAKE_STRIP} --strip-unneeded -o ${out}/libraries/${ANDROID_ABI}/$<TARGET_FILE_NAME:SDL3::SDL3>
+			$<TARGET_FILE:SDL3::SDL3> VERBATIM)
 	player_package(${out}/assets/examples)
 	file(GENERATE OUTPUT ${out}/package.properties CONTENT
 "libraries=${out}/libraries

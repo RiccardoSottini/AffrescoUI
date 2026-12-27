@@ -14,12 +14,14 @@
 		android:dataExtractionRules="@xml/no_backup"
 		android:enableOnBackInvokedCallback="false"
 		android:hardwareAccelerated="true">
+		<!-- adjustNothing: the library keeps the field that is typed in clear of the keyboard itself -->
 		<activity
 			android:name=".PlayerActivity"
 			android:exported="true"
 			android:launchMode="singleTask"
 			android:alwaysRetainTaskState="true"
 			android:resizeableActivity="true"
+			android:windowSoftInputMode="adjustNothing"
 			android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|density|keyboard|keyboardHidden|navigation">
 			<intent-filter>
 				<action android:name="android.intent.action.MAIN" />
