@@ -9,6 +9,7 @@
 #include "affresco/net/Url.hpp"
 
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -62,11 +63,23 @@ public:
 	[[nodiscard]] std::unique_ptr<network::WebSocket> connect(std::string url, network::Headers headers,
 	                                                          network::SocketHandlers handlers) override;
 
+	/// Tells the host each address a request or a connection was refused because its origin isn't allowed, so that a
+	/// host that asks the person as an app first needs a server can: the request fails all the same, and what allow()
+	/// then lets through is the next one.
+	/// @param told Gets the address, on the main thread, after the call that was refused; empty tells no one.
+	void onRefused(std::function<void(const std::string& url)> told);
+
 private:
+	/// Posts to onRefused()'s listener that an address was refused.
+	/// @param url The address.
+	void tellRefused(const std::string& url);
+
 	Executor& executor_;             ///< See the constructor.
 	ClientOptions options_;          ///< See the constructor.
 	OriginAllowlist allowlist_;      ///< The origins the host allows.
 	std::shared_ptr<Worker> worker_; ///< The HTTP worker; transfers hold it weakly.
+	/// See onRefused(); a task posted holds it weakly.
+	std::shared_ptr<std::function<void(const std::string&)>> refused_;
 };
 
 /// Checks the headers a caller adds: names that are HTTP tokens, values without CR, LF or NUL, at most 100 of

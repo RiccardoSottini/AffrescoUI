@@ -102,6 +102,32 @@ TEST_CASE("net client: origins not allowed, bad methods and transport headers ar
 	CHECK(badHeader.failure->code == "refused");
 }
 
+TEST_CASE("net client: the host hears which address was refused, never of one it allowed or that is no address") {
+	ThreadExecutor executor;
+	Client client(executor);
+	std::vector<std::string> refused;
+	client.onRefused([&](const std::string& url) { refused.push_back(url); });
+	CHECK_FALSE(client.allow("https://allowed.example.com"));
+	Outcome other, notUrl, badMethod;
+	bool closed = false;
+	const auto first = client.start({.url = "https://example.com/a"}, recordInto(other));
+	const auto second = client.start({.url = "not an address"}, recordInto(notUrl));
+	const auto third =
+	    client.start({.method = "TRACE", .url = "https://allowed.example.com/"}, recordInto(badMethod));
+	const auto socket = client.connect("wss://example.com/live", {},
+	                                   {.opened = {},
+	                                    .message = {},
+	                                    .closed = [&](const std::optional<network::Failure>&) { closed = true; }});
+	CHECK(refused.empty()); // never from inside the call
+	REQUIRE(executor.runUntil([&] { return other.ended() && notUrl.ended() && badMethod.ended() && closed; }));
+	CHECK(refused == std::vector<std::string>{"https://example.com/a", "wss://example.com/live"});
+
+	const auto last = client.start({.url = "https://example.com/b"}, recordInto(other = {}));
+	client.onRefused({}); // gone before it was told: it hears nothing more
+	REQUIRE(executor.runUntil([&] { return other.ended(); }));
+	CHECK(refused.size() == 2);
+}
+
 TEST_CASE("net client: an error status fails with its body; a same-origin redirect is followed") {
 	LocalServer server([](tcp::Connection& connection) {
 		auto request = readRequest(connection);
