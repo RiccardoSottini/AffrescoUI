@@ -96,8 +96,8 @@
 
 ;;; The views
 
-(defview face "A button's text, centred." [text color top]
-  `(label :text ~text :textColor ~color :anchors {:left 6 :right 6 :top ~top} :height 18 :align center))
+(defview face "A button's text, centred, in the accent's own colour if the button is the first thing to do." [text main top]
+  `(label :text ~text :textColor ~(if main "@d.onAccent" "@d.text") :anchors {:left 6 :right 6 :top ~top} :height 18 :align center))
 
 (defview push-button "A button of the panel: its size, its text, what a screen reader says of it, and what a press does, on
   which device; the main one of a group is in the accent." [id width height main text spoken does device]
@@ -114,7 +114,7 @@
      :label ~spoken
      :focused {:borderColor ~(if main "@d.text" "@d.accent") :borderWidth 2}
      :onClick ~(handler press-panel-button does device)
-     ~(face text (if main "@d.onAccent" "@d.text") (/ (- height 18) 2))))
+     ~(face text main (/ (- height 18) 2))))
 
 (defview code-to-scan "The code, dark on white paper that keeps the quiet margin a camera needs around it." []
   `(row#devicesPaper :when ~computed.live :height 232 :justify center :alignItems stretch
@@ -141,7 +141,7 @@
      :label ~text
      :focused {:borderColor ~(if main "@d.text" "@d.accent") :borderWidth 2}
      :onClick ~(handler does)
-     ~(face text (if main "@d.onAccent" "@d.text") 7)))
+     ~(face text main 7)))
 
 (defview code-buttons "Copies the link while there is one, and asks for another code." []
   `(row#devicesRenew :height 32 :gap 10 :justify ~(if computed.live "center" "start") :alignItems stretch
