@@ -561,6 +561,99 @@ TEST_CASE("format: a dialog's default button takes the focus, so Enter chooses i
 	CHECK(state(screen)["dlg"] == false);
 }
 
+namespace {
+
+/// A dialog whose buttons have long names and a toast with an action.
+/// @param width The dialog's "width", as JSON.
+/// @return The document.
+std::string wideDialogScreen(const std::string& width) {
+	return R"json({
+		"format": "affrescoui-screen", "version": 2,
+		"state": { "dlg": true, "toast": true },
+		"actions": { "answer": [{ "set": "state.dlg", "to": false }] },
+		"root": { "id": "root", "children": [
+			{ "use": "dialog", "with": { "open": "state.dlg", "title": "Enregistrer ?", "width": )json" +
+	       width + R"json(,
+			  "message": "Les modifications apportées à ce document seront perdues si elles ne sont pas enregistrées avant la fermeture.",
+			  "buttons": [{ "title": "Enregistrer les modifications", "run": "answer" },
+			              { "title": "Ne pas enregistrer", "run": "answer" }, { "title": "Annuler" }] } },
+			{ "use": "toast", "with": { "open": "state.toast", "message": "Le document est enregistré",
+			  "actions": [{ "title": "Annuler", "run": "answer" }] } }
+		] }
+	})json";
+}
+
+/// Whether a frame is inside another, up to a hundredth of a pixel.
+/// @param inner The frame.
+/// @param outer The one it should be in.
+/// @return Whether it is.
+bool within(const affresco::Rect& inner, const affresco::Rect& outer) {
+	return inner.left >= outer.left - 0.01f && inner.top >= outer.top - 0.01f && inner.right <= outer.right + 0.01f &&
+	       inner.bottom <= outer.bottom + 0.01f;
+}
+
+} // namespace
+
+TEST_CASE("format: a dialog and a toast keep their sizes for a mouse in a window with room") {
+	ManualClock clock;
+	const auto window = createHeadlessWindow(1280, 800, clock);
+	affresco::Screen screen = affresco::Screen::fromString(dialogScreen());
+	screen.build(*window);
+	settle(*window, clock);
+	const affresco::Panel* dialog = findAccessible(window->root(), "dialog", "Save changes?");
+	REQUIRE(dialog);
+	CHECK(dialog->frame() == affresco::Rect{430.0f, 320.0f, 850.0f, 480.0f});
+	const affresco::Panel* save = findAccessible(*dialog, "button", "Save");
+	REQUIRE(save);
+	CHECK(save->frame().right - save->frame().left == 88.0f);
+	CHECK(save->frame().bottom - save->frame().top == 28.0f);
+	const affresco::Panel* toast = findAccessible(window->root(), "status", "");
+	REQUIRE(toast);
+	CHECK(toast->frame() == affresco::Rect{904.0f, 720.0f, 1264.0f, 784.0f});
+}
+
+TEST_CASE("format: with a finger a dialog's and a toast's buttons are large, over a phone's keyboard too") {
+	for(const std::string width : {"420", "\"80%\""})
+		for(const int windowWidth : {390, 360})
+			for(const float covered : {34.0f, 336.0f}) { // the home bar, then the keyboard
+				CAPTURE(width);
+				CAPTURE(windowWidth);
+				CAPTURE(covered);
+				ManualClock clock;
+				const auto window = createHeadlessWindow(windowWidth, 844, clock);
+				window->setDevice(affresco::DeviceKind::Phone);
+				window->setPointerDevice(affresco::InputDevice::Touch);
+				window->setSafeArea({47.0f, 0.0f, covered, 0.0f});
+				affresco::Screen screen = affresco::Screen::fromString(wideDialogScreen(width));
+				screen.build(*window);
+				settle(*window, clock);
+				const affresco::Rect free{12.0f, 47.0f, static_cast<float>(windowWidth) - 12.0f, 844.0f - covered};
+				const affresco::Panel* dialog = findAccessible(window->root(), "dialog", "Enregistrer ?");
+				REQUIRE(dialog);
+				CHECK(within(dialog->screenBounds(), free));
+				float above = dialog->screenBounds().top;
+				for(const std::string name : {"Enregistrer les modifications", "Ne pas enregistrer", "Annuler"}) {
+					CAPTURE(name);
+					const affresco::Panel* button = findAccessible(*dialog, "button", name);
+					REQUIRE(button);
+					CHECK(button->screenBounds().bottom - button->screenBounds().top == 44.0f);
+					CHECK(within(button->screenBounds(), dialog->screenBounds()));
+					CHECK(button->screenBounds().top >= above); // names this long are one under another
+					above = button->screenBounds().bottom;
+				}
+				const affresco::Panel* toast = findAccessible(window->root(), "status", "");
+				REQUIRE(toast);
+				CHECK(within(toast->screenBounds(), free));
+				for(const std::string name : {"Annuler", "Close"}) {
+					CAPTURE(name);
+					const affresco::Panel* button = findAccessible(*toast, "button", name);
+					REQUIRE(button);
+					CHECK(within(button->screenBounds(), toast->screenBounds()));
+					CHECK(button->screenBounds().bottom - button->screenBounds().top >= 32.0f);
+				}
+			}
+}
+
 TEST_CASE("format: a toast's close button and actions are named buttons") {
 	ManualClock clock;
 	const auto window = createHeadlessWindow(600, 400, clock);
