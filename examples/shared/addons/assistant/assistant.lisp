@@ -1365,8 +1365,9 @@ else from what the card kept. A card from before that keeps only how much it cha
   "The action of a proposal's Accept button: none in the Simple view while it clashes with changes made since, as its card
 says it can't be accepted yet."
   [id]
-  (let [{:keys [conflicts]} (get computed.assistantFacts (str id))]
-    (when-not (and (assistant-simple?) (pos? (or-else conflicts 0))) "assistant.accept")))
+  (let [{:keys [conflicts]} (get computed.assistantFacts (str id))
+        clashes? (pos? (or-else conflicts 0))]
+    (when-not (and (assistant-simple?) clashes?) "assistant.accept")))
 
 (defn assistant-who "Who made a change, as the Simple view names them: the host's own agent is the assistant." [author]
   (cond (= author "agent") (t "assistant.simple.assistant")
