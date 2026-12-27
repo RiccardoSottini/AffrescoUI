@@ -504,12 +504,9 @@ bool View::State::onTarget(const Target& target, const Input& input) {
 	case Input::Kind::Menu:
 		menu(target, input);
 		return true;
-	case Input::Kind::Key:
-	case Input::Kind::Character:
-	case Input::Kind::Resize:
-		break;
+	default: // a key, a character and a size are the page's, not a part's: View::input
+		return false;
 	}
-	return false;
 }
 
 View::View(Window& window) : state_(std::make_unique<State>(window)) {}

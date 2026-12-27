@@ -7,6 +7,7 @@
 #include <array>
 #include <cstddef>
 #include <string_view>
+#include <stdexcept>
 #include <utility>
 
 namespace affresco::html {
@@ -23,7 +24,7 @@ consteval std::array<std::string_view, Count>
 indexed(const std::array<std::pair<Kind, std::string_view>, Count>& pairs) {
 	std::array<std::string_view, Count> names{};
 	for(const auto& [kind, name] : pairs) names.at(static_cast<std::size_t>(kind)) = name;
-	if(std::ranges::contains(names, std::string_view())) throw "a name is missing";
+	if(std::ranges::contains(names, std::string_view())) throw std::logic_error("a name is missing");
 	return names;
 }
 

@@ -49,7 +49,7 @@ Page anyPage(std::mt19937& random) {
 	for(std::size_t i = 0; i < ids.size(); ++i) ids[i] = i + 2;
 	std::ranges::shuffle(ids, random);
 	Page page = pageOf({});
-	const auto pick = [&random](std::size_t below) { return std::size_t{random() % below}; };
+	const auto pick = [&random](std::size_t below) { return random() % below; };
 	for(std::size_t at = pick(ids.size()); at < ids.size(); ++at) {
 		Element made = element(ids[at], pick(3) == 0 ? "text " + std::to_string(pick(3)) : "");
 		if(pick(4) == 0) made.tag = Tag::Button;
@@ -105,8 +105,9 @@ TEST_CASE("html: a small change is a small list") {
 	after.root.attributes.set(Attribute::Name, "Rows");
 	after.focus = 12;
 	CHECK(encode(difference(before, after)) == R"([["attribute",1,"aria-label","Rows"],["focus",12]])");
-	const Page& changed = after;
-	CHECK(encode(difference(changed, before)) == R"([["attribute",1,"aria-label",null],["focus",0]])");
+	const Page& named = after;
+	const Page& unnamed = before;
+	CHECK(encode(difference(named, unnamed)) == R"([["attribute",1,"aria-label",null],["focus",0]])");
 }
 
 TEST_CASE("html: a change that names no element is refused") {
