@@ -61,7 +61,7 @@ how most of it is tested):
 | Life | In the background nothing is drawn and no timer runs. Going there saves the state |
 | What a phone doesn't have | Windows, native menus, processes, terminals: reported as missing, as in a browser |
 
-**The player, `apps/mobile`.** One application, "AffrescoUI", for iOS 16 and Android 9 or later. It holds the example
+**The player, `apps/mobile`.** One application, "AffrescoUI", for iOS 16.3 and Android 9 or later. It holds the example
 apps and opens them natively: they run on the phone alone, with their records in the phone's own storage and their
 history. Its first screen is itself an AffrescoUI app (the apps, "Join a running app"), in Lisp and JSON.
 
@@ -175,11 +175,18 @@ The accessible layer, in headless Chromium on a Mac, in milliseconds of the page
 without it: 1.4 and 1.0 when one text changes, 1.8 and 0.9 when a list of a thousand rows scrolls by ten, the same when
 nothing changes. It is always on.
 
-To be measured, before and after, and written here:
+After the change, a first visit to one app is 8.7 to 9.5 MB with gzip and 6.0 to 6.7 MB with Brotli, the engine included
+([web/README.md](../web/README.md) has every page). Loading only an app's own assets made up for what the program gained
+with this change; the program itself isn't slimmer yet.
 
-- the first download of one app, gzip and Brotli, and the time to its first frame;
-- the desktop with GLFW: unchanged frame times, startup and pictures (the rendering check, pixel for pixel);
-- a phone simulator: startup, frames while a list scrolls, and no frame drawn when nothing changes.
+The same picture: in headless Chromium at 1280 by 800, the Launcher and the example apps differ from the desktop in 1.3% of the
+pixels at most (`tools/web/compare.mjs`), and most of them in less than 0.02%.
+
+Not measured yet:
+
+- the time to the first frame of an app in a browser, on a phone's connection;
+- a phone: startup, frames while a list scrolls, and that no frame is drawn when nothing changes. The player has run in the
+  iPhone simulator only: on no real phone, and on no Android emulator.
 
 ## Security review
 

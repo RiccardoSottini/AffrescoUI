@@ -48,7 +48,9 @@ An app moves that line with the keys it has: `devices.own`, `devices.shared` and
 - **Stage 2** needs only the script that applies patches. Typing, scrolling and focus are the browser's own, so they don't wait for the network.
   Presses made before the connection is open are kept and sent, in order.
 - **Stage 3** takes the state over with RFC 0007's `continue` message (own places, the field with the focus, its text and caret), so nothing the
-  person was doing is lost. It is skipped where it isn't worth it.
+  person was doing is lost. It is skipped where it isn't worth it. The server's operator turns it on (`--engine SITE`, the
+  folder of the browser build): the engine gets the app's program and its whole state, so an app with `connections`, `services`,
+  `channels` or rules in `permissions.data` never reaches this stage, and stays live from the server.
 
 An app chooses in its manifest, `app.json` or `app.lisp`; every key has a default, so an app needs no change:
 
@@ -60,8 +62,8 @@ An app chooses in its manifest, `app.json` or `app.lisp`; every key has a defaul
 |---|---|---|
 | `"static"` | 1 | A page that is the same for everyone: made once for each revision, language and scheme, then served from a cache |
 | `"server"` | 1, 2 | Forms and lists on slow devices; nothing of the engine is downloaded |
-| `"client"` | 1, 3 | An app that must react without the network at every press |
-| `"auto"` (default) | 1, 2, then 3 | Everything else. An app with parts only the engine can draw goes to stage 3 |
+| `"client"` | 1, 3 | (needs `--engine`) An app that must react without the network at every press |
+| `"auto"` (default) | 1, 2, then 3 | Everything else. Without `--engine` it stays at stage 2 |
 
 `public` is whether someone who hasn't signed in may open it (default `false`). A visitor has a session of their own; what they do
 is kept only if the app has a signed-in person.
@@ -76,6 +78,7 @@ change is online at once and an old page is never served for it. A page made for
 
 ```sh
 affrescoui_server --folder data --app examples/flow/lisp    # serves the app at http://127.0.0.1:7420/
+affrescoui_server --folder data --app examples/flow/lisp --engine build-web/site    # and lets the engine take its pages over
 affrescoui site examples/streak/lisp -o site                # writes the static pages, for any web server
 ```
 
@@ -95,10 +98,12 @@ One optional key in the manifest. Nothing an agent reads or writes for an app's 
 
 ## Performance
 
-To be measured on one machine with a simulated slow phone connection, before and after, and written here: the time to the first text; the
-bytes before it; the time until a press works; the round trip of a press in stage 2 on the local machine and at 50 ms; what stage 3's take-over costs; the
-memory of a session on the server, and how many sessions one core carries. Aims: first text under one second on a slow phone connection, under 60 KB
-before it with gzip, no frame lost at the take-over.
+Measured on the habit tracker's static page: 126 KB of HTML, 17.7 KB with gzip, and the page's script is 11 KB with gzip, so the text a
+visitor reads arrives in under 30 KB, within the aim of 60 KB. The fonts come after it, and the text shows without waiting for them.
+
+Not measured yet: the time to the first text and until a press works, on a slow phone connection; the round trip of a press in stage 2, on the
+local machine and at 50 ms; what stage 3's take-over costs, and whether a frame is lost at it; the memory of a session on the server, and how many
+sessions one core carries. The aims stay: first text under one second on a slow phone connection, no frame lost at the take-over.
 
 ## Security review
 
