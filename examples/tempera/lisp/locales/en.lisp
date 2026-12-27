@@ -336,6 +336,8 @@
                 :command.saveWorkspace.about "Saves the panels as they are as a new workspace."
                 :command.deleteWorkspace "Delete Workspace"
                 :command.deleteWorkspace.about "Deletes the workspace chosen, one saved, and goes back to the standard one."
+                :compact.adjust "Adjust"
+                :compact.options "Options"
                 :control.slider "{title} slider"
                 :crop.dragRatio "The ratio a crop drag keeps"
                 :crop.free "Free"

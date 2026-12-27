@@ -127,17 +127,20 @@
 
 ;;; The canvas and its rulers
 
+(defcomputed rulers "Whether the rulers are shown: the compact form, short of room, has its own answer."
+  (if (= form "compact") state.view.compactRulers state.view.rulers))
+
 (defcomputed px "Screen pixels per image pixel." (/ state.doc.view.zoom (or-else window.scale 1)))
 
 (defcomputed canvasWidth "The canvas's width: the node's, or, before the first layout, what the window leaves it."
   (if (> (or-else nodes.canvas.width 0) 0)
     nodes.canvas.width
-    (- window.width 6 40 6 6 304 6 (if state.view.rulers 16 0))))
+    (- window.width 6 40 6 6 304 6 (if computed.rulers 16 0))))
 
 (defcomputed canvasHeight "The canvas's height: the node's, or, before the first layout, what the window leaves it."
   (if (> (or-else nodes.canvas.height 0) 0)
     nodes.canvas.height
-    (- window.height 24 6 36 6 6 26 24 (if state.view.rulers 16 0))))
+    (- window.height 24 6 36 6 6 26 24 (if computed.rulers 16 0))))
 
 (defcomputed rulerStep "The rulers' step in image pixels: the first that leaves 64 screen pixels between numbers."
   (or-else (find #(>= (* % computed.px) 64) [1 2 5 10 20 50 100 200 500 1000 2000 5000]) 10000))

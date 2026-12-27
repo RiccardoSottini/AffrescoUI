@@ -336,6 +336,8 @@
                 :command.saveWorkspace.about "Enregistre les panneaux tels qu'ils sont comme un nouvel espace de travail."
                 :command.deleteWorkspace "Supprimer l'espace de travail"
                 :command.deleteWorkspace.about "Supprime l'espace de travail choisi, un enregistré, et revient au standard."
+                :compact.adjust "Réglages"
+                :compact.options "Options"
                 :control.slider "Curseur {title}"
                 :crop.dragRatio "Le rapport que garde le glissement du recadrage"
                 :crop.free "Libre"

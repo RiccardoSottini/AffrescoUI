@@ -15,6 +15,9 @@
                  it))
         ~items))
 
+(defmacro menu-row-height "How high a menu's row is: enough for a finger in the compact form." []
+  '(if (= form "compact") 44 22))
+
 (defcomponent tMenuRow "One row of a menu: a separator, or an item with its mark, icon, title and key."
   {:item {} :path "" :mark check :indent 26 :close ""}
   `(node :anchors {:left 4 :right 4 :top 0 :bottom 0}
@@ -32,7 +35,8 @@
      :focused {:color @menuHover}
      :onClick ~(handler choose-menu-item item path close)
      (node :when ~item.separator :anchors {:left 0 :right 0 :top 3} :height 1 :color @border)
-     (node :when ~(and (= item.checked true) (= mark "square")) :x 8 :y 8 :width 5 :height 5 :color @text)
+     (node :when ~(and (= item.checked true) (= mark "square")) :x 8 :y ~(/ (- (menu-row-height) 6) 2)
+       :width 5 :height 5 :color @text)
      ~@(menu-row-labels)))
 
 (defview menu-row-labels "A row's icon or check mark, its title, and its key or a submenu's chevron." []
@@ -40,18 +44,18 @@
                        (or (and (= item.checked true) (= mark "check")) (and (> indent 26) (some? item.icon))))
       :icon ~(if (and (= item.checked true) (= mark "check")) "check" item.icon)
       :textColor ~(if (= item.enabled false) "@muted" "@text")
-      :anchors {:left ~(if (= mark "square") 20 7) :top 4}
+      :anchors {:left ~(if (= mark "square") 20 7) :top ~(/ (- (menu-row-height) 14) 2)}
       :fitText true)
    `(label :when ~(not item.separator)
       :text ~(or-else item.title "")
       :textColor ~(if (= item.enabled false) "@muted" "@text")
-      :anchors {:left ~indent :top 4}
+      :anchors {:left ~indent :top ~(/ (- (menu-row-height) 14) 2)}
       :fitText true)
    `(label :when ~(not item.separator)
       :icon ~(if (some? item.submenu) "chevron-right" "")
       :text ~(if (some? item.submenu) "" (key-label item.keyLabel))
       :textColor @muted
-      :anchors {:right 10 :top 4}
+      :anchors {:right 10 :top ~(/ (- (menu-row-height) 14) 2)}
       :fitText true)])
 
 (defmacro key-label "A key's label as a menu shows it: Down and Up as arrows." [label]
@@ -67,7 +71,7 @@
      :arrows vertical
      :width ~width
      ; style: keep, sum's function names its item it
-     :height ~(+ (sum rows (fn [it] (if it.separator 7 22))) 10)
+     :height ~(+ (sum rows (fn [it] (if it.separator 7 (menu-row-height)))) 10)
      :color @panel
      :radius @kit.cardRadius
      :borderWidth 1
@@ -79,13 +83,13 @@
 (defcomponent tSubmenu "A submenu, opened to the right of its row." {:items [] :open "" :width 220}
   (menu-box "right"
     (repeat [item rows]
-      `(node :use tMenuRow :width "100%" :height ~(if item.separator 7 22) :with {:item ~item}))))
+      `(node :use tMenuRow :width "100%" :height ~(if item.separator 7 (menu-row-height)) :with {:item ~item}))))
 
 (defcomponent tMenu "A menu of items; mark is check or square for a checked item, and icons leaves room for icons."
   {:items [] :open state.menuOpen :placement below :width 240 :mark check :icons false :close ""}
   (menu-box placement
     (repeat [item rows :index i]
-      `(node :style clear :width "100%" :height ~(if item.separator 7 22)
+      `(node :style clear :width "100%" :height ~(if item.separator 7 (menu-row-height))
          (node :use tMenuRow
            :with {:item ~item
                   :path ~(str open "Sub.m" i)

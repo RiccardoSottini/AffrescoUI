@@ -617,7 +617,7 @@
   :title ~(t "command.toggleRulers") :description ~(t "command.toggleRulers.about") :category ~(t "category.view")
   :icon "ruler"
   []
-  (toggle "state.view.rulers"))
+  (toggle (if (= form "compact") "state.view.compactRulers" "state.view.rulers")))
 
 (defcommand toggleGuides "Shows the guides, or hides them."
   :title ~(t "command.toggleGuides") :description ~(t "command.toggleGuides.about") :category ~(t "category.view")

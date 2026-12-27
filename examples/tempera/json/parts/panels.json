@@ -478,7 +478,7 @@
 			"node": {
 				"type": "column", "id": "layers", "role": "region", "label": "Layers", "fill": true,
 				"children": [
-					{ "type": "row", "id": "layers-filter-row", "role": "toolbar", "label": "Filter the layers", "height": 30, "width": "100%", "gap": 1, "alignItems": "center",
+					{ "type": "row", "id": "layers-filter-row", "when": "{{computed.layersRoomy}}", "role": "toolbar", "label": "Filter the layers", "height": 30, "width": "100%", "gap": 1, "alignItems": "center",
 					  "children": [
 						{ "width": 6, "height": 1, "style": "clear" },
 						{ "id": "layer-filter-kind", "use": "tPicker", "with": { "title": "Kind", "tip": "Filter type: name, effect and mode aren't available yet", "width": 70,
@@ -500,7 +500,7 @@
 						{ "grow": 1, "height": 1, "style": "clear" },
 						{ "id": "layer-opacity", "use": "tField", "with": { "title": "Opacity", "key": "opacity", "value": "{{computed.activeLayer.opacity ?? 100}}", "run": "setLayer", "width": 40 } }
 					  ] },
-					{ "type": "row", "id": "layers-lock-row", "height": 26, "width": "100%", "gap": 2, "alignItems": "center",
+					{ "type": "row", "id": "layers-lock-row", "when": "{{computed.layersRoomy}}", "height": 26, "width": "100%", "gap": 2, "alignItems": "center",
 					  "children": [
 						{ "width": 6, "height": 1, "style": "clear" },
 						{ "style": "dim", "text": "Lock:" },
@@ -638,7 +638,7 @@
 			"node": {
 				"style": "clear", "width": 0, "height": 0, "children": [{
 				"id": "filter-dialog", "use": "dialog",
-				"with": { "open": "state.filter.open", "title": "{{computed.filterTitle}}", "message": "", "width": 380, "height": 250,
+				"with": { "open": "state.filter.open", "title": "{{computed.filterTitle}}", "message": "", "width": "{{min(380, window.width - 16)}}", "height": "{{form == 'compact' ? 314 : 250}}",
 				          "buttons": [{ "title": "Cancel", "run": "discardFilter" }, { "title": "OK", "run": "commitFilter", "default": true }] },
 				"children": [
 					{ "type": "column", "id": "filter-fields", "anchors": { "left": 20, "right": 20, "top": 44, "bottom": 52 }, "gap": 2,
@@ -653,7 +653,7 @@
 						  "with": { "title": "Angle", "key": "angle", "min": -180, "max": 180 } },
 						{ "use": "tFilterSlider", "when": "{{state.filter.kind == 'motion-blur'}}",
 						  "with": { "title": "Distance", "key": "distance", "min": 1, "max": 200 } },
-						{ "type": "row", "id": "filter-live-row", "width": "100%", "height": 28, "gap": 8, "alignItems": "center",
+						{ "type": "row", "id": "filter-live-row", "width": "100%", "height": "{{computed.dialogRow}}", "gap": 8, "alignItems": "center",
 						  "children": [
 							{ "type": "checkbox", "id": "filter-live", "label": "Preview", "width": 14, "height": 14, "bind": "state.filter.live",
 							  "activeColor": "@accent", "trackColor": "@border", "knobColor": "@input" },
@@ -669,29 +669,29 @@
 			"node": {
 				"style": "clear", "width": 0, "height": 0, "children": [{
 				"id": "new-dialog", "use": "dialog",
-				"with": { "open": "state.newDoc.open", "title": "New Document", "message": "", "width": 360, "height": 264,
+				"with": { "open": "state.newDoc.open", "title": "New Document", "message": "", "width": "{{min(360, window.width - 16)}}", "height": "{{form == 'compact' ? 328 : 264}}",
 				          "buttons": [{ "title": "Cancel" }, { "title": "Create", "run": "createDocument", "default": true }] },
 				"children": [
 					{ "type": "column", "id": "new-fields", "anchors": { "left": 20, "right": 20, "top": 44, "bottom": 52 }, "gap": 6,
 					  "children": [
-						{ "type": "row", "id": "new-preset-row", "width": "100%", "height": 28, "gap": 8, "alignItems": "center",
+						{ "type": "row", "id": "new-preset-row", "width": "100%", "height": "{{computed.dialogRow}}", "gap": 8, "alignItems": "center",
 						  "children": [
 							{ "style": "dim", "fitText": false, "text": "Preset", "width": 70, "height": 20 },
 							{ "id": "new-preset", "use": "tPicker", "with": { "title": "{{find(state.newPresets, it.width == number(state.newDoc.width) && it.height == number(state.newDoc.height)).title ?? 'Custom'}}",
 							  "tip": "Document size presets", "width": 200, "open": "state.newPresetMenu", "inDialog": true,
 							  "items": "{{map(state.newPresets, {title: it.title, checked: it.width == number(state.newDoc.width) && it.height == number(state.newDoc.height), run: 'newPreset', with: {args: {width: it.width, height: it.height}}})}}" } }
 						  ] },
-						{ "type": "row", "repeat": { "for": "f", "in": "{{['width', 'height']}}" }, "width": "100%", "height": 28, "gap": 8, "alignItems": "center",
+						{ "type": "row", "repeat": { "for": "f", "in": "{{['width', 'height']}}" }, "width": "100%", "height": "{{computed.dialogRow}}", "gap": 8, "alignItems": "center",
 						  "children": [
 							{ "style": "dim", "fitText": false, "text": "{{upper(slice(f, 0, 1)) + slice(f, 1)}}", "width": 70, "height": 20 },
-							{ "type": "textarea", "id": "new-{{f}}", "label": "{{f}}", "width": 100, "height": 24, "padding": 4, "color": "@input", "textColor": "@text",
+							{ "type": "textarea", "id": "new-{{f}}", "label": "{{f}}", "width": 100, "height": "{{computed.dialogField}}", "padding": 4, "color": "@input", "textColor": "@text",
 							  "borderWidth": 1, "borderColor": "@border", "radius": "@kit.radius", "bind": "{{'state.newDoc.' + f}}" },
 							{ "style": "dim", "text": "Pixels" }
 						  ] },
-						{ "type": "row", "width": "100%", "height": 28, "gap": 8, "alignItems": "center",
+						{ "type": "row", "width": "100%", "height": "{{computed.dialogRow}}", "gap": 8, "alignItems": "center",
 						  "children": [
 							{ "style": "dim", "fitText": false, "text": "Bit depth", "width": 70, "height": 20 },
-							{ "type": "tabs", "id": "new-format", "width": 200, "height": 24, "bind": "state.newDoc.format",
+							{ "type": "tabs", "id": "new-format", "width": 200, "height": "{{computed.dialogField}}", "bind": "state.newDoc.format",
 							  "tabs": [{ "id": "rgba8", "label": "8 bit", "closable": false }, { "id": "rgba16f", "label": "16 bit float", "closable": false }],
 							  "textColor": "@muted", "activeTextColor": "@text", "activeBackground": "@selected", "accentColor": "@accent" }
 						  ] }

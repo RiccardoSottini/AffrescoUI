@@ -53,6 +53,17 @@
    :assistant.dim @muted
    :assistant.warningBackground @selected})
 
+(deftokens phone "The phone add-on's colours, from the palette: the frame of the compact form."
+  {:phone.accent @accent
+   :phone.accentSoft @accentSoft
+   :phone.bar @panel
+   :phone.surface @panel
+   :phone.raised @hover
+   :phone.border @border
+   :phone.text @text
+   :phone.dim @muted
+   :phone.radius 22})
+
 ;;; Styles
 
 (defstyle bar "A bar across the window: the menu bar, the status bar." {:color @panel :alignItems center :width "100%"})
@@ -62,5 +73,13 @@
 (defstyle dim "Quiet text, as wide as it is." (label :textColor @muted :fitText true))
 
 (defstyle sep "A thin upright line between groups of options." {:width 1 :height 20 :color @border})
+
+(defstyle optionsRow "A kind of tool's options: a line of the options bar, or in the compact form a few."
+  {:alignItems center
+   :gap 8
+   :height ~(if (= form "compact") 160 30)
+   :width ~(if (= form "compact") "100%" 100)
+   :wrap ~(= form "compact")
+   :grow ~(if (= form "compact") 0 100)})
 
 (defstyle clear "Nothing to see: a spacer, or a frame for what is inside." {:color transparent})

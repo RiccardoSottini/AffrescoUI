@@ -50,7 +50,7 @@
 ;;; Type, shapes and paths
 
 (defview type-options "The Type tool's options: size, bold and italic, alignment, and the colour (the foreground)." []
-  `(row#options-type :when ~(= state.doc.gesture "text") :grow 100 :alignItems center :gap 8 :height 30
+  `(row#options-type :style optionsRow :when ~(= state.doc.gesture "text")
      (node#option-type-size :use tField
        :with {:title ~(t "option.typeSize") :key size :value ~state.doc.vector.size :low 4 :high 1000 :unit " px"
               :width 52 :pop false :run set-vector})
@@ -76,7 +76,7 @@
      (label :style dim :text ~(t "option.typeHint") :fitText true)))
 
 (defview shape-options "A shape tool's options: the fill (the foreground), the stroke, its width, and the corners." []
-  `(row#options-shape :when ~(= state.doc.gesture "shape") :grow 100 :alignItems center :gap 8 :height 30
+  `(row#options-shape :style optionsRow :when ~(= state.doc.gesture "shape")
      (node :style dim :text ~(str (t "option.shapeFill") ":"))
      (node#option-shape-fill :role button :label ~(t "option.shapeFill") :tooltip ~(t "option.shapeFill.tip")
        :width 22 :height 22 :radius @kit.radius :color ~state.doc.foreground :borderWidth 1 :borderColor @border
@@ -100,10 +100,8 @@
 
 (defview path-options "The pen's and the path selection's options: what to make of the active path." []
   `(row#options-path :when ~(contains ["pen" "path-select"] state.doc.gesture)
-     :grow 100
-     :alignItems center
+     :style optionsRow
      :gap 6
-     :height 30
      (node :style dim :text ~(str (t "option.makePath") ":"))
      (node#option-path-selection :use tButton
        :with {:title ~(t "option.path.selection") :run selectActivePath :off ~(not computed.hasPath)})
@@ -119,8 +117,11 @@
 
 ;;; Painting
 
+(defn open-brushes "Opens the brush's sizes and presets: under its button, or in the compact form its panel." []
+  (if (= form "compact") (show-panel {:slot "properties" :id "brushes"}) (toggle "state.brushMenu")))
+
 (defview paint-options "A painting tool's options: the brush, the mode, opacity and flow, and what isn't there yet." []
-  `(row#options-paint :when ~computed.paints :alignItems center :gap 8 :height 30 :grow 100
+  `(row#options-paint :style optionsRow :when ~computed.paints
      ~(brush-picker)
      (node#brush-settings :use tIcon
        :with {:icon sliders-horizontal :tip ~(t "option.brushSettings") :run show-panel
@@ -158,7 +159,7 @@
      :cursor hand
      :color ~(if state.brushMenu "@selected" "transparent")
      :hover {:color @hover}
-     :onClick {:toggle state.brushMenu}
+     :onClick open-brushes
      (node :style clear :width 24 :height 24
        (node :let {:d ~(clamp (+ 4 (/ state.doc.options.size 6)) 4 20)}
          :x ~(- 12 (/ d 2))
@@ -217,7 +218,7 @@
 ;;; Selecting and filling
 
 (defview select-options "A selection tool's options: the mode, the wand's, Feather and Quick Mask." []
-  `(row#options-select :when ~computed.selects :alignItems center :gap 8 :height 30 :grow 100
+  `(row#options-select :style optionsRow :when ~computed.selects
      (node#option-mode :use tChoice
        :with {:key mode
               :value ~state.doc.options.mode
@@ -248,7 +249,7 @@
        :with {:title ~(t "option.quickMask") :tip ~(t "option.quickMask.tip") :run toggleQuickMask})))
 
 (defview fill-options "The paint bucket's options: the source, opacity, tolerance and what it fills." []
-  `(row#options-fill :when ~(= state.doc.tool "fill") :alignItems center :gap 8 :height 30 :grow 100
+  `(row#options-fill :style optionsRow :when ~(= state.doc.tool "fill")
      (node#fill-source :use tPicker
        :with {:title ~(t "option.foreground")
               :tip ~(t "option.fillSource")
@@ -269,7 +270,7 @@
 ;;; Gradients, cropping, moving and the view
 
 (defview gradient-options "The gradient tool's options: the gradient, its presets and shape, mode and opacity." []
-  `(row#options-gradient :when ~(= state.doc.tool "gradient") :alignItems center :gap 8 :height 30 :grow 100
+  `(row#options-gradient :style optionsRow :when ~(= state.doc.tool "gradient")
      (gradient#option-gradient :label ~(t "option.gradient")
        :width 120
        :height 22
@@ -309,8 +310,7 @@
 (defview selection-box-options
   "The handles of Transform Selection and Free Transform: what a drag does, the numbers, and Done." []
   `(row#options-selection-box :when ~(contains ["transform-selection" "free-transform"] state.doc.tool)
-     :alignItems center :gap 8 :height 30
-     :grow 100
+     :style optionsRow
      (node :style dim :text ~(t "option.selectionBox.hint") :fitText true)
      (node#option-selection-box-numbers :use tButton
        :when ~(= state.doc.tool "transform-selection")
@@ -328,7 +328,7 @@
 
 (defview crop-options
   "The crop tool's options: the ratio a drag keeps, then crops to the selection's box or a centred box of a ratio." []
-  `(row#options-crop :when ~(= state.doc.tool "crop") :alignItems center :gap 8 :height 30 :grow 100
+  `(row#options-crop :style optionsRow :when ~(= state.doc.tool "crop")
      (node#option-crop-drag :use tPicker
        :with {:title ~(:title (or (find #(= (:ratio %) (or state.doc.options.cropRatio 0)) computed.cropRatios)
                                   (first computed.cropRatios)))
@@ -366,10 +366,8 @@
 
 (defview view-options "The hand's and the zoom's options: zoom in, zoom out, and 100% or fit." []
   `(row#options-view :when ~(or (= state.doc.tool "hand") (= state.doc.tool "zoom"))
-     :alignItems center
+     :style optionsRow
      :gap 4
-     :height 30
-     :grow 100
      (node#view-zoom-in :use tIcon :with {:icon zoom-in :run zoomIn :tip ~(t "command.zoomIn")})
      (node#view-zoom-out :use tIcon :with {:icon zoom-out :run zoomOut :tip ~(t "command.zoomOut")})
      (node#view-actual :use tPicker

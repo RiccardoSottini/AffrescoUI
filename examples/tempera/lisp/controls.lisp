@@ -121,18 +121,18 @@
      :hover {:textColor @text}
      :onClick ~(handler toggle-open where)
      (node :overlay {:placement below-end :open ~where :dismiss outside}
-       :width 150
-       :height 26
+       :width ~(if (= form "compact") 240 150)
+       :height ~(if (= form "compact") 48 26)
        :color @panel
        :radius @kit.cardRadius
        :borderWidth 1
        :borderColor @border
        :shadow {:y 3 :blur 10 :color "#00000060"}
        (node :use tRange
-         :x 8
-         :y 6
+         :x ~(if (= form "compact") 12 8)
+         :y ~(if (= form "compact") 17 6)
          :with {:title ~title :key ~key :value ~value :low ~low :high ~high :scale ~scale :run ~run :args ~args
-                :width 134}))))
+                :width ~(if (= form "compact") 216 134)}))))
 
 ;;; Choices
 

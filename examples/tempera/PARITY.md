@@ -19,6 +19,7 @@ takes the gaps a daily user would notice first. Tempera keeps its own name, the 
 | 8 (type, shapes and paths) | 34 | 24 | 5 |
 | 9 (guides, selection transform, dock, workspaces, search) | 37 | 21 | 5 |
 | 10 (quick selection, anchors, type spacing, pickers, crop ratio, retouching; multi-select, snapshots, Brushes panel, channel curves) | 49 | 13 | 2 |
+| 11 (a compact form for a phone or a narrow window) | 49 | 13 | 2 |
 
 ## Workspace
 

@@ -8,14 +8,25 @@
 
 ;;; What the dialogs share
 
+(defmacro dialog-width "A dialog's width, less in a window too narrow for it." [width]
+  `(min ~width (- window.width 16)))
+
+(defmacro row-height "How high a row of a dialog is: more in the compact form, for a finger." []
+  '(if (= form "compact") 44 28))
+
+(defmacro field-height "How high a dialog's field is." [] '(if (= form "compact") 36 24))
+
+(defmacro dialog-height "A dialog's height with this many rows, each higher in the compact form." [height rows]
+  `(if (= form "compact") ~(+ height (* 16 rows)) ~height))
+
 (defcomponent tNumberRow "A number's row in a dialog: its title, its field bound to state.<path>.<key>, its unit."
   {:title "" :key "" :path "" :unit ""}
-  `(row :id ~(str path "-" key "-row") :width "100%" :height 28 :gap 8 :alignItems center
+  `(row :id ~(str path "-" key "-row") :width "100%" :height ~(row-height) :gap 8 :alignItems center
      (node :style dim :fitText false :text ~title :width 90 :height 20)
      (textarea :id ~(str path "-" key "-field")
        :label ~title
        :width 90
-       :height 24
+       :height ~(field-height)
        :padding 4
        :color @input
        :textColor @text
@@ -27,7 +38,7 @@
 
 (defcomponent tFilterSlider "One of the open filter's values, from low to high: a slider, and a field to type it."
   {:title "" :key "" :low 0 :high 100}
-  `(row :height 28 :alignItems center :gap 8 :width "100%"
+  `(row :height ~(row-height) :alignItems center :gap 8 :width "100%"
      (node :style dim :fitText false :text ~title :width 80 :height 20)
      (node :id ~(str "filter-" key)
        :use tRange
@@ -56,6 +67,26 @@
 (defview fields "A dialog's fields, under its title and over its buttons." [id gap & rows]
   `(column :id ~id :anchors {:left 20 :right 20 :top 44 :bottom 52} :gap ~gap ~@rows))
 
+;;; The command search, and all of them
+
+(defview search-dialog "The command search: the commands, the tools and the layers." []
+  `(node :use quickPick
+     :with {:width ~(min 520 (- window.width 16))
+            :rowHeight ~(if (= form "compact") 48 26)
+            :rows ~(if (= form "compact") 6 10)
+            :providers ~[{:placeholder (t "search.placeholder") :items computed.searchItems}]}))
+
+(defview dialogs "Every dialog, each closed until its state opens it." []
+  [(filter-dialog)
+   (new-dialog)
+   (transform-dialog)
+   (image-size-dialog)
+   (canvas-size-dialog)
+   (rename-dialog)
+   (fill-dialog)
+   (close-dialog)
+   (about-dialog)])
+
 ;;; The filter and New
 
 (defview filter-dialog "The open filter's dialog: its values, and Preview." []
@@ -64,8 +95,8 @@
        :with {:open state.filter.open
               :title ~computed.filterTitle
               :message ""
-              :width 380
-              :height 250
+              :width ~(dialog-width 380)
+              :height ~(dialog-height 250 4)
               :buttons ~[{:title (t "dialog.cancel") :run "discardFilter"}
                          {:title (t "dialog.ok") :run "commitFilter" :default true}]}
        ~(fields "filter-fields" 2
@@ -82,7 +113,7 @@
              :with {:title ~(t "filter.angle") :key angle :low -180 :high 180})
           `(node :use tFilterSlider :when ~(= state.filter.kind "motion-blur")
              :with {:title ~(t "filter.distance") :key distance :low 1 :high 200})
-          `(row#filter-live-row :width "100%" :height 28 :gap 8 :alignItems center
+          `(row#filter-live-row :width "100%" :height ~(row-height) :gap 8 :alignItems center
              (checkbox#filter-live :label ~(t "filter.preview")
                :width 14
                :height 14
@@ -98,8 +129,8 @@
        :with {:open state.newDoc.open
               :title ~(t "newDoc.title")
               :message ""
-              :width 360
-              :height 264
+              :width ~(dialog-width 360)
+              :height ~(dialog-height 264 4)
               :buttons ~[{:title (t "dialog.cancel")} {:title (t "newDoc.create") :run "createDocument" :default true}]}
        ~(fields "new-fields" 6 (new-preset-row) (new-size-row "width") (new-size-row "height") (new-depth-row)))))
 
@@ -107,7 +138,7 @@
   `(and (= (:width ~preset) (number state.newDoc.width)) (= (:height ~preset) (number state.newDoc.height))))
 
 (defview new-preset-row "The New dialog's preset: the preset the sizes are, or Custom; choosing one sets them." []
-  `(row#new-preset-row :width "100%" :height 28 :gap 8 :alignItems center
+  `(row#new-preset-row :width "100%" :height ~(row-height) :gap 8 :alignItems center
      (node :style dim :fitText false :text ~(t "newDoc.preset") :width 70 :height 20)
      (node#new-preset :use tPicker
        :with {:title ~(t (str "preset."
@@ -124,12 +155,12 @@
                            state.newPresets)})))
 
 (defview new-size-row "A size of the New dialog, in pixels." [size]
-  `(row :width "100%" :height 28 :gap 8 :alignItems center
+  `(row :width "100%" :height ~(row-height) :gap 8 :alignItems center
      (node :style dim :fitText false :text ~(t (str "newDoc." size)) :width 70 :height 20)
      (textarea :id ~(str "new-" size)
        :label ~(t (str "newDoc." size))
        :width 100
-       :height 24
+       :height ~(field-height)
        :padding 4
        :color @input
        :textColor @text
@@ -140,10 +171,10 @@
      (node :style dim :text ~(t "unit.pixels"))))
 
 (defview new-depth-row "The New dialog's bit depth: 8 bits, or 16 bits floating point." []
-  `(row :width "100%" :height 28 :gap 8 :alignItems center
+  `(row :width "100%" :height ~(row-height) :gap 8 :alignItems center
      (node :style dim :fitText false :text ~(t "newDoc.depth") :width 70 :height 20)
      (tabs#new-format :width 200
-       :height 24
+       :height ~(field-height)
        :bind state.newDoc.format
        :tabs [{:id rgba8 :label ~(t "newDoc.8bit") :closable false}
               {:id rgba16f :label ~(t "newDoc.16bit") :closable false}]
@@ -160,7 +191,7 @@
        :with {:open state.transform.open
               :title ~(t (if (= state.transform.target :selection) "transformDialog.selectionTitle"
                              "transformDialog.title"))
-              :message "" :width 340 :height 270
+              :message "" :width ~(dialog-width 340) :height ~(dialog-height 270 5)
               :buttons ~[{:title (t "dialog.cancel")} {:title (t "dialog.ok") :run "applyTransform" :default true}]}
        ~(fields "transform-fields" 4
           (number-row "transformDialog.across" "x" "transform" "unit.px")
@@ -176,7 +207,8 @@
   []
   (dialog-host
     `(node#image-size-dialog :use dialog
-       :with {:open state.resize.open :title ~(t "imageSize.title") :message "" :width 340 :height 220
+       :with {:open state.resize.open :title ~(t "imageSize.title") :message ""
+              :width ~(dialog-width 340) :height ~(dialog-height 220 3)
               :buttons ~[{:title (t "dialog.cancel")} {:title (t "dialog.ok") :run "applyImageSize" :default true}]}
        ~(fields "image-size-fields" 4
           (number-row "imageSize.width" "width" "resize" "unit.pixels")
@@ -191,13 +223,13 @@
      :fitText false
      :when ~state.resize.linked
      :width "100%"
-     :height 28
+     :height ~(row-height)
      :text ~(t "imageSize.follows"
                {:height (text (round (/ (* state.doc.height (or-else (number state.resize.width) state.doc.width))
                                         (max state.doc.width 1))))})))
 
 (defview keep-proportions "Keep the proportions: a check box, and its title." []
-  `(row :width "100%" :height 28 :gap 8 :alignItems center
+  `(row :width "100%" :height ~(row-height) :gap 8 :alignItems center
      (checkbox#image-size-linked :label ~(t "imageSize.keep")
        :width 14
        :height 14
@@ -210,7 +242,8 @@
 (defview canvas-size-dialog "The Canvas Size dialog: a width and a height, and where the image stays in them." []
   (dialog-host
     `(node#canvas-size-dialog :use dialog
-       :with {:open state.canvasSize.open :title ~(t "canvasSize.title") :message "" :width 340 :height 262
+       :with {:open state.canvasSize.open :title ~(t "canvasSize.title") :message ""
+              :width ~(dialog-width 340) :height ~(dialog-height 262 2)
               :buttons ~[{:title (t "dialog.cancel")} {:title (t "dialog.ok") :run "applyCanvasSize" :default true}]}
        ~(fields "canvas-size-fields" 4
           (number-row "imageSize.width" "width" "canvasSize" "unit.pixels")
@@ -245,13 +278,14 @@
 (defview rename-dialog "The Rename Layer dialog: the active layer's name; Enter renames it." []
   (dialog-host
     `(node#rename-dialog :use dialog
-       :with {:open state.rename.open :title ~(t "rename.title") :message "" :width 340 :height 150
+       :with {:open state.rename.open :title ~(t "rename.title") :message ""
+              :width ~(dialog-width 340) :height ~(dialog-height 150 1)
               :buttons ~[{:title (t "dialog.cancel")} {:title (t "dialog.ok") :run "applyRename" :default true}]}
-       (row#rename-fields :anchors {:left 20 :right 20 :top 48} :height 28 :gap 8 :alignItems center
+       (row#rename-fields :anchors {:left 20 :right 20 :top 48} :height ~(row-height) :gap 8 :alignItems center
          (node :style dim :fitText false :text ~(t "rename.name") :width 50 :height 20)
          (textarea#rename-name :label ~(t "rename.label")
            :grow 1
-           :height 24
+           :height ~(field-height)
            :padding 4
            :color @input
            :textColor @text
@@ -265,9 +299,10 @@
 (defview fill-dialog "The Fill dialog: what fills the selection." []
   (dialog-host
     `(node#fill-dialog :use dialog
-       :with {:open state.fill.open :title ~(t "fillDialog.title") :message "" :width 340 :height 150
+       :with {:open state.fill.open :title ~(t "fillDialog.title") :message ""
+              :width ~(dialog-width 340) :height ~(dialog-height 150 1)
               :buttons ~[{:title (t "dialog.cancel")} {:title (t "dialog.ok") :run "applyFill" :default true}]}
-       (row#fill-fields :anchors {:left 20 :right 20 :top 48} :height 28 :gap 8 :alignItems center
+       (row#fill-fields :anchors {:left 20 :right 20 :top 48} :height ~(row-height) :gap 8 :alignItems center
          (node :style dim :fitText false :text ~(t "fillDialog.contents") :width 70 :height 20)
          (node#fill-contents :use tPicker
            :with {:title ~(:title (find #(= (:id %) state.fill.contents) computed.fillContents))
@@ -289,7 +324,7 @@
     `(node#close-dialog :use dialog
        :with {:open state.closeAsk
               :title ~(t "closeDialog.title" {:name computed.docName})
-              :width 380
+              :width ~(dialog-width 380)
               :height 150
               :message ~(t "closeDialog.message")
               :buttons ~[{:title (t "dialog.cancel") :default true}

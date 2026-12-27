@@ -1,0 +1,476 @@
+{
+	"$schema": "../../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "Tempera's compact form: the image in the whole window, for a phone or a narrow one. The tools are a strip under it; the current tool's options, the colours, the layer's properties, the layers and the history open in a panel in reach of a thumb; the menus are a sheet. The panels are the dock's own and the options bar's, drawn larger for a finger, so there is one of each and the state is the same. The frame round them is the shared phone add-on. It leaves to the wide form arranging the dock.",
+	"state": {
+		"fittedView": null,
+		"compactHistory": "history"
+	},
+	"computed": {
+		"compactScale": "{{clamp((computed.phonePanelRoom.w / 262), 1.2, 1.5)}}",
+		"compactFull": "{{(state.screenMode == 'full') && (state.phone.panel == '')}}",
+		"compactLift": "{{(form != 'compact') ? 0 : (!(!(state.quickPick.open)) ? computed.phoneAway : (computed.compactFull ? computed.phoneLift : (computed.phoneLift + 52)))}}",
+		"toolGroups": "{{filter(state.tools, (it[0].id != null))}}",
+		"toolStrip": "{{concat(reduce(computed.toolGroups, concat(acc, map(it, {id: it.id, title: it.title, icon: it.icon, checked: it.id == state.doc.tool, run: 'setTool', with: {args: {tool: it.id}}}), [{'separator': true}]), []), [{'title': 'Paint the selection as a mask (Q)', 'icon': 'circle-dashed', 'checked': state.doc.options.quickMask, 'run': 'toggleQuickMask'}])}}"
+	},
+	"watch": {
+		"computed.compactLift": "liftAssistant",
+		"form": [
+			{
+				"run": "fitCanvas"
+			},
+			{
+				"run": "showTool"
+			}
+		],
+		"computed.phoneRail": "fitCanvas",
+		"computed.phonePanelSize": "followPanel",
+		"state.doc.tool": "showTool"
+	},
+	"actions": {
+		"choosePanel": [
+			{
+				"note": "with: slot, a group of the dock, and id, its panel"
+			},
+			{
+				"run": "showPanel",
+				"with": {
+					"args": {
+						"slot": "{{slot}}",
+						"id": "{{id}}"
+					}
+				}
+			}
+		],
+		"chooseHistory": [
+			{
+				"set": "state.compactHistory",
+				"to": "{{id}}"
+			}
+		],
+		"liftAssistant": [
+			{
+				"note": "The assistant's button over the tools and the panel, a finger's size in the compact form"
+			},
+			{
+				"set": "state.assistant.lift",
+				"to": "{{computed.compactLift}}"
+			},
+			{
+				"set": "state.assistant.size",
+				"to": "{{form == 'compact' ? 48 : 28}}"
+			}
+		],
+		"fitCanvas": [
+			{
+				"note": "Fits the image again as the window takes the compact form, leaves it, or is turned, and remembers where that puts it"
+			},
+			{
+				"after": 60,
+				"do": [
+					{
+						"run": "fitOnScreen"
+					},
+					{
+						"after": 60,
+						"do": [
+							{
+								"set": "state.fittedView",
+								"to": "{{state.doc.view}}"
+							}
+						]
+					}
+				]
+			}
+		],
+		"followPanel": [
+			{
+				"note": "Fits the image over the panel opened or closed, unless the person zoomed or moved it, and keeps the tool in sight"
+			},
+			{
+				"after": 60,
+				"do": "showTool"
+			},
+			{
+				"if": "{{form == 'compact' && (state.fittedView == null || state.doc.view == state.fittedView)}}",
+				"then": [
+					{
+						"run": "fitCanvas"
+					}
+				]
+			}
+		],
+		"showTool": [
+			{
+				"if": "{{form == 'compact'}}",
+				"then": [
+					{
+						"scrollTo": "{{'#phoneTool-' + state.doc.tool}}"
+					}
+				]
+			}
+		]
+	},
+	"forms": {
+		"compact": {
+			"note": "The image in the whole window, the tools under it, and the panels a touch away.",
+			"when": "{{(window.width < 900) || (window.height < 560) || (window.device == 'phone')}}",
+			"node": {
+				"id": "root",
+				"color": "@background",
+				"children": [
+					{
+						"type": "column",
+						"id": "compact-canvas",
+						"role": "main",
+						"label": "Canvas",
+						"anchors": {
+							"left": "{{computed.phoneStage.left}}",
+							"right": "{{computed.phoneStage.right}}",
+							"top": "{{computed.phoneStage.top}}",
+							"bottom": "{{computed.phoneStage.bottom + (computed.compactFull ? 0 : 52)}}"
+						},
+						"color": "@canvasBack",
+						"children": [
+							{
+								"use": "temperaTopRuler"
+							},
+							{
+								"use": "temperaCanvasRow"
+							}
+						]
+					},
+					{
+						"type": "label",
+						"id": "compact-message",
+						"role": "status",
+						"live": "polite",
+						"visible": "{{!(empty(state.doc.message))}}",
+						"anchors": {
+							"left": "{{computed.phoneStage.left + 10}}",
+							"top": "{{computed.phoneStage.top + 10}}"
+						},
+						"height": 26,
+						"padding": 10,
+						"radius": 13,
+						"fitText": true,
+						"color": "@panel",
+						"textColor": "@muted",
+						"text": "{{state.doc.message}}"
+					},
+					{
+						"id": "compact-tools",
+						"use": "phoneTools",
+						"when": "{{!(computed.compactFull)}}",
+						"anchors": {
+							"left": "{{computed.phoneStage.left}}",
+							"right": "{{computed.phoneStage.right}}",
+							"bottom": "{{computed.phoneStage.bottom}}"
+						},
+						"with": {
+							"items": "{{computed.toolStrip}}"
+						}
+					},
+					{
+						"id": "compact-top",
+						"use": "phoneTop",
+						"with": {
+							"title": "{{state.docName}}",
+							"subtitle": "{{round(computed.zoomPercent)}}% · {{computed.mode}} · {{computed.statusFact}}",
+							"items": "{{[{'title': 'Undo', 'icon': 'undo-2', 'run': 'undo', 'enabled': state.doc.canUndo}, {'title': 'Redo', 'icon': 'redo-2', 'run': 'redo', 'enabled': state.doc.canRedo}, {'title': 'Search commands, tools and layers (Cmd+F)', 'icon': 'search', 'run': 'showSearch'}]}}"
+						}
+					},
+					{
+						"id": "compact-panel",
+						"use": "phonePanel",
+						"with": {
+							"title": "{{(state.phone.panel == 'options') ? computed.tool.title : ((state.phone.panel == 'colour') ? 'Colour' : ((state.phone.panel == 'properties') ? (computed.activeLayer.name ?? 'Properties') : ((state.phone.panel == 'layers') ? 'Layers' : 'History')))}}",
+							"items": "{{(state.phone.panel == 'colour') ? [{'title': 'Swap colours', 'icon': 'arrow-left-right', 'run': 'swapColours'}, {'title': 'Default colours', 'icon': 'rotate-ccw', 'run': 'resetColours'}] : []}}"
+						},
+						"children": [
+							{
+								"id": "compact-options",
+								"when": "{{state.phone.panel == 'options'}}",
+								"fill": 0,
+								"style": "clear",
+								"children": [
+									{
+										"id": "compact-options-none",
+										"style": "clear",
+										"width": 0,
+										"height": 0
+									},
+									{
+										"id": "compact-options-body",
+										"style": "clear",
+										"x": 0,
+										"y": 0,
+										"width": "{{computed.phonePanelRoom.w / computed.compactScale}}",
+										"height": "{{max((computed.phonePanelRoom.h - 0), 1) / computed.compactScale}}",
+										"scale": "{{computed.compactScale}}",
+										"transformOrigin": "topLeft",
+										"children": [
+											{
+												"use": "temperaOptionsBar"
+											}
+										]
+									}
+								]
+							},
+							{
+								"id": "compact-colour",
+								"when": "{{state.phone.panel == 'colour'}}",
+								"fill": 0,
+								"style": "clear",
+								"children": [
+									{
+										"id": "compact-tabs-colour",
+										"use": "phoneSegments",
+										"anchors": {
+											"left": 12,
+											"right": 12,
+											"top": 0
+										},
+										"with": {
+											"items": [
+												{
+													"id": "colour",
+													"title": "Colour"
+												},
+												{
+													"id": "swatches",
+													"title": "Palette"
+												},
+												{
+													"id": "gradients",
+													"title": "Gradients"
+												}
+											],
+											"value": "{{state.panels['colour']}}",
+											"run": "choosePanel",
+											"with": {
+												"slot": "colour"
+											}
+										}
+									},
+									{
+										"id": "compact-colour-body",
+										"style": "clear",
+										"x": 0,
+										"y": 52,
+										"width": "{{computed.phonePanelRoom.w / computed.compactScale}}",
+										"height": "{{max((computed.phonePanelRoom.h - 52), 1) / computed.compactScale}}",
+										"scale": "{{computed.compactScale}}",
+										"transformOrigin": "topLeft",
+										"children": [
+											{
+												"use": "temperaColour",
+												"when": "{{state.panels.colour == 'colour'}}"
+											},
+											{
+												"use": "temperaSwatches",
+												"when": "{{state.panels.colour == 'swatches'}}"
+											},
+											{
+												"use": "temperaGradients",
+												"when": "{{state.panels.colour == 'gradients'}}"
+											}
+										]
+									}
+								]
+							},
+							{
+								"id": "compact-properties",
+								"when": "{{state.phone.panel == 'properties'}}",
+								"fill": 0,
+								"style": "clear",
+								"children": [
+									{
+										"id": "compact-tabs-properties",
+										"use": "phoneSegments",
+										"anchors": {
+											"left": 12,
+											"right": 12,
+											"top": 0
+										},
+										"with": {
+											"items": [
+												{
+													"id": "properties",
+													"title": "Properties"
+												},
+												{
+													"id": "adjustments",
+													"title": "Adjust"
+												},
+												{
+													"id": "brushes",
+													"title": "Brushes"
+												}
+											],
+											"value": "{{state.panels['properties']}}",
+											"run": "choosePanel",
+											"with": {
+												"slot": "properties"
+											}
+										}
+									},
+									{
+										"id": "compact-properties-body",
+										"style": "clear",
+										"x": 0,
+										"y": 52,
+										"width": "{{computed.phonePanelRoom.w / computed.compactScale}}",
+										"height": "{{max((computed.phonePanelRoom.h - 52), 1) / computed.compactScale}}",
+										"scale": "{{computed.compactScale}}",
+										"transformOrigin": "topLeft",
+										"children": [
+											{
+												"use": "temperaProperties",
+												"when": "{{state.panels.properties == 'properties'}}"
+											},
+											{
+												"use": "temperaAdjustments",
+												"when": "{{state.panels.properties == 'adjustments'}}"
+											},
+											{
+												"use": "temperaBrushes",
+												"when": "{{state.panels.properties == 'brushes'}}"
+											}
+										]
+									}
+								]
+							},
+							{
+								"id": "compact-layers",
+								"when": "{{state.phone.panel == 'layers'}}",
+								"fill": 0,
+								"style": "clear",
+								"children": [
+									{
+										"id": "compact-tabs-layers",
+										"use": "phoneSegments",
+										"anchors": {
+											"left": 12,
+											"right": 12,
+											"top": 0
+										},
+										"with": {
+											"items": [
+												{
+													"id": "layers",
+													"title": "Layers"
+												},
+												{
+													"id": "channels",
+													"title": "Channels"
+												},
+												{
+													"id": "paths",
+													"title": "Paths"
+												}
+											],
+											"value": "{{state.panels['layers']}}",
+											"run": "choosePanel",
+											"with": {
+												"slot": "layers"
+											}
+										}
+									},
+									{
+										"id": "compact-layers-body",
+										"style": "clear",
+										"x": 0,
+										"y": 52,
+										"width": "{{computed.phonePanelRoom.w / computed.compactScale}}",
+										"height": "{{max((computed.phonePanelRoom.h - 52), 1) / computed.compactScale}}",
+										"scale": "{{computed.compactScale}}",
+										"transformOrigin": "topLeft",
+										"children": [
+											{
+												"use": "temperaLayers",
+												"when": "{{state.panels.layers == 'layers'}}"
+											},
+											{
+												"use": "temperaChannels",
+												"when": "{{state.panels.layers == 'channels'}}"
+											},
+											{
+												"use": "temperaPaths",
+												"when": "{{state.panels.layers == 'paths'}}"
+											}
+										]
+									}
+								]
+							},
+							{
+								"id": "compact-history",
+								"when": "{{state.phone.panel == 'history'}}",
+								"fill": 0,
+								"style": "clear",
+								"children": [
+									{
+										"id": "compact-tabs-history",
+										"use": "phoneSegments",
+										"anchors": {
+											"left": 12,
+											"right": 12,
+											"top": 0
+										},
+										"with": {
+											"items": "{{[{'id': 'history', 'title': 'History'}, {'id': 'navigator', 'title': 'Navigator'}]}}",
+											"value": "{{state.compactHistory}}",
+											"run": "chooseHistory"
+										}
+									},
+									{
+										"id": "compact-history-body",
+										"style": "clear",
+										"x": 0,
+										"y": 52,
+										"width": "{{computed.phonePanelRoom.w / computed.compactScale}}",
+										"height": "{{max((computed.phonePanelRoom.h - 52), 1) / computed.compactScale}}",
+										"scale": "{{computed.compactScale}}",
+										"transformOrigin": "topLeft",
+										"children": [
+											{
+												"use": "temperaHistory",
+												"when": "{{state.compactHistory == 'history'}}"
+											},
+											{
+												"use": "temperaNavigator",
+												"when": "{{state.compactHistory == 'navigator'}}"
+											}
+										]
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "compact-bar",
+						"use": "phoneBar",
+						"with": {
+							"items": "{{[{'id': 'options', 'title': 'Options', 'icon': 'sliders-horizontal'}, {'id': 'colour', 'title': 'Colour', 'icon': 'palette'}, {'id': 'properties', 'title': 'Adjust', 'icon': 'contrast'}, {'id': 'layers', 'title': 'Layers', 'icon': 'layers-2'}, {'id': 'history', 'title': 'History', 'icon': 'history'}]}}"
+						}
+					},
+					{
+						"id": "compact-menu",
+						"use": "phoneMenu",
+						"with": {
+							"title": "Tempera",
+							"items": "{{concat(map([{key: 'file', title: 'File'}, {key: 'edit', title: 'Edit'}, {key: 'image', title: 'Image'}, {key: 'layer', title: 'Layer'}, {key: 'type', title: 'Text'}, {key: 'select', title: 'Select'}, {key: 'filter', title: 'Filter'}, {key: 'view', title: 'View'}, {key: 'window', title: 'Window'}, {key: 'help', title: 'Help'}], {title: it.title, submenu: menus[it.key] ?? []}), [{'title': 'Status information', 'submenu': computed.statusFacts}])}}"
+						}
+					},
+					{
+						"use": "temperaSearch"
+					},
+					{
+						"use": "temperaDialogs"
+					}
+				]
+			}
+		}
+	}
+}

@@ -19,10 +19,13 @@
      ~(top-ruler)
      (row#canvas-row :width "100%" :grow 1
        ~(side-ruler)
-       (node#canvas-frame :style clear :grow 1 :height "100%"
-         (raster#canvas :label ~(t "canvas.image") :image doc :fill true :checker true)
-         ~@(guides)))
+       ~(canvas-frame))
      ~(status-bar)))
+
+(defview canvas-frame "The image, and its guides over it." []
+  `(node#canvas-frame :style clear :grow 1 :height "100%"
+     (raster#canvas :label ~(t "canvas.image") :image doc :fill true :checker true)
+     ~@(guides)))
 
 (defview document-tab "The document's tab: its name, the active layer, the zoom and the mode; closing it closes it." []
   `(tabs#document-tabs :label ~(t "canvas.documents")
@@ -82,7 +85,7 @@
 ;;; The rulers
 
 (defview top-ruler "The horizontal ruler after its corner: small ticks, numbered ticks; a click adds a guide." []
-  `(row#ruler-row :when ~state.view.rulers :width "100%" :height 16
+  `(row#ruler-row :when ~computed.rulers :width "100%" :height 16
      (node#ruler-corner :width 16 :height 16 :color @ruler)
      (node#ruler-top :label ~(t "canvas.rulerAcross")
        :grow 1
@@ -110,7 +113,7 @@
 
 (defview side-ruler "The vertical ruler: small ticks, numbered ticks; a click adds a guide." []
   `(node#ruler-left :label ~(t "canvas.rulerDown")
-     :when ~state.view.rulers
+     :when ~computed.rulers
      :width 16
      :height "100%"
      :color @ruler
@@ -158,24 +161,24 @@
        :color @panel
        :hover {:color @input}
        :onSubmit zoom-typed)
-     ~@(document-facts)
+     (node :id ~(str "status-" state.statusInfo) :style dim :text ~computed.statusFact)
      ~(status-menu)
      (node :width 4 :height 1 :style clear)))
 
-(defview document-facts "The facts the status bar can show, one at a time: sizes, dimensions, profile, undo memory." []
-  [`(node#status-doc :style dim
-      :when ~(= state.statusInfo "doc")
-      :text ~(t "status.docSize"
-                 {:size (-> (* state.doc.width state.doc.height (bytes-per-pixel)) (/ 1048576) (fixed 2))}))
-   `(node#status-size :style dim
-      :when ~(= state.statusInfo "size")
-      :text ~(t "status.dimensions" {:width (text state.doc.width) :height (text state.doc.height)}))
-   `(node#status-profile :style dim
-      :when ~(= state.statusInfo "profile")
-      :text ~(str state.doc.profile (if (empty? state.doc.proof) "" (t "status.proof" {:proof state.doc.proof}))))
-   `(node#status-memory :style dim
-      :when ~(= state.statusInfo "memory")
-      :text ~(t "status.undoMemory" {:size (fixed (/ state.doc.memory 1048576) 1)}))])
+(defcomputed statusFact "The fact of the document the status shows: its sizes, dimensions, profile or undo memory."
+  (case state.statusInfo
+    "doc" (t "status.docSize"
+             {:size (-> (* state.doc.width state.doc.height (bytes-per-pixel)) (/ 1048576) (fixed 2))})
+    "size" (t "status.dimensions" {:width (text state.doc.width) :height (text state.doc.height)})
+    "profile" (str state.doc.profile (if (empty? state.doc.proof) "" (t "status.proof" {:proof state.doc.proof})))
+    (t "status.undoMemory" {:size (fixed (/ state.doc.memory 1048576) 1)})))
+
+(defcomputed statusFacts "The facts to choose from, for a menu: the one shown is checked."
+  (for [fact ["doc" "size" "profile" "memory"]]
+    {:title (t (str "status.show." fact))
+     :checked (= state.statusInfo fact)
+     :run "setStatusInfo"
+     :with {:args {:id fact}}}))
 
 (defmacro bytes-per-pixel "What a pixel of the image takes, as the status bar counts it: 16-bit float or 8-bit RGB." []
   '(if (= state.doc.format "rgba16f") 6 3))
@@ -197,9 +200,4 @@
        :with {:open state.statusMenu
               :placement above
               :width 200
-              :items ~(map (fn [it]
-                             {:title (t (str "status.show." it))
-                              :checked (= state.statusInfo it)
-                              :run "setStatusInfo"
-                              :with {:args {:id it}}})
-                           ["doc" "size" "profile" "memory"])})))
+              :items ~computed.statusFacts})))
