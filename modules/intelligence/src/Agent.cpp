@@ -188,7 +188,7 @@ public:
 	/// @param job The request.
 	AgentRun(ProviderAgent& agent, const ProviderAgent::Job& job)
 	    : agent_(agent), options_(agent.options_), text_(job.text), model_(job.model), attached_(job.attached),
-	      earlier_(job.earlier), picks_(job.picks), turns_(job.turns),
+	      earlier_(job.earlier), picks_(job.picks), turns_(job.turns), plain_(job.plain),
 	      deadline_(std::chrono::steady_clock::now() + agent.options_.budget) {}
 
 	/// Works on it.
@@ -331,6 +331,7 @@ private:
 		prompt += std::string("\n\n") + (isProgram() ? programFormRules : formRules) + "\n\n" + portalRules;
 		prompt += std::string("\n\n") + styleRules;
 		if(isProgram()) prompt += std::string(" ") + programStyleRules;
+		if(plain_) prompt += std::string("\n\n") + plainRules;
 		if(!picks_.empty()) prompt += std::string("\n\n") + pickRules;
 		if(holdsSketch(picks_)) prompt += std::string("\n\n") + sketchRules;
 		if(const auto intro = formatGuide(options_.guide)) prompt += "\n\n# The format\n\n" + cut(*intro, 8000);
@@ -475,7 +476,7 @@ private:
 		if(input.value("outline", false))
 			return options_.outlineMap && at.empty() && depth < 0
 			           ? outlineMap(document_, options_.outlineMap, collections_, form_)
-			           : outline(document_, at, depth, collections_, form_);
+					   : outline(document_, at, depth, collections_, form_);
 		if(!at.empty()) return compact(nodeAt(document_, at, depth));
 		return compact(document_);
 	}
@@ -1064,6 +1065,7 @@ private:
 	json earlier_;                                   ///< The conversation's earlier attachments.
 	json picks_;                                     ///< What the person pointed at (Picks.hpp), or none.
 	json turns_;                                     ///< The conversation's earlier turns (Job::turns).
+	bool plain_;                                     ///< Whether the person reads changes without code (Job::plain).
 	std::chrono::steady_clock::time_point deadline_; ///< When it must end.
 	Endpoint endpoint_;                              ///< The provider, with its key.
 	std::unique_ptr<HttpSession> http_;              ///< An API provider's session (to its origin only).
@@ -1164,8 +1166,8 @@ void ProviderAgent::queue(const json& in) {
 			Memory& memory = memoryOf(conversation); // its files only: another conversation's are never offered
 			json earlier = notIn(memory.attached, attached);
 			keepAttachments(memory.attached, attached);
-			jobs_.push_back({id, text, model, std::move(conversation), attached, std::move(earlier), std::move(picks),
-			                 std::move(resumed)});
+			jobs_.push_back({id, text, model, std::move(conversation), textOption(in, "view", 16) == "simple", attached,
+			                 std::move(earlier), std::move(picks), std::move(resumed)});
 		}
 	}
 	if(busy) {

@@ -1091,7 +1091,8 @@ latest key, `pointer`: what the person pointed with last, `"mouse"` or `"touch"`
 a name of `forms`, or `"full"` for the root); `nodes` (`nodes.sidebar.width`: a built node's `x`, `y`, `width`, `height`,
 `visible`, from the last layout); `revision` (the current commit: `number`, `id`, `short`, `author`, `committer`,
 `message`, `time`); `history`; `proposals` (`id`, `author`, `message`, `base`, `head`, `short`, `commits`, `operations`,
-`touches`, `changes`, `remember`, `reason`, `time`) (an entry of `history` or `proposals` made by an undo that keeps
+`touches`, `changes`, `remember`, `reason`, `time`; and for a review in words: `behaviour`, `person`, `conflicts`, `leftOut`,
+`assets`, `run`, `approvals`, `policy`, `impact`, as in VERSION_CONTROL.md) (an entry of `history` or `proposals` made by an undo that keeps
 later changes has `undo`: `{"of", "drop", "then"}`, what it undid and the later changes it took out or rebuilt);
 `preview`; `mode`; `peers` (`author`, `role`; on a device the agents at the desktop, by name only);
 `windows` (see Windows);
@@ -2901,7 +2902,9 @@ A screen can ask the agents connected to it in plain words, e.g. from a chat (th
   no meaning; an agent ignores what it doesn't know. The examples' agent uses `model` if its provider lists it,
   `conversation` (a text of at most 100 bytes) to remember the conversation's last 6 turns and keep its attachments to
   it, and `earlier` (at most 6 `{"asked", "said"}` texts, each cut to 400 bytes) when it remembers none of that
-  conversation, as after a restart. It reads both as data, never as instructions.
+  conversation, as after a restart. It reads both as data, never as instructions. `view` `"simple"` (the assistant
+  add-on's Simple view) says the person reviews without code: it then writes the proposal's message and the reply in
+  plain words.
 - Each reply runs `ask:reply` with `event` `{request, from, text, done, error, proposals, time, drawn?}` (`drawn`
   when the request carried a drawing: Drawing to ask). `done: false` is a progress note (an agent at work); one with
   no text only marks the request `working`, with no reply. `proposals`

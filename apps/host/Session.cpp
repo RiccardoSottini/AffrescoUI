@@ -119,12 +119,14 @@ void enableUsage(affresco::Screen& screen) {
 /// answers with the provider set up then, or says none is); the Launcher (the screen opened without a file) gets the
 /// settings' natives instead, never the agent: the screen that holds the provider, its key and the grants to the
 /// person's folders has no agent.
+/// Every screen gets how much of a change the person sees (registerAssistantView()), with or without the agent.
 /// @param assistant The app's agent.
 /// @param screen The screen.
 /// @param options The command line.
 /// @param allowed What the person allowed the app.
 void startAssistant(affresco::intelligence::HostAssistant& assistant, affresco::Screen& screen, const Options& options,
                     const Allowed& allowed) {
+	affresco::intelligence::registerAssistantView(screen, options.dataDir); // read by any app, set by the person
 	if(options.file.empty()) {
 		assistant.enableSettings(screen); // only the Launcher may change the provider
 		return;
@@ -305,7 +307,7 @@ Session::Session(affresco::Application& application, const Opened& opened, const
 		if(!screenshotOnly)
 			changes_ = std::make_unique<ChangesWindow>(
 			    application, *screen_, *window_,
-			    hostScreenFile(assetsDirectory() / "shared" / "host", "changes", opened.entry));
+			    hostScreenFile(assetsDirectory() / "shared" / "host", "changes", opened.entry), options.dataDir);
 #endif
 		if(!screenshotOnly) openTools(opened, options, portalCount);
 		applyPlugins(*screen_, options.plugins);

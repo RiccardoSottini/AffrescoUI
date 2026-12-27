@@ -6,6 +6,7 @@
 
 #include <affresco/core/Log.hpp>
 #include <affresco/format/Locale.hpp>
+#include <affresco/intelligence/Intelligence.hpp>
 #include <affresco/vcs/Repository.hpp>
 
 #include <algorithm>
@@ -169,6 +170,7 @@ struct ChangesWindow::Impl {
 	affresco::Screen& screen;            ///< The app's screen.
 	affresco::Window& mainWindow;        ///< The app's window.
 	std::filesystem::path file;          ///< The window's screen file.
+	std::filesystem::path dataDir;       ///< Where the person's choice of view is kept; empty for none.
 	std::optional<affresco::Screen> own; ///< The window's screen, once opened.
 	affresco::Window* window = nullptr;  ///< The window, once opened.
 	json selection = nullptr;            ///< The change asked for last.
@@ -196,6 +198,7 @@ struct ChangesWindow::Impl {
 		own.emplace(readHostScreen(file));
 		own->setLocale(affresco::format::systemLocale());
 		registerCalls();
+		if(!dataDir.empty()) affresco::intelligence::registerAssistantView(*own, dataDir); // asked at each look
 		window = &own->createWindow(app, mainWindow);
 	}
 
@@ -254,9 +257,9 @@ struct ChangesWindow::Impl {
 
 	/// What the window lists, and what it should show.
 	/// @return `{"selection", "selectionCount", "source", "sourceCount", "previewing", "proposals", "closed",
-	/// "history", "canAsk", "film"}`: each proposal with what a merge left out of it (`leftOut`, the part's two values
-	/// shown as text); the proposals closed without being merged, newest first; the newest mostCommits commits, and
-	/// the one selected after them if it is older.
+	/// "history", "canAsk", "film"}`: each proposal with when it was made and what a merge left out of it (`leftOut`,
+	/// the part's two values shown as text); the proposals closed without being merged, newest first; the newest
+	/// mostCommits commits, and the one selected after them if it is older.
 	[[nodiscard]] json list() const {
 		if(mainWindow.shouldClose() && window != nullptr) window->setShouldClose(true); // it goes with its app
 		json proposals = json::array();
@@ -265,6 +268,7 @@ struct ChangesWindow::Impl {
 			                     {"head", p.head},
 			                     {"author", p.author},
 			                     {"message", p.message},
+			                     {"time", p.time},
 			                     {"leftOut", leftOutOf(p)}});
 		json closed = json::array();
 		const std::vector<affresco::ClosedProposalInfo> kept = screen.versions().closedProposals();
@@ -289,12 +293,15 @@ struct ChangesWindow::Impl {
 
 	/// The commits the window lists: the newest mostCommits, newest first, and the one selected after them if it
 	/// is older, so that it has a row too.
-	/// @return `[{"number", "id", "author", "message"}]`.
+	/// @return `[{"number", "id", "author", "message", "time"}]`.
 	[[nodiscard]] json historyListed() const {
 		const std::vector<affresco::CommitInfo> log = screen.versions().log();
 		const auto row = [](const affresco::CommitInfo& commit) {
-			return json{
-			    {"number", commit.number}, {"id", commit.id}, {"author", commit.author}, {"message", commit.message}};
+			return json{{"number", commit.number},
+			            {"id", commit.id},
+			            {"author", commit.author},
+			            {"message", commit.message},
+			            {"time", commit.time}};
 		};
 		json history = json::array();
 		for(auto commit = log.rbegin(); commit != log.rend() && history.size() < mostCommits; ++commit)
@@ -661,7 +668,7 @@ struct ChangesWindow::Impl {
 			if(screen.previewedProposal()) screen.endPreview();
 			const std::optional<std::string> refused =
 			    screen.versions().resolveLeftOut(arguments.value("proposal", 0), arguments.value("path", std::string()),
-			                                     arguments.value("take", std::string()) == "theirs", undoAuthor);
+				                                 arguments.value("take", std::string()) == "theirs", undoAuthor);
 			return refused ? errorAnswer(*refused) : json::object().dump();
 		});
 		registerUndoCalls();
@@ -698,9 +705,9 @@ struct ChangesWindow::Impl {
 };
 
 ChangesWindow::ChangesWindow(affresco::Application& app, affresco::Screen& screen, affresco::Window& window,
-                             std::filesystem::path file)
-    : impl_(std::make_unique<Impl>(
-          Impl{app, screen, window, std::move(file), {}, nullptr, nullptr, 0, nullptr, 0, {}, {}})) {
+                             std::filesystem::path file, std::filesystem::path dataDir)
+    : impl_(std::make_unique<Impl>(Impl{
+          app, screen, window, std::move(file), std::move(dataDir), {}, nullptr, nullptr, 0, nullptr, 0, {}, {}})) {
 	screen.onCall("changes.available", [](const std::string&) { return std::string("true"); });
 	Impl* impl = impl_.get();
 	screen.onCall("changes.open", [impl](const std::string& text) {

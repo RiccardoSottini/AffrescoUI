@@ -167,6 +167,27 @@ TEST_CASE("file changes: what a change does besides how it looks is named for th
 	CHECK_FALSE(screen.fileChanges({{"proposal", id}})["behaviour"].empty());
 }
 
+TEST_CASE("file changes: a commit's impact counts the live state it altered, and says nothing when it can't tell") {
+	Screen screen = Screen::fromString(json{{"format", "affrescoui-screen"},
+	                                        {"version", 1},
+	                                        {"state", {{"tasks", {"Milk", "Bread"}}}},
+	                                        {"root", {{"id", "root"}, {"color", "#ffffff"}}}}
+	                                       .dump());
+	const auto impactOf = [&](const json& operation) {
+		const affresco::RevisionResult result =
+		    screen.versions().submit({{"author", "studio"}, {"patch", json::array({operation})}});
+		CAPTURE(result.error);
+		REQUIRE(result.error.empty());
+		return screen.fileChanges({{"to", "HEAD"}})["impact"];
+	};
+	CHECK(impactOf({{"op", "replace"}, {"path", "/root/color"}, {"value", "#000000"}})["state"] == 0);
+	const json removed = impactOf({{"op", "remove"}, {"path", "/state/tasks/0"}});
+	CHECK(removed["state"] == 1);
+	CHECK(removed["logic"] == 1); // which counts the state's entries, wherever they are kept
+	CHECK_FALSE(impactOf({{"op", "add"}, {"path", "/state/count"}, {"value", 1}}).contains("state"));
+	CHECK(impactOf({{"op", "remove"}, {"path", "/state/count"}})["state"] == 1);
+}
+
 TEST_CASE("file changes: an example's changes are in the files that hold them, in both of its notations") {
 	const fs::path examples = AFFRESCOUI_EXAMPLES_DIRECTORY;
 	for(const char* notation : {"json", "lisp"}) {

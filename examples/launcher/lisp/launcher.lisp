@@ -16,9 +16,11 @@
              :launch {:provider process :process affresco}
              :packages {:provider packages}}
   :onLoad {:run launcher.refresh}
+  :watch {:state.page page-changed}
   :actions {:launcher.refresh [{:lisp refresh-mine}]
             :launcher.show [{:lisp show-mine-list}]
             :launcher.export [{:lisp show-export}]
+            :launcher.reviewing [{:lisp show-reviewing}]
             :launcher.review [{:lisp show-review}]
             :launcher.catalogue [{:lisp show-listing}]
             :launcher.reviewListed [{:lisp show-listed-review}]})
@@ -63,6 +65,32 @@
   :title ~(t "apps.search") :description ~(t "command.findApp.about") :category ~(t "category.view") :icon "search" []
   (go :apps)
   (focus "#appSearch"))
+
+;;; How much of a change every app's assistant shows
+
+;; The host keeps the choice, beside the AI provider, and takes it only from the person's own press. The control sets
+;; state.reviewView before it asks the host to keep it, so a refusal reads what is kept again.
+
+(defn show-review-view "The choice the host keeps: the Settings show its card." [result]
+  (set "state.reviewView" (:view result)))
+
+(defn no-review-view "Nothing: a host without the call has no card, and one that failed keeps what is shown." [])
+
+(defn load-review-view "Asks the host for the choice it keeps." []
+  (call "assistant.view" :then show-review-view :onError no-review-view))
+
+(defn review-view-refused "The choice wasn't kept: the control shows the kept one again, and a note says why." [error]
+  (load-review-view)
+  (toast error true))
+
+(defn save-review-view "Keeps the choice just picked, for every app." []
+  (call "assistant.saveView" :with {:view state.reviewView} :then show-review-view :onError review-view-refused))
+
+(defn page-changed "The Settings opened: the choice is read again, as an app's assistant may have changed it." []
+  (when (= state.page :settings) (load-review-view)))
+
+(defn show-reviewing "Shows the card with a choice (event.view): scenarios play the host's answer with it." []
+  (show-review-view event))
 
 ;;; What an agent can do with the apps, as the person would
 

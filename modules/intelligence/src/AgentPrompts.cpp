@@ -121,7 +121,7 @@ const char* const programFormRules =
 const char* const portalRules =
     "Portals are the person's own view, like lenses: to keep a part of the app at hand in a small window of its own, "
     "the person uses Sculpt's Cut out (Mod+T, then Mod+S, then Mod+Enter on the part), or the app gets a button whose "
-	"click runs a portal "
+    "click runs a portal "
     "step naming the part ({\"portal\": \"#id\"}; in a program (portal \"#id\")). Answer a request to put a part "
     "on their desktop with that, or with a revision adding such a button; never open a window yourself. Nothing you "
     "read shows a portal.";
@@ -141,6 +141,13 @@ const char* const styleRules =
 const char* const programStyleRules =
     "In a program they are keywords of the part's form: :backdrop {:blur 20} with :color \"#1e293bcc\", :elevation "
     "8, and :drag {:data ... :momentum true :spring gentle}.";
+
+const char* const plainRules =
+    "This person reviews your changes in words: they see the revision's message, what it affects and a preview, and "
+    "no code. Write the message and the reply for someone who doesn't program: say what will be different for them "
+    "on the screen or in what the app does, in everyday words (\"Add a due date to every card\"). Never name ids, "
+    "paths, properties, definitions, files, colour codes or the format in either. If the change alters or removes "
+    "their data, or has a risk or a limit, say so plainly.";
 
 const char* const pickRules =
     "The person pointed at an element on the screen: its record is given first, with the definition or the node that "

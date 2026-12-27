@@ -49,6 +49,9 @@ extern const char* const styleRules;
 /// How a program writes them (`:backdrop`, `:elevation`, the drag's map), after styleRules.
 extern const char* const programStyleRules;
 
+/// How to write for a person who reads changes in words (`options.view` "simple", the assistant's Simple view).
+extern const char* const plainRules;
+
 /// How to work from what the person pointed at, when a request has picks.
 extern const char* const pickRules;
 

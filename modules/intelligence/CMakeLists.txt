@@ -10,6 +10,7 @@ configure_file(src/Catalog.hpp.in ${CMAKE_CURRENT_BINARY_DIR}/generated/Catalog.
 affrescoui_module(intelligence
 	src/Settings.cpp      # the catalogue, the settings in intelligence.json, where keys are kept
 	src/SpeechSettings.cpp # the settings' natives for a speech-to-text server on this computer
+	src/AssistantView.cpp # the natives of how much of a change the assistant shows
 	src/Http.cpp          # HTTP to one origin from a worker thread
 	src/Providers.cpp     # what the API providers are sent and answer
 	src/ScreenQueries.cpp # the screen as an agent reads it, and the format guide by topic

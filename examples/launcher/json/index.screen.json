@@ -13,6 +13,7 @@
 	"theme": "{{state.theme == 'system' ? window.colorScheme : state.theme}}",
 	"persist": ["state.theme", "state.locale", "state.notation"],
 	"onLoad": { "run": "launcher.refresh" },
+	"watch": { "state.page": [{ "if": "{{state.page == 'settings'}}", "then": [{ "run": "loadReviewView" }] }] },
 
 	"permissions": {
 		"allow": ["studio"],
@@ -91,6 +92,7 @@
 		"theme": "system",
 		"locale": "system",
 		"notation": "lisp",
+		"reviewView": "",
 		"mine": [],
 		"mineScan": [],
 		"mineNext": [],
@@ -121,7 +123,8 @@
 		"page": { "enum": ["apps", "mine", "create", "settings", "install", "catalogue"] },
 		"theme": { "enum": ["system", "light", "dark"] },
 		"locale": { "enum": ["system", "en", "es", "fr"] },
-		"notation": { "enum": ["json", "lisp"] }
+		"notation": { "enum": ["json", "lisp"] },
+		"reviewView": { "enum": ["", "simple", "advanced"] }
 	},
 
 	"computed": {
@@ -164,6 +167,21 @@
 			{ "note": "with: message, failed" },
 			{ "push": "state.toasts", "value": { "message": "{{message}}", "color": "{{failed ? '@c.danger' : '@c.accent'}}" } },
 			{ "debounce": 4000, "do": [{ "set": "state.toasts", "to": [] }] }
+		],
+
+		"launcher.reviewing": [
+			{ "note": "Shows the card of how changes are reviewed, with a choice (event: {view}): scenarios play the host's answer with it" },
+			{ "set": "state.reviewView", "to": "{{event.view}}" }
+		],
+		"loadReviewView": [
+			{ "note": "Asks the host how much of a change every app's assistant shows. A host without the call has no card, and one that failed keeps what is shown" },
+			{ "call": "assistant.view", "then": [{ "set": "state.reviewView", "to": "{{result.view}}" }], "onError": [] }
+		],
+		"saveReviewView": [
+			{ "note": "Keeps the choice just picked, for every app: the host takes it only from the person's own press. The control has set it already, so a refusal reads what is kept again, and a note says why" },
+			{ "call": "assistant.saveView", "with": { "view": "{{state.reviewView}}" },
+			  "then": [{ "set": "state.reviewView", "to": "{{result.view}}" }],
+			  "onError": [{ "run": "loadReviewView" }, { "run": "toast", "with": { "message": "{{error}}", "failed": true } }] }
 		],
 
 		"launcher.refresh": [
@@ -1055,6 +1073,18 @@
 										  "anchors": { "left": 54, "right": 200, "top": 56 }, "height": 52 },
 										{ "id": "folderReveal", "style": "secondary", "icon": "folder-open", "text": "{{t('mine.showFolder')}}",
 										  "anchors": { "right": 20, "top": 62 }, "width": 160, "height": 38, "onClick": { "run": "revealMine", "with": { "id": "" } } }
+									  ] },
+									{ "id": "settingsReviewing", "when": "{{state.reviewView != ''}}", "use": "settingsCard", "with": { "title": "{{t('settings.reviewing')}}", "icon": "list-checks", "height": 158 },
+									  "children": [
+										{ "type": "label", "id": "reviewingLabel", "text": "{{t('settings.reviewingView')}}", "textColor": "@c.muted", "anchors": { "left": 54, "top": 58 }, "width": 110, "height": 32, "align": "start center" },
+										{ "id": "reviewingChoice", "use": "segmentedControl", "anchors": { "left": 170, "top": 58 },
+										  "with": { "name": "reviewView", "label": "{{t('settings.reviewing')}}", "height": 32, "color": "@c.raised", "selectedColor": "@c.surface", "highlight": "@c.hover",
+										            "items": [{ "id": "simple", "title": "{{t('settings.reviewingSimple')}}", "width": 100, "run": "saveReviewView" },
+										                      { "id": "advanced", "title": "{{t('settings.reviewingAdvanced')}}", "width": 100, "run": "saveReviewView" }] } },
+										{ "type": "label", "id": "reviewingText", "text": "{{state.reviewView == 'advanced' ? t('settings.reviewingAdvancedText') : t('settings.reviewingSimpleText')}}",
+										  "anchors": { "left": 54, "right": 20, "top": 100 }, "height": 22 },
+										{ "type": "label", "id": "reviewingEverywhere", "textColor": "@c.muted", "text": "{{t('settings.reviewingEverywhere')}}",
+										  "anchors": { "left": 54, "right": 20, "top": 124 }, "height": 22 }
 									  ] },
 									{ "id": "settingsIntelligence", "style": "card", "anchors": { "left": 0, "right": 16 }, "height": 960,
 									  "children": [{ "id": "intelligenceSettingsPage", "use": "intelligenceSettings" }] },

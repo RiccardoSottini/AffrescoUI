@@ -16,6 +16,7 @@
 		"assistant.accentSoft": { "light": "#ddf4ff", "dark": "#388bfd26" },
 		"assistant.success": { "light": "#1f883d", "dark": "#3fb950" },
 		"assistant.danger": { "light": "#cf222e", "dark": "#f85149" },
+		"assistant.dangerSoft": { "light": "#ffebe9", "dark": "#f8514926" },
 		"assistant.warningBackground": { "light": "#fff8c5", "dark": "#3b2e0a" }
 	},
 	"strings": {
@@ -126,7 +127,44 @@
 			"assistant.run.denied": "Denied",
 			"assistant.run.expired": "Expired",
 			"assistant.run.undone": "Undone",
-			"assistant.run.asking": "Waiting for your answer"
+			"assistant.run.asking": "Waiting for your answer",
+			"assistant.simple.showCode": "Show the code of each change",
+			"assistant.simple.hideCode": "Hide the code",
+			"assistant.simple.from": "From {name}",
+			"assistant.simple.assistant": "the assistant",
+			"assistant.simple.parts": "Changes {n, plural, one {# part of the app} other {# parts of the app}}",
+			"assistant.simple.looks": "Changes how {n, plural, one {# part looks} other {# parts look}}",
+			"assistant.simple.does": "Changes what the app does{n, plural, =0 {} one {, in # place} other {, in # places}}",
+			"assistant.simple.dataKept": "Your data stays as it is",
+			"assistant.simple.nowChanges": "Changes what is in the app now, such as the items of a list",
+			"assistant.simple.dataMoves": "{n, plural, =0 {Updates your records to fit} one {Updates # of your records to fit} other {Updates # of your records to fit}}",
+			"assistant.simple.dataLoses": "Removes or changes data you have: {changed, plural, one {# record changes} other {# records change}}, {archived, plural, =0 {none is put away} one {# is put away, and you can get it back} other {# are put away, and you can get them back}}",
+			"assistant.simple.dataLosesSome": "Removes or changes data you have",
+			"assistant.simple.dataRefused": "It doesn't fit the data you have now, so it can't be accepted as it is. Ask the assistant to change it.",
+			"assistant.simple.conflicts": "It clashes with changes made since, so it can't be accepted yet. Ask the assistant to update it.",
+			"assistant.simple.files": "Brings {n, plural, one {# file} other {# files}} into the app: {names}",
+			"assistant.simple.gone": "Removes {n, plural, one {# file} other {# files}} from the app: {names}",
+			"assistant.simple.once": "When you accept, it also does this, once: {what}",
+			"assistant.simple.onceUntold": "When you accept, it also does {n, plural, one {something} other {# things}} once, without saying what",
+			"assistant.simple.leftOut": "Leaves {n, plural, one {# part as it is now: it} other {# parts as they are now: they}} changed in the meantime",
+			"assistant.simple.person": "Only you can accept this: {why}",
+			"assistant.simple.person.once": "it does something once when accepted",
+			"assistant.simple.person.sent": "it was sent for you to decide",
+			"assistant.simple.person.sound": "it changes the app's sounds",
+			"assistant.simple.person.file": "it changes the app's files or shows a new one",
+			"assistant.simple.person.service": "it uses something outside the app",
+			"assistant.simple.person.other": "it changes something that is yours to decide",
+			"assistant.simple.undoTip": "Undo this change",
+			"assistant.simple.undoTitle": "Undo {name}",
+			"assistant.simple.undoBlocked": "This one can't be undone with a click.",
+			"assistant.simple.askUndo": "Ask the assistant to undo it",
+			"assistant.simple.undoRequest": "Undo the change \"{message}\" of {date}, and keep what later changes built on it. Look at what it takes first, then suggest one change.",
+			"assistant.simple.undo": "Undo",
+			"assistant.simple.pending": "Waiting",
+			"assistant.simple.previewing": "Previewing",
+			"assistant.simple.undone": "Undone",
+			"assistant.simple.stopPreview": "Stop preview",
+			"assistant.simple.showing": "Shown in the app now: try it, then decide"
 		},
 		"es": {
 			"assistant.title": "Asistente",
@@ -234,7 +272,44 @@
 			"assistant.run.denied": "Denegado",
 			"assistant.run.expired": "Caducado",
 			"assistant.run.undone": "Deshecho",
-			"assistant.run.asking": "Esperando tu respuesta"
+			"assistant.run.asking": "Esperando tu respuesta",
+			"assistant.simple.showCode": "Mostrar el código de cada cambio",
+			"assistant.simple.hideCode": "Ocultar el código",
+			"assistant.simple.from": "De {name}",
+			"assistant.simple.assistant": "el asistente",
+			"assistant.simple.parts": "Cambia {n, plural, one {# parte de la app} other {# partes de la app}}",
+			"assistant.simple.looks": "Cambia el aspecto de {n, plural, one {# parte} other {# partes}}",
+			"assistant.simple.does": "Cambia lo que hace la app{n, plural, =0 {} one {, en # sitio} other {, en # sitios}}",
+			"assistant.simple.dataKept": "Tus datos quedan como están",
+			"assistant.simple.nowChanges": "Cambia lo que hay ahora en la app, como los elementos de una lista",
+			"assistant.simple.dataMoves": "{n, plural, =0 {Adapta tus registros al cambio} one {Adapta # de tus registros al cambio} other {Adapta # de tus registros al cambio}}",
+			"assistant.simple.dataLoses": "Quita o cambia datos que tienes: {changed, plural, one {cambia # registro} other {cambian # registros}}, {archived, plural, =0 {ninguno se guarda aparte} one {# se guarda aparte y puedes recuperarlo} other {# se guardan aparte y puedes recuperarlos}}",
+			"assistant.simple.dataLosesSome": "Quita o cambia datos que tienes",
+			"assistant.simple.dataRefused": "No encaja con los datos que tienes ahora, así que no se puede aceptar tal como está. Pide al asistente que lo cambie.",
+			"assistant.simple.conflicts": "Choca con cambios hechos después, así que aún no se puede aceptar. Pide al asistente que lo ponga al día.",
+			"assistant.simple.files": "Trae {n, plural, one {# archivo} other {# archivos}} a la app: {names}",
+			"assistant.simple.gone": "Quita {n, plural, one {# archivo} other {# archivos}} de la app: {names}",
+			"assistant.simple.once": "Al aceptar, también hace esto, una sola vez: {what}",
+			"assistant.simple.onceUntold": "Al aceptar, también hace {n, plural, one {algo} other {# cosas}} una sola vez, sin decir qué",
+			"assistant.simple.leftOut": "Deja {n, plural, one {# parte como está ahora: cambió} other {# partes como están ahora: cambiaron}} entretanto",
+			"assistant.simple.person": "Solo tú puedes aceptarlo: {why}",
+			"assistant.simple.person.once": "hace algo una sola vez al aceptarlo",
+			"assistant.simple.person.sent": "se envió para que tú decidas",
+			"assistant.simple.person.sound": "cambia los sonidos de la app",
+			"assistant.simple.person.file": "cambia los archivos de la app o muestra uno nuevo",
+			"assistant.simple.person.service": "usa algo de fuera de la app",
+			"assistant.simple.person.other": "cambia algo que te toca decidir a ti",
+			"assistant.simple.undoTip": "Deshacer este cambio",
+			"assistant.simple.undoTitle": "Deshacer {name}",
+			"assistant.simple.undoBlocked": "Este no se puede deshacer con un clic.",
+			"assistant.simple.askUndo": "Pedir al asistente que lo deshaga",
+			"assistant.simple.undoRequest": "Deshaz el cambio «{message}» del {date} y conserva lo que los cambios posteriores hicieron a partir de él. Mira primero qué hace falta y luego sugiere un solo cambio.",
+			"assistant.simple.undo": "Deshacer",
+			"assistant.simple.pending": "En espera",
+			"assistant.simple.previewing": "En vista previa",
+			"assistant.simple.undone": "Deshecho",
+			"assistant.simple.stopPreview": "Quitar vista previa",
+			"assistant.simple.showing": "Se ve en la app ahora: pruébalo y luego decide"
 		},
 		"fr": {
 			"assistant.title": "Assistant",
@@ -342,13 +417,51 @@
 			"assistant.run.denied": "Refusé",
 			"assistant.run.expired": "Expiré",
 			"assistant.run.undone": "Annulé",
-			"assistant.run.asking": "En attente de votre réponse"
+			"assistant.run.asking": "En attente de votre réponse",
+			"assistant.simple.showCode": "Afficher le code de chaque modification",
+			"assistant.simple.hideCode": "Masquer le code",
+			"assistant.simple.from": "De {name}",
+			"assistant.simple.assistant": "l'assistant",
+			"assistant.simple.parts": "Modifie {n, plural, one {# partie de l'app} other {# parties de l'app}}",
+			"assistant.simple.looks": "Change l'aspect de {n, plural, one {# élément} other {# éléments}}",
+			"assistant.simple.does": "Change ce que fait l'app{n, plural, =0 {} one {, à # endroit} other {, à # endroits}}",
+			"assistant.simple.dataKept": "Vos données restent telles quelles",
+			"assistant.simple.nowChanges": "Change ce qui se trouve dans l'app en ce moment, comme les éléments d'une liste",
+			"assistant.simple.dataMoves": "{n, plural, =0 {Adapte vos fiches au changement} one {Adapte # de vos fiches au changement} other {Adapte # de vos fiches au changement}}",
+			"assistant.simple.dataLoses": "Supprime ou modifie des données que vous avez : {changed, plural, one {# fiche change} other {# fiches changent}}, {archived, plural, =0 {aucune n'est mise de côté} one {# est mise de côté, et vous pouvez la récupérer} other {# sont mises de côté, et vous pouvez les récupérer}}",
+			"assistant.simple.dataLosesSome": "Supprime ou modifie des données que vous avez",
+			"assistant.simple.dataRefused": "Elle ne convient pas aux données que vous avez, et ne peut donc pas être acceptée telle quelle. Demandez à l'assistant de la revoir.",
+			"assistant.simple.conflicts": "Elle entre en conflit avec des modifications faites depuis, et ne peut pas encore être acceptée. Demandez à l'assistant de la mettre à jour.",
+			"assistant.simple.files": "Apporte {n, plural, one {# fichier} other {# fichiers}} dans l'app : {names}",
+			"assistant.simple.gone": "Retire {n, plural, one {# fichier} other {# fichiers}} de l'app : {names}",
+			"assistant.simple.once": "Quand vous acceptez, elle fait aussi ceci, une seule fois : {what}",
+			"assistant.simple.onceUntold": "Quand vous acceptez, elle fait aussi {n, plural, one {quelque chose} other {# choses}} une seule fois, sans dire quoi",
+			"assistant.simple.leftOut": "Laisse {n, plural, one {# partie telle quelle : elle a} other {# parties telles quelles : elles ont}} changé entre-temps",
+			"assistant.simple.person": "Vous êtes la seule personne à pouvoir l'accepter : {why}",
+			"assistant.simple.person.once": "elle fait quelque chose une seule fois à l'acceptation",
+			"assistant.simple.person.sent": "elle vous a été envoyée pour décision",
+			"assistant.simple.person.sound": "elle change les sons de l'app",
+			"assistant.simple.person.file": "elle change les fichiers de l'app ou en montre un nouveau",
+			"assistant.simple.person.service": "elle utilise quelque chose hors de l'app",
+			"assistant.simple.person.other": "elle change quelque chose qui vous revient",
+			"assistant.simple.undoTip": "Annuler cette modification",
+			"assistant.simple.undoTitle": "Annuler {name}",
+			"assistant.simple.undoBlocked": "Celle-ci ne peut pas être annulée d'un clic.",
+			"assistant.simple.askUndo": "Demander à l'assistant de l'annuler",
+			"assistant.simple.undoRequest": "Annulez la modification « {message} » du {date} et gardez ce que les modifications ultérieures ont fait à partir d'elle. Regardez d'abord ce qu'il faut, puis suggérez une seule modification.",
+			"assistant.simple.undo": "Annuler",
+			"assistant.simple.pending": "En attente",
+			"assistant.simple.previewing": "En aperçu",
+			"assistant.simple.undone": "Annulée",
+			"assistant.simple.stopPreview": "Arrêter l'aperçu",
+			"assistant.simple.showing": "Visible dans l'app : essayez, puis décidez"
 		}
 	},
 	"state": {
 		"assistant": { "show": true, "lift": 0, "size": 40, "inset": 16, "floor": 0, "floors": {}, "side": "end", "open": false, "anim": 1, "draft": "", "messages": [], "unread": 0, "pending": "",
 		               "decided": {}, "phase": 0, "simulate": null,
-		               "model": "", "models": null, "modelMenu": false, "canReview": false, "attachments": [], "picked": null,
+		               "model": "", "models": null, "modelMenu": false, "canReview": false,
+		               "view": "simple", "viewShared": false, "undoStuck": null, "attachments": [], "picked": null,
 		               "pointed": [], "justPointed": null, "justDrawn": null, "pointing": false, "wasOpen": false, "copied": null,
 		               "conversation": "", "conversations": [], "history": false,
 		               "place": null, "drag": null, "folded": false }
@@ -362,10 +475,13 @@
 		"assistantHeight": "{{state.assistant.folded ? 56 : max(56, min(560, window.height - state.assistant.inset - computed.assistantFloor - state.assistant.lift - state.assistant.size - 40))}}",
 		"assistantMoved": "{{state.assistant.place != null && window.width >= 480}}",
 		"assistantRight": "{{!computed.assistantMoved ? (state.assistant.side == 'start' ? max(state.assistant.inset, window.width - state.assistant.inset - computed.assistantWidth - (window.safeArea.left ?? 0)) : state.assistant.inset + (window.safeArea.right ?? 0)) : max(0, min(window.width - computed.assistantWidth, state.assistant.place.right ?? window.width - computed.assistantWidth - state.assistant.place.left))}}",
-		"assistantBottom": "{{!computed.assistantMoved ? state.assistant.inset + computed.assistantFloor + state.assistant.lift + state.assistant.size + 16 : max(0, min(window.height - computed.assistantHeight, (state.assistant.place.bottom ?? window.height - state.assistant.place.top) - computed.assistantHeight))}}"
+		"assistantBottom": "{{!computed.assistantMoved ? state.assistant.inset + computed.assistantFloor + state.assistant.lift + state.assistant.size + 16 : max(0, min(window.height - computed.assistantHeight, (state.assistant.place.bottom ?? window.height - state.assistant.place.top) - computed.assistantHeight))}}",
+		"assistantPreviewed": "{{preview}}",
+		"assistantUndone": "{{reduce(reverse((state.assistant.simulate ?? {}).history ?? history), it.undo.of != null && acc[it.id] == null ? merge(acc, fromEntries([{key: it.undo.of, value: true}])) : acc, {})}}",
+		"assistantFacts": "{{fromEntries(map(state.assistant.simulate.proposals ?? proposals, {key: text(it.id), value: {known: it.impact != null, parts: length(it.touches ?? []), looks: it.impact.view ?? 0, does: length(it.behaviour ?? []) > 0 || (it.impact.logic ?? 0) > (it.impact.state ?? 0), places: length(it.behaviour ?? []) > 40 ? 0 : max(length(it.behaviour ?? []), (it.impact.logic ?? 0) - (it.impact.state ?? 0)), data: {kind: slice(it.impact.data ?? '', 0, 11) == 'destructive' ? 'loses' : slice(it.impact.data ?? '', 0, 8) == 'migrates' ? 'moves' : slice(it.impact.data ?? '', 0, 4) == 'none' ? 'kept' : 'unknown', changed: filter(map(split(split(it.impact.data ?? '', 'refused: ')[0], ' '), number(it)), it != null)[0], archived: filter(map(split(split(it.impact.data ?? '', 'refused: ')[0], ' '), number(it)), it != null)[1], refused: contains(it.impact.data ?? '', 'refused: ')}, now: it.impact.state, files: {count: count(it.assets ?? [], !it.removed), names: join(map(slice(filter(it.assets ?? [], !it.removed), 0, 6), join(slice(split(join(split(it.name, '\\n'), ' '), ''), 0, 40), '')), ', ') + (count(it.assets ?? [], !it.removed) > 6 ? '…' : '')}, gone: {count: count(it.assets ?? [], it.removed), names: join(map(slice(filter(it.assets ?? [], it.removed), 0, 6), join(slice(split(join(split(it.name, '\\n'), ' '), ''), 0, 40), '')), ', ') + (count(it.assets ?? [], it.removed) > 6 ? '…' : '')}, once: {told: map(slice(filter(it.run ?? [], it.note != null || contains(['open', 'openAsset'], it.image)), 0, 4), it.note != null ? {note: join(slice(split(join(split(it.note, '\\n'), ' '), ''), 0, 120), '')} : {opens: join(slice(split(join(split((it.with.asset ?? it.asset ?? ''), '\\n'), ' '), ''), 0, 60), '')}), untold: length(it.run ?? []) - min(4, count(it.run ?? [], it.note != null || contains(['open', 'openAsset'], it.image)))}, leftOut: length(it.leftOut ?? []), person: distinct(map(it.person ?? [], slice(it, 0, 5) == 'runs ' ? 'once' : slice(it, 0, 11) == 'was opened ' ? 'sent' : contains(it, ' the sound ') ? 'sound' : contains(it, ' the asset ') ? 'file' : slice(it, 0, 5) == 'uses ' ? 'service' : 'other')), conflicts: length(it.conflicts ?? [])}}))}}"
 	},
 	"persist": ["state.assistant.place", "state.assistant.messages", "state.assistant.decided", "state.assistant.model", "state.assistant.conversation",
-	            "state.assistant.conversations"],
+	            "state.assistant.conversations", "state.assistant.view"],
 	"keys": { "mod+shift+a": "assistant.toggle", "mod+alt+a": "assistant.point", "mod+alt+d": "assistant.draw", "mod+alt+v": "assistant.listen" },
 	"components": {
 		"assistantChip": {
@@ -491,7 +607,7 @@
 					{ "type": "row", "id": "assistantAsset{{a}}",
 					  "repeat": { "for": "asset", "in": "{{assets}}", "index": "a" }, "fitContent": "height", "alignSelf": "stretch", "gap": 8, "alignItems": "center",
 					  "children": [
-						{ "type": "image", "when": "{{preview != null && preview.id == id && contains(['image/png', 'image/jpeg', 'image/svg+xml'], asset.type ?? '')}}",
+						{ "type": "image", "when": "{{preview == id && contains(['image/png', 'image/jpeg', 'image/svg+xml'], asset.type ?? '')}}",
 						  "file": "{{'asset:' + asset.name}}", "width": 44, "height": 44, "fit": "cover", "radius": 10,
 						  "color": "@assistant.raised" },
 						{ "use": "assistantFile", "with": { "file": "{{asset}}" } }
@@ -499,7 +615,145 @@
 					{ "type": "label", "id": "assistantRun{{r}}", "repeat": { "for": "step", "in": "{{run}}", "index": "r" },
 					  "textColor": "@assistant.dim", "wrap": true, "alignSelf": "stretch", "height": 32, "padding": 8, "radius": 8,
 					  "color": "@assistant.raised", "role": "listitem",
-					  "text": "{{step.note ?? (step.image == 'open' || step.image == 'openAsset' ? t('assistant.opens', {name: step.with.asset ?? step.asset ?? ''}) : t('assistant.runs', {step: slice((keys(step)[0] ?? '') + ' ' + text(values(step)[0] ?? ''), 0, 80)}))}}" }
+					  "text": "{{step.note ?? (step.image == 'open' || step.image == 'openAsset' ? t('assistant.opens', {name: step.with.asset ?? step.asset ?? ''}) : state.assistant.view != 'advanced' ? t('assistant.simple.onceUntold', {n: 1}) : t('assistant.runs', {step: slice((keys(step)[0] ?? '') + ' ' + text(values(step)[0] ?? ''), 0, 80)}))}}" }
+				]
+			}
+		},
+		"assistantFact": {
+			"note": "What a change affects, in words, on a Simple card: under the title for what it does, and in a box of its own, with a sign, for what to know before a yes (tone warning, or danger)",
+			"params": { "text": "", "tone": "plain" },
+			"node": {
+				"type": "row", "alignSelf": "stretch", "fitContent": "height", "gap": 8, "alignItems": "start", "radius": 8,
+				"padding": "{{tone == 'plain' ? [0, 0, 0, 40] : [8, 10]}}",
+				"color": "{{tone == 'danger' ? '@assistant.dangerSoft' : tone == 'warning' ? '@assistant.warningBackground' : 'transparent'}}",
+				"role": "listitem", "label": "{{text}}", "children": [
+					{ "type": "path", "when": "{{tone != 'plain'}}", "width": 14, "height": 16, "viewBox": "0 0 24 24",
+					  "d": "M12 3 2 20h20ZM12 10v4M12 17v.01", "stroke": "{{tone == 'danger' ? '@assistant.danger' : '@assistant.text'}}",
+					  "strokeWidth": 2, "strokeCap": "round", "strokeJoin": "round" },
+					{ "type": "label", "runs": [{ "text": "{{text}}", "size": "{{tone == 'plain' ? 13 : 12}}" }],
+					  "textColor": "{{tone == 'danger' ? '@assistant.danger' : '@assistant.text'}}", "wrap": true,
+					  "fitText": { "maxWidth": "{{min(tone == 'plain' ? 266 : 268, window.width - 146)}}" } }
+				]
+			}
+		},
+		"assistantAction": {
+			"note": "A Simple card's button: an icon and a word, filled for the main choice, and an action to run",
+			"params": { "text": "", "icon": "", "primary": false, "selected": false, "run": null, "with": null },
+			"node": {
+				"type": "row", "fitContent": "width", "height": 32, "padding": [0, 12], "gap": 6, "alignItems": "center", "radius": 8,
+				"color": "{{primary ? '@assistant.success' : selected ? '@assistant.accentSoft' : '@assistant.surface'}}",
+				"borderWidth": "{{primary ? 0 : 1}}", "borderColor": "{{selected ? '@assistant.accent' : '@assistant.border'}}",
+				"hover": { "opacity": 0.9 }, "focused": { "borderWidth": 2, "borderColor": "@assistant.accent" },
+				"role": "button", "focusable": true, "cursor": "hand", "selected": "{{selected}}", "label": "{{text}}",
+				"onClick": [{ "run": "{{run}}", "with": "{{with}}" }], "children": [
+					{ "type": "path", "width": 14, "height": 14, "viewBox": "0 0 24 24", "d": "{{icon}}",
+					  "stroke": "{{primary ? '@assistant.onAccent' : selected ? '@assistant.accent' : '@assistant.dim'}}",
+					  "strokeWidth": 2.25, "strokeCap": "round", "strokeJoin": "round" },
+					{ "type": "label", "text": "{{text}}", "fitText": true,
+					  "textColor": "{{primary ? '@assistant.onAccent' : selected ? '@assistant.accent' : '@assistant.text'}}" }
+				]
+			}
+		},
+		"assistantSimpleCard": {
+			"note": "A proposal's card in the Simple view: its title, who it is from, its status, what it affects and each thing to know before a yes, in words (facts, of computed.assistantFacts), its buttons while it waits, and Undo once it is in the app. No code, path or number of a change; a card kept from before the facts says how much it changed (summary)",
+			"params": { "id": 0, "title": "", "author": "", "facts": null, "drawn": null, "summary": "", "status": "pending", "commit": null },
+			"node": {
+				"type": "column", "width": "{{min(340, window.width - 72)}}", "fitContent": "height", "padding": 14, "gap": 8, "radius": 12, "color": "@assistant.surface",
+				"borderWidth": 1, "borderColor": "{{status == 'previewing' ? '@assistant.accent' : '@assistant.border'}}",
+				"shadow": { "x": 0, "y": 1, "blur": 3, "color": "#0000000f" },
+				"alignSelf": "start", "justifySelf": "start", "role": "group", "label": "{{title}}",
+				"let": {
+					"assistantTone": "{{status == 'accepted' ? '@assistant.success' : status == 'rejected' ? '@assistant.danger' : status == 'pending' || status == 'previewing' ? '@assistant.accent' : '@assistant.dim'}}",
+					"assistantWaits": "{{status == 'pending' || status == 'previewing'}}"
+				},
+				"children": [
+					{ "type": "row", "alignSelf": "stretch", "fitContent": "height", "gap": 10, "alignItems": "start", "children": [
+						{ "width": 30, "height": 30, "radius": 8, "color": "@assistant.raised", "children": [
+							{ "type": "path", "anchors": { "left": 7, "top": 7 }, "width": 16, "height": 16, "viewBox": "0 0 24 24",
+							  "d": "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z", "stroke": "{{assistantTone}}",
+							  "strokeWidth": 2, "strokeCap": "round", "strokeJoin": "round" }
+						] },
+						{ "type": "column", "grow": 1, "fitContent": "height", "gap": 3, "children": [
+							{ "type": "label", "runs": [{ "text": "{{title}}", "bold": true }], "textColor": "@assistant.text", "wrap": true,
+							  "fitText": { "maxWidth": "{{min(266, window.width - 146)}}" } },
+							{ "type": "label", "when": "{{length(author) > 0}}", "textColor": "@assistant.dim", "wrap": true, "fitText": { "maxWidth": "{{min(266, window.width - 146)}}" },
+							  "runs": [{ "text": "{{t('assistant.simple.from', {name: author == 'agent' ? t('assistant.simple.assistant') : slice(author, 0, 6) == 'agent/' ? slice(author, 6) : author})}}", "size": 12 }] },
+							{ "type": "row", "fitContent": "width", "height": 22, "gap": 5, "alignItems": "center", "alignSelf": "start",
+							  "color": "transparent", "role": "status", "children": [
+								{ "width": 6, "height": 6, "radius": 3, "color": "{{assistantTone}}" },
+								{ "type": "label", "runs": [{ "text": "{{t(contains(['pending', 'previewing', 'undone'], status) ? 'assistant.simple.' + status : 'assistant.' + status)}}", "size": 11, "bold": true }],
+								  "textColor": "{{assistantTone}}", "fitText": true }
+							] }
+						] }
+					] },
+					{ "type": "column", "when": "{{facts != null}}", "alignSelf": "stretch", "fitContent": "height", "gap": 5, "role": "list", "children": [
+						{ "use": "assistantFact", "when": "{{!facts.known && facts.parts > 0}}", "with": { "text": "{{t('assistant.simple.parts', {n: facts.parts})}}" } },
+						{ "use": "assistantFact", "when": "{{facts.looks > 0}}", "with": { "text": "{{t('assistant.simple.looks', {n: facts.looks})}}" } },
+						{ "use": "assistantFact", "when": "{{facts.does}}", "with": { "text": "{{t('assistant.simple.does', {n: facts.places})}}" } },
+						{ "use": "assistantFact", "when": "{{facts.data.kind == 'kept' && facts.now == 0 && facts.once.untold == 0 && every(facts.once.told, it.note == null)}}", "with": { "text": "{{t('assistant.simple.dataKept')}}" } },
+						{ "use": "assistantFact", "when": "{{(facts.now ?? 0) > 0}}", "with": { "tone": "warning", "text": "{{t('assistant.simple.nowChanges')}}" } },
+						{ "use": "assistantFact", "when": "{{facts.data.kind == 'moves'}}", "with": { "text": "{{t('assistant.simple.dataMoves', {n: facts.data.changed ?? 0})}}" } },
+						{ "use": "assistantFact", "when": "{{drawn.inside && (drawn.outside ?? 0) == 0}}", "with": { "text": "{{t('assistant.drawnInside')}}" } },
+						{ "use": "assistantFact", "when": "{{facts.data.kind == 'loses'}}",
+						  "with": { "tone": "danger", "text": "{{facts.data.changed == null ? t('assistant.simple.dataLosesSome') : t('assistant.simple.dataLoses', {changed: facts.data.changed, archived: facts.data.archived ?? 0})}}" } },
+						{ "use": "assistantFact", "when": "{{facts.data.refused}}", "with": { "tone": "danger", "text": "{{t('assistant.simple.dataRefused')}}" } },
+						{ "use": "assistantFact", "when": "{{facts.conflicts > 0}}", "with": { "tone": "danger", "text": "{{t('assistant.simple.conflicts')}}" } },
+						{ "use": "assistantFact", "when": "{{drawn != null && !(drawn.inside && (drawn.outside ?? 0) == 0)}}",
+						  "with": { "tone": "warning", "text": "{{drawn.inside ? t('assistant.drawnAlso', {n: drawn.outside}) : t('assistant.drawnOutside')}}" } },
+						{ "use": "assistantFact", "when": "{{facts.files.count > 0}}", "with": { "tone": "warning", "text": "{{t('assistant.simple.files', {n: facts.files.count, names: facts.files.names})}}" } },
+						{ "use": "assistantFact", "when": "{{facts.gone.count > 0}}", "with": { "tone": "warning", "text": "{{t('assistant.simple.gone', {n: facts.gone.count, names: facts.gone.names})}}" } },
+						{ "use": "assistantFact", "when": "{{length(facts.once.told) > 0}}",
+						  "with": { "tone": "warning", "text": "{{t('assistant.simple.once', {what: join(map(facts.once.told, it.note ?? t('assistant.opens', {name: it.opens})), '; ')})}}" } },
+						{ "use": "assistantFact", "when": "{{facts.once.untold > 0}}", "with": { "tone": "warning", "text": "{{t('assistant.simple.onceUntold', {n: facts.once.untold})}}" } },
+						{ "use": "assistantFact", "when": "{{facts.leftOut > 0}}", "with": { "tone": "warning", "text": "{{t('assistant.simple.leftOut', {n: facts.leftOut})}}" } },
+						{ "use": "assistantFact", "when": "{{length(facts.person) > 0}}",
+						  "with": { "tone": "warning", "text": "{{t('assistant.simple.person', {why: formatList(map(facts.person, t('assistant.simple.person.' + it)))})}}" } }
+					] },
+					{ "use": "assistantFact", "when": "{{facts == null && length(summary ?? '') > 0}}", "with": { "text": "{{summary}}" } },
+					{ "type": "label", "when": "{{status == 'previewing'}}", "runs": [{ "text": "{{t('assistant.simple.showing')}}", "size": 12 }],
+					  "textColor": "@assistant.accent", "wrap": true, "padding": 8, "radius": 8, "color": "@assistant.accentSoft", "role": "status",
+					  "alignSelf": "stretch", "fitText": { "maxWidth": "{{min(312, window.width - 100)}}" } },
+					{ "type": "row", "when": "{{assistantWaits}}", "alignSelf": "stretch", "wrap": true, "fitContent": "height", "gap": 8, "arrows": "horizontal", "children": [
+						{ "id": "assistantAccept{{id}}", "when": "{{(facts.conflicts ?? 0) == 0}}", "use": "assistantAction", "with": { "text": "{{t('assistant.accept')}}", "icon": "M20 6 9 17l-5-5", "primary": true, "run": "assistant.accept", "with": { "id": "{{id}}" } } },
+						{ "id": "assistantPreview{{id}}", "use": "assistantAction", "with": { "text": "{{status == 'previewing' ? t('assistant.simple.stopPreview') : t('assistant.preview')}}",
+						  "icon": "M2 12s3-7 10-7s10 7 10 7s-3 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0", "selected": "{{status == 'previewing'}}", "run": "assistant.preview", "with": { "id": "{{id}}" } } },
+						{ "id": "assistantReject{{id}}", "use": "assistantAction", "with": { "text": "{{t('assistant.reject')}}", "icon": "M18 6 6 18M6 6l12 12", "run": "assistant.reject", "with": { "id": "{{id}}" } } }
+					] },
+					{ "type": "row", "id": "assistantUndo{{id}}", "when": "{{status == 'accepted' && commit != null}}", "fitContent": "width", "height": 24, "padding": [0, 6], "gap": 6,
+					  "alignItems": "center", "radius": 6, "color": "transparent", "role": "button", "focusable": true, "cursor": "hand",
+					  "label": "{{t('assistant.simple.undoTitle', {name: title})}}", "tooltip": "{{t('assistant.simple.undoTip')}}",
+					  "hover": { "color": "@assistant.raised" }, "focused": { "borderWidth": 1, "borderColor": "@assistant.accent" },
+					  "onClick": [{ "run": "assistant.undoChange", "with": { "commit": "{{commit}}" } }], "children": [
+						{ "type": "path", "width": 14, "height": 14, "viewBox": "0 0 24 24", "d": "M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11",
+						  "stroke": "@assistant.accent", "strokeWidth": 2, "strokeCap": "round", "strokeJoin": "round" },
+						{ "type": "label", "runs": [{ "text": "{{t('assistant.simple.undo')}}", "size": 12 }], "textColor": "@assistant.accent", "fitText": true }
+					] },
+					{ "type": "column", "id": "assistantUndoStuck{{id}}", "when": "{{commit != null && state.assistant.undoStuck.commit == commit}}", "alignSelf": "stretch", "fitContent": "height",
+					  "padding": 10, "gap": 8, "radius": 8, "color": "@assistant.warningBackground", "role": "alert", "children": [
+						{ "type": "label", "runs": [{ "text": "{{t('assistant.simple.undoBlocked')}}", "size": 12 }],
+						  "textColor": "@assistant.text", "wrap": true, "fitText": { "maxWidth": 290 } },
+						{ "id": "assistantAskUndo{{id}}", "use": "assistantAction", "with": { "text": "{{t('assistant.simple.askUndo')}}",
+						  "icon": "M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11", "run": "assistant.askUndo", "with": { "commit": "{{commit}}" } } }
+					] }
+				]
+			}
+		},
+		"assistantViewButton": {
+			"note": "The header's button that shows the code of each change, lit while it shows (Advanced), or hides it (Simple)",
+			"params": {},
+			"node": {
+				"visible": "{{!state.assistant.folded}}",
+				"anchors": { "right": 140, "top": 12 }, "width": 32, "height": 32, "radius": 6, "role": "button",
+				"color": "{{state.assistant.view == 'advanced' ? '@assistant.raised' : 'transparent'}}",
+				"focusable": true, "cursor": "hand", "selected": "{{state.assistant.view == 'advanced'}}",
+				"let": { "assistantViewWords": "{{t(state.assistant.view == 'advanced' ? 'assistant.simple.hideCode' : 'assistant.simple.showCode')}}" },
+				"label": "{{assistantViewWords}}", "tooltip": "{{assistantViewWords}}",
+				"hover": { "color": "@assistant.raised" }, "focused": { "borderWidth": 1, "borderColor": "@assistant.accent" },
+				"onClick": [{ "run": "assistant.setView", "with": { "view": "{{state.assistant.view == 'advanced' ? 'simple' : 'advanced'}}" } }],
+				"children": [
+					{ "type": "path", "anchors": { "left": 7, "top": 7 }, "width": 18, "height": 18, "viewBox": "0 0 24 24",
+					  "d": "m16 18 6-6-6-6M8 6l-6 6 6 6", "stroke": "{{state.assistant.view == 'advanced' ? '@assistant.accent' : '@assistant.dim'}}",
+					  "strokeWidth": 2, "strokeCap": "round", "strokeJoin": "round" }
 				]
 			}
 		}
@@ -509,6 +763,7 @@
 		                       "else": [{ "run": "assistant.open" }] }],
 		"assistant.open": [
 			{ "run": "assistant.keepCurrentPoints" },
+			{ "run": "assistant.loadView" },
 			{ "set": "state.assistant.open", "to": true }, { "set": "state.assistant.folded", "to": false },
 			{ "set": "state.assistant.unread", "to": 0 },
 			{ "set": "state.assistant.anim", "to": 0 },
@@ -574,7 +829,7 @@
 			{ "run": "assistant.trim" },
 			{ "ask": "{{text}}", "attachments": "{{map(state.assistant.attachments, it.id)}}",
 			  "picks": "{{map(state.assistant.pointed, it.id)}}", "into": "state.assistant.pending",
-			  "options": "{{state.assistant.models != null && state.assistant.models.default != '' ? {model: some(state.assistant.models.models, it.id == state.assistant.model) ? state.assistant.model : state.assistant.models.default} : {}}}" },
+			  "options": "{{merge({view: state.assistant.view == 'advanced' ? 'advanced' : 'simple'}, state.assistant.models != null && state.assistant.models.default != '' ? {model: some(state.assistant.models.models, it.id == state.assistant.model) ? state.assistant.model : state.assistant.models.default} : {})}}" },
 			{ "set": "state.assistant.attachments", "to": [] },
 			{ "set": "state.assistant.pointed", "to": [] },
 			{ "scrollTo": "#assistantEnd" }
@@ -692,9 +947,9 @@
 			  "value": "{{ {mine: false, from: event.from, text: length(event.error ?? '') > 0 ? event.error : event.text ?? '', time: event.time, error: length(event.error ?? '') > 0, asked: find(requests, it.id == event.request).text ?? ''} }}" },
 			{ "forEach": "{{filter(state.assistant.simulate.proposals ?? proposals, contains(event.proposals ?? [], it.id))}}",
 			  "as": "proposal", "do": [
-				{ "push": "state.assistant.messages", "value": "{{ {kind: 'card', id: proposal.id, time: event.time, title: proposal.message, summary: t('assistant.touches', {n: length(proposal.touches ?? [])}) + (event.drawn[text(proposal.id)] == null ? '' : ' · ' + (!event.drawn[text(proposal.id)].inside ? t('assistant.drawnOutside') : ((event.drawn[text(proposal.id)].outside ?? 0) > 0 ? t('assistant.drawnAlso', {n: event.drawn[text(proposal.id)].outside}) : t('assistant.drawnInside')))), lines: slice(proposal.changes ?? [], 0, 3)} }}" },
+				{ "push": "state.assistant.messages", "value": "{{ {kind: 'card', id: proposal.id, time: event.time, title: proposal.message, author: proposal.author ?? '', facts: computed.assistantFacts[text(proposal.id)], drawn: event.drawn[text(proposal.id)] == null ? null : {inside: event.drawn[text(proposal.id)].inside, outside: event.drawn[text(proposal.id)].outside ?? 0}, summary: t('assistant.touches', {n: length(proposal.touches ?? [])}) + (event.drawn[text(proposal.id)] == null ? '' : ' · ' + (!event.drawn[text(proposal.id)].inside ? t('assistant.drawnOutside') : ((event.drawn[text(proposal.id)].outside ?? 0) > 0 ? t('assistant.drawnAlso', {n: event.drawn[text(proposal.id)].outside}) : t('assistant.drawnInside')))), lines: slice(proposal.changes ?? [], 0, 3)} }}" },
 				{ "if": "{{length(proposal.assets ?? []) + length(proposal.run ?? []) > 0}}", "then": [
-					{ "push": "state.assistant.messages", "value": "{{ {kind: 'extras', id: proposal.id, time: event.time, assets: slice(proposal.assets ?? [], 0, 8), run: slice(proposal.run ?? [], 0, 8)} }}" }
+					{ "push": "state.assistant.messages", "value": "{{ {kind: 'extras', id: proposal.id, time: event.time, assets: slice(proposal.assets ?? [], 0, 8), run: slice(proposal.run ?? [], 0, 8), told: true} }}" }
 				] }
 			] },
 			{ "run": "assistant.trim" },
@@ -724,7 +979,7 @@
 		"assistant.trim": [{ "if": "{{length(state.assistant.messages) > 200}}", "then": [
 			{ "set": "state.assistant.messages", "to": "{{slice(state.assistant.messages, length(state.assistant.messages) - 200)}}" }
 		] }],
-		"assistant.preview": [{ "if": "{{preview != null && preview.id == id}}", "then": [{ "endPreview": true }],
+		"assistant.preview": [{ "note": "with: id. Shows the proposal in the app, or stops showing it", "if": "{{computed.assistantPreviewed == id}}", "then": [{ "endPreview": true }],
 		                        "else": [{ "preview": "{{id}}" }] }],
 		"assistant.review": [
 			{ "note": "with: id. Asks the host for its own window on the change (ChangesWindow): the file by file diff" },
@@ -802,7 +1057,46 @@
 			{ "allowRun": "{{id}}", "always": true }
 		],
 		"assistant.denyRun": [{ "note": "with: id: it doesn't run" }, { "denyRun": "{{id}}" }],
-		"assistant.undoRun": [{ "note": "with: id, a run that ran: what it changed in the state is put back" }, { "undoRun": "{{id}}" }]
+		"assistant.undoRun": [{ "note": "with: id, a run that ran: what it changed in the state is put back" }, { "undoRun": "{{id}}" }],
+		"assistant.undoChange": [
+			{ "note": "with: commit, a change that is in the app: undone when nothing later was built on it; the engine refuses it otherwise, and then its card says so, and offers to ask the assistant" },
+			{ "set": "state.assistant.undoStuck", "to": null },
+			{ "revert": "{{commit}}" },
+			{ "after": 200, "do": [{ "run": "assistant.undoDone", "with": { "commit": "{{commit}}" } }] }
+		],
+		"assistant.undoDone": [
+			{ "note": "with: commit. Once an undo had its turn: its card says Undone, or why it isn't" },
+			{ "if": "{{computed.assistantUndone[commit] == true}}", "then": [
+				{ "forEach": "{{filter(history, it.id == commit && (it.proposal ?? 0) > 0)}}", "as": "change", "do": [
+					{ "set": "state.assistant.decided[change.proposal]", "to": "undone" }
+				] }
+			], "else": [{ "set": "state.assistant.undoStuck", "to": { "commit": "{{commit}}" } }] }
+		],
+		"assistant.askUndo": [
+			{ "note": "with: commit. Asks the assistant to undo a change that later ones were built on, as a request in the person's words: by its title and its date" },
+			{ "forEach": "{{filter(history, it.id == commit)}}", "as": "change", "do": [
+				{ "set": "state.assistant.undoStuck", "to": null },
+				{ "run": "assistant.ask", "with": { "text": "{{t('assistant.simple.undoRequest', {message: change.message, date: formatDate(dateMs(slice(change.time, 0, 10)), 'medium')})}}" } }
+			] }
+		],
+		"assistant.loadView": [
+			{ "note": "As the panel opens: the person's view from the host (assistant.view: one choice for every app of theirs); a host without it leaves this app's own" },
+			{ "call": "assistant.view", "then": [{ "run": "assistant.viewGiven", "with": { "view": "{{result.view}}" } }], "onError": [] }
+		],
+		"assistant.viewGiven": [
+			{ "note": "with: view, the host's: this app shows it" },
+			{ "if": "{{contains(['simple', 'advanced'], view)}}", "then": [
+				{ "set": "state.assistant.viewShared", "to": true },
+				{ "set": "state.assistant.view", "to": "{{view}}" }
+			] }
+		],
+		"assistant.setView": [
+			{ "note": "with: view, 'simple' (a change in words) or 'advanced' (its code too). Where the host keeps it for every app, the host decides (it takes only the person's own press), and a no changes nothing; elsewhere it is this app's" },
+			{ "if": "{{!contains(['simple', 'advanced'], view)}}", "then": [{ "stop": true }] },
+			{ "if": "{{state.assistant.viewShared}}",
+			  "then": [{ "call": "assistant.saveView", "with": { "view": "{{view}}" }, "then": [{ "run": "assistant.viewGiven", "with": { "view": "{{result.view}}" } }], "onError": [] }],
+			  "else": [{ "set": "state.assistant.view", "to": "{{view}}" }] }
+		]
 	},
 	"overlays": {
 		"assistantLauncher": {
@@ -839,7 +1133,7 @@
 			"children": [
 				{ "id": "assistantHeader", "height": 56, "alignSelf": "stretch", "color": "transparent",
 				  "onShow": [{ "call": "changes.available", "into": "state.assistant.canReview", "onError": [] }, { "run": "assistant.loadModels" }], "children": [
-					{ "id": "assistantGrip", "anchors": { "left": 0, "top": 0, "bottom": 0, "right": "{{state.assistant.folded ? (computed.assistantMoved ? 112 : 80) : computed.assistantMoved ? 176 : 144}}" },
+					{ "id": "assistantGrip", "anchors": { "left": 0, "top": 0, "bottom": 0, "right": "{{state.assistant.folded ? (computed.assistantMoved ? 112 : 80) : computed.assistantMoved ? 208 : 176}}" },
 					  "color": "transparent", "role": "group", "focusable": true, "radius": 12,
 					  "label": "{{t('assistant.move')}}",
 					  "focused": { "borderWidth": 1, "borderColor": "@assistant.accent" },
@@ -860,7 +1154,7 @@
 					  "text": "{{state.assistant.folded && length(assistantPending) > 0 ? t('assistant.waits', {n: length(assistantPending)}) + (assistantWorking ? ' · ' + t('assistant.typing') : '') : state.assistant.folded && assistantWorking ? t('assistant.typing') : assistantOnline ? t('assistant.online', {n: max(1, length(peers))}) : t('assistant.offline')}}",
 					  "textColor": "@assistant.dim", "anchors": { "left": 30, "top": 30 }, "fitText": true }
 					  ] },
-					{ "id": "assistantCorner", "visible": "{{computed.assistantMoved}}", "anchors": { "right": "{{state.assistant.folded ? 76 : 140}}", "top": 12 }, "width": 32, "height": 32,
+					{ "id": "assistantCorner", "visible": "{{computed.assistantMoved}}", "anchors": { "right": "{{state.assistant.folded ? 76 : 172}}", "top": 12 }, "width": 32, "height": 32,
 					  "radius": 6, "color": "transparent", "role": "button", "focusable": true, "cursor": "hand",
 					  "label": "{{t('assistant.corner')}}", "tooltip": "{{t('assistant.corner')}}",
 					  "hover": { "color": "@assistant.raised" },
@@ -895,6 +1189,7 @@
 						  "d": "M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.4 2.6a2.1 2.1 0 0 1 3 3L12 15l-4 1l1-4Z",
 						  "stroke": "@assistant.dim", "strokeWidth": 2, "strokeCap": "round", "strokeJoin": "round" }
 					  ] },
+					{ "id": "assistantViewButton", "use": "assistantViewButton" },
 					{ "id": "assistantFold", "anchors": { "right": 44, "top": 12 }, "width": 32, "height": 32,
 					  "radius": 6, "color": "transparent", "role": "button", "focusable": true, "cursor": "hand",
 					  "label": "{{t(state.assistant.folded ? 'assistant.unfold' : 'assistant.fold')}}", "tooltip": "{{t(state.assistant.folded ? 'assistant.unfold' : 'assistant.fold')}}",
@@ -1018,13 +1313,13 @@
 						{ "id": "assistantAdds{{message.id}}",
 						  "repeat": { "for": "message", "in": "state.assistant.messages", "index": "m" }, "when": "{{message.kind == 'extras'}}", "use": "assistantExtras",
 						  "cell": { "column": 1, "row": "{{m + 1}}" }, "justifySelf": "start",
-						  "with": { "id": "{{message.id}}", "assets": "{{message.assets ?? []}}", "run": "{{message.run ?? []}}" } },
+						  "with": { "id": "{{message.id}}", "assets": "{{message.assets ?? []}}", "run": "{{state.assistant.view != 'advanced' && message.told == true ? [] : message.run ?? []}}" } },
 						{ "id": "assistantCard{{message.id}}",
-						  "repeat": { "for": "message", "in": "state.assistant.messages", "index": "m" }, "when": "{{message.kind == 'card'}}",
+						  "repeat": { "for": "message", "in": "state.assistant.messages", "index": "m" }, "when": "{{message.kind == 'card' && state.assistant.view == 'advanced'}}",
 						  "use": "proposalCard",
 						  "cell": { "column": 1, "row": "{{m + 1}}" }, "with": {
 							"title": "{{message.title}}", "summary": "{{message.summary}}", "lines": "{{message.lines ?? []}}",
-							"status": "{{preview != null && preview.id == message.id ? 'previewing' : contains(assistantPending, message.id) ? 'pending' : some(history, it.proposal == message.id) ? 'accepted' : state.assistant.decided['' + message.id] ?? 'closed'}}",
+							"status": "{{preview == message.id ? 'previewing' : contains(assistantPending, message.id) ? 'pending' : some(history, it.proposal == message.id) ? 'accepted' : state.assistant.decided['' + message.id] ?? 'closed'}}",
 							"preview": "assistant.preview", "accept": "assistant.accept", "reject": "assistant.reject",
 							"review": "{{state.assistant.canReview == true ? 'assistant.review' : null}}",
 							"with": { "id": "{{message.id}}" }, "width": "{{min(340, window.width - 72)}}",
@@ -1036,12 +1331,25 @@
 							"color": "@assistant.surface", "textColor": "@assistant.text", "dimColor": "@assistant.dim",
 							"borderColor": "@assistant.border", "accent": "@assistant.success",
 							"accentTextColor": "@assistant.onAccent", "buttonColor": "@assistant.raised" } },
+						{ "id": "assistantSimple{{message.id}}",
+						  "repeat": { "for": "message", "in": "state.assistant.messages", "index": "m" }, "when": "{{message.kind == 'card' && state.assistant.view != 'advanced'}}",
+						  "use": "assistantSimpleCard", "cell": { "column": 1, "row": "{{m + 1}}" }, "with": {
+							"id": "{{message.id}}", "title": "{{message.title}}", "author": "{{message.author ?? ''}}", "summary": "{{message.summary ?? ''}}",
+							"facts": "{{computed.assistantFacts['' + message.id] ?? message.facts}}", "drawn": "{{message.drawn}}",
+							"status": "{{preview == message.id ? 'previewing' : contains(assistantPending, message.id) ? 'pending' : state.assistant.decided['' + message.id] == 'undone' || computed.assistantUndone[find((state.assistant.simulate ?? {}).history ?? history, it.proposal == message.id).id ?? ''] ? 'undone' : some((state.assistant.simulate ?? {}).history ?? history, it.proposal == message.id) ? 'accepted' : state.assistant.decided['' + message.id] ?? 'closed'}}",
+							"commit": "{{find((state.assistant.simulate ?? {}).history ?? history, it.proposal == message.id).id}}" } },
+						{ "id": "assistantSimpleWaiting{{proposal.id}}",
+						  "repeat": { "for": "proposal", "in": "{{assistantLoose}}", "index": "l" }, "when": "{{state.assistant.view != 'advanced'}}", "use": "assistantSimpleCard",
+						  "cell": { "column": 1, "row": "{{assistantCount + (assistantCount == 0 ? 4 : 0) + l + 1}}" }, "with": {
+							"id": "{{proposal.id}}", "title": "{{proposal.message}}", "author": "{{proposal.author ?? ''}}",
+							"facts": "{{computed.assistantFacts['' + proposal.id]}}",
+							"status": "{{preview == proposal.id ? 'previewing' : 'pending'}}" } },
 						{ "id": "assistantWaiting{{proposal.id}}",
-						  "repeat": { "for": "proposal", "in": "{{assistantLoose}}", "index": "l" }, "use": "proposalCard",
+						  "repeat": { "for": "proposal", "in": "{{assistantLoose}}", "index": "l" }, "when": "{{state.assistant.view == 'advanced'}}", "use": "proposalCard",
 						  "cell": { "column": 1, "row": "{{assistantCount + (assistantCount == 0 ? 4 : 0) + l + 1}}" }, "with": {
 							"title": "{{proposal.message}}", "summary": "{{t('assistant.touches', {n: length(proposal.touches ?? [])})}}",
 							"lines": "{{slice(concat(map(proposal.assets ?? [], '+ ' + it.name), proposal.changes ?? []), 0, 3)}}",
-							"status": "{{preview != null && preview.id == proposal.id ? 'previewing' : 'pending'}}",
+							"status": "{{preview == proposal.id ? 'previewing' : 'pending'}}",
 							"preview": "assistant.preview", "accept": "assistant.accept", "reject": "assistant.reject",
 							"review": "{{state.assistant.canReview == true ? 'assistant.review' : null}}",
 							"with": { "id": "{{proposal.id}}" }, "width": "{{min(340, window.width - 72)}}",
@@ -1099,7 +1407,7 @@
 							  "role": "list", "label": "{{t('assistant.pointed')}}", "children": [
 								{ "id": "assistantPointed{{p}}",
 								  "repeat": { "for": "item", "in": "state.assistant.pointed", "index": "p" }, "use": "assistantPointedChip",
-								  "with": { "item": "{{item}}", "removable": true, "showSource": "{{state.assistant.canReview == true}}" } }
+								  "with": { "item": "{{item}}", "removable": true, "showSource": "{{state.assistant.canReview == true && state.assistant.view == 'advanced'}}" } }
 							] },
 							{ "type": "label", "id": "assistantPointedNote", "runs": [{ "text": "{{t('assistant.pointedNote')}}", "size": 12 }],
 							  "textColor": "@assistant.dim", "anchors": { "left": 14, "top": 44 }, "fitText": true }

@@ -20,6 +20,9 @@ namespace host {
 /// read from the versioned document, with the line marked and the commit that last changed it. The page reads; it
 /// never edits, runs or evaluates the text. Its strip plays the app's history, each commit's document with today's
 /// state, for the person only (VERSION_CONTROL.md, "The history film").
+///
+/// Its screen shows a change with its files, or in words alone, as the person chose for every app
+/// (affresco::intelligence::registerAssistantView()), and asks again each time it lists the changes.
 class ChangesWindow {
 public:
 	/// Makes the calls and the shortcut available to an app.
@@ -27,8 +30,9 @@ public:
 	/// @param screen The app's screen; must outlive this.
 	/// @param window The app's window; must outlive this.
 	/// @param file The window's screen file (examples/shared/host/changes.screen.json, or .lisp: hostScreenFile()).
+	/// @param dataDir The data folder, where the person's choice of view is kept; empty for none: the files are shown.
 	ChangesWindow(affresco::Application& app, affresco::Screen& screen, affresco::Window& window,
-	              std::filesystem::path file);
+	              std::filesystem::path file, std::filesystem::path dataDir);
 	/// Shows the app as it is now again, if the film showed a past version.
 	~ChangesWindow();
 

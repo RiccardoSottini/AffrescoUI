@@ -86,10 +86,13 @@ def request_of(message, unnamed):
 
 def channel_event(request):
     """A request as the channel event pushed to an agent that listens: its text, with a line per pick and per mark
-    drawn and the attachments said after it, and its id, sender, origin, chosen model, picks and attachments in the meta."""
+    drawn and the attachments said after it, and its id, sender, origin, chosen model, view, picks and attachments in
+    the meta."""
     meta = {"request_id": request["request_id"], "sender": request["from"], "origin": request["origin"]}
     if isinstance(request.get("options", {}).get("model"), str):  # the model the chat chose
         meta["model"] = request["options"]["model"]
+    if request.get("options", {}).get("view") in ("simple", "advanced"):  # how much of a change the person sees
+        meta["view"] = request["options"]["view"]
     content = request["text"]
     if request.get("picks"):
         meta["picks"] = json.dumps(request["picks"], separators=(",", ":"))
@@ -503,7 +506,7 @@ class Server:
         reply = self.host.request({"type": "diff", **{k: args[k] for k in ("from", "to", "proposal") if k in args}})
         if reply.get("type") != "diff":
             return f"error: {reply.get('error')}", True
-        impact = reply.get("impact")  # the layers it touches: view, logic, model, data
+        impact = reply.get("impact")  # the layers it touches: view, logic, model, data, state
         return compact(reply.get("patch")) + (f"\nimpact: {compact(impact)}" if impact else ""), False
 
     def get_pick(self, args):

@@ -526,6 +526,516 @@
 					}
 				}
 			]
+		},
+		{
+			"name": "changes-simple",
+			"screen": "changes.screen.lisp",
+			"note": "The same as scenarios/changes.json, on the window's Lisp version, compared with the same pictures: the window in words (assistant.view is simple): a proposal's effects and its warnings in the place of its files, among them records archived and what only the person may accept.",
+			"steps": [
+				{
+					"action": "changes.show",
+					"event": {
+						"assistantView": "simple",
+						"list": {
+							"selectionCount": 0,
+							"proposals": [
+								{
+									"id": 3,
+									"head": "a1b2c3d",
+									"author": "agent",
+									"message": "Add a Blocked column"
+								}
+							],
+							"history": [
+								{
+									"number": 4,
+									"id": "c4",
+									"author": "user",
+									"message": "Show who owns a card"
+								},
+								{
+									"number": 3,
+									"id": "c3",
+									"author": "user",
+									"message": "Make the cards larger"
+								},
+								{
+									"number": 0,
+									"id": "c0",
+									"author": "file",
+									"message": "original"
+								}
+							],
+							"closed": [
+								{
+									"id": 2,
+									"head": "b2",
+									"author": "agent",
+									"message": "Hide the finished cards",
+									"outcome": "rejected"
+								}
+							]
+						},
+						"selected": {
+							"proposal": 3
+						},
+						"view": {
+							"kind": "proposal",
+							"proposal": 3,
+							"author": "agent",
+							"message": "Add a Blocked column",
+							"head": "a1b2c3d",
+							"notation": "json",
+							"files": [
+								{
+									"file": "board.json",
+									"added": 2,
+									"removed": 2
+								}
+							],
+							"assets": [
+								{
+									"name": "pictures/blocked.svg"
+								}
+							],
+							"run": [
+								{
+									"note": "Clear the filter",
+									"set": "state.filter",
+									"to": ""
+								}
+							],
+							"behaviour": [
+								"set the action moveCard"
+							],
+							"person": [
+								"brings the asset 'pictures/blocked.svg' (image/svg+xml, 1 KiB)",
+								"runs 1 step once when it is accepted"
+							],
+							"conflicts": [],
+							"impact": {
+								"view": 3,
+								"logic": 1,
+								"model": [
+									{
+										"collection": "cards",
+										"field": "note",
+										"change": "cards: removes the field 'note'",
+										"class": "destructive"
+									}
+								],
+								"data": "destructive: 12 records change, 12 archived (restorable)",
+								"state": 0
+							}
+						},
+						"text": {
+							"file": "board.json",
+							"added": 2,
+							"removed": 2,
+							"before": "{\n\t\"count\": 1\n}\n",
+							"after": "{\n\t\"count\": 2\n}\n"
+						}
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesBody",
+						"exists": false
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesDiff",
+						"exists": false
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesSummary",
+						"text": "From the assistant"
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesPerson",
+						"text": "Only you can accept this: it changes the app's files or shows a new one and it does something once when accepted"
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesAffectedTitle",
+						"text": "What it affects"
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesAffected4",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesPreview",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesReject",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesAccept",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"image": "proposal"
+					}
+				}
+			]
+		},
+		{
+			"name": "changes-simple-undo",
+			"screen": "changes.screen.lisp",
+			"note": "The same as scenarios/changes.json, on the window's Lisp version, compared with the same pictures: the window in words: undoing an applied change that two later changes were built on, the choices and the plan's warnings without a path.",
+			"steps": [
+				{
+					"action": "changes.show",
+					"event": {
+						"assistantView": "simple",
+						"list": {
+							"selectionCount": 0,
+							"canAsk": true,
+							"proposals": [],
+							"history": [
+								{
+									"number": 5,
+									"id": "c5",
+									"author": "agent",
+									"message": "Colour the cards that are late"
+								},
+								{
+									"number": 4,
+									"id": "c4",
+									"author": "user",
+									"message": "Show who owns a card"
+								},
+								{
+									"number": 3,
+									"id": "c3",
+									"author": "user",
+									"message": "Make the cards larger"
+								},
+								{
+									"number": 0,
+									"id": "c0",
+									"author": "file",
+									"message": "original"
+								}
+							]
+						},
+						"selected": {
+							"to": "c3"
+						},
+						"view": {
+							"kind": "commit",
+							"commit": "c3",
+							"revision": 3,
+							"author": "user",
+							"message": "Make the cards larger",
+							"head": "c3",
+							"notation": "json",
+							"files": [
+								{
+									"file": "board.json",
+									"added": 1,
+									"removed": 1
+								}
+							],
+							"assets": [],
+							"impact": {
+								"view": 1,
+								"logic": 0,
+								"model": [],
+								"data": "none",
+								"state": 0
+							}
+						},
+						"text": {
+							"file": "board.json",
+							"added": 1,
+							"removed": 1,
+							"before": "{\n\t\"width\": 200\n}\n",
+							"after": "{\n\t\"width\": 240\n}\n"
+						},
+						"plan": {
+							"of": {
+								"number": 3,
+								"id": "c3",
+								"short": "c3",
+								"author": "studio",
+								"message": "Make the cards larger"
+							},
+							"head": "c5",
+							"outcome": "choose",
+							"blocked": "",
+							"untouched": 1,
+							"later": [
+								{
+									"number": 4,
+									"id": "c4",
+									"short": "c4",
+									"author": "user",
+									"message": "Show who owns a card",
+									"parts": [
+										"/components/card/node/children"
+									]
+								},
+								{
+									"number": 5,
+									"id": "c5",
+									"short": "c5",
+									"author": "agent",
+									"message": "Colour the cards that are late",
+									"parts": [
+										"/components/card/node/width",
+										"/styles/late"
+									]
+								}
+							],
+							"laterMore": 0,
+							"conflicts": [
+								{
+									"path": "/components/card/node/children",
+									"reason": "changed again since",
+									"then": null,
+									"now": null,
+									"before": null,
+									"commits": [
+										4
+									],
+									"choice": null
+								},
+								{
+									"path": "/components/card/node/width",
+									"reason": "changed again since",
+									"then": 240,
+									"now": 260,
+									"before": 200,
+									"commits": [
+										5
+									],
+									"choice": null
+								}
+							],
+							"conflictsMore": 0,
+							"gone": [],
+							"state": {
+								"undone": [],
+								"kept": []
+							},
+							"changes": [],
+							"impact": null,
+							"proposals": [],
+							"warnings": [
+								"the feature 'late' would be left out: features.late.requires.card: nothing gives it",
+								"it ran 1 step once when it landed: those are not undone"
+							]
+						},
+						"keepPlan": {
+							"outcome": "ready"
+						}
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesUndoLaterTitle",
+						"text": "Later changes were built on this one. Choose what becomes of them."
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesUndoLater4",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesUndoLater5",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesUndoWarning0",
+						"text": "1 other part of the app may stop working"
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesUndoWarning1",
+						"text": "What it ran once when it was accepted is not undone"
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesUndo",
+						"exists": false
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesUndoDropping",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesUndoLeaving",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesAskUndo",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"image": "choose"
+					}
+				}
+			]
+		},
+		{
+			"name": "changes-simple-film",
+			"screen": "changes.screen.lisp",
+			"note": "The same as scenarios/changes.json, on the window's Lisp version, compared with the same pictures: the window in words: the history film's strip at a past version, whose caption says who made it.",
+			"steps": [
+				{
+					"action": "changes.show",
+					"event": {
+						"assistantView": "simple",
+						"list": {
+							"selectionCount": 0,
+							"proposals": [],
+							"history": [
+								{
+									"number": 5,
+									"id": "c5",
+									"author": "agent",
+									"message": "Colour the cards that are late"
+								},
+								{
+									"number": 4,
+									"id": "c4",
+									"author": "user",
+									"message": "Show who owns a card"
+								},
+								{
+									"number": 3,
+									"id": "c3",
+									"author": "user",
+									"message": "Make the cards larger"
+								},
+								{
+									"number": 0,
+									"id": "c0",
+									"author": "file",
+									"message": "original"
+								}
+							],
+							"film": {
+								"total": 6,
+								"at": 4,
+								"t": 0,
+								"active": true,
+								"playing": false,
+								"commit": {
+									"id": "c4",
+									"number": 4,
+									"message": "Show who owns a card",
+									"author": "user"
+								}
+							}
+						},
+						"selected": {
+							"to": "c4"
+						},
+						"view": {
+							"kind": "commit",
+							"commit": "c4",
+							"revision": 4,
+							"author": "user",
+							"message": "Show who owns a card",
+							"head": "c4",
+							"notation": "json",
+							"files": [
+								{
+									"file": "board.json",
+									"added": 3,
+									"removed": 0
+								}
+							],
+							"assets": [],
+							"impact": {
+								"view": 2,
+								"logic": 1,
+								"model": [],
+								"data": "none",
+								"state": 0
+							}
+						},
+						"text": {
+							"file": "board.json",
+							"added": 3,
+							"removed": 0,
+							"before": "{}\n",
+							"after": "{\n\t\"owner\": \"\"\n}\n"
+						}
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesFilm",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesFilmCaption",
+						"text": "Show who owns a card · By you"
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesFilmBack",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesFilmRestore",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#changesBody",
+						"exists": false
+					}
+				},
+				{
+					"expect": {
+						"image": "film"
+					}
+				}
+			]
 		}
 	]
 }

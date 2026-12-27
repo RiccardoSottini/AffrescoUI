@@ -227,8 +227,8 @@ public:
 		return {};
 	}
 
-	/// The layers a change touches, for a reviewer: for example `{"view": 2, "logic": 0, "model": [], "data": "none"}`
-	/// (VERSION_CONTROL.md, "Impact per layer"). Proposals carry it. The default has none (null).
+	/// The layers a change touches, for a reviewer: for example `{"view": 2, "logic": 0, "model": [], "data": "none",
+	/// "state": 0}` (VERSION_CONTROL.md, "Impact per layer"). Proposals carry it. The default has none (null).
 	/// @param before The document now, with the live state as its "state".
 	/// @param after The document after the change, with the live state after it.
 	/// @return The impact, or null.

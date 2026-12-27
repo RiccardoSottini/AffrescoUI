@@ -1023,6 +1023,31 @@ TEST_CASE("assistant add-on: the panel moves by its header, stays inside the win
 	}
 }
 
+TEST_CASE("assistant add-on: the header's buttons and its title never overlap, moved or folded") {
+	for(const std::filesystem::path& notation : bothNotations()) {
+		CAPTURE(notation);
+		const DataFolder data;
+		Built built(data.path, {}, notation);
+		const auto apart = [&](std::size_t least) {
+			std::vector<affresco::Rect> parts;
+			for(const char* id : {"assistantGrip", "assistantCorner", "assistantViewButton", "assistantReviewsButton",
+			                      "assistantHistoryButton", "assistantNew", "assistantFold", "assistantClose"})
+				if(built.shown(id)) parts.push_back(built.screen.find(id)->frame());
+			CHECK(parts.size() >= least);
+			std::ranges::sort(parts, {}, &affresco::Rect::left);
+			for(std::size_t part = 1; part < parts.size(); ++part) CHECK(parts[part - 1U].right <= parts[part].left);
+		};
+		built.run("assistant.open");
+		apart(6);
+		const affresco::Rect first = panelOf(built);
+		drag(built, {first.left + 60.0f, first.top + 20.0f}, {first.left - 140.0f, first.top});
+		apart(7);
+		built.run("assistant.fold");
+		apart(4);
+		CHECK_FALSE(built.shown("assistantViewButton"));
+	}
+}
+
 TEST_CASE("assistant add-on: the panel folds to its header, which says what waits, and unfolds") {
 	for(const std::filesystem::path& notation : bothNotations()) {
 		CAPTURE(notation);

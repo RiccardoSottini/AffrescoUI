@@ -81,6 +81,17 @@ void registerCalls(affresco::Screen& screen, const std::filesystem::path& dataDi
 /// @param dataDir The data folder of intelligence.json, read at each call.
 void registerAssistantModels(affresco::Screen& screen, const std::filesystem::path& dataDir);
 
+/// Registers how much of a change the assistant shows, the person's one choice for every app (Settings::view), on a
+/// screen: any screen may read it, and only the person's own click or key changes it.
+///
+/// - `assistant.view` → `{ "view": "simple" or "advanced" }`: "simple" until they chose.
+/// - `assistant.saveView` `{ view }` → as `assistant.view`: keeps it. It fails unless the person's own press runs it
+///   (Screen::personPressing()): an agent's reply, a command it runs, a timer or a peer can't choose what the person
+///   sees of a change they are asked to accept.
+/// @param screen The screen, which owns the natives.
+/// @param dataDir The data folder of intelligence.json, read at each call.
+void registerAssistantView(affresco::Screen& screen, const std::filesystem::path& dataDir);
+
 /// The agent of a host: made and connected to its screen (author "agent") once a provider is set up.
 class HostAssistant {
 public:

@@ -196,6 +196,13 @@
 				{ "expect": { "state": "notation", "is": "lisp" } },
 				{ "click": { "role": "radio", "name": "JSON" } },
 				{ "expect": { "state": "notation", "is": "json" } },
+				{ "expect": { "node": "#settingsReviewing", "exists": false } },
+				{ "action": "launcher.reviewing", "event": { "view": "advanced" } },
+				{ "wait": 0 },
+				{ "expect": { "node": "#reviewingText", "text": "Each change line by line, with its code and its diff." } },
+				{ "action": "launcher.reviewing", "event": { "view": "simple" } },
+				{ "wait": 0 },
+				{ "expect": { "node": "#reviewingText", "text": "Each change in words: what it does, what it affects, and a preview." } },
 				{ "click": { "role": "radio", "name": "Español" } },
 				{ "expect": { "state": "locale", "is": "es" } },
 				{ "expect": { "node": "#settingsTitle", "text": "Ajustes" } }

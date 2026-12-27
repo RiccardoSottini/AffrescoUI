@@ -137,6 +137,48 @@ void project(const json& value, const std::string& pointer, const std::string& f
 	return text;
 }
 
+/// The entries of the live state that operations altered or took away.
+/// @param operations The operations (Sides::state).
+/// @param added Set to true if one added a whole entry, which may have replaced one of that name.
+/// @return Their paths; an empty one for the whole state.
+[[nodiscard]] std::set<std::string> alteredEntries(const json& operations, bool& added) {
+	std::set<std::string> altered;
+	const auto touch = [&](const std::string& path, const std::string& kind) {
+		if(sectionOf(path) != "state") return;
+		const std::size_t entry = path.find('/', 1);
+		if(entry == std::string::npos) altered.insert(std::string()); // the whole state
+		else if(const std::size_t inside = path.find('/', entry + 1); inside != std::string::npos || kind != "add")
+			altered.insert(path.substr(0, inside));
+		else added = true;
+	};
+	for(const json& operation : operations) {
+		const std::string kind = operation.value("op", std::string());
+		if(kind == "test") continue;
+		touch(operation.value("path", std::string()), kind);
+		if(kind == "move") touch(operation.value("from", std::string()), kind); // a copy leaves what it reads
+	}
+	return altered;
+}
+
+/// Counts in an impact what a change did to the live state, which the documents its impact compares don't hold: a
+/// commit's operations on "/state" are kept apart from them.
+/// @param impact The impact from the documents, or null.
+/// @param operations The operations (Sides::state).
+/// @return The impact. Its "state" is left out when all that is known is that whole entries were added: whether one
+/// replaced an entry of that name isn't recorded, so nothing is said either way.
+[[nodiscard]] json withStateOperations(json impact, const json& operations) {
+	if(!impact.is_object()) return impact;
+	bool added = false;
+	const std::size_t altered = alteredEntries(operations, added).size();
+	const std::size_t known = impact.value("state", std::size_t{0});
+	if(altered > known) {
+		impact["state"] = altered;
+		// "logic" counts the state's entries too, as it does where the documents hold them
+		impact["logic"] = impact.value("logic", std::size_t{0}) + altered - known;
+	} else if(known == 0 && added) impact.erase("state");
+	return impact;
+}
+
 /// A proposal closed without being merged, as its branch left it: read-only, from its base to its head.
 /// @param versions The version control.
 /// @param committed main's head as a document, its live state in it.
@@ -168,7 +210,7 @@ void project(const json& value, const std::string& pointer, const std::string& f
 	                     {"reason", found->reason},
 	                     {"time", found->time},
 	                     {"closedAt", found->closedAt},
-	                     {"impact", versions.impact(found->base, found->head)}};
+	                     {"impact", withStateOperations(versions.impact(found->base, found->head), sides.state)}};
 	return sides;
 }
 
@@ -215,7 +257,7 @@ void project(const json& value, const std::string& pointer, const std::string& f
 	                     {"head", newer.id},
 	                     {"from", from},
 	                     {"to", to},
-	                     {"impact", versions.impact(from, to)}};
+	                     {"impact", withStateOperations(versions.impact(from, to), sides.state)}};
 	return sides;
 }
 
