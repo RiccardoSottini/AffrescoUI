@@ -477,25 +477,31 @@ TEST_CASE("changes in words: what went wrong is said in words, and a source aske
 	}
 }
 
-TEST_CASE("changes in words: the lines fit the window, one under the other") {
-	for(const std::string notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		Changes changes(notation, simply(listed(), risky()));
-		const affresco::Panel* list = changes.screen.find("changesAffected");
-		REQUIRE(list != nullptr);
-		float below = list->bounds().top;
-		for(int line = 0; line < 7; ++line) {
-			CAPTURE(line);
-			const affresco::Panel* row = changes.screen.find("changesAffected" + std::to_string(line));
-			REQUIRE(row != nullptr);
-			CHECK(row->bounds().top >= below);
-			CHECK(row->bounds().right <= list->bounds().right);
-			const affresco::Panel& text = *row->children().back();
-			CHECK(text.bounds().bottom <= row->bounds().bottom);
-			CHECK(text.bounds().right <= row->bounds().right);
-			below = row->bounds().bottom;
+TEST_CASE("changes in words: the lines are seen, and fit the window, one under the other") {
+	for(const std::string notation : {"json", "lisp"})
+		for(const int width : {1120, 760}) { // as it opens, and as narrow as it gets
+			CAPTURE(notation);
+			CAPTURE(width);
+			Changes changes(notation, simply(listed(), risky()));
+			changes.window->setSize(width, 740);
+			changes.window->render();
+			const affresco::Panel* list = changes.screen.find("changesAffected");
+			REQUIRE(list != nullptr);
+			float below = list->bounds().top;
+			for(int line = 0; line < 7; ++line) {
+				CAPTURE(line);
+				const affresco::Panel* row = changes.screen.find("changesAffected" + std::to_string(line));
+				REQUIRE(row != nullptr);
+				CHECK(row->bounds().top >= below);
+				CHECK(row->bounds().right <= list->bounds().right);
+				const affresco::Panel& text = *row->children().back();
+				CHECK(text.bounds().bottom <= row->bounds().bottom);
+				CHECK(text.bounds().right <= row->bounds().right);
+				CHECK(text.bounds().height() >= 14.0f); // a line's height at least: a label of none shows nothing
+				CHECK(text.bounds().width() >= 60.0f);
+				below = row->bounds().bottom;
+			}
 		}
-	}
 }
 
 TEST_CASE("changes in words: both notations say the same, in every language, with files or in words") {

@@ -917,7 +917,8 @@
      :borderColor ~(if (= line.tone :danger) "@c.danger" "@c.border")
      :radius 10
      (label :icon ~line.icon :text "" :textColor ~(tone-colour line.tone) :width 18 :height 20)
-     (label :text ~line.text :wrap true :textColor ~(tone-colour line.tone) :grow 1)))
+     (label :text ~line.text :wrap true :textColor ~(tone-colour line.tone)
+       :fitText {:maxWidth ~(- window.width 396)}))) ; what the list, the margins and the icon leave
 
 (defview affected-lines "What the change affects, in words: a line for each." []
   `(column#changesAffected :when ~(and computed.simple (some? state.view))

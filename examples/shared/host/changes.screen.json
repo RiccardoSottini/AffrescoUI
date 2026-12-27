@@ -2277,7 +2277,9 @@
 												"text": "{{line.text}}",
 												"wrap": true,
 												"textColor": "{{line.tone == 'danger' ? '@c.danger' : line.tone == 'warning' ? '@c.warning' : '@c.text'}}",
-												"grow": 1
+												"fitText": {
+													"maxWidth": "{{window.width - 396}}"
+												}
 											}
 										]
 									}

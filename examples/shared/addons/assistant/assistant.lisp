@@ -1361,6 +1361,13 @@ else from what the card kept. A card from before that keeps only how much it cha
           (seq summary) [(assistant-effect "plain" summary)]
           :else [])))
 
+(defn assistant-accept-action
+  "The action of a proposal's Accept button: none in the Simple view while it clashes with changes made since, as its card
+says it can't be accepted yet."
+  [id]
+  (let [{:keys [conflicts]} (get computed.assistantFacts (str id))]
+    (when-not (and (assistant-simple?) (pos? (or-else conflicts 0))) "assistant.accept")))
+
 (defn assistant-who "Who made a change, as the Simple view names them: the host's own agent is the assistant." [author]
   (cond (= author "agent") (t "assistant.simple.assistant")
         (str/starts-with? (or author "") "agent/") (subs author 6)
@@ -2802,7 +2809,7 @@ has its own, is gone."
             :labels ~(assistant-card-labels)
             :icon ~(if (assistant-simple?) "pencil" "proposal")
             :preview assistant.preview
-            :accept assistant.accept
+            :accept ~(assistant-accept-action message.id)
             :reject assistant.reject
             :review ~(assistant-card-action message.id (assistant-card-status message.id assistantPending))
             :reviewIcon ~(if (assistant-simple?) "undo" "files")
@@ -2823,7 +2830,7 @@ person unfolds them there, apart from the conversation's card of it (its key sta
     :status ~(if (= preview proposal.id) "previewing" "pending")
     :labels ~(assistant-card-labels)
     :preview assistant.preview
-    :accept assistant.accept
+    :accept ~(assistant-accept-action proposal.id)
     :reject assistant.reject
     :review ~(if (assistant-diffs?) "assistant.review" nil)
     :font ~state.assistant.codeFont

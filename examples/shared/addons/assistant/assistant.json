@@ -714,7 +714,7 @@
 					  "textColor": "@assistant.accent", "wrap": true, "padding": 8, "radius": 8, "color": "@assistant.accentSoft", "role": "status",
 					  "alignSelf": "stretch", "fitText": { "maxWidth": "{{min(312, window.width - 100)}}" } },
 					{ "type": "row", "when": "{{assistantWaits}}", "alignSelf": "stretch", "wrap": true, "fitContent": "height", "gap": 8, "arrows": "horizontal", "children": [
-						{ "id": "assistantAccept{{id}}", "use": "assistantAction", "with": { "text": "{{t('assistant.accept')}}", "icon": "M20 6 9 17l-5-5", "primary": true, "run": "assistant.accept", "with": { "id": "{{id}}" } } },
+						{ "id": "assistantAccept{{id}}", "when": "{{(facts.conflicts ?? 0) == 0}}", "use": "assistantAction", "with": { "text": "{{t('assistant.accept')}}", "icon": "M20 6 9 17l-5-5", "primary": true, "run": "assistant.accept", "with": { "id": "{{id}}" } } },
 						{ "id": "assistantPreview{{id}}", "use": "assistantAction", "with": { "text": "{{status == 'previewing' ? t('assistant.simple.stopPreview') : t('assistant.preview')}}",
 						  "icon": "M2 12s3-7 10-7s10 7 10 7s-3 7-10 7S2 12 2 12ZM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0", "selected": "{{status == 'previewing'}}", "run": "assistant.preview", "with": { "id": "{{id}}" } } },
 						{ "id": "assistantReject{{id}}", "use": "assistantAction", "with": { "text": "{{t('assistant.reject')}}", "icon": "M18 6 6 18M6 6l12 12", "run": "assistant.reject", "with": { "id": "{{id}}" } } }

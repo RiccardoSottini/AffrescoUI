@@ -263,8 +263,9 @@ TEST_CASE("assistant simple: a card says every warning of a change in words, and
 		     "Removes 1 file from the app: old-map.png",
 		     "When you accept, it also does this, once: Fills in the city from the postcode",
 		     "When you accept, it also does something once, without saying what",
-		     "Leaves 1 part as it is now: it changed", onlyTheyMayAccept, "Accept", "Preview", "Reject"})
+		     "Leaves 1 part as it is now: it changed", onlyTheyMayAccept, "Preview", "Reject"})
 			CHECK_MESSAGE(card.contains(line), line);
+		CHECK_FALSE(card.contains("Accept")); // it clashes: it can't be accepted yet
 		checkNoCode(card);
 
 		app.click(app.screen->find("assistantViewButton")); // Advanced: its code, as ever
