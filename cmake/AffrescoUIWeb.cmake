@@ -61,32 +61,23 @@ function(affrescoui_web_program target environment)
 		-sBINARYEN_EXTRA_PASSES=--skip-pass=constraint-analysis)
 endfunction()
 
-# Makes the programs the site and the checks use, once the root CMakeLists.txt has defined them: the host for the
-# page (the templates' folders and examples/shared preloaded under /assets, without their C++ sources,
-# so no path of the machine that built them is in the site), and the command-line tool for Node, on the machine's own
-# files (NODERAWFS), to play the scenarios. The document server needs a listening socket: it isn't built for a browser.
+# Makes the programs the site and the checks use, once the root CMakeLists.txt has defined them. The host for the page has
+# the fonts every app shares preloaded under /assets (an app's own files are a package the page puts there before the
+# program starts, tools/web/site.py) and the browser's storage (IDBFS); no path of the machine that built it is in the
+# site. The command-line tool is for Node, on the machine's own files (NODERAWFS), to play the scenarios. The document
+# server needs a listening socket: it isn't built for a browser.
 function(affrescoui_web_programs)
 	if(TARGET affrescoui_launcher)
-		affrescoui_template_folders(folders)
-		list(REMOVE_DUPLICATES folders)
-		foreach(program affrescoui_launcher)
-			affrescoui_web_program(${program} web)
-			get_target_property(definitions ${program} COMPILE_DEFINITIONS)
-			list(FILTER definitions EXCLUDE REGEX "^AFFRESCOUI_EXAMPLES_ASSETS=")
-			set_property(TARGET ${program} PROPERTY COMPILE_DEFINITIONS ${definitions}
-				[[AFFRESCOUI_EXAMPLES_ASSETS="/assets"]])
-			foreach(folder ${folders} shared)
-				target_link_options(${program} PRIVATE
-					"SHELL:--preload-file ${PROJECT_SOURCE_DIR}/examples/${folder}@/assets/${folder}")
-				# What an example's two notations have in common, beside its JSON folder
-				cmake_path(GET folder PARENT_PATH example)
-				if(example AND EXISTS ${PROJECT_SOURCE_DIR}/examples/${example}/assets)
-					target_link_options(${program} PRIVATE
-						"SHELL:--preload-file ${PROJECT_SOURCE_DIR}/examples/${example}/assets@/assets/${example}/assets")
-				endif()
-			endforeach()
-			target_link_options(${program} PRIVATE "SHELL:--exclude-file *.cpp" "SHELL:--exclude-file *.hpp")
-		endforeach()
+		affrescoui_web_program(affrescoui_launcher web)
+		get_target_property(definitions affrescoui_launcher COMPILE_DEFINITIONS)
+		list(FILTER definitions EXCLUDE REGEX "^AFFRESCOUI_EXAMPLES_ASSETS=")
+		set_property(TARGET affrescoui_launcher PROPERTY COMPILE_DEFINITIONS ${definitions}
+			[[AFFRESCOUI_EXAMPLES_ASSETS="/assets"]])
+		target_link_options(affrescoui_launcher PRIVATE -lidbfs.js -sFORCE_FILESYSTEM=1
+			-sEXPORTED_RUNTIME_METHODS=ccall,callMain,FS,IDBFS,addRunDependency,removeRunDependency
+			"SHELL:--preload-file ${PROJECT_SOURCE_DIR}/examples/shared/fonts@/assets/shared/fonts")
+		file(GLOB fonts CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/examples/shared/fonts/*)
+		set_property(TARGET affrescoui_launcher APPEND PROPERTY LINK_DEPENDS ${fonts})
 		set_target_properties(affrescoui_server PROPERTIES EXCLUDE_FROM_ALL ON)
 	endif()
 	if(TARGET affrescoui_cli)

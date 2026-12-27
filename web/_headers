@@ -1,0 +1,20 @@
+# Headers for the hosts that read this file (Cloudflare Pages, Netlify); web/README.md gives them for others.
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), geolocation=(), payment=(), usb=()
+  Cache-Control: no-cache
+/affrescoui_launcher.*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/site.*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/view.*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+/apps/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable

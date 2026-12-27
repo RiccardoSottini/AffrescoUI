@@ -1,24 +1,34 @@
 <!doctype html>
-<!-- A template's page (web/README.md): tools/web/build.sh writes one per template, @FOLDER@, @SCREEN@ and @TITLE@ filled in. -->
+<!-- A page of the site (web/README.md): one app, or the Launcher, filling the page. tools/web/site.py writes one per app
+     from this file; site.js starts the program. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https:; img-src 'self' data: blob:; style-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; connect-src @CONNECT@; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>@TITLE@ · AffrescoUI</title>
-<link rel="stylesheet" href="site.css">
+<meta name="description" content="@DESCRIPTION@">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f4ef">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1b1a18">
+<title>@TITLE@</title>
+<link rel="stylesheet" href="@STYLE@">
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="site.js" defer></script>
+<link rel="preload" href="@WASM@" as="fetch" type="application/wasm" crossorigin="anonymous">
+<link rel="preload" href="@PROGRAM@" as="script">
+<script src="@SCRIPT@" defer></script>
 </head>
-<body data-program="affrescoui_launcher" data-folder="@FOLDER@" data-screen="@SCREEN@">
-<header>
-<h1>@TITLE@</h1>
-<a href="index.html">All templates</a>
-</header>
+<body data-app="@APP@" data-folder="@FOLDER@" data-package="@PACKAGE@" data-program="@PROGRAM@" data-files="@FILES@" data-apps="@APPS@">
 <div id="canvas-container"><canvas id="canvas" tabindex="0" aria-label="@TITLE@"></canvas></div>
-<footer id="status">Loading…</footer>
+<main id="state" role="status" data-state="loading">
+<img src="affrescoui-mark.svg" alt="" width="60" height="48">
+<p id="state-title">@TITLE@</p>
+<progress id="progress" aria-label="@TITLE@"></progress>
+<p id="state-text"></p>
+<a id="state-link" href="index.html" hidden></a>
+</main>
+<p id="notice" role="status" hidden></p>
+<noscript><p id="noscript">AffrescoUI needs JavaScript and WebAssembly to run in this page.</p></noscript>
 </body>
 </html>

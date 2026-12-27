@@ -51,8 +51,8 @@ using affresco::json;
 constexpr Words mayConnect{.en = " wants to connect to a server",
                            .es = " quiere conectarse a un servidor",
                            .fr = " veut se connecter à un serveur"};
-constexpr Words allow{.en = "Allow", .es = "Permitir", .fr = "Autoriser"};                   ///< Its yes.
-constexpr Words decline{.en = "Don't allow", .es = "No permitir", .fr = "Ne pas autoriser"}; ///< Its no.
+constexpr Words allow{.en = "Allow", .es = "Permitir", .fr = "Autoriser"};                   ///< Its assent.
+constexpr Words decline{.en = "Don't allow", .es = "No permitir", .fr = "Ne pas autoriser"}; ///< Its refusal.
 
 /// The longest name of an app shown, in bytes.
 constexpr std::size_t longestName = 80;
