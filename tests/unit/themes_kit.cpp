@@ -654,6 +654,64 @@ TEST_CASE("format: with a finger a dialog's and a toast's buttons are large, ove
 			}
 }
 
+namespace {
+
+/// An open quick pick of thirty items over nothing else.
+/// @return The document.
+std::string quickPickScreen() {
+	return R"json({
+		"format": "affrescoui-screen", "version": 2,
+		"state": { "quickPick": { "open": true, "query": "" } },
+		"root": { "id": "root", "children": [
+			{ "id": "pick", "use": "quickPick", "with": { "providers": [{
+			  "items": "{{map(range(30), { title: 'Item ' + it })}}", "placeholder": "Item" }] } }
+		] }
+	})json";
+}
+
+} // namespace
+
+TEST_CASE("format: a quick pick keeps its size for a mouse in a window with room") {
+	ManualClock clock;
+	const auto window = createHeadlessWindow(1280, 800, clock);
+	affresco::Screen screen = affresco::Screen::fromString(quickPickScreen());
+	screen.build(*window);
+	settle(*window, clock);
+	const affresco::Panel* pick = findId(window->root(), "pick");
+	REQUIRE(pick);
+	CHECK(pick->frame() == affresco::Rect{340.0f, 48.0f, 940.0f, 358.0f});
+}
+
+TEST_CASE("format: with a finger a quick pick fits the window over the keyboard, with rows to touch") {
+	/// A phone's size, its covered edges (top, right, bottom, left) and the fewest rows that show.
+	struct Held {
+		int width;
+		int height;
+		affresco::SafeArea covered;
+		float rows;
+	};
+	for(const Held& held :
+	    {Held{390, 844, {47.0f, 0.0f, 34.0f, 0.0f}, 10.0f}, Held{390, 844, {47.0f, 0.0f, 336.0f, 0.0f}, 6.0f},
+	     Held{844, 390, {0.0f, 47.0f, 200.0f, 47.0f}, 1.0f}, Held{640, 360, {0.0f, 0.0f, 220.0f, 0.0f}, 1.0f}}) {
+		CAPTURE(held.width);
+		CAPTURE(held.covered.bottom);
+		ManualClock clock;
+		const auto window = createHeadlessWindow(held.width, held.height, clock);
+		window->setDevice(affresco::DeviceKind::Phone);
+		window->setPointerDevice(affresco::InputDevice::Touch);
+		window->setSafeArea(held.covered);
+		affresco::Screen screen = affresco::Screen::fromString(quickPickScreen());
+		screen.build(*window);
+		settle(*window, clock);
+		const affresco::Panel* pick = findId(window->root(), "pick");
+		REQUIRE(pick);
+		CHECK(within(pick->screenBounds(), affresco::Rect{held.covered.left + 8.0f, held.covered.top,
+		                                                  static_cast<float>(held.width) - held.covered.right - 8.0f,
+		                                                  static_cast<float>(held.height) - held.covered.bottom}));
+		CHECK(pick->screenBounds().bottom - pick->screenBounds().top >= 66.0f + 48.0f * held.rows);
+	}
+}
+
 TEST_CASE("format: a toast's close button and actions are named buttons") {
 	ManualClock clock;
 	const auto window = createHeadlessWindow(600, 400, clock);
