@@ -99,6 +99,7 @@ target_sources(affrescoui_format PRIVATE
 	src/runtime/Settings.cpp
 	src/runtime/Scheduler.cpp
 	src/runtime/DeviceWrites.cpp
+	src/runtime/Handover.cpp
 	src/runtime/DeviceMarks.cpp
 	src/runtime/Mirror.cpp
 	src/runtime/Usage.cpp

@@ -281,7 +281,10 @@ void Properties::showValue(Panel& panel, Record& record) const {
 		const CompiledProperty* written = node.find("text");
 		const std::optional<std::string> newText =
 		    written ? std::optional<std::string>(text(CompiledNode::valueOf(*written, record.values))) : std::nullopt;
-		if(newText != record.lastText) label->setText(newText.value_or(""));
+		if(newText != record.lastText) {
+			label->setText(newText.value_or(""));
+			record.handed = false;
+		}
 		record.lastText = newText;
 	}
 	showWidgetValue(panel, record, record.bind ? &bound : nullptr);

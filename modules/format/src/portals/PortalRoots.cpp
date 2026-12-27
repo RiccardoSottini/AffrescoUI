@@ -127,6 +127,30 @@ std::optional<PortalId> PortalRoots::open(const PortalSpec& spec, Window& window
 	return portals_.back()->id;
 }
 
+bool PortalRoots::showAlone(const PortalSpec& spec) {
+	const auto refuse = [this](std::string_view why) {
+		engine_.portalError = "AffrescoUI screen: the part to show alone: " + std::string(why);
+		return false;
+	};
+	if(const char* why = specRefusal(spec)) return refuse(why);
+	if(!engine_.window) return refuse("the app isn't built");
+	const Found found = find(spec);
+	if(!found.panel) return refuse(found.anonymous ? "this list's items have no identity" : "it isn't in the app");
+	if(!alone_) alone_ = std::make_unique<Portal>();
+	alone_->spec = spec;
+	follow(*alone_, found);
+	engine_.window->showAlone(found.panel);
+	engine_.portalError.clear();
+	return true;
+}
+
+void PortalRoots::showWhole() {
+	alone_.reset();
+	if(engine_.window) engine_.window->showAlone(nullptr);
+}
+
+std::optional<PortalSpec> PortalRoots::alone() const { return alone_ ? std::optional(alone_->spec) : std::nullopt; }
+
 void PortalRoots::close(PortalId id) {
 	const auto it = std::ranges::find(portals_, id, [](const auto& portal) { return portal->id; });
 	if(it == portals_.end()) return;
@@ -152,11 +176,13 @@ std::vector<PortalInfo> PortalRoots::list() const {
 
 void PortalRoots::update(bool full, bool created) {
 	for(const auto& portal : portals_) refind(*portal, full, created);
+	if(alone_) refindAlone(full);
 }
 
 void PortalRoots::forgotten(const Panel& panel) noexcept {
 	for(const auto& portal : portals_)
 		if(portal->source == &panel) portal->source = nullptr;
+	if(alone_ && alone_->source == &panel) alone_->source = nullptr;
 }
 
 std::optional<std::uint32_t> PortalRoots::rankOf(const Panel& holder) const noexcept {
@@ -170,7 +196,7 @@ std::optional<std::uint32_t> PortalRoots::rankOf(const Panel& holder) const noex
 PortalRoots::Found PortalRoots::find(const PortalSpec& spec) const {
 	/// A panel to look at, and the innermost row it lies in.
 	struct Visit {
-		const Panel* panel = nullptr;          ///< The panel.
+		Panel* panel = nullptr;                ///< The panel.
 		SharedScope row{};                     ///< Its row's scope, or null.
 		const std::string* variable = nullptr; ///< Its row's item variable, or nullptr.
 	};
@@ -195,6 +221,26 @@ PortalRoots::Found PortalRoots::find(const PortalSpec& spec) const {
 		}
 	}
 	return found;
+}
+
+Panel* PortalRoots::panelOf(const PortalSpec& spec) const { return specRefusal(spec) ? nullptr : find(spec).panel; }
+
+std::optional<json> PortalRoots::itemOf(const Panel& panel) const {
+	for(const Panel* at = &panel; at; at = at->parent()) {
+		const Record* record = engine_.reconciler.recordOf(at);
+		if(!record || !record->node || !record->node->repeat) continue;
+		const json* item = record->locals ? record->locals->find(record->node->repeat->item) : nullptr;
+		json identity = item ? itemIdentity(*item) : json();
+		return identity.is_null() ? std::nullopt : std::optional(std::move(identity));
+	}
+	return json();
+}
+
+std::optional<PortalSpec> PortalRoots::specOf(const Panel& panel) const {
+	std::optional<json> item = panel.id().empty() ? std::nullopt : itemOf(panel);
+	if(!item) return std::nullopt;
+	PortalSpec spec{"#" + panel.id(), std::move(*item), {}};
+	return panelOf(spec) == &panel ? std::optional(std::move(spec)) : std::nullopt;
 }
 
 bool PortalRoots::atAddress(const Panel& panel, const std::string& address) const {
@@ -225,6 +271,28 @@ PortalRoots::Found PortalRoots::atSource(const Portal& portal, bool full) const 
 	return {portal.source, portal.row, portal.itemVariable, false, current};
 }
 
+// Laid out where it is, so it is up to date with everything but which panel it is
+void PortalRoots::refindAlone(bool full) {
+	Found found = atSource(*alone_, full);
+	if(!found.panel) found = find(alone_->spec);
+	if(found.panel) {
+		follow(*alone_, found);
+		engine_.window->showAlone(found.panel);
+		return;
+	}
+	showWhole();
+	engine_.scheduler.defer([&owner = engine_.owner] { owner.onAloneGone(); }); // once this update is over
+}
+
+void PortalRoots::follow(Portal& portal, const Found& found) const {
+	const Record& record = *engine_.reconciler.recordOf(found.panel);
+	portal.source = found.panel;
+	portal.node = record.node;
+	portal.locals = record.locals;
+	portal.row = found.row;
+	portal.itemVariable = found.itemVariable;
+}
+
 void PortalRoots::refind(Portal& portal, bool full, bool created) {
 	if(!portal.part && !full && !created) return; // gone, and nothing was built that could bring it back
 	Found found = atSource(portal, full);
@@ -249,12 +317,7 @@ void PortalRoots::build(Portal& portal, const Found& found) {
 		throw;
 	}
 	portal.part->setTucked(false); // put away in the app's own window, it is still the whole of its portal's
-	const Record& record = *engine_.reconciler.recordOf(found.panel);
-	portal.source = found.panel;
-	portal.node = record.node;
-	portal.locals = record.locals;
-	portal.row = found.row;
-	portal.itemVariable = found.itemVariable;
+	follow(portal, found);
 }
 
 void PortalRoots::showGone(Portal& portal) {

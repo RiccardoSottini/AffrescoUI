@@ -51,6 +51,7 @@ class Store;
 namespace affresco::format {
 
 struct Engine;
+class Handover;
 class Mirror;
 class DeviceWrites;
 
@@ -389,6 +390,9 @@ public:
 	/// What makes this runtime show an app whose home is another device, for the screen module (DeviceMirror).
 	/// @return It, owned by the runtime and valid for its life.
 	[[nodiscard]] Mirror& mirror() noexcept;
+	/// What the person is in the middle of here, for another of their devices to go on with, for the screen module.
+	/// @return It, owned by the runtime and valid for its life.
+	[[nodiscard]] Handover& handover() noexcept;
 	/// What other devices write into this app, whose home is here, for the screen module (DeviceHome).
 	/// @return It, owned by the runtime and valid for its life.
 	[[nodiscard]] DeviceWrites& deviceWrites() noexcept;
@@ -558,6 +562,17 @@ public:
 	/// The portals open, in the order they were opened.
 	/// @return Them; empty while none is open.
 	[[nodiscard]] std::vector<PortalInfo> portals() const;
+	/// Shows one part of the screen alone in its own window: it fills it, live, whatever its place and size in the
+	/// screen, and the rest is built but not shown (Window::showAlone()). It is followed as the document and the state
+	/// change; once it is gone the whole screen shows, and onAloneGone is emitted. Main thread.
+	/// @param spec The part, untrusted: its address (and its item's identity) is looked up, never evaluated.
+	/// @return Whether it is shown; if not, the reason is in portalError() and what was shown stays.
+	[[nodiscard]] bool showAlone(const PortalSpec& spec);
+	/// Shows the whole screen again.
+	void showWhole();
+	/// The part shown alone.
+	/// @return What names it, or std::nullopt while the whole screen is shown.
+	[[nodiscard]] std::optional<PortalSpec> alone() const;
 	/// The part a cut at a panel takes: from the panel up, the first row of a repeat whose item has an identity (its
 	/// "id", else its "ref"), or the first part with an "#id" outside every repeat, its address naming it in the form
 	/// shown. Nothing is evaluated or changed.
@@ -648,6 +663,8 @@ public:
 	/// A `"portal": "close"` step, run from the person's own press, asks the host to close the portal of a part (its
 	/// address and item; no frame): the host decides, and closes it with closePortal().
 	Signal<const PortalSpec&> onPortalCloseRequested;
+	/// The part shown alone (showAlone()) is no longer in the screen, which shows whole again.
+	Signal<> onAloneGone;
 	Usage usage; ///< Usage summaries (VERSION_CONTROL.md, "Usage"): off until the host switches them on, with consent.
 
 private:

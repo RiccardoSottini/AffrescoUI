@@ -2,7 +2,7 @@
 
 /// @file
 /// format::PortalRoots: the portals a runtime has open, each a part of the app built live into another window's root
-/// (Runtime::openPortal()).
+/// (Runtime::openPortal()), and the part shown alone in the app's own (Runtime::showAlone()).
 
 #include "Events.hpp"
 #include "Record.hpp"
@@ -49,9 +49,33 @@ public:
 	/// @param engine The runtime; outlives this object.
 	explicit PortalRoots(Engine& engine) noexcept : engine_(engine) {}
 
-	/// Whether no portal is open.
+	/// Whether no portal is open and no part shown alone.
 	/// @return true if none is.
-	[[nodiscard]] bool empty() const noexcept { return portals_.empty(); }
+	[[nodiscard]] bool empty() const noexcept { return portals_.empty() && !alone_; }
+	/// Shows a part alone in the app's own window, and follows it: the panels the app has, laid out to fill it
+	/// (Window::showAlone()), nothing built again. Once the part is gone the whole app shows
+	/// (Runtime::onAloneGone).
+	/// @param spec What to show, untrusted: its address is looked up.
+	/// @return Whether it could; else the reason is in Engine::portalError, and what is shown stays.
+	[[nodiscard]] bool showAlone(const PortalSpec& spec);
+	/// Shows the whole app again.
+	void showWhole();
+	/// The part shown alone.
+	/// @return What names it, or std::nullopt.
+	[[nodiscard]] std::optional<PortalSpec> alone() const;
+	/// The panel of the app a spec names now.
+	/// @param spec The part, untrusted.
+	/// @return It, or nullptr when there is none, or the spec is beyond the limits.
+	[[nodiscard]] Panel* panelOf(const PortalSpec& spec) const;
+	/// What names a panel: its "#id", and its row's item. The reverse of panelOf().
+	/// @param panel A panel of the app.
+	/// @return It; std::nullopt when nothing names it alone: no id, a row without an identity, or a panel before it
+	/// with the same name.
+	[[nodiscard]] std::optional<PortalSpec> specOf(const Panel& panel) const;
+	/// The identity of the item of the innermost row a panel lies in.
+	/// @param panel A panel of the app.
+	/// @return It, null outside every row; std::nullopt in a row whose item has none.
+	[[nodiscard]] std::optional<json> itemOf(const Panel& panel) const;
 	/// Opens a portal: finds the part, builds it into the window's root and follows it.
 	/// @param spec What it shows.
 	/// @param window Where; outlives the portal.
@@ -67,7 +91,8 @@ public:
 	[[nodiscard]] std::vector<PortalInfo> list() const;
 	/// Finds every portal's part again after an update and brings the portal in line with it: built again from its
 	/// record when that changed (its node or variables) or the update was full, the last picture when it is gone,
-	/// built again when it is back. Returns at once with no portal open.
+	/// built again when it is back; and the part shown alone, or the whole app once that is gone. Returns at once with
+	/// neither.
 	/// @param full Whether the update evaluated everything (every portal is built again).
 	/// @param created Whether the update created panels (only then may a part that is gone be back).
 	void update(bool full, bool created);
@@ -80,7 +105,7 @@ public:
 	[[nodiscard]] std::optional<std::uint32_t> rankOf(const Panel& holder) const noexcept;
 
 private:
-	/// One portal open.
+	/// One portal open, or the part shown alone, which has neither an id nor a holder and is its own source.
 	struct Portal {
 		PortalId id = 0;               ///< Its id, which is also its rank among the readers.
 		PortalSpec spec{};             ///< What it shows.
@@ -88,7 +113,7 @@ private:
 		Panel* holder = nullptr;       ///< The panel its part is in, a child of the window's root.
 		Panel* part = nullptr;         ///< Its part as built; nullptr while it is gone.
 		Panel* goneView = nullptr;     ///< The last picture and its label, while it is gone; else nullptr.
-		const Panel* source = nullptr; ///< The main tree's panel it follows; nullptr once forgotten.
+		Panel* source = nullptr;       ///< The main tree's panel it follows; nullptr once forgotten.
 		CompiledRef node{};            ///< The source's node when its part was built.
 		SharedScope locals{};          ///< The source's variables then.
 		SharedScope row{};             ///< The scope of the row whose item it follows, or null.
@@ -97,7 +122,7 @@ private:
 	};
 	/// A part an address names, as found.
 	struct Found {
-		const Panel* panel = nullptr; ///< The source, or nullptr.
+		Panel* panel = nullptr;       ///< The source, or nullptr.
 		SharedScope row{};            ///< The scope of the row it lies in, when an item was asked for.
 		std::string itemVariable{};   ///< The variable that holds that row's item.
 		bool anonymous = false;       ///< A panel at the address lies in a row whose item has no identity.
@@ -125,6 +150,13 @@ private:
 	/// @param full Whether the update was full.
 	/// @return The source, or nothing when the part has to be looked for.
 	[[nodiscard]] Found atSource(const Portal& portal, bool full) const;
+	/// Finds the part shown alone again after an update: shows what it is now, or the whole app if it is gone.
+	/// @param full Whether the update was full.
+	void refindAlone(bool full);
+	/// Remembers what a portal follows, as found.
+	/// @param portal The portal.
+	/// @param found Its source.
+	void follow(Portal& portal, const Found& found) const;
 	/// Finds one portal's part again and brings the portal in line with it.
 	/// @param portal The portal.
 	/// @param full Whether the update was full.
@@ -147,6 +179,7 @@ private:
 
 	Engine& engine_;                               ///< The runtime.
 	std::vector<std::unique_ptr<Portal>> portals_; ///< The portals open, in the order they were opened.
+	std::unique_ptr<Portal> alone_{};              ///< The part shown alone in the app's window, or none.
 	PortalId next_ = 0;                            ///< The last id given.
 };
 

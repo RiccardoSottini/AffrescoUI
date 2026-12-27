@@ -323,6 +323,8 @@ ProgramConsole& Runtime::console() noexcept { return impl_->console; }
 
 Mirror& Runtime::mirror() noexcept { return impl_->mirror; }
 
+Handover& Runtime::handover() noexcept { return impl_->handover; }
+
 DeviceWrites& Runtime::deviceWrites() noexcept { return impl_->deviceWrites; }
 
 void Runtime::setFileOf(std::function<FileOf(std::string_view pointer)> fileOf) { impl_->fileOf = std::move(fileOf); }

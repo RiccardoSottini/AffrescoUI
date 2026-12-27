@@ -49,6 +49,8 @@ public:
 	/// Whether any place was ever marked here: values are traced from then on, also those kept from before a mark went.
 	/// @return It.
 	[[nodiscard]] bool active() const noexcept { return active_; }
+	/// Values are traced from now on: a field shows what another device wrote, which no place holds (Record::handed).
+	void activate() noexcept { active_ = true; }
 
 	/* Reading */
 
