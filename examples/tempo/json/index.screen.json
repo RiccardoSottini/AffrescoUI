@@ -5,9 +5,10 @@
 	"strings": { "default": "en", "locale": "{{settings.ui.language}}" },
 	"note": "Tempo: a music player. Playlists, a library of 3,000 songs in a table, albums and artists in a grid, search, a queue to reorder by dragging or with Alt and the arrows, now playing with a visualiser of the spectrum of what plays and lyrics, an equaliser on a curves control, crossfade and a mini player; narrowed, the window folds its sidebar (the compact form, up to 700 pixels) and then becomes a mini player (the mini form, up to 380: forms.json); light and dark themes, English, Spanish and French. Cmd+P finds a song and Cmd+Shift+P runs any command. Space plays or pauses, the arrows skip and set the volume, Cmd+L, Cmd+2, Cmd+3, Cmd+4 (the liked songs), Cmd+F, Cmd+5 and Cmd+6 change the page, Cmd+U shows the queue, Cmd+M the mini player, Cmd+T switches light and dark and Cmd+Alt+L the language; Cmd+S shuffles, Cmd+R repeats all or one song, Cmd+Alt+Down mutes, Cmd+[ and Cmd+] go back and forward through the pages, and a click on a line of the lyrics goes there. The heart in the player likes the song playing; a right click (or Shift+F10) on a song opens its menu: play, play next, add to the queue, like. The songs are simulated; what plays is one beatbox loop (audio/beatbox.wav, made by audio/make_beat.py), on hosts that give the screen sound. A song may have a sound of its own: its \"sound\" (a track's in state.playlists[i].tracks[j], a library row's in state.library[i]) names a sound of the audio section, e.g. { \"file\": \"asset:song.mp3\", \"into\": \"state.sounds.own\" } for an asset the person attached, and playing that song plays it instead of the beat. The equaliser shapes the sound (five peaking bands) and the visualiser; a crossfade overlaps the song ending and the next (the beat plays on two decks, beat and beat2).",
 
-	"include": ["locales/en.json", "locales/es.json", "locales/fr.json", "pages.json", "forms.json", "../../shared/addons/assistant/assistant.json"],
+	"include": ["locales/en.json", "locales/es.json", "locales/fr.json", "pages.json", "forms.json", "phone.json",
+	            "../../shared/addons/assistant/assistant.json", "../../shared/addons/phone/phone.json"],
 
-	"window": { "title": "Tempo: an AffrescoUI template", "width": 1280, "height": 800, "minWidth": 320, "minHeight": 640 },
+	"window": { "title": "Tempo: an AffrescoUI template", "width": 1280, "height": 800, "minWidth": 320, "minHeight": 320 },
 
 	"persist": ["state.theme", "state.settings", "state.eq", "state.eqOn", "state.volume", "state.shuffle", "state.repeat", "state.liked"],
 
@@ -21,6 +22,7 @@
 	"fonts": {
 		"default": { "file": "../../shared/fonts/Roboto-Regular.ttf", "size": 15, "fallback": ["icons"] },
 		"small": { "file": "../../shared/fonts/Roboto-Regular.ttf", "size": 12, "fallback": ["iconsSmall"] },
+		"pocket": { "file": "../../shared/fonts/Roboto-Regular.ttf", "size": 22 },
 		"heading": { "file": "../../shared/fonts/Roboto-Regular.ttf", "size": 17, "fallback": ["icons"] },
 		"large": { "file": "../../shared/fonts/Roboto-Regular.ttf", "size": 32 },
 		"title": { "file": "../../shared/fonts/Roboto-Regular.ttf", "size": 44 },
@@ -57,6 +59,14 @@
 		"assistant.accent": "@accent", "assistant.accentHover": "@accentHover", "assistant.onAccent": "@onAccent",
 		"assistant.surface": "@menu", "assistant.raised": "@button", "assistant.border": "@border", "assistant.text": "@text",
 		"assistant.dim": "@muted", "assistant.dot": "@faint", "assistant.warningBackground": "@accentSoft",
+		"phone.accent": "@accent",
+		"phone.accentSoft": "@accentSoft",
+		"phone.bar": "@bar",
+		"phone.surface": "@menu",
+		"phone.raised": "@button",
+		"phone.border": "@border",
+		"phone.text": "@text",
+		"phone.dim": "@muted",
 		"kit.background": "@background", "kit.surface": "@menu", "kit.bar": "@bar", "kit.barHover": "@buttonHover", "kit.field": "@field",
 		"kit.text": "@text", "kit.dim": "@muted", "kit.body": "@muted", "kit.selection": "@accentSoft", "kit.border": "@border",
 		"kit.primary": "@accent", "kit.onPrimary": "@onAccent", "kit.secondary": "@button", "kit.onSecondary": "@text",
@@ -423,6 +433,7 @@
 	},
 
 	"computed": {
+		"assistantRise": "{{form == 'phone' && (computed.pocketSheet || state.page == 'nowPlaying') && !state.assistant.open ? window.height : form == 'phone' ? computed.pocketStage.bottom - computed.phoneSafe.bottom : state.mini ? 0 : 92}}",
 		"library": "{{map(data.songs, { id: it.id, cells: [it.number, it.title, it.artist, it.album, it.time], sound: it.sound })}}",
 		"list": "{{data.playlists[state.current]}}",
 		"playing": "{{state.playingList < 0 ? state.libraryInfo : data.playlists[state.playingList]}}",
@@ -444,8 +455,8 @@
 		"songMenuKey": "{{state.songMenu.list}}:{{state.songMenu.track}}",
 		"songMenuSong": "{{state.songMenu.list < 0 ? merge({ title: computed.library[state.songMenu.track].cells[1], artist: computed.library[state.songMenu.track].cells[2], album: computed.library[state.songMenu.track].cells[3], time: computed.library[state.songMenu.track].cells[4] }, computed.library[state.songMenu.track].sound == null ? {} : { sound: computed.library[state.songMenu.track].sound }) : data.playlists[state.songMenu.list].tracks[state.songMenu.track]}}",
 		"listMinutes": "{{round(sum(computed.list.tracks ?? [], number(split(it.time ?? '0:0', ':')[0]) * 60 + number(split(it.time ?? '0:0', ':')[1])) / 60)}}",
-		"songMenuItems": "{{concat([{ title: t('song.play'), run: 'play', with: { list: state.songMenu.list, track: state.songMenu.track } }, { title: t('song.playNext'), run: 'playNext', with: { key: computed.songMenuKey } }, contains(state.queue, computed.songMenuKey) ? { title: t('song.unqueue'), run: 'removeFromQueue', with: { key: computed.songMenuKey } } : { title: t('song.addToQueue'), run: 'addToQueue', with: { key: computed.songMenuKey } }, { separator: true }, { title: t('song.addToPlaylist'), submenu: concat(map(data.playlists, { title: it.name, enabled: index != state.songMenu.list, run: 'addToPlaylist', with: { list: index } }), [{ separator: true }, { title: t('playlist.new'), run: 'newPlaylist', with: { withSong: true } }]) }, { title: t(contains(state.liked, computed.songMenuKey) ? 'song.unlike' : 'song.like'), run: 'toggleLike', with: { key: computed.songMenuKey } }], state.songMenu.list < 0 ? [] : [{ title: t('song.remove'), run: 'removeFromPlaylist', with: { list: state.songMenu.list, track: state.songMenu.track } }])}}",
-		"listMenuItems": "{{[{ title: t('playlist.rename'), run: 'startRename' }, { title: t('playlist.delete'), run: 'askDelete' }]}}",
+		"songMenuItems": "{{concat([{ title: t('song.play'), icon: 'play', run: 'play', with: { list: state.songMenu.list, track: state.songMenu.track } }, { title: t('song.playNext'), icon: 'list-start', run: 'playNext', with: { key: computed.songMenuKey } }, contains(state.queue, computed.songMenuKey) ? { title: t('song.unqueue'), icon: 'list-x', run: 'removeFromQueue', with: { key: computed.songMenuKey } } : { title: t('song.addToQueue'), icon: 'list-end', run: 'addToQueue', with: { key: computed.songMenuKey } }, { separator: true }, { title: t('song.addToPlaylist'), icon: 'list-music', submenu: concat(map(data.playlists, { title: it.name, enabled: index != state.songMenu.list, run: 'addToPlaylist', with: { list: index } }), [{ separator: true }, { title: t('playlist.new'), icon: 'plus', run: 'newPlaylist', with: { withSong: true } }]) }, { title: t(contains(state.liked, computed.songMenuKey) ? 'song.unlike' : 'song.like'), icon: 'heart', run: 'toggleLike', with: { key: computed.songMenuKey } }], state.songMenu.list < 0 ? [] : [{ title: t('song.remove'), icon: 'trash-2', run: 'removeFromPlaylist', with: { list: state.songMenu.list, track: state.songMenu.track } }])}}",
+		"listMenuItems": "{{[{ title: t('playlist.rename'), icon: 'pencil', run: 'startRename' }, { title: t('playlist.delete'), icon: 'trash-2', run: 'askDelete' }]}}",
 		"palette": "{{map(filter(commands, it.enabled && slice(it.name, 0, 4) != 'song'), { title: it.title, detail: it.key ? join(map(split(it.key, '+'), it == 'mod' ? 'Cmd' : upper(slice(it, 0, 1)) + slice(it, 1)), '+') : it.category, run: it.name })}}",
 		"wave": "{{map(range(64), 3 + (index * index * (length(computed.track.title) + state.playingTrack) + index * 7) % 21)}}",
 		"played": "{{clamp(floor(64 * state.elapsed / max(computed.duration, 1)), 0, 64)}}",
@@ -728,10 +739,6 @@
 			{ "set": "state.page", "to": "{{length(data.playlists) > 0 ? 'playlist' : 'library'}}" },
 			{ "set": "state.where", "to": "{{merge({ page: state.page }, { current: state.current, collection: state.collection })}}" }
 		],
-		"liftAssistant": [
-			{ "note": "The assistant's button sits above the floating player (none in the mini player)" },
-			{ "set": "state.assistant.lift", "to": "{{state.mini ? 0 : 92}}" }
-		],
 		"buildLibrary": [
 			{ "note": "Makes the library's 3,000 songs once, from the word lists: the first time the app starts" },
 			{ "if": "{{length(data.songs) == 0}}", "then": [
@@ -919,12 +926,11 @@
 		"state.eq": [{ "run": "followEqualiser" }],
 		"state.eqOn": [{ "run": "followEqualiser" }],
 		"state.page": [{ "run": "placeChanged" }],
-		"state.mini": [{ "run": "liftAssistant" }],
 		"state.current": [{ "run": "placeChanged" }],
 		"state.collection": [{ "run": "placeChanged" }]
 	},
 
-	"onLoad": [{ "run": "liftAssistant" }, { "run": "buildLibrary" }],
+	"onLoad": [{ "run": "buildLibrary" }],
 
 	"root": {
 		"id": "panel-root",

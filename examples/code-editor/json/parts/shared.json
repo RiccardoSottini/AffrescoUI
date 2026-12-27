@@ -1,0 +1,293 @@
+{
+	"$schema": "../../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+
+	"note": "The parts the wide form and the phone form share: the open files' tabs and the editor, the dialogs, and the lists to pick from.",
+
+	"components": {
+		"editorTabs": {
+			"note": "The open files' tabs: a dot on an unsaved one; drag to reorder, right-click for the menu",
+			"node": {
+				"type": "tabs",
+				"id": "editorTabs",
+				"when": "{{computed.tabsHeight > 0}}",
+				"anchors": { "left": 0, "right": 0, "top": 0 },
+				"height": "{{computed.tabsHeight}}",
+				"tabs": "{{computed.tabItems}}",
+				"value": "{{text(state.active)}}",
+				"color": "@tabBar",
+				"textColor": "@muted",
+				"activeTextColor": "@text",
+				"activeBackground": "@background",
+				"accentColor": "transparent",
+				"markerColor": "@accent",
+				"keepMarker": "{{!computed.pocket}}",
+				"tabRadius": 7,
+				"tabGap": 4,
+				"tabInset": 5,
+				"onContextMenu": { "set": "state.tabMenu", "to": { "open": true, "x": "{{event.x}}", "y": "{{event.y}}", "file": "{{event.data ? number(event.data.id) : state.active}}" } },
+				"onChange": { "set": "state.active", "to": "{{number(event.value)}}" },
+				"onClose": { "run": "close", "with": { "file": "{{number(event.id)}}" } },
+				"onMove": [
+					{ "remove": "state.tabs", "at": "{{event.from}}" },
+					{ "set": "state.tabs", "to": "{{concat(slice(state.tabs, 0, event.to), [number(event.id)], slice(state.tabs, event.to))}}" }
+				]
+			}
+		},
+		"codeEditor": {
+			"note": "The file shown, in its editor",
+			"node": {
+				"type": "editor",
+				"id": "editor",
+				"repeat": { "for": "open", "in": "{{computed.file ? [state.active] : []}}", "key": "{{open}}" },
+				"note": "The library editor: its \"language\" (examples/shared/languages) gives the commands, pairs and indentation; \"grammar\" colours it with the theme's @syntax tokens",
+				"font": "code",
+				"lineNumbers": true,
+				"language": "{{state.files[open].language}}",
+				"grammar": "{{state.files[open].grammar ?? state.files[open].name}}",
+				"readOnly": "{{merge({ readOnly: false }, state.files[open]).readOnly}}",
+				"commands": { "alt+up": "moveLinesUp", "alt+down": "moveLinesDown", "mod+shift+k": "deleteLines",
+				              "mod+[": "outdentLines", "mod+]": "indentLines", "mod+c": "copyLine", "mod+x": "cutLine" },
+				"minimap": "{{state.minimap && !computed.pocket}}",
+				"minimapStyle": "bars",
+				"minimapWidth": 44,
+				"minimapViewport": "always",
+				"matchStyle": "outline",
+				"indentGuides": "{{!state.files[open].scratch}}",
+				"brackets": true,
+				"bracketStyle": "underline",
+				"foldMarkers": true,
+				"tabSize": "{{state.files[open].tabSize ?? 4}}",
+				"rulers": "{{state.ruler ? [80] : []}}",
+				"wrap": "{{computed.wrapped}}",
+				"find": "{{computed.findQuery}}",
+				"insert": "{{state.snippetInsert}}",
+				"bind": "state.files[open].text",
+				"caret": "state.caret",
+				"autofocus": "{{!computed.pocket}}",
+				"anchors": { "left": "{{computed.zen ? 160 : 0}}", "right": "{{computed.zen ? 160 : 0}}", "top": "{{computed.zen ? 24 : computed.tabsHeight}}", "bottom": 0 },
+				"color": "@background",
+				"textColor": "@plain",
+				"lineNumberColor": "@faint",
+				"activeLineNumberColor": "@text",
+				"lineColor": "@line",
+				"selectionColor": "@selection",
+				"caretColor": "@accent",
+				"guideColor": "@guide",
+				"matchColor": "@selection",
+				"bracketColor": "@accent",
+				"onShow": "editorShown",
+				"onChange": [
+					{ "set": "state.files[open].dirty", "to": "{{!state.files[open].scratch}}" },
+					{ "if": "{{state.snippetInsert != null}}", "then": [{ "set": "state.snippetInsert", "to": null }] }
+				],
+				"onContextMenu": { "set": "state.editorMenu", "to": { "open": true, "x": "{{min(event.x, event.x - event.left + event.width - 240)}}", "y": "{{min(event.y, event.y - event.top + event.height - 204)}}" } },
+				"onClick": { "if": "{{computed.pocket && state.files[open].scratch}}", "then": [{ "run": "openResult", "with": { "line": "{{state.caret.line}}" } }] },
+				"onDoubleClick": { "if": "{{state.files[open].scratch}}", "then": [{ "run": "openResult", "with": { "line": "{{state.caret.line}}" } }] }
+			}
+		},
+		"closeDialog": {
+			"note": "Asks whether to save a file before its tab closes",
+			"node": {
+				"id": "closeDialog",
+				"use": "dialog",
+				"with": {
+					"open": "state.closing.open",
+					"title": "Do you want to save the changes you made to {{state.closing.file >= 0 ? state.files[state.closing.file].name : ''}}?",
+					"message": "Your changes will be lost if you don't save them.",
+					"primaryLast": true,
+					"width": 470,
+					"height": 124,
+					"color": "@menu",
+					"textColor": "@text",
+					"dimColor": "@muted",
+					"highlight": "@accent",
+					"backdrop": "@backdrop",
+					"buttons": [
+						{ "title": "{{t('command.save')}}", "run": "saveAndClose" },
+						{ "title": "{{t('ui.cancel')}}" },
+						{ "title": "{{t('ui.donTSave')}}", "run": "discardAndClose" }
+					]
+				}
+			}
+		},
+		"aboutDialog": {
+			"note": "About Quaderno",
+			"node": {
+				"id": "aboutDialog",
+				"use": "dialog",
+				"with": {
+					"open": "state.aboutOpen",
+					"title": "Quaderno",
+					"message": "A code editor written as one AffrescoUI screen: its menus, tabs, side bar, problems and commands are JSON that you, or an agent, can change while it runs.",
+					"width": 460,
+					"height": 170,
+					"color": "@menu",
+					"textColor": "@text",
+					"dimColor": "@muted",
+					"highlight": "{{computed.pocket ? '@accent' : '@selection'}}",
+					"backdrop": "@backdrop",
+					"buttons": [{ "title": "{{t('ui.ok')}}" }]
+				}
+			}
+		},
+		"palettePick": {
+			"note": "Every command",
+			"node": {
+				"id": "palette",
+				"when": "{{state.palette.open}}",
+				"use": "quickPick",
+				"with": {
+					"name": "palette",
+					"color": "@menu",
+					"textColor": "@text",
+					"dimColor": "@muted",
+					"accent": "@accent",
+					"highlight": "@rowSelected",
+					"field": "@input",
+					"providers": [{ "items": "{{computed.palette}}", "placeholder": "" }]
+				}
+			}
+		},
+		"symbolPick": {
+			"note": "A symbol in the project",
+			"node": {
+				"id": "symbolPick",
+				"when": "{{state.symbolPick.open}}",
+				"use": "quickPick",
+				"with": {
+					"name": "symbolPick",
+					"stacked": true,
+					"rowHeight": 44,
+					"detailFont": "small",
+					"color": "@menu",
+					"textColor": "@text",
+					"dimColor": "@muted",
+					"accent": "@accent",
+					"highlight": "@rowSelected",
+					"field": "@input",
+					"providers": [{ "items": "{{computed.projectSymbols}}", "run": "goToPlace", "placeholder": "{{t('ui.goToASymbolIn')}}" }]
+				}
+			}
+		},
+		"filePick": {
+			"note": "A file; then @ a symbol, : a line, # a word in it",
+			"node": {
+				"id": "quickPick",
+				"when": "{{state.quickPick.open}}",
+				"use": "quickPick",
+				"with": {
+					"stacked": true,
+					"rowHeight": 44,
+					"detailFont": "small",
+					"color": "@menu",
+					"textColor": "@text",
+					"dimColor": "@muted",
+					"accent": "@accent",
+					"highlight": "@rowSelected",
+					"field": "@input",
+					"providers": [
+						{ "items": "{{computed.gotoKind == '' ? computed.picks : computed.gotoItems}}", "filter": "{{computed.gotoKind == ''}}", "run": "goToPlace", "placeholder": "{{t('bar.goToAFileThen')}}" },
+						{ "prefix": "@", "items": "{{computed.gotoItems}}", "filter": false, "run": "goToPlace", "placeholder": "{{t('bar.goToASymbolIn')}}" },
+						{ "prefix": ":", "items": "{{computed.gotoItems}}", "filter": false, "run": "goToPlace", "placeholder": "{{t('bar.goToALine')}}" },
+						{ "prefix": "#", "items": "{{computed.gotoItems}}", "filter": false, "run": "goToPlace", "placeholder": "{{t('bar.searchTheFile')}}" }
+					]
+				}
+			}
+		},
+		"themePick": {
+			"note": "The theme: the arrows try one",
+			"node": {
+				"id": "themePick",
+				"when": "{{state.themePick.open}}",
+				"use": "quickPick",
+				"with": {
+					"name": "themePick",
+					"stacked": true,
+					"rowHeight": 44,
+					"detailFont": "small",
+					"color": "@menu",
+					"textColor": "@text",
+					"dimColor": "@muted",
+					"accent": "@accent",
+					"highlight": "@rowSelected",
+					"field": "@input",
+					"providers": [{ "items": "{{computed.themes}}", "filter": false, "run": "setTheme", "placeholder": "{{t('bar.selectAThemeTheArrows')}}" }]
+				}
+			}
+		},
+		"syntaxPick": {
+			"note": "The language of the file shown",
+			"node": {
+				"id": "syntaxPick",
+				"when": "{{state.syntaxPick.open}}",
+				"use": "quickPick",
+				"with": {
+					"name": "syntaxPick",
+					"color": "@menu",
+					"textColor": "@text",
+					"dimColor": "@muted",
+					"accent": "@accent",
+					"highlight": "@rowSelected",
+					"field": "@input",
+					"providers": [{ "items": "{{computed.syntaxes}}", "run": "setSyntax", "placeholder": "{{t('ui.selectTheSyntaxOfThe')}}" }]
+				}
+			}
+		},
+		"indentPick": {
+			"note": "How many spaces an indentation level is",
+			"node": {
+				"id": "indentPick",
+				"when": "{{state.indentPick.open}}",
+				"use": "quickPick",
+				"with": {
+					"name": "indentPick",
+					"color": "@menu",
+					"textColor": "@text",
+					"dimColor": "@muted",
+					"accent": "@accent",
+					"highlight": "@rowSelected",
+					"field": "@input",
+					"providers": [{ "items": "{{computed.indentations}}", "run": "setIndentation", "placeholder": "{{t('ui.selectIndentation')}}" }]
+				}
+			}
+		},
+		"snippetPick": {
+			"note": "A snippet of the file's language",
+			"node": {
+				"id": "snippetPick",
+				"when": "{{state.snippetPick.open}}",
+				"use": "quickPick",
+				"with": {
+					"name": "snippetPick",
+					"color": "@menu",
+					"textColor": "@text",
+					"dimColor": "@muted",
+					"accent": "@accent",
+					"highlight": "@rowSelected",
+					"field": "@input",
+					"providers": [{ "items": "{{computed.snippetItems}}", "run": "insertSnippetItem", "placeholder": "{{t('ui.selectASnippet')}}" }]
+				}
+			}
+		},
+		"branchPick": {
+			"note": "The branch the status bar shows",
+			"node": {
+				"id": "branchPick",
+				"when": "{{state.branchPick.open}}",
+				"use": "quickPick",
+				"with": {
+					"name": "branchPick",
+					"color": "@menu",
+					"textColor": "@text",
+					"dimColor": "@muted",
+					"accent": "@accent",
+					"highlight": "@rowSelected",
+					"field": "@input",
+					"providers": [{ "items": "{{computed.branches}}", "run": "setBranch", "placeholder": "{{t('ui.selectABranch')}}" }]
+				}
+			}
+		}
+	}
+}

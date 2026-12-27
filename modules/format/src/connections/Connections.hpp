@@ -53,6 +53,8 @@ public:
 	/// Sets the network the requests go through (Screen::network()); the connections load again.
 	/// @param network The network, which must outlive the runtime; nullptr for none (every connection is refused).
 	void setNetwork(network::Network* network);
+	/// Takes back the connections refused whose origin the host allows now; their sockets open.
+	void readmit();
 	/// Whether the screen declares a connection.
 	/// @param name Its name.
 	/// @return Whether it does.

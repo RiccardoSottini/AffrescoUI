@@ -31,6 +31,9 @@
 	},
 
 	"computed": {
+		"lspCompletionRows": "{{(form == 'compact') ? 4 : 10}}",
+		"lspCompletionsShown": "{{slice(computed.lspCompletions, max((state.lsp.completion.index - (computed.lspCompletionRows - 1)), 0), (max((state.lsp.completion.index - (computed.lspCompletionRows - 1)), 0) + computed.lspCompletionRows))}}",
+		"lspCompletionTop": "{{((form == 'compact') && ((state.lsp.at.y + (44 * length(computed.lspCompletionsShown))) > (window.height - computed.phoneStage.bottom - computed.stripHeight))) ? max(computed.phoneTopEnd, (state.lsp.at.top - (44 * length(computed.lspCompletionsShown)))) : state.lsp.at.y}}",
 		"lspLanguage": "{{computed.activeDoc == null || computed.activeDoc.kind != 'file' ? null : state.lsp.languages[lower(reverse(split(computed.activeDoc.id, '.'))[0])] ?? null}}",
 		"lspServer": "{{computed.lspLanguage == null ? null : state.lsp.servers[computed.lspLanguage] ?? null}}",
 		"lspCompletions": "{{fuzzySort(state.lsp.completion.items, state.lsp.completion.word, 'filter', 50)}}",
@@ -508,17 +511,17 @@
 			"node": {
 				"type": "column", "id": "lsp", "width": 0, "height": 0,
 				"children": [
-					{ "type": "column", "id": "lsp-hover", "width": 420, "color": "@color.widget",
+					{ "type": "column", "id": "lsp-hover", "width": "{{min(420, (window.width - 16))}}", "color": "@color.widget",
 					  "borderWidth": 1, "borderColor": "@color.border",
-					  "x": "{{state.lsp.hover.x}}", "y": "{{state.lsp.hover.y}}",
+					  "x": "{{(form == 'compact') ? 8 : state.lsp.hover.x}}", "y": "{{state.lsp.hover.y}}",
 					  "overlay": { "placement": "window", "open": "state.lsp.hover.open", "dismiss": "outside" },
 					  "children": [
 						{ "type": "label", "id": "lsp-hover-text", "width": "100%", "padding": 8, "wrap": true, "fitText": true,
 						  "textColor": "@color.text", "text": "{{state.lsp.hover.text}}" }
 					  ] },
-					{ "type": "column", "id": "lsp-signature", "width": 420, "color": "@color.widget",
+					{ "type": "column", "id": "lsp-signature", "width": "{{min(420, (window.width - 16))}}", "color": "@color.widget",
 					  "borderWidth": 1, "borderColor": "@color.border",
-					  "x": "{{state.lsp.at.x}}", "y": "{{max(state.lsp.at.top - 48, 0)}}",
+					  "x": "{{(form == 'compact') ? 8 : state.lsp.at.x}}", "y": "{{max(state.lsp.at.top - 48, 0)}}",
 					  "overlay": { "placement": "window", "open": "state.lsp.signature.open", "dismiss": "outside" },
 					  "children": [
 						{ "type": "label", "id": "lsp-signature-label", "padding": 6, "font": "code", "fitText": true, "textColor": "@color.text",
@@ -527,13 +530,13 @@
 						  "when": "{{!empty(state.lsp.signature.documentation)}}",
 						  "textColor": "@color.muted", "text": "{{state.lsp.signature.documentation}}" }
 					  ] },
-					{ "type": "column", "id": "lsp-completion", "width": 360, "color": "@color.widget",
+					{ "type": "column", "id": "lsp-completion", "width": "{{min(360, (window.width - 16))}}", "color": "@color.widget",
 					  "borderWidth": 1, "borderColor": "@color.border",
-					  "x": "{{state.lsp.at.x}}", "y": "{{state.lsp.at.y}}",
+					  "x": "{{(form == 'compact') ? 8 : state.lsp.at.x}}", "y": "{{computed.lspCompletionTop}}",
 					  "overlay": { "placement": "window", "open": "state.lsp.completion.open", "dismiss": "outside" },
 					  "children": [
-						{ "type": "row", "id": "lsp-completion-item", "width": "100%", "height": 22, "gap": 8,
-						  "repeat": { "for": "c", "in": "{{slice(computed.lspCompletions, max(state.lsp.completion.index - 9, 0), max(state.lsp.completion.index - 9, 0) + 10)}}", "index": "ci" },
+						{ "type": "row", "id": "lsp-completion-item", "width": "100%", "height": "{{max(22, computed.touchPage)}}", "gap": 8,
+						  "repeat": { "for": "c", "in": "computed.lspCompletionsShown", "index": "ci" },
 						  "color": "{{c.index == state.lsp.completion.index ? '@color.selection' : '@color.widget'}}",
 						  "cursor": "hand", "onClick": { "run": "lspComplete", "with": { "index": "{{c.index}}" } },
 						  "children": [
@@ -543,17 +546,17 @@
 							  "text": "{{c.item.detail}}" }
 						  ] }
 					  ] },
-					{ "type": "column", "id": "lsp-peek", "width": 640, "height": 260, "color": "@color.widget",
+					{ "type": "column", "id": "lsp-peek", "width": "{{min(640, (window.width - 16))}}", "height": 260, "color": "@color.widget",
 					  "borderWidth": 1, "borderColor": "@color.border",
 					  "overlay": { "placement": "center", "open": "state.lsp.peek.open", "dismiss": "outside" },
 					  "children": [
 						{ "type": "label", "id": "lsp-peek-title", "width": "100%", "padding": 6, "textColor": "@color.text",
 						  "text": "{{state.lsp.peek.title}}" },
 						{ "type": "table", "id": "lsp-peek-list", "width": "100%", "grow": 1, "items": "{{computed.lspPeekRows}}",
-						  "rowHeight": 22, "color": "@color.widget", "textColor": "@color.text",
+						  "rowHeight": "{{max(22, computed.touchPage)}}", "color": "@color.widget", "textColor": "@color.text",
 						  "selectedBackground": "@color.selection", "accentColor": "@color.accent",
-						  "columns": [{ "id": "text", "title": "", "width": 360 }, { "id": "file", "title": "{{t('category.file')}}", "width": 200 },
-						              { "id": "line", "title": "{{t('lsp-peek-list.line')}}", "width": 60 }],
+						  "columns": [{ "id": "text", "title": "", "width": "{{min(360, (0.55 * (window.width - 40)))}}" }, { "id": "file", "title": "{{t('category.file')}}", "width": "{{min(200, (0.3 * (window.width - 40)))}}" },
+						              { "id": "line", "title": "{{t('lsp-peek-list.line')}}", "width": "{{min(60, (0.15 * (window.width - 40)))}}" }],
 						  "onOpen": { "run": "lspPeekOpen" } }
 					  ] },
 					{ "id": "lsp-rename-dialog", "use": "dialog",
@@ -561,7 +564,7 @@
 					            "buttons": [{ "title": "{{t('explorer-name-dialog.rename')}}", "run": "lspRenameSend" }, { "title": "{{t('lsp-rename-dialog.cancel')}}" }] },
 					  "children": [
 						{ "type": "textarea", "id": "lsp-rename-name", "bind": "state.lsp.rename.name", "autofocus": true,
-						  "anchors": { "left": 20, "right": 20, "top": 48 }, "height": 28, "padding": 7, "color": "@color.input",
+						  "anchors": { "left": 20, "right": 20, "top": 48 }, "height": "{{max(28, computed.touchPage)}}", "padding": 7, "color": "@color.input",
 						  "textColor": "@color.text", "placeholderColor": "@color.muted", "placeholder": "{{t('lsp-rename-name.placeholder')}}",
 						  "onSubmit": { "run": "lspRenameSend" } }
 					  ] },

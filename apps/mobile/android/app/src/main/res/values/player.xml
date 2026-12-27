@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<!-- The first screen's own colours (examples/player), behind it while it starts and around an open app -->
+	<color name="surround">#F5F4FA</color>
+	<color name="on_surround">#1B1A28</color>
+	<color name="accent">#5B4FE0</color>
+	<color name="icon_background">#FFFFFF</color>
+	<style name="Player" parent="android:Theme.Material.Light.NoActionBar">
+		<item name="android:windowBackground">@color/surround</item>
+		<item name="android:windowLightStatusBar">true</item>
+		<item name="android:windowLightNavigationBar">true</item>
+		<item name="android:statusBarColor">@android:color/transparent</item>
+		<item name="android:navigationBarColor">@android:color/transparent</item>
+	</style>
+</resources>

@@ -31,7 +31,7 @@ constexpr std::array<Option, 3> switches = {{
 }};
 
 /// The options that take any value, --mode aside: each is two arguments.
-constexpr std::array<Option, 11> valued = {{
+constexpr std::array<Option, 12> valued = {{
     {"--socket", [](Options& options, const char* value) { options.socketDir = value; }},
     {"--data", [](Options& options, const char* value) { options.dataDir = value; }},
     {"--plugin", [](Options& options, const char* value) { options.plugins.emplace_back(value); }},
@@ -43,6 +43,7 @@ constexpr std::array<Option, 11> valued = {{
     {"--permissions", [](Options& options, const char* value) { options.forget = value; }},
     {"--catalogue", [](Options& options, const char* value) { options.catalogue = value; }},
     {"--device-site", [](Options& options, const char* value) { options.deviceSite = value; }},
+    {"--join", [](Options& options, const char* value) { options.join = value; }},
 }};
 
 /// The option of a table with a name.
@@ -108,18 +109,21 @@ int readArgument(Options& options, std::string_view arg, const char* value) {
 
 std::optional<Options> parseArguments(int argc, const char* const* argv, std::ostream& errors) {
 	Options options;
+	const auto wrong = [&errors] {
+		errors << "usage: affrescoui_launcher [file.screen.json] [--socket DIR] [--data DIR] "
+		          "[--mode default|acceptEdits|plan] [--auto-accept] [--plugin changes.json] [--usage] "
+		          "[--folder DIR] [--allow NAME[=PROGRAM ARG...]] [--ask TEXT] [--apps DIR] [--grant KEY] "
+		          "[--nrepl [PORT]] [--catalogue DIR [--trust-unsigned-catalogue]] [--device-site DIR]\n"
+		          "       affrescoui_launcher --permissions APP\n"
+		          "       affrescoui_launcher --join LINK\n";
+		return std::nullopt;
+	};
 	for(int i = 1; i < argc;) {
 		const int taken = readArgument(options, argv[i], i + 1 < argc ? argv[i + 1] : nullptr);
-		if(taken == 0) {
-			errors << "usage: affrescoui_launcher [file.screen.json] [--socket DIR] [--data DIR] "
-			          "[--mode default|acceptEdits|plan] [--auto-accept] [--plugin changes.json] [--usage] "
-			          "[--folder DIR] [--allow NAME[=PROGRAM ARG...]] [--ask TEXT] [--apps DIR] [--grant KEY] "
-			          "[--nrepl [PORT]] [--catalogue DIR [--trust-unsigned-catalogue]] [--device-site DIR]\n"
-			          "       affrescoui_launcher --permissions APP\n";
-			return std::nullopt;
-		}
+		if(taken == 0) return wrong();
 		i += taken;
 	}
+	if(!options.join.empty() && (!options.file.empty() || !options.forget.empty())) return wrong();
 	return options;
 }
 

@@ -3,7 +3,8 @@
 ;;; Apps (a welcome, then your apps and the examples as cards, each tagged with its category or Yours; the categories
 ;;; and a search filter them; a click or Enter opens one), My apps (open, export to share, duplicate, show in the
 ;;; folder, delete after a confirm; install a file someone gave, after a review), Create (a name, a starting point, a description for the assistant, features from other apps) and
-;;; Settings. It is a screen like any other, with no C++ of its own: affrescoui_launcher opens it when started without
+;;; Settings. On a phone, or in a narrow window, it shows one page at a time (compact.lisp); in a page of a browser each
+;;; app opens at its own address, and what needs a computer says so. It is a screen like any other, with no C++ of its own: affrescoui_launcher opens it when started without
 ;;; a file and grants it the folders it reads and writes (the services examples and apps), the programs that open the
 ;;; apps (the service launch) and the packages it exports and installs (the service packages). Where nothing is
 ;;; granted (the rendering check), the services are refused and it shows the examples from apps.lisp and an empty My
@@ -25,6 +26,8 @@
             launcher.share
             launcher.catalogue
             "../../shared/addons/intelligence/settings.lisp"
+            "../../shared/addons/phone/phone.lisp"
+            launcher.compact
             launcher.launcher))
 
 ;;; The window, and what is in it, in the order it is drawn
@@ -34,8 +37,8 @@
            :icon "../assets/affrescoui-icon.png"
            :width 1200
            :height 780
-           :minWidth 800
-           :minHeight 600
+           :minWidth 360
+           :minHeight 480
            :focusRing {:color @c.accent :width 2 :offset 2}}
   :strings {:default en
             :locale ~(if (= state.locale :system) "" state.locale)
@@ -66,4 +69,5 @@
       ~(mine-page)
       ~(create-page)
       ~(settings-page)
-      ~(install-page))))
+      ~(install-page)
+      ~(computer-page))))

@@ -14,7 +14,8 @@
 ;;; Definitions
 
 (defdefaults assistant
-  "The colours, the key and the default language an app that includes the assistant replaces with."
+  "The colours, the keys, the default language, and the launcher's rise and size in the form shown, which an app that
+includes the assistant replaces with its own."
   :tokens {:assistant.accent {:light "#0969da" :dark "#4493f8"}
            :assistant.accentHover {:light "#0550ae" :dark "#2f81f7"}
            :assistant.onAccent {:light "#ffffff" :dark "#ffffff"}
@@ -35,6 +36,8 @@
          "mod+alt+a" assistant.point
          "mod+alt+d" assistant.draw
          "mod+alt+v" assistant.listen}
+  :computed {:assistantRise 0
+             :assistantLauncherSize ~state.assistant.size}
   :strings {:default en})
 
 (defstate assistant
@@ -560,16 +563,18 @@ grew from it, then goes, and the launcher takes the focus. With reduced motion i
 (defn assistant-within "A distance that keeps the panel, `length` long, inside a window `room` long." [distance length room]
   (max 0 (min (- room length) distance)))
 
-(defn assistant-height "The panel's height: its header's while folded, else what the window has room for." []
-  (if state.assistant.folded
-    assistant-header-height
-    (max assistant-header-height
-         (min 560 (- window.height state.assistant.inset computed.assistantFloor state.assistant.lift state.assistant.size 40)))))
-
 (defn assistant-movable? "Whether the window is wide enough for the panel to be moved." [] (>= window.width 480))
 
 (defn assistant-moved? "Whether the panel shows where the person put it." []
   (and (assistant-movable?) (some? state.assistant.place)))
+
+(defn assistant-height "The panel's height: its header's while folded, else what the window has room for." []
+  (if state.assistant.folded
+    assistant-header-height
+    (max assistant-header-height
+         (min 560 (- window.height state.assistant.inset computed.assistantFloor state.assistant.lift
+                     (if (assistant-moved?) 0 computed.assistantRise)
+                     computed.assistantLauncherSize 40)))))
 
 (defn assistant-right "How far the panel is from the window's right edge." []
   (let [{:keys [right left]} state.assistant.place
@@ -586,7 +591,8 @@ grew from it, then goes, and the launcher takes the focus. With reduced motion i
         kept (or bottom (- window.height (or top 0)))]
     (if (assistant-moved?)
       (assistant-within (- kept height) height window.height)
-      (+ state.assistant.inset computed.assistantFloor state.assistant.lift state.assistant.size 16))))
+      (+ state.assistant.inset computed.assistantFloor state.assistant.lift computed.assistantRise
+         computed.assistantLauncherSize 16))))
 
 (defn assistant-place
   "Puts the panel at these distances from the right and bottom edges, wholly inside the window. The place is kept from
@@ -1875,10 +1881,11 @@ run) and overlays: its launcher and its panel."
                                                                    state.assistant.show)
                                   :use chatLauncher
                                   :anchors {:right ~(if (= state.assistant.side :start)
-                                                     (- window.width state.assistant.inset state.assistant.size
+                                                     (- window.width state.assistant.inset computed.assistantLauncherSize
                                                         (or-else window.safeArea.left 0))
                                                      (+ state.assistant.inset (or-else window.safeArea.right 0)))
-                                            :bottom ~(+ state.assistant.inset computed.assistantFloor state.assistant.lift)}
+                                            :bottom ~(+ state.assistant.inset computed.assistantFloor state.assistant.lift
+                                                        computed.assistantRise)}
                                   :with {:isOpen ~(and state.assistant.open (not state.assistant.folded))
                                          :run assistant.toggle
                                          :unread ~(+ state.assistant.unread
@@ -1892,7 +1899,7 @@ run) and overlays: its launcher and its panel."
                                          :iconColor @assistant.onAccent
                                          :badgeColor @assistant.danger
                                          :badgeTextColor @assistant.onAccent
-                                         :size ~state.assistant.size})
+                                         :size ~computed.assistantLauncherSize})
              :assistantPanel ~(assistant-panel)})
 
 ;;; Views
@@ -3524,7 +3531,7 @@ while the draft is a request: building it would build the field again, and the c
      :height 52
      :color @assistant.warningBackground
      :role alert
-     (label :text ~(t "assistant.offlineNote")
+     (label :text ~(t (if window.browser "assistant.inPageNote" "assistant.offlineNote"))
        :textColor @assistant.text
        :wrap true
        :anchors {:left 16 :right 16 :top 8 :bottom 8})))

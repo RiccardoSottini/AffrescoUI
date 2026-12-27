@@ -465,15 +465,15 @@
 							"set": "state.activeGroup",
 							"to": "{{gi}}"
 						},
-						"children": [
+						"visible": "{{(form != 'compact') || (gi == state.activeGroup)}}", "children": [
 							{
-								"type": "row", "id": "group-head", "when": "{{!empty(g.tabs)}}", "width": "100%", "height": 34, "color": "@color.tabs", "alignItems": "center",
+								"type": "row", "id": "group-head", "when": "{{!(empty(g.tabs)) && ((form != 'compact') || computed.tabsShown)}}", "width": "100%", "height": "{{max(34, computed.touchPage)}}", "color": "@color.tabs", "alignItems": "center",
 								"children": [
 									{
 										"type": "tabs",
 										"id": "group-tabs",
 										"grow": 1,
-										"height": 34,
+										"height": "{{max(34, computed.touchPage)}}",
 										"bind": "state.groups[gi].active",
 										"color": "@color.tabs",
 										"textColor": "@color.muted",
@@ -510,15 +510,15 @@
 									},
 									{ "type": "label", "id": "group-split", "role": "button", "label": "{{t('group-split.tip')}}", "icon": "columns-2", "width": 26, "height": 26,
 									  "align": "center", "radius": 6, "cursor": "hand", "textColor": "@color.muted", "tooltip": "{{t('group-split.tip')}}",
-									  "hover": { "color": "@color.hover", "textColor": "@color.text" }, "onClick": { "run": "splitFromGroup", "with": { "gi": "{{gi}}" } } },
+									  "hover": { "color": "@color.hover", "textColor": "@color.text" }, "onClick": { "run": "splitFromGroup", "with": { "gi": "{{gi}}" } }, "when": "{{form != 'compact'}}" },
 									{ "type": "label", "id": "group-more", "role": "button", "label": "{{t('group-more.tip')}}", "icon": "ellipsis", "width": 26, "height": 26,
 									  "align": "center", "radius": 6, "cursor": "hand", "textColor": "@color.muted", "tooltip": "{{t('group-more.tip')}}",
-									  "hover": { "color": "@color.hover", "textColor": "@color.text" }, "onClick": { "run": "openEditorMenu", "with": { "gi": "{{gi}}" } } },
-									{ "id": "group-head-end", "width": 6 }
+									  "hover": { "color": "@color.hover", "textColor": "@color.text" }, "onClick": { "run": "openEditorMenu", "with": { "gi": "{{gi}}" } }, "when": "{{form != 'compact'}}" },
+									{ "id": "group-head-end", "width": 6, "when": "{{form != 'compact'}}" }
 								]
 							},
 							{
-								"when": "{{settings.breadcrumbs.enabled && some(state.docs, it.id == g.active && it.kind == 'file')}}",
+								"when": "{{settings.breadcrumbs.enabled && (form != 'compact') && some(state.docs, ((it.id == g.active) && (it.kind == 'file')))}}",
 								"use": "forgeBreadcrumbs",
 								"with": {
 									"path": "{{g.active}}"
@@ -540,9 +540,10 @@
 								"grow": 1,
 								"children": [
 									{
-										"when": "{{state.findBar.open && gi == state.activeGroup && state.docs[d].kind == 'file'}}",
+										"when": "{{(form != 'compact') && state.findBar.open && (gi == state.activeGroup) && (state.docs[d].kind == 'file')}}",
 										"use": "forgeFindBar"
 									},
+									{ "when": "{{(form == 'compact') && state.findBar.open && (gi == state.activeGroup) && (state.docs[d].kind == 'file')}}", "use": "compactFind" },
 									{
 										"when": "{{state.docs[d].kind == 'file'}}",
 										"use": "forgeConflictBar",

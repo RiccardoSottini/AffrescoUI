@@ -175,6 +175,7 @@
 (defcomponent clientToast "A short notice at the bottom right, which goes away by itself."
   {}
   `(node#client-toast :use toast
+     :anchors {:right 16 :bottom ~(roomy 16 (+ computed.phoneStage.bottom 12))}
      :with {:open state.toast.open
             :message ~state.toast.text
             :width 340
@@ -188,7 +189,7 @@
 (defcomponent offlinePage "In place of the store and friends while offline."
   {}
   `(column#offline-page :fill true :justify center :alignItems center :color @color.page
-     (column :width 420 :height 140 :gap 12 :alignItems center
+     (column :width ~(min 420 (- window.width 32)) :height 140 :gap 12 :alignItems center
        (label :icon wifi-off :text "" :font nav :fitText true :textColor @color.muted)
        (label :font heading :fitText true :text ~(t "offline.title") :textColor @color.text)
        (node#offline-online :style pillButton :text ~(t "offline.goOnline") :onClick toggleOffline))))

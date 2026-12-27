@@ -99,6 +99,8 @@
 
 (defstate snapStep unit "The increments: fine, unit or coarse.")
 
+(defstate selectMore false "Whether a touch in the compact form adds to the selection, as Shift does.")
+
 (defstate modal nil "The transform running: its mode, the axis locked and the amount typed; nil when none runs.")
 
 (defstate modalText "" "What the transform running says.")
@@ -111,6 +113,8 @@
 (defstate lastBase [] "The objects of the last transform as they were before it.")
 
 (defstate redoOpen true "Whether the Adjust Last Operation panel is open.")
+
+(defstate compactRedoOpen false "Whether it is open in the compact form, where the scene has less room.")
 
 ;;; Undo, and what happened
 
@@ -228,10 +232,13 @@
 
 (defstate shaderSelected [] "The Shader Editor's selected nodes.")
 
+(defstate shaderFrame {:zoom 1 :pan [0 0]} "Where the compact form last framed the graph: its zoom, and where its origin is.")
+
 ;;; Starting
 
 (defpart start "The scene Modello opens with, kept for New, and the assistant's launcher in the tab strip above the status bar."
   :onLoad [{:set state.startScene :to ~state.scene}
            {:set state.assistant.floor :to 22}
            {:set state.assistant.size :to 26}
+           {:set state.assistant.floors :to {:compact 0}}
            {:set state.assistant.inset :to 2}])

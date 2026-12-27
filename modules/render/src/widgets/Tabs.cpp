@@ -200,6 +200,13 @@ std::size_t Tabs::tabAt(Vec2 position) const noexcept {
 	return tabs_.size();
 }
 
+Rect Tabs::tabRect(std::size_t index) const noexcept {
+	if(index >= places_.size()) return {};
+	const Rect& f = frame();
+	const float left = std::round(f.left + places_[index].left - scroll_);
+	return {left, std::min(f.top + tabInset_, f.bottom), left + places_[index].width, f.bottom};
+}
+
 std::size_t Tabs::insertionAt(Vec2 position) const noexcept {
 	const float x = position.x - frame().left + scroll_;
 	for(std::size_t i = 0; i < places_.size(); ++i)
@@ -309,12 +316,11 @@ void Tabs::paint(Painter& painter) const {
 }
 
 void Tabs::paintTab(Painter& painter, const Font& font, std::size_t index) const {
-	const Rect& f = frame();
 	const Place& place = places_[index];
 	const Tab& tab = tabs_[index];
 	const bool active = tab.id == active_;
-	const float left = std::round(f.left + place.left - scroll_);
-	const Rect area{left, std::min(f.top + tabInset_, f.bottom), left + place.width, f.bottom};
+	const Rect area = tabRect(index);
+	const float left = area.left;
 	if(active) paintActiveBackground(painter, area);
 	const float baseline = std::round(area.top + (area.height() - font.lineHeight()) / 2.0f + font.ascent());
 	const Color label = active ? activeText_ : text_;

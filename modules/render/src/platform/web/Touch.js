@@ -56,6 +56,14 @@ addToLibrary({
 			return (event.shiftKey ? 1 : 0) | (event.ctrlKey ? 2 : 0) | (event.altKey ? 4 : 0) | (event.metaKey ? 8 : 0);
 		},
 
+		/**
+		 * After a press handled here, which GLFW's port doesn't see: it fills the clipboard on the frame after one of its
+		 * own, as browsers want a person's press for it.
+		 */
+		pressed() {
+			if (typeof GLFW3 !== "undefined") requestAnimationFrame(GLFW3.executeDeferredActions);
+		},
+
 		/** Starts listening for a window; its canvas is the program's. */
 		listen(window_) {
 			const canvas = Module["canvas"] ?? document.getElementById("canvas");
@@ -106,13 +114,16 @@ addToLibrary({
 
 		/** Hands the fingers an event is about to the program. */
 		touched(state, event, phase) {
-			if (event.target !== state.canvas) return;
+			// Those of who explores the accessible layer, over the canvas, are the app's too (Access.js)
+			const own = (target) => target === state.canvas || (target instanceof Node && affrescoTouch.layerOf?.(state.window)?.contains(target));
+			if (!own(event.target)) return;
 			if (event.cancelable) event.preventDefault(); // no scroll, no zoom, no mouse events for the same touch
 			event.stopImmediatePropagation();
 			const box = state.canvas.getBoundingClientRect();
 			for (const touch of event.changedTouches)
-				if (touch.target === state.canvas)
+				if (own(touch.target))
 					_affresco_touch_point(state.window, phase, touch.identifier, touch.clientX - box.left, touch.clientY - box.top, event.timeStamp / 1000);
+			if (phase === 2) affrescoTouch.pressed();
 		},
 
 		/** Tells the program what covers the canvas's edges: the device's insets, and the on-screen keyboard. */
@@ -268,6 +279,7 @@ addToLibrary({
 			const mods = affrescoTouch.modsOf(event);
 			state.held.set(event.code, [key, mods]);
 			_affresco_touch_key(state.window, key, event.repeat ? 2 : 1, mods);
+			affrescoTouch.pressed();
 			if (key === 257 || key === 335) affrescoTouch.restart(state); // a line is over: no correction reaches back into it
 		},
 	},

@@ -5,7 +5,7 @@
 	"note": "Forge, a demo IDE. This file only names the window, the fonts and the features; each feature (features/<name>/<name>.json) contributes its state, commands, menus, keys, settings, tokens and components, merged by include. The open folder is the host's workspace root (Open Folder chooses it): files reads and writes in it, fileChanges watches it and search searches it; the features service offers the example catalogue (catalog/).",
 
 	"window": {
-		"title": "Forge", "width": 1200, "height": 760, "minWidth": 800, "minHeight": 500,
+		"title": "Forge", "width": 1200, "height": 760, "minWidth": 360, "minHeight": 360,
 		"menuBar": [{ "menu": "file", "title": "{{t('menu.file')}}" }, { "menu": "view", "title": "{{t('menu.view')}}" }, { "menu": "go", "title": "{{t('menu.go')}}" },
 		            { "menu": "preferences", "title": "{{t('menu.preferences')}}" }, { "menu": "help", "title": "{{t('menu.help')}}" }]
 	},
@@ -34,14 +34,23 @@
 	            "features/scm/scm.json", "features/agent/agent.json", "features/lsp/lsp.json",
 	            "features/debug/debug.json", "features/debug/debugViews.json",
 	            "features/editing/editing.json", "features/workbench/workbench.json",
-	            "features/merge/merge.json",
-	            "../../shared/languages/languages.json", "../../shared/addons/assistant/assistant.json"],
+	            "features/merge/merge.json", "compact.json",
+	            "../../shared/languages/languages.json", "../../shared/addons/assistant/assistant.json",
+	            "../../shared/addons/phone/phone.json"],
 
 	"tokens": {
 		"assistant.accent": "@color.accent", "assistant.accentHover": "@color.selection", "assistant.onAccent": "#ffffff",
 		"assistant.surface": "@color.widget", "assistant.raised": "@color.input", "assistant.border": "@color.border",
 		"assistant.text": "@color.text", "assistant.dim": "@color.muted", "assistant.dot": "@color.muted",
-		"assistant.success": "@color.info", "assistant.danger": "@color.error", "assistant.warningBackground": "@color.hover"
+		"assistant.success": "@color.info", "assistant.danger": "@color.error", "assistant.warningBackground": "@color.hover",
+		"phone.accent": "@color.accent", "phone.accentSoft": "@color.selection", "phone.bar": "@color.titleBar",
+		"phone.surface": "@color.sideBar", "phone.raised": "@color.hover", "phone.border": "@color.border",
+		"phone.text": "@color.text", "phone.dim": "@color.muted"
+	},
+
+	"computed": {
+		"assistantRise": "{{(form != 'compact') ? 0 : (computed.phoneTyping ? computed.phoneAway : (computed.asking ? computed.phoneAway : (computed.phoneLift + computed.stripHeight)))}}",
+		"assistantLauncherSize": "{{(form == 'compact') ? 48 : state.assistant.size}}"
 	},
 
 	"theme": "{{state.theme}}",

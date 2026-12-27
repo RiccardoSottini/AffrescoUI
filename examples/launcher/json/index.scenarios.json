@@ -9,6 +9,7 @@
 			"steps": [
 				{ "expect": { "state": "page", "is": "apps" } },
 				{ "expect": { "node": "#appsCount", "text": "13 apps" } },
+				{ "expect": { "node": { "role": "button", "name": "Join a running app" }, "property": "shown", "is": true } },
 				{ "expect": { "node": "#cardName", "text": "Flow" } },
 				{ "capture": "apps" },
 				{ "scroll": "#appsScroll", "dy": -8 },
@@ -372,6 +373,62 @@
 				{ "expect": { "node": "#installButton", "exists": false } },
 				{ "expect": { "node": "#installName", "exists": false } },
 				{ "expect": { "node": "#reviewLine", "exists": false } }
+			]
+		},
+		{
+			"name": "phone-form",
+			"note": "Under 800 pixels wide, one page over a bar of the pages, everything a finger touches at least 44 high",
+			"steps": [
+				{ "resize": [390, 844] },
+				{ "expect": { "node": "#phoneTopTitle", "text": "AffrescoUI" } },
+				{ "expect": { "node": "#sidebar", "exists": false } },
+				{ "expect": { "node": "#cardName", "text": "Flow" } },
+				{ "action": "launcher.show", "event": { "mine": [{ "id": "reading-list", "name": "Reading list", "modified": 1760000000000 }] } },
+				{ "click": { "role": "button", "name": "My apps" } },
+				{ "wait": 0 },
+				{ "expect": { "node": "#touchName", "text": "Reading list" } },
+				{ "click": "#touchMore" },
+				{ "wait": 0 },
+				{ "click": { "role": "menuitem", "name": "Delete" } },
+				{ "wait": 0 },
+				{ "expect": { "state": "confirm.id", "is": "reading-list" } },
+				{ "expect": { "state": "confirmOpen", "is": true } },
+				{ "key": "escape" },
+				{ "click": { "role": "button", "name": "Settings" } },
+				{ "wait": 0 },
+				{ "click": { "role": "radio", "name": "Dark" } },
+				{ "expect": { "state": "theme", "is": "dark" } },
+				{ "note": "the state and the page stay in the wide window", "resize": [1200, 780] },
+				{ "expect": { "node": "#settingsTitle", "text": "Settings" } },
+				{ "expect": { "node": "#phoneTopTitle", "exists": false } }
+			]
+		},
+		{
+			"name": "in-a-browser",
+			"note": "In a page of a browser, what needs a computer says so, and nothing is left that can't work",
+			"steps": [
+				{ "device": { "browser": true } },
+				{ "wait": 0 },
+				{ "expect": { "node": "#cardName", "text": "Flow" } },
+				{ "expect": { "node": "#cardStart", "exists": false } },
+				{ "expect": { "node": "#sideJoin", "exists": false } },
+				{ "note": "A card goes to the app's own page: here no page takes the call, and none is opened as a program" },
+				{ "click": "#cardName" },
+				{ "wait": 0 },
+				{ "expect": { "state": "toasts[0].message", "is": "no native action 'page.open' registered" } },
+				{ "click": "#sideNew" },
+				{ "wait": 0 },
+				{ "expect": { "node": "#createPage", "exists": false } },
+				{ "expect": { "node": "#computerHeading", "text": "Your own apps are made on a computer" } },
+				{ "expect": { "node": "#computerGet", "property": "shown", "is": true } },
+				{ "key": "mod+2" },
+				{ "expect": { "node": "#computerTitle", "text": "My apps" } },
+				{ "key": "mod+comma" },
+				{ "wait": 0 },
+				{ "expect": { "node": "#settingsNotation", "exists": true } },
+				{ "expect": { "node": "#settingsFolder", "exists": false } },
+				{ "expect": { "node": "#settingsIntelligence", "exists": false } },
+				{ "expect": { "node": "#settingsKeys", "exists": false } }
 			]
 		}
 	]

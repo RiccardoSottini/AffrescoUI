@@ -8,7 +8,8 @@
   "The agent pane: its status, the conversation, the proposals to review, and the request field."
   {}
   `(column#agent-view :width "100%" :grow 1 :color @color.sideBar :gap 4
-     (label#agent-title :text ~(t "agent-title") :textColor @color.muted :width "100%" :height 32 :padding 12)
+     :scroll ~(if (= form "compact") "vertical" "none")
+     (label#agent-title :when ~(not= form "compact") :text ~(t "agent-title") :textColor @color.muted :width "100%" :height 32 :padding 12)
      (label#agent-status :icon ~(if state.agent.connected "plug" "unplug")
        :text ~(if (empty? state.agent.status) (t "agent.notConnected") state.agent.status)
        :wrap true
@@ -18,6 +19,7 @@
        :textColor @color.muted)
      ~(agent-empty)
      (list#agent-log :when ~(> (count state.agent.log) 0)
+       :minHeight ~(touch-rows (count state.agent.log))
        :width "100%"
        :grow 2
        :items ~computed.agentLogRows
@@ -44,7 +46,7 @@
      (node :use forgeAgentReview :when ~(some? computed.agentCurrent))))
 
 (defview agent-empty "Before the first request: what the pane does, or how an agent joins." []
-  `(column#agent-empty :when ~(empty? state.agent.log) :width "100%" :grow 2 :alignItems center :justify center :gap 8
+  `(column#agent-empty :when ~(empty? state.agent.log) :minHeight ~(if (= form "compact") 130 0) :width "100%" :grow 2 :alignItems center :justify center :gap 8
      (label#agent-empty-icon :icon bot :font iconsLarge :textColor @color.accent :fitText true)
      (label#agent-empty-title :text ~(t "agent-empty-title") :textColor @color.text :fitText true)
      (label#agent-empty-text :wrap true
@@ -59,11 +61,12 @@
 
 (defview agent-proposals "The proposals waiting for review: one is chosen." []
   `(list#agent-proposals :when ~(> (count proposals) 0)
+     :minHeight ~(touch-rows (count proposals))
      :width "100%"
      :grow 1
      :items ~computed.agentProposalRows
      :bind state.agent.selected
-     :rowHeight 22
+     :rowHeight ~(max 22 computed.touch)
      :color @color.sideBar
      :textColor @color.text
      :selectedTextColor @color.text
@@ -72,7 +75,7 @@
      :onOpen agentOpenChanges))
 
 (defview agent-ask-row "The request field and its Ask button." []
-  `(row#agent-ask-row :width "100%" :height 30 :justify end
+  `(row#agent-ask-row :width "100%" :height ~(max 30 computed.touch) :padding ~(if (= form "compact") [0 8 0 0] 0) :justify end
      (node :use forgeAgentButton
        :with {:id agent-ask
               :text ~(t "agentView.ask")
@@ -97,7 +100,7 @@
   `(label :id ~id
      :icon ~icon
      :text ~text
-     :height 26
+     :height ~(max 26 computed.touch)
      :padding 8
      :fitText true
      :align center
@@ -114,7 +117,7 @@
 (defcomponent forgeAgentReview
   "The proposal chosen: its message, its changes, its evidence, and Preview, Accept and Reject."
   {}
-  `(column#agent-review :width "100%" :grow 2 :gap 4
+  `(column#agent-review :minHeight ~(if (= form "compact") 340 0) :width "100%" :grow 2 :gap 4
      (label#agent-proposal-message :wrap true
        :width "100%"
        :padding 8
@@ -123,6 +126,9 @@
                                             :n computed.agentCurrent.operations
                                             :author computed.agentCurrent.author}))
      (list#agent-changes :width "100%"
+       :minHeight ~(if (= form "compact")
+                    (* 20 (clamp (count computed.agentChangeRows) 1 8))
+                    0)
        :grow 1
        :items ~computed.agentChangeRows
        :selection none
@@ -199,7 +205,7 @@
 (defcomponent forgeFeaturesView "The Features view: the catalogue, searchable, and the feature chosen."
   {}
   `(column#features-view :width "100%" :grow 1 :color @color.sideBar :gap 4
-     (row#features-head :width "100%" :height 35 :alignItems center
+     (row#features-head :when ~(not= form "compact") :width "100%" :height 35 :alignItems center
        (label#features-title :text ~(t "features-title") :textColor @color.muted :grow 1 :height 35 :padding 12)
        (label#features-refresh :icon refresh-cw
          :padding 6
@@ -209,9 +215,9 @@
          :tooltip ~(t "features-refresh.tip")
          :hover {:textColor @color.text}
          :onClick featuresRefresh))
-     (node#features-filter-row :use forgeInset :height 26
+     (node#features-filter-row :use forgeInset :height ~(max 26 computed.touch)
        (textarea#features-filter :grow 1
-         :height 26
+         :height ~(max 26 computed.touch)
          :padding 6
          :color @color.input
          :textColor @color.text

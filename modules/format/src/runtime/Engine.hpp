@@ -41,6 +41,7 @@
 #include "FormLayer.hpp"
 #include "LensLayer.hpp"
 #include "DeviceWrites.hpp"
+#include "Handover.hpp"
 #include "Listening.hpp"
 #include "Mirror.hpp"
 #include "Models.hpp"
@@ -125,6 +126,7 @@ struct Engine : VersionObserver {
 	std::vector<std::string> droppedFiles;
 
 	Mirror mirror{*this};             ///< Off, unless the app's home is another device (before document, as lenses).
+	Handover handover{*this};         ///< What the person is at, for another device of theirs to go on with.
 	DeviceWrites deviceWrites{*this}; ///< What follows from other devices' writes, at their home (before document).
 	LensLayer lenses{*this};          ///< The collections the person shows through lenses (before document: it asks).
 	FormLayer forms{*this};           ///< The form shown in place of the root (before document, as lenses).

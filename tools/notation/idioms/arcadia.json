@@ -6,7 +6,7 @@
 		"four-nested-calls": 40
 	},
 	"kept": {
-		"fn-one-parameter": 9,
+		"fn-one-parameter": 8,
 		"four-nested-calls": 3
 	}
 }

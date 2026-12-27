@@ -47,6 +47,10 @@
 			"do": [{ "set": "state.findBar.open", "to": false }, { "set": "state.findBar.inSelection", "to": false },
 			       { "after": 0, "do": [{ "focus": "#editor" }] }] },
 		"findStep": [{ "set": "state.findBar.step", "to": "{{step}}" }, { "increment": "state.findBar.request", "by": 1 }],
+		"findChanged": [
+			{ "note": "name: the field of the bar that changed: a new query finds from the top; a replacement waits" },
+			{ "if": "{{name == 'find-text'}}", "then": [{ "run": "findStep", "with": { "step": "first" } }] }
+		],
 		"findNext": { "title": "{{t('command.findNext')}}", "category": "{{t('category.edit')}}", "enablement": "{{state.findBar.open}}",
 			"do": [{ "run": "findStep", "with": { "step": "next" } }] },
 		"findPrevious": { "title": "{{t('command.findPrevious')}}", "category": "{{t('category.edit')}}", "enablement": "{{state.findBar.open}}",
@@ -74,6 +78,17 @@
 	},
 
 	"components": {
+		"forgeFindField": {
+			"note": "A field of the bar, bound to `path`: Enter runs `enter`; a finger's size in the compact form.",
+			"params": { "name": "", "path": "", "enter": "" },
+			"node": {
+				"type": "textarea", "id": "{{name}}", "bind": "{{path}}", "grow": 1, "height": "{{max(26, computed.touchPage)}}",
+				"padding": "{{(form == 'compact') ? 10 : 5}}", "radius": "{{(form == 'compact') ? 10 : 0}}",
+				"font": "{{(form == 'compact') ? 'phoneText' : 'default'}}", "color": "@color.input", "textColor": "@color.text",
+				"placeholderColor": "@color.muted", "placeholder": "{{t(name + '.placeholder')}}", "autofocus": "{{name == 'find-text'}}",
+				"onChange": { "run": "findChanged", "with": { "name": "{{name}}" } }, "onSubmit": { "run": "{{enter}}" }
+			}
+		},
 		"forgeFindBar": {
 			"node": {
 				"type": "column",
@@ -93,21 +108,7 @@
 						"gap": 6,
 						"alignItems": "center",
 						"children": [
-							{
-								"type": "textarea",
-								"id": "find-text",
-								"bind": "state.findBar.text",
-								"grow": 1,
-								"height": 26,
-								"padding": 5,
-								"color": "@color.input",
-								"textColor": "@color.text",
-								"placeholderColor": "@color.muted",
-								"placeholder": "{{t('command.openFind')}}",
-								"autofocus": true,
-								"onChange": { "run": "findStep", "with": { "step": "first" } },
-								"onSubmit": { "run": "findNext" }
-							},
+							{ "use": "forgeFindField", "with": { "name": "find-text", "path": "state.findBar.text", "enter": "findNext" } },
 							{ "use": "forgeFindOption", "with": { "option": "case", "bind": "state.findBar.caseSensitive", "text": "{{t('findBar.aa')}}" } },
 							{ "use": "forgeFindOption", "with": { "option": "word", "bind": "state.findBar.wholeWord", "text": "{{t('findBar.word')}}" } },
 							{ "use": "forgeFindOption", "with": { "option": "regex", "bind": "state.findBar.regex", "text": ".*" } },
@@ -128,19 +129,7 @@
 						"gap": 6,
 						"alignItems": "center",
 						"children": [
-							{
-								"type": "textarea",
-								"id": "replace-text",
-								"bind": "state.findBar.replace",
-								"grow": 1,
-								"height": 26,
-								"padding": 5,
-								"color": "@color.input",
-								"textColor": "@color.text",
-								"placeholderColor": "@color.muted",
-								"placeholder": "{{t('command.openReplace')}}",
-								"onSubmit": { "run": "replaceOne" }
-							},
+							{ "use": "forgeFindField", "with": { "name": "replace-text", "path": "state.findBar.replace", "enter": "replaceOne" } },
 							{ "use": "forgeFindButton", "with": { "name": "replace", "icon": "replace", "label": "{{t('command.openReplace')}}", "run": "replaceOne" } },
 							{ "use": "forgeFindButton", "with": { "name": "replace-all", "icon": "replace-all", "label": "{{t('command.replaceAllInFile')}}", "run": "replaceAllInFile" } }
 						]

@@ -174,6 +174,7 @@
 	},
 
 	"computed": {
+		"assistantRise": "{{form != 'compact' ? 0 : state.sheet.open == true ? computed.sheetHeight - 68 - computed.safe.bottom : state.toast.open == true ? 58 : 0}}",
 		"columns": "{{map(state.lanes[state.boardId], merge(it, { cards: [data.lane0, data.lane1, data.lane2, data.lane3][index] }))}}",
 		"nextNumber": "{{max(concat([state.nextRef], map(data.newest, number(slice(it.id, 4)) + 1)))}}",
 		"lastColumn": "{{length(computed.columns) - 1}}",

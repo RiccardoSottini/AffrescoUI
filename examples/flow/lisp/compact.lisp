@@ -32,7 +32,7 @@
 
 (def bar-floor "How far from the bottom the assistant's button sits in the compact form, over the bar." 60)
 
-(defcomputed assistantLift "How far the assistant's button rises in the compact form, to clear the sheet or the notice."
+(defcomputed assistantRise "How far the assistant's button rises in the compact form, to clear the sheet or the notice."
   (cond (not= form "compact") 0
         (true? state.sheet.open) (- computed.sheetHeight 8 bar-floor computed.safe.bottom)
         (true? state.toast.open) 58
@@ -56,12 +56,6 @@
   (when-some [card computed.notificationCard]
     (select-card (:ref card))
     (openIssue)))
-
-(defn lift-assistant "Raises the assistant's button over the sheet or the notice, or lets it down." []
-  (set "state.assistant.lift" computed.assistantLift))
-
-(defpart compact-form "Keeps the assistant's button clear of the sheet and the notice."
-  :watch {:computed.assistantLift lift-assistant})
 
 ;;; Styles
 

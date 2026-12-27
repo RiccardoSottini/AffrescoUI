@@ -11,7 +11,8 @@
 		"output": [],
 		"notifications": [],
 		"toast": { "open": false, "message": "", "progress": null },
-		"panelTab": "problems"
+		"panelTab": "problems",
+		"problemSelected": null
 	},
 
 	"computed": {
@@ -26,6 +27,10 @@
 	},
 
 	"actions": {
+		"problemTapped": [
+			{ "note": "A row clicked: the compact form opens it, as a double click does" },
+			{ "if": "{{form == 'compact' && state.problemSelected != null}}", "then": [{ "run": "goToProblem" }] }
+		],
 		"notify": [
 			{ "push": "state.output", "value": "{{ {time: now(), text: '[' + severity + '] ' + message} }}" },
 			{ "push": "state.notifications", "value": "{{ {time: now(), severity: severity, message: message} }}" },
@@ -37,15 +42,16 @@
 			{ "set": "state.problemsFolded", "to": "{{event.expanded ? filter(state.problemsFolded, it != event.id) : concat(state.problemsFolded, [event.id])}}" }
 		],
 		"goToProblem": [
-			{ "forEach": "{{slice(text(event.id), 0, 5) == 'file:' ? [] : [state.problems[number(event.id)]]}}", "as": "p", "do": [
+			{ "forEach": "{{slice(text(event.id ?? state.problemSelected ?? 'file:'), 0, 5) == 'file:' ? [] : [state.problems[number(event.id ?? state.problemSelected)]]}}", "as": "p", "do": [
+				{ "run": "showDocument" },
 				{ "run": "showTab", "with": { "id": "{{p.file}}", "label": "{{p.label}}" } },
 				{ "run": "goToLine", "with": { "line": "{{p.line}}" } }
 			] }
 		],
 		"showProblems": { "title": "{{t('command.showProblems')}}", "category": "{{t('category.view')}}", "icon": "alert-triangle",
-			"do": [{ "set": "state.layout.panel", "to": true }, { "set": "state.panelTab", "to": "problems" }] },
+			"do": [{ "run": "showPanel", "with": { "tab": "problems" } }] },
 		"showOutput": { "title": "{{t('command.showOutput')}}", "category": "{{t('category.view')}}", "icon": "terminal",
-			"do": [{ "set": "state.layout.panel", "to": true }, { "set": "state.panelTab", "to": "output" }] },
+			"do": [{ "run": "showPanel", "with": { "tab": "output" } }] },
 		"showNotifications": { "title": "{{t('command.showNotifications')}}", "category": "{{t('category.view')}}", "icon": "bell",
 			"do": [{ "toggle": "state.notificationCentre" }] },
 		"clearOutput": { "title": "{{t('command.clearOutput')}}", "category": "{{t('category.output')}}", "do": [{ "set": "state.output", "to": [] }] },
@@ -77,7 +83,7 @@
 	},
 
 	"watch": {
-		"state.panelTab": [{ "if": "{{state.panelTab == 'terminal' && length(state.terminals.list) == 0 && state.layout.panel}}", "then": [{ "run": "terminalNew" }] }]
+		"state.panelTab": [{ "if": "{{state.panelTab == 'terminal' && length(state.terminals.list) == 0 && (form == 'compact' ? state.phone.panel == 'panel' : state.layout.panel)}}", "then": [{ "run": "terminalNew" }] }]
 	},
 
 	"keys": {
@@ -91,7 +97,7 @@
 				"type": "column", "id": "panel", "role": "region", "label": "{{t('panel.label')}}", "color": "@color.panel",
 				"children": [
 					{ "type": "row", "id": "panel-head", "width": "100%", "height": 32, "alignItems": "center",
-					  "children": [
+					  "when": "{{form != 'compact'}}", "children": [
 						{ "type": "tabs", "id": "panel-tabs", "role": "tablist", "label": "{{t('panel-tabs.label')}}", "width": 420, "height": 32, "bind": "state.panelTab",
 						  "color": "@color.panel", "textColor": "@color.muted", "activeTextColor": "@color.text",
 						  "activeBackground": "@color.panel", "accentColor": "@color.accent",
@@ -108,18 +114,18 @@
 					  ] },
 					{ "type": "label", "id": "problems-empty", "when": "{{state.panelTab == 'problems' && empty(state.problems)}}", "width": "100%", "padding": 12,
 					  "text": "{{t('problems-empty')}}", "textColor": "@color.text" },
-					{ "type": "row", "id": "problems-filter-row", "when": "{{state.panelTab == 'problems' && !empty(state.problems)}}", "width": "100%", "height": 32,
+					{ "type": "row", "id": "problems-filter-row", "when": "{{state.panelTab == 'problems' && !empty(state.problems)}}", "width": "100%", "height": "{{max(32, (computed.touch + 4))}}",
 					  "alignItems": "center", "children": [
 						{ "id": "problems-filter-start", "width": 12 },
-						{ "type": "textarea", "id": "problems-filter", "width": 300, "height": 24, "padding": 5, "color": "@color.input", "textColor": "@color.text",
+						{ "type": "textarea", "id": "problems-filter", "width": "{{(form == 'compact') ? 190 : 300}}", "height": "{{max(24, computed.touch)}}", "padding": 5, "color": "@color.input", "textColor": "@color.text",
 						  "placeholderColor": "@color.muted", "bind": "state.problemsFilter", "placeholder": "{{t('problems-filter.placeholder')}}" },
 						{ "type": "label", "id": "problems-shown", "grow": 1, "height": 24, "padding": 8, "textColor": "@color.muted",
 						  "text": "{{empty(trim(state.problemsFilter)) ? '' : t('problems-shown', { shown: length(computed.problemsShown), all: length(state.problems) })}}" }
 					  ] },
 					{ "type": "tree", "id": "problems", "when": "{{state.panelTab == 'problems' && !empty(state.problems)}}", "label": "{{t('category.problems')}}", "width": "100%", "grow": 1,
-					  "items": "{{computed.problemRows}}", "expanded": "{{computed.problemsOpen}}", "rowHeight": 22, "color": "@color.panel",
+					  "items": "{{computed.problemRows}}", "expanded": "{{computed.problemsOpen}}", "rowHeight": "{{max(22, computed.touch)}}", "color": "@color.panel",
 					  "textColor": "@color.text", "selectedBackground": "@color.selection", "accentColor": "@color.accent",
-					  "onExpand": { "run": "foldProblems" }, "onOpen": { "run": "goToProblem" } },
+					  "onExpand": { "run": "foldProblems" }, "onOpen": { "run": "goToProblem" }, "onClick": { "run": "problemTapped" }, "bind": "state.problemSelected" },
 					{ "type": "list", "id": "output", "when": "{{state.panelTab == 'output'}}", "role": "log", "label": "{{t('category.output')}}", "width": "100%", "grow": 1,
 					  "items": "{{computed.outputRows}}", "rowHeight": 20, "font": "code", "color": "@color.panel",
 					  "textColor": "@color.text", "selectedBackground": "@color.selection" },

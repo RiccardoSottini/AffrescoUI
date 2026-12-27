@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+	<uses-feature android:glEsVersion="0x00030000" android:required="true" />
+	<uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+	<!-- To join an app on the person's computer. It is the only permission: no camera, no storage -->
+	<uses-permission android:name="android.permission.INTERNET" />
+
+	<!-- No backup: what the apps keep, and the computer joined, stay on this phone -->
+	<application
+		android:label="AffrescoUI"
+		android:icon="@mipmap/ic_launcher"
+		android:theme="@style/Player"
+		android:allowBackup="false"
+		android:dataExtractionRules="@xml/no_backup"
+		android:enableOnBackInvokedCallback="false"
+		android:hardwareAccelerated="true">
+		<!-- adjustNothing: the library keeps the field that is typed in clear of the keyboard itself -->
+		<activity
+			android:name=".PlayerActivity"
+			android:exported="true"
+			android:launchMode="singleTask"
+			android:alwaysRetainTaskState="true"
+			android:resizeableActivity="true"
+			android:windowSoftInputMode="adjustNothing"
+			android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|density|keyboard|keyboardHidden|navigation">
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+			<!-- "Open in AffrescoUI", on the page a computer's code opens -->
+			<intent-filter>
+				<action android:name="android.intent.action.VIEW" />
+				<category android:name="android.intent.category.DEFAULT" />
+				<category android:name="android.intent.category.BROWSABLE" />
+				<data android:scheme="affrescoui" />
+			</intent-filter>
+		</activity>
+	</application>
+</manifest>

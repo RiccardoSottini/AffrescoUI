@@ -37,7 +37,7 @@
        :x 6
        :y 6
        :width 40
-       :height 22
+       :height ~computed.lineHeight
        :textColor ~theme.colors.dark1
        :runs [{:text "Aa" :size 16}])
      (row :id ~(str "new-" theme.id "-bar") :x 6 :y 36 :width 52 :height 6 :color transparent
@@ -46,16 +46,16 @@
 
 (defview g-file-recent "Recent: the decks last opened or saved; a click opens one again." []
   `(node#g-file-recent :use rbGroup :with {:title ~(t "file.recent")}
-     (column#file-recent-list :width 200 :height 72 :gap 0 :alignItems stretch :color transparent
+     (column#file-recent-list :width 200 :height ~computed.groupBody :gap 0 :alignItems stretch :color transparent
        (label#file-recent-none :when ~(empty? state.recentDecks)
-         :height 72
+         :height ~computed.groupBody
          :wrap true
          :padding 4
          :textColor @rbMuted
          :runs [{:text ~(t "file.noRecent") :size 12}])
        ~(repeat [r (slice state.recentDecks 0 3) :index i]
          `(label :id ~(str "recent-" i)
-            :height 22
+            :height ~computed.lineHeight
             :padding 4
             :style rbButton
             :tooltip ~(t "file.openAgain" {:name r.name})

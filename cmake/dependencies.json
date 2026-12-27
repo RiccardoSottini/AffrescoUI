@@ -135,6 +135,22 @@
       "scope": "runtime"
     },
     {
+      "name": "SDL",
+      "version": "3.4.22",
+      "purpose": "windows and input on iOS and Android only (`cmake/AffrescoUIPlatform.cmake`)",
+      "kind": "downloaded",
+      "url": "https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz",
+      "sha256": "60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427",
+      "pinnedIn": "cmake/AffrescoUIPlatform.cmake",
+      "license": "Zlib",
+      "licenseNote": "zlib license (`LICENSE.txt` in its archive)",
+      "usedBy": [
+        "affrescoui::render",
+        "affrescoui::net"
+      ],
+      "scope": "runtime"
+    },
+    {
       "name": "stb_image",
       "version": "2.30",
       "purpose": "PNG and JPEG decoder",
@@ -629,6 +645,39 @@
         "appimage"
       ],
       "scope": "runtime"
+    },
+    {
+      "name": "Gradle Wrapper",
+      "version": "9.9.4",
+      "purpose": "starts Gradle, which packs the Android player; Gradle itself is downloaded, its SHA-256 checked",
+      "kind": "vendored",
+      "url": "https://github.com/gradle/gradle",
+      "files": [
+        {
+          "path": "apps/mobile/android/gradle/wrapper/gradle-wrapper.jar",
+          "sha256": "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8"
+        }
+      ],
+      "license": "Apache-2.0",
+      "licenseNote": "Apache License 2.0",
+      "usedBy": [
+        "apps/mobile (build)"
+      ],
+      "scope": "build"
+    },
+    {
+      "name": "Android Gradle plugin",
+      "version": "9.5.3",
+      "purpose": "packs the Android player",
+      "kind": "toolchain",
+      "url": "https://developer.android.com/build",
+      "fetchedBy": "apps/mobile/android/build.gradle.kts (fetched by Gradle, not pinned by a hash here); used to build, not shipped",
+      "license": "Apache-2.0",
+      "licenseNote": "Apache License 2.0",
+      "usedBy": [
+        "apps/mobile (build)"
+      ],
+      "scope": "build"
     },
     {
       "name": "AccessKit C bindings",

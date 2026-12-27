@@ -14,6 +14,8 @@
 #include "../../modules/net/src/websocket/WebSocketFrames.hpp"
 #include "Fuzz.hpp"
 
+#include <affresco/net/DeviceLink.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -150,12 +152,20 @@ void checkRecords(std::string_view bytes) {
 		affresco::fuzz::broken("a message is what was sent");
 }
 
-/// Reads a page's address and a secret's text.
+/// Reads a page's address, a link as a person pastes it, and a secret's text.
 /// @param bytes The text.
 void checkAddress(std::string_view bytes) {
 	const auto url = device::parseDeviceUrl(bytes);
 	if(url && !device::isPrivateAddress(url->address) && !device::isLoopbackAddress(url->address))
 		affresco::fuzz::broken("a page's address is on the local network");
+	const affresco::net::DeviceLinkText link = affresco::net::readDeviceLink(bytes);
+	if((link.problem == affresco::net::LinkProblem::None) == link.url.empty())
+		affresco::fuzz::broken("a link is read, or refused for a reason");
+	if(!link.url.empty()) {
+		const auto read = device::parseDeviceUrl(link.url);
+		if(!read || !read->secret) affresco::fuzz::broken("a link that is read opens");
+		if(affresco::net::readDeviceLink(link.url).url != link.url) affresco::fuzz::broken("a link read is a link");
+	}
 	const auto secret = device::Secret::parse(bytes);
 	if(secret && secret->text() != bytes) affresco::fuzz::broken("a secret has one text");
 }

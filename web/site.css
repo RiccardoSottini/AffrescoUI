@@ -1,11 +1,10 @@
-/* The site's pages (web/README.md): the template picker and a page per template. */
+/* The site's pages (web/README.md): the app fills the page, and what the loading does is told over it. */
 :root {
 	--background: #f6f4ef;
 	--text: #22201c;
 	--muted: #6b665c;
 	--accent: #a8462d;
-	--panel: #ffffff;
-	--line: #ddd8cc;
+	--track: #ddd8cc;
 }
 @media (prefers-color-scheme: dark) {
 	:root {
@@ -13,77 +12,127 @@
 		--text: #ece8df;
 		--muted: #a59f92;
 		--accent: #e07a5a;
-		--panel: #26241f;
-		--line: #3a3730;
+		--track: #3a3730;
 		color-scheme: dark;
 	}
 }
-* {
-	box-sizing: border-box;
-}
 html,
 body {
-	height: 100%;
+	/* The app scrolls and zooms itself: the page never does */
+	position: fixed;
+	inset: 0;
 	margin: 0;
-}
-body {
-	display: flex;
-	flex-direction: column;
+	overflow: hidden;
+	overscroll-behavior: none;
 	background: var(--background);
 	color: var(--text);
-	font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-header,
-footer,
-main.picker {
-	padding: 12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px));
-}
-header {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 8px 16px;
-	align-items: baseline;
-	border-bottom: 1px solid var(--line);
-}
-header h1 {
-	margin: 0;
-	font-size: 1.1rem;
-}
-header h1 .mark {
-	margin-right: 8px;
-	vertical-align: -4px;
-}
-a {
-	color: var(--accent);
+	font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+	-webkit-text-size-adjust: 100%;
+	-webkit-tap-highlight-color: transparent;
 }
 #canvas-container {
-	position: relative;
-	flex: 1;
-	min-height: 0;
+	/* site.js moves and sizes it as the part of the page the person sees changes */
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
 }
 #canvas {
 	display: block;
 	width: 100%;
 	height: 100%;
 	outline: none;
+	touch-action: none;
+	-webkit-touch-callout: none;
 }
-#status {
+#state {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: max(24px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px))
+		max(24px, env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
+	text-align: center;
+	background: var(--background);
+}
+#state[hidden],
+#progress[hidden],
+#state-link[hidden],
+#notice[hidden] {
+	display: none;
+}
+#state p {
+	max-width: 26rem;
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+#state #state-title {
+	margin-top: 20px;
+	font-size: 1.15rem;
+	font-weight: 600;
+}
+#state #state-text {
+	margin-top: 10px;
 	color: var(--muted);
-	font-size: 0.85rem;
-	border-top: 1px solid var(--line);
+	font-size: 0.95rem;
 }
-main.picker ul {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-	gap: 12px;
-	padding: 0;
-	list-style: none;
+#progress {
+	width: 13rem;
+	height: 4px;
+	margin-top: 18px;
+	border: 0;
+	border-radius: 999px;
+	overflow: hidden;
+	appearance: none;
+	background: var(--track);
 }
-main.picker li a {
-	display: block;
-	padding: 16px;
-	border: 1px solid var(--line);
+#progress::-webkit-progress-bar {
+	background: var(--track);
+}
+#progress::-webkit-progress-value {
+	background: var(--accent);
+}
+#progress::-moz-progress-bar {
+	background: var(--accent);
+}
+#state-link,
+#reset {
+	margin-top: 18px;
+	color: var(--accent);
+}
+#reset {
+	padding: 6px 12px;
+	border: 1px solid var(--track);
 	border-radius: 8px;
-	background: var(--panel);
-	text-decoration: none;
+	background: transparent;
+	font: inherit;
+	cursor: pointer;
+}
+/* Said in passing, over the app */
+#notice {
+	position: absolute;
+	bottom: max(16px, env(safe-area-inset-bottom, 0px));
+	left: 50%;
+	box-sizing: border-box;
+	width: max-content;
+	max-width: min(30rem, calc(100% - 32px));
+	margin: 0;
+	padding: 10px 16px;
+	transform: translateX(-50%);
+	border-radius: 12px;
+	background: var(--text);
+	color: var(--background);
+	font-size: 0.9rem;
+	text-align: center;
+	overflow-wrap: anywhere;
+	pointer-events: none;
+}
+#noscript {
+	position: absolute;
+	inset: auto 16px 16px;
+	margin: 0;
+	text-align: center;
 }

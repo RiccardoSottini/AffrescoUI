@@ -148,6 +148,22 @@ Exit stringsCommand(std::span<const std::string_view> args);
 /// @return One line per problem; none if it doesn't ask.
 [[nodiscard]] std::vector<std::string> requiredStringsProblems(const std::filesystem::path& file);
 
+/// `render --html`: a screen's first frame as one HTML file, without a display.
+/// @param args Its arguments.
+/// @return Success once it is written.
+Exit renderPage(std::span<const std::string_view> args);
+
+/// `site`: an app's first view as the pages of a web site, one for each of its languages (commands/SiteCommand.cpp).
+/// @param args Its arguments.
+/// @return Success once they are written.
+Exit writeSite(std::span<const std::string_view> args);
+
+/// `check --html`: the parts of a screen, or of an app, that a web page shows simplified or only draws, a line each with
+/// its address. They are what a page costs, not problems of the app.
+/// @param args Its arguments.
+/// @return Success.
+Exit checkPage(std::span<const std::string_view> args);
+
 /// `render`: a picture of a screen's first frame, drawn offscreen.
 /// @param args The arguments.
 /// @return How it ended.

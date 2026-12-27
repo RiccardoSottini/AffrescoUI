@@ -55,17 +55,19 @@ struct FilePace {
 	[[nodiscard]] std::chrono::milliseconds allowed(std::uintmax_t sent) const noexcept;
 };
 
-/// The files of the browser build that a device may ask for: a list made once from the folder, so a request only ever
+/// The files of the browser build that a device may ask for: a list made once from its page, so a request only ever
 /// picks one of its names and never makes a path.
 ///
-/// On the list: device.html, and the files right in the folder that a page is made of (programs, their data, styles,
-/// icons, fonts), whose real place is inside the folder. Other pages, hidden files, subfolders and links that lead out
-/// are not. A file with a compressed copy beside it (`name.gz`) is sent as that copy to a browser that takes gzip.
+/// On the list: device.html, the files its elements load (`href`, `src`), and those its `data-files` names, under their
+/// plain names and those the build gave them (with a hash of what is in them). Each must be right in the folder, its
+/// real place too, with a plain name and the type of a page's part (a program, its data, a style, an icon, a font):
+/// whatever else the folder holds isn't given out. A file with a compressed copy beside it (`name.gz`) is sent as that
+/// copy to a browser that takes gzip.
 class DeviceSite {
 public:
 	/// Reads the folder's list.
 	/// @param folder The browser build.
-	/// @throws std::runtime_error If device.html isn't there.
+	/// @throws std::runtime_error If device.html isn't there, or names no program, or one that isn't there.
 	explicit DeviceSite(const std::filesystem::path& folder);
 
 	/// Whether a path names a file of the list.
@@ -78,13 +80,39 @@ public:
 	void serve(tcp::Connection& connection, const DeviceRequest& request, const FilePace& pace = {}) const;
 
 private:
+	/// How long a browser may keep a file.
+	enum class Keeping : std::uint8_t {
+		Never,   ///< Not at all: the page, which names the others.
+		Checked, ///< As long as this server says it is the same: a phone that wakes up doesn't load it again.
+		Always   ///< For good: its name has a hash of what is in it.
+	};
 	/// A file of the list.
 	struct File {
-		std::filesystem::path path;       ///< Its real place.
-		std::filesystem::path compressed; ///< Its gzip copy, or empty.
-		std::string_view type;            ///< Its Content-Type.
+		std::filesystem::path path;         ///< Its real place.
+		std::filesystem::path compressed;   ///< Its gzip copy, or empty.
+		std::string_view type;              ///< Its Content-Type.
+		Keeping keeping = Keeping::Checked; ///< How long a browser may keep it.
 	};
 
+	/// The Cache-Control header of a file.
+	/// @param keeping How long it may be kept.
+	/// @return Its value.
+	[[nodiscard]] static std::string_view cacheControl(Keeping keeping) noexcept;
+	/// Whether the browser has a file already.
+	/// @param file The file.
+	/// @param request What it asked, with the tag it knows.
+	/// @param tag The file's tag now.
+	/// @return Whether it may use its own copy.
+	[[nodiscard]] static bool isKnown(const File& file, const DeviceRequest& request, const std::string& tag);
+	/// The head of the answer that gives a file.
+	/// @param file The file.
+	/// @param request The request.
+	/// @param tag The file's tag.
+	/// @param size How many bytes are sent.
+	/// @param compressed Whether they are the gzip copy's.
+	/// @return It, with the empty line that ends it: a 304 when isKnown().
+	[[nodiscard]] static std::string fileHead(const File& file, const DeviceRequest& request, const std::string& tag,
+	                                          std::uintmax_t size, bool compressed);
 	/// The real place of a file if it is a regular one inside the folder.
 	/// @param root The folder's real place.
 	/// @param path The file.

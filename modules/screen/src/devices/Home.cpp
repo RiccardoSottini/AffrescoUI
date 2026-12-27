@@ -264,6 +264,7 @@ void DeviceHome::State::sendSnapshot(Device& device) {
 	                      {"limited", limited},
 	                      {"state", std::move(state)},
 	                      {"agents", agents},
+	                      {"can", json::array({canContinue, canShowPart})},
 	                      {"files", files.listed(0)}};
 	device.agents = agents;
 	device.files = files.count();

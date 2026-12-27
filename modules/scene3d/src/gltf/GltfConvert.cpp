@@ -75,7 +75,8 @@ void checkTotal(std::size_t total, std::size_t limit, const char* what) {
                                const std::string& where, std::vector<std::uint32_t>& indices) {
 	if(primitive.indices == nullptr) {
 		indices.resize(count);
-		std::ranges::iota(indices, std::uint32_t{0});
+		// NOLINTNEXTLINE(modernize-use-ranges): std::ranges::iota is missing from some supported standard libraries
+		std::iota(indices.begin(), indices.end(), std::uint32_t{0});
 		return true;
 	}
 	if(!readable(context, primitive.indices, where + " indices")) return false;

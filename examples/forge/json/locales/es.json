@@ -702,7 +702,19 @@
 			"debug-console.placeholder": "Evaluar (Intro; Arriba y Abajo para el historial; Tab para completar)",
 			"debug-toolbar.continue": "Continuar (F5)",
 			"debug-toolbar.pause": "Pausar (F6)",
-			"debug-value-dialog.title": "Establecer el valor de {name}"
+			"debug-value-dialog.title": "Establecer el valor de {name}",
+			"compact.undo": "Deshacer",
+			"compact.redo": "Rehacer",
+			"compact.comment": "Comentar o descomentar",
+			"compact.outdent": "Reducir sangría",
+			"compact.indent": "Aumentar sangría",
+			"compact.openFiles": "Archivos abiertos",
+			"compact.thisFile": "Este archivo",
+			"compact.changes": "Cambios",
+			"compact.debug": "Depurar",
+			"compact.compare": "Comparar",
+			"compact.goThere": "Ir allí",
+			"compact.fileFilters": "Archivos que incluir y excluir"
 		}
 	}
 }

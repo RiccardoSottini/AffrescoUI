@@ -117,6 +117,13 @@ constexpr std::string_view markScreen = R"json({
 
 } // namespace
 
+TEST_CASE("a path writes itself as path data that parses back to it") {
+	const VectorPath path = VectorPath::parse("M1.5 -2 L10 0 C1 2 3 4 5.125 6 Z m1 1 h4");
+	CHECK(path.data() == "M1.5 -2L10 0C1 2 3 4 5.125 6ZM2.5 -1L6.5 -1");
+	CHECK(VectorPath::parse(path.data()) == path);
+	CHECK(VectorPath().data().empty());
+}
+
 TEST_CASE("render: path data parses every command, absolute and relative") {
 	const VectorPath absolute = VectorPath::parse("M10 10 L20 10 H30 V20 C30 25 25 30 20 30 S10 25 10 20 Q10 15 15 15 "
 	                                              "T20 10 A5 5 0 0 1 30 10 Z");

@@ -336,6 +336,8 @@
                 :command.saveWorkspace.about "Guarda los paneles tal como están como un nuevo espacio de trabajo."
                 :command.deleteWorkspace "Eliminar espacio de trabajo"
                 :command.deleteWorkspace.about "Elimina el espacio de trabajo elegido, uno guardado, y vuelve al estándar."
+                :compact.adjust "Ajustes"
+                :compact.options "Opciones"
                 :control.slider "Regulador de {title}"
                 :crop.dragRatio "La proporción que mantiene el arrastre del recorte"
                 :crop.free "Libre"

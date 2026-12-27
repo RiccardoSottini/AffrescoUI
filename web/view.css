@@ -1,0 +1,215 @@
+/* An app shown as a page's elements (modules/html/README.md): what every element starts from. Each one's own look comes
+   from the engine, as styles of its own. The static file holds this sheet too, so it names nothing outside itself. */
+.affresco-view {
+	position: relative;
+	margin: 0;
+	font-synthesis-weight: none; /* a bold text is made as thick as in a window (Style::Stroke) */
+	overflow: auto; /* a page zoomed in may be smaller than the app can be */
+	overscroll-behavior: contain; /* a list at its end scrolls what it is in, as in a window, but not the page around */
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+}
+.affresco-view *,
+.affresco-view *::before,
+.affresco-view *::after {
+	box-sizing: border-box;
+}
+.affresco-view * {
+	appearance: none;
+	-webkit-appearance: none;
+	display: block;
+	position: relative;
+	flex: none;
+	align-items: flex-start;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent none;
+	color: inherit;
+	font: inherit;
+	letter-spacing: inherit;
+	text-align: left;
+	text-decoration: none;
+	text-indent: 0;
+	text-transform: none;
+	white-space: pre;
+	list-style: none;
+	min-width: 0;
+	max-width: none;
+	max-height: none;
+	transform-origin: 0 0;
+	overflow-wrap: normal;
+	outline: 0 solid transparent;
+	outline-offset: 2px;
+	-webkit-tap-highlight-color: transparent;
+}
+.affresco-view [data-part="window"],
+.affresco-view > * {
+	overflow: hidden;
+	color: #000;
+}
+.affresco-view :focus-visible {
+	outline: 2px solid Highlight;
+	outline: 2px solid AccentColor;
+	z-index: 1;
+}
+.affresco-view button,
+.affresco-view [role="button"],
+.affresco-view [role="tab"],
+.affresco-view [role="menuitem"],
+.affresco-view [role="option"],
+.affresco-view [role="treeitem"] {
+	-webkit-user-select: none;
+	user-select: none;
+	touch-action: manipulation;
+}
+/* A part of a line of text: it wraps as its text does */
+.affresco-view [data-part="run"] {
+	display: inline;
+	white-space: inherit;
+}
+.affresco-view svg {
+	overflow: hidden;
+	pointer-events: none;
+}
+.affresco-view svg text {
+	white-space: pre;
+}
+/* What scrolls: the bars take as little as the browser lets them */
+.affresco-view [data-scroll-top],
+.affresco-view [data-scroll-left] {
+	scrollbar-width: thin;
+	scrollbar-color: rgb(128 128 128 / 60%) transparent;
+}
+
+/* Fields to type in */
+.affresco-view [data-part="text"] {
+	-webkit-user-select: text;
+	user-select: text;
+	resize: none;
+	cursor: text;
+}
+.affresco-view [data-part="text"]::placeholder {
+	color: var(--mark);
+	opacity: 1;
+}
+
+/* A switch, a box to tick, a slider, as the engine draws them */
+.affresco-view [data-part="switch"] {
+	background: var(--off);
+	background-clip: border-box;
+	cursor: pointer;
+}
+.affresco-view [data-part="switch"]:checked {
+	background: var(--on);
+}
+.affresco-view [data-part="switch"]::before {
+	content: "";
+	position: absolute;
+	top: 3px;
+	bottom: 3px;
+	left: 3px;
+	aspect-ratio: 1;
+	background: var(--knob);
+}
+.affresco-view [data-part="switch"]:checked::before {
+	left: auto;
+	right: 3px;
+}
+.affresco-view [data-part="checkbox"] {
+	cursor: pointer;
+}
+.affresco-view [data-part="checkbox"]::before {
+	content: "";
+	position: absolute;
+	inset: 0 auto 0 0;
+	aspect-ratio: 1;
+	background: var(--knob);
+	border: 2px solid var(--off);
+}
+.affresco-view [data-part="checkbox"]:checked::before {
+	border: 0 solid var(--on);
+	background: linear-gradient(var(--knob), var(--knob)) center / 40% 40% no-repeat var(--on);
+}
+.affresco-view [data-part="slider"] {
+	background: linear-gradient(to right, var(--on) var(--mark), var(--off) var(--mark)) center / 100% 4px no-repeat;
+	cursor: pointer;
+	touch-action: pan-y;
+}
+.affresco-view [data-part="slider"]::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	appearance: none;
+	width: 16px;
+	height: 16px;
+	border: 2px solid var(--on);
+	border-radius: 0;
+	background: var(--knob);
+}
+.affresco-view [data-part="slider"]::-moz-range-thumb {
+	box-sizing: border-box;
+	width: 16px;
+	height: 16px;
+	border: 2px solid var(--on);
+	border-radius: 0;
+	background: var(--knob);
+}
+
+/* Lists that draw their own rows: a table's header stays on top, a tree's mark points where its item is open */
+.affresco-view [data-part="rows"] {
+	isolation: isolate;
+}
+.affresco-view [data-part="head"] {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+}
+.affresco-view [role="gridcell"],
+.affresco-view [role="columnheader"] {
+	padding: 0 8px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.affresco-view [aria-sort]::after {
+	content: "";
+	position: absolute;
+	right: 8px;
+	top: calc(50% - 2px);
+	border: 4px solid transparent;
+	border-top: 5px solid currentcolor;
+	border-bottom: 0;
+}
+.affresco-view [aria-sort="ascending"]::after {
+	transform: rotate(180deg);
+}
+.affresco-view [data-part="mark"] {
+	top: calc(50% - 5px) !important;
+	width: 10px;
+	height: 10px;
+}
+.affresco-view [data-part="mark"]::before {
+	content: "";
+	position: absolute;
+	inset: 1px 2px;
+	background: currentcolor;
+	clip-path: polygon(20% 0, 80% 50%, 20% 100%);
+}
+.affresco-view [aria-expanded="true"] > [data-part="mark"]::before {
+	clip-path: polygon(0 25%, 100% 25%, 50% 80%);
+}
+
+/* A part drawn by the graphics card: a box with its name */
+.affresco-view [data-part="island"] {
+	touch-action: none;
+}
+.affresco-view [data-part="caption"] {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: repeating-linear-gradient(45deg, rgb(128 128 128 / 14%) 0 8px, rgb(128 128 128 / 22%) 8px 16px);
+	color: #868686;
+	font: 13px/1.4 system-ui, sans-serif;
+	white-space: normal;
+}

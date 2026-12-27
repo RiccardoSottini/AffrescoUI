@@ -9,7 +9,7 @@
 ;;; The page
 
 (defview mine-page "My apps: its title, its buttons, a note if the folder can't be read, and the rows." []
-  `(node#minePage :when ~(= state.page :mine) :fill true :color transparent :role tabpanel :label ~(t "nav.mine")
+  `(node#minePage :when ~(and (= state.page :mine) (not window.browser)) :fill true :color transparent :role tabpanel :label ~(t "nav.mine")
      (node#mineTitle :style pageTitle :text ~(t "mine.title") :role heading)
      (node#mineSub :style pageSub :text ~(t "mine.sub") :anchors {:left 36 :right 560 :top 72})
      (row#mineButtons :gap 8 :anchors {:right 36 :top 38} :height 38 :width 530 :justify end
@@ -54,7 +54,7 @@
 (defview mine-empty "With no app yet: a picture, what the page is for, and a button that makes one." []
   `(node#mineEmpty :when ~(empty? state.mine)
      :anchors {:top ~(if (not= state.mineError "") 168 124)}
-     :x ~(max 36 (/ (- window.width computed.sideWidth 460) 2))
+     :x ~(max 36 (/ (- computed.pageWidth 460) 2))
      :width 460
      :height 300
      :color transparent
@@ -80,6 +80,33 @@
        :width 220
        :height 42
        :onClick showCreate)))
+
+;;; In a page of a browser
+
+(defcomputed noticeWidth "How wide the page's words are." (min 460 (- computed.pageWidth 48)))
+
+(defview computer-page
+  "In place of My apps and Create in a page of a browser, which keeps no folder of apps: where one makes them."
+  []
+  `(node#computerPage :when ~(and window.browser (contains [:mine :create] state.page)) :fill true :color transparent
+     :role tabpanel
+     :label ~(t (str "nav." state.page))
+     (node#computerTitle :when ~(not computed.compact) :style pageTitle :role heading
+       :text ~(t (str state.page ".title")))
+     (node#computerCard :x ~(/ (- computed.pageWidth computed.noticeWidth) 2)
+       :anchors {:top ~(if computed.compact 24 124)}
+       :width ~computed.noticeWidth
+       :height 330
+       :color transparent
+       (label#computerArt :icon monitor :font heroIcons :align center :textColor @c.accent :color @c.accentSoft :radius 999
+         :anchors {:top 20} :x ~(/ (- computed.noticeWidth 80) 2) :width 80 :height 80)
+       (label#computerHeading :font heading :text ~(t "page.computer") :textColor @c.text :align center :wrap true
+         :anchors {:left 0 :right 0 :top 120} :height 26)
+       (label#computerText :text ~(t "page.computerText") :textColor @c.muted :align center :wrap true
+         :anchors {:left 0 :right 0 :top 152} :height 84)
+       (node#computerGet :style primary :icon download :text ~(t "page.get") :anchors {:top 252} :width 220 :height 44
+         :x ~(/ (- computed.noticeWidth 220) 2)
+         :onClick get-affresco))))
 
 ;;; A row
 
@@ -146,7 +173,7 @@
                               :with {:open state.confirmOpen
                                      :title ~(t "delete.title" {:name state.confirm.name})
                                      :message ~(t "delete.message" {:folder state.confirm.id})
-                                     :width 460
+                                     :width ~(min 460 (- window.width 32))
                                      :height 180
                                      :highlight @c.accent
                                      :buttons [{:title ~(t "delete.confirm") :run delete-mine}

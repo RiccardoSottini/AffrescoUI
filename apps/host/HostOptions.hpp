@@ -34,6 +34,7 @@ struct Options {
 	std::uint16_t editorPort = 0;        ///< Their port on 127.0.0.1 (--nrepl PORT); 0 for any free one.
 	std::filesystem::path catalogue;     ///< The Launcher's catalogue (--catalogue DIR); empty for the one shipped.
 	std::filesystem::path deviceSite;    ///< The browser build a phone is given (--device-site DIR, Devices.hpp).
+	std::string join;                    ///< The link to another computer's app (--join), or ""; never logged.
 	bool trustUnsignedCatalogue = false; ///< Read --catalogue DIR's index unsigned: development only, with a warning.
 };
 
@@ -41,7 +42,8 @@ struct Options {
 /// @param argc The number of arguments, the program's name included.
 /// @param argv The arguments.
 /// @param errors Where the usage goes when an argument isn't known (std::cerr).
-/// @return The options, or std::nullopt after printing the usage if an argument isn't known.
+/// @return The options, or std::nullopt after printing the usage if an argument isn't known, or --join comes with an
+/// app (or --permissions), as the app is the other computer's.
 [[nodiscard]] std::optional<Options> parseArguments(int argc, const char* const* argv, std::ostream& errors);
 
 /// Whether an environment variable is set (getenv_s on Windows, where getenv is deprecated).

@@ -1,0 +1,244 @@
+{
+	"$schema": "../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "The player's first screen on a phone or a tablet (apps/mobile): the apps it opens on the device itself, and joining an app that runs on the person's computer. The program gives it six natives, which it takes only from the person's own press: player.open, player.deleteData, player.scan, player.paste, player.again, player.forget and player.stop; player.view says what the device offers and what it keeps, and the program pushes changes of it through the action player.show. The link of a code is a secret: the program reads it from the camera or the clipboard and never gives it to this document. Without the program (the scenarios), every call is refused and the screen shows its list.",
+
+	"window": { "title": "AffrescoUI", "icon": "../assets/affrescoui-icon.png", "width": 390, "height": 844, "minWidth": 320, "minHeight": 320,
+		"focusRing": { "color": "@c.accent", "width": 2, "offset": 2 } },
+
+	"strings": { "default": "en", "keep": ["AffrescoUI", "⌘⇧Y", "Ctrl+Shift+Y"] },
+	"include": ["locales/en.json", "locales/es.json", "locales/fr.json", "apps.json"],
+	"theme": "{{window.colorScheme}}",
+	"onLoad": { "call": "player.view", "into": "state.view", "onError": [] },
+
+	"permissions": { "allow": ["studio"], "ask": ["agent"], "reviewers": ["studio"] },
+
+	"fonts": {
+		"default": { "file": "../../shared/fonts/Roboto-Regular.ttf", "size": 16, "fallback": ["icons"] },
+		"small": { "file": "../../shared/fonts/Roboto-Regular.ttf", "size": 14, "fallback": ["icons"] },
+		"strong": { "file": "../../shared/fonts/Roboto-Regular.ttf", "size": 17, "bold": true, "fallback": ["icons"] },
+		"section": { "file": "../../shared/fonts/Roboto-Regular.ttf", "size": 14, "bold": true },
+		"title": { "file": "../../shared/fonts/Roboto-Regular.ttf", "size": 22, "bold": true },
+		"icons": { "file": "../../shared/fonts/Lucide.ttf", "size": 16 },
+		"bigIcons": { "file": "../../shared/fonts/Lucide.ttf", "size": 24 }
+	},
+
+	"tokens": {
+		"c.bg": { "light": "#f5f4fa", "dark": "#101017" },
+		"c.surface": { "light": "#ffffff", "dark": "#1c1c26" },
+		"c.pressed": { "light": "#e9e7f5", "dark": "#2c2c3b" },
+		"c.border": { "light": "#e3e1ee", "dark": "#2b2b39" },
+		"c.text": { "light": "#1b1a28", "dark": "#ececf4" },
+		"c.muted": { "light": "#5d5b72", "dark": "#a4a2b9" },
+		"c.accent": { "light": "#5b4fe0", "dark": "#8b80ff" },
+		"c.accentSoft": { "light": "#ecebff", "dark": "#28244d" },
+		"c.primary": { "light": "#5b4fe0", "dark": "#5f52e6" },
+		"c.primaryPressed": { "light": "#4a3fcc", "dark": "#6e62f0" },
+		"c.onPrimary": "#ffffff",
+		"c.danger": { "light": "#c22c3e", "dark": "#ff6b7a" },
+		"c.dangerSoft": { "light": "#fdecee", "dark": "#3a1d24" },
+		"c.scrim": { "light": "#1b1a2866", "dark": "#000000a6" },
+		"c.note": { "light": "#1b1a28", "dark": "#ececf4" },
+		"c.onNote": { "light": "#ffffff", "dark": "#101017" }
+	},
+
+	"styles": {
+		"button": { "type": "label", "font": "strong", "align": "center", "height": 52, "radius": 14, "color": "@c.surface", "textColor": "@c.text",
+			"borderWidth": 1, "borderColor": "@c.border", "hover": { "color": "@c.pressed" }, "cursor": "hand", "focusable": true, "role": "button" },
+		"primary": { "style": "button", "color": "@c.primary", "textColor": "@c.onPrimary", "borderWidth": 0, "hover": { "color": "@c.primaryPressed" } },
+		"touchIcon": { "type": "label", "font": "bigIcons", "align": "center", "width": 44, "height": 44, "radius": 22, "color": "transparent", "textColor": "@c.muted",
+			"hover": { "color": "@c.pressed" }, "cursor": "hand", "focusable": true, "role": "button" },
+		"section": { "type": "label", "font": "section", "textColor": "@c.muted", "height": 28, "align": "start end" }
+	},
+
+	"state": {
+		"page": "apps",
+		"view": { "scan": false, "kept": [], "again": "", "joining": "idle", "detail": "" },
+		"sheet": { "open": false, "asking": false, "id": "" },
+		"note": { "open": false, "text": "" }
+	},
+	"stateTypes": { "page": { "enum": ["apps", "join"] } },
+
+	"computed": {
+		"safe": "{{window.safeArea ?? { top: 0, right: 0, bottom: 0, left: 0 }}}",
+		"edge": "{{window.width >= 700 ? 32 : 16}}",
+		"left": "{{computed.safe.left + computed.edge}}",
+		"right": "{{computed.safe.right + computed.edge}}",
+		"columns": "{{window.width >= 1000 ? 3 : window.width >= 640 ? 2 : 1}}",
+		"small": "{{window.device == 'phone' || min(window.width, window.height) < 600}}",
+		"appsHeight": "{{ceil(length(state.apps) / computed.columns) * 100 - 12}}",
+		"app": "{{find(state.apps, it.id == state.sheet.id) ?? state.apps[0]}}",
+		"keeps": "{{contains(state.view.kept, state.sheet.id)}}",
+		"sheetEdge": "{{max(0, (window.width - 480) / 2)}}",
+		"busy": "{{state.view.joining == 'connecting'}}",
+		"joinStatus": "{{state.view.joining == 'idle' ? '' : t('join.' + state.view.joining, { detail: state.view.detail })}}"
+	},
+
+	"keys": { "escape": "goBack" },
+
+	"actions": {
+		"player.show": [
+			{ "note": "What the program pushes: the view, and the page a link opened from outside belongs on" },
+			{ "set": "state.view", "to": "{{event.view}}" },
+			{ "if": "{{event.page != null}}", "then": [{ "set": "state.page", "to": "{{event.page}}" }] }
+		],
+		"player.note": [
+			{ "run": "say", "with": { "text": "{{t('note.' + key, { name: name, why: why })}}" } }
+		],
+		"say": [
+			{ "set": "state.note", "to": { "open": true, "text": "{{text}}" } },
+			{ "after": 6000, "do": [{ "set": "state.note.open", "to": false }] }
+		],
+		"openApp": [
+			{ "set": "state.sheet.open", "to": false },
+			{ "call": "player.open", "with": { "id": "{{id}}" }, "onError": [
+				{ "run": "player.note", "with": { "key": "notOpened", "name": "{{find(state.apps, it.id == id).name}}", "why": "{{error}}" } }
+			] }
+		],
+		"showSheet": [{ "set": "state.sheet", "to": { "open": true, "asking": false, "id": "{{id}}" } }],
+		"closeSheet": [{ "set": "state.sheet.open", "to": false }, { "set": "state.sheet.asking", "to": false }],
+		"askDelete": [{ "set": "state.sheet.asking", "to": true }],
+		"keepData": [{ "set": "state.sheet.asking", "to": false }],
+		"deleteData": [
+			{ "run": "closeSheet" },
+			{ "call": "player.deleteData", "with": { "id": "{{state.sheet.id}}" }, "into": "state.view",
+			  "then": [{ "run": "player.note", "with": { "key": "deleted", "name": "{{computed.app.name}}", "why": "" } }],
+			  "onError": [{ "run": "player.note", "with": { "key": "notDeleted", "name": "{{computed.app.name}}", "why": "{{error}}" } }] }
+		],
+		"showJoin": [{ "set": "state.page", "to": "join" }],
+		"leaveJoin": [
+			{ "if": "{{computed.busy}}", "then": [{ "run": "join", "with": { "how": "stop" } }] },
+			{ "set": "state.page", "to": "apps" }
+		],
+		"join": [
+			{ "note": "Asks the program: scan, paste, again, forget or stop. What came of it arrives as the view" },
+			{ "call": "{{'player.' + how}}", "into": "state.view", "onError": [
+				{ "set": "state.view.joining", "to": "unavailable" }
+			] }
+		],
+		"goBack": [{ "if": "{{state.page == 'join'}}", "then": [{ "run": "leaveJoin" }] }]
+	},
+
+	"components": {
+		"appCard": {
+			"params": { "app": {} },
+			"node": {
+				"height": 88, "radius": 18, "color": "@c.surface", "borderWidth": 1, "borderColor": "@c.border", "hover": { "color": "@c.pressed" },
+				"cursor": "hand", "focusable": true, "role": "button",
+				"label": "{{t('app.open', { name: app.name, line: t('line.' + app.id) })}}",
+				"onClick": { "run": "openApp", "with": { "id": "{{app.id}}" } },
+				"onContextMenu": { "run": "showSheet", "with": { "id": "{{app.id}}" } },
+				"children": [
+					{ "id": "cardTile", "use": "appTile", "with": { "app": "{{app}}" }, "anchors": { "left": 14, "top": 18 } },
+					{ "type": "label", "id": "cardName", "text": "{{app.name}}", "font": "strong", "textColor": "@c.text",
+					  "anchors": { "left": 80, "right": 56, "top": 15 }, "height": 24, "align": "start center" },
+					{ "type": "label", "id": "cardLine", "text": "{{t('line.' + app.id)}}", "font": "small", "textColor": "@c.muted", "wrap": true,
+					  "anchors": { "left": 80, "right": 56, "top": 39 }, "height": 38 },
+					{ "id": "cardMore", "style": "touchIcon", "icon": "ellipsis", "anchors": { "right": 6, "top": 22 },
+					  "label": "{{t('app.more', { name: app.name })}}", "onClick": { "run": "showSheet", "with": { "id": "{{app.id}}" } } }
+				]
+			}
+		},
+		"appTile": {
+			"params": { "app": {} },
+			"node": { "type": "label", "icon": "{{app.icon}}", "font": "bigIcons", "align": "center", "width": 52, "height": 52, "radius": 14,
+				"color": "{{app.color}}", "textColor": "#ffffff", "role": "none" }
+		},
+		"step": {
+			"params": { "number": 1, "text": "" },
+			"node": {
+				"height": 72,
+				"color": "transparent",
+				"children": [
+					{ "type": "label", "id": "stepNumber", "text": "{{number}}", "font": "strong", "align": "center", "width": 32, "height": 32, "radius": 16,
+					  "anchors": { "left": 0, "top": 0 }, "color": "@c.accentSoft", "textColor": "@c.accent" },
+					{ "type": "label", "id": "stepText", "text": "{{text}}", "wrap": true, "textColor": "@c.text",
+					  "anchors": { "left": 46, "right": 0, "top": 4, "bottom": 0 } }
+				]
+			}
+		}
+	},
+
+	"root": {
+		"id": "player",
+		"color": "@c.bg",
+		"children": [
+			{ "type": "column", "id": "shelf", "dir": "auto", "when": "{{state.page == 'apps'}}", "scroll": "vertical", "gap": 12, "alignItems": "stretch",
+			  "anchors": { "left": "{{computed.left}}", "right": "{{computed.right}}", "top": "{{computed.safe.top}}", "bottom": 0 },
+			  "children": [
+				{ "id": "brand", "height": 60, "color": "transparent", "children": [
+					{ "type": "image", "id": "brandMark", "file": "../assets/affrescoui-mark.svg", "fit": "contain", "anchors": { "left": 0, "top": 8 }, "width": 44, "height": 44, "label": "AffrescoUI" },
+					{ "type": "label", "id": "brandName", "text": "AffrescoUI", "font": "title", "textColor": "@c.text", "role": "heading",
+					  "anchors": { "left": 58, "right": 0, "top": 5 }, "height": 28, "align": "start center" },
+					{ "type": "label", "id": "brandSub", "text": "{{t(computed.small ? 'brand.sub' : 'brand.subTablet')}}", "font": "small", "textColor": "@c.muted",
+					  "anchors": { "left": 58, "right": 0, "top": 33 }, "height": 20, "align": "start center" }
+				] },
+				{ "id": "joinCard", "height": 76, "radius": 18, "color": "@c.accentSoft", "hover": { "color": "@c.pressed" }, "cursor": "hand",
+				  "focusable": true, "role": "button", "label": "{{t('join.title')}}", "onClick": "showJoin", "children": [
+					{ "type": "label", "id": "joinIcon", "icon": "monitor-smartphone", "font": "bigIcons", "textColor": "@c.accent", "align": "center",
+					  "anchors": { "left": 14, "top": 12 }, "width": 52, "height": 52 },
+					{ "type": "label", "id": "joinCardTitle", "text": "{{t('join.title')}}", "font": "strong", "textColor": "@c.text",
+					  "anchors": { "left": 80, "right": 44, "top": 14 }, "height": 24, "align": "start center" },
+					{ "type": "label", "id": "joinCardSub", "text": "{{t('join.sub')}}", "font": "small", "textColor": "@c.muted",
+					  "anchors": { "left": 80, "right": 44, "top": 39 }, "height": 20, "align": "start center" },
+					{ "type": "label", "id": "joinGo", "icon": "chevron-right", "font": "bigIcons", "textColor": "@c.accent", "align": "center",
+					  "anchors": { "right": 10, "top": 22 }, "width": 32, "height": 32 }
+				] },
+				{ "id": "appsTitle", "style": "section", "text": "{{t('shelf.apps')}}" },
+				{ "type": "grid", "id": "apps", "columns": "{{computed.columns}}", "gap": 12, "height": "{{computed.appsHeight}}", "children": [
+					{ "id": "appCard", "repeat": { "for": "app", "in": "state.apps", "key": "app.id" }, "use": "appCard", "with": { "app": "{{app}}" } }
+				] },
+				{ "id": "shelfEnd", "height": "{{16 + computed.safe.bottom}}", "color": "transparent" }
+			] },
+
+			{ "type": "column", "id": "joinPage", "dir": "auto", "when": "{{state.page == 'join'}}", "scroll": "vertical", "gap": 12, "alignItems": "stretch",
+			  "anchors": { "left": "{{computed.left}}", "right": "{{computed.right}}", "top": "{{computed.safe.top}}", "bottom": 0 },
+			  "children": [
+				{ "id": "joinTop", "height": 60, "color": "transparent", "children": [
+					{ "id": "joinBack", "style": "touchIcon", "icon": "chevron-left", "anchors": { "left": -10, "top": 8 }, "label": "{{t('join.back')}}", "onClick": "leaveJoin" },
+					{ "type": "label", "id": "joinTitle", "text": "{{t('join.title')}}", "font": "title", "textColor": "@c.text", "role": "heading",
+					  "anchors": { "left": 42, "right": 0, "top": 8 }, "height": 44, "align": "start center" }
+				] },
+				{ "id": "step1", "use": "step", "with": { "number": 1, "text": "{{t('join.step1', { mac: '⌘⇧Y', other: 'Ctrl+Shift+Y' })}}" } },
+				{ "id": "step2", "use": "step", "height": "{{state.view.scan ? 72 : 92}}", "with": { "number": 2, "text": "{{t(state.view.scan ? 'join.step2Scan' : 'join.step2Link')}}" } },
+				{ "id": "step3", "use": "step", "height": 92, "with": { "number": 3, "text": "{{t('join.step3')}}" } },
+				{ "type": "label", "id": "joinStatus", "when": "{{state.view.joining != 'idle'}}", "text": "{{computed.joinStatus}}", "wrap": true, "live": "polite",
+				  "height": 84, "padding": 14, "radius": 14, "color": "{{computed.busy ? '@c.accentSoft' : '@c.dangerSoft'}}", "textColor": "{{computed.busy ? '@c.text' : '@c.danger'}}", "align": "start center" },
+				{ "id": "joinStop", "when": "{{computed.busy}}", "style": "button", "text": "{{t('join.stop')}}", "onClick": { "run": "join", "with": { "how": "stop" } } },
+				{ "id": "joinScan", "when": "{{!computed.busy && state.view.scan}}", "style": "primary", "icon": "scan-qr-code", "text": "{{t('join.scan')}}", "onClick": { "run": "join", "with": { "how": "scan" } } },
+				{ "id": "joinPaste", "when": "{{!computed.busy}}", "style": "{{state.view.scan ? 'button' : 'primary'}}", "icon": "clipboard-paste", "text": "{{t('join.paste')}}", "onClick": { "run": "join", "with": { "how": "paste" } } },
+				{ "id": "joinAgain", "when": "{{!computed.busy && state.view.again != ''}}", "style": "button", "icon": "monitor-smartphone", "text": "{{t('join.again', { name: state.view.again })}}", "onClick": { "run": "join", "with": { "how": "again" } } },
+				{ "id": "joinForget", "when": "{{!computed.busy && state.view.again != ''}}", "style": "button", "color": "transparent", "borderWidth": 0, "textColor": "@c.danger", "text": "{{t('join.forget')}}", "onClick": { "run": "join", "with": { "how": "forget" } } },
+				{ "id": "joinEnd", "height": "{{16 + computed.safe.bottom}}", "color": "transparent" }
+			] },
+
+			{ "id": "sheet", "overlay": { "placement": "window", "open": "state.sheet.open", "dismiss": "outside", "modal": true }, "fill": 0, "color": "transparent",
+			  "children": [
+				{ "id": "sheetScrim", "fill": 0, "color": "@c.scrim", "onClick": "closeSheet" },
+				{ "id": "sheetBox", "dir": "auto", "role": "dialog", "label": "{{computed.app.name}}", "keys": { "escape": "closeSheet" }, "color": "@c.bg",
+				  "anchors": { "left": "{{computed.sheetEdge}}", "right": "{{computed.sheetEdge}}", "bottom": 0 },
+				  "height": "{{312 + computed.safe.bottom}}", "radius": { "topLeft": 22, "topRight": 22 },
+				  "children": [
+					{ "id": "sheetTile", "use": "appTile", "with": { "app": "{{computed.app}}" }, "anchors": { "left": 20, "top": 20 } },
+					{ "type": "label", "id": "sheetName", "text": "{{computed.app.name}}", "font": "title", "textColor": "@c.text", "role": "heading",
+					  "anchors": { "left": 86, "right": 64, "top": 20 }, "height": 28, "align": "start center" },
+					{ "type": "label", "id": "sheetLine", "text": "{{t('line.' + computed.app.id)}}", "font": "small", "textColor": "@c.muted", "wrap": true,
+					  "anchors": { "left": 86, "right": 64, "top": 49 }, "height": 38 },
+					{ "id": "sheetClose", "style": "touchIcon", "icon": "x", "anchors": { "right": 10, "top": 12 }, "label": "{{t('sheet.close')}}", "onClick": "closeSheet" },
+					{ "type": "label", "id": "sheetAbout", "text": "{{state.sheet.asking ? t('sheet.ask', { name: computed.app.name }) : t('sheet.about')}}", "wrap": true,
+					  "textColor": "{{state.sheet.asking ? '@c.danger' : '@c.text'}}", "live": "polite", "anchors": { "left": 20, "right": 20, "top": 100 }, "height": 64 },
+					{ "id": "sheetOpen", "when": "{{!state.sheet.asking}}", "style": "primary", "text": "{{t('sheet.open')}}", "anchors": { "left": 20, "right": 20, "top": 172 }, "onClick": { "run": "openApp", "with": { "id": "{{state.sheet.id}}" } } },
+					{ "id": "sheetDelete", "when": "{{!state.sheet.asking && computed.keeps}}", "style": "button", "textColor": "@c.danger", "text": "{{t('sheet.delete')}}", "anchors": { "left": 20, "right": 20, "top": 236 }, "onClick": "askDelete" },
+					{ "type": "label", "id": "sheetEmpty", "when": "{{!state.sheet.asking && !computed.keeps}}", "text": "{{t('sheet.empty')}}", "font": "small", "textColor": "@c.muted", "align": "center", "anchors": { "left": 20, "right": 20, "top": 236 }, "height": 52 },
+					{ "id": "sheetKeep", "when": "{{state.sheet.asking}}", "style": "button", "text": "{{t('sheet.askKeep')}}", "anchors": { "left": 20, "right": 20, "top": 172 }, "onClick": "keepData" },
+					{ "id": "sheetDeleteNow", "when": "{{state.sheet.asking}}", "style": "button", "color": "@c.dangerSoft", "textColor": "@c.danger", "text": "{{t('sheet.askDelete')}}", "anchors": { "left": 20, "right": 20, "top": 236 }, "onClick": "deleteData" }
+				] }
+			] },
+
+			{ "type": "label", "id": "note", "overlay": { "placement": "window", "open": "state.note.open" }, "text": "{{state.note.text}}", "wrap": true, "live": "polite",
+			  "anchors": { "left": "{{computed.left}}", "right": "{{computed.right}}", "bottom": "{{16 + computed.safe.bottom}}" }, "height": 64, "padding": 14, "radius": 14,
+			  "color": "@c.note", "textColor": "@c.onNote", "align": "start center", "onClick": { "set": "state.note.open", "to": false } }
+		]
+	}
+}

@@ -625,7 +625,13 @@
 			"custom.addTip": "Adds a property of your own to the object",
 			"custom.name": "Property name",
 			"custom.value": "Property value",
-			"custom.remove": "Removes the property"
+			"custom.remove": "Removes the property",
+			"compact.frame": "Frame",
+			"compact.frameGraph": "Fit the Graph",
+			"compact.objects": "Objects",
+			"compact.scenes": "Scenes",
+			"compact.selectMore": "Select More",
+			"compact.timeline": "Timeline"
 		}
 	}
 }

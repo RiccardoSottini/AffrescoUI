@@ -101,6 +101,33 @@ TEST_CASE("connections: a screen requests its declared operations from a local s
 	CHECK(error["message"].is_string());
 }
 
+TEST_CASE("connections: the host hears of a connection the app needs and it refuses, and one it then allows is used") {
+	const LocalServer server([](affresco::net::tcp::Connection& connection) {
+		static_cast<void>(readRequest(connection));
+		CHECK(connection.send(httpResponse("200 OK", R"({"item": 4})"), std::chrono::seconds{5}));
+	});
+	ThreadExecutor executor;
+	const ManualClock clock;
+	const auto window = createHeadlessWindow(200, 100, clock);
+	affresco::Screen screen = affresco::Screen::fromString(connectionScreen(server.origin()));
+	std::vector<std::string> needed;
+	screen.network().onRefused([&needed](const std::string& url) { needed.push_back(url); });
+	screen.setExecutor(&executor);
+	screen.build(*window);
+	executor.runFor(std::chrono::milliseconds{20});
+	CHECK(needed.empty()); // what is only declared isn't needed yet
+
+	screen.runAction("save", window->root());
+	REQUIRE(executor.runUntil([&needed] { return !needed.empty(); }));
+	CHECK(needed == std::vector<std::string>{server.origin()});
+	CHECK(stateAt(screen, "/error").is_string()); // the request failed all the same
+
+	CHECK_FALSE(screen.network().allow(server.origin()));
+	screen.runAction("get", window->root());
+	REQUIRE(executor.runUntil([&screen] { return stateAt(screen, "/item") == 4; }));
+	CHECK(needed.size() == 1);
+}
+
 TEST_CASE("connections: a previewed proposal answers writes from their mock, or refuses them, and sends nothing") {
 	std::atomic<int> requests = 0;
 	LocalServer server([&requests](affresco::net::tcp::Connection& connection) {

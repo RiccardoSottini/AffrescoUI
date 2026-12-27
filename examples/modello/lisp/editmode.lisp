@@ -101,14 +101,16 @@
                                        :edge edge}))
   (pivot-selection))
 
-(defn edit-pick "A click in Edit Mode: the vertex, edge or face under it selected, or with Shift added." []
+(defn edit-pick "A click in Edit Mode: the vertex, edge or face under it selected, or added (`adding?`)." []
   (if-some [point event.point]
     (let [hit (meshPick computed.editMesh point (name state.edit.select) computed.editNode)]
       (case state.edit.select
-        :face (select-elements (toggled state.edit.faces hit event.shift) [] nil)
-        :edge (select-elements [] (if event.shift (distinct (concat state.edit.vertices hit)) hit) hit)
-        (select-elements [] (toggled state.edit.vertices hit event.shift) nil)))
-    (when-not event.shift (select-elements [] [] nil))))
+        :face (select-elements (toggled state.edit.faces hit (adding?)) [] nil)
+        :edge (select-elements []
+                               (if (adding?) (distinct (concat state.edit.vertices hit)) hit)
+                               hit)
+        (select-elements [] (toggled state.edit.vertices hit (adding?)) nil)))
+    (when-not (adding?) (select-elements [] [] nil))))
 
 (defn select-all-elements "A selects every vertex or face; Alt A nothing." [all]
   (let [m computed.editMesh]

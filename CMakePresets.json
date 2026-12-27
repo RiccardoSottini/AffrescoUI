@@ -1,0 +1,62 @@
+{
+	"version": 6,
+	"cmakeMinimumRequired": {"major": 3, "minor": 25, "patch": 0},
+	"configurePresets": [
+		{
+			"name": "phone",
+			"hidden": true,
+			"description": "What the phone systems share: the library on SDL 3, optimised for size",
+			"generator": "Ninja",
+			"cacheVariables": {"CMAKE_BUILD_TYPE": "MinSizeRel"}
+		},
+		{
+			"name": "ios",
+			"displayName": "iOS",
+			"description": "iPhones and iPads (arm64, iOS 16.3 and later). On a Mac with Xcode",
+			"inherits": "phone",
+			"binaryDir": "${sourceDir}/build-ios/device",
+			"condition": {"type": "equals", "lhs": "${hostSystemName}", "rhs": "Darwin"},
+			"cacheVariables": {
+				"CMAKE_SYSTEM_NAME": "iOS",
+				"CMAKE_OSX_SYSROOT": "iphoneos",
+				"CMAKE_OSX_ARCHITECTURES": "arm64",
+				"CMAKE_OSX_DEPLOYMENT_TARGET": "16.3"
+			}
+		},
+		{
+			"name": "ios-simulator",
+			"displayName": "iOS simulator",
+			"description": "The iOS simulator of a Mac with Apple silicon",
+			"inherits": "ios",
+			"binaryDir": "${sourceDir}/build-ios/simulator",
+			"cacheVariables": {"CMAKE_OSX_SYSROOT": "iphonesimulator"}
+		},
+		{
+			"name": "android",
+			"displayName": "Android",
+			"description": "Android phones and tablets (arm64-v8a, Android 9 and later). ANDROID_HOME names the SDK, with its NDK 29.0.14206865",
+			"inherits": "phone",
+			"binaryDir": "${sourceDir}/build-android/arm64-v8a",
+			"toolchainFile": "$env{ANDROID_HOME}/ndk/29.0.14206865/build/cmake/android.toolchain.cmake",
+			"cacheVariables": {
+				"ANDROID_ABI": "arm64-v8a",
+				"ANDROID_PLATFORM": "android-28",
+				"ANDROID_STL": "c++_static"
+			}
+		},
+		{
+			"name": "android-x86_64",
+			"displayName": "Android emulator",
+			"description": "The Android emulator of a computer with an x86-64 processor",
+			"inherits": "android",
+			"binaryDir": "${sourceDir}/build-android/x86_64",
+			"cacheVariables": {"ANDROID_ABI": "x86_64"}
+		}
+	],
+	"buildPresets": [
+		{"name": "ios", "configurePreset": "ios"},
+		{"name": "ios-simulator", "configurePreset": "ios-simulator"},
+		{"name": "android", "configurePreset": "android"},
+		{"name": "android-x86_64", "configurePreset": "android-x86_64"}
+	]
+}

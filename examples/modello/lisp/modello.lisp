@@ -233,7 +233,8 @@
   :category ~(t "category.object") :icon "pencil" []
   (dismiss)
   (when (and (some? state.active) (contains state.view.selection state.active))
-    (when-not (contains (vals state.areas) "outliner") (swapEditor "properties" "outliner"))
+    (cond (= form "compact") (phone-show "objects")
+          (not (contains (vals state.areas) "outliner")) (swapEditor "properties" "outliner"))
     (set "state.outlinerHide" (without state.outlinerHide computed.activeNode.kind))
     (set "state.outlinerFilter" "")
     (set "state.outlinerOpen.root" true)
@@ -336,7 +337,8 @@
 
 (defn pick-row "A row clicked: its object is selected (with Shift, added), its collection made active, its tab shown."
   [id collection tab shift]
-  (when-some [_ id] (select-node id shift))
+  (when-some [_ id]
+    (select-node id (or shift (adding?))))
   (when-some [_ collection] (set "state.activeCollection" collection))
   (when-some [_ tab] (set "state.propTab" tab)))
 

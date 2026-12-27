@@ -97,12 +97,16 @@
      (row#properties-body :anchors {:left 20 :right 20 :top 52 :bottom 60} :gap 20
        ~(properties-tabs)
        (panel :width 1 :alignSelf stretch :color @color.border)
-       (node#properties-page :grow 1 :alignSelf stretch :color transparent
-         ~(general-page)
-         ~(updates-page)
-         ~(files-page)
-         ~(compat-page)
-         ~(extras-page)))))
+       (node :grow 1 :alignSelf stretch :use propertiesPage))))
+
+(defcomponent propertiesPage "The page of the game's properties shown."
+  {}
+  `(node#properties-page :color transparent
+     ~(general-page)
+     ~(updates-page)
+     ~(files-page)
+     ~(compat-page)
+     ~(extras-page)))
 
 (defview properties-tabs "The properties' pages down the left side, the one shown lit." []
   `(column#properties-tabs :width 150 :alignSelf stretch :gap 2 :role tablist :arrows vertical
@@ -126,7 +130,7 @@
   `(label :font caps
      :text ~(upper-case (t key))
      :textColor @color.muted
-     :anchors {:left 0 :right 0 :top ~top}
+     :anchors {:left 0 :right 0 :top ~(spot top)}
      :height 18))
 
 (defview general-page "The general page: the launch options, and the overlay and cloud saves." []
@@ -136,10 +140,10 @@
      (label :font small
        :text ~(t "properties.launchNote")
        :textColor @color.dim
-       :anchors {:left 0 :right 0 :top 62}
+       :anchors {:left 0 :right 0 :top ~(spot 62)}
        :height 18)
      ~(caps-title "properties.inGame" 100)
-     (row#properties-overlay :anchors {:left 0 :right 0 :top 124} :height 30 :alignItems center
+     (row#properties-overlay :anchors {:left 0 :right 0 :top ~(spot 124)} :height ~(touch 30) :alignItems center
        (label :grow 1 :height 22 :text ~(t "properties.overlay") :textColor @color.text)
        (toggle#properties-overlay-toggle :width 40
          :height 22
@@ -147,7 +151,7 @@
          :checked ~(not= computed.manageGame.overlay false)
          :activeColor @color.accent
          :onChange ~(handler set-overlay event.value)))
-     (row#properties-cloud :anchors {:left 0 :right 0 :top 156} :height 30 :alignItems center
+     (row#properties-cloud :anchors {:left 0 :right 0 :top ~(spot 156)} :height ~(touch 30) :alignItems center
        (label :grow 1 :height 22 :text ~(t "properties.cloud") :textColor @color.text)
        (toggle#properties-cloud-toggle :width 40
          :height 22
@@ -157,8 +161,8 @@
          :onChange ~(handler set-cloud event.value)))))
 
 (defview launch-options "The game's launch options, a field that keeps what is typed." []
-  `(textarea#properties-launch :anchors {:left 0 :right 0 :top 24}
-     :height 32
+  `(textarea#properties-launch :anchors {:left 0 :right 0 :top ~(spot 24)}
+     :height ~(touch 32)
      :padding 8
      :radius 3
      :borderWidth 1
@@ -184,13 +188,13 @@
        :text ~(t "properties.updatesNote")
        :textColor @color.dim
        :wrap true
-       :anchors {:left 0 :right 0 :top 128}
+       :anchors {:left 0 :right 0 :top ~(spot 128)}
        :height 40)))
 
 (defview update-choice "One way to update, a radio button: always, only on launch, or first in the queue." [way top]
   `(row :id ~(str "properties-updates-" way)
-     :anchors {:left 0 :right 0 :top ~top}
-     :height 28
+     :anchors {:left 0 :right 0 :top ~(spot top)}
+     :height ~(touch 28)
      :gap 10
      :alignItems center
      :focusable true
@@ -226,7 +230,7 @@
                                       {:size (formatNumber (or-else computed.manageGame.sizeGb 0))})
        :textColor @color.text
        :font default
-       :anchors {:left 0 :right 0 :top 24}
+       :anchors {:left 0 :right 0 :top ~(spot 24)}
        :height 22)
      ~(caps-title "properties.folder" 56)
      (label#properties-folder :runs [{:text ~(str computed.manageDrive "  ›  ")
@@ -234,12 +238,12 @@
                                      {:text ~(t "properties.folderPath" {:game computed.manageGame.title})}]
        :textColor @color.text
        :font small
-       :anchors {:left 0 :right 0 :top 78}
+       :anchors {:left 0 :right 0 :top ~(spot 78)}
        :height 22)
      ~(file-actions)
      (label#properties-verify-result :live polite
        :font small
-       :anchors {:left 0 :right 0 :top 152}
+       :anchors {:left 0 :right 0 :top ~(spot 152)}
        :height 20
        :text ~(case state.properties.verify
                 :running (t "properties.verifying")
@@ -247,14 +251,18 @@
                 "")
        :textColor ~(if (= state.properties.verify :done) "@color.play" "@color.muted"))
      (column#properties-files :when ~state.filesShown
-       :anchors {:left 0 :right 0 :top 176 :bottom 0}
+       :anchors {:left 0 :right 0 :top ~(spot 176) :bottom 0}
        :scroll vertical
        :role list
        :label ~(t "properties.browse")
        ~(repeat [f computed.gameFiles :key f.name] (file-row f)))))
 
 (defview file-actions "Browsing the files, checking them, and moving the game to the other drive." []
-  `(row :anchors {:left 0 :right 0 :top 108} :height 36 :gap 8 :alignItems center
+  `(row :anchors {:left 0 :right 0 :top ~(spot 108)}
+     :height ~(touch 36)
+     :gap 8
+     :alignItems center
+     :scroll horizontal
      (node#properties-browse :use quietButton
        :with {:title ~(t (if state.filesShown "properties.hideFiles" "properties.browse"))
               :icon folder-open
@@ -271,7 +279,7 @@
        :onClick ~(handler moveGame computed.manageGame.id))))
 
 (defview file-row "A file of the game's folder: its kind as an icon, its name and its size." [f]
-  `(row :id ~(str "properties-file-" (slug f.name)) :anchors {:left 0 :right 0} :height 26 :gap 10 :alignItems center
+  `(row :id ~(str "properties-file-" (slug f.name)) :anchors {:left 0 :right 0} :height ~(touch 26) :gap 10 :alignItems center
      :role listitem
      :label ~f.name
      (label :icon ~f.icon :text "" :fitText true :textColor @color.muted)
@@ -285,7 +293,7 @@
 (defview compat-page "The compatibility page: forcing a compatibility layer, and which one." []
   `(node :when ~(= state.properties.tab "compat") :fill true :color transparent
      ~(caps-title "properties.compatTitle" 0)
-     (row#properties-compat :anchors {:left 0 :right 0 :top 24} :height 30 :alignItems center
+     (row#properties-compat :anchors {:left 0 :right 0 :top ~(spot 24)} :height ~(touch 30) :alignItems center
        (label :grow 1 :height 22 :text ~(t "properties.compatForce") :textColor @color.text)
        (toggle#properties-compat-toggle :width 40
          :height 22
@@ -300,14 +308,14 @@
        :text ~(t "properties.compatNote")
        :textColor @color.dim
        :wrap true
-       :anchors {:left 0 :right 0 :top 168}
+       :anchors {:left 0 :right 0 :top ~(spot 168)}
        :height 40)))
 
 (defview compat-choice "A compatibility layer, a radio button, dimmed while no layer is forced." [layer top]
   `(row :id ~(str "properties-compat-" layer)
      :let {:on ~(= computed.compatLayer layer) :enabled ~(some? computed.compatLayer)}
-     :anchors {:left 0 :right 0 :top ~top}
-     :height 28
+     :anchors {:left 0 :right 0 :top ~(spot top)}
+     :height ~(touch 28)
      :gap 10
      :alignItems center
      :focusable ~enabled
@@ -343,7 +351,7 @@
      ~(caps-title "properties.dlcTitle" 0)
      (label#properties-dlc-empty :text ~(t "properties.dlcNone")
        :textColor @color.muted
-       :anchors {:left 0 :right 0 :top 24}
+       :anchors {:left 0 :right 0 :top ~(spot 24)}
        :height 22)))
 
 ;;; Uninstalling

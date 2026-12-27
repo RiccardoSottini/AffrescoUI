@@ -309,3 +309,44 @@ TEST_CASE("scroll bar: a timeline's rows have one near the pointer, and it scrol
 	CHECK_FALSE(timeline.scrollBar(horizontal));
 	test.button(Action::Release);
 }
+
+TEST_CASE("scroll bar: a finger sees one while it scrolls and a moment after, and never takes it") {
+	BarWindow test;
+	const Panel& other = addScrolled(test.window->root(), {200.0f, 400.0f}); // under the panel
+	const Panel& panel = addScrolled(test.window->root(), {200.0f, 400.0f});
+	int clicks = 0;
+	panel.children().front()->onMouseButton.connect([&](const affresco::MouseButtonEvent&) { ++clicks; });
+	test.window->render();
+	CHECK(test.window->showsScrollBars(panel)); // for a mouse, always
+
+	const auto finger = [&test](affresco::TouchPhase phase, float x, float y) {
+		test.window->routeTouch({1, phase, {x, y}, test.clock.seconds()});
+	};
+	finger(affresco::TouchPhase::Began, 197.0f, 90.0f); // a tap where a mouse would take the bar
+	finger(affresco::TouchPhase::Ended, 197.0f, 90.0f);
+	CHECK(panel.scrollOffset().y == 0.0f);
+	CHECK(clicks == 2); // its press and its release, on the content
+	CHECK_FALSE(test.window->showsScrollBars(panel));
+
+	finger(affresco::TouchPhase::Began, 100.0f, 90.0f);
+	for(int step = 1; step <= 6; ++step) {
+		test.clock.advance(100.0); // slowly, so it doesn't glide on
+		finger(affresco::TouchPhase::Moved, 100.0f, 90.0f - 10.0f * static_cast<float>(step));
+	}
+	CHECK(panel.scrollOffset().y > 0.0f);
+	CHECK(test.window->showsScrollBars(panel));
+	CHECK_FALSE(test.window->showsScrollBars(other));
+	test.clock.advance(200.0);
+	finger(affresco::TouchPhase::Ended, 100.0f, 30.0f);
+	test.window->render();
+	CHECK(test.window->showsScrollBars(panel));
+	for(int step = 0; step < 8; ++step) {
+		test.clock.advance(100.0);
+		test.window->render();
+	}
+	CHECK_FALSE(test.window->showsScrollBars(panel));
+
+	test.window->routeMouseMove({20.0f, 25.0f});
+	CHECK(test.window->showsScrollBars(panel));
+	CHECK(test.window->showsScrollBars(other));
+}

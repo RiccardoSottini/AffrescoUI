@@ -20,6 +20,11 @@ new parameters, a changed return value or behaviour, and removed parameters (dro
 the brief. Check with `python3 tools/quality/doc_gaps.py <changed paths>`: no new finding.
 License: Apache-2.0 (the NOTICE file and its credit lines must stay).
 
+Ideas are RFCs: every new idea (a feature, a direction, a change of a public contract) is written down first as
+`rfcs/NNNN-short-name.md`, from `rfcs/0000-template.md` with the next free number. The RFC is the first commit of the
+idea's branch and merges with the code that builds it, updated wherever the design changed on the way. One idea, one
+RFC, one branch. Bug fixes, tests and refactors need none. The process: `rfcs/README.md`.
+
 Parallel work (agents and contributors): one roadmap item per branch `roadmap/<id>`, one draft PR to `master`.
 Touch only the files the item needs, and leave `README.md` and `CHANGELOG.md` to the maintainer: describe user-visible
 changes in the PR. Before a PR is ready, rebase on `origin/master`, build with warnings as errors, and pass the

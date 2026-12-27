@@ -20,6 +20,14 @@
    :assistant.success @string
    :assistant.danger @error
    :assistant.warning {:dark "#3f3a26" :light "#f5ead0"}
+   :phone.accent @accent
+   :phone.accentSoft @rowSelected
+   :phone.bar @chrome
+   :phone.surface @sidebar
+   :phone.raised @tab
+   :phone.border @guide
+   :phone.text @text
+   :phone.dim @muted
    :syntax.comment {:dark "#78857f" :light "#848a83"}
    :syntax.keyword {:dark "#b39cf0" :light "#6a3fc8"}
    :syntax.string {:dark "#b5d68a" :light "#3f7d20"}

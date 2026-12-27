@@ -8,12 +8,36 @@
 		"tNumberRow": {
 			"params": { "title": "", "key": "", "path": "", "unit": "" },
 			"node": {
-				"type": "row", "id": "{{path}}-{{key}}-row", "width": "100%", "height": 28, "gap": 8, "alignItems": "center",
+				"type": "row", "id": "{{path}}-{{key}}-row", "width": "100%", "height": "{{computed.dialogRow}}", "gap": 8, "alignItems": "center",
 				"children": [
 					{ "style": "dim", "fitText": false, "text": "{{title}}", "width": 90, "height": 20 },
-					{ "type": "textarea", "id": "{{path}}-{{key}}-field", "label": "{{title}}", "width": 90, "height": 24, "padding": 4, "color": "@input",
+					{ "type": "textarea", "id": "{{path}}-{{key}}-field", "label": "{{title}}", "width": 90, "height": "{{computed.dialogField}}", "padding": 4, "color": "@input",
 					  "textColor": "@text", "borderWidth": 1, "borderColor": "@border", "radius": "@kit.radius", "bind": "{{'state.' + path + '.' + key}}" },
 					{ "style": "dim", "text": "{{unit}}" }
+				]
+			}
+		},
+
+		"temperaSearch": {
+			"note": "The command search: the commands, the tools and the layers.",
+			"node": { "use": "quickPick", "with": { "width": "{{min(520, window.width - 16)}}", "rowHeight": "{{form == 'compact' ? 48 : 26}}", "rows": "{{form == 'compact' ? 6 : 10}}", "providers": "{{[{placeholder: 'Search commands, tools and layers', items: computed.searchItems}]}}" } }
+		},
+
+		"temperaDialogs": {
+			"note": "Every dialog, each closed until its state opens it.",
+			"node": {
+				"width": 0, "height": 0, "style": "clear", "children": [
+					{ "use": "temperaFilterDialog" },
+					{ "use": "temperaNewDialog" },
+					{ "use": "temperaTransformDialog" },
+					{ "use": "temperaImageSizeDialog" },
+					{ "use": "temperaCanvasSizeDialog" },
+					{ "use": "temperaRenameDialog" },
+					{ "use": "temperaFillDialog" },
+					{ "use": "temperaCloseDialog" },
+					{ "id": "about-dialog", "use": "dialog", "with": { "open": "state.about", "title": "Tempera",
+						"message": "An image editor built with AffrescoUI: layers, masks, brushes, filters and colour management over sparse tiles.",
+						"buttons": [{ "title": "OK" }] } }
 				]
 			}
 		},
@@ -22,7 +46,7 @@
 			"node": {
 				"style": "clear", "width": 0, "height": 0, "children": [{
 				"id": "transform-dialog", "use": "dialog",
-				"with": { "open": "state.transform.open", "title": "{{state.transform.target == 'selection' ? 'Transform Selection' : 'Free Transform'}}", "message": "", "width": 340, "height": 270,
+				"with": { "open": "state.transform.open", "title": "{{state.transform.target == 'selection' ? 'Transform Selection' : 'Free Transform'}}", "message": "", "width": "{{min(340, window.width - 16)}}", "height": "{{form == 'compact' ? 350 : 270}}",
 				          "buttons": [{ "title": "Cancel" }, { "title": "OK", "run": "applyTransform", "default": true }] },
 				"children": [
 					{ "type": "column", "id": "transform-fields", "anchors": { "left": 20, "right": 20, "top": 44, "bottom": 52 }, "gap": 4,
@@ -42,16 +66,16 @@
 			"node": {
 				"style": "clear", "width": 0, "height": 0, "children": [{
 				"id": "image-size-dialog", "use": "dialog",
-				"with": { "open": "state.resize.open", "title": "Image Size", "message": "", "width": 340, "height": 220,
+				"with": { "open": "state.resize.open", "title": "Image Size", "message": "", "width": "{{min(340, window.width - 16)}}", "height": "{{form == 'compact' ? 268 : 220}}",
 				          "buttons": [{ "title": "Cancel" }, { "title": "OK", "run": "applyImageSize", "default": true }] },
 				"children": [
 					{ "type": "column", "id": "image-size-fields", "anchors": { "left": 20, "right": 20, "top": 44, "bottom": 52 }, "gap": 4,
 					  "children": [
 						{ "use": "tNumberRow", "with": { "title": "Width", "key": "width", "path": "resize", "unit": "Pixels" } },
 						{ "use": "tNumberRow", "when": "{{!state.resize.linked}}", "with": { "title": "Height", "key": "height", "path": "resize", "unit": "Pixels" } },
-						{ "style": "dim", "fitText": false, "when": "{{state.resize.linked}}", "width": "100%", "height": 28,
+						{ "style": "dim", "fitText": false, "when": "{{state.resize.linked}}", "width": "100%", "height": "{{computed.dialogRow}}",
 						  "text": "Height follows: {{round(state.doc.height * (number(state.resize.width) ?? state.doc.width) / max(state.doc.width, 1))}} Pixels" },
-						{ "type": "row", "width": "100%", "height": 28, "gap": 8, "alignItems": "center", "children": [
+						{ "type": "row", "width": "100%", "height": "{{computed.dialogRow}}", "gap": 8, "alignItems": "center", "children": [
 							{ "type": "checkbox", "id": "image-size-linked", "label": "Keep the proportions", "width": 14, "height": 14, "bind": "state.resize.linked",
 							  "activeColor": "@accent", "trackColor": "@border", "knobColor": "@input" },
 							{ "type": "label", "text": "Keep the proportions", "textColor": "@text", "fitText": true }
@@ -66,7 +90,7 @@
 			"node": {
 				"style": "clear", "width": 0, "height": 0, "children": [{
 				"id": "canvas-size-dialog", "use": "dialog",
-				"with": { "open": "state.canvasSize.open", "title": "Canvas Size", "message": "", "width": 340, "height": 262,
+				"with": { "open": "state.canvasSize.open", "title": "Canvas Size", "message": "", "width": "{{min(340, window.width - 16)}}", "height": "{{form == 'compact' ? 294 : 262}}",
 				          "buttons": [{ "title": "Cancel" }, { "title": "OK", "run": "applyCanvasSize", "default": true }] },
 				"children": [
 					{ "type": "column", "id": "canvas-size-fields", "anchors": { "left": 20, "right": 20, "top": 44, "bottom": 52 }, "gap": 4,
@@ -93,13 +117,13 @@
 			"node": {
 				"style": "clear", "width": 0, "height": 0, "children": [{
 				"id": "rename-dialog", "use": "dialog",
-				"with": { "open": "state.rename.open", "title": "Rename Layer", "message": "", "width": 340, "height": 150,
+				"with": { "open": "state.rename.open", "title": "Rename Layer", "message": "", "width": "{{min(340, window.width - 16)}}", "height": "{{form == 'compact' ? 166 : 150}}",
 				          "buttons": [{ "title": "Cancel" }, { "title": "OK", "run": "applyRename", "default": true }] },
 				"children": [
-					{ "type": "row", "id": "rename-fields", "anchors": { "left": 20, "right": 20, "top": 48 }, "height": 28, "gap": 8, "alignItems": "center",
+					{ "type": "row", "id": "rename-fields", "anchors": { "left": 20, "right": 20, "top": 48 }, "height": "{{computed.dialogRow}}", "gap": 8, "alignItems": "center",
 					  "children": [
 						{ "style": "dim", "fitText": false, "text": "Name", "width": 50, "height": 20 },
-						{ "type": "textarea", "id": "rename-name", "label": "Layer name", "grow": 1, "height": 24, "padding": 4, "color": "@input",
+						{ "type": "textarea", "id": "rename-name", "label": "Layer name", "grow": 1, "height": "{{computed.dialogField}}", "padding": 4, "color": "@input",
 						  "textColor": "@text", "borderWidth": 1, "borderColor": "@border", "radius": "@kit.radius", "bind": "state.rename.name",
 						  "autofocus": true, "keys": { "enter": [{ "set": "state.rename.open", "to": false }, { "run": "applyRename" }] } }
 					  ] }
@@ -112,10 +136,10 @@
 			"node": {
 				"style": "clear", "width": 0, "height": 0, "children": [{
 				"id": "fill-dialog", "use": "dialog",
-				"with": { "open": "state.fill.open", "title": "Fill", "message": "", "width": 340, "height": 150,
+				"with": { "open": "state.fill.open", "title": "Fill", "message": "", "width": "{{min(340, window.width - 16)}}", "height": "{{form == 'compact' ? 166 : 150}}",
 				          "buttons": [{ "title": "Cancel" }, { "title": "OK", "run": "applyFill", "default": true }] },
 				"children": [
-					{ "type": "row", "id": "fill-fields", "anchors": { "left": 20, "right": 20, "top": 48 }, "height": 28, "gap": 8, "alignItems": "center",
+					{ "type": "row", "id": "fill-fields", "anchors": { "left": 20, "right": 20, "top": 48 }, "height": "{{computed.dialogRow}}", "gap": 8, "alignItems": "center",
 					  "children": [
 						{ "style": "dim", "fitText": false, "text": "Contents", "width": 70, "height": 20 },
 						{ "id": "fill-contents", "use": "tPicker", "with": { "title": "{{find(computed.fillContents, it.id == state.fill.contents).title}}", "tip": "What fills the selection",
@@ -131,7 +155,7 @@
 			"node": {
 				"style": "clear", "width": 0, "height": 0, "children": [{
 				"id": "close-dialog", "use": "dialog",
-				"with": { "open": "state.closeAsk", "title": "Close {{state.docName}}?", "width": 380, "height": 150,
+				"with": { "open": "state.closeAsk", "title": "Close {{state.docName}}?", "width": "{{min(380, window.width - 16)}}", "height": 150,
 				          "message": "Its changes since it was opened or saved will be lost.",
 				          "buttons": [{ "title": "Cancel", "default": true }, { "title": "Close", "run": "discardDocument" }] }
 				}]

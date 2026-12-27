@@ -105,6 +105,10 @@
     :recent (sort-by #(or-else (:lastPlayed %) 0) > computed.owned)
     (sort-by #(str/lower-case (:title %)) computed.owned)))
 
+(defcomputed sortItems "The orders of every game, as a menu's items, the one it has now checked."
+  (map #(hash-map :title (t (str "sort." %)) :checked (= settings.library.sortBy %) :run "setSort" :with {:by %})
+       ["name" "playtime" "recent"]))
+
 ;;; The library's looks
 
 (defstyle caps "Small capitals, for a heading." (label :font caps :textColor @color.muted :fitText true))
@@ -142,7 +146,7 @@
        :gradient {:kind linear :stops [@color.main @color.page]}
        (node#library-home :when ~(= computed.here.page "home") :use libraryHome)
        (node#game-page :when ~(and (= computed.here.page "game") (some? computed.game)) :use gamePage)
-       (node#hub-page :when ~(and (= computed.here.page "hub") (some? computed.game)) :use hubPage))))
+       (node :when ~(and (= computed.here.page "hub") (some? computed.game)) :use hubPage))))
 
 ;;; The game list
 
@@ -343,7 +347,7 @@
          :gap 14
          :scroll horizontal
          :arrows horizontal
-         ~(repeat [n data.news :index i] (news-card n i)))
+         ~(repeat [n data.news :index i] `(node :use newsCard :with {:n ~n :i ~i})))
        (node#recent-header :use shelfHeader :with {:title ~(t "lib.recent")})
        (row#recent-shelf :height 262 :anchors {:left 0 :right 0} :gap 18 :scroll horizontal
          ~(repeat [group computed.recentGroups :index gi] (recent-group group gi)))
@@ -379,7 +383,8 @@
                          :run toggleFilter
                          :with {:key showNews}}]}))))
 
-(defview news-card "A piece of news: the game's banner, its kind and age, its title, and the game." [n i]
+(defcomponent newsCard "A piece of news: the game's banner, its kind and age, its title, and the game."
+  {:n {} :i 0}
   `(column :id ~(str "news-" i)
      :let {:g ~(find #(= (:id %) n.game) data.games)}
      :width 232
@@ -452,18 +457,7 @@
        :with {:open state.sortOpen
               :width 180
               :placement below-end
-              :items [{:title ~(t "sort.name")
-                       :checked ~(= settings.library.sortBy "name")
-                       :run setSort
-                       :with {:by name}}
-                      {:title ~(t "sort.playtime")
-                       :checked ~(= settings.library.sortBy "playtime")
-                       :run setSort
-                       :with {:by playtime}}
-                      {:title ~(t "sort.recent")
-                       :checked ~(= settings.library.sortBy "recent")
-                       :run setSort
-                       :with {:by recent}}]})))
+              :items ~computed.sortItems})))
 
 (defview all-games "Every owned game's cover, in rows that fill the home's width." []
   `(row#all-grid :wrap true :gap 14 :anchors {:left 0 :right 0} :height ~(* (grid-rows) 239)

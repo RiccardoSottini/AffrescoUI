@@ -3,14 +3,14 @@
 	"format": "affrescoui-screen",
 	"version": 2,
 	"note": "Modello, a 3D modeller, written only in the format: the stock host runs it. This file names the window, the fonts, the colours, the state and the areas; parts/commands.json holds the actions, keys and menus, parts/viewport.json the 3D viewport and its header, parts/editors.json the other editors (outliner, properties, timeline) and the bars, parts/shader.json the Shader Editor.",
-	"window": { "title": "Modello", "width": 1440, "height": 900, "minWidth": 560, "minHeight": 640 },
+	"window": { "title": "Modello", "width": 1440, "height": 900, "minWidth": 360, "minHeight": 360 },
 	"fonts": {
 		"default": { "file": "../../shared/fonts/Roboto-Regular.ttf", "size": 12, "fallback": ["icons"] },
 		"small": { "file": "../../shared/fonts/Roboto-Regular.ttf", "size": 11, "fallback": ["icons"] },
 		"icons": { "file": "../../shared/fonts/Lucide.ttf", "size": 14 },
 		"iconsSmall": { "file": "../../shared/fonts/Lucide.ttf", "size": 12 }
 	},
-	"include": ["locales/en.json", "locales/es.json", "locales/fr.json", "parts/commands.json", "parts/viewport.json", "parts/editors.json", "parts/shader.json", "parts/editmode.json", "parts/scenes.json", "parts/compact.json", "../../shared/addons/assistant/assistant.json"],
+	"include": ["locales/en.json", "locales/es.json", "locales/fr.json", "parts/commands.json", "parts/viewport.json", "parts/editors.json", "parts/shader.json", "parts/editmode.json", "parts/scenes.json", "parts/compact.json", "../../shared/addons/assistant/assistant.json", "../../shared/addons/phone/phone.json"],
 	"strings": { "default": "en", "locale": "{{settings.appearance.language}}", "keep": ["Modello", "Modello 1.0"] },
 	"theme": "{{state.theme}}",
 	"tokens": {
@@ -57,6 +57,15 @@
 		"kit.secondary": { "dark": "#38404d", "light": "#f4f6f8" },
 		"kit.onSecondary": { "dark": "#e3e8ef", "light": "#161b22" },
 		"kit.accent": { "dark": "#5fd6c6", "light": "#0f6e64" },
+		"phone.accent": "@kit.accent",
+		"phone.accentSoft": { "dark": "#1c3f3d", "light": "#c4dedb" },
+		"phone.bar": "@bar",
+		"phone.surface": "@panelBack",
+		"phone.raised": "@widget",
+		"phone.border": { "dark": "#38404d", "light": "#b3bcc6" },
+		"phone.text": "@text",
+		"phone.dim": "@dim",
+		"phone.radius": 20,
 		"assistant.accent": "@sel",
 		"assistant.accentHover": { "dark": "#24897d", "light": "#1f7f74" },
 		"assistant.onAccent": "#ffffff",
@@ -125,6 +134,7 @@
 		"unselectableKinds": [],
 		"measure": { "points": [], "screen": [], "camera": null },
 		"xray": false,
+		"selectMore": false,
 		"modal": null,
 		"modalText": "",
 		"undoStack": [],
@@ -154,10 +164,12 @@
 		"lastOp": null,
 		"lastBase": [],
 		"redoOpen": true,
+		"compactRedoOpen": false,
 		"quickPick": { "open": false, "query": "" },
 		"fileStatus": "",
 		"copied": [],
 		"shaderSelected": [],
+		"shaderFrame": { "zoom": 1, "pan": [0, 0] },
 		"rendering": false,
 		"opened": null,
 		"openedName": null,
@@ -166,11 +178,13 @@
 		"sceneName": "Scene", "layerName": "Main Layer"
 	},
 	"computed": {
+		"assistantRise": "{{(form != 'compact') ? 0 : ((state.quickPick.open || state.rendering || state.about || state.ctx.open || contains(values(state.open), true)) ? computed.phoneAway : (computed.phoneLift + 52))}}",
+		"assistantLauncherSize": "{{(form == 'compact') ? 48 : 26}}",
 		"activeNode": "{{find(state.scene.nodes, it.id == state.active)}}",
 		"selectedNodes": "{{filter(state.scene.nodes, contains(state.view.selection, it.id))}}",
 		"gizmo": "{{merge({ visible: state.gizmos && (contains(['move', 'rotate', 'scale'], state.tool) && state.toolGizmos != false || state.tool == 'select' && state.objectGizmo != null), mode: state.tool == 'rotate' ? 'rotate' : state.tool == 'scale' ? 'scale' : state.tool == 'select' && state.objectGizmo != null ? state.objectGizmo : 'translate', space: state.orientation == 'local' || state.orientation == 'normal' ? 'local' : state.orientation == 'view' || state.orientation == 'gimbal' ? state.orientation : 'world', snap: state.snap ? computed.snapSteps : {} }, state.pivot == 'individual' ? { individual: true } : state.pivot == 'cursor' ? { pivot: state.cursor } : state.pivot == 'active' && computed.activeNode ? { pivot: computed.activeNode.translation } : state.pivot == 'bounds' && computed.boundsCentre != null ? { pivot: computed.boundsCentre } : {})}}"
 	},
-	"onLoad": [{ "set": "state.startScene", "to": "{{state.scene}}" }, { "set": "state.assistant.floor", "to": 22 }, { "set": "state.assistant.size", "to": 26 }, { "set": "state.assistant.inset", "to": 2 }],
+	"onLoad": [{ "set": "state.startScene", "to": "{{state.scene}}" }, { "set": "state.assistant.floor", "to": 22 }, { "set": "state.assistant.size", "to": 26 }, { "set": "state.assistant.floors", "to": { "compact": 0 } }, { "set": "state.assistant.inset", "to": 2 }],
 	"root": {
 		"id": "root",
 		"color": "@gap",
@@ -207,7 +221,7 @@
 		{ "id": "about-dialog", "use": "dialog", "with": { "open": "state.about", "title": "Modello 1.0", "width": 360, "height": 170,
 		  "message": "{{t('about.message')}}",
 		  "buttons": [{ "title": "{{t('dialog.close')}}" }] } },
-		{ "id": "render-window", "use": "dialog", "with": { "open": "state.rendering", "title": "{{t('dialog.render')}}", "width": 760, "height": "{{clamp(100 + round(720 * (state.render.resolution[1] ?? 1080) / (state.render.resolution[0] ?? 1920)), 260, 720)}}",
+		{ "id": "render-window", "use": "dialog", "with": { "open": "state.rendering", "title": "{{t('dialog.render')}}", "width": "{{min(760, window.width - 24)}}", "height": "{{clamp(100 + round((min(760, window.width - 24) - 40) * (state.render.resolution[1] ?? 1080) / (state.render.resolution[0] ?? 1920)), 260, 720)}}",
 		  "buttons": [{ "title": "{{t('dialog.close')}}" }, { "title": "{{t('dialog.saveImage')}}", "run": "saveRender", "keepOpen": true }] },
 		  "children": [{
 			"type": "scene", "id": "render-image", "anchors": { "left": 20, "right": 20, "top": 44, "bottom": 56 },
@@ -217,7 +231,7 @@
 			"background": "{{state.world.color}}",
 			"controls": { "orbit": "none", "pan": "none", "select": "none", "zoom": false, "selects": false },
 			"label": "{{t('render.label', { camera: computed.cameraNode.name ?? t('render.theCamera') })}}", "role": "img" }] },
-		{ "id": "search", "when": "{{state.quickPick.open}}", "use": "quickPick", "with": { "width": 460, "rows": 12, "rowHeight": 22,
+		{ "id": "search", "when": "{{state.quickPick.open}}", "use": "quickPick", "with": { "width": "{{min(460, window.width - 16)}}", "rows": "{{form == 'compact' ? 6 : 12}}", "rowHeight": "{{form == 'compact' ? 44 : 22}}",
 		  "providers": [{ "items": "{{computed.searchItems}}", "placeholder": "{{t('search.placeholder')}}" }] } }]
 	}
 }

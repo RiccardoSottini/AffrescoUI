@@ -1,0 +1,293 @@
+{
+	"$schema": "../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "Forge's compact form, for a phone or a narrow window: the active file in the whole window, the open files' tabs over it and a strip of tools under it (the editor's commands, the debugger's while a session runs, or the keys code needs while the on-screen keyboard is up). The bar's places open the side bar's views and the panel, the wide form's own drawn larger (features/shell/shell.json gives their sizes), in a panel in reach of a thumb. Every menu is a sheet. The frame round them is the shared phone add-on's (examples/shared/addons/phone).",
+
+	"computed": {
+		"fileShown": "{{computed.activeDoc.kind == 'file'}}",
+		"debugging": "{{state.debug.status != 'inactive'}}",
+		"stripShown": "{{computed.fileShown || computed.debugging}}",
+		"stripHeight": "{{computed.stripShown ? 52 : 0}}",
+		"tabsShown": "{{!(computed.phoneRail) && !(computed.phoneTyping) && (length((state.groups[state.activeGroup].tabs ?? [])) > 1)}}",
+		"asking": "{{contains([state.quickPick.open, state.symbolPick.open, state.editorMenu.open, state.notificationCentre, state.about, state.accounts.menuOpen, state.explorerEdit.menu, state.explorerEdit.naming, state.explorerEdit.confirm, state.search.menu, state.search.confirm, state.scm.discard.open, state.debug.edit.open, state.debug.setValue.open, state.debug.outside.open, state.lsp.rename.open, state.lsp.review.open, state.lsp.peek.open], true)}}",
+		"debugTools": "{{[{id: 'continue', title: t(((state.debug.status == 'stopped') ? 'debug-toolbar.continue' : 'debug-toolbar.pause')), icon: ((state.debug.status == 'stopped') ? 'play' : 'pause'), checked: true, run: ((state.debug.status == 'stopped') ? 'debugContinue' : 'debugPause')}, {title: t('debug-toolbar-over.tip'), icon: 'redo-dot', enabled: (state.debug.status == 'stopped'), run: 'debugStepOver'}, {title: t('debug-toolbar-into.tip'), icon: 'arrow-down-to-dot', enabled: (state.debug.status == 'stopped'), run: 'debugStepInto'}, {title: t('debug-toolbar-out.tip'), icon: 'arrow-up-from-dot', enabled: (state.debug.status == 'stopped'), run: 'debugStepOut'}, {title: t('debug-toolbar-restart.tip'), icon: 'rotate-ccw', run: 'debugRestart'}, {title: t('debug-toolbar-stop.tip'), icon: 'square', run: 'debugStop'}]}}",
+		"editTools": "{{[{id: 'undo', title: t('compact.undo'), icon: 'undo-2', run: 'editActive', with: {name: 'undo'}}, {id: 'redo', title: t('compact.redo'), icon: 'redo-2', run: 'editActive', with: {name: 'redo'}}, {separator: true}, {id: 'find', title: t('command.openFind'), icon: 'search', checked: state.findBar.open, run: 'toggleFind'}, {id: 'comment', title: t('compact.comment'), icon: 'message-square-code', run: 'editActive', with: {name: 'toggleComment'}}, {id: 'outdent', title: t('compact.outdent'), icon: 'indent-decrease', run: 'editActive', with: {name: 'outdentLines'}}, {id: 'indent', title: t('compact.indent'), icon: 'indent-increase', run: 'editActive', with: {name: 'indentLines'}}, {separator: true}, {id: 'outline', title: t('outline-title'), icon: 'list-tree', checked: (state.phone.panel == 'outline'), run: 'toggleSecondarySidebar'}, {id: 'line', title: t('command.goToLinePick'), icon: 'list-ordered', run: 'goToLinePick'}, {id: 'definition', title: t('command.goToDefinition'), icon: 'corner-down-right', run: 'goToDefinition'}, {id: 'suggest', title: t('command.triggerSuggest'), icon: 'lightbulb', run: 'triggerSuggest'}, {id: 'format', title: t('command.formatDocument'), icon: 'wand-2', run: 'formatDocument'}, {id: 'breakpoint', title: t('command.debugToggleBreakpointAtCaret'), icon: 'circle-dot', run: 'debugToggleBreakpointAtCaret'}]}}",
+		"keyTools": "{{concat([{id: 'undo', title: t('compact.undo'), icon: 'undo-2', run: 'editActive', with: {name: 'undo'}}, {id: 'tab', title: t('compact.indent'), icon: 'arrow-right-to-line', run: 'typeIndent'}], map(split('{ } ( ) [ ] ; : \" \\' = < > / _ - + * & | ! # .', ' '), {text: it, run: 'typeText', with: {text: it}}))}}",
+		"compactTools": "{{computed.phoneTyping ? computed.keyTools : (computed.debugging ? concat(computed.debugTools, (computed.fileShown ? concat([{separator: true}], computed.editTools) : [])) : computed.editTools)}}",
+		"panelTools": "{{map([{id: 'problems', title: t('panel.problems'), icon: 'alert-triangle'}, {id: 'output', title: t('panel.output'), icon: 'file-text'}, {id: 'debugConsole', title: t('panel.debugConsole'), icon: 'bug'}, {id: 'terminal', title: t('panel.terminal'), icon: 'terminal'}], merge(it, {checked: (it.id == state.panelTab), run: 'showPanel', with: {tab: it.id}}))}}",
+		"sideItems": "{{(state.sideView == 'explorer') ? (empty(state.folder.root) ? [] : [{title: t('explorer-new-file.tip'), icon: 'file-plus', run: 'explorerNewFile'}, {title: t('explorer-new-folder.tip'), icon: 'folder-plus', run: 'explorerNewFolder'}, {title: t('explorer-collapse.tip'), icon: 'copy-minus', enabled: (length(state.explorer.expanded) > 0), run: 'explorerCollapseAll'}]) : ((state.sideView == 'search') ? [{title: t('compact.fileFilters'), icon: 'sliders-horizontal', checked: state.search.filters, run: 'toggleSearchFilters'}] : ((state.sideView == 'scm') ? (computed.scmHasRepo ? [{title: t('scm-refresh.tip'), icon: 'refresh-cw', run: 'scmRefresh'}, {title: t('activity.scm'), icon: 'ellipsis', run: 'showSideMenu'}] : []) : ((state.sideView == 'debug') ? [{title: t('debug-start.tip'), icon: 'play', run: 'debugContinueOrStart'}, {title: t('debug-reload.tip'), icon: 'refresh-cw', run: 'debugLoadConfigurations'}] : ((state.sideView == 'features') ? [{title: t('features-refresh.tip'), icon: 'refresh-cw', run: 'featuresRefresh'}] : []))))}}",
+		"bottomItems": "{{(state.panelTab == 'terminal') ? [{title: t('panel-new-terminal.tip'), icon: 'plus', run: 'terminalNew'}] : ((state.panelTab == 'output') ? [{title: t('panel-clear-output.tip'), icon: 'list-x', run: 'clearOutput'}] : ((state.panelTab == 'problems') ? [{title: t('command.scanProblems'), icon: 'refresh-cw', run: 'scanProblems'}] : []))}}",
+		"openTabs": "{{reduce(state.groups, {gi: acc.gi + 1, rows: concat(acc.rows, map(it.tabs, {title: it.label + (contains(computed.dirtyIds, it.id) ? ' •' : ''), checked: acc.gi == state.activeGroup && it.id == computed.activeDoc.id, run: 'showOpenTab', with: {gi: acc.gi, id: it.id}}))}, {gi: 0, rows: []}).rows}}",
+		"compactView": "{{reduce(filter(menus.view, !contains(['toggleSidebar', 'togglePanel', 'toggleSecondarySidebar', 'toggleMaximizedPanel', 'toggleZen', 'toggleBreadcrumbs', 'splitEditor', 'moveEditorToNextGroup', 'moveEditorToPreviousGroup', 'showCommands', 'showSourceControl', 'showAgent', 'showDebug', 'showNotifications', 'pinEditor', 'unpinEditor', 'closeOtherEditors', 'closeEditorsToTheRight', 'closeAllEditors'], it.run ?? '')), it.separator == true && (empty(acc) || acc[length(acc) - 1].separator == true) ? acc : concat(acc, [it]), [])}}",
+		"compactTab": "{{reduce(filter(menus.editorTab, !contains(['splitEditor'], it.run ?? '')), it.separator == true && (empty(acc) || acc[length(acc) - 1].separator == true) ? acc : concat(acc, [it]), [])}}",
+		"compactMenu": "{{concat((empty(computed.openTabs) ? [] : [{title: t('compact.openFiles'), icon: 'files', submenu: computed.openTabs}]), [{title: t('menu.file'), icon: 'folder', submenu: menus.file}], (computed.fileShown ? [{title: t('compact.thisFile'), icon: 'file-code', submenu: [{title: (t('command.changeLanguageMode') + ': ' + (computed.activeDoc.language || t('pick.plainText'))), run: 'changeLanguageMode'}, {title: (t('command.changeIndentation') + ': ' + t('pick.spaces', {n: (settings.editor.tabSize ?? 4)})), run: 'changeIndentation'}, {title: (t('command.changeEndOfLine') + ': ' + (computed.activeDoc.eol ?? 'LF')), run: 'changeEndOfLine'}, {separator: true}, {title: t('command.renameSymbol'), run: 'renameSymbol'}, {title: t('command.findReferences'), run: 'findReferences'}, {title: t('command.goToSymbol'), run: 'goToSymbol'}]}] : []), [{title: t('menu.view'), icon: 'eye', submenu: computed.compactView}, {title: t('menu.go'), icon: 'corner-down-right', submenu: menus.go}, {title: t('menu.preferences'), icon: 'settings', submenu: menus.preferences}, {title: t('menu.help'), icon: 'circle-help', submenu: menus.help}, {separator: true}, {title: ('' + t('command.showNotifications') + (empty(state.notifications) ? '' : (' (' + length(state.notifications) + ')'))), icon: 'bell', run: 'showNotifications'}, {title: t('command.showCommands'), icon: 'terminal', run: 'showCommands'}])}}",
+		"scmMenu": "{{[{title: t('scm-branches-toggle.tip'), icon: 'git-branch', run: 'scmBranches'}, {title: t('scm-history-toggle.tip'), icon: 'history', run: 'scmHistory'}, {separator: true}, {title: t('scm-fetch.tip'), icon: 'refresh-ccw-dot', run: 'scmFetch'}, {title: ((!(empty(state.scm.status.branch.upstream))) ? t('scm-pull.tip', {upstream: state.scm.status.branch.upstream}) : t('scm-pull.none')), icon: 'arrow-down-to-line', enabled: (!(empty(state.scm.status.branch.upstream))), run: 'scmPull'}, {title: ((!(empty(state.scm.status.branch.upstream))) ? t('scm-push.tip', {upstream: state.scm.status.branch.upstream}) : t('scm-push.publish')), icon: ((!(empty(state.scm.status.branch.upstream))) ? 'arrow-up-from-line' : 'cloud-upload'), enabled: computed.scmCanPush, run: 'scmPush'}, {separator: true}, {title: t('scm-stash.tip'), icon: 'archive', enabled: (state.scm.status.count > 0), run: 'scmStash'}, {title: ((state.scm.stashes > 0) ? t('scm-stash-pop.tip', {n: state.scm.stashes}) : t('scm-stash-pop.none')), icon: 'archive-restore', enabled: (state.scm.stashes > 0), run: 'scmStashPop'}]}}",
+		"peerItems": "{{concat(map(state.accounts.peers, {title: it.author + (it.where == '' ? '' : ': ' + it.where), icon: 'circle-user', enabled: false}), [{separator: true}, {title: t('status-accounts-signout'), icon: 'log-out', run: 'accountsSignOut'}])}}",
+		"compactTitle": "{{(computed.activeDoc == null) ? {name: 'Forge', about: computed.folderName} : {name: ('' + computed.activeDoc.label + ((computed.activeDoc.dirty == true) ? ' •' : '')), about: (computed.fileShown ? ('' + t('status-position', {line: state.caret.line, column: state.caret.column}) + ((state.caret.selected > 0) ? t('status-position.selected', {n: state.caret.selected}) : '') + (contains(computed.activeDoc.id, '/') ? ('  ' + computed.activeDoc.id) : '')) : computed.folderName)}}}",
+		"sideShown": "{{(state.phone.panel == 'side') ? state.sideView : ''}}"
+	},
+
+	"actions": {
+		"editActive": [
+			{ "note": "name: undo, redo, toggleComment, indentLines... A command of the active editor" },
+			{ "edit": "{{name}}", "in": "#editor" },
+			{ "if": "{{computed.phoneTyping}}", "then": [{ "focus": "#editor" }] }
+		],
+		"typeText": [
+			{ "note": "text: typed where the active editor's caret is, which keeps the on-screen keyboard" },
+			{ "edit": "type", "text": "{{text}}", "in": "#editor" },
+			{ "focus": "#editor" }
+		],
+		"typeIndent": [
+			{ "note": "An indentation level, for a keyboard with no Tab key" },
+			{ "run": "typeText", "with": { "text": "{{pad('', settings.editor.tabSize ?? 4, ' ')}}" } }
+		],
+		"toggleFind": [{ "if": "{{state.findBar.open}}", "then": [{ "run": "closeFind" }], "else": [{ "run": "openFind" }] }],
+		"toggleFindOption": [
+			{ "note": "option: caseSensitive, wholeWord or regex, turned on or off; the search starts again from the top" },
+			{ "toggle": "{{'state.findBar.' + option}}" },
+			{ "run": "findStep", "with": { "step": "first" } }
+		],
+		"showOpenTab": [
+			{ "note": "gi, id: an open tab of any group, shown" },
+			{ "set": "state.activeGroup", "to": "{{gi}}" },
+			{ "set": "{{'state.groups[' + gi + '].active'}}", "to": "{{id}}" },
+			{ "run": "showDocument" }
+		],
+		"showSideMenu": [{ "note": "The menu of the panel's place: the source control's" }, { "run": "phone.open", "with": { "id": "scm" } }]
+	},
+
+	"components": {
+		"compactFind": {
+			"note": "The find bar for a finger: the query, its options and the matches, then the replacement.", "params": {},
+			"node": {
+				"type": "column", "id": "touch-find", "width": "100%", "height": "{{state.findBar.replacing ? 152 : 104}}",
+				"padding": [4, 8, 0, 8], "color": "@color.tabs", "keys": { "escape": "closeFind", "shift+enter": "findPrevious" },
+				"children": [
+					{
+						"type": "row", "id": "touch-find-query", "width": "100%", "height": 44, "gap": 4, "alignItems": "center",
+						"children": [
+							{ "use": "forgeFindField", "with": { "name": "find-text", "path": "state.findBar.text", "enter": "findNext" } },
+							{
+								"type": "label", "id": "touch-find-count", "text": "{{computed.findSummary}}", "fitText": true, "font": "phoneSmall",
+								"textColor": "@color.muted"
+							},
+							{
+								"type": "label", "id": "touch-find-previous", "style": "phoneButton", "icon": "arrow-up",
+								"label": "{{t('findBar.previousMatch.label')}}", "tooltip": "{{t('findBar.previousMatch.label')}}", "selected": false,
+								"color": "transparent", "textColor": "@phone.text", "onClick": { "run": "findPrevious", "with": {} }
+							},
+							{
+								"type": "label", "id": "touch-find-next", "style": "phoneButton", "icon": "arrow-down",
+								"label": "{{t('findBar.nextMatch.label')}}", "tooltip": "{{t('findBar.nextMatch.label')}}", "selected": false,
+								"color": "transparent", "textColor": "@phone.text", "onClick": { "run": "findNext", "with": {} }
+							}
+						]
+					},
+					{
+						"type": "row", "id": "touch-find-options", "width": "100%", "height": 52, "gap": 4, "alignItems": "center",
+						"children": [
+							{
+								"type": "label", "id": "touch-find-case", "style": "phoneButton", "icon": "case-sensitive",
+								"label": "{{t('searchPage.matchCase.tip')}}", "tooltip": "{{t('searchPage.matchCase.tip')}}",
+								"selected": "{{state.findBar.caseSensitive}}",
+								"color": "{{state.findBar.caseSensitive ? '@phone.accentSoft' : 'transparent'}}",
+								"textColor": "{{state.findBar.caseSensitive ? '@phone.accent' : '@phone.text'}}",
+								"onClick": { "run": "toggleFindOption", "with": { "option": "caseSensitive" } }
+							},
+							{
+								"type": "label", "id": "touch-find-word", "style": "phoneButton", "icon": "whole-word",
+								"label": "{{t('searchPage.matchWholeWord.tip')}}", "tooltip": "{{t('searchPage.matchWholeWord.tip')}}",
+								"selected": "{{state.findBar.wholeWord}}", "color": "{{state.findBar.wholeWord ? '@phone.accentSoft' : 'transparent'}}",
+								"textColor": "{{state.findBar.wholeWord ? '@phone.accent' : '@phone.text'}}",
+								"onClick": { "run": "toggleFindOption", "with": { "option": "wholeWord" } }
+							},
+							{
+								"type": "label", "id": "touch-find-regex", "style": "phoneButton", "icon": "regex",
+								"label": "{{t('searchPage.useRegularExpression.tip')}}", "tooltip": "{{t('searchPage.useRegularExpression.tip')}}",
+								"selected": "{{state.findBar.regex}}", "color": "{{state.findBar.regex ? '@phone.accentSoft' : 'transparent'}}",
+								"textColor": "{{state.findBar.regex ? '@phone.accent' : '@phone.text'}}",
+								"onClick": { "run": "toggleFindOption", "with": { "option": "regex" } }
+							},
+							{
+								"type": "label", "id": "touch-find-selection", "style": "phoneButton", "icon": "text-select",
+								"label": "{{t('command.toggleFindInSelection')}}", "tooltip": "{{t('command.toggleFindInSelection')}}",
+								"selected": "{{state.findBar.inSelection}}",
+								"color": "{{state.findBar.inSelection ? '@phone.accentSoft' : 'transparent'}}",
+								"textColor": "{{state.findBar.inSelection ? '@phone.accent' : '@phone.text'}}",
+								"onClick": { "run": "toggleFindInSelection", "with": {} }
+							},
+							{ "id": "touch-find-gap", "grow": 1 },
+							{
+								"type": "label", "id": "touch-find-replacing", "style": "phoneButton", "icon": "replace",
+								"label": "{{t('command.openReplace')}}", "tooltip": "{{t('command.openReplace')}}",
+								"selected": "{{state.findBar.replacing}}", "color": "{{state.findBar.replacing ? '@phone.accentSoft' : 'transparent'}}",
+								"textColor": "{{state.findBar.replacing ? '@phone.accent' : '@phone.text'}}",
+								"onClick": { "run": "openReplace", "with": {} }
+							},
+							{
+								"type": "label", "id": "touch-find-close", "style": "phoneButton", "icon": "x", "label": "{{t('findBar.close.label')}}",
+								"tooltip": "{{t('findBar.close.label')}}", "selected": false, "color": "transparent", "textColor": "@phone.text",
+								"onClick": { "run": "closeFind", "with": {} }
+							}
+						]
+					},
+					{
+						"type": "row", "id": "touch-replace-row", "when": "{{state.findBar.replacing}}", "width": "100%", "height": 48, "gap": 4,
+						"alignItems": "center",
+						"children": [
+							{
+								"use": "forgeFindField", "with": { "name": "replace-text", "path": "state.findBar.replace", "enter": "replaceOne" }
+							},
+							{
+								"type": "label", "id": "touch-find-replace", "style": "phoneButton", "icon": "replace",
+								"label": "{{t('findBar.replace.label')}}", "tooltip": "{{t('findBar.replace.label')}}", "selected": false,
+								"color": "transparent", "textColor": "@phone.text", "onClick": { "run": "replaceOne", "with": {} }
+							},
+							{
+								"type": "label", "id": "touch-find-replace-all", "style": "phoneButton", "icon": "replace-all",
+								"label": "{{t('findBar.replaceAll.label')}}", "tooltip": "{{t('findBar.replaceAll.label')}}", "selected": false,
+								"color": "transparent", "textColor": "@phone.text", "onClick": { "run": "replaceAllInFile", "with": {} }
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+
+	"forms": {
+		"compact": {
+			"note": "A file in the whole window, its tools under it, and the side bar's views and the panel a touch away.",
+			"when": "{{(window.width < 860) || (window.height < 480) || (window.device == 'phone')}}",
+			"node": {
+				"id": "root", "color": "@color.editor",
+				"children": [
+					{
+						"id": "compact-stage", "color": "@color.editor",
+						"anchors": {
+							"left": "{{computed.phoneStage.left}}", "right": "{{computed.phoneStage.right}}", "top": "{{computed.phoneStage.top}}",
+							"bottom": "{{computed.phoneStage.bottom + computed.stripHeight}}"
+						},
+						"children": [{ "use": "forgeEditors", "fill": 0 }]
+					},
+					{ "id": "compact-ground", "when": "{{computed.stripShown}}", "use": "phoneGround" },
+					{
+						"id": "compact-tools", "when": "{{computed.stripShown}}", "use": "phoneTools",
+						"anchors": {
+							"left": "{{computed.phoneStage.left}}", "right": "{{computed.phoneStage.right}}",
+							"bottom": "{{computed.phoneStage.bottom}}"
+						},
+						"with": { "items": "{{computed.compactTools}}" }
+					},
+					{
+						"id": "compact-top", "use": "phoneTop",
+						"with": {
+							"title": "{{computed.compactTitle.name}}", "subtitle": "{{computed.compactTitle.about}}",
+							"items": "{{concat((computed.fileShown ? [{id: 'save', title: t('command.save'), icon: 'save', enabled: computed.activeDoc.dirty, run: 'save'}] : []), [{id: 'goto', title: t('command.quickOpen'), icon: 'file-search', run: 'quickOpen'}], ((computed.activeDoc == null) ? [] : [{title: t('group-more.tip'), icon: 'ellipsis', run: 'openEditorMenu', with: {gi: state.activeGroup}}]))}}"
+						}
+					},
+					{
+						"id": "compact-panel", "use": "phonePanel",
+						"with": {
+							"title": "{{(state.phone.panel == 'side') ? t(('activity.' + state.sideView)) : ((state.phone.panel == 'outline') ? t('outline-title') : t(('panel.' + state.panelTab)))}}",
+							"items": "{{(state.phone.panel == 'side') ? computed.sideItems : ((state.phone.panel == 'outline') ? [] : computed.bottomItems)}}"
+						},
+						"children": [
+							{
+								"id": "compact-pane-side", "when": "{{state.phone.panel == 'side'}}", "x": 0, "y": 0,
+								"width": "{{computed.phonePanelRoom.w / computed.paneScale}}",
+								"height": "{{max((computed.phonePanelRoom.h - 0), 1) / computed.paneScale}}", "scale": "{{computed.paneScale}}",
+								"transformOrigin": "topLeft", "color": "transparent",
+								"children": [{ "use": "forgeSideBar", "width": "100%", "height": "100%" }]
+							},
+							{
+								"id": "compact-pane-outline", "when": "{{state.phone.panel == 'outline'}}", "x": 0, "y": 0,
+								"width": "{{computed.phonePanelRoom.w / computed.paneScale}}",
+								"height": "{{max((computed.phonePanelRoom.h - 0), 1) / computed.paneScale}}", "scale": "{{computed.paneScale}}",
+								"transformOrigin": "topLeft", "color": "transparent", "children": [{ "use": "forgeSecondarySideBar" }]
+							},
+							{
+								"id": "compact-tabs", "when": "{{state.phone.panel == 'panel'}}", "use": "phoneTools",
+								"anchors": { "left": 0, "right": 0, "top": 0 }, "with": { "items": "{{computed.panelTools}}" }
+							},
+							{
+								"id": "compact-pane-panel", "when": "{{state.phone.panel == 'panel'}}", "x": 0, "y": 52,
+								"width": "{{computed.phonePanelRoom.w / computed.paneScale}}",
+								"height": "{{max((computed.phonePanelRoom.h - 52), 1) / computed.paneScale}}", "scale": "{{computed.paneScale}}",
+								"transformOrigin": "topLeft", "color": "transparent",
+								"children": [{ "use": "forgePanel", "width": "100%", "height": "100%" }]
+							}
+						]
+					},
+					{
+						"id": "compact-bar", "use": "phoneBar",
+						"with": {
+							"items": "{{[{title: t('side-bar-title-text'), icon: 'folder-tree', on: (computed.sideShown == 'explorer'), run: 'showExplorer'}, {title: t('activity.search'), icon: 'text-search', on: (computed.sideShown == 'search'), run: 'showSearch'}, {title: t('compact.changes'), icon: 'git-fork', badge: state.scm.status.count, on: (computed.sideShown == 'scm'), run: 'showSourceControl'}, {title: t('compact.debug'), icon: 'bug-play', on: (computed.sideShown == 'debug'), run: 'showDebug'}, {id: 'panel', title: t('panel.label'), icon: 'panel-bottom', badge: computed.errors}, {title: t('activity.agent'), icon: 'sparkles', badge: length(proposals), on: (computed.sideShown == 'agent'), run: 'showAgent'}]}}"
+						}
+					},
+					{ "id": "compact-menu", "use": "phoneMenu", "with": { "title": "Forge", "items": "{{computed.compactMenu}}" } },
+					{
+						"id": "compact-scm-menu", "use": "phoneMenu",
+						"with": { "id": "scm", "title": "{{t('activity.scm')}}", "items": "{{computed.scmMenu}}" }
+					},
+					{
+						"id": "compact-editor-menu", "use": "phoneMenu",
+						"with": { "open": "state.editorMenu.open", "title": "{{computed.activeDoc.label ?? ''}}", "items": "{{computed.compactTab}}" }
+					},
+					{
+						"id": "compact-explorer-menu", "use": "phoneMenu",
+						"with": { "open": "state.explorerEdit.menu", "title": "{{computed.explorerTargetName ?? ''}}", "items": "{{menus.explorer}}" }
+					},
+					{
+						"id": "compact-search-menu", "use": "phoneMenu",
+						"with": { "open": "state.search.menu", "title": "{{t('activity.search')}}", "items": "{{menus.searchResult}}" }
+					},
+					{
+						"id": "compact-peers", "use": "phoneMenu",
+						"with": {
+							"open": "state.accounts.menuOpen", "title": "{{t('account.on', {document: settings.accounts.document})}}",
+							"items": "{{computed.peerItems}}"
+						}
+					},
+					{
+						"id": "notification-sheet", "use": "phoneSheet",
+						"with": {
+							"open": "state.notificationCentre",
+							"title": "{{t((empty(state.notifications) ? 'notifications.none' : 'notifications.title'))}}",
+							"height": "{{empty(state.notifications) ? 12 : (68 + (44 * min(6, length(state.notifications))))}}"
+						},
+						"children": [
+							{
+								"type": "list", "id": "notification-rows", "label": "{{t('notifications.label')}}",
+								"when": "{{!(empty(state.notifications))}}", "anchors": { "left": 0, "right": 0, "top": 0, "bottom": 60 },
+								"items": "{{computed.notificationRows}}", "rowHeight": 44, "color": "@phone.surface", "textColor": "@color.text",
+								"selectedBackground": "@color.selection"
+							},
+							{
+								"id": "notifications-clear", "when": "{{!(empty(state.notifications))}}", "use": "phoneAction",
+								"anchors": { "left": 16, "bottom": 8 },
+								"with": { "title": "{{t('notification-centre-clear.tip')}}", "icon": "list-x", "run": "clearNotifications" }
+							}
+						]
+					},
+					{ "use": "forgePalette" },
+					{ "use": "forgeDebugOverlays" },
+					{ "use": "forgeLsp" },
+					{
+						"use": "toast",
+						"with": { "open": "state.toast.open", "message": "{{state.toast.message}}", "progress": "{{state.toast.progress}}" }
+					},
+					{
+						"use": "dialog",
+						"with": {
+							"open": "state.about", "title": "Forge", "message": "{{t('about.message')}}",
+							"buttons": [{ "title": "{{t('about.ok')}}" }]
+						}
+					}
+				]
+			}
+		}
+	}
+}

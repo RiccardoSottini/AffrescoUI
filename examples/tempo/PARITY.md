@@ -12,6 +12,7 @@ difference the note says. `missing`: not yet.
 | Light and dark themes | done | Cmd+T |
 | Languages | done | English, Spanish and French (Cmd+Alt+L) |
 | Small windows and full screen | done | From 320 × 640: up to 700 pixels wide the sidebar folds into a rail of icons (the compact form), up to 380 the window is a mini player (the mini form) |
+| A phone's layout | done | One page at a time with the places at the bottom, the song playing over them and full screen, menus as sheets, sideways and on a small phone (the phone form) |
 | Back and forward through the pages | done | The arrows by the name, Cmd+[ and Cmd+]: pages, playlists, albums and artists |
 
 ## The library

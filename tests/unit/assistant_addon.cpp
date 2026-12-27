@@ -622,8 +622,9 @@ TEST_CASE("assistant add-on: Shift+click points at several parts, and the panel 
 
 TEST_CASE("assistant add-on: three parts pointed at with Shift+click, in the Lisp version, are three chips") {
 	const DataFolder data;
-	Built built(data.path, {}, std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / ".." / "tests" / "render" /
-	                               "screens" / "assistant-picks.screen.lisp");
+	Built built(data.path, {},
+	            std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / ".." / "tests" / "render" / "screens" /
+	                "assistant-picks.screen.lisp");
 	built.run("test.online");
 	built.run("assistant.open");
 	built.click("assistantPanel", "Point at something");
@@ -1020,6 +1021,94 @@ TEST_CASE("assistant add-on: the panel moves by its header, stays inside the win
 		CHECK(panelOf(again).right == 784.0f);
 		CHECK(panelOf(again).bottom == 628.0f);
 		CHECK_FALSE(again.shown("assistantCorner"));
+	}
+}
+
+namespace {
+
+/// The entry of a small app that includes the add-on and, in its form narrower than 700, gives the launcher a rise and
+/// a size of its own. Its font and the add-on are found in the examples' folder, copied beside it.
+/// @param lisp Whether the entry is a program.
+/// @return Its text.
+std::string_view risingApp(bool lisp) {
+	if(lisp)
+		return R"lisp((ns rising.index (:require "shared/addons/assistant/assistant.lisp"))
+(defscreen main "A page with a small form."
+  :window {:title "Rising" :width 800 :height 700}
+  :fonts {:default {:file "shared/fonts/Roboto-Regular.ttf" :size 14 :fallback [icons]}
+          :icons {:file "shared/fonts/Lucide.ttf" :size 14}}
+  (node#page))
+(defcomputed assistantRise "Over the small form's bar." (if (= form "small") 60 0))
+(defcomputed assistantLauncherSize "Larger in the small form." (if (= form "small") 48 state.assistant.size))
+(defform small "The page in a small window." :when (< window.width 700) (node#small))
+)lisp";
+	return R"json({
+	"format": "affrescoui-screen", "version": 2,
+	"include": ["shared/addons/assistant/assistant.json"],
+	"window": { "title": "Rising", "width": 800, "height": 700 },
+	"fonts": {
+		"default": { "file": "shared/fonts/Roboto-Regular.ttf", "size": 14, "fallback": ["icons"] },
+		"icons": { "file": "shared/fonts/Lucide.ttf", "size": 14 }
+	},
+	"computed": {
+		"assistantRise": "{{form == 'small' ? 60 : 0}}",
+		"assistantLauncherSize": "{{form == 'small' ? 48 : state.assistant.size}}"
+	},
+	"root": { "id": "page" },
+	"forms": { "small": { "when": "{{window.width < 700}}", "node": { "id": "small" } } }
+})json";
+}
+
+} // namespace
+
+TEST_CASE("assistant add-on: an app's form raises the launcher and sizes it, and a panel the person moved stays") {
+	for(const bool lisp : {false, true}) {
+		CAPTURE(lisp);
+		const DataFolder data;
+		std::filesystem::copy(std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "shared", data.path / "shared",
+		                      std::filesystem::copy_options::recursive);
+		const std::filesystem::path entry = data.path / (lisp ? "index.screen.lisp" : "index.screen.json");
+		std::ofstream(entry, std::ios::binary) << risingApp(lisp);
+		Built built(data.path / "data", {}, entry);
+		const auto launcher = [&built] {
+			const affresco::Panel* panel = built.screen.find("assistantLauncher");
+			REQUIRE(panel != nullptr);
+			return panel->frame();
+		};
+		const auto resize = [&built](int width, int height) {
+			built.window->setSize(width, height);
+			built.settle();
+		};
+		CHECK(launcher().bottom == 684.0f); // the defaults: 16 from the edges, 40 wide
+		CHECK(launcher().right - launcher().left == 40.0f);
+		const json before = built.assistant();
+		resize(650, 700);
+		REQUIRE(built.screen.form() == "small");
+		CHECK(launcher().bottom == 624.0f);
+		CHECK(launcher().right - launcher().left == 48.0f);
+		CHECK(built.assistant() == before); // no state is written as the form shows
+		built.run("assistant.open");
+		CHECK(panelOf(built).bottom == 560.0f); // over the launcher: 700 - 16 - 60 - 48 - 16
+		CHECK(panelOf(built).top >= 0.0f);
+
+		// Moved by the person, it stays across the forms, wholly inside the window
+		resize(800, 700);
+		const affresco::Rect cornered = panelOf(built);
+		const affresco::Vec2 grip{cornered.left + 60.0f, cornered.top + 20.0f};
+		drag(built, grip, {40.0f + 60.0f, 90.0f + 20.0f});
+		const affresco::Rect moved = panelOf(built);
+		CHECK(moved.left == 40.0f);
+		CHECK(moved.top == 90.0f);
+		const json place = built.assistant()["place"];
+		resize(650, 700);
+		REQUIRE(built.screen.form() == "small");
+		CHECK(panelOf(built).left == 40.0f);
+		CHECK(panelOf(built).top == 90.0f);
+		CHECK(inside(built, panelOf(built)));
+		CHECK(launcher().bottom == 624.0f); // the launcher still clears the form's bar
+		resize(800, 700);
+		CHECK(panelOf(built) == moved);
+		CHECK(built.assistant()["place"] == place);
 	}
 }
 

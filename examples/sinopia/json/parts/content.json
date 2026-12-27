@@ -101,7 +101,7 @@
 	},
 
 	"overlays": {
-		"zTable": { "use": "tableGrid", "when": "{{state.tablePick.open}}" }
+		"zTable": { "use": "tableGrid", "when": "{{state.tablePick.open && (form != 'compact')}}" }
 	},
 
 	"actions": {

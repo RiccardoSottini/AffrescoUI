@@ -31,8 +31,14 @@
 (defcomputed rewardRows "How many rows of four cards the rewards shown take."
   (ceil (/ (count computed.rewardsShown) 4)))
 
-(defcomputed rewardWidth "The width of a reward's card: four to a row of the store's width."
-  (/ (- computed.storeWidth 42) 4))
+(defcomputed rewardSide "How many rewards are side by side on the phone form's page."
+  (max 2 (side-by-side computed.pocketRoom 170 10)))
+
+(defcomputed rewardWidth
+  "The width of a reward's card: four to a row of the store's width, or as many as the phone form's page takes."
+  (if computed.pocket
+    (share-of computed.pocketRoom computed.rewardSide 10)
+    (/ (- computed.storeWidth 42) 4)))
 
 ;;; What the experiments keep
 
@@ -93,7 +99,7 @@
        :height ~(* 254 computed.rewardRows)
        :role list
        :label ~(t "rewards.title")
-       ~(repeat [r computed.rewardsShown :key r.id] (reward-card r)))))
+       ~(repeat [r computed.rewardsShown :key r.id] `(node :use rewardCard :with {:r ~r})))))
 
 (defview reward-kinds "The kinds of item, all of them first, the chosen one lit." []
   `(row#reward-kinds :height 52 :anchors {:left 0 :right 0} :gap 6 :alignItems center :role tablist :arrows horizontal
@@ -107,8 +113,8 @@
            :text ~(t (str "rewards.kind." k))
            :onClick ~(handler show-reward-kind k)))))
 
-(defview reward-card "A reward: its picture, its name and kind, its cost, and Redeem, or Owned once it is the person's."
-  [r]
+(defcomponent rewardCard "A reward: its picture, its name and kind, its cost, and Redeem, or Owned once it is the person's."
+  {:r {}}
   `(column :id ~(str "reward-" r.id)
      :let {:mine ~(has state.rewardsOwned r.id)}
      :role listitem

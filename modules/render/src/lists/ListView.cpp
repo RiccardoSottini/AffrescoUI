@@ -217,6 +217,12 @@ std::size_t ListView::rowOf(std::size_t item) const noexcept {
 	return at != rows_.end() && *at == item ? static_cast<std::size_t>(at - rows_.begin()) : rows_.size();
 }
 
+Rect ListView::rowRect(std::size_t row) const noexcept {
+	const Rect& f = frame();
+	const float top = std::round(f.top + headerHeight() + window_.offsetOf(row) - scroll_);
+	return {f.left, top, f.right, top + std::round(window_.heightOf(row))};
+}
+
 float ListView::viewport() const noexcept { return std::max(resolvedSize().y - headerHeight(), 0.0f); }
 
 void ListView::clampScroll() noexcept {
@@ -420,13 +426,10 @@ void ListView::paint(Painter& painter) const {
 	Panel::paint(painter);
 	const Font* text = font();
 	if(!text || !model_) return;
-	const Rect& f = frame();
-	const float top = f.top + headerHeight();
 	const bool focused = window() && window()->focusedPanel() == this;
 	const RowRange range = window_.visible(scroll_, viewport(), 0);
 	for(std::size_t row = range.first; row < range.last; ++row) {
-		const float y = std::round(top + window_.offsetOf(row) - scroll_);
-		const Rect area{f.left, y, f.right, y + std::round(window_.heightOf(row))};
+		const Rect area = rowRect(row);
 		const ListItem& item = model_->item(rows_[row]);
 		const bool selected = isSelected(item.id);
 		if(selected) painter.fillRect(area, selectedBackground_);

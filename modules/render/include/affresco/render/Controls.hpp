@@ -5,6 +5,8 @@
 
 #include "affresco/render/Panel.hpp"
 
+#include <string_view>
+
 namespace affresco {
 
 /// An on/off control: a click flips it. Drawn as a switch (a track with a knob) or as a checkbox.
@@ -25,6 +27,12 @@ public:
 	void setChecked(bool checked);
 	/// The value.
 	[[nodiscard]] bool isChecked() const noexcept { return checked_; }
+	/// Its role when none was given.
+	/// @return "checkbox".
+	[[nodiscard]] std::string_view impliedRole() const noexcept override { return "checkbox"; }
+	/// Adds its value to its element.
+	/// @param node The element.
+	void describeElement(AccessibleNode& node) const override;
 
 	/// Sets the colour of the track or the check when on.
 	/// @param color The colour.
@@ -35,6 +43,14 @@ public:
 	/// Sets the colour of the knob, or of the box's inside.
 	/// @param color The colour.
 	void setKnobColor(Color color);
+	/// How it looks.
+	[[nodiscard]] Look look() const noexcept { return look_; }
+	/// The colour of the track or the check when on.
+	[[nodiscard]] Color onColor() const noexcept { return onColor_; }
+	/// The colour of the track or the box when off.
+	[[nodiscard]] Color offColor() const noexcept { return offColor_; }
+	/// The colour of the knob, or of the box's inside.
+	[[nodiscard]] Color knobColor() const noexcept { return knobColor_; }
 
 	Signal<bool> onToggled; ///< The user flipped it (not setChecked()).
 
@@ -67,6 +83,12 @@ public:
 	[[nodiscard]] double maximum() const noexcept { return maximum_; }
 	/// The step values snap to; 0 for none.
 	[[nodiscard]] double step() const noexcept { return step_; }
+	/// Its role when none was given.
+	/// @return "slider".
+	[[nodiscard]] std::string_view impliedRole() const noexcept override { return "slider"; }
+	/// Adds its value and range to its element.
+	/// @param node The element.
+	void describeElement(AccessibleNode& node) const override;
 
 	/// Sets the range and the step.
 	/// @param minimum The value at the left end.
@@ -79,6 +101,12 @@ public:
 	/// @param fill The part before the knob.
 	/// @param knob The knob.
 	void setColors(Color track, Color fill, Color knob);
+	/// The colour of the empty part of the track.
+	[[nodiscard]] Color trackColor() const noexcept { return track_; }
+	/// The colour of the part before the knob.
+	[[nodiscard]] Color fillColor() const noexcept { return fill_; }
+	/// The knob's colour.
+	[[nodiscard]] Color knobColor() const noexcept { return knob_; }
 
 	/// A finger drags the knob along the track, and scrolls across it.
 	/// @param position Unused.

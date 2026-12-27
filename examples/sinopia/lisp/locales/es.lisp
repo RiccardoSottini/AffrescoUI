@@ -744,4 +744,10 @@
                 :file.exportedPages "Se exportó {name}, {pages} páginas."
                 :file.exportedPictures "Se exportaron {pages} imágenes, desde {name}."
                 :file.exported "Se exportó {name}."
-                :file.notExported "No se exportó: {why}"}}}
+                :file.notExported "No se exportó: {why}"
+                :compact.bold "Negrita"
+                :compact.editText "Editar texto"
+                :compact.fit "Ajustar la diapositiva"
+                :compact.notesPage "Página de notas"
+                :compact.review "Revisión"
+                :compact.slideMenu "Opciones de diapositiva"}}}

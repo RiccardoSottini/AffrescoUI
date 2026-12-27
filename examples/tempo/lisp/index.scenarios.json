@@ -2759,6 +2759,400 @@
 					}
 				}
 			]
+		},
+		{
+			"name": "phone-plays-from-the-mixes",
+			"note": "On a phone Tempo is one page at a time: a song's row plays it, the bar over the places opens it full screen, and its arrow goes back",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#pocketMixes",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#sidebar",
+						"exists": false
+					}
+				},
+				{
+					"expect": {
+						"node": "#queuePane",
+						"exists": false
+					}
+				},
+				{
+					"expect": {
+						"node": "#songRow",
+						"exists": false
+					}
+				},
+				{
+					"click": "#track",
+					"nth": 1
+				},
+				{
+					"expect": {
+						"state": "playingTrack",
+						"is": 1
+					}
+				},
+				{
+					"expect": {
+						"node": "#nowPlaying",
+						"text": "Dirty Flags"
+					}
+				},
+				{
+					"click": "#nowPlaying"
+				},
+				{
+					"expect": {
+						"state": "page",
+						"is": "nowPlaying"
+					}
+				},
+				{
+					"expect": {
+						"node": "#nowName",
+						"text": "Dirty Flags"
+					}
+				},
+				{
+					"expect": {
+						"node": "#places",
+						"exists": false
+					}
+				},
+				{
+					"click": "#nowPlayPause"
+				},
+				{
+					"expect": {
+						"state": "isPlaying",
+						"is": false
+					}
+				},
+				{
+					"click": "#nowNext"
+				},
+				{
+					"expect": {
+						"state": "playingTrack",
+						"is": 2
+					}
+				},
+				{
+					"click": "#nowClose"
+				},
+				{
+					"expect": {
+						"state": "page",
+						"is": "playlist"
+					}
+				},
+				{
+					"expect": {
+						"node": "#places",
+						"exists": true
+					}
+				}
+			]
+		},
+		{
+			"name": "phone-song-menu-is-a-sheet",
+			"note": "A song's … opens its menu as a sheet from the bottom, the assistant's button out of its way; adding to a playlist is a second page of the sheet",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": "#songMore",
+					"nth": 1
+				},
+				{
+					"expect": {
+						"state": "songMenu.open",
+						"is": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#phoneMenuRow",
+						"nth": 1,
+						"exists": true
+					}
+				},
+				{
+					"click": "#phoneMenuRow",
+					"nth": 2
+				},
+				{
+					"expect": {
+						"state": "songMenu.open",
+						"is": false
+					}
+				},
+				{
+					"expect": {
+						"state": "queue[6]",
+						"is": "0:1"
+					}
+				}
+			]
+		},
+		{
+			"name": "phone-search-keeps-what-is-typed",
+			"note": "What is typed in the phone's search is there in the wide window's, and back: a form is another view of the same state",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": "#phonePlace",
+					"nth": 2
+				},
+				{
+					"expect": {
+						"state": "page",
+						"is": "search"
+					}
+				},
+				{
+					"expect": {
+						"node": "#pocketSearchField",
+						"property": "focused",
+						"is": true
+					}
+				},
+				{
+					"type": "golden"
+				},
+				{
+					"expect": {
+						"state": "search",
+						"is": "golden"
+					}
+				},
+				{
+					"device": {
+						"kind": "desktop",
+						"pointer": "mouse"
+					}
+				},
+				{
+					"resize": [
+						1280,
+						800
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#searchField",
+						"text": "golden"
+					}
+				},
+				{
+					"expect": {
+						"node": "#pocketSearch",
+						"exists": false
+					}
+				},
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#pocketSearchField",
+						"text": "golden"
+					}
+				}
+			]
+		},
+		{
+			"name": "phone-library-row-and-its-menu",
+			"note": "A row of the library's table plays its song; its last units, the …, open the song's menu",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": "#phonePlace",
+					"nth": 1
+				},
+				{
+					"expect": {
+						"state": "page",
+						"is": "library"
+					}
+				},
+				{
+					"click": [
+						120,
+						215
+					]
+				},
+				{
+					"expect": {
+						"state": "playingList",
+						"is": -1
+					}
+				},
+				{
+					"click": [
+						366,
+						215
+					]
+				},
+				{
+					"expect": {
+						"state": "songMenu.open",
+						"is": true
+					}
+				}
+			]
+		},
+		{
+			"name": "phone-held-sideways",
+			"note": "Held sideways the places are a rail on the left, clear of the camera, and the song playing has its cover beside its transport",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 0,
+							"right": 47,
+							"bottom": 21,
+							"left": 47
+						}
+					}
+				},
+				{
+					"resize": [
+						844,
+						390
+					]
+				},
+				{
+					"expect": {
+						"node": "#pocketMixes",
+						"exists": true
+					}
+				},
+				{
+					"click": "#nowPlaying"
+				},
+				{
+					"expect": {
+						"node": "#nowPictureBeside",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#nowCoverBox",
+						"exists": false
+					}
+				}
+			]
 		}
 	]
 }

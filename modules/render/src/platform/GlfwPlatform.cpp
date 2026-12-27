@@ -645,4 +645,6 @@ std::unique_ptr<Platform> createGlfwPlatform(bool hiddenWindows) {
 	return std::make_unique<GlfwPlatform>(hiddenWindows);
 }
 
+std::unique_ptr<Platform> createPlatform(bool hiddenWindows) { return createGlfwPlatform(hiddenWindows); }
+
 } // namespace affresco::platform

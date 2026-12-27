@@ -142,6 +142,9 @@ with its slide show, presenter view, audience window and files on library capabi
 
 The Ink, Record, Check and Help tabs added nine rows that the first list didn't have, Insert > Link one and View > Notes Page one (all missing at the start), so *Now* counts 122 rows.
 
+The compact form, for a phone or a narrow window: no row changes; the slide in the whole window, the slides and the
+tools under it, and the ribbon and the panes in a panel by the thumb.
+
 ## Left for later
 
 Every row above that is still partial or missing, and every control still disabled (its tooltip says "… isn't

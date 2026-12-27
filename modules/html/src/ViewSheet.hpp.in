@@ -1,0 +1,13 @@
+#pragma once
+
+/// @file
+/// The style sheet of a page (web/view.css), written here by CMake.
+
+#include <string_view>
+
+namespace affresco::html {
+
+/// See web/view.css.
+inline constexpr std::string_view viewSheet = R"sheet(@AFFRESCOUI_VIEW_SHEET@)sheet";
+
+} // namespace affresco::html

@@ -18,8 +18,8 @@
 
 namespace affresco::platform {
 
-/// Asks GLFW for the context of this build's backend, with a stencil and no depth buffer, in the windows created
-/// next.
+/// Asks GLFW for the context of this build's backend, with a stencil and no depth buffer (and no alpha in a page's
+/// canvas), in the windows created next.
 void hintContext() {
 #ifdef AFFRESCOUI_GLES3
 	// OpenGL ES 3.0 through EGL: ANGLE (macOS, Windows), Mesa (Linux)
@@ -38,6 +38,11 @@ void hintContext() {
 	// (a GpuSurface that does has its own), so the driver needn't keep a depth buffer the window's size
 	glfwWindowHint(GLFW_DEPTH_BITS, 0);
 	glfwWindowHint(GLFW_STENCIL_BITS, 8);
+#ifdef __EMSCRIPTEN__
+	// No alpha in a page's canvas: soft edges and letters leave less than a full one behind, which a desktop's window
+	// ignores, but through which a page shows its own background
+	glfwWindowHint(GLFW_ALPHA_BITS, 0);
+#endif
 }
 
 /// Whether the windowing system's coordinates are pixels, whatever the display's scale (Win32, X11): there a

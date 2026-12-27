@@ -316,7 +316,8 @@ would."
 
 (defn show-panel "Shows a panel in its group, unfolding it: args.slot is the group, args.id the panel." [args]
   (set (str "state.panels." args.slot) args.id)
-  (set (str "state.collapsed." args.slot) false))
+  (set (str "state.collapsed." args.slot) false)
+  (when (= form "compact") (phone-show args.slot)))
 
 (defn fold-panel-group "Folds a group of the dock to its tabs, or unfolds it." [slot]
   (toggle (str "state.collapsed." slot)))
@@ -367,9 +368,12 @@ would."
     (push "state.workspaces" {:name name :layout (layout-now)})
     (set "state.workspace" name)))
 
-(defn show-popout "Pops the History or the Navigator panel out, or back in." [args]
-  (set "state.popout" {:history (and (= (:id args) "history") (not state.popout.history))
-                       :navigator (and (= (:id args) "navigator") (not state.popout.navigator))}))
+(defn show-popout "Pops the History or the Navigator out, or back in; in the compact form, opens its place." [args]
+  (if (= form "compact")
+    (do (set "state.compactHistory" (:id args))
+        (phone-show "history"))
+    (set "state.popout" {:history (and (= (:id args) "history") (not state.popout.history))
+                         :navigator (and (= (:id args) "navigator") (not state.popout.navigator))})))
 
 (defn toggle-layer-kind "Shows or hides one kind of layer in the Layers panel, and turns the filter on." [args]
   (set "state.layerFilter" {:on true :kinds (toggled state.layerFilter.kinds (:kind args))}))

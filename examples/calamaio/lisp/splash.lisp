@@ -20,14 +20,20 @@
 
 ;;; The screen
 
+(defcomputed splashWidth "How wide what it shows may be: a phone's window, less its edges."
+  (if computed.pocket (min 560 (- computed.phoneSize.w 58)) 560))
+
+(defcomputed splashAcross "How many cards are side by side." (if (< computed.splashWidth 480) 1 2))
+
 (defcomponent splash
   "The start screen: Calamaio's mark, places to begin as cards, first actions as buttons; every link runs a command."
   {:w w1}
-  `(column :fill 0 :alignItems center
-     (node :grow 2 :width 1 :color transparent)
+  `(column :fill 0 :alignItems center :scroll ~(if computed.pocket "vertical" "none")
+     (node :grow 2 :width 1 :height ~(if computed.pocket 16 0) :color transparent)
      ~@(splash-mark)
      (node :height 24 :color transparent)
-     (grid :columns 2 :gap 10 :width 560 :height ~(card-rows-height (count splash-links)) :color transparent
+     (grid :columns ~computed.splashAcross :gap 10 :width ~computed.splashWidth :color transparent
+       :height ~(-> (/ (card-count) computed.splashAcross) ceil (* 70) (- 10))
        ~@(map splash-link splash-links))
      (node :height 18 :color transparent)
      (row :gap 8 :fitContent true :color transparent
@@ -38,8 +44,8 @@
      ~(splash-footer)
      (node :height 14)))
 
-(defn card-rows-height "How tall the cards are, two a row, 60 high and 10 apart." [n]
-  (- (* 70 (/ (+ n (mod n 2)) 2)) 10))
+(defmacro card-count "How many cards there are: a macro, as it is counted once, when the screen is built." []
+  (count splash-links))
 
 (defview splash-mark "Calamaio's mark on its tile, its name and what it is, one under the other." []
   [`(node :width 84 :height 84 :radius 24 :color @tile
@@ -47,7 +53,8 @@
    `(node :height 14 :color transparent)
    `(label :fitText true :runs [{:text "Calamaio" :size 32 :bold true :color @fg}])
    `(node :height 4 :color transparent)
-   `(label :fitText true :textColor @kit.dim :text ~(t "splash.about"))])
+   `(label :fitText {:maxWidth ~computed.splashWidth} :wrap ~computed.pocket :align center :textColor @kit.dim
+      :text ~(t "splash.about"))])
 
 (defview splash-link "A card: where it goes, in the link's colour, what it is, and its key in the corner." [link]
   (let [title (str "splash." (:name link))]
@@ -58,7 +65,7 @@
        (label :anchors {:left 14 :top 10} :fitText true :runs [{:text ~(t title) :bold true :color @link}])
        (label :anchors {:left 14 :top 32} :fitText true :textColor @kit.dim :text ~(t (str title ".about")))
        ~@(when (:key link)
-           [`(label :font code :anchors {:right 12 :top 10} :fitText true :padding 4 :radius 4 :color @fringe
+           [`(label :when ~(not computed.pocket) :font code :anchors {:right 12 :top 10} :fitText true :padding 4 :radius 4 :color @fringe
                :textColor @kit.dim :text ~(keyLabel (:key link) "letters"))]))))
 
 (defview splash-action "A button: its icon and what it does." [action]
@@ -79,7 +86,7 @@
      (label :fitText true :textColor @fg :text ~(t "splash.atStart"))))
 
 (defview splash-footer "What Calamaio is, under which licence, and a link that closes the start screen." []
-  `(label :fitText true :textColor @kit.dim
+  `(label :fitText {:maxWidth ~computed.splashWidth} :wrap ~computed.pocket :align center :textColor @kit.dim
      :runs [~(t "splash.footer") {:text ~(t "splash.close") :link splash-close :color @link}]
      :onLink run-link))
 

@@ -15,7 +15,7 @@ in JSON, also by hand: the Launcher's Settings choose which one opens, the same 
 
 ```sh
 ./build/affrescoui_launcher examples/tempera/lisp/index.screen.lisp --socket out/s   # opens the sample
-./build/affrescoui test examples/tempera/lisp/index.scenarios.json                   # the 79 scenarios (ctest: scenarios)
+./build/affrescoui test examples/tempera/lisp/index.scenarios.json                   # the 91 scenarios (ctest: scenarios)
 ```
 
 It opens a generated sample (1200 × 800: Sky, Sun and Hills), drawn by `onLoad`.
@@ -36,8 +36,9 @@ can't work yet is shown disabled, its tooltip saying "not available yet".
 | `lisp/controls.lisp`, `menu.lisp` | The components: icon buttons, sliders, fields, checks, pickers, and the pop-up menu |
 | `lisp/menubar.lisp`, `options.lisp`, `tools.lisp`, `canvas.lisp` | The menu bar, the options bar, the tools bar, the canvas with rulers, guides and status bar |
 | `lisp/panels.lisp`, `properties.lisp`, `layers.lisp`, `dialogs.lisp` | The dock and its panels, and the dialogs |
+| `lisp/compact.lisp` (`json/parts/compact.json`) | The form for a phone or a narrow window |
 | `lisp/look.lisp`, `locales/` | The palette and styles; the text in English, Spanish and French |
-| `lisp/index.scenarios.json` | 79 scenarios, an agent's proposal of a Filters panel to the program among them, run headless (they stay JSON); the slide sorter's proof plays them all |
+| `lisp/index.scenarios.json` | 91 scenarios, an agent's proposal of a Filters panel to the program among them, run headless (they stay JSON); the slide sorter's proof plays them all |
 | `PARITY.md` | What a daily user of a professional editor finds, row by row, and how far Tempera has come, round by round |
 | `lisp/sorter/` | Sinopia's slide sorter installed into Tempera: its adapter, a broken one, and an end-to-end test with a scripted agent. The Lisp Tempera installs the sorter written as a program (`sorter.lisp`), the JSON one its JSON manifest |
 
@@ -45,6 +46,12 @@ The pixels stay in the library. The `images` section declares `doc`, and the sta
 the layers (top first) with their thumbnails (`doc/layer/<id>`), the history, the selection's bounds, the colours, the
 tool and its options, and the view. The canvas is a `raster` node that draws `doc` and sends a pointer to its tool.
 Scenarios drive it through the `pointer` action, in document pixels.
+
+On a phone, or in a window under 900 × 560 (it narrows to 360), the image has the whole window: a finger paints with the
+tool chosen, two fingers zoom. The tools are a strip under the image; the tool's options, the colours, the layer's
+properties, the layers and the history are the wide form's own panels, drawn larger in a panel in reach of a thumb
+(beside the image when the phone is held sideways), and the menus are a sheet. Changing form keeps the tool, the layer,
+the selection and the history. Arranging the dock, its workspaces and the size of its groups, is the wide form's.
 
 Shift or Cmd and a click in the Layers panel picks layers together (`state.pickedLayers`); Properties' Distribute icons
 and Layer > Distribute space three or more of them evenly as one step (`(image "distributeLayers" ...)`). A group of the

@@ -8,6 +8,9 @@
 
 ;;; The Layers panel
 
+(defcomputed layersRoomy "Whether the panel has room for its filter and lock rows: low in the compact form, it has not."
+  (or (not= form "compact") (> computed.phonePanelRoom.h 400) computed.phoneRail))
+
 (defview layers-panel "The Layers panel: its filter, blend and lock rows, the layers, and its buttons." []
   `(column#layers :when ~(= state.panels.layers "layers") :role region :label ~(t "panel.layers") :fill true
      ~(layers-filter-row)
@@ -19,7 +22,8 @@
      ~(layer-buttons)))
 
 (defview layers-filter-row "The filter: show only some kinds of layer, or all of them." []
-  `(row#layers-filter-row :role toolbar :label ~(t "layers.filter") :height 30 :width "100%" :gap 1 :alignItems center
+  `(row#layers-filter-row :when ~computed.layersRoomy :role toolbar :label ~(t "layers.filter")
+     :height 30 :width "100%" :gap 1 :alignItems center
      (node :width 6 :height 1 :style clear)
      (node#layer-filter-kind :use tPicker
        :with {:title ~(t "layers.kind") :tip ~(t "layers.kind.tip") :width 70 :open state.layerKindMenu
@@ -68,7 +72,7 @@
               :width 40})))
 
 (defview layers-lock-row "The active layer's locks, and its fill." []
-  `(row#layers-lock-row :height 26 :width "100%" :gap 2 :alignItems center
+  `(row#layers-lock-row :when ~computed.layersRoomy :height 26 :width "100%" :gap 2 :alignItems center
      (node :width 6 :height 1 :style clear)
      (node :style dim :text ~(t "layers.lock"))
      (node#lock-transparency :use tIcon :with {:icon grid-2-x-2 :tip ~(t "layers.lockTransparency") :off true})

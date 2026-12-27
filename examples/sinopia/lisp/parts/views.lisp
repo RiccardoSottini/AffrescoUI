@@ -40,14 +40,31 @@
 
 ;;; The format pane
 
+(defcomputed paneRoom "How wide (w) and high (h) a pane is: its strip beside the canvas, or the compact form's panel."
+  (if (= form "compact")
+    {:w (/ computed.phonePanelRoom.w computed.compactScale) :h (/ computed.phonePanelRoom.h computed.compactScale)}
+    {:w 260 :h 0}))
+
+(defcomputed paneWidth "How wide a pane's rows are, in the middle of it."
+  (if (= form "compact") (clamp (- computed.paneRoom.w 24) 180 420) 236))
+
+(defcomputed outlineWidth "How wide a slide of the outline is."
+  (if (= form "compact") (- computed.paneRoom.w 12) 276))
+
+(defcomputed swatchSize "How large a swatch of a pane is." (if (= form "compact") 33 18))
+
 (defcomponent swatches
   "The theme's colours and none, as a row of swatches; a click sets the selection's `key`, or the slide's background."
   {:prefix "" :chosen "" :run "" :key ""}
-  `(row :id ~(str prefix "-swatches") :height 22 :gap 3 :color transparent
+  `(row :id ~(str prefix "-swatches")
+     :height ~(if (= form "compact") 69 22)
+     :wrap ~(= form "compact")
+     :gap 3
+     :color transparent
      ~(repeat [slot (if (= key "background") (slice computed.fillSlots 1) computed.fillSlots)]
        `(node :id ~(str prefix "-" slot)
-          :width 18
-          :height 18
+          :width ~computed.swatchSize
+          :height ~computed.swatchSize
           :radius 3
           :cursor hand
           :color ~(if (= slot "none") "@rbFieldBg" (get computed.palette slot))
@@ -61,11 +78,11 @@
 
 (defcomponent paneStepper "A number of the selected objects, `key`, with buttons that step it between `low` and `high`."
   {:title "" :value 0 :unit "" :key "" :step 1 :low 0 :high 1000 :prefix ""}
-  `(row :id ~prefix :height 24 :gap 2 :alignItems center :color transparent
-     (label :id ~(str prefix "-title") :width 84 :height 22 :textColor @rbInk :runs [{:text ~title :size 12}])
+  `(row :id ~prefix :height ~computed.buttonHeight :gap 2 :alignItems center :color transparent
+     (label :id ~(str prefix "-title") :width 84 :height ~computed.lineHeight :textColor @rbInk :runs [{:text ~title :size 12}])
      (label :id ~(str prefix "-value")
        :width 64
-       :height 22
+       :height ~computed.lineHeight
        :align end
        :padding 4
        :textColor @rbInk
@@ -84,9 +101,9 @@
 (defcomponent formatPane
   "The format pane: the selected objects' fill, line, place, lock and alt text, or the slide's background."
   {}
-  `(column#format-pane :width 260
+  `(column#format-pane :width ~computed.paneRoom.w
      :color @rb
-     :borderWidth 1
+     :borderWidth ~(if (= form "compact") 0 1)
      :borderColor @rbLine
      :gap 6
      :alignItems center
@@ -95,9 +112,10 @@
      :label ~(t "view.format")
      :let {:o ~computed.first :box ~(if (some? computed.first) (merge computed.firstPlaceholder computed.first) {})}
      (node#format-top :width 1 :height 4 :color transparent)
-     (row#format-head :width 236 :height 24 :alignItems center :color transparent
+     (row#format-head :when ~(not= form "compact")
+       :width ~computed.paneWidth :height ~computed.buttonHeight :alignItems center :color transparent
        (label#format-title :grow 1
-         :height 22
+         :height ~computed.lineHeight
          :textColor @rbInk
          :runs [{:text ~(if (some? o) (t "view.formatShape") (t "menu.formatBackground2")) :size 14 :bold true}])
        (node#format-close :use rbSmall :with {:icon x} :tooltip ~(t "pane.close")
@@ -106,7 +124,8 @@
      ~(format-object)))
 
 (defview format-background "The slide's background colour, when nothing is selected." []
-  `(column#format-slide :when ~(nil? o) :width 236 :fitContent height :alignItems stretch :gap 6 :color transparent
+  `(column#format-slide :when ~(nil? o)
+     :width ~computed.paneWidth :fitContent height :alignItems stretch :gap 6 :color transparent
      (label#format-background-title :height 18 :textColor @rbMuted :runs [{:text ~(t "view.fill") :size 12}])
      (node :use swatches
        :with {:prefix format-background
@@ -114,7 +133,7 @@
               :run setBackground
               :key background})
      (label#format-background-reset :style rbButton
-       :height 24
+       :height ~computed.buttonHeight
        :fitText true
        :padding 4
        :runs [{:icon rotate-ccw :size 13} {:text ~(t "view.theThemeSBackground") :size 12}]
@@ -122,7 +141,8 @@
      ~(format-own-colors)))
 
 (defview format-object "The selected objects' fill, line, effects, size and place, lock and alt text." []
-  `(column#format-object :when ~(some? o) :width 236 :fitContent height :alignItems stretch :gap 6 :color transparent
+  `(column#format-object :when ~(some? o)
+     :width ~computed.paneWidth :fitContent height :alignItems stretch :gap 6 :color transparent
      (label#format-fill-title :height 18 :textColor @rbMuted :runs [{:text ~(t "view.fill") :size 12}])
      (node :use swatches :with {:prefix format-fill :chosen ~(or-else o.fill "none") :run setObjects :key fill})
      ~(format-gradient)
@@ -151,12 +171,12 @@
             :high ~high}))
 
 (defview format-effects "No effect, a shadow, a glow or soft edges, for the selected objects." []
-  `(row#format-effects :width 236 :height 26 :gap 4 :color transparent
+  `(row#format-effects :width ~computed.paneWidth :height ~computed.paneButtonHeight :gap 4 :color transparent
      ~(repeat [fx [["none" (t "view.noEffect")] ["shadow" (t "effect.shadow")] ["glow" (t "effect.glow")] ["soft" (t "effect.soft")]]
                 :key fx.0]
        `(label :id ~(str "format-effect-" fx.0)
           :style ~(if (= (or-else o.effect "none") fx.0) "rbButtonOn" "rbButton")
-          :height 26
+          :height ~computed.paneButtonHeight
           :fitText true
           :padding 6
           :runs [{:text ~fx.1 :size 12}]
@@ -164,7 +184,7 @@
 
 (defview format-lock "Lock: a locked object stays where it is and isn't deleted." []
   `(label#format-lock :style ~(if computed.locked "rbButtonOn" "rbButton")
-     :height 26
+     :height ~computed.paneButtonHeight
      :fitText true
      :padding 6
      :runs [{:icon ~(if computed.locked "lock" "lock-open") :size 14}
@@ -184,6 +204,15 @@
 
 ;;; The sorter
 
+(defcomputed sorterCell "The sorter's slides: how many across (columns), and how wide (w) and high (h) one's frame is."
+  (let [across (- window.width 40)
+        room (- computed.phonePanelRoom.w 12)
+        columns (max (floor (/ room 220)) 2)
+        wide (- (/ room columns) 12)]
+    (if (= form "compact")
+      {:columns columns :w wide :h (+ (* (- wide 6) 0.5625) 6)}
+      {:columns (max (floor (/ across 236)) 1) :w 220 :h 128})))
+
 (defcomponent sorterView "Every slide's picture in a grid: a click picks one, a double-click opens it, a drag moves it."
   {}
   `(column#sorter :grow 1 :color @work :alignItems stretch
@@ -191,7 +220,7 @@
      (grid#sorter-grid :grow 1
        :color @work
        :scroll vertical
-       :columns ~(max (floor (/ (- window.width 40) 236)) 1)
+       :columns ~computed.sorterCell.columns
        :gap 16
        :justifyItems center
        :focusable true
@@ -206,8 +235,8 @@
 
 (defview sorter-slide "Slide `s` in the sorter: its picture, then its number." [s i]
   `(column :id ~(str "sorter-" s.id)
-     :width 220
-     :height 148
+     :width ~computed.sorterCell.w
+     :height ~(+ computed.sorterCell.h 20)
      :gap 4
      :alignItems stretch
      :color transparent
@@ -220,15 +249,19 @@
      :onClick ~(handler choose-slide i "#sorter-grid")
      :onDoubleClick ~(handler open-slide i)
      (node :id ~(str "sorter-" s.id "-frame")
-       :width 220
-       :height 128
+       :width ~computed.sorterCell.w
+       :height ~computed.sorterCell.h
        :radius 6
        :color ~(if (= i state.current) "@brandLine" "transparent")
        :hover {:color ~(if (= i state.current) "@brandLine" "@thumbHover")}
        :dragOver {:color @brandLine}
-       (image :id ~(str "sorter-" s.id "-image") :x 3 :y 3 :width 214 :height 122 :source ~(str "slide-" s.id)
+       (image :id ~(str "sorter-" s.id "-image") :x 3 :y 3 :width ~(- computed.sorterCell.w 6)
+         :height ~(- computed.sorterCell.h 6)
+         :source ~(str "slide-" s.id)
          :fit fill)
-       (node :id ~(str "sorter-" s.id "-veil") :when ~(or-else s.hidden false) :x 3 :y 3 :width 214 :height 122
+       (node :id ~(str "sorter-" s.id "-veil") :when ~(or-else s.hidden false) :x 3 :y 3
+         :width ~(- computed.sorterCell.w 6)
+         :height ~(- computed.sorterCell.h 6)
          :color "#ffffff99"))
      ~(sorter-caption s i)))
 
@@ -258,7 +291,7 @@
 
 (defcomponent outlineView "The slides' text in place of the thumbnails: each slide's number and its lines."
   {}
-  `(column#outline :width 300
+  `(column#outline :width ~(if (= form "compact") computed.paneRoom.w 300)
      :color @rbFieldBg
      :scroll vertical
      :gap 8
@@ -275,7 +308,7 @@
 (defview outline-slide "Slide `s` in the outline: its number and its text; a click picks it." [s i]
   `(row :id ~(str "outline-" s.id)
      :fitContent height
-     :width 276
+     :width ~computed.outlineWidth
      :gap 6
      :cursor hand
      :radius 4
@@ -292,9 +325,9 @@
        :textColor @rbMuted
        :runs [{:text ~(text (inc i)) :size 12} {:icon presentation :size 11}])
      (label :id ~(str "outline-" s.id "-text")
-       :width 230
+       :width ~(- computed.outlineWidth 46)
        :wrap true
-       :fitText {:maxWidth 230}
+       :fitText {:maxWidth ~(- computed.outlineWidth 46)}
        :padding 2
        :textColor @rbInk
        :runs [{:text ~(if (= (get computed.outlineText i) "") (t "view.noText") (get computed.outlineText i))

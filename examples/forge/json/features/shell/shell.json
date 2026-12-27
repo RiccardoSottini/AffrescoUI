@@ -26,6 +26,13 @@
 	},
 
 	"computed": {
+		"paneScale": "{{((state.phone.panel == 'panel') && (state.panelTab == 'terminal')) ? 1 : 1.25}}",
+		"touch": "{{(form == 'compact') ? ceil((44 / computed.paneScale)) : 0}}",
+		"touchPage": "{{(form == 'compact') ? 44 : 0}}",
+		"touchPad": "{{max(0, ((computed.touch - 13) / 2))}}",
+		"touchAlign": "{{(form == 'compact') ? 'start center' : 'start'}}",
+		"welcomeWidth": "{{min(760, (((form == 'compact') ? computed.phoneSize.w : window.width) - 40))}}",
+		"welcomeStacked": "{{computed.welcomeWidth < 660}}",
 		"docIds": "{{map(state.docs, it.id)}}",
 		"dirtyIds": "{{map(filter(state.docs, it.dirty), it.id)}}",
 		"activeDoc": "{{find(state.docs, it.id == state.groups[state.activeGroup].active)}}",
@@ -37,11 +44,25 @@
 
 	"actions": {
 		"toggleSidebar": { "title": "{{t('command.toggleSidebar')}}", "category": "{{t('category.view')}}", "icon": "panel-left",
-			"do": [{ "toggle": "state.layout.sidebar" }] },
+			"do": [{ "if": "{{form == 'compact'}}", "then": [{ "run": "phone.place", "with": { "id": "side" } }], "else": [{ "toggle": "state.layout.sidebar" }] }] },
+		"showSideBar": [
+			{ "note": "view: explorer, search, scm, debug, agent or features, shown in the side bar; in the compact form, in the panel over the bar" },
+			{ "set": "state.sideView", "to": "{{view}}" },
+			{ "if": "{{form == 'compact'}}", "then": [{ "run": "phone.show", "with": { "id": "side" } }], "else": [{ "set": "state.layout.sidebar", "to": true }] }
+		],
+		"showPanel": [
+			{ "note": "tab: problems, output, debugConsole or terminal, shown in the panel" },
+			{ "if": "{{form == 'compact'}}", "then": [{ "run": "phone.show", "with": { "id": "panel" } }], "else": [{ "set": "state.layout.panel", "to": true }] },
+			{ "set": "state.panelTab", "to": "{{tab}}" }
+		],
+		"showDocument": [
+			{ "note": "Leaves the window to the document just opened: the compact form's panel closes" },
+			{ "if": "{{form == 'compact'}}", "then": [{ "run": "phone.hide" }] }
+		],
 		"forgeShowView": [
-			{ "if": "{{state.sideView == view && state.layout.sidebar}}",
-			  "then": [{ "set": "state.layout.sidebar", "to": false }],
-			  "else": [{ "set": "state.sideView", "to": "{{view}}" }, { "set": "state.layout.sidebar", "to": true }] }
+			{ "if": "{{state.sideView == view && (form == 'compact' ? state.phone.panel == 'side' : state.layout.sidebar)}}",
+			  "then": [{ "run": "toggleSidebar" }],
+			  "else": [{ "run": "showSideBar", "with": { "view": "{{view}}" } }] }
 		],
 		"showExplorer": { "title": "{{t('command.showExplorer')}}", "category": "{{t('category.view')}}", "icon": "files",
 			"do": [{ "run": "forgeShowView", "with": { "view": "explorer" } }] },
@@ -64,9 +85,11 @@
 			{ "set": "state.nav.moving", "to": false }
 		],
 		"togglePanel": { "title": "{{t('command.togglePanel')}}", "category": "{{t('category.view')}}", "icon": "panel-bottom",
-			"do": [{ "toggle": "state.layout.panel" }, { "set": "state.layout.panelMax", "to": false }] },
+			"do": [{ "if": "{{form == 'compact'}}", "then": [{ "run": "phone.place", "with": { "id": "panel" } }],
+			         "else": [{ "toggle": "state.layout.panel" }, { "set": "state.layout.panelMax", "to": false }] }] },
 		"toggleMaximizedPanel": { "title": "{{t('command.toggleMaximizedPanel')}}", "category": "{{t('category.view')}}", "icon": "chevron-up",
-			"do": [{ "set": "state.layout.panel", "to": true }, { "toggle": "state.layout.panelMax" }] },
+			"do": [{ "if": "{{form == 'compact'}}", "then": [{ "run": "phone.show", "with": { "id": "panel" } }, { "run": "phone.resize" }],
+			         "else": [{ "set": "state.layout.panel", "to": true }, { "toggle": "state.layout.panelMax" }] }] },
 		"toggleZen": { "title": "{{t('command.toggleZen')}}", "category": "{{t('category.view')}}", "icon": "maximize",
 			"description": "{{t('command.toggleZen.about')}}",
 			"do": [{ "toggle": "state.layout.zen" }] },
@@ -275,7 +298,7 @@
 					{ "when": "{{state.sideView == 'agent'}}", "use": "forgeAgentView" },
 					{ "when": "{{state.sideView == 'features'}}", "use": "forgeFeaturesView" },
 					{ "when": "{{state.sideView == 'search'}}", "use": "forgeSearchPage" },
-					{ "when": "{{state.sideView == 'explorer'}}", "use": "forgeExplorerTitle" },
+					{ "when": "{{(state.sideView == 'explorer') && (form != 'compact')}}", "use": "forgeExplorerTitle" },
 					{ "type": "label", "id": "side-bar-folder", "when": "{{state.sideView == 'explorer' && !empty(state.folder.root)}}", "icon": "chevron-down",
 					  "text": "{{upper(computed.folderName)}}", "textColor": "@color.text", "width": "100%", "height": 22,
 					  "padding": 6 },
@@ -285,10 +308,80 @@
 					  "children": [
 						{ "type": "label", "id": "side-bar-empty-text", "text": "{{t('side-bar-empty-text')}}",
 						  "textColor": "@color.text", "width": "100%", "height": 40, "padding": 12, "wrap": true },
-						{ "type": "label", "id": "side-bar-open", "text": "{{t('dialog.openFolder')}}", "width": 200, "height": 28,
+						{ "type": "label", "id": "side-bar-open", "text": "{{t('dialog.openFolder')}}", "width": 200, "height": "{{max(28, computed.touch)}}",
 						  "align": "center", "color": "@color.accent", "textColor": "#ffffff", "radius": 6, "cursor": "hand",
 						  "focusable": true, "onClick": { "run": "openFolder" } }
 					  ] }
+				]
+			}
+		},
+		"forgeWelcomeSteps": {
+			"note": "The walkthrough, four steps checked as they are done; then the keys a daily user needs. Beside what starts, or under it when narrow",
+			"node": {
+				"type": "column", "id": "welcome-right", "fitContent": "height", "gap": 4,
+				"children": [
+					{
+						"type": "label", "id": "welcome-walkthrough", "text": "{{t('welcome-walkthrough')}}", "textColor": "@color.text",
+						"fitText": true, "height": 24
+					},
+					{
+						"id": "welcome-step-theme", "use": "forgeWelcomeStep",
+						"with": {
+							"icon": "palette", "title": "{{t('welcome-step-theme.title')}}", "text": "{{t('welcome-step-theme.text')}}",
+							"done": "{{state.walkthrough.theme}}"
+						},
+						"onClick": { "run": "welcomeStepTheme" }
+					},
+					{
+						"id": "welcome-step-folder", "use": "forgeWelcomeStep",
+						"with": {
+							"icon": "folder-open", "title": "{{t('welcome-step-folder.title')}}", "text": "{{t('welcome-step-folder.text')}}",
+							"done": "{{!empty(state.folder.root)}}"
+						},
+						"onClick": { "run": "openFolder" }
+					},
+					{
+						"id": "welcome-step-live", "use": "forgeWelcomeStep",
+						"with": {
+							"icon": "sparkles", "title": "{{t('welcome-step-live.title')}}", "text": "{{t('welcome-step-live.text')}}",
+							"done": "{{state.walkthrough.live}}"
+						},
+						"onClick": { "run": "welcomeStepLive" }
+					},
+					{
+						"id": "welcome-step-keys", "use": "forgeWelcomeStep",
+						"with": {
+							"icon": "keyboard", "title": "{{t('welcome-step-keys.title')}}", "text": "{{t('welcome-step-keys.text')}}",
+							"done": "{{state.walkthrough.keys}}"
+						},
+						"onClick": { "run": "welcomeStepKeys" }, "when": "{{form != 'compact'}}"
+					},
+					{
+						"type": "column", "id": "welcome-keys-list", "when": "{{form != 'compact'}}", "width": "100%", "fitContent": "height",
+						"gap": 4,
+						"children": [
+							{ "id": "welcome-keys-gap", "height": 12 },
+							{
+								"type": "label", "id": "welcome-keys", "text": "{{t('welcome-keys')}}", "textColor": "@color.text", "fitText": true,
+								"height": 24
+							},
+							{
+								"type": "row", "id": "{{'welcome-key-' + ki}}",
+								"repeat": { "for": "k", "in": "{{computed.welcomeKeys}}", "index": "ki", "key": "{{k.name}}" }, "width": "100%",
+								"height": 24, "alignItems": "center",
+								"children": [
+									{
+										"type": "label", "text": "{{k.title}}", "textColor": "@color.muted", "grow": 1, "height": 24,
+										"align": "start center"
+									},
+									{
+										"type": "label", "text": "{{k.key}}", "font": "code", "textColor": "@color.text", "fitText": true, "height": 20,
+										"padding": 6, "radius": 4, "borderWidth": 1, "borderColor": "@color.border"
+									}
+								]
+							}
+						]
+					}
 				]
 			}
 		},
@@ -297,15 +390,15 @@
 				"type": "row", "id": "welcome", "width": "100%", "grow": 1, "color": "@color.editor", "scroll": "both",
 				"children": [
 					{ "id": "welcome-margin", "grow": 1 },
-					{ "type": "column", "id": "welcome-body", "width": 760, "fitContent": "height", "gap": 6, "children": [
-					{ "id": "welcome-top", "height": 40 },
+					{ "type": "column", "id": "welcome-body", "width": "{{computed.welcomeWidth}}", "fitContent": "height", "gap": 6, "children": [
+					{ "id": "welcome-top", "height": "{{(form == 'compact') ? 20 : 40}}" },
 					{ "id": "welcome-mark", "width": 36, "height": 4, "radius": 2, "color": "@color.accent" },
 					{ "type": "label", "id": "welcome-title", "text": "Forge", "font": "title", "textColor": "@color.text", "fitText": true },
 					{ "type": "label", "id": "welcome-subtitle", "text": "{{t('welcome-subtitle')}}",
 					  "textColor": "@color.muted", "fitText": true },
 					{ "id": "welcome-gap", "height": 22 },
 					{ "type": "row", "id": "welcome-columns", "width": "100%", "fitContent": "height", "gap": 48, "children": [
-						{ "type": "column", "id": "welcome-left", "width": 330, "fitContent": "height", "gap": 2, "children": [
+						{ "type": "column", "id": "welcome-left", "width": "{{computed.welcomeStacked ? computed.welcomeWidth : 330}}", "fitContent": "height", "gap": 2, "children": [
 							{ "type": "label", "id": "welcome-start", "text": "{{t('welcome-start')}}", "textColor": "@color.text", "fitText": true, "height": 24 },
 							{ "id": "welcome-new-file", "when": "{{!empty(state.folder.root)}}", "use": "forgeWelcomeAction",
 							  "with": { "icon": "file-plus", "text": "{{t('welcome-new-file.label')}}", "tip": "{{t('welcome-new-file.tip')}}", "command": "explorerNewFile" },
@@ -328,7 +421,7 @@
 							  "textColor": "@color.muted", "width": "100%", "height": 36, "wrap": true },
 							{ "type": "row", "id": "{{'welcome-recent-' + fi}}",
 							  "repeat": { "for": "file", "in": "{{computed.welcomeRecent}}", "index": "fi", "key": "{{file.id}}" }, "role": "link", "label": "{{t('welcome-recent.open', { file: file.id })}}",
-							  "width": "100%", "height": 26, "radius": 6, "alignItems": "center", "gap": 8, "focusable": true, "cursor": "hand",
+							  "width": "100%", "height": "{{max(26, computed.touchPage)}}", "radius": 6, "alignItems": "center", "gap": 8, "focusable": true, "cursor": "hand",
 							  "tooltip": "{{file.id}}", "hover": { "color": "@color.hover" }, "focused": { "color": "@color.hover" },
 							  "onClick": { "run": "openPath", "with": { "path": "{{file.id}}", "label": "{{file.title}}" } },
 							  "children": [
@@ -339,31 +432,9 @@
 								{ "grow": 1 }
 							  ] }
 						] },
-						{ "type": "column", "id": "welcome-right", "grow": 1, "fitContent": "height", "gap": 4, "children": [
-							{ "type": "label", "id": "welcome-walkthrough", "text": "{{t('welcome-walkthrough')}}", "textColor": "@color.text", "fitText": true, "height": 24 },
-							{ "id": "welcome-step-theme", "use": "forgeWelcomeStep",
-							  "with": { "icon": "palette", "title": "{{t('welcome-step-theme.title')}}", "text": "{{t('welcome-step-theme.text')}}", "done": "{{state.walkthrough.theme}}" },
-							  "onClick": { "run": "welcomeStepTheme" } },
-							{ "id": "welcome-step-folder", "use": "forgeWelcomeStep",
-							  "with": { "icon": "folder-open", "title": "{{t('welcome-step-folder.title')}}", "text": "{{t('welcome-step-folder.text')}}", "done": "{{!empty(state.folder.root)}}" },
-							  "onClick": { "run": "openFolder" } },
-							{ "id": "welcome-step-live", "use": "forgeWelcomeStep",
-							  "with": { "icon": "sparkles", "title": "{{t('welcome-step-live.title')}}", "text": "{{t('welcome-step-live.text')}}", "done": "{{state.walkthrough.live}}" },
-							  "onClick": { "run": "welcomeStepLive" } },
-							{ "id": "welcome-step-keys", "use": "forgeWelcomeStep",
-							  "with": { "icon": "keyboard", "title": "{{t('welcome-step-keys.title')}}", "text": "{{t('welcome-step-keys.text')}}", "done": "{{state.walkthrough.keys}}" },
-							  "onClick": { "run": "welcomeStepKeys" } },
-							{ "id": "welcome-keys-gap", "height": 12 },
-							{ "type": "label", "id": "welcome-keys", "text": "{{t('welcome-keys')}}", "textColor": "@color.text", "fitText": true, "height": 24 },
-							{ "type": "row", "id": "{{'welcome-key-' + ki}}", "repeat": { "for": "k", "in": "{{computed.welcomeKeys}}", "index": "ki", "key": "{{k.name}}" },
-							  "width": "100%", "height": 24, "alignItems": "center",
-							  "children": [
-								{ "type": "label", "text": "{{k.title}}", "textColor": "@color.muted", "grow": 1, "height": 24, "align": "start center" },
-								{ "type": "label", "text": "{{k.key}}", "font": "code", "textColor": "@color.text", "fitText": true, "height": 20, "padding": 6,
-								  "radius": 4, "borderWidth": 1, "borderColor": "@color.border" }
-							  ] }
-						] }
+						{ "grow": 1, "use": "forgeWelcomeSteps", "when": "{{!computed.welcomeStacked}}" }
 					] },
+					{ "when": "{{computed.welcomeStacked}}", "use": "forgeWelcomeSteps", "width": "100%" },
 					{ "id": "welcome-bottom", "height": 32 }
 					] },
 					{ "id": "welcome-end", "grow": 1 }
@@ -372,13 +443,13 @@
 		},
 		"forgeWelcomeAction": {
 			"params": { "icon": "", "text": "", "tip": "", "command": "" },
-			"node": { "type": "row", "role": "button", "label": "{{text}}", "width": "100%", "height": 30, "radius": 6, "alignItems": "center", "gap": 8,
+			"node": { "type": "row", "role": "button", "label": "{{text}}", "width": "100%", "height": "{{max(30, computed.touchPage)}}", "radius": 6, "alignItems": "center", "gap": 8,
 			          "focusable": true, "cursor": "hand", "tooltip": "{{tip}}", "hover": { "color": "@color.hover" }, "focused": { "color": "@color.hover" },
 			          "children": [
 				{ "width": 2 },
 				{ "type": "label", "icon": "{{icon}}", "textColor": "@color.accent", "fitText": true },
-				{ "type": "label", "text": "{{text}}", "textColor": "@color.accent", "grow": 1, "height": 20 },
-				{ "type": "label", "text": "{{(find(commands, it.name == command) ?? {}).keyLabel ?? ''}}", "font": "code", "textColor": "@color.muted", "fitText": true, "height": 20 },
+				{ "type": "label", "text": "{{text}}", "textColor": "@color.accent", "grow": 1, "height": 20, "align": "{{computed.touchAlign}}" },
+				{ "type": "label", "text": "{{(find(commands, it.name == command) ?? {}).keyLabel ?? ''}}", "font": "code", "textColor": "@color.muted", "fitText": true, "height": 20, "when": "{{form != 'compact'}}" },
 				{ "width": 6 }
 			] }
 		},

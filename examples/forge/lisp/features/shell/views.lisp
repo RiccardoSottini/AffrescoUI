@@ -180,7 +180,7 @@
      (node :when ~(= state.sideView "agent") :use forgeAgentView)
      (node :when ~(= state.sideView "features") :use forgeFeaturesView)
      (node :when ~(= state.sideView "search") :use forgeSearchPage)
-     (node :when ~(= state.sideView "explorer") :use forgeExplorerTitle)
+     (node :when ~(and (= state.sideView "explorer") (not= form "compact")) :use forgeExplorerTitle)
      (label#side-bar-folder :when ~(and (= state.sideView "explorer") (not (empty? state.folder.root)))
        :icon chevron-down
        :text ~(upper-case computed.folderName)
@@ -205,7 +205,7 @@
        :wrap true)
      (label#side-bar-open :text ~(t "side-bar-open")
        :width 200
-       :height 28
+       :height ~(max 28 computed.touch)
        :align center
        :color @color.accent
        :textColor "#ffffff"
@@ -226,19 +226,20 @@ the walkthrough and the keys on the right."
      (node#welcome-end :grow 1)))
 
 (defview welcome-body "The welcome page's column: its title and what Forge is, above the two columns." []
-  `(column#welcome-body :width 760 :fitContent height :gap 6
-     (node#welcome-top :height 40)
+  `(column#welcome-body :width ~computed.welcomeWidth :fitContent height :gap 6
+     (node#welcome-top :height ~(if (= form "compact") 20 40))
      (node#welcome-mark :width 36 :height 4 :radius 2 :color @color.accent)
      (label#welcome-title :text ~(t "welcome-title") :font title :textColor @color.text :fitText true)
      (label#welcome-subtitle :text ~(t "welcome-subtitle") :textColor @color.muted :fitText true)
      (node#welcome-gap :height 22)
      (row#welcome-columns :width "100%" :fitContent height :gap 48
        ~(welcome-left)
-       ~(welcome-right))
+       (node :when ~(not computed.welcomeStacked) :use forgeWelcomeSteps :grow 1))
+     (node :when ~computed.welcomeStacked :use forgeWelcomeSteps :width "100%")
      (node#welcome-bottom :height 32)))
 
 (defview welcome-left "Start, a button for each way in; then Recent, the files opened in this folder." []
-  `(column#welcome-left :width 330 :fitContent height :gap 2
+  `(column#welcome-left :width ~(if computed.welcomeStacked computed.welcomeWidth 330) :fitContent height :gap 2
      ~(welcome-heading "welcome-start")
      (node#welcome-new-file :when ~(not (empty? state.folder.root)) :use forgeWelcomeAction
        :with {:key welcome-new-file :icon file-plus :command explorerNewFile}
@@ -262,8 +263,8 @@ the walkthrough and the keys on the right."
      ~(repeat [file computed.welcomeRecent :index fi :key file.id]
        (welcome-recent-file file fi))))
 
-(defview welcome-right "The walkthrough, four steps checked as they are done; then the keys a daily user needs." []
-  `(column#welcome-right :grow 1 :fitContent height :gap 4
+(defcomponent forgeWelcomeSteps "The walkthrough, four steps checked as they are done; then the keys a daily user needs." {}
+  `(column#welcome-right :fitContent height :gap 4
      ~(welcome-heading "welcome-walkthrough")
      (node#welcome-step-theme :use forgeWelcomeStep
        :with {:key welcome-step-theme :icon palette :done ~state.walkthrough.theme}
@@ -274,13 +275,15 @@ the walkthrough and the keys on the right."
      (node#welcome-step-live :use forgeWelcomeStep
        :with {:key welcome-step-live :icon sparkles :done ~state.walkthrough.live}
        :onClick welcome-step-live)
-     (node#welcome-step-keys :use forgeWelcomeStep
+     (node#welcome-step-keys :when ~(not= form "compact")
+       :use forgeWelcomeStep
        :with {:key welcome-step-keys :icon keyboard :done ~state.walkthrough.keys}
        :onClick welcome-step-keys)
-     (node#welcome-keys-gap :height 12)
-     ~(welcome-heading "welcome-keys")
-     ~(repeat [k computed.welcomeKeys :index ki :key k.name]
-       (welcome-key k ki))))
+     (column#welcome-keys-list :when ~(not= form "compact") :width "100%" :fitContent height :gap 4
+       (node#welcome-keys-gap :height 12)
+       ~(welcome-heading "welcome-keys")
+       ~(repeat [k computed.welcomeKeys :index ki :key k.name]
+         (welcome-key k ki)))))
 
 (defview welcome-heading "A heading of the welcome page's columns." [id]
   `(label :id ~id :text ~(t id) :textColor @color.text :fitText true :height 24))
@@ -290,7 +293,7 @@ the walkthrough and the keys on the right."
   `(row :role button
      :label ~(t (str key ".label"))
      :width "100%"
-     :height 30
+     :height ~(max 30 computed.touchPage)
      :radius 6
      :alignItems center
      :gap 8
@@ -301,8 +304,8 @@ the walkthrough and the keys on the right."
      :focused {:color @color.hover}
      (node :width 2)
      (label :icon ~icon :textColor @color.accent :fitText true)
-     (label :text ~(t (str key ".label")) :textColor @color.accent :grow 1 :height 20)
-     (label :text ~(key-label command) :font code :textColor @color.muted :fitText true :height 20)
+     (label :text ~(t (str key ".label")) :textColor @color.accent :grow 1 :height 20 :align ~computed.touchAlign)
+     (label :when ~(not= form "compact") :text ~(key-label command) :font code :textColor @color.muted :fitText true :height 20)
      (node :width 6)))
 
 (defcomponent forgeWelcomeStep "A walkthrough step: a check once `done`, its title and what it does; a click does it."
@@ -354,7 +357,7 @@ the walkthrough and the keys on the right."
      :role link
      :label ~(t "welcome-recent.open" {:file file.id})
      :width "100%"
-     :height 26
+     :height ~(max 26 computed.touchPage)
      :radius 6
      :alignItems center
      :gap 8

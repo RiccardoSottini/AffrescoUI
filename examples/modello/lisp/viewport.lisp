@@ -9,16 +9,16 @@
 ;;; The area
 
 (defcomponent viewportArea "The 3D viewport's area: the scene, and everything drawn over it." {}
-  `(node#viewport-area :color @view :radius 8
+  `(node#viewport-area :color @view :radius ~(if (= form "compact") 0 8)
      ~(viewport-scene)
-     (node :use viewportHeader)
-     (node :when ~(not= state.toolbar false) :use viewportToolbar)
+     (node :when ~(not= form "compact") :use viewportHeader)
+     (node :when ~(and (not= form "compact") (not= state.toolbar false)) :use viewportToolbar)
      (node :when ~computed.measureShown :use measureLine)
      ~@(view-texts)
      ~(measure-hint)
      (node :when ~(and state.gizmos (not= state.navGizmo false)) :use navigator)
-     (node :when ~state.sidebar :use viewportSidebar)
-     (node#sidebar-open :when ~(not state.sidebar)
+     (node :when ~(and state.sidebar (not= form "compact")) :use viewportSidebar)
+     (node#sidebar-open :when ~(not (or state.sidebar (= form "compact")))
        :use hButton
        :anchors {:right 0 :top 44}
        :with {:icon chevron-left :width 14 :back transparent :tooltip ~(t "viewport.sidebarTip") :run toggleSidebar :textColor @dim})
@@ -27,7 +27,7 @@
        :live polite
        :text ~state.modalText
        :textColor @text
-       :anchors {:left 52 :bottom 12}
+       :anchors {:left ~(if (= form "compact") 12 52) :bottom 12}
        :fitText true)
      (node :when ~(and (nil? state.modal) (some? state.lastOp)) :use redoPanel)))
 
@@ -73,12 +73,12 @@
 
 (defview view-texts "The view's name, the frame and the active object's collection and name, and the counts: three labels." []
   [`(label#view-name
-      :when ~(and state.overlays state.overlay.text)
+      :when ~(and state.overlays state.overlay.text (not= form "compact"))
       :text ~computed.viewName
       :textColor @text
       :anchors {:left 54 :top 42}
       :fitText true)
-   `(label#view-collection :when ~(and state.overlays state.overlay.text)
+   `(label#view-collection :when ~(and state.overlays state.overlay.text (not= form "compact"))
       :text ~(str "(" state.frame ") "
                   (if computed.activeNode
                     (str (or-else (:name (find #(= (:id %) (or-else computed.activeNode.collection "collection")) computed.collections))
@@ -95,7 +95,7 @@
                                   :lights (count (filter #(= (:kind %) :light) state.scene.nodes))
                                   :cameras (count (filter #(= (:kind %) :camera) state.scene.nodes))})
       :textColor @text
-      :anchors {:left 54 :top ~(if state.overlay.text 78 42)}
+      :anchors {:left ~(if (= form "compact") 12 54) :top ~(cond (= form "compact") 10 state.overlay.text 78 :else 42)}
       :fitText true)])
 
 (defview measure-hint "What the Measure tool asks for, or the distance it measured." []
@@ -105,7 +105,7 @@
                   (= (count state.measure.points) 1) (t "measure.second")
                   :else (t "measure.two"))
      :textColor @text
-     :anchors {:left 52 :bottom 40}
+     :anchors {:left ~(if (= form "compact") 12 52) :bottom 40}
      :fitText true))
 
 ;;; The Measure tool
@@ -155,19 +155,23 @@
 
 ;;; Adjust Last Operation
 
+(defcomputed redoShown "Whether the panel shows its amounts: open, and with amounts to change."
+  (and (if (= form "compact") state.compactRedoOpen state.redoOpen) (some? state.lastOp.values)))
+
 (defcomponent redoPanel "The Adjust Last Operation panel: the last operation's name, and its amounts to change." {}
-  `(node#redo-panel :anchors {:left 48 :bottom 8}
+  `(node#redo-panel :anchors {:left ~(if (= form "compact") 8 48) :bottom 8}
      :width 230
-     :height ~(if (and state.redoOpen (some? state.lastOp.values)) 94 24)
+     :height ~(+ computed.rowHeight
+                 (if computed.redoShown (+ (* 3 computed.rowHeight) 14) 4))
      :color @panel
      :radius 8
      :role region
      :label ~(t "command.adjustLastPanel")
      ~(redo-header)
      (node
-       :when ~(and state.redoOpen (some? state.lastOp.values))
-       :anchors {:left 4 :right 0 :top 26}
-       :height 62
+       :when ~computed.redoShown
+       :anchors {:left 4 :right 0 :top ~(+ computed.rowHeight 6)}
+       :height ~(+ (* 3 computed.rowHeight) 2)
        :color transparent
        (node :use vectorField
          :with {:title ~(or-else state.lastOp.label
@@ -181,15 +185,15 @@
 
 (defview redo-header "The panel's header: a chevron that opens or closes it, and the operation's name." []
   `(node#redo-header :anchors {:left 0 :right 0 :top 0}
-     :height 24
+     :height ~(+ computed.rowHeight 4)
      :color transparent
      :role button
      :focusable true
      :cursor hand
      :label ~state.lastOp.title
-     :onClick {:toggle state.redoOpen}
+     :onClick {:toggle ~(if (= form "compact") "state.compactRedoOpen" "state.redoOpen")}
      (label :font iconsSmall
-       :icon ~(if state.redoOpen "chevron-down" "chevron-right")
+       :icon ~(if computed.redoShown "chevron-down" "chevron-right")
        :text ""
        :textColor @dim
        :align center
@@ -210,12 +214,12 @@
      :color transparent :alignItems center :gap 0
      ~(header-modes)
      {:grow 1 :height 1 :color transparent}
-     ~(header-transform)
+     (node :use headerTransform)
      {:grow 1 :height 1 :color transparent}
-     ~(header-display)))
+     (node :use headerDisplay)))
 
 (defview header-modes "The editor type, the mode, and the View, Select, Add and Object menus." []
-  `(row#header-modes :height 28 :fitContent width :color @toolGroup :radius 8 :alignItems center :gap 2
+  `(row#header-modes :height ~(+ computed.rowHeight 8) :fitContent width :color @toolGroup :radius 8 :alignItems center :gap 2
      :role toolbar
      :label ~(t "viewport.modes")
      (node :use gap)
@@ -261,8 +265,8 @@
             :items ~(get menus m)
             :menuWidth 230}))
 
-(defview header-transform "The transform's orientation and pivot, snapping and its target, and proportional editing." []
-  `(row#header-transform :height 28 :fitContent width :color @toolGroup :radius 8 :alignItems center :gap 2
+(defcomponent headerTransform "The transform's orientation and pivot, snapping and its target, and proportional editing." {}
+  `(row#header-transform :height ~(+ computed.rowHeight 8) :fitContent width :color @toolGroup :radius 8 :alignItems center :gap 2
      :role toolbar
      :label ~(t "viewport.transformSettings")
      (node :use gap)
@@ -310,28 +314,19 @@
              :menuWidth 190
              :radius {:topRight 4 :bottomRight 4}})])
 
-(defview header-display "What is shown: visibility, gizmos, overlays, X-ray and the shading." []
-  `(row#header-display :height 28 :fitContent width :color @toolGroup :radius 8 :alignItems center :gap 2
+(defcomponent headerDisplay
+  "What is shown: visibility, gizmos, overlays, X-ray and, but in the compact form, which has a row for it, the shading." {}
+  `(row#header-display :height ~(+ computed.rowHeight 8) :fitContent width :color @toolGroup :radius 8 :alignItems center :gap 2
      :role toolbar
      :label ~(t "viewport.display")
      (node :use gap)
-     (node#visibility :use hButton
-       :with {:icon eye
-              :chevron true
-              :width 38
-              :tooltip ~(t "viewport.visibilityTip")
-              :open state.open.visibility
-              :items ~computed.visibilityItems
-              :menuWidth 180})
+     ~@(display-buttons)
      (node :use gap)
-     ~@(gizmo-buttons)
-     (node :use gap)
-     ~@(overlay-buttons)
-     (node :use gap)
-     (node#xray
-       :use hButton
-       :with {:icon square-dashed-bottom :on ~state.xray :width 24 :tooltip ~(t "viewport.xrayTip") :run toggleXray})
-     (node :use gap)
+     (node :when ~(not= form "compact") :use shadingButtons)
+     (node :when ~(not= form "compact") :use gap)))
+
+(defcomponent shadingButtons "The shading modes, and the dropdown of their options, at the end of the last." {}
+  `(row#shading-buttons :height ~computed.rowHeight :fitContent width :gap 2 :color transparent
      ~(repeat [s computed.shadingModes :index i] (shading-button s i))
      (node#shading-menu :use hButton
        :with {:icon ""
@@ -341,8 +336,28 @@
               :open state.open.shading
               :items ~computed.shadingItems
               :menuWidth 230
-              :radius {:topRight 4 :bottomRight 4}})
-     (node :use gap)))
+              :radius {:topRight 4 :bottomRight 4}})))
+
+(defview display-buttons "The kinds shown, the gizmos, the overlays and X-ray, with room between them." []
+  (concat [`(node#visibility :use hButton
+               :with {:icon eye
+                      :chevron true
+                      :width 38
+                      :tooltip ~(t "viewport.visibilityTip")
+                      :open state.open.visibility
+                      :items ~computed.visibilityItems
+                      :menuWidth 180})
+           `(node :use gap)]
+          (gizmo-buttons)
+          [`(node :use gap)]
+          (overlay-buttons)
+          [`(node :use gap)
+           `(node#xray :use hButton
+              :with {:icon square-dashed-bottom
+                     :on ~state.xray
+                     :width 24
+                     :tooltip ~(t "viewport.xrayTip")
+                     :run toggleXray})]))
 
 (defview gizmo-buttons "The gizmos shown or not, and the dropdown of which: two halves of one button." []
   [`(node#gizmos :use hButton
@@ -465,25 +480,36 @@
    {:name "z" :label "Z" :x 0 :y (- computed.nav.cp) :d computed.nav.sp :color "#5b74f0" :view "top"}
    {:name "-z" :label "" :x 0 :y computed.nav.cp :d (- computed.nav.sp) :color "#5b74f040" :view "bottom"}])
 
-(defcomputed navButtons "The buttons under the gizmo: zoom, pan, the camera's view, and the projection."
-  [{:id "zoom" :icon "zoom-in" :title (t "nav.zoom")}
-   {:id "pan" :icon "hand" :title (t "nav.pan")}
-   {:id "camera" :icon "video" :title (t "nav.camera")}
-   {:id "ortho" :icon "grid-3-x-3" :title (t "nav.ortho")}])
+(defcomputed navButtons
+  "The buttons under the gizmo: zoom, pan, the camera's view, and the projection; beside it, the last two, in the
+  compact form, where two fingers zoom and pan."
+  (concat (if (= form "compact")
+            []
+            [{:id "zoom" :icon "zoom-in" :title (t "nav.zoom")} {:id "pan" :icon "hand" :title (t "nav.pan")}])
+          [{:id "camera" :icon "video" :title (t "nav.camera")} {:id "ortho" :icon "grid-3-x-3" :title (t "nav.ortho")}]))
+
+(defcomputed navButtonSize "How wide and high a button beside the gizmo is." (if (= form "compact") 44 28))
+
+(defcomputed navShift "How far the gizmo is from its own left edge: past its buttons, beside it in the compact form."
+  (if (= form "compact") 52 0))
 
 (defcomponent navigator "The navigation gizmo, and its buttons under it." {}
   `(node#navigator
      :dir ltr
-     :anchors {:right ~(if state.sidebar 254 14) :top 44}
-     :width 84
+     :anchors {:right ~(if (and state.sidebar (not= form "compact")) 254 14) :top ~(if (= form "compact") 10 44)}
+     :width ~(+ 84 computed.navShift)
      :height 212
      :color transparent
      ~(nav-ball)
-     (column#nav-buttons :anchors {:top 94} :x 28 :width 28 :height 112 :gap 0 :color @navButton :radius 8
+     (column#nav-buttons :anchors {:top ~(if (= form "compact") 0 94)}
+       :x ~(if (= form "compact") 0 28)
+       :width ~computed.navButtonSize
+       :height ~(* (count computed.navButtons) computed.navButtonSize) :gap 0 :color @navButton :radius 8
        ~(repeat [b computed.navButtons] (nav-button b)))))
 
 (defview nav-ball "The ball: dragged, it turns the view; its axes, drawn to their ends, look along them when clicked." []
   `(node#nav-ball :width 84
+     :x ~computed.navShift
      :height 84
      :radius 14
      :color transparent
@@ -516,8 +542,8 @@
 (defview nav-button "A button under the gizmo: dragged, the magnifier zooms and the hand pans; clicked, the others switch."
   [b]
   `(node :id ~(str "nav-" b.id)
-     :width 28
-     :height 28
+     :width ~computed.navButtonSize
+     :height ~computed.navButtonSize
      :radius 8
      :color transparent
      :hover {:color @navHover}

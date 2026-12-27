@@ -41,14 +41,14 @@
 	},
 	"components": {
 		"imageArea": { "node": { "id": "image-area", "color": "@region", "radius": 8, "children": [
-					{ "type": "row", "anchors": { "left": 0, "right": 0, "top": 0 }, "height": 26, "color": "@header", "radius": { "topLeft": 8, "topRight": 8 }, "alignItems": "center", "gap": 2, "children": [
+					{ "type": "row", "when": "{{form != 'compact'}}", "anchors": { "left": 0, "right": 0, "top": 0 }, "height": 26, "color": "@header", "radius": { "topLeft": 8, "topRight": 8 }, "alignItems": "center", "gap": 2, "children": [
 						{ "use": "gap" },
 						{ "id": "editor-type-image", "use": "hButton", "with": { "icon": "image", "chevron": true, "width": 38, "tooltip": "{{t('header.editorType')}}", "open": "state.open.editorImage",
 						  "items": "{{map(computed.editorTypes, merge(it, { checked: it.id == 'image', run: 'swapEditor', with: { args: { from: 'image', to: it.id } } }))}}" } },
 						{ "use": "gap", "with": { "width": 6 } },
 						{ "type": "label", "text": "{{t('image.title')}}", "textColor": "@dim", "fitText": true, "height": 20 }
 					] },
-					{ "type": "scene", "id": "image-view", "when": "{{computed.cameraNode != null}}", "anchors": { "left": 0, "right": 0, "top": 26, "bottom": 0 },
+					{ "type": "scene", "id": "image-view", "when": "{{computed.cameraNode != null}}", "anchors": { "left": 0, "right": 0, "top": "{{form == 'compact' ? 0 : 26}}", "bottom": 0 },
 					  "scene": "{{computed.renderScene}}", "view": "{{ { camera: computed.cameraView, selection: [] } }}", "up": "z", "extras": false,
 					  "shading": "material", "lighting": "scene", "exposure": "{{state.render.exposure}}", "grid": false, "axes": false,
 					  "background": "{{state.world.color}}", "controls": { "orbit": "none", "pan": "none", "select": "none", "zoom": false, "selects": false },
@@ -57,23 +57,23 @@
 					  "text": "{{t('image.noCamera')}}", "textColor": "@dim", "align": "center" }
 				] } },
 		"textArea": { "node": { "id": "text-area", "color": "@region", "radius": 8, "children": [
-					{ "type": "row", "anchors": { "left": 0, "right": 0, "top": 0 }, "height": 26, "color": "@header", "radius": { "topLeft": 8, "topRight": 8 }, "alignItems": "center", "gap": 2, "children": [
+					{ "type": "row", "when": "{{form != 'compact'}}", "anchors": { "left": 0, "right": 0, "top": 0 }, "height": 26, "color": "@header", "radius": { "topLeft": 8, "topRight": 8 }, "alignItems": "center", "gap": 2, "children": [
 						{ "use": "gap" },
 						{ "id": "editor-type-text", "use": "hButton", "with": { "icon": "file-text", "chevron": true, "width": 38, "tooltip": "{{t('header.editorType')}}", "open": "state.open.editorText",
 						  "items": "{{map(computed.editorTypes, merge(it, { checked: it.id == 'text', run: 'swapEditor', with: { args: { from: 'text', to: it.id } } }))}}" } },
 						{ "use": "gap", "with": { "width": 6 } },
 						{ "type": "label", "text": "{{t('text.title')}}", "textColor": "@dim", "fitText": true, "height": 20 }
 					] },
-					{ "type": "editor", "id": "notes", "anchors": { "left": 0, "right": 0, "top": 26, "bottom": 0 }, "bind": "state.scene.notes",
+					{ "type": "editor", "id": "notes", "anchors": { "left": 0, "right": 0, "top": "{{form == 'compact' ? 0 : 26}}", "bottom": 0 }, "bind": "state.scene.notes",
 					  "lineNumbers": true, "wrap": true, "color": "@region", "textColor": "@text", "label": "{{t('text.title')}}" }
 				] } },
 		"searchField": {
 			"params": { "bind": "", "label": "" },
 			"node": {
-				"grow": 1, "height": 20, "color": "@field", "radius": 10,
+				"grow": 1, "height": "{{computed.rowHeight}}", "color": "@field", "radius": "{{computed.rowHeight / 2}}",
 				"children": [
 					{ "type": "label", "font": "iconsSmall", "icon": "search", "text": "", "textColor": "@dim", "x": 6, "width": 14,
-					  "anchors": { "top": 0, "bottom": 0 } },
+					  "anchors": { "top": "{{computed.rowInset}}", "bottom": 0 } },
 					{ "type": "textarea", "anchors": { "left": 22, "right": 6, "top": 1, "bottom": 1 }, "bind": "{{bind}}",
 					  "placeholder": "{{t('field.search')}}", "placeholderColor": "@faint", "textColor": "@text", "color": "transparent",
 					  "label": "{{label}}" }
@@ -83,7 +83,7 @@
 		"panelHeader": {
 			"params": { "title": "", "key": "", "needs": "" },
 			"node": {
-				"id": "panel-{{key}}", "height": 24, "width": "100%",
+				"id": "panel-{{key}}", "height": "{{computed.rowHeight + 4}}", "width": "100%",
 				"radius": "{{needs == '' && state.panels[key] ? { topLeft: 4, topRight: 4 } : 4}}",
 				"color": "@panel", "hover": { "color": "{{needs == '' ? '@widget' : '@panel'}}" }, "role": "button", "focusable": true,
 				"label": "{{title}}", "disabled": "{{needs != ''}}", "tooltip": "{{needs}}",
@@ -98,7 +98,7 @@
 		"frameField": {
 			"params": { "label": "", "value": 0, "width": 82, "key": "", "radius": 4, "ranged": false },
 			"node": {
-				"width": "{{width}}", "height": 20, "radius": "{{radius}}", "color": "@widget", "borderWidth": "{{ranged ? 1 : 0}}", "borderColor": "@sel",
+				"width": "{{width}}", "height": "{{computed.rowHeight}}", "radius": "{{radius}}", "color": "@widget", "borderWidth": "{{ranged ? 1 : 0}}", "borderColor": "@sel",
 				"hover": { "color": "@widgetHover" }, "cursor": "resize-horizontal",
 				"role": "slider", "focusable": true, "label": "{{label}}", "tooltip": "{{label}}: drag to change; arrows step it",
 				"onPress": { "set": "state.dragStart", "to": "{{value}}" },
@@ -106,7 +106,7 @@
 				"keys": { "right": { "run": "setFrameField", "with": { "args": { "key": "{{key}}", "value": "{{value + 1}}" } } },
 				          "left": { "run": "setFrameField", "with": { "args": { "key": "{{key}}", "value": "{{value - 1}}" } } } },
 				"children": [
-					{ "type": "label", "when": "{{key != 'frame'}}", "text": "{{label}}", "textColor": "@dim", "x": 7, "anchors": { "top": 0, "bottom": 0 }, "fitText": true },
+					{ "type": "label", "when": "{{key != 'frame'}}", "text": "{{label}}", "textColor": "@dim", "x": 7, "anchors": { "top": "{{computed.rowInset}}", "bottom": 0 }, "fitText": true },
 					{ "type": "label", "text": "{{value}}", "textColor": "@text", "align": "{{key == 'frame' ? 'center' : { horizontal: 'end', vertical: 'center' } }}",
 					  "anchors": { "left": 0, "right": "{{key == 'frame' ? 0 : 7}}", "top": 0, "bottom": 0 } }
 				]
@@ -116,7 +116,7 @@
 			"params": { "label": "", "value": 0, "text": "", "key": "", "axis": 0, "step": 0.01, "first": false, "last": false,
 			            "path": "", "min": -1000000, "max": 1000000, "lockable": false },
 			"node": {
-				"height": 20, "width": "100%", "color": "transparent",
+				"height": "{{computed.rowHeight}}", "width": "100%", "color": "transparent",
 				"children": [
 					{ "type": "label", "text": "{{label}}", "textColor": "@dim", "align": { "horizontal": "end", "vertical": "center" },
 					  "anchors": { "left": 0, "top": 0, "bottom": 0 }, "width": "38%" },
@@ -144,12 +144,12 @@
 		"checkRow": {
 			"params": { "label": "", "path": "", "checked": false, "id": "", "run": null, "with": null },
 			"node": {
-				"id": "{{id}}", "height": 20, "width": "100%", "color": "transparent", "radius": 4, "hover": { "color": "@widgetHover" },
+				"id": "{{id}}", "height": "{{computed.rowHeight}}", "width": "100%", "color": "transparent", "radius": 4, "hover": { "color": "@widgetHover" },
 				"role": "checkbox", "focusable": true, "label": "{{label}}", "selected": "{{checked == true}}",
 				"onClick": [{ "if": "{{run != null}}", "then": [{ "run": "{{run}}", "with": "{{with}}" }], "else": [{ "toggle": "{{path}}" }] }],
 				"children": [{
 					"anchors": { "left": "41%", "top": 0, "bottom": 0, "right": 4 }, "color": "transparent", "children": [
-						{ "x": 0, "y": 3, "width": 14, "height": 14, "radius": 3, "color": "{{checked ? '@kit.accent' : '@widget'}}", "children": [
+						{ "x": 0, "y": "{{(computed.rowHeight - 14) / 2}}", "width": 14, "height": 14, "radius": 3, "color": "{{checked ? '@kit.accent' : '@widget'}}", "children": [
 							{ "type": "label", "when": "{{checked == true}}", "font": "iconsSmall", "icon": "check", "text": "", "textColor": "@text",
 							  "align": "center", "fill": true }
 						] },
@@ -163,12 +163,12 @@
 			"params": { "key": "", "body": 32 },
 			"node": {
 				"type": "column", "width": "100%", "gap": 0, "color": "transparent",
-				"height": "{{find(computed.propPanels, it.key == key).needs == '' && state.panels[key] ? 24 + body : 24}}",
+				"height": "{{find(computed.propPanels, it.key == key).needs == '' && state.panels[key] ? computed.rowHeight + 4 + body * computed.roomy : computed.rowHeight + 4}}",
 				"children": [
 					{ "use": "panelHeader", "with": { "title": "{{find(computed.propPanels, it.key == key).title}}", "key": "{{key}}",
 					  "needs": "{{find(computed.propPanels, it.key == key).needs}}" } },
 					{ "id": "panel-{{key}}-body", "when": "{{find(computed.propPanels, it.key == key).needs == '' && state.panels[key] == true}}",
-					  "width": "100%", "height": "{{body}}", "color": "@panel", "radius": { "bottomLeft": 4, "bottomRight": 4 },
+					  "width": "100%", "height": "{{body * computed.roomy}}", "color": "@panel", "radius": { "bottomLeft": 4, "bottomRight": 4 },
 					  "children": [{ "type": "column", "fill": 6, "gap": 4, "color": "transparent", "children": [{ "slot": true }] }] }
 				]
 			}
@@ -176,7 +176,7 @@
 		"infoRow": {
 			"params": { "label": "", "text": "", "id": "" },
 			"node": {
-				"height": 20, "width": "100%", "color": "transparent",
+				"height": "{{computed.rowHeight}}", "width": "100%", "color": "transparent",
 				"children": [
 					{ "type": "label", "text": "{{label}}", "textColor": "@dim", "align": { "horizontal": "end", "vertical": "center" },
 					  "anchors": { "left": 0, "top": 0, "bottom": 0 }, "width": "38%" },
@@ -188,9 +188,9 @@
 		"colorRow": {
 			"params": { "label": "", "value": "#000000", "target": "", "key": "" },
 			"node": {
-				"type": "column", "width": "100%", "height": "{{state.panels[key] ? 204 : 20}}", "gap": 4, "color": "transparent",
+				"type": "column", "width": "100%", "height": "{{state.panels[key] ? 184 * computed.roomy + computed.rowHeight : computed.rowHeight}}", "gap": 4, "color": "transparent",
 				"children": [
-					{ "height": 20, "width": "100%", "color": "transparent", "children": [
+					{ "height": "{{computed.rowHeight}}", "width": "100%", "color": "transparent", "children": [
 						{ "type": "label", "text": "{{label}}", "textColor": "@dim", "align": { "horizontal": "end", "vertical": "center" },
 						  "anchors": { "left": 0, "top": 0, "bottom": 0 }, "width": "38%" },
 						{ "id": "color-{{target}}", "anchors": { "left": "41%", "right": 22, "top": 0, "bottom": 0 }, "color": "{{value}}",
@@ -199,7 +199,7 @@
 						  "onClick": [{ "if": "{{target != 'world' && state.panels[key] != true}}", "then": [{ "run": "snapshot" }] },
 						              { "toggle": "state.panels[key]" }] }
 					] },
-					{ "type": "colorPicker", "id": "picker-{{target}}", "when": "{{state.panels[key] == true}}", "width": "100%", "height": 180,
+					{ "type": "colorPicker", "id": "picker-{{target}}", "when": "{{state.panels[key] == true}}", "width": "100%", "height": "{{180 * computed.roomy}}",
 					  "label": "{{label}}", "value": "{{value}}", "fields": false, "alpha": false, "focusable": true,
 					  "textColor": "@text", "accentColor": "@kit.accent",
 					  "onChange": { "run": "setColor", "with": { "args": { "target": "{{target}}", "value": "{{event.value}}" } } } }
@@ -210,7 +210,7 @@
 			"params": { "title": "", "values": [0, 0, 0], "key": "", "unit": "", "step": 0.01, "digits": 4, "fixed": false,
 			            "lockable": false },
 			"node": {
-				"type": "column", "width": "100%", "height": 62, "gap": 1, "color": "transparent",
+				"type": "column", "width": "100%", "height": "{{3 * computed.rowHeight + 2}}", "gap": 1, "color": "transparent",
 				"children": [{
 					"repeat": { "for": "v", "in": "{{values}}", "index": "a" }, "use": "numberField",
 					"with": { "label": "{{a == 0 ? title + ' X' : a == 1 ? 'Y' : 'Z'}}", "value": "{{v}}", "key": "{{key}}",
@@ -222,16 +222,16 @@
 		"transformPanel": {
 			"params": { "narrow": false },
 			"node": {
-				"type": "column", "width": "100%", "height": "{{state.panels.transform ? 266 : 24}}", "gap": 0, "color": "transparent",
+				"type": "column", "width": "100%", "height": "{{computed.rowHeight + 4 + (state.panels.transform ? 242 * computed.roomy : 0)}}", "gap": 0, "color": "transparent",
 				"children": [
 					{ "use": "panelHeader", "with": { "title": "{{t('transform.title')}}", "key": "transform" } },
-					{ "when": "{{state.panels.transform && computed.activeNode != null}}", "width": "100%", "height": 242,
+					{ "when": "{{state.panels.transform && computed.activeNode != null}}", "width": "100%", "height": "{{242 * computed.roomy}}",
 					  "color": "@panel", "radius": { "bottomLeft": 4, "bottomRight": 4 }, "children": [{
 					  "type": "column", "fill": 6, "gap": 6, "color": "transparent",
 					  "children": [
 						{ "use": "vectorField", "with": { "title": "{{t('transform.location')}}", "values": "{{computed.activeNode.translation}}", "key": "translation", "unit": "{{t('unit.m')}}", "step": 0.01, "lockable": true } },
 						{ "use": "vectorField", "with": { "title": "{{t('transform.rotation')}}", "values": "{{computed.activeNode.rotationDegrees}}", "key": "rotationDegrees", "unit": "°", "step": 0.5, "digits": 1, "lockable": true } },
-						{ "height": 20, "width": "100%", "color": "transparent", "children": [
+						{ "height": "{{computed.rowHeight}}", "width": "100%", "color": "transparent", "children": [
 							{ "type": "label", "text": "{{t('transform.mode')}}", "textColor": "@dim", "align": { "horizontal": "end", "vertical": "center" },
 							  "anchors": { "left": 0, "top": 0, "bottom": 0 }, "width": "38%" },
 							{ "id": "rotation-mode", "anchors": { "left": "41%", "right": 22, "top": 0, "bottom": 0 }, "color": "@menuWidget", "radius": 4,
@@ -262,7 +262,6 @@
 			}
 		},
 		"topBar": {
-			"params": { "compact": false },
 			"node": {
 				"type": "row", "id": "top-bar", "width": "100%", "height": 28, "color": "@bar", "alignItems": "center", "gap": 0,
 				"children": [
@@ -274,7 +273,7 @@
 					            "highlight": "@sel",
 					            "menus": "{{[{ name: 'file', title: t('menubar.file'), items: menus.file }, { name: 'edit', title: t('menubar.edit'), items: menus.edit }, { name: 'render', title: t('menubar.render'), items: menus.render }, { name: 'window', title: t('menubar.window'), items: menus.window }, { name: 'help', title: t('menubar.help'), items: menus.help }]}}" } },
 					{ "grow": 1, "height": 1, "color": "transparent" },
-					{ "type": "row", "id": "workspaces", "when": "{{!compact}}", "height": 26, "alignItems": "center", "gap": 2, "color": "@header",
+					{ "type": "row", "id": "workspaces", "height": 26, "alignItems": "center", "gap": 2, "color": "@header",
 					  "radius": 13, "role": "tablist", "label": "{{t('topbar.workspaces')}}", "arrows": "horizontal",
 					  "fitContent": "width",
 					  "children": [{ "width": 1, "height": 1, "color": "transparent" }, {
@@ -290,24 +289,24 @@
 						             { "type": "label", "text": "{{w.title}}", "textColor": "{{state.workspace == w.name ? '#ffffff' : '@text'}}",
 						               "fitText": true, "height": 20 }]
 					  }, { "width": 1, "height": 1, "color": "transparent" }] },
-					{ "when": "{{!compact}}", "grow": 1, "height": 1, "color": "transparent" },
-					{ "id": "scene-picker", "when": "{{!compact}}", "use": "hButton", "with": { "icon": "shapes", "chevron": true, "width": 38,
+					{ "grow": 1, "height": 1, "color": "transparent" },
+					{ "id": "scene-picker", "use": "hButton", "with": { "icon": "shapes", "chevron": true, "width": 38,
 					  "tooltip": "{{t('topbar.scenes')}}", "open": "state.open.scenePicker", "items": "{{computed.sceneItems}}" } },
-					{ "id": "scene-name", "when": "{{!compact}}", "width": 100, "height": 20, "color": "@field", "radius": 4, "children": [
+					{ "id": "scene-name", "width": 100, "height": 20, "color": "@field", "radius": 4, "children": [
 						{ "type": "textarea", "id": "scene-name-field", "anchors": { "left": 3, "top": 1, "bottom": 1, "right": 2 }, "color": "transparent",
 						  "text": "{{state.sceneName}}", "textColor": "@text", "label": "{{t('topbar.sceneName')}}",
 						  "onSubmit": { "if": "{{trim(event.text) != ''}}", "then": [{ "set": "state.sceneName", "to": "{{slice(trim(event.text), 0, 63)}}" },
 						    { "set": "state.scenes", "to": "{{map(state.scenes, it.id == state.activeScene ? merge(it, { name: slice(trim(event.text), 0, 63) }) : it)}}" }] } }
 					] },
-					{ "when": "{{!compact}}", "use": "gap", "with": { "width": 8 } },
-					{ "id": "layer-picker", "when": "{{!compact}}", "use": "hButton", "with": { "icon": "images", "chevron": true, "width": 38, "disabled": true,
+					{ "use": "gap", "with": { "width": 8 } },
+					{ "id": "layer-picker", "use": "hButton", "with": { "icon": "images", "chevron": true, "width": 38, "disabled": true,
 					  "tooltip": "{{t('topbar.oneLayer')}}" } },
-					{ "id": "layer-name", "when": "{{!compact}}", "width": 100, "height": 20, "color": "@field", "radius": 4, "children": [
+					{ "id": "layer-name", "width": 100, "height": 20, "color": "@field", "radius": 4, "children": [
 						{ "type": "textarea", "id": "layer-name-field", "anchors": { "left": 3, "top": 1, "bottom": 1, "right": 2 }, "color": "transparent",
 						  "text": "{{state.layerName}}", "textColor": "@text", "label": "{{t('topbar.layerName')}}",
 						  "onSubmit": { "if": "{{trim(event.text) != ''}}", "then": [{ "set": "state.layerName", "to": "{{slice(trim(event.text), 0, 63)}}" }] } }
 					] },
-					{ "when": "{{!compact}}", "use": "gap", "with": { "width": 6 } }
+					{ "use": "gap", "with": { "width": 6 } }
 				]
 			}
 		},
@@ -315,12 +314,12 @@
 			"params": { "depth": 0, "name": "", "icon": "", "iconColor": "@text", "data": "", "node": null, "coll": null, "stripe": false, "key": "",
 			            "expand": "", "onSelect": null },
 			"node": {
-				"id": "outliner-{{node ? node.id : key}}", "width": "100%", "height": 20,
+				"id": "outliner-{{node ? node.id : key}}", "width": "100%", "height": "{{computed.rowHeight}}",
 				"color": "{{node && node.id == state.active && contains(state.view.selection, node.id) ? '@sel' : node && contains(state.view.selection, node.id) || coll && coll.id == computed.activeCollectionData.id ? '@selRow' : stripe ? '@rowAlt' : 'transparent'}}",
 				"hover": { "color": "{{node && contains(state.view.selection, node.id) ? '@sel' : '@widget'}}" },
 				"role": "treeitem", "focusable": true, "label": "{{name}}", "selected": "{{node ? contains(state.view.selection, node.id) : null}}",
 				"let": { "open": "{{state.outlinerOpen[expand] == true}}", "editing": "{{(node != null && data != '' && state.renaming == node.id) || (coll != null && state.renaming == 'coll:' + coll.id)}}" },
-				"onClick": [{ "if": "{{node != null}}", "then": [{ "run": "selectNode", "with": { "args": { "id": "{{node.id}}", "shift": "{{event.shift}}" } } }] },
+				"onClick": [{ "if": "{{node != null}}", "then": [{ "run": "selectNode", "with": { "args": { "id": "{{node.id}}", "shift": "{{event.shift || computed.adding}}" } } }] },
 				            { "if": "{{coll != null}}", "then": [{ "set": "state.activeCollection", "to": "{{coll.id}}" }] },
 				            { "if": "{{onSelect != null}}", "then": [{ "set": "state.propTab", "to": "{{onSelect}}" }] }],
 				"onDoubleClick": [{ "if": "{{node != null && data != ''}}", "then": [{ "set": "state.renaming", "to": "{{node.id}}" }, { "focus": "#outliner-rename" }] },
@@ -342,7 +341,7 @@
 					  "x": "{{depth * 18 + 18}}", "width": 18, "anchors": { "top": 0, "bottom": 0 }, "align": "center" },
 					{ "type": "label", "when": "{{!editing}}", "text": "{{name}}",
 					  "textColor": "{{node && node.visible == false ? '@dim' : '@text'}}",
-					  "x": "{{depth * 18 + 40}}", "anchors": { "top": 0, "bottom": 0 }, "fitText": true },
+					  "x": "{{depth * 18 + 40}}", "anchors": { "top": "{{computed.rowInset}}", "bottom": 0 }, "fitText": true },
 					{ "type": "textarea", "id": "outliner-rename", "when": "{{editing}}",
 					  "x": "{{depth * 18 + 38}}", "width": 120, "anchors": { "top": 1, "bottom": 1 }, "color": "@field", "radius": 3,
 					  "text": "{{name}}", "textColor": "@text", "label": "{{t('outliner.rename', { name: name })}}",
@@ -354,10 +353,10 @@
 					{ "type": "label", "when": "{{data != '' && !editing}}", "font": "iconsSmall", "icon": "{{data}}", "text": "", "textColor": "@data",
 					  "x": "{{depth * 18 + 46 + length(name) * 7}}", "width": 16, "anchors": { "top": 0, "bottom": 0 }, "align": "center" },
 					{ "type": "row", "when": "{{data != '' || coll != null}}", "anchors": { "right": 4, "top": 0, "bottom": 0 },
-					  "width": 66, "gap": 4, "alignItems": "center", "color": "transparent", "children": [
+					  "width": "{{form == 'compact' ? 108 : 66}}", "gap": "{{form == 'compact' ? 0 : 4}}", "alignItems": "center", "color": "transparent", "children": [
 						{ "id": "outliner-{{node ? node.id : coll.id}}-{{flag.key}}",
 						  "repeat": { "for": "flag", "in": "{{[{ key: 'selectable', on: 'mouse-pointer-2', off: 'mouse-pointer-2', title: t('outliner.disableSelection') }, { key: 'visible', on: 'eye', off: 'eye-off', title: t('outliner.hide') }, { key: 'render', on: 'camera', off: 'camera-off', title: t('outliner.disableRender') }]}}" },
-						  "let": { "on": "{{node ? node[flag.key] != false : coll[flag.key] != false}}" }, "width": 18, "height": 18, "radius": 3,
+						  "let": { "on": "{{node ? node[flag.key] != false : coll[flag.key] != false}}" }, "width": "{{form == 'compact' ? 36 : 18}}", "height": "{{computed.rowHeight - 2}}", "radius": 3,
 						  "color": "transparent", "hover": { "color": "@widgetHover" }, "role": "checkbox", "focusable": true,
 						  "label": "{{flag.title}}", "tooltip": "{{flag.title}}", "selected": "{{on}}",
 						  "onClick": { "if": "{{node != null}}", "then": [{ "run": "toggleFlag", "with": { "args": { "id": "{{node.id}}", "key": "{{flag.key}}" } } }],
@@ -372,10 +371,10 @@
 			"node": {
 				"id": "outliner", "color": "@region", "radius": 8,
 				"children": [
-					{ "type": "row", "id": "outliner-header", "anchors": { "left": 0, "right": 0, "top": 0 }, "height": 26,
+					{ "type": "row", "id": "outliner-header", "anchors": { "left": 0, "right": 0, "top": 0 }, "height": "{{computed.rowHeight + 6}}",
 					  "color": "@header", "radius": { "topLeft": 8, "topRight": 8 }, "alignItems": "center", "gap": 2, "children": [
 						{ "use": "gap" },
-						{ "id": "editor-type-outliner", "use": "hButton", "with": { "icon": "list-tree", "chevron": true, "width": 38,
+						{ "id": "editor-type-outliner", "when": "{{form != 'compact'}}", "use": "hButton", "with": { "icon": "list-tree", "chevron": true, "width": 38,
 						  "tooltip": "{{t('header.editorType')}}", "open": "state.open.editorOutliner", "items": "{{map(computed.editorTypes, merge(it, { checked: it.id == 'outliner', run: 'swapEditor', with: { args: { from: 'outliner', to: it.id } } }))}}" } },
 						{ "id": "outliner-display", "use": "hButton", "with": { "icon": "{{state.outlinerMode == 'list' ? 'list' : 'layers-2'}}", "chevron": true, "width": 38,
 						  "tooltip": "{{t('outliner.displayMode')}}", "open": "state.open.outlinerDisplay", "items": "{{computed.outlinerDisplayItems}}" } },
@@ -385,14 +384,14 @@
 						{ "id": "outliner-new", "use": "hButton", "with": { "icon": "folder-plus", "width": 24, "tooltip": "{{t('command.newCollection')}}", "run": "newCollection", "with": { "args": { "move": false } } } },
 						{ "use": "gap" }
 					  ] },
-					{ "type": "column", "id": "outliner-rows", "anchors": { "left": 0, "right": 0, "top": 28, "bottom": 0 }, "gap": 0,
+					{ "type": "column", "id": "outliner-rows", "anchors": { "left": 0, "right": 0, "top": "{{computed.rowHeight + 8}}", "bottom": 0 }, "gap": 0,
 					  "color": "transparent", "role": "tree", "label": "{{t('editor.outliner')}}", "arrows": "vertical", "scroll": "vertical",
 					  "children": [
 						{ "when": "{{state.outlinerMode != 'list'}}", "use": "outlinerRow", "with": { "depth": 0, "name": "{{t('outliner.root')}}", "key": "root",
 						  "icon": "folder-tree", "iconColor": "@text", "expand": "root" } },
 						{ "type": "column",
 						  "repeat": { "for": "item", "in": "{{computed.outlinerItems}}", "index": "i", "key": "{{item.node ? item.node.id : 'c:' + item.coll.id}}" },
-						  "let": { "n": "{{item.node ?? { id: '' } }}" }, "width": "100%", "height": "{{item.node && state.outlinerOpen[n.id] == true ? 20 * (n.material ? 3 : 2) : 20}}", "gap": 0, "color": "transparent",
+						  "let": { "n": "{{item.node ?? { id: '' } }}" }, "width": "100%", "height": "{{item.node && state.outlinerOpen[n.id] == true ? computed.rowHeight * (n.material ? 3 : 2) : computed.rowHeight}}", "gap": 0, "color": "transparent",
 						  "children": [
 							{ "when": "{{item.coll != null}}", "use": "outlinerRow", "with": { "depth": 1, "name": "{{item.coll.name}}", "key": "{{item.coll.id}}", "coll": "{{item.coll}}",
 							  "icon": "package-open", "iconColor": "@text", "stripe": "{{i % 2 == 0}}", "expand": "{{item.coll.id}}", "onSelect": "collection" } },
@@ -440,249 +439,253 @@
 							               "textColor": "{{state.propTab == t.id ? '@active' : t.needs != null ? '@faint' : '@dim'}}", "align": "center", "fill": true }]
 						}]
 					  }] },
-					{ "type": "column", "id": "properties-panels", "anchors": { "left": 6, "right": 36, "top": 32, "bottom": 0 },
-					  "gap": 2, "color": "transparent", "scroll": "vertical", "children": [
-						{ "type": "row", "id": "properties-context", "when": "{{!(state.propTab == 'object' && computed.activeNode != null)}}", "width": "100%", "height": 22, "alignItems": "center", "gap": 4,
-						  "color": "transparent", "children": [
-							{ "type": "label", "font": "iconsSmall", "icon": "{{state.propTab == 'collection' ? 'package-open' : 'square'}}", "text": "",
-							  "textColor": "{{state.propTab == 'collection' ? '@text' : '@object'}}", "width": 16, "height": 20, "align": "center" },
-							{ "type": "label", "id": "properties-context-name", "text": "{{state.propTab == 'collection' ? computed.activeCollectionData.name : computed.activeNode ? computed.activeNode.name : ''}}",
-							  "textColor": "@text", "fitText": true, "height": 20 }
-						  ] },
-						{ "id": "object-name", "when": "{{state.propTab == 'object' && computed.activeNode != null}}", "width": "100%",
-						  "height": 24, "color": "@field", "radius": 4, "children": [
-							{ "type": "label", "font": "iconsSmall", "icon": "square", "text": "", "textColor": "@object", "x": 6, "width": 14, "anchors": { "top": 0, "bottom": 0 } },
-							{ "type": "textarea", "id": "object-name-field", "anchors": { "left": 24, "right": 4, "top": 2, "bottom": 2 },
-							  "text": "{{computed.activeNode.name}}", "textColor": "@text", "color": "transparent", "label": "{{t('properties.objectName')}}",
-							  "onSubmit": { "run": "rename", "with": { "args": { "id": null, "name": "{{event.text}}" } } } }
-						  ] },
-						{ "when": "{{contains(computed.propShown, 'transform')}}", "use": "transformPanel" },
-						{ "when": "{{contains(computed.propShown, 'visibility')}}", "use": "propPanel", "with": { "key": "visibility", "body": 80 }, "children": [
-							{ "use": "checkRow", "with": { "id": "prop-selectable", "label": "{{t('properties.selectable')}}", "checked": "{{computed.activeNode.selectable != false}}",
-							  "run": "toggleFlag", "with": { "args": { "id": "{{computed.activeNode.id ?? ''}}", "key": "selectable" } } } },
-							{ "use": "checkRow", "with": { "id": "prop-visible", "label": "{{t('properties.showInViewports')}}", "checked": "{{computed.activeNode.visible != false}}",
-							  "run": "toggleFlag", "with": { "args": { "id": "{{computed.activeNode.id ?? ''}}", "key": "visible" } } } },
-							{ "use": "checkRow", "with": { "id": "prop-render", "label": "{{t('properties.showInRenders')}}", "checked": "{{computed.activeNode.render != false}}",
-							  "run": "toggleFlag", "with": { "args": { "id": "{{computed.activeNode.id ?? ''}}", "key": "render" } } } }
-						] },
-						{ "when": "{{contains(computed.propShown, 'relations')}}", "use": "propPanel", "with": { "key": "relations", "body": 32 }, "children": [
-							{ "height": 20, "width": "100%", "color": "transparent", "children": [
-								{ "type": "label", "text": "{{t('properties.parent')}}", "textColor": "@dim", "align": { "horizontal": "end", "vertical": "center" },
-								  "anchors": { "left": 0, "top": 0, "bottom": 0 }, "width": "38%" },
-								{ "anchors": { "left": "41%", "right": 22, "top": 0, "bottom": 0 }, "color": "transparent", "children": [
-									{ "id": "prop-parent", "use": "hButton", "with": { "width": 150, "menuWidth": 180,
-									  "icon": "{{(computed.activeNode.parent ?? '') == '' ? 'circle-off' : 'git-branch'}}",
-									  "text": "{{computed.nameOf[computed.activeNode.parent ?? ''] ?? t('properties.none')}}", "chevron": true, "back": "@field",
-									  "tooltip": "{{t('properties.parentTip')}}", "open": "state.open.parentPicker",
-									  "items": "{{concat([{ title: t('properties.none'), checked: (computed.activeNode.parent ?? '') == '', run: 'setParent', with: { args: { parent: null } } }], map(computed.parentChoices, { title: it.name, checked: it.id == computed.activeNode.parent, run: 'setParent', with: { args: { parent: it.id } } }))}}" } }
-								] }
-							] }
-						] },
-						{ "when": "{{contains(computed.propShown, 'display') && computed.activeNode.kind == 'mesh'}}", "use": "propPanel", "with": { "key": "display", "body": 32 }, "children": [
-							{ "height": 20, "width": "100%", "color": "transparent", "children": [
-								{ "type": "label", "text": "{{t('properties.displayAs')}}", "textColor": "@dim", "align": { "horizontal": "end", "vertical": "center" },
-								  "anchors": { "left": 0, "top": 0, "bottom": 0 }, "width": "38%" },
-								{ "type": "row", "anchors": { "left": "41%", "right": 22, "top": 0, "bottom": 0 }, "gap": 1, "color": "transparent",
-								  "role": "radiogroup", "label": "{{t('properties.displayAs')}}", "children": [{
-									"id": "display-{{dm[0]}}",
-									"repeat": { "for": "dm", "in": "{{[['solid', t('display.solid')], ['wire', t('display.wire')], ['bounds', t('display.bounds')]]}}" }, "grow": 1, "height": 20, "role": "radio", "focusable": true, "label": "{{dm[1]}}",
-									"selected": "{{(computed.activeNode.display ?? 'solid') == dm[0]}}",
-									"color": "{{(computed.activeNode.display ?? 'solid') == dm[0] ? '@sel' : '@widget'}}", "hover": { "color": "@widgetHover" },
-									"radius": "{{dm[0] == 'solid' ? { topLeft: 4, bottomLeft: 4 } : dm[0] == 'bounds' ? { topRight: 4, bottomRight: 4 } : 0}}",
-									"onClick": { "run": "setDisplay", "with": { "args": { "mode": "{{dm[0]}}" } } },
-									"children": [{ "type": "label", "text": "{{dm[1]}}", "textColor": "@text", "align": "center", "fill": true }]
-								  }] }
-							] }
-						] },
-						{ "when": "{{contains(computed.propShown, 'activeTool')}}", "use": "propPanel", "with": { "key": "activeTool", "body": 80 }, "children": [
-							{ "use": "infoRow", "with": { "id": "tool-name", "label": "{{t('properties.tool')}}", "text": "{{computed.toolName}}" } },
-							{ "use": "checkRow", "with": { "id": "prop-snap", "label": "{{t('sidebar.snap')}}", "path": "state.snap", "checked": "{{state.snap}}" } },
-							{ "use": "checkRow", "with": { "id": "prop-gizmos", "label": "{{t('sidebar.toolGizmos')}}", "path": "state.toolGizmos", "checked": "{{state.toolGizmos != false}}" } }
-						] },
-						{ "when": "{{contains(computed.propShown, 'colorManagement')}}", "use": "propPanel", "with": { "key": "colorManagement", "body": 32 }, "children": [
-							{ "use": "numberField", "with": { "label": "{{t('properties.exposure')}}", "path": "render.exposure", "value": "{{state.render.exposure}}", "step": 0.01,
-							  "min": 0, "max": 8, "first": true, "last": true, "text": "{{fixed(state.render.exposure, 2)}}" } }
-						] },
-						{ "when": "{{contains(computed.propShown, 'frameRange')}}", "use": "propPanel", "with": { "key": "frameRange", "body": 56 }, "children": [
-							{ "use": "numberField", "with": { "label": "{{t('properties.frameStart')}}", "key": "whole", "path": "start", "value": "{{state.start}}", "step": 0.2,
-							  "min": 0, "max": "{{state.end}}", "first": true, "last": true, "text": "{{state.start}}" } },
-							{ "use": "numberField", "with": { "label": "{{t('properties.frameEnd')}}", "key": "whole", "path": "end", "value": "{{state.end}}", "step": 0.2,
-							  "min": "{{state.start}}", "max": 100000, "first": true, "last": true, "text": "{{state.end}}" } }
-						] },
-						{ "when": "{{contains(computed.propShown, 'format')}}", "use": "propPanel", "with": { "key": "format", "body": 80 }, "children": [
-							{ "use": "numberField", "with": { "label": "{{t('properties.resolutionX')}}", "key": "whole", "path": "render.resolution[0]", "value": "{{state.render.resolution[0] ?? 1920}}", "step": 4, "min": 16, "max": 16384, "first": true, "last": true, "text": "{{state.render.resolution[0] ?? 1920}} px" } },
-							{ "use": "numberField", "with": { "label": "{{t('properties.resolutionY')}}", "key": "whole", "path": "render.resolution[1]", "value": "{{state.render.resolution[1] ?? 1080}}", "step": 4, "min": 16, "max": 16384, "first": true, "last": true, "text": "{{state.render.resolution[1] ?? 1080}} px" } },
-							{ "use": "numberField", "with": { "label": "{{t('properties.frameRate')}}", "key": "whole", "path": "render.fps", "value": "{{computed.fps}}", "step": 1, "min": 1, "max": 120, "first": true, "last": true, "text": "{{computed.fps}} fps" } }
-						] },
-						{ "when": "{{contains(computed.propShown, 'scenePanel')}}", "use": "propPanel", "with": { "key": "scenePanel", "body": 56 }, "children": [
-							{ "height": 20, "width": "100%", "color": "transparent", "children": [
-								{ "type": "label", "text": "{{t('properties.name')}}", "textColor": "@dim", "align": { "horizontal": "end", "vertical": "center" },
-								  "anchors": { "left": 0, "top": 0, "bottom": 0 }, "width": "38%" },
-								{ "anchors": { "left": "41%", "right": 22, "top": 0, "bottom": 0 }, "color": "@field", "radius": 4, "children": [
-									{ "type": "textarea", "id": "prop-scene-name", "anchors": { "left": 6, "right": 4, "top": 1, "bottom": 1 },
-									  "text": "{{state.sceneName}}", "textColor": "@text", "color": "transparent", "label": "{{t('topbar.sceneName')}}",
-									  "onSubmit": { "if": "{{trim(event.text) != ''}}", "then": [{ "set": "state.sceneName", "to": "{{slice(trim(event.text), 0, 63)}}" },
-									    { "set": "state.scenes", "to": "{{map(state.scenes, it.id == state.activeScene ? merge(it, { name: slice(trim(event.text), 0, 63) }) : it)}}" }] } }
-								] }
-							] },
-							{ "use": "infoRow", "with": { "id": "scene-camera", "label": "{{t('menu.camera')}}", "text": "{{find(state.scene.nodes, it.kind == 'camera').name ?? t('properties.none')}}" } }
-						] },
-						{ "when": "{{contains(computed.propShown, 'surfaceWorld')}}", "use": "propPanel",
-						  "with": { "key": "surfaceWorld", "body": "{{state.panels.pickWorld ? 216 : 32}}" }, "children": [
-							{ "use": "colorRow", "with": { "label": "{{t('properties.color')}}", "value": "{{state.world.color}}", "target": "world", "key": "pickWorld" } }
-						] },
-						{ "when": "{{contains(computed.propShown, 'restrictions')}}", "use": "propPanel", "with": { "key": "restrictions", "body": 80 }, "children": [
-							{ "use": "checkRow", "with": { "id": "prop-collection-selectable", "label": "{{t('properties.selectable')}}", "checked": "{{computed.activeCollectionData.selectable != false}}",
-							  "run": "toggleCollection", "with": { "args": { "id": "{{computed.activeCollectionData.id}}", "key": "selectable" } } } },
-							{ "use": "checkRow", "with": { "id": "prop-collection-visible", "label": "{{t('properties.showInViewports')}}", "checked": "{{computed.activeCollectionData.visible != false}}",
-							  "run": "toggleCollection", "with": { "args": { "id": "{{computed.activeCollectionData.id}}", "key": "visible" } } } },
-							{ "use": "checkRow", "with": { "id": "prop-collection-render", "label": "{{t('properties.showInRenders')}}", "checked": "{{computed.activeCollectionData.render != false}}",
-							  "run": "toggleCollection", "with": { "args": { "id": "{{computed.activeCollectionData.id}}", "key": "render" } } } }
-						] },
-						{ "when": "{{contains(computed.propShown, 'dataPanel')}}", "use": "propPanel", "with": { "key": "dataPanel",
-						  "body": "{{computed.activeNode.kind == 'light' ? (state.panels.pickLight ? 264 : 80) : 32}}" }, "children": [
-							{ "when": "{{computed.activeNode.kind == 'mesh'}}", "use": "infoRow",
-							  "with": { "id": "primitive", "label": "{{t('properties.primitive')}}", "text": "{{upper(slice(computed.activeNode.mesh ?? '', 0, 1)) + slice(computed.activeNode.mesh ?? '', 1)}}" } },
-							{ "when": "{{computed.activeNode.kind == 'camera'}}", "use": "numberField", "with": { "label": "{{t('sidebar.focalLength')}}", "key": "cameraLens",
-							  "value": "{{round(18 / tan((computed.activeNode.camera.fieldOfView ?? 0.69) / 2) * 10) / 10}}", "step": 0.5, "min": 2, "max": 250,
-							  "first": true, "last": true, "text": "{{formatNumber(round(18 / tan((computed.activeNode.camera.fieldOfView ?? 0.69) / 2) * 10) / 10, 0, 1)}} mm" } },
-							{ "when": "{{computed.activeNode.kind == 'light'}}", "height": 20, "width": "100%", "color": "transparent", "children": [
-								{ "type": "label", "text": "{{t('properties.type')}}", "textColor": "@dim", "align": { "horizontal": "end", "vertical": "center" },
-								  "anchors": { "left": 0, "top": 0, "bottom": 0 }, "width": "38%" },
-								{ "type": "row", "anchors": { "left": "41%", "right": 22, "top": 0, "bottom": 0 }, "gap": 1, "color": "transparent",
-								  "role": "radiogroup", "label": "{{t('properties.lightType')}}", "children": [{
-									"id": "light-type-{{lt[0]}}",
-									"repeat": { "for": "lt", "in": "{{[['point', t('light.point')], ['directional', t('light.sun')], ['spot', t('light.spot')]]}}" }, "grow": 1, "height": 20, "role": "radio", "focusable": true, "label": "{{lt[1]}}",
-									"selected": "{{computed.activeNode.light.type == lt[0]}}",
-									"color": "{{computed.activeNode.light.type == lt[0] ? '@sel' : '@widget'}}", "hover": { "color": "@widgetHover" },
-									"radius": "{{lt[0] == 'point' ? { topLeft: 4, bottomLeft: 4 } : lt[0] == 'spot' ? { topRight: 4, bottomRight: 4 } : 0}}",
-									"onClick": { "run": "setLight", "with": { "args": { "key": "type", "value": "{{lt[0]}}" } } },
-									"children": [{ "type": "label", "text": "{{lt[1]}}", "textColor": "@text", "align": "center", "fill": true }]
-								  }] }
-							] },
-							{ "when": "{{computed.activeNode.kind == 'light'}}", "use": "colorRow",
-							  "with": { "label": "{{t('properties.color')}}", "value": "{{hexColor(computed.activeNode.light.color ?? [1, 1, 1]) ?? '#ffffff'}}", "target": "light", "key": "pickLight" } },
-							{ "when": "{{computed.activeNode.kind == 'light'}}", "use": "numberField", "with": { "label": "{{t('properties.power')}}",
-							  "path": "{{'scene.nodes[' + computed.activeIndex + '].light.intensity'}}", "value": "{{computed.activeNode.light.intensity ?? 1}}",
-							  "step": 0.5, "min": 0, "max": 100000, "first": true, "last": true,
-							  "text": "{{formatNumber(computed.activeNode.light.intensity ?? 1, 0, 1)}} W" } }
-						] },
-						{ "when": "{{contains(computed.propShown, 'dataMore') && computed.activeNode.kind == 'light'}}", "use": "propPanel", "with": { "key": "dataMore", "body": 32 }, "children": [
-							{ "use": "checkRow", "with": { "id": "prop-cast-shadow", "label": "{{t('properties.castShadow')}}", "checked": "{{computed.activeNode.light.castsShadow == true}}",
-							  "run": "setLight", "with": { "args": { "key": "castsShadow", "value": "{{computed.activeNode.light.castsShadow != true}}" } } } }
-						] },
-						{ "when": "{{contains(computed.propShown, 'custom')}}", "use": "propPanel",
-						  "with": { "key": "custom", "body": "{{28 + 24 * length(computed.activeNode.props ?? [])}}" }, "children": [
-							{ "type": "row", "id": "custom-{{i}}", "repeat": { "for": "p", "in": "{{computed.activeNode.props ?? []}}", "index": "i" },
-							  "height": 22, "width": "100%", "gap": 4, "color": "transparent", "alignItems": "center", "children": [
-								{ "width": "38%", "height": 20, "color": "@field", "radius": 4, "children": [
-									{ "type": "textarea", "id": "custom-name-{{i}}", "anchors": { "left": 4, "right": 2, "top": 1, "bottom": 1 }, "color": "transparent",
-									  "text": "{{p.name}}", "textColor": "@text", "label": "{{t('custom.name')}}",
-									  "onSubmit": { "run": "setProperty", "with": { "args": { "i": "{{i}}", "key": "name", "text": "{{event.text}}" } } } }
-								] },
-								{ "grow": 1, "height": 20, "color": "@field", "radius": 4, "children": [
-									{ "type": "textarea", "id": "custom-value-{{i}}", "anchors": { "left": 4, "right": 2, "top": 1, "bottom": 1 }, "color": "transparent",
-									  "text": "{{p.value}}", "textColor": "@text", "label": "{{t('custom.value')}}",
-									  "onSubmit": { "run": "setProperty", "with": { "args": { "i": "{{i}}", "key": "value", "text": "{{event.text}}" } } } }
-								] },
-								{ "id": "custom-remove-{{i}}", "use": "hButton", "with": { "icon": "x", "width": 20, "back": "transparent", "tooltip": "{{t('custom.remove')}}",
-								  "run": "removeProperty", "with": { "args": { "i": "{{i}}" } } } }
-							] },
-							{ "id": "custom-add", "use": "hButton", "with": { "icon": "plus", "text": "{{t('custom.add')}}", "width": 120, "back": "@widget",
-							  "tooltip": "{{t('custom.addTip')}}", "run": "addProperty" } }
-						] },
-						{ "when": "{{contains(computed.propShown, 'dataMore') && computed.activeNode.kind == 'mesh' && computed.activeEditable}}", "use": "propPanel", "with": { "key": "dataMore", "body": 32 }, "children": [
-							{ "use": "checkRow", "with": { "id": "prop-shade-smooth", "label": "{{t('properties.shadeSmooth')}}", "checked": "{{computed.activeSmooth}}",
-							  "run": "setSmooth", "with": { "args": { "smooth": "{{!computed.activeSmooth}}" } } } }
-						] },
-						{ "when": "{{contains(computed.propShown, 'modifiers') && computed.activeEditable}}", "use": "propPanel",
-						  "with": { "key": "modifiers", "body": "{{32 + 50 * length(computed.activeNode.modifiers ?? [])}}" }, "children": [
-							{ "type": "row", "id": "modifier-add", "height": 22, "width": "100%", "gap": 4, "color": "transparent", "children": [
-								{ "id": "modifier-add-{{kind[0]}}", "repeat": { "for": "kind", "in": "{{[['mirror', t('modifier.mirror'), 'flip-horizontal'], ['array', t('modifier.array'), 'copy'], ['subdivision', t('modifier.subdivision'), 'box']]}}" },
-								  "use": "hButton", "with": { "icon": "{{kind[2]}}", "text": "{{kind[1]}}", "width": 84, "back": "@widget",
-								  "tooltip": "{{t('modifier.add', { kind: kind[1] })}}", "run": "addModifier", "with": { "args": { "kind": "{{kind[0]}}" } } } }
-							] },
-							{ "id": "modifier-{{i}}", "repeat": { "for": "m", "in": "{{computed.activeNode.modifiers ?? []}}", "index": "i" },
-							  "height": 46, "width": "100%", "color": "@widget", "radius": 4, "children": [
-								{ "type": "label", "text": "{{t('modifier.' + m.type)}}", "textColor": "@text", "anchors": { "left": 8, "top": 4 }, "fitText": true },
-								{ "use": "hButton", "with": { "icon": "x", "width": 20, "back": "transparent", "tooltip": "{{t('modifier.remove')}}", "run": "removeModifier", "with": { "args": { "i": "{{i}}" } } },
-								  "anchors": { "right": 4, "top": 3 } },
-								{ "type": "row", "when": "{{m.type == 'mirror'}}", "anchors": { "left": 8, "right": 8, "bottom": 4 }, "height": 20, "gap": 2, "color": "transparent", "children": [
-									{ "repeat": { "for": "axis", "in": "{{['x', 'y', 'z']}}" }, "use": "hButton",
-									  "with": { "text": "{{upper(axis)}}", "width": 30, "on": "{{m.axis == axis}}", "back": "@panelBack", "tooltip": "{{t('modifier.axis', { axis: upper(axis) })}}",
-									  "run": "setModifier", "with": { "args": { "i": "{{i}}", "key": "axis", "value": "{{axis}}" } } } }
-								] },
-								{ "type": "row", "when": "{{m.type != 'mirror'}}", "anchors": { "left": 8, "right": 8, "bottom": 4 }, "height": 20, "gap": 2, "color": "transparent", "children": [
-									{ "use": "hButton", "with": { "icon": "minus", "width": 22, "back": "@panelBack", "tooltip": "{{t('modifier.less')}}", "run": "stepModifier", "with": { "args": { "i": "{{i}}", "step": -1 } } } },
-									{ "type": "label", "text": "{{m.type == 'array' ? t('modifier.count', { n: m.count }) : t('modifier.levels', { n: m.levels })}}", "textColor": "@text", "width": 90, "height": 20, "align": "center" },
-									{ "use": "hButton", "with": { "icon": "plus", "width": 22, "back": "@panelBack", "tooltip": "{{t('modifier.more')}}", "run": "stepModifier", "with": { "args": { "i": "{{i}}", "step": 1 } } } }
-								] }
-							] }
-						] },
-						{ "when": "{{contains(computed.propShown, 'texturePanel') && computed.activeMaterialIndex >= 0}}", "use": "propPanel", "with": { "key": "texturePanel", "body": 56 }, "children": [
-							{ "use": "infoRow", "with": { "id": "texture-name", "label": "{{t('properties.image')}}", "text": "{{computed.activeTexture.name ?? t('properties.none')}}" } },
-							{ "type": "row", "id": "texture-buttons", "height": 22, "width": "100%", "gap": 4, "color": "transparent", "children": [
-								{ "use": "hButton", "with": { "icon": "image-plus", "text": "{{t('command.openTexture')}}", "width": 120, "back": "@widget",
-								  "tooltip": "{{t('command.openTexture.about')}}", "run": "openTexture" } },
-								{ "use": "hButton", "with": { "icon": "image-off", "text": "{{t('command.removeTexture')}}", "width": 120, "back": "@widget", "disabled": "{{computed.activeTexture == null}}",
-								  "tooltip": "{{t('command.removeTexture.about')}}", "run": "removeTexture" } }
-							] }
-						] },
-						{ "type": "row", "id": "material-slot",
-						  "when": "{{state.propTab == 'material' && computed.activeNode.kind == 'mesh' && (state.propertiesFilter ?? '') == ''}}", "width": "100%", "height": 24, "gap": 2, "color": "transparent", "alignItems": "center", "children": [
-							{ "id": "material-browse", "use": "hButton", "with": { "icon": "circle-dot", "chevron": true, "width": 38, "back": "@widget",
-							  "tooltip": "{{t('properties.browseMaterial')}}", "open": "state.open.materialBrowse", "disabled": "{{length(state.scene.materials) == 0}}",
-							  "items": "{{map(state.scene.materials, { title: it.name, checked: it.id == computed.activeNode.material, run: 'assignMaterial', with: { args: { id: it.id } } })}}" } },
-							{ "grow": 1, "height": 20, "radius": 4, "color": "@field", "children": [
-								{ "type": "label", "id": "material-name", "anchors": { "left": 8, "right": 4, "top": 0, "bottom": 0 },
-								  "align": { "horizontal": "start", "vertical": "center" },
-								  "text": "{{computed.activeMaterialIndex >= 0 ? state.scene.materials[computed.activeMaterialIndex].name ?? '' : t('properties.noMaterial')}}",
-								  "textColor": "{{computed.activeMaterialIndex >= 0 ? '@text' : '@dim'}}" }] },
-							{ "id": "material-new", "use": "hButton", "with": { "icon": "plus", "text": "{{t('properties.new')}}", "width": 56, "back": "@widget",
-							  "tooltip": "{{t('command.newMaterial')}}", "run": "newMaterial" } },
-							{ "id": "material-unlink", "use": "hButton", "with": { "icon": "x", "width": 24, "back": "@widget",
-							  "tooltip": "{{t('command.unlinkMaterial')}}", "run": "unlinkMaterial", "disabled": "{{computed.activeMaterialIndex < 0}}" } }
-						] },
-						{ "when": "{{contains(computed.propShown, 'surfaceMaterial')}}", "use": "propPanel", "with": { "key": "surfaceMaterial",
-						  "body": "{{state.panels.pickMaterial ? 264 : 80}}" }, "children": [
-							{ "use": "colorRow", "with": { "label": "{{t('properties.baseColor')}}", "target": "material", "key": "pickMaterial",
-							  "value": "{{hexColor(state.scene.materials[max(computed.activeMaterialIndex, 0)].baseColor) ?? '#ccccccff'}}" } },
-							{ "use": "numberField", "with": { "label": "{{t('properties.metallic')}}", "path": "{{'scene.materials[' + computed.activeMaterialIndex + '].metallic'}}",
-							  "value": "{{state.scene.materials[max(computed.activeMaterialIndex, 0)].metallic ?? 0}}", "step": 0.005, "min": 0, "max": 1,
-							  "first": true, "last": true, "text": "{{fixed(state.scene.materials[max(computed.activeMaterialIndex, 0)].metallic ?? 0, 3)}}" } },
-							{ "use": "numberField", "with": { "label": "{{t('properties.roughness')}}", "path": "{{'scene.materials[' + computed.activeMaterialIndex + '].roughness'}}",
-							  "value": "{{state.scene.materials[max(computed.activeMaterialIndex, 0)].roughness ?? 0.5}}", "step": 0.005, "min": 0, "max": 1,
-							  "first": true, "last": true, "text": "{{fixed(state.scene.materials[max(computed.activeMaterialIndex, 0)].roughness ?? 0.5, 3)}}" } }
-						] },
-						{ "when": "{{contains(computed.propShown, 'materialSettings') && computed.activeMaterialIndex >= 0}}", "use": "propPanel", "with": { "key": "materialSettings", "body": 80 }, "children": [
-							{ "height": 20, "width": "100%", "color": "transparent", "children": [
-								{ "type": "label", "text": "{{t('properties.blendMode')}}", "textColor": "@dim", "align": { "horizontal": "end", "vertical": "center" },
-								  "anchors": { "left": 0, "top": 0, "bottom": 0 }, "width": "38%" },
-								{ "type": "row", "anchors": { "left": "41%", "right": 22, "top": 0, "bottom": 0 }, "gap": 1, "color": "transparent",
-								  "role": "radiogroup", "label": "{{t('properties.blendMode')}}", "children": [{
-									"id": "blend-mode-{{bm[0]}}",
-									"repeat": { "for": "bm", "in": "{{[['opaque', t('blendMode.opaque')], ['mask', t('blendMode.mask')], ['blend', t('blendMode.blend')]]}}" }, "grow": 1, "height": 20, "role": "radio", "focusable": true, "label": "{{bm[1]}}",
-									"selected": "{{(state.scene.materials[max(computed.activeMaterialIndex, 0)].alphaMode ?? 'opaque') == bm[0]}}",
-									"color": "{{(state.scene.materials[max(computed.activeMaterialIndex, 0)].alphaMode ?? 'opaque') == bm[0] ? '@sel' : '@widget'}}", "hover": { "color": "@widgetHover" },
-									"radius": "{{bm[0] == 'opaque' ? { topLeft: 4, bottomLeft: 4 } : bm[0] == 'blend' ? { topRight: 4, bottomRight: 4 } : 0}}",
-									"onClick": { "run": "setMaterial", "with": { "args": { "key": "alphaMode", "value": "{{bm[0]}}" } } },
-									"children": [{ "type": "label", "text": "{{bm[1]}}", "textColor": "@text", "align": "center", "fill": true }]
-								  }] }
-							] },
-							{ "use": "numberField", "with": { "label": "{{t('properties.alpha')}}", "path": "{{'scene.materials[' + computed.activeMaterialIndex + '].baseColor[3]'}}",
-							  "value": "{{(state.scene.materials[max(computed.activeMaterialIndex, 0)].baseColor ?? [0.8, 0.8, 0.8, 1])[3]}}", "step": 0.005, "min": 0, "max": 1,
-							  "first": true, "last": true, "text": "{{fixed((state.scene.materials[max(computed.activeMaterialIndex, 0)].baseColor ?? [0.8, 0.8, 0.8, 1])[3], 3)}}" } },
-							{ "use": "checkRow", "with": { "id": "prop-material-shadow", "label": "{{t('properties.castShadow')}}",
-							  "checked": "{{state.scene.materials[max(computed.activeMaterialIndex, 0)].castsShadow != false}}",
-							  "run": "setMaterial", "with": { "args": { "key": "castsShadow", "value": "{{state.scene.materials[max(computed.activeMaterialIndex, 0)].castsShadow == false}}" } } } }
-						] },
-						{ "repeat": { "for": "p", "in": "{{filter(computed.propPanels, it.needs != '' && contains(computed.propShown, it.key) && !contains(['dataPanel', 'surfaceMaterial', 'materialSettings'], it.key))}}" },
-						  "use": "panelHeader", "with": { "title": "{{p.title}}", "key": "{{p.key}}", "needs": "{{p.needs}}" } },
-						{ "type": "label", "id": "properties-empty", "when": "{{length(computed.propShown) == 0}}", "height": 24, "fitText": true, "textColor": "@dim",
-						  "text": "{{(state.propertiesFilter ?? '') != '' ? t('properties.noMatch') : t('properties.noObject')}}" }
-					  ] }
+					{ "use": "propertiesPanels" }
 				]
 			}
+		},
+		"propertiesPanels": {
+			"note": "The panels of the tab chosen, scrolling; a panel shows when propShown has it.",
+			"node": { "type": "column", "id": "properties-panels", "anchors": { "left": 6, "right": "{{form == 'compact' ? 6 : 36}}", "top": "{{form == 'compact' ? 40 : 32}}", "bottom": 0 },
+			  "gap": 2, "color": "transparent", "scroll": "vertical", "children": [
+				{ "type": "row", "id": "properties-context", "when": "{{!(state.propTab == 'object' && computed.activeNode != null)}}", "width": "100%", "height": 22, "alignItems": "center", "gap": 4,
+				  "color": "transparent", "children": [
+					{ "type": "label", "font": "iconsSmall", "icon": "{{state.propTab == 'collection' ? 'package-open' : 'square'}}", "text": "",
+					  "textColor": "{{state.propTab == 'collection' ? '@text' : '@object'}}", "width": 16, "height": 20, "align": "center" },
+					{ "type": "label", "id": "properties-context-name", "text": "{{state.propTab == 'collection' ? computed.activeCollectionData.name : computed.activeNode ? computed.activeNode.name : ''}}",
+					  "textColor": "@text", "fitText": true, "height": 20 }
+				  ] },
+				{ "id": "object-name", "when": "{{state.propTab == 'object' && computed.activeNode != null}}", "width": "100%",
+				  "height": "{{computed.rowHeight + 4}}", "color": "@field", "radius": 4, "children": [
+					{ "type": "label", "font": "iconsSmall", "icon": "square", "text": "", "textColor": "@object", "x": 6, "width": 14, "anchors": { "top": "{{computed.rowInset * 1.2}}", "bottom": 0 } },
+					{ "type": "textarea", "id": "object-name-field", "anchors": { "left": 24, "right": 4, "top": 2, "bottom": 2 },
+					  "text": "{{computed.activeNode.name}}", "textColor": "@text", "color": "transparent", "label": "{{t('properties.objectName')}}",
+					  "onSubmit": { "run": "rename", "with": { "args": { "id": null, "name": "{{event.text}}" } } } }
+				  ] },
+				{ "when": "{{contains(computed.propShown, 'transform')}}", "use": "transformPanel" },
+				{ "when": "{{contains(computed.propShown, 'visibility')}}", "use": "propPanel", "with": { "key": "visibility", "body": 80 }, "children": [
+					{ "use": "checkRow", "with": { "id": "prop-selectable", "label": "{{t('properties.selectable')}}", "checked": "{{computed.activeNode.selectable != false}}",
+					  "run": "toggleFlag", "with": { "args": { "id": "{{computed.activeNode.id ?? ''}}", "key": "selectable" } } } },
+					{ "use": "checkRow", "with": { "id": "prop-visible", "label": "{{t('properties.showInViewports')}}", "checked": "{{computed.activeNode.visible != false}}",
+					  "run": "toggleFlag", "with": { "args": { "id": "{{computed.activeNode.id ?? ''}}", "key": "visible" } } } },
+					{ "use": "checkRow", "with": { "id": "prop-render", "label": "{{t('properties.showInRenders')}}", "checked": "{{computed.activeNode.render != false}}",
+					  "run": "toggleFlag", "with": { "args": { "id": "{{computed.activeNode.id ?? ''}}", "key": "render" } } } }
+				] },
+				{ "when": "{{contains(computed.propShown, 'relations')}}", "use": "propPanel", "with": { "key": "relations", "body": 32 }, "children": [
+					{ "height": "{{computed.rowHeight}}", "width": "100%", "color": "transparent", "children": [
+						{ "type": "label", "text": "{{t('properties.parent')}}", "textColor": "@dim", "align": { "horizontal": "end", "vertical": "center" },
+						  "anchors": { "left": 0, "top": 0, "bottom": 0 }, "width": "38%" },
+						{ "anchors": { "left": "41%", "right": 22, "top": 0, "bottom": 0 }, "color": "transparent", "children": [
+							{ "id": "prop-parent", "use": "hButton", "with": { "width": 150, "menuWidth": 180,
+							  "icon": "{{(computed.activeNode.parent ?? '') == '' ? 'circle-off' : 'git-branch'}}",
+							  "text": "{{computed.nameOf[computed.activeNode.parent ?? ''] ?? t('properties.none')}}", "chevron": true, "back": "@field",
+							  "tooltip": "{{t('properties.parentTip')}}", "open": "state.open.parentPicker",
+							  "items": "{{concat([{ title: t('properties.none'), checked: (computed.activeNode.parent ?? '') == '', run: 'setParent', with: { args: { parent: null } } }], map(computed.parentChoices, { title: it.name, checked: it.id == computed.activeNode.parent, run: 'setParent', with: { args: { parent: it.id } } }))}}" } }
+						] }
+					] }
+				] },
+				{ "when": "{{contains(computed.propShown, 'display') && computed.activeNode.kind == 'mesh'}}", "use": "propPanel", "with": { "key": "display", "body": 32 }, "children": [
+					{ "height": "{{computed.rowHeight}}", "width": "100%", "color": "transparent", "children": [
+						{ "type": "label", "text": "{{t('properties.displayAs')}}", "textColor": "@dim", "align": { "horizontal": "end", "vertical": "center" },
+						  "anchors": { "left": 0, "top": 0, "bottom": 0 }, "width": "38%" },
+						{ "type": "row", "anchors": { "left": "41%", "right": 22, "top": 0, "bottom": 0 }, "gap": 1, "color": "transparent",
+						  "role": "radiogroup", "label": "{{t('properties.displayAs')}}", "children": [{
+							"id": "display-{{dm[0]}}",
+							"repeat": { "for": "dm", "in": "{{[['solid', t('display.solid')], ['wire', t('display.wire')], ['bounds', t('display.bounds')]]}}" }, "grow": 1, "height": "100%", "role": "radio", "focusable": true, "label": "{{dm[1]}}",
+							"selected": "{{(computed.activeNode.display ?? 'solid') == dm[0]}}",
+							"color": "{{(computed.activeNode.display ?? 'solid') == dm[0] ? '@sel' : '@widget'}}", "hover": { "color": "@widgetHover" },
+							"radius": "{{dm[0] == 'solid' ? { topLeft: 4, bottomLeft: 4 } : dm[0] == 'bounds' ? { topRight: 4, bottomRight: 4 } : 0}}",
+							"onClick": { "run": "setDisplay", "with": { "args": { "mode": "{{dm[0]}}" } } },
+							"children": [{ "type": "label", "text": "{{dm[1]}}", "textColor": "@text", "align": "center", "fill": true }]
+						  }] }
+					] }
+				] },
+				{ "when": "{{contains(computed.propShown, 'activeTool')}}", "use": "propPanel", "with": { "key": "activeTool", "body": 80 }, "children": [
+					{ "use": "infoRow", "with": { "id": "tool-name", "label": "{{t('properties.tool')}}", "text": "{{computed.toolName}}" } },
+					{ "use": "checkRow", "with": { "id": "prop-snap", "label": "{{t('sidebar.snap')}}", "path": "state.snap", "checked": "{{state.snap}}" } },
+					{ "use": "checkRow", "with": { "id": "prop-gizmos", "label": "{{t('sidebar.toolGizmos')}}", "path": "state.toolGizmos", "checked": "{{state.toolGizmos != false}}" } }
+				] },
+				{ "when": "{{contains(computed.propShown, 'colorManagement')}}", "use": "propPanel", "with": { "key": "colorManagement", "body": 32 }, "children": [
+					{ "use": "numberField", "with": { "label": "{{t('properties.exposure')}}", "path": "render.exposure", "value": "{{state.render.exposure}}", "step": 0.01,
+					  "min": 0, "max": 8, "first": true, "last": true, "text": "{{fixed(state.render.exposure, 2)}}" } }
+				] },
+				{ "when": "{{contains(computed.propShown, 'frameRange')}}", "use": "propPanel", "with": { "key": "frameRange", "body": 56 }, "children": [
+					{ "use": "numberField", "with": { "label": "{{t('properties.frameStart')}}", "key": "whole", "path": "start", "value": "{{state.start}}", "step": 0.2,
+					  "min": 0, "max": "{{state.end}}", "first": true, "last": true, "text": "{{state.start}}" } },
+					{ "use": "numberField", "with": { "label": "{{t('properties.frameEnd')}}", "key": "whole", "path": "end", "value": "{{state.end}}", "step": 0.2,
+					  "min": "{{state.start}}", "max": 100000, "first": true, "last": true, "text": "{{state.end}}" } }
+				] },
+				{ "when": "{{contains(computed.propShown, 'format')}}", "use": "propPanel", "with": { "key": "format", "body": 80 }, "children": [
+					{ "use": "numberField", "with": { "label": "{{t('properties.resolutionX')}}", "key": "whole", "path": "render.resolution[0]", "value": "{{state.render.resolution[0] ?? 1920}}", "step": 4, "min": 16, "max": 16384, "first": true, "last": true, "text": "{{state.render.resolution[0] ?? 1920}} px" } },
+					{ "use": "numberField", "with": { "label": "{{t('properties.resolutionY')}}", "key": "whole", "path": "render.resolution[1]", "value": "{{state.render.resolution[1] ?? 1080}}", "step": 4, "min": 16, "max": 16384, "first": true, "last": true, "text": "{{state.render.resolution[1] ?? 1080}} px" } },
+					{ "use": "numberField", "with": { "label": "{{t('properties.frameRate')}}", "key": "whole", "path": "render.fps", "value": "{{computed.fps}}", "step": 1, "min": 1, "max": 120, "first": true, "last": true, "text": "{{computed.fps}} fps" } }
+				] },
+				{ "when": "{{contains(computed.propShown, 'scenePanel')}}", "use": "propPanel", "with": { "key": "scenePanel", "body": 56 }, "children": [
+					{ "height": "{{computed.rowHeight}}", "width": "100%", "color": "transparent", "children": [
+						{ "type": "label", "text": "{{t('properties.name')}}", "textColor": "@dim", "align": { "horizontal": "end", "vertical": "center" },
+						  "anchors": { "left": 0, "top": 0, "bottom": 0 }, "width": "38%" },
+						{ "anchors": { "left": "41%", "right": 22, "top": 0, "bottom": 0 }, "color": "@field", "radius": 4, "children": [
+							{ "type": "textarea", "id": "prop-scene-name", "anchors": { "left": 6, "right": 4, "top": 1, "bottom": 1 },
+							  "text": "{{state.sceneName}}", "textColor": "@text", "color": "transparent", "label": "{{t('topbar.sceneName')}}",
+							  "onSubmit": { "if": "{{trim(event.text) != ''}}", "then": [{ "set": "state.sceneName", "to": "{{slice(trim(event.text), 0, 63)}}" },
+							    { "set": "state.scenes", "to": "{{map(state.scenes, it.id == state.activeScene ? merge(it, { name: slice(trim(event.text), 0, 63) }) : it)}}" }] } }
+						] }
+					] },
+					{ "use": "infoRow", "with": { "id": "scene-camera", "label": "{{t('menu.camera')}}", "text": "{{find(state.scene.nodes, it.kind == 'camera').name ?? t('properties.none')}}" } }
+				] },
+				{ "when": "{{contains(computed.propShown, 'surfaceWorld')}}", "use": "propPanel",
+				  "with": { "key": "surfaceWorld", "body": "{{state.panels.pickWorld ? 216 : 32}}" }, "children": [
+					{ "use": "colorRow", "with": { "label": "{{t('properties.color')}}", "value": "{{state.world.color}}", "target": "world", "key": "pickWorld" } }
+				] },
+				{ "when": "{{contains(computed.propShown, 'restrictions')}}", "use": "propPanel", "with": { "key": "restrictions", "body": 80 }, "children": [
+					{ "use": "checkRow", "with": { "id": "prop-collection-selectable", "label": "{{t('properties.selectable')}}", "checked": "{{computed.activeCollectionData.selectable != false}}",
+					  "run": "toggleCollection", "with": { "args": { "id": "{{computed.activeCollectionData.id}}", "key": "selectable" } } } },
+					{ "use": "checkRow", "with": { "id": "prop-collection-visible", "label": "{{t('properties.showInViewports')}}", "checked": "{{computed.activeCollectionData.visible != false}}",
+					  "run": "toggleCollection", "with": { "args": { "id": "{{computed.activeCollectionData.id}}", "key": "visible" } } } },
+					{ "use": "checkRow", "with": { "id": "prop-collection-render", "label": "{{t('properties.showInRenders')}}", "checked": "{{computed.activeCollectionData.render != false}}",
+					  "run": "toggleCollection", "with": { "args": { "id": "{{computed.activeCollectionData.id}}", "key": "render" } } } }
+				] },
+				{ "when": "{{contains(computed.propShown, 'dataPanel')}}", "use": "propPanel", "with": { "key": "dataPanel",
+				  "body": "{{computed.activeNode.kind == 'light' ? (state.panels.pickLight ? 264 : 80) : 32}}" }, "children": [
+					{ "when": "{{computed.activeNode.kind == 'mesh'}}", "use": "infoRow",
+					  "with": { "id": "primitive", "label": "{{t('properties.primitive')}}", "text": "{{upper(slice(computed.activeNode.mesh ?? '', 0, 1)) + slice(computed.activeNode.mesh ?? '', 1)}}" } },
+					{ "when": "{{computed.activeNode.kind == 'camera'}}", "use": "numberField", "with": { "label": "{{t('sidebar.focalLength')}}", "key": "cameraLens",
+					  "value": "{{round(18 / tan((computed.activeNode.camera.fieldOfView ?? 0.69) / 2) * 10) / 10}}", "step": 0.5, "min": 2, "max": 250,
+					  "first": true, "last": true, "text": "{{formatNumber(round(18 / tan((computed.activeNode.camera.fieldOfView ?? 0.69) / 2) * 10) / 10, 0, 1)}} mm" } },
+					{ "when": "{{computed.activeNode.kind == 'light'}}", "height": "{{computed.rowHeight}}", "width": "100%", "color": "transparent", "children": [
+						{ "type": "label", "text": "{{t('properties.type')}}", "textColor": "@dim", "align": { "horizontal": "end", "vertical": "center" },
+						  "anchors": { "left": 0, "top": 0, "bottom": 0 }, "width": "38%" },
+						{ "type": "row", "anchors": { "left": "41%", "right": 22, "top": 0, "bottom": 0 }, "gap": 1, "color": "transparent",
+						  "role": "radiogroup", "label": "{{t('properties.lightType')}}", "children": [{
+							"id": "light-type-{{lt[0]}}",
+							"repeat": { "for": "lt", "in": "{{[['point', t('light.point')], ['directional', t('light.sun')], ['spot', t('light.spot')]]}}" }, "grow": 1, "height": "100%", "role": "radio", "focusable": true, "label": "{{lt[1]}}",
+							"selected": "{{computed.activeNode.light.type == lt[0]}}",
+							"color": "{{computed.activeNode.light.type == lt[0] ? '@sel' : '@widget'}}", "hover": { "color": "@widgetHover" },
+							"radius": "{{lt[0] == 'point' ? { topLeft: 4, bottomLeft: 4 } : lt[0] == 'spot' ? { topRight: 4, bottomRight: 4 } : 0}}",
+							"onClick": { "run": "setLight", "with": { "args": { "key": "type", "value": "{{lt[0]}}" } } },
+							"children": [{ "type": "label", "text": "{{lt[1]}}", "textColor": "@text", "align": "center", "fill": true }]
+						  }] }
+					] },
+					{ "when": "{{computed.activeNode.kind == 'light'}}", "use": "colorRow",
+					  "with": { "label": "{{t('properties.color')}}", "value": "{{hexColor(computed.activeNode.light.color ?? [1, 1, 1]) ?? '#ffffff'}}", "target": "light", "key": "pickLight" } },
+					{ "when": "{{computed.activeNode.kind == 'light'}}", "use": "numberField", "with": { "label": "{{t('properties.power')}}",
+					  "path": "{{'scene.nodes[' + computed.activeIndex + '].light.intensity'}}", "value": "{{computed.activeNode.light.intensity ?? 1}}",
+					  "step": 0.5, "min": 0, "max": 100000, "first": true, "last": true,
+					  "text": "{{formatNumber(computed.activeNode.light.intensity ?? 1, 0, 1)}} W" } }
+				] },
+				{ "when": "{{contains(computed.propShown, 'dataMore') && computed.activeNode.kind == 'light'}}", "use": "propPanel", "with": { "key": "dataMore", "body": 32 }, "children": [
+					{ "use": "checkRow", "with": { "id": "prop-cast-shadow", "label": "{{t('properties.castShadow')}}", "checked": "{{computed.activeNode.light.castsShadow == true}}",
+					  "run": "setLight", "with": { "args": { "key": "castsShadow", "value": "{{computed.activeNode.light.castsShadow != true}}" } } } }
+				] },
+				{ "when": "{{contains(computed.propShown, 'custom')}}", "use": "propPanel",
+				  "with": { "key": "custom", "body": "{{28 + 24 * length(computed.activeNode.props ?? [])}}" }, "children": [
+					{ "type": "row", "id": "custom-{{i}}", "repeat": { "for": "p", "in": "{{computed.activeNode.props ?? []}}", "index": "i" },
+					  "height": "{{computed.rowHeight + 2}}", "width": "100%", "gap": 4, "color": "transparent", "alignItems": "center", "children": [
+						{ "width": "38%", "height": "{{computed.rowHeight}}", "color": "@field", "radius": 4, "children": [
+							{ "type": "textarea", "id": "custom-name-{{i}}", "anchors": { "left": 4, "right": 2, "top": 1, "bottom": 1 }, "color": "transparent",
+							  "text": "{{p.name}}", "textColor": "@text", "label": "{{t('custom.name')}}",
+							  "onSubmit": { "run": "setProperty", "with": { "args": { "i": "{{i}}", "key": "name", "text": "{{event.text}}" } } } }
+						] },
+						{ "grow": 1, "height": "{{computed.rowHeight}}", "color": "@field", "radius": 4, "children": [
+							{ "type": "textarea", "id": "custom-value-{{i}}", "anchors": { "left": 4, "right": 2, "top": 1, "bottom": 1 }, "color": "transparent",
+							  "text": "{{p.value}}", "textColor": "@text", "label": "{{t('custom.value')}}",
+							  "onSubmit": { "run": "setProperty", "with": { "args": { "i": "{{i}}", "key": "value", "text": "{{event.text}}" } } } }
+						] },
+						{ "id": "custom-remove-{{i}}", "use": "hButton", "with": { "icon": "x", "width": 20, "back": "transparent", "tooltip": "{{t('custom.remove')}}",
+						  "run": "removeProperty", "with": { "args": { "i": "{{i}}" } } } }
+					] },
+					{ "id": "custom-add", "use": "hButton", "with": { "icon": "plus", "text": "{{t('custom.add')}}", "width": 120, "back": "@widget",
+					  "tooltip": "{{t('custom.addTip')}}", "run": "addProperty" } }
+				] },
+				{ "when": "{{contains(computed.propShown, 'dataMore') && computed.activeNode.kind == 'mesh' && computed.activeEditable}}", "use": "propPanel", "with": { "key": "dataMore", "body": 32 }, "children": [
+					{ "use": "checkRow", "with": { "id": "prop-shade-smooth", "label": "{{t('properties.shadeSmooth')}}", "checked": "{{computed.activeSmooth}}",
+					  "run": "setSmooth", "with": { "args": { "smooth": "{{!computed.activeSmooth}}" } } } }
+				] },
+				{ "when": "{{contains(computed.propShown, 'modifiers') && computed.activeEditable}}", "use": "propPanel",
+				  "with": { "key": "modifiers", "body": "{{32 + 50 * length(computed.activeNode.modifiers ?? [])}}" }, "children": [
+					{ "type": "row", "id": "modifier-add", "height": "{{computed.rowHeight + 2}}", "width": "100%", "gap": 4, "color": "transparent", "children": [
+						{ "id": "modifier-add-{{kind[0]}}", "repeat": { "for": "kind", "in": "{{[['mirror', t('modifier.mirror'), 'flip-horizontal'], ['array', t('modifier.array'), 'copy'], ['subdivision', t('modifier.subdivision'), 'box']]}}" },
+						  "use": "hButton", "with": { "icon": "{{kind[2]}}", "text": "{{kind[1]}}", "width": 84, "back": "@widget",
+						  "tooltip": "{{t('modifier.add', { kind: kind[1] })}}", "run": "addModifier", "with": { "args": { "kind": "{{kind[0]}}" } } } }
+					] },
+					{ "id": "modifier-{{i}}", "repeat": { "for": "m", "in": "{{computed.activeNode.modifiers ?? []}}", "index": "i" },
+					  "height": "{{46 * computed.roomy}}", "width": "100%", "color": "@widget", "radius": 4, "children": [
+						{ "type": "label", "text": "{{t('modifier.' + m.type)}}", "textColor": "@text", "anchors": { "left": 8, "top": 4 }, "fitText": true },
+						{ "use": "hButton", "with": { "icon": "x", "width": 20, "back": "transparent", "tooltip": "{{t('modifier.remove')}}", "run": "removeModifier", "with": { "args": { "i": "{{i}}" } } },
+						  "anchors": { "right": 4, "top": 3 } },
+						{ "type": "row", "when": "{{m.type == 'mirror'}}", "anchors": { "left": 8, "right": 8, "bottom": 4 }, "height": "{{computed.rowHeight}}", "gap": 2, "color": "transparent", "children": [
+							{ "repeat": { "for": "axis", "in": "{{['x', 'y', 'z']}}" }, "use": "hButton",
+							  "with": { "text": "{{upper(axis)}}", "width": 30, "on": "{{m.axis == axis}}", "back": "@panelBack", "tooltip": "{{t('modifier.axis', { axis: upper(axis) })}}",
+							  "run": "setModifier", "with": { "args": { "i": "{{i}}", "key": "axis", "value": "{{axis}}" } } } }
+						] },
+						{ "type": "row", "when": "{{m.type != 'mirror'}}", "anchors": { "left": 8, "right": 8, "bottom": 4 }, "height": "{{computed.rowHeight}}", "gap": 2, "color": "transparent", "children": [
+							{ "use": "hButton", "with": { "icon": "minus", "width": 22, "back": "@panelBack", "tooltip": "{{t('modifier.less')}}", "run": "stepModifier", "with": { "args": { "i": "{{i}}", "step": -1 } } } },
+							{ "type": "label", "text": "{{m.type == 'array' ? t('modifier.count', { n: m.count }) : t('modifier.levels', { n: m.levels })}}", "textColor": "@text", "width": 90, "height": "{{computed.rowHeight}}", "align": "center" },
+							{ "use": "hButton", "with": { "icon": "plus", "width": 22, "back": "@panelBack", "tooltip": "{{t('modifier.more')}}", "run": "stepModifier", "with": { "args": { "i": "{{i}}", "step": 1 } } } }
+						] }
+					] }
+				] },
+				{ "when": "{{contains(computed.propShown, 'texturePanel') && computed.activeMaterialIndex >= 0}}", "use": "propPanel", "with": { "key": "texturePanel", "body": 56 }, "children": [
+					{ "use": "infoRow", "with": { "id": "texture-name", "label": "{{t('properties.image')}}", "text": "{{computed.activeTexture.name ?? t('properties.none')}}" } },
+					{ "type": "row", "id": "texture-buttons", "height": "{{computed.rowHeight + 2}}", "width": "100%", "gap": 4, "color": "transparent", "children": [
+						{ "use": "hButton", "with": { "icon": "image-plus", "text": "{{t('command.openTexture')}}", "width": 120, "back": "@widget",
+						  "tooltip": "{{t('command.openTexture.about')}}", "run": "openTexture" } },
+						{ "use": "hButton", "with": { "icon": "image-off", "text": "{{t('command.removeTexture')}}", "width": 120, "back": "@widget", "disabled": "{{computed.activeTexture == null}}",
+						  "tooltip": "{{t('command.removeTexture.about')}}", "run": "removeTexture" } }
+					] }
+				] },
+				{ "type": "row", "id": "material-slot",
+				  "when": "{{state.propTab == 'material' && computed.activeNode.kind == 'mesh' && (state.propertiesFilter ?? '') == ''}}", "width": "100%", "height": "{{computed.rowHeight + 4}}", "gap": 2, "color": "transparent", "alignItems": "center", "children": [
+					{ "id": "material-browse", "use": "hButton", "with": { "icon": "circle-dot", "chevron": true, "width": 38, "back": "@widget",
+					  "tooltip": "{{t('properties.browseMaterial')}}", "open": "state.open.materialBrowse", "disabled": "{{length(state.scene.materials) == 0}}",
+					  "items": "{{map(state.scene.materials, { title: it.name, checked: it.id == computed.activeNode.material, run: 'assignMaterial', with: { args: { id: it.id } } })}}" } },
+					{ "grow": 1, "height": "{{computed.rowHeight}}", "radius": 4, "color": "@field", "children": [
+						{ "type": "label", "id": "material-name", "anchors": { "left": 8, "right": 4, "top": 0, "bottom": 0 },
+						  "align": { "horizontal": "start", "vertical": "center" },
+						  "text": "{{computed.activeMaterialIndex >= 0 ? state.scene.materials[computed.activeMaterialIndex].name ?? '' : t('properties.noMaterial')}}",
+						  "textColor": "{{computed.activeMaterialIndex >= 0 ? '@text' : '@dim'}}" }] },
+					{ "id": "material-new", "use": "hButton", "with": { "icon": "plus", "text": "{{t('properties.new')}}", "width": 56, "back": "@widget",
+					  "tooltip": "{{t('command.newMaterial')}}", "run": "newMaterial" } },
+					{ "id": "material-unlink", "use": "hButton", "with": { "icon": "x", "width": 24, "back": "@widget",
+					  "tooltip": "{{t('command.unlinkMaterial')}}", "run": "unlinkMaterial", "disabled": "{{computed.activeMaterialIndex < 0}}" } }
+				] },
+				{ "when": "{{contains(computed.propShown, 'surfaceMaterial')}}", "use": "propPanel", "with": { "key": "surfaceMaterial",
+				  "body": "{{state.panels.pickMaterial ? 264 : 80}}" }, "children": [
+					{ "use": "colorRow", "with": { "label": "{{t('properties.baseColor')}}", "target": "material", "key": "pickMaterial",
+					  "value": "{{hexColor(state.scene.materials[max(computed.activeMaterialIndex, 0)].baseColor) ?? '#ccccccff'}}" } },
+					{ "use": "numberField", "with": { "label": "{{t('properties.metallic')}}", "path": "{{'scene.materials[' + computed.activeMaterialIndex + '].metallic'}}",
+					  "value": "{{state.scene.materials[max(computed.activeMaterialIndex, 0)].metallic ?? 0}}", "step": 0.005, "min": 0, "max": 1,
+					  "first": true, "last": true, "text": "{{fixed(state.scene.materials[max(computed.activeMaterialIndex, 0)].metallic ?? 0, 3)}}" } },
+					{ "use": "numberField", "with": { "label": "{{t('properties.roughness')}}", "path": "{{'scene.materials[' + computed.activeMaterialIndex + '].roughness'}}",
+					  "value": "{{state.scene.materials[max(computed.activeMaterialIndex, 0)].roughness ?? 0.5}}", "step": 0.005, "min": 0, "max": 1,
+					  "first": true, "last": true, "text": "{{fixed(state.scene.materials[max(computed.activeMaterialIndex, 0)].roughness ?? 0.5, 3)}}" } }
+				] },
+				{ "when": "{{contains(computed.propShown, 'materialSettings') && computed.activeMaterialIndex >= 0}}", "use": "propPanel", "with": { "key": "materialSettings", "body": 80 }, "children": [
+					{ "height": "{{computed.rowHeight}}", "width": "100%", "color": "transparent", "children": [
+						{ "type": "label", "text": "{{t('properties.blendMode')}}", "textColor": "@dim", "align": { "horizontal": "end", "vertical": "center" },
+						  "anchors": { "left": 0, "top": 0, "bottom": 0 }, "width": "38%" },
+						{ "type": "row", "anchors": { "left": "41%", "right": 22, "top": 0, "bottom": 0 }, "gap": 1, "color": "transparent",
+						  "role": "radiogroup", "label": "{{t('properties.blendMode')}}", "children": [{
+							"id": "blend-mode-{{bm[0]}}",
+							"repeat": { "for": "bm", "in": "{{[['opaque', t('blendMode.opaque')], ['mask', t('blendMode.mask')], ['blend', t('blendMode.blend')]]}}" }, "grow": 1, "height": "100%", "role": "radio", "focusable": true, "label": "{{bm[1]}}",
+							"selected": "{{(state.scene.materials[max(computed.activeMaterialIndex, 0)].alphaMode ?? 'opaque') == bm[0]}}",
+							"color": "{{(state.scene.materials[max(computed.activeMaterialIndex, 0)].alphaMode ?? 'opaque') == bm[0] ? '@sel' : '@widget'}}", "hover": { "color": "@widgetHover" },
+							"radius": "{{bm[0] == 'opaque' ? { topLeft: 4, bottomLeft: 4 } : bm[0] == 'blend' ? { topRight: 4, bottomRight: 4 } : 0}}",
+							"onClick": { "run": "setMaterial", "with": { "args": { "key": "alphaMode", "value": "{{bm[0]}}" } } },
+							"children": [{ "type": "label", "text": "{{bm[1]}}", "textColor": "@text", "align": "center", "fill": true }]
+						  }] }
+					] },
+					{ "use": "numberField", "with": { "label": "{{t('properties.alpha')}}", "path": "{{'scene.materials[' + computed.activeMaterialIndex + '].baseColor[3]'}}",
+					  "value": "{{(state.scene.materials[max(computed.activeMaterialIndex, 0)].baseColor ?? [0.8, 0.8, 0.8, 1])[3]}}", "step": 0.005, "min": 0, "max": 1,
+					  "first": true, "last": true, "text": "{{fixed((state.scene.materials[max(computed.activeMaterialIndex, 0)].baseColor ?? [0.8, 0.8, 0.8, 1])[3], 3)}}" } },
+					{ "use": "checkRow", "with": { "id": "prop-material-shadow", "label": "{{t('properties.castShadow')}}",
+					  "checked": "{{state.scene.materials[max(computed.activeMaterialIndex, 0)].castsShadow != false}}",
+					  "run": "setMaterial", "with": { "args": { "key": "castsShadow", "value": "{{state.scene.materials[max(computed.activeMaterialIndex, 0)].castsShadow == false}}" } } } }
+				] },
+				{ "repeat": { "for": "p", "in": "{{filter(computed.propPanels, it.needs != '' && contains(computed.propShown, it.key) && !contains(['dataPanel', 'surfaceMaterial', 'materialSettings'], it.key))}}" },
+				  "use": "panelHeader", "with": { "title": "{{p.title}}", "key": "{{p.key}}", "needs": "{{p.needs}}" } },
+				{ "type": "label", "id": "properties-empty", "when": "{{length(computed.propShown) == 0}}", "height": 24, "fitText": true, "textColor": "@dim",
+				  "text": "{{(state.propertiesFilter ?? '') != '' ? t('properties.noMatch') : t('properties.noObject')}}" }
+			  ] }
 		},
 		"timelineArea": {
 			"node": {
@@ -715,18 +718,23 @@
 						  "radius": { "topRight": 4, "bottomRight": 4 }, "ranged": "{{state.previewRange != null}}" } },
 						{ "use": "gap" }
 					  ] },
-					{ "type": "timeline", "id": "timeline", "anchors": { "left": 0, "right": 0, "top": 26, "bottom": 0 },
-					  "tracks": "{{[{ id: 'summary', label: ' ', keyframes: computed.keyframes }]}}",
-					  "time": "{{(state.frame - 1) / computed.fps}}", "duration": "{{(max(state.end, computed.range[1]) + 20) / computed.fps}}", "fps": "{{computed.fps}}",
-					  "timeFormat": "{{state.timeSeconds == true ? 'seconds' : 'frames'}}",
-					  "markers": "{{state.hideMarkers == true ? [] : map(state.markers, { time: (it.frame - 1) / computed.fps, label: it.label })}}",
-					  "playRange": "{{[(computed.range[0] - 1) / computed.fps, (computed.range[1] - 1) / computed.fps]}}", "headerWidth": 0, "trackHeight": 20,
-					  "pixelsPerSecond": 110, "offset": "{{state.timelineOffset}}", "color": "@region", "headerColor": "@header", "textColor": "@dim",
-					  "accentColor": "@sel", "clipColor": "@active", "label": "{{t('editor.timeline')}}",
-					  "onScrub": { "run": "setFrame", "with": { "args": { "value": "{{round(event.time * computed.fps) + 1}}" } } },
-					  "onKeyframeMove": { "run": "moveKeyframe" } }
+					{ "use": "timelineTrack", "with": { "top": 26 } }
 				]
 			}
+		},
+		"timelineTrack": {
+			"note": "The keys, the markers and the range played, under a header top high; scrubbing goes to a frame, a key dragged moves.",
+			"params": { "top": 0 },
+			"node": { "type": "timeline", "id": "timeline", "anchors": { "left": 0, "right": 0, "top": "{{top}}", "bottom": 0 },
+			  "tracks": "{{[{ id: 'summary', label: ' ', keyframes: computed.keyframes }]}}",
+			  "time": "{{(state.frame - 1) / computed.fps}}", "duration": "{{(max(state.end, computed.range[1]) + 20) / computed.fps}}", "fps": "{{computed.fps}}",
+			  "timeFormat": "{{state.timeSeconds == true ? 'seconds' : 'frames'}}",
+			  "markers": "{{state.hideMarkers == true ? [] : map(state.markers, { time: (it.frame - 1) / computed.fps, label: it.label })}}",
+			  "playRange": "{{[(computed.range[0] - 1) / computed.fps, (computed.range[1] - 1) / computed.fps]}}", "headerWidth": 0, "trackHeight": 20,
+			  "pixelsPerSecond": 110, "offset": "{{state.timelineOffset}}", "color": "@region", "headerColor": "@header", "textColor": "@dim",
+			  "accentColor": "@sel", "clipColor": "@active", "label": "{{t('editor.timeline')}}",
+			  "onScrub": { "run": "setFrame", "with": { "args": { "value": "{{round(event.time * computed.fps) + 1}}" } } },
+			  "onKeyframeMove": { "run": "moveKeyframe" } }
 		},
 		"modelloStatusBar": {
 			"node": {

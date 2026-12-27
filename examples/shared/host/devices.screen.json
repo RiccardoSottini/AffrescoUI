@@ -2,126 +2,330 @@
 	"$schema": "../../../schema/affrescoui-screen.schema.json",
 	"format": "affrescoui-screen",
 	"version": 2,
-	"note": "The host's own panel \"Open on your phone\", in a window of its own (apps/host/Devices.cpp): the code that opens the app on the person's other device, the devices connected, and the end of it all. It is read from the host's assets, opened by the person's own press only, and fed only by the host: the action devices.show gets what there is to show (event.view: state, app, address, left, sharing and devices), and the natives devices.status, devices.newCode, devices.disconnect, devices.stop and devices.close are the host's, so no app can show, read or trigger it. Scenarios play the host's part with devices.show.",
-
-	"window": { "title": "{{t('devices.title')}}", "width": 420, "height": 640, "minWidth": 340, "minHeight": 420 },
-
-	"theme": "{{window.colorScheme}}",
-	"onLoad": [{ "call": "devices.status", "into": "state.view" }],
-
-	"fonts": {
-		"default": { "file": "../fonts/Roboto-Regular.ttf", "size": 14, "fallback": ["icons"] },
-		"small": { "file": "../fonts/Roboto-Regular.ttf", "size": 12 },
-		"heading": { "file": "../fonts/Roboto-Regular.ttf", "size": 18, "bold": true },
-		"code": { "file": "../fonts/JetBrainsMono-Regular.ttf", "size": 11 },
-		"icons": { "file": "../fonts/Lucide.ttf", "size": 16 }
+	"note": "The host's own panel \"Open on another device\", in a window of its own (apps/host/Devices.cpp): the code that opens the app on the person's other device, as a picture and as a link; the devices connected, what each shows and offers, and the end of it all. It is read from the host's assets, opened by the person's own press only, and fed only by the host: the action devices.show gets what there is to show (event.view: state, app, address, left, sharing, undo, told and devices), and the natives devices.status, newCode, continue, accept, decline, bringBack, disconnect, undo, stop and close are the host's, so no app can show, read or trigger it, and all but the first and the last answer the person's own press alone. Scenarios play the host's part with devices.show.",
+	"window": {
+		"title": "{{t('devices.title')}}",
+		"width": 440,
+		"height": 720,
+		"minWidth": 340,
+		"minHeight": 440
 	},
-
+	"theme": "{{window.colorScheme}}",
+	"onLoad": [
+		{
+			"call": "devices.status",
+			"into": "state.view",
+			"onError": []
+		}
+	],
+	"fonts": {
+		"default": {
+			"file": "../fonts/Roboto-Regular.ttf",
+			"size": 14,
+			"fallback": ["icons"]
+		},
+		"small": {
+			"file": "../fonts/Roboto-Regular.ttf",
+			"size": 12
+		},
+		"heading": {
+			"file": "../fonts/Roboto-Regular.ttf",
+			"size": 18,
+			"bold": true
+		},
+		"code": {
+			"file": "../fonts/JetBrainsMono-Regular.ttf",
+			"size": 11
+		},
+		"icons": {
+			"file": "../fonts/Lucide.ttf",
+			"size": 16
+		}
+	},
 	"tokens": {
-		"d.background": { "light": "#f6f5fb", "dark": "#111118" },
-		"d.surface": { "light": "#ffffff", "dark": "#1c1c26" },
-		"d.raised": { "light": "#f0eff7", "dark": "#262633" },
-		"d.border": { "light": "#e3e1ee", "dark": "#2b2b39" },
-		"d.text": { "light": "#1b1a28", "dark": "#ececf4" },
-		"d.muted": { "light": "#5d5b72", "dark": "#a4a2b9" },
-		"d.accent": { "light": "#5b4fe0", "dark": "#8b80ff" },
-		"d.onAccent": { "light": "#ffffff", "dark": "#111118" },
+		"d.background": {
+			"light": "#f6f5fb",
+			"dark": "#111118"
+		},
+		"d.surface": {
+			"light": "#ffffff",
+			"dark": "#1c1c26"
+		},
+		"d.raised": {
+			"light": "#f0eff7",
+			"dark": "#262633"
+		},
+		"d.border": {
+			"light": "#e3e1ee",
+			"dark": "#2b2b39"
+		},
+		"d.text": {
+			"light": "#1b1a28",
+			"dark": "#ececf4"
+		},
+		"d.muted": {
+			"light": "#5d5b72",
+			"dark": "#a4a2b9"
+		},
+		"d.accent": {
+			"light": "#5b4fe0",
+			"dark": "#8b80ff"
+		},
+		"d.onAccent": {
+			"light": "#ffffff",
+			"dark": "#111118"
+		},
 		"d.paper": "#ffffff",
 		"d.ink": "#111118"
 	},
-
 	"strings": {
 		"default": "en",
 		"en": {
-			"devices.title": "Open on your phone",
-			"devices.about": "Scan this with your phone''s camera: {app} opens in its browser and stays in step with this window. Both must be on the same network.",
-			"devices.qr": "The code to scan with your phone''s camera",
+			"devices.title": "Open on another device",
+			"devices.about": "Scan this with a phone''s camera, or open the link in a browser or in “Join a running app” on another computer. {app} opens there and stays in step with this window.",
+			"devices.qr": "The code to scan with the other device''s camera",
+			"devices.copy": "Copy link",
+			"devices.copied": "Link copied",
 			"devices.left": "Works once, for {time} more",
 			"devices.expired": "This code has expired.",
 			"devices.used": "Connected. Make a new code to add another device.",
 			"devices.stopped": "Sharing has stopped: nothing listens and no device is connected.",
-			"devices.noNetwork": "This computer has no local network address. Join the Wi-Fi your phone uses, then make a new code.",
+			"devices.noNetwork": "This computer has no local network address. Join the Wi-Fi the other device uses, then make a new code.",
 			"devices.noSite": "The page a phone opens isn''t in this copy. From the source, tools/web/build.sh makes it; the option --device-site names the folder of one already made.",
 			"devices.refused": "The system didn''t let AffrescoUI listen on the network. Allow it in the firewall, then make a new code.",
 			"devices.newCode": "New code",
 			"devices.connected": "Your devices",
 			"devices.none": "None yet",
-			"devices.here": "Connected",
+			"devices.here": "Shows the whole app",
+			"devices.part": "Shows only {part}",
 			"devices.away": "Away: it connects again when you open its page",
 			"devices.disconnect": "Disconnect",
 			"devices.disconnectNamed": "Disconnect {name}",
+			"devices.continue": "Continue there",
+			"devices.continueNamed": "Continue on {name} with what you are doing here",
+			"devices.bringBack": "Bring back here",
+			"devices.bringBackNamed": "Bring {part} back here from {name}",
+			"devices.offer": "Go on here with what you were doing on {name}?",
+			"devices.accept": "Go on here",
+			"devices.acceptNamed": "Go on here with what you were doing on {name}",
+			"devices.declineNamed": "Not now: leave what you were doing on {name} there",
+			"devices.decline": "Not now",
+			"devices.told.continued": "{name} goes on with what you were doing here.",
+			"devices.told.taken": "You go on here with what you were doing on {name}.",
+			"devices.told.notTaken": "What {name} sent doesn''t fit the app any more, so nothing changed here.",
+			"devices.told.shown": "The part is on {name} now.",
+			"devices.told.notConnected": "{name} isn''t connected now. Open its page and try again.",
+			"devices.told.unsupported": "The page open on {name} is an older version, which can''t do this. Reload it there and try again.",
+			"devices.told.busy": "This window shows a proposal or a past version. Go back to the app as it is, then try again.",
+			"devices.told.hidden": "The app keeps this part on this computer.",
+			"devices.told.missing": "This part isn''t in the app any more.",
 			"devices.undo": "Undo what a device did last",
 			"devices.stop": "Stop sharing",
 			"devices.close": "Close",
-			"devices.hint": "Closing this ends the code. Connected devices stay."
+			"devices.hint": "Share only on a network you trust. Closing this ends the code; connected devices stay."
 		},
 		"es": {
-			"devices.title": "Abrir en tu teléfono",
-			"devices.about": "Escanéalo con la cámara del teléfono: {app} se abre en su navegador y sigue a esta ventana. Los dos deben estar en la misma red.",
-			"devices.qr": "El código para escanear con la cámara del teléfono",
+			"devices.title": "Abrir en otro dispositivo",
+			"devices.about": "Escanéalo con la cámara de un teléfono, o abre el enlace en un navegador o en «Unirse a una aplicación abierta» de otro ordenador. {app} se abre allí y sigue a esta ventana.",
+			"devices.qr": "El código para escanear con la cámara del otro dispositivo",
+			"devices.copy": "Copiar enlace",
+			"devices.copied": "Enlace copiado",
 			"devices.left": "Sirve una vez, durante {time} más",
 			"devices.expired": "Este código ha caducado.",
 			"devices.used": "Conectado. Crea otro código para añadir otro dispositivo.",
 			"devices.stopped": "Ya no se comparte: nada escucha y no hay ningún dispositivo conectado.",
-			"devices.noNetwork": "Este ordenador no tiene dirección en una red local. Conéctalo al wifi del teléfono y crea otro código.",
+			"devices.noNetwork": "Este ordenador no tiene dirección en una red local. Conéctalo al wifi del otro dispositivo y crea otro código.",
 			"devices.noSite": "Esta copia no trae la página que abre el teléfono. Desde el código fuente la crea tools/web/build.sh; la opción --device-site indica la carpeta de una ya creada.",
 			"devices.refused": "El sistema no ha dejado que AffrescoUI escuche en la red. Permítelo en el cortafuegos y crea otro código.",
 			"devices.newCode": "Otro código",
 			"devices.connected": "Tus dispositivos",
 			"devices.none": "Ninguno todavía",
-			"devices.here": "Conectado",
+			"devices.here": "Muestra toda la aplicación",
+			"devices.part": "Muestra solo {part}",
 			"devices.away": "Ausente: vuelve a conectarse al abrir su página",
 			"devices.disconnect": "Desconectar",
 			"devices.disconnectNamed": "Desconectar {name}",
+			"devices.continue": "Seguir allí",
+			"devices.continueNamed": "Seguir en {name} con lo que estás haciendo aquí",
+			"devices.bringBack": "Traer aquí",
+			"devices.bringBackNamed": "Traer {part} aquí desde {name}",
+			"devices.offer": "¿Seguir aquí con lo que estabas haciendo en {name}?",
+			"devices.accept": "Seguir aquí",
+			"devices.acceptNamed": "Seguir aquí con lo que estabas haciendo en {name}",
+			"devices.declineNamed": "Ahora no: dejar en {name} lo que estabas haciendo",
+			"devices.decline": "Ahora no",
+			"devices.told.continued": "{name} sigue con lo que estabas haciendo aquí.",
+			"devices.told.taken": "Sigues aquí con lo que estabas haciendo en {name}.",
+			"devices.told.notTaken": "Lo que envió {name} ya no encaja en la aplicación, así que aquí no ha cambiado nada.",
+			"devices.told.shown": "La parte está ahora en {name}.",
+			"devices.told.notConnected": "{name} no está conectado ahora. Abre su página e inténtalo otra vez.",
+			"devices.told.unsupported": "La página abierta en {name} es de una versión anterior y no puede hacer esto. Recárgala allí e inténtalo otra vez.",
+			"devices.told.busy": "Esta ventana muestra una propuesta o una versión anterior. Vuelve a la aplicación tal como está e inténtalo otra vez.",
+			"devices.told.hidden": "La aplicación mantiene esta parte en este ordenador.",
+			"devices.told.missing": "Esta parte ya no está en la aplicación.",
 			"devices.undo": "Deshacer lo último de un dispositivo",
 			"devices.stop": "Dejar de compartir",
 			"devices.close": "Cerrar",
-			"devices.hint": "Al cerrar, el código deja de servir. Los dispositivos conectados siguen."
+			"devices.hint": "Comparte solo en una red de confianza. Al cerrar, el código deja de servir; los dispositivos conectados siguen."
 		},
 		"fr": {
-			"devices.title": "Ouvrir sur votre téléphone",
-			"devices.about": "Scannez ce code avec l''appareil photo du téléphone : {app} s''ouvre dans son navigateur et suit cette fenêtre. Les deux doivent être sur le même réseau.",
-			"devices.qr": "Le code à scanner avec l''appareil photo du téléphone",
-			"devices.left": "Valable une fois, encore {time}",
+			"devices.title": "Ouvrir sur un autre appareil",
+			"devices.about": "Scannez ceci avec l''appareil photo d''un téléphone, ou ouvrez le lien dans un navigateur ou dans « Rejoindre une application ouverte » sur un autre ordinateur. {app} s''y ouvre et suit cette fenêtre.",
+			"devices.qr": "Le code à scanner avec l''appareil photo de l''autre appareil",
+			"devices.copy": "Copier le lien",
+			"devices.copied": "Lien copié",
+			"devices.left": "Fonctionne une fois, encore {time}",
 			"devices.expired": "Ce code a expiré.",
 			"devices.used": "Connecté. Créez un autre code pour ajouter un appareil.",
 			"devices.stopped": "Le partage est arrêté : rien n''écoute et aucun appareil n''est connecté.",
-			"devices.noNetwork": "Cet ordinateur n''a pas d''adresse sur un réseau local. Rejoignez le Wi-Fi du téléphone, puis créez un autre code.",
+			"devices.noNetwork": "Cet ordinateur n''a pas d''adresse sur un réseau local. Rejoignez le Wi-Fi de l''autre appareil, puis créez un autre code.",
 			"devices.noSite": "Cette copie n''a pas la page que le téléphone ouvre. Depuis les sources, tools/web/build.sh la crée ; l''option --device-site indique le dossier d''une page déjà créée.",
 			"devices.refused": "Le système n''a pas laissé AffrescoUI écouter sur le réseau. Autorisez-le dans le pare-feu, puis créez un autre code.",
 			"devices.newCode": "Autre code",
 			"devices.connected": "Vos appareils",
 			"devices.none": "Aucun pour l''instant",
-			"devices.here": "Connecté",
+			"devices.here": "Affiche toute l''application",
+			"devices.part": "Affiche seulement {part}",
 			"devices.away": "Absent : il se reconnecte quand vous ouvrez sa page",
 			"devices.disconnect": "Déconnecter",
 			"devices.disconnectNamed": "Déconnecter {name}",
+			"devices.continue": "Continuer là-bas",
+			"devices.continueNamed": "Continuer sur {name} ce que vous faites ici",
+			"devices.bringBack": "Ramener ici",
+			"devices.bringBackNamed": "Ramener {part} ici depuis {name}",
+			"devices.offer": "Continuer ici ce que vous faisiez sur {name} ?",
+			"devices.accept": "Continuer ici",
+			"devices.acceptNamed": "Continuer ici ce que vous faisiez sur {name}",
+			"devices.declineNamed": "Pas maintenant : laisser sur {name} ce que vous y faisiez",
+			"devices.decline": "Pas maintenant",
+			"devices.told.continued": "{name} continue ce que vous faisiez ici.",
+			"devices.told.taken": "Vous continuez ici ce que vous faisiez sur {name}.",
+			"devices.told.notTaken": "Ce que {name} a envoyé ne convient plus à l''application : rien n''a changé ici.",
+			"devices.told.shown": "La partie est maintenant sur {name}.",
+			"devices.told.notConnected": "{name} n''est pas connecté en ce moment. Ouvrez sa page et réessayez.",
+			"devices.told.unsupported": "La page ouverte sur {name} est d''une version plus ancienne et ne peut pas le faire. Rechargez-la et réessayez.",
+			"devices.told.busy": "Cette fenêtre montre une proposition ou une version passée. Revenez à l''application telle qu''elle est, puis réessayez.",
+			"devices.told.hidden": "L''application garde cette partie sur cet ordinateur.",
+			"devices.told.missing": "Cette partie n''est plus dans l''application.",
 			"devices.undo": "Annuler la dernière action d''un appareil",
 			"devices.stop": "Arrêter le partage",
 			"devices.close": "Fermer",
-			"devices.hint": "Fermer met fin au code. Les appareils connectés restent."
+			"devices.hint": "Ne partagez que sur un réseau de confiance. Fermer met fin au code ; les appareils connectés restent."
 		}
 	},
-
-	"state": { "view": { "state": "stopped", "app": "", "address": "", "left": 0, "sharing": false, "undo": false, "devices": [] } },
-
+	"state": {
+		"view": {
+			"state": "stopped",
+			"app": "",
+			"address": "",
+			"left": 0,
+			"sharing": false,
+			"undo": false,
+			"told": {
+				"what": "",
+				"name": ""
+			},
+			"devices": []
+		},
+		"copied": ""
+	},
 	"computed": {
 		"live": "{{state.view.state == 'code'}}",
 		"time": "{{floor(state.view.left / 60) + ':' + pad(state.view.left % 60, 2)}}",
-		"message": "{{computed.live ? t('devices.left', { time: computed.time }) : t('devices.' + state.view.state)}}"
+		"message": "{{computed.live ? t('devices.left', { time: computed.time }) : t('devices.' + state.view.state)}}",
+		"offers": "{{filter(state.view.devices, it.offers)}}",
+		"copied": "{{computed.live && state.copied == state.view.address}}"
 	},
-
 	"actions": {
-		"devices.show": [{ "set": "state.view", "to": "{{event.view}}" }],
-		"newCode": [{ "call": "devices.newCode", "into": "state.view" }],
-		"disconnect": [{ "call": "devices.disconnect", "with": { "id": "{{id}}" }, "into": "state.view" }],
-		"undo": [{ "call": "devices.undo", "into": "state.view" }],
-		"stop": [{ "call": "devices.stop", "into": "state.view" }],
-		"close": [{ "call": "devices.close" }]
+		"devices.show": [
+			{
+				"set": "state.view",
+				"to": "{{event.view}}"
+			}
+		],
+		"newCode": [
+			{
+				"call": "devices.newCode",
+				"into": "state.view"
+			}
+		],
+		"copyLink": [
+			{
+				"copy": "{{state.view.address}}"
+			},
+			{
+				"set": "state.copied",
+				"to": "{{state.view.address}}"
+			}
+		],
+		"continue": [
+			{
+				"call": "devices.continue",
+				"with": {
+					"id": "{{id}}"
+				},
+				"into": "state.view"
+			}
+		],
+		"accept": [
+			{
+				"call": "devices.accept",
+				"with": {
+					"id": "{{id}}"
+				},
+				"into": "state.view"
+			}
+		],
+		"decline": [
+			{
+				"call": "devices.decline",
+				"with": {
+					"id": "{{id}}"
+				},
+				"into": "state.view"
+			}
+		],
+		"bringBack": [
+			{
+				"call": "devices.bringBack",
+				"with": {
+					"id": "{{id}}"
+				},
+				"into": "state.view"
+			}
+		],
+		"disconnect": [
+			{
+				"call": "devices.disconnect",
+				"with": {
+					"id": "{{id}}"
+				},
+				"into": "state.view"
+			}
+		],
+		"undo": [
+			{
+				"call": "devices.undo",
+				"into": "state.view"
+			}
+		],
+		"stop": [
+			{
+				"call": "devices.stop",
+				"into": "state.view"
+			}
+		],
+		"close": [
+			{
+				"call": "devices.close"
+			}
+		]
 	},
-
-	"keys": { "escape": { "run": "close" } },
-
+	"keys": {
+		"escape": {
+			"run": "close"
+		}
+	},
 	"root": {
 		"id": "devices",
 		"color": "@d.background",
@@ -151,10 +355,139 @@
 								"text": "{{t('devices.title')}}"
 							},
 							{
+								"type": "column",
+								"id": "devicesOffer",
+								"repeat": {
+									"for": "device",
+									"in": "computed.offers",
+									"key": "{{device.id}}"
+								},
+								"role": "group",
+								"label": "{{t('devices.offer', { name: device.name })}}",
+								"live": "polite",
+								"fitContent": "height",
+								"padding": 12,
+								"gap": 8,
+								"radius": 10,
+								"color": "@d.surface",
+								"borderWidth": 1,
+								"borderColor": "@d.accent",
+								"alignItems": "stretch",
+								"children": [
+									{
+										"type": "label",
+										"id": "devicesOfferTitle",
+										"wrap": true,
+										"fitText": {
+											"maxWidth": "{{window.width - 76}}"
+										},
+										"textColor": "@d.text",
+										"text": "{{t('devices.offer', { name: device.name })}}"
+									},
+									{
+										"type": "label",
+										"id": "devicesOfferText",
+										"when": "{{device.text != ''}}",
+										"font": "small",
+										"wrap": true,
+										"fitText": {
+											"maxWidth": "{{window.width - 76}}"
+										},
+										"textColor": "@d.muted",
+										"text": "{{'“' + device.text + '”'}}"
+									},
+									{
+										"type": "row",
+										"id": "devicesOfferButtons",
+										"height": 32,
+										"gap": 10,
+										"alignItems": "stretch",
+										"children": [
+											{
+												"id": "devicesAccept",
+												"role": "button",
+												"focusable": true,
+												"cursor": "hand",
+												"width": 140,
+												"height": 32,
+												"radius": 8,
+												"color": "@d.accent",
+												"borderWidth": 1,
+												"borderColor": "@d.border",
+												"label": "{{t('devices.acceptNamed', { name: device.name })}}",
+												"focused": {
+													"borderColor": "@d.text",
+													"borderWidth": 2
+												},
+												"onClick": {
+													"run": "accept",
+													"with": {
+														"id": "{{device.id}}"
+													}
+												},
+												"children": [
+													{
+														"type": "label",
+														"text": "{{t('devices.accept')}}",
+														"textColor": "@d.onAccent",
+														"anchors": {
+															"left": 6,
+															"right": 6,
+															"top": 7
+														},
+														"height": 18,
+														"align": "center"
+													}
+												]
+											},
+											{
+												"id": "devicesDecline",
+												"role": "button",
+												"focusable": true,
+												"cursor": "hand",
+												"width": 130,
+												"height": 32,
+												"radius": 8,
+												"color": "@d.raised",
+												"borderWidth": 1,
+												"borderColor": "@d.border",
+												"label": "{{t('devices.declineNamed', { name: device.name })}}",
+												"focused": {
+													"borderColor": "@d.accent",
+													"borderWidth": 2
+												},
+												"onClick": {
+													"run": "decline",
+													"with": {
+														"id": "{{device.id}}"
+													}
+												},
+												"children": [
+													{
+														"type": "label",
+														"text": "{{t('devices.decline')}}",
+														"textColor": "@d.text",
+														"anchors": {
+															"left": 6,
+															"right": 6,
+															"top": 7
+														},
+														"height": 18,
+														"align": "center"
+													}
+												]
+											}
+										]
+									}
+								]
+							},
+							{
 								"type": "label",
 								"id": "devicesAbout",
 								"wrap": true,
-								"fitText": { "maxWidth": "{{window.width - 52}}" },
+								"fitText": {
+									"maxWidth": "{{window.width - 52}}"
+								},
 								"textColor": "@d.muted",
 								"text": "{{t('devices.about', { app: state.view.app })}}"
 							},
@@ -196,7 +529,9 @@
 								"font": "code",
 								"wrap": true,
 								"align": "center",
-								"fitText": { "maxWidth": "{{window.width - 52}}" },
+								"fitText": {
+									"maxWidth": "{{window.width - 52}}"
+								},
 								"textColor": "@d.muted",
 								"text": "{{state.view.address}}"
 							},
@@ -206,7 +541,9 @@
 								"wrap": true,
 								"align": "{{computed.live ? 'center' : 'start'}}",
 								"live": "{{computed.live ? 'off' : 'polite'}}",
-								"fitText": { "maxWidth": "{{window.width - 52}}" },
+								"fitText": {
+									"maxWidth": "{{window.width - 52}}"
+								},
 								"textColor": "@d.text",
 								"text": "{{computed.message}}"
 							},
@@ -218,6 +555,42 @@
 								"alignItems": "stretch",
 								"children": [
 									{
+										"id": "devicesCopy",
+										"when": "{{computed.live}}",
+										"role": "button",
+										"focusable": true,
+										"cursor": "hand",
+										"width": 150,
+										"height": 32,
+										"radius": 8,
+										"color": "@d.accent",
+										"borderWidth": 1,
+										"borderColor": "@d.border",
+										"label": "{{t(computed.copied ? 'devices.copied' : 'devices.copy')}}",
+										"focused": {
+											"borderColor": "@d.text",
+											"borderWidth": 2
+										},
+										"onClick": {
+											"run": "copyLink"
+										},
+										"children": [
+											{
+												"type": "label",
+												"text": "{{t(computed.copied ? 'devices.copied' : 'devices.copy')}}",
+												"textColor": "@d.onAccent",
+												"anchors": {
+													"left": 6,
+													"right": 6,
+													"top": 7
+												},
+												"height": 18,
+												"align": "center"
+											}
+										],
+										"live": "polite"
+									},
+									{
 										"id": "devicesNewCode",
 										"role": "button",
 										"focusable": true,
@@ -228,20 +601,30 @@
 										"borderWidth": 1,
 										"borderColor": "@d.border",
 										"label": "{{t('devices.newCode')}}",
-										"focused": { "borderColor": "@d.text", "borderWidth": 2 },
-										"onClick": { "run": "newCode" },
+										"focused": {
+											"borderColor": "@d.text",
+											"borderWidth": 2
+										},
+										"onClick": {
+											"run": "newCode"
+										},
 										"children": [
 											{
 												"type": "label",
 												"text": "{{t('devices.newCode')}}",
 												"textColor": "{{computed.live ? '@d.text' : '@d.onAccent'}}",
-												"anchors": { "left": 10, "right": 10, "top": 7 },
+												"anchors": {
+													"left": 6,
+													"right": 6,
+													"top": 7
+												},
 												"height": 18,
 												"align": "center"
 											}
 										]
 									}
-								]
+								],
+								"gap": 10
 							},
 							{
 								"type": "label",
@@ -260,111 +643,255 @@
 								"text": "{{t('devices.none')}}"
 							},
 							{
-								"type": "row",
+								"type": "column",
 								"id": "devicesDevice",
-								"repeat": { "for": "device", "in": "state.view.devices", "key": "{{device.id}}" },
-								"height": 56,
-								"gap": 10,
-								"alignItems": "center",
+								"repeat": {
+									"for": "device",
+									"in": "state.view.devices",
+									"key": "{{device.id}}"
+								},
+								"role": "group",
+								"label": "{{device.name}}",
+								"fitContent": "height",
+								"padding": 10,
+								"gap": 8,
 								"radius": 10,
 								"color": "@d.surface",
 								"borderWidth": 1,
 								"borderColor": "@d.border",
-								"children": [
-									{ "id": "devicesInset", "width": 2, "color": "transparent" },
-									{
-										"type": "label",
-										"id": "devicesIcon",
-										"font": "icons",
-										"icon": "smartphone",
-										"align": { "horizontal": "center", "vertical": "center" },
-										"width": 20,
-										"height": 20,
-										"textColor": "{{device.here ? '@d.accent' : '@d.muted'}}"
-									},
-									{
-										"id": "devicesNames",
-										"grow": 1,
-										"height": 40,
-										"color": "transparent",
-										"children": [
-											{
-												"type": "label",
-												"id": "devicesName",
-												"anchors": { "left": 0, "right": 0, "top": 2 },
-												"height": 18,
-												"textColor": "@d.text",
-												"text": "{{device.name}}"
-											},
-											{
-												"type": "label",
-												"id": "devicesWhere",
-												"font": "small",
-												"anchors": { "left": 0, "right": 0, "top": 21 },
-												"height": 16,
-												"textColor": "@d.muted",
-												"text": "{{t(device.here ? 'devices.here' : 'devices.away')}}"
-											}
-										]
-									},
-									{
-										"id": "devicesDisconnect",
-										"role": "button",
-										"focusable": true,
-										"cursor": "hand",
-										"width": 104,
-										"height": 32,
-										"radius": 8,
-										"color": "@d.raised",
-										"borderWidth": 1,
-										"borderColor": "@d.border",
-										"label": "{{t('devices.disconnectNamed', { name: device.name })}}",
-										"focused": { "borderColor": "@d.accent", "borderWidth": 2 },
-										"onClick": { "run": "disconnect", "with": { "id": "{{device.id}}" } },
-										"children": [
-											{
-												"type": "label",
-												"text": "{{t('devices.disconnect')}}",
-												"textColor": "@d.text",
-												"anchors": { "left": 6, "right": 6, "top": 7 },
-												"height": 18,
-												"align": "center"
-											}
-										]
-									},
-									{ "id": "devicesEnd", "width": 2, "color": "transparent" }
-								]
-							},
-							{
-								"type": "row",
-								"id": "devicesUndoing",
-								"when": "{{state.view.undo}}",
-								"height": 32,
 								"alignItems": "stretch",
 								"children": [
 									{
-										"id": "devicesUndo",
-										"role": "button",
-										"focusable": true,
-										"cursor": "hand",
-										"width": 270,
-										"radius": 8,
-										"color": "@d.raised",
-										"borderWidth": 1,
-										"borderColor": "@d.border",
-										"label": "{{t('devices.undo')}}",
-										"focused": { "borderColor": "@d.accent", "borderWidth": 2 },
-										"onClick": { "run": "undo" },
+										"type": "row",
+										"id": "devicesAbove",
+										"height": 40,
+										"gap": 10,
+										"alignItems": "center",
 										"children": [
 											{
 												"type": "label",
-												"text": "{{t('devices.undo')}}",
-												"textColor": "@d.text",
-												"anchors": { "left": 6, "right": 6, "top": 7 },
-												"height": 18,
-												"align": "center"
+												"id": "devicesIcon",
+												"font": "icons",
+												"icon": "monitor-smartphone",
+												"align": {
+													"horizontal": "center",
+													"vertical": "center"
+												},
+												"width": 20,
+												"height": 20,
+												"textColor": "{{device.here ? '@d.accent' : '@d.muted'}}"
+											},
+											{
+												"id": "devicesNames",
+												"grow": 1,
+												"height": 40,
+												"color": "transparent",
+												"children": [
+													{
+														"type": "label",
+														"id": "devicesName",
+														"anchors": {
+															"left": 0,
+															"right": 0,
+															"top": 2
+														},
+														"height": 18,
+														"textColor": "@d.text",
+														"text": "{{device.name}}"
+													},
+													{
+														"type": "label",
+														"id": "devicesWhere",
+														"font": "small",
+														"anchors": {
+															"left": 0,
+															"right": 0,
+															"top": 21
+														},
+														"height": 16,
+														"textColor": "@d.muted",
+														"text": "{{!device.here ? t('devices.away') : device.part == '' ? t('devices.here') : t('devices.part', { part: device.part })}}"
+													}
+												]
+											},
+											{
+												"id": "devicesDisconnect",
+												"role": "button",
+												"focusable": true,
+												"cursor": "hand",
+												"width": 112,
+												"height": 32,
+												"radius": 8,
+												"color": "@d.raised",
+												"borderWidth": 1,
+												"borderColor": "@d.border",
+												"label": "{{t('devices.disconnectNamed', { name: device.name })}}",
+												"focused": {
+													"borderColor": "@d.accent",
+													"borderWidth": 2
+												},
+												"onClick": {
+													"run": "disconnect",
+													"with": {
+														"id": "{{device.id}}"
+													}
+												},
+												"children": [
+													{
+														"type": "label",
+														"text": "{{t('devices.disconnect')}}",
+														"textColor": "@d.text",
+														"anchors": {
+															"left": 6,
+															"right": 6,
+															"top": 7
+														},
+														"height": 18,
+														"align": "center"
+													}
+												]
 											}
 										]
+									},
+									{
+										"type": "row",
+										"id": "devicesActs",
+										"when": "{{device.here}}",
+										"height": 32,
+										"gap": 10,
+										"alignItems": "stretch",
+										"children": [
+											{
+												"id": "devicesContinue",
+												"role": "button",
+												"focusable": true,
+												"cursor": "hand",
+												"width": 150,
+												"height": 32,
+												"radius": 8,
+												"color": "@d.raised",
+												"borderWidth": 1,
+												"borderColor": "@d.border",
+												"label": "{{t('devices.continueNamed', { name: device.name })}}",
+												"focused": {
+													"borderColor": "@d.accent",
+													"borderWidth": 2
+												},
+												"onClick": {
+													"run": "continue",
+													"with": {
+														"id": "{{device.id}}"
+													}
+												},
+												"children": [
+													{
+														"type": "label",
+														"text": "{{t('devices.continue')}}",
+														"textColor": "@d.text",
+														"anchors": {
+															"left": 6,
+															"right": 6,
+															"top": 7
+														},
+														"height": 18,
+														"align": "center"
+													}
+												]
+											},
+											{
+												"id": "devicesBringBack",
+												"when": "{{device.part != ''}}",
+												"role": "button",
+												"focusable": true,
+												"cursor": "hand",
+												"width": 150,
+												"height": 32,
+												"radius": 8,
+												"color": "@d.raised",
+												"borderWidth": 1,
+												"borderColor": "@d.border",
+												"label": "{{t('devices.bringBackNamed', { name: device.name, part: device.part })}}",
+												"focused": {
+													"borderColor": "@d.accent",
+													"borderWidth": 2
+												},
+												"onClick": {
+													"run": "bringBack",
+													"with": {
+														"id": "{{device.id}}"
+													}
+												},
+												"children": [
+													{
+														"type": "label",
+														"text": "{{t('devices.bringBack')}}",
+														"textColor": "@d.text",
+														"anchors": {
+															"left": 6,
+															"right": 6,
+															"top": 7
+														},
+														"height": 18,
+														"align": "center"
+													}
+												]
+											}
+										]
+									}
+								]
+							}
+						]
+					},
+					{
+						"type": "label",
+						"id": "devicesTold",
+						"when": "{{state.view.told.what != ''}}",
+						"wrap": true,
+						"live": "polite",
+						"fitText": {
+							"maxWidth": "{{window.width - 40}}"
+						},
+						"textColor": "@d.text",
+						"text": "{{t('devices.told.' + state.view.told.what, { name: state.view.told.name })}}"
+					},
+					{
+						"type": "row",
+						"id": "devicesUndoing",
+						"when": "{{state.view.undo}}",
+						"height": 32,
+						"alignItems": "stretch",
+						"children": [
+							{
+								"id": "devicesUndo",
+								"role": "button",
+								"focusable": true,
+								"cursor": "hand",
+								"width": 290,
+								"height": 32,
+								"radius": 8,
+								"color": "@d.raised",
+								"borderWidth": 1,
+								"borderColor": "@d.border",
+								"label": "{{t('devices.undo')}}",
+								"focused": {
+									"borderColor": "@d.accent",
+									"borderWidth": 2
+								},
+								"onClick": {
+									"run": "undo"
+								},
+								"children": [
+									{
+										"type": "label",
+										"text": "{{t('devices.undo')}}",
+										"textColor": "@d.text",
+										"anchors": {
+											"left": 6,
+											"right": 6,
+											"top": 7
+										},
+										"height": 18,
+										"align": "center"
 									}
 								]
 							}
@@ -375,7 +902,9 @@
 						"id": "devicesHint",
 						"font": "small",
 						"wrap": true,
-						"fitText": { "maxWidth": "{{window.width - 40}}" },
+						"fitText": {
+							"maxWidth": "{{window.width - 40}}"
+						},
 						"textColor": "@d.muted",
 						"text": "{{t('devices.hint')}}"
 					},
@@ -399,14 +928,23 @@
 								"borderWidth": 1,
 								"borderColor": "@d.border",
 								"label": "{{t('devices.stop')}}",
-								"focused": { "borderColor": "@d.accent", "borderWidth": 2 },
-								"onClick": { "run": "stop" },
+								"focused": {
+									"borderColor": "@d.accent",
+									"borderWidth": 2
+								},
+								"onClick": {
+									"run": "stop"
+								},
 								"children": [
 									{
 										"type": "label",
 										"text": "{{t('devices.stop')}}",
 										"textColor": "@d.text",
-										"anchors": { "left": 10, "right": 10, "top": 8 },
+										"anchors": {
+											"left": 10,
+											"right": 10,
+											"top": 8
+										},
 										"height": 18,
 										"align": "center"
 									}
@@ -423,14 +961,23 @@
 								"borderWidth": 1,
 								"borderColor": "@d.border",
 								"label": "{{t('devices.close')}}",
-								"focused": { "borderColor": "@d.accent", "borderWidth": 2 },
-								"onClick": { "run": "close" },
+								"focused": {
+									"borderColor": "@d.accent",
+									"borderWidth": 2
+								},
+								"onClick": {
+									"run": "close"
+								},
 								"children": [
 									{
 										"type": "label",
 										"text": "{{t('devices.close')}}",
 										"textColor": "@d.text",
-										"anchors": { "left": 10, "right": 10, "top": 8 },
+										"anchors": {
+											"left": 10,
+											"right": 10,
+											"top": 8
+										},
 										"height": 18,
 										"align": "center"
 									}

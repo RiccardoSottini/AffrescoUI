@@ -16,8 +16,10 @@
 #include <accesskit.h>
 
 #include <atomic>
+#include <cstddef>
 #include <cstdint>
 #include <mutex>
+#include <string>
 #include <thread>
 #include <unordered_map>
 #include <vector>
@@ -28,6 +30,9 @@ namespace affresco::platform {
 struct FlatNode {
 	AccessibleNode node;                 ///< The element, its children left out.
 	std::vector<std::uint64_t> children; ///< Their ids, in order.
+	std::uint64_t panel = 0;             ///< The accessibleId() of the panel that draws it; 0 for the window or a run.
+	std::size_t items = 0;               ///< How many items those in it are of, shown or not; 0 when it isn't known.
+	std::size_t columns = 0;             ///< How many cells the widest of them has.
 	bool textRun = false;                ///< The text run inside a text field, which holds its value.
 };
 
@@ -95,13 +100,22 @@ private:
 	struct Request {
 		AccessibleAction action; ///< What to do.
 		std::uint64_t target;    ///< To which element.
+		std::string value;       ///< For SetValue: the text, or the number written out.
+	};
+	/// What a reading of the tree gathers.
+	struct Reading {
+		std::unordered_map<std::uint64_t, FlatNode> table; ///< The elements by id.
+		std::uint64_t focus = windowId;                    ///< The innermost element that has the focus.
 	};
 
-	/// Adds an element and those under it to a table.
+	/// Adds an element and those under it to a table, unless its id is there already.
 	/// @param node The element.
-	/// @param table The table.
-	/// @return Its id.
-	std::uint64_t flatten(AccessibleNode& node, std::unordered_map<std::uint64_t, FlatNode>& table) const;
+	/// @param parent The element it is in, which gets its id.
+	/// @param reading Where to add them.
+	static void flatten(AccessibleNode& node, FlatNode& parent, Reading& reading);
+	/// Runs one action (main thread).
+	/// @param request The action.
+	void run(const Request& request);
 	/// The AccessKit node of an element of the table.
 	/// @param flat The element.
 	/// @return The node; the update takes it.

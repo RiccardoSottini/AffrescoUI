@@ -236,4 +236,8 @@
                 :command.switchBranch.about "Choisit la branche que montre la barre d’état."
                 :ui.selectABranch "Choisissez une branche"
                 :keys.header "// Raccourcis de Quaderno : ajoutez les vôtres à la liste de la fin, puis enregistrez (Cmd+S) pour les appliquer.\n// \"keys\" comme dans la liste ci-dessous (mod est cmd sur macOS, ctrl ailleurs ; deux appuis pour un accord, séparés).\n// \"command\" est le nom d’une commande. Les raccourcis intégrés :\n"
-                :cmd.keyBindingsJsonNotValid "Key Bindings.json : pas une liste de raccourcis, rien n’a été appliqué"}}}
+                :cmd.keyBindingsJsonNotValid "Key Bindings.json : pas une liste de raccourcis, rien n’a été appliqué"
+                :pocket.files "Fichiers"
+                :pocket.search "Rechercher"
+                :pocket.insert "Saisir {sign}"
+                :pocket.noFile "Aucun fichier ouvert. Choisissez-en un dans Fichiers."}}}

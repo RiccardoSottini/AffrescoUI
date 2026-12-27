@@ -88,7 +88,13 @@
 
 ;;; Where everything is on the sky
 
-(defcomputed skyHeight "The sky view's height." (clamp (- window.height 524) 120 300))
+(defcomputed skyWidth "The sky view's width: the side's, or the window's room in the compact form."
+  (if (= form "compact") computed.phoneSize.w 460))
+
+(defcomputed skyHeight "The sky view's height: over the tools and under the choice of view in the compact form."
+  (if (= form "compact")
+    (max (- computed.phoneSize.h tools-height 52) 1)
+    (clamp (- window.height 524) 120 300)))
 
 (defcomputed skyTracked "The body the sky view tracks, if any."
   (if (= state.skyTrack "")
@@ -103,8 +109,8 @@
     state.sky))
 
 (defcomputed skyCamera "The sky view's camera: its centre, scale and direction."
-  {:f (/ 230 (tan (/ computed.skyView.fov 2)))
-   :cx 230
+  {:f (/ (/ computed.skyWidth 2) (tan (/ computed.skyView.fov 2)))
+   :cx (/ computed.skyWidth 2)
    :cy (/ computed.skyHeight 2)
    :sinAzimuth (sin computed.skyView.azimuth)
    :cosAzimuth (cos computed.skyView.azimuth)
@@ -246,7 +252,7 @@
        computed.skyDepth))
 
 (defcomputed skyShown "The objects shown, in front and in the view."
-  (filter #(and (:ahead %) (> (:x %) (- 24)) (< (:x %) 484) (> (:y %) (- 24)) (< (:y %) (+ computed.skyHeight 24)))
+  (filter #(and (:ahead %) (> (:x %) (- 24)) (< (:x %) (+ computed.skyWidth 24)) (> (:y %) (- 24)) (< (:y %) (+ computed.skyHeight 24)))
           computed.skyPlaced))
 
 (defcomputed skySun "The Sun, on the sky view." (find #(= (:id %) "sun") computed.skyPlaced))
@@ -388,9 +394,9 @@
     (if (< computed.horizonY computed.skyHeight)
       (str "M-10 "
            (fixed (max computed.horizonY (- 10)) 1)
-           "L470 "
+           (str "L" (+ computed.skyWidth 10) " ")
            (fixed (max computed.horizonY (- 10)) 1)
-           "L470 "
+           (str "L" (+ computed.skyWidth 10) " ")
            (+ computed.skyHeight 10)
            "L-10 "
            (+ computed.skyHeight 10)
@@ -404,7 +410,7 @@
          (fixed (max (get-in (sort-by #(- (:x %))
                                       (filter #(and (= (:kind %) "land") (:ahead %)) computed.skyPlaced))
                              [0 :x])
-                     470)
+                     (+ computed.skyWidth 10))
                 1)
          " "
          (+ computed.skyHeight 10)
@@ -513,6 +519,7 @@
 
 (defview sky-bar "The sky's toolbar: centre on the selected body, and the layers it draws." []
   `(node#sky-bar :use toolbar
+     :visible ~(not= form "compact")
      :anchors {:right 8 :bottom 6}
      :with {:items ~computed.skyBar
             :width 272
@@ -524,7 +531,7 @@
             :checkedColor @hudChecked}))
 
 (defview sky-place "Where you stand, the field of view and the day, over the sky's toolbar." []
-  `(label#sky-place :anchors {:right 8 :bottom 40}
+  `(label#sky-place :anchors {:right ~(if (= form "compact") 76 8) :bottom ~(if (= form "compact") 6 40)}
      :height 18
      :fitText true
      :font small

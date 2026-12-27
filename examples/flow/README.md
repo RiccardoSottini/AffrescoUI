@@ -50,7 +50,7 @@ Its fonts are in [`../shared/fonts`](../shared/fonts/README.md).
   issue, the inbox and the search. A card opens as a page; its … button, a long press or a right-click opens a sheet that moves it,
   so no drag is needed. Targets are at least 44 units high, and what a notch, the home bar or the keyboard covers stays
   clear. The same state, cards, keys and commands, and the same ids, so the column glides between the forms and
-  Mod+Shift+L over the cards still offers their lenses. The window narrows to 360 pixels. Open it on your phone with
+  Mod+Shift+L over the cards still offers their lenses. The window narrows to 360 pixels. Open it on a phone with
   Mod+Shift+Y (SCREEN_FORMAT.md, "Devices").
 
 ## How it holds together

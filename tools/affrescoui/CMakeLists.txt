@@ -15,11 +15,16 @@ add_custom_command(OUTPUT ${AFFRESCOUI_CLI_SCHEMA_SOURCE}
 add_executable(affrescoui_cli main.cpp Cli.cpp ComposeCommand.cpp JsonText.cpp Schema.cpp ${AFFRESCOUI_CLI_SCHEMA_SOURCE}
 	${PROJECT_SOURCE_DIR}/modules/screen/src/Png.cpp) # the library's PNG encoder, which it keeps private
 # commands/: one file per command, or per family of commands (main.cpp lists them)
-target_sources(affrescoui_cli PRIVATE commands/CheckCommand.cpp commands/FormatCommands.cpp commands/WindowCommands.cpp
+target_sources(affrescoui_cli PRIVATE commands/CheckCommand.cpp commands/FormatCommands.cpp commands/WindowCommands.cpp commands/PageCommands.cpp
 	commands/HistoryCommands.cpp commands/TestCommand.cpp commands/PolicyCommand.cpp commands/SchemaCommand.cpp
 	commands/SignCommand.cpp commands/ImportCommand.cpp commands/MigrateCommand.cpp
 	commands/ConvertCommand.cpp commands/StringsCommand.cpp commands/StringsReport.cpp commands/LispCommands.cpp
 	commands/LispBindingCommand.cpp commands/SourceCommand.cpp commands/Shapes.cpp)
+if(NOT EMSCRIPTEN AND NOT AFFRESCOUI_PHONE) # an app as pages for any web server (apps/server), which is a computer's
+	target_sources(affrescoui_cli PRIVATE commands/SiteCommand.cpp)
+	target_link_libraries(affrescoui_cli PRIVATE affrescoui_web_server)
+	target_compile_definitions(affrescoui_cli PRIVATE AFFRESCOUI_CLI_SITE)
+endif()
 target_sources(affrescoui_cli PRIVATE commands/PackageCommands.cpp commands/CatalogueCommand.cpp) # packages, the catalogue
 # The host's lens chooser, attached to each window `test` plays on, as affrescoui_launcher attaches it
 target_sources(affrescoui_cli PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/Lenses.cpp
@@ -27,7 +32,7 @@ target_sources(affrescoui_cli PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/Lenses.cpp
 target_include_directories(affrescoui_cli PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}) # for commands/: Cli.hpp
 set_target_properties(affrescoui_cli PROPERTIES OUTPUT_NAME affrescoui CXX_EXTENSIONS OFF
 	RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR})
-target_link_libraries(affrescoui_cli PRIVATE affrescoui::automation affrescoui::lisp) # and through it, the whole library
+target_link_libraries(affrescoui_cli PRIVATE affrescoui::automation affrescoui::html affrescoui::lisp) # and through it, the whole library
 # SocketDir.hpp (the socket folder's checks) and Lenses.hpp are shared with affrescoui_launcher; Png.hpp and
 # FeatureSignatures.hpp are the library's
 target_include_directories(affrescoui_cli PRIVATE ${PROJECT_SOURCE_DIR}/examples/shared ${PROJECT_SOURCE_DIR}/apps/shared ${PROJECT_SOURCE_DIR}/apps/host ${PROJECT_SOURCE_DIR}/modules/screen/src

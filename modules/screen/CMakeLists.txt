@@ -16,6 +16,7 @@ add_library(affrescoui
 	src/ScreenForms.cpp
 	src/ScreenPortals.cpp
 	src/ScreenPicks.cpp # drawings and kept picks
+	src/ScreenLanguage.cpp # the language an app starts in
 	src/ScreenTile.cpp # the `tile` form, for launchers
 	src/ScreenSculpt.cpp
 	src/ScreenCollections.cpp # what each list holds, for peers
@@ -39,7 +40,7 @@ target_sources(affrescoui PRIVATE src/ScreenPackages.cpp src/packages/PackagesSe
 # devices: one app on several devices (affresco/DeviceSync.hpp)
 target_sources(affrescoui PRIVATE src/devices/Places.cpp src/devices/ChangeLog.cpp src/devices/Messages.cpp
 	src/devices/AppFiles.cpp src/devices/DeviceHome.cpp src/devices/Home.cpp src/devices/HomeMessages.cpp
-	src/devices/HomeReadable.cpp
+	src/devices/HomeReadable.cpp src/devices/HomeViews.cpp src/devices/MirrorViews.cpp src/devices/OwnState.cpp
 	src/devices/HomeRules.cpp src/devices/DeviceMirror.cpp src/devices/MirrorChanges.cpp)
 target_include_directories(affrescoui PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/modules/screen/include>)
 set_target_properties(affrescoui PROPERTIES CXX_EXTENSIONS OFF)

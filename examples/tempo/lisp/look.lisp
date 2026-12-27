@@ -25,7 +25,7 @@
            :menu {:dark "#1a1f2d" :light "#fffdf8"}
            :field {:dark "#10131c" :light "#f6f3ec"}})
 
-(deftokens tokens "The assistant's and the shared kit's colours, from Tempo's."
+(deftokens tokens "The assistant's, the phone form's and the shared kit's colours, from Tempo's."
   {:assistant.accent @accent
    :assistant.accentHover @accentHover
    :assistant.onAccent @onAccent
@@ -36,6 +36,14 @@
    :assistant.dim @muted
    :assistant.dot @faint
    :assistant.warningBackground @accentSoft
+   :phone.accent @accent
+   :phone.accentSoft @accentSoft
+   :phone.bar @bar
+   :phone.surface @menu
+   :phone.raised @button
+   :phone.border @border
+   :phone.text @text
+   :phone.dim @muted
    :kit.background @background
    :kit.surface @menu
    :kit.bar @bar

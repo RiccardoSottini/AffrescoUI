@@ -116,7 +116,10 @@ public:
 	/// @param reads What its value read.
 	/// @return It.
 	[[nodiscard]] bool homeWatches(const ReadSet& reads) const;
-	/// Refuses or skips a step a mirror doesn't run.
+	/// See Runtime::allowReview(). A mirror runs none of those steps anyway.
+	/// @param allowed Whether they run.
+	void allowReview(bool allowed) noexcept { review_ = allowed; }
+	/// Refuses or skips a step a mirror doesn't run, or one that isn't for the person in front of this runtime.
 	/// @param step The step.
 	/// @return Whether to keep going; std::nullopt for a step that runs.
 	[[nodiscard]] std::optional<bool> stop(const Running& step) const;
@@ -161,6 +164,11 @@ public:
 	};
 
 private:
+	/// Refuses a step: its `onError` runs with "notAllowed".
+	/// @param step The step.
+	/// @param message Why.
+	/// @return True: the steps after it run.
+	static bool refuse(const Running& step, const std::string& message);
 	/// Begins an update (UpdateScope).
 	void beginUpdate();
 	/// Ends an update (UpdateScope): what it wrote itself starts no other of the person's.
@@ -184,6 +192,7 @@ private:
 	MirroredWrites writes_;      ///< Written since the host was last told.
 	json peers_ = json::array(); ///< See peers().
 	bool on_ = false;            ///< See on().
+	bool review_ = true;         ///< See allowReview().
 	int cause_ = Cause::Unsaid;  ///< See CauseScope.
 	int depth_ = 0;              ///< Handlers running.
 	bool personActed_ = false;   ///< The person did something since the last update.

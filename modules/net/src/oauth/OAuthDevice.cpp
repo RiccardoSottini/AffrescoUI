@@ -8,6 +8,7 @@ namespace affresco::net {
 void SignIn::startDevice(Entry& entry) {
 	for(const std::string* url : {&entry.provider.deviceUrl, &entry.provider.tokenUrl})
 		if(const auto refused = network_.check(*url)) {
+			network_.wanted(*url);
 			fail(entry, *refused);
 			return;
 		}

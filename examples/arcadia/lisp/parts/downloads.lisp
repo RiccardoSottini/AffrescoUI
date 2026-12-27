@@ -101,9 +101,9 @@
 
 (defstyle roundButton "A round icon button of a download's row, raised from it."
   (label :text ""
-    :width 30
-    :height 30
-    :radius 15
+    :width ~(touch 30)
+    :height ~(touch 30)
+    :radius ~(/ (touch 30) 2)
     :align center
     :color @color.raised
     :textColor @color.text
@@ -195,12 +195,12 @@
          :radius 2
          :cursor hand
          :onClick ~(handler openGame computed.download.id))
-       ~(current-progress)
+       (node :use dlProgress)
        ~(current-graph))))
 
-(defview current-progress "The game's title, what it is doing, its bar with Pause, and how much is done and left."
-  []
-  `(column :grow 1 :height 182 :gap 6
+(defcomponent dlProgress "The game's title, what it is doing, its bar with Pause, and how much is done and left."
+  {}
+  `(column :grow 1 :height ~(roomy 182 160) :gap 6
      (label#dl-title :font title
        :text ~computed.downloadGame.title
        :height 36
@@ -229,7 +229,7 @@
          :textColor @color.muted))))
 
 (defview progress-bar "The download's bar, grey while paused, and the button that pauses or resumes it." []
-  `(row :height 30 :anchors {:left 0 :right 0} :gap 12 :alignItems center
+  `(row :height ~(touch 30) :anchors {:left 0 :right 0} :gap 12 :alignItems center
      (node#dl-progress :grow 1
        :height 8
        :radius 4
@@ -253,16 +253,19 @@
 (defview current-graph "The graph of the rates, and the figures under it: now, the peak, and the disk." []
   `(column :width 336 :height 182 :gap 8
      (node :use dlGraph)
-     (row :height 40 :anchors {:left 0 :right 0} :gap 4
-       (node :use dlStat
-         :with {:label ~(t "dl.current")
-                :value ~(t "dl.rate" {:n (formatNumber computed.dlNow 1 1)})
-                :color @dl.net})
-       (node :use dlStat :with {:label ~(t "dl.peak") :value ~(t "dl.rate" {:n (formatNumber computed.dlPeak 1 1)})})
-       (node :use dlStat
-         :with {:label ~(t "dl.disk")
-                :value ~(t "dl.rate" {:n (formatNumber (* computed.dlNow 0.82) 1 1)})
-                :color @dl.disk}))))
+     ~(download-figures)))
+
+(defview download-figures "The rate now, its peak, and what goes to the disk." []
+  `(row :height 40 :anchors {:left 0 :right 0} :gap 4
+     (node :use dlStat
+       :with {:label ~(t "dl.current")
+              :value ~(t "dl.rate" {:n (formatNumber computed.dlNow 1 1)})
+              :color @dl.net})
+     (node :use dlStat :with {:label ~(t "dl.peak") :value ~(t "dl.rate" {:n (formatNumber computed.dlPeak 1 1)})})
+     (node :use dlStat
+       :with {:label ~(t "dl.disk")
+              :value ~(t "dl.rate" {:n (formatNumber (* computed.dlNow 0.82) 1 1)})
+              :color @dl.disk})))
 
 (defcomponent dlGraph
   "The network rate as bars and the disk rate as a line over the last samples, newest on the right."
@@ -325,6 +328,12 @@
      ~(download-art 'q.d.id)
      ~(download-name 'q.d)
      ~(download-kind 'q.d)
+     (node :use queueButtons :with {:q ~q :k ~k})
+     (panel :color transparent :width 8 :height 1)))
+
+(defcomponent queueButtons "What the download at place k of the queue may do: up, down, now, unschedule, remove."
+  {:q {} :k 0}
+  `(row :fitContent width :height ~(touch 86) :gap ~(if computed.pocket 4 16) :alignItems center
      (label :id ~(str "dl-up-" q.d.id)
        :style roundButton
        :icon arrow-up
@@ -341,15 +350,14 @@
        :label ~(t "dl.moveDown")
        :tooltip ~(t "dl.moveDown")
        :onClick ~(handler dl-down k))
-     ~(start-button 'q.d)
+     (node :use startButton :with {:id ~q.d.id})
      (label :id ~(str "dl-unschedule-" q.d.id)
        :style roundButton
        :icon clock-3
        :label ~(t "dl.unschedule")
        :tooltip ~(t "dl.unschedule")
        :onClick ~(handler dlUnschedule q.d.id))
-     ~(remove-button 'q.d)
-     (panel :color transparent :width 8 :height 1)))
+     (node :use removeButton :with {:id ~q.d.id})))
 
 (defview parked-download "An unscheduled download: download now, and remove." [d]
   `(row :id ~(str "dl-p-" d.id)
@@ -364,8 +372,8 @@
      ~(download-art 'd.id)
      ~(download-name d)
      ~(download-kind d)
-     ~(start-button d)
-     ~(remove-button d)
+     (node :use startButton :with {:id ~d.id})
+     (node :use removeButton :with {:id ~d.id})
      (panel :color transparent :width 8 :height 1)))
 
 (defview done-download "A completed download: its size, Play, and remove from the list." [d]
@@ -404,24 +412,26 @@
        :onClick ~(handler dlRemove d.id))
      (panel :color transparent :width 8 :height 1)))
 
-(defview start-button "Download now: the item to the top of the queue, started." [d]
-  `(label :id ~(str "dl-start-" d.id)
+(defcomponent startButton "Download now: the item to the top of the queue, started."
+  {:id ""}
+  `(label :id ~(str "dl-start-" id)
      :style roundButton
      :icon download
      :color @dl.net
      :textColor "#ffffff"
      :label ~(t "dl.startNow")
      :tooltip ~(t "dl.startNow")
-     :onClick ~(handler dlStart d.id)))
+     :onClick ~(handler dlStart id)))
 
-(defview remove-button "Remove from the downloads." [d]
-  `(label :id ~(str "dl-remove-" d.id)
+(defcomponent removeButton "Remove from the downloads."
+  {:id ""}
+  `(label :id ~(str "dl-remove-" id)
      :style roundButton
      :icon x
      :font icons
      :label ~(t "dl.remove")
      :tooltip ~(t "dl.remove")
-     :onClick ~(handler dlRemove d.id)))
+     :onClick ~(handler dlRemove id)))
 
 (defcomponent playButton "A small green Play for a finished download."
   {:id ""}

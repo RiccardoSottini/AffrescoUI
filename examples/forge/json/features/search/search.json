@@ -6,6 +6,7 @@
 
 	"state": {
 		"search": {
+			"filters": false,
 			"query": "",
 			"replace": "",
 			"regex": false,
@@ -31,6 +32,7 @@
 	},
 
 	"computed": {
+		"searchFiltersShown": "{{(form != 'compact') || state.search.filters}}",
 		"searchEditorRows": "{{concat([{text: (empty(computed.searchSummary) ? t('search.notYet') : computed.searchSummary) + (empty(state.search.query) ? '' : t('search.for', { query: state.search.query })), id: ''}, {text: '', id: ''}], reduce(state.search.result ? state.search.result.tree : [], concat(acc, [{text: slice(it.id, 5), id: it.id}], map(it.children ?? [], {text: '  ' + it.label, id: it.id}), [{text: '', id: ''}]), []))}}",
 		"searchEditorText": "{{join(map(computed.searchEditorRows, it.text), '\n')}}",
 		"searchExpanded": "{{state.search.result ? filter(map(state.search.result.tree, it.id), !contains(state.search.collapsed, it)) : []}}",
@@ -38,11 +40,19 @@
 	},
 
 	"actions": {
+		"toggleSearchFilters": [{ "note": "Shows or hides the file filters in the compact form" }, { "toggle": "state.search.filters" }],
+		"searchHitTapped": [
+			{ "note": "A row clicked: the compact form opens a match, as a double click does" },
+			{
+				"if": "{{form == 'compact' && slice(state.search.selected ?? '', 0, 4) == 'hit:'}}",
+				"then": [{ "run": "openSearchRow", "with": { "row": "{{ {id: state.search.selected} }}" } }]
+			}
+		],
 		"findInFiles": {
 			"title": "{{t('command.findInFiles')}}",
 			"category": "{{t('activity.search')}}",
 			"icon": "search",
-			"do": [{ "set": "state.sideView", "to": "search" }, { "set": "state.layout.sidebar", "to": true }, { "after": 0, "do": [{ "focus": "#search-query" }] }]
+			"do": [{ "run": "showSideBar", "with": { "view": "search" } }, { "after": 0, "do": [{ "focus": "#search-query" }] }]
 		},
 		"runSearch": [
 			{ "cancel": "forge-search" },
@@ -221,6 +231,7 @@
 			{
 				"if": "{{hit != null}}",
 				"then": [
+					{ "run": "showDocument" },
 					{ "run": "openPath", "with": { "path": "{{hit.file}}", "label": "{{hit.label}}" } },
 					{ "run": "goToLine", "with": { "line": "{{hit.line}}" } }
 				]
@@ -322,11 +333,11 @@
 			"node": {
 				"type": "column", "id": "search-page", "width": "100%", "grow": 1, "gap": 4,
 				"children": [
-					{ "use": "forgeViewTitle", "with": { "text": "{{t('searchPage.search')}}" } },
+					{ "use": "forgeViewTitle", "with": { "text": "{{t('searchPage.search')}}" }, "when": "{{form != 'compact'}}" },
 					{
-						"id": "search-query-row", "use": "forgeInset", "height": 26,
+						"id": "search-query-row", "use": "forgeInset", "height": "{{max(26, computed.touch)}}",
 						"children": [
-							{ "type": "row", "id": "search-query-box", "grow": 1, "height": 26, "color": "@color.input", "alignItems": "center", "children": [
+							{ "type": "row", "id": "search-query-box", "grow": 1, "height": "{{max(26, computed.touch)}}", "color": "@color.input", "alignItems": "center", "children": [
 								{ "use": "forgeSearchField", "with": { "field": "query", "hint": "{{t('searchPage.search.hint')}}" }, "onSubmit": { "run": "runSearch" } },
 								{ "use": "forgeSearchOption", "with": { "option": "case", "bind": "caseSensitive", "icon": "case-sensitive", "tip": "{{t('searchPage.matchCase.tip')}}" } },
 								{ "use": "forgeSearchOption", "with": { "option": "word", "bind": "wholeWord", "icon": "whole-word", "tip": "{{t('searchPage.matchWholeWord.tip')}}" } },
@@ -335,31 +346,31 @@
 						]
 					},
 					{
-						"id": "search-replace-row", "use": "forgeInset", "height": 26, "alignItems": "center",
+						"id": "search-replace-row", "use": "forgeInset", "height": "{{max(26, computed.touch)}}", "alignItems": "center",
 						"children": [
 							{ "use": "forgeSearchField", "with": { "field": "replace", "hint": "{{t('command.openReplace')}}" } },
 							{ "type": "label", "id": "search-replace-all", "role": "button", "label": "{{t('command.replaceAllInFile')}}", "icon": "replace-all", "font": "icons",
-							  "width": 26, "height": 26, "align": "center", "cursor": "hand", "tooltip": "{{t('command.replaceAllInFile')}}", "textColor": "@color.text",
+							  "width": "{{max(26, computed.touch)}}", "height": "{{max(26, computed.touch)}}", "align": "center", "cursor": "hand", "tooltip": "{{t('command.replaceAllInFile')}}", "textColor": "@color.text",
 							  "hover": { "color": "@color.hover" }, "onClick": { "run": "askReplace" } }
 						]
 					},
-					{ "use": "forgeSearchFilter", "with": { "title": "{{t('searchPage.filesToInclude')}}", "filter": "include", "example": "{{t('searchPage.eGSrc.example')}}" } },
-					{ "use": "forgeSearchFilter", "with": { "title": "{{t('searchPage.filesToExclude')}}", "filter": "exclude", "example": "{{t('searchPage.eGBuild.example')}}" } },
+					{ "use": "forgeSearchFilter", "with": { "title": "{{t('searchPage.filesToInclude')}}", "filter": "include", "example": "{{t('searchPage.eGSrc.example')}}" }, "when": "{{computed.searchFiltersShown}}" },
+					{ "use": "forgeSearchFilter", "with": { "title": "{{t('searchPage.filesToExclude')}}", "filter": "exclude", "example": "{{t('searchPage.eGBuild.example')}}" }, "when": "{{computed.searchFiltersShown}}" },
 					{
-						"use": "forgeInset", "height": 22,
+						"use": "forgeInset", "height": "{{max(22, computed.touch)}}",
 						"children": [
 							{ "type": "label", "id": "search-summary", "text": "{{state.search.busy ? t('search.searching', { summary: computed.searchSummary }) : computed.searchSummary}}",
-							  "textColor": "@color.muted", "grow": 1, "height": 22 },
+							  "textColor": "@color.muted", "grow": 1, "height": "{{max(22, computed.touch)}}", "align": "{{computed.touchAlign}}" },
 							{ "type": "label", "id": "search-collapse-all", "when": "{{state.search.result != null}}", "role": "button",
-							  "label": "{{t('command.searchCollapseAll')}}", "icon": "list-collapse", "font": "icons", "width": 22, "height": 22, "align": "center",
+							  "label": "{{t('command.searchCollapseAll')}}", "icon": "list-collapse", "font": "icons", "width": "{{max(22, computed.touch)}}", "height": "{{max(22, computed.touch)}}", "align": "center",
 							  "cursor": "hand", "radius": 3, "tooltip": "{{t('command.searchCollapseAll')}}", "textColor": "@color.text",
 							  "hover": { "color": "@color.hover" }, "onClick": { "run": "searchCollapseAll" } },
 							{ "type": "label", "id": "search-clear", "when": "{{state.search.result != null}}", "role": "button",
-							  "label": "{{t('command.searchClear')}}", "icon": "list-x", "font": "icons", "width": 22, "height": 22, "align": "center",
+							  "label": "{{t('command.searchClear')}}", "icon": "list-x", "font": "icons", "width": "{{max(22, computed.touch)}}", "height": "{{max(22, computed.touch)}}", "align": "center",
 							  "cursor": "hand", "radius": 3, "tooltip": "{{t('command.searchClear')}}", "textColor": "@color.text",
 							  "hover": { "color": "@color.hover" }, "onClick": { "run": "searchClear" } },
 							{ "type": "label", "id": "search-open-editor", "when": "{{state.search.result != null}}", "role": "button",
-							  "label": "{{t('command.openSearchEditor')}}", "icon": "file-text", "font": "icons", "width": 22, "height": 22, "align": "center",
+							  "label": "{{t('command.openSearchEditor')}}", "icon": "file-text", "font": "icons", "width": "{{max(22, computed.touch)}}", "height": "{{max(22, computed.touch)}}", "align": "center",
 							  "cursor": "hand", "radius": 3, "tooltip": "{{t('command.openSearchEditor')}}", "textColor": "@color.text",
 							  "hover": { "color": "@color.hover" }, "onClick": { "run": "openSearchEditor" } }
 						]
@@ -367,7 +378,7 @@
 					{
 						"type": "tree", "id": "search-results", "when": "{{state.search.result != null}}", "width": "100%", "grow": 1,
 						"items": "{{state.search.result.tree}}", "expanded": "{{computed.searchExpanded}}", "bind": "state.search.selected",
-						"rowHeight": 22, "color": "@color.sideBar",
+						"rowHeight": "{{max(22, computed.touch)}}", "color": "@color.sideBar",
 						"textColor": "@color.text", "selectedTextColor": "@color.text", "selectedBackground": "@color.selection", "accentColor": "@color.accent",
 						"onExpand": [
 							{
@@ -381,11 +392,11 @@
 							{ "set": "state.search.x", "to": "{{event.x}}" },
 							{ "set": "state.search.y", "to": "{{event.y}}" },
 							{ "set": "state.search.menu", "to": true }
-						]
+						], "onClick": { "run": "searchHitTapped" }
 					},
 					{
 						"id": "search-menu", "use": "contextMenu",
-						"with": { "open": "state.search.menu", "items": "{{menus.searchResult}}", "x": "{{state.search.x}}", "y": "{{state.search.y}}" }
+						"with": { "open": "state.search.menu", "items": "{{menus.searchResult}}", "x": "{{state.search.x}}", "y": "{{state.search.y}}" }, "when": "{{form != 'compact'}}"
 					},
 					{
 						"use": "dialog",
@@ -405,9 +416,9 @@
 		"forgeSearchFilter": {
 			"params": { "title": "", "filter": "", "example": "" },
 			"node": {
-				"use": "forgeInset", "height": 44,
+				"use": "forgeInset", "height": "{{18 + max(26, computed.touch)}}",
 				"children": [
-					{ "type": "column", "grow": 1, "height": 44, "children": [
+					{ "type": "column", "grow": 1, "height": "{{18 + max(26, computed.touch)}}", "children": [
 						{ "type": "label", "text": "{{title}}", "textColor": "@color.muted", "width": "100%", "height": 18 },
 						{ "use": "forgeSearchField", "with": { "field": "{{filter}}", "hint": "{{example}}" }, "width": "100%", "grow": 0, "onSubmit": { "run": "runSearch" } }
 					] }
@@ -417,7 +428,7 @@
 		"forgeSearchField": {
 			"params": { "field": "", "hint": "" },
 			"node": {
-				"type": "textarea", "id": "search-{{field}}", "bind": "state.search.{{field}}", "grow": 1, "height": 26, "padding": 5,
+				"type": "textarea", "id": "search-{{field}}", "bind": "state.search.{{field}}", "grow": 1, "height": "{{max(26, computed.touch)}}", "padding": 5,
 				"color": "@color.input", "textColor": "@color.text", "placeholderColor": "@color.muted", "placeholder": "{{hint}}"
 			}
 		},
@@ -425,7 +436,7 @@
 			"params": { "option": "", "bind": "", "icon": "", "tip": "" },
 			"node": {
 				"type": "label", "id": "search-{{option}}", "role": "checkbox", "label": "{{tip}}", "checked": "{{state.search[bind]}}", "icon": "{{icon}}",
-				"font": "icons", "width": 22, "height": 22, "align": "center", "cursor": "hand", "tooltip": "{{tip}}", "radius": 3,
+				"font": "icons", "width": "{{max(22, computed.touch)}}", "height": "{{max(22, computed.touch)}}", "align": "center", "cursor": "hand", "tooltip": "{{tip}}", "radius": 3,
 				"textColor": "@color.text", "borderWidth": 1, "borderColor": "{{state.search[bind] ? '@color.accent' : '@color.input'}}",
 				"color": "{{state.search[bind] ? '@color.selection' : '@color.input'}}", "hover": { "color": "@color.hover" },
 				"onClick": { "toggle": "state.search.{{bind}}" }

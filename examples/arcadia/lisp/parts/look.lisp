@@ -7,7 +7,7 @@
 
 ;;; The colours
 
-(deftokens arcadia-colours "Arcadia's colours, dark and light, and those it gives the shared kit and the assistant."
+(deftokens arcadia-colours "Arcadia's colours, dark and light, and those it gives the shared kit, the assistant and the phone form's frame."
   {:color.top {:dark "#16121b" :light "#e8e2ec"}
    :color.page {:dark "#211a28" :light "#f6f2f7"}
    :color.side {:dark "#1d1823" :light "#efe9f2"}
@@ -45,6 +45,14 @@
    :assistant.dim @color.muted
    :assistant.dot @color.dim
    :assistant.success @color.play
+   :phone.accent @color.accent
+   :phone.accentSoft @color.select
+   :phone.bar @color.top
+   :phone.surface @color.panel
+   :phone.raised @color.raised
+   :phone.border @color.border
+   :phone.text @color.text
+   :phone.dim @color.muted
    :kit.background @color.page
    :kit.surface {:dark "#463a52" :light "#ffffff"}
    :kit.bar @color.top

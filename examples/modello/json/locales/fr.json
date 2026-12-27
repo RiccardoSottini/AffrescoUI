@@ -625,7 +625,13 @@
 			"custom.addTip": "Ajoute une propriété personnelle à l'objet",
 			"custom.name": "Nom de la propriété",
 			"custom.value": "Valeur de la propriété",
-			"custom.remove": "Retire la propriété"
+			"custom.remove": "Retire la propriété",
+			"compact.frame": "Image",
+			"compact.frameGraph": "Ajuster le graphe",
+			"compact.objects": "Objets",
+			"compact.scenes": "Scènes",
+			"compact.selectMore": "Sélectionner plus",
+			"compact.timeline": "Temps"
 		}
 	}
 }

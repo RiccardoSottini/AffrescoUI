@@ -215,7 +215,7 @@ std::optional<std::string> Service::subscribe(const std::string& stream, std::sh
 
 ServiceRegistry::ServiceRegistry() {
 	add(makeFileProvider());
-#ifndef __EMSCRIPTEN__ // a browser runs no programs and watches no folders: declarations of these are refused
+#if !defined(__EMSCRIPTEN__) && !defined(AFFRESCOUI_PHONE) // these run no programs and watch no folders: refused
 	add(makeProcessProvider());
 	add(makeJsonRpcProvider());
 	add(makeWatchProvider());

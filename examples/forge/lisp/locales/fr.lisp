@@ -699,4 +699,16 @@
                 :debug-console.placeholder "Évaluer (Entrée ; Haut et Bas pour l'historique ; Tab pour compléter)"
                 :debug-toolbar.continue "Continuer (F5)"
                 :debug-toolbar.pause "Suspendre (F6)"
-                :debug-value-dialog.title "Définir la valeur de {name}"}}}
+                :debug-value-dialog.title "Définir la valeur de {name}"
+                :compact.undo "Annuler"
+                :compact.redo "Rétablir"
+                :compact.comment "Commenter ou décommenter"
+                :compact.outdent "Réduire le retrait"
+                :compact.indent "Augmenter le retrait"
+                :compact.openFiles "Fichiers ouverts"
+                :compact.thisFile "Ce fichier"
+                :compact.changes "Modifs"
+                :compact.debug "Débogage"
+                :compact.compare "Comparer"
+                :compact.goThere "Y aller"
+                :compact.fileFilters "Fichiers à inclure et à exclure"}}}

@@ -29,7 +29,7 @@
 (defcommand toggleSecondarySidebar "Show or hide the side bar at the right, with the Outline of the active file."
   :title ~(t "command.toggleSecondarySidebar") :category ~(t "category.view") :icon "panel-right"
   :description ~(t "command.toggleSecondarySidebar.about") []
-  (toggle "state.layout.secondary")
+  (if (= form "compact") (phone-place "outline") (toggle "state.layout.secondary"))
   (refreshOutline))
 
 (defcommand refreshOutline "Refresh Outline"
@@ -104,7 +104,7 @@
 ; style: keep, named in examples/forge/lisp/layout.scenarios.json
 (defn outlinePicked "A symbol of the outline, picked: the caret goes to its line." []
   (let [line (number (first (str/split event.value ":" -1)))]
-    (when (> line 0) (go-to-line line))))
+    (when (> line 0) (show-document) (go-to-line line))))
 
 (defn outline-follows-caret "The caret moved: the outline is read again once it rests 300 ms." []
   (debounce 300 refreshOutline))
@@ -156,14 +156,19 @@
   (when-not (contains state.explorer.expanded path)
     (set "state.explorer.expanded" (concat state.explorer.expanded [path]))
     (explorer-list path))
-  (set "state.sideView" :explorer)
-  (set "state.layout.sidebar" true))
+  (show-side-bar "explorer"))
 
 (defcustom diffEditor.renderSideBySide true
   "Compare a changed file side by side; off, inline (the deleted lines above the inserted ones)."
   :description ~(t "settings.diffEditor.renderSideBySide.about")
   :type boolean
   :title ~(t "settings.diffEditor.renderSideBySide"))
+
+(defcomputed diffRoom "Whether two texts have the room to be side by side."
+  (or (not= form "compact") (>= computed.phoneSize.w 700)))
+
+(defcomputed diffSplit "Whether a diff is side by side: as the setting says, with room for it."
+  (and settings.diffEditor.renderSideBySide computed.diffRoom))
 
 (defcommand toggleDiffInline "Toggle Inline View"
   :title ~(t "command.toggleDiffInline")

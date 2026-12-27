@@ -1,0 +1,377 @@
+{
+	"$schema": "../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "The host's own window \"Join a running app\" (apps/host/Joined.cpp): takes the link to an app that runs on another computer, and says what became of it. The link is a secret, so it is asked for here, in a window of the host's that nobody connects to, and never in an app or in the Launcher. It is fed only by the host: the action join.show gets where joining has come to (event.view: state and why), and the natives join.status, join.start and join.close are the host's; join.start answers the person's own press only. Scenarios play the host's part with join.show.",
+	"window": {
+		"title": "{{t('join.title')}}",
+		"width": 460,
+		"height": 320,
+		"minWidth": 360,
+		"minHeight": 300
+	},
+	"theme": "{{window.colorScheme}}",
+	"onLoad": [
+		{
+			"focus": "#joinLink"
+		},
+		{
+			"call": "join.status",
+			"then": [
+				{
+					"run": "showView",
+					"with": {
+						"view": "{{result}}"
+					}
+				}
+			],
+			"onError": []
+		}
+	],
+	"fonts": {
+		"default": {
+			"file": "../fonts/Roboto-Regular.ttf",
+			"size": 14,
+			"fallback": ["keys"]
+		},
+		"heading": {
+			"file": "../fonts/Roboto-Regular.ttf",
+			"size": 18,
+			"bold": true
+		},
+		"keys": {
+			"file": "../fonts/JetBrainsMono-Regular.ttf",
+			"size": 13
+		}
+	},
+	"tokens": {
+		"d.background": {
+			"light": "#f6f5fb",
+			"dark": "#111118"
+		},
+		"d.surface": {
+			"light": "#ffffff",
+			"dark": "#1c1c26"
+		},
+		"d.raised": {
+			"light": "#f0eff7",
+			"dark": "#262633"
+		},
+		"d.border": {
+			"light": "#8d8aa3",
+			"dark": "#6b6981"
+		},
+		"d.text": {
+			"light": "#1b1a28",
+			"dark": "#ececf4"
+		},
+		"d.muted": {
+			"light": "#5d5b72",
+			"dark": "#a4a2b9"
+		},
+		"d.danger": {
+			"light": "#b3261e",
+			"dark": "#ff8a80"
+		},
+		"d.accent": {
+			"light": "#5b4fe0",
+			"dark": "#8b80ff"
+		},
+		"d.onAccent": {
+			"light": "#ffffff",
+			"dark": "#111118"
+		}
+	},
+	"strings": {
+		"default": "en",
+		"en": {
+			"join.title": "Join a running app",
+			"join.about": "Where the app runs, press {keys} in it and choose Copy link. Then paste the link here: the app opens in a window of its own and stays in step.",
+			"join.link": "Link",
+			"join.placeholder": "Paste the link",
+			"join.start": "Join",
+			"join.close": "Cancel",
+			"join.idle": "Join only an app of yours, on a network you trust.",
+			"join.empty": "Paste a link first.",
+			"join.notALink": "This isn''t a link to a running app. Copy it again with Copy link, where the app runs.",
+			"join.notPrivate": "This link leads outside your local network. A running app is joined only from the network its computer is on.",
+			"join.noCode": "Part of this link is missing. Copy it again with Copy link: a link typed or cut by hand rarely works.",
+			"join.connecting": "Connecting…",
+			"join.away": "The other computer doesn''t answer. Check that both are on the same network, and that the app is still open. Trying again…",
+			"join.expired": "This link was used already, or is more than two minutes old. Make a new code where the app runs, and copy its link.",
+			"join.failed": "The app can''t be opened here: {why}",
+			"join.ended": "The other computer disconnected this one, or stopped sharing. A new link connects them again.",
+			"join.open": "Connected.",
+			"join.lost": "The connection was lost. Trying again…"
+		},
+		"es": {
+			"join.title": "Unirse a una aplicación abierta",
+			"join.about": "Donde se ejecuta la aplicación, pulsa {keys} en ella y elige Copiar enlace. Después pega aquí el enlace: la aplicación se abre en su propia ventana y va a la par.",
+			"join.link": "Enlace",
+			"join.placeholder": "Pega el enlace",
+			"join.start": "Unirse",
+			"join.close": "Cancelar",
+			"join.idle": "Únete solo a una aplicación tuya, en una red de confianza.",
+			"join.empty": "Pega primero un enlace.",
+			"join.notALink": "Esto no es un enlace a una aplicación abierta. Cópialo otra vez con Copiar enlace, donde se ejecuta la aplicación.",
+			"join.notPrivate": "Este enlace lleva fuera de tu red local. Solo es posible unirse a una aplicación desde la red de su ordenador.",
+			"join.noCode": "A este enlace le falta una parte. Cópialo otra vez con Copiar enlace: escrito o cortado a mano rara vez funciona.",
+			"join.connecting": "Conectando…",
+			"join.away": "El otro ordenador no responde. Comprueba que los dos están en la misma red y que la aplicación sigue abierta. Intentándolo de nuevo…",
+			"join.expired": "Este enlace ya se ha usado o tiene más de dos minutos. Crea otro código donde se ejecuta la aplicación y copia su enlace.",
+			"join.failed": "La aplicación no puede abrirse aquí: {why}",
+			"join.ended": "El otro ordenador ha desconectado este, o ha dejado de compartir. Un enlace nuevo vuelve a conectarlos.",
+			"join.open": "Conectado.",
+			"join.lost": "Se ha perdido la conexión. Intentándolo de nuevo…"
+		},
+		"fr": {
+			"join.title": "Rejoindre une application ouverte",
+			"join.about": "Là où l''application tourne, appuyez sur {keys} et choisissez Copier le lien. Collez ensuite le lien ici : l''application s''ouvre dans sa propre fenêtre et reste synchronisée.",
+			"join.link": "Lien",
+			"join.placeholder": "Collez le lien",
+			"join.start": "Rejoindre",
+			"join.close": "Annuler",
+			"join.idle": "Ne rejoignez qu''une application à vous, sur un réseau de confiance.",
+			"join.empty": "Collez d''abord un lien.",
+			"join.notALink": "Ce n''est pas un lien vers une application ouverte. Copiez-le de nouveau avec Copier le lien, là où l''application tourne.",
+			"join.notPrivate": "Ce lien mène hors de votre réseau local. On ne rejoint une application que depuis le réseau de son ordinateur.",
+			"join.noCode": "Il manque une partie de ce lien. Copiez-le de nouveau avec Copier le lien : tapé ou coupé à la main, il marche rarement.",
+			"join.connecting": "Connexion…",
+			"join.away": "L''autre ordinateur ne répond pas. Vérifiez que les deux sont sur le même réseau et que l''application est toujours ouverte. Nouvel essai…",
+			"join.expired": "Ce lien a déjà servi, ou il a plus de deux minutes. Créez un autre code là où l''application tourne, et copiez son lien.",
+			"join.failed": "L''application ne peut pas s''ouvrir ici : {why}",
+			"join.ended": "L''autre ordinateur a déconnecté celui-ci, ou a arrêté le partage. Un nouveau lien les relie de nouveau.",
+			"join.open": "Connecté.",
+			"join.lost": "La connexion est perdue. Nouvel essai…"
+		}
+	},
+	"state": {
+		"link": "",
+		"view": {
+			"state": "idle",
+			"why": ""
+		}
+	},
+	"computed": {
+		"busy": "{{contains(['connecting', 'away'], state.view.state)}}",
+		"refused": "{{contains(['empty', 'notALink', 'notPrivate', 'noCode', 'expired', 'failed', 'ended'], state.view.state)}}",
+		"message": "{{t('join.' + state.view.state, { why: state.view.why })}}",
+		"keys": "⌘⇧Y / Ctrl+Shift+Y"
+	},
+	"actions": {
+		"join.show": [
+			{
+				"run": "showView",
+				"with": {
+					"view": "{{event.view}}"
+				}
+			}
+		],
+		"showView": [
+			{
+				"note": "with: view. A link that is being used is taken out of the field"
+			},
+			{
+				"set": "state.view",
+				"to": "{{view}}"
+			},
+			{
+				"if": "{{view.state == 'connecting'}}",
+				"then": [
+					{
+						"set": "state.link",
+						"to": ""
+					}
+				]
+			}
+		],
+		"join": [
+			{
+				"if": "{{!computed.busy}}",
+				"then": [
+					{
+						"call": "join.start",
+						"with": {
+							"link": "{{state.link}}"
+						},
+						"then": [
+							{
+								"run": "showView",
+								"with": {
+									"view": "{{result}}"
+								}
+							}
+						]
+					}
+				]
+			}
+		],
+		"close": [
+			{
+				"call": "join.close"
+			}
+		]
+	},
+	"keys": {
+		"escape": {
+			"run": "close"
+		}
+	},
+	"root": {
+		"id": "join",
+		"color": "@d.background",
+		"children": [
+			{
+				"type": "column",
+				"id": "joinPanel",
+				"fill": 20,
+				"gap": 12,
+				"alignItems": "stretch",
+				"children": [
+					{
+						"type": "column",
+						"id": "joinContent",
+						"grow": 1,
+						"gap": 12,
+						"scroll": "vertical",
+						"alignItems": "stretch",
+						"children": [
+							{
+								"type": "label",
+								"id": "joinTitle",
+								"role": "heading",
+								"font": "heading",
+								"height": 26,
+								"textColor": "@d.text",
+								"text": "{{t('join.title')}}"
+							},
+							{
+								"type": "label",
+								"id": "joinAbout",
+								"wrap": true,
+								"fitText": {
+									"maxWidth": "{{window.width - 40}}"
+								},
+								"textColor": "@d.muted",
+								"text": "{{t('join.about', { keys: computed.keys })}}"
+							},
+							{
+								"type": "textarea",
+								"id": "joinLink",
+								"bind": "state.link",
+								"height": 38,
+								"padding": 10,
+								"radius": 8,
+								"maxLength": 400,
+								"color": "@d.surface",
+								"borderWidth": 1,
+								"borderColor": "{{computed.refused ? '@d.danger' : '@d.border'}}",
+								"focused": {
+									"borderColor": "@d.accent",
+									"borderWidth": 2
+								},
+								"textColor": "@d.text",
+								"placeholder": "{{t('join.placeholder')}}",
+								"placeholderColor": "@d.muted",
+								"label": "{{t('join.link')}}",
+								"description": "{{computed.refused ? computed.message : ''}}",
+								"disabled": "{{computed.busy}}",
+								"onSubmit": {
+									"run": "join"
+								}
+							},
+							{
+								"type": "label",
+								"id": "joinMessage",
+								"wrap": true,
+								"live": "polite",
+								"fitText": {
+									"maxWidth": "{{window.width - 40}}"
+								},
+								"textColor": "{{computed.refused ? '@d.danger' : '@d.muted'}}",
+								"text": "{{computed.message}}"
+							}
+						]
+					},
+					{
+						"type": "row",
+						"id": "joinButtons",
+						"height": 34,
+						"gap": 10,
+						"justify": "end",
+						"alignItems": "stretch",
+						"children": [
+							{
+								"id": "joinClose",
+								"role": "button",
+								"focusable": true,
+								"cursor": "hand",
+								"width": 110,
+								"radius": 8,
+								"color": "@d.raised",
+								"borderWidth": 1,
+								"borderColor": "@d.border",
+								"label": "{{t('join.close')}}",
+								"focused": {
+									"borderColor": "@d.text",
+									"borderWidth": 2
+								},
+								"onClick": {
+									"run": "close"
+								},
+								"children": [
+									{
+										"type": "label",
+										"text": "{{t('join.close')}}",
+										"textColor": "@d.text",
+										"anchors": {
+											"left": 6,
+											"right": 6,
+											"top": 8
+										},
+										"height": 18,
+										"align": "center"
+									}
+								]
+							},
+							{
+								"id": "joinStart",
+								"role": "button",
+								"focusable": true,
+								"cursor": "hand",
+								"width": 110,
+								"radius": 8,
+								"color": "@d.accent",
+								"borderWidth": 1,
+								"borderColor": "@d.accent",
+								"label": "{{t('join.start')}}",
+								"focused": {
+									"borderColor": "@d.text",
+									"borderWidth": 2
+								},
+								"disabled": "{{computed.busy}}",
+								"onClick": {
+									"run": "join"
+								},
+								"children": [
+									{
+										"type": "label",
+										"text": "{{t('join.start')}}",
+										"textColor": "@d.onAccent",
+										"anchors": {
+											"left": 6,
+											"right": 6,
+											"top": 8
+										},
+										"height": 18,
+										"align": "center"
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		]
+	}
+}

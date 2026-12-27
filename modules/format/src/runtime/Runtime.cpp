@@ -323,6 +323,8 @@ ProgramConsole& Runtime::console() noexcept { return impl_->console; }
 
 Mirror& Runtime::mirror() noexcept { return impl_->mirror; }
 
+Handover& Runtime::handover() noexcept { return impl_->handover; }
+
 DeviceWrites& Runtime::deviceWrites() noexcept { return impl_->deviceWrites; }
 
 void Runtime::setFileOf(std::function<FileOf(std::string_view pointer)> fileOf) { impl_->fileOf = std::move(fileOf); }
@@ -330,6 +332,8 @@ void Runtime::setFileOf(std::function<FileOf(std::string_view pointer)> fileOf) 
 void Runtime::setWebOpener(std::function<bool(const std::string& url)> open) {
 	impl_->openWebAddress = std::move(open);
 }
+
+void Runtime::allowReview(bool allowed) { impl_->mirror.allowReview(allowed); }
 
 json Runtime::catalog() const { return format::catalog(*impl_); }
 

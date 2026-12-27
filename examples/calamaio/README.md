@@ -32,6 +32,7 @@ template: a Lisp program that the stock host runs, with no C++ of its own.
 | `dired.lisp` | Changing a folder from its listing: flags (`d`, `u`), deleting (`x`), renaming (`R`), copying (`C`), new folders (`+`) |
 | `help.lisp`, `guides.lisp` | `C-h k`, `C-h f`, `C-h v`, `C-h b`, `C-h m`; the tutorial (`C-h t`) and the tour |
 | `options.lisp`, `customize.lisp` | The minor modes Options toggles (auto-fill, whitespace and the fill column too), the theme; the *Customize* buffer, each variable with its state |
+| `pocket.lisp` | The phone form: the selected window, the strip that has a button for each key, the panels and the menus' sheet |
 | `loop.lisp` | Extending it from inside: `C-M-x`, `C-x C-e`, `C-j`, your init file, hook points, asking what is defined |
 | `keys.lisp`, `menus.lisp` | The key bindings; the menus |
 | `PARITY.md` | What it does like its model, and what not yet |
@@ -57,6 +58,12 @@ Lisp you type runs in the running editor, and lands in its history.
 - **`M-x load-init`** treats the buffer as a file from elsewhere: a proposal in its own name, which `M-x accept-proposal` accepts and which never gets your authority. **`M-x export-init`** gives what you evaluated as a change set.
 - **`M-x what-is-here`**, `(describe-function "kill-line")`, `(describe-key "ctrl+k")`, `(apropos "yank")`: ask what is defined.
 - **What you type has your authority, and nothing else's does:** never from a timer or a handler. Text you didn't type here, whoever put it in the buffer, however you copied it, gets yours only when you say so: `C-x C-e`, `C-M-x`, `C-j` and `M-x eval-region` on it ask first, in a question the window draws itself, above anything the editor draws, with the whole text; **Run as Me** (or Enter) runs it as you, once, and **Don't Run** (or Escape) runs nothing. `M-x eval-buffer` doesn't ask: what it holds is a proposal (SECURITY.md, "The Lisp language").
+
+## On a phone
+
+On a phone, or in a window as narrow or as low as one, the `pocket` form shows: the selected window has the screen, its mode line's words are in the bar at the top, and the bar at the bottom opens the files, the buffers and the windows, `M-x` and the help. A phone has no Control or Meta, so a strip under the text has buttons in their place, and it follows what is going on: the completions of what is typed, the answers of a search or a replace, a folder's commands in its listing, else the mark, the kill ring and the signs Lisp is written with. The menus are a sheet. It is the same state and the same commands, so the buffers and point are there when the window changes size.
+
+Windows are shown one at a time there. What reads a single key, such as a register's name, needs a real keyboard.
 
 ## Configured by its program
 

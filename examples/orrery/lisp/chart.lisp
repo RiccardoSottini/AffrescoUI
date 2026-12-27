@@ -114,7 +114,12 @@
   "The chart: the canvas from above, or the sky from the ground, with what is known of the selected body."
   []
   `(panel#chart-frame :width "100%" :height ~(clamp (- window.height 524) 120 300)
-     (canvas#chart :visible ~(= state.skyMode "above")
+     ~(chart-canvas)
+     ~(sky-view)
+     ~(chart-info)))
+
+(defview chart-canvas "The chart from above: the orbits, the planets' names and your notes." []
+  `(canvas#chart :visible ~(= state.skyMode "above")
        :bind state.chart
        :color @sky
        :rulers false
@@ -124,11 +129,12 @@
        :label ~(t "chart.label")
        :onTransform move-notes
        :keys {:delete delete-notes :backspace delete-notes}
-       :anchors {:left 0 :right 0 :top 0 :bottom 0})
-     (node#sky-view :use skyFromGround
-       :visible ~(= state.skyMode "ground")
-       :anchors {:left 0 :right 0 :top 0 :bottom 0})
-     ~(chart-info)))
+       :anchors {:left 0 :right 0 :top 0 :bottom 0}))
+
+(defview sky-view "The sky from the ground." []
+  `(node#sky-view :use skyFromGround
+     :visible ~(= state.skyMode "ground")
+     :anchors {:left 0 :right 0 :top 0 :bottom 0}))
 
 (defview chart-info "The selected body's name, and where it is or what it orbits." []
   `(column#chart-info :visible ~(some? computed.selectedPosition)
@@ -172,7 +178,8 @@
      :headerColor @border
      :textColor @text
      :accentColor @accent
-     :zoom 0.8
+     :zoom ~(if (= form "compact") (clamp (/ window.width 480) 0.7 1.2) 0.8)
+     :pan ~(if (= form "compact") [6 32] [0 0])
      :onMove move-graph-nodes
      :onConnect reparent
      :onDisconnect orbitAround

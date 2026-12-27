@@ -228,11 +228,13 @@ void DeviceHome::State::take(Device& device, const json& message) {
 }
 
 void DeviceHome::State::takeForApp(Device& device, const std::string& type, const json& message) {
-	const auto handler = type == "write"    ? &State::write
-	                     : type == "change" ? &State::change
-	                     : type == "ask"    ? &State::ask
-	                     : type == "cancel" ? &State::cancel
-	                                        : nullptr;
+	const auto handler = type == "write"      ? &State::write
+	                     : type == "change"   ? &State::change
+	                     : type == "ask"      ? &State::ask
+	                     : type == "cancel"   ? &State::cancel
+	                     : type == "continue" ? &State::offered
+	                     : type == "left"     ? &State::left
+	                                          : nullptr;
 	if(!handler) throw DocumentError("a message a device can't send");
 	if(!elsewhere()) return (this->*handler)(device, message);
 	device.heldBytes += format::approximateBytes(message, HomeLimits::heldBytes);
@@ -257,6 +259,7 @@ void DeviceHome::State::hello(Device& device, const json& message) {
 		device.pagedAt = seq;
 		send(device, json::object({{"type", "resumed"}}));
 	}
+	beginView(device, message);
 	deliver(device);
 }
 
@@ -486,7 +489,9 @@ void DeviceHome::State::change(Device& device, const json& message) {
 	if(!patch.is_array() || sizeOf(revision) > HomeLimits::revisionBytes)
 		throw DocumentError("a malformed change of the app");
 	RevisionResult result{.status = RevisionStatus::Rejected, .commit = {}, .error = {}};
-	if(!device.visitor->requests.spend(1.0, secondsNow())) {
+	if(useOnly) {
+		result.error = "this app can't be changed from here";
+	} else if(!device.visitor->requests.spend(1.0, secondsNow())) {
 		result.error = "too many changes at once: try again in a moment";
 	} else if(textOf(message, "head") != impl.repository.head().id) {
 		result.error = "the app changed meanwhile: try again";
@@ -543,6 +548,7 @@ void DeviceHome::State::ask(Device& device, const json& message) {
 			throw DocumentError("a malformed request");
 		request[detail] = value;
 	}
+	if(useOnly) return refuse("nobody answers requests here");
 	if(device.asks.size() >= HomeLimits::openRequests) return refuse("the assistant is still answering");
 	if(!device.visitor->requests.spend(1.0, secondsNow()))
 		return refuse("too many requests at once: try again in a moment");

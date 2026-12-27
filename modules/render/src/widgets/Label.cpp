@@ -111,6 +111,11 @@ void Label::updateShown() {
 	shownFont_ = f->id();
 }
 
+char32_t Label::iconCharacter() const noexcept {
+	// Found, the icon is put before the text; not found, the text stands alone
+	return !icon_.empty() && shown_.size() > text_.size() ? shown_.front() : 0;
+}
+
 std::string Label::text() const { return detail::toUtf8(text_); }
 
 void Label::setFont(std::shared_ptr<const Font> font) {

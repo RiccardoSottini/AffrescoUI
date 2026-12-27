@@ -66,6 +66,9 @@
   (set "state.findBar.step" step)
   (increment "state.findBar.request" :by 1))
 
+(defn find-changed "A field of the bar (`name`) changed: a new query finds from the top; a replacement waits." [name]
+  (when (= name "find-text") (find-step :first)))
+
 (defcommand findNext "Find Next"
   :title ~(t "command.findNext")
   :description ~(t "command.findNext") :category ~(t "category.edit") :enablement ~state.findBar.open []

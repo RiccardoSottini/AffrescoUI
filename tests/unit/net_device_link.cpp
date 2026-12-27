@@ -52,13 +52,26 @@ void write(const std::filesystem::path& path, std::string_view text) {
 	std::ofstream(path, std::ios::binary) << text;
 }
 
+/// The page of a browser build made for a test, which names its files as tools/web/site.py writes them.
+constexpr std::string_view sitePage =
+    "<!doctype html><link rel=\"stylesheet\" href=\"page.css\"><script src=\"in.js\" defer></script>"
+    "<a href=\"https://example.com/away.js\"></a><a href=\"../secret.js\"></a><img src=\"out.js\">"
+    "<img src=\"inner/deep.js\"><img src=\".hidden.js\"><img src=\"notes.txt\"><img src=\"index.html\">"
+    "<body data-files=\"{&quot;app.js&quot;:[&quot;app.js&quot;,6],&quot;app.wasm&quot;:[&quot;app.wasm&quot;,7],"
+    "&quot;app.data&quot;:[&quot;app.data&quot;,300000],&quot;view.js&quot;:[&quot;view.0123456789ab.js&quot;,4]}\">"
+	"page";
+
 /// A browser build made for a test: the page, a program and its data, and what must not be given out.
 struct SiteFolder {
 	test::TemporaryFolder folder; ///< Where it is.
 
 	/// Writes the files.
 	SiteFolder() {
-		write(root() / "device.html", "<!doctype html>page");
+		write(root() / "device.html", sitePage);
+		write(root() / "page.css", "style");
+		write(root() / "view.js", "view");
+		write(root() / "view.0123456789ab.js", "view");
+		write(root() / "other.js", "of another page");
 		write(root() / "app.js", "script");
 		write(root() / "app.js.gz", "packed");
 		write(root() / "app.wasm", "program");
@@ -426,6 +439,32 @@ TEST_CASE("device link: only a device page's address is opened") {
 		CHECK_FALSE_MESSAGE(parseDeviceUrl(url), url);
 }
 
+TEST_CASE("device link: a link is read as a person pastes it, or refused for a reason") {
+	const std::string address = "http://192.168.1.4:49200/device.html#" + Secret::random().text();
+	const std::string rest = address.substr(4);
+	for(const std::string& text :
+	    {address, "  " + address + " \r\n", "affrescoui" + rest, "\taffrescoui" + rest + "\n"}) {
+		const DeviceLinkText read = readDeviceLink(text);
+		CHECK_MESSAGE(read.problem == LinkProblem::None, text);
+		CHECK_MESSAGE(read.url == address, text);
+	}
+	const auto refused = [](const std::string& text, LinkProblem why) {
+		const DeviceLinkText read = readDeviceLink(text);
+		CHECK_MESSAGE(read.problem == why, text);
+		CHECK_MESSAGE(read.url.empty(), text);
+	};
+	refused("", LinkProblem::Empty);
+	refused(" \n\t ", LinkProblem::Empty);
+	refused("http://192.168.1.4:49200/device.html", LinkProblem::NoCode);
+	refused(address.substr(0, address.size() - 1), LinkProblem::NoCode);
+	refused(address + " and more", LinkProblem::NoCode);
+	refused("http://8.8.8.8:49200" + address.substr(address.find("/device")), LinkProblem::NotPrivate);
+	for(const std::string& text :
+	    {std::string("hello"), "https" + rest, "file" + rest, "javascript" + rest,
+	     "http://192.168.1.4:49200/other.html" + address.substr(address.find('#')), std::string(100'000, 'a')})
+		refused(text, LinkProblem::NotALink);
+}
+
 TEST_CASE("device link: a device's name is one of a few, never its browser's own text") {
 	CHECK(deviceName("Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) Mobile/15E148") == "iPhone");
 	CHECK(deviceName("Mozilla/5.0 (iPad; CPU OS 26_0 like Mac OS X)") == "iPad");
@@ -433,6 +472,15 @@ TEST_CASE("device link: a device's name is one of a few, never its browser's own
 	CHECK(deviceName("Mozilla/5.0 (Linux; Android 16; K) Chrome/140 Safari/537.36") == "Android tablet");
 	CHECK(deviceName("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)") == "Mac");
 	CHECK(deviceName("Mozilla/5.0 (Windows NT 10.0; Win64; x64)") == "Windows computer");
+	CHECK(deviceName("Mozilla/5.0 (X11; Linux x86_64) Chrome/140 Safari/537.36") == "Linux computer");
+	// What a program of this library says it is (DeviceSocketTcp.cpp)
+	CHECK(deviceName("AffrescoUI (Macintosh)") == "Mac");
+	CHECK(deviceName("AffrescoUI (Windows)") == "Windows computer");
+	CHECK(deviceName("AffrescoUI (Linux)") == "Linux computer");
+	CHECK(deviceName("AffrescoUI (iPhone)") == "iPhone");
+	CHECK(deviceName("AffrescoUI (iPad)") == "iPad");
+	CHECK(deviceName("AffrescoUI (Android; Mobile)") == "Android phone");
+	CHECK(deviceName("AffrescoUI (Android)") == "Android tablet");
 	CHECK(deviceName("<script>alert(1)</script>") == "Device");
 	CHECK(deviceName("") == "Device");
 }
@@ -504,7 +552,8 @@ TEST_CASE("device link: a code connects a device once, and messages go both ways
 	device.channel->send(R"({"early": true})"); // before the opening: it waits
 	REQUIRE(server.executor.runUntil([&] { return !server.seen.empty() && !server.seen[0]->messages.empty(); }));
 	CHECK(server.seen[0]->messages == std::vector<std::string>{R"({"early": true})"});
-	CHECK(server.seen[0]->device.name == "Device");
+	CHECK_FALSE(server.seen[0]->device.name.contains("AffrescoUI")); // one of the names given out, not what it said
+	CHECK(server.seen[0]->device.name != "Device");             // a program of this library says which computer it is
 	CHECK_FALSE(server.server->codeLive());
 
 	server.seen[0]->channel->send(R"({"n": 1})");
@@ -520,6 +569,28 @@ TEST_CASE("device link: a code connects a device once, and messages go both ways
 
 	device.channel.reset();
 	REQUIRE(server.executor.runUntil([&] { return server.seen[0]->closed; }));
+}
+
+TEST_CASE("device link: a home that is away is told from one that answers") {
+	Server server;
+	const std::string page = server.page();
+	const auto ask = [&](const std::string& url) {
+		std::optional<bool> reached;
+		const auto question = probeDeviceHome(server.executor, url, [&reached](bool there) { reached = there; });
+		REQUIRE(server.executor.runUntil([&] { return reached.has_value(); }));
+		return *reached;
+	};
+	const std::string code = server.server->newCode();
+	CHECK(ask(page));
+	CHECK(ask(code));
+	CHECK(server.server->codeLive()); // asking spends no code
+	CHECK_FALSE(ask("http://example.com/device.html"));
+	CHECK_FALSE(ask("nonsense"));
+	bool told = false;
+	static_cast<void>(probeDeviceHome(server.executor, page, [&told](bool) { told = true; })); // nobody waits for it
+	server.server.reset();
+	CHECK_FALSE(ask(page));
+	CHECK_FALSE(told);
 }
 
 TEST_CASE("device link: messages of many megabytes arrive whole, both ways") {
@@ -717,7 +788,12 @@ TEST_CASE("device link: the page's files are given out with their types and its 
 	const Server server;
 	const std::string page = get(server, "/device.html");
 	CHECK(page.starts_with("HTTP/1.1 200 OK\r\n"));
-	CHECK(page.ends_with("\r\n\r\n<!doctype html>page"));
+	CHECK(page.ends_with("\r\n\r\n" + std::string(sitePage)));
+	CHECK(page.contains("\r\nCache-Control: no-store\r\n")); // it names the others
+	CHECK_FALSE(page.contains("ETag"));
+	CHECK(get(server, "/view.0123456789ab.js").contains("\r\nCache-Control: private, max-age=31536000, immutable\r\n"));
+	for(const char* path : {"/view.js", "/page.css", "/app.wasm"}) // the same name after another build
+		CHECK_MESSAGE(get(server, path).contains("\r\nCache-Control: private, no-cache\r\n"), path);
 	CHECK(page.contains("\r\nContent-Type: text/html; charset=utf-8\r\n"));
 	CHECK(page.contains("\r\nX-Content-Type-Options: nosniff\r\n"));
 	CHECK(page.contains("\r\nReferrer-Policy: no-referrer\r\n"));
@@ -728,7 +804,7 @@ TEST_CASE("device link: the page's files are given out with their types and its 
 	CHECK(get(server, "/device.html?v=1").starts_with("HTTP/1.1 200 "));
 	CHECK(get(server, "/app.data").ends_with("\r\n\r\n" + std::string(300'000, 'd')));
 	const std::string head = get(server, "/device.html", {}, "HEAD");
-	CHECK(head.contains("\r\nContent-Length: 19\r\n"));
+	CHECK(head.contains("\r\nContent-Length: " + std::to_string(sitePage.size()) + "\r\n"));
 	CHECK(head.ends_with("\r\n\r\n"));
 }
 
@@ -759,10 +835,26 @@ TEST_CASE("device link: nothing but the page's files is given out") {
 	if(!linked) CHECK_FALSE(files.has("/out.js"));
 
 	const Server server;
-	for(const char* path :
-	    {"/", "/index.html", "/notes.txt", "/.hidden.js", "/inner/deep.js", "/app.js.gz", "/../secret.js",
-	     "/%2e%2e/secret.js", "/..%2fsecret.js", "/%2e%2e%2fsecret.js", "//app.js", "/./app.js", "/app.js/", "/APP.JS",
-	     "/app%2ejs", "/inner/../app.js", "/etc/passwd", "/C:/secret.js", "/..\\secret.js"})
+	for(const char* path : {"/",
+	                        "/index.html",
+	                        "/other.js",
+	                        "/notes.txt",
+	                        "/.hidden.js",
+	                        "/inner/deep.js",
+	                        "/app.js.gz",
+	                        "/../secret.js",
+	                        "/%2e%2e/secret.js",
+	                        "/..%2fsecret.js",
+	                        "/%2e%2e%2fsecret.js",
+	                        "//app.js",
+	                        "/./app.js",
+	                        "/app.js/",
+	                        "/APP.JS",
+	                        "/app%2ejs",
+	                        "/inner/../app.js",
+	                        "/etc/passwd",
+	                        "/C:/secret.js",
+	                        "/..\\secret.js"})
 		CHECK_MESSAGE(get(server, path).starts_with("HTTP/1.1 404 "), path);
 	CHECK(get(server, "http://127.0.0.1/app.js").starts_with("HTTP/1.1 400 "));
 	CHECK(get(server, (server.site.root() / "app.js").generic_string().substr(1)).starts_with("HTTP/1.1 400 "));
@@ -776,6 +868,23 @@ TEST_CASE("device link: a site without its page starts no server") {
 	options.site = folder.path();
 	options.loopbackOnly = true;
 	CHECK_THROWS_AS(DeviceServer(executor, {}, options), std::runtime_error);
+}
+
+TEST_CASE("device link: a build whose page names no program, or one that isn't there, starts no server") {
+	const SiteFolder site;
+	const auto refused = [&](const std::string& page) {
+		write(site.root() / "device.html", page);
+		CHECK_THROWS_AS(DeviceSite(site.root()), std::runtime_error);
+	};
+	refused("<!doctype html><script src=\"app.js\"></script>");
+	refused("<body data-files=\"@FILES@\">");
+	refused("<body data-files=\"{&quot;app.js&quot;:[&quot;app.cafecafecafe.js&quot;,6]}\">");
+	refused("<body data-files=\"{&quot;app.js&quot;:[&quot;../secret.js&quot;,6]}\">");
+	refused("<body data-files=\"{&quot;app.js&quot;:[&quot;notes.txt&quot;,6]}\">");
+	refused(std::string(sitePage) + std::string(std::size_t{300} << 10, ' '));
+	std::string many;
+	for(int i = 0; i < 100; ++i) many += "<img src=\"" + std::to_string(i) + ".png\">";
+	refused(many + std::string(sitePage));
 }
 
 TEST_CASE("device link: a request must name this server, and be one") {

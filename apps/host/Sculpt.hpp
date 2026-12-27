@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -67,7 +68,9 @@ public:
 	/// @param screen The app's screen; must outlive this.
 	/// @param window The app's window; must outlive this.
 	/// @param portals The app's portals, which Cut out opens; nullptr: nothing is cut out. Must outlive this.
-	Sculpt(affresco::Screen& screen, affresco::Window& window, Portals* portals = nullptr);
+	/// @param onCut Told of each part the person cut out here, once its portal is open; none for nobody.
+	Sculpt(affresco::Screen& screen, affresco::Window& window, Portals* portals = nullptr,
+	       std::function<void(const affresco::format::PortalPart& part)> onCut = {});
 	/// Ends sculpting, and stops following.
 	~Sculpt();
 

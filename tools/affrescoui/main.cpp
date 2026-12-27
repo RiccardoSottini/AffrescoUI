@@ -42,9 +42,10 @@ constexpr std::array<Command, 8> screenCommands() {
 		 lispBinding},
 	    {"check",
 		 "<file> [--json] | --compose <screen> <feature> [--adapter FILE] [--base COMMIT] [--scenarios FILE|none] "
-		 "[--document FILE] [--revision out.json] [--json]",
+		 "[--document FILE] [--revision out.json] [--json] | --html <file>",
 		 "Check a screen or an app (its folder or app.json): the schema, the format's rules and the checker; --compose "
-		 "proves a feature from another app fits it",
+		 "proves a feature from another app fits it; --html lists the parts a web page shows with something lost, or "
+		 "only draws",
 		 checkScreen},
 	    {"contributions", "<file> [--json] [--document FILE]",
 		 "List a screen's contribution points, typed exports and installable parts, compactly", listContributions},
@@ -56,10 +57,30 @@ constexpr std::array<Command, 8> screenCommands() {
 		 testScreen},
 	    {"policy", "test <policy-file>... [--json]",
 		 "Play policy files' example revisions and report the decisions that aren't the expected ones", policyCommand},
-	    {"render", "<file> -o out.png [--scale 1|1.25|1.5|1.75|2] [--size WIDTHxHEIGHT]",
-		 "Draw a screen's first frame offscreen, to a PNG", renderScreen},
+	    {"render", "<file> -o out.png [--scale 1|1.25|1.5|1.75|2] [--size WIDTHxHEIGHT] | --html <file> -o page.html [--size "
+		           "WIDTHxHEIGHT]",
+		 "Draw a screen's first frame offscreen, to a PNG; --html writes it as one web page, its text readable and "
+		 "searchable, with no script",
+		 renderScreen},
 	}};
 }
+
+#ifdef AFFRESCOUI_CLI_SITE
+/// The command that writes an app as web pages, where the web server is built (not for a browser itself).
+/// @return It.
+constexpr std::array<Command, 1> siteCommands() {
+	return {{
+	    {"site", "<app> -o FOLDER [--network ORIGIN]",
+		 "Write an app's first view as pages for any web server, one for each of its languages, with no script; "
+		 "--network lets its connections reach an address while they are made",
+		 writeSite},
+	}};
+}
+#else
+/// No command: the web server isn't built for this platform.
+/// @return None.
+constexpr std::array<Command, 0> siteCommands() { return {}; }
+#endif
 
 /// The commands that rewrite a screen's files, and move its history and format in and out.
 /// @return Them, in the order help lists them.
@@ -151,7 +172,7 @@ template <std::size_t... Sizes> constexpr auto joined(const std::array<Command, 
 } // namespace
 
 std::span<const Command> commands() {
-	static constexpr auto list = joined(screenCommands(), fileCommands(), packageCommands(), upkeepCommands());
+	static constexpr auto list = joined(screenCommands(), siteCommands(), fileCommands(), packageCommands(), upkeepCommands());
 	return list;
 }
 

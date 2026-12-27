@@ -42,11 +42,17 @@ std::optional<bool> runAudioStep(const Running& s) {
 	const std::string& where = s.where;
 	Engine& engine = s.steps.engine();
 	// The operation may be computed: "{{on ? 'play' : 'pause'}}"
-	const std::string operation = string(s.value("audio"), where + ".audio");
+	std::string operation = string(s.value("audio"), where + ".audio");
 	if(!std::ranges::contains(audioOperations(), operation))
 		fail(where + ".audio",
 		     "unknown audio operation \"" + operation +
 		         "\" (expected play, pause, toggle, stop, seek, volume, pan, rate, loop, eq or master)");
+	// Open on several devices, an app is heard once: what it plays by itself (a timer, a watch the home has too) plays
+	// at its home, and what a press plays, where it was pressed
+	if(!engine.mirror.person()) {
+		if(operation == "play") return true;
+		if(operation == "toggle") operation = "pause";
+	}
 	std::string name;
 	if(operation != "master") {
 		const json& document = engine.versions.document();

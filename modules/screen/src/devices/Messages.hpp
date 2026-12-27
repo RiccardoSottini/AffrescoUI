@@ -47,6 +47,8 @@ struct HomeLimits {
 	static constexpr std::size_t openRequests = 4;   ///< Requests to the assistant a device has open.
 	static constexpr std::size_t askBytes = 16384;   ///< A request's text.
 	static constexpr std::size_t askDetails = 65536; ///< Its options and picks, as JSON.
+	static constexpr std::size_t nameBytes = 128;    ///< What a part shown alone is called.
+	static constexpr std::size_t offerText = 80;     ///< The beginning of the text an offer to go on tells of, bytes.
 };
 
 /// How much is on its way before the sender waits to hear it arrived.
@@ -56,6 +58,24 @@ struct FlowLimits {
 	static constexpr std::size_t waitingChanges = 4096;               ///< A device's changes waiting to go.
 	static constexpr std::size_t waitingBytes = std::size_t{4} << 20; ///< Their size, about.
 };
+
+/// What the person is in the middle of, as one message takes it to another device.
+struct ContinueLimits {
+	static constexpr std::size_t places = 512;                        ///< State places.
+	static constexpr std::size_t stateBytes = std::size_t{512} << 10; ///< Their size in all, about.
+	static constexpr std::size_t messageBytes = std::size_t{2} << 20; ///< The message.
+};
+
+/// What an end of the link can do that older ones can't, as it says when it begins ("can"): the other end sends it
+/// nothing else of the kind.
+inline constexpr const char* canContinue = "continue"; ///< Goes on with what the person was in the middle of.
+inline constexpr const char* canShowPart = "show";     ///< Shows a part of the app alone.
+
+/// Whether an end said it can do something.
+/// @param message Its first message.
+/// @param what One of the above.
+/// @return Whether it did.
+[[nodiscard]] bool can(const json& message, const char* what);
 
 /// The files of an app a device may fetch.
 struct FileLimits {

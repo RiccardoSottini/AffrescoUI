@@ -107,6 +107,7 @@ struct Record {
 	std::optional<json> ownProperties;
 	std::uint64_t ownLooks = 0;          ///< DocumentContext::looks() when ownProperties were applied.
 	std::optional<std::string> lastText; ///< "text" applied last time.
+	bool handed = false;                 ///< A field that isn't bound holds a text another device sent (Handover).
 	bool hovered = false;                ///< The pointer is over it ("hover" styles).
 	bool down = false;                ///< A mouse button went down on it or inside it, and is still down ("pressed").
 	bool focused = false;             ///< It has the keyboard focus ("focused").

@@ -64,7 +64,7 @@
 (defcomponent timelineArea "The timeline: its header and the track of the selected objects' keys." {}
   `(node#timeline-area :color @region :radius 8
      ~(timeline-header)
-     ~(timeline-track)))
+     (node :use timelineTrack :with {:top 26})))
 
 (defcomputed transport "The transport's buttons: to the start, the key before, play back and forth, the next key, the end."
   [{:id "jumpStart" :icon "skip-back" :title (t "timeline.toEndpoint")}
@@ -135,8 +135,9 @@
    `(node#frame-end :use frameField
       :with {:label ~(t "properties.frameEnd") :value ~computed.range.1 :key end :radius {:topRight 4 :bottomRight 4} :ranged ~(some? state.previewRange)})])
 
-(defview timeline-track "The timeline: the keys, the markers, the range played; scrubbing goes to a frame, a key dragged moves." []
-  `(timeline#timeline :anchors {:left 0 :right 0 :top 26 :bottom 0}
+(defcomponent timelineTrack "The timeline: the keys, the markers, the range played; scrubbing goes to a frame, a key dragged moves; under a header `top` high."
+  {:top 0}
+  `(timeline#timeline :anchors {:left 0 :right 0 :top ~top :bottom 0}
      :tracks ~[{:id "summary" :label " " :keyframes computed.keyframes}]
      :time ~(/ (dec state.frame) computed.fps)
      :duration ~(/ (+ (max state.end computed.range.1) 20) computed.fps)

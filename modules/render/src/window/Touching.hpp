@@ -39,6 +39,8 @@ struct Window::Touching {
 	Panel* panned = nullptr;      ///< The panel under start, which hears the scroll.
 	Panel* walked = nullptr;      ///< The panel being offered a pan; nullptr once destroyed by it.
 	Panel* pinched = nullptr;     ///< The panel two fingers zoom, or nullptr.
+	Panel* scrolled = nullptr;    ///< The panel whose scroll bars show, or nullptr.
+	std::uint64_t barTimer = 0;   ///< Hides them, or 0.
 	detail::Glide gliding{};      ///< The pan that goes on.
 	std::uint64_t glideTimer = 0; ///< Runs its next step, or 0.
 	std::optional<Kept> kept{};   ///< See Kept.

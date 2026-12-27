@@ -7,8 +7,10 @@
 #include "FormSection.hpp"
 #include "NodeKeys.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <format>
+#include <utility>
 
 namespace affresco::format {
 
@@ -141,6 +143,12 @@ void FormLayer::endPicture() {
 
 std::string FormLayer::choose(const json& forms) {
 	reads_ = {};
+	std::string chosen = firstHolding(forms);
+	readThrough();
+	return chosen;
+}
+
+std::string FormLayer::firstHolding(const json& forms) {
 	const DocumentContext::ReadScope reading(engine_.document, &reads_);
 	for(const auto& [name, form] : forms.items()) {
 		const auto when = form.find("when");
@@ -153,6 +161,22 @@ std::string FormLayer::choose(const json& forms) {
 		}
 	}
 	return std::string(fullForm);
+}
+
+// The form is chosen before the computed values are settled, so a change isn't on their own places yet
+void FormLayer::readThrough() {
+	std::vector<std::string> seen;                   // each value once, so their reads end
+	std::vector<std::string> waiting = reads_.paths; // reads_ may merge its paths as it grows
+	while(!waiting.empty()) {
+		const std::string place = std::move(waiting.back());
+		waiting.pop_back();
+		if(!contains(places::computed, place) || std::ranges::find(seen, place) != seen.end()) continue;
+		seen.push_back(place);
+		const ReadSet* reads = engine_.computed.readsAt(place);
+		if(!reads) continue;
+		reads_.add(*reads);
+		waiting.insert(waiting.end(), reads->paths.begin(), reads->paths.end());
+	}
 }
 
 bool FormLayer::touched(const StateChanges& changes) const {

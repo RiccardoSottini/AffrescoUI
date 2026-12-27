@@ -4,6 +4,7 @@
 #include "platform/web/WebTouch.hpp"
 
 #include "affresco/render/Window.hpp"
+#include "platform/web/WebAccessibility.hpp"
 
 #include <emscripten.h>
 
@@ -107,8 +108,15 @@ WebTouch::WebTouch(Window& window) : window_(window) { affresco_touch_listen(&wi
 
 WebTouch::~WebTouch() { affresco_touch_forget(&window_); }
 
-void WebTouch::showKeyboard(TextEntry entry) { affresco_touch_show_keyboard(&window_, static_cast<int>(entry)); }
+void WebTouch::showKeyboard(TextEntry entry) {
+	WebAccessibility* layer = WebAccessibility::of(window_);
+	if(layer && layer->showField()) affresco_touch_hide_keyboard(&window_); // the field that gathers what is typed
+	else affresco_touch_show_keyboard(&window_, static_cast<int>(entry));
+}
 
-void WebTouch::hideKeyboard() { affresco_touch_hide_keyboard(&window_); }
+void WebTouch::hideKeyboard() {
+	if(WebAccessibility* layer = WebAccessibility::of(window_)) layer->hideField();
+	affresco_touch_hide_keyboard(&window_);
+}
 
 } // namespace affresco::platform

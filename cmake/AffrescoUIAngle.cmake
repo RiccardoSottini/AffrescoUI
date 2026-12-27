@@ -2,7 +2,7 @@
 #
 #   gl41   OpenGL 4.1 core through the platform's driver (the default)
 #   gles3  OpenGL ES 3.0 through EGL: ANGLE on macOS (Metal) and Windows (Direct3D 11), Mesa on Linux, WebGL2 in a
-#          browser (an Emscripten build always uses it)
+#          browser (an Emscripten build always uses it), the system's own on iOS and Android (always there too)
 #
 # The renderer calls only what both share, and its shaders start with gl::shaderPrelude(): the backend picks the glad
 # loader (external/glad or external/glad/gles3), the context GLFW asks for, and that prelude.
@@ -14,6 +14,9 @@ set(AFFRESCOUI_GL_BACKEND gl41 CACHE STRING "The OpenGL backend: gl41 (OpenGL 4.
 set_property(CACHE AFFRESCOUI_GL_BACKEND PROPERTY STRINGS gl41 gles3)
 if(EMSCRIPTEN)
 	set(AFFRESCOUI_GL_BACKEND gles3 CACHE STRING "WebGL2 is OpenGL ES 3.0" FORCE)
+endif()
+if(AFFRESCOUI_PHONE)
+	set(AFFRESCOUI_GL_BACKEND gles3 CACHE STRING "A phone's OpenGL is OpenGL ES" FORCE)
 endif()
 if(NOT AFFRESCOUI_GL_BACKEND MATCHES "^(gl41|gles3)$")
 	message(FATAL_ERROR "AFFRESCOUI_GL_BACKEND is '${AFFRESCOUI_GL_BACKEND}': it must be gl41 or gles3")
@@ -41,7 +44,7 @@ function(affrescoui_gl_backend target)
 	target_include_directories(${target} SYSTEM PRIVATE ${AFFRESCOUI_GLAD_INCLUDE_DIRS})
 endfunction()
 
-if(AFFRESCOUI_GL_BACKEND STREQUAL "gles3" AND AFFRESCOUI_ANGLE_DIR AND NOT EMSCRIPTEN)
+if(AFFRESCOUI_GL_BACKEND STREQUAL "gles3" AND AFFRESCOUI_ANGLE_DIR AND NOT EMSCRIPTEN AND NOT AFFRESCOUI_PHONE)
 	if(WIN32)
 		set(angle_egl libEGL.dll)
 		set(angle_gles libGLESv2.dll)

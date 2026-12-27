@@ -4,7 +4,8 @@
 ;;; status bar, and the dock of panels across the middle. The pixels live in the library's image doc (image.lisp):
 ;;; the canvas shows it, the image step changes it (tempera.lisp), and the library puts its snapshot in state.doc. V,
 ;;; M, L, W, C, B, E, S, G, I, H and Z choose a tool; Cmd+Z undoes, Cmd+J duplicates a layer, Cmd+L, M, U, B and I add
-;;; an adjustment layer, Cmd+F searches the commands, F changes the screen mode (keys.lisp).
+;;; an adjustment layer, Cmd+F searches the commands, F changes the screen mode (keys.lisp). On a phone, or in a narrow
+;;; window, the image has the whole window (compact.lisp).
 
 (ns tempera.index
   (:require "locales/en.lisp"
@@ -28,6 +29,8 @@
             tempera.properties
             tempera.layers
             tempera.dialogs
+            tempera.compact
+            "../../shared/addons/phone/phone.lisp"
             "../../shared/addons/assistant/assistant.lisp"
             "../../shared/components/charts.lisp"
             tempera.tempera))
@@ -35,7 +38,7 @@
 ;;; The window, and what is in it, in the order it is drawn
 
 (defscreen main "Tempera's one window: the bars, the tools, the canvas and the dock, then what opens over them."
-  :window {:title "Tempera" :width 1280 :height 800 :minWidth 900 :minHeight 600}
+  :window {:title "Tempera" :width 1280 :height 800 :minWidth 360 :minHeight 360}
   :strings {:default en :locale ~settings.appearance.language :keep ["Tempera"]}
   :fonts {:default {:file "../../shared/fonts/Roboto-Regular.ttf" :size 12 :fallback [icons symbols]}
           :small {:file "../../shared/fonts/Roboto-Regular.ttf" :size 10 :fallback [icons]}
@@ -54,14 +57,5 @@
         ~(canvas-area)
         ~(dock))
       (node#workspace-foot :style clear :width 1 :height 0))
-    (node :use quickPick
-      :with {:width 520 :providers ~[{:placeholder (t "search.placeholder") :items computed.searchItems}]})
-    ~(filter-dialog)
-    ~(new-dialog)
-    ~(transform-dialog)
-    ~(image-size-dialog)
-    ~(canvas-size-dialog)
-    ~(rename-dialog)
-    ~(fill-dialog)
-    ~(close-dialog)
-    ~(about-dialog)))
+    ~(search-dialog)
+    ~@(dialogs)))

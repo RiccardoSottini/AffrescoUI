@@ -32,6 +32,9 @@
 
 (defcomputed viewShot "The screenshot the viewer shows." (get computed.viewShots state.shotView.at))
 
+(defcomputed shotHeight "How high the viewer's picture is: at 16:9 within the window, at most 448."
+  (min 448 (* 0.5625 (- window.width 64)) (- window.height 220)))
+
 (defcomputed padLayout "The controller layout chosen for the game on the page: Arcadia's default until one is chosen."
   (or-else (get state.padLayouts computed.game.id) "default"))
 
@@ -39,19 +42,20 @@
 
 ;;; Your screenshots
 
-(defview your-shots-card "Your screenshots of the game: how many, the three newest, each opening the viewer." []
+(defcomponent shotsCard "Your screenshots of the game: how many, the three newest, each opening the viewer."
+  {:g {}}
   `(node#screenshots-card :use sideCard :with {:title ~(t "shots.title") :height 150}
      (label :font small
        :anchors {:left 14 :right 14 :top 38}
        :height 16
-       :text ~(t "shots.count" {:n (count computed.myShots)})
+       :text ~(t (if computed.pocket "shots.countPocket" "shots.count") {:n (count computed.myShots)})
        :textColor @color.muted)
      (label#shots-none :when ~(empty? computed.myShots)
        :font small
        :wrap true
        :anchors {:left 14 :right 14 :top 62}
        :height 64
-       :text ~(t "shots.none")
+       :text ~(t (if computed.pocket "shots.nonePocket" "shots.none"))
        :textColor @color.dim)
      (row :when ~(pos? (count computed.myShots)) :gap 6 :anchors {:left 14 :right 14 :top 62} :height 74
        ~(repeat [s (slice computed.myShots 0 3) :index k]
@@ -74,18 +78,18 @@
   `(node :use dialog
      :with {:open state.shotView.open
             :width 860
-            :height 600
+            :height ~(+ 152 computed.shotHeight)
             :title ~(t "shots.viewerTitle" {:game (or-else (:title (find #(= (:id %) state.shotView.game) data.games)) "")})
             :message ~(t "shots.of" {:n (inc state.shotView.at) :total (count computed.viewShots)})
             :buttons [{:title ~(t "shots.delete") :run deleteShot} {:title ~(t "dialog.close") :default true}]}
-     (node :when ~(some? computed.viewShot) :anchors {:left 20 :right 20 :top 76} :height 448
+     (node :when ~(some? computed.viewShot) :anchors {:left 20 :right 20 :top 76} :height ~computed.shotHeight
        (image#shot-viewer-image :fill true
          :file ~(str "../assets/art/" state.shotView.game "/" computed.viewShot.file ".svg")
          :fit cover
          :radius 4
          :label ~(t "shots.open"))
-       ~(shot-arrow "prev" "chevron-left" {:left 12 :top 204})
-       ~(shot-arrow "next" "chevron-right" {:right 12 :top 204}))))
+       ~(shot-arrow "prev" "chevron-left" {:left 12})
+       ~(shot-arrow "next" "chevron-right" {:right 12}))))
 
 (defview shot-arrow "An arrow over the viewer's picture that shows the screenshot before or after, round the ends."
   [dir icon place]
@@ -98,7 +102,7 @@
      :height 40
      :radius 20
      :align center
-     :anchors ~place
+     :anchors ~(merge place {:top (- (/ computed.shotHeight 2) 20)})
      :color "#00000080"
      :textColor "#ffffff"
      :focusable true
@@ -110,23 +114,24 @@
 
 ;;; The controller
 
-(defview controller-card "How well the game supports a pad; with one, the layout chosen and what each control does." []
+(defcomponent controllerCard "How well the game supports a pad; with one, the layout chosen and what each control does."
+  {:g {}}
   `(node#controller-card :use sideCard
-     :with {:title ~(t "game.controller") :height ~(if (= g.controller "none") 74 204)}
+     :with {:title ~(t "game.controller") :height ~(if (= g.controller "none") 74 (roomy 204 222))}
      (label#controller-support :icon gamepad-2
        :text ~(t (str "controller." g.controller))
        :textColor @color.text
        :anchors {:left 14 :right 14 :top 42}
        :height 20)
-     (column :when ~(not= g.controller "none") :anchors {:left 14 :right 14 :top 72} :height 120 :gap 8
-       (row#pad-layouts :height 26 :anchors {:left 0 :right 0} :gap 4 :role tablist :arrows horizontal
+     (column :when ~(not= g.controller "none") :anchors {:left 14 :right 14 :top 72} :height ~(roomy 120 138) :gap 8
+       (row#pad-layouts :height ~(touch 26) :anchors {:left 0 :right 0} :gap 4 :role tablist :arrows horizontal
          ~(repeat [l ["default" "southpaw" "classic"]]
             `(label :id ~(str "pad-layout-" l)
                :font small
                :fitText true
-               :padding 9
-               :height 26
-               :radius 13
+               :padding ~(roomy 9 15)
+               :height ~(touch 26)
+               :radius ~(/ (touch 26) 2)
                :role tab
                :focusable true
                :cursor hand

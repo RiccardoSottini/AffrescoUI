@@ -25,6 +25,7 @@
             modello.shader
             modello.dialogs
             "../../shared/addons/assistant/assistant.lisp"
+            "../../shared/addons/phone/phone.lisp"
             modello.modello
             modello.transform
             modello.collections
@@ -40,7 +41,7 @@
 ;;; The window, and what is in it, in the order it is drawn
 
 (defscreen main "Modello's one window: the top bar, the four areas and the status bar, and what opens over them."
-  :window {:title "Modello" :width 1440 :height 900 :minWidth 560 :minHeight 640}
+  :window {:title "Modello" :width 1440 :height 900 :minWidth 360 :minHeight 360}
   :strings {:default en :locale ~settings.appearance.language :keep ["Modello" "Modello 1.0"]}
   :fonts {:default {:file "../../shared/fonts/Roboto-Regular.ttf" :size 12 :fallback [icons]}
           :small {:file "../../shared/fonts/Roboto-Regular.ttf" :size 11 :fallback [icons]}

@@ -384,16 +384,18 @@
 
 (defn start-up "At start: the scene from the state, and the assistant's launcher above the status bar." []
   (sync-scene)
-  (set "state.assistant.floor" 24))
+  (set "state.assistant.floor" 24)
+  (set "state.assistant.floors" {:compact 0}))
 
-(defpart scene "The scene follows the camera, the day, the selection and the bodies, from the start."
+(defpart scene "The scene follows the camera, the day, the selection, the bodies and the view's size, from the start."
   :watch {:state.camera sync-scene
           :state.zoom sync-scene
           :state.follow sync-scene
           :state.fly sync-scene
           :state.time sync-scene
           :state.selected sync-scene
-          :state.bodies sync-scene}
+          :state.bodies sync-scene
+          :computed.pane sync-scene}
   :onLoad start-up)
 
 ;;; What the views show
@@ -601,8 +603,8 @@
     (let [fov state.sky.fov]
       (set "state.sky"
            (assoc state.sky
-                  :azimuth (- (:azimuth grab) (/ (* event.dx fov) 460))
-                  :altitude (-> event.dy (* fov) (/ 460) (+ (:altitude grab)) (clamp (- 0.3) 1.45)))))))
+                  :azimuth (- (:azimuth grab) (/ (* event.dx fov) computed.skyWidth))
+                  :altitude (-> event.dy (* fov) (/ computed.skyWidth) (+ (:altitude grab)) (clamp (- 0.3) 1.45)))))))
 
 ; style: keep, named in examples/orrery/lisp/index.scenarios.json
 (defn skyScroll "Zooms the sky view as the wheel turns." [event]

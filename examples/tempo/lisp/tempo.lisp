@@ -202,10 +202,12 @@
 (defn toggleLike "A song, as list:track, is liked, or no longer." [key]
   (set "state.liked" (if (has state.liked key) (without state.liked key) (take 5000 (conj state.liked key)))))
 
+(defn jump-to-key "A song of the queue, as list:track, plays, and the songs before it leave the queue." [key]
+  (set "state.queue" (drop (inc (indexOf state.queue key)) state.queue))
+  (play-key key))
+
 (defn jump-to "A song of the queue opened: it plays, and the songs before it leave the queue." []
-  (let [key (opened)]
-    (set "state.queue" (drop (inc (indexOf state.queue key)) state.queue))
-    (play-key key)))
+  (jump-to-key (opened)))
 
 (defn place-queued "Moves a song of the queue (its key) to a place." [song at]
   (let [moved (find #(= (:key %) song) computed.queueSongs)
@@ -390,10 +392,6 @@
 (defn askDelete "Asks whether to delete the playlist shown." [] (set "state.deleting" true))
 
 ;;; The app
-
-; style: keep, a parameter or a local has the same name
-(defn liftAssistant "The assistant's button sits above the floating player (none in the mini player)." []
-  (set "state.assistant.lift" (if (true? state.mini) 0 92)))
 
 (defn whole "Whole division of a number from 0." [n by]
   (quot n by))
@@ -642,10 +640,9 @@
           :state.eq [{:run follow-equaliser}]
           :state.eqOn [{:run follow-equaliser}]
           :state.page [{:run place-changed}]
-          :state.mini [{:run liftAssistant}]
           :state.current [{:run place-changed}]
           :state.collection [{:run place-changed}]}
-  :onLoad [{:run liftAssistant} {:run buildLibrary}])
+  :onLoad [{:run buildLibrary}])
 
 (defn sort-library "The library's table sorted by a column, its header clicked." []
   (set "state.librarySort" {:column event.column :descending event.descending}))

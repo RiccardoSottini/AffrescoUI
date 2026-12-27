@@ -4,7 +4,7 @@
 	"version": 2,
 	"note": "Tempera, an image editor. The pixels live in the library's image doc (the images section, modules/imaging), which the raster node shows and the image step changes; the state holds only state.doc, the snapshot the library puts there after each change, and what the workspace itself keeps (the theme, the guides, the dialogs). This file names the window, the fonts, the colours and the parts: parts/commands.json (actions, keys, menus, watches), parts/workspace.json (menu bar, options bar, tools bar, document tab, canvas, status bar) and parts/panels.json (the panels and dialogs).",
 
-	"window": { "title": "Tempera", "width": 1280, "height": 800, "minWidth": 900, "minHeight": 600 },
+	"window": { "title": "Tempera", "width": 1280, "height": 800, "minWidth": 360, "minHeight": 360 },
 
 	"fonts": {
 		"default": { "file": "../../shared/fonts/Roboto-Regular.ttf", "size": 12, "fallback": ["icons", "symbols"] },
@@ -14,7 +14,7 @@
 		"iconsLarge": { "file": "../../shared/fonts/Lucide.ttf", "size": 17 }
 	},
 
-	"include": ["parts/commands.json", "parts/workspace.json", "parts/panels.json", "parts/dialogs.json", "../../shared/addons/assistant/assistant.json", "../../shared/components/charts.json"],
+	"include": ["parts/commands.json", "parts/workspace.json", "parts/panels.json", "parts/dialogs.json", "parts/compact.json", "../../shared/addons/assistant/assistant.json", "../../shared/addons/phone/phone.json", "../../shared/components/charts.json"],
 
 	"theme": "{{state.theme}}",
 
@@ -40,7 +40,9 @@
 		"kit.radius": 6, "kit.cardRadius": 10,
 		"assistant.accent": "@accent", "assistant.accentHover": "@menuHover", "assistant.onAccent": "#1c1608",
 		"assistant.surface": "@panel", "assistant.raised": "@header", "assistant.border": "@border", "assistant.text": "@text",
-		"assistant.dim": "@muted", "assistant.warningBackground": "@selected"
+		"assistant.dim": "@muted", "assistant.warningBackground": "@selected",
+		"phone.accent": "@accent", "phone.accentSoft": "@accentSoft", "phone.bar": "@panel", "phone.surface": "@panel", "phone.raised": "@hover",
+		"phone.border": "@border", "phone.text": "@text", "phone.dim": "@muted", "phone.radius": 22
 	},
 
 	"permissions": {
@@ -147,7 +149,7 @@
 		             "#a855f7", "#ec4899", "#78716c", "#9ca3af", "#374151", "#7c2d12", "#14532d"],
 		"guides": { "vertical": [], "horizontal": [] },
 		"guideDrag": { "axis": "", "at": 0, "moved": false },
-		"view": { "rulers": true, "guides": true },
+		"view": { "rulers": true, "compactRulers": false, "guides": true },
 		"panels": { "colour": "colour", "properties": "properties", "layers": "layers" },
 		"collapsed": { "colour": false, "properties": false, "layers": false },
 		"groupHeights": { "colour": 158, "properties": 236 },
@@ -212,8 +214,14 @@
 		"about": false
 	},
 
+	"strings": { "default": "en" },
+
 	"persist": ["state.theme", "state.view", "state.workspaces"],
 
+	"computed": {
+		"assistantRise": "{{form != 'compact' ? 0 : (state.quickPick.open ? computed.phoneAway : computed.compactFull ? computed.phoneLift : computed.phoneLift + 52)}}",
+		"assistantLauncherSize": "{{form == 'compact' ? 48 : 28}}"
+	},
 	"onLoad": [{ "set": "state.assistant.size", "to": 28 }, { "set": "state.assistant.inset", "to": 10 }, { "run": "drawSample" }],
 
 	"root": {
@@ -229,18 +237,8 @@
 				] },
 				{ "id": "workspace-foot", "style": "clear", "width": 1, "height": 0 }
 			] },
-			{ "use": "quickPick", "with": { "width": 520, "providers": "{{[{placeholder: 'Search commands, tools and layers', items: computed.searchItems}]}}" } },
-			{ "use": "temperaFilterDialog" },
-			{ "use": "temperaNewDialog" },
-			{ "use": "temperaTransformDialog" },
-			{ "use": "temperaImageSizeDialog" },
-			{ "use": "temperaCanvasSizeDialog" },
-			{ "use": "temperaRenameDialog" },
-			{ "use": "temperaFillDialog" },
-			{ "use": "temperaCloseDialog" },
-			{ "id": "about-dialog", "use": "dialog", "with": { "open": "state.about", "title": "Tempera",
-				"message": "An image editor built with AffrescoUI: layers, masks, brushes, filters and colour management over sparse tiles.",
-				"buttons": [{ "title": "OK" }] } }
+			{ "use": "temperaSearch" },
+			{ "use": "temperaDialogs" }
 		]
 	}
 }

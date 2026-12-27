@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace affresco {
@@ -59,6 +60,15 @@ public:
 	[[nodiscard]] static constexpr float minimumColumnWidth() noexcept { return 24.0f; }
 	/// The height of the header, in pixels.
 	[[nodiscard]] static constexpr float headerSize() noexcept { return 28.0f; }
+	/// Where a column's header is drawn; past the table's right edge for a column that doesn't fit.
+	/// @param column Its index, less than columns().size().
+	/// @return Its rectangle, in the space of frame().
+	[[nodiscard]] Rect headerRect(std::size_t column) const noexcept;
+	/// Where a cell is drawn, as rowRect() of its row.
+	/// @param row Less than rowCount().
+	/// @param column Its index, less than columns().size().
+	/// @return Its rectangle, in the space of frame().
+	[[nodiscard]] Rect cellRect(std::size_t row, std::size_t column) const noexcept;
 	/// The row that shows an item.
 	/// @param item The item's index in the model.
 	/// @return The row, or rowCount().
@@ -71,15 +81,32 @@ public:
 	/// @param position The finger, in the table's layout space.
 	/// @return TouchDrag::Handle on an edge.
 	[[nodiscard]] TouchDrag touchDrag(Vec2 position) const noexcept override;
+	/// Its role when none was given.
+	/// @return "grid".
+	[[nodiscard]] std::string_view impliedRole() const noexcept override { return "grid"; }
+	/// Adds the header, and a row with its cells for each one in view.
+	/// @param node The element.
+	void describeElement(AccessibleNode& node) const override;
+	[[nodiscard]] std::optional<Rect> partRect(const AccessiblePart& part) const override;
 
 protected:
 	void mouseButtonEvent(const MouseButtonEvent& event) override;
 	void mouseMoveEvent(const MouseMoveEvent& event) override;
+	/// The role of its cells, by its own.
+	/// @param role Its role.
+	/// @return "gridcell" in a grid, whose rows are selected; else "cell".
+	[[nodiscard]] static std::string_view cellRole(std::string_view role) noexcept {
+		return role == "table" ? "cell" : "gridcell";
+	}
 	/// Sorts the items by the sort column, keeping the model's order among equal cells.
 	/// @param rows Empty; gets the items' indices.
 	void buildRows(std::vector<std::size_t>& rows) override;
 	void paintRow(Painter& painter, const Font& font, std::size_t row, const Rect& area, Color color) const override;
 	void paintOverlay(Painter& painter, const Font& font) const override;
+	/// Adds a row's cells.
+	/// @param row The row.
+	/// @param element The row's element.
+	void describeRow(std::size_t row, AccessibleNode& element) const override;
 	[[nodiscard]] float headerHeight() const noexcept override { return headerSize(); }
 	[[nodiscard]] std::size_t shownCells() const noexcept override { return std::max<std::size_t>(columns_.size(), 1); }
 

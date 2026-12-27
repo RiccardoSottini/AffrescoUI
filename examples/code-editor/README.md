@@ -17,6 +17,7 @@ and ask before losing a change, a console, Settings that apply, and some thirty 
 | `lisp/app.lisp` | The app: its entry and its capabilities |
 | `lisp/index.screen.lisp` | The screen document: the view, the state, the menus, the one-step actions and the text scans (problems, symbols, Find in Files), which run as expressions |
 | `lisp/quaderno.lisp` | The program: files and tabs, the console, the search results and Settings as functions, and the commands; `defedit` makes each of the editor's own edits a command |
+| `lisp/phone.lisp`, `json/parts/phone.json` | The phone form: the code, the strip of keys, the find strip, the panels and the sheets; in JSON, what both forms use is in `json/parts/shared.json` |
 | `lisp/parts/look.lisp` | Its look: the colours in dark and light, the syntax colours, and the kit's tokens mapped to them |
 | `lisp/index.policy.lisp` | Its approval rules' example revisions (`affrescoui policy test`) |
 | `lisp/index.scenarios.json` | Its scenarios, which stay JSON (`affrescoui test`; ctest `scenarios` plays them with the rendering check's runner) |
@@ -24,6 +25,12 @@ and ask before losing a change, a console, Settings that apply, and some thirty 
 Its editor is the library's `editor`, with the languages in [`../shared/languages`](../shared/languages).
 
 Its fonts are in [`../shared/fonts`](../shared/fonts/README.md).
+
+## On a phone
+
+On a phone, or in a window as narrow or as low as one, the `phone` form shows: the code has the screen, and the bar at the bottom opens the files, the search in every file, the problems and the console as panels over it (beside it, when the phone is held sideways). A strip over the bar, or over the keyboard while it is up, types the signs a phone's keyboard hides and runs the edits a menu would hold, and the editor keeps the keyboard. Find has a strip of its own; the menus, a tab's and the text's are sheets. Lines wrap there by their own choice (`state.pocketWrap`), and a touch on a search result opens it.
+
+It is the same state and the same commands, so the file, the caret and what isn't saved are there when the window changes size. The second editor group, the minimap and Distraction Free wait for the wide form.
 
 ## How it holds together
 

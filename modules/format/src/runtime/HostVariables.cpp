@@ -54,6 +54,7 @@ json windowOf(const Window* window, const json& document) {
 	        {"capsLock", window->capsLock()},
 	        {"pointer", window->pointerDevice() == InputDevice::Touch ? "touch" : "mouse"},
 	        {"device", nameOf(window->device())},
+	        {"browser", window->inBrowser()},
 	        {"safeArea", {{"top", safe.top}, {"right", safe.right}, {"bottom", safe.bottom}, {"left", safe.left}}}};
 }
 

@@ -29,10 +29,15 @@ public:
 	/// Sets the text shown while empty.
 	/// @param utf8 UTF-8 text.
 	void setPlaceholder(std::string_view utf8);
+	/// The text shown while empty.
+	/// @return It, UTF-8.
+	[[nodiscard]] std::string placeholder() const;
 
 	/// Sets the placeholder's colour.
 	/// @param color The colour.
 	void setPlaceholderColor(Color color);
+	/// The placeholder's colour.
+	[[nodiscard]] Color placeholderColor() const noexcept { return placeholderColor_; }
 
 	/// Which characters typing and pasting may add.
 	enum class Accept : std::uint8_t {
@@ -85,6 +90,12 @@ public:
 		if(secret_) return TextEntry::Password;
 		return accept_ == Accept::Digits ? TextEntry::Number : TextEntry::Line;
 	}
+	/// Its role when none was given.
+	/// @return "textbox".
+	[[nodiscard]] std::string_view impliedRole() const noexcept override { return "textbox"; }
+	/// Adds its text (none when it is secret), placeholder and selection to its element.
+	/// @param node The element.
+	void describeElement(AccessibleNode& node) const override;
 
 	Signal<const std::string&> onTextChanged; ///< The user edited the text (not setText() or clear()); UTF-8.
 

@@ -194,7 +194,7 @@
 				"if": "{{event.point == null}}",
 				"then": [
 					{
-						"if": "{{!event.shift}}",
+						"if": "{{!(event.shift || computed.adding)}}",
 						"then": [
 							{
 								"run": "selectElements",
@@ -224,7 +224,7 @@
 						"run": "selectElements",
 						"with": {
 							"args": {
-								"faces": "{{!event.shift ? [state.tmpHit] : contains(state.edit.faces, state.tmpHit) ? filter(state.edit.faces, it != state.tmpHit) : concat(state.edit.faces, [state.tmpHit])}}",
+								"faces": "{{!(event.shift || computed.adding) ? [state.tmpHit] : contains(state.edit.faces, state.tmpHit) ? filter(state.edit.faces, it != state.tmpHit) : concat(state.edit.faces, [state.tmpHit])}}",
 								"vertices": [],
 								"edge": null
 							}
@@ -243,7 +243,7 @@
 						"with": {
 							"args": {
 								"faces": [],
-								"vertices": "{{event.shift ? concat(filter(state.edit.vertices, !contains(state.tmpHit, it)), state.tmpHit) : state.tmpHit}}",
+								"vertices": "{{event.shift || computed.adding ? concat(filter(state.edit.vertices, !contains(state.tmpHit, it)), state.tmpHit) : state.tmpHit}}",
 								"edge": "{{state.tmpHit}}"
 							}
 						}
@@ -258,7 +258,7 @@
 				"with": {
 					"args": {
 						"faces": [],
-						"vertices": "{{!event.shift ? [state.tmpHit] : contains(state.edit.vertices, state.tmpHit) ? filter(state.edit.vertices, it != state.tmpHit) : concat(state.edit.vertices, [state.tmpHit])}}",
+						"vertices": "{{!(event.shift || computed.adding) ? [state.tmpHit] : contains(state.edit.vertices, state.tmpHit) ? filter(state.edit.vertices, it != state.tmpHit) : concat(state.edit.vertices, [state.tmpHit])}}",
 						"edge": null
 					}
 				}

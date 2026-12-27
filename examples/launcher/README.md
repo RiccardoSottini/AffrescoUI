@@ -55,7 +55,15 @@ opens it when it is started without a file.
   `assistant.saveView` keeps it, from the person's own press only); a host without these calls has no such card, and a
   refusal puts the kept choice back and says why.
 - English, Spanish and French ([`locales/`](json/locales)), light and dark, the keyboard
-  throughout (Cmd+1, Cmd+2, Cmd+N, Cmd+, and Cmd+F), from 800 × 600 up.
+  throughout (Cmd+1, Cmd+2, Cmd+N, Cmd+, and Cmd+F).
+- **On a phone**, or in a window under 800 pixels wide, its form `compact` shows one page at a time over a bar of the
+  pages: the apps as cards one under the other, your apps with their actions in a sheet, a new app, and the settings,
+  with everything a finger touches at least 44 units high. The frame is the shared phone add-on's
+  ([`../shared/addons/phone`](../shared/addons/phone)).
+- **In a page of a browser** (`window.browser`; the site's front page, [`web/README.md`](../../web/README.md)) each example
+  opens at an address of its own, in a new tab with Ctrl or Cmd held (the host's `page.open`, which takes the person's own
+  press alone and only the apps of its site). What needs a computer isn't there (the apps folder, the assistant's
+  provider, Join a running app, shortcuts the browser keeps), and My apps and Create say where one's own apps are made.
 
 ## How it holds together
 
@@ -85,6 +93,7 @@ opens it when it is started without a file.
 | File | What it is |
 |---|---|
 | `index.screen.json` | The screen document |
+| `compact.json` | Its phone form |
 | `locales/` | Its text, one file per language |
 | `apps.json` | The examples: id, name, tagline, category, folder, program, cover; `notation` for one with a single folder, `starter: false` for one a new app isn't copied from; and `categories`, in the order the Apps page shows them |
 | `covers/` | The examples' pictures, 480 pixels wide (from `.github/media/`) |

@@ -13,6 +13,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace affresco {
 
@@ -39,6 +40,9 @@ public:
 	void setBitmap(const std::shared_ptr<const Bitmap>& bitmap);
 	/// The image shown, or nullptr.
 	[[nodiscard]] const std::shared_ptr<const Bitmap>& bitmap() const noexcept { return bitmap_; }
+	/// Its role when none was given.
+	/// @return "img".
+	[[nodiscard]] std::string_view impliedRole() const noexcept override { return "img"; }
 	/// Shows a file's image, once the cache has it. Asking for the file shown already does nothing.
 	/// @param cache The cache; it may be destroyed before the view.
 	/// @param file The file.

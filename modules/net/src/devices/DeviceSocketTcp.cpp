@@ -21,6 +21,16 @@
 #include <thread>
 #include <utility>
 
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#if TARGET_OS_IPHONE
+#include <cstdlib>
+#include <sys/sysctl.h>
+#endif
+#elif defined(__ANDROID__) // NOLINT(readability-use-concise-preprocessor-directives): #elifdef is C++23
+#include <sys/system_properties.h>
+#endif
+
 namespace affresco::net::device {
 
 namespace {
@@ -44,6 +54,30 @@ std::string clientFrame(Opcode opcode, std::string_view payload) {
 	std::array<std::uint8_t, 4> mask{};
 	fillRandom(std::as_writable_bytes(std::span(mask)));
 	return encodeFrame(opcode, payload, mask);
+}
+
+/// What this end says it runs on, as a browser does: the kind of device alone (deviceName() reads it), never its name,
+/// its model or its person's.
+/// @return A User-Agent.
+std::string_view systemAgent() {
+#if defined(__APPLE__) && TARGET_OS_IPHONE
+	std::array<char, 64> model{};
+	std::size_t size = model.size() - 1U;
+	const char* simulated = std::getenv("SIMULATOR_MODEL_IDENTIFIER"); // NOLINT(concurrency-mt-unsafe): only read
+	if(!simulated && sysctlbyname("hw.machine", model.data(), &size, nullptr, 0) != 0) model.fill('\0');
+	const std::string_view machine = simulated ? simulated : model.data();
+	return machine.starts_with("iPad") ? "AffrescoUI (iPad)" : "AffrescoUI (iPhone)";
+#elif defined(__APPLE__) // NOLINT(readability-use-concise-preprocessor-directives): #elifdef is C++23
+	return "AffrescoUI (Macintosh)";
+#elif defined(__ANDROID__) // NOLINT(readability-use-concise-preprocessor-directives): #elifdef is C++23
+	std::array<char, PROP_VALUE_MAX> kind{};
+	static_cast<void>(__system_property_get("ro.build.characteristics", kind.data()));
+	return std::string_view(kind.data()).contains("tablet") ? "AffrescoUI (Android)" : "AffrescoUI (Android; Mobile)";
+#elif defined(_WIN32) // NOLINT(readability-use-concise-preprocessor-directives): #elifdef is C++23
+	return "AffrescoUI (Windows)";
+#else
+	return "AffrescoUI (Linux)";
+#endif
 }
 
 /// The connection: a thread that opens and reads it, and one that writes.
@@ -130,7 +164,7 @@ private:
 		const std::string host = authorityOf(address_, port_);
 		const std::string key = base64(randomText<16>());
 		const std::string request = "GET " + std::string(linkPath) + " HTTP/1.1\r\nHost: " + host +
-		                            "\r\nOrigin: http://" + host +
+		                            "\r\nOrigin: http://" + host + "\r\nUser-Agent: " + std::string(systemAgent()) +
 		                            "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\n" +
 		                            "Sec-WebSocket-Key: " + key + "\r\n\r\n";
 		if(!connection_->send(request, writeTimeout)) return false;

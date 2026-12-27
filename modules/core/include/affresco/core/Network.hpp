@@ -130,6 +130,15 @@ public:
 	/// @param url The URL.
 	/// @return An error for people ("'api.example.net' isn't a host this app may connect to"), or nullopt.
 	[[nodiscard]] virtual std::optional<std::string> check(std::string_view url) const = 0;
+	/// Says that the app needed a URL check() refuses, where nothing was started that would say it (a connection
+	/// refused before, a sign-in): a host that asks the person about a server as it is first needed hears it. Nothing
+	/// by default.
+	/// @param url The URL.
+	virtual void wanted(std::string_view url) { static_cast<void>(url); }
+	/// Sets what runs once allow() lets one more origin be reached, so that what was refused can be tried again.
+	/// Nothing by default.
+	/// @param told Runs on the main thread; empty for nothing.
+	virtual void onAllowed(const std::function<void()>& told) { static_cast<void>(told); }
 	/// Starts a request.
 	/// @param request The request; its URL is checked first (a refused one fails with "refused").
 	/// @param handlers Told the outcome.

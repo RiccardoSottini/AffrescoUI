@@ -72,6 +72,10 @@ struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
 	/// @param message The message.
 	/// @return Whether it was taken: false when files are to be fetched first, and it waits.
 	bool take(const json& message);
+	/// Takes a message about the app it shows.
+	/// @param type The message's type.
+	/// @param message The message.
+	void takeOfApp(std::string_view type, const json& message);
 	/// Asks the home for the next piece of a file, if one is missing: one at a time.
 	/// @return Whether one is.
 	bool fetch();
@@ -111,6 +115,26 @@ struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
 	/// Takes what became of a change of the app sent home.
 	/// @param message `{"status", "error"?}`.
 	void decided(const json& message);
+
+	/* Going on here, and a part alone (MirrorViews.cpp) */
+
+	/// Goes on with what the person was in the middle of at the home, once the app is open.
+	/// @param message The "continue" message (DeviceHome::continueOn()).
+	void goOn(const json& message);
+	/// Shows the part the home says, or the whole app.
+	/// @param message `{"part": {"address", "item", "name"} | null}`.
+	void show(const json& message);
+	/// Shows `part` alone, in the form shown if it has the part, else in the first that does, one update after the
+	/// other; without one, the whole app, and both people are told.
+	void findPart();
+	/// The forms a part may be in.
+	/// @param spec The part.
+	/// @return Their names, the first to try last.
+	[[nodiscard]] std::vector<std::string> formsOf(const format::PortalSpec& spec) const;
+	/// Shows the whole app again, in the form it was in.
+	void showWhole();
+	/// Tells the home that the whole app is shown again, by the person here or because the part is gone.
+	void tellLeft() const;
 
 	/* What the home changed (MirrorChanges.cpp) */
 
@@ -203,8 +227,18 @@ struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
 	std::uint64_t counted = 0;                         ///< Records changed here, for RecordWrite::order.
 	std::vector<std::string> asking;                   ///< Requests to the assistant not answered yet.
 	std::uint64_t edits = 0;                           ///< Changes of the app sent.
-	bool landing = false;                              ///< A version lands: what it does to the records is the home's.
-	std::uint64_t recordsAt = 0;                       ///< data::Store::changes() when the records were last looked at.
+	/// The part of the app shown alone (show()).
+	struct Part {
+		format::PortalSpec spec; ///< The part.
+		std::string name;        ///< What the home's person calls it.
+	};
+	std::optional<Part> part;                        ///< It, also until the app opens; std::nullopt for the whole app.
+	std::optional<std::vector<std::string>> seeking; ///< The forms still to look for it in (findPart()).
+	std::optional<std::string> pinned; ///< The form pinned before findPart() chose one; std::nullopt if it didn't.
+	json going;                        ///< What to go on with once the app opens; null for nothing.
+	bool homeContinues = false;        ///< The home takes what this device offers (devices::canContinue).
+	bool landing = false;              ///< A version lands: what it does to the records is the home's.
+	std::uint64_t recordsAt = 0;       ///< data::Store::changes() when the records were last looked at.
 };
 
 } // namespace affresco

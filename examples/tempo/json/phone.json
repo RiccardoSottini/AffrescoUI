@@ -1,0 +1,2292 @@
+{
+	"note": "Tempo's phone form, included by index.screen.json: one page at a time, the song playing in a bar over the places; touched, it fills the window with the cover, the transport, and what comes up or the lyrics. It is another view of the same state: the same pages, actions and keys as the wide window's. The places, the menus' sheet and the edges a device covers come from the shared phone add-on; what a finger touches is at least 44 units high.",
+	"computed": {
+		"pocketPlace": "{{state.page == 'playlist' || state.page == 'liked' ? 'mixes' : state.page == 'library' || state.page == 'albums' || state.page == 'artists' ? 'library' : state.page == 'collection' ? 'library' : state.page == 'search' ? 'search' : state.page == 'sound' ? 'sound' : ''}}",
+		"pocketStage": "{{{ left: computed.phoneRail ? computed.phoneBarSize : computed.phoneSafe.left, right: computed.phoneSafe.right, top: computed.phoneSafe.top, bottom: (computed.phoneRail ? computed.phoneSafe.bottom : computed.phoneBarSize) + (computed.phoneTyping ? 0 : 64) }}}",
+		"pocketWidth": "{{window.width - computed.pocketStage.left - computed.pocketStage.right}}",
+		"pocketColumns": "{{clamp(floor(computed.pocketWidth / 180), 2, 8)}}",
+		"pocketTile": "{{floor((computed.pocketWidth - 24 - 8 * (computed.pocketColumns - 1)) / computed.pocketColumns) - 8}}",
+		"pocketCover": "{{computed.phoneRail ? min(window.height - computed.phoneSafe.top - computed.phoneSafe.bottom - 88, window.width * 0.42 - computed.phoneSafe.left - 24) : min(computed.pocketWidth - 64, window.height * 0.36)}}",
+		"pocketRows": "{{map(state.page == 'library' ? computed.library : state.page == 'collection' ? computed.collectionRows : state.page == 'search' ? computed.searchRows : [], { id: it.id, cells: [it.cells[1], it.cells[2], '…'] })}}",
+		"pocketSheet": "{{state.songMenu.open || state.listMenu.open || state.phone.sheet != ''}}",
+		"mixCount": "{{length(state.page == 'liked' ? computed.likedRows : computed.list.tracks ?? [])}}"
+	},
+	"styles": {
+		"pocketTitle": {
+			"type": "label",
+			"font": "pocket",
+			"textColor": "@text",
+			"height": 56,
+			"padding": 20,
+			"align": {
+				"horizontal": "start",
+				"vertical": "center"
+			}
+		},
+		"pocketCaption": {
+			"type": "label",
+			"font": "small",
+			"textColor": "@muted",
+			"height": 18,
+			"padding": 20,
+			"align": {
+				"horizontal": "start",
+				"vertical": "center"
+			}
+		},
+		"pocketChoice": {
+			"type": "label",
+			"height": 44,
+			"padding": 16,
+			"radius": 22,
+			"align": "center",
+			"fitText": true,
+			"focused": {
+				"borderWidth": 1,
+				"borderColor": "@accent"
+			},
+			"cursor": "hand",
+			"focusable": true
+		},
+		"pocketTable": {
+			"type": "table",
+			"color": "transparent",
+			"rowHeight": 48,
+			"textColor": "@text",
+			"selectedTextColor": "@text",
+			"selectedBackground": "@accentSoft",
+			"accentColor": "@accent"
+		}
+	},
+	"actions": {
+		"closeNowPlaying": [
+			{
+				"note": "Leaves the song playing for the page before it, or for the list it plays from"
+			},
+			{
+				"if": "{{length(state.backStack) > 0}}",
+				"then": [
+					{
+						"run": "goBack"
+					}
+				],
+				"else": [
+					{
+						"run": "showPlayingList"
+					}
+				]
+			}
+		],
+		"showPlayingList": [
+			{
+				"note": "The list playing, or the library"
+			},
+			{
+				"if": "{{state.playingList >= 0}}",
+				"then": [
+					{
+						"run": "openList",
+						"with": {
+							"list": "{{state.playingList}}"
+						}
+					}
+				],
+				"else": [
+					{
+						"run": "showLibrary"
+					}
+				]
+			}
+		],
+		"browseBack": [
+			{
+				"note": "Back from an album or an artist to the tiles it was opened from"
+			},
+			{
+				"set": "state.page",
+				"to": "{{state.collection.kind == 'artist' ? 'artists' : 'albums'}}"
+			}
+		],
+		"showFace": [
+			{
+				"note": "with: id, a face of the library by its page's name: library, albums or artists"
+			},
+			{
+				"set": "state.page",
+				"to": "{{id}}"
+			}
+		],
+		"showUnder": [
+			{
+				"note": "with: id, what is under the transport: queue, or lyrics"
+			},
+			{
+				"set": "state.queueOpen",
+				"to": "{{id == 'queue'}}"
+			}
+		],
+		"searchHere": [
+			{
+				"note": "The search, its field ready to type"
+			},
+			{
+				"set": "state.page",
+				"to": "search"
+			},
+			{
+				"focus": "#pocketSearchField"
+			}
+		],
+		"showMixes": [
+			{
+				"note": "The playlist chosen last"
+			},
+			{
+				"run": "openList",
+				"with": {
+					"list": "{{state.current}}"
+				}
+			}
+		],
+		"playRow": [
+			{
+				"note": "with: key, a song's row touched: it plays, and the songs after it in its list come next"
+			},
+			{
+				"run": "play",
+				"with": {
+					"list": "{{number(split(key, ':')[0])}}",
+					"track": "{{number(split(key, ':')[1])}}"
+				}
+			}
+		],
+		"playMix": [
+			{
+				"note": "The mix shown plays from its first song"
+			},
+			{
+				"if": "{{state.page == 'liked'}}",
+				"then": [
+					{
+						"run": "playLikedAt",
+						"with": {
+							"at": 0
+						}
+					}
+				],
+				"else": [
+					{
+						"run": "play",
+						"with": {
+							"list": "{{state.current}}",
+							"track": 0
+						}
+					}
+				]
+			}
+		],
+		"openKeyMenu": [
+			{
+				"note": "with: key, the song whose menu opens, as list:track"
+			},
+			{
+				"run": "openSongMenu",
+				"with": {
+					"list": "{{number(split(key, ':')[0])}}",
+					"track": "{{number(split(key, ':')[1])}}"
+				}
+			}
+		],
+		"jumpToKey": [
+			{
+				"note": "with: key, a song of the queue touched: it plays, and the songs before it leave the queue"
+			},
+			{
+				"set": "state.queue",
+				"to": "{{slice(state.queue, indexOf(state.queue, key) + 1)}}"
+			},
+			{
+				"run": "playKey",
+				"with": {
+					"key": "{{key}}"
+				}
+			}
+		],
+		"touchLibrarySong": [
+			{
+				"note": "A song of the library touched: past the row's last 56 units, its …, its menu opens; else it plays"
+			},
+			{
+				"if": "{{state.libraryPick == null}}",
+				"then": [
+					{
+						"stop": true
+					}
+				]
+			},
+			{
+				"if": "{{event.x > window.width - computed.phoneSafe.right - 64}}",
+				"then": [
+					{
+						"run": "openKeyMenu",
+						"with": {
+							"key": "{{'-1:' + state.libraryPick}}"
+						}
+					}
+				],
+				"else": [
+					{
+						"run": "play",
+						"with": {
+							"list": -1,
+							"track": "{{number(state.libraryPick)}}"
+						}
+					}
+				]
+			}
+		],
+		"touchCollectionSong": [
+			{
+				"note": "A song of an album or an artist touched: its … opens its menu, else it plays and the songs after it come next"
+			},
+			{
+				"if": "{{state.collectionPick == null}}",
+				"then": [
+					{
+						"stop": true
+					}
+				]
+			},
+			{
+				"if": "{{event.x > window.width - computed.phoneSafe.right - 64}}",
+				"then": [
+					{
+						"run": "openKeyMenu",
+						"with": {
+							"key": "{{'-1:' + state.collectionPick}}"
+						}
+					}
+				],
+				"else": [
+					{
+						"run": "startList",
+						"with": {
+							"list": -1,
+							"track": "{{number(state.collectionPick)}}",
+							"source": "{{state.collection.name}}",
+							"rest": "{{map(slice(computed.collectionRows, indexOf(map(computed.collectionRows, it.id), state.collectionPick) + 1, indexOf(map(computed.collectionRows, it.id), state.collectionPick) + 51), '-1:' + it.id)}}"
+						}
+					}
+				]
+			}
+		],
+		"touchFoundSong": [
+			{
+				"note": "A song the search found touched: its … opens its menu, else it plays and the songs found after it come next"
+			},
+			{
+				"if": "{{state.searchPick == null}}",
+				"then": [
+					{
+						"stop": true
+					}
+				]
+			},
+			{
+				"if": "{{event.x > window.width - computed.phoneSafe.right - 64}}",
+				"then": [
+					{
+						"run": "openKeyMenu",
+						"with": {
+							"key": "{{state.searchPick}}"
+						}
+					}
+				],
+				"else": [
+					{
+						"run": "startList",
+						"with": {
+							"list": "{{number(split(state.searchPick, ':')[0])}}",
+							"track": "{{number(split(state.searchPick, ':')[1])}}",
+							"source": "",
+							"rest": "{{map(slice(computed.searchRows, indexOf(map(computed.searchRows, it.id), state.searchPick) + 1, indexOf(map(computed.searchRows, it.id), state.searchPick) + 51), it.id)}}"
+						}
+					}
+				]
+			}
+		]
+	},
+	"components": {
+		"mixTile": {
+			"note": "A mix on the shelf: its cover, or an icon, over its name, ringed while its songs are shown",
+			"params": {
+				"name": "",
+				"cover": "",
+				"icon": "",
+				"on": false
+			},
+			"node": {
+				"width": 116,
+				"height": 148,
+				"radius": 16,
+				"color": "transparent",
+				"focused": {
+					"color": "@rowHover"
+				},
+				"cursor": "hand",
+				"focusable": true,
+				"role": "button",
+				"selected": "{{on}}",
+				"label": "{{name}}",
+				"children": [
+					{
+						"id": "mixRing",
+						"x": 4,
+						"y": 4,
+						"width": 108,
+						"height": 108,
+						"radius": 18,
+						"color": "transparent",
+						"borderWidth": 2,
+						"borderColor": "{{on ? '@accent' : 'transparent'}}"
+					},
+					{
+						"type": "image",
+						"id": "mixCover",
+						"when": "{{cover != ''}}",
+						"file": "{{cover}}",
+						"fit": "cover",
+						"color": "@button",
+						"radius": 14,
+						"x": 8,
+						"y": 8,
+						"width": 100,
+						"height": 100
+					},
+					{
+						"type": "label",
+						"id": "mixIcon",
+						"when": "{{cover == ''}}",
+						"icon": "{{icon}}",
+						"text": "",
+						"font": "iconsLarge",
+						"align": "center",
+						"color": "@surface",
+						"textColor": "{{icon == 'heart' ? '@accent' : '@muted'}}",
+						"radius": 14,
+						"x": 8,
+						"y": 8,
+						"width": 100,
+						"height": 100
+					},
+					{
+						"type": "label",
+						"id": "mixName",
+						"text": "{{name}}",
+						"font": "small",
+						"align": "center",
+						"textColor": "{{on ? '@accent' : '@text'}}",
+						"anchors": {
+							"left": 6,
+							"right": 6,
+							"top": 118
+						},
+						"height": 20
+					}
+				]
+			}
+		},
+		"songRow": {
+			"note": "A song by its key: its cover (bars while it plays), title and artist, and … for its menu; a touch plays it",
+			"params": {
+				"key": "",
+				"title": "",
+				"artist": "",
+				"cover": ""
+			},
+			"node": {
+				"let": {
+					"playing": "{{key == computed.playingKey}}"
+				},
+				"height": 60,
+				"radius": 12,
+				"color": "{{playing ? '@playingRow' : 'transparent'}}",
+				"focused": {
+					"color": "@rowHover"
+				},
+				"cursor": "hand",
+				"focusable": true,
+				"role": "listitem",
+				"label": "{{title}}, {{artist}}",
+				"onClick": {
+					"run": "playRow",
+					"with": {
+						"key": "{{key}}"
+					}
+				},
+				"onContextMenu": {
+					"run": "openKeyMenu",
+					"with": {
+						"key": "{{key}}"
+					}
+				},
+				"children": [
+					{
+						"type": "image",
+						"id": "songCover",
+						"file": "{{cover}}",
+						"fit": "cover",
+						"color": "@button",
+						"radius": 8,
+						"x": 12,
+						"y": 8,
+						"width": 44,
+						"height": 44
+					},
+					{
+						"type": "label",
+						"id": "songPlaying",
+						"when": "{{playing}}",
+						"icon": "{{state.isPlaying ? 'audio-lines' : 'pause'}}",
+						"text": "",
+						"align": "center",
+						"color": "#000000a0",
+						"textColor": "#ffffff",
+						"radius": 8,
+						"x": 12,
+						"y": 8,
+						"width": 44,
+						"height": 44
+					},
+					{
+						"type": "label",
+						"id": "songTitle",
+						"text": "{{title}}",
+						"textColor": "{{playing ? '@accent' : '@text'}}",
+						"anchors": {
+							"left": 68,
+							"right": 56,
+							"top": 10
+						},
+						"height": 22,
+						"align": {
+							"horizontal": "start",
+							"vertical": "center"
+						}
+					},
+					{
+						"type": "label",
+						"id": "songArtist",
+						"text": "{{artist}}",
+						"font": "small",
+						"textColor": "@muted",
+						"anchors": {
+							"left": 68,
+							"right": 56,
+							"top": 32
+						},
+						"height": 18,
+						"align": {
+							"horizontal": "start",
+							"vertical": "center"
+						}
+					},
+					{
+						"type": "label",
+						"id": "songMore",
+						"style": "phoneButton",
+						"icon": "ellipsis",
+						"textColor": "@muted",
+						"anchors": {
+							"right": 4,
+							"top": 8
+						},
+						"label": "{{t('pocket.songMenu', { title: title })}}",
+						"onClick": {
+							"run": "openKeyMenu",
+							"with": {
+								"key": "{{key}}"
+							}
+						}
+					}
+				]
+			}
+		}
+	},
+	"forms": {
+		"phone": {
+			"note": "One page at a time for a phone: the mixes, the library, the search or the sound, and the song playing.",
+			"when": "{{window.device == 'phone' || window.width > 380 && (window.width <= 520 || window.height < 480)}}",
+			"node": {
+				"id": "panel-root",
+				"color": "@background",
+				"every": {
+					"ms": 1000,
+					"do": "tick"
+				},
+				"children": [
+					{
+						"id": "pocketMixes",
+						"when": "{{contains(['playlist', 'liked'], state.page)}}",
+						"dir": "auto",
+						"anchors": {
+							"left": "{{computed.pocketStage.left}}",
+							"right": "{{computed.pocketStage.right}}",
+							"top": "{{computed.pocketStage.top}}",
+							"bottom": "{{computed.pocketStage.bottom}}"
+						},
+						"color": "transparent",
+						"role": "main",
+						"children": [
+							{
+								"type": "column",
+								"id": "mixes",
+								"fill": 0,
+								"alignItems": "stretch",
+								"scroll": "vertical",
+								"color": "transparent",
+								"children": [
+									{
+										"type": "label",
+										"id": "mixesTitle",
+										"style": "pocketTitle",
+										"text": "{{t('pocket.mixes')}}"
+									},
+									{
+										"type": "row",
+										"id": "playlists",
+										"height": 148,
+										"padding": [0, 14],
+										"gap": 0,
+										"scroll": "horizontal",
+										"arrows": "horizontal",
+										"role": "list",
+										"color": "transparent",
+										"label": "{{t('playlists.label')}}",
+										"children": [
+											{
+												"id": "playlist",
+												"repeat": {
+													"for": "list",
+													"in": "data.playlists",
+													"index": "i",
+													"key": "{{list.id}}"
+												},
+												"use": "mixTile",
+												"with": {
+													"name": "{{list.name}}",
+													"cover": "{{list.cover}}",
+													"on": "{{state.page == 'playlist' && i == state.current}}"
+												},
+												"onClick": {
+													"run": "openList",
+													"with": {
+														"list": "{{i}}"
+													}
+												}
+											},
+											{
+												"id": "mixLiked",
+												"use": "mixTile",
+												"with": {
+													"name": "{{t('liked.title')}}",
+													"icon": "heart",
+													"on": "{{state.page == 'liked'}}"
+												},
+												"onClick": "showLiked"
+											},
+											{
+												"id": "mixNew",
+												"use": "mixTile",
+												"with": {
+													"name": "{{t('playlist.new')}}",
+													"icon": "plus"
+												},
+												"onClick": {
+													"run": "newPlaylist",
+													"with": {
+														"withSong": false
+													}
+												}
+											}
+										]
+									},
+									{
+										"type": "column",
+										"id": "mixHeader",
+										"fitContent": "height",
+										"alignItems": "stretch",
+										"padding": [12, 0, 0, 0],
+										"color": "transparent",
+										"children": [
+											{
+												"type": "label",
+												"id": "listName",
+												"when": "{{!(state.renaming && state.page == 'playlist')}}",
+												"style": "pocketTitle",
+												"height": 36,
+												"text": "{{state.page == 'liked' ? t('liked.title') : computed.list.name}}",
+												"onDoubleClick": "startRename"
+											},
+											{
+												"type": "row",
+												"id": "mixRename",
+												"when": "{{state.renaming && state.page == 'playlist'}}",
+												"height": 48,
+												"padding": [0, 16],
+												"gap": 4,
+												"alignItems": "center",
+												"children": [
+													{
+														"type": "textarea",
+														"id": "nameField",
+														"grow": 1,
+														"height": 44,
+														"padding": 10,
+														"radius": 12,
+														"bind": "state.nameDraft",
+														"placeholder": "{{computed.list.name}}",
+														"placeholderColor": "@muted",
+														"autofocus": true,
+														"font": "heading",
+														"textColor": "@text",
+														"color": "@field",
+														"borderWidth": 1,
+														"borderColor": "@accent",
+														"label": "{{t('playlist.nameLabel')}}",
+														"onSubmit": "renameList",
+														"keys": {
+															"escape": "cancelRename"
+														}
+													},
+													{
+														"type": "label",
+														"id": "nameKeep",
+														"style": "phoneButton",
+														"icon": "check",
+														"textColor": "@accent",
+														"label": "{{t('pocket.keepName')}}",
+														"onClick": "renameList"
+													}
+												]
+											},
+											{
+												"type": "label",
+												"id": "listDescription",
+												"when": "{{state.page == 'playlist' && (computed.list.description ?? '') != ''}}",
+												"style": "pocketCaption",
+												"height": 22,
+												"text": "{{computed.list.description}}"
+											},
+											{
+												"type": "label",
+												"id": "mixSize",
+												"style": "pocketCaption",
+												"text": "{{state.page == 'liked' ? t('songs', { n: computed.mixCount }) : t('songs', { n: computed.mixCount }) + '  ·  ' + t('playlist.minutes', { n: computed.listMinutes })}}"
+											}
+										]
+									},
+									{
+										"type": "row",
+										"id": "mixActions",
+										"height": 64,
+										"padding": [0, 16],
+										"gap": 8,
+										"alignItems": "center",
+										"color": "transparent",
+										"children": [
+											{
+												"id": "playButton",
+												"style": "playButton",
+												"height": 44,
+												"width": 128,
+												"radius": 22,
+												"text": "{{t('play')}}",
+												"label": "{{t('play.label', { name: state.page == 'liked' ? t('liked.title') : computed.list.name })}}",
+												"disabled": "{{computed.mixCount == 0}}",
+												"onClick": "playMix"
+											},
+											{
+												"type": "label",
+												"id": "mixShuffle",
+												"style": "phoneButton",
+												"icon": "shuffle",
+												"textColor": "{{state.shuffle ? '@accent' : '@muted'}}",
+												"checked": "{{state.shuffle}}",
+												"label": "{{t('player.shuffle')}}",
+												"tooltip": "{{t('player.shuffle')}}",
+												"onClick": "toggleShuffle"
+											},
+											{
+												"id": "mixSpace",
+												"grow": 1,
+												"height": 1,
+												"color": "transparent"
+											},
+											{
+												"type": "label",
+												"id": "listMore",
+												"when": "{{state.page == 'playlist'}}",
+												"style": "phoneButton",
+												"icon": "ellipsis",
+												"label": "{{t('playlist.more', { name: computed.list.name })}}",
+												"tooltip": "{{t('playlist.more', { name: computed.list.name })}}",
+												"onClick": "openListMenu"
+											}
+										]
+									},
+									{
+										"type": "label",
+										"id": "mixEmpty",
+										"when": "{{computed.mixCount == 0}}",
+										"text": "{{t(state.page == 'liked' ? 'pocket.likedEmpty' : 'pocket.playlistEmpty')}}",
+										"textColor": "@muted",
+										"wrap": true,
+										"padding": 20,
+										"height": 84
+									},
+									{
+										"type": "column",
+										"id": "tracks",
+										"when": "{{state.page == 'playlist'}}",
+										"fitContent": "height",
+										"alignItems": "stretch",
+										"padding": [0, 8],
+										"color": "transparent",
+										"role": "list",
+										"label": "{{t('playlist.tracks', { name: computed.list.name ?? '' })}}",
+										"children": [
+											{
+												"id": "track",
+												"repeat": {
+													"for": "track",
+													"in": "computed.list.tracks",
+													"index": "place"
+												},
+												"use": "songRow",
+												"with": {
+													"key": "{{state.current}}:{{place}}",
+													"title": "{{track.title}}",
+													"artist": "{{track.artist}}",
+													"cover": "{{computed.list.cover}}"
+												}
+											}
+										]
+									},
+									{
+										"type": "column",
+										"id": "likedTracks",
+										"when": "{{state.page == 'liked'}}",
+										"fitContent": "height",
+										"alignItems": "stretch",
+										"padding": [0, 8],
+										"color": "transparent",
+										"role": "list",
+										"label": "{{t('liked.title')}}",
+										"children": [
+											{
+												"id": "likedTrack",
+												"repeat": {
+													"for": "song",
+													"in": "computed.likedRows",
+													"key": "{{song.id}}"
+												},
+												"use": "songRow",
+												"with": {
+													"key": "{{song.id}}",
+													"title": "{{song.cells[0]}}",
+													"artist": "{{song.cells[1]}}",
+													"cover": "{{song.list < 0 ? state.libraryInfo.cover : data.playlists[song.list].cover}}"
+												},
+												"onClick": {
+													"run": "playLiked",
+													"with": {
+														"key": "{{song.id}}"
+													}
+												}
+											}
+										]
+									},
+									{
+										"id": "mixesEnd",
+										"height": 72,
+										"color": "transparent"
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "pocketLibrary",
+						"when": "{{contains(['library', 'albums', 'artists'], state.page)}}",
+						"dir": "auto",
+						"anchors": {
+							"left": "{{computed.pocketStage.left}}",
+							"right": "{{computed.pocketStage.right}}",
+							"top": "{{computed.pocketStage.top}}",
+							"bottom": "{{computed.pocketStage.bottom}}"
+						},
+						"color": "transparent",
+						"role": "main",
+						"children": [
+							{
+								"type": "row",
+								"id": "libraryFaces",
+								"anchors": {
+									"left": 16,
+									"right": 16,
+									"top": 8
+								},
+								"height": 44,
+								"gap": 8,
+								"color": "transparent",
+								"children": [
+									{
+										"id": "faces",
+										"grow": 1,
+										"use": "phoneSegments",
+										"with": {
+											"value": "{{state.page}}",
+											"run": "showFace",
+											"items": [
+												{
+													"id": "library",
+													"title": "{{t('pocket.songs')}}"
+												},
+												{
+													"id": "albums",
+													"title": "{{t('menu.albums')}}"
+												},
+												{
+													"id": "artists",
+													"title": "{{t('menu.artists')}}"
+												}
+											]
+										}
+									},
+									{
+										"type": "label",
+										"id": "playLibraryButton",
+										"when": "{{state.page == 'library'}}",
+										"style": "phoneButton",
+										"icon": "play",
+										"color": "@accent",
+										"focused": {
+											"color": "@accentHover"
+										},
+										"textColor": "@onAccent",
+										"label": "{{t('play.label', { name: t('library.all') })}}",
+										"onClick": "playLibrary"
+									}
+								]
+							},
+							{
+								"type": "table",
+								"id": "libraryTable",
+								"when": "{{state.page == 'library'}}",
+								"style": "pocketTable",
+								"anchors": {
+									"left": 8,
+									"right": 8,
+									"top": 60,
+									"bottom": 0
+								},
+								"items": "{{computed.pocketRows}}",
+								"columns": [
+									{
+										"id": "title",
+										"title": "{{t('column.title')}}",
+										"width": "{{floor((computed.pocketWidth - 56) * 0.58)}}"
+									},
+									{
+										"id": "artist",
+										"title": "{{t('column.artist')}}",
+										"width": "{{floor((computed.pocketWidth - 56) * 0.42)}}"
+									},
+									{
+										"id": "more",
+										"title": "",
+										"width": 34
+									}
+								],
+								"sort": "{{state.librarySort}}",
+								"bind": "state.libraryPick",
+								"label": "{{t('library.label')}}",
+								"onOpen": "playFromLibrary",
+								"onClick": "touchLibrarySong",
+								"onContextMenu": {
+									"run": "openPickMenu",
+									"with": {
+										"pick": "{{state.libraryPick}}"
+									}
+								},
+								"onSort": {
+									"set": "state.librarySort",
+									"to": {
+										"column": "{{event.column}}",
+										"descending": "{{event.descending}}"
+									}
+								}
+							},
+							{
+								"type": "grid",
+								"id": "pocketBrowseGrid",
+								"when": "{{state.page != 'library'}}",
+								"anchors": {
+									"left": 12,
+									"right": 12,
+									"top": 60,
+									"bottom": 0
+								},
+								"columns": "{{computed.pocketColumns}}",
+								"gap": 8,
+								"scroll": "vertical",
+								"role": "list",
+								"label": "{{t('menu.' + state.page)}}",
+								"children": [
+									{
+										"id": "pocketTile",
+										"repeat": {
+											"for": "item",
+											"in": "computed.browseItems",
+											"key": "{{item.name}}"
+										},
+										"height": "{{computed.pocketTile + 52}}",
+										"radius": 16,
+										"color": "transparent",
+										"focused": {
+											"color": "@rowHover"
+										},
+										"cursor": "hand",
+										"focusable": true,
+										"role": "button",
+										"label": "{{t('browse.label', { name: item.name, songs: t('songs', { n: item.count }) })}}",
+										"onClick": {
+											"run": "openCollection",
+											"with": {
+												"kind": "{{item.kind}}",
+												"name": "{{item.name}}"
+											}
+										},
+										"children": [
+											{
+												"type": "label",
+												"id": "pocketTileArt",
+												"text": "{{slice(item.name, 0, 1)}}",
+												"font": "large",
+												"align": "center",
+												"textColor": "#141826",
+												"anchors": {
+													"left": 4,
+													"right": 4,
+													"top": 4
+												},
+												"height": "{{computed.pocketTile}}",
+												"radius": "{{item.kind == 'artist' ? computed.pocketTile / 2 : 16}}",
+												"color": "{{state.tileColors[item.hue % 8]}}"
+											},
+											{
+												"type": "label",
+												"id": "pocketTileName",
+												"text": "{{item.name}}",
+												"textColor": "@text",
+												"align": "center",
+												"anchors": {
+													"left": 4,
+													"right": 4,
+													"top": "{{computed.pocketTile + 8}}"
+												},
+												"height": 20
+											},
+											{
+												"type": "label",
+												"id": "pocketTileCount",
+												"text": "{{t('songs', { n: item.count })}}",
+												"font": "small",
+												"textColor": "@muted",
+												"align": "center",
+												"anchors": {
+													"left": 4,
+													"right": 4,
+													"top": "{{computed.pocketTile + 28}}"
+												},
+												"height": 18
+											}
+										]
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "pocketCollection",
+						"when": "{{state.page == 'collection'}}",
+						"dir": "auto",
+						"anchors": {
+							"left": "{{computed.pocketStage.left}}",
+							"right": "{{computed.pocketStage.right}}",
+							"top": "{{computed.pocketStage.top}}",
+							"bottom": "{{computed.pocketStage.bottom}}"
+						},
+						"color": "transparent",
+						"role": "main",
+						"children": [
+							{
+								"type": "row",
+								"id": "pocketCollectionHeader",
+								"anchors": {
+									"left": 0,
+									"right": 0,
+									"top": 4
+								},
+								"height": 72,
+								"padding": [0, 12, 0, 4],
+								"gap": 8,
+								"alignItems": "center",
+								"color": "transparent",
+								"children": [
+									{
+										"type": "label",
+										"id": "pocketCollectionBack",
+										"style": "phoneButton",
+										"icon": "arrow-left",
+										"mirror": true,
+										"label": "{{t('collection.back')}}",
+										"tooltip": "{{t('collection.back')}}",
+										"onClick": "browseBack"
+									},
+									{
+										"type": "label",
+										"id": "pocketCollectionArt",
+										"text": "{{slice(state.collection.name, 0, 1)}}",
+										"font": "pocket",
+										"align": "center",
+										"textColor": "#141826",
+										"width": 56,
+										"height": 56,
+										"radius": "{{state.collection.kind == 'artist' ? 28 : 12}}",
+										"color": "{{state.tileColors[max(computed.collectionHue, 0) % 8]}}"
+									},
+									{
+										"type": "column",
+										"id": "collectionText",
+										"grow": 1,
+										"height": 44,
+										"alignItems": "stretch",
+										"color": "transparent",
+										"children": [
+											{
+												"type": "label",
+												"id": "pocketCollectionName",
+												"text": "{{state.collection.name}}",
+												"font": "heading",
+												"textColor": "@text",
+												"height": 24,
+												"align": {
+													"horizontal": "start",
+													"vertical": "center"
+												}
+											},
+											{
+												"type": "label",
+												"id": "pocketCollectionCount",
+												"text": "{{t('songs', { n: length(computed.collectionRows) })}}",
+												"font": "small",
+												"textColor": "@muted",
+												"height": 18,
+												"align": {
+													"horizontal": "start",
+													"vertical": "center"
+												}
+											}
+										]
+									},
+									{
+										"type": "label",
+										"id": "pocketPlayCollectionButton",
+										"style": "phoneButton",
+										"icon": "play",
+										"color": "@accent",
+										"focused": {
+											"color": "@accentHover"
+										},
+										"textColor": "@onAccent",
+										"label": "{{t('play.label', { name: state.collection.name })}}",
+										"onClick": "playCollection"
+									}
+								]
+							},
+							{
+								"type": "table",
+								"id": "pocketCollectionTable",
+								"style": "pocketTable",
+								"anchors": {
+									"left": 8,
+									"right": 8,
+									"top": 84,
+									"bottom": 0
+								},
+								"items": "{{computed.pocketRows}}",
+								"columns": [
+									{
+										"id": "title",
+										"title": "{{t('column.title')}}",
+										"width": "{{floor((computed.pocketWidth - 56) * 0.58)}}"
+									},
+									{
+										"id": "artist",
+										"title": "{{t('column.artist')}}",
+										"width": "{{floor((computed.pocketWidth - 56) * 0.42)}}"
+									},
+									{
+										"id": "more",
+										"title": "",
+										"width": 34
+									}
+								],
+								"bind": "state.collectionPick",
+								"label": "{{state.collection.name}}",
+								"onOpen": "playFromCollection",
+								"onClick": "touchCollectionSong",
+								"onContextMenu": {
+									"run": "openPickMenu",
+									"with": {
+										"pick": "{{state.collectionPick}}"
+									}
+								},
+								"keys": {
+									"escape": "browseBack"
+								}
+							}
+						]
+					},
+					{
+						"id": "pocketSearch",
+						"when": "{{state.page == 'search'}}",
+						"dir": "auto",
+						"anchors": {
+							"left": "{{computed.pocketStage.left}}",
+							"right": "{{computed.pocketStage.right}}",
+							"top": "{{computed.pocketStage.top}}",
+							"bottom": "{{computed.pocketStage.bottom}}"
+						},
+						"color": "transparent",
+						"role": "main",
+						"children": [
+							{
+								"type": "textarea",
+								"id": "pocketSearchField",
+								"anchors": {
+									"left": 16,
+									"right": 16,
+									"top": 12
+								},
+								"height": 44,
+								"padding": 12,
+								"radius": 22,
+								"color": "@button",
+								"borderWidth": 1,
+								"borderColor": "transparent",
+								"focused": {
+									"borderColor": "@accent"
+								},
+								"textColor": "@text",
+								"placeholder": "{{t('search.placeholder')}}",
+								"placeholderColor": "@muted",
+								"label": "{{t('search.label')}}",
+								"autofocus": true,
+								"bind": "state.search",
+								"keys": {
+									"escape": {
+										"set": "state.search",
+										"to": ""
+									},
+									"down": {
+										"focus": "#pocketSearchTable"
+									}
+								}
+							},
+							{
+								"type": "label",
+								"id": "pocketSearchCount",
+								"style": "pocketCaption",
+								"live": "polite",
+								"wrap": true,
+								"anchors": {
+									"left": 0,
+									"right": 0,
+									"top": 64
+								},
+								"height": 36,
+								"text": "{{trim(state.search) == '' ? t('pocket.searchHint') : t('search.found', { n: length(computed.searchRows) })}}"
+							},
+							{
+								"type": "table",
+								"id": "pocketSearchTable",
+								"when": "{{length(computed.searchRows) > 0}}",
+								"style": "pocketTable",
+								"anchors": {
+									"left": 8,
+									"right": 8,
+									"top": 104,
+									"bottom": 0
+								},
+								"items": "{{computed.pocketRows}}",
+								"columns": [
+									{
+										"id": "title",
+										"title": "{{t('column.title')}}",
+										"width": "{{floor((computed.pocketWidth - 56) * 0.58)}}"
+									},
+									{
+										"id": "artist",
+										"title": "{{t('column.artist')}}",
+										"width": "{{floor((computed.pocketWidth - 56) * 0.42)}}"
+									},
+									{
+										"id": "more",
+										"title": "",
+										"width": 34
+									}
+								],
+								"bind": "state.searchPick",
+								"label": "{{t('search.label')}}",
+								"onOpen": "playFromSearch",
+								"onClick": "touchFoundSong",
+								"onContextMenu": {
+									"if": "{{state.searchPick != null}}",
+									"then": [
+										{
+											"run": "openKeyMenu",
+											"with": {
+												"key": "{{state.searchPick}}"
+											}
+										}
+									]
+								}
+							}
+						]
+					},
+					{
+						"id": "pocketSound",
+						"when": "{{state.page == 'sound'}}",
+						"dir": "auto",
+						"anchors": {
+							"left": "{{computed.pocketStage.left}}",
+							"right": "{{computed.pocketStage.right}}",
+							"top": "{{computed.pocketStage.top}}",
+							"bottom": "{{computed.pocketStage.bottom}}"
+						},
+						"color": "transparent",
+						"role": "main",
+						"children": [
+							{
+								"type": "column",
+								"id": "soundPage",
+								"fill": 0,
+								"alignItems": "stretch",
+								"scroll": "vertical",
+								"color": "transparent",
+								"children": [
+									{
+										"type": "label",
+										"id": "pocketSoundTitle",
+										"style": "pocketTitle",
+										"text": "{{t('menu.sound')}}"
+									},
+									{
+										"type": "row",
+										"id": "equaliserRow",
+										"height": 52,
+										"padding": [0, 20],
+										"alignItems": "center",
+										"color": "transparent",
+										"children": [
+											{
+												"type": "label",
+												"id": "pocketEqualiserOnLabel",
+												"grow": 1,
+												"text": "{{t('sound.equaliserOn')}}",
+												"textColor": "@text",
+												"height": 44,
+												"align": {
+													"horizontal": "start",
+													"vertical": "center"
+												}
+											},
+											{
+												"type": "toggle",
+												"id": "pocketEqualiserOn",
+												"role": "switch",
+												"label": "{{t('sound.equaliserOn')}}",
+												"focusable": true,
+												"width": 52,
+												"height": 30,
+												"checked": "{{state.eqOn}}",
+												"trackColor": "@faint",
+												"activeColor": "@accent",
+												"onChange": {
+													"set": "state.eqOn",
+													"to": "{{event.value}}"
+												}
+											}
+										]
+									},
+									{
+										"id": "equaliserBox",
+										"height": 176,
+										"color": "transparent",
+										"children": [
+											{
+												"type": "curves",
+												"id": "pocketEqualiser",
+												"anchors": {
+													"left": 16,
+													"right": 16,
+													"top": 0,
+													"bottom": 0
+												},
+												"focusable": true,
+												"label": "{{t('sound.curve')}}",
+												"bind": "state.eq",
+												"color": "@surface",
+												"radius": 12,
+												"textColor": "@accent",
+												"accentColor": "@text"
+											}
+										]
+									},
+									{
+										"type": "row",
+										"id": "pocketBands",
+										"height": 40,
+										"padding": [0, 16],
+										"justify": "space-between",
+										"alignItems": "center",
+										"color": "transparent",
+										"children": [
+											{
+												"type": "label",
+												"id": "pocketBand",
+												"repeat": {
+													"for": "band",
+													"in": "state.bands"
+												},
+												"font": "small",
+												"text": "{{t('pocket.band', { label: band.label, gain: '' + (round((curve(state.eq, band.at) - 0.5) * 24) > 0 ? '+' : '') + round((curve(state.eq, band.at) - 0.5) * 24) })}}",
+												"textColor": "{{state.eqOn ? '@muted' : '@faint'}}",
+												"align": "center",
+												"width": 58,
+												"height": 36
+											}
+										]
+									},
+									{
+										"type": "row",
+										"id": "pocketPresets",
+										"wrap": true,
+										"gap": 8,
+										"fitContent": "height",
+										"padding": [4, 16],
+										"color": "transparent",
+										"role": "radiogroup",
+										"label": "{{t('sound.presets')}}",
+										"children": [
+											{
+												"type": "label",
+												"id": "pocketPreset",
+												"repeat": {
+													"for": "preset",
+													"in": "{{keys(state.presets)}}"
+												},
+												"style": "pocketChoice",
+												"text": "{{t('preset.' + preset)}}",
+												"color": "{{state.eq.points == state.presets[preset] ? '@accentSoft' : '@button'}}",
+												"textColor": "{{state.eq.points == state.presets[preset] ? '@accent' : '@text'}}",
+												"role": "radio",
+												"checked": "{{state.eq.points == state.presets[preset]}}",
+												"onClick": {
+													"run": "setPreset",
+													"with": {
+														"preset": "{{preset}}"
+													}
+												}
+											}
+										]
+									},
+									{
+										"type": "label",
+										"id": "pocketCrossfadeCaption",
+										"style": "pocketCaption",
+										"height": 40,
+										"align": {
+											"horizontal": "start",
+											"vertical": "end"
+										},
+										"text": "{{t('sound.crossfade')}}"
+									},
+									{
+										"type": "row",
+										"id": "crossfadeRow",
+										"height": 44,
+										"padding": [0, 20],
+										"gap": 16,
+										"alignItems": "center",
+										"color": "transparent",
+										"children": [
+											{
+												"type": "slider",
+												"id": "pocketCrossfade",
+												"grow": 1,
+												"height": 28,
+												"min": 0,
+												"max": 12,
+												"step": 1,
+												"focusable": true,
+												"label": "{{t('sound.crossfadeLabel')}}",
+												"bind": "settings.playback.crossfade",
+												"trackColor": "@faint",
+												"activeColor": "@accent",
+												"knobColor": "@text"
+											},
+											{
+												"type": "label",
+												"id": "pocketCrossfadeValue",
+												"text": "{{t('sound.crossfadeValue', { n: settings.playback.crossfade })}}",
+												"textColor": "@text",
+												"width": 90,
+												"height": 44,
+												"align": {
+													"horizontal": "end",
+													"vertical": "center"
+												}
+											}
+										]
+									},
+									{
+										"type": "label",
+										"id": "pocketAppearanceCaption",
+										"style": "pocketCaption",
+										"height": 40,
+										"align": {
+											"horizontal": "start",
+											"vertical": "end"
+										},
+										"text": "{{t('sound.appearance')}}"
+									},
+									{
+										"type": "row",
+										"id": "pocketThemes",
+										"gap": 8,
+										"height": 52,
+										"padding": [4, 16],
+										"color": "transparent",
+										"role": "radiogroup",
+										"label": "{{t('theme.toggle')}}",
+										"children": [
+											{
+												"type": "label",
+												"id": "pocketThemeChoice",
+												"repeat": {
+													"for": "theme",
+													"in": "{{['dark', 'light']}}"
+												},
+												"style": "pocketChoice",
+												"text": "{{t('theme.' + theme)}}",
+												"color": "{{state.theme == theme ? '@accentSoft' : '@button'}}",
+												"textColor": "{{state.theme == theme ? '@accent' : '@text'}}",
+												"role": "radio",
+												"checked": "{{state.theme == theme}}",
+												"onClick": {
+													"set": "state.theme",
+													"to": "{{theme}}"
+												}
+											}
+										]
+									},
+									{
+										"type": "label",
+										"id": "pocketLanguageCaption",
+										"style": "pocketCaption",
+										"height": 40,
+										"align": {
+											"horizontal": "start",
+											"vertical": "end"
+										},
+										"text": "{{upper(t('settings.language'))}}"
+									},
+									{
+										"type": "row",
+										"id": "pocketLanguages",
+										"gap": 8,
+										"height": 52,
+										"padding": [4, 16],
+										"color": "transparent",
+										"role": "radiogroup",
+										"label": "{{t('language.toggle')}}",
+										"children": [
+											{
+												"type": "label",
+												"id": "pocketLanguageChoice",
+												"repeat": {
+													"for": "language",
+													"in": "{{['en', 'es', 'fr']}}"
+												},
+												"style": "pocketChoice",
+												"text": "{{t('language.' + language)}}",
+												"color": "{{settings.ui.language == language ? '@accentSoft' : '@button'}}",
+												"textColor": "{{settings.ui.language == language ? '@accent' : '@text'}}",
+												"role": "radio",
+												"checked": "{{settings.ui.language == language}}",
+												"onClick": {
+													"set": "settings.ui.language",
+													"to": "{{language}}"
+												}
+											}
+										]
+									},
+									{
+										"id": "soundEnd",
+										"height": 72,
+										"color": "transparent"
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "player",
+						"when": "{{state.page != 'nowPlaying' && !computed.phoneTyping}}",
+						"anchors": {
+							"left": "{{computed.pocketStage.left}}",
+							"right": "{{computed.phoneSafe.right}}",
+							"bottom": "{{computed.phoneRail ? 0 : computed.phoneBarSize}}"
+						},
+						"height": "{{64 + (computed.phoneRail ? computed.phoneSafe.bottom : 0)}}",
+						"color": "@bar",
+						"cursor": "hand",
+						"focusable": true,
+						"focused": {
+							"color": "@rowHover"
+						},
+						"role": "button",
+						"label": "{{t('pocket.showNow', { title: computed.track.title, artist: computed.track.artist })}}",
+						"onClick": "showNowPlaying",
+						"children": [
+							{
+								"id": "barTrack",
+								"anchors": {
+									"left": 0,
+									"right": 0,
+									"top": 0
+								},
+								"height": 2,
+								"color": "@border"
+							},
+							{
+								"id": "barPlayed",
+								"anchors": {
+									"left": 0,
+									"top": 0
+								},
+								"height": 2,
+								"color": "@accent",
+								"width": "{{clamp(state.elapsed / max(computed.duration, 1), 0, 1) * 100}}%"
+							},
+							{
+								"type": "image",
+								"id": "playingCover",
+								"file": "{{computed.playing.cover}}",
+								"fit": "cover",
+								"color": "@button",
+								"radius": 10,
+								"x": 12,
+								"y": 10,
+								"width": 44,
+								"height": 44
+							},
+							{
+								"type": "label",
+								"id": "nowPlaying",
+								"text": "{{computed.track.title}}",
+								"textColor": "@text",
+								"anchors": {
+									"left": 68,
+									"right": 108,
+									"top": 11
+								},
+								"height": 22,
+								"align": {
+									"horizontal": "start",
+									"vertical": "center"
+								}
+							},
+							{
+								"type": "label",
+								"id": "nowBy",
+								"text": "{{computed.track.artist}}",
+								"font": "small",
+								"textColor": "@muted",
+								"anchors": {
+									"left": 68,
+									"right": 108,
+									"top": 33
+								},
+								"height": 18,
+								"align": {
+									"horizontal": "start",
+									"vertical": "center"
+								}
+							},
+							{
+								"type": "label",
+								"id": "playPause",
+								"style": "phoneButton",
+								"icon": "{{state.isPlaying ? 'pause' : 'play'}}",
+								"anchors": {
+									"right": 56,
+									"top": 10
+								},
+								"label": "{{t('player.playPause')}}",
+								"onClick": "playPause"
+							},
+							{
+								"type": "label",
+								"id": "label-next",
+								"style": "phoneButton",
+								"icon": "skip-forward",
+								"anchors": {
+									"right": 8,
+									"top": 10
+								},
+								"label": "{{t('player.next')}}",
+								"onClick": "next"
+							}
+						]
+					},
+					{
+						"id": "places",
+						"when": "{{state.page != 'nowPlaying'}}",
+						"use": "phoneBar",
+						"with": {
+							"items": [
+								{
+									"title": "{{t('pocket.mixes')}}",
+									"icon": "list-music",
+									"run": "showMixes",
+									"on": "{{computed.pocketPlace == 'mixes'}}"
+								},
+								{
+									"title": "{{t('menu.library')}}",
+									"icon": "music",
+									"run": "showLibrary",
+									"on": "{{computed.pocketPlace == 'library'}}"
+								},
+								{
+									"title": "{{t('menu.search')}}",
+									"icon": "search",
+									"run": "searchHere",
+									"on": "{{computed.pocketPlace == 'search'}}"
+								},
+								{
+									"title": "{{t('menu.sound')}}",
+									"icon": "sliders-horizontal",
+									"run": "showSound",
+									"on": "{{computed.pocketPlace == 'sound'}}"
+								}
+							]
+						}
+					},
+					{
+						"id": "pocketNow",
+						"when": "{{state.page == 'nowPlaying'}}",
+						"fill": 0,
+						"dir": "auto",
+						"color": "@background",
+						"role": "main",
+						"gradient": {
+							"kind": "linear",
+							"angle": 180,
+							"stops": [
+								{
+									"at": 0,
+									"color": "@accentSoft"
+								},
+								{
+									"at": 0.5,
+									"color": "@background"
+								}
+							]
+						},
+						"children": [
+							{
+								"type": "row",
+								"id": "nowTop",
+								"anchors": {
+									"left": "{{computed.phoneSafe.left + 8}}",
+									"right": "{{computed.phoneSafe.right + 8}}",
+									"top": "{{computed.phoneSafe.top + 6}}"
+								},
+								"height": 44,
+								"alignItems": "center",
+								"color": "transparent",
+								"children": [
+									{
+										"type": "label",
+										"id": "nowClose",
+										"style": "phoneButton",
+										"icon": "chevron-down",
+										"label": "{{t('pocket.close')}}",
+										"onClick": "closeNowPlaying"
+									},
+									{
+										"type": "column",
+										"id": "nowFrom",
+										"grow": 1,
+										"height": 40,
+										"alignItems": "stretch",
+										"color": "transparent",
+										"cursor": "hand",
+										"focusable": true,
+										"role": "button",
+										"label": "{{t('now.show', { name: computed.playingName })}}",
+										"onClick": "showPlayingList",
+										"children": [
+											{
+												"type": "label",
+												"id": "queueFrom",
+												"font": "small",
+												"text": "{{t('queue.from')}}",
+												"textColor": "@muted",
+												"align": "center",
+												"height": 18
+											},
+											{
+												"type": "label",
+												"id": "queueFromName",
+												"text": "{{computed.playingName}}",
+												"textColor": "@text",
+												"align": "center",
+												"height": 20
+											}
+										]
+									},
+									{
+										"type": "label",
+										"id": "nowMore",
+										"style": "phoneButton",
+										"icon": "ellipsis",
+										"label": "{{t('pocket.songMenu', { title: computed.track.title })}}",
+										"onClick": {
+											"run": "openKeyMenu",
+											"with": {
+												"key": "{{computed.playingKey}}"
+											}
+										}
+									}
+								]
+							},
+							{
+								"type": "image",
+								"id": "nowPictureBeside",
+								"when": "{{computed.phoneRail}}",
+								"file": "{{computed.playing.cover}}",
+								"fit": "cover",
+								"color": "@button",
+								"radius": 20,
+								"x": "{{computed.phoneSafe.left + 24}}",
+								"y": "{{computed.phoneSafe.top + 64}}",
+								"width": "{{computed.pocketCover}}",
+								"height": "{{computed.pocketCover}}",
+								"role": "img",
+								"label": "{{computed.playingName}}"
+							},
+							{
+								"type": "column",
+								"id": "nowColumn",
+								"alignItems": "stretch",
+								"scroll": "vertical",
+								"color": "transparent",
+								"anchors": {
+									"left": "{{computed.phoneRail ? computed.phoneSafe.left + computed.pocketCover + 32 : computed.phoneSafe.left}}",
+									"right": "{{computed.phoneSafe.right}}",
+									"top": "{{computed.phoneSafe.top + 56}}",
+									"bottom": 0
+								},
+								"children": [
+									{
+										"id": "nowCoverBox",
+										"when": "{{!computed.phoneRail}}",
+										"height": "{{computed.pocketCover + 24}}",
+										"color": "transparent",
+										"children": [
+											{
+												"type": "image",
+												"id": "nowPicture",
+												"file": "{{computed.playing.cover}}",
+												"fit": "cover",
+												"color": "@button",
+												"radius": 24,
+												"x": "{{(computed.pocketWidth - computed.pocketCover) / 2}}",
+												"y": 8,
+												"width": "{{computed.pocketCover}}",
+												"height": "{{computed.pocketCover}}",
+												"shadow": {
+													"y": 12,
+													"blur": 32,
+													"color": "#00000050"
+												},
+												"role": "img",
+												"label": "{{computed.playingName}}"
+											}
+										]
+									},
+									{
+										"type": "row",
+										"id": "nowTitleRow",
+										"height": 56,
+										"padding": [0, 12, 0, 24],
+										"alignItems": "center",
+										"color": "transparent",
+										"children": [
+											{
+												"type": "column",
+												"id": "nowTitles",
+												"grow": 1,
+												"height": 48,
+												"alignItems": "stretch",
+												"color": "transparent",
+												"children": [
+													{
+														"type": "label",
+														"id": "nowName",
+														"text": "{{computed.track.title}}",
+														"font": "pocket",
+														"textColor": "@text",
+														"height": 28,
+														"align": {
+															"horizontal": "start",
+															"vertical": "center"
+														}
+													},
+													{
+														"type": "label",
+														"id": "nowMaker",
+														"text": "{{computed.track.artist}}  ·  {{computed.track.album}}",
+														"textColor": "@muted",
+														"height": 20,
+														"align": {
+															"horizontal": "start",
+															"vertical": "center"
+														}
+													}
+												]
+											},
+											{
+												"type": "label",
+												"id": "likeButton",
+												"style": "phoneButton",
+												"icon": "heart",
+												"textColor": "{{contains(state.liked, computed.playingKey) ? '@accent' : '@muted'}}",
+												"checked": "{{contains(state.liked, computed.playingKey)}}",
+												"label": "{{t('player.like')}}",
+												"onClick": "likeSong"
+											}
+										]
+									},
+									{
+										"id": "seekRow",
+										"height": 36,
+										"color": "transparent",
+										"children": [
+											{
+												"type": "slider",
+												"id": "seek",
+												"anchors": {
+													"left": 24,
+													"right": 24,
+													"top": 4
+												},
+												"height": 28,
+												"max": "{{computed.duration}}",
+												"step": 1,
+												"focusable": true,
+												"label": "{{t('player.seek')}}",
+												"bind": "state.elapsed",
+												"trackColor": "@faint",
+												"activeColor": "@accent",
+												"knobColor": "@accent"
+											}
+										]
+									},
+									{
+										"id": "timeRow",
+										"height": 16,
+										"color": "transparent",
+										"children": [
+											{
+												"id": "elapsed",
+												"style": "caption",
+												"text": "{{computed.elapsedText}}",
+												"anchors": {
+													"left": 24,
+													"top": 0
+												}
+											},
+											{
+												"id": "pocketNowCrossfade",
+												"when": "{{computed.crossfading}}",
+												"style": "caption",
+												"live": "polite",
+												"textColor": "@accent",
+												"fitText": false,
+												"align": "center",
+												"anchors": {
+													"left": 72,
+													"right": 72,
+													"top": 0
+												},
+												"text": "{{t('now.crossfading', { title: computed.nextTitle })}}"
+											},
+											{
+												"id": "label-track-time-2",
+												"style": "caption",
+												"text": "{{computed.track.time}}",
+												"anchors": {
+													"right": 24,
+													"top": 0
+												}
+											}
+										]
+									},
+									{
+										"type": "row",
+										"id": "nowTransport",
+										"height": 80,
+										"padding": [0, 20],
+										"justify": "space-between",
+										"alignItems": "center",
+										"color": "transparent",
+										"children": [
+											{
+												"type": "label",
+												"id": "shuffleButton",
+												"style": "phoneButton",
+												"icon": "shuffle",
+												"textColor": "{{state.shuffle ? '@accent' : '@muted'}}",
+												"checked": "{{state.shuffle}}",
+												"label": "{{t('player.shuffle')}}",
+												"tooltip": "{{t('player.shuffle')}}",
+												"onClick": "toggleShuffle"
+											},
+											{
+												"type": "label",
+												"id": "label-previous",
+												"style": "phoneButton",
+												"width": 52,
+												"icon": "skip-back",
+												"label": "{{t('player.previous')}}",
+												"onClick": "previous"
+											},
+											{
+												"type": "label",
+												"id": "nowPlayPause",
+												"style": "phoneButton",
+												"icon": "{{state.isPlaying ? 'pause' : 'play'}}",
+												"width": 64,
+												"height": 64,
+												"radius": 32,
+												"color": "@accent",
+												"focused": {
+													"color": "@accentHover"
+												},
+												"textColor": "@onAccent",
+												"label": "{{t('player.playPause')}}",
+												"onClick": "playPause"
+											},
+											{
+												"type": "label",
+												"id": "nowNext",
+												"style": "phoneButton",
+												"width": 52,
+												"icon": "skip-forward",
+												"label": "{{t('player.next')}}",
+												"onClick": "next"
+											},
+											{
+												"type": "label",
+												"id": "repeatButton",
+												"style": "phoneButton",
+												"icon": "{{state.repeat == 'one' ? 'repeat-1' : 'repeat'}}",
+												"textColor": "{{state.repeat == 'off' ? '@muted' : '@accent'}}",
+												"checked": "{{state.repeat != 'off'}}",
+												"label": "{{t('player.repeat.' + state.repeat)}}",
+												"onClick": "cycleRepeat"
+											}
+										]
+									},
+									{
+										"type": "row",
+										"id": "nowVolume",
+										"height": 44,
+										"padding": [0, 24, 0, 12],
+										"gap": 4,
+										"alignItems": "center",
+										"color": "transparent",
+										"children": [
+											{
+												"type": "label",
+												"id": "muteButton",
+												"style": "phoneButton",
+												"icon": "{{state.muted ? 'volume-x' : 'volume-2'}}",
+												"textColor": "{{state.muted ? '@accent' : '@muted'}}",
+												"checked": "{{state.muted}}",
+												"label": "{{t('player.mute')}}",
+												"onClick": "toggleMute"
+											},
+											{
+												"type": "slider",
+												"id": "volume",
+												"grow": 1,
+												"height": 28,
+												"step": 5,
+												"focusable": true,
+												"label": "{{t('player.volume')}}",
+												"bind": "state.volume",
+												"trackColor": "@faint",
+												"activeColor": "{{state.muted ? '@faint' : '@muted'}}",
+												"knobColor": "{{state.muted ? '@muted' : '@text'}}"
+											}
+										]
+									},
+									{
+										"type": "row",
+										"id": "nowFaces",
+										"height": 64,
+										"padding": [12, 16, 8, 16],
+										"gap": 8,
+										"alignItems": "center",
+										"color": "transparent",
+										"children": [
+											{
+												"id": "nowChoice",
+												"grow": 1,
+												"use": "phoneSegments",
+												"with": {
+													"value": "{{state.queueOpen ? 'queue' : 'lyrics'}}",
+													"run": "showUnder",
+													"items": [
+														{
+															"id": "queue",
+															"title": "{{t('pocket.comingUp')}}"
+														},
+														{
+															"id": "lyrics",
+															"title": "{{t('pocket.lyrics')}}"
+														}
+													]
+												}
+											},
+											{
+												"type": "label",
+												"id": "clearQueue",
+												"when": "{{state.queueOpen && length(computed.upNext) > 0}}",
+												"style": "phoneButton",
+												"icon": "list-x",
+												"textColor": "@muted",
+												"label": "{{t('queue.clear')}}",
+												"onClick": "clearQueue"
+											}
+										]
+									},
+									{
+										"type": "column",
+										"id": "queue",
+										"when": "{{state.queueOpen}}",
+										"fitContent": "height",
+										"alignItems": "stretch",
+										"padding": [0, 8],
+										"color": "transparent",
+										"role": "list",
+										"label": "{{t('queue.upNext')}}",
+										"children": [
+											{
+												"type": "label",
+												"id": "queueEmpty",
+												"when": "{{empty(computed.queueSongs)}}",
+												"style": "pocketCaption",
+												"height": 44,
+												"padding": 12,
+												"text": "{{t('queue.empty')}}"
+											},
+											{
+												"id": "queued",
+												"repeat": {
+													"for": "song",
+													"in": "computed.queueSongs",
+													"key": "{{song.key}}"
+												},
+												"use": "songRow",
+												"with": {
+													"key": "{{song.key}}",
+													"title": "{{song.title}}",
+													"artist": "{{song.artist}}",
+													"cover": "{{song.list < 0 ? state.libraryInfo.cover : data.playlists[song.list].cover}}"
+												},
+												"onClick": {
+													"run": "jumpToKey",
+													"with": {
+														"key": "{{song.key}}"
+													}
+												}
+											}
+										]
+									},
+									{
+										"type": "column",
+										"id": "lyricsPage",
+										"when": "{{!state.queueOpen}}",
+										"fitContent": "height",
+										"alignItems": "stretch",
+										"padding": [0, 24],
+										"gap": 0,
+										"color": "transparent",
+										"children": [
+											{
+												"type": "path",
+												"id": "pocketVisualiserBars",
+												"d": "{{computed.bars}}",
+												"viewBox": "0 0 320 86",
+												"fit": "fill",
+												"height": 72,
+												"role": "img",
+												"label": "{{t('now.visualiser')}}",
+												"fillGradient": {
+													"kind": "linear",
+													"angle": 90,
+													"stops": [
+														{
+															"at": 0,
+															"color": "@accentHover"
+														},
+														{
+															"at": 1,
+															"color": "@accent"
+														}
+													]
+												}
+											},
+											{
+												"id": "lyricsGap",
+												"height": 12,
+												"color": "transparent"
+											},
+											{
+												"type": "label",
+												"id": "pocketLyric",
+												"repeat": {
+													"for": "line",
+													"in": "computed.lyricWindow"
+												},
+												"role": "listitem",
+												"text": "{{line.text}}",
+												"font": "{{line.current ? 'heading' : 'default'}}",
+												"textColor": "{{line.current ? '@text' : '@muted'}}",
+												"height": 44,
+												"align": {
+													"horizontal": "start",
+													"vertical": "center"
+												},
+												"cursor": "hand",
+												"focusable": true,
+												"onClick": {
+													"run": "seekLyric",
+													"with": {
+														"offset": "{{index - 2}}"
+													}
+												}
+											}
+										]
+									},
+									{
+										"id": "nowEnd",
+										"height": "{{computed.phoneSafe.bottom + 32}}",
+										"color": "transparent"
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "songMenu",
+						"use": "phoneMenu",
+						"with": {
+							"id": "song",
+							"open": "state.songMenu.open",
+							"title": "{{computed.songMenuSong.title ?? ''}}",
+							"items": "{{computed.songMenuItems}}"
+						}
+					},
+					{
+						"id": "listMenu",
+						"use": "phoneMenu",
+						"with": {
+							"id": "list",
+							"open": "state.listMenu.open",
+							"title": "{{computed.list.name ?? ''}}",
+							"items": "{{computed.listMenuItems}}"
+						}
+					},
+					{
+						"id": "deleteDialog",
+						"use": "dialog",
+						"with": {
+							"open": "state.deleting",
+							"title": "{{t('playlist.deleteTitle')}}",
+							"message": "{{t('playlist.deleteMessage', { name: computed.list.name ?? '' })}}",
+							"primaryLast": true,
+							"buttons": [
+								{
+									"title": "{{t('dialog.cancel')}}"
+								},
+								{
+									"title": "{{t('playlist.delete')}}",
+									"default": true,
+									"run": "deleteList",
+									"with": {
+										"list": "{{state.current}}"
+									}
+								}
+							]
+						}
+					},
+					{
+						"id": "quickPick",
+						"when": "{{state.quickPick.open}}",
+						"use": "quickPick",
+						"with": {
+							"color": "@menu",
+							"textColor": "@text",
+							"dimColor": "@muted",
+							"accent": "@accent",
+							"highlight": "@accentSoft",
+							"field": "@field",
+							"providers": [
+								{
+									"items": "{{computed.picks}}",
+									"run": "playFromPick",
+									"placeholder": "{{t('pick.songs')}}"
+								},
+								{
+									"prefix": ">",
+									"items": "{{computed.palette}}",
+									"placeholder": "{{t('pick.commands')}}"
+								}
+							]
+						}
+					}
+				]
+			}
+		}
+	}
+}

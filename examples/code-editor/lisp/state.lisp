@@ -69,6 +69,10 @@
 
 (defstate wrap false "Whether long lines wrap.")
 
+(defstate pocketWrap true "Whether long lines wrap in the phone form, where most lines are longer than the screen.")
+
+(defstate caretFile -1 "The file the caret is in, by index: shown again in another form, it keeps its place.")
+
 (defstate ruler false "Whether the ruler at column 80 is shown.")
 
 (defstate findBar

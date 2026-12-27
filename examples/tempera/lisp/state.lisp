@@ -161,7 +161,8 @@
 (defstate guideDrag {:axis "" :at 0 :moved false}
   "A drag out of a ruler (the guide's axis while it is over the image, and where) or of a guide (where it was).")
 
-(defstate view {:rulers true :guides true} "Whether the rulers and the guides are shown.")
+(defstate view {:rulers true :compactRulers false :guides true}
+  "Whether the rulers (in the compact form, compactRulers) and the guides are shown.")
 
 (defstate panels {:colour colour :properties properties :layers layers} "The tab each group of the dock shows.")
 

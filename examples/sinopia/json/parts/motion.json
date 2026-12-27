@@ -425,7 +425,7 @@
 				"type": "row",
 				"id": "{{'motion-' + a.id + '-timing'}}",
 				"when": "{{contains(state.board.selection, a.target)}}",
-				"height": 24,
+				"height": "{{computed.buttonHeight}}",
 				"gap": 2,
 				"alignItems": "center",
 				"color": "@rbChecked",
@@ -434,7 +434,7 @@
 						"type": "label",
 						"id": "{{'motion-' + a.id + '-delay'}}",
 						"width": 96,
-						"height": 22,
+						"height": "{{computed.lineHeight}}",
 						"padding": 4,
 						"textColor": "@rbInk",
 						"runs": "{{[{ icon: 'hourglass', size: 12 }, { text: ' Delay: ' + fixed((a.delay ?? 0) / 1000, 2), size: 11 }]}}"
@@ -474,7 +474,7 @@
 						"type": "label",
 						"id": "{{'motion-' + a.id + '-repeat'}}",
 						"width": 50,
-						"height": 22,
+						"height": "{{computed.lineHeight}}",
 						"padding": 4,
 						"textColor": "@rbInk",
 						"runs": "{{[{ icon: 'repeat', size: 12 }, { text: ' ' + (a.repeat ?? 1), size: 11 }]}}"
@@ -523,7 +523,7 @@
 				"type": "column",
 				"id": "motion-timing-more",
 				"width": 150,
-				"height": 72,
+				"height": "{{computed.groupBody}}",
 				"gap": 2,
 				"alignItems": "stretch",
 				"color": "transparent",
@@ -531,7 +531,7 @@
 					{
 						"type": "row",
 						"id": "motion-delay-row",
-						"height": 22,
+						"height": "{{computed.lineHeight}}",
 						"gap": 2,
 						"alignItems": "center",
 						"color": "transparent",
@@ -540,7 +540,7 @@
 								"type": "label",
 								"id": "motion-delay",
 								"width": 102,
-								"height": 22,
+								"height": "{{computed.lineHeight}}",
 								"textColor": "@rbInk",
 								"runs": "{{[{ icon: 'hourglass', size: 14 }, { text: ' Delay: ' + fixed((a.delay ?? 0) / 1000, 2), size: 12 }]}}"
 							},
@@ -579,7 +579,7 @@
 					{
 						"type": "row",
 						"id": "motion-repeat-row",
-						"height": 22,
+						"height": "{{computed.lineHeight}}",
 						"gap": 2,
 						"alignItems": "center",
 						"color": "transparent",
@@ -588,7 +588,7 @@
 								"type": "label",
 								"id": "motion-repeat",
 								"width": 102,
-								"height": 22,
+								"height": "{{computed.lineHeight}}",
 								"textColor": "@rbInk",
 								"runs": "{{[{ icon: 'repeat', size: 14 }, { text: ' Repeat: ' + (a.repeat ?? 1), size: 12 }]}}"
 							},
@@ -627,7 +627,7 @@
 					{
 						"type": "label",
 						"id": "motion-side",
-						"height": 22,
+						"height": "{{computed.lineHeight}}",
 						"style": "{{a.effect == 'fly' || a.effect == 'wipe' ? 'rbButton' : 'rbButtonOff'}}",
 						"padding": 2,
 						"fitText": true,

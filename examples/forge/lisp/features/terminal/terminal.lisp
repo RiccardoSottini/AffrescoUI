@@ -22,8 +22,7 @@
         {:id (str "t" state.terminals.next) :label (t "terminal.label" {:n state.terminals.next}) :closable true})
   (set "state.terminals.active" (str "t" state.terminals.next))
   (increment "state.terminals.next" :by 1)
-  (set "state.layout.panel" true)
-  (set "state.panelTab" "terminal")
+  (show-panel "terminal")
   (after 0 focus-terminal))
 
 (defn focus-terminal "Focuses the terminal shown, once it is." []
@@ -69,7 +68,7 @@
   :description ~(t "command.showTerminal") :category ~(t "category.view") :icon "terminal" []
   (if (empty? state.terminals.list)
     (terminalNew)
-    (do (set "state.layout.panel" true) (set "state.panelTab" "terminal") (after 0 focus-terminal))))
+    (do (show-panel "terminal") (after 0 focus-terminal))))
 
 (defcommand terminalClear "Clear Terminal"
   :title ~(t "command.terminalClear")

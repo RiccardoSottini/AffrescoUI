@@ -1,0 +1,1298 @@
+{
+	"$schema": "../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "Orrery's compact form: one view at a time in the whole window, for a phone or a narrow one. The bodies in 3D, or the sky (from the ground, from above, or what orbits what), over a strip with the time and the camera; the bodies, the saved views and the events open in a panel in reach of a thumb. The same state and actions as the wide form, and the same ids, so the views glide between the two. The frame round them is the shared phone add-on. It leaves to the wide form the timeline's lanes, whose place the day's slider and the list of events take, and the feature docked in the bodies strip.",
+	"strings": {
+		"en": {
+			"browser.bodies": "Bodies",
+			"browser.places": "Places",
+			"chart.addNote": "Add a note in the middle of the chart",
+			"chart.clearNotes": "Clear the annotations",
+			"chart.note": "Note",
+			"chart.noteText": "Annotation text",
+			"command.goTo": "Go to the selected body",
+			"command.openRender": "Render options",
+			"command.playTour": "Play the tour",
+			"command.toggleMarker": "Mark the selected body",
+			"compact.above": "Above",
+			"compact.copyView": "Copy {name}",
+			"compact.day": "Day",
+			"compact.deleteView": "Delete {name}",
+			"compact.events": "Events",
+			"compact.ground": "Ground",
+			"compact.objects": "Objects",
+			"compact.orbits": "Orbits",
+			"compact.saveView": "Save view",
+			"compact.search": "Search",
+			"compact.sky": "Sky",
+			"compact.space": "Space",
+			"events.conjunctions": "Conjunctions",
+			"events.eclipses": "Eclipses",
+			"events.oppositions": "Oppositions",
+			"menu.time": "Time",
+			"menu.view": "View",
+			"status.day": "Day {day}"
+		},
+		"es": {
+			"browser.bodies": "Cuerpos",
+			"browser.places": "Lugares",
+			"chart.addNote": "Añadir una nota en el centro de la carta",
+			"chart.clearNotes": "Borrar las anotaciones",
+			"chart.note": "Nota",
+			"chart.noteText": "Texto de la anotación",
+			"command.goTo": "Ir al cuerpo seleccionado",
+			"command.openRender": "Opciones de renderizado",
+			"command.playTour": "Reproducir el recorrido",
+			"command.toggleMarker": "Marcar el cuerpo seleccionado",
+			"compact.above": "Arriba",
+			"compact.copyView": "Copiar {name}",
+			"compact.day": "Día",
+			"compact.deleteView": "Eliminar {name}",
+			"compact.events": "Eventos",
+			"compact.ground": "Suelo",
+			"compact.objects": "Objetos",
+			"compact.orbits": "Órbitas",
+			"compact.saveView": "Guardar vista",
+			"compact.search": "Buscar",
+			"compact.sky": "Cielo",
+			"compact.space": "Espacio",
+			"events.conjunctions": "Conjunciones",
+			"events.eclipses": "Eclipses",
+			"events.oppositions": "Oposiciones",
+			"menu.time": "Tiempo",
+			"menu.view": "Ver",
+			"status.day": "Día {day}"
+		},
+		"fr": {
+			"browser.bodies": "Corps",
+			"browser.places": "Lieux",
+			"chart.addNote": "Ajouter une note au milieu de la carte",
+			"chart.clearNotes": "Effacer les annotations",
+			"chart.note": "Note",
+			"chart.noteText": "Texte de l'annotation",
+			"command.goTo": "Aller au corps sélectionné",
+			"command.openRender": "Options de rendu",
+			"command.playTour": "Lancer la visite",
+			"command.toggleMarker": "Marquer le corps sélectionné",
+			"compact.above": "Dessus",
+			"compact.copyView": "Copier {name}",
+			"compact.day": "Jour",
+			"compact.deleteView": "Supprimer {name}",
+			"compact.events": "Événements",
+			"compact.ground": "Sol",
+			"compact.objects": "Objets",
+			"compact.orbits": "Orbites",
+			"compact.saveView": "Garder la vue",
+			"compact.search": "Chercher",
+			"compact.sky": "Ciel",
+			"compact.space": "Espace",
+			"events.conjunctions": "Conjonctions",
+			"events.eclipses": "Éclipses",
+			"events.oppositions": "Oppositions",
+			"menu.time": "Temps",
+			"menu.view": "Affichage",
+			"status.day": "Jour {day}"
+		}
+	},
+	"state": {
+		"shownView": "space",
+		"skyPart": "ground"
+	},
+	"computed": {
+		"browsing": "{{(form == 'compact') && state.showBrowser}}",
+		"compactTools": "{{concat(state.shownView == 'sky' && state.skyPart == 'ground' ? concat(computed.skyBar, [{separator: true}]) : [], filter(computed.toolbarItems, it.run != 'toggleBrowser'), [{title: 'Zoom in', icon: 'zoom-in', run: 'zoomIn'}, {title: 'Zoom out', icon: 'zoom-out', run: 'zoomOut'}])}}",
+		"eventKinds": "{{map(['eclipse', 'conjunction', 'opposition'], {'id': it, 'title': t(('events.' + it + 's')), 'on': !contains(state.muted, it)})}}"
+	},
+	"watch": {
+		"computed.browsing": [
+			{
+				"if": "{{computed.browsing}}",
+				"then": [
+					{
+						"run": "phone.show",
+						"with": {
+							"id": "objects"
+						}
+					}
+				],
+				"else": [
+					{
+						"if": "{{state.phone.panel == 'objects'}}",
+						"then": [
+							{
+								"run": "phone.hide"
+							}
+						]
+					}
+				]
+			}
+		],
+		"state.phone.panel": [
+			{
+				"if": "{{form == 'compact'}}",
+				"then": [
+					{
+						"set": "state.showBrowser",
+						"to": "{{state.phone.panel == 'objects'}}"
+					}
+				]
+			}
+		],
+		"state.skyMode": [
+			{
+				"if": "{{state.skyPart != 'graph'}}",
+				"then": [
+					{
+						"set": "state.skyPart",
+						"to": "{{state.skyMode}}"
+					}
+				]
+			}
+		],
+		"computed.phoneRail": [
+			{
+				"if": "{{form == 'compact' && state.skyPart == 'above'}}",
+				"then": [
+					{
+						"run": "centreChart"
+					}
+				]
+			}
+		]
+	},
+	"actions": {
+		"showView": [
+			{
+				"note": "with: view, space or sky"
+			},
+			{
+				"set": "state.shownView",
+				"to": "{{view}}"
+			}
+		],
+		"centreChart": [
+			{
+				"note": "The Sun in the middle of the chart from above, as near as every orbit fits"
+			},
+			{
+				"set": "state.chart.camera",
+				"to": "{{ {zoom: clamp(min(computed.phoneSize.w, computed.phoneSize.h - 156) / 320, 0.5, 2.4)} }}"
+			},
+			{
+				"set": "state.chart.camera",
+				"to": "{{ {x: -computed.phoneSize.w / state.chart.camera.zoom / 2, y: -(computed.phoneSize.h - 156) / state.chart.camera.zoom / 2, zoom: state.chart.camera.zoom} }}"
+			}
+		],
+		"showSky": [
+			{
+				"note": "with: id, what the sky shows: ground, above, or graph (what orbits what)"
+			},
+			{
+				"set": "state.skyPart",
+				"to": "{{id}}"
+			},
+			{
+				"if": "{{id == 'ground'}}",
+				"then": [
+					{
+						"run": "skyGround"
+					}
+				]
+			},
+			{
+				"if": "{{id == 'above'}}",
+				"then": [
+					{
+						"run": "skyAbove"
+					},
+					{
+						"run": "centreChart"
+					}
+				]
+			}
+		],
+		"chooseTab": [
+			{
+				"set": "state.browserTab",
+				"to": "{{id}}"
+			}
+		],
+		"chooseBody": [
+			{
+				"set": "state.selected",
+				"to": "{{id}}"
+			}
+		],
+		"flyToBody": [
+			{
+				"set": "state.selected",
+				"to": "{{id}}"
+			},
+			{
+				"run": "goTo"
+			}
+		],
+		"expandBody": [
+			{
+				"set": "state.expandedBodies",
+				"to": "{{expanded ? concat(filter(state.expandedBodies, it != id), [id]) : filter(state.expandedBodies, it != id)}}"
+			}
+		],
+		"scrubTo": [
+			{
+				"set": "state.playing",
+				"to": false
+			},
+			{
+				"set": "state.time",
+				"to": "{{time}}"
+			}
+		],
+		"goToEvent": [
+			{
+				"if": "{{find(computed.events, it.id == id)}}",
+				"then": [
+					{
+						"set": "state.playing",
+						"to": false
+					},
+					{
+						"set": "state.time",
+						"to": "{{find(computed.events, it.id == id).time}}"
+					}
+				]
+			}
+		],
+		"removeView": [
+			{
+				"set": "state.bookmark",
+				"to": "{{id}}"
+			},
+			{
+				"run": "deleteBookmark"
+			}
+		],
+		"toggleKind": [
+			{
+				"set": "state.muted",
+				"to": "{{contains(state.muted, kind) ? filter(state.muted, it != kind) : concat(state.muted, [kind])}}"
+			}
+		],
+		"toggleRender": [
+			{
+				"run": "{{find(computed.renderOptions, it.id == id).run}}"
+			}
+		]
+	},
+	"forms": {
+		"compact": {
+			"note": "One view in the whole window, the time under it, and the bodies and the events a touch away: for a phone or a narrow window.",
+			"when": "{{(window.width < 1000) || (window.height < 600) || (window.device == 'phone')}}",
+			"node": {
+				"id": "root",
+				"color": "@background",
+				"every": {
+					"ms": 50,
+					"do": "tick"
+				},
+				"children": [
+					{
+						"type": "panel",
+						"id": "view-pane",
+						"dir": "ltr",
+						"note": "The view is a picture of the sky: its markers, labels and readouts keep left to right in every locale.",
+						"visible": "{{state.shownView == 'space'}}",
+						"anchors": {
+							"left": "{{computed.phoneStage.left}}",
+							"right": "{{computed.phoneStage.right}}",
+							"top": "{{computed.phoneStage.top}}",
+							"bottom": "{{computed.phoneStage.bottom + 52}}"
+						},
+						"color": "@sky",
+						"onPress": "viewPress",
+						"onDrag": "viewDrag",
+						"onRelease": "viewRelease",
+						"onScroll": "viewScroll",
+						"children": [
+							{
+								"type": "scene",
+								"id": "view-scene",
+								"fill": true,
+								"bind": "state.sceneView",
+								"scene": "{{computed.sceneGraph}}",
+								"grid": false,
+								"axes": false,
+								"background": "@sky",
+								"outlineColor": "@accent",
+								"controls": {
+									"orbit": "none",
+									"pan": "none",
+									"zoom": false,
+									"select": "left",
+									"selects": false
+								},
+								"onSelect": [
+									{
+										"if": "{{event.button == 'left' && indexOf(computed.ids, event.id == 'halo' ? 'sun' : event.id ?? '') >= 0}}",
+										"then": [
+											{
+												"set": "state.selected",
+												"to": "{{event.id == 'halo' ? 'sun' : event.id}}"
+											}
+										]
+									}
+								]
+							},
+							{
+								"type": "panel",
+								"id": "{{'view-marker-' + t.id}}",
+								"repeat": {
+									"for": "t",
+									"in": "{{computed.marked}}",
+									"key": "{{t.id}}"
+								},
+								"x": "{{t.x}}",
+								"y": "{{t.y}}",
+								"width": "{{t.w}}",
+								"height": "{{t.h}}",
+								"color": "#f0abfc"
+							},
+							{
+								"type": "label",
+								"id": "{{'view-label-' + b.id}}",
+								"repeat": {
+									"for": "b",
+									"in": "{{computed.projected}}",
+									"key": "{{b.id}}"
+								},
+								"x": "{{b.parent != '' && b.parent != 'sun' ? b.px - b.r - 4 : b.px + b.r + 6}}",
+								"y": "{{b.parent != '' && b.parent != 'sun' ? b.py + b.r + 2 : b.py - 9}}",
+								"height": 18,
+								"fitText": true,
+								"font": "small",
+								"text": "{{b.name}}",
+								"textColor": "{{b.id == state.selected ? '@accent' : '@skyLabel'}}",
+								"visible": "{{state.showLabels && b.depth > 0.3}}"
+							},
+							{
+								"type": "panel",
+								"id": "{{'thumb-' + b.id}}",
+								"repeat": {
+									"for": "b",
+									"in": "{{filter(state.bodies, (it.look ?? '') == '')}}",
+									"key": "{{b.id}}"
+								},
+								"snapshot": "{{ {image: 'body:' + b.id, scale: 1} }}",
+								"width": 96,
+								"height": 64,
+								"color": "#07090e",
+								"children": [
+									{
+										"type": "panel",
+										"id": "{{'thumb-disc-' + b.id}}",
+										"x": 25,
+										"y": 9,
+										"width": 46,
+										"height": 46,
+										"radius": 999,
+										"color": "{{b.hex}}",
+										"shadow": {
+											"blur": 14,
+											"color": "{{b.parent == '' ? '#ffc94d99' : '#00000000'}}"
+										}
+									},
+									{
+										"type": "panel",
+										"id": "{{'thumb-night-' + b.id}}",
+										"when": "{{state.theme == 'night'}}",
+										"fill": true,
+										"color": "@nightFilter"
+									}
+								]
+							},
+							{
+								"type": "panel",
+								"id": "view-info",
+								"anchors": {
+									"left": 12,
+									"bottom": 12
+								},
+								"width": 252,
+								"height": 116,
+								"color": "@hud",
+								"radius": 10,
+								"borderWidth": 1,
+								"borderColor": "@hudBorder",
+								"visible": "{{computed.info != null && computed.pane.h > 360}}",
+								"children": [
+									{
+										"type": "panel",
+										"id": "info-stripe",
+										"x": 0,
+										"y": 12,
+										"width": 3,
+										"height": 92,
+										"radius": 2,
+										"color": "@accent"
+									},
+									{
+										"type": "column",
+										"id": "info-lines",
+										"x": 14,
+										"y": 8,
+										"width": 230,
+										"height": 110,
+										"gap": 2,
+										"children": [
+											{
+												"type": "label",
+												"id": "info-name",
+												"height": 22,
+												"fitText": true,
+												"font": "title",
+												"textColor": "@onSky",
+												"text": "{{computed.info.name}}"
+											},
+											{
+												"type": "label",
+												"id": "info-distance",
+												"height": 18,
+												"fitText": true,
+												"font": "small",
+												"textColor": "@onSkyMuted",
+												"text": "{{'Distance: ' + fixed(computed.info.distance, 2) + ' AU'}}"
+											},
+											{
+												"type": "label",
+												"id": "info-radius",
+												"height": 18,
+												"fitText": true,
+												"font": "small",
+												"textColor": "@onSkyMuted",
+												"text": "{{'Radius: ' + computed.selectedBody.km + ' km'}}"
+											},
+											{
+												"type": "label",
+												"id": "info-apparent",
+												"height": 18,
+												"fitText": true,
+												"font": "small",
+												"textColor": "@onSkyMuted",
+												"text": "{{'Apparent diameter: ' + computed.apparentText}}"
+											},
+											{
+												"type": "label",
+												"id": "info-phase",
+												"height": 18,
+												"fitText": true,
+												"font": "small",
+												"textColor": "@onSkyMuted",
+												"visible": "{{computed.selectedBody.parent != ''}}",
+												"text": "{{'Phase: ' + round(computed.info.lit * 100) + '% lit'}}"
+											}
+										]
+									}
+								]
+							},
+							{
+								"type": "row",
+								"id": "view-optics",
+								"anchors": {
+									"right": 8,
+									"top": 8
+								},
+								"fitContent": "width",
+								"height": 28,
+								"gap": 12,
+								"alignItems": "center",
+								"color": "@hud",
+								"radius": 14,
+								"borderWidth": 1,
+								"borderColor": "@hudBorder",
+								"children": [
+									{
+										"type": "panel",
+										"id": "optics-start",
+										"width": 2,
+										"height": 2
+									},
+									{
+										"type": "label",
+										"id": "view-fov",
+										"fitText": true,
+										"height": 20,
+										"font": "small",
+										"textColor": "@onSky",
+										"text": "{{computed.fovText}}"
+									},
+									{
+										"type": "label",
+										"id": "view-mag",
+										"fitText": true,
+										"height": 20,
+										"font": "small",
+										"textColor": "@onSkyMuted",
+										"text": "{{computed.magText}}"
+									},
+									{
+										"type": "panel",
+										"id": "optics-end",
+										"width": 2,
+										"height": 2
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "compact-sky",
+						"visible": "{{state.shownView == 'sky'}}",
+						"anchors": {
+							"left": "{{computed.phoneStage.left}}",
+							"right": "{{computed.phoneStage.right}}",
+							"top": "{{computed.phoneStage.top}}",
+							"bottom": "{{computed.phoneStage.bottom + 52}}"
+						},
+						"color": "@panel",
+						"children": [
+							{
+								"id": "sky-parts",
+								"use": "phoneSegments",
+								"anchors": {
+									"left": 8,
+									"right": 8,
+									"top": 4
+								},
+								"with": {
+									"value": "{{state.skyPart}}",
+									"run": "showSky",
+									"items": "{{[{'id': 'ground', 'title': t('compact.ground')}, {'id': 'above', 'title': t('compact.above')}, {'id': 'graph', 'title': t('compact.orbits')}]}}"
+								}
+							},
+							{
+								"type": "row",
+								"id": "compact-notes",
+								"visible": "{{state.skyPart == 'above'}}",
+								"anchors": {
+									"left": 8,
+									"right": 4,
+									"top": 54
+								},
+								"height": 48,
+								"alignItems": "center",
+								"children": [
+									{
+										"type": "textarea",
+										"id": "note-text",
+										"bind": "state.draft",
+										"grow": 1,
+										"height": 44,
+										"radius": 12,
+										"padding": 12,
+										"font": "phoneText",
+										"color": "@background",
+										"textColor": "@text",
+										"label": "{{t('chart.noteText')}}",
+										"placeholder": "{{t('chart.note')}}",
+										"onSubmit": "addNote"
+									},
+									{
+										"id": "add-note",
+										"style": "phoneButton",
+										"icon": "sticky-note",
+										"label": "{{t('chart.addNote')}}",
+										"tooltip": "{{t('chart.addNote')}}",
+										"onClick": "addNote"
+									},
+									{
+										"id": "mark",
+										"style": "phoneButton",
+										"icon": "crosshair",
+										"label": "{{t('command.toggleMarker')}}",
+										"tooltip": "{{t('command.toggleMarker')}}",
+										"onClick": "markSelected"
+									},
+									{
+										"id": "clear-notes",
+										"style": "phoneButton",
+										"icon": "trash-2",
+										"label": "{{t('chart.clearNotes')}}",
+										"tooltip": "{{t('chart.clearNotes')}}",
+										"onClick": "clearNotes"
+									}
+								]
+							},
+							{
+								"type": "panel",
+								"id": "chart-frame",
+								"visible": "{{state.skyPart != 'graph'}}",
+								"anchors": {
+									"left": 0,
+									"right": 0,
+									"top": "{{(state.skyPart == 'above') ? 104 : 52}}",
+									"bottom": 0
+								},
+								"color": "@sky",
+								"children": [
+									{
+										"type": "canvas",
+										"id": "chart",
+										"visible": "{{state.skyMode == 'above'}}",
+										"bind": "state.chart",
+										"color": "@sky",
+										"rulers": false,
+										"snap": false,
+										"accentColor": "@accent",
+										"items": "{{computed.chartItems}}",
+										"label": "Sky chart",
+										"onTransform": "moveNotes",
+										"keys": {
+											"delete": "deleteNotes",
+											"backspace": "deleteNotes"
+										},
+										"anchors": {
+											"left": 0,
+											"right": 0,
+											"top": 0,
+											"bottom": 0
+										}
+									},
+									{
+										"id": "sky-view",
+										"use": "skyFromGround",
+										"visible": "{{state.skyMode == 'ground'}}",
+										"anchors": {
+											"left": 0,
+											"right": 0,
+											"top": 0,
+											"bottom": 0
+										}
+									},
+									{
+										"type": "column",
+										"id": "chart-info",
+										"visible": "{{computed.selectedPosition != null}}",
+										"height": "{{state.skyMode == 'ground' ? 62 : 42}}",
+										"anchors": {
+											"left": 8,
+											"top": 6
+										},
+										"width": 260,
+										"gap": 2,
+										"children": [
+											{
+												"type": "label",
+												"id": "chart-info-name",
+												"height": 22,
+												"fitText": true,
+												"font": "title",
+												"text": "{{computed.selectedBody.name}}",
+												"textColor": "@onSky"
+											},
+											{
+												"type": "label",
+												"id": "chart-info-line",
+												"height": 18,
+												"fitText": true,
+												"font": "small",
+												"textColor": "{{state.skyMode == 'ground' ? '#dfe7f2' : '@onSkyMuted'}}",
+												"text": "{{state.skyMode == 'ground' ? (computed.skyInfo[0] ?? 'Where you stand') : computed.selectedBody.parent == '' ? 'The centre of the chart' : fixed(hypot(computed.selectedPosition.x, computed.selectedPosition.z) / 4.3, 2) + ' AU from the Sun, orbits ' + (computed.selectedBody.parent == 'sun' ? 'the Sun' : find(state.bodies, it.id == computed.selectedBody.parent).name) + ' every ' + computed.selectedBody.period + ' days'}}"
+											},
+											{
+												"type": "label",
+												"id": "chart-info-sky",
+												"visible": "{{state.skyMode == 'ground'}}",
+												"height": 18,
+												"fitText": true,
+												"font": "small",
+												"textColor": "#dfe7f2",
+												"text": "{{computed.skyInfo[1] ?? ''}}"
+											}
+										]
+									}
+								]
+							},
+							{
+								"type": "column",
+								"id": "compact-graph",
+								"when": "{{state.skyPart == 'graph'}}",
+								"anchors": {
+									"left": 0,
+									"right": 0,
+									"top": 52,
+									"bottom": 0
+								},
+								"color": "@background",
+								"children": [
+									{
+										"type": "graph",
+										"id": "orbits",
+										"width": "100%",
+										"grow": 1,
+										"color": "@background",
+										"minimap": false,
+										"nodes": "{{computed.graphNodes}}",
+										"links": "{{computed.graphLinks}}",
+										"selectedIds": "{{[state.selected]}}",
+										"kindColors": {
+											"orbit": "{{state.theme == 'night' ? '#ff4433' : '#2dd4bf'}}"
+										},
+										"nodeColor": "@raised",
+										"headerColor": "@border",
+										"textColor": "@text",
+										"accentColor": "@accent",
+										"zoom": "{{clamp(window.width / 480, 0.7, 1.2)}}",
+										"onMove": "moveGraphNodes",
+										"onConnect": "reparent",
+										"onDisconnect": "orbitAround",
+										"onSelect": [
+											{
+												"if": "{{length(event.ids) > 0}}",
+												"then": [
+													{
+														"set": "state.selected",
+														"to": "{{event.ids[0]}}"
+													}
+												]
+											}
+										],
+										"pan": [6, 32]
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "compact-ground",
+						"use": "phoneGround"
+					},
+					{
+						"id": "compact-tools",
+						"use": "phoneTools",
+						"anchors": {
+							"left": "{{computed.phoneStage.left}}",
+							"right": "{{computed.phoneStage.right}}",
+							"bottom": "{{computed.phoneStage.bottom}}"
+						},
+						"with": {
+							"items": "{{computed.compactTools}}"
+						}
+					},
+					{
+						"id": "compact-top",
+						"use": "phoneTop",
+						"with": {
+							"title": "{{computed.clock}}",
+							"subtitle": "{{computed.rate}}",
+							"items": "{{[{'title': t('command.goTo'), 'icon': 'rocket', 'run': 'goTo'}]}}"
+						}
+					},
+					{
+						"id": "compact-panel",
+						"use": "phonePanel",
+						"with": {
+							"title": "{{t(((state.phone.panel == 'events') ? 'compact.events' : 'compact.objects'))}}"
+						},
+						"children": [
+							{
+								"id": "compact-objects",
+								"when": "{{state.phone.panel == 'objects'}}",
+								"fill": 0,
+								"color": "transparent",
+								"children": [
+									{
+										"id": "browser-tabs",
+										"use": "phoneSegments",
+										"anchors": {
+											"left": 12,
+											"right": 12,
+											"top": 0
+										},
+										"with": {
+											"value": "{{state.browserTab}}",
+											"run": "chooseTab",
+											"items": "{{[{'id': 'bodies', 'title': t('browser.bodies')}, {'id': 'places', 'title': t('browser.places')}, {'id': 'eclipses', 'title': t('events.eclipses')}]}}"
+										}
+									},
+									{
+										"type": "tree",
+										"id": "browser-bodies",
+										"visible": "{{state.browserTab == 'bodies'}}",
+										"anchors": {
+											"left": 4,
+											"right": 4,
+											"top": 52,
+											"bottom": 0
+										},
+										"items": "{{computed.bodyTree}}",
+										"expanded": "{{state.expandedBodies}}",
+										"value": "{{state.selected}}",
+										"rowHeight": 48,
+										"font": "phoneText",
+										"onChange": {
+											"run": "chooseBody",
+											"with": {
+												"id": "{{event.value}}"
+											}
+										},
+										"onOpen": {
+											"run": "flyToBody",
+											"with": {
+												"id": "{{event.value}}"
+											}
+										},
+										"onExpand": {
+											"run": "expandBody",
+											"with": {
+												"id": "{{event.id}}",
+												"expanded": "{{event.expanded}}"
+											}
+										},
+										"color": "@panel",
+										"textColor": "@text",
+										"selectedTextColor": "@text",
+										"selectedBackground": "@raised",
+										"accentColor": "@accent"
+									},
+									{
+										"type": "column",
+										"id": "compact-places",
+										"visible": "{{state.browserTab == 'places'}}",
+										"anchors": {
+											"left": 0,
+											"right": 0,
+											"top": 52,
+											"bottom": 0
+										},
+										"scroll": "vertical",
+										"morph": "all",
+										"color": "transparent",
+										"role": "list",
+										"children": [
+											{
+												"type": "row",
+												"id": "compact-tour",
+												"anchors": {
+													"left": 8,
+													"right": 8
+												},
+												"height": 52,
+												"gap": 8,
+												"alignItems": "center",
+												"children": [
+													{
+														"id": "play-tour",
+														"use": "phoneAction",
+														"grow": 1,
+														"with": {
+															"icon": "{{state.touring ? 'square' : 'play'}}",
+															"title": "{{t('command.playTour')}}",
+															"run": "playTour",
+															"on": "{{state.touring}}"
+														}
+													},
+													{
+														"id": "add-bookmark",
+														"use": "phoneAction",
+														"grow": 1,
+														"with": {
+															"icon": "bookmark-plus",
+															"title": "{{t('compact.saveView')}}",
+															"run": "addBookmark"
+														}
+													}
+												]
+											},
+											{
+												"type": "row",
+												"id": "place-row-{{v.id}}",
+												"repeat": {
+													"for": "v",
+													"in": "computed.tourViews",
+													"key": "{{v.id}}"
+												},
+												"anchors": {
+													"left": 8,
+													"right": 8
+												},
+												"height": 64,
+												"radius": 10,
+												"padding": [0, 0, 0, 8],
+												"alignItems": "center",
+												"color": "{{(v.id == state.bookmark) ? '@raised' : 'transparent'}}",
+												"focused": {
+													"color": "@raised"
+												},
+												"cursor": "hand",
+												"focusable": true,
+												"role": "listitem",
+												"label": "{{v.name}}",
+												"selected": "{{v.id == state.bookmark}}",
+												"drag": {
+													"data": {
+														"id": "{{v.id}}"
+													}
+												},
+												"onDrop": {
+													"run": "reorderView",
+													"with": {
+														"args": "{{{'id': event.data.id, 'onto': v.id}}}"
+													}
+												},
+												"onClick": {
+													"run": "goToView",
+													"with": {
+														"args": "{{{'id': v.id}}}"
+													}
+												},
+												"children": [
+													{
+														"type": "image",
+														"id": "place-image-{{v.id}}",
+														"source": "{{v.image}}",
+														"width": 72,
+														"height": 48,
+														"radius": 8
+													},
+													{
+														"type": "label",
+														"id": "place-name-{{v.id}}",
+														"grow": 1,
+														"height": 48,
+														"padding": 12,
+														"font": "phoneText",
+														"text": "{{v.name}}",
+														"textColor": "@text",
+														"align": {
+															"horizontal": "start",
+															"vertical": "center"
+														}
+													},
+													{
+														"id": "place-copy-{{v.id}}",
+														"style": "phoneButton",
+														"icon": "copy",
+														"textColor": "@muted",
+														"label": "{{t('compact.copyView', {'name': v.name})}}",
+														"tooltip": "{{t('compact.copyView', {'name': v.name})}}",
+														"onClick": {
+															"run": "copyView",
+															"with": {
+																"args": "{{{'id': v.id}}}"
+															}
+														}
+													},
+													{
+														"id": "place-delete-{{v.id}}",
+														"style": "phoneButton",
+														"icon": "trash-2",
+														"textColor": "@muted",
+														"label": "{{t('compact.deleteView', {'name': v.name})}}",
+														"tooltip": "{{t('compact.deleteView', {'name': v.name})}}",
+														"onClick": {
+															"run": "removeView",
+															"with": {
+																"id": "{{v.id}}"
+															}
+														}
+													}
+												]
+											}
+										]
+									},
+									{
+										"type": "list",
+										"id": "browser-eclipses",
+										"visible": "{{state.browserTab == 'eclipses'}}",
+										"anchors": {
+											"left": 4,
+											"right": 4,
+											"top": 52,
+											"bottom": 0
+										},
+										"items": "{{computed.eclipseRows}}",
+										"value": "{{state.eclipse}}",
+										"rowHeight": 48,
+										"onChange": ["goToEclipse"],
+										"onOpen": ["goToEclipse"],
+										"color": "@panel",
+										"textColor": "@text",
+										"selectedTextColor": "@text",
+										"selectedBackground": "@raised",
+										"accentColor": "@accent"
+									}
+								]
+							},
+							{
+								"type": "column",
+								"id": "compact-events",
+								"when": "{{state.phone.panel == 'events'}}",
+								"fill": 0,
+								"scroll": "vertical",
+								"color": "transparent",
+								"children": [
+									{
+										"type": "slider",
+										"id": "day",
+										"anchors": {
+											"left": 20,
+											"right": 20
+										},
+										"height": 44,
+										"min": 0,
+										"max": "{{state.duration}}",
+										"step": 1,
+										"value": "{{state.time}}",
+										"activeColor": "@accent",
+										"trackColor": "@border",
+										"label": "{{t('compact.day')}}",
+										"onChange": {
+											"run": "scrubTo",
+											"with": {
+												"time": "{{event.value}}"
+											}
+										}
+									},
+									{
+										"type": "row",
+										"id": "event-kinds",
+										"anchors": {
+											"left": 8,
+											"right": 8
+										},
+										"height": 48,
+										"gap": 6,
+										"scroll": "horizontal",
+										"alignItems": "center",
+										"children": [
+											{
+												"type": "label",
+												"id": "kind-{{k.id}}",
+												"repeat": {
+													"for": "k",
+													"in": "computed.eventKinds",
+													"key": "{{k.id}}"
+												},
+												"height": 44,
+												"padding": 14,
+												"radius": 22,
+												"fitText": true,
+												"font": "phoneText",
+												"icon": "{{k.on ? 'check' : 'bell-off'}}",
+												"text": "{{k.title}}",
+												"color": "{{k.on ? '@hudChecked' : 'transparent'}}",
+												"borderWidth": 1,
+												"borderColor": "@border",
+												"textColor": "{{k.on ? '@onSky' : '@muted'}}",
+												"focused": {
+													"borderColor": "@accent"
+												},
+												"cursor": "hand",
+												"focusable": true,
+												"role": "checkbox",
+												"selected": "{{k.on}}",
+												"label": "{{k.title}}",
+												"onClick": {
+													"run": "toggleKind",
+													"with": {
+														"kind": "{{k.id}}"
+													}
+												}
+											}
+										]
+									},
+									{
+										"type": "row",
+										"id": "event-row-{{e.id}}",
+										"repeat": {
+											"for": "e",
+											"in": "{{filter(computed.events, !contains(state.muted, it.kind))}}",
+											"key": "{{e.id}}"
+										},
+										"anchors": {
+											"left": 8,
+											"right": 8
+										},
+										"height": 48,
+										"radius": 10,
+										"alignItems": "center",
+										"color": "{{(computed.goal && (e.id == computed.goal.id)) ? '@raised' : 'transparent'}}",
+										"focused": {
+											"color": "@raised"
+										},
+										"cursor": "hand",
+										"focusable": true,
+										"role": "button",
+										"label": "{{e.label}}, {{t('status.day', {'day': fixed(e.time, 0)})}}",
+										"onClick": {
+											"run": "goToEvent",
+											"with": {
+												"id": "{{e.id}}"
+											}
+										},
+										"children": [
+											{
+												"type": "label",
+												"id": "event-icon-{{e.id}}",
+												"width": 44,
+												"height": 44,
+												"font": "phoneIcons",
+												"text": "",
+												"icon": "{{(e.kind == 'eclipse') ? 'moon' : ((e.kind == 'conjunction') ? 'git-commit-horizontal' : 'circle-dot')}}",
+												"textColor": "@accent",
+												"align": "center"
+											},
+											{
+												"type": "label",
+												"id": "event-name-{{e.id}}",
+												"grow": 1,
+												"height": 44,
+												"font": "phoneText",
+												"text": "{{e.label}}",
+												"textColor": "@text",
+												"align": {
+													"horizontal": "start",
+													"vertical": "center"
+												}
+											},
+											{
+												"type": "label",
+												"id": "event-day-{{e.id}}",
+												"width": 84,
+												"height": 44,
+												"padding": 12,
+												"text": "{{t('status.day', {'day': fixed(e.time, 0)})}}",
+												"textColor": "@muted",
+												"align": {
+													"horizontal": "end",
+													"vertical": "center"
+												}
+											}
+										]
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "compact-bar",
+						"use": "phoneBar",
+						"with": {
+							"items": "{{[{'title': t('compact.space'), 'icon': 'orbit', 'run': 'showView', 'with': {'view': 'space'}, 'on': (state.shownView == 'space')}, {'title': t('compact.sky'), 'icon': 'sparkles', 'run': 'showView', 'with': {'view': 'sky'}, 'on': (state.shownView == 'sky')}, {'id': 'objects', 'title': t('compact.objects'), 'icon': 'list-tree'}, {'id': 'events', 'title': t('compact.events'), 'icon': 'calendar-days'}, {'title': t('compact.search'), 'icon': 'search', 'run': 'findObject'}]}}"
+						}
+					},
+					{
+						"id": "compact-menu",
+						"use": "phoneMenu",
+						"with": {
+							"title": "Orrery",
+							"items": "{{[{'title': t('menu.view'), 'icon': 'eye', 'submenu': computed.viewMenu}, {'title': t('menu.time'), 'icon': 'timer', 'submenu': computed.timeMenu}]}}"
+						}
+					},
+					{
+						"id": "compact-render",
+						"use": "phoneSheet",
+						"with": {
+							"open": "state.renderOpen",
+							"title": "{{t('command.openRender')}}",
+							"height": 260
+						},
+						"children": [
+							{
+								"type": "column",
+								"id": "render-options",
+								"anchors": {
+									"left": 16,
+									"right": 16,
+									"top": 0,
+									"bottom": 0
+								},
+								"children": [
+									{
+										"type": "row",
+										"id": "render-{{o.id}}",
+										"repeat": {
+											"for": "o",
+											"in": "computed.renderOptions",
+											"key": "{{o.id}}"
+										},
+										"width": "100%",
+										"height": 48,
+										"alignItems": "center",
+										"children": [
+											{
+												"type": "label",
+												"id": "render-{{o.id}}-title",
+												"grow": 1,
+												"height": 48,
+												"font": "phoneText",
+												"text": "{{o.title}}",
+												"textColor": "@text",
+												"align": {
+													"horizontal": "start",
+													"vertical": "center"
+												},
+												"cursor": "hand",
+												"onClick": {
+													"run": "toggleRender",
+													"with": {
+														"id": "{{o.id}}"
+													}
+												}
+											},
+											{
+												"type": "toggle",
+												"id": "render-{{o.id}}-toggle",
+												"width": 52,
+												"height": 30,
+												"radius": 15,
+												"label": "{{o.title}}",
+												"checked": "{{o.on}}",
+												"activeColor": "@accent",
+												"trackColor": "@border",
+												"onChange": {
+													"run": "toggleRender",
+													"with": {
+														"id": "{{o.id}}"
+													}
+												}
+											}
+										]
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "quickPick",
+						"use": "quickPick",
+						"with": {
+							"color": "@panel",
+							"textColor": "@text",
+							"dimColor": "@muted",
+							"accent": "@accent",
+							"highlight": "@raised",
+							"field": "@raised",
+							"providers": [
+								{
+									"items": "{{concat(computed.searchBodies, computed.searchEvents)}}",
+									"placeholder": "Find a body or an event, or type @ and a day"
+								},
+								{
+									"prefix": "@",
+									"items": "{{computed.searchDay}}",
+									"filter": false,
+									"placeholder": "A date such as 2030-06-15, or a day number"
+								}
+							],
+							"width": "{{min(600, window.width - 16)}}",
+							"rowHeight": 48,
+							"rows": 6
+						}
+					}
+				]
+			}
+		}
+	}
+}

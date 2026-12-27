@@ -10,7 +10,7 @@
      :text ~text
      :fitText true
      :padding 6
-     :height 22
+     :height ~(max 22 computed.touchPage)
      :radius 3
      :cursor hand
      :textColor @color.accent
@@ -20,8 +20,13 @@
 (defcomponent forgeConflictBar
   "The bar: which conflict the caret is in, and Accept Current, Accept Incoming, Accept Both and Next."
   {}
-  `(row#conflict-bar :width "100%" :height 28 :gap 2 :alignItems center :color @color.tabs
-     (label#conflict-summary :text ~computed.conflictSummary :textColor @color.muted :grow 1 :height 22 :padding 8)
+  `(row#conflict-bar :scroll ~(if (= form "compact") "horizontal" "none") :width "100%" :height ~(max 28 computed.touchPage) :gap 2 :alignItems center :color @color.tabs
+     (label#conflict-summary :text ~computed.conflictSummary
+       :textColor @color.muted
+       :minWidth ~(if (= form "compact") 110 0)
+       :grow 1
+       :height ~(max 22 computed.touchPage)
+       :padding 8)
      (node#conflict-accept-current :use forgeConflictButton
        :with {:run acceptCurrentChange :text ~(t "conflict-accept-current")})
      (node#conflict-accept-incoming :use forgeConflictButton

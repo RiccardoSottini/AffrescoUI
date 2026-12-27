@@ -433,4 +433,22 @@ TEST_CASE("forms: a repeat's copy keeps the focus across a switch, through a for
 	CHECK(shown.errors.empty());
 }
 
+TEST_CASE("forms: a \"when\" that reads a computed value follows what that value reads, through others") {
+	json document = formsScreen();
+	document["computed"] = {{"narrow", "{{window.width <= 380}}"}, {"mini", "{{computed.narrow && state.count < 1}}"}};
+	document["forms"]["mini"]["when"] = "{{computed.mini}}";
+	Shown shown(affresco::Screen::fromString(document.dump()));
+	CHECK(shown.screen.form() == "full");
+	shown.resize(360);
+	CHECK(shown.screen.form() == "mini");
+	shown.resize(480);
+	CHECK(shown.screen.form() == "full");
+	shown.resize(360);
+	CHECK(shown.screen.form() == "mini");
+	shown.run("add");
+	CHECK(shown.screen.form() == "full");
+	CHECK(shown.changes == 4);
+	CHECK(shown.errors.empty());
+}
+
 // NOLINTEND(bugprone-unchecked-optional-access)

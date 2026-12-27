@@ -115,7 +115,7 @@ def gate(arguments):
 
     # A .cpp file this platform doesn't build (DesktopWin32.cpp on Linux) has no compile command, so clang-tidy can't
     # parse it: its tidy findings are left to a platform that builds it, and only its function sizes are judged here
-    unbuilt = tidy.unbuilt(lines, tidy.translation_units(arguments.build, ROOT, sources))
+    unbuilt = tidy.unbuilt(lines, tidy.translation_units(arguments.build, ROOT, sources), ROOT)
     code = {path: kept for path, ranges in lines.items() if path not in unbuilt
             and (kept := code_ranges(read_file(path), ranges))}
     findings, failures = gate_tidy(arguments, code, sources)

@@ -195,7 +195,7 @@ parent, later siblings on top of earlier ones.
 | Key | Meaning |
 |---|---|
 | `focusable` | `true`: Tab reaches the node, and Enter or Space on it runs its `onClick` (text inputs are always focusable). |
-| `role` | What the node is to assistive tools and to scenarios (ARIA's names: `button`, `checkbox`, `textbox`, `dialog`, `list`, `listitem`, `menu`, `menuitem`, `tab`, ...). Default: `textbox` for inputs and editors, `text` for labels, `checkbox` for toggles, `slider` for sliders, `img` for images, `button` for a focusable node with an `onClick`; other nodes have none and are skipped in the accessibility tree. |
+| `role` | What the node is to assistive tools and to scenarios (ARIA's names: `button`, `checkbox`, `textbox`, `dialog`, `list`, `listitem`, `menu`, `menuitem`, `tab`, ...). Default: `textbox` for inputs and editors, `text` for labels, `checkbox` for toggles, `slider` for sliders, `img` for images, `listbox`, `tree` and `grid` for a `list`, a `tree` and a `table` (their rows and cells are elements too), `tablist` for `tabs`, `button` for a focusable node with an `onClick`; other nodes have none and are skipped in the accessibility tree. |
 | `label` | The node's accessible name. Default: its text, else the texts of the labels inside it, else its `tooltip` (an input's or a slider's text is its value, not its name). |
 | `description` | A longer accessible description, read after the name. |
 | `isOpen` | Whether the node is expanded (a tree item, a disclosure, a menu button: `expanded` to assistive tools); leave it out for one that doesn't expand. Screen readers say it, and offer to expand or collapse it (a click). |
@@ -757,7 +757,8 @@ transformed, a child's text keeps its size while its box, images and paths scale
 A 3D scene: primitive meshes (`cube`, `sphere`, `cylinder`, `cone`, `torus`, `plane`) and glTF models, placed by
 transforms, lit by point, sun and spot lights and drawn with PBR materials, over a ground grid and axes. The middle
 button orbits, Shift with it pans and the wheel zooms at the pointer (`controls`); a click picks, a drag over nothing
-draws a box, and the selection is outlined. A `gizmo` moves, rotates and scales the selection by its handles; the
+draws a box, and the selection is outlined. A finger's drag over nothing orbits instead (unless `orbit` is
+`"none"`), and two fingers pan and zoom. A `gizmo` moves, rotates and scales the selection by its handles; the
 scene doesn't move the nodes itself, the document applies `onTransform`. glTF models (with their buffers and
 textures) are checked and bounded (64 MiB a file, 4,096 nodes and meshes, two million vertices); a model that fails
 to load is left out and named in the log.
@@ -1086,7 +1087,8 @@ display's pixels per unit, `colorScheme`: the system's `"light"` or `"dark"`, `m
 (or `[]`), `nativeMenuBar`: whether it is shown natively, `reducedMotion`, `reducedTransparency`: whether the person
 asked the system for less transparency (a backdrop then draws its part's colour opaque), `capsLock`: whether caps lock was on at the
 latest key, `pointer`: what the person pointed with last, `"mouse"` or `"touch"`, `device`: `"desktop"`, `"tablet"` or
-`"phone"`, `safeArea`: `{top, right, bottom, left}`, the edges the device covers, in units: see
+`"phone"`, `browser`: whether the person sees the app in a page of a browser, which has no other programs, windows or
+folders of the computer, `safeArea`: `{top, right, bottom, left}`, the edges the device covers, in units: see
 [Devices](#devices-the-same-app-on-a-phone)); `theme`; `screen` (the screen an outlet shows); `form` (the form shown:
 a name of `forms`, or `"full"` for the root); `nodes` (`nodes.sidebar.width`: a built node's `x`, `y`, `width`, `height`,
 `visible`, from the last layout); `revision` (the current commit: `number`, `id`, `short`, `author`, `committer`,
@@ -1921,8 +1923,9 @@ desktop"), an agent says to use Cut out, or proposes a pop-out button with a `po
 
 ## Devices: the same app on a phone
 
-The person can open a running app on their phone or tablet: "Open on your phone" (Mod+Shift+Y) shows a code, and the
-phone's camera opens it in the browser, with nothing to install. Both are then in use at once: a card moved on the
+The person can open a running app on their phone or tablet: "Open on another device" (Mod+Shift+Y) shows a code, and the
+phone's camera opens it in the browser, with nothing to install. Another computer opens its link, in a browser or with
+the Launcher's "Join a running app". Both are then in use at once: a card moved on the
 phone moves on the desktop. An app needs no change to open there, but one laid out only for a wide window is squeezed
 until it has a [form](#forms-one-app-many-shapes-of-itself) for a phone. It works between devices on the same local
 network, while the app is open on the desktop; [SECURITY.md](SECURITY.md#your-other-devices) says what the network and
@@ -1990,7 +1993,7 @@ emptied.
 **Two changes at once.** A device sends what it changed with what it had last heard from the home. When the place
 changed in between, the home's value stands, the device takes it and says so: nothing is merged by guesswork. Undo
 (`undoData`) takes back what was done on the device where it is pressed, and leaves alone what another device changed
-since. What a device did to the records can be taken back at the desktop too: the panel "Open on your phone" has "Undo
+since. What a device did to the records can be taken back at the desktop too: the panel "Open on another device" has "Undo
 what a device did last", and an app can offer it with `{ "undoData": "devices" }`. Each takes back the latest change a
 device sent, unless one of its records was changed since.
 
@@ -2014,6 +2017,24 @@ app's own step. Have the value pick among what the app knows, as here: used as a
 	] }
 ] }
 ```
+
+**Going on at another device.** The person can take what they are in the middle of with them. From the desktop,
+"Continue there" hands a device the state places each device keeps for itself, the field with the focus with the text in
+it, and how far the lists are scrolled. From a device the same is an offer, which the desktop takes only when the person
+there says yes; what it then writes is a device's, as above. A field and a list are found by their `id`, and in a row by
+its item's `id` or `ref`: one without them is left where it is. What stays behind: what is shared already, the key
+bindings, what `permissions.data` hides from `device`, and the text of a `secret` input, with every place it is bound to
+or was copied to. A place that isn't in the app any more, or a value that doesn't fit, is left out, and the rest goes on.
+
+**One part on a device.** A device can show a part of the app alone, live, filling its screen (the player on the phone, the
+score on the desktop), with a way back to the whole app. The part is any node with an `id`, laid out in the whole window
+whatever its size and place in the app, so give it a layout that stretches. If the form the device shows doesn't have it, the
+first form that does is shown. When the part goes (its item is deleted, its `when` fails), the whole app is back and the
+person is told.
+
+**A sound is heard once.** What the app plays by itself, from a timer, `onLoad` or a `watch` on what is shared, plays on the
+desktop only. What a press plays is heard where the person pressed. So start music from a `watch` on a shared place, and a
+click's sound in its handler.
 
 **What a device can't do.** It uses the app as the person does. It may ask the assistant for a change, and a change of
 the app itself arrives at the home as a proposal by the author `device`, waiting for review in every mode
@@ -2759,6 +2780,11 @@ without `app.json` reads `app.lisp`. A generated example:
 - **`assets`**: its other files and folders, shipped with it. An app in a folder named `json` or `lisp` may also read
   images and sounds in the `assets` folder beside it, which an example's two notations have in common, and `icon` and
   `assets` may name them (`../assets/covers`).
+- **`web`**: how `affrescoui_server --app` serves it by a link ([apps/server](apps/server/README.md)); a host ignores
+  it. `render`: `"static"` (one page, the same for everyone), `"server"` (live from the server; the browser downloads
+  nothing of the engine), `"client"` (live once the engine has loaded in the browser) or `"auto"`, the default (from the
+  server, then in the browser). `public` (default `false`): whether someone who hasn't signed in may open it; what they
+  do isn't kept.
 
 Limits: the manifest at most 256 KiB, a name 100 characters, a reason 300, 64 entries of each kind, 256 assets, a
 theme, models or seed file 16 MiB.

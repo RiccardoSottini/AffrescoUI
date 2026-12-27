@@ -1,0 +1,22 @@
+{
+	"screen": "index.screen.json",
+	"cases": [
+		{
+			"name": "the studio changes the player's screen",
+			"revision": { "author": "studio", "set": { "#brandName/textColor": "#000000" } },
+			"expect": "allow"
+		},
+		{
+			"name": "an agent's change waits for the person's review",
+			"revision": { "author": "agent/claude-code", "set": { "#brandName/textColor": "#000000" } },
+			"expect": "ask",
+			"reason": "the rule \"agent\" asks"
+		},
+		{
+			"name": "no one changes the permissions",
+			"revision": { "author": "studio", "set": { "/permissions/allow": ["*"] } },
+			"expect": "deny",
+			"reason": "permissions"
+		}
+	]
+}

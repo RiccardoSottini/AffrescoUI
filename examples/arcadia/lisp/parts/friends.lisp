@@ -45,6 +45,10 @@
   (or-else (find #(= (:id %) state.running) data.games)
            (get (->> computed.owned (filter #(and (:installed %) (some? (:lastPlayed %)))) (sort-by :lastPlayed >)) 0)))
 
+(defcomputed statusItems "How you may show to friends, as a menu's items, how you do now checked."
+  (map #(hash-map :title (t (str "presence." %)) :checked (= state.user.status %) :run "setStatus" :with {:status %})
+       ["online" "away" "invisible" "offline"]))
+
 (deftokens chat-colours "The colours of your own chat bubbles."
   {:chat.mine {:dark "#5a3f1c" :light "#f8dfb6"} :chat.onMine {:dark "#ffe7c2" :light "#3d2508"}})
 
@@ -69,7 +73,7 @@
   "A friend in the list: avatar, name in their presence's colour, what they are doing; opens the chat."
   {:friend {}}
   `(row :id ~(str "friend-" friend.id)
-     :let {:p ~friend.presence :here ~(= state.chatWith friend.id)}
+     :let {:p ~friend.presence :here ~(and (= state.chatWith friend.id) (not computed.pocket))}
      :height 52
      :anchors {:left 0 :right 0}
      :gap 10
@@ -172,12 +176,7 @@
      (node :use menu
        :with {:open state.statusOpen
               :width 180
-              :items ~(map (fn [it]
-                             {:title (t (str "presence." it))
-                              :checked (= state.user.status it)
-                              :run "setStatus"
-                              :with {:status it}})
-                           ["online" "away" "invisible" "offline"])})))
+              :items ~computed.statusItems})))
 
 (defview friend-groups "The friends, a caps heading over each group; a line when the search matches no one." []
   `(column#friends-scroll :grow 1
@@ -241,8 +240,8 @@
      (column :when ~(some? computed.chatFriend) :let {:friend ~computed.chatFriend} :fill true
        ~(chat-header)
        (panel :height 1 :anchors {:left 0 :right 0} :color @color.border)
-       (node :grow 1 :height 0 :alignSelf stretch :color transparent ~(chat-messages))
-       ~(chat-composer))))
+       (node :grow 1 :height 0 :alignSelf stretch :color transparent (node :use chatMessages :with {:friend ~friend}))
+       (node :use messageBox :with {:friend ~friend}))))
 
 (defview chat-header "The chat's header: the friend's avatar, name and what they are doing, and Invite to play." []
   `(row#chat-header :height 68 :anchors {:left 0 :right 0} :gap 12 :alignItems center :color @color.panel
@@ -284,7 +283,14 @@
      :text ~(t "chat.inviteButton")
      :onClick ~(handler inviteToPlay)))
 
-(defview chat-messages "The messages, a line with the day before each new day's first, and the friend typing." []
+(defmacro chat-side
+  ;; A macro: the room stays an expression.
+  "The room at each side of the messages."
+  []
+  `(if computed.pocket 12 24))
+
+(defcomponent chatMessages "The messages, a line with the day before each new day's first, and the friend typing."
+  {:friend {}}
   `(column#chat-messages :fill true
      :scroll vertical
      :gap 10
@@ -293,13 +299,13 @@
      :onShow [{:scrollTo "#chat-end"}]
      (panel :color transparent :width 1 :height 8)
      ~(repeat [m computed.chat :index i :key m.id]
-        `(column :anchors {:left 24 :right 24} :fitContent height :gap 10
+        `(column :anchors {:left ~(chat-side) :right ~(chat-side)} :fitContent height :gap 10
            ~(day-line m i)
            (node :use chatMessage :with {:m ~m :friend ~friend})))
      (label#chat-typing :when ~(= state.typing friend.id)
        :font small
        :height 18
-       :anchors {:left 24 :right 24}
+       :anchors {:left ~(chat-side) :right ~(chat-side)}
        :role status
        :live polite
        :textColor @color.muted
@@ -344,7 +350,7 @@
        (label :when ~(nil? g)
          :text ~m.text
          :wrap true
-         :fitText {:maxWidth 440}
+         :fitText {:maxWidth ~(min 440 (- window.width 96))}
          :padding 10
          :radius 12
          :selectable true
@@ -359,7 +365,7 @@
 (defview invitation "An invitation to play: the game's cover and name, and Join (or Install) on theirs." [m]
   `(row :when ~(some? g)
      :width 320
-     :height 96
+     :height ~(if computed.pocket 108 96)
      :gap 12
      :color @color.panel
      :radius 8
@@ -368,7 +374,7 @@
      :alignItems center
      (panel :color transparent :width 2 :height 1)
      (image :file ~(str "../assets/art/" g.id "/cover.svg") :width 48 :height 72 :fit cover :radius 3)
-     (column :grow 1 :height 64 :gap 4 :alignSelf center
+     (column :grow 1 :height ~(if computed.pocket 86 64) :gap 4 :alignSelf center
        (label :style caps
          :height 16
          :anchors {:left 0 :right 0}
@@ -379,7 +385,7 @@
          :font strong
          :fitText true
          :padding 6
-         :height 26
+         :height ~(touch 26)
          :radius 3
          :focusable true
          :role button
@@ -392,13 +398,13 @@
          :textColor "#ffffff"
          :onClick ~(handler primary g)))))
 
-(defview chat-composer
+(defcomponent messageBox
   "The box to write in, which Enter sends, and the send button, lit once there is something to send."
-  []
+  {:friend {}}
   `(row :height 64 :anchors {:left 0 :right 0} :gap 10 :alignItems center :color @color.panel
-     (panel :color transparent :width 18 :height 1)
+     (panel :color transparent :width ~(if computed.pocket 2 18) :height 1)
      (textarea#chat-input :grow 1
-       :height 36
+       :height ~(touch 36)
        :padding 10
        :bind state.chatDraft
        :radius 3
@@ -414,8 +420,8 @@
      (label#chat-send :font heading
        :icon send
        :text ""
-       :width 40
-       :height 36
+       :width ~(touch 40)
+       :height ~(touch 36)
        :radius 3
        :align center
        :focusable true
@@ -426,4 +432,4 @@
        :color ~(if (= (trim state.chatDraft) "") "@color.raised" "@color.accent")
        :textColor ~(if (= (trim state.chatDraft) "") "@color.dim" "#ffffff")
        :onClick ~(handler sendMessage))
-     (panel :color transparent :width 84 :height 1)))
+     (panel :color transparent :width ~(if computed.pocket 2 84) :height 1)))

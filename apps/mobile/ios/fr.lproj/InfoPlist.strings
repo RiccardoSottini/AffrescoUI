@@ -1,0 +1,2 @@
+NSCameraUsageDescription = "Pour lire le code sur l'écran de votre ordinateur, quand vous appuyez sur « Scanner le code ». Aucune image n'est conservée.";
+NSLocalNetworkUsageDescription = "Pour afficher une application ouverte sur votre ordinateur, sur le même réseau, quand vous la rejoignez.";

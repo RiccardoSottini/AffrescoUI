@@ -8,12 +8,12 @@
 		"title": "Arcadia",
 		"width": 1280,
 		"height": 800,
-		"minWidth": 1024,
-		"minHeight": 680,
+		"minWidth": 320,
+		"minHeight": 320,
 		"focusRing": { "color": "#f5a524", "width": 2, "offset": 1 }
 	},
 
-	"include": ["locales/en.json", "locales/es.json", "locales/fr.json", "parts/data.json", "parts/chrome.json", "parts/library.json", "parts/collections.json", "parts/store.json", "parts/downloads.json", "parts/community.json", "parts/manage.json", "parts/client.json", "parts/hub.json", "parts/game-panels.json", "parts/rewards.json", "../../shared/addons/assistant/assistant.json"],
+	"include": ["locales/en.json", "locales/es.json", "locales/fr.json", "parts/data.json", "parts/chrome.json", "parts/library.json", "parts/collections.json", "parts/store.json", "parts/downloads.json", "parts/community.json", "parts/manage.json", "parts/client.json", "parts/hub.json", "parts/game-panels.json", "parts/rewards.json", "parts/phone.json", "parts/phone-library.json", "parts/phone-store.json", "../../shared/addons/phone/phone.json", "../../shared/addons/assistant/assistant.json"],
 
 	"theme": "{{settings.appearance.theme}}",
 
@@ -57,6 +57,14 @@
 	},
 
 	"tokens": {
+		"phone.accent": "@color.accent",
+		"phone.accentSoft": "@color.select",
+		"phone.bar": "@color.top",
+		"phone.surface": "@color.panel",
+		"phone.raised": "@color.raised",
+		"phone.border": "@color.border",
+		"phone.text": "@color.text",
+		"phone.dim": "@color.muted",
 		"color.top": { "dark": "#16121b", "light": "#e8e2ec" },
 		"color.page": { "dark": "#211a28", "light": "#f6f2f7" },
 		"color.side": { "dark": "#1d1823", "light": "#efe9f2" },
@@ -177,6 +185,7 @@
 	},
 
 	"computed": {
+		"assistantRise": "{{!computed.pocket ? 0 : computed.pocketSheet && !state.assistant.open ? computed.phoneAway : state.toast.open ? computed.phoneLift + 36 : computed.pocketPage == 'chat' ? computed.phoneLift + 24 : computed.phoneLift - 40}}",
 		"rtl": "{{slice(locale, 0, 2) == 'ar'}}",
 		"here": "{{state.nav[state.at]}}",
 		"owned": "{{filter(data.games, it.owned)}}",

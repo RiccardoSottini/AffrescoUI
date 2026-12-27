@@ -7836,6 +7836,164 @@
 					}
 				}
 			]
+		},
+		{
+			"name": "phone-form",
+			"note": "On a phone the image has the window: a finger paints, a panel opens over the bar, and what was chosen is there in the wide form too.",
+			"steps": [
+				{
+					"wait": 0
+				},
+				{
+					"device": {
+						"pointer": "touch",
+						"kind": "phone",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 200
+				},
+				{
+					"expect": {
+						"state": "doc.canUndo",
+						"is": false
+					}
+				},
+				{
+					"tap": "#canvas"
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "doc.canUndo",
+						"is": true
+					}
+				},
+				{
+					"tap": {
+						"role": "button",
+						"name": "Layers"
+					}
+				},
+				{
+					"wait": 200
+				},
+				{
+					"expect": {
+						"node": "#layers",
+						"property": "visible",
+						"is": true
+					}
+				},
+				{
+					"tap": "#layer-name-3"
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "doc.active",
+						"is": "3"
+					}
+				},
+				{
+					"tap": {
+						"role": "button",
+						"name": "Colour"
+					}
+				},
+				{
+					"wait": 200
+				},
+				{
+					"tap": {
+						"role": "radio",
+						"name": "Palette"
+					}
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "panels.colour",
+						"is": "swatches"
+					}
+				},
+				{
+					"tap": "#phoneTool-crop"
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "doc.tool",
+						"is": "crop"
+					}
+				},
+				{
+					"device": {
+						"pointer": "mouse",
+						"kind": "desktop",
+						"safeArea": {
+							"top": 0,
+							"right": 0,
+							"bottom": 0,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						1280,
+						800
+					]
+				},
+				{
+					"wait": 200
+				},
+				{
+					"expect": {
+						"node": "#tool-crop",
+						"property": "visible",
+						"is": true
+					}
+				},
+				{
+					"expect": {
+						"state": "doc.active",
+						"is": "3"
+					}
+				},
+				{
+					"expect": {
+						"state": "panels.colour",
+						"is": "swatches"
+					}
+				},
+				{
+					"expect": {
+						"state": "doc.canUndo",
+						"is": true
+					}
+				}
+			]
 		}
 	]
 }

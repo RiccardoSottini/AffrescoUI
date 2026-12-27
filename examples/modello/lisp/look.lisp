@@ -53,6 +53,15 @@
    :kit.secondary {:dark "#38404d" :light "#f4f6f8"}
    :kit.onSecondary {:dark "#e3e8ef" :light "#161b22"}
    :kit.accent {:dark "#5fd6c6" :light "#0f6e64"}
+   :phone.accent @kit.accent
+   :phone.accentSoft {:dark "#1c3f3d" :light "#c4dedb"}
+   :phone.bar @bar
+   :phone.surface @panelBack
+   :phone.raised @widget
+   :phone.border {:dark "#38404d" :light "#b3bcc6"}
+   :phone.text @text
+   :phone.dim @dim
+   :phone.radius 20
    :assistant.accent @sel
    :assistant.accentHover {:dark "#24897d" :light "#1f7f74"}
    :assistant.onAccent "#ffffff"

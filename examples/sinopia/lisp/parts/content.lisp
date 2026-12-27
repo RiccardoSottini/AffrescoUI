@@ -174,7 +174,7 @@
        :label ~(or-else o.alt (t "picture.name")))))
 
 (defpart content "Insert > Table's grid of sizes, over the window."
-         :overlays {:zTable (node :use tableGrid :when ~state.tablePick.open)})
+         :overlays {:zTable (node :use tableGrid :when ~(and state.tablePick.open (not= form "compact")))})
 
 ;;; What its commands do
 

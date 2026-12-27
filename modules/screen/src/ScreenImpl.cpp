@@ -142,6 +142,7 @@ json Screen::Impl::persistedState() {
 		if(repository.state().contains(paths.pointers[index]))
 			result[paths.keys[index]] = repository.state()[paths.pointers[index]];
 	if(paths.pointers.empty()) return result;
+	leaveOutStart(result);
 	if(json marks = runtime.deviceWrites().marks().stateMarks(); !marks.is_null()) result[marksKey] = std::move(marks);
 	return result;
 }

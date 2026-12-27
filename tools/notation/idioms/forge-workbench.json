@@ -13,7 +13,7 @@
 		"forge/lisp/features/word-count"
 	],
 	"allowed": {
-		"four-nested-calls": 37
+		"four-nested-calls": 36
 	},
 	"kept": {
 		"camel-case-name": 15,

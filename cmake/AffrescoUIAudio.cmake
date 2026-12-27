@@ -1,7 +1,7 @@
 # The audio module's backend, included by CMakeLists.txt: miniaudio 0.11.25 (public domain or MIT No Attribution) plays
-# to the system's output (CoreAudio, WASAPI, PulseAudio or ALSA, those of Linux loaded at run time) and decodes WAV,
-# FLAC and MP3. One header, downloaded at a pinned commit and checked by its hash like the other dependencies; compiled
-# once (modules/audio/src/Miniaudio.c) without the strict warnings. It is built without its encoders, generators,
+# to the system's output (CoreAudio, WASAPI, AAudio, PulseAudio or ALSA, those of Android and Linux loaded at run
+# time) and decodes WAV, FLAC and MP3. One header, downloaded at a pinned commit and checked by its hash like the other
+# dependencies; compiled once (modules/audio/src/Miniaudio.c) without the strict warnings. It is built without its encoders, generators,
 # resource manager, node graph and high-level engine: the module mixes its own voices. AFFRESCOUI_AUDIO=OFF leaves
 # the module out: screens' "audio" steps then say the build has no audio. The browser build leaves it out too (it has
 # no threads, which the event thread and the stream decoder need).
@@ -27,6 +27,9 @@ if(APPLE)
 	# Linked, not loaded at run time: the frameworks are part of every macOS
 	list(APPEND AFFRESCOUI_MINIAUDIO_DEFINITIONS MA_NO_RUNTIME_LINKING)
 	set(AFFRESCOUI_MINIAUDIO_LIBRARIES "-framework CoreFoundation" "-framework CoreAudio" "-framework AudioToolbox")
+	if(IOS) # the app's audio session
+		list(APPEND AFFRESCOUI_MINIAUDIO_LIBRARIES "-framework AVFoundation" "-framework Foundation")
+	endif()
 elseif(WIN32)
 	set(AFFRESCOUI_MINIAUDIO_LIBRARIES "") # WASAPI's libraries are loaded at run time
 else()

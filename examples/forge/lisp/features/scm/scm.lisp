@@ -432,6 +432,9 @@
             :onError scm-git-failed
             :onDone [scm-commit-file-before file])))
 
+(defn scm-commit-file-tapped "A row clicked: the compact form opens it, as a double click does." []
+  (when (and (= form "compact") (some? state.scm.selectedCommitFile)) (scm-open-commit-file)))
+
 (defn scm-commit-file-before "The file before the commit; then reads it after." [file result]
   (set "state.scm.commit.before" (if (= result.code 0) result.output ""))
   (invoke "git.run"
@@ -457,19 +460,22 @@
     (set "state.docs" (remove #(= (:id %) page.id) state.docs))
     (push "state.docs"
           {:id page.id :label page.label :kind "diff" :text "" :dirty false :language "" :diff page.diff})
+    (show-document)
     (showTab page.id page.label)))
 
 ;;; Diffs
 
 (defn scm-open-diff "A change chosen: its file at HEAD and in the folder, compared in a diff tab." []
-  (let [path (or-else event.id state.scm.selectedChange state.scm.selectedStaged)]
-    (when (seq path)
-      (set "state.scm.compare" {:path path :original "" :modified ""})
-      (invoke "git.run"
-              :id "scm-show"
-              :with {:arguments ["show" "--no-textconv" (str "HEAD:" path)] :collect true}
-              :onError scm-git-failed
-              :onDone [scm-diff-original path]))))
+  (scm-compare (or-else event.id state.scm.selectedChange state.scm.selectedStaged)))
+
+(defn scm-compare "A changed file (`path`) at HEAD and in the folder, compared in a diff tab." [path]
+  (when (seq path)
+    (set "state.scm.compare" {:path path :original "" :modified ""})
+    (invoke "git.run"
+            :id "scm-show"
+            :with {:arguments ["show" "--no-textconv" (str "HEAD:" path)] :collect true}
+            :onError scm-git-failed
+            :onDone [scm-diff-original path])))
 
 (defn scm-diff-original "The file at HEAD; then reads it in the folder." [path result]
   (set "state.scm.compare.original" (if (= result.code 0) result.output ""))
@@ -520,4 +526,5 @@
     (set "state.docs" (remove #(= (:id %) page.id) state.docs))
     (push "state.docs"
           {:id page.id :label page.label :kind "diff" :text "" :dirty false :language "" :diff page.diff})
+    (show-document)
     (showTab page.id page.label)))

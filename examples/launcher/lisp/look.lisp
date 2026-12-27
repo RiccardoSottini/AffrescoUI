@@ -4,7 +4,7 @@
 
 ;;; Colours
 
-(deftokens tokens "The palette, light and dark, and the colours of the kit and the intelligence add-on, from it."
+(deftokens tokens "The palette, light and dark, and the colours of the kit, the phone form and the intelligence add-on, from it."
   {:c.bg {:light "#f5f4fa" :dark "#101017"}
    :c.side {:light "#ffffff" :dark "#16161e"}
    :c.surface {:light "#ffffff" :dark "#1c1c26"}
@@ -51,6 +51,14 @@
    :intelligence.dim @c.muted
    :intelligence.success @c.success
    :intelligence.danger @c.danger
+   :phone.accent @c.accent
+   :phone.accentSoft @c.accentSoft
+   :phone.bar @c.side
+   :phone.surface @c.surface
+   :phone.raised @c.raised
+   :phone.border @c.border
+   :phone.text @c.text
+   :phone.dim @c.muted
    :kit.radius 8
    :kit.cardRadius 14})
 

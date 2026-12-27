@@ -1,21 +1,27 @@
 /// @file
-/// host::runMirror(): the page's side of MirrorLink in the browser, over `Module.mirrorPage` (web/device.js), and the
-/// screen the mirror opens.
+/// host::runMirror(): the page's side of MirroredApp in the browser, over `Module.mirrorPage` (web/device.js), and the
+/// window of the screen it opens.
 
 #include "Mirror.hpp"
 
-#include "MirrorLink.hpp"
+#include "HostWords.hpp"
+#include "MirrorLimits.hpp"
+#include "MirroredApp.hpp"
+#include "PageChannel.hpp"
 
 #include <affresco/DeviceSync.hpp>
 #include <affresco/affresco.hpp>
+#include <affresco/html/PageView.hpp>
 #include <affresco/net/DeviceLink.hpp>
 
 #include <emscripten.h>
 
+#include <cstddef>
 #include <cstdlib>
 #include <exception>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -49,6 +55,10 @@ EM_JS(void, affresco_mirror_show, (const char* state, const char* detail), {
 /// @param text The sentence; shown as text, never as markup.
 EM_JS(void, affresco_mirror_notice, (const char* text), { Module["mirrorPage"]["notice"](UTF8ToString(text)); });
 
+/// Tells the page which part of the app it shows alone.
+/// @param name The part's name, shown as text, never as markup; "" for the whole app.
+EM_JS(void, affresco_mirror_part, (const char* name), { Module["mirrorPage"]["part"](UTF8ToString(name)); });
+
 /// Names the page after the app.
 /// @param title The app's name.
 EM_JS(void, affresco_mirror_title, (const char* title), { Module["mirrorPage"]["title"](UTF8ToString(title)); });
@@ -73,6 +83,8 @@ namespace {
 
 /// The files every app shares (the fonts), which this program came with: the computer needn't send them again.
 constexpr const char* sharedAssets = "/assets/shared/fonts";
+/// The most bytes of a part's name the page shows.
+constexpr std::size_t maxPartNameBytes = 64;
 
 /// Runs tasks on the page's thread, one turn of its event loop later: the application's own loop starts only once
 /// there is a window to draw.
@@ -129,14 +141,21 @@ const char* nameOf(MirrorState state) {
 class Mirror {
 public:
 	/// Makes the link; start() connects it.
-	Mirror() : link_(page()) {}
+	Mirror() : app_(page(), events(), sharedAssets) {}
 	Mirror(const Mirror&) = delete;            ///< The page's callbacks refer to it.
 	Mirror& operator=(const Mirror&) = delete; ///< The page's callbacks refer to it.
 
 	/// Connects.
-	void start() { link_.connect(); }
+	void start() { app_.connect(); }
 	/// Hears that the person looks at the page again.
-	void woken() { link_.woken(); }
+	void woken() { app_.woken(); }
+	/// Offers the computer what the person is in the middle of here.
+	/// @return Whether it was sent.
+	bool offer() { return app_.mirror() != nullptr && app_.mirror()->offerContinue(); }
+	/// Shows the whole app again.
+	void leavePart() {
+		if(app_.mirror() != nullptr) app_.mirror()->leavePart();
+	}
 	/// Hears whether the computer still gives out the page.
 	/// @param probe The question asked.
 	/// @param reachable The answer.
@@ -153,13 +172,13 @@ private:
 		page.url = taken(affresco_mirror_address());
 		page.ticket = taken(affresco_mirror_ticket());
 		page.open = [this](const std::string& url, const std::string& ticket,
-		                   std::function<void(const std::string&)> onTicket) {
+		                   std::function<void(const std::string&)> onTicket) -> std::unique_ptr<affresco::Channel> {
+			if(PageChannel::offered()) return std::make_unique<PageChannel>(executor_);
 			return affresco::net::openDeviceLink(executor_, url, ticket, std::move(onTicket));
 		};
-		page.use = [this](std::unique_ptr<affresco::Channel> channel) { use(std::move(channel)); };
 		page.keepTicket = [](const std::string& ticket) { affresco_mirror_keep(ticket.c_str()); };
 		page.forgetTicket = [] { affresco_mirror_keep(""); };
-		page.probe = [this](std::function<void(bool)> answer) {
+		page.probe = [this](const std::string& /*address*/, std::function<void(bool)> answer) {
 			answer_ = std::move(answer);
 			affresco_mirror_probe(++probe_);
 		};
@@ -170,38 +189,36 @@ private:
 		return page;
 	}
 
-	/// Gives the app a new connection: its first asks for the app, the ones after go on with it.
-	/// @param channel The connection.
-	void use(std::unique_ptr<affresco::Channel> channel) {
-		if(mirror_) return mirror_->reconnect(std::move(channel));
-		mirror_ = std::make_unique<affresco::DeviceMirror>(
-		    std::move(channel), [this](affresco::Screen& screen) { open(screen); }, sharedAssets);
-		// Outside the connection's own callback, which the next one replaces
-		mirror_->onClosed.connect([this] { PageExecutor::later(0.0, [this] { link_.closed(); }); });
-		mirror_->onFailed.connect([](const std::string& why) { affresco_mirror_show("failed", why.c_str()); });
-		mirror_->onNotice.connect([](const std::string& what) { affresco_mirror_notice(what.c_str()); });
+	/// What the page tells of the app.
+	/// @return It.
+	MirroredAppEvents events() {
+		MirroredAppEvents events;
+		events.arrived = [this](const affresco::Screen& /*screen*/) { arrived(); };
+		events.failed = [](const std::string& why) { affresco_mirror_show("failed", why.c_str()); };
+		events.notice = [](const std::string& what) { affresco_mirror_notice(what.c_str()); };
+		events.part = [this] {
+			const std::optional<std::string> part = app_.mirror()->part();
+			std::string name = part ? plainText(*part, maxPartNameBytes) : ""; // another computer's words
+			if(part && name.empty()) name = "\u2026";                          // "" would say the whole app shows
+			affresco_mirror_part(name.c_str());
+		};
+		return events;
 	}
 
-	/// Grants a screen that arrived what a mirror may have, which is nothing of its own, and shows it once the mirror
-	/// is done making it. The page has one canvas, so a second screen starts the page again, with its ticket.
-	/// @param screen The screen, before its window.
-	void open(affresco::Screen& screen) {
+	/// Shows a screen that arrived once the mirror is done making it. The page has one canvas, so a second screen
+	/// starts the page again, with its ticket.
+	void arrived() {
 		if(window_ != nullptr) { // the screen it showed is gone
 			restarting_ = true;
 			application_.destroyWindow(*std::exchange(window_, nullptr));
 			affresco_mirror_restart();
 		}
-		if(restarting_) return;
-		screen.setPlaceholderTypes(true); // what only the computer's program draws shows as a plain panel
-		screen.allowFileDialogs(false);
-		screen.allowOtherWindows(false);
-		screen.allowChannels(false);
-		PageExecutor::later(0.0, [this] { show(); });
+		if(!restarting_) PageExecutor::later(0.0, [this] { show(); });
 	}
 
 	/// Opens the window in the page's canvas and starts drawing it.
 	void show() {
-		affresco::Screen* screen = mirror_->screen();
+		affresco::Screen* screen = app_.mirror()->screen();
 		if(screen == nullptr || window_ != nullptr || restarting_) return;
 		try {
 			window_ = &screen->createWindow(application_);
@@ -209,27 +226,24 @@ private:
 			affresco_mirror_show("failed", error.what());
 			return;
 		}
-		// The Toolbox opens with a keyboard's chord and its tools need one, or a pointer that hovers: a phone has
-		// neither, so none is offered
-		for(const affresco::Tool tool : {affresco::Tool::Ask, affresco::Tool::Sculpt, affresco::Tool::Lens,
-		                                 affresco::Tool::Forms, affresco::Tool::Draw, affresco::Tool::Style})
-			window_->setToolOffered(tool, false);
-		const std::string name = mirror_->appName();
+		limitMirrored(*window_);
+		const std::string name = app_.mirror()->appName();
 		affresco_mirror_title((name.empty() ? window_->title() : name).c_str());
-		link_.opened();
+		app_.opened();
 		// On its own turn, as the loop starts by leaving every function under it
 		emscripten_async_call([](void* application) { static_cast<affresco::Application*>(application)->run(); },
 		                      &application_, 0);
 	}
 
-	affresco::Application application_;              ///< Draws the window; its loop starts with it.
-	PageExecutor executor_;                          ///< Delivers the connection's messages.
-	MirrorLink link_;                                ///< Keeps the page connected.
-	std::unique_ptr<affresco::DeviceMirror> mirror_; ///< The app, once a connection was made.
-	affresco::Window* window_ = nullptr;             ///< The page's window, once the app arrived.
-	bool restarting_ = false;                        ///< The page starts again: nothing more opens in it.
-	int probe_ = 0;                                  ///< The last question of affresco_mirror_probe().
-	std::function<void(bool)> answer_;               ///< Waits for its answer.
+	affresco::Application application_{
+	    affresco::html::applicationOptions()};    ///< Draws the window; its loop starts with it.
+	affresco::html::PageView page_{application_}; ///< The page's elements, where it asked for them (web/view.js).
+	PageExecutor executor_;                       ///< Delivers the connection's messages.
+	MirroredApp app_;                             ///< The app, and the connection to its computer.
+	affresco::Window* window_ = nullptr;          ///< The page's window, once the app arrived.
+	bool restarting_ = false;                     ///< The page starts again: nothing more opens in it.
+	int probe_ = 0;                               ///< The last question of affresco_mirror_probe().
+	std::function<void(bool)> answer_;            ///< Waits for its answer.
 };
 
 /// The page's mirror, for the functions the page calls.
@@ -259,4 +273,15 @@ extern "C" EMSCRIPTEN_KEEPALIVE void affresco_mirror_woken() {
 /// @param reachable 1 if it does.
 extern "C" EMSCRIPTEN_KEEPALIVE void affresco_mirror_probed(int probe, int reachable) {
 	if(host::pageMirror() != nullptr) host::pageMirror()->probed(probe, reachable != 0);
+}
+
+/// Offers the computer what the person is in the middle of in the page: the page's own menu asks for it, on their press.
+/// @return 1 if it was sent; 0 if the computer isn't connected, or runs an older version.
+extern "C" EMSCRIPTEN_KEEPALIVE int affresco_mirror_offer(void) {
+	return host::pageMirror() != nullptr && host::pageMirror()->offer() ? 1 : 0;
+}
+
+/// Shows the whole app again, in place of the part the computer sent here.
+extern "C" EMSCRIPTEN_KEEPALIVE void affresco_mirror_leave_part(void) {
+	if(host::pageMirror() != nullptr) host::pageMirror()->leavePart();
 }

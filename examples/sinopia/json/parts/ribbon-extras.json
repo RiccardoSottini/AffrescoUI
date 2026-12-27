@@ -51,7 +51,7 @@
 	},
 
 	"overlays": {
-		"zRibbon": { "use": "ribbonOverlay", "when": "{{state.ribbonPeek && !state.ribbon}}" }
+		"zRibbon": { "use": "ribbonOverlay", "when": "{{state.ribbonPeek && !(state.ribbon) && (form != 'compact')}}" }
 	},
 
 	"actions": {

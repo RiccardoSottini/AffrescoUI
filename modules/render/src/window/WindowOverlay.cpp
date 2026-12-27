@@ -109,6 +109,25 @@ bool flips(Placement placement, const Rect& a, Vec2 size, Vec2 window) noexcept 
 
 } // namespace
 
+void Window::showAlone(Panel* panel) {
+	if(panel == &root_) panel = nullptr;
+	if(panel == alone()) return;
+	endAlone();
+	for(Panel* on = panel; on; on = on->parent_) alonePath_.push_back(on);
+	std::ranges::reverse(alonePath_);
+	for(Panel* on : alonePath_) on->alone_ = true;
+	invalidate(); // every panel's place is worked out again
+	if(!panel || !focused_) return;
+	const Panel* above = focused_;
+	while(above && above != panel && !above->isOverlay()) above = above->parent_;
+	if(!above) setFocus(nullptr);
+}
+
+void Window::endAlone() noexcept {
+	for(Panel* on : alonePath_) on->alone_ = false;
+	alonePath_.clear();
+}
+
 void Window::layoutOverlay(Panel& overlay, const Panel& parent) {
 	const auto width = static_cast<float>(width_), height = static_cast<float>(height_);
 	const Rect area{0.0f, 0.0f, width, height};

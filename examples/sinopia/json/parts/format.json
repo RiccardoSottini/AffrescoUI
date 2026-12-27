@@ -46,11 +46,11 @@
 			"params": { "o": null },
 			"note": "The gradient fills, as small previews of the selection's fill: a click takes one.",
 			"node": {
-				"type": "row", "id": "format-gradient", "width": 236, "height": 24, "gap": 4, "color": "transparent",
+				"type": "row", "id": "format-gradient", "width": "{{computed.paneWidth}}", "height": "{{computed.buttonHeight}}", "gap": 4, "color": "transparent",
 				"children": [
 					{ "id": "{{'format-gradient-' + g.id}}", "repeat": { "for": "g", "in": "{{computed.gradientKinds}}", "key": "{{g.id}}" },
 					  "let": { "from": "{{computed.palette[o.fill ?? 'accent1'] ?? '#2a9d8f'}}" },
-					  "width": 40, "height": 22, "radius": 4, "cursor": "hand", "role": "button", "label": "{{g.title}}", "tooltip": "{{g.title}}",
+					  "width": "{{min(40, ((computed.paneWidth / 5) - 4))}}", "height": "{{computed.lineHeight}}", "radius": 4, "cursor": "hand", "role": "button", "label": "{{g.title}}", "tooltip": "{{g.title}}",
 					  "color": "{{from}}",
 					  "gradient": "{{g.id == 'none' ? [from, from] : { kind: 'linear', angle: g.angle + 90, stops: [from, computed.palette[g.to]] }}}",
 					  "borderWidth": "{{computed.gradientNow == g.id ? 2 : 1}}", "borderColor": "{{computed.gradientNow == g.id ? '@brandLine' : '@rbFieldLine'}}",
@@ -63,10 +63,10 @@
 			"params": { "o": null },
 			"note": "The line's dashes, each drawn: a click takes one.",
 			"node": {
-				"type": "row", "id": "format-dash", "width": 236, "height": 24, "gap": 4, "color": "transparent",
+				"type": "row", "id": "format-dash", "width": "{{computed.paneWidth}}", "height": "{{computed.buttonHeight}}", "gap": 4, "color": "transparent",
 				"children": [
 					{ "id": "{{'format-dash-' + d.id}}", "repeat": { "for": "d", "in": "{{computed.dashKinds}}", "key": "{{d.id}}" },
-					  "width": 44, "height": 22, "radius": 4, "cursor": "hand", "role": "button", "label": "{{d.title}}", "tooltip": "{{d.title}}",
+					  "width": 44, "height": "{{computed.lineHeight}}", "radius": 4, "cursor": "hand", "role": "button", "label": "{{d.title}}", "tooltip": "{{d.title}}",
 					  "color": "@rbFieldBg",
 					  "borderWidth": "{{(o.dash ?? 'solid') == d.id ? 2 : 1}}", "borderColor": "{{(o.dash ?? 'solid') == d.id ? '@brandLine' : '@rbFieldLine'}}",
 					  "onClick": { "run": "setProperty", "with": { "key": "dash", "value": "{{d.id == 'solid' ? null : d.id}}" } },
@@ -82,7 +82,7 @@
 			"params": {},
 			"note": "Lock the proportions: the width and the height then change together.",
 			"node": {
-				"type": "label", "id": "format-ratio", "style": "{{computed.ratioLocked ? 'rbButtonOn' : 'rbButton'}}", "height": 26, "fitText": true, "padding": 6,
+				"type": "label", "id": "format-ratio", "style": "{{computed.ratioLocked ? 'rbButtonOn' : 'rbButton'}}", "height": "{{computed.paneButtonHeight}}", "fitText": true, "padding": 6,
 				"runs": [{ "icon": "{{computed.ratioLocked ? 'link-2' : 'link-2-off'}}", "size": 14 }, { "text": " Lock proportions", "size": 12 }],
 				"tooltip": "The width and the height change together", "onClick": "toggleRatio"
 			}
@@ -92,18 +92,18 @@
 			"params": { "o": null },
 			"note": "The text box: its margins, whether its text wraps, and how it fits.",
 			"node": {
-				"type": "column", "id": "format-text-box", "width": 236, "fitContent": "height", "alignItems": "stretch", "gap": 6, "color": "transparent",
+				"type": "column", "id": "format-text-box", "width": "{{computed.paneWidth}}", "fitContent": "height", "alignItems": "stretch", "gap": 6, "color": "transparent",
 				"children": [
 					{ "type": "label", "id": "format-text-box-title", "height": 18, "textColor": "@rbMuted", "runs": [{ "text": "Text box", "size": 12 }] },
 					{ "use": "paneStepper", "with": { "prefix": "format-margin-x", "title": "Left, right", "value": "{{o.marginX ?? 7.2}}", "unit": " pt", "key": "marginX", "step": 1.8, "low": 0, "high": 200 } },
 					{ "use": "paneStepper", "with": { "prefix": "format-margin-y", "title": "Top, bottom", "value": "{{o.marginY ?? 3.6}}", "unit": " pt", "key": "marginY", "step": 1.8, "low": 0, "high": 200 } },
-					{ "type": "label", "id": "format-wrap", "style": "{{o.wrap ?? true ? 'rbButtonOn' : 'rbButton'}}", "height": 26, "fitText": true, "padding": 6,
+					{ "type": "label", "id": "format-wrap", "style": "{{o.wrap ?? true ? 'rbButtonOn' : 'rbButton'}}", "height": "{{computed.paneButtonHeight}}", "fitText": true, "padding": 6,
 					  "runs": [{ "icon": "text-wrap", "size": 14 }, { "text": " Wrap text in shape", "size": 12 }],
 					  "onClick": { "run": "setProperty", "with": { "key": "wrap", "value": "{{o.wrap ?? true ? false : null}}" } } },
-					{ "type": "column", "id": "format-autofit", "width": 236, "fitContent": "height", "alignItems": "stretch", "gap": 2, "color": "transparent",
+					{ "type": "column", "id": "format-autofit", "width": "{{computed.paneWidth}}", "fitContent": "height", "alignItems": "stretch", "gap": 2, "color": "transparent",
 					  "children": [
 						{ "type": "label", "id": "{{'format-autofit-' + a.id}}", "repeat": { "for": "a", "in": "{{computed.autofitKinds}}", "key": "{{a.id}}" },
-						  "style": "{{(o.autofit ?? 'none') == a.id ? 'rbButtonOn' : 'rbButton'}}", "height": 24, "padding": 6, "role": "radio",
+						  "style": "{{(o.autofit ?? 'none') == a.id ? 'rbButtonOn' : 'rbButton'}}", "height": "{{computed.buttonHeight}}", "padding": 6, "role": "radio",
 						  "selected": "{{(o.autofit ?? 'none') == a.id}}",
 						  "runs": [{ "icon": "{{(o.autofit ?? 'none') == a.id ? 'circle-dot' : 'circle'}}", "size": 12 }, { "text": "{{' ' + a.title}}", "size": 12 }],
 						  "onClick": { "run": "setProperty", "with": { "key": "autofit", "value": "{{a.id == 'none' ? null : a.id}}" } } }

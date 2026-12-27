@@ -29,6 +29,7 @@
 			"assistant.online": "{n, plural, one {Connected} other {# agents connected}}",
 			"assistant.offline": "Offline",
 			"assistant.offlineNote": "No agent is connected. Set up a provider in the AffrescoUI Launcher's Settings, or connect an agent over MCP.",
+			"assistant.inPageNote": "An assistant isn't available in a page of a browser. Open this app with AffrescoUI on your computer to change it with one.",
 			"assistant.empty": "Ask for a change in plain words. The agent proposes it, and you review it here.",
 			"assistant.chip1": "What can you change here?",
 			"assistant.chip2": "Make the text larger",
@@ -174,6 +175,7 @@
 			"assistant.online": "{n, plural, one {Conectado} other {# agentes conectados}}",
 			"assistant.offline": "Sin conexión",
 			"assistant.offlineNote": "Ningún agente conectado. Elige un proveedor en los Ajustes de AffrescoUI Launcher, o conecta uno por MCP.",
+			"assistant.inPageNote": "El asistente no está disponible en una página del navegador. Abre esta app con AffrescoUI en tu ordenador para cambiarla con uno.",
 			"assistant.empty": "Pide un cambio con tus propias palabras. El agente lo propone y tú lo revisas aquí.",
 			"assistant.chip1": "¿Qué puedes cambiar aquí?",
 			"assistant.chip2": "Haz el texto más grande",
@@ -319,6 +321,7 @@
 			"assistant.online": "{n, plural, one {Connecté} other {# agents connectés}}",
 			"assistant.offline": "Hors ligne",
 			"assistant.offlineNote": "Aucun agent connecté. Choisissez un fournisseur dans les Réglages d'AffrescoUI Launcher, ou un agent par MCP.",
+			"assistant.inPageNote": "L'assistant n'est pas disponible dans une page de navigateur. Ouvrez cette app avec AffrescoUI sur votre ordinateur pour la modifier avec lui.",
 			"assistant.empty": "Demandez une modification avec vos propres mots. L'agent la propose et vous la vérifiez ici.",
 			"assistant.chip1": "Que pouvez-vous modifier ici ?",
 			"assistant.chip2": "Agrandis le texte",
@@ -470,12 +473,14 @@
 		"state.assistant.picked": [{ "if": "{{state.assistant.picked != null}}", "then": [{ "run": "assistant.attachPicked" }] }]
 	},
 	"computed": {
+		"assistantRise": "{{0}}",
+		"assistantLauncherSize": "{{state.assistant.size}}",
 		"assistantFloor": "{{(state.assistant.floors[form] ?? state.assistant.floor) + (window.safeArea.bottom ?? 0)}}",
 		"assistantWidth": "{{min(380, window.width - 2 * state.assistant.inset)}}",
-		"assistantHeight": "{{state.assistant.folded ? 56 : max(56, min(560, window.height - state.assistant.inset - computed.assistantFloor - state.assistant.lift - state.assistant.size - 40))}}",
+		"assistantHeight": "{{state.assistant.folded ? 56 : max(56, min(560, window.height - state.assistant.inset - computed.assistantFloor - state.assistant.lift - (computed.assistantMoved ? 0 : computed.assistantRise) - computed.assistantLauncherSize - 40))}}",
 		"assistantMoved": "{{state.assistant.place != null && window.width >= 480}}",
 		"assistantRight": "{{!computed.assistantMoved ? (state.assistant.side == 'start' ? max(state.assistant.inset, window.width - state.assistant.inset - computed.assistantWidth - (window.safeArea.left ?? 0)) : state.assistant.inset + (window.safeArea.right ?? 0)) : max(0, min(window.width - computed.assistantWidth, state.assistant.place.right ?? window.width - computed.assistantWidth - state.assistant.place.left))}}",
-		"assistantBottom": "{{!computed.assistantMoved ? state.assistant.inset + computed.assistantFloor + state.assistant.lift + state.assistant.size + 16 : max(0, min(window.height - computed.assistantHeight, (state.assistant.place.bottom ?? window.height - state.assistant.place.top) - computed.assistantHeight))}}",
+		"assistantBottom": "{{!computed.assistantMoved ? state.assistant.inset + computed.assistantFloor + state.assistant.lift + computed.assistantRise + computed.assistantLauncherSize + 16 : max(0, min(window.height - computed.assistantHeight, (state.assistant.place.bottom ?? window.height - state.assistant.place.top) - computed.assistantHeight))}}",
 		"assistantPreviewed": "{{preview}}",
 		"assistantUndone": "{{reduce(reverse((state.assistant.simulate ?? {}).history ?? history), it.undo.of != null && acc[it.id] == null ? merge(acc, fromEntries([{key: it.undo.of, value: true}])) : acc, {})}}",
 		"assistantFacts": "{{fromEntries(map(state.assistant.simulate.proposals ?? proposals, {key: text(it.id), value: {known: it.impact != null, parts: length(it.touches ?? []), looks: it.impact.view ?? 0, does: length(it.behaviour ?? []) > 0 || (it.impact.logic ?? 0) > (it.impact.state ?? 0), places: length(it.behaviour ?? []) > 40 ? 0 : max(length(it.behaviour ?? []), (it.impact.logic ?? 0) - (it.impact.state ?? 0)), data: {kind: slice(it.impact.data ?? '', 0, 11) == 'destructive' ? 'loses' : slice(it.impact.data ?? '', 0, 8) == 'migrates' ? 'moves' : slice(it.impact.data ?? '', 0, 4) == 'none' ? 'kept' : 'unknown', changed: filter(map(split(split(it.impact.data ?? '', 'refused: ')[0], ' '), number(it)), it != null)[0], archived: filter(map(split(split(it.impact.data ?? '', 'refused: ')[0], ' '), number(it)), it != null)[1], refused: contains(it.impact.data ?? '', 'refused: ')}, now: it.impact.state, files: {count: count(it.assets ?? [], !it.removed), names: join(map(slice(filter(it.assets ?? [], !it.removed), 0, 6), join(slice(split(join(split(it.name, '\\n'), ' '), ''), 0, 40), '')), ', ') + (count(it.assets ?? [], !it.removed) > 6 ? '…' : '')}, gone: {count: count(it.assets ?? [], it.removed), names: join(map(slice(filter(it.assets ?? [], it.removed), 0, 6), join(slice(split(join(split(it.name, '\\n'), ' '), ''), 0, 40), '')), ', ') + (count(it.assets ?? [], it.removed) > 6 ? '…' : '')}, once: {told: map(slice(filter(it.run ?? [], it.note != null || contains(['open', 'openAsset'], it.image)), 0, 4), it.note != null ? {note: join(slice(split(join(split(it.note, '\\n'), ' '), ''), 0, 120), '')} : {opens: join(slice(split(join(split((it.with.asset ?? it.asset ?? ''), '\\n'), ' '), ''), 0, 60), '')}), untold: length(it.run ?? []) - min(4, count(it.run ?? [], it.note != null || contains(['open', 'openAsset'], it.image)))}, leftOut: length(it.leftOut ?? []), person: distinct(map(it.person ?? [], slice(it, 0, 5) == 'runs ' ? 'once' : slice(it, 0, 11) == 'was opened ' ? 'sent' : contains(it, ' the sound ') ? 'sound' : contains(it, ' the asset ') ? 'file' : slice(it, 0, 5) == 'uses ' ? 'service' : 'other')), conflicts: length(it.conflicts ?? [])}}))}}"
@@ -1101,14 +1106,14 @@
 	"overlays": {
 		"assistantLauncher": {
 			"id": "assistantLauncher",
-			"when": "{{(state.assistant.simulate.online ?? (length(peers) > 0)) || length(state.assistant.messages) > 0 || length(state.assistant.conversations) > 0 || state.assistant.show}}", "use": "chatLauncher", "anchors": { "right": "{{state.assistant.side == 'start' ? window.width - state.assistant.inset - state.assistant.size - (window.safeArea.left ?? 0) : state.assistant.inset + (window.safeArea.right ?? 0)}}", "bottom": "{{state.assistant.inset + computed.assistantFloor + state.assistant.lift}}" },
+			"when": "{{(state.assistant.simulate.online ?? (length(peers) > 0)) || length(state.assistant.messages) > 0 || length(state.assistant.conversations) > 0 || state.assistant.show}}", "use": "chatLauncher", "anchors": { "right": "{{state.assistant.side == 'start' ? window.width - state.assistant.inset - computed.assistantLauncherSize - (window.safeArea.left ?? 0) : state.assistant.inset + (window.safeArea.right ?? 0)}}", "bottom": "{{state.assistant.inset + computed.assistantFloor + state.assistant.lift + computed.assistantRise}}" },
 			"with": {
 				"isOpen": "{{state.assistant.open && !state.assistant.folded}}", "run": "assistant.toggle", "unread": "{{state.assistant.unread + count(state.assistant.simulate.runs ?? runs, it.state == 'waiting')}}",
 				"label": "{{t(state.assistant.open ? 'assistant.close' : 'assistant.open')}}",
 				"tooltip": "{{t('assistant.shortcut')}}",
 				"color": "@assistant.accent", "hoverColor": "@assistant.accentHover",
 				"iconColor": "@assistant.onAccent", "badgeColor": "@assistant.danger",
-				"badgeTextColor": "@assistant.onAccent", "size": "{{state.assistant.size}}"
+				"badgeTextColor": "@assistant.onAccent", "size": "{{computed.assistantLauncherSize}}"
 			}
 		},
 		"assistantPanel": {
@@ -1217,7 +1222,7 @@
 				] },
 				{ "id": "assistantOffline", "when": "{{!assistantOnline && !state.assistant.folded}}", "alignSelf": "stretch", "height": 52,
 				  "color": "@assistant.warningBackground", "role": "alert", "children": [
-					{ "type": "label", "text": "{{t('assistant.offlineNote')}}", "textColor": "@assistant.text",
+					{ "type": "label", "text": "{{t(window.browser ? 'assistant.inPageNote' : 'assistant.offlineNote')}}", "textColor": "@assistant.text",
 					  "wrap": true, "anchors": { "left": 16, "right": 16, "top": 8, "bottom": 8 } }
 				] },
 				{ "grow": 1, "visible": "{{!state.assistant.folded}}", "alignSelf": "stretch", "color": "transparent", "children": [

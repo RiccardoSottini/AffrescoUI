@@ -2,13 +2,17 @@
 /// TextArea (TextArea.hpp): typing, pasting, keys and selection in a single-line input, and drawing it.
 
 #include "affresco/render/TextArea.hpp"
+#include "affresco/render/Accessibility.hpp"
 #include "affresco/render/Painter.hpp"
 #include "affresco/render/Window.hpp"
 
 #include "detail/Utf8.hpp"
+#include "window/AccessibleText.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <utility>
 
 namespace affresco {
 
@@ -96,6 +100,8 @@ void TextArea::setPlaceholder(std::string_view utf8) {
 	placeholder_ = detail::fromUtf8(utf8);
 	invalidate();
 }
+
+std::string TextArea::placeholder() const { return detail::toUtf8(placeholder_); }
 
 void TextArea::setPlaceholderColor(Color color) { setLook(placeholderColor_, color); }
 
@@ -225,6 +231,14 @@ void TextArea::focusEvent(bool focused) {
 	if(!focused) allSelected_ = false;
 
 	Label::focusEvent(focused);
+}
+
+void TextArea::describeElement(AccessibleNode& node) const {
+	node.entry = textEntry();
+	node.placeholder = detail::spokenText(placeholder());
+	if(!secret_) node.value = detail::cappedText(text());
+	const std::size_t length = detail::codePoints(node.value);
+	node.selection = std::pair{allSelected_ ? std::size_t{0} : length, length}; // the caret is always at the end
 }
 
 void TextArea::paint(Painter& painter) const {

@@ -1,9 +1,9 @@
 /// @file
-/// The phone's end of "Open on your phone" (apps/host/MirrorLink.hpp), on a page and a network that are fakes: the code
-/// connects once and the ticket after it, a lost connection is tried again with growing waits and at once when the
+/// The phone's end of "Open on another device" (apps/shared/MirrorLink.hpp), on a page and a network that are fakes: the
+/// code connects once and the ticket after it, a lost connection is tried again with growing waits and at once when the
 /// person looks, and a refusal is told from a network that is away.
 
-#include "../../apps/host/MirrorLink.hpp"
+#include "../../apps/shared/MirrorLink.hpp"
 #include "Helpers.hpp"
 
 #include <doctest/doctest.h>
@@ -67,7 +67,10 @@ struct FakePage {
 		page.use = [this](std::unique_ptr<affresco::Channel> channel) { used = std::move(channel); };
 		page.keepTicket = [this](const std::string& ticket) { kept = ticket; };
 		page.forgetTicket = [this] { kept.clear(); };
-		page.probe = [this](std::function<void(bool)> asked) { answer = std::move(asked); };
+		page.probe = [this](const std::string& address, std::function<void(bool)> asked) {
+			CHECK(address == plainAddress); // never with its code
+			answer = std::move(asked);
+		};
 		page.after = [this](double wait, std::function<void()> task) { later.emplace_back(wait, std::move(task)); };
 		page.show = [this](MirrorState state) { shown.push_back(state); };
 		return page;

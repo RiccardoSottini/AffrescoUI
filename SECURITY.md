@@ -383,6 +383,49 @@ operator writes get in, by the name that file gives them; a token that worked is
 minutes (a revoked token keeps working that long at most), a refused one isn't, and each question is bounded in time
 and size. The server never keeps, logs or forwards a token anywhere but to that endpoint.
 
+### An app over the web
+
+`affrescoui_server --app` (apps/server) runs an app for people it knows nothing about, and treats every byte from a
+browser as hostile. It listens on the loopback unless told otherwise, and beyond it is meant to sit behind a proxy
+that ends TLS.
+
+- **Who gets in.** Nobody without a token, unless the app's manifest or the operator says the app is public. The token
+  is typed once; the cookie that follows is 128 random bits, kept as its hash, `HttpOnly`, `SameSite=Strict` and, with
+  `--url https://...`, `Secure` under the `__Host-` prefix. It ends after 12 hours, or when the person signs out: their
+  page is closed too.
+- **Whose session it is.** A session is found by a random name and the cookie of the browser that joined it: a name
+  alone gives nothing. Two visitors never share one, and what one does is in no page of another's. A page kept for
+  everybody is made from a session nobody has used, of an app with no records and no connection it may use.
+- **What a session may do.** What the app's window could, less everything that is the server's own: its files, folders,
+  programs, windows, channels, sound, credentials and assistant are off, whatever the app declares, and its connections
+  reach only the origins the operator named (`--network`). Nobody at a page can review: a session accepts no proposal,
+  changes no permission and grants nothing.
+- **What reaches the browser.** The elements of what is shown, as escaped text: not the app's document, state, records
+  or messages. A test puts a secret in the state, in parts that aren't shown, in a service and in a connection, tries
+  every element there could be, and looks for it in every byte sent (`tests/unit/web_server.cpp`).
+- **When the engine takes the page over** (only with `--engine`), the browser runs the app, so the app's own source,
+  its starting state and the session's records are public to its visitors, as a web page's source is. The server decides
+  once, as it starts, from the whole document with what it includes: an app with connections, services, channels or `permissions.data`
+  rules is never given to a browser, nor one whose manifest says `"render": "server"`. A page that asks all the same is
+  shown out. The browser is then a device of its own session ("Your other devices"), a stranger's: it may only use
+  the app; a change of the app and a request to the assistant are refused, and no code or ticket of a device link
+  exists. It speaks over the page's own connection, within its limits, and a message a device can't send ends its part
+  of it (`tests/unit/web_engine.cpp`). The page's policy then allows WebAssembly (`'wasm-unsafe-eval'`), and still no
+  inline script.
+- **What a browser may say.** Requests are read within 16 KiB and 96 headers, bodies within 8 KiB; page messages within
+  256 KiB, with known names, and only what `html::decodeInput` takes. An input names an element the session gave its
+  page; any other is ignored. Both readers are fuzzed (`web_request`, `html_view`).
+- **Other sites.** The WebSocket opens only for the page's own origin, a request must name the server by an address it has
+  (which ends DNS rebinding), a request that only reads changes nothing, and the sign-in form is taken from the
+  server's own page only. The pages carry a Content-Security-Policy without inline scripts, whose one style element is
+  allowed by its hash; no site can frame them.
+- **What one address may use.** An IPv6 network of 64 bits counts as one address. Connections, requests, sessions, pages
+  made, sign-ins tried and inputs are limited for each address and in all ("Limits" below), and a session with no page
+  ends within minutes with its screen, timers, services and pictures.
+
+What it doesn't stop: everybody behind one address shares its limits, so people behind one proxy or office network can
+be told the app is busy; and the app's own logic runs with the engine's limits, not in a process of its own.
+
 ### Watched folders and terminals
 
 The `watch` provider and `DirectoryModel` see only a folder the host granted, like `fs`: paths are reported relative
@@ -832,9 +875,9 @@ app's host serves the browser build of the engine and accepts the device on the 
 machine at home has no certificate a phone would trust. So once the page has loaded nothing relies on the network
 being honest; while it loads, something does ("The limit of this design", below):
 
-- **Nothing listens until the person asks.** No port is open until the person opens the panel "Open on your phone" by
-  their own click or key. No document, step, timer, peer, agent or revision can open it, or start the server. "Stop
-  sharing" and closing the app end it, and with it every device's connection; so does closing the panel when no device
+- **Nothing listens until the person asks.** No port is open until the person opens the panel "Open on another
+  device" by their own click or key. No document, step, timer, peer, agent or revision can open it, or start the server.
+  "Stop sharing" and closing the app end it, and with it every device's connection; so does closing the panel when no device
   came. It listens on private IPv4 addresses only (never IPv6), takes connections from those only, answers only to
   its own name and page, and gives out only the engine's files, from a list made when it starts.
 - **The code works once, for two minutes.** The QR code holds the page's address and, after its `#`, 32 random bytes.
@@ -843,6 +886,13 @@ being honest; while it loads, something does ("The limit of this design", below)
   old or replaced by a newer one is refused. Closing the panel ends it, and so do five connections that name this code
   but can't prove its secret. A connection that names another code never ends it: it counts against its own address,
   which is refused for a while after five.
+- **The link is the code.** *Copy link* puts the same address on the clipboard, for a browser or another computer. Until
+  it is used, or its two minutes end, whoever has it on that network can open the app: send it only to yourself.
+- **A computer that joins is a device like any other.** The Launcher's "Join a running app" takes a link in a window of
+  the host's, on the person's own press only, and only a link on a private address. The app then has nothing of the
+  computer it is joined from: no file, program, channel, window, tool or setting. The link and the ticket after it stay
+  in memory, and are never in a log, a history, or the state of an app or of the Launcher. `--join LINK` puts the link on
+  the command line, which other programs of that computer can read while it is good.
 - **Every message is encrypted and authenticated**, by the engine itself (Monocypher): a key for each direction made
   from the secret and a fresh X25519 exchange, so traffic recorded earlier stays closed even to someone who sees the
   code later; XChaCha20-Poly1305; and a number, so a message changed, repeated, dropped or out of order ends the
@@ -857,6 +907,17 @@ being honest; while it loads, something does ("The limit of this design", below)
   hide is in nothing a device is sent, and what they forbid is refused. A program also holds the value a hidden place
   begins with, in its `defstate`: that value is taken out of the text sent. An app that gives it in another way (a
   macro) isn't sent at all. A rule keeps the state's place, not the same words written elsewhere in the program.
+- **Going on elsewhere is the person's act, at both ends.** What the person is in the middle of goes to a device only from
+  their own press in the host's window, and comes from one only as an offer the person at the desktop accepts: no step,
+  timer, peer or agent starts either, and a device that sends an offer changes nothing by it. Accepted, it is judged place by
+  place like any write of a device (the data rules, `stateTypes`, the size of the state), marked as a device's, also in a
+  field no state holds, and kept to the places each device has for itself. A secret input's text is never in it, in
+  either direction, nor any place it is bound to or was copied to unchanged; a text the app made from it (a hash, a
+  longer sentence) isn't recognised. A device can't fill in a secret input. Where a data rule keeps anything from devices, a
+  field's text that no state holds, and which record a row shows, aren't sent either.
+- **A part shown alone is a view, not a limit.** The device has the whole app and can go back to it: to keep something from a
+  device, use a data rule. The part is looked up by its address, never evaluated, and one a rule keeps from devices isn't
+  shown.
 - **It decides nothing.** A change of the app from a device is a revision by the author `device`, held to the
   permission rules, the deny rules and the protected sections above, and it waits for review in every mode. A device
   can't accept, reject, preview, grant or change the mode, whatever a rule says. It reaches no service, setting,
@@ -884,8 +945,8 @@ being honest; while it loads, something does ("The limit of this design", below)
 - **Bounded.** At most 4 devices at once; a connection that hasn't proved the secret in 10 seconds is closed; a
   device's message is at most 8 MiB, its parts joined. A device writes at most 512 state places and 512 records at
   once, 1,000 and 500 a second on average, and may keep the desktop busy for a quarter of the time on average,
-  whatever it sends; a message that isn't a write, a request or a change of the app is at most 4 KiB, checked before
-  it is read. One that goes over is disconnected, and what it sent before still counts when it comes back. The
+  whatever it sends; a message that isn't a write, a request, an offer to go on (2 MiB, and one is kept for each
+  device) or a change of the app is at most 4 KiB, checked before it is read. One that goes over is disconnected, and what it sent before still counts when it comes back. The
   connections that load the page have a limit of their own, which leaves places for the devices' links, and one that
   takes a file too slowly is closed.
 
@@ -894,6 +955,31 @@ can't protect them: it starts inside the page. Someone who can *change* the netw
 the page loads can put a page of their own in its place, take the secret from its address, and use the app as the
 device would. On a network you don't trust (a café, a conference), don't open an app on your phone. Someone who only
 listens gets nothing. Tracking: G-35.
+
+### In a browser
+
+The site (`web/README.md`) runs the same engine in a page. The browser is the outer wall: an app there has no program,
+folder, socket, microphone or window of the computer's, whatever its manifest declares. Inside it the engine keeps its
+own rules:
+
+- **What an app declares is the most it can get, and only the person gives it.** The one thing a page can grant is the
+  network, for the servers the app's manifest names. The host asks as the app first reaches for one, in a question the
+  window draws over the app, which no document can draw, answer or cover. What a page can't grant is refused without a
+  question. A yes is kept with the app's other permissions; a no holds until the page is left, and the app can't ask
+  again before. On the desktop nothing changes: everything is asked before the app opens.
+- **The page's policy holds too.** Each page's `Content-Security-Policy` names the servers its own app declares and no
+  others, no inline script or style, and no frame, form or plug-in, so the browser refuses what the engine should have.
+- **Another app is opened by name.** The Launcher asks its page for an app by the name of one the site was built with. An
+  address, a path or a scheme isn't a name, and is refused in the engine and again in the page.
+- **Each app has its own storage, but the site is one origin.** An app's data is in a database of its own, mounted as
+  its only data folder, so no document reads another app's through the engine. To the browser, all the apps of one site
+  are one origin: a flaw that ran an app's own code outside the engine would reach what every app of that site keeps
+  there. Serve apps that mustn't trust each other from different origins.
+- **What is kept isn't encrypted**, as any site's isn't: whoever uses that browser profile can read it. The browser may
+  delete it, and its own "clear site data" does. `device.html` keeps no app's data, only its ticket ("Your other
+  devices").
+- **Shown inside another site's page, an app doesn't start.** The `frame-ancestors` and `X-Frame-Options` headers, which
+  refuse the frame itself, are the web server's to send: `web/_headers` has them.
 
 ### Drawing to ask
 
@@ -1448,6 +1534,9 @@ Input from peers, revisions and change sets is limited so that one message can't
 | Modello's file list and exports | 200 files listed a folder; an export name of 64 characters |
 | A remote peer's upgrade request | 16 KiB and 64 header lines; a larger one is refused with 431 |
 | One message from a remote peer, and what waits to be written to it | 8 MiB a message (a larger one closes it with 1009); 64 MiB queued, or a write stalled for 10 s, closes it |
+| A request to an app over the web, and a page's messages | 16 KiB and 96 header lines (431), a body of 8 KiB; a message of 256 KiB (1 MiB where the engine may take the page over); 120 inputs a second after a burst of 600, 2,000 of them and 2 MiB of text waiting |
+| Connections, requests and pages of an app over the web, for each address | 64 connections (1,024 in all), 40 requests a second after a burst of 200, 2 pages made a second after 20, a token tried every 2 seconds after 10 |
+| Sessions of an app over the web | 256 in all, 16 for each address; ended 30 seconds after a page whose script never came, 2 minutes after a visitor's last page closed (10 for someone who signed in), and after half an hour in which nothing was done |
 | Where a peer server listens | The loopback, unless `allowRemote` is set |
 | Redirects a request follows | 5, within its origin only |
 | Retries of a request | 5, GET only, after a network error, 429, 502, 503 or 504; a server's `Retry-After` up to an hour |

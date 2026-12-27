@@ -305,6 +305,10 @@ void Events::valueChanged(Panel& panel, const json& value) {
 	if(!record) return;
 	const json event = {{"type", "change"}, {"value", value}};
 	const MarkedParts parts = partsOf(panel, *record, event); // as the panel shows it, before the value is written
+	if(value == json("")) record->handed = false;             // nothing left of what another device sent
+	const auto* const input = dynamic_cast<const TextArea*>(&panel);
+	const bool secret = input && input->secret();
+	if(secret) engine_.handover.typedSecret(*record, value, {});
 	if(record->bind) {
 		try {
 			const DocumentContext::BudgetScope budget(engine_.document);
@@ -314,6 +318,7 @@ void Events::valueChanged(Panel& panel, const json& value) {
 			if(setting) checkSettingValue(document, setting->back(), &value, where); // "bind": "settings.x"
 			const json::json_pointer pointer =
 			    setting ? *setting : engine_.document.writtenPlace(*record->bind, *record->locals, where);
+			if(secret) engine_.handover.typedSecret(*record, value, pointer.to_string());
 			json& place = statePlace(engine_.versions.state(), pointer, where);
 			if(typed && !setting) engine_.programs.noteTyped(pointer.to_string(), place, value);
 			place = value;

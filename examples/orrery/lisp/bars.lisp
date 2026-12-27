@@ -58,6 +58,16 @@
                             false)}))
        menus.view))
 
+(defcomputed timeMenu "The Time menu's items, checked as they are on."
+  (map (fn [it]
+         (merge it
+                {:checked (case it.run
+                            :realTime (and state.playing computed.realTime)
+                            :reverse (neg? state.speed)
+                            :togglePlay (not state.playing)
+                            nil)}))
+       menus.time))
+
 (defview menu-bar "The View and Time menus, drawn in the window when it has no menu bar of its own." []
   `(node#menu-bar :when ~(not window.nativeMenuBar)
      :use menuBar
@@ -66,14 +76,7 @@
             :menus ~[{:name "view" :title (t "menu.view") :items computed.viewMenu}
                      {:name "time"
                       :title (t "menu.time")
-                      :items (map (fn [it]
-                                    (merge it
-                                           {:checked (case it.run
-                                                       :realTime (and state.playing computed.realTime)
-                                                       :reverse (neg? state.speed)
-                                                       :togglePlay (not state.playing)
-                                                       nil)}))
-                                  menus.time)}]
+                      :items computed.timeMenu}]
             :width 260
             :color @panel
             :textColor @text

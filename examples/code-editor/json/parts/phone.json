@@ -1,0 +1,527 @@
+{
+	"$schema": "../../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+
+	"note": "Quaderno on a phone, or in a window too small for the wide form: the code has the screen, and the rest is a touch away. The bar at the bottom has the files, the search in every file, the problems and the console, each a panel that opens over it (beside it, when the phone is held sideways). Over the bar, or over the keyboard while it is up, a strip has the signs a phone's keyboard hides and the edits a menu would hold. The menus are a sheet, the tabs stay on top. It is the same state and the same actions as the wide form's: what only the wide one shows (the second editor group, the minimap, only the code) waits there. The frame is ../../../shared/addons/phone.",
+
+	"computed": {
+		"pocket": "{{window.device == 'phone' || window.width < 1000 || window.height < 560}}",
+		"pocketFindHeight": "{{!state.findBar.open || state.findBar.inFiles ? 0 : state.findBar.replacing ? 148 : 100}}",
+		"pocketKeysHeight": "{{computed.phoneRail && computed.pocketFindHeight > 0 ? 0 : 52}}",
+		"treeRows": "{{1 + (contains(state.expanded, 'd:root') ? sum(computed.tree[0].children, contains(state.expanded, it.id) ? 1 + length(it.children) : 1) : 0)}}"
+	},
+
+	"actions": {
+		"insertKey": [
+			{ "note": "with: sign; puts it at the caret, in place of what is selected; the code keeps the keyboard" },
+			{ "run": "sendText", "with": { "text": "{{sign}}", "before": 0 } },
+			{ "focus": "#editor" }
+		],
+		"pressKey": [
+			{ "note": "with: name; runs an edit of the strip; the code keeps the keyboard while it is up" },
+			{ "run": "{{name}}" },
+			{ "if": "{{computed.phoneSafe.bottom > 120}}", "then": [{ "focus": "#editor" }] }
+		],
+		"pocketSearch": [
+			{ "note": "Opens the search in every file, or closes it" },
+			{ "if": "{{state.phone.panel == 'search'}}", "then": [{ "run": "phone.hide" }], "else": [{ "run": "findInFiles" }] }
+		]
+	},
+
+	"styles": {
+		"pocketKey": { "type": "label", "text": "", "font": "phoneIcons", "width": 40, "height": 44, "radius": 10, "align": "center", "color": "transparent",
+			"hover": { "color": "@tab" }, "textColor": "@text", "cursor": "hand", "focusable": false, "role": "button" },
+		"pocketField": { "type": "textarea", "font": "code", "height": 44, "padding": 13, "radius": 10, "color": "@input", "textColor": "@text",
+			"placeholderColor": "@muted", "borderWidth": 1, "borderColor": "@guide", "focused": { "borderColor": "@accent" } },
+		"pocketCaption": { "type": "label", "font": "small", "height": 28, "padding": 8, "textColor": "@muted", "align": { "horizontal": "start", "vertical": "center" } },
+		"pocketRow": { "type": "row", "height": 48, "gap": 4, "radius": 10, "alignItems": "center", "color": "transparent", "hover": { "color": "@hover" },
+			"cursor": "hand", "focusable": true, "role": "button" }
+	},
+
+	"components": {
+		"pocketKeys": {
+			"note": "The strip: undo and redo, the indentation, the signs, the clipboard, then the lines' edits; while the search's results are shown, first the one before and the next",
+			"node": {
+				"type": "row",
+				"id": "pocketKeys",
+				"when": "{{computed.pocketKeysHeight > 0}}",
+				"anchors": { "left": 0, "right": 0, "bottom": 0 },
+				"height": 52,
+				"padding": [4, 6],
+				"gap": 2,
+				"scroll": "horizontal",
+				"alignItems": "center",
+				"role": "toolbar",
+				"arrows": "horizontal",
+				"color": "@chrome",
+				"children": [
+					{ "when": "{{state.active >= 0 && state.active == computed.resultsFile}}", "style": "pocketKey", "icon": "chevron-up", "label": "{{t('command.previousResult')}}", "onClick": "previousResult" },
+					{ "when": "{{state.active >= 0 && state.active == computed.resultsFile}}", "style": "pocketKey", "icon": "chevron-down", "label": "{{t('command.nextResult')}}", "onClick": "nextResult" },
+					{ "use": "editKeys", "with": { "names": ["undo", "redo"] } },
+					{ "use": "editKeys", "with": { "names": ["indentLines", "outdentLines", "toggleComment"], "line": true } },
+					{
+						"repeat": { "for": "sign", "in": "{{['{', '}', '(', ')', '[', ']', '<', '>', ';', ':', '\"', '\\'', '=', '/', '_', '#']}}" },
+						"style": "pocketKey",
+						"font": "code",
+						"width": 32,
+						"text": "{{sign}}",
+						"label": "{{t('pocket.insert', { sign: sign })}}",
+						"onClick": { "run": "insertKey", "with": { "sign": "{{sign}}" } }
+					},
+					{ "use": "editKeys", "with": { "names": ["cut", "copy", "paste", "selectAll"], "line": true } },
+					{ "use": "editKeys", "with": { "names": ["duplicateLines", "deleteLines", "moveLinesUp", "moveLinesDown"], "line": true } },
+					{ "style": "pocketKey", "icon": "braces", "label": "{{t('command.insertSnippet')}}", "onClick": "insertSnippet" },
+					{ "use": "editKeys", "with": { "names": ["toggleWordWrap"] } }
+				]
+			}
+		},
+		"editKeys": {
+			"note": "A group of the strip's edits, each with its command's icon and title",
+			"params": { "names": [], "line": false },
+			"node": {
+				"type": "row",
+				"height": 44,
+				"fitContent": "width",
+				"gap": 2,
+				"alignItems": "center",
+				"children": [
+					{ "when": "{{line}}", "width": 1, "height": 24, "color": "@guide" },
+					{
+						"repeat": { "for": "name", "in": "{{names}}", "key": "{{name}}" },
+						"let": { "command": "{{find(commands, it.name == name)}}" },
+						"style": "pocketKey",
+						"icon": "{{command.icon}}",
+						"label": "{{command.title}}",
+						"tooltip": "{{command.title}}",
+						"onClick": { "run": "pressKey", "with": { "name": "{{name}}" } }
+					}
+				]
+			}
+		},
+		"findOption": {
+			"note": "One of the ways to find, on or off",
+			"params": { "sign": "", "title": "", "on": false, "run": "" },
+			"runsActions": true,
+			"node": {
+				"style": "pocketKey",
+				"font": "code",
+				"width": 44,
+				"text": "{{sign}}",
+				"label": "{{title}}",
+				"selected": "{{on}}",
+				"color": "{{on ? '@rowSelected' : 'transparent'}}",
+				"textColor": "{{on ? '@accent' : '@muted'}}",
+				"onClick": { "run": "{{run}}" }
+			}
+		},
+		"pocketFiles": {
+			"note": "The files: the open ones, each with a way to close it, then the project",
+			"node": {
+				"type": "column",
+				"id": "pocketFiles",
+				"when": "{{state.phone.panel == 'files'}}",
+				"fill": 0,
+				"scroll": "vertical",
+				"alignItems": "stretch",
+				"padding": [0, 8, 12, 8],
+				"children": [
+					{ "style": "pocketCaption", "when": "{{length(state.tabs) > 0}}", "text": "{{t('side.openFiles')}}" },
+					{
+						"id": "pocketFile",
+						"style": "pocketRow",
+						"repeat": { "for": "tab", "in": "state.tabs", "key": "{{tab}}" },
+						"color": "{{tab == state.active ? '@rowSelected' : 'transparent'}}",
+						"label": "{{state.files[tab].name}}",
+						"selected": "{{tab == state.active}}",
+						"onClick": [{ "set": "state.active", "to": "{{tab}}" }, { "run": "phone.hide" }],
+						"children": [
+							{
+								"type": "label",
+								"grow": 1,
+								"height": 48,
+								"padding": 14,
+								"text": "{{state.files[tab].dirty ? '●  ' : ''}}{{state.files[tab].name}}",
+								"textColor": "{{tab == state.active ? '@text' : '@muted'}}",
+								"align": { "horizontal": "start", "vertical": "center" }
+							},
+							{
+								"style": "phoneButton",
+								"icon": "x",
+								"textColor": "@muted",
+								"label": "{{t('ui.close')}} {{state.files[tab].name}}",
+								"onClick": { "run": "close", "with": { "file": "{{tab}}" } }
+							}
+						]
+					},
+					{
+						"type": "row",
+						"height": 48,
+						"alignItems": "center",
+						"children": [
+							{ "style": "pocketCaption", "grow": 1, "text": "{{t('bar.project')}}" },
+							{ "id": "pocketBranch", "use": "phoneAction", "with": { "title": "{{state.branch}}", "icon": "git-branch", "run": "switchBranch" } }
+						]
+					},
+					{
+						"type": "tree",
+						"id": "pocketTree",
+						"height": "{{44 * computed.treeRows}}",
+						"rowHeight": 44,
+						"color": "@sidebar",
+						"items": "{{computed.tree}}",
+						"expanded": "{{state.expanded}}",
+						"value": "{{'f' + state.active}}",
+						"textColor": "@muted",
+						"selectedTextColor": "@text",
+						"selectedBackground": "@rowSelected",
+						"accentColor": "@accent",
+						"guides": false,
+						"onChange": "pickTreeRow",
+						"onExpand": { "set": "state.expanded", "to": "{{event.expanded ? concat(state.expanded, [event.id]) : filter(state.expanded, it != event.id)}}" }
+					}
+				]
+			}
+		},
+		"pocketProblems": {
+			"note": "The problems: the TODO and FIXME lines, each with its file and line; a touch goes there",
+			"node": {
+				"type": "column",
+				"id": "pocketProblems",
+				"when": "{{state.phone.panel == 'problems'}}",
+				"fill": 0,
+				"scroll": "vertical",
+				"alignItems": "stretch",
+				"padding": [0, 8, 12, 8],
+				"children": [
+					{
+						"type": "label",
+						"when": "{{length(state.problems) == 0}}",
+						"text": "{{t('panel.noProblemsNoTodoOr')}}",
+						"textColor": "@muted",
+						"wrap": true,
+						"fitText": { "maxWidth": "{{computed.phonePanelRoom.w - 40}}" },
+						"padding": 12
+					},
+					{
+						"id": "pocketProblem",
+						"style": "pocketRow",
+						"repeat": { "for": "problem", "in": "state.problems", "key": "{{problem.id}}" },
+						"let": { "error": "{{problem.cells[0] == t('problem.error')}}", "place": "{{problem.cells[1]}}:{{problem.cells[2]}}" },
+						"height": 56,
+						"color": "{{state.problemPick == problem.id ? '@rowSelected' : 'transparent'}}",
+						"label": "{{problem.cells[0]}}, {{place}}, {{problem.cells[3]}}",
+						"onClick": { "run": "goToProblem", "with": { "id": "{{problem.id}}" } },
+						"children": [
+							{
+								"type": "label",
+								"width": 40,
+								"height": 44,
+								"font": "phoneIcons",
+								"text": "",
+								"icon": "{{error ? 'circle-x' : 'alert-triangle'}}",
+								"textColor": "{{error ? '@error' : '@warning'}}",
+								"align": "center"
+							},
+							{
+								"type": "column",
+								"grow": 1,
+								"height": 40,
+								"alignItems": "stretch",
+								"children": [
+									{ "type": "label", "height": 22, "text": "{{problem.cells[3]}}", "textColor": "@text" },
+									{ "type": "label", "height": 18, "font": "small", "text": "{{place}}", "textColor": "@muted" }
+								]
+							}
+						]
+					}
+				]
+			}
+		}
+	},
+
+	"forms": {
+		"phone": {
+			"note": "The code, and the rest in panels and sheets",
+			"when": "{{window.device == 'phone' || window.width < 1000 || window.height < 560}}",
+			"node": {
+				"id": "panel-root",
+				"color": "@chrome",
+				"children": [
+					{
+						"id": "pocketStage",
+						"dir": "{{state.dir}}",
+						"anchors": { "left": "{{computed.phoneStage.left}}", "right": "{{computed.phoneStage.right}}", "top": "{{computed.phoneStage.top}}", "bottom": "{{computed.phoneStage.bottom}}" },
+						"color": "@background",
+						"children": [
+							{
+								"id": "pocketCode",
+								"color": "@background",
+								"anchors": { "left": 0, "right": 0, "top": 0, "bottom": "{{computed.pocketKeysHeight + computed.pocketFindHeight}}" },
+								"children": [
+									{ "use": "editorTabs" },
+									{ "use": "codeEditor" },
+									{
+										"type": "label",
+										"id": "pocketEmpty",
+										"when": "{{!computed.file}}",
+										"text": "{{t('pocket.noFile')}}",
+										"textColor": "@muted",
+										"anchors": { "left": 24, "right": 24, "top": 44, "bottom": 0 },
+										"wrap": true,
+										"align": "center"
+									}
+								]
+							},
+							{
+								"note": "The find strip: what to find and its steps, how, and what to replace it with",
+								"type": "column",
+								"id": "pocketFind",
+								"when": "{{computed.pocketFindHeight > 0}}",
+								"anchors": { "left": 0, "right": 0, "bottom": "{{computed.pocketKeysHeight}}" },
+								"height": "{{computed.pocketFindHeight}}",
+								"padding": [4, 6],
+								"gap": 4,
+								"alignItems": "stretch",
+								"color": "@sidebar",
+								"keys": { "escape": "closeFind" },
+								"children": [
+									{
+										"type": "row",
+										"height": 44,
+										"gap": 2,
+										"children": [
+											{
+												"id": "findText",
+												"style": "pocketField",
+												"grow": 1,
+												"placeholder": "{{t('bar.find')}}",
+												"label": "{{t('bar.find')}}",
+												"bind": "state.findBar.text",
+												"autofocus": true,
+												"onChange": { "run": "findStep", "with": { "step": "first" } },
+												"onSubmit": "findNext"
+											},
+											{ "style": "phoneButton", "icon": "chevron-up", "label": "{{t('command.findPrevious')}}", "tooltip": "{{t('command.findPrevious')}}", "onClick": "findPrevious" },
+											{ "style": "phoneButton", "icon": "chevron-down", "label": "{{t('command.findNext')}}", "tooltip": "{{t('command.findNext')}}", "onClick": "findNext" },
+											{ "style": "phoneButton", "icon": "x", "label": "{{t('command.closeFind')}}", "tooltip": "{{t('command.closeFind')}}", "onClick": "closeFind" }
+										]
+									},
+									{
+										"type": "row",
+										"height": 44,
+										"gap": 4,
+										"alignItems": "center",
+										"children": [
+											{ "use": "findOption", "with": { "sign": ".*", "title": "{{t('ui.regularExpression')}}", "on": "{{state.findBar.regex}}", "run": "toggleFindRegex" } },
+											{ "use": "findOption", "with": { "sign": "Aa", "title": "{{t('ui.caseSensitive')}}", "on": "{{state.findBar.caseSensitive}}", "run": "toggleFindCase" } },
+											{ "use": "findOption", "with": { "sign": "\"\"", "title": "{{t('ui.wholeWord')}}", "on": "{{state.findBar.wholeWord}}", "run": "toggleFindWord" } },
+											{
+												"type": "label",
+												"id": "pocketFindCount",
+												"grow": 1,
+												"height": 44,
+												"font": "small",
+												"textColor": "@muted",
+												"text": "{{computed.findSummary}}",
+												"align": { "horizontal": "end", "vertical": "center" }
+											},
+											{
+												"style": "phoneButton",
+												"icon": "replace",
+												"label": "{{t('ui.replace')}}",
+												"selected": "{{state.findBar.replacing}}",
+												"textColor": "{{state.findBar.replacing ? '@accent' : '@text'}}",
+												"onClick": { "toggle": "state.findBar.replacing" }
+											}
+										]
+									},
+									{
+										"type": "row",
+										"when": "{{state.findBar.replacing}}",
+										"height": 44,
+										"gap": 6,
+										"children": [
+											{
+												"id": "replaceText",
+												"style": "pocketField",
+												"grow": 1,
+												"placeholder": "{{t('ui.replace')}}",
+												"label": "{{t('ui.replace')}}",
+												"bind": "state.findBar.replace",
+												"onSubmit": "replaceOne"
+											},
+											{ "use": "phoneAction", "with": { "title": "{{t('ui.replace')}}", "run": "replaceOne" } },
+											{ "use": "phoneAction", "with": { "title": "{{t('ui.replaceAll')}}", "run": "replaceAllInFile" } }
+										]
+									}
+								]
+							},
+							{ "use": "pocketKeys" }
+						]
+					},
+					{
+						"id": "pocketTop",
+						"use": "phoneTop",
+						"with": {
+							"title": "{{computed.file ? (computed.file.dirty ? '●  ' : '') + computed.file.name : 'Quaderno'}}",
+							"subtitle": "{{computed.file ? computed.caretText + '  ·  ' + (computed.file.language || t('ui.plainText')) : state.project}}",
+							"items": [
+								{ "title": "{{t('command.openFind')}}", "icon": "text-search", "run": "openFind", "enabled": "{{computed.file != null}}", "checked": "{{computed.pocketFindHeight > 0}}" },
+								{ "title": "{{t('command.save')}}", "icon": "save", "run": "save", "enabled": "{{computed.file.dirty ?? false}}" }
+							]
+						}
+					},
+					{
+						"id": "pocketPanel",
+						"use": "phonePanel",
+						"with": {
+							"title": "{{state.phone.panel == 'files' ? state.project : state.phone.panel == 'search' ? t('command.findInFiles') : state.phone.panel == 'problems' ? t('status.problems', { errors: computed.errors, warnings: computed.warnings }) : t('panel.console')}}",
+							"items": "{{map(state.phone.panel == 'files' ? ['quickOpen', 'newFile'] : state.phone.panel == 'console' ? ['build', 'runApp', 'clearConsole'] : [], { title: t('command.' + it), icon: { quickOpen: 'search', newFile: 'file-plus', build: 'hammer', runApp: 'play', clearConsole: 'eraser' }[it], run: it })}}"
+						},
+						"children": [
+							{ "use": "pocketFiles" },
+							{
+								"note": "The search in every file: what, where, how, and what to replace it with",
+								"type": "column",
+								"id": "pocketSearch",
+								"when": "{{state.phone.panel == 'search'}}",
+								"fill": 0,
+								"scroll": "vertical",
+								"alignItems": "stretch",
+								"padding": [0, 12, 12, 12],
+								"gap": 8,
+								"children": [
+									{
+										"type": "row",
+										"height": 44,
+										"gap": 6,
+										"children": [
+											{
+												"id": "pocketFindText",
+												"style": "pocketField",
+												"grow": 1,
+												"placeholder": "{{t('bar.find')}}",
+												"label": "{{t('bar.find')}}",
+												"bind": "state.findBar.text",
+												"onSubmit": "searchFiles"
+											},
+											{ "use": "findOption", "with": { "sign": "Aa", "title": "{{t('ui.caseSensitive')}}", "on": "{{state.findBar.caseSensitive}}", "run": "toggleFindCase" } }
+										]
+									},
+									{
+										"id": "whereText",
+										"style": "pocketField",
+										"placeholder": "{{t('ui.whereOpenFoldersOpenFiles')}}",
+										"label": "{{t('ui.where')}}",
+										"bind": "state.findBar.where",
+										"onSubmit": "searchFiles"
+									},
+									{
+										"id": "pocketReplaceText",
+										"style": "pocketField",
+										"placeholder": "{{t('ui.replace')}}",
+										"label": "{{t('ui.replace')}}",
+										"bind": "state.findBar.replace"
+									},
+									{
+										"type": "row",
+										"height": 44,
+										"gap": 8,
+										"justify": "end",
+										"children": [
+											{ "id": "pocketReplaceFiles", "use": "phoneAction", "with": { "title": "{{t('command.replaceInFiles')}}", "run": "replaceInFiles", "enabled": "{{!empty(state.findBar.text)}}" } },
+											{ "id": "pocketSearchFiles", "use": "phoneAction", "with": { "title": "{{t('bar.find')}}", "icon": "search", "run": "searchFiles", "on": "{{!empty(state.findBar.text)}}", "enabled": "{{!empty(state.findBar.text)}}" } }
+										]
+									}
+								]
+							},
+							{ "use": "pocketProblems" },
+							{
+								"note": "The console: its lines, and the command line",
+								"type": "column",
+								"id": "pocketConsole",
+								"when": "{{state.phone.panel == 'console'}}",
+								"fill": 0,
+								"alignItems": "stretch",
+								"padding": [0, 12, 10, 12],
+								"gap": 8,
+								"children": [
+									{
+										"type": "stack",
+										"id": "terminalOutput",
+										"grow": 1,
+										"gap": 0,
+										"justify": "end",
+										"scroll": "vertical",
+										"children": [
+											{
+												"repeat": { "for": "out", "in": "state.terminal" },
+												"style": "terminalLine",
+												"text": "{{out.t}}",
+												"textColor": "@{{out.c}}",
+												"anchors": { "left": 0, "right": 0 },
+												"height": 22
+											}
+										]
+									},
+									{ "id": "command", "style": "pocketField", "placeholder": "build, run, help, clear", "label": "{{t('panel.console')}}", "bind": "state.command", "onSubmit": "runCommand" }
+								]
+							}
+						]
+					},
+					{
+						"id": "pocketPlaces",
+						"use": "phoneBar",
+						"with": {
+							"items": [
+								{ "id": "files", "title": "{{t('pocket.files')}}", "icon": "folder" },
+								{ "id": "search", "title": "{{t('pocket.search')}}", "icon": "search", "run": "pocketSearch", "on": "{{state.phone.panel == 'search'}}" },
+								{ "id": "problems", "title": "{{t('panel.problems')}}", "icon": "alert-triangle", "badge": "{{length(state.problems)}}" },
+								{ "id": "console", "title": "{{t('panel.console')}}", "icon": "square-terminal" }
+							]
+						}
+					},
+					{
+						"id": "pocketMenu",
+						"use": "phoneMenu",
+						"with": {
+							"title": "Quaderno",
+							"items": [
+								{ "title": "{{t('bar.file')}}", "icon": "file", "submenu": "{{menus.file}}" },
+								{ "title": "{{t('bar.edit')}}", "icon": "pencil", "submenu": "{{menus.edit}}" },
+								{ "title": "{{t('bar.selection')}}", "icon": "box-select", "submenu": "{{menus.selection}}" },
+								{ "title": "{{t('bar.find')}}", "icon": "search", "submenu": "{{menus.find}}" },
+								{ "title": "{{t('bar.view')}}", "icon": "eye", "submenu": "{{menus.view}}" },
+								{ "title": "{{t('bar.go')}}", "icon": "arrow-right", "submenu": "{{menus.go}}" },
+								{ "title": "{{t('bar.tools')}}", "icon": "wrench", "submenu": "{{menus.terminal}}" },
+								{ "title": "{{t('bar.project')}}", "icon": "folder", "submenu": "{{menus.project}}" },
+								{ "title": "{{t('bar.help')}}", "icon": "circle-help", "submenu": "{{menus.help}}" }
+							]
+						}
+					},
+					{
+						"id": "pocketTabMenu",
+						"use": "phoneMenu",
+						"with": { "id": "tab", "open": "state.tabMenu.open", "title": "{{state.files[state.tabMenu.file].name ?? ''}}", "items": "{{computed.tabMenuItems}}" }
+					},
+					{
+						"id": "pocketEditorMenu",
+						"use": "phoneMenu",
+						"with": { "id": "editor", "open": "state.editorMenu.open", "title": "{{computed.file.name ?? ''}}", "items": "{{computed.editorMenuItems}}" }
+					},
+					{ "use": "closeDialog" },
+					{ "use": "aboutDialog" },
+					{ "use": "palettePick" },
+					{ "use": "symbolPick" },
+					{ "use": "filePick" },
+					{ "use": "themePick" },
+					{ "use": "syntaxPick" },
+					{ "use": "indentPick" },
+					{ "use": "snippetPick" },
+					{ "use": "branchPick" }
+				]
+			}
+		}
+	}
+}

@@ -10,6 +10,7 @@ examples/
 ├── shared/             addons/, components/, fonts/, host/ (the host's own screens), languages/
 │
 ├── launcher/           template "launcher": the apps, your own, creating one (what the host opens without a file)
+├── player/             the first screen on a phone or a tablet: the apps, joining a running one (apps/mobile)
 ├── flow/               template "kanban": a Kanban board
 ├── haven/              template "smart-home": a smart-home dashboard
 ├── tempo/              template "music-player": a music player

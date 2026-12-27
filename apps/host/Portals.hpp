@@ -53,6 +53,11 @@ struct PortalCount {
 /// @return true if it is.
 [[nodiscard]] bool validPortalSpec(const affresco::format::PortalSpec& spec) noexcept;
 
+/// What a portal's part is called: its part's id, and its row's item.
+/// @param spec The part.
+/// @return It, as "transport" or "track (42)".
+[[nodiscard]] std::string portalTitle(const affresco::format::PortalSpec& spec);
+
 /// The size a portal's window opens at: the part's own, at least minimumPortalSize and at most maximumPortalShare of
 /// the display on either side.
 /// @param part The part's size, in window units.
@@ -120,6 +125,9 @@ public:
 	/// main window is hidden, the main window closes, and with it the app.
 	/// @param id Its portal's id; one this doesn't have is ignored.
 	void close(affresco::format::PortalId id);
+	/// Closes the portal of a part, once the event under way is over: the part went to another device.
+	/// @param spec The part: its address and item; one without a portal is ignored.
+	void closePart(const affresco::format::PortalSpec& spec);
 
 	/// The portals open, in the order they were opened.
 	/// @return Their places now.

@@ -9,6 +9,10 @@
 #include <affresco/core/Json.hpp>
 #include <affresco/speech/Server.hpp>
 
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
+
 #include <cstdint>
 #include <exception>
 #include <optional>
@@ -56,7 +60,7 @@ std::optional<speech::Server> serverOf(const json& arguments) {
 /// @return `{ baseUrl, model, system }`.
 json speechJson(const std::filesystem::path& dataDir) {
 	const speech::Server server = Settings::load(dataDir).speech.value_or(speech::Server{});
-#ifdef __APPLE__
+#if defined(__APPLE__) && !TARGET_OS_IPHONE
 	constexpr bool system = true; // macOS recognises on the device
 #else
 	constexpr bool system = false;

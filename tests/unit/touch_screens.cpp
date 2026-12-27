@@ -121,6 +121,25 @@ TEST_CASE("touch screens: the window says the pointer last used, the device and 
 	])") == "");
 }
 
+TEST_CASE("touch screens: a screen knows it is seen in a page of a browser, once it is") {
+	const ManualClock clock;
+	const auto window = createHeadlessWindow(400, 300, clock);
+	affresco::Screen screen = affresco::Screen::fromString(R"json({
+		"format": "affrescoui-screen", "version": 2, "state": {},
+		"root": { "id": "root", "children": [
+			{ "type": "panel", "id": "folders", "when": "{{!window.browser}}", "width": 60, "height": 40 }] } })json");
+	screen.build(*window);
+	window->render();
+	CHECK(screen.find("folders") != nullptr);
+	int told = 0;
+	window->onDevice.connect([&] { ++told; });
+	window->setInBrowser(true);
+	window->setInBrowser(true);
+	window->render();
+	CHECK(told == 1);
+	CHECK(screen.find("folders") == nullptr);
+}
+
 TEST_CASE("touch screens: what a tap opens to be typed in shows the keyboard within the tap itself") {
 	ManualClock clock;
 	const auto window = createHeadlessWindow(400, 300, clock);
@@ -180,6 +199,7 @@ TEST_CASE("touch screens: a touch step that is wrong says where") {
 	CHECK(errorOf(R"({"pinch": "#a", "factor": 0})").contains("steps[0].factor: expected a number from 0.1"));
 	CHECK(errorOf(R"({"device": {}})").contains("steps[0].device: expected"));
 	CHECK(errorOf(R"({"device": {"kind": "watch"}})").contains("steps[0].device.kind: expected"));
+	CHECK(errorOf(R"({"device": {"browser": 1}})").contains("browser: expected true or false"));
 	CHECK(errorOf(R"({"device": {"safeArea": {"bottom": -1}}})").contains("safeArea.bottom: expected a number from 0"));
 	CHECK(errorOf(R"({"longPress": {"role": "button"}, "nth": 1})").empty());
 }

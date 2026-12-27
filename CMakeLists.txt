@@ -17,7 +17,7 @@ endif()
 option(AFFRESCOUI_BUILD_EXAMPLES "Build the examples" ${PROJECT_IS_TOP_LEVEL})
 option(AFFRESCOUI_BUILD_TESTS "Build the rendering check and the unit tests (tests/)" ${PROJECT_IS_TOP_LEVEL})
 option(AFFRESCOUI_BUILD_FUZZERS "Build the libFuzzer targets (tests/fuzz); needs clang, instruments the whole build" OFF)
-option(AFFRESCOUI_TEST_DEVICES "For a check with a browser, never a release: AFFRESCOUI_DEVICES_TEST opens \"Open on your phone\"" OFF)
+option(AFFRESCOUI_TEST_DEVICES "For a check with a browser, never a release: AFFRESCOUI_DEVICES_TEST opens \"Open on another device\"" OFF)
 option(AFFRESCOUI_BUILD_BENCHMARKS "Build the benchmarks (tests/perf)" OFF)
 option(AFFRESCOUI_BUILD_TOOLS "Build the affrescoui command-line tool (tools/affrescoui)" ${PROJECT_IS_TOP_LEVEL})
 option(AFFRESCOUI_BUILD_CAPI "Build the C API (modules/capi) and its test (tests/capi)" ${PROJECT_IS_TOP_LEVEL})
@@ -65,7 +65,8 @@ include(FetchContent)
 set(AFFRESCOUI_GLFW_VERSION 3.4)
 include(cmake/AffrescoUITemplates.cmake) # the templates' folders (examples/templates.json)
 include(cmake/AffrescoUIWeb.cmake) # the browser build: GLFW's Emscripten port and the browser's network instead
-if(NOT EMSCRIPTEN)
+include(cmake/AffrescoUIPlatform.cmake) # AFFRESCOUI_PLATFORM: glfw, or sdl (always on iOS and Android), with SDL 3
+if(NOT TARGET glfw)
 set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
@@ -82,7 +83,9 @@ FetchContent_MakeAvailable(glfw)
 endif()
 # Warnings as errors are for our code: GLFW's own warnings (e.g. sprintf, deprecated in recent macOS SDKs) must not
 # fail the build
-set_target_properties(glfw PROPERTIES COMPILE_WARNING_AS_ERROR OFF)
+if(AFFRESCOUI_PLATFORM STREQUAL "glfw")
+	set_target_properties(glfw PROPERTIES COMPILE_WARNING_AS_ERROR OFF)
+endif()
 # The OpenGL backend: gl41 (the default) or gles3, through ANGLE, Mesa's EGL or WebGL2
 include(cmake/AffrescoUIAngle.cmake)
 
@@ -97,7 +100,7 @@ FetchContent_MakeAvailable(json)
 include(cmake/AffrescoUIText.cmake)
 
 # libcurl with the platform's TLS: the network module (RFC 0003, decision D3)
-if(NOT EMSCRIPTEN)
+if(NOT EMSCRIPTEN AND NOT AFFRESCOUI_PHONE)
 include(cmake/AffrescoUINetwork.cmake)
 endif()
 
@@ -144,6 +147,7 @@ include(cmake/AffrescoUISyntax.cmake)
 #   lisp     the language: reader, compiler, machine, programs and their pure build  core, notation
 #   data     records: typed models, SQLite, queries, the journal, migrations         core
 #   render   rendering engine: windows, panels, text, OpenGL                         core
+#   html     a window as the elements of a web page: read, kept up to date, written    core, render
 #   format   JSON screen format: rules, expressions, building panels, actions        core, render, data, lisp
 #   themes   kits' components and themes' tokens, as JSON files built in            core
 #   vcs      version control: commits, branches, permission rules, review, change sets  core
@@ -171,7 +175,7 @@ endfunction()
 if(AFFRESCOUI_AUDIO)
 	add_subdirectory(modules/audio) # before format and screen, which use it
 endif()
-foreach(module core notation lisp data render export format themes vcs channel net services speech screen automation intelligence)
+foreach(module core notation lisp data render export html format themes vcs channel net services speech screen automation intelligence)
 	add_subdirectory(modules/${module})
 endforeach()
 add_subdirectory(modules/scene3d) # general 3D: the scene, glTF, picking, gizmos, the PBR renderer
@@ -185,31 +189,46 @@ if(AFFRESCOUI_INSTALL)
 	include(cmake/AffrescoUIInstall.cmake)
 endif()
 
+if(AFFRESCOUI_PHONE)
+	add_subdirectory(apps/mobile) # the player: the example apps on a phone, and joining one that runs on a computer
+endif()
+
+if(NOT EMSCRIPTEN AND NOT AFFRESCOUI_PHONE)
+	add_subdirectory(apps/server) # an app served over the web: a library, built where something uses it
+endif()
+
 if(AFFRESCOUI_BUILD_EXAMPLES)
 	# affrescoui_launcher, the stock host: renders any screen and accepts peers; without a file it opens the Launcher
 	add_executable(affrescoui_launcher apps/host/host.cpp apps/host/ChangesWindow.cpp apps/host/Permissions.cpp
 		apps/host/Forms.cpp apps/host/Lenses.cpp apps/host/Opened.cpp apps/host/PersonFiles.cpp apps/host/Sculpt.cpp
 		apps/host/Style.cpp apps/host/Portals.cpp apps/host/Session.cpp apps/host/Toolbox.cpp
-		apps/host/HostOptions.cpp apps/host/Draw.cpp)
+		apps/host/HostOptions.cpp apps/host/Draw.cpp apps/shared/MirrorLink.cpp
+		apps/shared/MirroredApp.cpp)
 	target_link_libraries(affrescoui_launcher PRIVATE affrescoui::intelligence affrescoui::speech) # the assistant's
 	# providers, and what the person says to it
 	target_include_directories(affrescoui_launcher PRIVATE apps/shared)
 	target_include_directories(affrescoui_launcher SYSTEM PRIVATE external/glad/include)
 	if(NOT EMSCRIPTEN) # the open apps' live tiles, drawn offscreen in the Launcher's context (a browser tab opens no app)
 		target_sources(affrescoui_launcher PRIVATE apps/host/Tiles.cpp)
-		# "Open on your phone": the panel, the code and the devices (a browser tab is the phone's end, below)
-		target_sources(affrescoui_launcher PRIVATE apps/host/Devices.cpp apps/host/DevicesLink.cpp)
+		# "Open on another device": the panel, the code and the devices (a browser tab is the phone's end, below)
+		target_sources(affrescoui_launcher PRIVATE apps/host/Devices.cpp apps/host/DevicesLink.cpp
+			apps/host/Join.cpp apps/host/Joined.cpp) # "Join a running app": this computer as another's device
 		if(AFFRESCOUI_TEST_DEVICES)
 			target_compile_definitions(affrescoui_launcher PRIVATE AFFRESCOUI_TEST_DEVICES)
 		endif()
 		target_include_directories(affrescoui_launcher SYSTEM PRIVATE $<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES>)
 	else()
-		target_sources(affrescoui_launcher PRIVATE apps/host/Mirror.cpp apps/host/MirrorLink.cpp) # the phone's end
+		target_sources(affrescoui_launcher PRIVATE apps/host/Mirror.cpp # the phone's end
+			apps/host/PageChannel.cpp # ... and a served page's
+			apps/host/Page.cpp apps/host/FirstUse.cpp) # a page of the site: its apps, and what it asks when first used
 	endif()
 	# A proposal's evidence plays its scenarios; automation brings the library with it (linking both twice makes the
 	# linker warn about a duplicate library)
 	target_link_libraries(affrescoui_launcher PRIVATE affrescoui::automation)
 	target_compile_options(affrescoui_launcher PRIVATE ${AFFRESCOUI_WARNINGS})
+	if(EMSCRIPTEN) # the page's elements in place of its canvas, where the page asks for them
+		target_link_libraries(affrescoui_launcher PRIVATE affrescoui::html)
+	endif()
 	target_compile_definitions(affrescoui_launcher PRIVATE AFFRESCOUI_EXAMPLES_ASSETS="${CMAKE_CURRENT_SOURCE_DIR}/examples")
 	# The key whose signature on catalogue/index.json the Launcher trusts ("ed25519:..."): the release key's public half,
 	# set by the release job; empty in a development build, which then trusts no catalogue (catalogue/README.md)
@@ -238,12 +257,13 @@ if(AFFRESCOUI_BUILD_EXAMPLES)
 	target_compile_options(affrescoui_surfaces PRIVATE ${AFFRESCOUI_WARNINGS})
 	target_compile_definitions(affrescoui_surfaces PRIVATE
 		AFFRESCOUI_SURFACES_SCREEN="${CMAKE_CURRENT_SOURCE_DIR}/tests/render/surfaces/surfaces.screen.json")
-	# The document server, headless: documents and their history on disk, shared with people (apps/server/README.md)
+	# The document server, headless: documents and their history on disk, shared with people (apps/server/README.md);
+	# and an app over the web, whose library is apps/server/CMakeLists.txt's
 	set(AFFRESCOUI_SERVER_SOURCES apps/server/DocumentServer.cpp apps/server/TokenFile.cpp
 	    apps/server/UserInfoVerifier.cpp)
 	add_executable(affrescoui_server apps/server/main.cpp ${AFFRESCOUI_SERVER_SOURCES})
-	target_link_libraries(affrescoui_server PRIVATE affrescoui::format affrescoui::themes affrescoui::vcs affrescoui::channel
-		affrescoui::net)
+	target_link_libraries(affrescoui_server PRIVATE affrescoui_web_server affrescoui::format affrescoui::themes affrescoui::vcs
+		affrescoui::channel affrescoui::net)
 	target_compile_options(affrescoui_server PRIVATE ${AFFRESCOUI_WARNINGS})
 	# A host's own GLFW and OpenGL app, with a screen over its scene or on a turning quad (modules/capi/example/README.md). Its
 	# scene is OpenGL 4.1 core, with that backend's glad: not built with gles3, whose render module has the other loader

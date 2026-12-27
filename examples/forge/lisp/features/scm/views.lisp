@@ -12,6 +12,7 @@
   "The Source Control view: its head, the commit message, the changes, the branches and the history."
   {}
   `(column#scm-view :width "100%" :grow 1 :color @color.sideBar :gap 4
+     :scroll ~(if (= form "compact") "vertical" "none")
      ~(scm-head)
      ~(scm-empty)
      ~(scm-no-repo)
@@ -28,20 +29,21 @@
      ~(scm-history)))
 
 (defview scm-branch-row "The branch, ahead and behind its upstream; a click shows the branches." []
-  `(node :visible ~computed.scmHasRepo :use forgeInset :height 26
+  `(node :visible ~computed.scmHasRepo :use forgeInset :height ~(max 26 computed.touch)
      (label#scm-branch :icon git-branch
        :text ~computed.scmBranchText
        :grow 1
-       :height 26
+       :height ~(max 26 computed.touch)
+       :align ~computed.touchAlign
        :textColor @color.text
        :cursor hand
        :tooltip ~(t "scm-branch.tip")
        :onClick scmBranches)))
 
 (defview scm-message-row "The commit message: Enter commits." []
-  `(node :visible ~computed.scmHasRepo :use forgeInset :height 26
+  `(node :visible ~computed.scmHasRepo :use forgeInset :height ~(max 26 computed.touch)
      (textarea#scm-message :grow 1
-       :height 26
+       :height ~(max 26 computed.touch)
        :padding 6
        :color @color.input
        :textColor @color.text
@@ -51,11 +53,11 @@
        :onSubmit scmCommit)))
 
 (defview scm-commit-row "Commit, accented once something is staged and a message written." []
-  `(node :visible ~computed.scmHasRepo :use forgeInset :height 28
+  `(node :visible ~computed.scmHasRepo :use forgeInset :height ~(max 28 computed.touch)
      (label#scm-commit :icon check
        :text ~(t "scm-commit")
        :grow 1
-       :height 28
+       :height ~(max 28 computed.touch)
        :align center
        :radius 2
        :cursor hand
@@ -67,7 +69,7 @@
        :onClick scmCommit)))
 
 (defview scm-head "The view's head: its title, then refresh, branches, fetch, pull, push and history." []
-  `(row#scm-head :width "100%" :height 35 :alignItems center
+  `(row#scm-head :when ~(not= form "compact") :width "100%" :height 35 :alignItems center
      (label#scm-title :text ~(t "scm-title") :textColor @color.muted :grow 1 :height 35 :padding 12)
      (label#scm-refresh :icon refresh-cw
        :padding 6
@@ -104,7 +106,7 @@
 (defcomponent forgeScmTool "A button of an icon in the view's head, which runs `action`; dimmed while it can't."
   {:icon "" :tip "" :action "" :on true}
   `(label :icon ~icon
-     :padding 6
+     :padding ~(max 6 computed.touchPad)
      :fitText true
      :role button
      :label ~tip
@@ -135,7 +137,7 @@
 (defview scm-no-repo "A folder that isn't a repository: a button to create one." []
   `(column#scm-no-repo :when ~(and (not (empty? state.folder.root)) (not computed.scmHasRepo) (empty? state.scm.error))
      :width "100%"
-     :height 150
+     :height ~(+ 94 (* 2 (max 28 computed.touch)))
      :gap 8
      (label#scm-no-repo-text :wrap true
        :width "100%"
@@ -143,12 +145,12 @@
        :padding 12
        :textColor @color.text
        :text ~(t "scm-no-repo-text"))
-     (node :use forgeInset :height 28
+     (node :use forgeInset :height ~(max 28 computed.touch)
        (label#scm-init :role button
          :label ~(t "scm-init.label")
          :text ~(t "scm-init")
          :grow 1
-         :height 28
+         :height ~(max 28 computed.touch)
          :align center
          :radius 2
          :cursor hand
@@ -156,12 +158,12 @@
          :color @color.accent
          :textColor "#ffffff"
          :onClick scmInit))
-     (node :use forgeInset :height 28
+     (node :use forgeInset :height ~(max 28 computed.touch)
        (label#scm-open-folder :role button
          :label ~(t "scm-open-folder.label")
          :text ~(t "scm-open-folder")
          :grow 1
-         :height 28
+         :height ~(max 28 computed.touch)
          :align center
          :radius 2
          :cursor hand
@@ -182,14 +184,23 @@
 ;;; The changes
 
 (defview scm-staged-head "The staged changes' title and count, and Unstage All." []
-  `(row#scm-staged-head :visible ~computed.scmHasRepo :width "100%" :height 22 :alignItems center
+  `(row#scm-staged-head :visible ~computed.scmHasRepo :width "100%" :height ~(max 22 computed.touch) :alignItems center
      (label#scm-staged-title :text ~(t "scm-staged-title" {:n (count state.scm.status.staged)})
        :textColor @color.muted
        :grow 1
        :padding 8
-       :height 22)
+       :height ~(max 22 computed.touch)
+       :align ~computed.touchAlign)
+     (label#scm-compare-staged :when ~(= form "compact")
+       :role button
+       :label ~(t "compact.compare")
+       :icon git-compare
+       :padding ~(max 4 computed.touchPad)
+       :fitText true
+       :textColor ~(if (seq state.scm.selectedStaged) "@color.muted" "@color.border")
+       :onClick ~(handler scm-compare state.scm.selectedStaged))
      (label#scm-unstage :icon minus
-       :padding 4
+       :padding ~(max 4 computed.touchPad)
        :fitText true
        :cursor hand
        :textColor @color.muted
@@ -197,7 +208,7 @@
        :hover {:textColor @color.text}
        :onClick scmUnstage)
      (label#scm-unstage-all :icon list-minus
-       :padding 4
+       :padding ~(max 4 computed.touchPad)
        :fitText true
        :cursor hand
        :textColor @color.muted
@@ -209,9 +220,10 @@
   `(list#scm-staged :visible ~computed.scmHasRepo
      :width "100%"
      :grow 1
+     :minHeight ~(touch-rows (count computed.scmStagedRows))
      :items ~computed.scmStagedRows
      :bind state.scm.selectedStaged
-     :rowHeight 22
+     :rowHeight ~(max 22 computed.touch)
      :color @color.sideBar
      :textColor @color.text
      :selectedTextColor @color.text
@@ -220,14 +232,23 @@
      :onOpen scm-open-diff))
 
 (defview scm-changes-head "The changes' title and count, and Stash, Pop and Stage All." []
-  `(row#scm-changes-head :visible ~computed.scmHasRepo :width "100%" :height 22 :alignItems center
+  `(row#scm-changes-head :visible ~computed.scmHasRepo :width "100%" :height ~(max 22 computed.touch) :alignItems center
      (label#scm-changes-title :text ~(t "scm-changes-title" {:n (count state.scm.status.changes)})
        :textColor @color.muted
        :grow 1
        :padding 8
-       :height 22)
+       :height ~(max 22 computed.touch)
+       :align ~computed.touchAlign)
+     (label#scm-compare-changes :when ~(= form "compact")
+       :role button
+       :label ~(t "compact.compare")
+       :icon git-compare
+       :padding ~(max 4 computed.touchPad)
+       :fitText true
+       :textColor ~(if (seq state.scm.selectedChange) "@color.muted" "@color.border")
+       :onClick ~(handler scm-compare state.scm.selectedChange))
      (label#scm-stage :icon plus
-       :padding 4
+       :padding ~(max 4 computed.touchPad)
        :fitText true
        :cursor hand
        :textColor @color.muted
@@ -235,7 +256,7 @@
        :hover {:textColor @color.text}
        :onClick scmStage)
      (label#scm-discard :icon undo-2
-       :padding 4
+       :padding ~(max 4 computed.touchPad)
        :fitText true
        :cursor hand
        :textColor @color.muted
@@ -252,7 +273,7 @@
                         (t "scm-stash-pop.none"))
               :on ~(> state.scm.stashes 0)})
      (label#scm-stage-all :icon list-plus
-       :padding 4
+       :padding ~(max 4 computed.touchPad)
        :fitText true
        :cursor hand
        :textColor @color.muted
@@ -264,9 +285,10 @@
   `(list#scm-changes :visible ~computed.scmHasRepo
      :width "100%"
      :grow 2
+     :minHeight ~(touch-rows (count computed.scmChangeRows))
      :items ~computed.scmChangeRows
      :bind state.scm.selectedChange
-     :rowHeight 22
+     :rowHeight ~(max 22 computed.touch)
      :color @color.sideBar
      :textColor @color.text
      :selectedTextColor @color.text
@@ -285,19 +307,23 @@
 ;;; Branches and history
 
 (defview scm-branch-list-head "The branches' title, and the button that hides them." []
-  `(row#scm-branch-list-head :width "100%" :height 22 :alignItems center
-     (label#scm-branch-list-title :text
-                                  ~(t "scm-branch-list-title")
-                                  :textColor
-                                  @color.muted
-                                  :grow
-                                  1
-                                  :padding
-                                  8
-                                  :height
-                                  22)
+  `(row#scm-branch-list-head :width "100%" :height ~(max 22 computed.touch) :alignItems center
+     (label#scm-branch-list-title :text ~(t "scm-branch-list-title")
+       :textColor @color.muted
+       :grow 1
+       :padding 8
+       :height ~(max 22 computed.touch)
+       :align ~computed.touchAlign)
+     (label#scm-branch-switch :when ~(= form "compact")
+       :role button
+       :label ~(t "command.scmSwitch")
+       :icon check
+       :padding ~(max 4 computed.touchPad)
+       :fitText true
+       :textColor ~(if (seq state.scm.selectedBranch) "@color.muted" "@color.border")
+       :onClick scmSwitch)
      (label#scm-branch-list-close :icon x
-       :padding 4
+       :padding ~(max 4 computed.touchPad)
        :fitText true
        :cursor hand
        :textColor @color.muted
@@ -310,9 +336,10 @@
      ~(scm-branch-list-head)
      (list#scm-branch-items :width "100%"
        :grow 1
+       :minHeight ~(touch-rows (count computed.scmBranchRows))
        :items ~computed.scmBranchRows
        :bind state.scm.selectedBranch
-       :rowHeight 22
+       :rowHeight ~(max 22 computed.touch)
        :color @color.sideBar
        :textColor @color.text
        :selectedTextColor @color.text
@@ -320,7 +347,7 @@
        :accentColor @color.accent
        :onOpen scmSwitch)
      (textarea#scm-new-branch :width "100%"
-       :height 26
+       :height ~(max 26 computed.touch)
        :padding 6
        :color @color.input
        :textColor @color.text
@@ -336,9 +363,10 @@
        :font code
        :width "100%"
        :grow 1
+       :minHeight ~(touch-rows (count computed.scmCommitRows))
        :items ~computed.scmCommitRows
        :bind state.scm.selectedCommit
-       :rowHeight 22
+       :rowHeight ~(max 22 computed.touch)
        :color @color.sideBar
        :textColor @color.text
        :selectedTextColor @color.text
@@ -349,25 +377,28 @@
        :when ~(not (empty? state.scm.commit.files))
        :width "100%"
        :grow 1
+       :minHeight ~(touch-rows (count computed.scmCommitFileRows))
        :items ~computed.scmCommitFileRows
        :bind state.scm.selectedCommitFile
-       :rowHeight 22
+       :rowHeight ~(max 22 computed.touch)
        :color @color.sideBar
        :textColor @color.text
        :selectedTextColor @color.text
        :selectedBackground @color.selection
        :accentColor @color.accent
-       :onOpen scm-open-commit-file)))
+       :onOpen scm-open-commit-file
+       :onClick scm-commit-file-tapped)))
 
 (defview scm-history-head "The history's title and count, and the button that hides it." []
-  `(row#scm-history-head :width "100%" :height 22 :alignItems center
+  `(row#scm-history-head :width "100%" :height ~(max 22 computed.touch) :alignItems center
      (label#scm-history-title :text ~(t "scm-history-title" {:n (count (remove #(empty? (:hash %)) state.scm.log))})
        :textColor @color.muted
        :grow 1
        :padding 8
-       :height 22)
+       :height ~(max 22 computed.touch)
+       :align ~computed.touchAlign)
      (label#scm-history-close :icon x
-       :padding 4
+       :padding ~(max 4 computed.touchPad)
        :fitText true
        :cursor hand
        :textColor @color.muted
@@ -389,7 +420,7 @@
        :grow 1
        :original ~(or-else (get-in state.docs [d :diff :original]) "")
        :modified ~(or-else (get-in state.docs [d :diff :modified]) "")
-       :mode ~(if settings.diffEditor.renderSideBySide "split" "inline")
+       :mode ~(if computed.diffSplit "split" "inline")
        :language ~(get-in state.docs [d :diff :path])
        :color @color.editor
        :textColor @color.editorText
@@ -397,7 +428,7 @@
        :insertedColor "#2ea04333")))
 
 (defview diff-head "The diff tab's head: the file, the lines changed, and the button that switches the layout." [d]
-  `(row#diff-head :width "100%" :height 28 :alignItems center :gap 8
+  `(row#diff-head :width "100%" :height ~(max 28 computed.touchPage) :alignItems center :gap 8
      (label#diff-path :icon git-compare
        :text ~(get-in state.docs [d :diff :path])
        :textColor @color.text
@@ -410,7 +441,8 @@
        :textColor @color.muted
        :fitText true)
      (node#diff-head-gap :grow 1)
-     (label#diff-mode :role button
+     (label#diff-mode :when ~computed.diffRoom
+       :role button
        :label ~(t "diff-mode.label")
        :text ~(if settings.diffEditor.renderSideBySide (t "diff-mode.inline") (t "diff-mode.sideBySide"))
        :icon columns

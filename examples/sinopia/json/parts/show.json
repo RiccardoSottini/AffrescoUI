@@ -14,6 +14,7 @@
 	},
 
 	"computed": {
+		"presenting": "{{state.presenterView && (window.device != 'phone')}}",
 		"showOrder": "{{filter(range(length(state.deck.slides)), !(state.deck.slides[it].hidden ?? false))}}",
 		"showSlide": "{{state.deck.slides[state.show.index] ?? state.deck.slides[0]}}",
 		"showPh": "{{(find(computed.layouts, it.id == computed.showSlide.layout) ?? computed.layouts[1]).ph ?? []}}",
@@ -35,7 +36,7 @@
 	"actions": {
 		"present": [
 			{ "run": "showStart", "with": { "from": "{{from}}" } },
-			{ "if": "{{state.presenterView}}", "then": [{ "openWindow": "audience" }], "else": [{ "fullscreen": true }] }
+			{ "if": "{{computed.presenting}}", "then": [{ "openWindow": "audience" }], "else": [{ "if": "{{window.device != 'phone'}}", "then": [{ "fullscreen": true }] }] }
 		],
 		"previewSlide": [
 			{ "note": "Plays the current slide in this window as the show would: its transition from the slide before, then a build each second, and ends by itself" },
@@ -291,14 +292,15 @@
 			"node": {
 				"id": "show-view", "color": "#000000", "focusable": true, "role": "dialog", "label": "Slide show",
 				"every": { "ms": 1000, "do": "showSecond" },
-				"onClick": [{ "if": "{{!state.presenterView || state.show.preview}}", "then": [{ "run": "showClick", "with": {
+				"onClick": [{ "if": "{{!computed.presenting || state.show.preview}}", "then": [{ "run": "showClick", "with": {
 					"x": "{{(event.left - (event.width - 960 * min(event.width / 960, event.height / 540)) / 2) / min(event.width / 960, event.height / 540)}}",
 					"y": "{{(event.top - (event.height - 540 * min(event.width / 960, event.height / 540)) / 2) / min(event.width / 960, event.height / 540)}}" } }] }],
 				"children": [
-					{ "type": "image", "id": "show-image", "when": "{{!state.presenterView || state.show.preview}}", "fill": 0, "source": "audience", "fit": "contain" },
-					{ "use": "penLayer", "with": { "id": "show-pen-layer", "shown": "{{!state.presenterView || state.show.preview}}" } },
-					{ "use": "presenter", "when": "{{state.presenterView && !state.show.preview}}" },
-					{ "type": "row", "id": "rehearsal", "when": "{{state.show.rehearsing}}", "x": 16, "y": 16, "fitContent": "width", "height": 40, "gap": 4,
+					{ "type": "image", "id": "show-image", "when": "{{!(computed.presenting) || state.show.preview}}", "fill": 0, "source": "audience", "fit": "contain" },
+					{ "use": "penLayer", "with": { "id": "show-pen-layer", "shown": "{{!computed.presenting || state.show.preview}}" } },
+					{ "use": "presenter", "when": "{{computed.presenting && !(state.show.preview)}}" },
+					{ "use": "showTouch", "when": "{{(window.pointer == 'touch') && !(computed.presenting)}}" },
+					{ "type": "row", "id": "rehearsal", "when": "{{state.show.rehearsing}}", "x": 16, "y": "{{(window.pointer == 'touch') ? (computed.phoneSafe.top + 64) : 16}}", "fitContent": "width", "height": 40, "gap": 4,
 					  "radius": 20, "color": "#141a19ee", "alignItems": "center", "role": "toolbar", "label": "Rehearsal",
 					  "onClick": [{ "note": "a click on the bar isn't a click on the show" }],
 					  "children": [

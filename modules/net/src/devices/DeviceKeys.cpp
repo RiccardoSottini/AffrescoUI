@@ -162,13 +162,14 @@ void DeviceKeys::forgetAll() {
 }
 
 std::string_view deviceName(std::string_view agent) noexcept {
-	// Looked for in this order: an iPhone's text also says "Mac OS X", an Android phone's "Mobile"
-	static constexpr std::array<std::pair<std::string_view, std::string_view>, 5> names{
+	// Looked for in this order: an iPhone's text also says "Mac OS X", an Android one's "Linux"
+	static constexpr std::array<std::pair<std::string_view, std::string_view>, 6> names{
 	    {{"iPhone", "iPhone"},
 		 {"iPad", "iPad"},
 		 {"Android", "Android tablet"},
 		 {"Macintosh", "Mac"},
-		 {"Windows", "Windows computer"}}};
+		 {"Windows", "Windows computer"},
+		 {"Linux", "Linux computer"}}};
 	for(const auto& [part, name] : names) {
 		if(!agent.contains(part)) continue;
 		return part == "Android" && agent.contains("Mobile") ? "Android phone" : name;

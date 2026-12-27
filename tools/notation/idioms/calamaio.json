@@ -3,10 +3,10 @@
 		"calamaio/lisp"
 	],
 	"allowed": {
-		"four-nested-calls": 43
+		"four-nested-calls": 41
 	},
 	"kept": {
-		"fn-one-parameter": 1,
+		"fn-one-parameter": 2,
 		"four-nested-calls": 1,
 		"string-function": 1
 	}

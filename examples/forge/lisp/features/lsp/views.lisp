@@ -8,11 +8,11 @@
 (defcomponent forgeLsp "What the language server shows over the editor, each an overlay: the hover first."
   {}
   `(column#lsp :width 0 :height 0
-     (column#lsp-hover :width 420
+     (column#lsp-hover :width ~(min 420 (- window.width 16))
        :color @color.widget
        :borderWidth 1
        :borderColor @color.border
-       :x ~state.lsp.hover.x
+       :x ~(if (= form "compact") 8 state.lsp.hover.x)
        :y ~state.lsp.hover.y
        :overlay {:placement window :open state.lsp.hover.open :dismiss outside}
        (label#lsp-hover-text :width "100%"
@@ -29,11 +29,11 @@
      ~(lsp-symbols)))
 
 (defview lsp-signature "The signature of the call at the caret, and its documentation." []
-  `(column#lsp-signature :width 420
+  `(column#lsp-signature :width ~(min 420 (- window.width 16))
      :color @color.widget
      :borderWidth 1
      :borderColor @color.border
-     :x ~state.lsp.at.x
+     :x ~(if (= form "compact") 8 state.lsp.at.x)
      :y ~(max (- state.lsp.at.top 48) 0)
      :overlay {:placement window :open state.lsp.signature.open :dismiss outside}
      (label#lsp-signature-label :padding
@@ -55,16 +55,16 @@
        :text ~state.lsp.signature.documentation)))
 
 (defview lsp-completion "The completions at the caret: Up and Down choose, Enter inserts." []
-  `(column#lsp-completion :width 360
+  `(column#lsp-completion :width ~(min 360 (- window.width 16))
      :color @color.widget
      :borderWidth 1
      :borderColor @color.border
-     :x ~state.lsp.at.x
-     :y ~state.lsp.at.y
+     :x ~(if (= form "compact") 8 state.lsp.at.x)
+     :y ~computed.lspCompletionTop
      :overlay {:placement window :open state.lsp.completion.open :dismiss outside}
-     ~(repeat [c (slice computed.lspCompletions (max (- state.lsp.completion.index 9) 0) (+ (max (- state.lsp.completion.index 9) 0) 10)) :index ci]
+     ~(repeat [c computed.lspCompletionsShown :index ci]
        `(row#lsp-completion-item :width "100%"
-          :height 22
+          :height ~(max 22 computed.touchPage)
           :gap 8
           :color ~(if (= c.index state.lsp.completion.index) "@color.selection" "@color.widget")
           :cursor hand
@@ -73,7 +73,7 @@
           (label#lsp-completion-detail :grow 1 :textColor @color.muted :text ~c.item.detail)))))
 
 (defview lsp-peek "Definitions or references, listed: a row opens its place." []
-  `(column#lsp-peek :width 640
+  `(column#lsp-peek :width ~(min 640 (- window.width 16))
      :height 260
      :color @color.widget
      :borderWidth 1
@@ -83,14 +83,14 @@
      (table#lsp-peek-list :width "100%"
        :grow 1
        :items ~computed.lspPeekRows
-       :rowHeight 22
+       :rowHeight ~(max 22 computed.touchPage)
        :color @color.widget
        :textColor @color.text
        :selectedBackground @color.selection
        :accentColor @color.accent
-       :columns [{:id text :title "" :width 360}
-                 {:id file :title ~(t "lsp-peek-list.file") :width 200}
-                 {:id line :title ~(t "lsp-peek-list.line") :width 60}]
+       :columns [{:id text :title "" :width ~(min 360 (* 0.55 (- window.width 40)))}
+                 {:id file :title ~(t "lsp-peek-list.file") :width ~(min 200 (* 0.3 (- window.width 40)))}
+                 {:id line :title ~(t "lsp-peek-list.line") :width ~(min 60 (* 0.15 (- window.width 40)))}]
        :onOpen lspPeekOpen)))
 
 ;;; Dialogs and the symbol picker
@@ -105,7 +105,7 @@
      (textarea#lsp-rename-name :bind state.lsp.rename.name
        :autofocus true
        :anchors {:left 20 :right 20 :top 48}
-       :height 28
+       :height ~(max 28 computed.touchPage)
        :padding 7
        :color @color.input
        :textColor @color.text

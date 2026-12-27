@@ -1,5 +1,6 @@
-;;; forms.lisp --- Tempo's other forms: compact (the sidebar folded into a rail), mini (one card: the cover, the song,
-;;; the transport and the seek bar) and tile (the Launcher's: the cover and how far the song has played)
+;;; forms.lisp --- Tempo's other forms: phone (one page at a time, its parts in phone.lisp), compact (the sidebar folded
+;;; into a rail), mini (one card: the cover, the song, the transport and the seek bar) and tile (the Launcher's: the
+;;; cover and how far the song has played)
 ;;;
 ;;; A form is another view of the same state: the same actions, keys and data, never a copy. The parts that are the same
 ;;; part in every form keep the full form's id (playingCover, nowPlaying, playPause, seek, sidebar, menu, player...), so
@@ -8,6 +9,22 @@
 (ns tempo.forms)
 
 ;;; The forms, in the order they are tried: the first whose `when` holds is shown, else the full window
+
+(defform phone "One page at a time for a phone: the mixes, the library, the search or the sound, and the song playing."
+  :when (or (= window.device "phone")
+            (and (> window.width 380) (or (<= window.width 520) (< window.height 480))))
+  (node#panel-root :color @background :every {:ms 1000 :do tick}
+    ~(mixes-page)
+    ~(pocket-library)
+    ~(pocket-collection)
+    ~(pocket-search)
+    ~(pocket-sound)
+    ~(now-bar)
+    ~(pocket-places)
+    ~(now-page)
+    ~@(pocket-menus)
+    ~(delete-dialog)
+    ~(quick-pick)))
 
 (defform mini "The mini player, up to 380 pixels wide: the cover, the song, the transport and the seek bar."
   :when (<= window.width 380)

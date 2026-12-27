@@ -77,7 +77,15 @@
 		"openFormatPane": [
 			{ "if": "{{state.view == 'sorter'}}", "then": [{ "set": "state.view", "to": "normal" }] },
 			{ "set": "state.formatPane", "to": true },
-			{ "set": "state.sidePane", "to": null }
+			{ "set": "state.sidePane", "to": null },
+			{ "run": "showInPanel", "with": { "place": "format" } }
+		],
+		"toggleFormatPane": [
+			{
+				"if": "{{state.formatPane && form != 'compact'}}",
+				"then": [{ "set": "state.formatPane", "to": false }],
+				"else": [{ "run": "openFormatPane" }]
+			}
 		],
 		"formatBackground": [{ "set": "state.board.selection", "to": [] }, { "run": "openFormatPane" }],
 		"openContext": [
@@ -257,27 +265,137 @@
 				"label": "{{state.find.ask == 'section' ? 'Rename Section' : state.find.ask == 'footer' ? 'Footer' : state.find.replace ? 'Replace' : 'Find'}}",
 				"overlay": { "anchor": "{{state.find.ask == 'section' ? '#b-section' : state.find.ask == 'footer' ? '#b-ins-header' : state.find.replace ? '#b-replace' : '#b-find'}}", "placement": "below", "open": "state.find.open", "dismiss": "outside", "modal": true },
 				"keys": { "escape": [{ "set": "state.find.open", "to": false }] },
+				"children": [{ "use": "findFields", "anchors": { "left": 0, "right": 0 }, "grow": 1 }]
+			}
+		},
+		"findFields": {
+			"params": {},
+			"note": "What the find box holds: its fields, its buttons and its status.",
+			"node": {
+				"type": "column",
+				"id": "find-fields",
+				"gap": 6,
+				"color": "transparent",
 				"children": [
 					{ "id": "find-top", "height": 4, "color": "transparent" },
-					{ "type": "label", "id": "find-title", "anchors": { "left": 10, "right": 10 }, "height": 18, "textColor": "@rbInk",
-					  "runs": [{ "text": "{{state.find.ask == 'section' ? 'Section name' : state.find.ask == 'footer' ? 'Footer text (empty: none)' : state.find.replace ? 'Replace' : 'Find what'}}", "size": 12, "bold": true }] },
-					{ "type": "textarea", "id": "find-text", "anchors": { "left": 10, "right": 10 }, "height": 26, "padding": 6, "radius": 6, "color": "@rbFieldBg", "borderWidth": 1, "borderColor": "@rbFieldLine",
-					  "textColor": "@rbInk", "bind": "state.find.text", "autofocus": true, "placeholder": "{{state.find.ask == 'section' ? computed.sectionHere.name ?? 'Untitled Section' : state.find.ask == 'footer' ? state.deck.footer ?? 'Footer' : 'Text in the slides'}}", "placeholderColor": "@rbMuted",
-					  "onSubmit": [{ "if": "{{(state.find.ask ?? '') != ''}}", "then": [{ "run": "answer" }], "else": [{ "run": "findNext" }] }] },
-					{ "type": "textarea", "id": "find-with", "anchors": { "left": 10, "right": 10 }, "when": "{{state.find.replace && (state.find.ask ?? '') == ''}}", "height": 26, "padding": 6, "radius": 6,
-					  "color": "@rbFieldBg", "borderWidth": 1, "borderColor": "@rbFieldLine", "textColor": "@rbInk", "bind": "state.find.with",
-					  "placeholder": "Replace with", "placeholderColor": "@rbMuted", "onSubmit": "replaceOne" },
-					{ "type": "row", "id": "find-buttons", "anchors": { "left": 10, "right": 10 }, "height": 26, "gap": 4, "color": "transparent", "justify": "end", "children": [
-						{ "type": "label", "id": "find-rename", "when": "{{(state.find.ask ?? '') != ''}}", "style": "rbButtonOn", "height": 26, "fitText": true, "padding": 10,
-						  "runs": [{ "text": "{{state.find.ask == 'section' ? 'Rename' : 'Apply'}}", "size": 12 }], "onClick": "answer" },
-						{ "type": "label", "id": "find-next", "when": "{{(state.find.ask ?? '') == ''}}", "style": "rbButton", "height": 26, "fitText": true, "padding": 8,
-						  "runs": [{ "text": "Find Next", "size": 12 }], "onClick": "findNext" },
-						{ "type": "label", "id": "find-replace", "when": "{{state.find.replace && (state.find.ask ?? '') == ''}}", "style": "rbButton", "height": 26, "fitText": true, "padding": 8,
-						  "runs": [{ "text": "Replace", "size": 12 }], "onClick": "replaceOne" },
-						{ "type": "label", "id": "find-replace-all", "when": "{{state.find.replace && (state.find.ask ?? '') == ''}}", "style": "rbButtonOn", "height": 26, "fitText": true, "padding": 10,
-						  "runs": [{ "text": "Replace All", "size": 12 }], "onClick": "replaceAll" }
-					] },
-					{ "type": "label", "id": "find-status", "anchors": { "left": 10, "right": 10 }, "when": "{{state.find.status != ''}}", "height": 18, "textColor": "@rbMuted", "runs": [{ "text": "{{state.find.status}}", "size": 11 }] },
+					{
+						"type": "label",
+						"id": "find-title",
+						"anchors": { "left": 10, "right": 10 },
+						"height": 18,
+						"textColor": "@rbInk",
+						"runs": [
+							{
+								"text": "{{state.find.ask == 'section' ? 'Section name' : state.find.ask == 'footer' ? 'Footer text (empty: none)' : state.find.replace ? 'Replace' : 'Find what'}}",
+								"size": 12,
+								"bold": true
+							}
+						]
+					},
+					{
+						"type": "textarea",
+						"id": "find-text",
+						"anchors": { "left": 10, "right": 10 },
+						"height": "{{computed.paneButtonHeight}}",
+						"padding": 6,
+						"radius": 6,
+						"color": "@rbFieldBg",
+						"borderWidth": 1,
+						"borderColor": "@rbFieldLine",
+						"textColor": "@rbInk",
+						"bind": "state.find.text",
+						"autofocus": true,
+						"placeholder": "{{state.find.ask == 'section' ? computed.sectionHere.name ?? 'Untitled Section' : state.find.ask == 'footer' ? state.deck.footer ?? 'Footer' : 'Text in the slides'}}",
+						"placeholderColor": "@rbMuted",
+						"onSubmit": [
+							{
+								"if": "{{(state.find.ask ?? '') != ''}}",
+								"then": [{ "run": "answer" }],
+								"else": [{ "run": "findNext" }]
+							}
+						]
+					},
+					{
+						"type": "textarea",
+						"id": "find-with",
+						"anchors": { "left": 10, "right": 10 },
+						"when": "{{state.find.replace && (state.find.ask ?? '') == ''}}",
+						"height": "{{computed.paneButtonHeight}}",
+						"padding": 6,
+						"radius": 6,
+						"color": "@rbFieldBg",
+						"borderWidth": 1,
+						"borderColor": "@rbFieldLine",
+						"textColor": "@rbInk",
+						"bind": "state.find.with",
+						"placeholder": "Replace with",
+						"placeholderColor": "@rbMuted",
+						"onSubmit": "replaceOne"
+					},
+					{
+						"type": "row",
+						"id": "find-buttons",
+						"anchors": { "left": 10, "right": 10 },
+						"height": "{{computed.paneButtonHeight}}",
+						"gap": 4,
+						"color": "transparent",
+						"justify": "end",
+						"children": [
+							{
+								"type": "label",
+								"id": "find-rename",
+								"when": "{{(state.find.ask ?? '') != ''}}",
+								"style": "rbButtonOn",
+								"height": "{{computed.paneButtonHeight}}",
+								"fitText": true,
+								"padding": 10,
+								"runs": [{ "text": "{{state.find.ask == 'section' ? 'Rename' : 'Apply'}}", "size": 12 }],
+								"onClick": "answer"
+							},
+							{
+								"type": "label",
+								"id": "find-next",
+								"when": "{{(state.find.ask ?? '') == ''}}",
+								"style": "rbButton",
+								"height": "{{computed.paneButtonHeight}}",
+								"fitText": true,
+								"padding": 8,
+								"runs": [{ "text": "Find Next", "size": 12 }],
+								"onClick": "findNext"
+							},
+							{
+								"type": "label",
+								"id": "find-replace",
+								"when": "{{state.find.replace && (state.find.ask ?? '') == ''}}",
+								"style": "rbButton",
+								"height": "{{computed.paneButtonHeight}}",
+								"fitText": true,
+								"padding": 8,
+								"runs": [{ "text": "Replace", "size": 12 }],
+								"onClick": "replaceOne"
+							},
+							{
+								"type": "label",
+								"id": "find-replace-all",
+								"when": "{{state.find.replace && (state.find.ask ?? '') == ''}}",
+								"style": "rbButtonOn",
+								"height": "{{computed.paneButtonHeight}}",
+								"fitText": true,
+								"padding": 10,
+								"runs": [{ "text": "Replace All", "size": 12 }],
+								"onClick": "replaceAll"
+							}
+						]
+					},
+					{
+						"type": "label",
+						"id": "find-status",
+						"anchors": { "left": 10, "right": 10 },
+						"when": "{{state.find.status != ''}}",
+						"height": 18,
+						"textColor": "@rbMuted",
+						"runs": [{ "text": "{{state.find.status}}", "size": 11 }]
+					},
 					{ "id": "find-bottom", "height": 4, "color": "transparent" }
 				]
 			}
@@ -287,11 +405,11 @@
 	"overlays": {
 		"zDrop": { "use": "contextMenu", "shadow": { "x": 0, "y": 4, "blur": 14, "color": "#0000003a" },
 			"with": { "open": "state.drop.open", "items": "{{computed.dropItems}}", "anchor": "{{'#' + state.drop.id}}", "placement": "below",
-			"width": 220, "icons": "{{length(filter(computed.dropItems, it.icon != null || it.checked != null)) > 0}}", "color": "@card", "textColor": "@rbInk", "dimColor": "@rbMuted", "highlight": "@rbHover" } },
-		"zColors": { "use": "colorGrid" },
+			"width": 220, "icons": "{{length(filter(computed.dropItems, it.icon != null || it.checked != null)) > 0}}", "color": "@card", "textColor": "@rbInk", "dimColor": "@rbMuted", "highlight": "@rbHover" }, "when": "{{form != 'compact'}}" },
+		"zColors": { "use": "colorGrid", "when": "{{form != 'compact'}}" },
 		"zContext": { "use": "contextMenu", "shadow": { "x": 0, "y": 4, "blur": 14, "color": "#0000003a" },
 			"with": { "open": "state.ctx.open", "items": "{{state.ctx.open ? computed.ctxItems : []}}", "x": "{{state.ctx.x}}", "y": "{{state.ctx.y}}",
-			"width": 220, "icons": true, "color": "@card", "textColor": "@rbInk", "dimColor": "@rbMuted", "highlight": "@rbHover" } },
-		"zFind": { "use": "findBox", "when": "{{state.find.open}}" }
+			"width": 220, "icons": true, "color": "@card", "textColor": "@rbInk", "dimColor": "@rbMuted", "highlight": "@rbHover" }, "when": "{{form != 'compact'}}" },
+		"zFind": { "use": "findBox", "when": "{{state.find.open && (form != 'compact')}}" }
 	}
 }

@@ -4,6 +4,13 @@
 	"version": 2,
 	"note": "Modello's 3D viewport: its header (editor type, mode, menus, orientation, pivot, snapping, visibility, gizmos, overlays, X-ray and shading), the scene, the toolbar on the left, the navigation gizmo and its buttons on the right, the view's name, the N sidebar, and hButton, the header button every editor uses.",
 	"computed": {
+		"rowHeight": "{{form == 'compact' ? 34 : 20}}",
+		"rowInset": "{{form == 'compact' ? 10 : 0}}",
+		"roomy": "{{form == 'compact' ? 1.6 : 1}}",
+		"redoShown": "{{(form == 'compact' ? state.compactRedoOpen : state.redoOpen) && state.lastOp.values != null}}",
+		"navButtons": "{{concat(form == 'compact' ? [] : [{ id: 'zoom', icon: 'zoom-in', title: t('nav.zoom') }, { id: 'pan', icon: 'hand', title: t('nav.pan') }], [{ id: 'camera', icon: 'video', title: t('nav.camera') }, { id: 'ortho', icon: 'grid-3-x-3', title: t('nav.ortho') }])}}",
+		"navButtonSize": "{{form == 'compact' ? 44 : 28}}",
+		"navShift": "{{form == 'compact' ? 52 : 0}}",
 		"nav": "{{ { cy: cos(state.view.camera.yaw), sy: sin(state.view.camera.yaw), cp: cos(state.view.camera.pitch), sp: sin(state.view.camera.pitch) } }}",
 		"navAxes": "{{sort([{ name: 'x', label: 'X', x: computed.nav.cy, y: computed.nav.sp * computed.nav.sy, d: computed.nav.cp * computed.nav.sy, color: '#e8604c', view: 'right' }, { name: '-x', label: '', x: -computed.nav.cy, y: -computed.nav.sp * computed.nav.sy, d: -computed.nav.cp * computed.nav.sy, color: '#e8604c40', view: 'left' }, { name: 'y', label: 'Y', x: computed.nav.sy, y: -computed.nav.sp * computed.nav.cy, d: -computed.nav.cp * computed.nav.cy, color: '#4cbf7a', view: 'back' }, { name: '-y', label: '', x: -computed.nav.sy, y: computed.nav.sp * computed.nav.cy, d: computed.nav.cp * computed.nav.cy, color: '#4cbf7a40', view: 'front' }, { name: 'z', label: 'Z', x: 0, y: -computed.nav.cp, d: computed.nav.sp, color: '#5b74f0', view: 'top' }, { name: '-z', label: '', x: 0, y: computed.nav.cp, d: -computed.nav.sp, color: '#5b74f040', view: 'bottom' }], 'd')}}",
 		"viewName": "{{state.inCamera ? t('view.camera') : t(state.view.camera.orthographic ? 'view.orthographic' : 'view.perspective', { side: t(abs(abs(state.view.camera.pitch) - pi() / 2) < 0.001 ? (state.view.camera.pitch > 0 ? 'side.top' : 'side.bottom') : abs(state.view.camera.pitch) > 0.001 ? 'side.user' : abs(state.view.camera.yaw) < 0.001 ? 'side.front' : abs(state.view.camera.yaw - pi() / 2) < 0.001 ? 'side.right' : abs(state.view.camera.yaw + pi() / 2) < 0.001 ? 'side.left' : abs(abs(state.view.camera.yaw) - pi()) < 0.001 ? 'side.back' : 'side.user') })}}",
@@ -36,7 +43,7 @@
 			            "with": null, "open": "", "items": [], "menuWidth": 200, "placement": "below", "back": "@menuWidget", "radius": 4,
 			            "textColor": "@text", "disabled": false },
 			"node": {
-				"width": "{{width}}", "height": 20, "radius": "{{radius}}", "color": "{{on ? '@sel' : back}}",
+				"width": "{{form == 'compact' ? max(width, 34) : width}}", "height": "{{computed.rowHeight}}", "radius": "{{radius}}", "color": "{{on ? '@sel' : back}}",
 				"hover": { "color": "{{on ? '@sel' : disabled ? back : '@widgetHover'}}" }, "role": "button", "focusable": true,
 				"disabled": "{{disabled}}",
 				"tooltip": "{{tooltip}}", "label": "{{text || tooltip}}", "selected": "{{on ? true : null}}",
@@ -46,14 +53,18 @@
 					{ "type": "label", "when": "{{icon != ''}}", "font": "icons", "icon": "{{icon}}", "text": "",
 					  "textColor": "{{disabled ? '@faint' : textColor}}", "align": "center",
 					  "anchors": { "left": "{{text == '' && !chevron ? 0 : 3}}", "top": 0, "bottom": 0 },
-					  "width": "{{text == '' && !chevron ? width : 18}}" },
+					  "width": "{{text == '' && !chevron ? '100%' : 18}}" },
 					{ "type": "label", "when": "{{text != ''}}", "text": "{{text}}", "textColor": "{{disabled ? '@faint' : textColor}}",
 					  "align": { "horizontal": "start", "vertical": "center" },
 					  "anchors": { "left": "{{icon != '' ? 23 : 7}}", "right": "{{chevron ? 14 : 4}}", "top": 0, "bottom": 0 } },
 					{ "type": "label", "when": "{{chevron}}", "font": "iconsSmall", "icon": "chevron-down", "text": "",
-					  "textColor": "@dim", "align": "center", "anchors": { "right": 2, "top": 0, "bottom": 0 }, "width": 12 },
-					{ "when": "{{open != ''}}", "use": "menu", "with": { "open": "{{open}}", "items": "{{items}}",
-					  "width": "{{menuWidth}}", "placement": "{{placement}}", "icons": "{{some(items, merge({ icon: null }, it).icon != null)}}" } }
+					  "textColor": "@dim", "align": "center",
+					  "anchors": { "right": "{{icon == '' && text == '' && form == 'compact' ? 0 : 2}}", "top": 0, "bottom": 0 },
+					  "width": "{{icon == '' && text == '' && form == 'compact' ? '100%' : 12}}" },
+					{ "when": "{{open != '' && form != 'compact'}}", "use": "menu", "with": { "open": "{{open}}", "items": "{{items}}",
+					  "width": "{{menuWidth}}", "placement": "{{placement}}", "icons": "{{some(items, merge({ icon: null }, it).icon != null)}}" } },
+					{ "when": "{{open != '' && form == 'compact'}}", "use": "phoneMenu",
+					  "with": { "open": "{{open}}", "title": "{{tooltip == '' ? text : tooltip}}", "items": "{{items}}" } }
 				]
 			}
 		},
@@ -90,7 +101,7 @@
 		},
 		"viewportArea": {
 			"node": {
-				"id": "viewport-area", "color": "@view", "radius": 8,
+				"id": "viewport-area", "color": "@view", "radius": "{{form == 'compact' ? 0 : 8}}",
 				"children": [
 					{
 						"type": "scene", "id": "viewport", "fill": true,
@@ -106,28 +117,28 @@
 						"label": "{{t('editor.viewport')}}", "role": "img",
 						"onSelect": "pick", "onTransform": "transformed"
 					},
-					{ "use": "viewportHeader" },
-					{ "when": "{{state.toolbar != false}}", "use": "viewportToolbar" },
+					{ "when": "{{form != 'compact'}}", "use": "viewportHeader" },
+					{ "when": "{{form != 'compact' && state.toolbar != false}}", "use": "viewportToolbar" },
 					{ "when": "{{computed.measureShown}}", "use": "measureLine" },
-					{ "type": "label", "id": "view-name", "when": "{{state.overlays && state.overlay.text}}", "text": "{{computed.viewName}}",
+					{ "type": "label", "id": "view-name", "when": "{{state.overlays && state.overlay.text && form != 'compact'}}", "text": "{{computed.viewName}}",
 					  "textColor": "@text", "anchors": { "left": 54, "top": 42 }, "fitText": true },
-					{ "type": "label", "id": "view-collection", "when": "{{state.overlays && state.overlay.text}}",
+					{ "type": "label", "id": "view-collection", "when": "{{state.overlays && state.overlay.text && form != 'compact'}}",
 					  "text": "({{state.frame}}) {{computed.activeNode ? (find(computed.collections, it.id == (computed.activeNode.collection ?? 'collection')).name ?? t('collection.default')) + ' | ' + computed.activeNode.name : computed.activeCollectionData.name}}",
 					  "textColor": "@text", "anchors": { "left": 54, "top": 58 }, "fitText": true },
 					{ "type": "label", "id": "view-stats", "when": "{{state.overlays && state.overlay.stats}}",
 					  "text": "{{t('viewport.stats', { selected: length(state.view.selection), objects: length(state.scene.nodes), lights: length(filter(state.scene.nodes, it.kind == 'light')), cameras: length(filter(state.scene.nodes, it.kind == 'camera')) })}}",
-					  "textColor": "@text", "anchors": { "left": 54, "top": "{{state.overlay.text ? 78 : 42}}" }, "fitText": true },
+					  "textColor": "@text", "anchors": { "left": "{{form == 'compact' ? 12 : 54}}", "top": "{{form == 'compact' ? 10 : state.overlay.text ? 78 : 42}}" }, "fitText": true },
 					{ "type": "label", "id": "measure-hint", "when": "{{state.tool == 'measure'}}", "live": "polite",
 					  "text": "{{computed.measured != null ? t('measure.distance', { length: fixed(computed.measured, 3) }) : length(state.measure.points) == 1 ? t('measure.second') : t('measure.two')}}",
-					  "textColor": "@text", "anchors": { "left": 52, "bottom": 40 }, "fitText": true },
+					  "textColor": "@text", "anchors": { "left": "{{form == 'compact' ? 12 : 52}}", "bottom": 40 }, "fitText": true },
 					{ "when": "{{state.gizmos && state.navGizmo != false}}", "use": "navigator" },
-					{ "when": "{{state.sidebar}}", "use": "viewportSidebar" },
-					{ "id": "sidebar-open", "when": "{{!state.sidebar}}", "use": "hButton",
+					{ "when": "{{state.sidebar && form != 'compact'}}", "use": "viewportSidebar" },
+					{ "id": "sidebar-open", "when": "{{!(state.sidebar || form == 'compact')}}", "use": "hButton",
 					  "anchors": { "right": 0, "top": 44 },
 					  "with": { "icon": "chevron-left", "width": 14, "back": "transparent", "tooltip": "{{t('viewport.sidebarTip')}}",
 					            "run": "toggleSidebar", "textColor": "@dim" } },
 					{ "type": "label", "id": "modal-hint", "when": "{{state.modal != null}}", "live": "polite",
-					  "text": "{{state.modalText}}", "textColor": "@text", "anchors": { "left": 52, "bottom": 12 },
+					  "text": "{{state.modalText}}", "textColor": "@text", "anchors": { "left": "{{form == 'compact' ? 12 : 52}}", "bottom": 12 },
 					  "fitText": true },
 					{ "when": "{{state.modal == null && state.lastOp != null}}", "use": "redoPanel" }
 				]
@@ -135,20 +146,20 @@
 		},
 		"redoPanel": {
 			"node": {
-				"id": "redo-panel", "anchors": { "left": 48, "bottom": 8 }, "width": 230,
-				"height": "{{state.redoOpen && state.lastOp.values != null ? 94 : 24}}", "color": "@panel", "radius": 8,
+				"id": "redo-panel", "anchors": { "left": "{{form == 'compact' ? 8 : 48}}", "bottom": 8 }, "width": 230,
+				"height": "{{computed.rowHeight + 4 + (computed.redoShown ? 3 * computed.rowHeight + 10 : 0)}}", "color": "@panel", "radius": 8,
 				"role": "region", "label": "{{t('command.adjustLastPanel')}}",
 				"children": [
-					{ "id": "redo-header", "anchors": { "left": 0, "right": 0, "top": 0 }, "height": 24, "color": "transparent",
+					{ "id": "redo-header", "anchors": { "left": 0, "right": 0, "top": 0 }, "height": "{{computed.rowHeight + 4}}", "color": "transparent",
 					  "role": "button", "focusable": true, "cursor": "hand", "label": "{{state.lastOp.title}}",
-					  "onClick": { "toggle": "state.redoOpen" },
+					  "onClick": { "toggle": "{{form == 'compact' ? 'state.compactRedoOpen' : 'state.redoOpen'}}" },
 					  "children": [
-						{ "type": "label", "font": "iconsSmall", "icon": "{{state.redoOpen ? 'chevron-down' : 'chevron-right'}}", "text": "",
+						{ "type": "label", "font": "iconsSmall", "icon": "{{computed.redoShown ? 'chevron-down' : 'chevron-right'}}", "text": "",
 						  "textColor": "@dim", "align": "center", "anchors": { "left": 4, "top": 0, "bottom": 0 }, "width": 14 },
 						{ "type": "label", "text": "{{state.lastOp.title}}", "textColor": "@text",
 						  "align": { "horizontal": "start", "vertical": "center" }, "anchors": { "left": 22, "right": 4, "top": 0, "bottom": 0 } }
 					  ] },
-					{ "when": "{{state.redoOpen && state.lastOp.values != null}}", "anchors": { "left": 4, "right": 0, "top": 26 }, "height": 62,
+					{ "when": "{{computed.redoShown}}", "anchors": { "left": 4, "right": 0, "top": "{{computed.rowHeight + 6}}" }, "height": "{{3 * computed.rowHeight + 2}}",
 					  "color": "transparent", "children": [
 						{ "use": "vectorField", "with": { "title": "{{state.lastOp.label ?? (state.lastOp.kind == 'scale' ? t('op.scale') : state.lastOp.kind == 'rotate' ? t('op.rotation') : t('op.move'))}}",
 						  "values": "{{state.lastOp.values}}", "key": "redo", "unit": "{{state.lastOp.kind == 'scale' ? '' : state.lastOp.kind == 'rotate' ? '°' : ' m'}}",
@@ -163,7 +174,7 @@
 				"type": "row", "id": "viewport-header", "anchors": { "left": 6, "right": 6, "top": 6 }, "height": 28, "scroll": "horizontal",
 				"color": "transparent", "alignItems": "center", "gap": 0,
 				"children": [
-					{ "type": "row", "id": "header-modes", "height": 28, "fitContent": "width", "color": "@toolGroup", "radius": 8,
+					{ "type": "row", "id": "header-modes", "height": "{{computed.rowHeight + 8}}", "fitContent": "width", "color": "@toolGroup", "radius": 8,
 					  "alignItems": "center", "gap": 2, "role": "toolbar", "label": "{{t('viewport.modes')}}", "children": [
 						{ "use": "gap" },
 						{ "id": "editor-type", "use": "hButton", "with": { "icon": "axis-3-d", "chevron": true, "width": 38,
@@ -184,65 +195,82 @@
 						{ "use": "gap" }
 					] },
 					{ "grow": 1, "height": 1, "color": "transparent" },
-					{ "type": "row", "id": "header-transform", "height": 28, "fitContent": "width", "color": "@toolGroup", "radius": 8,
-					  "alignItems": "center", "gap": 2, "role": "toolbar", "label": "{{t('viewport.transformSettings')}}", "children": [
-						{ "use": "gap" },
-						{ "id": "orientation", "use": "hButton", "with": { "icon": "axis-3-d",
-						  "text": "{{upper(slice(state.orientation, 0, 1)) + slice(state.orientation, 1)}}", "chevron": true,
-						  "width": 86, "tooltip": "{{t('viewport.orientationTip')}}", "open": "state.open.orientation",
-						  "items": "{{computed.orientationItems}}", "menuWidth": 160 } },
-						{ "id": "pivot", "use": "hButton", "with": { "icon": "{{state.pivot == 'cursor' ? 'crosshair' : state.pivot == 'individual' ? 'dot' : state.pivot == 'active' ? 'circle-dot' : state.pivot == 'bounds' ? 'square-dashed-bottom' : 'git-commit-horizontal'}}",
-						  "chevron": true, "width": 38, "tooltip": "{{t('viewport.pivotTip')}}", "open": "state.open.pivot",
-						  "items": "{{computed.pivotItems}}", "menuWidth": 190 } },
-						{ "use": "gap" },
-						{ "id": "snap", "use": "hButton", "with": { "icon": "magnet", "on": "{{state.snap}}", "width": 24,
-						  "tooltip": "{{t('viewport.snapTip')}}", "run": "toggleSnap",
-						  "radius": { "topLeft": 4, "bottomLeft": 4 } } },
-						{ "id": "snap-target", "use": "hButton", "with": { "icon": "grid-3-x-3", "chevron": true, "width": 34,
-						  "tooltip": "{{t('viewport.snapTargetTip')}}", "open": "state.open.snapTarget", "items": "{{computed.snapItems}}",
-						  "menuWidth": 190, "radius": { "topRight": 4, "bottomRight": 4 } } },
-						{ "use": "gap" },
-						{ "id": "proportional", "use": "hButton", "with": { "icon": "circle-dot-dashed", "width": 24,
-						  "tooltip": "{{t('viewport.proportionalTip')}}",
-						  "on": "{{state.proportional}}", "run": "toggleProportional" } },
-						{ "use": "gap" }
-					] },
+					{ "use": "headerTransform" },
 					{ "grow": 1, "height": 1, "color": "transparent" },
-					{ "type": "row", "id": "header-display", "height": 28, "fitContent": "width", "color": "@toolGroup", "radius": 8,
-					  "alignItems": "center", "gap": 2, "role": "toolbar", "label": "{{t('viewport.display')}}", "children": [
-						{ "use": "gap" },
-						{ "id": "visibility", "use": "hButton", "with": { "icon": "eye", "chevron": true, "width": 38,
-						  "tooltip": "{{t('viewport.visibilityTip')}}", "open": "state.open.visibility",
-						  "items": "{{computed.visibilityItems}}", "menuWidth": 180 } },
-						{ "use": "gap" },
-						{ "id": "gizmos", "use": "hButton", "with": { "icon": "move-3-d", "on": "{{state.gizmos}}", "width": 24,
-						  "tooltip": "{{t('viewport.gizmoTip')}}", "run": "toggleOption", "with": { "args": { "key": "gizmos" } },
-						  "radius": { "topLeft": 4, "bottomLeft": 4 } } },
-						{ "id": "gizmos-menu", "use": "hButton", "with": { "icon": "", "chevron": true, "width": 16,
-						  "tooltip": "{{t('viewport.gizmos')}}", "open": "state.open.gizmos", "items": "{{computed.gizmoItems}}", "menuWidth": 180,
-						  "radius": { "topRight": 4, "bottomRight": 4 } } },
-						{ "use": "gap" },
-						{ "id": "overlays", "use": "hButton", "with": { "icon": "blend", "on": "{{state.overlays}}", "width": 24,
-						  "tooltip": "{{t('viewport.overlaysTip')}}", "run": "toggleOverlays",
-						  "radius": { "topLeft": 4, "bottomLeft": 4 } } },
-						{ "id": "overlays-menu", "use": "hButton", "with": { "icon": "", "chevron": true, "width": 16,
-						  "tooltip": "{{t('viewport.overlays')}}", "open": "state.open.overlays", "items": "{{computed.overlayItems}}", "menuWidth": 190,
-						  "radius": { "topRight": 4, "bottomRight": 4 } } },
-						{ "use": "gap" },
-						{ "id": "xray", "use": "hButton", "with": { "icon": "square-dashed-bottom", "on": "{{state.xray}}", "width": 24,
-						  "tooltip": "{{t('viewport.xrayTip')}}", "run": "toggleXray" } },
-						{ "use": "gap" },
-						{ "id": "shading-{{s.id}}", "repeat": { "for": "s", "in": "{{computed.shadingModes}}", "index": "i" },
-						  "use": "hButton",
-						  "with": { "icon": "{{s.icon}}", "on": "{{state.shading == s.id}}", "width": 24,
-						            "tooltip": "{{t('viewport.shadingTip', { mode: s.title })}}", "run": "setOption",
-						            "with": { "args": { "key": "shading", "value": "{{s.id}}" } },
-						            "radius": "{{i == 0 ? { topLeft: 4, bottomLeft: 4 } : 0}}" } },
-						{ "id": "shading-menu", "use": "hButton", "with": { "icon": "", "chevron": true, "width": 16,
-						  "tooltip": "{{t('viewport.shading')}}", "open": "state.open.shading", "items": "{{computed.shadingItems}}", "menuWidth": 230,
-						  "radius": { "topRight": 4, "bottomRight": 4 } } },
-						{ "use": "gap" }
-					] }
+					{ "use": "headerDisplay" }
+				]
+			}
+		},
+		"headerTransform": {
+			"note": "The transform's orientation and pivot, snapping and its target, and proportional editing.",
+			"node": { "type": "row", "id": "header-transform", "height": "{{computed.rowHeight + 8}}", "fitContent": "width", "color": "@toolGroup", "radius": 8,
+			  "alignItems": "center", "gap": 2, "role": "toolbar", "label": "{{t('viewport.transformSettings')}}", "children": [
+				{ "use": "gap" },
+				{ "id": "orientation", "use": "hButton", "with": { "icon": "axis-3-d",
+				  "text": "{{upper(slice(state.orientation, 0, 1)) + slice(state.orientation, 1)}}", "chevron": true,
+				  "width": 86, "tooltip": "{{t('viewport.orientationTip')}}", "open": "state.open.orientation",
+				  "items": "{{computed.orientationItems}}", "menuWidth": 160 } },
+				{ "id": "pivot", "use": "hButton", "with": { "icon": "{{state.pivot == 'cursor' ? 'crosshair' : state.pivot == 'individual' ? 'dot' : state.pivot == 'active' ? 'circle-dot' : state.pivot == 'bounds' ? 'square-dashed-bottom' : 'git-commit-horizontal'}}",
+				  "chevron": true, "width": 38, "tooltip": "{{t('viewport.pivotTip')}}", "open": "state.open.pivot",
+				  "items": "{{computed.pivotItems}}", "menuWidth": 190 } },
+				{ "use": "gap" },
+				{ "id": "snap", "use": "hButton", "with": { "icon": "magnet", "on": "{{state.snap}}", "width": 24,
+				  "tooltip": "{{t('viewport.snapTip')}}", "run": "toggleSnap",
+				  "radius": { "topLeft": 4, "bottomLeft": 4 } } },
+				{ "id": "snap-target", "use": "hButton", "with": { "icon": "grid-3-x-3", "chevron": true, "width": 34,
+				  "tooltip": "{{t('viewport.snapTargetTip')}}", "open": "state.open.snapTarget", "items": "{{computed.snapItems}}",
+				  "menuWidth": 190, "radius": { "topRight": 4, "bottomRight": 4 } } },
+				{ "use": "gap" },
+				{ "id": "proportional", "use": "hButton", "with": { "icon": "circle-dot-dashed", "width": 24,
+				  "tooltip": "{{t('viewport.proportionalTip')}}",
+				  "on": "{{state.proportional}}", "run": "toggleProportional" } },
+				{ "use": "gap" }
+			] }
+		},
+		"headerDisplay": {
+			"note": "What is shown: visibility, gizmos, overlays, X-ray and, but in the compact form, which has a row for it, the shading.",
+			"node": { "type": "row", "id": "header-display", "height": "{{computed.rowHeight + 8}}", "fitContent": "width", "color": "@toolGroup", "radius": 8,
+			  "alignItems": "center", "gap": 2, "role": "toolbar", "label": "{{t('viewport.display')}}", "children": [
+				{ "use": "gap" },
+				{ "id": "visibility", "use": "hButton", "with": { "icon": "eye", "chevron": true, "width": 38,
+				  "tooltip": "{{t('viewport.visibilityTip')}}", "open": "state.open.visibility",
+				  "items": "{{computed.visibilityItems}}", "menuWidth": 180 } },
+				{ "use": "gap" },
+				{ "id": "gizmos", "use": "hButton", "with": { "icon": "move-3-d", "on": "{{state.gizmos}}", "width": 24,
+				  "tooltip": "{{t('viewport.gizmoTip')}}", "run": "toggleOption", "with": { "args": { "key": "gizmos" } },
+				  "radius": { "topLeft": 4, "bottomLeft": 4 } } },
+				{ "id": "gizmos-menu", "use": "hButton", "with": { "icon": "", "chevron": true, "width": 16,
+				  "tooltip": "{{t('viewport.gizmos')}}", "open": "state.open.gizmos", "items": "{{computed.gizmoItems}}", "menuWidth": 180,
+				  "radius": { "topRight": 4, "bottomRight": 4 } } },
+				{ "use": "gap" },
+				{ "id": "overlays", "use": "hButton", "with": { "icon": "blend", "on": "{{state.overlays}}", "width": 24,
+				  "tooltip": "{{t('viewport.overlaysTip')}}", "run": "toggleOverlays",
+				  "radius": { "topLeft": 4, "bottomLeft": 4 } } },
+				{ "id": "overlays-menu", "use": "hButton", "with": { "icon": "", "chevron": true, "width": 16,
+				  "tooltip": "{{t('viewport.overlays')}}", "open": "state.open.overlays", "items": "{{computed.overlayItems}}", "menuWidth": 190,
+				  "radius": { "topRight": 4, "bottomRight": 4 } } },
+				{ "use": "gap" },
+				{ "id": "xray", "use": "hButton", "with": { "icon": "square-dashed-bottom", "on": "{{state.xray}}", "width": 24,
+				  "tooltip": "{{t('viewport.xrayTip')}}", "run": "toggleXray" } },
+				{ "use": "gap" },
+				{ "when": "{{form != 'compact'}}", "use": "shadingButtons" },
+				{ "when": "{{form != 'compact'}}", "use": "gap" }
+			] }
+		},
+		"shadingButtons": {
+			"note": "The shading modes, and the dropdown of their options, at the end of the last.",
+			"node": {
+				"type": "row", "id": "shading-buttons", "height": "{{computed.rowHeight}}", "fitContent": "width", "gap": 2, "color": "transparent",
+				"children": [
+					{ "id": "shading-{{s.id}}", "repeat": { "for": "s", "in": "{{computed.shadingModes}}", "index": "i" },
+					  "use": "hButton",
+					  "with": { "icon": "{{s.icon}}", "on": "{{state.shading == s.id}}", "width": 24,
+					            "tooltip": "{{t('viewport.shadingTip', { mode: s.title })}}", "run": "setOption",
+					            "with": { "args": { "key": "shading", "value": "{{s.id}}" } },
+					            "radius": "{{i == 0 ? { topLeft: 4, bottomLeft: 4 } : 0}}" } },
+					{ "id": "shading-menu", "use": "hButton", "with": { "icon": "", "chevron": true, "width": 16,
+					  "tooltip": "{{t('viewport.shading')}}", "open": "state.open.shading", "items": "{{computed.shadingItems}}", "menuWidth": 230,
+					  "radius": { "topRight": 4, "bottomRight": 4 } } }
 				]
 			}
 		},
@@ -290,10 +318,10 @@
 		},
 		"navigator": {
 			"node": {
-				"id": "navigator", "dir": "ltr", "anchors": { "right": "{{state.sidebar ? 254 : 14}}", "top": 44 }, "width": 84,
+				"id": "navigator", "dir": "ltr", "anchors": { "right": "{{state.sidebar && form != 'compact' ? 254 : 14}}", "top": "{{form == 'compact' ? 10 : 44}}" }, "width": "{{84 + computed.navShift}}",
 				"height": 212, "color": "transparent",
 				"children": [
-					{ "id": "nav-ball", "width": 84, "height": 84, "radius": 14, "color": "transparent",
+					{ "id": "nav-ball", "x": "{{computed.navShift}}", "width": 84, "height": 84, "radius": 14, "color": "transparent",
 					  "hover": { "color": "@navBall" }, "role": "slider", "label": "{{t('nav.ball')}}",
 					  "onPress": { "set": "state.dragLast", "to": [0, 0] },
 					  "onDrag": [{ "camera": "#viewport", "orbit": ["{{(state.dragLast[0] - event.dx) * 0.5}}", "{{(state.dragLast[1] - event.dy) * 0.5}}"] },
@@ -312,11 +340,12 @@
 						  "children": [{ "type": "label", "text": "{{a.label}}", "textColor": "#151515", "font": "small",
 						                 "align": "center", "fill": true }] }
 					  ] },
-					{ "type": "column", "id": "nav-buttons", "anchors": { "top": 94 }, "x": 28, "width": 28, "height": 112, "gap": 0,
+					{ "type": "column", "id": "nav-buttons", "anchors": { "top": "{{form == 'compact' ? 0 : 94}}" }, "x": "{{form == 'compact' ? 0 : 28}}", "width": "{{computed.navButtonSize}}",
+					  "height": "{{length(computed.navButtons) * computed.navButtonSize}}", "gap": 0,
 					  "color": "@navButton", "radius": 8,
 					  "children": [
 						{ "id": "nav-{{b.id}}",
-						  "repeat": { "for": "b", "in": "{{[{ id: 'zoom', icon: 'zoom-in', title: t('nav.zoom') }, { id: 'pan', icon: 'hand', title: t('nav.pan') }, { id: 'camera', icon: 'video', title: t('nav.camera') }, { id: 'ortho', icon: 'grid-3-x-3', title: t('nav.ortho') }]}}" }, "width": 28, "height": 28, "radius": 8, "color": "transparent",
+						  "repeat": { "for": "b", "in": "{{computed.navButtons}}" }, "width": "{{computed.navButtonSize}}", "height": "{{computed.navButtonSize}}", "radius": 8, "color": "transparent",
 						  "hover": { "color": "@navHover" }, "role": "button", "label": "{{b.title}}", "tooltip": "{{b.title}}",
 						  "focusable": true,
 						  "onPress": { "set": "state.dragLast", "to": [0, 0] },
@@ -328,6 +357,29 @@
 					  ] }
 				]
 			}
+		},
+		"viewPanel": {
+			"note": "The view: its focal length, and whether it is orthographic.",
+			"node": { "id": "view-panel", "width": "100%", "height": "{{56 * computed.roomy}}",
+			  "color": "@panel", "radius": { "bottomLeft": 4, "bottomRight": 4 }, "children": [{
+			  "type": "column", "fill": 6, "gap": 4, "color": "transparent", "children": [
+				{ "use": "numberField", "with": { "label": "{{t('sidebar.focalLength')}}", "key": "lens", "value": "{{computed.lens}}", "step": 0.5,
+				  "text": "{{fixed(computed.lens, 0) + ' mm'}}", "first": true, "last": true } },
+				{ "use": "checkRow", "with": { "id": "view-ortho", "label": "{{t('sidebar.orthographic')}}", "path": "state.view.camera.orthographic",
+				  "checked": "{{state.view.camera.orthographic == true}}" } }
+			  ] }] }
+		},
+		"cursorPanel": {
+			"note": "The 3D cursor: where it is, and a button that puts it back at the origin.",
+			"node": { "id": "cursor-panel", "width": "100%", "height": "{{102 * computed.roomy}}",
+			  "color": "@panel", "radius": { "bottomLeft": 4, "bottomRight": 4 }, "children": [{
+			  "type": "column", "fill": 6, "gap": 6, "color": "transparent", "children": [
+				{ "use": "vectorField", "with": { "title": "{{t('transform.location')}}", "values": "{{state.cursor}}", "key": "cursor", "unit": "{{t('unit.m')}}", "step": 0.01 } },
+				{ "id": "cursor-reset", "height": "{{computed.rowHeight}}", "width": "100%", "color": "@widget", "hover": { "color": "@widgetHover" }, "radius": 4,
+				  "role": "button", "focusable": true, "label": "{{t('sidebar.resetCursor')}}", "tooltip": "{{t('sidebar.resetCursorTip')}}",
+				  "onClick": { "set": "state.cursor", "to": "{{[0, 0, 0]}}" },
+				  "children": [{ "type": "label", "text": "{{t('sidebar.resetCursorButton')}}", "textColor": "@text", "align": "center", "fill": true }] }
+			  ] }] }
 		},
 		"viewportSidebar": {
 			"node": {
@@ -360,24 +412,9 @@
 							  "width": "100%", "align": { "horizontal": "start", "vertical": "center" } }
 						  ] }] },
 						{ "when": "{{state.sidebarTab == 'View'}}", "use": "panelHeader", "with": { "title": "{{t('sidebar.view')}}", "key": "viewPanel" } },
-						{ "id": "view-panel", "when": "{{state.sidebarTab == 'View' && state.panels.viewPanel}}", "width": "100%", "height": 56,
-						  "color": "@panel", "radius": { "bottomLeft": 4, "bottomRight": 4 }, "children": [{
-						  "type": "column", "fill": 6, "gap": 4, "color": "transparent", "children": [
-							{ "use": "numberField", "with": { "label": "{{t('sidebar.focalLength')}}", "key": "lens", "value": "{{computed.lens}}", "step": 0.5,
-							  "text": "{{fixed(computed.lens, 0) + ' mm'}}", "first": true, "last": true } },
-							{ "use": "checkRow", "with": { "id": "view-ortho", "label": "{{t('sidebar.orthographic')}}", "path": "state.view.camera.orthographic",
-							  "checked": "{{state.view.camera.orthographic == true}}" } }
-						  ] }] },
+						{ "when": "{{state.sidebarTab == 'View' && state.panels.viewPanel}}", "use": "viewPanel", "width": "100%" },
 						{ "when": "{{state.sidebarTab == 'View'}}", "use": "panelHeader", "with": { "title": "{{t('sidebar.cursor')}}", "key": "cursorPanel" } },
-						{ "id": "cursor-panel", "when": "{{state.sidebarTab == 'View' && state.panels.cursorPanel}}", "width": "100%", "height": 102,
-						  "color": "@panel", "radius": { "bottomLeft": 4, "bottomRight": 4 }, "children": [{
-						  "type": "column", "fill": 6, "gap": 6, "color": "transparent", "children": [
-							{ "use": "vectorField", "with": { "title": "{{t('transform.location')}}", "values": "{{state.cursor}}", "key": "cursor", "unit": "{{t('unit.m')}}", "step": 0.01 } },
-							{ "id": "cursor-reset", "height": 20, "width": "100%", "color": "@widget", "hover": { "color": "@widgetHover" }, "radius": 4,
-							  "role": "button", "focusable": true, "label": "{{t('sidebar.resetCursor')}}", "tooltip": "{{t('sidebar.resetCursorTip')}}",
-							  "onClick": { "set": "state.cursor", "to": "{{[0, 0, 0]}}" },
-							  "children": [{ "type": "label", "text": "{{t('sidebar.resetCursorButton')}}", "textColor": "@text", "align": "center", "fill": true }] }
-						  ] }] }
+						{ "when": "{{state.sidebarTab == 'View' && state.panels.cursorPanel}}", "use": "cursorPanel", "width": "100%" }
 					  ] }
 				]
 			}

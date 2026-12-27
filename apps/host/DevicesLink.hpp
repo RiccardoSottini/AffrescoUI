@@ -1,9 +1,9 @@
 #pragma once
 
 /// @file
-/// The real link of the "Open on your phone" panel (Devices.hpp): the server that gives a phone the browser build and
-/// takes the devices that scanned its code (net::DeviceServer), and the home that shares the app's running screen with
-/// them (DeviceHome).
+/// The real link of the "Open on another device" panel (Devices.hpp): the server that gives a device the browser build
+/// and takes the devices that come with its code (net::DeviceServer), and the home that shares the app's running screen
+/// with them (DeviceHome).
 
 #include "Devices.hpp"
 

@@ -20,4 +20,10 @@ void Runtime::closePortal(PortalId id) { engine().portals.close(id); }
 
 std::vector<PortalInfo> Runtime::portals() const { return engine().portals.list(); }
 
+bool Runtime::showAlone(const PortalSpec& spec) { return engine().portals.showAlone(spec); }
+
+void Runtime::showWhole() { engine().portals.showWhole(); }
+
+std::optional<PortalSpec> Runtime::alone() const { return engine().portals.alone(); }
+
 } // namespace affresco::format

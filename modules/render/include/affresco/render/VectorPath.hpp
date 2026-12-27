@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -108,6 +109,9 @@ public:
 	/// Closes the current contour.
 	void close();
 
+	/// Writes it as SVG path data of absolute M, L, C and Z commands, with up to 3 decimals.
+	/// @return The data; empty for an empty path.
+	[[nodiscard]] std::string data() const;
 	/// Tells whether it has no commands.
 	[[nodiscard]] bool empty() const noexcept { return verbs_.empty(); }
 	/// The box of its points and control points (holding the curves), or nullopt if it is empty.

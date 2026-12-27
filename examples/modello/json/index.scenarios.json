@@ -1272,12 +1272,12 @@
 		},
 		{
 			"name": "modello-narrow-header",
-			"note": "At 720 pixels the viewport's header doesn't fit: it scrolls sideways to its last button, the shading menu, inside the window",
+			"note": "At 920 pixels the viewport's header doesn't fit: it scrolls sideways to its last button, the shading menu, inside the window",
 			"steps": [
-				{ "resize": [720, 900] },
+				{ "resize": [920, 900] },
 				{ "scroll": "#viewport-header", "dx": -400 },
 				{ "wait": 50 },
-				{ "expect": { "node": "#shading-menu", "property": "x", "is": 692 } },
+				{ "expect": { "node": "#shading-menu", "property": "x", "is": 648 } },
 				{ "click": "#shading-menu" },
 				{ "expect": { "state": "open.shading", "is": true } }
 			]
@@ -1298,6 +1298,185 @@
 				{ "action": "changeLanguage" },
 				{ "wait": 20 },
 				{ "expect": { "node": "#view-name", "text": "Top Perspective" } }
+			]
+		},
+		{
+			"name": "phone-form",
+			"note": "On a phone the scene has the window, the tools a strip under it, and the objects, the properties and the material a panel; the selection, the tab and the mode are the wide form's.",
+			"steps": [
+				{
+					"device": {
+						"pointer": "touch",
+						"kind": "phone",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"tap": "#phoneTool-more"
+				},
+				{
+					"expect": {
+						"state": "selectMore",
+						"is": true
+					}
+				},
+				{
+					"tap": "#phoneTool-more"
+				},
+				{
+					"tap": "#phonePlace",
+					"nth": 0
+				},
+				{
+					"wait": 300
+				},
+				{
+					"expect": {
+						"state": "phone.panel",
+						"is": "objects"
+					}
+				},
+				{
+					"tap": "#phonePlace",
+					"nth": 1
+				},
+				{
+					"wait": 300
+				},
+				{
+					"expect": {
+						"state": "phone.panel",
+						"is": "properties"
+					}
+				},
+				{
+					"tap": "#phoneTool-output"
+				},
+				{
+					"expect": {
+						"state": "propTab",
+						"is": "output"
+					}
+				},
+				{
+					"tap": "#phonePlace",
+					"nth": 2
+				},
+				{
+					"wait": 300
+				},
+				{
+					"expect": {
+						"state": "phone.panel",
+						"is": "material"
+					}
+				},
+				{
+					"expect": {
+						"node": "#compact-material",
+						"property": "visible",
+						"is": true
+					}
+				},
+				{
+					"tap": "#phonePanelClose"
+				},
+				{
+					"wait": 300
+				},
+				{
+					"expect": {
+						"state": "phone.panel",
+						"is": ""
+					}
+				},
+				{
+					"swipe": "#phoneTool-scale",
+					"dx": -160
+				},
+				{
+					"wait": 500
+				},
+				{
+					"tap": "#phoneTool-edit"
+				},
+				{
+					"wait": 100
+				},
+				{
+					"expect": {
+						"state": "mode",
+						"is": "edit"
+					}
+				},
+				{
+					"tap": "#phoneTopStart"
+				},
+				{
+					"wait": 300
+				},
+				{
+					"tap": "#phoneMenuRow",
+					"nth": 4
+				},
+				{
+					"wait": 300
+				},
+				{
+					"tap": "#phoneMenuRow",
+					"nth": 0
+				},
+				{
+					"wait": 300
+				},
+				{
+					"resize": [
+						1280,
+						800
+					]
+				},
+				{
+					"device": {
+						"pointer": "mouse",
+						"kind": "desktop",
+						"safeArea": {
+							"top": 0,
+							"right": 0,
+							"bottom": 0,
+							"left": 0
+						}
+					}
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#viewport-header",
+						"property": "visible",
+						"is": true
+					}
+				},
+				{
+					"expect": {
+						"state": "propTab",
+						"is": "output"
+					}
+				}
 			]
 		}
 	]

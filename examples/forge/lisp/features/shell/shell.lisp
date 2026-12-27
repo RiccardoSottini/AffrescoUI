@@ -15,24 +15,39 @@
 (defcommand toggleSidebar "Toggle Left Side Bar"
   :title ~(t "command.toggleSidebar")
   :description ~(t "command.toggleSidebar") :category ~(t "category.view") :icon "panel-left" []
-  (toggle "state.layout.sidebar"))
+  (if (= form "compact") (phone-place "side") (toggle "state.layout.sidebar")))
 
 (defcommand togglePanel "Toggle Panel"
   :title ~(t "command.togglePanel")
   :description ~(t "command.togglePanel") :category ~(t "category.view") :icon "panel-bottom" []
-  (toggle "state.layout.panel")
-  (set "state.layout.panelMax" false))
+  (if (= form "compact")
+    (phone-place "panel")
+    (do (toggle "state.layout.panel") (set "state.layout.panelMax" false))))
 
 (defcommand toggleMaximizedPanel "Maximize Panel Size"
   :title ~(t "command.toggleMaximizedPanel")
   :description ~(t "command.toggleMaximizedPanel") :category ~(t "category.view") :icon "chevron-up" []
-  (set "state.layout.panel" true)
-  (toggle "state.layout.panelMax"))
+  (if (= form "compact")
+    (do (phone-show "panel") (phone-resize))
+    (do (set "state.layout.panel" true) (toggle "state.layout.panelMax"))))
 
 (defcommand toggleZen "Hide everything but the editors; run it again to bring the workbench back."
   :title ~(t "command.toggleZen") :category ~(t "category.view") :icon "maximize"
   :description ~(t "command.toggleZen.about") []
   (toggle "state.layout.zen"))
+
+;; The compact form (compact.lisp) shows the side bar's views and the panel in the phone frame's panel.
+
+(defn show-side-bar "Shows the side bar with a view of it." [view]
+  (set "state.sideView" view)
+  (if (= form "compact") (phone-show "side") (set "state.layout.sidebar" true)))
+
+(defn show-panel "Shows the panel with a tab of it." [tab]
+  (if (= form "compact") (phone-show "panel") (set "state.layout.panel" true))
+  (set "state.panelTab" tab))
+
+(defn show-document "Leaves the window to the document just opened: the compact form's panel closes." []
+  (when (= form "compact") (phone-hide)))
 
 (defkey "mod+b" toggleSidebar)
 
@@ -40,14 +55,38 @@
 
 (defkey "mod+k z" toggleZen)
 
+;;; What a finger needs
+
+(defcomputed paneScale "How much larger the compact form draws the side bar's views and the panel; a terminal as it is."
+  (if (and (= state.phone.panel "panel") (= state.panelTab "terminal")) 1 1.25))
+
+(defcomputed touch "How high a row, a field or a button of those is at least, before that; 0 in the wide form."
+  (if (= form "compact") (ceil (/ 44 computed.paneScale)) 0))
+
+(defcomputed touchPage "How high a row, a field or a button of a page is at least; 0 in the wide form."
+  (if (= form "compact") 44 0))
+
+(defcomputed touchPad "The room around an icon that makes it a finger's size; 0 in the wide form."
+  (max 0 (/ (- computed.touch 13) 2)))
+
+(defcomputed touchAlign "Where the text of a row that grew for a finger sits: in its middle; at its top in the wide form."
+  (if (= form "compact") "start center" "start"))
+
+(defmacro touch-rows
+  ;; A macro, not a function: what it writes stays an expression.
+  "How high a list of `n` rows is at least in the compact form, whose views scroll: six rows at most."
+  [n]
+  `(* computed.touch (clamp ~n (if (> computed.touch 0) 1 0) 6)))
+
 ;;; The side bar's views
 
 (defstate sideView explorer)
 
 (defn forge-show-view "Shows a view of the side bar, or hides the side bar if it shows that view already." [view]
-  (if (and (= state.sideView view) (true? state.layout.sidebar))
-    (set "state.layout.sidebar" false)
-    (do (set "state.sideView" view) (set "state.layout.sidebar" true))))
+  (if (and (= state.sideView view) (side-bar-shown?)) (toggleSidebar) (show-side-bar view)))
+
+(defn side-bar-shown? "Whether a view of the side bar is on the screen." []
+  (if (= form "compact") (= state.phone.panel "side") (true? state.layout.sidebar)))
 
 (defcommand showExplorer "Show Explorer"
   :title ~(t "command.showExplorer")
@@ -183,7 +222,12 @@ and answers it if it asks for a password; the explorer shows the files as they a
                0
                5)))
 
-;;; The welcome page's walkthrough and keys
+;;; The welcome page's size, walkthrough and keys
+
+(defcomputed welcomeWidth "How wide the welcome page's column is."
+  (-> (if (= form "compact") computed.phoneSize.w window.width) (- 40) (min 760)))
+
+(defcomputed welcomeStacked "Whether the welcome page's two columns are one under the other." (< computed.welcomeWidth 660))
 
 (defstate walkthrough {:theme false :live false :keys false})
 

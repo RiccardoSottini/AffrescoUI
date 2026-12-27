@@ -52,10 +52,14 @@ else()
 	target_sources(affrescoui_net PRIVATE
 		src/devices/DeviceConnection.cpp
 		src/devices/DeviceKeys.cpp
+		src/devices/DeviceProbe.cpp
 		src/devices/DeviceServer.cpp
 		src/devices/DeviceSite.cpp
 		src/devices/DeviceSocketTcp.cpp
 		src/devices/LocalAddresses.cpp)
+endif()
+if(AFFRESCOUI_PHONE) # connections report that they are offline; the device link has its own sockets
+	affrescoui_phone_net(affrescoui_net)
 endif()
 # Monocypher (cmake/AffrescoUISignatures.cmake), private to the device link. The format module compiles its own copy: a
 # static archive's object is taken once, whichever module needs it first. Its warnings are not ours to fix
@@ -72,7 +76,7 @@ if(WIN32)
 	# Manager, random
 	# curl's headers bring in windows.h, whose min and max macros break std::min and std::max
 	target_compile_definitions(affrescoui_net PRIVATE NOMINMAX)
-elseif(APPLE)
+elseif(APPLE) # macOS and iOS
 	target_sources(affrescoui_net PRIVATE src/secrets/SecretStoreApple.cpp)
 	target_link_libraries(affrescoui_net PRIVATE "-framework Security" "-framework CoreFoundation")
 else()

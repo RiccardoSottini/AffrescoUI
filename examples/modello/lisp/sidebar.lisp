@@ -22,9 +22,9 @@
          :with {:title ~(t "sidebar.activeTool") :key activeTool})
        ~(tool-panel)
        (node :when ~(= state.sidebarTab "View") :use panelHeader :with {:title ~(t "sidebar.view") :key viewPanel})
-       ~(view-panel)
+       (node :when ~(and (= state.sidebarTab "View") state.panels.viewPanel) :use viewPanel :width "100%")
        (node :when ~(= state.sidebarTab "View") :use panelHeader :with {:title ~(t "sidebar.cursor") :key cursorPanel})
-       ~(cursor-panel))))
+       (node :when ~(and (= state.sidebarTab "View") state.panels.cursorPanel) :use cursorPanel :width "100%"))))
 
 (defview sidebar-tabs "The tabs: Item, Tool and View." []
   `(row#sidebar-tabs
@@ -78,10 +78,9 @@
          :width "100%"
          :align {:horizontal start :vertical center}))))
 
-(defview view-panel "The view: its focal length, and whether it is orthographic." []
-  `(node#view-panel :when ~(and (= state.sidebarTab "View") state.panels.viewPanel)
-     :width "100%"
-     :height 56
+(defcomponent viewPanel "The view: its focal length, and whether it is orthographic." {}
+  `(node#view-panel :width "100%"
+     :height ~(roomy 56)
      :color @panel
      :radius {:bottomLeft 4 :bottomRight 4}
      (column :fill 6 :gap 4 :color transparent
@@ -99,17 +98,16 @@
                 :path state.view.camera.orthographic
                 :checked ~(true? state.view.camera.orthographic)}))))
 
-(defview cursor-panel "The 3D cursor: where it is, and a button that puts it back at the origin." []
-  `(node#cursor-panel :when ~(and (= state.sidebarTab "View") state.panels.cursorPanel)
-     :width "100%"
-     :height 102
+(defcomponent cursorPanel "The 3D cursor: where it is, and a button that puts it back at the origin." {}
+  `(node#cursor-panel :width "100%"
+     :height ~(roomy 102)
      :color @panel
      :radius {:bottomLeft 4 :bottomRight 4}
      (column :fill 6 :gap 6 :color transparent
        (node
          :use vectorField
          :with {:title ~(t "transform.location") :values ~state.cursor :key cursor :unit ~(t "unit.m") :step 0.01})
-       (node#cursor-reset :height 20
+       (node#cursor-reset :height ~computed.rowHeight
          :width "100%"
          :color @widget
          :hover {:color @widgetHover}
@@ -124,11 +122,11 @@
 ;;; The Item tab: the transform
 
 (defcomponent transformPanel "The active object's location, rotation (and its mode) and scale, each item lockable." {:narrow false}
-  `(column :width "100%" :height ~(if state.panels.transform 266 24) :gap 0 :color transparent
+  `(column :width "100%" :height ~(+ computed.rowHeight 4 (if state.panels.transform (roomy 242) 0)) :gap 0 :color transparent
      (node :use panelHeader :with {:title ~(t "transform.title") :key transform})
      (node :when ~(and state.panels.transform (some? computed.activeNode))
        :width "100%"
-       :height 242
+       :height ~(roomy 242)
        :color @panel
        :radius {:bottomLeft 4 :bottomRight 4}
        ~(transform-fields))))
@@ -150,7 +148,7 @@
               :step 0.5
               :digits 1
               :lockable true})
-     (node :height 20 :width "100%" :color transparent
+     (node :height ~computed.rowHeight :width "100%" :color transparent
        ~(caption "transform.mode")
        ~(rotation-mode))
      (node :use vectorField

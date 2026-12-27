@@ -22,6 +22,15 @@
    :hudChecked {:light "#24514b" :dark "#24514b" :night "#4a1410"}
    :skyLabel {:light "#b9c7c2" :dark "#b9c7c2" :night "#b04a3c"}
    :nightFilter {:light "#00000000" :dark "#00000000" :night "#2a0000c4"}
+   :phone.accent @accent
+   :phone.accentSoft {:light "#d3ebe7" :dark "#173b38" :night "#3a1010"}
+   :phone.bar @panel
+   :phone.surface @panel
+   :phone.raised @raised
+   :phone.border @border
+   :phone.text @text
+   :phone.dim @muted
+   :phone.radius 20
    :assistant.accent @accent
    :assistant.accentHover {:light "#0d9488" :dark "#5eead4" :night "#ff6655"}
    :assistant.onAccent {:light "#f2fffc" :dark "#04201c" :night "#1a0404"}

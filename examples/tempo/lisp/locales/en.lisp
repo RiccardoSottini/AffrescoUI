@@ -197,4 +197,16 @@
                 :settings.developerStatusBar "Developer status bar"
                 :settings.developerStatusBar.about "Show the revision on screen and the window's size in a bar at the bottom of the window."
                 :sound.band "{label}  {gain} dB"
-                :status.revision "Revision {number}  ·  {author}: {message}"}}}
+                :status.revision "Revision {number}  ·  {author}: {message}"
+                :pocket.mixes "Your mixes"
+                :pocket.songs "Songs"
+                :pocket.likedEmpty "Songs you like show here: touch the heart while one plays, or a song's … button."
+                :pocket.playlistEmpty "No songs yet: touch a song's … button anywhere, then Add to playlist."
+                :pocket.keepName "Keep the name"
+                :pocket.songMenu "More for {title}"
+                :pocket.searchHint "Type part of a title or an artist"
+                :pocket.showNow "Now playing: {title}, {artist}"
+                :pocket.close "Close"
+                :pocket.comingUp "Coming up"
+                :pocket.lyrics "Lyrics"
+                :pocket.band "{label}\n{gain} dB"}}}

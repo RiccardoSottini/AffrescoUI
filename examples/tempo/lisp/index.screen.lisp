@@ -27,20 +27,23 @@
             tempo.pages
             tempo.nowplaying
             tempo.dialogs
+            tempo.phone
             tempo.forms
             "../../shared/addons/assistant/assistant.lisp"
+            "../../shared/addons/phone/phone.lisp"
             tempo.tempo))
 
 ;;; The window, and what is in it, in the order it is drawn
 
 (defscreen main "Tempo's one window: the sidebar, the page and the queue, the player, and what opens over them."
-  :window {:title "Tempo: an AffrescoUI template" :width 1280 :height 800 :minWidth 320 :minHeight 640}
+  :window {:title "Tempo: an AffrescoUI template" :width 1280 :height 800 :minWidth 320 :minHeight 320}
   :strings {:default en :locale ~settings.ui.language :keep ["Tempo" "Tempo: an AffrescoUI template"]}
   :fonts {:default {:file "../../shared/fonts/Roboto-Regular.ttf" :size 15 :fallback [icons]}
           :small {:file "../../shared/fonts/Roboto-Regular.ttf" :size 12 :fallback [iconsSmall]}
           :heading {:file "../../shared/fonts/Roboto-Regular.ttf" :size 17 :fallback [icons]}
           :large {:file "../../shared/fonts/Roboto-Regular.ttf" :size 32}
           :title {:file "../../shared/fonts/Roboto-Regular.ttf" :size 44}
+          :pocket {:file "../../shared/fonts/Roboto-Regular.ttf" :size 22}
           :brand {:file "../../shared/fonts/Roboto-Regular.ttf" :size 24}
           :icons {:file "../../shared/fonts/Lucide.ttf" :size 18}
           :iconsSmall {:file "../../shared/fonts/Lucide.ttf" :size 13}

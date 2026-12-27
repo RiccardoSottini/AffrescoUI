@@ -27,6 +27,7 @@ affrescoui_module(render
 	src/font/Font.cpp
 	src/font/FontCache.cpp
 	src/font/FontFace.cpp
+	src/font/FontFiles.cpp
 	src/font/FontGlyphs.cpp
 	src/font/FontOutlines.cpp
 	src/font/GlyphAtlas.cpp
@@ -66,8 +67,23 @@ affrescoui_gl_backend(affrescoui_render) # the glad loader of AFFRESCOUI_GL_BACK
 target_link_libraries(affrescoui_render PUBLIC affrescoui::core nlohmann_json::nlohmann_json PRIVATE glfw freetype
 	affrescoui_harfbuzz affrescoui_regex)
 target_compile_definitions(affrescoui_render PRIVATE GLFW_INCLUDE_NONE)
+if(AFFRESCOUI_PLATFORM STREQUAL "sdl")
+	# SDL 3 (cmake/AffrescoUIPlatform.cmake), and what it doesn't do, per phone system
+	target_sources(affrescoui_render PRIVATE src/platform/sdl/SdlKeys.cpp src/platform/sdl/SdlPlatform.cpp
+		src/platform/sdl/SdlText.cpp src/platform/sdl/SdlWindow.cpp)
+	target_link_libraries(affrescoui_render PRIVATE SDL3::SDL3)
+	target_compile_definitions(affrescoui_render PRIVATE AFFRESCOUI_SDL)
+	if(IOS)
+		target_sources(affrescoui_render PRIVATE src/platform/sdl/SdlSystemIos.mm)
+		set_source_files_properties(src/platform/sdl/SdlSystemIos.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+		target_link_libraries(affrescoui_render PRIVATE "-framework UIKit" "-framework OpenGLES")
+	elseif(ANDROID)
+		target_sources(affrescoui_render PRIVATE src/platform/sdl/SdlSystemAndroid.cpp)
+	else()
+		target_sources(affrescoui_render PRIVATE src/platform/sdl/SdlSystemNone.cpp)
+	endif()
 # What GLFW doesn't do (the colour scheme, native menu bars), per OS: Cocoa on macOS, Win32 on Windows, none elsewhere
-if(APPLE)
+elseif(APPLE)
 	target_sources(affrescoui_render PRIVATE src/platform/DesktopMac.mm)
 	set_source_files_properties(src/platform/DesktopMac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 	target_link_libraries(affrescoui_render PRIVATE "-framework Cocoa")
@@ -89,22 +105,27 @@ if(TARGET affrescoui_accesskit)
 	else()
 		target_sources(affrescoui_render PRIVATE src/platform/AccessibilityLinux.cpp)
 	endif()
-else()
+elseif(NOT EMSCRIPTEN) # a browser's is the page's own elements, below
 	target_sources(affrescoui_render PRIVATE src/platform/AccessibilityNone.cpp)
 endif()
+# The tree as a page's elements hold it; compiled everywhere, so that it is tested without a browser
+target_sources(affrescoui_render PRIVATE src/platform/web/PageField.cpp src/platform/web/PageTree.cpp)
 # stb_image's JPEG decoder lets signed integers overflow on crafted input (found by the image fuzz target): wrapping
 # is what it expects, so the one file that compiles it wraps, and the sanitizers don't stop there
 if(NOT MSVC)
 	set_source_files_properties(src/image/Bitmap.cpp PROPERTIES COMPILE_OPTIONS "-fwrapv;-fno-sanitize=signed-integer-overflow")
 endif()
 # File dialogs (open, save, choose a folder): nativefiledialog-extended, compiled in (cmake/AffrescoUIDialogs.cmake)
-include(${PROJECT_SOURCE_DIR}/cmake/AffrescoUIDialogs.cmake)
-target_sources(affrescoui_render PRIVATE src/platform/FileDialogs.cpp)
-affrescoui_file_dialogs(affrescoui_render)
+if(AFFRESCOUI_PLATFORM STREQUAL "glfw")
+	include(${PROJECT_SOURCE_DIR}/cmake/AffrescoUIDialogs.cmake)
+	target_sources(affrescoui_render PRIVATE src/platform/FileDialogs.cpp)
+	affrescoui_file_dialogs(affrescoui_render)
+endif()
 
 # widgets: the views, the windows and the platform, one line per sub-folder of src/
 # The window, the application loop and the accessibility tree they publish
-target_sources(affrescoui_render PRIVATE src/window/Accessibility.cpp src/window/Application.cpp src/window/Window.cpp
+target_sources(affrescoui_render PRIVATE src/window/Accessibility.cpp src/window/AccessibilityReader.cpp
+	src/window/AccessibleActions.cpp src/window/AccessibleText.cpp src/window/Application.cpp src/window/Window.cpp
 	src/window/WindowPlacement.cpp src/window/WindowScrollBar.cpp src/window/Frame.cpp
 	src/window/WindowConfirm.cpp src/window/WindowInput.cpp src/window/WindowTouch.cpp src/window/WindowListening.cpp
 	src/window/WindowPick.cpp src/window/Choose.cpp
@@ -112,11 +133,13 @@ target_sources(affrescoui_render PRIVATE src/window/Accessibility.cpp src/window
 	src/window/WindowSketch.cpp src/window/SketchLayer.cpp)
 # What the fingers on a window mean, told from their positions and times
 target_sources(affrescoui_render PRIVATE src/touch/Gestures.cpp)
-if(EMSCRIPTEN) # the fingers on the canvas and the page's keyboard, with the page's side as a library of the program's
-	set(AFFRESCOUI_TOUCH_JS ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/web/Touch.js)
-	target_sources(affrescoui_render PRIVATE src/platform/web/WebTouch.cpp)
-	target_link_options(affrescoui_render PUBLIC "SHELL:--js-library ${AFFRESCOUI_TOUCH_JS}")
-	set_property(TARGET affrescoui_render APPEND PROPERTY INTERFACE_LINK_DEPENDS ${AFFRESCOUI_TOUCH_JS})
+if(EMSCRIPTEN) # the fingers, the page's keyboard and its elements, with the page's side as libraries of the program's
+	target_sources(affrescoui_render PRIVATE src/platform/web/WebAccessibility.cpp src/platform/web/WebTouch.cpp)
+	foreach(library Touch Access)
+		set(AFFRESCOUI_PAGE_JS ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/web/${library}.js)
+		target_link_options(affrescoui_render PUBLIC "SHELL:--js-library ${AFFRESCOUI_PAGE_JS}")
+		set_property(TARGET affrescoui_render APPEND PROPERTY INTERFACE_LINK_DEPENDS ${AFFRESCOUI_PAGE_JS})
+	endforeach()
 endif()
 # Sketch: what strokes drawn with the Toolbox's Draw say, recognised on the device
 target_sources(affrescoui_render PRIVATE src/sketch/Measures.cpp src/sketch/Recognise.cpp src/sketch/Tidy.cpp)
@@ -135,7 +158,7 @@ target_sources(affrescoui_render PRIVATE src/widgets/Calendar.cpp src/widgets/Ca
 	src/widgets/PathView.cpp src/widgets/Split.cpp src/widgets/Tabs.cpp src/widgets/TextArea.cpp)
 # The virtualised rows: lists, trees and tables
 target_sources(affrescoui_render PRIVATE src/lists/ListView.cpp src/lists/RowWindow.cpp src/lists/TableView.cpp
-	src/lists/TreeView.cpp)
+	src/lists/TreeView.cpp src/lists/ListAccess.cpp)
 # The code editor, its text model and the diff view
 target_sources(affrescoui_render PRIVATE src/editor/DiffView.cpp src/editor/TextEditor.cpp
 	src/editor/TextEditorCommands.cpp src/editor/TextEditorEditCommands.cpp src/editor/TextEditorCursors.cpp src/editor/TextEditorFind.cpp src/editor/TextEditorInput.cpp
@@ -153,7 +176,9 @@ target_sources(affrescoui_render PRIVATE src/graph/GraphView.cpp src/graph/Graph
 # The timeline
 target_sources(affrescoui_render PRIVATE src/timeline/TimelineView.cpp src/timeline/TimelineInput.cpp
 	src/timeline/TimelineKeys.cpp src/timeline/TimelineMath.cpp src/timeline/TimelinePaint.cpp)
-# The desktop (GLFW) and embedded platforms; the per-OS parts are above
-target_sources(affrescoui_render PRIVATE src/platform/GlfwPlatform.cpp src/platform/EmbeddedPlatform.cpp
-	src/platform/EmbeddedPlatformGl.cpp)
-target_sources(affrescoui_render PRIVATE src/platform/GlfwHints.cpp)
+# The desktop (GLFW) and embedded platforms; the per-OS parts are above, with SDL's
+target_sources(affrescoui_render PRIVATE src/platform/EmbeddedPlatform.cpp src/platform/EmbeddedPlatformGl.cpp
+	src/platform/NoDisplayPlatform.cpp)
+if(AFFRESCOUI_PLATFORM STREQUAL "glfw")
+	target_sources(affrescoui_render PRIVATE src/platform/GlfwPlatform.cpp src/platform/GlfwHints.cpp)
+endif()

@@ -6,7 +6,7 @@ affrescoui_module(speech
 	src/ServerRecogniser.cpp # the samples gathered and sent to it
 	src/Transcript.cpp       # a recogniser's results as one text
 	src/Frames.cpp)          # what the macOS helper writes to the host
-if(NOT AFFRESCOUI_AUDIO)
+if(NOT AFFRESCOUI_AUDIO OR AFFRESCOUI_PHONE) # a phone reaches no server (net) and its recogniser isn't connected yet
 	target_sources(affrescoui_speech PRIVATE src/SpeechNone.cpp)
 else()
 	target_sources(affrescoui_speech PRIVATE src/Speech.cpp)

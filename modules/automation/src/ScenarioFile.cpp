@@ -250,13 +250,15 @@ void checkTouch(const json& step, std::string_view kind, const std::string& plac
 }
 
 /// Checks the device a step says the window is on.
-/// @param value { "pointer", "kind", "safeArea" }, at least one.
+/// @param value { "pointer", "kind", "browser", "safeArea" }, at least one.
 /// @param at Its place.
 /// @throws DocumentError If it is malformed.
 void checkDevice(const json& value, const std::string& at) {
 	if(!value.is_object() || value.empty())
-		fail(at, R"(expected {"pointer": "touch", "kind": "phone", "safeArea": {"bottom": 34}}, or some of them)");
-	onlyKeys(value, {"pointer", "kind", "safeArea"}, at);
+		fail(at, R"(expected {"pointer": "touch", "kind": "phone", "browser": true, "safeArea": {"bottom": 34}}, )"
+		         "or some of them");
+	onlyKeys(value, {"pointer", "kind", "browser", "safeArea"}, at);
+	if(value.contains("browser") && !value["browser"].is_boolean()) fail(at + ".browser", "expected true or false");
 	if(value.contains("pointer") && value["pointer"] != "mouse" && value["pointer"] != "touch")
 		fail(at + ".pointer", R"(expected "mouse" or "touch")");
 	if(value.contains("kind") && value["kind"] != "desktop" && value["kind"] != "tablet" && value["kind"] != "phone")

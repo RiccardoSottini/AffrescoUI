@@ -27,10 +27,10 @@
   (select-keys (caret) [:line :column]))
 
 (defn has-editor?
-  "Whether a window shows an editor (not the start screen or Customize), from its editor's node, #ed<window>." [e]
+  "Whether a window shows an editor (not the start screen or Customize, nor out of sight on a phone), from its node, #ed<window>." [e]
   (let [w (subs e 3)
         kind (get-in state.bufs [(get-in state.win [w :buf]) :kind])]
-    (and (some? (get state.win w)) (not (#{"splash" "customize"} kind)))))
+    (and (some? (get state.win w)) (or (not computed.pocket) (= w state.sel)) (not (#{"splash" "customize"} kind)))))
 
 (defn goto-point "Puts an editor's point at a line and a column, by its keys." [e pt]
   (focus computed.ed)

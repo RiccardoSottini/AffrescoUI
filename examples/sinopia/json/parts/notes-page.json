@@ -3,6 +3,10 @@
 	"format": "affrescoui-screen",
 	"version": 2,
 	"note": "The notes page: View > Notes Page shows the slide shown on a portrait page, its notes under it, edited in place. While the view is open, each slide is also drawn as such a page into its own image, 'notes-<id>', by the nodes 'notes-page-<id>': Export Notes Pages draws those nodes as a PDF, a page each.",
+	"computed": {
+		"notesScale": "{{(form == 'compact') ? clamp(((computed.canvasWidth - 16) / 540), 0.1, 1.4) : 1}}",
+		"notesBar": "{{(form == 'compact') ? {'height': 44, 'button': 44} : {'height': 30, 'button': 26}}}"
+	},
 	"actions": {
 		"exportNotesPages": [
 			{
@@ -130,8 +134,8 @@
 					{
 						"type": "row",
 						"id": "notes-page-bar",
-						"width": 540,
-						"height": 30,
+						"width": "{{540 * computed.notesScale}}",
+						"height": "{{computed.notesBar.height}}",
 						"gap": 6,
 						"alignItems": "center",
 						"color": "transparent",
@@ -149,7 +153,8 @@
 									"with": {
 										"index": "{{state.current - 1}}"
 									}
-								}
+								},
+								"when": "{{form != 'compact'}}"
 							},
 							{
 								"type": "label",
@@ -162,7 +167,8 @@
 										"text": "{{'Slide ' + (state.current + 1) + ' of ' + length(state.deck.slides)}}",
 										"size": 12
 									}
-								]
+								],
+								"when": "{{form != 'compact'}}"
 							},
 							{
 								"id": "notes-page-next",
@@ -177,7 +183,8 @@
 									"with": {
 										"index": "{{state.current + 1}}"
 									}
-								}
+								},
+								"when": "{{form != 'compact'}}"
 							},
 							{
 								"id": "notes-page-gap",
@@ -189,7 +196,7 @@
 								"type": "label",
 								"id": "notes-page-export",
 								"style": "rbButton",
-								"height": 26,
+								"height": "{{computed.notesBar.button}}",
 								"padding": 6,
 								"fitText": true,
 								"runs": [
@@ -208,9 +215,9 @@
 						]
 					},
 					{
-						"id": "notes-page",
-						"width": 540,
-						"height": 720,
+						"id": "notes-page-room",
+						"width": "{{540 * computed.notesScale}}",
+						"height": "{{720 * computed.notesScale}}",
 						"color": "#ffffff",
 						"radius": 2,
 						"shadow": {
@@ -218,82 +225,89 @@
 							"blur": 10,
 							"color": "#00000030"
 						},
-						"role": "document",
-						"label": "{{'Notes page ' + (state.current + 1)}}",
 						"children": [
 							{
-								"id": "notes-page-slide",
-								"x": 30,
-								"y": 40,
-								"width": 960,
-								"height": 540,
+								"id": "notes-page",
+								"width": 540,
+								"height": 720,
 								"color": "transparent",
-								"scale": 0.5,
-								"transformOrigin": "topLeft",
+								"role": "document",
+								"label": "{{'Notes page ' + (state.current + 1)}}",
 								"children": [
 									{
-										"use": "slidePage",
-										"with": {
-											"slide": "{{computed.slide}}",
-											"prefix": "np-"
-										}
-									}
-								]
-							},
-							{
-								"id": "notes-page-frame",
-								"x": 30,
-								"y": 40,
-								"width": 480,
-								"height": 270,
-								"color": "transparent",
-								"borderWidth": 1,
-								"borderColor": "#b8c4c0"
-							},
-							{
-								"type": "label",
-								"id": "notes-page-placeholder",
-								"x": 40,
-								"y": 340,
-								"width": 460,
-								"height": 20,
-								"textColor": "#7a8884",
-								"runs": [
+										"id": "notes-page-slide",
+										"x": 30,
+										"y": 40,
+										"width": 960,
+										"height": 540,
+										"color": "transparent",
+										"scale": 0.5,
+										"transformOrigin": "topLeft",
+										"children": [
+											{
+												"use": "slidePage",
+												"with": { "slide": "{{computed.slide}}", "prefix": "np-" }
+											}
+										]
+									},
 									{
-										"text": "{{(computed.slide.notes ?? '') == '' ? 'Click to add notes' : ''}}",
-										"size": 13
-									}
-								]
-							},
-							{
-								"type": "editor",
-								"id": "notes-page-notes",
-								"x": 36,
-								"y": 336,
-								"width": 468,
-								"height": 330,
-								"color": "transparent",
-								"wrap": true,
-								"textColor": "#1d2926",
-								"lineColor": "transparent",
-								"label": "Notes",
-								"bind": "{{'state.deck.slides[' + state.current + '].notes'}}"
-							},
-							{
-								"type": "label",
-								"id": "notes-page-number",
-								"x": 40,
-								"y": 684,
-								"width": 460,
-								"height": 18,
-								"align": "end",
-								"runs": [
+										"id": "notes-page-frame",
+										"x": 30,
+										"y": 40,
+										"width": 480,
+										"height": 270,
+										"color": "transparent",
+										"borderWidth": 1,
+										"borderColor": "#b8c4c0"
+									},
 									{
-										"text": "{{'' + (state.current + 1)}}",
-										"size": 11,
-										"color": "#5a6a65"
+										"type": "label",
+										"id": "notes-page-placeholder",
+										"x": 40,
+										"y": 340,
+										"width": 460,
+										"height": 20,
+										"textColor": "#7a8884",
+										"runs": [
+											{
+												"text": "{{(computed.slide.notes ?? '') == '' ? 'Click to add notes' : ''}}",
+												"size": 13
+											}
+										]
+									},
+									{
+										"type": "editor",
+										"id": "notes-page-notes",
+										"x": 36,
+										"y": 336,
+										"width": 468,
+										"height": 330,
+										"color": "transparent",
+										"wrap": true,
+										"textColor": "#1d2926",
+										"lineColor": "transparent",
+										"label": "Notes",
+										"bind": "{{'state.deck.slides[' + state.current + '].notes'}}"
+									},
+									{
+										"type": "label",
+										"id": "notes-page-number",
+										"x": 40,
+										"y": 684,
+										"width": 460,
+										"height": 18,
+										"align": "end",
+										"runs": [
+											{
+												"text": "{{'' + (state.current + 1)}}",
+												"size": 11,
+												"color": "#5a6a65"
+											}
+										]
 									}
-								]
+								],
+								"scale": "{{computed.notesScale}}",
+								"transformOrigin": "topLeft"
 							}
 						]
 					},

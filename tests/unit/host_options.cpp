@@ -20,7 +20,8 @@ constexpr const char* usage =
     "[--auto-accept] [--plugin changes.json] [--usage] [--folder DIR] [--allow NAME[=PROGRAM ARG...]] [--ask TEXT] "
     "[--apps DIR] [--grant KEY] [--nrepl [PORT]] [--catalogue DIR [--trust-unsigned-catalogue]] "
     "[--device-site DIR]\n"
-    "       affrescoui_launcher --permissions APP\n";
+    "       affrescoui_launcher --permissions APP\n"
+    "       affrescoui_launcher --join LINK\n";
 
 /// A command line read, and what it printed.
 struct Read {
@@ -139,6 +140,16 @@ TEST_CASE("host options: --permissions names the app to forget, and a later file
 	const host::Options read = accepted({"--permissions", "flow", "first", "second"});
 	CHECK(read.forget == "flow");
 	CHECK(read.file == "second");
+}
+
+TEST_CASE("host options: --join takes a link in place of an app") {
+	const char* const link = "http://192.168.1.4:7000/device.html#code";
+	CHECK(accepted({"--join", link}).join == link);
+	CHECK(accepted({}).join.empty());
+	checkRefused({"--join"});
+	checkRefused({"--join", link, "app"});
+	checkRefused({"app", "--join", link});
+	checkRefused({"--permissions", "flow", "--join", link});
 }
 
 TEST_CASE("host options: --nrepl takes a port only when the next argument is one") {

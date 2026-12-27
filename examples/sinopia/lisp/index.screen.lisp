@@ -47,13 +47,15 @@
             sinopia.parts.search
             sinopia.parts.menus
             sinopia.parts.review
+            sinopia.parts.compact
+            "../../shared/addons/phone/phone.lisp"
             "../../shared/addons/assistant/assistant.lisp"
             sinopia.sinopia))
 
 ;;; The window, and what is in it, in the order it is drawn
 
 (defscreen main "Sinopia's window: the bars, the ribbon, the slide and its views; the show over them."
-  :window {:title "Sinopia" :width 1280 :height 800 :minWidth 960 :minHeight 600}
+  :window {:title "Sinopia" :width 1280 :height 800 :minWidth 360 :minHeight 360}
   :strings {:default en :locale ~settings.appearance.language :keep ["Sinopia" "Aa"]}
   :fonts {:default {:file "../../shared/fonts/Roboto-Regular.ttf" :size 12 :fallback [icons]}
           :icons {:file "../../shared/fonts/Lucide.ttf" :size 12}
@@ -70,8 +72,11 @@
       ~(work-area)
       (node#status-line :height 1 :color @barLine)
       ~(status-bar))
-    ~(repeat [s state.deck.slides :key s.id]
-      `(node :use slideImage :with {:s ~s}))
-    ~(repeat [s (if (= state.view "notesPage") state.deck.slides []) :index n :key s.id]
-      `(node :use notesPageImage :with {:s ~s :n ~n}))
-    (node :use showStage :when ~state.show.on)))
+    ~@(slide-images)))
+
+(defview slide-images "What is drawn into images: each slide, its notes page, and the show." []
+  [(repeat [s state.deck.slides :key s.id]
+     `(node :use slideImage :with {:s ~s}))
+   (repeat [s (if (= state.view "notesPage") state.deck.slides []) :index n :key s.id]
+     `(node :use notesPageImage :with {:s ~s :n ~n}))
+   `(node :use showStage :when ~state.show.on)])

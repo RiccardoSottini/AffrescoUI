@@ -96,7 +96,8 @@
 	"computed": {
 		"rewardsShown": "{{filter(state.rewardItems, ((state.rewardKind == 'all') || (it.kind == state.rewardKind)))}}",
 		"rewardRows": "{{ceil((length(computed.rewardsShown) / 4))}}",
-		"rewardWidth": "{{((computed.storeWidth - 42) / 4)}}",
+		"rewardSide": "{{max(2, floor((computed.pocketRoom + 10) / 170))}}",
+		"rewardWidth": "{{computed.pocket ? (computed.pocketRoom - 10 * (computed.rewardSide - 1)) / computed.rewardSide : (computed.storeWidth - 42) / 4}}",
 		"labsGames": "{{filter(computed.storeGames, !((it.owned || contains(state.labsSkipped, it.id))))}}",
 		"labsGame": "{{computed.labsGames[state.labsAt]}}"
 	},
@@ -230,19 +231,13 @@
 			"node": {
 				"type": "column",
 				"id": "store-rewards-page",
-				"height": "{{(150 + (254 * computed.rewardRows))}}",
-				"anchors": {
-					"left": 0,
-					"right": 0
-				},
+				"height": "{{150 + 254 * computed.rewardRows}}",
+				"anchors": { "left": 0, "right": 0 },
 				"children": [
 					{
 						"type": "row",
 						"height": 60,
-						"anchors": {
-							"left": 0,
-							"right": 0
-						},
+						"anchors": { "left": 0, "right": 0 },
 						"alignItems": "center",
 						"gap": 12,
 						"children": [
@@ -263,7 +258,7 @@
 								"height": 34,
 								"radius": 17,
 								"icon": "star",
-								"text": "{{t('rewards.points', {'n': state.points})}}",
+								"text": "{{t('rewards.points', { n: state.points })}}",
 								"color": "@store.chip",
 								"textColor": "@store.chipText"
 							}
@@ -273,10 +268,7 @@
 						"type": "label",
 						"font": "small",
 						"height": 22,
-						"anchors": {
-							"left": 0,
-							"right": 0
-						},
+						"anchors": { "left": 0, "right": 0 },
 						"text": "{{t('rewards.earn')}}",
 						"textColor": "@color.muted"
 					},
@@ -284,10 +276,7 @@
 						"type": "row",
 						"id": "reward-kinds",
 						"height": 52,
-						"anchors": {
-							"left": 0,
-							"right": 0
-						},
+						"anchors": { "left": 0, "right": 0 },
 						"gap": 6,
 						"alignItems": "center",
 						"role": "tablist",
@@ -301,14 +290,11 @@
 								},
 								"style": "pillButton",
 								"role": "tab",
-								"selected": "{{(state.rewardKind == k)}}",
-								"color": "{{((state.rewardKind == k) ? '@color.select' : 'transparent')}}",
-								"textColor": "{{((state.rewardKind == k) ? '@color.bright' : '@color.text')}}",
-								"text": "{{t(('rewards.kind.' + k))}}",
-								"onClick": {
-									"set": "state.rewardKind",
-									"to": "{{k}}"
-								}
+								"selected": "{{state.rewardKind == k}}",
+								"color": "{{state.rewardKind == k ? '@color.select' : 'transparent'}}",
+								"textColor": "{{state.rewardKind == k ? '@color.bright' : '@color.text'}}",
+								"text": "{{t('rewards.kind.' + k)}}",
+								"onClick": { "set": "state.rewardKind", "to": "{{k}}" }
 							}
 						]
 					},
@@ -317,142 +303,106 @@
 						"id": "rewards-grid",
 						"wrap": true,
 						"gap": 14,
-						"anchors": {
-							"left": 0,
-							"right": 0
-						},
-						"height": "{{(254 * computed.rewardRows)}}",
+						"anchors": { "left": 0, "right": 0 },
+						"height": "{{254 * computed.rewardRows}}",
 						"role": "list",
 						"label": "{{t('rewards.title')}}",
 						"children": [
 							{
-								"type": "column",
-								"id": "reward-{{r.id}}",
-								"repeat": {
-									"for": "r",
-									"in": "computed.rewardsShown",
-									"key": "{{r.id}}"
-								},
-								"let": {
-									"mine": "{{contains(state.rewardsOwned, r.id)}}"
-								},
-								"role": "listitem",
-								"label": "{{t(('rewards.item.' + r.id))}}",
-								"width": "{{computed.rewardWidth}}",
-								"height": 240,
-								"color": "@store.card",
-								"radius": 6,
-								"gap": 8,
-								"children": [
-									{
-										"anchors": {
-											"left": 0,
-											"right": 0
-										},
-										"height": 130,
-										"radius": {
-											"topLeft": 6,
-											"topRight": 6
-										},
-										"gradient": {
-											"kind": "linear",
-											"angle": 135,
-											"stops": [
-												"{{r.a}}",
-												"{{r.b}}"
-											]
-										},
-										"children": [
-											{
-												"type": "label",
-												"font": "rewardArt",
-												"icon": "{{r.icon}}",
-												"text": "",
-												"fill": true,
-												"align": "center",
-												"textColor": "#ffffffe0"
-											}
-										]
-									},
-									{
-										"type": "label",
-										"font": "strong",
-										"height": 20,
-										"anchors": {
-											"left": 12,
-											"right": 12
-										},
-										"text": "{{t(('rewards.item.' + r.id))}}",
-										"textColor": "@store.text"
-									},
-									{
-										"type": "label",
-										"font": "small",
-										"height": 16,
-										"anchors": {
-											"left": 12,
-											"right": 12
-										},
-										"text": "{{t(('rewards.type.' + r.kind))}}",
-										"textColor": "@color.muted"
-									},
-									{
-										"type": "row",
-										"height": 44,
-										"anchors": {
-											"left": 12,
-											"right": 12
-										},
-										"alignItems": "center",
-										"gap": 8,
-										"children": [
-											{
-												"type": "label",
-												"font": "strong",
-												"fitText": true,
-												"icon": "star",
-												"text": "{{formatNumber(r.cost)}}",
-												"textColor": "@store.chipText"
-											},
-											{
-												"type": "panel",
-												"color": "transparent",
-												"grow": 1,
-												"height": 1
-											},
-											{
-												"type": "label",
-												"when": "{{mine}}",
-												"font": "small",
-												"fitText": true,
-												"padding": 12,
-												"height": 30,
-												"radius": 2,
-												"icon": "check",
-												"text": "{{t('rewards.owned')}}",
-												"color": "@color.raised",
-												"textColor": "@color.muted"
-											},
-											{
-												"when": "{{!(mine)}}",
-												"id": "redeem-{{r.id}}",
-												"use": "ctaButton",
-												"height": 30,
-												"with": {
-													"title": "{{t('rewards.redeem')}}",
-													"enabled": "{{(state.points >= r.cost)}}"
-												},
-												"tooltip": "{{((state.points < r.cost) ? t('rewards.short', {'n': (r.cost - state.points)}) : '')}}",
-												"onClick": {
-													"run": "redeemReward",
-													"with": {
-														"id": "{{r.id}}"
-													}
-												}
-											}
-										]
-									}
-								]
+								"repeat": { "for": "r", "in": "computed.rewardsShown", "key": "{{r.id}}" },
+								"use": "rewardCard",
+								"with": { "r": "{{r}}" }
+							}
+						]
+					}
+				]
+			}
+		},
+		"rewardCard": {
+			"note": "A reward: its picture, its name and kind, its cost, and Redeem, or Owned once it is the person's.",
+			"params": { "r": {} },
+			"node": {
+				"type": "column",
+				"id": "reward-{{r.id}}",
+				"let": { "mine": "{{contains(state.rewardsOwned, r.id)}}" },
+				"role": "listitem",
+				"label": "{{t('rewards.item.' + r.id)}}",
+				"width": "{{computed.rewardWidth}}",
+				"height": 240,
+				"color": "@store.card",
+				"radius": 6,
+				"gap": 8,
+				"children": [
+					{
+						"anchors": { "left": 0, "right": 0 },
+						"height": 130,
+						"radius": { "topLeft": 6, "topRight": 6 },
+						"gradient": { "kind": "linear", "angle": 135, "stops": ["{{r.a}}", "{{r.b}}"] },
+						"children": [
+							{
+								"type": "label",
+								"font": "rewardArt",
+								"icon": "{{r.icon}}",
+								"text": "",
+								"fill": true,
+								"align": "center",
+								"textColor": "#ffffffe0"
+							}
+						]
+					},
+					{
+						"type": "label",
+						"font": "strong",
+						"height": 20,
+						"anchors": { "left": 12, "right": 12 },
+						"text": "{{t('rewards.item.' + r.id)}}",
+						"textColor": "@store.text"
+					},
+					{
+						"type": "label",
+						"font": "small",
+						"height": 16,
+						"anchors": { "left": 12, "right": 12 },
+						"text": "{{t('rewards.type.' + r.kind)}}",
+						"textColor": "@color.muted"
+					},
+					{
+						"type": "row",
+						"height": 44,
+						"anchors": { "left": 12, "right": 12 },
+						"alignItems": "center",
+						"gap": 8,
+						"children": [
+							{
+								"type": "label",
+								"font": "strong",
+								"fitText": true,
+								"icon": "star",
+								"text": "{{formatNumber(r.cost)}}",
+								"textColor": "@store.chipText"
+							},
+							{ "type": "panel", "color": "transparent", "grow": 1, "height": 1 },
+							{
+								"type": "label",
+								"when": "{{mine}}",
+								"font": "small",
+								"fitText": true,
+								"padding": 12,
+								"height": 30,
+								"radius": 2,
+								"icon": "check",
+								"text": "{{t('rewards.owned')}}",
+								"color": "@color.raised",
+								"textColor": "@color.muted"
+							},
+							{
+								"when": "{{!mine}}",
+								"id": "redeem-{{r.id}}",
+								"use": "ctaButton",
+								"height": 30,
+								"with": { "title": "{{t('rewards.redeem')}}", "enabled": "{{state.points >= r.cost}}" },
+								"tooltip": "{{state.points < r.cost ? t('rewards.short', { n: r.cost - state.points }) : ''}}",
+								"onClick": { "run": "redeemReward", "with": { "id": "{{r.id}}" } }
 							}
 						]
 					}

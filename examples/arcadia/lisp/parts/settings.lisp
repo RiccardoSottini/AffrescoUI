@@ -82,9 +82,9 @@
 
 (defstyle pillButton "A rounded button, raised from the page."
   (label :fitText true
-    :padding 12
-    :height 30
-    :radius 15
+    :padding ~(if computed.pocket 15 12)
+    :height ~(touch 30)
+    :radius ~(/ (touch 30) 2)
     :focusable true
     :role button
     :cursor hand
@@ -105,9 +105,16 @@
 
 (defcomponent choiceRow "A setting's caps title over its choices, each { value, title }."
   {:title "" :key "" :current nil :options [] :top 0}
-  `(node :anchors {:left 0 :right 0 :top ~top} :height 60 :color transparent
+  `(node :anchors {:left 0 :right 0 :top ~(spot top)} :height ~(spot 60) :color transparent
      (node :style sectionCaps :text ~(upper-case title))
-     (row :anchors {:left 0 :right 0 :top 22} :height 38 :gap 6 :alignItems center :role radiogroup :label ~title :arrows horizontal
+     (row :anchors {:left 0 :right 0 :top 22}
+       :height ~(touch 38)
+       :gap 6
+       :alignItems center
+       :scroll horizontal
+       :role radiogroup
+       :label ~title
+       :arrows horizontal
        ~(repeat [o options]
           `(node :id ~(str "setting-" (slug key) "-" o.value)
              :use choice
@@ -130,11 +137,15 @@
      (row#settings-body :anchors {:left 20 :right 20 :top 52 :bottom 60} :gap 20
        ~(settings-pages)
        (panel :width 1 :alignSelf stretch :color @color.border)
-       (node#settings-page :grow 1 :alignSelf stretch :color transparent
-         (node :when ~(= state.settingsDialog.page "interface") :use settingsInterface)
-         (node :when ~(= state.settingsDialog.page "downloads") :use settingsDownloads)
-         (node :when ~(= state.settingsDialog.page "storage") :use settingsStorage)
-         (node :when ~(= state.settingsDialog.page "account") :use settingsAccount)))))
+       (node :grow 1 :alignSelf stretch :use settingsPage))))
+
+(defcomponent settingsPage "The page of Settings shown."
+  {}
+  `(node#settings-page :color transparent
+     (node :when ~(= state.settingsDialog.page "interface") :use settingsInterface)
+     (node :when ~(= state.settingsDialog.page "downloads") :use settingsDownloads)
+     (node :when ~(= state.settingsDialog.page "storage") :use settingsStorage)
+     (node :when ~(= state.settingsDialog.page "account") :use settingsAccount)))
 
 (defview settings-pages "The categories down the dialog's left side, the page shown lit." []
   `(column#settings-pages :width 150 :alignSelf stretch :gap 2 :role tablist :arrows vertical
@@ -216,7 +227,7 @@
               :current ~settings.downloads.schedule
               :options ~[{:value "anytime" :title (t "settings.schedule.anytime")}
                          {:value "night" :title (t "settings.schedule.night")}]})
-     (row#settings-while-playing :anchors {:left 0 :right 0 :top 196} :height 30 :alignItems center
+     (row#settings-while-playing :anchors {:left 0 :right 0 :top ~(spot 196)} :height ~(touch 30) :alignItems center
        (label :grow 1 :height 22 :text ~(t "settings.whilePlaying") :textColor @color.text)
        (toggle#settings-while-playing-toggle :width 40
          :height 22
@@ -224,15 +235,15 @@
          :checked ~settings.downloads.whilePlaying
          :activeColor @color.accent
          :onChange ~(handler setSetting "downloads.whilePlaying" event.value)))
-     (node :style sectionCaps :anchors {:left 0 :right 0 :top 244} :text ~(upper-case (t "settings.cache")))
+     (node :style sectionCaps :anchors {:left 0 :right 0 :top ~(spot 244)} :text ~(upper-case (t "settings.cache")))
      (label :font small
        :wrap true
-       :anchors {:left 0 :right 0 :top 266}
+       :anchors {:left 0 :right 0 :top ~(spot 266)}
        :height 36
        :text ~(t "settings.cacheNote")
        :textColor @color.muted)
      (node#settings-clear-cache :style pillButton
-       :anchors {:left 0 :top 304}
+       :anchors {:left 0 :top ~(spot 304)}
        :text ~(t "settings.clearCache")
        :onClick clearCache)))
 
@@ -279,7 +290,12 @@
   way to move it to the other drive or uninstall it."
   {}
   `(node :fill true :color transparent
-     (row#storage-drives :anchors {:left 0 :right 0 :top 0} :height 38 :gap 6 :alignItems center :role tablist
+     (row#storage-drives :anchors {:left 0 :right 0 :top 0}
+       :height ~(touch 38)
+       :gap 6
+       :alignItems center
+       :scroll horizontal
+       :role tablist
        :arrows horizontal
        ~(repeat [d computed.drives :key d.id] (drive-tab d)))
      (label#storage-used :font small
@@ -316,7 +332,7 @@
      :onClick ~(handler show-drive d.id)))
 
 (defview storage-game "An installed game on the storage page: its colour, name and size, Move and Uninstall." [g i]
-  `(row :id ~(str "storage-" g.id) :anchors {:left 0 :right 0} :height 32 :gap 10 :alignItems center
+  `(row :id ~(str "storage-" g.id) :anchors {:left 0 :right 0} :height ~(touch 32) :gap 10 :alignItems center
      (panel :width 10 :height 10 :radius 5 :color ~(game-colour i))
      (label :grow 1 :height 20 :text ~g.title :textColor @color.text)
      (label :font small
@@ -377,10 +393,10 @@
        :text ~(formatCurrency state.user.wallet "EUR")
        :textColor @color.text)
      (node#settings-redeem :style pillButton
-       :anchors {:left 0 :top 144}
+       :anchors {:left 0 :top ~(spot 144)}
        :text ~(t "menu.redeem")
        :onClick ~(handler openCode "redeem"))
      (node#settings-sign-out :style pillButton
-       :anchors {:left 0 :top 196}
+       :anchors {:left 0 :top ~(spot 196)}
        :text ~(t "account.signOut")
        :onClick signOut)))

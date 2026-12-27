@@ -38,11 +38,11 @@
 ;;; Views
 
 (defview format-gradient "The gradient fills, as small previews of the selection's fill: a click takes one." []
-  `(row#format-gradient :width 236 :height 24 :gap 4 :color transparent
+  `(row#format-gradient :width ~computed.paneWidth :height ~computed.buttonHeight :gap 4 :color transparent
      ~(repeat [g computed.gradientKinds :key g.id]
        `(node :id ~(str "format-gradient-" g.id)
-          :width 40
-          :height 22
+          :width ~(min 40 (- (/ computed.paneWidth 5) 4))
+          :height ~computed.lineHeight
           :radius 4
           :cursor hand
           :role button
@@ -58,11 +58,11 @@
           :onClick ~(handler set-gradient g.id)))))
 
 (defview format-dash "The line's dashes, each drawn: a click takes one." []
-  `(row#format-dash :width 236 :height 24 :gap 4 :color transparent
+  `(row#format-dash :width ~computed.paneWidth :height ~computed.buttonHeight :gap 4 :color transparent
      ~(repeat [d computed.dashKinds :key d.id]
        `(node :id ~(str "format-dash-" d.id)
           :width 44
-          :height 22
+          :height ~computed.lineHeight
           :radius 4
           :cursor hand
           :role button
@@ -87,7 +87,7 @@
 
 (defview format-ratio "Lock the proportions: the width and the height then change together." []
   `(label#format-ratio :style ~(if computed.ratioLocked "rbButtonOn" "rbButton")
-     :height 26
+     :height ~computed.paneButtonHeight
      :fitText true
      :padding 6
      :runs [{:icon ~(if computed.ratioLocked "link-2" "link-2-off") :size 14}
@@ -96,21 +96,22 @@
      :onClick toggle-ratio))
 
 (defview format-text-box "The text box: its margins, whether its text wraps, and how it fits." []
-  `(column#format-text-box :width 236 :fitContent height :alignItems stretch :gap 6 :color transparent
+  `(column#format-text-box :width ~computed.paneWidth :fitContent height :alignItems stretch :gap 6 :color transparent
      (label#format-text-box-title :height 18 :textColor @rbMuted :runs [{:text ~(t "format.textBox") :size 12}])
      ~(stepper "format-margin-x" "format.marginSides" 'o.marginX 7.2 " pt" "marginX" 1.8 0 200)
      ~(stepper "format-margin-y" "format.marginTopBottom" 'o.marginY 3.6 " pt" "marginY" 1.8 0 200)
      (label#format-wrap :style ~(if (or-else o.wrap true) "rbButtonOn" "rbButton")
-       :height 26
+       :height ~computed.paneButtonHeight
        :fitText true
        :padding 6
        :runs [{:icon text-wrap :size 14} {:text ~(str " " (t "format.wrapText")) :size 12}]
        :onClick ~(handler set-property "wrap" (if (or-else o.wrap true) false nil)))
-     (column#format-autofit :width 236 :fitContent height :alignItems stretch :gap 2 :color transparent
+     (column#format-autofit :width ~computed.paneWidth
+       :fitContent height :alignItems stretch :gap 2 :color transparent
        ~(repeat [a computed.autofitKinds :key a.id]
          `(label :id ~(str "format-autofit-" a.id)
             :style ~(if (= (or-else o.autofit "none") a.id) "rbButtonOn" "rbButton")
-            :height 24
+            :height ~computed.buttonHeight
             :padding 6
             :role radio
             :selected ~(= (or-else o.autofit "none") a.id)

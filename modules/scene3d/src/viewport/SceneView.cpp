@@ -5,6 +5,7 @@
 
 #include "affresco/core/Log.hpp"
 #include "affresco/render/Bitmap.hpp"
+#include "affresco/render/Window.hpp"
 #include "affresco/scene3d/Picking.hpp"
 #include "affresco/scene3d/PolyMesh.hpp"
 #include "affresco/scene3d/SceneJson.hpp"
@@ -395,6 +396,22 @@ const Assets& SceneView::assets() const noexcept { return *internals_->assets; }
 
 const RenderStats& SceneView::stats() const noexcept { return internals_->probe->stats; }
 
+namespace {
+
+/// What a press on nothing that is dragged becomes once the pointer moves: a box for a mouse. A finger has one button,
+/// so it turns the view, unless nothing does.
+/// @param button The button pressed.
+/// @param controls The view's bindings.
+/// @param window Its window, or nullptr.
+/// @return The gesture; Moved for a button that does nothing.
+Gesture draggedOverNothing(MouseButton button, const SceneControls& controls, const Window* window) {
+	if(button != controls.select.button) return Gesture::Moved;
+	const bool finger = window && window->pointerDevice() == InputDevice::Touch;
+	return finger && controls.orbit.enabled ? Gesture::Orbit : Gesture::Box;
+}
+
+} // namespace
+
 void SceneView::mouseMoveEvent(const MouseMoveEvent& event) {
 	SurfaceView::mouseMoveEvent(event);
 	Internals& in = *internals_;
@@ -412,7 +429,7 @@ void SceneView::mouseMoveEvent(const MouseMoveEvent& event) {
 		break;
 	case Gesture::Pending:
 		if(std::hypot(at.x - in.start.x, at.y - in.start.y) > dragPixels)
-			in.gesture = in.button == in.controls.select.button ? Gesture::Box : Gesture::Moved;
+			in.gesture = draggedOverNothing(in.button, in.controls, window());
 		if(in.gesture == Gesture::Box) {
 			in.box = std::array<float, 4>{in.start.x, in.start.y, at.x, at.y};
 			refresh();

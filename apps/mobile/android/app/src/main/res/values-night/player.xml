@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<color name="surround">#101017</color>
+	<color name="on_surround">#ECECF4</color>
+	<color name="accent">#8B80FF</color>
+	<style name="Player" parent="android:Theme.Material.NoActionBar">
+		<item name="android:windowBackground">@color/surround</item>
+		<item name="android:statusBarColor">@android:color/transparent</item>
+		<item name="android:navigationBarColor">@android:color/transparent</item>
+	</style>
+</resources>

@@ -120,6 +120,7 @@
 
 (defn query-replace-start "Starts asking at each match, from point; with no match, it ends at once." [to]
   (set "state.qr" (merge state.qr {:on true :to to :step "first" :req (inc state.qr.req) :done 0}))
+  (when computed.pocket (after 20 pocket-refocus))
   (after 60 end-if-no-match))
 
 (defn end-if-no-match "Ends the replace if the editor found no match." []

@@ -98,7 +98,7 @@ MarkedParts Events::partsOf(const Panel& panel, const Record& record, const json
 	if(said.empty()) return {};
 	const DocumentContext::BudgetScope budget(engine_.document);
 	const bool typed = dynamic_cast<const TextArea*>(&panel) != nullptr;
-	bool marked = boundMarked(record);
+	bool marked = record.handed || boundMarked(record);
 	std::vector<ShownValue> shown{{record.node->own, {}}};
 	for(const CompiledProperty& property : record.node->properties) {
 		if(!property.value.dynamic() || (typed && std::ranges::find(textKeys, property.key) == textKeys.end()))

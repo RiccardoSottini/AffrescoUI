@@ -27,6 +27,12 @@ constexpr auto homeSteps = std::to_array<std::string_view>(
 	 "closeTerminal", "evaluate", "accept",    "reject",  "preview", "endPreview",   "restore",       "revert",
 	 "undo",          "propose",  "allowRun",  "denyRun", "undoRun", "exportChanges"});
 
+/// The steps that decide on the app's versions and runs, or that make something for whoever does: not a visitor's, when
+/// a host shows its app to one (Runtime::allowReview()).
+constexpr auto reviewSteps = std::to_array<std::string_view>(
+    {"accept", "reject", "preview", "endPreview", "restore", "revert", "undo", "propose", "exportChanges", "allowRun",
+	 "denyRun", "undoRun", "evaluate", "attach", "runInTerminal", "clearTerminal", "closeTerminal", "signIn"});
+
 /// The steps that write records.
 constexpr auto recordSteps =
     std::to_array<std::string_view>({"insert", "update", "delete", "undoData", "redoData", "importCsv"});
@@ -219,15 +225,22 @@ bool Mirror::homeWatches(const ReadSet& reads) const {
 }
 
 std::optional<bool> Mirror::stop(const Running& step) const {
-	if(!on_) return std::nullopt;
+	if(!on_) {
+		const std::string_view name = review_ ? std::string_view() : oneOf(step.step, reviewSteps);
+		if(name.empty()) return std::nullopt;
+		return refuse(step, "\"" + std::string(name) + "\" isn't for the people this app is shown to");
+	}
 	// The home asks and writes these itself, when its own timer or watch gets there
 	const bool written =
 	    !oneOf(step.step, recordSteps).empty() || step.step.contains("ask") || step.step.contains("patch");
 	if(written && !person()) return true;
 	const std::string_view name = oneOf(step.step, homeSteps);
 	if(name.empty()) return std::nullopt;
-	const std::string message =
-	    "\"" + std::string(name) + "\" runs only on the computer this app is open on, not on this device";
+	return refuse(step,
+	              "\"" + std::string(name) + "\" runs only on the computer this app is open on, not on this device");
+}
+
+bool Mirror::refuse(const Running& step, const std::string& message) {
 	log(LogLevel::Info, "AffrescoUI screen: " + step.where + ": " + message);
 	const Followers followers = followersOf(step);
 	followers.outcome->vars = json{{"error", {{"code", "notAllowed"}, {"message", message}}}};

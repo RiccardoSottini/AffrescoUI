@@ -129,6 +129,19 @@ public:
 	/// @param accent The cursor's outline, the drop indicator and a tree's guides.
 	void setColors(Color text, Color selectedText, Color selectedBackground, Color accent);
 
+	/// Every row's height, in pixels.
+	[[nodiscard]] float rowHeight() const noexcept { return rowHeight_; }
+	/// The font the rows use: setFont()'s, or the window's default.
+	[[nodiscard]] const Font* font() const noexcept;
+	/// The rows' text colour.
+	[[nodiscard]] Color textColor() const noexcept { return text_; }
+	/// A selected row's text colour.
+	[[nodiscard]] Color selectedTextColor() const noexcept { return selectedText_; }
+	/// A selected row's background.
+	[[nodiscard]] Color selectedBackground() const noexcept { return selectedBackground_; }
+	/// The colour of the cursor's outline, the drop indicator, a tree's guides and a table's lines.
+	[[nodiscard]] Color accent() const noexcept { return accent_; }
+
 	/// How many rows are shown, scrolled into view or not.
 	[[nodiscard]] std::size_t rowCount() const noexcept { return rows_.size(); }
 	/// The item a row shows.
@@ -138,6 +151,10 @@ public:
 	/// @param position In window units.
 	/// @return The row, or rowCount() for none.
 	[[nodiscard]] std::size_t rowAt(Vec2 position) const noexcept;
+	/// Where a row is drawn, scrolled, whole even where the list's edges cut it: its width is the list's.
+	/// @param row Less than rowCount().
+	/// @return Its rectangle, in the space of frame().
+	[[nodiscard]] Rect rowRect(std::size_t row) const noexcept;
 	/// The row that shows an item.
 	/// @param item The item's index in the model.
 	/// @return The row, or rowCount() when the item isn't shown (e.g. inside a collapsed folder).
@@ -161,6 +178,14 @@ public:
 	/// A press selects a row.
 	/// @return true.
 	[[nodiscard]] bool takesPress() const noexcept override { return true; }
+	/// Its role when none was given.
+	/// @return "listbox".
+	[[nodiscard]] std::string_view impliedRole() const noexcept override { return "listbox"; }
+	/// Adds an element for each row in view, and for some past its edges.
+	/// @param node The element.
+	void describeElement(AccessibleNode& node) const override;
+	[[nodiscard]] std::optional<Rect> partRect(const AccessiblePart& part) const override;
+	bool actOnPart(const AccessiblePart& part, AccessibleAction action) override;
 
 	Signal<const std::vector<std::string>&> onSelectionChanged; ///< The user changed the selection (the ids, sorted).
 	Signal<const std::string&> onOpened; ///< The user pressed Enter on an item or double-clicked it (its id).
@@ -211,6 +236,13 @@ protected:
 	virtual void viewChanged() {}
 	/// Whether a drop can land inside a row, not only between rows.
 	[[nodiscard]] virtual bool dropsInside() const noexcept { return false; }
+	/// Adds what a subclass's rows have to a row's element: a tree's level and whether it is open, a table's cells.
+	/// @param row The row.
+	/// @param element The row's element, with its id, name, bounds, state and place among the rows.
+	virtual void describeRow(std::size_t row, AccessibleNode& element) const {
+		static_cast<void>(row);
+		static_cast<void>(element);
+	}
 	/// The height above the rows a subclass draws in (a table's header).
 	[[nodiscard]] virtual float headerHeight() const noexcept { return 0.0f; }
 	/// How many cells of each item the rows draw: 1, or a table's columns.
@@ -222,8 +254,6 @@ protected:
 	void rebuildRows(bool anchored = true);
 	/// Where each row sits.
 	[[nodiscard]] const RowWindow& rowWindow() const noexcept { return window_; }
-	/// The font the rows use: setFont()'s, or the window's default.
-	[[nodiscard]] const Font* font() const noexcept;
 	/// A visible row's cell, decoded for drawing.
 	/// @param row The row, within the rows drawn.
 	/// @param cell The cell.
@@ -253,10 +283,11 @@ protected:
 	                const Rect& area) const;
 	/// The left padding of a row's text.
 	[[nodiscard]] static constexpr float padding() noexcept { return 8.0f; }
-	/// The colour of a tree's guides and a table's lines.
-	[[nodiscard]] Color accent() const noexcept { return accent_; }
-	/// The text colour.
-	[[nodiscard]] Color textColor() const noexcept { return text_; }
+
+	/// The row of an item, by its id.
+	/// @param id The id.
+	/// @return The row, or rowCount() when no row shows it.
+	[[nodiscard]] std::size_t rowOfId(std::string_view id) const noexcept;
 
 	std::vector<std::size_t> rows_; ///< The items shown, in order: see itemAt().
 

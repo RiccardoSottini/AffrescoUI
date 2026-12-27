@@ -20,28 +20,31 @@
             code-editor.panel
             "../../shared/languages/languages.lisp"
             "../../shared/addons/assistant/assistant.lisp"
-            code-editor.quaderno))
+            "../../shared/addons/phone/phone.lisp"
+            code-editor.quaderno
+            code-editor.phone))
 
-(defpart events "Quaderno's start and its watch: the files are prepared, and the assistant sits above the find panel."
+(defpart events "Quaderno's start and its watch: the files are prepared, and what isn't saved is kept."
   :onLoad prepare
-  :watch {:state.findBar [~(handler lift-assistant)] :state.files [~(handler keep-unsaved)]})
+  :watch {:state.files [~(handler keep-unsaved)]})
 
 ;;; The screen
 
 (defscreen main
-  :window {:title "Quaderno: an AffrescoUI template" :width 1280 :height 800 :minWidth 1040 :minHeight 640
+  :window {:title "Quaderno: an AffrescoUI template" :width 1280 :height 800 :minWidth 320 :minHeight 320
            :focusRing false}
   :strings {:default en :locale ~settings.appearance.language :keep ["Quaderno" "Quaderno: an AffrescoUI template"]}
   :fonts {:default {:file "../../shared/fonts/Roboto-Regular.ttf" :size 14 :fallback [icons code]}
           :small {:file "../../shared/fonts/Roboto-Regular.ttf" :size 12 :fallback [icons code]}
           :code {:file "../../shared/fonts/JetBrainsMono-Regular.ttf" :size 14}
+          :phoneTitle {:file "../../shared/fonts/Roboto-Regular.ttf" :size 17 :fallback [icons code]}
           :icons {:file "../../shared/fonts/Lucide.ttf" :size 18}}
   :permissions {:allow [studio]
                 :ask ["agent(/actions)" "agent(/program)"]
                 :deny ["*(#statusBar)"]
                 :reviewers [studio]
                 :budgets [{:author agent :added 20 :removed 5 :changed 50}]}
-  :persist [state.unsaved state.tabs state.active state.split state.layout state.theme state.wrap state.ruler
+  :persist [state.unsaved state.tabs state.active state.split state.layout state.theme state.wrap state.pocketWrap state.ruler
             state.minimap state.sidebarOpen state.branch
             state.userKeys]
   :keyBindings state.userKeys
@@ -62,13 +65,6 @@
     ~(status-bar)
     ~(close-dialog)
     ~(about-dialog)
-    ~(command-palette)
-    ~(symbol-pick)
-    ~(quick-pick)
     ~(tab-menu)
     ~(editor-menu)
-    ~(theme-pick)
-    ~(syntax-pick)
-    ~(indent-pick)
-    ~(snippet-pick)
-    ~(branch-pick)))
+    ~@(pickers)))

@@ -47,7 +47,10 @@ target_link_libraries(affrescoui_services PUBLIC affrescoui::core nlohmann_json:
 target_link_libraries(affrescoui_services PRIVATE affrescoui_syntax)
 target_include_directories(affrescoui_services PRIVATE ${AFFRESCOUI_SYNTAX_GENERATED})
 # The watcher's backend: FSEvents, inotify or ReadDirectoryChangesW.
-if(APPLE)
+if(AFFRESCOUI_PHONE) # an app may start no programs there, and its folders are its own
+	target_compile_definitions(affrescoui_services PRIVATE AFFRESCOUI_PHONE)
+	target_sources(affrescoui_services PRIVATE src/files/WatcherWeb.cpp)
+elseif(APPLE)
 	target_sources(affrescoui_services PRIVATE src/files/WatcherMac.cpp)
 	target_link_libraries(affrescoui_services PRIVATE "-framework CoreServices")
 elseif(WIN32)
@@ -57,7 +60,7 @@ elseif(EMSCRIPTEN) # a browser can't watch folders (cmake/AffrescoUIWeb.cmake)
 else()
 	target_sources(affrescoui_services PRIVATE src/files/WatcherLinux.cpp)
 endif()
-# forkpty lives in libutil, except on Apple (in libc) and Windows (a pseudo console instead).
-if(UNIX AND NOT APPLE AND NOT EMSCRIPTEN)
+# forkpty lives in libutil, except on Apple and Android (in libc) and Windows (a pseudo console instead).
+if(UNIX AND NOT APPLE AND NOT EMSCRIPTEN AND NOT ANDROID)
 	target_link_libraries(affrescoui_services PRIVATE util)
 endif()

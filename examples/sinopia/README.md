@@ -39,6 +39,21 @@ While presenting: a click on linked text goes to its slide; Right, Down, Space, 
 screen black or white, a slide's number and Enter go to it, Ctrl+P picks the pen, L the laser pointer, E erases the pen,
 and Escape puts the pen down, then ends.
 
+## On a phone
+
+The slide has the window. Under it are the other slides, side by side (a touch shows one, a touch on the one shown opens
+its menu, one held moves), and a strip of tools: what to add while nothing is selected, what to change once something
+is, or the pens while one is chosen. The deck (as pictures or as text), the ribbon, the format pane, the notes and the
+review panes open in a panel in reach of a thumb, beside the slide when the phone is held sideways: they are the wide
+form's own, drawn larger, the ribbon's tabs a strip of icons and its groups in lines. The drop-downs, the menus, the
+colours, the table's sizes and the find box are sheets. While a text is edited the canvas shows it as wide as the
+screen. The show has buttons for a finger: end, the pen, back and on; a phone has one window, so it shows the audience's
+view and no presenter view. The window narrows to 360 pixels, and changing form keeps the slide shown, the selection,
+the tab and the text being edited.
+
+What needs a keyboard or a mouse stays with them: the shortcuts and the key hints, and folding the sections by their
+titles.
+
 ## The deck
 
 The deck is the state `deck` (the sample is [`parts/sample-deck.lisp`](lisp/parts/sample-deck.lisp)): a title, a size,
@@ -77,6 +92,7 @@ be a deck before it replaces the one on screen, as a change undo takes back.
 | [`canvas.lisp`](lisp/parts/canvas.lisp), [`file.lisp`](lisp/parts/file.lisp), [`design.lisp`](lisp/parts/design.lisp) | The gridlines and guides; new and recent decks; theme colours of the deck's own |
 | [`search.lisp`](lisp/parts/search.lisp) | What the search box runs: the named commands and every menu item |
 | [`ribbon-extras.lisp`](lisp/parts/ribbon-extras.lisp), [`key-hints.lisp`](lisp/parts/key-hints.lisp) | The collapsed ribbon over the slide and the galleries' whole lists; the key hints |
+| [`compact.lisp`](lisp/parts/compact.lisp) | The compact form, for a phone or a window under 960 pixels wide or 600 high, in the frame of [`phone.lisp`](../shared/addons/phone/phone.lisp) |
 | [`own-themes.lisp`](lisp/parts/own-themes.lisp), [`motion-draw.lisp`](lisp/parts/motion-draw.lisp) | Themes of one's own; motion paths drawn by hand |
 | [`themes/sinopia.lisp`](lisp/themes/sinopia.lisp) | The app's own look: the window's colour tokens, light and dark |
 

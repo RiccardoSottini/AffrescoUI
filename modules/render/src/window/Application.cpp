@@ -1,6 +1,6 @@
 /// @file
 /// Application: the windowing system, the windows and the event loop. The windowing system is a
-/// platform::Platform (GLFW) and drawing a detail::Renderer (OpenGL): nothing here calls either directly.
+/// platform::Platform (GLFW, or SDL 3) and drawing a detail::Renderer (OpenGL): nothing here calls either directly.
 
 #include "affresco/render/Application.hpp"
 #include "affresco/core/Log.hpp"
@@ -22,6 +22,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace affresco {
@@ -123,8 +124,9 @@ Application::Application(ApplicationOptions options) {
 	    options.hiddenWindows || hiddenWindowsRequested(environmentVariable("AFFRESCOUI_HIDDEN").value_or("").c_str());
 	const MorphMode environment = morphRequested(environmentVariable("AFFRESCOUI_MORPH").value_or("").c_str());
 	morph_ = environment == MorphMode::Auto ? options.morph : environment;
-	platform_ = platform::createGlfwPlatform(hidden_);
+	platform_ = options.drawn ? platform::createPlatform(hidden_) : platform::createNoDisplayPlatform();
 	if(options.clock) clock_ = options.clock;
+	followSystemEvents();
 	instanceAlive = true;
 }
 
@@ -137,7 +139,9 @@ Application::~Application() {
 
 Window& Application::createWindow(std::string title, int width, int height) {
 	std::unique_ptr<platform::NativeWindow> native = platform_->createWindow(title, width, height);
-	return adopt(std::move(native), std::move(title), width, height);
+	Window& window = adopt(std::move(native), std::move(title), width, height);
+	onWindowOpened.emit(window);
+	return window;
 }
 
 Window& Application::createWindow(std::string title, int width, int height, const Window& sharing,
@@ -154,6 +158,7 @@ Window& Application::createWindow(std::string title, int width, int height, cons
 		if(options.position) window.setPosition(*options.position);
 	}
 	if(const auto& font = sharing.defaultFont_) window.setDefaultFont(font);
+	onWindowOpened.emit(window);
 	return window;
 }
 
@@ -196,8 +201,11 @@ void Application::setIconWindow(const Window& window) {
 }
 
 Window& Application::adopt(std::unique_ptr<platform::NativeWindow> native, std::string title, int width, int height) {
-	std::unique_ptr<detail::Renderer> renderer =
-	    gl::createRenderer(native->procAddressLoader()); // its context is current
+	std::unique_ptr<detail::Renderer> renderer;
+	if(native) {
+		renderer = gl::createRenderer(native->procAddressLoader()); // its context is current
+		renderer->setOutputFramebuffer(native->outputFramebuffer());
+	}
 
 	// Window's constructor is private: only the Application creates windows
 	windows_.push_back(std::unique_ptr<Window>(
@@ -261,8 +269,10 @@ int Application::run() {
 
 		// Sleeps until there is input or a timer is due: no CPU or GPU used while idle
 		wait(loopTimeout(windows_, screenshot.has_value(), deadline - clock_->seconds()));
+		followContexts();
 		followSystem();
 		followReopen();
+		followLinks();
 		runPostedTasks();
 		destroyDoomed();
 	}
@@ -313,6 +323,41 @@ void Application::followReopen() {
 	if(reopenings == reopeningsSeen_) return;
 	reopeningsSeen_ = reopenings;
 	onReopen.emit(); // several at once are one
+}
+
+void Application::followSystemEvents() {
+	platform_->listen({[this] { onBackground.emit(); },
+	                   [this] {
+		                   for(const auto& window : windows_) window->requestFrame(); // the screen kept no picture
+		                   onForeground.emit();
+	                   },
+	                   [this] { onBack.emit(); }, [this](std::string link) { links_.push_back(std::move(link)); }});
+}
+
+void Application::setLinkScheme(std::string scheme) {
+	std::ranges::transform(scheme, scheme.begin(),
+	                       [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c; });
+	platform_->setLinkScheme(std::move(scheme));
+}
+
+void Application::followLinks() {
+	if(links_.empty() || onOpenLink.empty()) return;
+	const std::vector<std::string> links = std::exchange(links_, {}); // a slot may have others come
+	for(const std::string& link : links) onOpenLink.emit(link);
+}
+
+void Application::followContexts() {
+	const std::uint64_t lost = platform_->contextsLost();
+	if(lost == contextsSeen_) return;
+	contextsSeen_ = lost;
+	for(const auto& window : windows_) {
+		if(!window->native_ || !window->renderer_) continue;
+		window->native_->makeCurrent();
+		window->renderer_.reset(); // its objects went with the old context: their names mean nothing in the new one
+		window->renderer_ = gl::createRenderer(window->native_->procAddressLoader());
+		window->renderer_->setOutputFramebuffer(window->native_->outputFramebuffer());
+		window->requestFrame();
+	}
 }
 
 void Application::post(std::function<void()> task) {

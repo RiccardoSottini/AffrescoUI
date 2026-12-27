@@ -58,6 +58,7 @@ was at the start of this work; **Now** is the current state.
 | Keyboard | Every action reachable by keyboard, focus visible, shortcuts | partial | done |
 | Locales | English, Spanish and French | done | done |
 | Assistant | The shared assistant chat (bottom-right bubble) | missing | done |
+| Phone | A layout for a phone: one page at a time with the places at the bottom, menus and settings as sheets, sideways and on a small phone | missing | done |
 
 Counts at the start: done 2, partial 21, missing 26 (49 features). Tokens at the start (merged, compact): 24,559.
 Counts after round 1 (library and game page): done 16, partial 7, missing 26. Tokens (merged, compact): 19,469.

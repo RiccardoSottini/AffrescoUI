@@ -5,6 +5,9 @@
 
 #include "font/FontFace.hpp"
 
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
 #include <cstdlib>
 #include <string_view>
 #include <system_error>
@@ -39,6 +42,21 @@ std::vector<std::filesystem::path> systemFontCandidates() {
 	const std::filesystem::path fonts = std::filesystem::path(windows.empty() ? "C:\\Windows" : windows) / "Fonts";
 	return {fonts / "msyh.ttc",    fonts / "YuGothR.ttc",  fonts / "malgun.ttf",  fonts / "Nirmala.ttf",
 	        fonts / "segoeui.ttf", fonts / "seguisym.ttf", fonts / "seguiemj.ttf"};
+#elif defined(__ANDROID__) // names an older or a newer Android has: those that aren't there are left out
+	const std::filesystem::path system = "/system/fonts";
+	return {system / "NotoSansCJK-Regular.ttc",
+	        system / "NotoNaskhArabic-Regular.ttf",
+	        system / "NotoSansDevanagari-VF.ttf",
+	        system / "NotoSansDevanagari-Regular.ttf",
+	        system / "NotoSansSymbols-Regular-Subsetted.ttf",
+	        system / "NotoSansSymbols-Regular-Subsetted2.ttf"};
+#elif defined(__APPLE__) && TARGET_OS_IPHONE
+	// In the simulator the system is in a folder of the Mac's. PingFang is there on older systems only: the newer ones'
+	// has outlines FreeType can't read, so what only it has (simplified Chinese) isn't found
+	const std::filesystem::path system = environment("IPHONE_SIMULATOR_ROOT") + "/System/Library/Fonts";
+	return {system / "Core/HiraginoKakuGothic.ttc",  system / "LanguageSupport/PingFang.ttc",
+	        system / "Core/AppleSDGothicNeo.ttc",    system / "Core/GeezaPro.ttc",
+	        system / "LanguageSupport/Kohinoor.ttc", system / "Core/AppleSymbols.ttf"};
 #else
 #ifdef __APPLE__
 	const std::filesystem::path system = "/System/Library/Fonts";
@@ -51,6 +69,17 @@ std::vector<std::filesystem::path> systemFontCandidates() {
 	        noto / "NotoSansArabic-Regular.ttf",   noto / "NotoSansDevanagari-Regular.ttf",
 	        noto / "NotoSansSymbols2-Regular.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"};
 #endif
+#endif
+}
+
+/// Reads the cache's fonts. On a phone the system's own are mapped, as its Chinese, Japanese and Korean ones alone are
+/// tens of megabytes; never a font of an application's.
+/// @return It.
+std::unique_ptr<detail::FontFiles> fontFiles() {
+#if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE)
+	return std::make_unique<detail::FontFiles>(systemFontCandidates());
+#else
+	return std::make_unique<detail::FontFiles>();
 #endif
 }
 
@@ -76,7 +105,7 @@ FontCache::FontCache()
 	            environment("AFFRESCOUI_SYSTEM_FONTS") == "1" ? systemFonts() : std::vector<std::filesystem::path>{}) {}
 
 FontCache::FontCache(Limits limits, std::vector<std::filesystem::path> systemFallbacks)
-    : limits_(limits), systemFallbacks_(std::move(systemFallbacks)), files_(std::make_unique<detail::FontFiles>()) {}
+    : limits_(limits), systemFallbacks_(std::move(systemFallbacks)), files_(fontFiles()) {}
 
 FontCache::~FontCache() = default;
 

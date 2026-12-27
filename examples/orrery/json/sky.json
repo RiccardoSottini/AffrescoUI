@@ -157,10 +157,11 @@
 		"skyTrack": ""
 	},
 	"computed": {
-		"skyHeight": "{{clamp(window.height - 524, 120, 300)}}",
+		"skyWidth": "{{form == 'compact' ? computed.phoneSize.w : 460}}",
+		"skyHeight": "{{form == 'compact' ? max(computed.phoneSize.h - 104, 1) : clamp(window.height - 524, 120, 300)}}",
 		"skyTracked": "{{state.skyTrack == '' ? null : find(computed.skyLocal, it.kind == 'body' && it.id == state.skyTrack)}}",
 		"skyView": "{{computed.skyTracked ? merge(state.sky, {azimuth: atan2(computed.skyTracked.e, computed.skyTracked.n), altitude: clamp(asin(computed.skyTracked.up), -0.3, 1.45)}) : state.sky}}",
-		"skyCamera": "{{ {f: 230 / tan(computed.skyView.fov / 2), cx: 230, cy: computed.skyHeight / 2, sinAzimuth: sin(computed.skyView.azimuth), cosAzimuth: cos(computed.skyView.azimuth), sinAltitude: sin(computed.skyView.altitude), cosAltitude: cos(computed.skyView.altitude)} }}",
+		"skyCamera": "{{ {f: computed.skyWidth / 2 / tan(computed.skyView.fov / 2), cx: computed.skyWidth / 2, cy: computed.skyHeight / 2, sinAzimuth: sin(computed.skyView.azimuth), cosAzimuth: cos(computed.skyView.azimuth), sinAltitude: sin(computed.skyView.altitude), cosAltitude: cos(computed.skyView.altitude)} }}",
 		"skyHome": "{{find(computed.placed, it.id == 'earth') ?? {x: 0, z: 0} }}",
 		"skyEcliptic": "{{map(filter(computed.placed, it.id != 'earth'), {id: it.id, name: it.name, hex: it.hex, parent: it.parent, longitude: atan2(computed.skyHome.z - it.z, it.x - computed.skyHome.x)})}}",
 		"skyEarth": "{{ {sinLatitude: sin(radians(state.sky.latitude)), cosLatitude: cos(radians(state.sky.latitude)), sidereal: 2 * pi() * state.time * 1.0027379} }}",
@@ -169,7 +170,7 @@
 		"skyLocal": "{{map(computed.skyObjects, it.kind == 'cardinal' || it.kind == 'grid' || it.kind == 'land' || it.kind == 'gridLabel' ? it : merge(it, {e: -sqrt(1 - it.u * it.u) * sin(computed.skyEarth.sidereal - it.t), n: computed.skyEarth.cosLatitude * it.u - computed.skyEarth.sinLatitude * sqrt(1 - it.u * it.u) * cos(computed.skyEarth.sidereal - it.t), up: computed.skyEarth.sinLatitude * it.u + computed.skyEarth.cosLatitude * sqrt(1 - it.u * it.u) * cos(computed.skyEarth.sidereal - it.t)}))}}",
 		"skyDepth": "{{map(computed.skyLocal, merge(it, {depth: (it.e * computed.skyCamera.sinAzimuth + it.n * computed.skyCamera.cosAzimuth) * computed.skyCamera.cosAltitude + it.up * computed.skyCamera.sinAltitude, across: it.e * computed.skyCamera.cosAzimuth - it.n * computed.skyCamera.sinAzimuth, rise: it.up * computed.skyCamera.cosAltitude - (it.e * computed.skyCamera.sinAzimuth + it.n * computed.skyCamera.cosAzimuth) * computed.skyCamera.sinAltitude}))}}",
 		"skyPlaced": "{{map(computed.skyDepth, merge(it, {ahead: it.depth > 0.08, x: it.depth > 0.08 ? computed.skyCamera.cx + computed.skyCamera.f * it.across / it.depth : -1000, y: it.depth > 0.08 ? computed.skyCamera.cy - computed.skyCamera.f * it.rise / it.depth : -1000}))}}",
-		"skyShown": "{{filter(computed.skyPlaced, it.ahead && it.x > -24 && it.x < 484 && it.y > -24 && it.y < computed.skyHeight + 24)}}",
+		"skyShown": "{{filter(computed.skyPlaced, it.ahead && it.x > -24 && it.x < computed.skyWidth + 24 && it.y > -24 && it.y < computed.skyHeight + 24)}}",
 		"skySun": "{{find(computed.skyPlaced, it.id == 'sun')}}",
 		"daylight": "{{state.skyLayers.atmosphere && computed.skySun ? pow(clamp((computed.skySun.up + 0.21) / 0.31, 0, 1), 1.6) * (1 - 0.92 * computed.eclipseCover) : 0}}",
 		"skyLimit": "{{state.limitMag - 9 * computed.daylight}}",
@@ -187,7 +188,7 @@
 		"skyMoon": "{{find(computed.skyPlaced, it.kind == 'body' && it.parent == 'earth')}}",
 		"eclipseNow": "{{find(computed.eclipses, abs(it.time - state.time) < 0.3)}}",
 		"eclipseCover": "{{computed.eclipseNow && computed.eclipseNow.solar && computed.skySun && computed.skyMoon ? clamp(1 - acos(clamp(computed.skySun.e * computed.skyMoon.e + computed.skySun.n * computed.skyMoon.n + computed.skySun.up * computed.skyMoon.up, -1, 1)) / 0.025, 0, 1) : 0}}",
-		"skyLandPath": "{{length(filter(computed.skyPlaced, it.kind == 'land' && it.ahead)) < 2 ? (computed.horizonY < computed.skyHeight ? 'M-10 ' + fixed(max(computed.horizonY, -10), 1) + 'L470 ' + fixed(max(computed.horizonY, -10), 1) + 'L470 ' + (computed.skyHeight + 10) + 'L-10 ' + (computed.skyHeight + 10) + 'Z' : '') : 'M' + join(map(sort(filter(computed.skyPlaced, it.kind == 'land' && it.ahead), it.x), fixed(it.x, 1) + ' ' + fixed(it.y, 1)), 'L') + 'L' + fixed(max(sort(filter(computed.skyPlaced, it.kind == 'land' && it.ahead), -it.x)[0].x, 470), 1) + ' ' + (computed.skyHeight + 10) + 'L' + fixed(min(sort(filter(computed.skyPlaced, it.kind == 'land' && it.ahead), it.x)[0].x, -10), 1) + ' ' + (computed.skyHeight + 10) + 'Z'}}"
+		"skyLandPath": "{{length(filter(computed.skyPlaced, it.kind == 'land' && it.ahead)) < 2 ? (computed.horizonY < computed.skyHeight ? 'M-10 ' + fixed(max(computed.horizonY, -10), 1) + 'L' + (computed.skyWidth + 10) + ' ' + fixed(max(computed.horizonY, -10), 1) + 'L' + (computed.skyWidth + 10) + ' ' + (computed.skyHeight + 10) + 'L-10 ' + (computed.skyHeight + 10) + 'Z' : '') : 'M' + join(map(sort(filter(computed.skyPlaced, it.kind == 'land' && it.ahead), it.x), fixed(it.x, 1) + ' ' + fixed(it.y, 1)), 'L') + 'L' + fixed(max(sort(filter(computed.skyPlaced, it.kind == 'land' && it.ahead), -it.x)[0].x, computed.skyWidth + 10), 1) + ' ' + (computed.skyHeight + 10) + 'L' + fixed(min(sort(filter(computed.skyPlaced, it.kind == 'land' && it.ahead), it.x)[0].x, -10), 1) + ' ' + (computed.skyHeight + 10) + 'Z'}}"
 	},
 	"actions": {
 		"toggleSkyLines": {
@@ -284,7 +285,7 @@
 				"then": [
 					{
 						"set": "state.sky",
-						"to": "{{merge(state.sky, {azimuth: state.skyGrab.azimuth - event.dx * state.sky.fov / 460, altitude: clamp(state.skyGrab.altitude + event.dy * state.sky.fov / 460, -0.3, 1.45)})}}"
+						"to": "{{merge(state.sky, {azimuth: state.skyGrab.azimuth - event.dx * state.sky.fov / computed.skyWidth, altitude: clamp(state.skyGrab.altitude + event.dy * state.sky.fov / computed.skyWidth, -0.3, 1.45)})}}"
 					}
 				]
 			}
@@ -489,14 +490,15 @@
 							"dimColor": "@onSkyMuted",
 							"highlight": "@raised",
 							"checkedColor": "@hudChecked"
-						}
+						},
+						"visible": "{{form != 'compact'}}"
 					},
 					{
 						"type": "label",
 						"id": "sky-place",
 						"anchors": {
-							"right": 8,
-							"bottom": 40
+							"right": "{{form == 'compact' ? 76 : 8}}",
+							"bottom": "{{form == 'compact' ? 6 : 40}}"
 						},
 						"height": 18,
 						"fitText": true,

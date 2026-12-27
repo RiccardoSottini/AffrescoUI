@@ -8,7 +8,7 @@
 
 (defcomponent tabHome "The Home tab: the clipboard, the slides, the font, the paragraph, drawing, editing, voice."
   {}
-  `(row#tab-home :fitContent width :height 92 :gap 4 :color transparent
+  `(row#tab-home :style ribbonTab
      ~(g-clipboard)
      ~(g-slides)
      (node#g-font :use rbGroup :with {:title ~(t "ribbon.font") :launcher "launch-font"}
@@ -77,7 +77,7 @@
 
 (defcomponent tabInsert "The Insert tab: slides, tables, pictures, shapes and icons, links, comments, text, symbols."
   {}
-  `(row#tab-insert :fitContent width :height 92 :gap 4 :color transparent
+  `(row#tab-insert :style ribbonTab
      (node#g-ins-slides :use rbGroup :with {:title ~(t "bar.slides")}
        (node#b-ins-new-slide :use rbBig
          :with {:icon layout-panel-top :title ~(t "ribbon.newSlide") :menu true :width 50}
@@ -156,7 +156,7 @@
 
 (defcomponent tabDesign "The Design tab: the themes, their variants, the colours and fonts, and the background."
   {}
-  `(row#tab-design :fitContent width :height 92 :gap 4 :color transparent
+  `(row#tab-design :style ribbonTab
      (node#g-themes :use rbGroup :with {:title ~(t "ribbon.themes")}
        (node#gal-themes :use rbGallery :with {:width 490 :more gal-themes}
          ~(repeat [theme computed.galleryThemes :key theme.id]
@@ -165,7 +165,7 @@
        (node#gal-variants :use rbGallery :with {:width 290}
          ~(repeat [v computed.theme.variants :index n]
            (variant-choice v n)))
-       (column#variants-col :width 96 :height 72 :gap 0 :alignItems stretch :color transparent
+       (column#variants-col :width 96 :height ~computed.groupBody :gap 0 :alignItems stretch :color transparent
          (node#b-colors :use rbSmall
            :with {:icon palette :title ~(t "ribbon.colors") :menu true}
            :tooltip ~(t "ribbon.anotherThemeSColoursFor")
@@ -188,7 +188,7 @@
 
 (defcomponent tabTransitions "The Transitions tab: the preview, the transition to this slide, and its timing."
   {}
-  `(row#tab-transitions :fitContent width :height 92 :gap 4 :color transparent
+  `(row#tab-transitions :style ribbonTab
      (node#g-preview :use rbGroup :with {:title ~(t "ribbon.preview")}
        (node#b-preview :use rbBig
          :with {:icon play :title ~(t "ribbon.preview") :width 50}
@@ -200,10 +200,10 @@
 
 (defcomponent tabView "The View tab: the views of the deck, what the canvas shows, and the panes."
   {}
-  `(row#tab-view :fitContent width :height 92 :gap 4 :color transparent
+  `(row#tab-view :style ribbonTab
      ~(g-views)
      (node#g-show :use rbGroup :with {:title ~(t "ribbon.show") :launcher "launch-show"}
-       (column#show-col :width 90 :height 72 :gap 2 :alignItems stretch :color transparent
+       (column#show-col :width 90 :height ~computed.groupBody :gap 2 :alignItems stretch :color transparent
          (node#cb-ruler :use rbCheck :with {:title ~(t "ribbon.ruler") :at state.ruler :prefix cb-ruler})
          (node#cb-grid :use rbCheck :with {:title ~(t "ribbon.gridlines") :at state.gridlines :prefix cb-grid})
          (node#cb-guides :use rbCheck :with {:title ~(t "ribbon.guides") :at state.guides :prefix cb-guides})))
@@ -216,7 +216,7 @@
          :onClick [{:toggle state.notes}])
        (node#b-format-pane :use rbBig
          :with {:icon paintbrush :title ~(t "ribbon.formatPane") :on ~state.formatPane :width 48}
-         :onClick [{:toggle state.formatPane} {:set state.sidePane :to nil}]))
+         :onClick toggle-format-pane))
      (node#g-mode :use rbGroup :with {:title ~(t "ribbon.appearance")}
        (node#b-dark :use rbBig
          :with {:icon ~(if (= state.theme "dark") "sun" "moon")
@@ -226,7 +226,7 @@
 
 (defcomponent tabFile "The File tab: open and save the deck, export it, and what the last of those did."
   {}
-  `(row#tab-file :fitContent width :height 92 :gap 4 :color transparent
+  `(row#tab-file :style ribbonTab
      ~(g-file-new)
      (node#g-file :use rbGroup :with {:title ~(t "ribbon.deck")}
        (node#b-open :use rbBig
@@ -253,7 +253,7 @@
      ~(g-file-recent)
      (node#g-file-info :use rbGroup :with {:title ~(t "ribbon.last")}
        (label#file-status :width 220
-         :height 72
+         :height ~computed.groupBody
          :wrap true
          :padding 4
          :textColor @rbMuted
@@ -262,10 +262,7 @@
 
 (defcomponent tabMotion "The Motion tab: the preview, the builds' effects, their timing, and the animation pane."
   {}
-  `(row#tab-motion :fitContent width
-     :height 92
-     :gap 4
-     :color transparent
+  `(row#tab-motion :style ribbonTab
      :let {:a ~computed.animation :on ~(pos? (count computed.selected))}
      (node#g-motion-preview :use rbGroup :with {:title ~(t "ribbon.preview")}
        (node#b-motion-preview :use rbBig
@@ -287,7 +284,7 @@
 
 (defcomponent rbCheck "A checkbox bound to the state path at, and its title, which toggles it too."
   {:title "" :at "" :prefix ""}
-  `(row :height 22 :gap 6 :alignItems center :color transparent
+  `(row :height ~computed.lineHeight :gap 6 :alignItems center :color transparent
      (checkbox :id ~(str prefix "-box")
        :width 14
        :height 14
@@ -306,7 +303,7 @@
 
 (defcomponent tabPresent "The Present tab: start the show, hide a slide, the presenter view, the reading view."
   {}
-  `(row#tab-present :fitContent width :height 92 :gap 4 :color transparent
+  `(row#tab-present :style ribbonTab
      (node#g-start :use rbGroup :with {:title ~(t "ribbon.startSlideShow")}
        (node#b-from-start :use rbBig
          :with {:icon presentation :title ~(t "ribbon.fromBeginning") :width 60}
@@ -321,8 +318,8 @@
          :with {:icon eye-off :title ~(t "ribbon.hideSlide") :on ~(or-else computed.slide.hidden false) :width 46}
          :tooltip ~(t "ribbon.leaveThisSlideOutOf")
          :onClick hideSlide))
-     (node#g-monitors :use rbGroup :with {:title ~(t "ribbon.monitors")}
-       (column#monitors-col :width 150 :height 72 :gap 2 :alignItems stretch :color transparent
+     (node#g-monitors :when ~(not= window.device "phone") :use rbGroup :with {:title ~(t "ribbon.monitors")}
+       (column#monitors-col :width 150 :height ~computed.groupBody :gap 2 :alignItems stretch :color transparent
          (node#cb-presenter :use rbCheck
            :with {:title ~(t "ribbon.presenterView") :at state.presenterView :prefix cb-presenter}
            :tooltip ~(t "ribbon.theShowInAWindow"))))))
@@ -462,8 +459,8 @@
 
 (defview gallery-shape "Shape `k` of the gallery, or a text box: a click adds one to the slide." [k]
   `(panel :id ~(str "gal-shape-" k)
-     :width 24
-     :height 21
+     :width ~computed.galleryCell.w
+     :height ~computed.galleryCell.h
      :radius 2
      :color transparent
      :cursor hand
@@ -480,8 +477,8 @@
 
 (defview g-drawing "The shape gallery, Arrange, Shape Styles, and the fill, outline and effects." []
   `(node#g-drawing :use rbGroup :with {:title ~(t "ribbon.drawing") :launcher "launch-drawing"}
-     (node#gal-shapes :use rbGallery :with {:width 168 :more gal-shapes}
-       (grid#gal-shapes-grid :columns 6 :width 148 :height 66 :gap 1 :color transparent
+     (node#gal-shapes :use rbGallery :with {:width ~(+ computed.galleryCell.across 20) :more gal-shapes}
+       (grid#gal-shapes-grid :columns 6 :width ~computed.galleryCell.across :height ~(+ (* 3 computed.galleryCell.h) 3) :gap 1 :color transparent
          ~(repeat [k computed.galleryShapes :index n]
            (gallery-shape k))))
      (node#b-arrange :use rbBig
@@ -522,7 +519,7 @@
        :x 8
        :y 10
        :width 40
-       :height 24
+       :height ~computed.buttonHeight
        :textColor ~theme.colors.dark1
        :runs [{:text "Aa" :size 18}])
      (row :id ~(str "theme-" theme.id "-bar") :x 8 :y 42 :width 60 :height 8 :color transparent
@@ -577,10 +574,10 @@
        :onClick next-direction)))
 
 (defview timing-col "The transition's duration, Apply To All, and On Mouse Click." []
-  `(column#timing-col :width 200 :height 72 :gap 2 :alignItems stretch :color transparent
-     (row#timing-row :height 22 :gap 2 :alignItems center :color transparent
+  `(column#timing-col :width 200 :height ~computed.groupBody :gap 2 :alignItems stretch :color transparent
+     (row#timing-row :height ~computed.lineHeight :gap 2 :alignItems center :color transparent
        (label#timing-duration :width 120
-         :height 22
+         :height ~computed.lineHeight
          :textColor @rbInk
          :runs ~[{:icon "clock-3" :size 14}
                  {:text (t "ribbon.duration" {:seconds (fixed (/ (or-else computed.slide.transition.ms 500) 1000) 2)})
@@ -591,14 +588,14 @@
                             :onClick ~(handler duration-by -250))
        (node#timing-longer :use rbSmall :with {:icon plus} :tooltip ~(t "ribbon.longer")
          :onClick ~(handler duration-by 250)))
-     (label#timing-apply :height 22
+     (label#timing-apply :height ~computed.lineHeight
        :style rbButton
        :padding 2
        :fitText true
        :runs [{:icon copy-check :size 14} {:text ~(t "ribbon.applyToAll") :size 12}]
        :tooltip ~(t "ribbon.giveEverySlideThisTransition")
        :onClick transitionToAll)
-     (label#timing-advance :height 22
+     (label#timing-advance :height ~computed.lineHeight
        :textColor @rbInk
        :runs [{:icon check-square :size 14} {:text ~(t "ribbon.onMouseClick") :size 12}])))
 
@@ -606,17 +603,17 @@
   `(node#g-views :use rbGroup :with {:title ~(t "ribbon.views")}
      (node#b-normal :use rbBig
        :with {:icon panel-left :title ~(t "bar.normal") :on ~(= state.view "normal") :width 46}
-       :onClick [{:set state.view :to normal}])
+       :onClick ~(handler show-view "normal"))
      (node#b-outline-view :use rbBig
        :with {:icon list-tree :title ~(t "ribbon.outlineView") :on ~(= state.view "outline") :width 48}
-       :onClick [{:set state.view :to outline}])
+       :onClick ~(handler show-view "outline"))
      (node#b-sorter :use rbBig
        :with {:icon layout-grid :title ~(t "ribbon.slideSorter") :on ~(= state.view "sorter") :width 46}
-       :onClick [{:set state.view :to sorter}])
+       :onClick ~(handler show-view "sorter"))
      (node#b-notes-page :use rbBig
        :with {:icon notebook-text :title ~(t "ribbon.notesPage") :on ~(= state.view "notesPage") :width 46}
        :tooltip ~(t "notes.theSlideOverItsNotes")
-       :onClick [{:set state.view :to notesPage}])
+       :onClick ~(handler show-view "notesPage"))
      (node#b-reading :use rbBig
        :with {:icon book-open :title ~(t "ribbon.readingView") :width 50}
        :onClick ~(handler readingView state.current))))
@@ -648,20 +645,20 @@
        :onClick toggle-exit)))
 
 (defview motion-timing-col "When the build starts, its duration, and how many builds the slide has." []
-  `(column#motion-timing-col :width 200 :height 72 :gap 2 :alignItems stretch :color transparent
-     (row#motion-start-row :height 22 :gap 2 :alignItems center :color transparent
-       (label#motion-start-title :width 44 :height 22 :textColor @rbInk :runs [{:text ~(t "ribbon.start") :size 12}])
+  `(column#motion-timing-col :width 200 :height ~computed.groupBody :gap 2 :alignItems stretch :color transparent
+     (row#motion-start-row :height ~computed.lineHeight :gap 2 :alignItems center :color transparent
+       (label#motion-start-title :width 44 :height ~computed.lineHeight :textColor @rbInk :runs [{:text ~(t "ribbon.start") :size 12}])
        ~(repeat [w [["click" (t "ribbon.click")] ["with" (t "ribbon.with")] ["after" (t "ribbon.after")]]]
          `(label :id ~(str "motion-start-" w.0)
-            :height 22
+            :height ~computed.lineHeight
             :fitText true
             :padding 4
             :style ~(cond (nil? a) "rbButtonOff" (= a.start w.0) "rbButtonOn" :else "rbButton")
             :runs [{:text ~w.1 :size 12}]
             :onClick ~(handler animation-start w.0))))
-     (row#motion-duration-row :height 22 :gap 2 :alignItems center :color transparent
+     (row#motion-duration-row :height ~computed.lineHeight :gap 2 :alignItems center :color transparent
        (label#motion-duration :width 120
-         :height 22
+         :height ~computed.lineHeight
          :textColor @rbInk
          :runs ~[{:icon "clock-3" :size 14}
                  {:text (t "ribbon.duration" {:seconds (fixed (/ (or-else a.ms 500) 1000) 2)}) :size 12}])
@@ -673,7 +670,7 @@
          :with {:icon plus :enabled ~(some? a)}
          :tooltip ~(t "ribbon.longer")
          :onClick ~(handler animation-duration-by 250)))
-     (label#motion-count :height 22
+     (label#motion-count :height ~computed.lineHeight
        :textColor @rbMuted
        :runs [{:text ~(t "ribbon.buildCount" {:n (count (or-else computed.slide.animations []))
                                                :clicks (count (filter #(= (:start %) :click)
@@ -687,6 +684,9 @@
    ["center" "align-center" (t "ribbon.centerCtrlE")]
    ["right" "align-right" (t "ribbon.alignRightCtrlR")]
    ["justify" "align-justify" (t "ribbon.justifyCtrlJ")]])
+
+(defcomputed galleryCell "How wide (w) and high (h) a shape of a gallery is, and six of them across."
+  (if (= form "compact") {:w 33 :h 33 :across 203} {:w 24 :h 21 :across 148}))
 
 (defcomputed galleryShapes "The shapes of the Home tab's gallery, a text box first."
   ["textBox" "rect" "ellipse" "triangle" "rtTriangle" "line" "lineArrow" "roundRect" "rightArrow" "downArrow" "star5"

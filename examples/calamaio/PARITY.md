@@ -11,6 +11,7 @@ the difference in the note) or **missing**. The words, the sample texts and the 
 | Frame | Fringes | done | |
 | Frame | Scroll bar | done | Shows where the window is; dragging it scrolls, point following as it does when the view leaves it |
 | Frame | Splash screen | done | Its links run commands |
+| Frame | Phone: a layout of its own | partial | The selected window, a button for each key in a strip that follows what is going on, menus as a sheet. What reads a single key (a register's name) needs a real keyboard |
 | Buffers | `*scratch*` | done | Runs what you type: `C-j`, `C-x C-e` |
 | Lisp | `C-M-x`, `eval-region`, `eval-buffer`, init file, hooks | done | Calamaio's own Lisp, not the model's: a definition you typed lands in the history as yours; anything else is a proposal |
 | Buffers | `*Messages*` | done | Every echo is appended |

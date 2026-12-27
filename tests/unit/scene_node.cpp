@@ -140,6 +140,34 @@ TEST_CASE("format: a box dragged over a scene selects the nodes in it") {
 	CHECK(now["view"]["selection"].size() == 2);
 }
 
+TEST_CASE("format: one finger dragged over nothing turns a scene's view, and a tap still picks") {
+	const ManualClock clock;
+	const auto window = createHeadlessWindow(600, 400, clock);
+	affresco::Screen screen = affresco::Screen::fromString(sceneScreen());
+	screen.build(*window);
+	window->render();
+	auto* scene = dynamic_cast<SceneView*>(screen.find("viewport"));
+	REQUIRE(scene);
+	const auto finger = [&](affresco::TouchPhase phase, Vec2 at) {
+		window->routeTouch({1, phase, at, clock.seconds()});
+	};
+
+	const Vec2 ball = shown(*scene, {3.0f, 0.0f, 0.0f});
+	finger(affresco::TouchPhase::Began, ball);
+	finger(affresco::TouchPhase::Ended, ball);
+	CHECK(state(screen)["picked"]["id"] == "ball");
+
+	const float yaw = scene->camera().yaw;
+	const Vec2 from{scene->frame().left + 5.0f, scene->frame().top + 5.0f};
+	finger(affresco::TouchPhase::Began, from);
+	for(int step = 1; step <= 5; ++step)
+		finger(affresco::TouchPhase::Moved, {from.x + 20.0f * static_cast<float>(step), from.y});
+	finger(affresco::TouchPhase::Ended, {from.x + 100.0f, from.y});
+	CHECK(scene->camera().yaw != doctest::Approx(yaw));
+	CHECK(state(screen)["boxed"].is_null());
+	CHECK(state(screen)["view"]["selection"] == json{"ball"});
+}
+
 TEST_CASE("format: the camera step snaps to a view, frames, switches the projection, orbits and zooms") {
 	ManualClock clock;
 	const auto window = createHeadlessWindow(600, 400, clock);

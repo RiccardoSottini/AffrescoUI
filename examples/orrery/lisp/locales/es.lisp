@@ -170,4 +170,16 @@
                 :event.venus-1 "Conjunción inferior de Venus"
                 :event.mercury-3 "Conjunción inferior de Mercurio"
                 :graph.orbits "orbita"
-                :graph.satellites "satélites"}}}
+                :graph.satellites "satélites"
+                :compact.space "Espacio"
+                :compact.sky "Cielo"
+                :compact.objects "Objetos"
+                :compact.events "Eventos"
+                :compact.search "Buscar"
+                :compact.ground "Suelo"
+                :compact.above "Arriba"
+                :compact.orbits "Órbitas"
+                :compact.saveView "Guardar vista"
+                :compact.copyView "Copiar {name}"
+                :compact.deleteView "Eliminar {name}"
+                :compact.day "Día"}}}
