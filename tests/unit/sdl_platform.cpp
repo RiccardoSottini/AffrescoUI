@@ -134,6 +134,8 @@ struct Started {
 		finger(SDL_EVENT_FINGER_DOWN, 0.5f, 0.5f);
 		finger(SDL_EVENT_FINGER_UP, 0.5f, 0.5f);
 		turn();
+		// A window without a renderer has no window of the system's to ask, so its keyboard is asked for here
+		if(window->onScreenKeyboard() != TextEntry::None) native->showKeyboard(window->onScreenKeyboard());
 		return area;
 	}
 };
