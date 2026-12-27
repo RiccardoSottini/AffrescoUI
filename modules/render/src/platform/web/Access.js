@@ -18,8 +18,8 @@ addToLibrary({
 
 		/** AccessibleAction's values (affresco/render/Accessibility.hpp). */
 		press: 1, focus: 2, reveal: 64,
-		/** The attributes the program may give an element. */
-		allowed: /^(?:role|tabindex|aria-[a-z]+)$/,
+		/** Whether the program may give an element an attribute. A function: Emscripten doesn't keep a member's pattern. */
+		allows: (name) => /^(?:role|tabindex|aria-[a-z]+)$/.test(name),
 		/** How long a new live region waits for its text, in milliseconds: one that comes with it isn't read out. */
 		liveDelay: 80,
 		/** By when the program has told what became of a slider's value, in milliseconds. */
@@ -148,7 +148,7 @@ addToLibrary({
 			for (const name of Object.keys(entry.attributes))
 				if (!(name in attributes)) element.removeAttribute(name);
 			for (const [name, value] of Object.entries(attributes))
-				if (entry.attributes[name] !== value && affrescoAccess.allowed.test(name)) element.setAttribute(name, value);
+				if (entry.attributes[name] !== value && affrescoAccess.allows(name)) element.setAttribute(name, value);
 			entry.attributes = attributes;
 			["left", "top", "width", "height"].forEach((side, at) => {
 				if (entry.box[at] !== box[at]) element.style.setProperty(side, box[at] + "px");
