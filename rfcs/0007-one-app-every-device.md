@@ -135,7 +135,7 @@ They are added to the devices' protocol. An end that doesn't know a type ignores
 | Message | From | Fields |
 |---|---|---|
 | `continue` | either | `state` (own places and values), `focus` (`#id`, `text`, `caret`), `scroll` (`#id` to offset) |
-| `part` | home | `address` (`#id`), `item` (a record's id, optional), `name`; `null` for the whole app |
+| `show` | home | `address` (`#id`), `item` (a record's id, optional), `name`; `null` for the whole app |
 | `left` | device | the part shown was closed on the device |
 
 ## The alternatives
@@ -177,13 +177,13 @@ To be measured, before and after, and written here:
 ## Security review
 
 - **New input.** The three messages above come over the encrypted link and have the limits of the others (size, places,
-  rate). The two ends' fuzz targets learn them. A `part`'s address is looked up in the tree and never evaluated. A link pasted or
+  rate). The two ends' fuzz targets learn them. A `show`'s address is looked up in the tree and never evaluated. A link pasted or
   handed over by the system is parsed by the check that exists: private IPv4 addresses only, one use, two minutes.
 - **Capabilities.** The phone asks its system for the camera (iPhone, only to read a code) and the local network, each when the
   person first presses what needs it. No document can: neither is a step. The player grants its apps their own storage and nothing else.
 - **What a device wrote stays content, never a name.** What `continue` brings from a device is marked as a device's, like any
   of its writes, and the home takes it only after the person accepts it at the home.
-- **`permissions.data`** applies to `continue` and `part`: a place hidden from devices is never in either.
+- **`permissions.data`** applies to `continue` and `show`: a place hidden from devices is never in either.
 - **HTML.** The view is built with element and text calls, never from strings of HTML, so nothing an app or a device wrote is
   parsed as markup. Addresses go through the checks of `openUrl`. Styles are set by property from typed values. A strict content
   security policy goes on the page.
