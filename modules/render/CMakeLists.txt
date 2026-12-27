@@ -121,8 +121,8 @@ endif()
 
 # widgets: the views, the windows and the platform, one line per sub-folder of src/
 # The window, the application loop and the accessibility tree they publish
-target_sources(affrescoui_render PRIVATE src/window/Accessibility.cpp src/window/AccessibleActions.cpp
-	src/window/AccessibleText.cpp src/window/Application.cpp src/window/Window.cpp
+target_sources(affrescoui_render PRIVATE src/window/Accessibility.cpp src/window/AccessibilityReader.cpp
+	src/window/AccessibleActions.cpp src/window/AccessibleText.cpp src/window/Application.cpp src/window/Window.cpp
 	src/window/WindowPlacement.cpp src/window/WindowScrollBar.cpp src/window/Frame.cpp
 	src/window/WindowConfirm.cpp src/window/WindowInput.cpp src/window/WindowTouch.cpp src/window/WindowListening.cpp
 	src/window/WindowPick.cpp src/window/Choose.cpp
