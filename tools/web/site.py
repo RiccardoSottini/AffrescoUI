@@ -168,7 +168,7 @@ def main():
         program[name] = [site.add(name, data), len(data)]
     shared = {"SCRIPT": site.add("site.js", (WEB / "site.js").read_bytes()),
               "STYLE": site.add("site.css", (WEB / "site.css").read_bytes()),
-              "PROGRAM": program[f"{PROGRAM}.js"][0], "WASM": program[f"{PROGRAM}.wasm"][0],
+              "PROGRAM": program[f"{PROGRAM}.js"][0],
               "FILES": json.dumps(program, separators=(",", ":"))}
 
     pages, source = apps(), (WEB / "template.html").read_text(encoding="utf-8")
