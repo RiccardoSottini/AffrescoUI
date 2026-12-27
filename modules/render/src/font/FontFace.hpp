@@ -1,10 +1,11 @@
 #pragma once
 
 /// @file
-/// detail::FontFile, FontFiles and FontFace: font files read once and shared, and one file at one size, opened
-/// with FreeType (rasterising) and HarfBuzz (shaping).
+/// detail::FontFace: one font file (font/FontFiles.hpp) at one size, opened with FreeType (rasterising) and HarfBuzz
+/// (shaping).
 
 #include "affresco/render/Font.hpp"
+#include "font/FontFiles.hpp"
 
 #include <ft2build.h>
 #include FT_FREETYPE_H
@@ -12,7 +13,6 @@
 
 #include <cstddef>
 #include <filesystem>
-#include <map>
 #include <memory>
 #include <optional>
 #include <span>
@@ -40,32 +40,6 @@ using HarfBuzzBuffer = std::unique_ptr<hb_buffer_t, TextLibraryDeleter>;     ///
 /// @return The library.
 /// @throws std::runtime_error If FreeType can't start (out of memory).
 [[nodiscard]] FreeTypeLibrary startFreeType();
-
-/// The bytes of a font file. FreeType and HarfBuzz point into them, so they never change once read.
-struct FontFile {
-	std::vector<unsigned char> bytes; ///< The whole file.
-};
-
-/// Reads font files, and shares a file's bytes between the fonts that use it at the same time (one file at
-/// several sizes, or the same fallback for several fonts).
-///
-/// It doesn't own the files: each lives as long as a font that uses it. Main thread only, like the fonts.
-class FontFiles {
-public:
-	/// The largest font file read, in bytes. Large CJK collections are about 100 MiB.
-	static constexpr std::size_t largestFile = std::size_t{256} << 20;
-
-	/// Reads a file, or shares it if a font uses it already.
-	/// @param path The file: a regular file of at most largestFile bytes.
-	/// @return Its bytes.
-	/// @throws std::runtime_error If it isn't a regular file, is larger, or can't be read.
-	[[nodiscard]] std::shared_ptr<const FontFile> read(const std::filesystem::path& path);
-	/// The bytes of the files fonts use now, each counted once.
-	[[nodiscard]] std::size_t bytes() const noexcept;
-
-private:
-	std::map<std::filesystem::path, std::weak_ptr<const FontFile>> files_; ///< By path; expired ones are dropped.
-};
 
 /// One font file opened at one pixel height: what a Font asks for its glyphs and shapes runs of text with.
 ///

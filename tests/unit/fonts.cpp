@@ -7,8 +7,11 @@
 #include <affresco/render/Font.hpp>
 #include <affresco/render/FontCache.hpp>
 
+#include "font/FontFiles.hpp"
+
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <array>
 #include <filesystem>
 #include <memory>
@@ -72,4 +75,26 @@ TEST_CASE("font cache: an optional system font that can't be used is left out, a
 	const std::array broken{fonts() / "README.md"};
 	CHECK_THROWS_AS((void)cache.load(fonts() / "Roboto-Regular.ttf", 16.0f, broken), std::runtime_error);
 	for(const std::filesystem::path& system : FontCache::systemFonts()) CHECK(std::filesystem::is_regular_file(system));
+}
+
+TEST_CASE("font files: a file named for it is mapped, reads the same and counts against no limit") {
+	const std::filesystem::path path = fonts() / "Roboto-Regular.ttf";
+	affresco::detail::FontFiles copying;
+	const auto copied = copying.read(path);
+	CHECK(copied->mapped == nullptr);
+	CHECK(copying.bytes() == std::filesystem::file_size(path));
+
+	affresco::detail::FontFiles mapping({path, fonts() / "missing.ttf"});
+	const auto file = mapping.read(path);
+	CHECK(std::ranges::equal(file->bytes, copied->bytes));
+	CHECK(mapping.read(path) == file); // shared, as a copy is
+#ifndef _WIN32
+	CHECK(file->mapped != nullptr);
+	CHECK(file->copied.empty());
+	CHECK(mapping.bytes() == 0);
+#endif
+
+	// Any other file is copied: an application's own may change while it runs
+	CHECK(mapping.read(fonts() / "JetBrainsMono-Regular.ttf")->mapped == nullptr);
+	CHECK_THROWS_AS((void)mapping.read(fonts() / "missing.ttf"), std::runtime_error);
 }

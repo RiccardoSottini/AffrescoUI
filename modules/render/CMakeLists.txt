@@ -27,6 +27,7 @@ affrescoui_module(render
 	src/font/Font.cpp
 	src/font/FontCache.cpp
 	src/font/FontFace.cpp
+	src/font/FontFiles.cpp
 	src/font/FontGlyphs.cpp
 	src/font/FontOutlines.cpp
 	src/font/GlyphAtlas.cpp

@@ -1,5 +1,5 @@
 /// @file
-/// detail::FontFiles and FontFace: reading font files once, and opening them with FreeType and HarfBuzz.
+/// detail::FontFace: opening font files with FreeType and HarfBuzz.
 
 #include "font/FontFace.hpp"
 
@@ -7,11 +7,12 @@
 
 #include <algorithm>
 #include <cmath>
-#include <fstream>
+#include <cstddef>
+#include <filesystem>
 #include <iterator>
+#include <span>
 #include <stdexcept>
 #include <string>
-#include <system_error>
 
 namespace affresco::detail {
 
@@ -56,40 +57,6 @@ FreeTypeLibrary startFreeType() {
 	return FreeTypeLibrary(library);
 }
 
-std::shared_ptr<const FontFile> FontFiles::read(const std::filesystem::path& path) {
-	const std::filesystem::path key = path.lexically_normal();
-	if(const auto found = files_.find(key); found != files_.end())
-		if(auto file = found->second.lock()) return file;
-	std::erase_if(files_, [](const auto& entry) { return entry.second.expired(); });
-
-	// Only regular files, and not too large: a revision can name any path, such as a device that never ends
-	std::error_code error;
-	const bool regular = std::filesystem::is_regular_file(path, error);
-	const std::uintmax_t size = regular ? std::filesystem::file_size(path, error) : 0;
-	if(!regular || error) throw std::runtime_error("AffrescoUI: could not open font file " + path.string());
-	if(size > largestFile)
-		throw std::runtime_error("AffrescoUI: font file larger than " + std::to_string(largestFile >> 20) +
-		                         " MiB: " + path.string());
-
-	std::ifstream stream(path, std::ios::binary);
-	if(!stream) throw std::runtime_error("AffrescoUI: could not open font file " + path.string());
-	auto file = std::make_shared<FontFile>();
-	file->bytes.resize(static_cast<std::size_t>(size));
-	stream.read(reinterpret_cast<char*>(file->bytes.data()), static_cast<std::streamsize>(size));
-	if(stream.gcount() != static_cast<std::streamsize>(size))
-		throw std::runtime_error("AffrescoUI: could not read font file " + path.string());
-
-	files_[key] = file;
-	return file;
-}
-
-std::size_t FontFiles::bytes() const noexcept {
-	std::size_t total = 0;
-	for(const auto& [path, file] : files_)
-		if(const auto alive = file.lock()) total += alive->bytes.size();
-	return total;
-}
-
 FontFace::FontFace(FT_Library library, std::shared_ptr<const FontFile> file, Size size,
                    const std::filesystem::path& path, FontStyle style, float rasterScale)
     : file_(std::move(file)), path_(path), size_(size), rasterScale_(rasterScale), style_(style) {
@@ -102,7 +69,7 @@ FontFace::FontFace(FT_Library library, const FontFace& other, float rasterScale)
     : FontFace(library, other.file_, other.size_, other.path_, other.style_, rasterScale) {}
 
 void FontFace::openOutlines(FT_Library library, const std::filesystem::path& path) {
-	const std::vector<unsigned char>& bytes = file_->bytes;
+	const std::span<const unsigned char> bytes = file_->bytes;
 	FT_Face face = nullptr;
 	if(bytes.empty() || FT_New_Memory_Face(library, bytes.data(), static_cast<FT_Long>(bytes.size()), 0, &face) != 0)
 		throw unusable(path, "not a font FreeType reads");
@@ -131,7 +98,7 @@ void FontFace::setSize(const std::filesystem::path& path) {
 
 void FontFace::openShaper(const std::filesystem::path& path) {
 	// HarfBuzz reads the same bytes; positions are in font units, its default scale
-	const std::vector<unsigned char>& bytes = file_->bytes;
+	const std::span<const unsigned char> bytes = file_->bytes;
 	const std::unique_ptr<hb_blob_t, HarfBuzzDeleter> blob(hb_blob_create(reinterpret_cast<const char*>(bytes.data()),
 	                                                                      static_cast<unsigned>(bytes.size()),
 	                                                                      HB_MEMORY_MODE_READONLY, nullptr, nullptr));
