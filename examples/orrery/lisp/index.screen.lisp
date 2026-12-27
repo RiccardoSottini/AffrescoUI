@@ -23,8 +23,8 @@
             orrery.browser
             orrery.chart
             orrery.sky
-            orrery.compact
             orrery.orrery
+            orrery.compact
             "../../shared/addons/phone/phone.lisp"
             "../../shared/addons/assistant/assistant.lisp"))
 

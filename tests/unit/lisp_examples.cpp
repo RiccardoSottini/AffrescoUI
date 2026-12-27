@@ -261,7 +261,8 @@ TEST_CASE("lisp examples: a program lists what it orders as its JSON version doe
 		for(const char* section : {"settings", "overlays", "watch"}) {
 			const std::string sectionName = section;
 			CAPTURE(sectionName);
-			CHECK(sharedMembers(program, json, section) == sharedMembers(json, program, section));
+			CHECK(affresco::json(sharedMembers(program, json, section)) ==
+			      affresco::json(sharedMembers(json, program, section))); // as JSON, so a failure shows the names
 		}
 		const std::map<std::string, std::string> written = firstKeys(json);
 		for(const auto& [action, key] : firstKeys(program)) {

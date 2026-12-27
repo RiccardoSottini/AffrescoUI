@@ -52,6 +52,11 @@
 			  "fields": { "label": "text", "iconColor": "text", "children": "list" }, "identity": "id",
 			  "roles": { "title": "label" } }
 		] },
+		"player": { "collections": [
+			{ "note": "The apps it opens.", "kind": "records", "count": 12,
+			  "fields": { "name": "text", "icon": "text", "color": "text" }, "identity": "id",
+			  "roles": { "title": "name" } }
+		] },
 		"sign-in": { "collections": [
 			{ "note": "The accounts, by email.", "kind": "records",
 			  "fields": { "email": "text", "name": "text", "password": "text", "twoStep": "boolean" }, "identity": "email",
