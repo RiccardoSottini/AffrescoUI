@@ -312,8 +312,8 @@ TEST_CASE("scroll bar: a timeline's rows have one near the pointer, and it scrol
 
 TEST_CASE("scroll bar: a finger sees one while it scrolls and a moment after, and never takes it") {
 	BarWindow test;
+	const Panel& other = addScrolled(test.window->root(), {200.0f, 400.0f}); // under the panel
 	const Panel& panel = addScrolled(test.window->root(), {200.0f, 400.0f});
-	const Panel& other = addScrolled(test.window->root(), {200.0f, 400.0f});
 	int clicks = 0;
 	panel.children().front()->onMouseButton.connect([&](const affresco::MouseButtonEvent&) { ++clicks; });
 	test.window->render();
