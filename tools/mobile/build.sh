@@ -23,7 +23,7 @@ fail() {
 
 build_ios() {
 	[ "$(uname)" = Darwin ] || fail "iOS apps are built on a Mac with Xcode"
-	[ -f build-ios/simulator/build.ninja ] || cmake --preset ios-simulator
+	cmake --preset ios-simulator # each time: a source file may be new
 	cmake --build --preset ios-simulator -j "$jobs" --target affrescoui_player
 	bundle=build-ios/simulator/apps/mobile/AffrescoUI.app
 	echo "built: $bundle"
@@ -41,7 +41,7 @@ build_android() {
 	arm64 | aarch64) preset=android abi=arm64-v8a ;;
 	*) preset=android-x86_64 abi=x86_64 ;;
 	esac
-	[ -f "build-android/$abi/build.ninja" ] || cmake --preset "$preset"
+	cmake --preset "$preset"
 	cmake --build --preset "$preset" -j "$jobs" --target affrescoui_player
 	(cd apps/mobile/android && ./gradlew --console=plain -Ppackage="$root/build-android/$abi/apps/mobile/package" assembleDebug)
 	apk=build-android/gradle/app/outputs/apk/debug/app-debug.apk
@@ -51,7 +51,7 @@ build_android() {
 	if ! "$adb" get-state >/dev/null 2>&1; then
 		[ -n "$avd" ] || avd=$("$ANDROID_HOME/emulator/emulator" -list-avds | head -1)
 		[ -n "$avd" ] || fail "there is no phone and no emulator: make one with avdmanager (apps/mobile/README.md)"
-		"$ANDROID_HOME/emulator/emulator" -avd "$avd" -no-window -no-audio -no-boot-anim >build-android/emulator.log 2>&1 &
+		"$ANDROID_HOME/emulator/emulator" -avd "$avd" -no-window -no-audio -no-boot-anim -memory 2048 >build-android/emulator.log 2>&1 &
 		"$adb" wait-for-device
 		until [ "$("$adb" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done
 	fi
