@@ -1,4 +1,4 @@
-;;; sidebar.lisp --- the Launcher's sidebar: the mark, the pages, and New app
+;;; sidebar.lisp --- the Launcher's sidebar: the mark, the pages, Join a running app, and New app
 ;;;
 ;;; In a narrow window the sidebar folds to its icons: the names and the keys go, the tooltips say them.
 
@@ -6,7 +6,7 @@
 
 ;;; The sidebar
 
-(defview sidebar "The sidebar: the mark and its name, the pages, a note, and New app." []
+(defview sidebar "The sidebar: the mark and its name, the pages, a note, Join a running app, and New app." []
   `(node#sidebar :anchors {:left 0 :top 0 :bottom 0}
      :width ~computed.sideWidth
      :color @c.side
@@ -30,13 +30,14 @@
      (label#brandSub :when ~computed.wide :text ~(t "brand.sub") :font small :textColor @c.muted
        :anchors {:left 72 :top 44} :height 18 :fitText true)
      ~(pages-nav)
+     ~(join-button)
      ~(new-app-button)
      (label#sideNote :when ~computed.wide
        :font small
        :textColor @c.dim
        :wrap true
        :text ~(t "brand.note")
-       :anchors {:left 20 :right 16 :bottom 74}
+       :anchors {:left 20 :right 16 :bottom 122}
        :height 52)))
 
 (defmacro key-label
@@ -91,6 +92,20 @@
        :align "start center")
      (label#navKey :when ~computed.wide :text ~keyLabel :font small :textColor @c.dim
        :anchors {:right 12 :top 0 :bottom 0} :width 40 :align "end center")))
+
+(defview join-button "Join a running app: opens the host's window that takes a link; no page of a browser has one." []
+  `(node#sideJoin :when ~(not window.browser)
+     :style secondary
+     :icon link
+     :text ~(if computed.wide (t "nav.join") "")
+     :font ~(if computed.wide "default" "bigIcons")
+     :label ~(t "nav.join")
+     :description ~(t "nav.join.about" {:keys "⌘⇧Y / Ctrl+Shift+Y"})
+     :tooltip ~(t "nav.join.about" {:keys "⌘⇧Y / Ctrl+Shift+Y"})
+     :anchors {:left 12 :right 12 :bottom 70}
+     :height 42
+     :transition {}
+     :onClick join-running))
 
 (defview new-app-button "New app: a button with its name, or only its icon while the sidebar is narrow." []
   `(node#sideNew :style primary

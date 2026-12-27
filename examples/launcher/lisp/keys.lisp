@@ -14,6 +14,8 @@
 
 (defkey "mod+n" showCreate)
 
+(defkey "mod+j" join-running)
+
 (defkey "mod+comma" showSettings)
 
 (defkey "mod+4" showSettings)

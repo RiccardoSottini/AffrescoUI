@@ -169,6 +169,11 @@
 			{ "debounce": 4000, "do": [{ "set": "state.toasts", "to": [] }] }
 		],
 
+		"joinRunning": [
+			{ "note": "The host's window that joins an app of another computer; it answers the person's own press alone, and a page has none" },
+			{ "if": "{{!window.browser}}", "then": [{ "call": "devices.join", "onError": [{ "run": "toast", "with": { "message": "{{error}}", "failed": true } }] }] }
+		],
+
 		"launcher.reviewing": [
 			{ "note": "Shows the card of how changes are reviewed, with a choice (event: {view}): scenarios play the host's answer with it" },
 			{ "set": "state.reviewView", "to": "{{event.view}}" }
@@ -523,6 +528,7 @@
 		"mod+2": "showMine",
 		"mod+3": "showCreate",
 		"mod+n": "showCreate",
+		"mod+j": "joinRunning",
 		"mod+comma": "showSettings",
 		"mod+4": "showSettings",
 		"mod+f": "findApp",
@@ -741,13 +747,17 @@
 							{ "id": "navSettings", "use": "navItem", "with": { "id": "settings", "icon": "settings", "title": "{{t('nav.settings')}}", "keyLabel": "{{context.platform == 'mac' ? '⌘,' : 'Ctrl+,'}}" } }
 						]
 					},
+					{ "id": "sideJoin", "when": "{{!window.browser}}", "style": "secondary", "icon": "link", "text": "{{computed.wide ? t('nav.join') : ''}}", "font": "{{computed.wide ? 'default' : 'bigIcons'}}",
+					  "label": "{{t('nav.join')}}", "description": "{{t('nav.join.about', { keys: '⌘⇧Y / Ctrl+Shift+Y' })}}", "tooltip": "{{t('nav.join.about', { keys: '⌘⇧Y / Ctrl+Shift+Y' })}}",
+					  "anchors": { "left": 12, "right": 12, "bottom": 70 }, "height": 42, "transition": {},
+					  "onClick": "joinRunning" },
 					{ "id": "sideNew", "style": "primary", "icon": "plus", "text": "{{computed.wide ? t('nav.newApp') : ''}}", "font": "{{computed.wide ? 'strong' : 'bigIcons'}}",
 					  "label": "{{t('nav.newApp')}}", "tooltip": "{{computed.wide ? '' : t('nav.newApp')}}",
 					  "anchors": { "left": 12, "right": 12, "bottom": 20 }, "height": 42,
 					  "transition": {}, "note": "no colour transition: folding the sidebar left it transparent, its icon on nothing",
 					  "onClick": "showCreate" },
 					{ "type": "label", "id": "sideNote", "when": "{{computed.wide}}", "font": "small", "textColor": "@c.dim", "wrap": true,
-					  "text": "{{t('brand.note')}}", "anchors": { "left": 20, "right": 16, "bottom": 74 }, "height": 52 }
+					  "text": "{{t('brand.note')}}", "anchors": { "left": 20, "right": 16, "bottom": 122 }, "height": 52 }
 				]
 			},
 			{

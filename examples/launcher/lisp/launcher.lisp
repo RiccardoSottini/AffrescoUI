@@ -56,6 +56,12 @@
   (go :create)
   (focus "#createName"))
 
+(defn join-refused "The window didn't open: a note says why." [error] (toast error true))
+
+(defn join-running "Asks the host for its window that joins an app of another computer; it answers the person's own press." []
+  (when-not window.browser
+    (call "devices.join" :onError join-refused)))
+
 (defcommand showSettings "Shows the settings."
   :title ~(t "nav.settings") :description ~(t "command.showSettings.about") :category ~(t "category.view")
   :icon "settings" []

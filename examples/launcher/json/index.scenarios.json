@@ -9,6 +9,7 @@
 			"steps": [
 				{ "expect": { "state": "page", "is": "apps" } },
 				{ "expect": { "node": "#appsCount", "text": "13 apps" } },
+				{ "expect": { "node": { "role": "button", "name": "Join a running app" }, "property": "shown", "is": true } },
 				{ "expect": { "node": "#cardName", "text": "Flow" } },
 				{ "capture": "apps" },
 				{ "scroll": "#appsScroll", "dy": -8 },

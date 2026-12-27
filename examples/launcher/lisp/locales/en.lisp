@@ -7,6 +7,8 @@
                 :nav.catalogue "Catalogue"
                 :nav.settings "Settings"
                 :nav.newApp "New app"
+                :nav.join "Join a running app"
+                :nav.join.about "Open an app that runs on another computer here: press {keys} in it there, and copy its link"
                 :apps.title "Apps"
                 :apps.sub "Your apps and the examples: open one with a click, or start a new app from an example."
                 :apps.tagExample "Example"

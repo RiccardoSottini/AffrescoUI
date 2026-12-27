@@ -10,6 +10,8 @@
 			"nav.catalogue": "Catalogue",
 			"nav.settings": "Réglages",
 			"nav.newApp": "Nouvelle app",
+			"nav.join": "Rejoindre une application ouverte",
+			"nav.join.about": "Ouvrir ici une application qui tourne sur un autre ordinateur : appuyez là-bas sur {keys} et copiez son lien",
 			"apps.title": "Apps",
 			"apps.sub": "Vos apps et les exemples : ouvrez-en une d'un clic, ou partez d'un exemple pour une nouvelle app.",
 			"apps.tagExample": "Exemple",
