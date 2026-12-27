@@ -437,3 +437,21 @@ export function createView(root, options) {
 		},
 	};
 }
+
+/**
+ * What a program of this page needs to show its app as elements (its Module's `page`: PageView.js).
+ * @param {HTMLElement} container What the app fills, in place of its canvas.
+ * @return {{open: function(object): object}} Makes the view, with createView()'s options.
+ */
+export function pageIn(container) {
+	return {
+		open(options) {
+			const root = document.createElement("div");
+			root.className = "affresco-view";
+			root.style.setProperty("width", "100%");
+			root.style.setProperty("height", "100%");
+			container.replaceChildren(root);
+			return createView(root, options);
+		},
+	};
+}
