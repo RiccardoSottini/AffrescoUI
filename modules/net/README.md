@@ -132,6 +132,12 @@ A request's path is looked up as it was sent, never decoded or made into a file'
 sent in its place to a browser that takes gzip. The page's policy (`Content-Security-Policy`) lets it run its own
 scripts and the WebAssembly program and connect to this server alone: no inline script or style.
 
+**A program instead of a page.** `openDeviceLink()` is the same end in a program, on macOS, Windows, Linux, iOS and Android.
+`readDeviceLink()` reads a link as a person pastes it (blanks around it, or `affrescoui:` in place of `http:`, which is the same
+address and nothing else) and says why it refuses one: not a link of ours, not a private address, no code. `probeDeviceHome()`
+tells within four seconds whether anything answers there, without using the code. The program's `User-Agent` says the kind of
+device (`AffrescoUI (Macintosh)`), from which the home takes one of its fixed names; never the machine's name or model.
+
 **The opening.** Over a WebSocket on `/link`, each end sends a fresh nonce and a fresh X25519 key, and proves that it
 has the secret, or the ticket, without sending it. The keys come from the X25519 exchange and the secret together, one
 per direction, so recorded traffic stays closed even to someone who sees the code later.
@@ -275,6 +281,7 @@ src/
     DeviceConnection.hpp, .cpp one connection: a file, or a device's link as a core Channel
     DeviceServer.cpp     DeviceServer; DeviceServerWeb.cpp: none in a page
     DeviceLink.cpp       openDeviceLink: the device's end, over a DeviceSocket
+    DeviceProbe.cpp      probeDeviceHome: whether a home answers
     DeviceSocket.hpp     its WebSocket: DeviceSocketTcp.cpp natively, DeviceSocketWeb.cpp in a browser
   oauth/               sign-in (OAuth 2 and OpenID Connect)
     OAuth.hpp, .cpp      the protocol without a transport: PKCE, the authorization URL, the token answers

@@ -2015,6 +2015,24 @@ app's own step. Have the value pick among what the app knows, as here: used as a
 ] }
 ```
 
+**Going on at another device.** The person can take what they are in the middle of with them. From the desktop,
+"Continue there" hands a device the state places each device keeps for itself, the field with the focus with the text in
+it, and how far the lists are scrolled. From a device the same is an offer, which the desktop takes only when the person
+there says yes; what it then writes is a device's, as above. A field and a list are found by their `id`, and in a row by
+its item's `id` or `ref`: one without them is left where it is. What stays behind: what is shared already, the key
+bindings, what `permissions.data` hides from `device`, and the text of a `secret` input, with every place it is bound to
+or was copied to. A place that isn't in the app any more, or a value that doesn't fit, is left out, and the rest goes on.
+
+**One part on a device.** A device can show a part of the app alone, live, filling its screen (the player on the phone, the
+score on the desktop), with a way back to the whole app. The part is any node with an `id`, laid out in the whole window
+whatever its size and place in the app, so give it a layout that stretches. If the form the device shows doesn't have it, the
+first form that does is shown. When the part goes (its item is deleted, its `when` fails), the whole app is back and the
+person is told.
+
+**A sound is heard once.** What the app plays by itself, from a timer, `onLoad` or a `watch` on what is shared, plays on the
+desktop only. What a press plays is heard where the person pressed. So start music from a `watch` on a shared place, and a
+click's sound in its handler.
+
 **What a device can't do.** It uses the app as the person does. It may ask the assistant for a change, and a change of
 the app itself arrives at the home as a proposal by the author `device`, waiting for review in every mode
 ([VERSION_CONTROL.md](VERSION_CONTROL.md#devices)). Services, files and other windows stay on the desktop. A device

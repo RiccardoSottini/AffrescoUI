@@ -857,6 +857,16 @@ being honest; while it loads, something does ("The limit of this design", below)
   hide is in nothing a device is sent, and what they forbid is refused. A program also holds the value a hidden place
   begins with, in its `defstate`: that value is taken out of the text sent. An app that gives it in another way (a
   macro) isn't sent at all. A rule keeps the state's place, not the same words written elsewhere in the program.
+- **Going on elsewhere is the person's act, at both ends.** What the person is in the middle of goes to a device only from
+  their own press in the host's window, and comes from one only as an offer the person at the desktop accepts: no step,
+  timer, peer or agent starts either, and a device that sends an offer changes nothing by it. Accepted, it is judged place by
+  place like any write of a device (the data rules, `stateTypes`, the size of the state), marked as a device's, also in a
+  field no state holds, and kept to the places each device has for itself. A secret input's text is never in it, in
+  either direction, nor any place it is bound to or was copied to unchanged; a text the app made from it (a hash, a
+  longer sentence) isn't recognised. A device can't fill in a secret input.
+- **A part shown alone is a view, not a limit.** The device has the whole app and can go back to it: to keep something from a
+  device, use a data rule. The part is looked up by its address, never evaluated, and one a rule keeps from devices isn't
+  shown.
 - **It decides nothing.** A change of the app from a device is a revision by the author `device`, held to the
   permission rules, the deny rules and the protected sections above, and it waits for review in every mode. A device
   can't accept, reject, preview, grant or change the mode, whatever a rule says. It reaches no service, setting,
@@ -884,8 +894,8 @@ being honest; while it loads, something does ("The limit of this design", below)
 - **Bounded.** At most 4 devices at once; a connection that hasn't proved the secret in 10 seconds is closed; a
   device's message is at most 8 MiB, its parts joined. A device writes at most 512 state places and 512 records at
   once, 1,000 and 500 a second on average, and may keep the desktop busy for a quarter of the time on average,
-  whatever it sends; a message that isn't a write, a request or a change of the app is at most 4 KiB, checked before
-  it is read. One that goes over is disconnected, and what it sent before still counts when it comes back. The
+  whatever it sends; a message that isn't a write, a request, an offer to go on (2 MiB, and one is kept for each
+  device) or a change of the app is at most 4 KiB, checked before it is read. One that goes over is disconnected, and what it sent before still counts when it comes back. The
   connections that load the page have a limit of their own, which leaves places for the devices' links, and one that
   takes a file too slowly is closed.
 

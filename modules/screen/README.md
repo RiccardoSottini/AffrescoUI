@@ -84,6 +84,19 @@ network's), version `protocolVersion` in `src/devices/Messages.hpp`.
 - **What can't be sent is taken back, and said.** Changes go in messages of about 2 MiB, one place of the state up to
   4 MiB; a larger one shows the home's value again, with a notice. The same happens to changes on which the link closed
   five times in a row: nothing is sent for ever.
+- **Going on elsewhere** (`HomeViews.cpp`, `MirrorViews.cpp`). `continueOn()` sends `continue`: the places of the state each
+  device has for itself (`ownState()`, less what holds a password), the field with the focus and the scroll positions, as
+  `format::Handover` tells them. From a device it is an offer (`DeviceView::offer`), which `acceptContinue()` writes as a
+  device's write: `stateProblem()` for each key of the state, `DeviceMarks` for the values and for the text of a field that
+  isn't bound (`Record::handed`).
+- **A part alone.** `showPart()` sends `show`, and the mirror shows the panels it has already, one of them filling the window
+  (`format::Runtime::showAlone()`, `Window::showAlone()`): nothing is built twice. It is found again after each update, and in
+  another form if the one shown doesn't have it; once it is nowhere, the mirror shows the whole app and says `left`. The home
+  remembers the part for a device that comes back, and a device's `hello` says whether it still shows one.
+- **What an end can do** is in its first message (`can`), since a home lets a device go that sends what it doesn't know:
+  neither end sends `continue`, `show` or `left` to one that didn't say so.
+- **Visitors rather than the person's own devices:** `setUseOnly(true)` has the home refuse changes of the app and requests to
+  the assistant, and `Screen::setWebOpener()` keeps an `openUrl` step from opening a browser at the home.
 - **When the link breaks** the screen stays and keeps what the person does. `reconnect()` sends it if it is still based
   on what the home has; `onNotice` says what was dropped.
 
