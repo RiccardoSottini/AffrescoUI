@@ -94,10 +94,16 @@ private:
 	/// The version control that puts the form on the runtime's document.
 	/// @return It.
 	[[nodiscard]] ComposedVersions& composed() const;
-	/// The form whose "when" holds first, in the order written, reading what it reads into reads_.
+	/// The form whose "when" holds first, in the order written, with what decides it in reads_.
 	/// @param forms The "forms" section.
 	/// @return Its name; "full" if none holds.
 	[[nodiscard]] std::string choose(const json& forms);
+	/// Evaluates the "when"s in the order written until one holds, reading what they read into reads_.
+	/// @param forms The "forms" section.
+	/// @return The name of the first that holds; "full" if none does.
+	[[nodiscard]] std::string firstHolding(const json& forms);
+	/// Adds to reads_ what the computed values it holds read, and those they read.
+	void readThrough();
 	/// Whether a change touches what the "when"s read last time.
 	/// @param changes The change.
 	/// @return true if one of its places overlaps one read, or they read what no change announces.
