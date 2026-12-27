@@ -5,7 +5,8 @@ people who depend on AffrescoUI can see it and the design can be argued over whi
 
 ## When an RFC is needed
 
-Write one before you change a **public contract** or the shape of the project:
+Write one for every new **idea**: a feature, or a direction for the project. Always write one before you change a
+**public contract** or the shape of the project:
 
 - **The screen format:** a new section, node type, key, step, event or expression function, or a change to what an
   existing one means. Screens written today must keep working.
@@ -14,7 +15,7 @@ Write one before you change a **public contract** or the shape of the project:
 - **The modules:** a new module, code moved between modules, or a public C++ API change that isn't
   source-compatible.
 
-Bug fixes, new tests, docs, refactors that keep behaviour, and features built entirely in `examples/` don't need one.
+Bug fixes, new tests, docs, refactors that keep behaviour, and small additions to one app in `examples/` don't need one.
 When you aren't sure, ask in an issue.
 
 ## How it works
@@ -22,14 +23,16 @@ When you aren't sure, ask in an issue.
 1. **Discuss first.** Open an issue with the *Format-change RFC* template (labelled `rfc`) and describe the problem
    and a sketch of the design.
 2. **Write it.** Copy [`0000-template.md`](0000-template.md) to `rfcs/0000-short-name.md` and fill in every section.
-   Open a pull request with the RFC alone, and link the issue.
+   It is the first commit of the idea's branch. Open a pull request with the RFC alone, and link the issue.
 3. **Number it.** RFCs are named `NNNN-short-name.md`: four digits, then a few lowercase words joined by hyphens
    (`0007-image-nodes.md`). Before it is merged, the maintainer gives it the next free number. `0000` is the
    template.
 4. **The maintainer's merge is the approval.** Review happens on the pull request, and the RFC changes until it is
    right. A merged RFC is accepted. A closed one is declined, and the reason is written on the pull request.
-5. **Implementation waits for the merge.** It comes in its own pull request (or several), each linking the RFC. If
-   the design has to change while it is built, the RFC is updated in that pull request so it stays true.
+5. **The code follows, and the RFC merges with it or before it.** A contributor waits for the RFC's merge, so no work
+   is lost if the design changes. The maintainer may build the idea on the same branch: the RFC and the code are then
+   one pull request, and merge together. Either way, if the design changes while it is built, the RFC is updated in
+   that pull request so it stays true. No idea merges without its RFC.
 
 An accepted RFC is a record of a decision, not documentation: once it is built, `SCREEN_FORMAT.md`,
 `VERSION_CONTROL.md` and the READMEs next to the code describe how things work.
@@ -55,3 +58,5 @@ None yet.
 | [0003: Connections, sign-in and servers](0003-network.md) | Declared connections and operations, OAuth sign-in, secrets, remote peers, a document server (D3) |
 | [0004: Features as packages](0004-features.md) | Manifests, namespaces, installs as revisions, composition checks, signatures, a catalogue |
 | [0005: Lisp as a programming language](0005-lisp-language.md) | A runtime for Lisp apps, with JSON staying as the format for static apps; run-time checks by author; diffs and review of programs |
+| [0006: The language as a subset of Clojure](0006-clojure-dialect.md) | Which Clojure the language is, how additions are made, and the differences on purpose |
+| [0007: One app on every device](0007-one-app-every-device.md) | Native on phones, HTML and accessibility in browsers, and one running app used on several devices |
