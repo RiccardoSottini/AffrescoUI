@@ -301,15 +301,22 @@ public:
 		    host::hostScreenFile(assetsDirectory() / "shared" / "host", "permissions", opened.entry);
 		const auto answered = [this, place, opened, options, file, decisions](Decisions answer) mutable {
 			prompts_.erase(place); // its window goes
-			try {
-				if(!answer.empty()) {
-					decisions.merge(answer);
-					host::saveDecisions(file, decisions);
+			auto openAnswered = [this, place, opened, options, file, decisions, answer]() mutable {
+				try {
+					if(!answer.empty()) {
+						decisions.merge(answer);
+						host::saveDecisions(file, decisions);
+					}
+					start(place, opened, options, allowedBy(opened.manifest, decisions, options.grants));
+				} catch(const std::exception& error) {
+					report(error);
 				}
-				start(place, opened, options, allowedBy(opened.manifest, decisions, options.grants));
-			} catch(const std::exception& error) {
-				report(error);
-			}
+			};
+#ifdef __EMSCRIPTEN__ // the page has one canvas, the prompt's until its window is destroyed, after this task
+			application_.post(std::move(openAnswered));
+#else
+			openAnswered();
+#endif
 		};
 		prompts_.emplace(
 		    place, std::make_unique<host::PermissionPrompt>(application_, opened.manifest, asked, prompt, answered));

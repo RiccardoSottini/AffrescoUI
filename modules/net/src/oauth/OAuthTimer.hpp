@@ -2,7 +2,7 @@
 
 /// @file
 /// OAuthTimer: runs tasks on the main thread after a delay (a device sign-in's polls, a token's refresh before
-/// it expires), from one thread of its own.
+/// it expires), from one thread of its own; in a browser, from the page's timeouts (OAuthTimerWeb.cpp).
 
 #include "affresco/core/Executor.hpp"
 
@@ -49,6 +49,10 @@ private:
 		std::function<void()> task;                ///< What runs.
 	};
 
+	/// Waits for a task's time, or a day of it, on a timeout of the page, then posts it or waits on (the browser
+	/// build only, which has no thread: OAuthTimerWeb.cpp).
+	/// @param id Its handle.
+	void arm(Id id);
 	/// The thread: posts each task when due, until stopped.
 	/// @param stop Set when the timer goes away.
 	void run(const std::stop_token& stop);

@@ -28,6 +28,18 @@ left out, and counted: Node has no OpenGL):
 node build-web/affrescoui.js test examples/flow/lisp/index.scenarios.json
 ```
 
+## Checking
+
+```sh
+node tools/web/check.mjs    # Node 22 or later, and Chrome (CHROME names another one)
+```
+
+It opens every app's page of `build-web/site` in a headless Chrome, presses *Allow selected*, and fails if the app doesn't
+draw then: the scenarios above run without a canvas or a window. It takes under a minute, and writes the page's own messages
+for what failed.
+
+## What the site holds
+
 The templates' folders (`examples/templates.json`) and `examples/shared` are preloaded into the host under `/assets`
 (`/assets/flow`, `/assets/shared`, ..., without their C++ sources), in the `.data` file next to its `.wasm`.
 
@@ -136,4 +148,8 @@ static host may not send). So:
   in.
 - A request goes through `fetch` and its answer comes back on the main thread between frames; there is no worker to
   read a large body.
+- A sign-in's timers are timeouts of the page.
 - Nothing is watched and no process runs (above).
+
+The page has one canvas, so one window at a time: an app that asks the person for permissions opens once the prompt's
+window is destroyed.
