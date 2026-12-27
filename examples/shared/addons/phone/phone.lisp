@@ -24,8 +24,9 @@
 ;;; - phonePanel: a header (`title`, `items`' buttons) over what the use holds; the person makes it taller and shorter,
 ;;;   and closes it. Its size is `computed.phonePanelSize`, what it leaves its content `computed.phonePanelRoom`, {w h}.
 ;;; - phoneTools: a strip of `items`, {title icon checked enabled run with}, that scrolls sideways; {text} is a title
-;;;   between them, {separator} a line. 52 high; the app anchors it, e.g. at `computed.phoneStage`'s bottom. A tool with
-;;;   an `id` can be scrolled to: it is `#phoneTool-<id>`.
+;;;   between them, or with `run` a key that shows it (what it types, say); {separator} is a line. 52 high; the app
+;;;   anchors it, e.g. at `computed.phoneStage`'s bottom. A tool with an `id` can be scrolled to: it is
+;;;   `#phoneTool-<id>`.
 ;;; - phoneGround: the strip's colour on to the window's right and bottom edges while the device is held sideways, for a
 ;;;   strip at `computed.phoneStage`'s bottom, `height` high; drawn before the strip.
 ;;; - phoneMenu: a sheet of `items` as the built-in menus take them, {title icon checked enabled separator submenu run
@@ -436,14 +437,14 @@
 
 (defview phone-tool "A tool of the strip, or the title or the line between two groups of them." [item]
   `(label :id ~(if (= item.id "") "phoneTool" (str "phoneTool-" item.id))
-     :let {:plain ~(or item.separator (not= item.text ""))}
-     :font ~(if (= item.text "") "phoneIcons" "phoneSmall")
+     :let {:plain ~(or item.separator (and (not= item.text "") (= item.run "")))}
+     :font ~(cond (= item.text "") "phoneIcons" plain "phoneSmall" :else "phoneText")
      :text ~item.text
      :icon ~item.icon
      :fitText false
      :width ~(cond item.separator 1
-                   (= item.text "") 44
-                   :else (-> (count item.text) (* 6) (+ 16)))
+                   plain (-> (count item.text) (* 6) (+ 16))
+                   :else (max 44 (-> (count item.text) (* 9) (+ 16))))
      :height ~(if item.separator 24 44)
      :radius ~(if item.separator 0 12)
      :align center
@@ -458,7 +459,7 @@
      :cursor ~(if plain "arrow" "hand")
      :role ~(if plain "text" "button")
      :selected ~item.checked
-     :label ~(if (= item.text "") item.title item.text)
+     :label ~(if (= item.title "") item.text item.title)
      :tooltip ~item.title
      :onClick {:run ~item.run :with ~item.with}))
 

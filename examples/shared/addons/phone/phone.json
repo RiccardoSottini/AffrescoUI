@@ -674,13 +674,13 @@
 							"in": "{{map(items, merge({'id': '', 'title': '', 'icon': '', 'text': '', 'run': '', 'with': {}, 'on': false, 'enabled': true, 'checked': null, 'badge': 0, 'separator': false}, it))}}"
 						},
 						"let": {
-							"plain": "{{item.separator || (item.text != '')}}"
+							"plain": "{{item.separator || (item.text != '' && item.run == '')}}"
 						},
-						"font": "{{(item.text == '') ? 'phoneIcons' : 'phoneSmall'}}",
+						"font": "{{(item.text == '') ? 'phoneIcons' : (plain ? 'phoneSmall' : 'phoneText')}}",
 						"text": "{{item.text}}",
 						"icon": "{{item.icon}}",
 						"fitText": false,
-						"width": "{{item.separator ? 1 : ((item.text == '') ? 44 : ((length(item.text) * 6) + 16))}}",
+						"width": "{{item.separator ? 1 : (plain ? ((length(item.text) * 6) + 16) : max(44, (length(item.text) * 9) + 16))}}",
 						"height": "{{item.separator ? 24 : 44}}",
 						"radius": "{{item.separator ? 0 : 12}}",
 						"align": "center",
@@ -694,7 +694,7 @@
 						"cursor": "{{plain ? 'arrow' : 'hand'}}",
 						"role": "{{plain ? 'text' : 'button'}}",
 						"selected": "{{item.checked}}",
-						"label": "{{(item.text == '') ? item.title : item.text}}",
+						"label": "{{(item.title == '') ? item.text : item.title}}",
 						"tooltip": "{{item.title}}",
 						"onClick": {
 							"run": "{{item.run}}",
