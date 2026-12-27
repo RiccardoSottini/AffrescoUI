@@ -83,8 +83,8 @@
 					"ms": { "type": "number", "minimum": 0, "maximum": 10000 },
 					"nth": { "$ref": "#/$defs/nth" }, "note": { "type": "string" }, "error": { "$ref": "#/$defs/stepError" } } },
 				{ "type": "object", "required": ["device"], "additionalProperties": false, "properties": {
-					"device": { "type": "object", "minProperties": 1, "additionalProperties": false, "description": "What the window says of its device from here on: window.pointer, window.device and window.safeArea.", "properties": {
-						"pointer": { "enum": ["mouse", "touch"] }, "kind": { "enum": ["desktop", "tablet", "phone"] },
+					"device": { "type": "object", "minProperties": 1, "additionalProperties": false, "description": "What the window says of its device from here on: window.pointer, window.device, window.browser and window.safeArea.", "properties": {
+						"pointer": { "enum": ["mouse", "touch"] }, "kind": { "enum": ["desktop", "tablet", "phone"] }, "browser": { "type": "boolean" },
 						"safeArea": { "type": "object", "additionalProperties": false, "properties": { "top": { "type": "number", "minimum": 0, "maximum": 16384 }, "right": { "type": "number", "minimum": 0, "maximum": 16384 }, "bottom": { "type": "number", "minimum": 0, "maximum": 16384 }, "left": { "type": "number", "minimum": 0, "maximum": 16384 } } } } },
 					"note": { "type": "string" }, "error": { "$ref": "#/$defs/stepError" } } },
 				{ "type": "object", "required": ["type"], "additionalProperties": false, "properties": {

@@ -108,6 +108,7 @@ void Player::device(const json& set) {
 	Window& window = stage_.window;
 	if(set.contains("pointer")) window.setPointerDevice(valueOf(pointers, set["pointer"]));
 	if(set.contains("kind")) window.setDevice(valueOf(kinds, set["kind"]));
+	if(set.contains("browser")) window.setInBrowser(set["browser"].get<bool>());
 	if(!set.contains("safeArea")) return;
 	const json& area = set["safeArea"];
 	window.setSafeArea(

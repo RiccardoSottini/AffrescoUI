@@ -179,8 +179,9 @@ bool UpdateFrame::begin(StateChanges& changes) {
 	                                    window.colorScheme() == ColorScheme::Dark ? 'd' : 'l', window.nativeMenuBar(),
 	                                    window.reducedMotion(), window.reducedTransparency(), window.capsLock());
 	const SafeArea& safe = window.safeArea();
-	std::format_to(std::back_inserter(windowNow), " {}{} {} {} {} {}", static_cast<int>(window.pointerDevice()),
-	               static_cast<int>(window.device()), safe.top, safe.right, safe.bottom, safe.left);
+	std::format_to(std::back_inserter(windowNow), " {}{}{} {} {} {} {}", static_cast<int>(window.pointerDevice()),
+	               static_cast<int>(window.device()), window.inBrowser() ? 'b' : '-', safe.top, safe.right, safe.bottom,
+	               safe.left);
 	bool resized = false;
 	if(windowNow != window_) {
 		resized = !window_.empty();

@@ -138,7 +138,7 @@ private:
 	/// @throws StepError If the target isn't there.
 	void pinch(const json& step);
 	/// Says what device the window is on, as its platform would.
-	/// @param set { "pointer", "kind", "safeArea" }, each optional.
+	/// @param set { "pointer", "kind", "browser", "safeArea" }, each optional.
 	void device(const json& set);
 	/// Types text, a character at a time (UTF-8, by code point).
 	/// @param text The text.
