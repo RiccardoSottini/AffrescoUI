@@ -19,6 +19,8 @@ std::optional<SafeArea> covered(SDL_Window* window) {
 	return std::nullopt;
 }
 
+void leave(SDL_Window* window) { static_cast<void>(window); }
+
 bool forgetText() { return false; }
 
 bool wait(std::optional<double> timeoutSeconds) {

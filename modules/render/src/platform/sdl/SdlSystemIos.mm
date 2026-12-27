@@ -1,6 +1,7 @@
 /// @file
 /// platform::sdl::system on iOS: accessibility settings, the safe area with the keyboard's frame, what an input method
-/// composes, and a sleep in the main run loop, where SDL would look for events a thousand times a second.
+/// composes, and a sleep in the main run loop, where SDL would look for events a thousand times a second. What calls
+/// UIKit has an autorelease pool of its own: SDL runs the whole program in one timer's callback, whose pool never ends.
 
 #include "platform/sdl/SdlSystem.hpp"
 
@@ -94,17 +95,18 @@ private:
 	AffrescoSystemObserver* observer_; ///< What the notifications call.
 };
 
-} // namespace
+/// UIKit's window of one of SDL's.
+/// @param window SDL's.
+/// @return It, or nil.
+UIWindow* uiWindow(SDL_Window* window) {
+	return (__bridge UIWindow*)SDL_GetPointerProperty(SDL_GetWindowProperties(window),
+	                                                  SDL_PROP_WINDOW_UIKIT_WINDOW_POINTER, nullptr);
+}
 
-std::unique_ptr<Watch> watch(WatchEvents events) { return std::make_unique<IosWatch>(std::move(events)); }
-
-bool reducedMotion() { return UIAccessibilityIsReduceMotionEnabled(); }
-
-bool reducedTransparency() { return UIAccessibilityIsReduceTransparencyEnabled(); }
-
-std::optional<SafeArea> covered(SDL_Window* window) {
-	UIWindow* native = (__bridge UIWindow*)SDL_GetPointerProperty(SDL_GetWindowProperties(window),
-	                                                              SDL_PROP_WINDOW_UIKIT_WINDOW_POINTER, nullptr);
+/// What the system's bars and the keyboard cover of a window.
+/// @param native The window, or nil.
+/// @return How far from each edge, or std::nullopt without a window.
+std::optional<SafeArea> coveredOf(UIWindow* native) {
 	if(!native) return std::nullopt;
 	const UIEdgeInsets insets = native.safeAreaInsets;
 	CGFloat bottom = insets.bottom;
@@ -120,10 +122,34 @@ std::optional<SafeArea> covered(SDL_Window* window) {
 	                static_cast<float>(insets.left)};
 }
 
+} // namespace
+
+std::unique_ptr<Watch> watch(WatchEvents events) { return std::make_unique<IosWatch>(std::move(events)); }
+
+bool reducedMotion() { return UIAccessibilityIsReduceMotionEnabled(); }
+
+bool reducedTransparency() { return UIAccessibilityIsReduceTransparencyEnabled(); }
+
+std::optional<SafeArea> covered(SDL_Window* window) {
+	@autoreleasepool {
+		return coveredOf(uiWindow(window));
+	}
+}
+
+// SDL's view controller hears the keyboard until it is freed, which may be after its window: it would read freed memory
+void leave(SDL_Window* window) {
+	@autoreleasepool {
+		UIViewController* controller = uiWindow(window).rootViewController;
+		if(controller) [NSNotificationCenter.defaultCenter removeObserver:controller];
+	}
+}
+
 bool forgetText() { return false; } // SDL's own text field starts again with text input
 
 bool wait(std::optional<double> timeoutSeconds) {
-	CFRunLoopRunInMode(kCFRunLoopDefaultMode, timeoutSeconds.value_or(1.0e10), true);
+	@autoreleasepool {
+		CFRunLoopRunInMode(kCFRunLoopDefaultMode, timeoutSeconds.value_or(1.0e10), true);
+	}
 	return true;
 }
 

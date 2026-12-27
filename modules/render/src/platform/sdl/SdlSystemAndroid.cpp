@@ -223,6 +223,8 @@ std::optional<SafeArea> covered(SDL_Window* window) {
 	return java.good() ? std::optional(area) : std::nullopt;
 }
 
+void leave(SDL_Window* window) { static_cast<void>(window); }
+
 bool forgetText() {
 	Java java;
 	jobject activity = java.activity();

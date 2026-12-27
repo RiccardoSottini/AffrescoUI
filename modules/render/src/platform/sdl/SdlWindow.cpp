@@ -68,6 +68,13 @@ void askForContext(bool sharing) {
 	SDL_GL_SetAttribute(SDL_GL_SHARE_WITH_CURRENT_CONTEXT, sharing ? 1 : 0);
 }
 
+/// Destroys a window, once the system's side of it knows.
+/// @param window The window.
+void destroy(SDL_Window* window) {
+	system::leave(window);
+	SDL_DestroyWindow(window);
+}
+
 /// The properties of an on-screen keyboard for what a field takes.
 /// @param entry What it takes.
 /// @return Them; the caller destroys them.
@@ -131,7 +138,7 @@ SdlWindow::SdlWindow(const std::string& title, int width, int height, SDL_Window
 		context_ = SDL_GL_CreateContext(handle_);
 		if(!context_) {
 			const std::string why = because("could not create a window's OpenGL context");
-			SDL_DestroyWindow(handle_);
+			destroy(handle_);
 			throw std::runtime_error(why);
 		}
 		SDL_GL_SetSwapInterval(1); // vsync: never render faster than the display
@@ -146,7 +153,7 @@ SdlWindow::~SdlWindow() {
 	for(SDL_Cursor* cursor : cursors_)
 		if(cursor) SDL_DestroyCursor(cursor);
 	if(context_) SDL_GL_DestroyContext(context_);
-	SDL_DestroyWindow(handle_);
+	destroy(handle_);
 }
 
 void SdlWindow::connect(Window& window) {

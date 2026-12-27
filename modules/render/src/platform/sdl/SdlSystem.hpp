@@ -51,6 +51,10 @@ public:
 /// has no keyboard in it.
 [[nodiscard]] std::optional<SafeArea> covered(SDL_Window* window);
 
+/// Tells the system's side of a window that SDL is about to destroy it, before SDL_DestroyWindow().
+/// @param window The window.
+void leave(SDL_Window* window);
+
 /// Tells the input method that the text it helped to type is no longer the one being typed: another field has the
 /// focus.
 bool forgetText();
