@@ -102,13 +102,14 @@
             60)))
 
 (defcomputed songMenuItems "The song menu: play, play next, add to (or take out of) the queue, add to a playlist, like, remove."
-  (concat [{:title (t "song.play") :run "play" :with {:list state.songMenu.list :track state.songMenu.track}}
-           {:title (t "song.playNext") :run "playNext" :with {:key computed.songMenuKey}}
+  (concat [{:title (t "song.play") :icon "play" :run "play" :with {:list state.songMenu.list :track state.songMenu.track}}
+           {:title (t "song.playNext") :icon "list-start" :run "playNext" :with {:key computed.songMenuKey}}
            (if (contains state.queue computed.songMenuKey)
-             {:title (t "song.unqueue") :run "removeFromQueue" :with {:key computed.songMenuKey}}
-             {:title (t "song.addToQueue") :run "addToQueue" :with {:key computed.songMenuKey}})
+             {:title (t "song.unqueue") :icon "list-x" :run "removeFromQueue" :with {:key computed.songMenuKey}}
+             {:title (t "song.addToQueue") :icon "list-end" :run "addToQueue" :with {:key computed.songMenuKey}})
            {:separator true}
            {:title (t "song.addToPlaylist")
+            :icon "list-music"
             :submenu (concat (map-indexed (fn [index it]
                                             {:title it.name
                                              :enabled (not= index state.songMenu.list)
@@ -116,18 +117,19 @@
                                              :with {:list index}})
                                           data.playlists)
                              [{:separator true}
-                              {:title (t "playlist.new") :run "newPlaylist" :with {:withSong true}}])}
+                              {:title (t "playlist.new") :icon "plus" :run "newPlaylist" :with {:withSong true}}])}
            {:title (t (if (contains state.liked computed.songMenuKey) "song.unlike" "song.like"))
+            :icon "heart"
             :run "toggleLike"
             :with {:key computed.songMenuKey}}]
           (if (neg? state.songMenu.list)
               []
-              [{:title (t "song.remove")
+              [{:title (t "song.remove") :icon "trash-2"
                 :run "removeFromPlaylist"
                 :with {:list state.songMenu.list :track state.songMenu.track}}])))
 
 (defcomputed listMenuItems "The playlist's menu: rename, delete."
-  [{:title (t "playlist.rename") :run "startRename"} {:title (t "playlist.delete") :run "askDelete"}])
+  [{:title (t "playlist.rename") :icon "pencil" :run "startRename"} {:title (t "playlist.delete") :icon "trash-2" :run "askDelete"}])
 
 (defcomputed palette "The command palette's rows: every command that can run, with its keys, but those an agent runs by
   a song's title (songPlay...)."

@@ -42,6 +42,7 @@ Its fonts are in [`../shared/fonts`](../shared/fonts/README.md).
 - **Settings** that persist (`settings` with a schema): language and crossfade; the theme, the equaliser and the volume persist too.
 - **Themes and locales:** light and dark tokens; English, Spanish and French string tables.
 - **Accessibility:** roles and names, live regions, the menu as a tab list with arrow keys, sliders and lists with the keyboard.
+- **On a phone** (or in a window as narrow or as low as one) Tempo is one page at a time (the `phone` form): your mixes, the library, the search or the sound in the bar at the bottom, and the song playing in a bar over it. Touched, that bar fills the screen with the cover, the transport, and what comes up or the lyrics. A song's … button, or a long press, opens its menu as a sheet. Held sideways, the places move to a rail on the left. What needs a mouse or a keyboard stays with the wide window: dragging the queue into another order (a song's menu plays it next instead), the mini player and the keys (`phone.lisp`, `phone.json`).
 - **Layouts** from 320 × 640 to full screen, and a mini player. Narrowed, the window changes form: up to 700 pixels wide the sidebar folds into a rail of icons (`compact`), up to 380 it is a mini player (`mini`); `tile` is what the Launcher shows (`forms.json`, `forms.lisp`).
 
 ## How it holds together

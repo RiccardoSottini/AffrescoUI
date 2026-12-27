@@ -197,4 +197,16 @@
                 :settings.developerStatusBar "Barre d'état pour développeurs"
                 :settings.developerStatusBar.about "Afficher la révision à l'écran et la taille de la fenêtre dans une barre en bas de la fenêtre."
                 :sound.band "{label}  {gain} dB"
-                :status.revision "Révision {number}  ·  {author} : {message}"}}}
+                :status.revision "Révision {number}  ·  {author} : {message}"
+                :pocket.mixes "Vos mix"
+                :pocket.songs "Titres"
+                :pocket.likedEmpty "Les titres que vous aimez apparaissent ici : touchez le cœur pendant l’écoute, ou le bouton … d’un titre."
+                :pocket.playlistEmpty "Aucun titre pour l’instant : touchez le bouton … d’un titre, puis Ajouter à une playlist."
+                :pocket.keepName "Garder le nom"
+                :pocket.songMenu "Plus d’options pour {title}"
+                :pocket.searchHint "Saisissez une partie d’un titre ou d’un artiste"
+                :pocket.showNow "En cours : {title}, {artist}"
+                :pocket.close "Fermer"
+                :pocket.comingUp "À suivre"
+                :pocket.lyrics "Paroles"
+                :pocket.band "{label}\n{gain} dB"}}}

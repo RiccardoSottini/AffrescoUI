@@ -1,5 +1,5 @@
 {
-	"note": "Tempo's other forms, tried in order before the full window (root): mini, up to 380 pixels wide (the cover, the song, the transport and the seek bar), and compact, up to 700 (the sidebar folded into a rail of the pages, the page and the player); tile is the Launcher's (the cover and how far the song has played). A form is another view of the same state: the parts that are the same part keep the full window's id, so a resize glides them where they go.",
+	"note": "Tempo's other forms, tried in order before the full window (root), after the phone form of phone.json: mini, up to 380 pixels wide (the cover, the song, the transport and the seek bar), and compact, up to 700 (the sidebar folded into a rail of the pages, the page and the player); tile is the Launcher's (the cover and how far the song has played). A form is another view of the same state: the parts that are the same part keep the full window's id, so a resize glides them where they go.",
 	"forms": {
 		"mini": {
 			"when": "{{window.width <= 380}}",
