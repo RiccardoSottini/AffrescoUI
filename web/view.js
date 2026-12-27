@@ -329,6 +329,7 @@ export function createView(root, options) {
 		if (!element || event.ctrlKey) return;
 		for (let up = element; up && up !== root; up = up.parentElement)
 			if (places.has(up) || up.localName === "textarea") return; // the browser scrolls it
+		if (!isIsland(element) && root.scrollHeight > root.clientHeight) return; // or the app, larger than its place
 		const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 24 : 1;
 		send({kind: "wheel", id: ids.get(element), x: event.deltaX * unit, y: event.deltaY * unit});
 		event.preventDefault();

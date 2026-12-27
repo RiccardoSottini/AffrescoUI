@@ -3,7 +3,7 @@
 .affresco-view {
 	position: relative;
 	margin: 0;
-	overflow: hidden;
+	overflow: auto; /* a page zoomed in may be smaller than the app can be */
 	-webkit-text-size-adjust: 100%;
 	text-size-adjust: 100%;
 }
@@ -208,7 +208,7 @@
 	align-items: center;
 	justify-content: center;
 	background: repeating-linear-gradient(45deg, rgb(128 128 128 / 14%) 0 8px, rgb(128 128 128 / 22%) 8px 16px);
-	color: #555;
+	color: #868686;
 	font: 13px/1.4 system-ui, sans-serif;
 	white-space: normal;
 }
