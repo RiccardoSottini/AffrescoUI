@@ -1,0 +1,32 @@
+{
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"screens": "../../../examples/shared/host",
+	"scenarios": [
+		{
+			"name": "devices",
+			"screen": "devices.screen.json",
+			"note": "The host's panel \"Open on another device\", the action devices.show standing in for the host: a code and its link, the devices with what each shows, an offer to go on here, and the panel at its smallest, Undo still in reach.",
+			"steps": [
+				{"expect": {"node": "#devicesCode", "exists": false}},
+				{"action": "devices.show", "event": {"view": {"state": "code", "app": "Flow", "address": "http://192.168.1.4:49152/device.html#0123456789abcdefghijklmnopqrstuvwxyzABCDEFG", "left": 95, "sharing": true, "undo": false, "told": {"what": "", "name": ""}, "devices": []}}},
+				{"expect": {"node": "#devicesMessage", "text": "Works once, for 1:35 more"}},
+				{"expect": {"node": "#devicesNone", "text": "None yet"}},
+				{"expect": {"image": "code"}},
+				{"click": "#devicesCopy"},
+				{"expect": {"node": {"role": "button", "name": "Link copied"}, "property": "shown", "is": true}},
+				{"action": "devices.show", "event": {"view": {"state": "used", "app": "Flow", "address": "", "left": 0, "sharing": true, "undo": true, "told": {"what": "shown", "name": "iPhone"}, "devices": [{"id": "a", "name": "iPhone", "here": true, "part": "board", "offers": false, "text": ""}, {"id": "b", "name": "Android phone", "here": false, "part": "", "offers": false, "text": ""}, {"id": "c", "name": "Mac", "here": true, "part": "", "offers": false, "text": ""}]}}},
+				{"expect": {"node": "#devicesTold", "text": "The part is on iPhone now."}},
+				{"expect": {"node": {"role": "button", "name": "Bring board back here from iPhone"}, "property": "shown", "is": true}},
+				{"expect": {"image": "devices"}},
+				{"action": "devices.show", "event": {"view": {"state": "used", "app": "Flow", "address": "", "left": 0, "sharing": true, "undo": false, "told": {"what": "", "name": ""}, "devices": [{"id": "a", "name": "iPhone", "here": true, "part": "", "offers": true, "text": "Write the release notes"}]}}},
+				{"expect": {"node": "#devicesOfferTitle", "text": "Go on here with what you were doing on iPhone?"}},
+				{"expect": {"image": "offer"}},
+				{"action": "devices.show", "event": {"view": {"state": "used", "app": "Flow", "address": "", "left": 0, "sharing": true, "undo": true, "told": {"what": "unsupported", "name": "iPhone"}, "devices": [{"id": "a", "name": "iPhone", "here": true, "part": "board", "offers": false, "text": ""}, {"id": "b", "name": "Android phone", "here": false, "part": "", "offers": false, "text": ""}, {"id": "c", "name": "Mac", "here": true, "part": "", "offers": false, "text": ""}]}}},
+				{"resize": [340, 440]},
+				{"expect": {"node": "#devicesUndo", "property": "shown", "is": true}},
+				{"expect": {"image": "small"}}
+			]
+		}
+	]
+}

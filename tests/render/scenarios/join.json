@@ -1,0 +1,23 @@
+{
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"screens": "../../../examples/shared/host",
+	"scenarios": [
+		{
+			"name": "join",
+			"screen": "join.screen.json",
+			"note": "The host's window \"Join a running app\", the action join.show standing in for the host: waiting for a link, one refused, one being tried, and an app that can't be opened.",
+			"steps": [
+				{"expect": {"node": "#joinMessage", "text": "Join only an app of yours, on a network you trust."}},
+				{"expect": {"image": "first-frame"}},
+				{"action": "join.show", "event": {"view": {"state": "notALink", "why": ""}}},
+				{"expect": {"image": "refused"}},
+				{"action": "join.show", "event": {"view": {"state": "connecting", "why": ""}}},
+				{"expect": {"node": "#joinMessage", "text": "Connecting…"}},
+				{"expect": {"image": "connecting"}},
+				{"action": "join.show", "event": {"view": {"state": "failed", "why": "it was made for a later version"}}},
+				{"expect": {"node": "#joinMessage", "text": "The app can't be opened here: it was made for a later version"}}
+			]
+		}
+	]
+}
