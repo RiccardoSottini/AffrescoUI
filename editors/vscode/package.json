@@ -31,7 +31,7 @@
 		"jsonValidation": [
 			{ "fileMatch": "*.screen.json", "url": "./out/schemas/affrescoui-screen.schema.json" },
 			{ "fileMatch": "*.scenarios.json", "url": "./out/schemas/affrescoui-scenarios.schema.json" },
-			{ "fileMatch": "**/features/*/feature.json", "url": "./schemas/affrescoui-feature.schema.json" }
+			{ "fileMatch": "**/features/*/feature.json", "url": "./out/schemas/affrescoui-feature.schema.json" }
 		],
 		"snippets": [
 			{ "language": "json", "path": "./snippets/affrescoui.code-snippets" },

@@ -1,6 +1,6 @@
 {
 	"$schema": "https://json-schema.org/draft/2020-12/schema",
-	"$id": "https://github.com/RiccardoSottini/AffrescoUI/editors/vscode/schemas/affrescoui-feature.schema.json",
+	"$id": "https://github.com/RiccardoSottini/AffrescoUI/schema/affrescoui-feature.schema.json",
 	"title": "AffrescoUI Feature",
 	"description": "A feature manifest (feature.json): what a feature needs from a screen and what it adds. Written by hand from the library's checks (modules/format/src/features/FeatureManifest.cpp); the library's check is the authority.",
 	"type": "object",
@@ -9,7 +9,7 @@
 	"properties": {
 		"$schema": { "type": "string" },
 		"format": { "const": "affrescoui-feature", "description": "What the file is" },
-		"version": { "const": 1, "description": "The manifest format's version" },
+		"version": { "enum": [1, 2], "description": "The manifest format's version" },
 		"name": {
 			"type": "string",
 			"pattern": "^[a-z][A-Za-z0-9]{0,63}$",
@@ -55,6 +55,27 @@
 				}
 			}
 		},
+		"needs": {
+			"type": "object",
+			"description": "What the feature needs from whatever app it is installed into, read as app.<need>: bound to an export or a point of the app, directly or through an adapter",
+			"propertyNames": { "$ref": "#/$defs/identifier" },
+			"additionalProperties": {
+				"type": "object",
+				"required": ["kind"],
+				"additionalProperties": false,
+				"properties": {
+					"kind": { "enum": ["value", "state", "list", "action", "model", "surface", "image", "slot", "capability"], "description": "What is needed" },
+					"type": { "$ref": "#/$defs/fieldType" },
+					"item": { "$ref": "#/$defs/fields", "description": "A list's items: each field with its type" },
+					"arguments": { "$ref": "#/$defs/fields", "description": "An action's arguments, each with its type" },
+					"slot": { "enum": ["dock", "panel", "menu", "toolbar"], "description": "The slot a slot need asks for" },
+					"capability": { "type": "string", "pattern": "^(services|connections)\\.", "description": "The service or connection a capability need asks for" },
+					"optional": { "type": "boolean", "description": "The feature works without it" },
+					"description": { "type": "string" },
+					"note": { "type": "string" }
+				}
+			}
+		},
 		"provides": {
 			"type": "object",
 			"additionalProperties": false,
@@ -83,7 +104,12 @@
 					"description": "Nodes it puts in contribution points: \"<point>\": { \"<id>\": node }, each id starting with the feature's name",
 					"additionalProperties": { "type": "object", "additionalProperties": { "type": "object" } }
 				},
-				"exports": { "type": "object", "description": "Values it offers other features" }
+				"exports": { "type": "object", "description": "Values it offers other features" },
+				"program": {
+					"type": "object",
+					"description": "Lisp definitions that build more of these parts: \"<file>\": { \"<address>\": \"<text>\" }",
+					"additionalProperties": { "type": "object", "additionalProperties": { "type": "string" } }
+				}
 			}
 		},
 		"scenarios": { "type": ["array", "object"], "description": "Scenarios that prove the feature" },
@@ -106,6 +132,12 @@
 				{ "enum": ["string", "number", "integer", "boolean", "array", "object", "null"] },
 				{ "type": "array", "minItems": 1, "items": { "enum": ["string", "number", "integer", "boolean", "array", "object", "null"] } }
 			]
+		},
+		"fieldType": { "enum": ["string", "number", "integer", "boolean", "array", "object", "null", "image"] },
+		"fields": {
+			"type": "object",
+			"propertyNames": { "$ref": "#/$defs/identifier" },
+			"additionalProperties": { "$ref": "#/$defs/fieldType" }
 		},
 		"methodsByName": {
 			"type": "object",
