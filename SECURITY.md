@@ -383,6 +383,40 @@ operator writes get in, by the name that file gives them; a token that worked is
 minutes (a revoked token keeps working that long at most), a refused one isn't, and each question is bounded in time
 and size. The server never keeps, logs or forwards a token anywhere but to that endpoint.
 
+### An app over the web
+
+`affrescoui_server --app` (apps/server) runs an app for people it knows nothing about, and treats every byte from a
+browser as hostile. It listens on the loopback unless told otherwise, and beyond it is meant to sit behind a proxy
+that ends TLS.
+
+- **Who gets in.** Nobody without a token, unless the app's manifest or the operator says the app is public. The token
+  is typed once; the cookie that follows is 128 random bits, kept as its hash, `HttpOnly`, `SameSite=Strict` and, with
+  `--url https://...`, `Secure` under the `__Host-` prefix. It ends after 12 hours, or when the person signs out: their
+  page is closed too.
+- **Whose session it is.** A session is found by a random name and the cookie of the browser that joined it: a name
+  alone gives nothing. Two visitors never share one, and what one does is in no page of another's. A page kept for
+  everybody is made from a session nobody has used, of an app with no records and no connection it may use.
+- **What a session may do.** What the app's window could, less everything that is the server's own: its files, folders,
+  programs, windows, channels, sound, credentials and assistant are off, whatever the app declares, and its connections
+  reach only the origins the operator named (`--network`). Nobody at a page can review: a session accepts no proposal,
+  changes no permission and grants nothing.
+- **What reaches the browser.** The elements of what is shown, as escaped text: not the app's document, state, records
+  or messages. A test puts a secret in the state, in parts that aren't shown, in a service and in a connection, tries
+  every element there could be, and looks for it in every byte sent (`tests/unit/web_server.cpp`).
+- **What a browser may say.** Requests are read within 16 KiB and 96 headers, bodies within 8 KiB; page messages within
+  256 KiB, with known names, and only what `html::decodeInput` takes. An input names an element the session gave its
+  page; any other is ignored. Both readers are fuzzed (`web_request`, `html_view`).
+- **Other sites.** The WebSocket opens only for the page's own origin, a request must name the server by an address it has
+  (which ends DNS rebinding), a request that only reads changes nothing, and the sign-in form is taken from the
+  server's own page only. The pages carry a Content-Security-Policy without inline scripts, whose one style element is
+  allowed by its hash; no site can frame them.
+- **What one address may use.** An IPv6 network of 64 bits counts as one address. Connections, requests, sessions, pages
+  made, sign-ins tried and inputs are limited for each address and in all ("Limits" below), and a session with no page
+  ends within minutes with its screen, timers, services and pictures.
+
+What it doesn't stop: everybody behind one address shares its limits, so people behind one proxy or office network can
+be told the app is busy; and the app's own logic runs with the engine's limits, not in a process of its own.
+
 ### Watched folders and terminals
 
 The `watch` provider and `DirectoryModel` see only a folder the host granted, like `fs`: paths are reported relative
@@ -1491,6 +1525,9 @@ Input from peers, revisions and change sets is limited so that one message can't
 | Modello's file list and exports | 200 files listed a folder; an export name of 64 characters |
 | A remote peer's upgrade request | 16 KiB and 64 header lines; a larger one is refused with 431 |
 | One message from a remote peer, and what waits to be written to it | 8 MiB a message (a larger one closes it with 1009); 64 MiB queued, or a write stalled for 10 s, closes it |
+| A request to an app over the web, and a page's messages | 16 KiB and 96 header lines (431), a body of 8 KiB; a message of 256 KiB; 120 inputs a second after a burst of 600, 2,000 of them and 2 MiB of text waiting |
+| Connections, requests and pages of an app over the web, for each address | 64 connections (1,024 in all), 40 requests a second after a burst of 200, 2 pages made a second after 20, a token tried every 2 seconds after 10 |
+| Sessions of an app over the web | 256 in all, 16 for each address; ended 30 seconds after a page whose script never came, 2 minutes after a visitor's last page closed (10 for someone who signed in), and after half an hour in which nothing was done |
 | Where a peer server listens | The loopback, unless `allowRemote` is set |
 | Redirects a request follows | 5, within its origin only |
 | Retries of a request | 5, GET only, after a network error, 429, 502, 503 or 504; a server's `Retry-After` up to an hour |
