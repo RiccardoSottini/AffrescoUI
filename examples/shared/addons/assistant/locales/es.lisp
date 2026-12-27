@@ -5,6 +5,7 @@
                 :assistant.online "{n, plural, one {Conectado} other {# agentes conectados}}"
                 :assistant.offline "Sin conexión"
                 :assistant.offlineNote "Ningún agente conectado. Elige un proveedor en los Ajustes de AffrescoUI Launcher, o conecta uno por MCP."
+                :assistant.inPageNote "El asistente no está disponible en una página del navegador. Abre esta app con AffrescoUI en tu ordenador para cambiarla con uno."
                 :assistant.empty "Pide un cambio con tus propias palabras. El agente lo propone y tú lo revisas aquí."
                 :assistant.chip1 "¿Qué puedes cambiar aquí?"
                 :assistant.chip2 "Haz el texto más grande"

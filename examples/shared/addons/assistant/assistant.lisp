@@ -3524,7 +3524,7 @@ while the draft is a request: building it would build the field again, and the c
      :height 52
      :color @assistant.warningBackground
      :role alert
-     (label :text ~(t "assistant.offlineNote")
+     (label :text ~(t (if window.browser "assistant.inPageNote" "assistant.offlineNote"))
        :textColor @assistant.text
        :wrap true
        :anchors {:left 16 :right 16 :top 8 :bottom 8})))
