@@ -227,7 +227,8 @@ HttpAnswer AppServer::sign(const HttpRequest& request, const std::string& body, 
 	HttpAnswer back{.status = 303, .headers = {{"Location", "/"}}};
 	std::optional<std::string> person;
 	if(request.path == "/sign-in") {
-		if(!options_.people || !signInRate_.allows(client.address)) return plainAnswer(options_.people ? 429 : 404);
+		if(!options_.people || signInRate_.admit(client.address) != net::Admission::Admitted)
+			return plainAnswer(options_.people ? 429 : 404);
 		const std::optional<std::string> token = request.form ? formField(body, "token") : std::nullopt;
 		person = token ? options_.people->verify(*token) : std::nullopt;
 		if(!person) return signInPage(request, true);
@@ -346,7 +347,7 @@ HttpAnswer AppServer::page(const HttpRequest& request, const Who& who, const Web
 	}
 	const auto mine = std::ranges::find_if(
 	    visits_, [&who](const auto& entry) { return !who.person.empty() && entry.second.person == who.person; });
-	if(mine == visits_.end() && !pageRate_.allows(client.address)) return plainAnswer(429);
+	if(mine == visits_.end() && pageRate_.admit(client.address) != net::Admission::Admitted) return plainAnswer(429);
 	WrittenPage written;
 	if(web_.render == format::AppWeb::Render::Static) {
 		const std::unique_ptr<LivePage> page = open(who.person, likelyDisplay(phone), language);
@@ -439,7 +440,7 @@ void AppServer::join(std::unique_ptr<Channel> socket, const PageHello& hello, co
 		if(at->first != hello.session) said.got = 0; // it showed another one, that ended
 		else if(hello.got == 0) shown = std::exchange(at->second.shown, std::nullopt);
 	} else {
-		if(!pageRate_.allows(client.address)) return refuse("busy");
+		if(pageRate_.admit(client.address) != net::Admission::Admitted) return refuse("busy");
 		try {
 			at = visit(who, client, hello.display, languageFor(hello.language, languages_));
 		} catch(const std::exception& error) {

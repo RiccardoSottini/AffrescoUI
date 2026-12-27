@@ -76,6 +76,11 @@ AppSession::AppSession(Application& application, Executor& loop, const ServedApp
 		return found != settings.end() && found->is_number_integer() ? std::clamp(found->get<int>(), 0, mostSide) : 0;
 	};
 	window_->setMinSize(least("minWidth"), least("minHeight"));
+	const auto title = settings.is_object() ? settings.find("title") : settings.end();
+	const format::AppManifest* manifest = screen_.app();
+	// A title the app computes replaces this as it is built
+	window_->setTitle(title != settings.end() && title->is_string() ? title->get<std::string>()
+	                                                                : (manifest ? manifest->name : std::string()));
 	screen_.build(*window_);
 	screen_.waitForImages();
 	view_ = std::make_unique<html::View>(*window_);

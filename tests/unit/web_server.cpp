@@ -6,6 +6,7 @@
 #include "AppServer.hpp"
 #include "HistoryFiles.hpp"
 #include "MainLoop.hpp"
+#include "NetServer.hpp"
 #include "Tcp.hpp"
 #include "websocket/WebSocketFrames.hpp"
 
@@ -16,6 +17,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -51,16 +53,18 @@ json counter() {
 		"strings": {"default": "en",
 			"en": {"title": "Counter", "add": "Add one", "said": "You said"},
 			"fr": {"title": "Compteur", "add": "Ajouter un", "said": "Vous avez dit"}},
+		"fonts": {"default": {"file": "Roboto-Regular.ttf", "size": 14}},
 		"state": {"count": 0, "name": "", "hidden": "hunter2-the-secret", "open": false, "ticks": 0},
 		"actions": {"add": [{"set": "state.count", "to": "{{state.count + 1}}"}]},
-		"root": {"type": "column", "gap": 8, "padding": 16, "children": [
-			{"id": "add", "type": "button", "text": "{{t('add')}}", "onClick": "add"},
-			{"id": "count", "type": "label", "text": "Count {{state.count}}"},
-			{"id": "name", "type": "textArea", "bind": "state.name", "placeholder": "Name", "height": 40, "width": 200},
-			{"id": "said", "type": "label", "text": "{{t('said')}} {{upper(state.name)}}"},
-			{"id": "shut", "type": "label", "visible": "{{state.open}}", "text": "{{state.hidden}}"},
-			{"type": "label", "when": "{{state.open}}", "text": "{{state.hidden}}"}
-		]}
+		"root": {"type": "panel", "children": [
+			{"type": "column", "width": "100%", "height": "100%", "gap": 8, "children": [
+			{"id": "add", "type": "label", "width": 300, "height": 20, "role": "button", "text": "{{t('add')}}", "onClick": "add"},
+			{"id": "count", "type": "label", "width": 300, "height": 20, "text": "Count {{state.count}}"},
+			{"id": "name", "type": "textarea", "bind": "state.name", "placeholder": "Name", "height": 40, "width": 200},
+			{"id": "said", "type": "label", "width": 300, "height": 20, "text": "{{t('said')}} {{upper(state.name)}}"},
+			{"id": "shut", "type": "label", "width": 300, "height": 20, "visible": "{{state.open}}", "text": "{{state.hidden}}"},
+			{"type": "label", "width": 300, "height": 20, "when": "{{state.open}}", "text": "{{state.hidden}}"}
+		]}]}
 	})");
 }
 
@@ -77,6 +81,8 @@ std::filesystem::path writeApp(const std::filesystem::path& folder, const json& 
 	                 {"name", "Counter"},
 	                 {"entry", "index.screen.json"}};
 	if(!web.is_null()) manifest["web"] = web;
+	std::filesystem::copy_file(std::filesystem::path(AFFRESCOUI_FONTS_DIR) / "Roboto-Regular.ttf",
+	                           folder / "Roboto-Regular.ttf");
 	std::ofstream(folder / "app.json") << manifest.dump();
 	std::ofstream(folder / "index.screen.json") << screen.dump();
 	return folder;
@@ -380,7 +386,7 @@ TEST_CASE("web server: a press, typing and what comes back") {
 	const std::uint64_t field = idOf(first.body, "placeholder=\"Name\"");
 	page.act({{"kind", "text"}, {"id", field}, {"text", "Ada"}});
 	CHECK(page.hearText("You said ADA"));
-	CHECK(page.hear([&page](const json& message) { return message["done"] == page.count; }) != page.all.empty());
+	CHECK(page.all.contains("\"done\":" + std::to_string(page.count)));
 }
 
 TEST_CASE("web server: what is done before the connection arrives in order, on the element it was done on") {
@@ -486,13 +492,62 @@ TEST_CASE("web server: what the app hides never leaves the server") {
 	CHECK(served.seen.contains("Count"));
 }
 
+TEST_CASE("web server: what a connection sends and answers, and a service, stay on the server") {
+	std::atomic<int> asked = 0;
+	const affresco::test::LocalServer records([&asked](net::tcp::Connection& connection) {
+		const auto request = affresco::test::readRequest(connection);
+		CHECK(request.head.contains(secret)); // the app's own key goes where the operator said
+		++asked;
+		CHECK(connection.send(
+		    affresco::test::httpResponse("200 OK", R"({"name": "Known name", "salary": "hunter2-the-secret"})"), 5s));
+	});
+	json screen = counter();
+	screen["connections"] = {{"api",
+	                          {{"url", records.origin()},
+	                           {"headers", {{"X-Key", secret}}},
+	                           {"operations", {{"read", {{"path", "/who"}}}}}}}};
+	screen["state"]["who"] = nullptr;
+	screen["state"]["ran"] = "nothing";
+	json steps = json::array({{{"invoke", "shell.run"},
+	                           {"with", {{"command", json::array({"echo", secret})}}},
+	                           {"into", "state.ran"},
+	                           {"onError", json::array({{{"set", "state.ran"}, {"to", "refused"}}})}}});
+	steps.push_back({{"request", "api.read"}, {"into", "state.who"}, {"onError", json::array()}});
+	screen["onLoad"] = steps;
+	screen["root"]["children"][0]["children"].push_back(
+	    {{"type", "label"}, {"width", 300}, {"height", 20}, {"text", "Who {{state.who ? state.who.name : '-'}}"}});
+	screen["root"]["children"][0]["children"].push_back(
+	    {{"type", "label"}, {"width", 300}, {"height", 20}, {"text", "Ran {{state.ran}}"}});
+
+	const auto visit = [&](bool granted) {
+		Served served(screen, {{"public", true}}, [&](AppServerOptions& options) {
+			if(granted) options.app.network = {records.origin()};
+		});
+		const Got first = served.get();
+		CHECK(first.head.contains("no-store") == granted); // one made with a connection is nobody else's
+		Page page(served);
+		page.hello(sessionOf(first.body));
+		if(granted) CHECK((first.body.contains("Known name") || page.hearText("Known name")));
+		page.say("l");
+		REQUIRE(page.hear([](const json& message) { return message.contains("tree"); }));
+		served.run(200ms);
+		CHECK(page.all.contains("Known name") == granted);
+		CHECK(page.hearText("refused"));
+		CHECK_FALSE(served.seen.contains(secret));
+		CHECK_FALSE(served.seen.contains(records.origin()));
+	};
+	visit(false);
+	CHECK(asked == 0);
+	visit(true);
+	CHECK(asked > 0);
+}
+
 TEST_CASE("web server: what isn't the page's own script is shown the door") {
 	Served served;
-	for(const std::string message : {"hello", "i1 {\"kind\":\"accept\"}", "h[]", ""}) {
-		Page page(served);
-		page.say(message);
-		CHECK(served.until([&page] { return page.closed(); }));
-	}
+	std::vector<std::unique_ptr<Page>> pages;
+	for(const std::string message : {"hello", "i1 {\"kind\":\"accept\"}", "h[]", ""})
+		pages.emplace_back(std::make_unique<Page>(served))->say(message);
+	for(const auto& page : pages) CHECK(served.until([&page] { return page->closed(); }));
 	const Got first = served.get();
 	Page page(served);
 	page.hello(sessionOf(first.body));
@@ -543,7 +598,8 @@ TEST_CASE("web server: an app that isn't public asks who it is, and keeps each p
 
 TEST_CASE("web server: a session that ends takes everything it had with it") {
 	json screen = counter();
-	screen["timers"] = {{"tick", {{"every", 20}, {"do", {{{"set", "state.ticks"}, {"to", "{{state.ticks + 1}}"}}}}}}};
+	screen["root"]["every"] = {{"ms", 20},
+	                           {"do", json::array({{{"set", "state.ticks"}, {"to", "{{state.ticks + 1}}"}}})}};
 	Served served(screen, {{"public", true}}, [](AppServerOptions& options) { options.limits.visitorTime = 0s; });
 	const Got first = served.get();
 	const std::size_t files = served.server->files();
