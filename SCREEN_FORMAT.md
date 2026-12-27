@@ -1922,8 +1922,9 @@ desktop"), an agent says to use Cut out, or proposes a pop-out button with a `po
 
 ## Devices: the same app on a phone
 
-The person can open a running app on their phone or tablet: "Open on your phone" (Mod+Shift+Y) shows a code, and the
-phone's camera opens it in the browser, with nothing to install. Both are then in use at once: a card moved on the
+The person can open a running app on their phone or tablet: "Open on another device" (Mod+Shift+Y) shows a code, and the
+phone's camera opens it in the browser, with nothing to install. Another computer opens its link, in a browser or with
+the Launcher's "Join a running app". Both are then in use at once: a card moved on the
 phone moves on the desktop. An app needs no change to open there, but one laid out only for a wide window is squeezed
 until it has a [form](#forms-one-app-many-shapes-of-itself) for a phone. It works between devices on the same local
 network, while the app is open on the desktop; [SECURITY.md](SECURITY.md#your-other-devices) says what the network and
@@ -1991,7 +1992,7 @@ emptied.
 **Two changes at once.** A device sends what it changed with what it had last heard from the home. When the place
 changed in between, the home's value stands, the device takes it and says so: nothing is merged by guesswork. Undo
 (`undoData`) takes back what was done on the device where it is pressed, and leaves alone what another device changed
-since. What a device did to the records can be taken back at the desktop too: the panel "Open on your phone" has "Undo
+since. What a device did to the records can be taken back at the desktop too: the panel "Open on another device" has "Undo
 what a device did last", and an app can offer it with `{ "undoData": "devices" }`. Each takes back the latest change a
 device sent, unless one of its records was changed since.
 
