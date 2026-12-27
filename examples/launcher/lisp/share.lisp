@@ -236,7 +236,7 @@
                              :with {:open state.exporting.open
                                     :title ~(t "share.title" {:name state.exporting.name})
                                     :message ""
-                                    :width 560
+                                    :width ~(min 560 (- window.width 32))
                                     :height 560
                                     :highlight @c.accent
                                     :buttons [{:title ~(t "share.save") :run export-save :default true}

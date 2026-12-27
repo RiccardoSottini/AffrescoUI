@@ -36,7 +36,7 @@
        :font small
        :textColor @c.dim
        :wrap true
-       :text ~(t "brand.note")
+       :text ~(t (if window.browser "brand.noteInPage" "brand.note"))
        :anchors {:left 20 :right 16 :bottom 122}
        :height 52)))
 
@@ -64,7 +64,8 @@
      (node#navSettings :use navItem
        :with {:id settings :icon settings :title ~(t "nav.settings") :keyLabel ~(key-label "⌘," "Ctrl+,")})))
 
-(defcomponent navItem "A page of the sidebar: its icon, and its name and key while the sidebar is wide."
+(defcomponent navItem
+  "A page of the sidebar: its icon, and its name and key while the sidebar is wide; a browser takes those keys itself."
   {:id "" :icon "" :title "" :keyLabel ""}
   `(node#navItemPanel :height 42
      :radius 10
@@ -90,7 +91,7 @@
        :textColor ~(if (= state.page id) "@c.accent" "@c.text")
        :anchors {:left 48 :top 0 :bottom 0 :right 48}
        :align "start center")
-     (label#navKey :when ~computed.wide :text ~keyLabel :font small :textColor @c.dim
+     (label#navKey :when ~(and computed.wide (not window.browser)) :text ~keyLabel :font small :textColor @c.dim
        :anchors {:right 12 :top 0 :bottom 0} :width 40 :align "end center")))
 
 (defview join-button "Join a running app: opens the host's window that takes a link; no page of a browser has one." []

@@ -1,0 +1,846 @@
+{
+	"note": "The Launcher's phone form, included by index.screen.json: on a phone however it is held, or in a window under 800 pixels wide, one page over a bar of the pages. It is another view of the same state: the same pages, actions and keys, and the same ids for the same parts. The bars, the sheet of an app's menu and the edges a device covers come from the shared phone add-on; what a finger touches is at least 44 units high.",
+	"state": { "touched": { "id": "", "name": "" } },
+	"computed": {
+		"compact": "{{form == 'compact'}}",
+		"pageTitle": "{{state.page == 'mine' ? t('mine.title') : state.page == 'create' ? t('create.title') : state.page == 'settings' ? t('settings.title') : state.page == 'catalogue' ? t('catalogue.title') : state.page == 'install' ? state.install.summary.name ?? t('review.title') : 'AffrescoUI'}}",
+		"places": "{{concat([{id: 'apps', title: t('nav.apps'), icon: 'layout-grid'}, {id: 'mine', title: t('nav.mine'), icon: 'folder-heart'}, {id: 'create', title: t('nav.create'), icon: 'circle-plus'}], (state.catalogue.available ? [{id: 'catalogue', title: t('nav.catalogue'), icon: 'library'}] : []), [{id: 'settings', title: t('nav.settings'), icon: 'settings'}])}}"
+	},
+	"actions": {
+		"openAppMenu": [
+			{ "note": "with: id, name. The menu of an app of the person's" },
+			{ "set": "state.touched", "to": { "id": "{{id}}", "name": "{{name}}" } },
+			{ "run": "phone.open", "with": { "id": "mine" } }
+		],
+		"setTheme": [{ "note": "with: id (light, dark, or system)" }, { "set": "state.theme", "to": "{{id}}" }],
+		"setLocale": [{ "note": "with: id (a language, or system)" }, { "set": "state.locale", "to": "{{id}}" }],
+		"setNotation": [
+			{ "note": "with: id (lisp or json), what the examples open from" },
+			{ "set": "state.notation", "to": "{{id}}" }
+		],
+		"setReviewView": [
+			{ "note": "with: id (simple or advanced), in every app's assistant" },
+			{ "set": "state.reviewView", "to": "{{id}}" },
+			{ "run": "saveReviewView" }
+		]
+	},
+	"styles": {
+		"block": {
+			"type": "column",
+			"radius": 16,
+			"fitContent": "height",
+			"alignItems": "stretch",
+			"padding": 16,
+			"gap": 8,
+			"color": "@c.surface",
+			"borderWidth": 1,
+			"borderColor": "@c.border"
+		},
+		"blockText": {
+			"type": "label",
+			"wrap": true,
+			"textColor": "@c.muted",
+			"height": 50,
+			"align": { "horizontal": "start", "vertical": "start" }
+		},
+		"page": {
+			"type": "column",
+			"fill": 0,
+			"scroll": "vertical",
+			"alignItems": "stretch",
+			"color": "transparent",
+			"padding": [8, 16, 88, 16],
+			"gap": 14,
+			"role": "tabpanel"
+		}
+	},
+	"components": {
+		"touchRow": {
+			"note": "An app of the person's: a touch opens it, and its … what else to do with it.",
+			"params": { "app": {}, "index": 0 },
+			"node": {
+				"id": "touchRowPanel",
+				"style": "card",
+				"height": 72,
+				"focusable": true,
+				"role": "button",
+				"cursor": "hand",
+				"label": "{{t('mine.openLabel', {name: app.name})}}",
+				"focused": { "borderColor": "@c.accent", "borderWidth": 2 },
+				"onClick": { "run": "openApp", "with": { "app": "{{app}}" } },
+				"onContextMenu": { "run": "openAppMenu", "with": { "id": "{{app.id}}", "name": "{{app.name}}" } },
+				"children": [
+					{
+						"type": "label",
+						"id": "touchInitial",
+						"text": "{{upper(slice(app.name, 0, 1))}}",
+						"font": "initial",
+						"align": "center",
+						"textColor": "#ffffff",
+						"color": "{{state.tileColors[index % 6]}}",
+						"radius": 12,
+						"anchors": { "left": 14, "top": 14 },
+						"width": 44,
+						"height": 44
+					},
+					{
+						"type": "label",
+						"id": "touchName",
+						"text": "{{app.name}}",
+						"font": "strong",
+						"textColor": "@c.text",
+						"anchors": { "left": 72, "right": 60, "top": 14 },
+						"height": 22
+					},
+					{
+						"type": "label",
+						"id": "touchInfo",
+						"font": "small",
+						"textColor": "@c.muted",
+						"text": "{{app.modified > 0 ? t('mine.info', {folder: app.id, date: formatDate(app.modified, 'medium')}) : app.id}}",
+						"anchors": { "left": 72, "right": 60, "top": 38 },
+						"height": 18
+					},
+					{
+						"type": "label",
+						"id": "touchMore",
+						"style": "phoneButton",
+						"icon": "ellipsis-vertical",
+						"label": "{{t('mine.more', {name: app.name})}}",
+						"tooltip": "{{t('mine.more', {name: app.name})}}",
+						"anchors": { "right": 8, "top": 14 },
+						"onClick": { "run": "openAppMenu", "with": { "id": "{{app.id}}", "name": "{{app.name}}" } }
+					}
+				]
+			}
+		}
+	},
+	"forms": {
+		"compact": {
+			"when": "{{window.width < 800 || window.device == 'phone'}}",
+			"node": {
+				"id": "launcher",
+				"color": "@c.bg",
+				"children": [
+					{
+						"id": "main",
+						"anchors": {
+							"left": "{{computed.phoneStage.left}}",
+							"right": "{{computed.phoneStage.right}}",
+							"top": "{{computed.phoneStage.top}}",
+							"bottom": "{{computed.phoneStage.bottom}}"
+						},
+						"color": "transparent",
+						"children": [
+							{
+								"type": "column",
+								"id": "appsPage",
+								"style": "page",
+								"when": "{{state.page == 'apps'}}",
+								"label": "{{t('nav.apps')}}",
+								"children": [
+									{
+										"id": "appSearch",
+										"use": "searchField",
+										"with": {
+											"name": "query",
+											"placeholder": "{{t('apps.search')}}",
+											"label": "{{t('apps.search')}}",
+											"clearLabel": "{{t('apps.clear')}}",
+											"width": "{{computed.pageWidth - 32}}",
+											"height": 44,
+											"color": "@c.surface"
+										}
+									},
+									{
+										"type": "label",
+										"id": "welcomeSub",
+										"when": "{{computed.welcomed}}",
+										"style": "blockText",
+										"height": 34,
+										"text": "{{t(window.browser ? 'apps.welcomeInPage' : 'apps.welcomeSub')}}"
+									},
+									{
+										"type": "row",
+										"id": "kindChips",
+										"height": 52,
+										"gap": 8,
+										"scroll": "horizontal",
+										"role": "radiogroup",
+										"arrows": "horizontal",
+										"label": "{{t('apps.kinds')}}",
+										"children": [
+											{
+												"type": "label",
+												"id": "kindChip",
+												"repeat": { "for": "k", "in": "computed.kinds", "key": "{{k}}" },
+												"text": "{{t('kind.' + k)}}",
+												"font": "small",
+												"align": "center",
+												"fitText": true,
+												"height": "{{computed.compact ? 44 : 34}}",
+												"padding": "{{computed.compact ? 16 : 10}}",
+												"radius": 999,
+												"focusable": true,
+												"role": "radio",
+												"checked": "{{state.kind == k}}",
+												"cursor": "hand",
+												"color": "{{state.kind == k ? '@c.primary' : '@c.surface'}}",
+												"textColor": "{{state.kind == k ? '@c.onAccent' : '@c.text'}}",
+												"borderWidth": 1,
+												"borderColor": "{{state.kind == k ? '@c.primary' : '@c.border'}}",
+												"hover": { "borderColor": "@c.accent" },
+												"onClick": { "run": "showKind", "with": { "kind": "{{k}}" } }
+											}
+										]
+									},
+									{
+										"type": "label",
+										"id": "appsNone",
+										"when": "{{empty(computed.shown)}}",
+										"icon": "search-x",
+										"textColor": "@c.muted",
+										"align": "center",
+										"wrap": true,
+										"height": 64,
+										"live": "polite",
+										"text": "{{(trim(state.query) == '') ? t('apps.noneHere') : t('apps.none', {query: trim(state.query)})}}"
+									},
+									{
+										"type": "grid",
+										"id": "appsGrid",
+										"height": "{{computed.gridHeight}}",
+										"columns": "{{computed.columns}}",
+										"gap": 16,
+										"role": "list",
+										"label": "{{t('nav.apps')}}",
+										"children": [
+											{
+												"id": "appCard",
+												"repeat": { "for": "app", "in": "computed.shown", "key": "{{app.id}}" },
+												"use": "appCard",
+												"with": { "app": "{{app}}" }
+											}
+										]
+									}
+								]
+							},
+							{
+								"type": "column",
+								"id": "cataloguePage",
+								"style": "page",
+								"when": "{{state.page == 'catalogue'}}",
+								"label": "{{t('nav.catalogue')}}",
+								"children": [
+									{
+										"type": "label",
+										"id": "catalogueSub",
+										"style": "blockText",
+										"text": "{{t('catalogue.sub')}}"
+									},
+									{
+										"id": "catalogueSearch",
+										"use": "searchField",
+										"with": {
+											"name": "catalogueQuery",
+											"placeholder": "{{t('catalogue.search')}}",
+											"label": "{{t('catalogue.search')}}",
+											"clearLabel": "{{t('apps.clear')}}",
+											"width": "{{computed.pageWidth - 32}}",
+											"height": 44,
+											"color": "@c.surface"
+										}
+									},
+									{
+										"id": "catalogueCard",
+										"repeat": { "for": "entry", "in": "computed.catalogueShown", "key": "{{entry.id}}" },
+										"use": "catalogueCard",
+										"with": { "entry": "{{entry}}" }
+									}
+								]
+							},
+							{
+								"type": "column",
+								"id": "minePage",
+								"style": "page",
+								"when": "{{state.page == 'mine' && !window.browser}}",
+								"label": "{{t('nav.mine')}}",
+								"gap": 10,
+								"children": [
+									{
+										"type": "row",
+										"id": "mineButtons",
+										"height": 44,
+										"gap": 8,
+										"children": [
+											{
+												"id": "mineNew",
+												"use": "phoneAction",
+												"with": {
+													"title": "{{t('nav.newApp')}}",
+													"icon": "plus",
+													"run": "go",
+													"with": { "page": "create" },
+													"on": true
+												}
+											},
+											{
+												"id": "mineInstall",
+												"use": "phoneAction",
+												"with": {
+													"title": "{{t('mine.install')}}",
+													"icon": "package-open",
+													"run": "installFromFile"
+												}
+											}
+										]
+									},
+									{
+										"type": "label",
+										"id": "mineUnavailable",
+										"when": "{{state.mineError != ''}}",
+										"style": "blockText",
+										"text": "{{t('mine.unavailable')}}",
+										"role": "status"
+									},
+									{
+										"type": "label",
+										"id": "mineEmptyText",
+										"when": "{{empty(state.mine)}}",
+										"style": "blockText",
+										"text": "{{t('mine.emptyText')}}"
+									},
+									{
+										"id": "mineRow",
+										"repeat": { "for": "app", "in": "state.mine", "index": "i", "key": "{{app.id}}" },
+										"use": "touchRow",
+										"with": { "app": "{{app}}", "index": "{{i}}" }
+									}
+								]
+							},
+							{
+								"type": "column",
+								"id": "createPage",
+								"style": "page",
+								"when": "{{state.page == 'create' && !window.browser}}",
+								"label": "{{t('nav.create')}}",
+								"children": [
+									{
+										"type": "column",
+										"id": "createNaming",
+										"fitContent": "height",
+										"alignItems": "stretch",
+										"gap": 6,
+										"color": "transparent",
+										"children": [
+											{
+												"id": "createNameLabel",
+												"style": "sectionTitle",
+												"text": "{{t('create.name')}}"
+											},
+											{
+												"id": "createName",
+												"style": "field",
+												"bind": "state.create.name",
+												"maxLength": 80,
+												"placeholder": "{{t('create.namePlaceholder')}}",
+												"label": "{{t('create.name')}}",
+												"borderColor": "{{(state.create.tried && computed.createError != '') ? '@c.danger' : '@c.border'}}",
+												"height": 44,
+												"onSubmit": "createApp"
+											},
+											{
+												"type": "label",
+												"id": "createNameHint",
+												"font": "small",
+												"height": 18,
+												"live": "polite",
+												"textColor": "{{(state.create.tried && computed.createError != '') ? '@c.danger' : '@c.muted'}}",
+												"text": "{{computed.nameHint}}"
+											}
+										]
+									},
+									{
+										"id": "createFromLabel",
+										"style": "sectionTitle",
+										"text": "{{t('create.from')}}"
+									},
+									{
+										"type": "row",
+										"id": "createFrom",
+										"height": 126,
+										"gap": 10,
+										"scroll": "horizontal",
+										"role": "radiogroup",
+										"arrows": "horizontal",
+										"label": "{{t('create.from')}}",
+										"children": [
+											{
+												"id": "startBlankTile",
+												"use": "startTile",
+												"with": { "id": "blank", "name": "{{t('create.blank')}}", "cover": "" },
+												"width": 132
+											},
+											{
+												"id": "startTile",
+												"repeat": { "for": "app", "in": "computed.starters", "key": "{{app.id}}" },
+												"use": "startTile",
+												"with": {
+													"id": "{{app.id}}",
+													"name": "{{app.name}}",
+													"cover": "{{app.cover}}"
+												},
+												"width": 132
+											}
+										]
+									},
+									{
+										"id": "createDescribeLabel",
+										"style": "sectionTitle",
+										"text": "{{t('create.describe')}}"
+									},
+									{
+										"type": "editor",
+										"id": "createDescribe",
+										"bind": "state.create.describe",
+										"wrap": true,
+										"label": "{{t('create.describe')}}",
+										"color": "@c.surface",
+										"radius": 10,
+										"borderWidth": 1,
+										"borderColor": "@c.border",
+										"focused": { "borderColor": "@c.accent" },
+										"textColor": "@c.text",
+										"caretColor": "@c.accent",
+										"lineColor": "transparent",
+										"selectionColor": "@c.accentSoft",
+										"height": 112
+									},
+									{
+										"id": "createFeaturesLabel",
+										"style": "sectionTitle",
+										"text": "{{t('create.features')}}"
+									},
+									{
+										"type": "column",
+										"id": "createFeatures",
+										"fitContent": "height",
+										"alignItems": "stretch",
+										"gap": 8,
+										"color": "transparent",
+										"role": "group",
+										"label": "{{t('create.features')}}",
+										"children": [
+											{
+												"type": "label",
+												"id": "featureChip",
+												"repeat": { "for": "f", "in": "state.featureChoices", "key": "{{f.id}}" },
+												"icon": "{{contains(state.create.features, f.id) ? 'check' : 'plus'}}",
+												"text": "{{t('feature.' + f.id)}} · {{f.from}}",
+												"height": 44,
+												"padding": 14,
+												"radius": 12,
+												"align": { "horizontal": "start", "vertical": "center" },
+												"focusable": true,
+												"role": "checkbox",
+												"checked": "{{contains(state.create.features, f.id)}}",
+												"cursor": "hand",
+												"label": "{{t('feature.label', {feature: t('feature.' + f.id), app: f.from})}}",
+												"color": "{{contains(state.create.features, f.id) ? '@c.accentSoft' : '@c.surface'}}",
+												"textColor": "{{contains(state.create.features, f.id) ? '@c.accent' : '@c.text'}}",
+												"borderWidth": 1,
+												"borderColor": "{{contains(state.create.features, f.id) ? '@c.accent' : '@c.border'}}",
+												"onClick": { "run": "toggleFeature", "with": { "id": "{{f.id}}" } }
+											}
+										]
+									},
+									{
+										"id": "createSubmit",
+										"style": "primary",
+										"icon": "{{state.create.busy ? 'refresh-cw' : 'rocket'}}",
+										"text": "{{state.create.busy ? t('create.busy') : t('create.submit')}}",
+										"disabled": "{{state.create.busy}}",
+										"height": 48,
+										"onClick": "createApp"
+									},
+									{
+										"type": "label",
+										"id": "createProblem",
+										"when": "{{state.create.error != ''}}",
+										"style": "blockText",
+										"role": "alert",
+										"live": "assertive",
+										"textColor": "@c.danger",
+										"text": "{{state.create.error}}"
+									}
+								]
+							},
+							{
+								"type": "column",
+								"id": "settingsPage",
+								"style": "page",
+								"when": "{{state.page == 'settings'}}",
+								"label": "{{t('nav.settings')}}",
+								"children": [
+									{
+										"type": "column",
+										"id": "settingsAppearance",
+										"style": "block",
+										"children": [
+											{
+												"id": "themeLabel",
+												"style": "sectionTitle",
+												"text": "{{t('settings.theme')}}"
+											},
+											{
+												"id": "themeChoice",
+												"use": "phoneSegments",
+												"with": {
+													"value": "{{state.theme}}",
+													"run": "setTheme",
+													"items": [
+														{ "id": "system", "title": "{{t('settings.system')}}" },
+														{ "id": "light", "title": "{{t('settings.light')}}" },
+														{ "id": "dark", "title": "{{t('settings.dark')}}" }
+													]
+												}
+											},
+											{
+												"id": "languageLabel",
+												"style": "sectionTitle",
+												"text": "{{t('settings.language')}}"
+											},
+											{
+												"id": "languageChoice",
+												"use": "phoneSegments",
+												"with": {
+													"value": "{{state.locale}}",
+													"run": "setLocale",
+													"items": [
+														{ "id": "system", "title": "{{t('settings.system')}}" },
+														{ "id": "en", "title": "English" },
+														{ "id": "es", "title": "Español" },
+														{ "id": "fr", "title": "Français" }
+													]
+												}
+											}
+										]
+									},
+									{
+										"type": "column",
+										"id": "settingsNotation",
+										"style": "block",
+										"children": [
+											{
+												"id": "notationLabel",
+												"style": "sectionTitle",
+												"text": "{{t('settings.notation')}}"
+											},
+											{
+												"id": "notationChoice",
+												"use": "phoneSegments",
+												"with": {
+													"value": "{{state.notation}}",
+													"run": "setNotation",
+													"items": [
+														{ "id": "lisp", "title": "Lisp" },
+														{ "id": "json", "title": "JSON" }
+													]
+												}
+											},
+											{
+												"type": "label",
+												"id": "notationText",
+												"style": "blockText",
+												"height": 66,
+												"text": "{{t('settings.notationText')}}"
+											}
+										]
+									},
+									{
+										"type": "column",
+										"id": "settingsReviewing",
+										"when": "{{state.reviewView != '' && !window.browser}}",
+										"style": "block",
+										"children": [
+											{
+												"id": "reviewingLabel",
+												"style": "sectionTitle",
+												"text": "{{t('settings.reviewing')}}"
+											},
+											{
+												"id": "reviewingChoice",
+												"use": "phoneSegments",
+												"with": {
+													"value": "{{state.reviewView}}",
+													"run": "setReviewView",
+													"items": [
+														{
+															"id": "simple",
+															"title": "{{t('settings.reviewingSimple')}}"
+														},
+														{
+															"id": "advanced",
+															"title": "{{t('settings.reviewingAdvanced')}}"
+														}
+													]
+												}
+											},
+											{
+												"type": "label",
+												"id": "reviewingText",
+												"style": "blockText",
+												"height": 34,
+												"text": "{{t((state.reviewView == 'advanced' ? 'settings.reviewingAdvancedText' : 'settings.reviewingSimpleText'))}}"
+											}
+										]
+									},
+									{
+										"id": "settingsIntelligence",
+										"when": "{{!window.browser}}",
+										"style": "card",
+										"height": 1040,
+										"children": [{ "id": "intelligenceSettingsPage", "use": "intelligenceSettings" }]
+									},
+									{
+										"type": "column",
+										"id": "settingsAbout",
+										"style": "block",
+										"children": [
+											{
+												"id": "aboutTitle",
+												"style": "sectionTitle",
+												"text": "{{t('settings.about')}}"
+											},
+											{
+												"type": "label",
+												"id": "aboutText",
+												"style": "blockText",
+												"height": 66,
+												"text": "{{t('settings.aboutText')}}"
+											}
+										]
+									}
+								]
+							},
+							{
+								"id": "installPage",
+								"when": "{{state.page == 'install'}}",
+								"fill": true,
+								"color": "transparent",
+								"role": "tabpanel",
+								"label": "{{t('review.title')}}",
+								"children": [
+									{
+										"type": "column",
+										"id": "reviewList",
+										"anchors": { "left": 16, "right": 16, "top": 8, "bottom": 216 },
+										"gap": 2,
+										"scroll": "vertical",
+										"role": "list",
+										"label": "{{t('review.title')}}",
+										"children": [
+											{
+												"type": "label",
+												"id": "installRefused",
+												"when": "{{state.install.error != ''}}",
+												"style": "blockText",
+												"textColor": "@c.danger",
+												"height": 64,
+												"role": "alert",
+												"text": "{{state.install.error}}"
+											},
+											{
+												"type": "label",
+												"id": "installAuthor",
+												"when": "{{state.install.error == ''}}",
+												"textColor": "@c.text",
+												"height": 24,
+												"text": "{{((state.install.summary.author || '') != '') ? t('review.author', {author: state.install.summary.author}) : t('review.noAuthor')}}"
+											},
+											{
+												"type": "label",
+												"id": "installSignature",
+												"when": "{{state.install.error == ''}}",
+												"height": 24,
+												"text": "{{computed.signatureLine}}",
+												"textColor": "{{computed.signedTrusted ? '@c.accent' : '@c.muted'}}"
+											},
+											{
+												"type": "label",
+												"id": "installListed",
+												"when": "{{state.install.error == '' && computed.listedLine != ''}}",
+												"height": 24,
+												"textColor": "@c.muted",
+												"text": "{{computed.listedLine}}"
+											},
+											{
+												"type": "label",
+												"id": "reviewLine",
+												"repeat": { "for": "it", "in": "computed.reviewLines", "index": "i" },
+												"text": "{{it.text}}",
+												"wrap": true,
+												"height": "{{it.tone == 'heading' ? 30 : 40}}",
+												"font": "{{it.tone == 'heading' ? 'strong' : 'default'}}",
+												"textColor": "{{it.tone == 'muted' ? '@c.muted' : (it.tone == 'added' ? '@c.accent' : (it.tone == 'danger' ? '@c.danger' : '@c.text'))}}"
+											}
+										]
+									},
+									{
+										"type": "column",
+										"id": "installFooter",
+										"anchors": { "left": 16, "right": 16, "bottom": 72 },
+										"fitContent": "height",
+										"alignItems": "stretch",
+										"gap": 8,
+										"color": "@c.bg",
+										"children": [
+											{
+												"type": "label",
+												"id": "installCant",
+												"when": "{{!(computed.installable)}}",
+												"style": "blockText",
+												"textColor": "@c.danger",
+												"role": "status",
+												"text": "{{state.install.summary.kind == 'feature' ? t('review.featureHere') : t('review.cant')}}"
+											},
+											{
+												"id": "installName",
+												"when": "{{computed.installable}}",
+												"style": "field",
+												"bind": "state.install.name",
+												"maxLength": 80,
+												"label": "{{t('review.name')}}",
+												"height": 44,
+												"onSubmit": "installApp",
+												"borderColor": "{{(state.install.tried && computed.installError != '') ? '@c.danger' : '@c.border'}}"
+											},
+											{
+												"type": "label",
+												"id": "installNameHint",
+												"when": "{{state.install.tried && computed.installError != ''}}",
+												"font": "small",
+												"height": 18,
+												"live": "polite",
+												"textColor": "@c.danger",
+												"text": "{{t(computed.installError)}}"
+											},
+											{
+												"id": "installButton",
+												"when": "{{computed.installable}}",
+												"style": "primary",
+												"icon": "package-open",
+												"text": "{{t('review.install')}}",
+												"height": 48,
+												"onClick": "installApp"
+											}
+										]
+									}
+								]
+							},
+							{
+								"id": "computerPage",
+								"when": "{{window.browser && contains(['mine', 'create'], state.page)}}",
+								"fill": true,
+								"color": "transparent",
+								"role": "tabpanel",
+								"label": "{{t(('nav.' + state.page))}}",
+								"children": [
+									{
+										"id": "computerTitle",
+										"when": "{{!(computed.compact)}}",
+										"style": "pageTitle",
+										"role": "heading",
+										"text": "{{t((state.page + '.title'))}}"
+									},
+									{
+										"id": "computerCard",
+										"x": "{{(computed.pageWidth - computed.noticeWidth) / 2}}",
+										"anchors": { "top": "{{computed.compact ? 24 : 124}}" },
+										"width": "{{computed.noticeWidth}}",
+										"height": 330,
+										"color": "transparent",
+										"children": [
+											{
+												"type": "label",
+												"id": "computerArt",
+												"icon": "monitor",
+												"font": "heroIcons",
+												"align": "center",
+												"textColor": "@c.accent",
+												"color": "@c.accentSoft",
+												"radius": 999,
+												"anchors": { "top": 20 },
+												"x": "{{(computed.noticeWidth - 80) / 2}}",
+												"width": 80,
+												"height": 80
+											},
+											{
+												"type": "label",
+												"id": "computerHeading",
+												"font": "heading",
+												"text": "{{t('page.computer')}}",
+												"textColor": "@c.text",
+												"align": "center",
+												"wrap": true,
+												"anchors": { "left": 0, "right": 0, "top": 120 },
+												"height": 26
+											},
+											{
+												"type": "label",
+												"id": "computerText",
+												"text": "{{t('page.computerText')}}",
+												"textColor": "@c.muted",
+												"align": "center",
+												"wrap": true,
+												"anchors": { "left": 0, "right": 0, "top": 152 },
+												"height": 84
+											},
+											{
+												"id": "computerGet",
+												"style": "primary",
+												"icon": "download",
+												"text": "{{t('page.get')}}",
+												"anchors": { "top": 252 },
+												"width": 220,
+												"height": 44,
+												"x": "{{(computed.noticeWidth - 220) / 2}}",
+												"onClick": "getAffresco"
+											}
+										]
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "top",
+						"use": "phoneTop",
+						"with": {
+							"title": "{{computed.pageTitle}}",
+							"menu": false,
+							"back": "{{state.page == 'install' ? 'cancelInstall' : ''}}"
+						}
+					},
+					{
+						"id": "places",
+						"use": "phoneBar",
+						"with": {
+							"items": "{{map(computed.places, merge(it, {run: 'go', with: {page: it.id}, on: (state.page == it.id)}))}}"
+						}
+					},
+					{
+						"id": "appMenu",
+						"use": "phoneMenu",
+						"with": {
+							"id": "mine",
+							"title": "{{state.touched.name}}",
+							"items": "{{[{title: t('mine.export'), icon: 'package', run: 'exportMine', with: state.touched}, {title: t('mine.duplicate'), icon: 'copy', run: 'duplicateMine', with: state.touched}, {title: t('mine.reveal'), icon: 'folder-open', run: 'revealMine', with: {id: state.touched.id}}, {'title': t('mine.delete'), 'icon': 'trash-2', 'run': 'askDelete', 'with': state.touched}]}}"
+						}
+					}
+				]
+			},
+			"note": "One page at a time over a bar of the pages, for a phone or a narrow window."
+		}
+	}
+}

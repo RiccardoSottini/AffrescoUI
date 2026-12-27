@@ -99,13 +99,18 @@
         (> (count computed.askText) 4000) "create.error.describe"
         :else ""))
 
+(defcomputed nameHint "Under the name: what is wrong with it once Create was pressed, else the folder it makes."
+  (cond (and state.create.tried (not= computed.createError "")) (t computed.createError)
+        (not= computed.slug "") (t "create.folder" {:folder computed.slug})
+        :else (t "create.nameHint")))
+
 (defcomputed fromName "The name of what the new app starts from."
   (if (= state.create.from :blank)
     (t "create.blank")
     (or-else (:name (find #(= (:id %) state.create.from) state.examples)) "")))
 
 (defcomputed tileColumns "How many starting points the Create page fits in a row."
-  (-> (- window.width computed.sideWidth 72) (min 820) (+ 12) (/ 150) floor (min 5) (max 2)))
+  (-> (- computed.pageWidth 72) (min 820) (+ 12) (/ 150) floor (min 5) (max 2)))
 
 (defcomputed tilesHeight "The height of the starting points: every row of them, the blank app first, none scrolled away."
   (let [rows (-> computed.starters count inc (/ computed.tileColumns) ceil)]
@@ -123,8 +128,11 @@
 
 (defcomputed sideWidth "The sidebar's width." (if computed.wide 232 72))
 
+(defcomputed pageWidth "How wide a page is: what the sidebar leaves, or all of the phone form's."
+  (if computed.compact computed.phoneSize.w (- window.width computed.sideWidth)))
+
 (defcomputed columns "How many cards the Apps page fits in a row."
-  (-> (- window.width computed.sideWidth 72) (/ 280) floor (max 1)))
+  (-> (- computed.pageWidth 72) (/ 280) floor (max 1)))
 
 (defcomputed everyApp "The person's apps, then the examples, as cards."
   ; style: keep, #(...) can't give a map, and a binding's function names its item it
@@ -149,7 +157,7 @@
           computed.inKind))
 
 (defcomputed countShown "Whether the Apps page has room to say how many apps it shows, beside the categories."
-  (> (- window.width computed.sideWidth) 860))
+  (> computed.pageWidth 860))
 
 (defcomputed welcomed "Whether the Apps page welcomes a newcomer: no app of their own yet, and no search or category."
   (and (empty? state.mine) (= (trim state.query) "") (= (str state.kind) "all")))

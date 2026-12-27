@@ -39,11 +39,11 @@
               :placeholder ~(t "catalogue.search")
               :label ~(t "catalogue.search")
               :clearLabel ~(t "apps.clear")
-              :width ~(min 280 (- window.width computed.sideWidth 420))
+              :width ~(min 280 (- computed.pageWidth 420))
               :height 38
               :color @c.surface}
        :anchors {:right 36 :top 36})
-     (label#catalogueUpdated :when ~(> (- window.width computed.sideWidth) 860)
+     (label#catalogueUpdated :when ~(> computed.pageWidth 860)
        :font small
        :textColor @c.dim
        :align "end center"

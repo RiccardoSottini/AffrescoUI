@@ -14,17 +14,17 @@
      :role tabpanel
      :label ~(t "nav.settings")
      (node#settingsTitle :style pageTitle :text ~(t "settings.title") :role heading)
-     (node#settingsSub :style pageSub :text ~(t "settings.sub"))
+     (node#settingsSub :style pageSub :text ~(t (if window.browser "settings.subInPage" "settings.sub")))
      ~(settings-cards)))
 
 (defview settings-cards "The settings' cards, one under the other." []
   `(column#settingsList :anchors {:left 36 :top 112 :bottom 0}
-     :width ~(min 776 (- window.width computed.sideWidth 56))
+     :width ~(min 776 (- computed.pageWidth 56))
      :gap 16
      :scroll vertical
      ~(appearance-card)
      ~(notation-card)
-     (node#settingsFolder :use settingsCard :with {:title ~(t "settings.folder") :icon folder-heart :height 128}
+     (node#settingsFolder :when ~(not window.browser) :use settingsCard :with {:title ~(t "settings.folder") :icon folder-heart :height 128}
        (label#folderText :wrap true
          :textColor @c.muted
          :text ~(t "settings.folderText" {:folder (or-else services.apps.folder "AffrescoUI")})
@@ -38,7 +38,7 @@
          :height 38
          :onClick ~(handler reveal-mine "")))
      ~(reviewing-card)
-     (node#settingsIntelligence :style card :anchors {:left 0 :right 16} :height 960
+     (node#settingsIntelligence :when ~(not window.browser) :style card :anchors {:left 0 :right 16} :height 960
        (node#intelligenceSettingsPage :use intelligenceSettings))
      ~(keys-card)
      (node#settingsAbout :use settingsCard :with {:title ~(t "settings.about") :icon info :height 112}
@@ -127,7 +127,7 @@
 (defview reviewing-card
   "How much of a change every app's assistant shows, in words or with its code: only where the host keeps the choice."
   []
-  `(node#settingsReviewing :when ~(not= state.reviewView "")
+  `(node#settingsReviewing :when ~(and (not= state.reviewView "") (not window.browser))
      :use settingsCard
      :with {:title ~(t "settings.reviewing") :icon list-checks :height 158}
      (label#reviewingLabel :text ~(t "settings.reviewingView")
@@ -156,8 +156,8 @@
        :anchors {:left 54 :right 20 :top 124}
        :height 22)))
 
-(defview keys-card "The keys, as the platform writes them, and what each does." []
-  `(node#settingsKeys :use settingsCard :with {:title ~(t "settings.keys") :icon keyboard :height 208}
+(defview keys-card "The keys, as the platform writes them, and what each does; a browser takes most of them itself." []
+  `(node#settingsKeys :when ~(not window.browser) :use settingsCard :with {:title ~(t "settings.keys") :icon keyboard :height 208}
      (column#keysList :anchors {:left 54 :right 20 :top 56} :height 134 :gap 4
        ~(repeat [k [["⌘1 · ⌘2 · ⌘," "settings.keyPages"]
                     ["⌘N" "settings.keyNew"]

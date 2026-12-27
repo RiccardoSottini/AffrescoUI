@@ -54,13 +54,16 @@
   :title ~(t "nav.create") :description ~(t "command.showCreate.about") :category ~(t "category.view")
   :icon "circle-plus" []
   (go :create)
-  (focus "#createName"))
+  (when-not window.browser (focus "#createName")))
 
 (defn join-refused "The window didn't open: a note says why." [error] (toast error true))
 
 (defn join-running "Asks the host for its window that joins an app of another computer; it answers the person's own press." []
   (when-not window.browser
     (call "devices.join" :onError join-refused)))
+
+(defn get-affresco "Asks the person whether to open where AffrescoUI for a computer is downloaded." []
+  (openUrl "https://github.com/RiccardoSottini/AffrescoUI/releases/latest"))
 
 (defcommand showSettings "Shows the settings."
   :title ~(t "nav.settings") :description ~(t "command.showSettings.about") :category ~(t "category.view")
@@ -109,7 +112,7 @@
 
 (defn open-named "Opens the app of that name, or says there is none." [name]
   (if-some [app (named-app name)]
-    (open-app app)
+    (open-here app)
     (toast (t "toast.noSuchApp" {:name name}) true)))
 
 (defcommand appOpen "Opens an app by its name: an example, or one of the person's own."
@@ -132,7 +135,7 @@
                          :error ""})
     (go :create)
     ; after the update, so the name's checks and folder are worked out from the name just set
-    (after 1 create-app)))
+    (when-not window.browser (after 1 create-app))))
 
 (defcommand appCreate "Makes a new app and opens it: blank, or a copy of an example, its assistant asked first for a description."
   :title ~(t "command.appCreate") :description ~(t "command.appCreate.about") :category ~(t "category.apps")
@@ -150,11 +153,12 @@
 ;; modified time and name, the last changed first. A folder holds its screen, or a json folder (a copy of an example),
 ;; or a lisp folder (a copy of an example written as a program); a folder with none of the three is left out.
 
-(defn refresh-mine "Reads the apps folder again." []
-  (let [pass (inc state.mineRun)]
-    (set "state.mineRun" pass)
-    (list-mine pass)
-    (list-catalogue)))
+(defn refresh-mine "Reads the apps folder again; a page of a browser has none." []
+  (when-not window.browser
+    (let [pass (inc state.mineRun)]
+      (set "state.mineRun" pass)
+      (list-mine pass)
+      (list-catalogue))))
 
 (defn current? "Whether a read is the last one started." [pass] (= pass state.mineRun))
 
@@ -239,9 +243,22 @@
 ;;; Opening an app, showing it, deleting it
 
 (defn open-app "Opens an app of the cards or the rows: the person's own, or an example." [app]
+  (if window.browser
+    (open-page app (true? event.mod))
+    (open-here app)))
+
+(defn open-here "Opens an app in a window of its own, through the host's program: what an agent may ask for too." [app]
   (if (:mine app)
     (open-mine (:id app) (:name app) "")
     (open-example app)))
+
+;; The host takes the person's own press alone, and only the apps of the site it is a page of.
+(defn open-page "In a page of a browser, goes to an example's own page: in a new tab with Ctrl, or Cmd, held." [app tab]
+  (call "page.open"
+        :with {:app (:id app) :notation (or (:notation app) state.notation) :tab tab}
+        :onError page-refused))
+
+(defn page-refused "The app's page didn't open: a note says why." [error] (toast error true))
 
 (defn open-example "Opens an example in a window of its own, in its notation, through the host's program." [app]
   (invoke "launch.run"

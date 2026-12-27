@@ -15,7 +15,7 @@
               :placeholder ~(t "apps.search")
               :label ~(t "apps.search")
               :clearLabel ~(t "apps.clear")
-              :width ~(min 280 (- window.width computed.sideWidth 220))
+              :width ~(min 280 (- computed.pageWidth 220))
               :height 38
               :color @c.surface}
        :anchors {:right 48 :top 32})
@@ -60,7 +60,7 @@
          :anchors {:left 124 :right 224 :top 34}
          :height 26
          :role heading)
-       (label#welcomeSub :text ~(t "apps.welcomeSub")
+       (label#welcomeSub :text ~(t (if window.browser "apps.welcomeInPage" "apps.welcomeSub"))
          :textColor @c.muted
          :wrap true
          :anchors {:left 124 :right 224 :top 66}
@@ -98,8 +98,8 @@
      :font small
      :align center
      :fitText true
-     :height 34
-     :padding 10
+     :height ~(if computed.compact 44 34)
+     :padding ~(if computed.compact 16 10)
      :radius 999
      :focusable true
      :role radio
@@ -139,13 +139,13 @@
        :anchors {:left 18 :top 18}
        :fitText true
        :height 22)
-     (node#cardStart :when ~(and (not app.mine) (= app.program :host) (not= app.starter false))
+     (node#cardStart :when ~(and (not app.mine) (not window.browser) (= app.program :host) (not= app.starter false))
        :style iconButton
        :icon copy-plus
        :font icons
-       :width 30
-       :height 30
-       :anchors {:right 12 :top 174}
+       :width ~(if computed.compact 44 30)
+       :height ~(if computed.compact 44 30)
+       :anchors {:right ~(if computed.compact 6 12) :top ~(if computed.compact 167 174)}
        :tooltip ~(t "apps.startFrom" {:name app.name})
        :label ~(t "apps.startFrom" {:name app.name})
        :onClick ~(handler start-from app.id))))

@@ -8,13 +8,13 @@
 ;;; The page
 
 (defview create-page "The Create page: the form, scrolled." []
-  `(node#createPage :when ~(= state.page :create) :fill true :color transparent :role tabpanel :label ~(t "nav.create")
+  `(node#createPage :when ~(and (= state.page :create) (not window.browser)) :fill true :color transparent :role tabpanel :label ~(t "nav.create")
      (column#createScroll :anchors {:left 0 :right 0 :top 0 :bottom 0} :scroll vertical :gap 0
        ~(create-form))))
 
 (defview create-form "The form: the name, what to start from, the description, the features, and Create." []
   `(node#createForm :anchors {:left 36}
-     :width ~(min 820 (- window.width computed.sideWidth 72))
+     :width ~(min 820 (- computed.pageWidth 72))
      :height ~(+ 980 computed.belowTiles)
      :color transparent
      :keys {"mod+enter" create-app}
@@ -67,9 +67,7 @@
      :height 18
      :live polite
      :textColor ~(if (and state.create.tried (not= computed.createError "")) "@c.danger" "@c.muted")
-     :text ~(cond (and state.create.tried (not= computed.createError "")) (t computed.createError)
-                  (not= computed.slug "") (t "create.folder" {:folder computed.slug})
-                  :else (t "create.nameHint"))))
+     :text ~computed.nameHint))
 
 ;;; What it starts from
 
