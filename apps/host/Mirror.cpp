@@ -4,6 +4,7 @@
 
 #include "Mirror.hpp"
 
+#include "HostWords.hpp"
 #include "MirrorLimits.hpp"
 #include "MirroredApp.hpp"
 
@@ -14,10 +15,12 @@
 
 #include <emscripten.h>
 
+#include <cstddef>
 #include <cstdlib>
 #include <exception>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -51,6 +54,10 @@ EM_JS(void, affresco_mirror_show, (const char* state, const char* detail), {
 /// @param text The sentence; shown as text, never as markup.
 EM_JS(void, affresco_mirror_notice, (const char* text), { Module["mirrorPage"]["notice"](UTF8ToString(text)); });
 
+/// Tells the page which part of the app it shows alone.
+/// @param name The part's name, shown as text, never as markup; "" for the whole app.
+EM_JS(void, affresco_mirror_part, (const char* name), { Module["mirrorPage"]["part"](UTF8ToString(name)); });
+
 /// Names the page after the app.
 /// @param title The app's name.
 EM_JS(void, affresco_mirror_title, (const char* title), { Module["mirrorPage"]["title"](UTF8ToString(title)); });
@@ -75,6 +82,8 @@ namespace {
 
 /// The files every app shares (the fonts), which this program came with: the computer needn't send them again.
 constexpr const char* sharedAssets = "/assets/shared/fonts";
+/// The most bytes of a part's name the page shows.
+constexpr std::size_t maxPartNameBytes = 64;
 
 /// Runs tasks on the page's thread, one turn of its event loop later: the application's own loop starts only once
 /// there is a window to draw.
@@ -139,6 +148,13 @@ public:
 	void start() { app_.connect(); }
 	/// Hears that the person looks at the page again.
 	void woken() { app_.woken(); }
+	/// Offers the computer what the person is in the middle of here.
+	/// @return Whether it was sent.
+	bool offer() { return app_.mirror() != nullptr && app_.mirror()->offerContinue(); }
+	/// Shows the whole app again.
+	void leavePart() {
+		if(app_.mirror() != nullptr) app_.mirror()->leavePart();
+	}
 	/// Hears whether the computer still gives out the page.
 	/// @param probe The question asked.
 	/// @param reachable The answer.
@@ -178,6 +194,12 @@ private:
 		events.arrived = [this](const affresco::Screen& /*screen*/) { arrived(); };
 		events.failed = [](const std::string& why) { affresco_mirror_show("failed", why.c_str()); };
 		events.notice = [](const std::string& what) { affresco_mirror_notice(what.c_str()); };
+		events.part = [this] {
+			const std::optional<std::string> part = app_.mirror()->part();
+			std::string name = part ? plainText(*part, maxPartNameBytes) : ""; // another computer's words
+			if(part && name.empty()) name = "\u2026";                          // "" would say the whole app shows
+			affresco_mirror_part(name.c_str());
+		};
 		return events;
 	}
 
@@ -249,4 +271,15 @@ extern "C" EMSCRIPTEN_KEEPALIVE void affresco_mirror_woken() {
 /// @param reachable 1 if it does.
 extern "C" EMSCRIPTEN_KEEPALIVE void affresco_mirror_probed(int probe, int reachable) {
 	if(host::pageMirror() != nullptr) host::pageMirror()->probed(probe, reachable != 0);
+}
+
+/// Offers the computer what the person is in the middle of in the page: the page's own menu asks for it, on their press.
+/// @return 1 if it was sent; 0 if the computer isn't connected, or runs an older version.
+extern "C" EMSCRIPTEN_KEEPALIVE int affresco_mirror_offer(void) {
+	return host::pageMirror() != nullptr && host::pageMirror()->offer() ? 1 : 0;
+}
+
+/// Shows the whole app again, in place of the part the computer sent here.
+extern "C" EMSCRIPTEN_KEEPALIVE void affresco_mirror_leave_part(void) {
+	if(host::pageMirror() != nullptr) host::pageMirror()->leavePart();
 }
