@@ -106,12 +106,14 @@ addToLibrary({
 
 		/** Hands the fingers an event is about to the program. */
 		touched(state, event, phase) {
-			if (event.target !== state.canvas) return;
+			// Those of who explores the accessible layer, over the canvas, are the app's too (Access.js)
+			const own = (target) => target === state.canvas || (target instanceof Node && affrescoTouch.layerOf?.(state.window)?.contains(target));
+			if (!own(event.target)) return;
 			if (event.cancelable) event.preventDefault(); // no scroll, no zoom, no mouse events for the same touch
 			event.stopImmediatePropagation();
 			const box = state.canvas.getBoundingClientRect();
 			for (const touch of event.changedTouches)
-				if (touch.target === state.canvas)
+				if (own(touch.target))
 					_affresco_touch_point(state.window, phase, touch.identifier, touch.clientX - box.left, touch.clientY - box.top, event.timeStamp / 1000);
 		},
 

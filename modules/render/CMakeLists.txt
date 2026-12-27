@@ -105,9 +105,11 @@ if(TARGET affrescoui_accesskit)
 	else()
 		target_sources(affrescoui_render PRIVATE src/platform/AccessibilityLinux.cpp)
 	endif()
-else()
+elseif(NOT EMSCRIPTEN) # a browser's is the page's own elements, below
 	target_sources(affrescoui_render PRIVATE src/platform/AccessibilityNone.cpp)
 endif()
+# The tree as a page's elements hold it; compiled everywhere, so that it is tested without a browser
+target_sources(affrescoui_render PRIVATE src/platform/web/PageField.cpp src/platform/web/PageTree.cpp)
 # stb_image's JPEG decoder lets signed integers overflow on crafted input (found by the image fuzz target): wrapping
 # is what it expects, so the one file that compiles it wraps, and the sanitizers don't stop there
 if(NOT MSVC)
@@ -131,11 +133,13 @@ target_sources(affrescoui_render PRIVATE src/window/Accessibility.cpp src/window
 	src/window/WindowSketch.cpp src/window/SketchLayer.cpp)
 # What the fingers on a window mean, told from their positions and times
 target_sources(affrescoui_render PRIVATE src/touch/Gestures.cpp)
-if(EMSCRIPTEN) # the fingers on the canvas and the page's keyboard, with the page's side as a library of the program's
-	set(AFFRESCOUI_TOUCH_JS ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/web/Touch.js)
-	target_sources(affrescoui_render PRIVATE src/platform/web/WebTouch.cpp)
-	target_link_options(affrescoui_render PUBLIC "SHELL:--js-library ${AFFRESCOUI_TOUCH_JS}")
-	set_property(TARGET affrescoui_render APPEND PROPERTY INTERFACE_LINK_DEPENDS ${AFFRESCOUI_TOUCH_JS})
+if(EMSCRIPTEN) # the fingers, the page's keyboard and its elements, with the page's side as libraries of the program's
+	target_sources(affrescoui_render PRIVATE src/platform/web/WebAccessibility.cpp src/platform/web/WebTouch.cpp)
+	foreach(library Touch Access)
+		set(AFFRESCOUI_PAGE_JS ${CMAKE_CURRENT_SOURCE_DIR}/src/platform/web/${library}.js)
+		target_link_options(affrescoui_render PUBLIC "SHELL:--js-library ${AFFRESCOUI_PAGE_JS}")
+		set_property(TARGET affrescoui_render APPEND PROPERTY INTERFACE_LINK_DEPENDS ${AFFRESCOUI_PAGE_JS})
+	endforeach()
 endif()
 # Sketch: what strokes drawn with the Toolbox's Draw say, recognised on the device
 target_sources(affrescoui_render PRIVATE src/sketch/Measures.cpp src/sketch/Recognise.cpp src/sketch/Tidy.cpp)
