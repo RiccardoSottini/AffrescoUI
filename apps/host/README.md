@@ -8,6 +8,7 @@ Launcher ([`../../examples/launcher`](../../examples/launcher/README.md)), which
 
 ```sh
 ./build/affrescoui_launcher [app folder | app.json | screen.json] [--socket DIR] [--data DIR] [--grant KEY ...] [--nrepl [PORT]] [--device-site DIR]
+./build/affrescoui_launcher --join LINK                                      # an app that runs on another computer
 ./build/affrescoui_launcher --permissions examples/tempo/lisp                # forget what the person allowed Tempo
 AFFRESCOUI_SCREENSHOT=out.ppm ./build/affrescoui_launcher examples/flow/lisp # the first frame, then exit
 ```
@@ -94,29 +95,63 @@ portals are open, closing the app's window hides it: the app, its timers and its
 the Dock icon or the Launcher show it again. When the last portal closes with the window hidden, the app ends; Quit ends
 everything. An app has at most 8 portals, the process 24, each at least 48×32 units. The Launcher has none.
 
-An app can be opened on the person's phone ([`Devices.cpp`](Devices.cpp)). Ctrl+Shift+Y (Cmd+Shift+Y on macOS; not
-Mod+Shift+O, which is Forge's "go to symbol" and a portal's "Open the app") opens the host's own panel *Open on your
-phone*, unless a binding of the app took the chord: a QR code to scan with the phone's camera, its address, the time it
-has left (it works once, for two minutes), *New code*, the devices with *Disconnect* for each, and *Stop sharing*. The
-phone must be on the same network; its browser runs the same engine and draws the app itself
-([`../../web/README.md`](../../web/README.md), "On your phone"). The rules:
+An app can be opened on the person's other devices: a phone, a tablet, another computer ([`Devices.cpp`](Devices.cpp)).
+Ctrl+Shift+Y (Cmd+Shift+Y on macOS; not Mod+Shift+O, which is Forge's "go to symbol" and a portal's "Open the app")
+opens the host's own panel *Open on another device*, unless a binding of the app took the chord; an app with a menu bar of
+the system's has it there too, under *Devices*. The panel shows:
+
+- a QR code to scan with a phone's camera, and its link with *Copy link*, for a browser or another computer. Both work
+  once, for two minutes; *New code* makes another. The device must be on the same network, and the panel says to share
+  only on one you trust;
+- each device with what it shows now: the whole app or one part, *Continue there* (it goes on with what the person is
+  doing here), *Bring back here* for a part, and *Disconnect*;
+- what a device offers: "Go on here with what you were doing on iPhone?", with the text being typed there, as plain text,
+  *Go on here* and *Not now*. While the panel is closed, the mark over the app says it;
+- *Undo what a device did last* and *Stop sharing*, always in reach.
+
+A device's browser runs the same engine and draws the app itself ([`../../web/README.md`](../../web/README.md), "On your
+phone"). The rules:
 
 - Nothing listens before the person opens the panel, nor after *Stop sharing*, nor once the app closes. Closing the panel
   (Escape) ends the code; devices that came stay, and with none the server ends too. While devices are connected or can
   come back, a small mark at the window's right edge leads back to the panel.
-- Only the person's own press opens it: no document step, peer, agent or option does. The panel is a window of the
-  host's, from its assets (`devices.screen.json`, or the `.screen.lisp` program), which nobody connects to: no app can
-  open, read or draw over it. The code is in no picture made for a peer and in no log.
+- Only the person's own press opens it, and only their own press in it does anything: no document step, peer, agent, timer
+  or option does. The panel is a window of the host's, from its assets (`devices.screen.json`, or the `.screen.lisp`
+  program), which nobody connects to: no app can open, read or draw over it. The code is in no picture made for a peer
+  and in no log.
 - Nothing about devices is kept on disk: quitting forgets them. The Launcher has no panel, and a hidden
-  (`AFFRESCOUI_HIDDEN`) or screenshot run offers none. A build for tests (the CMake option `AFFRESCOUI_TEST_DEVICES`, off by default and never
-  in a release) lets a hidden run with `AFFRESCOUI_DEVICES_TEST` set open it by itself, reachable from this computer
-  alone, and print the code's address, then another's each time one is used.
-- The phone is given the browser build: the folder `--device-site DIR` names, else `device-site` beside the program, else
+  (`AFFRESCOUI_HIDDEN`) or screenshot run offers none. A build for tests (the CMake option `AFFRESCOUI_TEST_DEVICES`, off
+  by default and never in a release) lets a hidden run with `AFFRESCOUI_DEVICES_TEST` set open it by itself, reachable
+  from this computer alone, and print the code's address, then another's each time one is used.
+- The device is given the browser build: the folder `--device-site DIR` names, else `device-site` beside the program, else
   `build-web/site` in the source tree (`tools/web/build.sh` makes it). Without one, the panel says so and nothing listens.
 
+While a device is connected, Sculpt's Cut out asks where the part goes, once it is out: *This computer*, where it already
+is (Escape, or a click elsewhere, leaves it there), or one of the devices, which shows it alone and live; its window here
+then closes. Alt-drag and an app's own `portal` step stay on this computer. When a device can't show a part, the mark says
+so and the panel says why.
+
 `Devices.cpp` is what is shared and the panel, `DevicesLink.cpp` joins it to the server (`net::DeviceServer`) and to the
-app's screen (`DeviceHome`), and in the browser build `Mirror.cpp` is the phone's end, over
-[`MirrorLink`](../shared/README.md).
+app's screen (`DeviceHome`), and in the browser build `Mirror.cpp` is the device's end, over
+[`MirroredApp`](../shared/README.md).
+
+This computer can be the other device ([`Joined.cpp`](Joined.cpp)): *Join a running app* in the Launcher (Mod+J), or
+`affrescoui_launcher --join LINK`, opens an app that runs on another computer. The link is the one *Copy link* gives
+there. The Launcher neither asks for it nor sees it: a window of the host's does (`join.screen.json`, or the
+`.screen.lisp` program), which says at once what is wrong with a link (not one of ours, not on a local network, cut short,
+used or older than two minutes), and while the other computer doesn't answer. Only the person's own press joins. Then:
+
+- the app opens in a window of its own, titled "(on another computer)", and follows its computer: it has the app's
+  document, state, records and files, and no file, program, channel, window or tool of this computer
+  ([`../shared/MirrorLimits.hpp`](../shared/MirrorLimits.hpp));
+- the mark at its bottom right, or Mod+Shift+Y, offers *Continue there* (the other computer asks first), *Whole app* while
+  it shows one part, and *Leave*. A lost connection is tried again by itself, with growing waits;
+- the link and the ticket that comes after it are in memory only: closing the window forgets them, and joining again needs
+  a new link. On the command line, a link can be read by this computer's other programs while it is good: prefer the
+  Launcher where others use the computer.
+
+`Join.cpp` is a link's way to an app that shows, without a window or a network, over the same `MirroredApp` and
+`MirrorLink` as the browser's page; `Joined.cpp` gives it both.
 
 The app may use nothing its `app.json` declares (origins, folders, programs, sound, the microphone, the assistant) until
 the person allows it. The host asks in a window of its own

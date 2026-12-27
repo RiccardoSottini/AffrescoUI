@@ -1,5 +1,5 @@
 /// @file
-/// "Open on your phone" (apps/host/Devices.hpp) without a window of its own or a network: what is shared while the
+/// "Open on another device" (apps/host/Devices.hpp) without a window of its own or a network: what is shared while the
 /// panel opens and closes, devices come and go and a code is used or runs out, on a link that is a fake; and the
 /// panel's screen, in both notations, showing it and acting on it.
 
@@ -16,6 +16,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <utility>
@@ -32,26 +33,32 @@ namespace {
 
 /// A link that keeps what is asked of it.
 struct FakeLink {
-	ShareProblem problem = ShareProblem::None;        ///< What start says.
-	bool network = true;                              ///< Whether there is an address for a code.
-	bool listening = false;                           ///< Whether it was started and not stopped.
-	bool live = false;                                ///< Whether the code can be used.
-	int codes = 0;                                    ///< How many codes it made.
-	int theirs = 0;                                   ///< The changes a device made to the records.
-	std::vector<std::string> forgotten;               ///< The devices disconnected for good.
-	std::chrono::steady_clock::time_point time{};     ///< The time.
-	std::function<void(host::DeviceArrival)> arrived; ///< Tells of a device that came.
-	std::function<void(std::string)> gone;            ///< Tells of one whose connection closed.
+	ShareProblem problem = ShareProblem::None;         ///< What start says.
+	bool network = true;                               ///< Whether there is an address for a code.
+	bool listening = false;                            ///< Whether it was started and not stopped.
+	bool live = false;                                 ///< Whether the code can be used.
+	int codes = 0;                                     ///< How many codes it made.
+	int theirs = 0;                                    ///< The changes a device made to the records.
+	std::vector<std::string> forgotten;                ///< The devices disconnected for good.
+	std::chrono::steady_clock::time_point time{};      ///< The time.
+	std::function<void(host::DeviceArrival)> arrived;  ///< Tells of a device that came.
+	std::function<void(std::string)> gone;             ///< Tells of one whose connection closed.
+	std::function<void(std::string)> viewed;           ///< Tells of one that shows, or offers, something else.
+	std::map<std::string, affresco::DeviceView> views; ///< What each device shows and offers.
+	affresco::DeviceAnswer answers = affresco::DeviceAnswer::Sent; ///< What asking a device comes to.
+	bool fits = true;                                              ///< Whether what is offered fits the app.
+	std::vector<std::string> asked;                                ///< What was asked of the devices.
 
 	/// The link.
 	/// @return It.
 	DeviceShareLink link() {
 		DeviceShareLink link;
-		link.start = [this](std::function<void(host::DeviceArrival)> came, std::function<void(std::string)> went) {
+		link.start = [this](host::DeviceEvents events) {
 			if(problem != ShareProblem::None) return problem;
 			listening = true;
-			arrived = std::move(came);
-			gone = std::move(went);
+			arrived = std::move(events.arrived);
+			gone = std::move(events.gone);
+			viewed = std::move(events.viewed);
 			return ShareProblem::None;
 		};
 		link.newCode = [this] {
@@ -65,7 +72,37 @@ struct FakeLink {
 		link.undo = [this] { --theirs; };
 		link.stop = [this] { listening = live = false; };
 		link.now = [this] { return time; };
+		giveActs(link);
 		return link;
+	}
+
+	/// Gives a link what the person asks of a device.
+	/// @param link The link.
+	void giveActs(DeviceShareLink& link) {
+		link.continueOn = [this](const std::string& id) {
+			asked.push_back("continue " + id);
+			return answers;
+		};
+		link.acceptContinue = [this](const std::string& id) {
+			asked.push_back("accept " + id);
+			views[id].offer.reset();
+			return fits;
+		};
+		link.declineContinue = [this](const std::string& id) {
+			asked.push_back("decline " + id);
+			views[id].offer.reset();
+		};
+		link.showPart = [this](const std::string& id, const affresco::format::PortalSpec& part,
+		                       const std::string& name) {
+			asked.push_back("show " + part.address + " on " + id);
+			if(answers == affresco::DeviceAnswer::Sent) views[id].part = name;
+			return answers;
+		};
+		link.showWhole = [this](const std::string& id) {
+			asked.push_back("whole " + id);
+			views[id].part.reset();
+		};
+		link.view = [this](const std::string& id) { return views[id]; };
 	}
 
 	/// A device comes with the code.
@@ -124,6 +161,40 @@ std::string textOf(affresco::Screen& screen, const std::string& id) {
 	REQUIRE(label != nullptr);
 	return label->text();
 }
+
+/// The panel's screen file.
+/// @param notation "json" or "lisp".
+/// @return Its path.
+std::filesystem::path panelFile(const std::string& notation) {
+	return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "shared" / "host" / ("devices.screen." + notation);
+}
+
+/// The panel over what is shared, in English, on a headless window.
+struct Opened {
+	ManualClock clock;                        ///< The window's clock.
+	std::unique_ptr<affresco::Window> window; ///< The window, which outlives the screen.
+	affresco::Screen screen;                  ///< The screen.
+
+	/// Opens it.
+	/// @param share What it shows.
+	/// @param notation "json" or "lisp".
+	/// @param width The window's width.
+	/// @param height Its height.
+	/// @param language Its language.
+	Opened(DeviceShare& share, const std::string& notation, int width, int height, const std::string& language = "en")
+	    : window(createHeadlessWindow(width, height, clock)), screen(host::readHostScreen(panelFile(notation))) {
+		screen.setLocale(language);
+		host::giveDeviceCalls(screen, share, [] {});
+		screen.build(*window);
+		window->render();
+	}
+	/// Shows what the host pushes.
+	/// @param view It (DeviceShare::status()).
+	void push(const json& view) {
+		screen.runAction("devices.show", window->root(), json{{"view", view}}.dump());
+		window->render();
+	}
+};
 
 } // namespace
 
@@ -293,7 +364,7 @@ TEST_CASE("devices: the panel shows the code and the devices, and its buttons ac
 
 		CHECK(textOf(screen, "devicesAddress") == "http://192.168.1.4:7000/device.html#code1");
 		CHECK(textOf(screen, "devicesMessage") == "Works once, for 2:00 more");
-		CHECK(textOf(screen, "devicesAbout").find("your phone's camera: Flow opens") != std::string::npos);
+		CHECK(textOf(screen, "devicesAbout").find("Flow opens there") != std::string::npos);
 		CHECK(panelOf(screen, "devicesCode").accessibleRole() == "img");
 		CHECK(textOf(screen, "devicesNone") == "None yet");
 
@@ -307,7 +378,7 @@ TEST_CASE("devices: the panel shows the code and the devices, and its buttons ac
 		CHECK(screen.find("devicesAddress") == nullptr);
 		CHECK(textOf(screen, "devicesMessage") == "Connected. Make a new code to add another device.");
 		CHECK(textOf(screen, "devicesName") == "iPhone");
-		CHECK(textOf(screen, "devicesWhere") == "Connected");
+		CHECK(textOf(screen, "devicesWhere") == "Shows the whole app");
 		CHECK(panelOf(screen, "devicesDisconnect").accessibleLabel() == "Disconnect iPhone");
 		CHECK(screen.find("devicesUndo") == nullptr);
 		fake.theirs = 2; // it changes records, and the person here takes back what it did, one change at a time
@@ -365,4 +436,203 @@ TEST_CASE("devices: the panel names what is in the way, in the person's language
 				CHECK(screen.find("devicesCode") == nullptr);
 				CHECK(screen.find("devicesNewCode") != nullptr);
 			}
+}
+
+TEST_CASE("devices: what is asked of a device comes to a word the panel has a sentence for") {
+	using affresco::DeviceAnswer;
+	FakeLink fake;
+	DeviceShare share(fake.link(), "Flow");
+	share.open();
+	fake.scan("a", "iPhone");
+	const auto told = [&] { return share.status()["told"]["what"].get<std::string>(); };
+	CHECK(told().empty());
+	const std::vector<std::pair<DeviceAnswer, std::string>> answers{
+	    {DeviceAnswer::Sent, "continued"},          {DeviceAnswer::NotConnected, "notConnected"},
+	    {DeviceAnswer::Unsupported, "unsupported"}, {DeviceAnswer::Busy, "busy"},
+	    {DeviceAnswer::Hidden, "hidden"},           {DeviceAnswer::Missing, "missing"}};
+	for(const auto& [answer, name] : answers) {
+		CAPTURE(name);
+		fake.answers = answer;
+		share.continueOn("a");
+		CHECK(told() == name);
+		CHECK(share.status()["told"]["name"] == "iPhone");
+	}
+	fake.answers = DeviceAnswer::Sent;
+	CHECK(share.showPart("a", {.address = "#board"}, "board"));
+	CHECK(told() == "shown");
+	CHECK(share.status()["devices"][0]["part"] == "board");
+	share.bringBack("a");
+	CHECK(told().empty());
+	CHECK(share.status()["devices"][0]["part"] == "");
+	fake.answers = DeviceAnswer::Hidden;
+	CHECK_FALSE(share.showPart("a", {.address = "#board"}, "board"));
+	CHECK(told() == "hidden");
+	share.close();
+	CHECK(told().empty()); // read by now
+	const std::size_t before = fake.asked.size();
+	CHECK_FALSE(share.showPart("z", {.address = "#board"}, "board"));
+	CHECK(fake.asked.size() == before); // unknown: nothing is asked
+}
+
+TEST_CASE("devices: every outcome has its sentence in every language, in both notations") {
+	FakeLink fake;
+	DeviceShare share(fake.link(), "Flow");
+	share.open();
+	const std::vector<std::string> outcomes{"continued",   "taken", "notTaken", "shown",  "notConnected",
+	                                        "unsupported", "busy",  "hidden",   "missing"};
+	for(const std::string notation : {"json", "lisp"})
+		for(const std::string language : {"en", "es", "fr"}) {
+			Opened panel(share, notation, 440, 720, language);
+			CHECK(panel.screen.find("devicesTold") == nullptr);
+			for(const std::string& outcome : outcomes) {
+				CAPTURE(notation);
+				CAPTURE(language);
+				CAPTURE(outcome);
+				json view = share.status();
+				view["told"] = {{"what", outcome}, {"name", "iPhone"}};
+				panel.push(view);
+				const std::string text = textOf(panel.screen, "devicesTold");
+				CHECK(text.find("devices.") == std::string::npos);
+				CHECK(text.size() > 10);
+			}
+		}
+}
+
+TEST_CASE("devices: a device's offer is plain text, bounded, and answered once") {
+	FakeLink fake;
+	DeviceShare share(fake.link(), "Flow");
+	share.open();
+	fake.scan("a", "iPhone");
+	int changes = 0;
+	share.onChanged.connect([&] { ++changes; });
+	CHECK(share.offering() == nullptr);
+	share.accept("a"); // it offers nothing
+	CHECK(fake.asked.empty());
+
+	fake.views["a"].offer =
+	    affresco::ContinueOffer{.text = "Dear\n{{state.secret}}" + std::string(400, 'x'), .places = 2};
+	fake.viewed("a");
+	CHECK(changes == 1);
+	REQUIRE(share.offering() != nullptr);
+	CHECK(share.offering()->id == "a");
+	const json shown = share.status()["devices"][0];
+	CHECK(shown["offers"] == true);
+	CHECK(shown["text"].get<std::string>().starts_with("Dear{{state.secret}}xxx"));
+	CHECK(shown["text"].get<std::string>().size() == host::maxOfferTextBytes);
+	CHECK(host::deviceMarkText(share, "en") == "iPhone: go on here with what you were doing?");
+	CHECK(host::deviceMarkText(share, "fr-CA") == "iPhone : continuer ici ce que vous faisiez ?");
+
+	fake.gone("a"); // away, it offers nothing
+	CHECK(share.offering() == nullptr);
+	fake.arrived({"a", "iPhone"});
+	fake.fits = false;
+	share.accept("a");
+	CHECK(share.status()["told"]["what"] == "notTaken");
+	CHECK(share.offering() == nullptr);
+	fake.views["a"].offer = affresco::ContinueOffer{};
+	fake.fits = true;
+	share.accept("a");
+	CHECK(share.status()["told"]["what"] == "taken");
+	fake.views["a"].offer = affresco::ContinueOffer{};
+	share.decline("a");
+	CHECK(share.status()["told"]["what"] == "");
+	CHECK(fake.asked == std::vector<std::string>{"accept a", "accept a", "decline a"});
+}
+
+TEST_CASE("devices: the mark counts the devices, and says what couldn't be done, in the person's language") {
+	FakeLink fake;
+	DeviceShare share(fake.link(), "Flow");
+	share.open();
+	fake.scan("a", "iPhone");
+	CHECK(host::deviceMarkText(share, "en") == "1 device can use this app: open the panel");
+	fake.arrived({"b", "Mac"});
+	CHECK(host::deviceMarkText(share, "es") == "2 dispositivos pueden usar esta aplicación: abre el panel");
+	fake.answers = affresco::DeviceAnswer::Hidden;
+	CHECK_FALSE(share.showPart("b", {.address = "#board"}, "board"));
+	CHECK(host::deviceMarkText(share, "en") == "Mac: this couldn't be done. Open the panel to see why");
+	share.hush();
+	CHECK(host::deviceMarkText(share, "de") == "2 devices can use this app: open the panel");
+}
+
+TEST_CASE("devices: the panel answers an offer, goes on elsewhere, brings a part back and copies the link") {
+	for(const std::string notation : {"json", "lisp"}) {
+		CAPTURE(notation);
+		FakeLink fake;
+		DeviceShare share(fake.link(), "Flow");
+		share.open();
+		Opened panel(share, notation, 440, 900);
+		affresco::Screen& screen = panel.screen;
+		affresco::Window& window = *panel.window;
+		CHECK(panelOf(screen, "devicesCopy").accessibleLabel() == "Copy link");
+		click(window, panelOf(screen, "devicesCopy"));
+		CHECK(window.clipboardText() == "http://192.168.1.4:7000/device.html#code1");
+		CHECK(panelOf(screen, "devicesCopy").accessibleLabel() == "Link copied");
+		click(window, panelOf(screen, "devicesNewCode"));
+		CHECK(panelOf(screen, "devicesCopy").accessibleLabel() == "Copy link"); // another link
+
+		fake.scan("a", "iPhone");
+		fake.views["a"].offer = affresco::ContinueOffer{.text = "{{state.view.app}}", .places = 1};
+		panel.push(share.status());
+		CHECK(textOf(screen, "devicesOfferTitle") == "Go on here with what you were doing on iPhone?");
+		CHECK(textOf(screen, "devicesOfferText") == "\u201c{{state.view.app}}\u201d"); // never evaluated
+		click(window, panelOf(screen, "devicesAccept"));
+		CHECK(fake.asked.back() == "accept a");
+		CHECK(textOf(screen, "devicesTold") == "You go on here with what you were doing on iPhone.");
+		CHECK(screen.find("devicesOffer") == nullptr);
+
+		CHECK(panelOf(screen, "devicesContinue").accessibleLabel() ==
+		      "Continue on iPhone with what you are doing here");
+		click(window, panelOf(screen, "devicesContinue"));
+		CHECK(fake.asked.back() == "continue a");
+		CHECK(screen.find("devicesBringBack") == nullptr);
+		fake.views["a"].part = "board";
+		panel.push(share.status());
+		CHECK(textOf(screen, "devicesWhere") == "Shows only board");
+		click(window, panelOf(screen, "devicesBringBack"));
+		CHECK(fake.asked.back() == "whole a");
+		CHECK(textOf(screen, "devicesWhere") == "Shows the whole app");
+
+		fake.views["a"].offer = affresco::ContinueOffer{};
+		panel.push(share.status());
+		CHECK(screen.find("devicesOfferText") == nullptr);
+		window.setFocus(&panelOf(screen, "devicesDecline")); // by the keyboard
+		press(window, affresco::Key::Enter);
+		CHECK(fake.asked.back() == "decline a");
+	}
+}
+
+TEST_CASE("devices: Undo is there without scrolling, however many devices there are and however small the panel") {
+	FakeLink fake;
+	DeviceShare share(fake.link(), "Flow");
+	share.open();
+	for(int device = 0; device < 8; ++device) fake.arrived({std::to_string(device), "iPhone"});
+	fake.theirs = 1;
+	Opened panel(share, "json", 340, 440);
+	CHECK(panelOf(panel.screen, "devicesUndo").screenBounds().bottom < 440.0f);
+	click(*panel.window, panelOf(panel.screen, "devicesUndo"));
+	CHECK(fake.theirs == 0);
+}
+
+TEST_CASE("devices: only the person's own press asks anything, whatever a step, an action or a timer calls") {
+	FakeLink fake;
+	DeviceShare share(fake.link(), "Flow");
+	share.open();
+	fake.scan("a", "iPhone");
+	fake.views["a"].offer = affresco::ContinueOffer{};
+	fake.theirs = 1;
+	Opened panel(share, "json", 440, 720);
+	std::string told;
+	static_cast<void>(panel.screen.onError([&](const std::string& error) { told += error; }));
+	for(const std::string action :
+	    {"newCode", "continue", "accept", "decline", "bringBack", "disconnect", "undo", "stop"}) {
+		CAPTURE(action);
+		told.clear();
+		panel.screen.runAction(action, panel.window->root(), json{{"id", "a"}}.dump());
+		CHECK(told.find("only the person's own click or key") != std::string::npos);
+	}
+	CHECK(fake.asked.empty());
+	CHECK(fake.forgotten.empty());
+	CHECK(fake.codes == 1);
+	CHECK(fake.theirs == 1);
+	CHECK(fake.listening);
 }

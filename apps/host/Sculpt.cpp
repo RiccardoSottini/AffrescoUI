@@ -175,9 +175,11 @@ std::string spokenAbout(std::string text, std::vector<std::string> addresses) {
 
 /// What Sculpt holds while it follows the tool.
 struct Sculpt::State {
-	affresco::Screen& screen;       ///< The app's screen.
-	affresco::Window& window;       ///< Its window.
-	Portals* portals = nullptr;     ///< The app's portals, or nullptr: nothing is cut out.
+	affresco::Screen& screen;   ///< The app's screen.
+	affresco::Window& window;   ///< Its window.
+	Portals* portals = nullptr; ///< The app's portals, or nullptr: nothing is cut out.
+	/// Told of each part cut out; none for nobody.
+	std::function<void(const affresco::format::PortalPart& part)> onCut;
 	affresco::Connection tools = 0; ///< The window's onToolChanged.
 	std::uint64_t sculpting = 0;    ///< Window::sculpt()'s id while on, or 0.
 
@@ -185,8 +187,10 @@ struct Sculpt::State {
 	/// @param screenIn The app's screen.
 	/// @param windowIn Its window.
 	/// @param portalsIn Its portals, or nullptr.
-	State(affresco::Screen& screenIn, affresco::Window& windowIn, Portals* portalsIn)
-	    : screen(screenIn), window(windowIn), portals(portalsIn) {}
+	/// @param onCutIn Told of each part cut out, or none.
+	State(affresco::Screen& screenIn, affresco::Window& windowIn, Portals* portalsIn,
+	      std::function<void(const affresco::format::PortalPart&)> onCutIn)
+	    : screen(screenIn), window(windowIn), portals(portalsIn), onCut(std::move(onCutIn)) {}
 
 	/// Cuts a part out into a portal, under the rules Portals::cut() keeps; why not goes in the note.
 	/// @param gesture The gesture: its part, and where the portal opens.
@@ -199,6 +203,7 @@ struct Sculpt::State {
 			return;
 		}
 		if(!portals->cut(*portal, gesture.at)) window.noteSculpt(portals->error());
+		else if(onCut) onCut(*portal);
 	}
 
 	/// Whether the app has an assistant to ask: the document's actions hold its start.
@@ -317,8 +322,9 @@ struct Sculpt::State {
 	}
 };
 
-Sculpt::Sculpt(affresco::Screen& screen, affresco::Window& window, Portals* portals)
-    : state_(std::make_shared<State>(screen, window, portals)) {
+Sculpt::Sculpt(affresco::Screen& screen, affresco::Window& window, Portals* portals,
+               std::function<void(const affresco::format::PortalPart& part)> onCut)
+    : state_(std::make_shared<State>(screen, window, portals, std::move(onCut))) {
 	state_->tools = window.onToolChanged.connect(
 	    [state = state_.get()](affresco::Tool tool) { state->set(tool == affresco::Tool::Sculpt); });
 	follow(window.tool());

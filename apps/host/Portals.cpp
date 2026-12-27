@@ -58,17 +58,14 @@ std::optional<PortalPlace> placeOf(const affresco::json& entry) {
 	return place;
 }
 
-/// The name a portal's frame shows: its part's id, and its row's item.
-/// @param spec The part.
-/// @return It, as "transport" or "track (42)".
+} // namespace
+
 std::string portalTitle(const affresco::format::PortalSpec& spec) {
 	std::string title = spec.address.starts_with('#') ? spec.address.substr(1) : spec.address;
 	if(spec.item.is_string()) title += " (" + spec.item.get<std::string>() + ")";
 	else if(spec.item.is_number()) title += " (" + spec.item.dump() + ")";
 	return title;
 }
-
-} // namespace
 
 bool validPortalSpec(const affresco::format::PortalSpec& spec) noexcept {
 	const std::string_view address = spec.address;
@@ -463,6 +460,8 @@ void Portals::restore() {
 	}
 	state_->error = std::move(refused);
 }
+
+void Portals::closePart(const affresco::format::PortalSpec& spec) { state_->closeRequested(spec); }
 
 void Portals::close(affresco::format::PortalId id) { state_->close(id); }
 

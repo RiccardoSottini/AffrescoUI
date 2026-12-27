@@ -89,9 +89,13 @@ private:
 	/// @param options The command line.
 	/// @param portalCount The portals the process has open.
 	void openTools(const Opened& opened, const Options& options, PortalCount& portalCount);
+	/// Offers where a part the person just cut out goes (Devices::offerPart()): its portal closes once a device shows
+	/// it.
+	/// @param part The part, in the app's window.
+	void offerPart(const affresco::format::PortalPart& part);
 #ifndef __EMSCRIPTEN__
-	/// Offers "Open on your phone" (Devices.hpp) on an app, never on the Launcher nor in a hidden or a screenshot run.
-	/// Nothing listens until the person opens its panel. In a build for tests (the CMake option
+	/// Offers "Open on another device" (Devices.hpp) on an app, never on the Launcher nor in a hidden or a screenshot
+	/// run. Nothing listens until the person opens its panel. In a build for tests (the CMake option
 	/// AFFRESCOUI_TEST_DEVICES), a hidden run with AFFRESCOUI_DEVICES_TEST set opens the panel by itself, listening on
 	/// 127.0.0.1 alone, and says each code's address on the terminal.
 	/// @param opened The app.
@@ -115,7 +119,7 @@ private:
 	std::unique_ptr<Sculpt> sculpt_;         ///< Its sculpting, following the tool, or nullptr on a screenshot run.
 	std::unique_ptr<Draw> draw_; ///< A drawing's ink over the proposal previewed, or nullptr on a screenshot run.
 #ifndef __EMSCRIPTEN__
-	std::unique_ptr<Devices> devices_;       ///< Its "Open on your phone", or nullptr where there is none.
+	std::unique_ptr<Devices> devices_;       ///< Its "Open on another device", or nullptr where there is none.
 	std::unique_ptr<EditorPort> editorPort_; ///< Its nREPL port file, with --nrepl; goes before the screen.
 #endif
 	std::shared_ptr<bool> alive_ = std::make_shared<bool>(true); ///< Lets a posted request know it is still there.

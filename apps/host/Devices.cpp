@@ -1,10 +1,12 @@
 /// @file
-/// host::DeviceShare and host::Devices: the code a phone scans, the devices that came, the panel that shows them and
-/// the mark that leads back to it.
+/// host::DeviceShare and host::Devices: the code a device opens, the devices that came and what is asked of them, the
+/// panel that shows them, the mark that leads back to it, and where a part cut out goes.
 
 #include "Devices.hpp"
 
+#include "HostKeys.hpp"
 #include "HostScreens.hpp"
+#include "HostWords.hpp"
 
 #include <affresco/format/Locale.hpp>
 
@@ -13,7 +15,9 @@
 #include <cstddef>
 #include <exception>
 #include <optional>
+#include <stdexcept>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <utility>
 
@@ -32,22 +36,120 @@ constexpr double tickMs = 1000.0;
 /// The mark's place: how far above the window's bottom its area starts, over the Toolbox's corner mark.
 constexpr float markRise = 56.0f;
 
-/// A device's name as the panel shows it: what its browser said, without control characters, cut to
-/// maxDeviceNameBytes at a character's start.
+/// How long the mark says that a device couldn't be asked, in milliseconds.
+constexpr double toldMs = 8000.0;
+
+/// What the mark says of one device.
+constexpr Words oneDevice{"1 device can use this app: open the panel",
+                          "1 dispositivo puede usar esta aplicación: abre el panel",
+                          "1 appareil peut utiliser cette application : ouvrir le panneau"};
+/// What it says of more, after how many.
+constexpr Words manyDevices{" devices can use this app: open the panel",
+                            " dispositivos pueden usar esta aplicación: abre el panel",
+                            " appareils peuvent utiliser cette application : ouvrir le panneau"};
+/// What it says of a device that offers to go on here, after its name.
+constexpr Words offersThis{": go on here with what you were doing?", ": ¿seguir aquí con lo que estabas haciendo?",
+                           " : continuer ici ce que vous faisiez ?"};
+/// What it says of a device that couldn't be asked, after its name.
+constexpr Words couldNot{": this couldn't be done. Open the panel to see why",
+                         ": no se ha podido hacer. Abre el panel para saber por qué",
+                         " : impossible. Ouvrez le panneau pour savoir pourquoi"};
+/// The menu that names the panel, after the app's own.
+constexpr Words menuTitle{"Devices", "Dispositivos", "Appareils"};
+/// Its command.
+constexpr Words menuOpens{"Open on another device…", "Abrir en otro dispositivo…", "Ouvrir sur un autre appareil…"};
+/// The panel's chord, as the system writes it.
+constexpr const char* chordShown =
+#ifdef __APPLE__
+    "⌘⇧Y";
+#else
+    "Ctrl+Shift+Y";
+#endif
+/// What the choice of a place for a part asks.
+constexpr Words whereTo{"Where does this part go?", "¿Dónde va esta parte?", "Où va cette partie ?"};
+/// Its first place.
+constexpr Words thisComputer{"This computer", "Este ordenador", "Cet ordinateur"};
+/// What that place means.
+constexpr Words inItsWindow{"It stays in its own window here", "Se queda aquí, en su propia ventana",
+                            "Elle reste ici, dans sa propre fenêtre"};
+/// What a device means.
+constexpr Words aloneThere{"It shows alone there, live, and its window here closes",
+                           "Se ve allí sola, en vivo, y su ventana de aquí se cierra",
+                           "Elle s'affiche seule là-bas, en direct, et sa fenêtre ici se ferme"};
+
+/// A device's name as the panel shows it: what its browser said, as plain text of at most maxDeviceNameBytes.
 /// @param said What it said.
 /// @return It; "Device" when nothing is left.
 std::string shownName(const std::string& said) {
-	std::string name;
-	for(const char character : said) {
-		const auto byte = static_cast<unsigned char>(character);
-		if(byte >= 0x20U && byte != 0x7FU) name += character;
-	}
-	if(name.size() > maxDeviceNameBytes) {
-		std::size_t end = maxDeviceNameBytes;
-		while(end > 0 && (static_cast<unsigned char>(name[end]) & 0xC0U) == 0x80U) --end;
-		name.resize(end);
-	}
+	std::string name = plainText(said, maxDeviceNameBytes);
 	return name.empty() ? "Device" : name;
+}
+
+/// The name of a part a device shows alone, as the panel shows it.
+/// @param name What it was called.
+/// @return It, never empty: empty is the whole app.
+std::string shownPart(const std::string& name) {
+	std::string shown = plainText(name, maxDeviceNameBytes);
+	return shown.empty() ? "…" : shown;
+}
+
+/// What an answer to showing a part, or to going on elsewhere, comes to when it isn't Sent.
+/// @param answer The answer.
+/// @param sent What Sent comes to.
+/// @return It.
+DeviceOutcome outcomeOf(affresco::DeviceAnswer answer, DeviceOutcome sent) {
+	switch(answer) {
+	case affresco::DeviceAnswer::Sent:
+		return sent;
+	case affresco::DeviceAnswer::NotConnected:
+		return DeviceOutcome::NotConnected;
+	case affresco::DeviceAnswer::Unsupported:
+		return DeviceOutcome::Unsupported;
+	case affresco::DeviceAnswer::Busy:
+		return DeviceOutcome::Busy;
+	case affresco::DeviceAnswer::Hidden:
+		return DeviceOutcome::Hidden;
+	case affresco::DeviceAnswer::Missing:
+		return DeviceOutcome::Missing;
+	}
+	return DeviceOutcome::NotConnected;
+}
+
+/// The panel's name for an outcome, which its sentences go by.
+/// @param outcome It.
+/// @return Its name; empty for none.
+const char* outcomeName(DeviceOutcome outcome) {
+	switch(outcome) {
+	case DeviceOutcome::None:
+		return "";
+	case DeviceOutcome::Continued:
+		return "continued";
+	case DeviceOutcome::Taken:
+		return "taken";
+	case DeviceOutcome::NotTaken:
+		return "notTaken";
+	case DeviceOutcome::Shown:
+		return "shown";
+	case DeviceOutcome::NotConnected:
+		return "notConnected";
+	case DeviceOutcome::Unsupported:
+		return "unsupported";
+	case DeviceOutcome::Busy:
+		return "busy";
+	case DeviceOutcome::Hidden:
+		return "hidden";
+	case DeviceOutcome::Missing:
+		return "missing";
+	}
+	return "";
+}
+
+/// Whether a device couldn't do what it was asked.
+/// @param outcome What became of it.
+/// @return true if it couldn't.
+bool refused(DeviceOutcome outcome) {
+	return outcome != DeviceOutcome::None && outcome != DeviceOutcome::Continued && outcome != DeviceOutcome::Taken &&
+	       outcome != DeviceOutcome::Shown;
 }
 
 /// The panel's name for what is in the way.
@@ -56,17 +158,6 @@ std::string shownName(const std::string& said) {
 const char* problemName(ShareProblem problem) {
 	if(problem == ShareProblem::NoSite) return "noSite";
 	return problem == ShareProblem::NoNetwork ? "noNetwork" : "refused";
-}
-
-/// Whether the person's command key is held: Cmd on macOS, Ctrl elsewhere.
-/// @param mods The modifiers.
-/// @return true if it is.
-bool commandHeld(const affresco::Mods& mods) {
-#ifdef __APPLE__
-	return mods.super();
-#else
-	return mods.control();
-#endif
 }
 
 } // namespace
@@ -79,13 +170,18 @@ void DeviceShare::open() {
 	if(!sharing_) {
 		alive_ = std::make_shared<bool>(true);
 		const std::weak_ptr<bool> alive = alive_;
-		problem_ = link_.start(
-		    [this, alive](DeviceArrival device) {
-			    if(!alive.expired()) arrived(std::move(device));
-		    },
-		    [this, alive](const std::string& id) {
-			    if(!alive.expired()) gone(id);
-		    });
+		problem_ = link_.start({.arrived =
+		                            [this, alive](DeviceArrival device) {
+			                            if(!alive.expired()) arrived(std::move(device));
+		                            },
+		                        .gone =
+		                            [this, alive](const std::string& id) {
+			                            if(!alive.expired()) gone(id);
+		                            },
+		                        .viewed =
+		                            [this, alive](const std::string&) {
+			                            if(!alive.expired()) onChanged.emit();
+		                            }});
 		if(problem_ != ShareProblem::None) {
 			alive_.reset();
 			address_.clear();
@@ -107,22 +203,88 @@ void DeviceShare::close() {
 	link_.endCode();
 	address_.clear();
 	used_ = false;
+	told_ = {};                 // read by now
 	if(devices_.empty()) end(); // nobody to listen for
+	onChanged.emit();
+}
+
+const DeviceShare::Device* DeviceShare::known(std::string_view id) const {
+	const auto device = std::ranges::find(devices_, id, &Device::id);
+	return device == devices_.end() ? nullptr : &*device;
+}
+
+affresco::DeviceView DeviceShare::viewOf(const Device& device) const {
+	return device.here && link_.view ? link_.view(device.id) : affresco::DeviceView{};
+}
+
+const DeviceShare::Device* DeviceShare::offering() const {
+	const auto device =
+	    std::ranges::find_if(devices_, [this](const Device& each) { return viewOf(each).offer.has_value(); });
+	return device == devices_.end() ? nullptr : &*device;
+}
+
+void DeviceShare::tell(const Device& device, DeviceOutcome outcome) {
+	told_ = {outcome, device.name};
 	onChanged.emit();
 }
 
 void DeviceShare::forget(std::string_view id) {
 	const auto device = std::ranges::find(devices_, id, &Device::id);
 	if(device == devices_.end()) return;
-	const std::string known = device->id;
+	const std::string gone = device->id;
 	devices_.erase(device); // first: its channel closing tells gone(), which then finds nothing
-	link_.forget(known);
+	told_ = {};
+	link_.forget(gone);
 	onChanged.emit();
 }
 
 void DeviceShare::undo() {
+	told_ = {};
 	if(sharing_ && link_.undo) link_.undo();
 	onChanged.emit();
+}
+
+void DeviceShare::hush() {
+	if(told_.outcome == DeviceOutcome::None) return;
+	told_ = {};
+	onChanged.emit();
+}
+
+void DeviceShare::continueOn(std::string_view id) {
+	const Device* const device = known(id);
+	if(!device) return;
+	const affresco::DeviceAnswer answer =
+	    link_.continueOn ? link_.continueOn(device->id) : affresco::DeviceAnswer::NotConnected;
+	tell(*device, outcomeOf(answer, DeviceOutcome::Continued));
+}
+
+void DeviceShare::accept(std::string_view id) {
+	const Device* const device = known(id);
+	if(!device || !viewOf(*device).offer || !link_.acceptContinue) return;
+	tell(*device, link_.acceptContinue(device->id) ? DeviceOutcome::Taken : DeviceOutcome::NotTaken);
+}
+
+void DeviceShare::decline(std::string_view id) {
+	const Device* const device = known(id);
+	if(!device || !link_.declineContinue) return;
+	link_.declineContinue(device->id);
+	tell(*device, DeviceOutcome::None);
+}
+
+bool DeviceShare::showPart(std::string_view id, const affresco::format::PortalSpec& part, const std::string& name) {
+	const Device* const device = known(id);
+	if(!device) return false;
+	const affresco::DeviceAnswer answer =
+	    link_.showPart ? link_.showPart(device->id, part, name) : affresco::DeviceAnswer::NotConnected;
+	tell(*device, outcomeOf(answer, DeviceOutcome::Shown));
+	return answer == affresco::DeviceAnswer::Sent;
+}
+
+void DeviceShare::bringBack(std::string_view id) {
+	const Device* const device = known(id);
+	if(!device || !link_.showWhole) return;
+	link_.showWhole(device->id);
+	tell(*device, DeviceOutcome::None);
 }
 
 void DeviceShare::stop() {
@@ -136,35 +298,44 @@ void DeviceShare::end() {
 	address_.clear();
 	used_ = false;
 	devices_.clear();
+	told_ = {};
 	if(std::exchange(sharing_, false)) link_.stop();
 }
 
 bool DeviceShare::codeLive() const { return sharing_ && !address_.empty() && link_.codeLive(); }
 
 void DeviceShare::arrived(DeviceArrival device) {
-	const auto known = std::ranges::find(devices_, device.id, &Device::id);
-	if(known == devices_.end()) {
+	const auto same = std::ranges::find(devices_, device.id, &Device::id);
+	if(same == devices_.end()) {
 		devices_.push_back({device.id, shownName(device.name), true});
 		used_ = !address_.empty(); // a new one came by the code
 	} else {
-		known->here = true;
+		same->here = true;
 	}
 	onChanged.emit();
 }
 
 void DeviceShare::gone(const std::string& id) {
-	const auto known = std::ranges::find(devices_, id, &Device::id);
-	if(known == devices_.end() || !known->here) return;
-	known->here = false;
+	const auto device = std::ranges::find(devices_, id, &Device::id);
+	if(device == devices_.end() || !device->here) return;
+	device->here = false;
 	onChanged.emit();
 }
 
 json DeviceShare::status() const {
 	json devices = json::array();
-	for(const Device& device : devices_)
-		devices.push_back({{"id", device.id}, {"name", device.name}, {"here", device.here}});
+	for(const Device& device : devices_) {
+		const affresco::DeviceView view = viewOf(device);
+		devices.push_back({{"id", device.id},
+		                   {"name", device.name},
+		                   {"here", device.here},
+		                   {"part", view.part ? shownPart(*view.part) : std::string()},
+		                   {"offers", view.offer.has_value()},
+		                   {"text", view.offer ? plainText(view.offer->text, maxOfferTextBytes) : std::string()}});
+	}
 	json status = {{"state", "stopped"}, {"app", app_},         {"address", ""},
 	               {"left", 0},          {"sharing", sharing_}, {"devices", std::move(devices)}};
+	status["told"] = {{"what", outcomeName(told_.outcome)}, {"name", told_.name}};
 	status["undo"] = sharing_ && link_.canUndo && link_.canUndo();
 	if(problem_ != ShareProblem::None) {
 		status["state"] = problemName(problem_);
@@ -182,33 +353,37 @@ json DeviceShare::status() const {
 void giveDeviceCalls(affresco::Screen& panel, DeviceShare& share, std::function<void()> close) {
 	const auto answer = [&share] { return share.status().dump(-1, ' ', false, json::error_handler_t::replace); };
 	panel.onCall("devices.status", [answer](const std::string&) { return answer(); });
-	panel.onCall("devices.newCode", [&share, answer](const std::string&) {
-		share.open();
-		return answer();
-	});
-	panel.onCall("devices.disconnect", [&share, answer](const std::string& text) {
-		const json arguments = json::parse(text, nullptr, false);
-		if(arguments.is_object() && arguments.contains("id") && arguments["id"].is_string())
-			share.forget(arguments["id"].get<std::string>());
-		return answer();
-	});
-	panel.onCall("devices.undo", [&share, answer](const std::string&) {
-		share.undo();
-		return answer();
-	});
-	panel.onCall("devices.stop", [&share, answer](const std::string&) {
-		share.stop();
-		return answer();
-	});
+	// Registers a call that answers only the person's own press, with what is shared after it.
+	const auto onPress = [&panel, answer](const char* name, std::function<void(const std::string& id)> act) {
+		panel.onCall(name, [&panel, answer, act = std::move(act)](const std::string& text) {
+			if(!panel.personPressing()) throw std::runtime_error("only the person's own click or key does this");
+			const json arguments = json::parse(text, nullptr, false);
+			const json id = arguments.is_object() ? arguments.value("id", json()) : json();
+			act(id.is_string() ? id.get<std::string>() : std::string());
+			return answer();
+		});
+	};
+	onPress("devices.newCode", [&share](const std::string&) { share.open(); });
+	onPress("devices.continue", [&share](const std::string& id) { share.continueOn(id); });
+	onPress("devices.accept", [&share](const std::string& id) { share.accept(id); });
+	onPress("devices.decline", [&share](const std::string& id) { share.decline(id); });
+	onPress("devices.bringBack", [&share](const std::string& id) { share.bringBack(id); });
+	onPress("devices.disconnect", [&share](const std::string& id) { share.forget(id); });
+	onPress("devices.undo", [&share](const std::string&) { share.undo(); });
+	onPress("devices.stop", [&share](const std::string&) { share.stop(); });
 	panel.onCall("devices.close", [close = std::move(close)](const std::string&) {
 		close();
 		return std::string("null");
 	});
 }
 
-std::string deviceMarkText(std::size_t devices) {
-	return (devices == 1U ? std::string("1 device") : std::to_string(devices) + " devices") +
-	       " can use this app: open the panel";
+std::string deviceMarkText(const DeviceShare& share, std::string_view locale) {
+	if(const DeviceShare::Device* const device = share.offering())
+		return device->name + std::string(offersThis.in(locale));
+	if(refused(share.told().outcome)) return share.told().name + std::string(couldNot.in(locale));
+	const std::size_t count = share.devices().size();
+	return count == 1U ? std::string(oneDevice.in(locale))
+	                   : std::to_string(count) + std::string(manyDevices.in(locale));
 }
 
 std::filesystem::path deviceSite(const std::filesystem::path& given, const std::filesystem::path& program,
@@ -235,6 +410,8 @@ struct Devices::State {
 	affresco::Window* window = nullptr; ///< The panel's window while it is open.
 	std::uint64_t tick = 0;             ///< The timer writing the time left, on the panel's window; 0 for none.
 	std::uint64_t mark = 0;             ///< The mark over the app, or 0.
+	std::uint64_t hushing = 0;          ///< The timer that ends what the mark says couldn't be done, on the app's.
+	std::string locale{};               ///< The person's language.
 	affresco::Connection keys = 0;      ///< On the app's window: the chord.
 	affresco::Connection moves = 0;     ///< On the app's window: the mark comes back after another took its place.
 	affresco::Connection resizes = 0;   ///< On the app's window: the mark follows its edge.
@@ -255,7 +432,8 @@ struct Devices::State {
 	/// @param name The app's name.
 	State(affresco::Application& app, affresco::Window& appWindow, std::filesystem::path panel, DeviceShareLink link,
 	      std::string name)
-	    : application(app), main(appWindow), file(std::move(panel)), share(std::move(link), std::move(name)) {}
+	    : application(app), main(appWindow), file(std::move(panel)), share(std::move(link), std::move(name)),
+	      locale(affresco::format::systemLocale()) {}
 
 	/// Opens the panel with a new code, or brings it to the front.
 	void open() {
@@ -266,7 +444,7 @@ struct Devices::State {
 		share.open();
 		try {
 			screen.emplace(readHostScreen(file));
-			screen->setLocale(affresco::format::systemLocale());
+			screen->setLocale(locale);
 			giveDeviceCalls(*screen, share, [this] {
 				if(window != nullptr) window->setShouldClose(true); // the loop then tells closed()
 			});
@@ -324,24 +502,85 @@ struct Devices::State {
 	}
 
 	/// Shows the mark while a device is connected or can come back, unless another mark is on; takes it away
-	/// otherwise.
+	/// otherwise. What needs the person is said in words, and what couldn't be done only for a while.
 	void showMark() {
-		const std::size_t count = share.devices().size();
 		if(mark != 0) main.hideMark(std::exchange(mark, 0));
-		if(count == 0 || main.areaMark() != nullptr) return;
+		if(hushing != 0) main.cancelTimer(std::exchange(hushing, 0));
+		if(share.devices().empty() || main.areaMark() != nullptr) return;
+		const bool failed = refused(share.told().outcome);
+		if(failed && window == nullptr) // the panel says why, while it is open
+			hushing = main.setTimer(toldMs, [weak = self] {
+				const std::shared_ptr<State> state = weak.lock();
+				if(!state) return;
+				state->hushing = 0;
+				state->share.hush();
+			});
 		const auto width = static_cast<float>(main.width()), height = static_cast<float>(main.height());
 		const affresco::Rect area{0.0f, std::max(height - markRise, 0.0f), width, height};
-		mark = main.showMark(affresco::AreaMark{area, "smartphone", deviceMarkText(count)}, [weak = self] {
+		const char* const icon = failed || share.offering() != nullptr ? "" : "smartphone";
+		mark = main.showMark(affresco::AreaMark{area, icon, deviceMarkText(share, locale)}, [weak = self] {
 			if(const std::shared_ptr<State> state = weak.lock()) state->open();
 		});
+	}
+
+	/// Names the panel in the system's menu bar, after the app's menus: an app without one has none, and the bar the
+	/// app sets anew (its document changed) gets it again as the person moves or types.
+	void showMenu() {
+		if(!main.nativeMenuBar() || main.menuBar().empty()) return;
+		const std::string_view title = menuTitle.in(locale);
+		if(main.menuBar().back().title == title) return; // there already
+		std::vector<affresco::MenuItem> menus = main.menuBar();
+		affresco::MenuItem command;
+		command.title = menuOpens.in(locale);
+		command.keyLabel = chordShown;
+		command.run = [weak = self] { // the system's menu: only the person chooses there
+			if(const std::shared_ptr<State> state = weak.lock()) state->open();
+		};
+		affresco::MenuItem menu;
+		menu.title = title;
+		menu.submenu.push_back(std::move(command));
+		menus.push_back(std::move(menu));
+		main.setMenuBar(std::move(menus));
+	}
+
+	/// See Devices::offerPart().
+	/// @param part The part.
+	/// @param name What the person calls it.
+	/// @param area Where it was in the app's window.
+	/// @param sent Runs once a device was asked to show it.
+	void offerPart(affresco::format::PortalSpec part, std::string name, const affresco::Rect& area,
+	               std::function<void()> sent) {
+		affresco::ChooseOptions options;
+		options.area = area;
+		options.caption = whereTo.in(locale);
+		options.options.push_back({.id = {},
+		                           .label = std::string(thisComputer.in(locale)),
+		                           .icon = "monitor",
+		                           .note = std::string(inItsWindow.in(locale))});
+		for(const DeviceShare::Device& device : share.devices())
+			if(device.here)
+				options.options.push_back({.id = device.id,
+				                           .label = device.name,
+				                           .icon = "smartphone",
+				                           .note = std::string(aloneThere.in(locale))});
+		if(options.options.size() == 1U) return; // only here: nothing to choose
+		std::vector<std::string> ids;
+		for(const affresco::ChooseOption& option : options.options) ids.push_back(option.id);
+		main.choose(std::move(options),
+		            [weak = self, ids = std::move(ids), part = std::move(part), name = std::move(name),
+		             sent = std::move(sent)](const affresco::ChooseResult& chosen) {
+			            const std::shared_ptr<State> state = weak.lock();
+			            if(!state || chosen.closed || chosen.option == 0U || chosen.option >= ids.size()) return;
+			            if(state->share.showPart(ids[chosen.option], part, name)) sent();
+		            });
 	}
 
 	/// Opens the panel on the person's own chord.
 	/// @param event The key.
 	void key(const affresco::KeyEvent& event) {
-		if(event.key != affresco::Key::Y || event.action != affresco::Action::Press) return;
+		showMenu();
 		// a binding of the app took the chord: the app's wins; and only a press from outside the window opens it
-		if(!commandHeld(event.mods) || !event.mods.shift() || main.keyTaken() || !main.routingOwnPress()) return;
+		if(!devicesChord(event) || main.keyTaken() || !main.routingOwnPress()) return;
 		open();
 	}
 
@@ -369,12 +608,14 @@ Devices::Devices(affresco::Application& application, affresco::Window& window, s
 	state->self = state_;
 	state->keys = window.onKey.connect([state](const affresco::KeyEvent& event) { state->key(event); });
 	state->moves = window.onMouseMove.connect([state](const affresco::MouseMoveEvent&) {
+		state->showMenu();
 		if(!state->share.devices().empty() && state->main.areaMark() == nullptr) state->showMark();
 	});
 	state->resizes = window.onResize.connect([state](const affresco::ResizeEvent&) { state->showMark(); });
 	state->closes =
 	    application.onWindowClosed.connect([state](const affresco::Window& closed) { state->closed(closed); });
 	state->changes = state->share.onChanged.connect([state] { state->refreshSoon(); });
+	state->showMenu();
 }
 
 Devices::~Devices() {
@@ -387,9 +628,15 @@ Devices::~Devices() {
 	state.dismiss();
 	state.share.stop();
 	if(state.mark != 0) state.main.hideMark(state.mark);
+	if(state.hushing != 0) state.main.cancelTimer(state.hushing);
 }
 
 void Devices::open() { state_->open(); }
+
+void Devices::offerPart(affresco::format::PortalSpec part, std::string name, const affresco::Rect& area,
+                        std::function<void()> sent) {
+	state_->offerPart(std::move(part), std::move(name), area, std::move(sent));
+}
 
 #ifdef AFFRESCOUI_TEST_DEVICES
 void Devices::openForTest() {

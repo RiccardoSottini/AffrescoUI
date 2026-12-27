@@ -28,18 +28,18 @@ struct Sharing {
 	std::unique_ptr<affresco::net::DeviceServer> server{}; ///< Takes the devices.
 
 	/// Starts listening.
-	/// @param arrived Told of each device that comes.
-	/// @param gone Told of each device whose channel closes by itself.
+	/// @param events Told of what the devices do.
 	/// @return What is in the way.
-	ShareProblem start(std::function<void(DeviceArrival)> arrived, std::function<void(std::string)> gone) {
+	ShareProblem start(DeviceEvents events) {
 		if(site.empty()) return ShareProblem::NoSite;
 		try {
 			home = std::make_unique<affresco::DeviceHome>(screen);
-			home->onGone.connect([gone = std::move(gone)](const std::string& id) { gone(id); });
+			home->onGone.connect([gone = std::move(events.gone)](const std::string& id) { gone(id); });
+			home->onView.connect([viewed = std::move(events.viewed)](const std::string& id) { viewed(id); });
 			server = std::make_unique<affresco::net::DeviceServer>(
 			    executor,
-			    [this, arrived = std::move(arrived)](std::unique_ptr<affresco::Channel> channel,
-				                                     affresco::net::DeviceInfo device) {
+			    [this, arrived = std::move(events.arrived)](std::unique_ptr<affresco::Channel> channel,
+				                                            affresco::net::DeviceInfo device) {
 				    home->add(std::move(channel), device.id);
 				    arrived({std::move(device.id), std::move(device.name)});
 			    },
@@ -76,6 +76,32 @@ struct Sharing {
 	}
 };
 
+/// Gives a link what the person asks of a device: going on there or here, and a part of the app shown alone.
+/// @param link The link.
+/// @param sharing What it works on.
+void giveDeviceActs(DeviceShareLink& link, const std::shared_ptr<Sharing>& sharing) {
+	using affresco::DeviceAnswer;
+	link.continueOn = [sharing](const std::string& id) {
+		return sharing->home ? sharing->home->continueOn(id) : DeviceAnswer::NotConnected;
+	};
+	link.acceptContinue = [sharing](const std::string& id) {
+		return sharing->home && sharing->home->acceptContinue(id);
+	};
+	link.declineContinue = [sharing](const std::string& id) {
+		if(sharing->home) sharing->home->declineContinue(id);
+	};
+	link.showPart = [sharing](const std::string& id, const affresco::format::PortalSpec& part,
+	                          const std::string& name) {
+		return sharing->home ? sharing->home->showPart(id, part, name) : DeviceAnswer::NotConnected;
+	};
+	link.showWhole = [sharing](const std::string& id) {
+		if(sharing->home) sharing->home->showWhole(id);
+	};
+	link.view = [sharing](const std::string& id) {
+		return sharing->home ? sharing->home->view(id) : affresco::DeviceView{};
+	};
+}
+
 } // namespace
 
 DeviceShareLink deviceShareLink(affresco::Executor& executor, affresco::Screen& screen, std::filesystem::path site,
@@ -83,9 +109,7 @@ DeviceShareLink deviceShareLink(affresco::Executor& executor, affresco::Screen& 
 	const auto sharing = std::make_shared<Sharing>(
 	    Sharing{.executor = executor, .screen = screen, .site = std::move(site), .loopbackOnly = loopbackOnly});
 	DeviceShareLink link;
-	link.start = [sharing](std::function<void(DeviceArrival)> arrived, std::function<void(std::string)> gone) {
-		return sharing->start(std::move(arrived), std::move(gone));
-	};
+	link.start = [sharing](DeviceEvents events) { return sharing->start(std::move(events)); };
 	link.newCode = [sharing] { return sharing->server ? sharing->server->newCode() : std::string(); };
 	link.endCode = [sharing] {
 		if(sharing->server) sharing->server->endCode();
@@ -98,6 +122,7 @@ DeviceShareLink deviceShareLink(affresco::Executor& executor, affresco::Screen& 
 	};
 	link.stop = [sharing] { sharing->stop(); };
 	link.now = [] { return std::chrono::steady_clock::now(); };
+	giveDeviceActs(link, sharing);
 	link.codeLifetime =
 	    std::chrono::duration_cast<std::chrono::seconds>(affresco::net::DeviceServerOptions{}.codeLifetime);
 	return link;

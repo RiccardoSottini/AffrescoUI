@@ -336,13 +336,23 @@ void Session::openTools(const Opened& opened, const Options& options, [[maybe_un
 	if(!options.file.empty()) // an app's, never the Launcher's (P7)
 		portals_ = openPortals(application_, *screen_, *window_, opened, options, portalCount);
 #endif
-	sculpt_ = std::make_unique<Sculpt>(*screen_, *window_, portals_.get());
+	sculpt_ = std::make_unique<Sculpt>(*screen_, *window_, portals_.get(),
+	                                   [this](const affresco::format::PortalPart& part) { offerPart(part); });
 	toolbox_ = std::make_unique<Toolbox>(*screen_, *window_, lenses_.get(), forms_.get(), style_.get(),
 	                                     toolboxFile(options.dataDir, opened.manifest.id, opened.location));
 	if(portals_) // reopened at their places once the loop runs, the app built
 		application_.post([this, alive = std::weak_ptr<bool>(alive_)] {
 			if(!alive.expired() && portals_) portals_->restore();
 		});
+}
+
+void Session::offerPart([[maybe_unused]] const affresco::format::PortalPart& part) {
+#ifndef __EMSCRIPTEN__
+	if(!devices_) return;
+	devices_->offerPart(part.spec, portalTitle(part.spec), part.panel->screenBounds(), [this, spec = part.spec] {
+		if(portals_) portals_->closePart(spec); // it is on the device now, not in a window here
+	});
+#endif
 }
 
 #ifndef __EMSCRIPTEN__

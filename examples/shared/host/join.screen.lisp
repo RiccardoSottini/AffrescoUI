@@ -30,9 +30,11 @@
   (set "state.view" view)
   (when (= (:state view) :connecting) (set "state.link" "")))
 
+(defn ignored "Nothing: a scenario has no host, and shows what it would with an action." [])
+
 (defn load-status "Asks the host where joining has come to, and leads the keys to the field." []
   (focus "#joinLink")
-  (call "join.status" :then show-view))
+  (call "join.status" :then show-view :onError ignored))
 
 (defn show-status "Shows what the host pushes." [] (show-view event.view))
 
