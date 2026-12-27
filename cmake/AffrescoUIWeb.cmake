@@ -35,10 +35,10 @@ add_library(CURL::libcurl INTERFACE IMPORTED)
 
 # The net module's libcurl sources, and what takes their place in a browser: the same Client (its checks, the
 # allowlist) over the browser's fetch (WorkerWeb.cpp) and WebSocket (WebSocketWeb.cpp), and the page's own window for
-# a sign-in (OAuthBrowserWeb.cpp). src/Web/curl/curl.h names
+# a sign-in (OAuthBrowserWeb.cpp), and the page's timeouts for a thread (OAuthTimerWeb.cpp). src/Web/curl/curl.h names
 # libcurl's types for the headers that mention them; nothing calls libcurl.
 set(AFFRESCOUI_WEB_NET_CURL_SOURCES src/http/Curl.cpp src/http/Worker.cpp src/websocket/WebSocketClient.cpp
-	src/oauth/OAuthBrowser.cpp)
+	src/oauth/OAuthBrowser.cpp src/oauth/OAuthTimer.cpp)
 
 # Gives the net module the browser's network in place of libcurl.
 # target: affrescoui_net.
@@ -46,7 +46,8 @@ function(affrescoui_web_net target)
 	get_target_property(sources ${target} SOURCES)
 	list(REMOVE_ITEM sources ${AFFRESCOUI_WEB_NET_CURL_SOURCES})
 	set_property(TARGET ${target} PROPERTY SOURCES ${sources} src/http/WorkerWeb.cpp
-		src/websocket/WebSocketWeb.cpp src/oauth/OAuthBrowserWeb.cpp)
+		src/websocket/WebSocketWeb.cpp src/oauth/OAuthBrowserWeb.cpp
+		src/oauth/OAuthTimerWeb.cpp)
 	target_include_directories(${target} PRIVATE ${PROJECT_SOURCE_DIR}/modules/net/src/Web)
 endfunction()
 

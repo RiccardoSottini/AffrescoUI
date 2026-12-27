@@ -221,7 +221,12 @@ int Application::run() {
 		    application.platform_->waitEvents(0.0); // the canvas follows its place on the page
 		    if(application.running_) renderOpenWindows(application.windows_);
 		    application.announceClosed(); // its slots may open a window, or destroy those closed
-		    if(!anyWindowOpen(application.windows_)) {
+		    // A task may open the next window: on a page it waits until the last one has left the only canvas
+		    const bool tasksWait = [&application] {
+			    const std::scoped_lock lock(application.tasksMutex_);
+			    return !application.tasks_.empty();
+		    }();
+		    if(!tasksWait && !anyWindowOpen(application.windows_)) {
 			    hideClosed(application.windows_); // one its own timer closed as it rendered
 			    application.running_ = false;
 		    }
