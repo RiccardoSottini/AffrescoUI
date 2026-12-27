@@ -220,6 +220,9 @@ if(AFFRESCOUI_BUILD_EXAMPLES)
 	# linker warn about a duplicate library)
 	target_link_libraries(affrescoui_launcher PRIVATE affrescoui::automation)
 	target_compile_options(affrescoui_launcher PRIVATE ${AFFRESCOUI_WARNINGS})
+	if(EMSCRIPTEN) # the page's elements in place of its canvas, where the page asks for them
+		target_link_libraries(affrescoui_launcher PRIVATE affrescoui::html)
+	endif()
 	target_compile_definitions(affrescoui_launcher PRIVATE AFFRESCOUI_EXAMPLES_ASSETS="${CMAKE_CURRENT_SOURCE_DIR}/examples")
 	# The key whose signature on catalogue/index.json the Launcher trusts ("ed25519:..."): the release key's public half,
 	# set by the release job; empty in a development build, which then trusts no catalogue (catalogue/README.md)

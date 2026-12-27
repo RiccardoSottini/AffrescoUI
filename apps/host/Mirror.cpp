@@ -9,6 +9,7 @@
 
 #include <affresco/DeviceSync.hpp>
 #include <affresco/affresco.hpp>
+#include <affresco/html/PageView.hpp>
 #include <affresco/net/DeviceLink.hpp>
 
 #include <emscripten.h>
@@ -210,13 +211,15 @@ private:
 		                      &application_, 0);
 	}
 
-	affresco::Application application_;  ///< Draws the window; its loop starts with it.
-	PageExecutor executor_;              ///< Delivers the connection's messages.
-	MirroredApp app_;                    ///< The app, and the connection to its computer.
-	affresco::Window* window_ = nullptr; ///< The page's window, once the app arrived.
-	bool restarting_ = false;            ///< The page starts again: nothing more opens in it.
-	int probe_ = 0;                      ///< The last question of affresco_mirror_probe().
-	std::function<void(bool)> answer_;   ///< Waits for its answer.
+	affresco::Application application_{
+	    affresco::html::applicationOptions()};    ///< Draws the window; its loop starts with it.
+	affresco::html::PageView page_{application_}; ///< The page's elements, where it asked for them (web/view.js).
+	PageExecutor executor_;                       ///< Delivers the connection's messages.
+	MirroredApp app_;                             ///< The app, and the connection to its computer.
+	affresco::Window* window_ = nullptr;          ///< The page's window, once the app arrived.
+	bool restarting_ = false;                     ///< The page starts again: nothing more opens in it.
+	int probe_ = 0;                               ///< The last question of affresco_mirror_probe().
+	std::function<void(bool)> answer_;            ///< Waits for its answer.
 };
 
 /// The page's mirror, for the functions the page calls.
