@@ -7,6 +7,7 @@
 #include "HostWords.hpp"
 #include "MirrorLimits.hpp"
 #include "MirroredApp.hpp"
+#include "PageChannel.hpp"
 
 #include <affresco/DeviceSync.hpp>
 #include <affresco/affresco.hpp>
@@ -171,7 +172,8 @@ private:
 		page.url = taken(affresco_mirror_address());
 		page.ticket = taken(affresco_mirror_ticket());
 		page.open = [this](const std::string& url, const std::string& ticket,
-		                   std::function<void(const std::string&)> onTicket) {
+		                   std::function<void(const std::string&)> onTicket) -> std::unique_ptr<affresco::Channel> {
+			if(PageChannel::offered()) return std::make_unique<PageChannel>(executor_);
 			return affresco::net::openDeviceLink(executor_, url, ticket, std::move(onTicket));
 		};
 		page.keepTicket = [](const std::string& ticket) { affresco_mirror_keep(ticket.c_str()); };
