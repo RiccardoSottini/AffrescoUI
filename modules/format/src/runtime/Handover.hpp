@@ -91,6 +91,10 @@ private:
 	/// @param names Secrets::names.
 	/// @return It.
 	[[nodiscard]] bool holds(const json& value, const std::set<std::string, std::less<>>& names) const;
+	/// Whether a part is on screen for the person to type in: a field beside a part shown alone isn't.
+	/// @param panel The part.
+	/// @return Whether it is.
+	[[nodiscard]] bool isInSight(const Panel& panel) const;
 	/// Focuses a field, and gives it its text and caret.
 	/// @param focus See goOn().
 	/// @param device See goOn().

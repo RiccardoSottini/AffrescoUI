@@ -27,7 +27,7 @@
 #include <cstdlib>
 #include <sys/sysctl.h>
 #endif
-#elif defined(__ANDROID__)
+#elif defined(__ANDROID__) // NOLINT(readability-use-concise-preprocessor-directives): #elifdef is C++23
 #include <sys/system_properties.h>
 #endif
 
@@ -67,13 +67,13 @@ std::string_view systemAgent() {
 	if(!simulated && sysctlbyname("hw.machine", model.data(), &size, nullptr, 0) != 0) model.fill('\0');
 	const std::string_view machine = simulated ? simulated : model.data();
 	return machine.starts_with("iPad") ? "AffrescoUI (iPad)" : "AffrescoUI (iPhone)";
-#elif defined(__APPLE__)
+#elif defined(__APPLE__) // NOLINT(readability-use-concise-preprocessor-directives): #elifdef is C++23
 	return "AffrescoUI (Macintosh)";
-#elif defined(__ANDROID__)
+#elif defined(__ANDROID__) // NOLINT(readability-use-concise-preprocessor-directives): #elifdef is C++23
 	std::array<char, PROP_VALUE_MAX> kind{};
 	static_cast<void>(__system_property_get("ro.build.characteristics", kind.data()));
 	return std::string_view(kind.data()).contains("tablet") ? "AffrescoUI (Android)" : "AffrescoUI (Android; Mobile)";
-#elif defined(_WIN32)
+#elif defined(_WIN32) // NOLINT(readability-use-concise-preprocessor-directives): #elifdef is C++23
 	return "AffrescoUI (Windows)";
 #else
 	return "AffrescoUI (Linux)";

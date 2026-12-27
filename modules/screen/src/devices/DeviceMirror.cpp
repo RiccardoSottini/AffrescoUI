@@ -119,9 +119,14 @@ bool DeviceMirror::State::take(const json& message) {
 		show(message);
 	} else if(type == "continue") {
 		goOn(message);
-	} else if(!impl) {
-		return true; // of a screen that couldn't be made
-	} else if(type == "records") {
+	} else if(impl) { // else of a screen that couldn't be made
+		takeOfApp(type, message);
+	}
+	return true;
+}
+
+void DeviceMirror::State::takeOfApp(std::string_view type, const json& message) {
+	if(type == "records") {
 		collectRecords();
 		replicate(textOf(message, "collection"), member(message, "put"), json(), member(message, "first") == true);
 	} else if(type == "ready") {
@@ -136,7 +141,6 @@ bool DeviceMirror::State::take(const json& message) {
 	} else if(type == "proposal") {
 		decided(message);
 	}
-	return true;
 }
 
 bool DeviceMirror::State::fetch() {

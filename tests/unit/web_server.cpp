@@ -271,7 +271,7 @@ TEST_CASE("web server: what a connection sends and answers, and a service, stay 
 TEST_CASE("web server: what isn't the page's own script is shown the door") {
 	Served served;
 	std::vector<std::unique_ptr<Page>> pages;
-	for(const std::string message : {"hello", "i1 {\"kind\":\"accept\"}", "h[]", ""})
+	for(const std::string message : {"hello", R"(i1 {"kind":"accept"})", "h[]", ""})
 		pages.emplace_back(std::make_unique<Page>(served))->say(message);
 	for(const auto& page : pages) CHECK(served.until([&page] { return page->closed(); }));
 	const Got first = served.get();
@@ -351,6 +351,7 @@ TEST_CASE("web server: one address can't have every session, nor have pages made
 		options.limits.pagesPerSecond = 0.001;
 	});
 	std::vector<int> answers;
+	answers.reserve(8);
 	for(int i = 0; i < 8; ++i) answers.push_back(served.get().status);
 	CHECK(std::ranges::count(answers, 200) == 6);
 	CHECK(std::ranges::count(answers, 429) == 2);

@@ -1030,7 +1030,7 @@ namespace {
 /// a size of its own. Its font and the add-on are found in the examples' folder, copied beside it.
 /// @param lisp Whether the entry is a program.
 /// @return Its text.
-std::string risingApp(bool lisp) {
+std::string_view risingApp(bool lisp) {
 	if(lisp)
 		return R"lisp((ns rising.index (:require "shared/addons/assistant/assistant.lisp"))
 (defscreen main "A page with a small form."

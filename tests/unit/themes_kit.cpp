@@ -658,7 +658,7 @@ namespace {
 
 /// An open quick pick of thirty items over nothing else.
 /// @return The document.
-std::string quickPickScreen() {
+std::string_view quickPickScreen() {
 	return R"json({
 		"format": "affrescoui-screen", "version": 2,
 		"state": { "quickPick": { "open": true, "query": "" } },
@@ -685,10 +685,10 @@ TEST_CASE("format: a quick pick keeps its size for a mouse in a window with room
 TEST_CASE("format: with a finger a quick pick fits the window over the keyboard, with rows to touch") {
 	/// A phone's size, its covered edges (top, right, bottom, left) and the fewest rows that show.
 	struct Held {
-		int width;
-		int height;
+		int width = 0;
+		int height = 0;
 		affresco::SafeArea covered;
-		float rows;
+		float rows = 0.0f;
 	};
 	for(const Held& held :
 	    {Held{390, 844, {47.0f, 0.0f, 34.0f, 0.0f}, 10.0f}, Held{390, 844, {47.0f, 0.0f, 336.0f, 0.0f}, 6.0f},

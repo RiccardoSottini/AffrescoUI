@@ -70,11 +70,10 @@ private:
 	bool known_; ///< See the constructor.
 };
 
-/// Checks what must hold whatever the device said.
-/// @param screen The home's screen.
-/// @param took Whether the person took what the device offered.
-void check(const affresco::Screen& screen, bool took) {
-	const json state = json::parse(screen.stateJson());
+/// Checks that the state holds only what a device may write.
+/// @param state The home's state.
+/// @param took See check().
+void checkState(const json& state, bool took) {
 	for(const auto& [key, value] : state.items()) {
 		static_cast<void>(value);
 		if(key != "items" && key != "count" && key != "settings" && key != "private" && key != "password")
@@ -85,6 +84,13 @@ void check(const affresco::Screen& screen, bool took) {
 	if(state.value("password", json()) != "hidden-word") affresco::fuzz::broken("a device writes no password");
 	if(!state.contains("count") || !state["count"].is_number_integer() || state["count"] < 0)
 		affresco::fuzz::broken("what a device writes fits its type");
+}
+
+/// Checks what must hold whatever the device said.
+/// @param screen The home's screen.
+/// @param took Whether the person took what the device offered.
+void check(const affresco::Screen& screen, bool took) {
+	checkState(json::parse(screen.stateJson()), took);
 	if(screen.revision() != 0) affresco::fuzz::broken("a device lands no version");
 	for(const affresco::ProposalInfo& proposal : screen.proposals())
 		if(proposal.author != "device" && proposal.author != "agent")

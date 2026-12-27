@@ -88,9 +88,9 @@ private:
 	};
 	/// A file of the list.
 	struct File {
-		std::filesystem::path path;       ///< Its real place.
-		std::filesystem::path compressed; ///< Its gzip copy, or empty.
-		std::string_view type;            ///< Its Content-Type.
+		std::filesystem::path path;         ///< Its real place.
+		std::filesystem::path compressed;   ///< Its gzip copy, or empty.
+		std::string_view type;              ///< Its Content-Type.
 		Keeping keeping = Keeping::Checked; ///< How long a browser may keep it.
 	};
 
@@ -98,6 +98,21 @@ private:
 	/// @param keeping How long it may be kept.
 	/// @return Its value.
 	[[nodiscard]] static std::string_view cacheControl(Keeping keeping) noexcept;
+	/// Whether the browser has a file already.
+	/// @param file The file.
+	/// @param request What it asked, with the tag it knows.
+	/// @param tag The file's tag now.
+	/// @return Whether it may use its own copy.
+	[[nodiscard]] static bool isKnown(const File& file, const DeviceRequest& request, const std::string& tag);
+	/// The head of the answer that gives a file.
+	/// @param file The file.
+	/// @param request The request.
+	/// @param tag The file's tag.
+	/// @param size How many bytes are sent.
+	/// @param compressed Whether they are the gzip copy's.
+	/// @return It, with the empty line that ends it: a 304 when isKnown().
+	[[nodiscard]] static std::string fileHead(const File& file, const DeviceRequest& request, const std::string& tag,
+	                                          std::uintmax_t size, bool compressed);
 	/// The real place of a file if it is a regular one inside the folder.
 	/// @param root The folder's real place.
 	/// @param path The file.

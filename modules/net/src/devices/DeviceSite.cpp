@@ -24,12 +24,12 @@ namespace affresco::net::device {
 
 namespace {
 
-constexpr std::size_t maxHeaderLines = 64; ///< The most header lines of a request.
-constexpr std::size_t maxPathBytes = 256;  ///< The longest target.
-constexpr std::size_t maxFiles = 64;       ///< The most files a page names.
+constexpr std::size_t maxHeaderLines = 64;                   ///< The most header lines of a request.
+constexpr std::size_t maxPathBytes = 256;                    ///< The longest target.
+constexpr std::size_t maxFiles = 64;                         ///< The most files a page names.
 constexpr std::size_t maxPageBytes = std::size_t{256} << 10; ///< The longest page.
 constexpr std::size_t leastHashDigits = 12;                  ///< The fewest digits of a hash in a file's name.
-constexpr std::size_t chunkBytes = 65536;  ///< How much of a file is read and sent at once.
+constexpr std::size_t chunkBytes = 65536;                    ///< How much of a file is read and sent at once.
 
 /// The longest one chunk may take to send.
 constexpr std::chrono::milliseconds chunkTimeout{10'000};
@@ -342,6 +342,26 @@ std::string_view DeviceSite::cacheControl(Keeping keeping) noexcept {
 	return "private, no-cache";
 }
 
+std::string DeviceSite::fileHead(const File& file, const DeviceRequest& request, const std::string& tag,
+                                 std::uintmax_t size, bool compressed) {
+	const bool known = isKnown(file, request, tag);
+	std::string head = headOf(known ? 304 : 200, pagePolicy(request.host));
+	head += "Cache-Control: ";
+	head += cacheControl(file.keeping);
+	head += "\r\n";
+	if(file.keeping != Keeping::Never) head += "ETag: " + tag + "\r\n";
+	if(!file.compressed.empty()) head += "Vary: Accept-Encoding\r\n";
+	if(!known) {
+		head += "Content-Type: " + std::string(file.type) + "\r\nContent-Length: " + std::to_string(size) + "\r\n";
+		if(compressed) head += "Content-Encoding: gzip\r\n";
+	}
+	return head + "\r\n";
+}
+
+bool DeviceSite::isKnown(const File& file, const DeviceRequest& request, const std::string& tag) {
+	return file.keeping != Keeping::Never && request.knownTag == tag;
+}
+
 void DeviceSite::serve(tcp::Connection& connection, const DeviceRequest& request, const FilePace& pace) const {
 	const auto found = files_.find(request.path);
 	const bool compressed = found != files_.end() && request.acceptsGzip && !found->second.compressed.empty();
@@ -352,19 +372,8 @@ void DeviceSite::serve(tcp::Connection& connection, const DeviceRequest& request
 		return;
 	}
 	const File& file = found->second;
-	const bool known = file.keeping != Keeping::Never && request.knownTag == version->tag;
-	std::string head = headOf(known ? 304 : 200, pagePolicy(request.host));
-	head += "Cache-Control: ";
-	head += cacheControl(file.keeping);
-	head += "\r\n";
-	if(file.keeping != Keeping::Never) head += "ETag: " + version->tag + "\r\n";
-	if(!file.compressed.empty()) head += "Vary: Accept-Encoding\r\n";
-	if(!known) {
-		head +=
-		    "Content-Type: " + std::string(file.type) + "\r\nContent-Length: " + std::to_string(version->size) + "\r\n";
-		if(compressed) head += "Content-Encoding: gzip\r\n";
-	}
-	head += "\r\n";
+	const std::string head = fileHead(file, request, version->tag, version->size, compressed);
+	const bool known = isKnown(file, request, version->tag);
 	if(!connection.send(head, chunkTimeout) || known || request.method == "HEAD") return;
 	sendFile(connection, compressed ? file.compressed : file.path, version->size, pace);
 }

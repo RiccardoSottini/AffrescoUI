@@ -111,11 +111,11 @@ struct PickOptions {
 	std::function<Panel*(Panel*)> candidate{}; ///< The panel offered for a hit panel (it, an ancestor, ...), or
 	                                           ///< nullptr to offer nothing there; empty offers the hit panel.
 	std::function<std::string(const Panel&)> caption{}; ///< The text beside the panel offered; empty shows none.
-	std::string none{}; ///< Shown in the hint's place while the pointer is over a part that offers nothing; empty
-	                    ///< keeps the hint.
-	Panel* start = nullptr;                             ///< Where the keyboard starts; nullptr: the focused panel, else
-	                                                    ///< the hovered one, else the first offered in tree order.
-	Color color = Color::hex(0x3b82f6);                 ///< The outline; the tint over the panel is it at 15%.
+	std::string none{};     ///< Shown in the hint's place while the pointer is over a part that offers nothing; empty
+	                        ///< keeps the hint.
+	Panel* start = nullptr; ///< Where the keyboard starts; nullptr: the focused panel, else
+	                        ///< the hovered one, else the first offered in tree order.
+	Color color = Color::hex(0x3b82f6); ///< The outline; the tint over the panel is it at 15%.
 };
 
 /// Where a place mark would land, as Window::sketch() previews it: an outline, a line between two parts, a caption.
@@ -261,7 +261,7 @@ enum class ListeningEnd {
 
 /// What Window::showListening() shows while the microphone is on, and who hears that the listening ended.
 struct ListeningMark {
-	std::string text{};                            ///< What it says: that the microphone is on, and the way out.
+	std::string text{}; ///< What it says: that the microphone is on, and the way out.
 	/// Called at once when the window ends it. After Released, Unfocused and Interrupted the mark stays up until
 	/// Window::hideListening(), as the microphone may take a moment to go off: a later Cancelled or Closed, which leave
 	/// no time for it, may still follow.
@@ -563,13 +563,13 @@ public:
 	/// above everything a screen draws but the question confirm() asks. Meanwhile the screen hears no input, as while
 	/// picking, and the hover stays as it was. Left and Right move between the options (on a chip, they cycle its
 	/// choices), Mod+Alt with an arrow moves between the options wherever the keys are (ChooseOptions::marked hears
-	/// each move), Tab and Shift+Tab move between the options and the chips, Space or Enter on a chip cycles its choices,
-	/// Enter on the options chooses and Escape closes: those two act when let go, if pressed while the strip is open. A
-	/// click on an option chooses it, a click on a chip cycles it, and a click outside the strip closes it, each when
-	/// the click ends where it began. Only the person's own press chooses or closes it (routingOwnPress()). The options
-	/// and chips are in the strip's accessibility tree (chooser()): a "listbox" of "option"s, the chosen one selected,
-	/// and a "combobox" per chip. A question confirm() asks closes it; closing, hiding or destroying the window ends it
-	/// without calling @p done.
+	/// each move), Tab and Shift+Tab move between the options and the chips, Space or Enter on a chip cycles its
+	/// choices, Enter on the options chooses and Escape closes: those two act when let go, if pressed while the strip
+	/// is open. A click on an option chooses it, a click on a chip cycles it, and a click outside the strip closes it,
+	/// each when the click ends where it began. Only the person's own press chooses or closes it (routingOwnPress()).
+	/// The options and chips are in the strip's accessibility tree (chooser()): a "listbox" of "option"s, the chosen
+	/// one selected, and a "combobox" per chip. A question confirm() asks closes it; closing, hiding or destroying the
+	/// window ends it without calling @p done.
 	/// @param options What it offers, and where; there must be an option.
 	/// @param done Gets what was chosen, or closed; once, after the event that ended it is delivered (defer()), never
 	/// after cancelChoose(). If it can't open, it gets closed at once.
@@ -655,9 +655,9 @@ public:
 	/// question, holding a button per tool offered, with its chord ("⌘L" on macOS, "Ctrl+L" elsewhere), the tool on
 	/// marked. Mod is Cmd on macOS and Ctrl elsewhere. The person opens and closes it with Mod+T, when no binding of
 	/// the app takes it and no text field has the keys, or Mod+Shift+T always; while it is open Mod and V, A, S, L,
-	/// F, D or P choose a tool, even while a text field has the keys (no tool is on C: Mod+C copies), and Mod+/ shows or
-	/// hides a line of every chord above it. A bare letter never does anything to it. Escape returns to Tool::Use, or
-	/// with Use on closes it. Closed by default; onToolboxToggled hears it open and close. The pointer over a tool's
+	/// F, D or P choose a tool, even while a text field has the keys (no tool is on C: Mod+C copies), and Mod+/ shows
+	/// or hides a line of every chord above it. A bare letter never does anything to it. Escape returns to Tool::Use,
+	/// or with Use on closes it. Closed by default; onToolboxToggled hears it open and close. The pointer over a tool's
 	/// button shows a card with its name, its chord and what it does. While a tool other than Tool::Use is on, a 6 px
 	/// dot marks the window's bottom-right corner, and "⌘T: tools" ("Ctrl+T: tools") shows when the pointer is over
 	/// it; a click on it opens or closes the strip.
@@ -1196,6 +1196,9 @@ private:
 	[[nodiscard]] TextEntry focusedEntry() const;
 	/// Brings where text goes into the part of the window the on-screen keyboard leaves, when it changed.
 	void keepEntryVisible();
+	/// Ends showing a part alone when a panel being destroyed is that part or holds it.
+	/// @param panel The panel.
+	void forgetAlone(const Panel& panel) noexcept;
 	/// Drops the pointers of a gesture to a panel being destroyed.
 	/// @param panel The panel.
 	void forgetInTouch(const Panel& panel) noexcept;
@@ -1637,7 +1640,7 @@ private:
 	bool closeAnnounced_ = false;     ///< Whether its Application announced its closing (Application::onWindowClosed).
 	const Clock* clock_;              ///< See clock(); never null.
 	std::string clipboard_;           ///< A headless window's clipboard.
-	std::optional<std::string> pasted_; ///< What clipboardText() gives while routePaste() runs.
+	std::optional<std::string> pasted_;              ///< What clipboardText() gives while routePaste() runs.
 	std::shared_ptr<const Bitmap> clipboardImage_;   ///< A headless window's clipboard image.
 	bool visible_ = true;                            ///< Whether a headless window counts as shown.
 	bool closing_ = false;                           ///< Whether a headless window was asked to close.
@@ -1658,15 +1661,15 @@ private:
 #else
 	bool inBrowser_ = false; ///< See inBrowser().
 #endif
-	SafeArea safeArea_{};                            ///< See safeArea().
-	TextEntry keyboard_ = TextEntry::None;           ///< See onScreenKeyboard().
-	bool cancellingPress_ = false;                   ///< See cancellingPress().
-	int touchRouting_ = 0;                           ///< Depth of the routes run for a finger: no mouse moved.
-	float lifted_ = 0.0f;                 ///< How far the content is moved up for the on-screen keyboard, in units.
-	std::unique_ptr<Touching> touching_;  ///< The fingers, made at the first touch; nullptr until then.
-	std::vector<MenuItem> menus_;         ///< See menuBar().
-	bool nativeMenuBar_ = false;          ///< See nativeMenuBar().
-	FileDialogHandler fileDialogHandler_; ///< See setFileDialogHandler().
+	SafeArea safeArea_{};                  ///< See safeArea().
+	TextEntry keyboard_ = TextEntry::None; ///< See onScreenKeyboard().
+	bool cancellingPress_ = false;         ///< See cancellingPress().
+	int touchRouting_ = 0;                 ///< Depth of the routes run for a finger: no mouse moved.
+	float lifted_ = 0.0f;                  ///< How far the content is moved up for the on-screen keyboard, in units.
+	std::unique_ptr<Touching> touching_;   ///< The fingers, made at the first touch; nullptr until then.
+	std::vector<MenuItem> menus_;          ///< See menuBar().
+	bool nativeMenuBar_ = false;           ///< See nativeMenuBar().
+	FileDialogHandler fileDialogHandler_;  ///< See setFileDialogHandler().
 
 	std::string title_;                ///< See title().
 	int width_ = 0, height_ = 0;       ///< Size, in window units.
@@ -1759,7 +1762,7 @@ private:
 	bool pickLayerVisible_ = true;          ///< See setPickLayerVisible().
 	/// A pick that ended, until its callback runs.
 	struct PickResult {
-		std::uint64_t id = 0;   ///< The pick's id.
+		std::uint64_t id = 0;         ///< The pick's id.
 		std::vector<Panel*> panels{}; ///< What was picked, in order; each nullptr once destroyed (forget()); none for a
 		                              ///< cancel.
 	};

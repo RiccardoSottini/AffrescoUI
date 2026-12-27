@@ -221,6 +221,27 @@ void Handover::goOn(json focus, json scrolls, bool device) {
 	});
 }
 
+namespace {
+
+/// Puts an editor's caret where it was.
+/// @param editor The editor.
+/// @param caret `[line, column]`; anything else leaves it.
+void placeCaret(TextEditor& editor, const json& caret) {
+	if(!caret.is_array() || caret.size() != 2 || !caret[0].is_number_unsigned() || !caret[1].is_number_unsigned())
+		return;
+	const TextEditor::Position at{caret[0].get<std::size_t>(), caret[1].get<std::size_t>()};
+	editor.selectRange(at, at);
+}
+
+} // namespace
+
+bool Handover::isInSight(const Panel& panel) const {
+	const Panel* const alone = engine_.window->alone();
+	const Panel* above = &panel;
+	while(alone && above && above != alone) above = above->parent();
+	return above != nullptr;
+}
+
 void Handover::focusOn(const json& focus, bool device) {
 	if(!focus.is_object()) return;
 	Panel* const panel = engine_.portals.panelOf(specOf(focus.value("id", json()), focus.value("item", json())));
@@ -228,19 +249,11 @@ void Handover::focusOn(const json& focus, bool device) {
 	if(!record || record->disabled) return;
 	auto* const editor = dynamic_cast<TextEditor*>(panel);
 	if(!record->focusable && !editor && !dynamic_cast<TextArea*>(panel)) return;
-	const Panel* const alone = engine_.window->alone(); // a field beside the part shown alone would be typed in unseen
-	const Panel* above = panel;
-	while(alone && above && above != alone) above = above->parent();
-	if(!above) return;
+	if(!isInSight(*panel)) return; // it would be typed in unseen
 	if(const auto text = focus.find("text"); text != focus.end() && text->is_string() && !record->bind)
 		give(*panel, *record, text->get_ref<const std::string&>(), device);
 	engine_.window->setFocus(panel);
-	const json caret = focus.value("caret", json());
-	if(!editor || !caret.is_array() || caret.size() != 2 || !caret[0].is_number_unsigned() ||
-	   !caret[1].is_number_unsigned())
-		return;
-	const TextEditor::Position at{caret[0].get<std::size_t>(), caret[1].get<std::size_t>()};
-	editor->selectRange(at, at);
+	if(editor) placeCaret(*editor, focus.value("caret", json()));
 }
 
 void Handover::give(Panel& panel, Record& record, const std::string& text, bool device) {

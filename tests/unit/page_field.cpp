@@ -126,11 +126,11 @@ TEST_CASE("page field: a secret is dots on the page, and what is typed among the
 	json node = line();
 	node["secret"] = true;
 	Typing typing(node, "abc");
-	const std::string dot = "\xE2\x80\xA2";
-	CHECK(typing.field.view().text == dot + dot + dot);
-	typing.field.edited(dot + dot + dot + "d", 4);
+	const std::string three = "\xE2\x80\xA2\xE2\x80\xA2\xE2\x80\xA2";
+	CHECK(typing.field.view().text == three);
+	typing.field.edited(three + "d", 4);
 	CHECK(typing.text() == "abcd");
-	CHECK(typing.field.view().text == dot + dot + dot + dot);
+	CHECK(typing.field.view().text == three + "\xE2\x80\xA2");
 	typing.field.edited("filled in", 9); // a password manager
 	CHECK(typing.text() == "filled in");
 	CHECK(typing.field.view().text.find('f') == std::string::npos);

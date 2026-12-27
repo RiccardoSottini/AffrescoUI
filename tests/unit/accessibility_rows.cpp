@@ -28,7 +28,6 @@ using affresco::ItemList;
 using affresco::json;
 using affresco::ListItem;
 using affresco::ListView;
-using affresco::Panel;
 using affresco::performAccessibleAction;
 using affresco::px;
 using affresco::TableView;
@@ -201,8 +200,9 @@ TEST_CASE("accessibility: a table has its header and its cells, and a header sor
 	CHECK(row.children[0].name == "Item 0");
 	CHECK(row.children[1].name == "50");
 
-	REQUIRE(header.children[1].part);
-	CHECK(performAccessibleAction(*holding.window, *holding.list, *header.children[1].part, AccessibleAction::Press));
+	const auto part = header.children[1].part;
+	REQUIRE(part);
+	if(part) CHECK(performAccessibleAction(*holding.window, *holding.list, *part, AccessibleAction::Press));
 	table = holding.element();
 	CHECK(table.children[0].children[1].descending == false);
 	CHECK(table.children[1].children[1].name == "1"); // the least first

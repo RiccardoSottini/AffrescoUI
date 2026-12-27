@@ -81,8 +81,8 @@ bool isTokenCharacter(char c) noexcept {
 /// @param name The name.
 // NOLINTNEXTLINE(bugprone-exception-escape): substr(0, n) never throws
 bool isTransportHeader(std::string_view name) noexcept {
-	static constexpr std::array<std::string_view, 8> names{"host", "content-length", "transfer-encoding", "connection",
-	                                                       "upgrade", "expect", "te", "trailer"};
+	static constexpr std::array<std::string_view, 8> names{
+	    "host", "content-length", "transfer-encoding", "connection", "upgrade", "expect", "te", "trailer"};
 	if(std::ranges::any_of(names, [name](std::string_view forbidden) { return equalsIgnoringCase(name, forbidden); }))
 		return true;
 	const auto startsWith = [name](std::string_view prefix) {
@@ -142,7 +142,7 @@ void Client::onRefused(std::function<void(const std::string& url)> told) {
 
 void Client::tellRefused(const std::string& url) {
 	if(!refused_) return;
-	executor_.post([told = std::weak_ptr(refused_), url] {
+	executor_.post([told = std::weak_ptr(refused_), url = std::string(url)] {
 		if(const auto listener = told.lock()) (*listener)(url);
 	});
 }
@@ -177,8 +177,7 @@ std::unique_ptr<network::WebSocket> Client::connect(std::string url, network::He
 	else if(auto refused = allowlist_.check(*parsed)) {
 		tellRefused(url);
 		error = std::move(refused);
-	} else if(auto badHeader = checkHeaders(headers))
-		error = std::move(badHeader);
+	} else if(auto badHeader = checkHeaders(headers)) error = std::move(badHeader);
 	if(error) return refusedWebSocket(executor_, std::move(handlers), {"refused", std::move(*error), 0, {}});
 	return openWebSocket(executor_, options_, std::move(*parsed), std::move(headers), std::move(handlers));
 }

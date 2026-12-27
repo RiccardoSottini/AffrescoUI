@@ -144,8 +144,8 @@ HANDLE startInJob(const Launch& launch, HANDLE job, std::array<HANDLE, 3> standa
 	PROCESS_INFORMATION started{};
 	const bool created =
 	    listed && CreateProcessW(launch.program.wstring().c_str(), line.data(), nullptr, nullptr, TRUE, flags,
-	                             launch.environment ? environment.data() : nullptr,
-	                             directory.empty() ? nullptr : directory.c_str(), &startup.StartupInfo, &started) != 0;
+		                         launch.environment ? environment.data() : nullptr,
+		                         directory.empty() ? nullptr : directory.c_str(), &startup.StartupInfo, &started) != 0;
 	DeleteProcThreadAttributeList(attributes);
 	if(!created) return nullptr;
 	if(!AssignProcessToJobObject(job, started.hProcess)) {
@@ -375,7 +375,7 @@ int changeDirectory(posix_spawn_file_actions_t& actions, const char* directory) 
 	(void)actions; // an app starts no programs there: no provider asks for one
 	(void)directory;
 	return ENOTSUP;
-#elif defined(__APPLE__)
+#elifdef __APPLE__
 	if(__builtin_available(macOS 26.0, *)) return posix_spawn_file_actions_addchdir(&actions, directory);
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations" // the only name macOS before 26 has

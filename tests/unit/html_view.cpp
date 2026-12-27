@@ -22,7 +22,7 @@
 #include <vector>
 
 using namespace affresco::html;
-using json = nlohmann::json;
+using nlohmann::json;
 
 namespace {
 
@@ -308,14 +308,18 @@ TEST_CASE("html view: what an app writes is never markup, an address or a style"
 }
 
 TEST_CASE("html view: input is read strictly") {
-	const std::optional<Input> press = decodeInput(R"({"kind":"press","id":12,"x":3.5,"y":-8,"button":1,"mods":1})");
-	REQUIRE(press);
-	CHECK(press->kind == Input::Kind::Press);
-	CHECK(press->id == 12);
-	CHECK(press->x == 3.5f);
-	CHECK(press->button == 1);
-	CHECK(decodeInput(R"({"kind":"move","id":1,"x":1e30})")->x == 1.0e6f);
-	const int command = decodeInput(R"({"kind":"key","key":"KeyB","mods":16})")->mods;
+	const auto read = [](std::string_view text) {
+		const std::optional<Input> input = decodeInput(text);
+		REQUIRE(input);
+		return input.value_or(Input{});
+	};
+	const Input press = read(R"({"kind":"press","id":12,"x":3.5,"y":-8,"button":1,"mods":1})");
+	CHECK(press.kind == Input::Kind::Press);
+	CHECK(press.id == 12);
+	CHECK(press.x == 3.5f);
+	CHECK(press.button == 1);
+	CHECK(read(R"({"kind":"move","id":1,"x":1e30})").x == 1.0e6f);
+	const int command = read(R"({"kind":"key","key":"KeyB","mods":16})").mods;
 	CHECK((command == 8 || command == 2)); // this machine's command key
 	for(const char* bad :
 	    {"", "[]", "null", "{}", R"({"kind":"erase"})", R"({"kind":3})", R"({"kind":"press","id":-1})",

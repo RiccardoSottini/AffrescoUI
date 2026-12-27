@@ -40,7 +40,7 @@ namespace affresco::html {
 
 namespace {
 
-using json = nlohmann::json; ///< What is read.
+using nlohmann::json; // what is read
 
 /// The kinds of input as JSON names them.
 constexpr std::array<std::pair<std::string_view, Input::Kind>, 14> kinds{{
@@ -93,13 +93,24 @@ Rect runRect(const Label& label, std::size_t index) {
 	return frame;
 }
 
+/// Where a cell or a header of a table is.
+/// @param table The table; may be null.
+/// @param target The cell or the header.
+/// @return Its rectangle, or nothing when the table has none there.
+std::optional<Rect> tableRect(const TableView* table, const Target& target) {
+	if(!table) return std::nullopt;
+	if(target.kind == Target::Kind::Header)
+		return target.index < table->columns().size() ? std::optional(table->headerRect(target.index)) : std::nullopt;
+	if(target.index >= table->rowCount() || target.cell >= table->columns().size()) return std::nullopt;
+	return table->cellRect(target.index, target.cell);
+}
+
 /// Where a target is in its window, before its panel's transform.
 /// @param target The target.
 /// @return Its rectangle.
 Rect rectOf(const Target& target) {
 	const Panel& panel = *target.panel;
 	const auto* list = dynamic_cast<const ListView*>(&panel);
-	const auto* table = dynamic_cast<const TableView*>(&panel);
 	const auto* tabs = dynamic_cast<const Tabs*>(&panel);
 	const auto* label = dynamic_cast<const Label*>(&panel);
 	switch(target.kind) {
@@ -107,12 +118,8 @@ Rect rectOf(const Target& target) {
 		if(list && target.index < list->rowCount()) return list->rowRect(target.index);
 		break;
 	case Target::Kind::Cell:
-		if(table && target.index < table->rowCount() && target.cell < table->columns().size())
-			return table->cellRect(target.index, target.cell);
-		break;
 	case Target::Kind::Header:
-		if(table && target.index < table->columns().size()) return table->headerRect(target.index);
-		break;
+		return tableRect(dynamic_cast<const TableView*>(&panel), target).value_or(panel.frame());
 	case Target::Kind::Tab:
 		if(tabs && target.index < tabs->tabs().size()) return tabs->tabRect(target.index);
 		break;
@@ -232,6 +239,33 @@ bool readText(const json& object, const char* name, std::string& value) {
 	return true;
 }
 
+/// Reads the numbers of an input: where it is, its button and modifier keys, and what it selects.
+/// @param object The input.
+/// @param input Set to them.
+/// @return false when one isn't a number, or is none a page sends.
+bool readNumbers(const json& object, Input& input) {
+	double x = 0.0, y = 0.0, button = 0.0, mods = 0.0, start = -1.0, end = -1.0;
+	const auto wanted = std::to_array<std::pair<const char*, double*>>({{"x", &x},
+	                                                                    {"y", &y},
+	                                                                    {"button", &button},
+	                                                                    {"mods", &mods},
+	                                                                    {"number", &input.number},
+	                                                                    {"start", &start},
+	                                                                    {"end", &end}});
+	if(!std::ranges::all_of(wanted, [&](const auto& one) { return readNumber(object, one.first, *one.second); }))
+		return false;
+	if(button < 0.0 || button > 2.0 || mods < 0.0 || mods > 31.0) return false;
+	input.x = coordinate(x);
+	input.y = coordinate(y);
+	input.button = static_cast<int>(button);
+	input.mods = static_cast<int>(mods);
+	if((input.mods & commandKey) != 0) input.mods = (input.mods & ~commandKey) | detail::commandModifier;
+	constexpr double longest = inputBytesAtMost;
+	input.start = static_cast<int>(std::clamp(start, -1.0, longest));
+	input.end = static_cast<int>(std::clamp(end, -1.0, longest));
+	return true;
+}
+
 } // namespace
 
 std::optional<Input> decodeInput(std::string_view text) {
@@ -243,21 +277,8 @@ std::optional<Input> decodeInput(std::string_view text) {
 	const std::optional<Input::Kind> kind = kindOf(name->get_ref<const std::string&>());
 	if(!kind || (id != object.end() && !id->is_number_unsigned())) return std::nullopt;
 	Input input{.kind = *kind, .id = id != object.end() ? id->get<std::uint64_t>() : 0};
-	double x = 0.0, y = 0.0, button = 0.0, mods = 0.0, start = -1.0, end = -1.0;
-	const bool numbers = readNumber(object, "x", x) && readNumber(object, "y", y) &&
-	                     readNumber(object, "button", button) && readNumber(object, "mods", mods) &&
-	                     readNumber(object, "number", input.number) && readNumber(object, "start", start) &&
-	                     readNumber(object, "end", end);
-	if(!numbers || !readText(object, "key", input.key) || !readText(object, "text", input.text)) return std::nullopt;
-	if(button < 0.0 || button > 2.0 || mods < 0.0 || mods > 31.0) return std::nullopt;
-	input.x = coordinate(x);
-	input.y = coordinate(y);
-	input.button = static_cast<int>(button);
-	input.mods = static_cast<int>(mods);
-	if((input.mods & commandKey) != 0) input.mods = (input.mods & ~commandKey) | detail::commandModifier;
-	constexpr double longest = inputBytesAtMost;
-	input.start = static_cast<int>(std::clamp(start, -1.0, longest));
-	input.end = static_cast<int>(std::clamp(end, -1.0, longest));
+	if(!readNumbers(object, input) || !readText(object, "key", input.key) || !readText(object, "text", input.text))
+		return std::nullopt;
 	const auto repeated = object.find("repeated");
 	input.repeated = repeated != object.end() && repeated->is_boolean() && repeated->get<bool>();
 	return input;
@@ -301,6 +322,15 @@ struct View::State {
 	/// @param input The input.
 	/// @return Whether it is one that can be typed in.
 	bool write(const Target& target, const Input& input);
+	/// Switches a checkbox or a switch to what the page shows.
+	/// @param target The control.
+	/// @param input The input.
+	/// @return Whether it is one.
+	bool check(const Target& target, const Input& input);
+	/// Asks for the menu of a target: a press of the second button.
+	/// @param target The target.
+	/// @param input The input.
+	void menu(const Target& target, const Input& input);
 	/// Moves a slider.
 	/// @param target The slider.
 	/// @param input The input.
@@ -428,6 +458,22 @@ bool View::State::key(const Input& input) {
 	return key != Key::Tab || window.focusedPanel() != focused;
 }
 
+bool View::State::check(const Target& target, const Input& input) {
+	const auto* toggle = dynamic_cast<const Toggle*>(target.panel);
+	if(!toggle) return false;
+	shows(input.id, Attribute::Checked, input.number != 0.0 ? "true" : "false");
+	return toggle->isChecked() == (input.number != 0.0) || activate(target);
+}
+
+void View::State::menu(const Target& target, const Input& input) {
+	Input press = input;
+	press.button = 1;
+	press.kind = Input::Kind::Press;
+	button(target, press);
+	press.kind = Input::Kind::Release;
+	button(target, press);
+}
+
 bool View::State::onTarget(const Target& target, const Input& input) {
 	switch(input.kind) {
 	case Input::Kind::Press:
@@ -441,34 +487,23 @@ bool View::State::onTarget(const Target& target, const Input& input) {
 		return activate(target);
 	case Input::Kind::Text:
 		return write(target, input);
-	case Input::Kind::Check: {
-		const auto* toggle = dynamic_cast<const Toggle*>(target.panel);
-		if(!toggle) return false;
-		shows(input.id, Attribute::Checked, input.number != 0.0 ? "true" : "false");
-		return toggle->isChecked() == (input.number != 0.0) || activate(target);
-	}
+	case Input::Kind::Check:
+		return check(target, input);
 	case Input::Kind::Slide:
 		return slide(target, input);
 	case Input::Kind::Scroll:
 		scroll(target, input);
 		return true;
-	case Input::Kind::Wheel: {
+	case Input::Kind::Wheel:
 		window.routeScroll({{-input.x / wheelStep, -input.y / wheelStep}, placeOf(target, middleOf(target), true)});
 		return true;
-	}
 	case Input::Kind::Focus:
 		page.focus = input.id;
 		if(window.focusedPanel() != target.panel) window.setFocus(target.panel);
 		return true;
-	case Input::Kind::Menu: {
-		Input press = input;
-		press.button = 1;
-		press.kind = Input::Kind::Press;
-		button(target, press);
-		press.kind = Input::Kind::Release;
-		button(target, press);
+	case Input::Kind::Menu:
+		menu(target, input);
 		return true;
-	}
 	case Input::Kind::Key:
 	case Input::Kind::Character:
 	case Input::Kind::Resize:

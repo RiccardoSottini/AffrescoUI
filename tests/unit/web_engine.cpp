@@ -212,7 +212,7 @@ TEST_CASE("web engine: it opens the session's app, is handed what the person is 
 	ManualClock clock;
 	const std::unique_ptr<Window> window = createHeadlessWindow(800, 600, clock);
 	Screen* screen = nullptr;
-	DeviceMirror mirror(std::make_unique<EngineEnd>(page), [&](Screen& arrived) {
+	const DeviceMirror mirror(std::make_unique<EngineEnd>(page), [&](Screen& arrived) {
 		screen = &arrived;
 		arrived.build(*window);
 	});
@@ -251,7 +251,7 @@ TEST_CASE("web engine: whoever speaks in its place only uses the app") {
 		return page.hearUntil([&] { return toldTo(page).contains(what); });
 	};
 	const std::string snapshot = toldTo(page);
-	const std::size_t at = snapshot.find("\"head\":\"") + 8;
+	const std::size_t at = snapshot.find(R"("head":")") + 8;
 	const std::string head = snapshot.substr(at, snapshot.find('"', at) - at);
 
 	// A change of the app and one of its rules, and a request to the assistant

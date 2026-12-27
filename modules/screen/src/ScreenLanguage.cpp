@@ -60,7 +60,7 @@ bool Screen::Impl::chosenBefore(const json::json_pointer& place) const {
 	if(stateFile.empty()) return false;
 	const std::string wanted = place.to_string();
 	try {
-		std::ifstream in(stateFile);
+		const std::ifstream in(stateFile);
 		if(!in) return false;
 		const json file = parseUntrusted(detail::readAll(*in.rdbuf()));
 		if(!file.is_object()) return false;

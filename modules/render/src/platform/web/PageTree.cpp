@@ -168,7 +168,7 @@ std::vector<AccessibleNode> openUp(AccessibleNode& node) {
 	std::vector<AccessibleNode> out = std::exchange(node.children, {});
 	const bool others = saysOwnText(node);
 	std::erase_if(out, [&](const AccessibleNode& child) {
-		return isOnlySeen(child) && !(others && child.role == "text" && !child.name.empty());
+		return isOnlySeen(child) && (!others || child.role != "text" || child.name.empty());
 	});
 	return out;
 }

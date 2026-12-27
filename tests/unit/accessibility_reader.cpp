@@ -73,7 +73,7 @@ struct Reading {
 	/// The element of a task.
 	/// @param name The task.
 	/// @return Its id in the tree; 0 when it isn't there.
-	[[nodiscard]] std::uint64_t task(const std::string& name) {
+	[[nodiscard]] std::uint64_t task(const std::string& name) const {
 		const std::vector<affresco::Panel*> found = affresco::findByRole(window->root(), "listitem", name);
 		return found.empty() ? 0 : affresco::accessibleId(*found.front());
 	}

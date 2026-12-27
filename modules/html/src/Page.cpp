@@ -18,7 +18,7 @@ namespace affresco::html {
 
 namespace {
 
-using json = nlohmann::json; ///< What is written.
+using nlohmann::json; // what is written
 
 /// The changes found so far: removals apart, as they go first.
 struct Changes {

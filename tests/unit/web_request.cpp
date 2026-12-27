@@ -135,8 +135,8 @@ TEST_CASE("page message: what a page's script says is read within bounds") {
 	CHECK(readPageMessage("l")->kind == PageMessage::Kind::Lost);
 
 	for(const std::string_view broken :
-	    {"", "x", "h", "h[]", "hnull", "i", "i1", "i1 ", "i-1 {}", "i1 {}", "i1 {\"kind\":\"accept\"}", "g", "g-1",
-	     "g1x", "g99999999999999999999999", "l1", "d{\"width\":"})
+	    {"", "x", "h", "h[]", "hnull", "i", "i1", "i1 ", "i-1 {}", "i1 {}", R"(i1 {"kind":"accept"})", "g", "g-1",
+	     "g1x", "g99999999999999999999999", "l1", R"(d{"width":)"})
 		CHECK_MESSAGE(!readPageMessage(broken), broken);
 	CHECK_FALSE(readPageMessage("h{\"session\":\"" + std::string(100, 'a') + "\"}"));
 	CHECK_FALSE(readPageMessage("d{\"x\":\"" + std::string(5000, 'a') + "\"}"));

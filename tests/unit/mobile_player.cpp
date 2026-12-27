@@ -235,7 +235,7 @@ TEST_CASE("player: a store that holds anything else is an empty one") {
 }
 
 TEST_CASE("player: the first screen's natives need the person's press, and name only its own apps") {
-	affresco::detail::ManualClock clock;
+	const affresco::detail::ManualClock clock;
 	const auto window = affresco::detail::createHeadlessWindow(300, 200, clock); // it outlives the screen
 	affresco::Screen shelf = affresco::Screen::fromString(R"({
 		"format": "affrescoui-screen", "version": 2,

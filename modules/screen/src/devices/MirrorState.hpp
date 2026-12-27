@@ -72,6 +72,10 @@ struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
 	/// @param message The message.
 	/// @return Whether it was taken: false when files are to be fetched first, and it waits.
 	bool take(const json& message);
+	/// Takes a message about the app it shows.
+	/// @param type The message's type.
+	/// @param message The message.
+	void takeOfApp(std::string_view type, const json& message);
 	/// Asks the home for the next piece of a file, if one is missing: one at a time.
 	/// @return Whether one is.
 	bool fetch();
@@ -233,8 +237,8 @@ struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
 	std::optional<std::string> pinned; ///< The form pinned before findPart() chose one; std::nullopt if it didn't.
 	json going;                        ///< What to go on with once the app opens; null for nothing.
 	bool homeContinues = false;        ///< The home takes what this device offers (devices::canContinue).
-	bool landing = false;                              ///< A version lands: what it does to the records is the home's.
-	std::uint64_t recordsAt = 0;                       ///< data::Store::changes() when the records were last looked at.
+	bool landing = false;              ///< A version lands: what it does to the records is the home's.
+	std::uint64_t recordsAt = 0;       ///< data::Store::changes() when the records were last looked at.
 };
 
 } // namespace affresco

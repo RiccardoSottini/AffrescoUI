@@ -166,7 +166,7 @@ TEST_CASE("language: what isn't one plain place, or isn't a language, changes no
 	                          "en", "{{state.locale}}{{state.locale}}"}) {
 		CAPTURE(locale);
 		const json screen = greeting(locale);
-		Opened opened(folder.path() / std::to_string(++count), screen.dump(), "fr");
+		const Opened opened(folder.path() / std::to_string(++count), screen.dump(), "fr");
 		CHECK(opened.state()["locale"] == "en");
 	}
 	const std::string screen = greeting("{{state.locale}}").dump();
