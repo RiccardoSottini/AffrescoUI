@@ -72,6 +72,13 @@ struct Ids {
 /// @return true if it is such an editor.
 [[nodiscard]] bool isTextField(const Panel& panel);
 
+/// A panel as input reaches it: a page is read from a window that isn't const.
+/// @param panel The panel.
+/// @return It.
+[[nodiscard]] inline Panel* changeable(const Panel& panel) noexcept {
+	return const_cast<Panel*>(&panel); // NOLINT(cppcoreguidelines-pro-type-const-cast)
+}
+
 /// A font as styles name it.
 struct FontStyles {
 	std::string families; ///< font-family: the names of its files, then the system's.
@@ -96,7 +103,7 @@ public:
 	/// Places an element where its panel is in the window, over everything before it (an overlay).
 	/// @param element The element.
 	/// @param frame Its frame.
-	void placeAt(Element& element, const Rect& frame) const;
+	static void placeAt(Element& element, const Rect& frame);
 	/// The id of the element of a panel, if this page has it.
 	/// @param panel The panel.
 	/// @return It, or 0.

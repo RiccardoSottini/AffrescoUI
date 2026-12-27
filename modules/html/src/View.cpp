@@ -180,7 +180,7 @@ void edit(Window& window, TextEditor& editor, const std::string& wanted) {
 	if(start == before.size() && start == after.size()) return;
 	editor.selectRange(positionAfter(before, start), positionAfter(before, before.size() - end));
 	const std::u32string_view typed = std::u32string_view(after).substr(start, after.size() - end - start);
-	if(typed.empty()) strike(window, {.key = Key::Backspace});
+	if(typed.empty()) strike(window, {.key = Key::Backspace, .mods = {}});
 	else if(typed.size() == 1 && typed.front() != U'\n') window.routeChar({typed.front()});
 	else window.routePaste(detail::toUtf8(typed));
 }
@@ -193,7 +193,8 @@ void edit(Window& window, TextArea& field, const std::string& wanted) {
 	const std::u32string before = field.codepoints(), after = detail::fromUtf8(wanted);
 	if(before == after) return;
 	if(after.size() == before.size() + 1 && after.starts_with(before)) return window.routeChar({after.back()});
-	if(before.size() == after.size() + 1 && before.starts_with(after)) return strike(window, {.key = Key::Backspace});
+	if(before.size() == after.size() + 1 && before.starts_with(after))
+		return strike(window, {.key = Key::Backspace, .mods = {}});
 	static_cast<void>(setAccessibleValue(window, field, wanted));
 }
 

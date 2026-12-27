@@ -221,7 +221,7 @@ std::uint64_t Builder::idOf(const Panel* panel) const {
 }
 
 Element Builder::part(Tag tag, const Panel& panel, Target::Kind kind, std::size_t index, std::size_t cell) {
-	const Target target{const_cast<Panel*>(&panel), kind, index, cell}; // input goes to it
+	const Target target{changeable(panel), kind, index, cell};
 	return {.id = id({&panel, kind, index, cell}, target), .tag = tag};
 }
 
@@ -317,7 +317,7 @@ void Builder::meaning(const Panel& panel, Element& element) {
 		attributes.set(Attribute::Live, state.live == LiveRegion::Polite ? "polite" : "assertive");
 }
 
-void Builder::placeAt(Element& element, const Rect& frame) const {
+void Builder::placeAt(Element& element, const Rect& frame) {
 	element.styles.set(Style::Position, "absolute");
 	// Even at the start: without a place, an element is where the flow would have it, which a button centres
 	element.styles.set(Style::Left, css::px(frame.left));

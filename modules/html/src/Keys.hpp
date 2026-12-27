@@ -12,6 +12,6 @@ namespace affresco::html {
 /// The key a KeyboardEvent's `code` names: a place on the keyboard, whatever the layout.
 /// @param code The code ("KeyA", "ArrowLeft").
 /// @return The key; Key::Unknown for another.
-[[nodiscard]] Key keyOf(std::string_view code) noexcept;
+[[nodiscard]] Key keyOf(std::string_view code);
 
 } // namespace affresco::html

@@ -59,9 +59,9 @@ struct Input {
 /// lower case, and the members those of Input. In `mods`, the bit 16 is the command key of the person's machine, Cmd on
 /// a Mac and Control elsewhere: it becomes the one of the machine the app runs on, which "mod" is in a shortcut. It may
 /// come from anyone: nothing in it is trusted.
-/// @param json The text, at most inputBytesAtMost bytes.
+/// @param text The text, at most inputBytesAtMost bytes.
 /// @return It; std::nullopt when it isn't one: broken, too long, of an unknown kind or with a member of a wrong type.
-[[nodiscard]] std::optional<Input> decodeInput(std::string_view json);
+[[nodiscard]] std::optional<Input> decodeInput(std::string_view text);
 
 /// The longest input decodeInput() reads: a field's whole text, and what is around it.
 inline constexpr std::size_t inputBytesAtMost = std::size_t{4} << 20;

@@ -9,7 +9,7 @@
 
 namespace affresco::html {
 
-Key keyOf(std::string_view code) noexcept {
+Key keyOf(std::string_view code) {
 	using Named = std::pair<std::string_view, Key>;
 	static constexpr std::array<Named, 47> names{{
 	    {"Space", Key::Space},

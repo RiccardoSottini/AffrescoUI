@@ -60,7 +60,7 @@ Element Builder::row(const ListView& list, std::size_t row, Tag tag) {
 	const auto* tree = dynamic_cast<const TreeView*>(&list);
 	const auto* table = dynamic_cast<const TableView*>(&list);
 	// Named by its item, so that a row that moves is the same element
-	const Target target{const_cast<ListView*>(&list), Target::Kind::Row, row, 0};
+	const Target target{changeable(list), Target::Kind::Row, row, 0};
 	Element made{.id = id({&list, Target::Kind::Row, std::hash<std::string>{}(item.id), 0}, target), .tag = tag};
 	Values<Attribute>& attributes = made.attributes;
 	attributes.set(Attribute::Role, table ? "row" : tree ? "treeitem" : "option");

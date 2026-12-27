@@ -283,6 +283,6 @@ void apply(Page& page, const std::vector<Patch>& patches);
 /// characters, at most 2,048 bytes; as the format's `openUrl` step accepts.
 /// @param address The address.
 /// @return true if so.
-[[nodiscard]] bool isWebAddress(std::string_view address) noexcept;
+[[nodiscard]] bool isWebAddress(std::string_view address);
 
 } // namespace affresco::html

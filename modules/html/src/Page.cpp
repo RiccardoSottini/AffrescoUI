@@ -305,7 +305,7 @@ std::string encode(const std::vector<Patch>& patches) {
 
 std::string encode(const Element& element) { return written(encoded(element)); }
 
-bool isWebAddress(std::string_view address) noexcept {
+bool isWebAddress(std::string_view address) {
 	constexpr std::size_t longest = 2048;
 	if(address.size() > longest) return false;
 	const std::size_t scheme = address.starts_with("https://") ? 8 : address.starts_with("http://") ? 7 : 0;
