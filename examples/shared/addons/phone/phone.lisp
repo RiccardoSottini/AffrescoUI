@@ -22,9 +22,10 @@
 ;;;   `run` (and `with`) it runs that instead, `on` marking it; `badge` is a number on its icon. Its size, the edge the
 ;;;   device covers counted in, is `computed.phoneBarSize`.
 ;;; - phonePanel: a header (`title`, `items`' buttons) over what the use holds; the person makes it taller and shorter,
-;;;   and closes it. Its size is `computed.phonePanelSize`.
+;;;   and closes it. Its size is `computed.phonePanelSize`, what it leaves its content `computed.phonePanelRoom`, {w h}.
 ;;; - phoneTools: a strip of `items`, {title icon checked enabled run with}, that scrolls sideways; {text} is a title
-;;;   between them, {separator} a line. 52 high; the app anchors it, e.g. at `computed.phoneStage`'s bottom.
+;;;   between them, {separator} a line. 52 high; the app anchors it, e.g. at `computed.phoneStage`'s bottom. A tool with
+;;;   an `id` can be scrolled to: it is `#phoneTool-<id>`.
 ;;; - phoneMenu: a sheet of `items` as the built-in menus take them, {title icon checked enabled separator submenu run
 ;;;   with}, a row each to touch; a submenu opens in the same sheet. It shows while the sheet of its `id` is open (`main`,
 ;;;   the menu button's), or, given `open`, a state path of the app's own, while that is true.
@@ -118,6 +119,14 @@
   (cond (or (not= state.phone.sheet "") (and state.phone.tall (not= state.phone.panel ""))) computed.phoneAway
         computed.phoneRail 0
         :else (+ (- computed.phoneBarSize computed.phoneSafe.bottom) computed.phonePanelSize)))
+
+(defcomputed phonePanelRoom "How wide (w) and high (h) what a panel holds may be."
+  {:w (if computed.phoneRail
+        (max (dec computed.phonePanelSize) 0)
+        (- window.width computed.phoneSafe.left computed.phoneSafe.right))
+   :h (if computed.phoneRail
+        (- window.height computed.phoneSafe.top 46 computed.phoneSafe.bottom)
+        (max (- computed.phonePanelSize 48) 0))})
 
 ;;; What it runs
 
@@ -417,7 +426,7 @@
      ~(repeat [item (phone-items items)] (phone-tool item))))
 
 (defview phone-tool "A tool of the strip, or the title or the line between two groups of them." [item]
-  `(label#phoneTool
+  `(label :id ~(if (= item.id "") "phoneTool" (str "phoneTool-" item.id))
      :let {:plain ~(or item.separator (not= item.text ""))}
      :font ~(if (= item.text "") "phoneIcons" "phoneSmall")
      :text ~item.text
@@ -462,7 +471,7 @@
           :align center
           :color ~(if (= item.id value) "@phone.surface" "transparent")
           :textColor ~(if (= item.id value) "@phone.accent" "@phone.dim")
-               :cursor hand
+          :cursor hand
           :focusable true
           :role radio
           :selected ~(= item.id value)

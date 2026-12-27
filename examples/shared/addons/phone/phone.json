@@ -108,7 +108,8 @@
 		"phoneStage": "{{{'left': (computed.phoneRail ? (computed.phoneBarSize + computed.phonePanelSize) : computed.phoneSafe.left), 'right': computed.phoneSafe.right, 'top': computed.phoneTopEnd, 'bottom': (computed.phoneRail ? computed.phoneSafe.bottom : (computed.phoneBarSize + computed.phonePanelSize))}}}",
 		"phoneSize": "{{{'w': max((window.width - computed.phoneStage.left - computed.phoneStage.right), 1), 'h': max((window.height - computed.phoneStage.top - computed.phoneStage.bottom), 1)}}}",
 		"phoneAway": -400,
-		"phoneLift": "{{((state.phone.sheet != '') || (state.phone.tall && (state.phone.panel != ''))) ? computed.phoneAway : (computed.phoneRail ? 0 : ((computed.phoneBarSize - computed.phoneSafe.bottom) + computed.phonePanelSize))}}"
+		"phoneLift": "{{((state.phone.sheet != '') || (state.phone.tall && (state.phone.panel != ''))) ? computed.phoneAway : (computed.phoneRail ? 0 : ((computed.phoneBarSize - computed.phoneSafe.bottom) + computed.phonePanelSize))}}",
+		"phonePanelRoom": "{{{'w': (computed.phoneRail ? max((computed.phonePanelSize - 1), 0) : (window.width - computed.phoneSafe.left - computed.phoneSafe.right)), 'h': (computed.phoneRail ? (window.height - computed.phoneSafe.top - 46 - computed.phoneSafe.bottom) : max((computed.phonePanelSize - 48), 0))}}}"
 	},
 	"actions": {
 		"phone.show": [
@@ -649,7 +650,7 @@
 				"children": [
 					{
 						"type": "label",
-						"id": "phoneTool",
+						"id": "{{(item.id == '') ? 'phoneTool' : ('phoneTool-' + item.id)}}",
 						"repeat": {
 							"for": "item",
 							"in": "{{map(items, merge({'id': '', 'title': '', 'icon': '', 'text': '', 'run': '', 'with': {}, 'on': false, 'enabled': true, 'checked': null, 'badge': 0, 'separator': false}, it))}}"
