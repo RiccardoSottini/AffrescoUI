@@ -140,10 +140,12 @@ WrittenSite writeSite(Application& application, Executor& loop, const ServedApp&
 		const std::string up = language == languages.front() ? "" : "../";
 		page.about.language = language;
 		page.about.carriesPolicy = true;
-		for(const std::string& other : languages)
-			if(languages.size() > 1)
-				page.about.others.emplace(other,
-				                          up + (other == languages.front() ? "index.html" : other + "/index.html"));
+		for(const std::string& other : languages) {
+			if(languages.size() < 2) break;
+			std::string address = up;
+			if(other != languages.front()) address.append(other).append("/");
+			page.about.others.emplace(other, address.append("index.html"));
+		}
 		for(PageFont& font : page.about.fonts) {
 			font.usual = files.keep(font.usual, up);
 			font.whole = files.keep(font.whole, up);

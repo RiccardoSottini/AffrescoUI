@@ -31,7 +31,7 @@ namespace {
 /// A code of the length a link has (nothing checks it here).
 constexpr const char* secret = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 /// A link as the other computer copies it.
-constexpr const char* link = "http://192.168.1.4:7000/device.html#AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+constexpr const char* copied = "http://192.168.1.4:7000/device.html#AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 /// The app of the other computer.
 constexpr const char* counter = R"json({
 	"format": "affrescoui-screen", "version": 2, "state": { "count": 0 }, "persist": ["state.count"],
@@ -114,7 +114,7 @@ struct Joining {
 	}
 	/// Joins until the app shows.
 	void show() {
-		join.start(link);
+		join.start(copied);
 		accept();
 		REQUIRE(arrivals == 1);
 		join.opened();
@@ -199,9 +199,9 @@ TEST_CASE("join: what isn't a link to a running app nearby is told at once, and 
 
 TEST_CASE("join: the app shows, follows its computer, and changes go both ways") {
 	Joining fake;
-	fake.join.start(std::string("  ") + link + "\n");
+	fake.join.start(std::string("  ") + copied + "\n");
 	CHECK((fake.join.state() == JoinState::Connecting));
-	CHECK(fake.asked == std::vector<std::string>{link});
+	CHECK(fake.asked == std::vector<std::string>{copied});
 	fake.accept();
 	fake.join.opened();
 	CHECK((fake.join.state() == JoinState::Open));
@@ -217,10 +217,10 @@ TEST_CASE("join: the app shows, follows its computer, and changes go both ways")
 
 TEST_CASE("join: a used or old link, and a computer that is away, are told apart") {
 	Joining fake;
-	fake.join.start(link);
+	fake.join.start(copied);
 	fake.close(true); // it answers, and refused the code
 	CHECK((fake.join.state() == JoinState::Expired));
-	fake.join.start(link);
+	fake.join.start(copied);
 	fake.close(false);
 	CHECK((fake.join.state() == JoinState::Away));
 	REQUIRE_FALSE(fake.later.empty()); // it tries again by itself
@@ -251,7 +251,7 @@ TEST_CASE("join: an app whose computer disconnected it stays, and a new link goe
 		fake.turn();
 	}
 	CHECK((fake.join.state() == JoinState::Ended));
-	fake.join.start(link);
+	fake.join.start(copied);
 	CHECK((fake.join.state() == JoinState::Connecting));
 	fake.accept();
 	CHECK((fake.join.state() == JoinState::Open));
@@ -261,7 +261,7 @@ TEST_CASE("join: an app whose computer disconnected it stays, and a new link goe
 TEST_CASE("join: a new link that is refused leaves the app that shows, and says the link expired") {
 	Joining fake;
 	fake.show();
-	fake.join.start(link);
+	fake.join.start(copied);
 	fake.close(true);
 	CHECK((fake.join.state() == JoinState::Expired));
 	CHECK(fake.join.mirror()->screen() != nullptr);
@@ -290,10 +290,10 @@ TEST_CASE("join: the window takes a pasted link, forgets it once used, and says 
 		CHECK(fake.asked.empty());
 
 		for(std::size_t left = std::string("hello").size(); left > 0; --left) panel.press(affresco::Key::Backspace);
-		panel.type(link);
+		panel.type(copied);
 		CHECK(panel.screen.stateJson().find(secret) != std::string::npos);
 		panel.press(affresco::Key::Enter);
-		CHECK(fake.asked == std::vector<std::string>{link});
+		CHECK(fake.asked == std::vector<std::string>{copied});
 		CHECK(panel.text("joinMessage") == "Connecting\u2026");
 		CHECK(panel.screen.stateJson().find(secret) == std::string::npos);
 		fake.close(false);
@@ -310,7 +310,7 @@ TEST_CASE("join: only the person's own press joins, whatever a step, an action o
 		CAPTURE(notation);
 		Joining fake;
 		Panel panel(fake.join, notation);
-		panel.type(link);
+		panel.type(copied);
 		std::string told;
 		static_cast<void>(panel.screen.onError([&](const std::string& error) { told += error; }));
 		// The field's own steps, run without a key

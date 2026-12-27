@@ -209,7 +209,7 @@ TEST_CASE("web engine: it opens the session's app, is handed what the person is 
 	page.act({{"kind", "text"}, {"id", field}, {"text", "Ada"}});
 	REQUIRE(page.hearText("You said ADA"));
 
-	ManualClock clock;
+	const ManualClock clock;
 	const std::unique_ptr<Window> window = createHeadlessWindow(800, 600, clock);
 	Screen* screen = nullptr;
 	const DeviceMirror mirror(std::make_unique<EngineEnd>(page), [&](Screen& arrived) {

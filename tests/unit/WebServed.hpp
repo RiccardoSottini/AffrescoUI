@@ -113,10 +113,11 @@ public:
 	/// @param change Changes the options before it starts.
 	explicit Served(const json& screen = counter(), const json& web = {{"public", true}},
 	                const std::function<void(AppServerOptions&)>& change = {}) {
-		AppServerOptions options{.app = {.folder = writeApp(folder_.path() / "app", screen, web), .network = {}},
-		                         .data = folder_.path() / "data",
-		                         .address = {.listen = "127.0.0.1:0"},
-		                         .people = std::make_shared<Names>()};
+		AppServerOptions options;
+		options.app.folder = writeApp(folder_.path() / "app", screen, web);
+		options.data = folder_.path() / "data";
+		options.address.listen = "127.0.0.1:0";
+		options.people = std::make_shared<Names>();
 		if(change) change(options);
 		server.emplace(loop, application, std::move(options));
 	}

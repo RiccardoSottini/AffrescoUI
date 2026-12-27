@@ -100,7 +100,25 @@ std::optional<PageMessage> readInput(std::string_view text) {
 	return PageMessage{.kind = PageMessage::Kind::Input, .hello = {}, .number = *count, .input = *std::move(input)};
 }
 
+/// Reads a message that is its letter alone.
+/// @param letter Its letter.
+/// @return The message.
+std::optional<PageMessage> readLetter(char letter) {
+	switch(letter) {
+	case 'l':
+		return PageMessage{.kind = PageMessage::Kind::Lost};
+	case 's':
+		return PageMessage{.kind = PageMessage::Kind::Switch};
+	case 'b':
+		return PageMessage{.kind = PageMessage::Kind::Back};
+	default:
+		return std::nullopt;
+	}
+}
+
 } // namespace
+
+std::string endMessage(std::string_view why) { return json{{"end", why}}.dump(); }
 
 std::optional<PageMessage> readPageMessage(std::string_view text) {
 	if(text.empty()) return std::nullopt;
@@ -113,9 +131,7 @@ std::optional<PageMessage> readPageMessage(std::string_view text) {
 	if(text.size() > mostBytes) return std::nullopt;
 	if(letter == 'h') return readAbout(rest, PageMessage::Kind::Hello);
 	if(letter == 'd') return readAbout(rest, PageMessage::Kind::Display);
-	if(rest.empty() && letter == 'l') return PageMessage{.kind = PageMessage::Kind::Lost};
-	if(rest.empty() && letter == 's') return PageMessage{.kind = PageMessage::Kind::Switch};
-	if(rest.empty() && letter == 'b') return PageMessage{.kind = PageMessage::Kind::Back};
+	if(rest.empty()) return readLetter(letter);
 	const std::optional<std::uint64_t> count = letter == 'g' ? number(rest) : std::nullopt;
 	if(!count) return std::nullopt;
 	return PageMessage{.kind = PageMessage::Kind::Got, .hello = {}, .number = *count};

@@ -42,6 +42,7 @@ public:
 	/// @param arrived Receives the app's screen, before its window is made (MirroredAppEvents::arrived).
 	/// @param shared The files every app shares that this program came with.
 	Join(MirrorPage page, std::function<void(affresco::Screen& screen)> arrived, std::filesystem::path shared);
+	~Join() = default;
 	Join(const Join&) = delete;            ///< The link's callbacks refer to it.
 	Join& operator=(const Join&) = delete; ///< The link's callbacks refer to it.
 

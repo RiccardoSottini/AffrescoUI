@@ -102,7 +102,8 @@ ShownPage LivePage::show() {
 }
 
 FirstPage LivePage::about() {
-	FirstPage page{.title = session_->title()};
+	FirstPage page;
+	page.title = session_->title();
 	for(const html::FontFace& face : session_->view().page().fonts) page.fonts.push_back(fonts_.of(face));
 	for(const auto& [id, held] : pictures_)
 		page.pictures.emplace(std::to_string(id), std::string(filesPath) + held->name());
@@ -111,6 +112,7 @@ FirstPage LivePage::about() {
 
 std::vector<std::shared_ptr<const FileShelf::Held>> LivePage::pictures() const {
 	std::vector<std::shared_ptr<const FileShelf::Held>> held;
+	held.reserve(pictures_.size());
 	for(const auto& [id, picture] : pictures_) held.push_back(picture);
 	return held;
 }
@@ -184,7 +186,7 @@ void LivePage::leave(std::string_view why) {
 	if(!channel_) return;
 	*alive_ = false;
 	if(engine_) engine_->close();
-	channel_->send("{\"end\":\"" + std::string(why) + "\"}");
+	channel_->send(endMessage(why));
 	farewells_.add(std::move(channel_));
 	lastSeen_ = Clock::now();
 }
@@ -271,7 +273,7 @@ bool LivePage::handleNext(Clock::time_point now) {
 			return true;
 		}
 		if(!engine_)
-			engine_ = std::make_unique<PageEngine>(session_->screen(), [this](std::string text) {
+			engine_ = std::make_unique<PageEngine>(session_->screen(), [this](const std::string& text) {
 				if(channel_) channel_->send(text);
 			});
 		static_cast<void>(engine_->hear(next.engine));

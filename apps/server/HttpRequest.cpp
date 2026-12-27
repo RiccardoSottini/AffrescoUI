@@ -278,6 +278,7 @@ std::vector<std::string> preferred(std::string_view accepted) {
 	}
 	std::ranges::stable_sort(weighed, std::ranges::greater{}, &std::pair<int, std::string>::first);
 	std::vector<std::string> tags;
+	tags.reserve(weighed.size());
 	for(auto& [weight, tag] : weighed) tags.push_back(std::move(tag));
 	return tags;
 }

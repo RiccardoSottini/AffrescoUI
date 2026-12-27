@@ -264,7 +264,7 @@ void grantRun(affresco::Screen& screen, const Opened& opened, const Options& opt
 	if(options.mode) screen.setModeForThisRun(*options.mode);
 	if(options.usage && !screenshotOnly) enableUsage(screen);
 	if(screenshotOnly) return; // screenshots stay in the default locale
-#ifdef __EMSCRIPTEN__ // whoever opens the page chose no language in the app: it starts in the browser's
+#ifdef __EMSCRIPTEN__          // whoever opens the page chose no language in the app: it starts in the browser's
 	screen.preferLocale(affresco::format::systemLocale());
 #else
 	screen.setLocale(affresco::format::systemLocale());
@@ -301,27 +301,28 @@ Session::Session(affresco::Application& application, const Opened& opened, const
 	assistant_ =
 	    std::make_unique<affresco::intelligence::HostAssistant>(application, options.dataDir, assetsDirectory());
 	using History = affresco::Screen::History;
-	screen_.emplace(openScreen(opened, options, screenshotOnly ? History::InMemory : History::OnDisk));
+	affresco::Screen& screen =
+	    screen_.emplace(openScreen(opened, options, screenshotOnly ? History::InMemory : History::OnDisk));
 	try {
-		grantRun(*screen_, opened, options, allowed, screenshotOnly, grantOwn);
-		window_ = &screen_->createWindow(application);
-		if(!screenshotOnly) startAssistant(*assistant_, *screen_, options, allowed);
-		if(!screenshotOnly) giveSpeech(*screen_, application, options, allowed);
+		grantRun(screen, opened, options, allowed, screenshotOnly, grantOwn);
+		window_ = &screen.createWindow(application);
+		if(!screenshotOnly) startAssistant(*assistant_, screen, options, allowed);
+		if(!screenshotOnly) giveSpeech(screen, application, options, allowed);
 		if(!screenshotOnly && !options.ask.empty()) ask(options.ask);
 #ifndef __EMSCRIPTEN__ // a browser tab has one window
 		if(!screenshotOnly)
 			changes_ = std::make_unique<ChangesWindow>(
-			    application, *screen_, *window_,
+			    application, screen, *window_,
 			    hostScreenFile(assetsDirectory() / "shared" / "host", "changes", opened.entry), options.dataDir);
 #endif
-		if(!screenshotOnly) openTools(opened, options, portalCount);
-		applyPlugins(*screen_, options.plugins);
-		checkScenariosForEvidence(*screen_, opened.entry);
+		if(!screenshotOnly) openTools(screen, opened, options, portalCount);
+		applyPlugins(screen, options.plugins);
+		checkScenariosForEvidence(screen, opened.entry);
 #ifndef __EMSCRIPTEN__ // a browser tab has no local sockets to listen on (web/README.md)
 		if(!screenshotOnly) {
 			offerDevices(opened, options);
-			listenForPeers(*screen_, application, options);
-			editorPort_ = listenForEditors(*screen_, application, options, opened);
+			listenForPeers(screen, application, options);
+			editorPort_ = listenForEditors(screen, application, options, opened);
 		}
 #endif
 	} catch(...) {
@@ -332,18 +333,19 @@ Session::Session(affresco::Application& application, const Opened& opened, const
 
 Session::~Session() { close(); }
 
-void Session::openTools(const Opened& opened, const Options& options, [[maybe_unused]] PortalCount& portalCount) {
-	lenses_ = openLenses(*screen_, *window_, opened, options);
-	draw_ = std::make_unique<Draw>(*screen_, *window_);
-	forms_ = openForms(*screen_, *window_, opened, options);
-	style_ = std::make_unique<Style>(*screen_, *window_);
+void Session::openTools(affresco::Screen& screen, const Opened& opened, const Options& options,
+                        [[maybe_unused]] PortalCount& portalCount) {
+	lenses_ = openLenses(screen, *window_, opened, options);
+	draw_ = std::make_unique<Draw>(screen, *window_);
+	forms_ = openForms(screen, *window_, opened, options);
+	style_ = std::make_unique<Style>(screen, *window_);
 #ifndef __EMSCRIPTEN__        // a browser tab has one window
 	if(!options.file.empty()) // an app's, never the Launcher's (P7)
-		portals_ = openPortals(application_, *screen_, *window_, opened, options, portalCount);
+		portals_ = openPortals(application_, screen, *window_, opened, options, portalCount);
 #endif
-	sculpt_ = std::make_unique<Sculpt>(*screen_, *window_, portals_.get(),
+	sculpt_ = std::make_unique<Sculpt>(screen, *window_, portals_.get(),
 	                                   [this](const affresco::format::PortalPart& part) { offerPart(part); });
-	toolbox_ = std::make_unique<Toolbox>(*screen_, *window_, lenses_.get(), forms_.get(), style_.get(),
+	toolbox_ = std::make_unique<Toolbox>(screen, *window_, lenses_.get(), forms_.get(), style_.get(),
 	                                     toolboxFile(options.dataDir, opened.manifest.id, opened.location));
 	if(portals_) // reopened at their places once the loop runs, the app built
 		application_.post([this, alive = std::weak_ptr<bool>(alive_)] {

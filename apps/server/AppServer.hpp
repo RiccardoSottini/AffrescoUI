@@ -223,12 +223,20 @@ private:
 	/// @param who Whose it is.
 	/// @param client The same.
 	void arrive(std::unique_ptr<Channel> socket, const Who& who, const WebClient& client);
+	/// The session a page may have: the one it names, if it is its own, else the one its person already has. Only its
+	/// own browser gets a session back, and only the one who signed in gets theirs.
+	/// @param session The name the page gives.
+	/// @param who Whose page it is.
+	/// @return It, or the end.
+	[[nodiscard]] Visits::iterator visitOf(const std::string& session, const Who& who);
 	/// Joins a page to its session, or to a new one.
 	/// @param socket The connection.
 	/// @param hello What it said first.
 	/// @param who Whose it is.
 	/// @param client The same.
 	void join(std::unique_ptr<Channel> socket, const PageHello& hello, const Who& who, const WebClient& client);
+	/// Whether nobody needs to sign in.
+	[[nodiscard]] bool openToAll() const noexcept { return options_.openToAll || web_.openToAll; }
 	/// Ends the sessions and the sign-ins whose time is over.
 	/// @param now The time.
 	void sweep(Clock::time_point now);
@@ -249,7 +257,6 @@ private:
 	std::string title_;                                       ///< The app's name.
 	std::vector<std::string> languages_;                      ///< The languages it is in, its default first.
 	bool personal_ = false;                                   ///< See AppSession::personal().
-	bool openToAll_ = false;                                  ///< Whether nobody needs to sign in.
 	std::string scripts_;                                     ///< The address of the scripts, ending with "/".
 	std::map<std::string, WebFile, std::less<>> scriptFiles_; ///< They, by address.
 	EngineFiles engine_;                                      ///< The engine's; empty without one.

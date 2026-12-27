@@ -388,7 +388,7 @@ std::string pageChanges(const AccessibilityReader& reader, const AccessibleChang
 		if(!field.is_null()) entry["f"] = std::move(field);
 		changed.push_back(std::move(entry));
 	}
-	json out{{"gone", changes.removed}, {"changed", std::move(changed)}, {"focus", reader.focus()}};
+	const json out{{"gone", changes.removed}, {"changed", std::move(changed)}, {"focus", reader.focus()}};
 	return out.dump(-1, ' ', false, json::error_handler_t::replace);
 }
 

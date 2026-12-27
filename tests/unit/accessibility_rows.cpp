@@ -211,9 +211,9 @@ TEST_CASE("accessibility: a table has its header and its cells, and a header sor
 }
 
 TEST_CASE("accessibility: a button scrolling hides is told, and pressing it scrolls to it first") {
-	ManualClock clock;
+	const ManualClock clock;
 	const std::unique_ptr<Window> window = createHeadlessWindow(200, 200, clock);
-	json screen = json::parse(R"json({
+	const json screen = json::parse(R"json({
 		"format": "affrescoui-screen", "version": 2, "state": { "pressed": -1 },
 		"root": { "id": "root", "children": [{ "id": "all", "type": "column", "fill": true, "scroll": "vertical", "children": [
 			{ "repeat": { "for": "n", "in": "{{range(20)}}", "key": "{{n}}" }, "id": "b", "role": "button",
@@ -238,7 +238,7 @@ TEST_CASE("accessibility: a button scrolling hides is told, and pressing it scro
 }
 
 TEST_CASE("accessibility: a value given to a field keeps the field's rules, and a password is never told") {
-	ManualClock clock;
+	const ManualClock clock;
 	const std::unique_ptr<Window> window = createHeadlessWindow(300, 300, clock);
 	affresco::Screen built = affresco::Screen::fromString(R"json({
 		"format": "affrescoui-screen", "version": 2,
@@ -289,7 +289,7 @@ TEST_CASE("accessibility: a value given to a field keeps the field's rules, and 
 }
 
 TEST_CASE("accessibility: icons aren't read, and what holds others is named only by a label") {
-	ManualClock clock;
+	const ManualClock clock;
 	const std::unique_ptr<Window> window = createHeadlessWindow(300, 300, clock);
 	affresco::Screen built = affresco::Screen::fromString(R"json({
 		"format": "affrescoui-screen", "version": 2,

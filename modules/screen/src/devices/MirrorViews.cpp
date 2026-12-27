@@ -35,7 +35,8 @@ bool DeviceMirror::offerContinue() {
 }
 
 std::optional<std::string> DeviceMirror::part() const {
-	return state_->part ? std::optional(state_->part->name) : std::nullopt;
+	const std::optional<State::Part>& shown = state_->part;
+	return shown ? std::optional(shown->name) : std::nullopt;
 }
 
 void DeviceMirror::leavePart() {
@@ -68,7 +69,10 @@ void DeviceMirror::State::show(const json& message) {
 		if(!part) return;
 		showWhole();
 	} else {
-		part = {{textOf(wanted, "address"), member(wanted, "item"), {}}, textOf(wanted, "name")};
+		Part& one = part.emplace();
+		one.spec.address = textOf(wanted, "address");
+		one.spec.item = member(wanted, "item");
+		one.name = textOf(wanted, "name");
 		seeking.reset();
 		findPart();
 	}

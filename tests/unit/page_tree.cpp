@@ -105,7 +105,7 @@ TEST_CASE("page: a text of its own is said along with the count in it, by a link
 	CHECK(button["t"] == "All");
 	CHECK(button["c"].empty()); // ARIA hides what is in a button: the count goes beside it
 	std::size_t counts = 0;
-	for(const json& change : page.told["changed"]) counts += change.value("t", "") == "3" ? 1 : 0;
+	for(const json& change : page.told["changed"]) counts += change.value("t", "") == "3" ? 1U : 0U;
 	CHECK(counts == 2);
 }
 

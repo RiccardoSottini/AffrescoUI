@@ -205,10 +205,10 @@ void checkDeclared(const Opened& opened, const Options& options) {
 /// @param app The manifest.
 /// @param decisions What the person decided before.
 /// @param grants The --grant keys.
-/// @return Them, in the manifest's order.
-std::vector<affresco::format::AppCapability> undecided(const affresco::format::AppManifest& app,
-                                                       const Decisions& decisions,
-                                                       const std::vector<std::string>& grants) {
+/// @return Them, in the manifest's order. Unused in a page, which asks when the app first uses one.
+[[maybe_unused]] std::vector<affresco::format::AppCapability> undecided(const affresco::format::AppManifest& app,
+                                                                        const Decisions& decisions,
+                                                                        const std::vector<std::string>& grants) {
 	std::vector<affresco::format::AppCapability> asked;
 	for(const affresco::format::AppCapability& capability : app.capabilities)
 		if(!decisions.contains(capability.key()) && std::ranges::find(grants, capability.key()) == grants.end())
@@ -306,9 +306,11 @@ public:
 		checkDeclared(opened, options);
 		const std::filesystem::path file = host::grantsFile(options.dataDir, opened.manifest.id, opened.location);
 		Decisions decisions = host::loadDecisions(file);
-		std::vector<affresco::format::AppCapability> asked = undecided(opened.manifest, decisions, options.grants);
 #ifdef __EMSCRIPTEN__ // a page asks about what it can give, when the app first uses it (start())
-		asked.clear();
+		const std::vector<affresco::format::AppCapability> asked;
+#else
+		const std::vector<affresco::format::AppCapability> asked =
+		    undecided(opened.manifest, decisions, options.grants);
 #endif
 		if(asked.empty() || environmentHas("AFFRESCOUI_SCREENSHOT")) // never asked in a screenshot
 			return start(place, opened, options, allowedBy(opened.manifest, decisions, options.grants));

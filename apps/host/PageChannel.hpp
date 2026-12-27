@@ -41,8 +41,8 @@ public:
 private:
 	/// What a posted task needs of it.
 	struct Here {
-		PageChannel* channel; ///< It; null once it has gone.
-		bool closed = false;  ///< It was told of its close.
+		PageChannel* channel = nullptr; ///< It; null once it has gone.
+		bool closed = false;            ///< It was told of its close.
 	};
 
 	affresco::Executor& executor_; ///< See the constructor.

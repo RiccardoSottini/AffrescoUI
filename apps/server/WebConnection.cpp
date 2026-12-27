@@ -82,23 +82,7 @@ bool WebConnection::serve() {
 		const HttpRequest request = parseRequest(std::string_view(input_).substr(0, head));
 		input_.erase(0, head);
 		readClient(request);
-		const auto refuse = [&](int status) {
-			static_cast<void>(sendAnswer(plainAnswer(status), request, false));
-			return false;
-		};
-		if(request.status != 0) return refuse(request.status);
-		if(!shared_->isHost(request.host)) return refuse(403);
-		switch(shared_->rate.admit(client_.address)) {
-		case net::Admission::Admitted:
-			break;
-		case net::Admission::Refused:
-			return refuse(429);
-		case net::Admission::Dropped:
-			return false;
-		}
-		// What changes something, and a WebSocket, must come from a page of this server's own
-		if((request.upgrade || request.method == "POST") && !(request.hasOrigin && shared_->isOrigin(request.origin)))
-			return refuse(403);
+		if(!admits(request)) return false;
 		if(request.upgrade) return upgrade(request);
 		if(request.bodyBytes > 0 && input_.size() < request.bodyBytes && readUntil(request.bodyBytes, false) == 0)
 			return false;
@@ -106,6 +90,26 @@ bool WebConnection::serve() {
 		input_.erase(0, request.bodyBytes);
 		if(!answer(request, body, served >= shared_->limits.requestsOnOne)) return false;
 	}
+}
+
+bool WebConnection::admits(const HttpRequest& request) {
+	const auto refuse = [&](int status) {
+		static_cast<void>(sendAnswer(plainAnswer(status), request, false));
+		return false;
+	};
+	if(request.status != 0) return refuse(request.status);
+	if(!shared_->isHost(request.host)) return refuse(403);
+	switch(shared_->rate.admit(client_.address)) {
+	case net::Admission::Admitted:
+		break;
+	case net::Admission::Refused:
+		return refuse(429);
+	case net::Admission::Dropped:
+		return false;
+	}
+	// What changes something, and a WebSocket, must come from a page of this server's own
+	const bool changes = request.upgrade || request.method == "POST";
+	return !changes || (request.hasOrigin && shared_->isOrigin(request.origin)) || refuse(403);
 }
 
 std::size_t WebConnection::readUntil(std::size_t bytes, bool first) {
@@ -179,23 +183,25 @@ bool WebConnection::upgrade(const HttpRequest& request) {
 	                   net::acceptKey(request.webSocketKey);
 	if(admission.cookie) head += "\r\nSet-Cookie: " + *admission.cookie;
 	if(!connection_->send(head + "\r\n\r\n", shared_->limits.chunkTime)) return false;
-	frames_.emplace(true, admission.messageBytes > 0 ? admission.messageBytes : shared_->limits.messageBytes);
-	frames_->feed(input_);
+	frames_.emplace(true, admission.messageBytes > 0 ? admission.messageBytes : shared_->limits.messageBytes)
+	    .feed(input_);
 	input_.clear();
 	writer_ = std::thread([this] { writeLoop(); });
 	return true;
 }
 
 void WebConnection::readFrames() {
+	if(!frames_) return;
+	auto& frames = *frames_;
 	for(;;) {
-		while(auto event = frames_->next())
+		while(auto event = frames.next())
 			if(!handle(*event)) return;
 		// The writer pings a quiet page, and a page that is there answers
 		const net::tcp::Received got =
 		    connection_->receive(input_, shared_->limits.heartbeat * 2 + shared_->limits.heartbeat / 2);
 		if(got == net::tcp::Received::TimedOut) connection_->close();
 		if(got != net::tcp::Received::Data) return;
-		frames_->feed(input_);
+		frames.feed(input_);
 		input_.clear();
 	}
 }

@@ -51,7 +51,10 @@ void setStroke(const PathView& path, float scale, Element& shape) {
 	attributes.set(Attribute::StrokeCap, std::string(name(style.cap)));
 	attributes.set(Attribute::StrokeMiter, css::number(style.miterLimit));
 	std::string dash;
-	for(const float length : style.dash) dash += (dash.empty() ? "" : " ") + css::number(length * scale);
+	for(const float length : style.dash) {
+		const float grown = length * scale;
+		dash += (dash.empty() ? "" : " ") + css::number(grown);
+	}
 	if(!dash.empty()) attributes.set(Attribute::StrokeDash, std::move(dash));
 }
 
@@ -144,10 +147,10 @@ void Builder::fill(const PathView& path, Element& element) {
 		child.styles.set(Style::Height, css::px(size.y));
 		child.attributes.set(Attribute::Hidden, "true");
 	};
-	if(path.fillGradient()) { // over the whole panel, seen through the path
+	if(const auto& gradient = path.fillGradient()) { // over the whole panel, seen through the path
 		Element filled = part(Tag::Span, path, Target::Kind::Other, 0);
 		whole(filled);
-		filled.styles.set(Style::BackgroundImage, css::gradient(*path.fillGradient()));
+		filled.styles.set(Style::BackgroundImage, css::gradient(*gradient));
 		filled.styles.set(Style::Clip, std::string("path(") + (evenOdd ? "evenodd, \"" : "\"") + data + "\")");
 		element.children.push_back(std::move(filled));
 	}

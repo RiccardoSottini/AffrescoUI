@@ -73,7 +73,8 @@ std::string darkRules(const std::vector<html::Patch>& patches) {
 	for(const auto& [id, written] : styles) elements[written] += ",[data-id=\"" + std::to_string(id) + "\"]";
 	std::string rules;
 	// ":is" weighs as much as the heaviest it names, an id nothing has: more than the class of the light colours
-	for(const auto& [written, names] : elements) rules += ":is(#dark" + names + "){" + written + "}\n";
+	for(const auto& [written, names] : elements)
+		rules.append(":is(#dark").append(names).append("){").append(written).append("}\n");
 	return rules;
 }
 
@@ -92,7 +93,11 @@ std::string under(const std::string& condition, std::string rules) {
 std::string pictureRules(const std::map<std::string, std::string>& pictures) {
 	std::string rules;
 	for(const auto& [id, address] : pictures)
-		rules += "[data-image=\"" + id + "\"]{background:url(" + address + ") 0 0/100% 100% no-repeat}\n";
+		rules.append("[data-image=\"")
+		    .append(id)
+		    .append("\"]{background:url(")
+		    .append(address)
+		    .append(") 0 0/100% 100% no-repeat}\n");
 	return rules;
 }
 
@@ -169,7 +174,7 @@ WrittenPage writeFirstPage(const std::vector<PageLayout>& layouts, const FirstPa
 		writeAttribute(out, "content", carried);
 		out += ">\n";
 	}
-	out += "<meta name=\"viewport\" content=\"";
+	out += R"(<meta name="viewport" content=")";
 	// With a script the page is laid out again for the real width; without one, the browser fits the one it has
 	const bool fits = !about.scripts.empty() || layouts.size() > 1;
 	out += fits ? "width=device-width, initial-scale=1" : "width=" + std::to_string(layouts.front().width);

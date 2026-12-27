@@ -98,6 +98,11 @@ private:
 	/// Reads requests and answers them.
 	/// @return Whether the last one is a WebSocket now.
 	bool serve();
+	/// Whether a request may be answered: well made, for this server, within the rate, and from a page of its own when
+	/// it changes something. One that may not is refused here.
+	/// @param request The request.
+	/// @return Whether it may.
+	bool admits(const HttpRequest& request);
 	/// Waits until the bytes received hold a whole head, or so many bytes.
 	/// @param bytes How many bytes, or 0 for a head.
 	/// @param first Whether nothing of the request has come yet, which may take idleTime.

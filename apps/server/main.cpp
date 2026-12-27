@@ -206,10 +206,10 @@ int serve(const Options& options) {
 	const auto verifier = nobody ? nullptr : std::make_shared<ChainVerifier>(std::move(verifiers));
 	std::optional<DocumentServer> documents;
 	if(!hasApp || !options.documents.empty()) {
-		documents.emplace(
+		const DocumentServer& served = documents.emplace(
 		    loop, options.folder, verifier, [made] { return peopleOf(made); },
 		    hasApp ? options.documents : options.listen, options.server);
-		std::cout << "serving " << documents->documents().size() << " documents on port " << documents->port() << '\n'
+		std::cout << "serving " << served.documents().size() << " documents on port " << served.port() << '\n'
 		          << std::flush; // flushed: whoever started the server may wait for this line
 	}
 	const std::jthread waiter = waitForSignals(loop);

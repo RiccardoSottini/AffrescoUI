@@ -4,6 +4,7 @@
 #include "AppServer.hpp"
 
 #include "HostWords.hpp"
+#include "PageMessage.hpp"
 #include "StillPage.hpp"
 #include "WebAssets.hpp"
 
@@ -109,8 +110,7 @@ AppServer::AppServer(Executor& loop, Application& application, AppServerOptions 
 	}
 	languages_ = languagesOf(document);
 	fonts_ = std::make_unique<PageFonts>(shelf_, document);
-	openToAll_ = options_.openToAll || web_.openToAll;
-	if(!openToAll_ && !options_.people)
+	if(!openToAll() && !options_.people)
 		throw std::runtime_error("the app isn't open to everybody, and nobody can sign in: add a token with "
 		                         "--add-token NAME, or open it with --public");
 	const std::array scripts{std::pair("view.js", assets::viewScript()), std::pair("live.js", assets::liveScript())};
@@ -169,7 +169,7 @@ HttpAnswer AppServer::answer(const HttpRequest& request, const std::string& body
 	}
 	if(request.path != "/") return plainAnswer(404);
 	const Who who = whoIs(request, client);
-	if(!openToAll_ && who.person.empty()) return signInPage(request, false);
+	if(!openToAll() && who.person.empty()) return signInPage(request, false);
 	return ask([this, request, who, client] { return page(request, who, client); });
 }
 
@@ -178,8 +178,8 @@ void AppServer::prepareEngine(std::string_view keptBy) {
 	using Render = format::AppWeb::Render;
 	const std::string why = "it has " + std::string(keptBy) + ", which only the server may know";
 	if(web_.render == Render::Client && !keptBy.empty())
-		throw std::runtime_error("the app says \"render\": \"client\", and can't be given to a browser: " + why +
-		                         "; use \"auto\" or \"server\"");
+		throw std::runtime_error(R"(the app says "render": "client", and can't be given to a browser: )" + why +
+		                         R"(; use "auto" or "server")");
 	if(options_.engine.empty() || web_.render == Render::Static || web_.render == Render::Server) return;
 	if(!keptBy.empty()) {
 		log(LogLevel::Warning, "affrescoui_server: the app's pages stay live from the server: " + why);
@@ -224,7 +224,8 @@ HttpAnswer AppServer::ask(std::function<HttpAnswer()> question) {
 	constexpr std::chrono::seconds patience{30};
 	std::unique_lock lock(questions->mutex);
 	questions->ready.wait_for(lock, patience, [&] { return questions->closed || answer->has_value(); });
-	return answer->has_value() ? *std::move(*answer) : plainAnswer(503);
+	std::optional<HttpAnswer>& got = *answer;
+	return got ? *std::move(got) : plainAnswer(503);
 }
 
 AppServer::Who AppServer::whoIs(const HttpRequest& request, const WebClient& client) {
@@ -239,7 +240,7 @@ AppServer::Who AppServer::whoIs(const HttpRequest& request, const WebClient& cli
 WebAdmission AppServer::admit(const HttpRequest& request, const WebClient& client) {
 	if(request.path != livePath || web_.render == format::AppWeb::Render::Static) return {.status = 404};
 	Who who = whoIs(request, client);
-	if(!openToAll_ && who.person.empty()) return {.status = 401};
+	if(!openToAll() && who.person.empty()) return {.status = 401};
 	WebAdmission admission;
 	if(who.visitor.empty()) { // a first page sets no cookie, so that it can be everybody's
 		who.visitor = randomName();
@@ -354,7 +355,7 @@ const AppServer::Made& AppServer::pageForAll(const std::string& language, bool p
 		made.name = "=" + sha256::hex(write(*page, made.shown, {}, language).html).substr(0, 32);
 		written = write(*page, made.shown, made.name, language);
 	}
-	made.answer = documentAnswer(written, openToAll_ ? "public, no-cache" : "private, no-cache");
+	made.answer = documentAnswer(written, openToAll() ? "public, no-cache" : "private, no-cache");
 	made.answer.tag = "\"" + sha256::hex(written.html).substr(0, 32) + "\"";
 	made.answer.headers.emplace_back("Vary", "Accept-Language, User-Agent, Sec-CH-UA-Mobile");
 	made.answer.body = nullptr; // give() has it from the file
@@ -453,18 +454,23 @@ void AppServer::arrive(std::unique_ptr<Channel> socket, const Who& who, const We
 	    Arriving{.socket = std::move(socket), .who = who, .client = client, .since = Clock::now(), .alive = alive});
 }
 
+AppServer::Visits::iterator AppServer::visitOf(const std::string& session, const Who& who) {
+	const auto at = visits_.find(session);
+	const auto theirs = [&who](const Visit& visit) {
+		if(visit.person != who.person) return false;
+		return !who.person.empty() || visit.visitor.empty() || visit.visitor == who.visitor;
+	};
+	if(at != visits_.end() && theirs(at->second)) return at;
+	if(who.person.empty()) return visits_.end();
+	return std::ranges::find_if(visits_, [&who](const auto& entry) { return entry.second.person == who.person; });
+}
+
 void AppServer::join(std::unique_ptr<Channel> socket, const PageHello& hello, const Who& who, const WebClient& client) {
 	const auto refuse = [&](const char* why) {
-		socket->send("{\"end\":\"" + std::string(why) + "\"}");
+		socket->send(endMessage(why));
 		farewells_.add(std::move(socket));
 	};
-	auto at = visits_.find(hello.session);
-	// Only its own browser gets a session back, and only the one who signed in gets theirs
-	if(at != visits_.end() && (at->second.person != who.person || (who.person.empty() && !at->second.visitor.empty() &&
-	                                                               at->second.visitor != who.visitor)))
-		at = visits_.end();
-	if(at == visits_.end() && !who.person.empty())
-		at = std::ranges::find_if(visits_, [&who](const auto& entry) { return entry.second.person == who.person; });
+	auto at = visitOf(hello.session, who);
 	std::optional<ShownPage> shown;
 	PageHello said = hello;
 	if(at != visits_.end()) {

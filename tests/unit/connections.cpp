@@ -102,7 +102,7 @@ TEST_CASE("connections: a screen requests its declared operations from a local s
 }
 
 TEST_CASE("connections: the host hears of a connection the app needs and it refuses, and one it then allows is used") {
-	LocalServer server([](affresco::net::tcp::Connection& connection) {
+	const LocalServer server([](affresco::net::tcp::Connection& connection) {
 		static_cast<void>(readRequest(connection));
 		CHECK(connection.send(httpResponse("200 OK", R"({"item": 4})"), std::chrono::seconds{5}));
 	});

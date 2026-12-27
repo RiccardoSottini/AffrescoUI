@@ -122,7 +122,7 @@ TEST_CASE("touch screens: the window says the pointer last used, the device and 
 }
 
 TEST_CASE("touch screens: a screen knows it is seen in a page of a browser, once it is") {
-	ManualClock clock;
+	const ManualClock clock;
 	const auto window = createHeadlessWindow(400, 300, clock);
 	affresco::Screen screen = affresco::Screen::fromString(R"json({
 		"format": "affrescoui-screen", "version": 2, "state": {},

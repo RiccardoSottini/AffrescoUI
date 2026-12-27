@@ -108,8 +108,11 @@ DeviceAnswer DeviceHome::showPart(std::string_view id, const format::PortalSpec&
 		node = part.address.substr(1); // in a form this window doesn't show
 	if(!node) return DeviceAnswer::Missing;
 	if(state_->hidesPart(*node)) return DeviceAnswer::Hidden;
-	device->visitor->part = {{part.address, part.item, {}}, oneLine(std::move(name), HomeLimits::nameBytes)};
-	state_->notify(*device, showMessage(device->visitor->part->spec, device->visitor->part->name));
+	State::Visitor::Part& shown = device->visitor->part.emplace();
+	shown.spec.address = part.address;
+	shown.spec.item = part.item;
+	shown.name = oneLine(std::move(name), HomeLimits::nameBytes);
+	state_->notify(*device, showMessage(shown.spec, shown.name));
 	onView(device->id);
 	return DeviceAnswer::Sent;
 }
@@ -126,7 +129,7 @@ DeviceView DeviceHome::view(std::string_view id) const {
 	const std::shared_ptr<State::Device> device = state_->ready(id);
 	DeviceView view;
 	if(!device) return view;
-	if(device->visitor->part) view.part = device->visitor->part->name;
+	if(const auto& shown = device->visitor->part) view.part = shown->name;
 	if(!device->offer.is_null())
 		view.offer = {oneLine(textOf(member(device->offer, "focus"), "text"), HomeLimits::offerText),
 		              member(device->offer, "state").size()};

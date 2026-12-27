@@ -228,8 +228,10 @@ Panel* PortalRoots::panelOf(const PortalSpec& spec) const { return specRefusal(s
 std::optional<json> PortalRoots::itemOf(const Panel& panel) const {
 	for(const Panel* at = &panel; at; at = at->parent()) {
 		const Record* record = engine_.reconciler.recordOf(at);
-		if(!record || !record->node || !record->node->repeat) continue;
-		const json* item = record->locals ? record->locals->find(record->node->repeat->item) : nullptr;
+		if(!record || !record->node) continue;
+		const auto& repeat = record->node->repeat;
+		if(!repeat) continue;
+		const json* item = record->locals ? record->locals->find(repeat->item) : nullptr;
 		json identity = item ? itemIdentity(*item) : json();
 		return identity.is_null() ? std::nullopt : std::optional(std::move(identity));
 	}

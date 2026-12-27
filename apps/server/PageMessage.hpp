@@ -55,6 +55,11 @@ struct PageMessage {
 	std::string engine{};     ///< Engine's: the whole of it.
 };
 
+/// The message that ends a page's session.
+/// @param why Why, for the page's script: "ended", "busy".
+/// @return It.
+[[nodiscard]] std::string endMessage(std::string_view why);
+
 /// Reads a message.
 /// @param text It.
 /// @return What it says; std::nullopt when it isn't one.
