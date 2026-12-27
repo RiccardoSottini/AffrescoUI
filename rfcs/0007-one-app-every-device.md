@@ -22,8 +22,7 @@ phone can open a running app in its browser from a scanned code. What is missing
 The aim: **write an app once, in Lisp or JSON, and use it natively on a computer, on a phone and in a browser, on
 several of them at once, with no build step for each.**
 
-Out of scope: publishing in an app store; a device that merges changes made while its home was away for days; phone
-layouts for every example app; an app's internet connections (`connections`) on a phone by itself, see "Open questions".
+Out of scope: publishing in an app store; a device that merges changes made while its home was away for days; an app's internet connections (`connections`) on a phone by itself, see "Open questions".
 
 ## The design
 
@@ -71,7 +70,19 @@ and on an iPhone that opened the page in its browser, the page offers "Open in A
 player. Read by the player's camera, a code never goes through a web page, which closes the one gap of the browser
 route: someone changing the network's traffic while the page loads.
 
-### 2. In a browser: accessible, and as HTML
+**Every example app has a phone layout,** a form of its own (SCREEN_FORMAT.md, "Forms") chosen by the size and the pointer:
+the same app as a phone would have it, not the wide one squeezed. It is the same in the player, in a phone's browser and in a narrow window.
+
+### 2. In a browser: the same picture, accessible, and as HTML
+
+**The same picture as the desktop.** At one size and scale, an app in a browser shows what it shows on the desktop: same layout,
+text and colours. A check draws every app both ways and compares. For that to be what a visitor sees:
+
+- the app fills the page: no header, footer or status line around it; loading and errors show over it;
+- the site's front page is the Launcher itself, with every example app; an app opens in the page with its own address, so back,
+  reload, a bookmark and a new tab work as people expect;
+- the browser build doesn't ask to allow what no browser can do (programs, terminals, local sockets): those are missing, and the
+  app says so where it matters. What a browser can do is asked when the person first uses it, not before the app shows.
 
 **A layer of elements over the canvas, always on.** Each part with a meaning gets an HTML element in its place, unseen,
 with its role, name, value and state; pressing or focusing it acts on the app. Only what changed is updated. The rows of
@@ -82,7 +93,8 @@ autofill, the phone's keyboard, dictation and paste are the browser's own.
 
 **The HTML view, `?view=html`.** The same engine runs without a canvas and writes the app as HTML elements and CSS:
 text is text, so find, selection, translation and zoom work. It is a second *look*, not a copy: positions, colours and fonts come
-from the engine's layout, while wrapping and scrolling are the browser's.
+from the engine's layout, while wrapping and scrolling are the browser's. RFC 0008 builds on it: the same HTML, made by a
+server, shows an app before the engine has loaded.
 
 | | Parts | In the HTML view |
 |---|---|---|

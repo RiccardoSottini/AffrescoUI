@@ -60,3 +60,4 @@ None yet.
 | [0005: Lisp as a programming language](0005-lisp-language.md) | A runtime for Lisp apps, with JSON staying as the format for static apps; run-time checks by author; diffs and review of programs |
 | [0006: The language as a subset of Clojure](0006-clojure-dialect.md) | Which Clojure the language is, how additions are made, and the differences on purpose |
 | [0007: One app on every device](0007-one-app-every-device.md) | Native on phones, HTML and accessibility in browsers, and one running app used on several devices |
+| [0008: Rendered on the server, live in the browser](0008-server-rendering.md) | A page that shows at once, stays live from the server, then runs in the browser; what runs where |
