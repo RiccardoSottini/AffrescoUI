@@ -190,7 +190,7 @@ if(AFFRESCOUI_BUILD_EXAMPLES)
 	add_executable(affrescoui_launcher apps/host/host.cpp apps/host/ChangesWindow.cpp apps/host/Permissions.cpp
 		apps/host/Forms.cpp apps/host/Lenses.cpp apps/host/Opened.cpp apps/host/PersonFiles.cpp apps/host/Sculpt.cpp
 		apps/host/Style.cpp apps/host/Portals.cpp apps/host/Session.cpp apps/host/Toolbox.cpp
-		apps/host/HostOptions.cpp apps/host/Draw.cpp)
+		apps/host/HostOptions.cpp apps/host/Draw.cpp apps/shared/MirrorLink.cpp)
 	target_link_libraries(affrescoui_launcher PRIVATE affrescoui::intelligence affrescoui::speech) # the assistant's
 	# providers, and what the person says to it
 	target_include_directories(affrescoui_launcher PRIVATE apps/shared)
@@ -204,7 +204,7 @@ if(AFFRESCOUI_BUILD_EXAMPLES)
 		endif()
 		target_include_directories(affrescoui_launcher SYSTEM PRIVATE $<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES>)
 	else()
-		target_sources(affrescoui_launcher PRIVATE apps/host/Mirror.cpp apps/host/MirrorLink.cpp) # the phone's end
+		target_sources(affrescoui_launcher PRIVATE apps/host/Mirror.cpp) # the phone's end
 	endif()
 	# A proposal's evidence plays its scenarios; automation brings the library with it (linking both twice makes the
 	# linker warn about a duplicate library)

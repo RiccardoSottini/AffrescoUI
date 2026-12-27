@@ -4,6 +4,7 @@
 
 #include "Mirror.hpp"
 
+#include "MirrorLimits.hpp"
 #include "MirrorLink.hpp"
 
 #include <affresco/DeviceSync.hpp>
@@ -192,10 +193,7 @@ private:
 			affresco_mirror_restart();
 		}
 		if(restarting_) return;
-		screen.setPlaceholderTypes(true); // what only the computer's program draws shows as a plain panel
-		screen.allowFileDialogs(false);
-		screen.allowOtherWindows(false);
-		screen.allowChannels(false);
+		limitMirrored(screen);
 		PageExecutor::later(0.0, [this] { show(); });
 	}
 
@@ -209,11 +207,7 @@ private:
 			affresco_mirror_show("failed", error.what());
 			return;
 		}
-		// The Toolbox opens with a keyboard's chord and its tools need one, or a pointer that hovers: a phone has
-		// neither, so none is offered
-		for(const affresco::Tool tool : {affresco::Tool::Ask, affresco::Tool::Sculpt, affresco::Tool::Lens,
-		                                 affresco::Tool::Forms, affresco::Tool::Draw, affresco::Tool::Style})
-			window_->setToolOffered(tool, false);
+		limitMirrored(*window_);
 		const std::string name = mirror_->appName();
 		affresco_mirror_title((name.empty() ? window_->title() : name).c_str());
 		link_.opened();

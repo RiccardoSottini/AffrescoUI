@@ -115,7 +115,8 @@ phone must be on the same network; its browser runs the same engine and draws th
   `build-web/site` in the source tree (`tools/web/build.sh` makes it). Without one, the panel says so and nothing listens.
 
 `Devices.cpp` is what is shared and the panel, `DevicesLink.cpp` joins it to the server (`net::DeviceServer`) and to the
-app's screen (`DeviceHome`), and in the browser build `Mirror.cpp` and `MirrorLink.cpp` are the phone's end.
+app's screen (`DeviceHome`), and in the browser build `Mirror.cpp` is the phone's end, over
+[`MirrorLink`](../shared/README.md).
 
 The app may use nothing its `app.json` declares (origins, folders, programs, sound, the microphone, the assistant) until
 the person allows it. The host asks in a window of its own

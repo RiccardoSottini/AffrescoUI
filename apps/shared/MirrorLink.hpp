@@ -1,10 +1,10 @@
 #pragma once
 
 /// @file
-/// Keeps a phone's page connected to the computer whose app it shows: the first connection with the scanned code, then
-/// each one after with the ticket the computer gave, tried again with growing waits when the connection is lost (a
+/// Keeps a device connected to the computer whose app it shows: the first connection with the code, scanned or pasted,
+/// then each one after with the ticket the computer gave, tried again with growing waits when the connection is lost (a
 /// phone's browser closes its sockets in the background). It decides; the page and the network are functions
-/// (MirrorPage), which Mirror.cpp gives in the browser and tests fake.
+/// (MirrorPage), which the browser's page, the player and the launcher give, and tests fake.
 
 #include <affresco/core/Channel.hpp>
 
@@ -15,7 +15,7 @@
 
 namespace host {
 
-/// What the page tells the person.
+/// What the page (or the window) tells the person.
 enum class MirrorState : std::uint8_t {
 	Connecting, ///< The first connection is under way.
 	Open,       ///< The app shows and follows the computer: the page tells nothing.
@@ -23,7 +23,8 @@ enum class MirrorState : std::uint8_t {
 	Lost        ///< The connection is lost, and is tried again.
 };
 
-/// What a MirrorLink works with. Every function runs on the page's one thread.
+/// What a MirrorLink works with: a browser's page, or a native window that shows the app. Every function runs on the
+/// main thread.
 struct MirrorPage {
 	std::string url{};    ///< The page's address as opened, the code's secret after its `#` if it had one.
 	std::string ticket{}; ///< The ticket kept from an earlier connection; empty for none.
@@ -41,7 +42,7 @@ struct MirrorPage {
 	std::function<void(MirrorState)> show{};                                 ///< Tells the person.
 };
 
-/// The connection of a phone's page to the computer, kept while the page is open.
+/// The connection of a device to the computer, kept while its page or window is open.
 class MirrorLink {
 public:
 	/// The first wait before trying again, in milliseconds; each one after is twice as long.

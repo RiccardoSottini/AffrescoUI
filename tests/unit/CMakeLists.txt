@@ -55,7 +55,7 @@ target_include_directories(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/a
 target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/HostOptions.cpp)
 # host_devices.cpp tests what "Open on your phone" shares and its panel, and host_mirror.cpp the phone's end, on fakes
 target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/Devices.cpp
-	${PROJECT_SOURCE_DIR}/apps/host/MirrorLink.cpp)
+	${PROJECT_SOURCE_DIR}/apps/shared/MirrorLink.cpp)
 # scene3d*.cpp test the 3D module on Modello's sample models (examples/modello/assets/samples)
 target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui::scene3d)
 if(AFFRESCOUI_AUDIO)
