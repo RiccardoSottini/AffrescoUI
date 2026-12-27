@@ -135,6 +135,22 @@
       "scope": "runtime"
     },
     {
+      "name": "SDL",
+      "version": "3.4.22",
+      "purpose": "windows and input on iOS and Android only (`cmake/AffrescoUIPlatform.cmake`)",
+      "kind": "downloaded",
+      "url": "https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz",
+      "sha256": "60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427",
+      "pinnedIn": "cmake/AffrescoUIPlatform.cmake",
+      "license": "Zlib",
+      "licenseNote": "zlib license (`LICENSE.txt` in its archive)",
+      "usedBy": [
+        "affrescoui::render",
+        "affrescoui::net"
+      ],
+      "scope": "runtime"
+    },
+    {
       "name": "stb_image",
       "version": "2.30",
       "purpose": "PNG and JPEG decoder",
