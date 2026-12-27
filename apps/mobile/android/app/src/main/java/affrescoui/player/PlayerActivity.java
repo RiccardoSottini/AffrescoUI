@@ -52,6 +52,7 @@ public final class PlayerActivity extends SDLActivity {
 		secrets = new SecretStore(this);
 		super.onCreate(state);
 		if(mBrokenLibraries || mLayout == null) return;
+		mSurface.setDefaultFocusHighlightEnabled(false); // else Android darkens the whole picture once a key is used
 		bar = new AppBar(this);
 		mLayout.addView(bar, new RelativeLayout.LayoutParams(
 				ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
