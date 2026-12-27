@@ -174,6 +174,12 @@ private:
 	/// @param element Its element.
 	/// @param inside Whether only spans may be in it.
 	void children(const Panel& panel, Element& element, bool inside);
+	/// Puts what is in a panel whose element can hold nothing (a field, a text) beside that element, over it.
+	/// @param panel The panel.
+	/// @param element The element that has its element.
+	/// @param start Where that element's content starts, in window units.
+	/// @param inside Whether only spans may be in it.
+	void over(const Panel& panel, Element& element, Vec2 start, bool inside);
 	/// Makes an element scroll as its panel does.
 	/// @param panel The panel, scrollable.
 	/// @param element Its element.

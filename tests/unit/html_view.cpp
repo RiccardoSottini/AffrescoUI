@@ -169,6 +169,23 @@ TEST_CASE("html view: each part is the element made for it") {
 	CHECK_FALSE(encode(shown.page.root).contains("abc"));
 }
 
+TEST_CASE("html view: what is in a field is beside it, over it") {
+	const Shown shown(json::parse(R"([{"type": "column", "id": "all", "fill": true, "children": [
+		{"type": "textarea", "id": "find", "width": 200, "height": 24, "children": [
+			{"type": "label", "id": "mark", "text": "mark", "fitText": true, "role": "note", "anchors": {"right": 8, "top": 6}}]},
+		{"type": "label", "id": "next", "text": "next", "fitText": true, "role": "heading"}]}])"),
+	                  json::object());
+	const auto isMark = [](const Element& element) { return element.text == "mark"; };
+	const Element& mark = shown.find(isMark);
+	CHECK(*mark.styles.find(Style::Position) == "absolute");
+	CHECK(*mark.styles.find(Style::Top) == "6px");
+	const Element& all =
+	    shown.find([&](const Element& element) { return std::ranges::any_of(element.children, isMark); });
+	REQUIRE(all.children.size() == 3);
+	CHECK(all.children[0].tag == Tag::Input);
+	CHECK(all.children[2].styles.find(Style::MarginTop) == nullptr); // what follows is where it was
+}
+
 TEST_CASE("html view: a changed text is one change") {
 	Shown shown(parts(), partsState());
 	CHECK(shown.update().empty());

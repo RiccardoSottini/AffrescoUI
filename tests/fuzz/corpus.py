@@ -44,6 +44,7 @@
 - png:        small PNG files of every kind the golden-image reader takes (RGB, RGBA, each row filter, stored data);
 - frames:     Content-Length frames and lines, as a service process writes them;
 - device_link: a phone's requests, openings with nothing and with a byte changed, records, page addresses and frames.
+- html_view: what a page of elements sends to its app, a line each.
 - web_request: a browser's requests to an app over the web, its languages, sign-in forms and page messages.
 - peer_handshake: a remote peer's upgrade requests, well formed and not, and first "auth" messages.
 - bencode, nrepl: an editor's first nREPL messages, then (bencode) the files kept in seeds/bencode/.
@@ -928,6 +929,21 @@ def peer_handshake_seeds():
             '\x00{"type": "auth", "token": ""}', '\x00{"type": "hello"}']
 
 
+def html_view_seeds():
+    """What a person does on a page of elements, as its script tells it (web/view.js)."""
+    return ["\n".join(compact(line) for line in [
+                {"kind": "resize", "id": 0, "x": 600, "y": 400, "number": 2}, {"kind": "focus", "id": 5},
+                {"kind": "text", "id": 5, "text": "Ada", "start": 3, "end": 3}, {"kind": "key", "key": "Enter", "mods": 0},
+                {"kind": "key", "key": "a", "mods": 16, "repeated": True}, {"kind": "character", "text": "e\u0301"}]),
+            "\n".join(compact(line) for line in [
+                {"kind": "press", "id": 4, "x": 5, "y": 5, "button": 0}, {"kind": "move", "id": 4, "x": 90, "y": 5},
+                {"kind": "release", "id": 4, "x": 90, "y": 5, "button": 0}, {"kind": "menu", "id": 4, "x": 5, "y": 5}]),
+            "\n".join(compact(line) for line in [
+                {"kind": "activate", "id": 8}, {"kind": "check", "id": 8, "number": 1},
+                {"kind": "slide", "id": 7, "number": 0.5}, {"kind": "scroll", "id": 2, "x": 0, "y": 40},
+                {"kind": "wheel", "id": 2, "x": 0, "y": -3}])]
+
+
 def web_request_seeds():
     """A browser's requests (first byte 0), languages (1), sign-in forms (2) and a page's messages (3)."""
     head = "GET / HTTP/1.1\r\nHost: 127.0.0.1:7420\r\nAccept-Language: fr-CA,fr;q=0.9,en;q=0.5\r\n"
@@ -1560,6 +1576,9 @@ def network_words():
             "peer_handshake": ["GET ", " HTTP/1.1", "\r\n", "\r\n\r\n", ": ", "Upgrade", "websocket", "Connection",
                                "Sec-WebSocket-Key", "Sec-WebSocket-Version", "13", "Origin", "Authorization",
                                "Bearer ", '"type"', '"auth"', '"token"'],
+            "html_view": ['{"kind":"', '","id":', ',"x":', ',"y":', ',"text":"', ',"key":"', ',"mods":', ',"number":',
+                          ',"start":', ',"end":', "press", "release", "move", "activate", "text", "check", "slide",
+                          "scroll", "wheel", "focus", "key", "character", "menu", "resize", "\n"],
             "web_request": ["GET ", "POST ", " HTTP/1.1", "\r\n", "\r\n\r\n", ": ", "Host", "Origin", "Cookie", "Upgrade",
                             "Accept-Language", "Content-Length", "If-None-Match", "X-Forwarded-For", "q=0.5", "session",
                             "display", "kind", "press", "text", "width", "scale"],
@@ -1716,7 +1735,7 @@ def screen_targets(words):
             ("http_response", http_response_seeds()), ("sse", sse_seeds()), ("websocket", websocket_seeds()),
             ("frames", frames_seeds()), ("peer_handshake", peer_handshake_seeds()),
             ("device_link", device_link_seeds()),
-            ("web_request", web_request_seeds())]],
+            ("web_request", web_request_seeds()), ("html_view", html_view_seeds())]],
         ("bencode", bencode_seeds(), EDITOR_WORDS),
         ("nrepl", nrepl_seeds(), EDITOR_WORDS + ["9:load-file", "11:completions", "4:info", "5:close", "9:interrupt"]),
     ]

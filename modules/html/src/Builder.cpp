@@ -222,6 +222,13 @@ Vec2 contentStart(const Panel& panel) {
 	return {corner.x - (across ? across->offset : 0.0f), corner.y - (down ? down->offset : 0.0f)};
 }
 
+/// Whether an element can hold others: a field of the page can't, and a text is all there is in its element.
+/// @param element The element, filled.
+/// @return true if so.
+bool holdsOthers(const Element& element) {
+	return element.text.empty() && element.tag != Tag::Input && element.tag != Tag::TextArea;
+}
+
 /// Places a child in the flow, by its distance from the one before.
 /// @param element Its element.
 /// @param at Where it is in its parent.
@@ -385,8 +392,7 @@ Element Builder::panel(const Panel& panel, bool inside) { // NOLINT(misc-no-recu
 
 	const bool spans = inside || element.tag == Tag::Button || element.tag == Tag::Heading;
 	contents(panel, element);
-	if(element.text.empty() && element.tag != Tag::Input && element.tag != Tag::TextArea)
-		children(panel, element, spans);
+	if(holdsOthers(element)) children(panel, element, spans);
 	return element;
 }
 
@@ -426,12 +432,24 @@ void Builder::children(const Panel& panel, Element& element, bool inside) { // N
 		else reached = placeAfter(made, at, flow, reached);
 		end = {std::max(end.x, at.right), std::max(end.y, at.bottom)};
 		spills = spills || !holds(size, at);
+		const bool alone = !holdsOthers(made);
 		element.children.push_back(std::move(made));
+		if(alone) over(*child, element, start, inside);
 	}
 	if(panel.isScrollable()) return scrolling(panel, element, end, flow != Flow::Free);
 	if(!spills || panel.overflows()) return;
 	element.styles.set(Style::OverflowX, "hidden");
 	element.styles.set(Style::OverflowY, "hidden");
+}
+
+void Builder::over(const Panel& panel, Element& element, Vec2 start, bool inside) { // NOLINT(misc-no-recursion)
+	for(const Panel* child : shownChildren(panel)) {
+		Element part = this->panel(*child, inside);
+		placeAt(part, {child->frame().left - start.x, child->frame().top - start.y, 0.0f, 0.0f});
+		const bool alone = !holdsOthers(part);
+		element.children.push_back(std::move(part));
+		if(alone) over(*child, element, start, inside);
+	}
 }
 
 void Builder::scrolling(const Panel& panel, Element& element, Vec2 end, bool flows) {

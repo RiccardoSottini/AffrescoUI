@@ -51,19 +51,18 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 	window->add<Toggle>().setSize(40_px, 20_px);
 
 	html::View view(*window);
-	html::Page page;
 	static_cast<void>(view.changes());
-	page.root = view.page().root;
-	page.focus = view.page().focus;
 	std::string_view text = fuzz::text(data, size);
 	while(!text.empty()) {
 		const std::size_t end = std::min(text.find('\n'), text.size());
 		if(const std::optional<html::Input> input = html::decodeInput(text.substr(0, end)))
 			static_cast<void>(view.input(*input));
 		text.remove_prefix(std::min(end + 1, text.size()));
+		html::Page page; // what the page shows now: what it did by itself is in it
+		page.root = view.page().root;
+		page.focus = view.page().focus;
 		const std::vector<html::Patch> patches = view.changes();
 		static_cast<void>(html::encode(patches));
-		page.focus = view.page().focus;
 		affresco::html::apply(page, patches);
 		if(page.root != view.page().root) fuzz::broken("the changes make the page the view has");
 	}
