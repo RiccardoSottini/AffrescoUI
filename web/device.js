@@ -343,7 +343,9 @@ function mirrorPart(name) {
  * @return {string} Its address.
  */
 function mirrorFile(name) {
-	return JSON.parse(document.body.dataset.files)[name]?.[0] ?? name;
+	const file = JSON.parse(document.body.dataset.files)[name]?.[0] ?? name;
+	if (/["&<>:/\\]/.test(file)) throw new Error("a file's name is only a name"); // never markup, nor another place
+	return file;
 }
 
 /** Loads the program, again every few seconds while the computer can't be reached. */

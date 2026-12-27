@@ -314,6 +314,18 @@ function siteElements() {
 }
 
 /**
+ * The name one of the site's files has, once it is only that: never markup, nor another place.
+ * @param {object} files The site's files (siteLoad()).
+ * @param {string} name Its plain name.
+ * @return {string} Its name in the site.
+ */
+function siteNamed(files, name) {
+	const file = files[name][0];
+	if (/["&<>:/\\]/.test(file)) throw new Error("a file's name is only a name");
+	return file;
+}
+
+/**
  * Brings what shows an app as elements: its script and its style.
  * @param {object} files The site's files (siteLoad()).
  * @return {Promise<object>} What the program calls to make them, its Module's `page`.
@@ -321,9 +333,9 @@ function siteElements() {
 async function siteView(files) {
 	const style = document.createElement("link");
 	style.rel = "stylesheet";
-	style.href = files["view.css"][0];
+	style.href = siteNamed(files, "view.css");
 	document.head.append(style);
-	const { pageIn } = await import("./" + files["view.js"][0]);
+	const { pageIn } = await import("./" + siteNamed(files, "view.js"));
 	return pageIn(document.getElementById("canvas-container"));
 }
 
