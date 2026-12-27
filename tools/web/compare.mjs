@@ -6,10 +6,11 @@
  *
  *   NODE_PATH=<folder>/node_modules node tools/web/compare.mjs [build-web/site] [--cli=build/affrescoui]
  *       [--out=build-web/compare] [--size=1280x800] [--scale=1] [--scheme=light|dark] [--browser=chromium]
- *       [--only=flow,index] [--notation=lisp]
+ *       [--only=flow,index] [--notation=lisp] [--open]
  *
  * A pixel counts as different once a channel is off by more than `levelTolerance`; a page passes with at most
- * `shareTolerance` of its pixels different. The three pictures of each app and what differs are written to --out.
+ * `shareTolerance` of its pixels different, or with what `expected` says. The three pictures of each app and what differs
+ * are written to --out. With --open it needs no desktop build: a page passes if its app opens and draws.
  */
 
 import {execFileSync, spawn} from "node:child_process";
@@ -49,6 +50,16 @@ const levelTolerance = 16;
 
 /** The share of a page's pixels that may differ by more. */
 const shareTolerance = 0.005;
+
+/** The pages that differ by design, and the share each may: the list says why. */
+const expected = {
+	index: 0.015, // the Launcher has no "Join a running app", no copies and no keys a browser takes, and two texts say so
+	forge: 0.012, // its menu bar is in the window and its keys are Ctrl's, as on Windows and Linux; on a Mac they're the Mac's
+	"forge-json": 0.012,
+};
+
+/** How few colours a page that drew nothing has. */
+const blankColours = 8;
 
 /** How long a page has to show its app, and then to settle (its first animations, pictures that decode), in ms. */
 const patience = 60000, settling = 2500;
@@ -133,10 +144,46 @@ async function difference({one, two, tolerance}) {
 }
 
 /**
+ * Counts the colours of a picture, up to a few; it runs in a page.
+ * @param {string} png The picture, PNG in base64.
+ * @return {Promise<number>} How many.
+ */
+async function colours(png) {
+	const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+	const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
+	context.drawImage(image, 0, 0);
+	return new Set(new Uint32Array(context.getImageData(0, 0, image.width, image.height).data.buffer)).size;
+}
+
+/**
+ * Judges one app's picture, and says how it is.
+ * @param {object} reader A page that reads pictures.
+ * @param {string} kind The browser's name.
+ * @param {{name: string, drawn: Buffer|undefined}} app The app, with its desktop picture if there is one.
+ * @param {Buffer} seen Its picture in the browser.
+ * @return {Promise<{passed: boolean, text: string}>} Whether it passes, and the line to print.
+ */
+async function judged(reader, kind, app, seen) {
+	const two = seen.toString("base64");
+	if (!app.drawn) {
+		const drew = await reader.evaluate(colours, two) > blankColours;
+		return {passed: drew, text: drew ? "opens" : "opens, and draws nothing"};
+	}
+	const {share, most, box, picture} = await reader.evaluate(difference, {one: app.drawn.toString("base64"), two, tolerance: levelTolerance});
+	writeFileSync(join(out, `${app.name}.${kind}.off.png`), Buffer.from(picture, "base64"));
+	const designed = expected[app.name];
+	return {
+		passed: share <= (designed ?? shareTolerance),
+		text: `${(share * 100).toFixed(3).padStart(7)}% differs, by at most ${most}${share > 0 ? `, within ${box.join(" ")}` : ""}` +
+			(designed ? ` (${designed * 100}% by design)` : ""),
+	};
+}
+
+/**
  * Compares every app in one browser, and prints a line for each.
  * @param {string} kind "chromium" or "webkit".
  * @param {string} address The site's address.
- * @param {{name: string, folder: string, drawn: Buffer}[]} apps The apps, with their desktop pictures.
+ * @param {{name: string, folder: string, drawn: Buffer|undefined}[]} apps The apps, with their desktop pictures if there are any.
  * @return {Promise<number>} How many are past the tolerance, or didn't open.
  */
 async function compared(kind, address, apps) {
@@ -146,13 +193,9 @@ async function compared(kind, address, apps) {
 		try {
 			const seen = await pictured(browser, address, app);
 			writeFileSync(join(out, `${app.name}.${kind}.png`), seen);
-			const {share, most, box, picture} = await reader.evaluate(difference,
-				{one: app.drawn.toString("base64"), two: seen.toString("base64"), tolerance: levelTolerance});
-			writeFileSync(join(out, `${app.name}.${kind}.off.png`), Buffer.from(picture, "base64"));
-			const passed = share <= shareTolerance;
+			const {passed, text} = await judged(reader, kind, app, seen);
 			failed += passed ? 0 : 1;
-			console.log(`${passed ? "ok  " : "FAIL"} ${kind.padEnd(8)} ${app.name.padEnd(16)} ${(share * 100).toFixed(3).padStart(7)}% differs, ` +
-				`by at most ${most}${share > 0 ? `, within ${box.join(" ")}` : ""}`);
+			console.log(`${passed ? "ok  " : "FAIL"} ${kind.padEnd(8)} ${app.name.padEnd(16)} ${text}`);
 		} catch (error) {
 			++failed;
 			console.log(`FAIL ${kind.padEnd(8)} ${app.name.padEnd(16)} ${error.message.split("\n")[0]}`);
@@ -167,14 +210,14 @@ const only = option("only", "").split(",").filter(Boolean), notation = option("n
 const apps = readdirSync(site).filter((file) => file.endsWith(".html")).map(appOf)
 	.filter(({name, folder}) => folder && (only.length === 0 || only.includes(name)) && (!notation || folder.endsWith(`/${notation}`)));
 if (apps.length === 0) throw new Error(`no app's page in ${site}`);
-for (const app of apps) app.drawn = desktop(app);
+if (!process.argv.includes("--open")) for (const app of apps) app.drawn = desktop(app);
 
 const server = spawn("python3", [join(root, "tools/web/serve.py"), site, "--port", "0"], {stdio: ["ignore", "pipe", "inherit"]});
 try {
 	const address = (await createInterface({input: server.stdout})[Symbol.asyncIterator]().next()).value;
 	let failed = 0;
 	for (const kind of option("browser", "chromium,webkit").split(",")) failed += await compared(kind, address, apps);
-	console.log(failed ? `${failed} past the tolerance (${shareTolerance * 100}% of the pixels off by more than ${levelTolerance}).` : "Every page looks as on the desktop.");
+	console.log(failed ? `${failed} failed (the tolerance: ${shareTolerance * 100}% of the pixels off by more than ${levelTolerance}).` : "Every page passes.");
 	process.exitCode = failed ? 1 : 0;
 } finally {
 	server.kill();
