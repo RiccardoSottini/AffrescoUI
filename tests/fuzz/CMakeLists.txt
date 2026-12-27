@@ -163,6 +163,10 @@ target_include_directories(affrescoui_fuzz_token_file PRIVATE ${PROJECT_SOURCE_D
 if(AFFRESCOUI_BUILD_FUZZERS)
 	target_sources(affrescoui_fuzz_token_file PRIVATE ${PROJECT_SOURCE_DIR}/apps/server/TokenFile.cpp)
 endif()
+affrescoui_fuzzer(web_request affrescoui affrescoui::html) # what a browser sends to an app over the web (HttpRequest.hpp, PageMessage.hpp)
+if(AFFRESCOUI_BUILD_FUZZERS)
+	target_link_libraries(affrescoui_fuzz_web_request PRIVATE affrescoui_web_server)
+endif()
 # Other formats (SCREEN_FORMAT.md): the A2UI and Adaptive Cards adapters
 affrescoui_fuzzer(adapters affrescoui::format affrescoui::vcs)
 affrescoui_fuzzer(syntax affrescoui::services)

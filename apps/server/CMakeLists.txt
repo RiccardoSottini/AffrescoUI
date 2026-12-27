@@ -15,7 +15,7 @@ foreach(asset "view.css viewSheet" "view.js viewScript" "live.js liveScript" "li
 endforeach()
 
 add_library(affrescoui_web_server STATIC EXCLUDE_FROM_ALL AppServer.cpp AppSession.cpp FirstPage.cpp HttpRequest.cpp
-	LivePage.cpp PageFonts.cpp PageMessage.cpp WebConnection.cpp WebFiles.cpp WebListener.cpp ${affrescoui_web_assets})
+	LivePage.cpp PageFonts.cpp PageMessage.cpp StillPage.cpp WebConnection.cpp WebFiles.cpp WebListener.cpp ${affrescoui_web_assets})
 target_include_directories(affrescoui_web_server PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
 	PRIVATE ${PROJECT_SOURCE_DIR}/apps/shared ${PROJECT_SOURCE_DIR}/modules/render/src
 	# The net module's own sockets, frames and rates, and the imaging module's deflate

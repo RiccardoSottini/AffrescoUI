@@ -44,6 +44,7 @@
 - png:        small PNG files of every kind the golden-image reader takes (RGB, RGBA, each row filter, stored data);
 - frames:     Content-Length frames and lines, as a service process writes them;
 - device_link: a phone's requests, openings with nothing and with a byte changed, records, page addresses and frames.
+- web_request: a browser's requests to an app over the web, its languages, sign-in forms and page messages.
 - peer_handshake: a remote peer's upgrade requests, well formed and not, and first "auth" messages.
 - bencode, nrepl: an editor's first nREPL messages, then (bencode) the files kept in seeds/bencode/.
 - feature_manifest, catalog_index, signature: Forge's feature manifests and its catalogue (examples/forge).
@@ -300,7 +301,8 @@ def session_seeds():
 
 
 DEVICE_MESSAGES = [
-    {"type": "hello", "protocol": 1, "mirror": "m", "known": {"home": "h", "head": "0", "seq": 2}},
+    {"type": "hello", "protocol": 1, "mirror": "m", "known": {"home": "h", "head": "0", "seq": 2, "part": True},
+     "can": ["continue", "show"]},
     {"type": "got", "count": 3}, {"type": "again"}, {"type": "file", "sha256": "0" * 64, "offset": 0},
     {"type": "write", "n": 1, "base": 2, "state": [["/count", 4], ["/items/1/b", 2], ["/settings/size"]]},
     {"type": "write", "n": 2, "base": 2, "records": [{"collection": "notes", "id": "x-1", "fields": {"title": "a"}},
@@ -309,7 +311,12 @@ DEVICE_MESSAGES = [
     {"type": "change", "n": 1, "head": "0", "revision": {"message": "m", "patch": [
         {"op": "replace", "path": "/root/children/0/text", "value": "b"}]}},
     {"type": "ask", "id": "a1", "text": "Make it blue", "options": {}, "picks": []}, {"type": "cancel", "request": "a1"},
-    {"type": "part", "last": False, "text": "{\"type\":"}, {"type": "part", "last": True, "text": "\"got\",\"count\":1}"}]
+    {"type": "part", "last": False, "text": "{\"type\":"}, {"type": "part", "last": True, "text": "\"got\",\"count\":1}"},
+    {"type": "continue", "state": [["/private", "theirs"], ["/password", "x"], ["/gone", 1]],
+     "focus": {"id": "#loose", "text": "half a", "caret": [0, 3]}, "scroll": [["#list", 0, 400]]},
+    {"type": "continue", "state": [], "focus": {"id": "#note", "item": "n1", "text": "one more"},
+     "scroll": [["#list", 0, -1e300, "n1"]]},
+    {"type": "continue", "state": [], "focus": {"id": "#password", "text": "x"}, "scroll": []}, {"type": "left"}]
 
 
 def device_sync_seeds():
@@ -317,7 +324,8 @@ def device_sync_seeds():
     lines = [compact(message) for message in DEVICE_MESSAGES]
     said = lines[1:]
     return said + ["!" + lines[0], "\n".join(said), "\n".join(line + "\n~" for line in said),
-                   "?\n" + "\n".join(said) + "\n?"]
+                   "?\n" + "\n".join(said) + "\n?", "\n".join(line + "\n+\n@" for line in said),
+                   "\n".join(line + "\n-" for line in said), "@\n!" + lines[0] + "\n+\n@"]
 
 
 def commands_seeds():
@@ -920,12 +928,29 @@ def peer_handshake_seeds():
             '\x00{"type": "auth", "token": ""}', '\x00{"type": "hello"}']
 
 
+def web_request_seeds():
+    """A browser's requests (first byte 0), languages (1), sign-in forms (2) and a page's messages (3)."""
+    head = "GET / HTTP/1.1\r\nHost: 127.0.0.1:7420\r\nAccept-Language: fr-CA,fr;q=0.9,en;q=0.5\r\n"
+    seen = '"width": 390, "height": 844, "scale": 3, "dark": true, "touch": true, "contrast": false}'
+    return ["\x00" + head + "Accept-Encoding: gzip, br\r\nCookie: affresco-7420=" + "a" * 32 + "\r\n\r\n",
+            "\x00" + head + "Connection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\n"
+            "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nOrigin: http://127.0.0.1:7420\r\n\r\n",
+            "\x00POST /sign-in HTTP/1.1\r\nHost: x\r\nContent-Length: 9\r\n"
+            "Content-Type: application/x-www-form-urlencoded\r\n\r\n",
+            "\x01fr-CA,fr;q=0.9,en;q=0.5,*;q=0", "\x02token=a%20b+c&other=1",
+            '\x03h{"session": "' + "a" * 32 + '", "language": "en", "got": 0, "early": 2, ' + seen,
+            '\x03d{' + seen, '\x03i12 {"kind": "press", "id": 4, "x": 5, "y": 5}',
+            '\x03i13 {"kind": "text", "id": 5, "text": "Ada"}', "\x03g7", "\x03l"]
+
+
 def device_link_seeds():
     """A phone's requests (first byte 0), a Hello (1), changes to an opening (2), records (3), addresses (4), frames (5)."""
     head = "GET /device.html?v=1 HTTP/1.1\r\nHost: 192.168.1.4:49200\r\nUser-Agent: Mozilla/5.0 (iPhone)\r\n"
     texts = ["\x00" + head + "Accept-Encoding: gzip\r\n\r\n", "\x00HEAD /app.wasm HTTP/1.1\r\nHost: x\r\n\r\n",
              "\x00" + head + "Upgrade: websocket\r\nOrigin: http://192.168.1.4:49200\r\n\r\n",
-             "\x03{\"type\": \"hello\"}", "\x04http://192.168.1.4:49200/device.html#" + "A" * 43, "\x04" + "A" * 43]
+             "\x03{\"type\": \"hello\"}", "\x04http://192.168.1.4:49200/device.html#" + "A" * 43, "\x04" + "A" * 43,
+             "\x04  affrescoui://192.168.1.4:49200/device.html#" + "A" * 43 + "\n",
+             "\x04http://127.0.0.1:1/device.html", "\x04https://example.com/device.html#" + "A" * 43]
     changes = [bytes([2, which]) + change for which in range(3) for change in (b"", b"\x00\x01", b"\x00" * 97 + b"x")]
     hello = b"\x01\x01\x01\x00" + bytes(16) + bytes(range(64))
     return [text.encode("latin-1") for text in texts] + changes + [hello, b"\x05\x82\x83\x01\x02\x03\x04\x00\x01\x02"]
@@ -1535,6 +1560,9 @@ def network_words():
             "peer_handshake": ["GET ", " HTTP/1.1", "\r\n", "\r\n\r\n", ": ", "Upgrade", "websocket", "Connection",
                                "Sec-WebSocket-Key", "Sec-WebSocket-Version", "13", "Origin", "Authorization",
                                "Bearer ", '"type"', '"auth"', '"token"'],
+            "web_request": ["GET ", "POST ", " HTTP/1.1", "\r\n", "\r\n\r\n", ": ", "Host", "Origin", "Cookie", "Upgrade",
+                            "Accept-Language", "Content-Length", "If-None-Match", "X-Forwarded-For", "q=0.5", "session",
+                            "display", "kind", "press", "text", "width", "scale"],
             "device_link": ["GET ", "HEAD ", " HTTP/1.1", "\r\n", "\r\n\r\n", ": ", "Host", "Origin", "Upgrade",
                             "User-Agent", "/device.html", "/link", "http://", "192.168.", "#", "Android", "Mobile"],
             "websocket": ["\x81", "\x01", "\x80", "\x88", "\x89", "\x8a", "\x7e", "\x7f", "\x03\xe8"],
@@ -1687,7 +1715,8 @@ def screen_targets(words):
             ("scenarios", scenario_seeds()), ("png", png_seeds()), ("audio", audio_seeds()),
             ("http_response", http_response_seeds()), ("sse", sse_seeds()), ("websocket", websocket_seeds()),
             ("frames", frames_seeds()), ("peer_handshake", peer_handshake_seeds()),
-            ("device_link", device_link_seeds())]],
+            ("device_link", device_link_seeds()),
+            ("web_request", web_request_seeds())]],
         ("bencode", bencode_seeds(), EDITOR_WORDS),
         ("nrepl", nrepl_seeds(), EDITOR_WORDS + ["9:load-file", "11:completions", "4:info", "5:close", "9:interrupt"]),
     ]

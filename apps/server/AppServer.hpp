@@ -184,11 +184,6 @@ private:
 	/// @return It.
 	WrittenPage write(LivePage& page, const ShownPage& shown, const std::string& name,
 	                  const std::string& language) const;
-	/// Writes the page of an app whose pages have no script, for wide displays and for phones.
-	/// @param language Its language.
-	/// @param pictures Gets its pictures.
-	/// @return It.
-	WrittenPage writeStatic(const std::string& language, Pictures& pictures);
 	/// Opens the app.
 	/// @param person Who for; empty for a visitor.
 	/// @param display What they see it on.

@@ -26,7 +26,7 @@ namespace {
 
 /// The commands that show, check and test a screen, and translate its expressions.
 /// @return Them, in the order help lists them.
-constexpr std::array<Command, 8> screenCommands() {
+constexpr std::array<Command, 9> screenCommands() {
 	return {{
 	    {"run",
 		 "<file> [--print] [--socket DIR] [--data DIR] [--mode default|acceptEdits|plan] [--plugin changes.json]... "
@@ -62,6 +62,10 @@ constexpr std::array<Command, 8> screenCommands() {
 		 "Draw a screen's first frame offscreen, to a PNG; --html writes it as one web page, its text readable and "
 		 "searchable, with no script",
 		 renderScreen},
+	    {"site", "<app> -o FOLDER [--network ORIGIN]",
+		 "Write an app's first view as pages for any web server, one for each of its languages, with no script; "
+		 "--network lets its connections reach an address while they are made",
+		 writeSite},
 	}};
 }
 

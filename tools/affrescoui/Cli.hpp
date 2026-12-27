@@ -153,6 +153,11 @@ Exit stringsCommand(std::span<const std::string_view> args);
 /// @return Success once it is written.
 Exit renderPage(std::span<const std::string_view> args);
 
+/// `site`: an app's first view as the pages of a web site, one for each of its languages (commands/SiteCommand.cpp).
+/// @param args Its arguments.
+/// @return Success once they are written.
+Exit writeSite(std::span<const std::string_view> args);
+
 /// `check --html`: the parts of a screen, or of an app, that a web page shows simplified or only draws, a line each with
 /// its address. They are what a page costs, not problems of the app.
 /// @param args Its arguments.

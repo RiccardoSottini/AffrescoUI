@@ -4,6 +4,7 @@
 #include "AppServer.hpp"
 
 #include "HostWords.hpp"
+#include "StillPage.hpp"
 #include "WebAssets.hpp"
 
 #include <affresco/core/Json.hpp>
@@ -29,32 +30,10 @@ constexpr const char* neverKept = "no-store";
 /// How a file whose name never means anything else is sent.
 constexpr const char* keptForGood = "public, max-age=31536000, immutable";
 
-/// The languages a document has texts in.
-/// @param document The document.
-/// @return Their tags, its default first.
-std::vector<std::string> languagesOf(const json& document) {
-	std::vector<std::string> languages;
-	const json strings = document.value("strings", json::object());
-	if(!strings.is_object()) return languages;
-	for(const auto& [key, value] : strings.items())
-		if(value.is_object() && key != "locale") languages.push_back(key);
-	const json usual = strings.value("default", json("en"));
-	const auto first = std::ranges::find_if(languages, [&usual](const std::string& tag) { return usual == tag; });
-	if(first != languages.end()) std::rotate(languages.begin(), first, std::next(first));
-	return languages;
-}
-
 /// Whether a request comes from a phone, as far as it says.
 /// @param request The request.
 /// @return true if so.
 bool isPhone(const HttpRequest& request) { return request.mobile.value_or(request.agent.contains("Mobi")); }
-
-/// The display a first page is laid out for, until its browser says what it has.
-/// @param phone Whether it is a phone.
-/// @return It.
-Display likely(bool phone) {
-	return phone ? Display{.width = 390, .height = 844, .scale = 3.0f, .touch = true} : Display{};
-}
 
 /// The answer with a document of the server's.
 /// @param page The document.
@@ -123,7 +102,7 @@ AppServer::AppServer(Executor& loop, Application& application, AppServerOptions 
 		personal_ = first.personal();
 		document = first.screen().documentJson();
 	}
-	languages_ = languagesOf(json::parse(document, nullptr, false));
+	languages_ = languagesOf(document);
 	fonts_ = std::make_unique<PageFonts>(shelf_, document);
 	openToAll_ = options_.openToAll || web_.openToAll;
 	if(!openToAll_ && !options_.people)
@@ -320,22 +299,6 @@ WrittenPage AppServer::write(LivePage& page, const ShownPage& shown, const std::
 	return writeFirstPage({{.page = &shown.light, .dark = shown.dark, .width = page.session().display().width}}, about);
 }
 
-WrittenPage AppServer::writeStatic(const std::string& language, Pictures& pictures) {
-	const std::unique_ptr<LivePage> wide = open({}, likely(false), language), narrow = open({}, likely(true), language);
-	const ShownPage first = wide->show(), second = narrow->show();
-	FirstPage about = wide->about(), other = narrow->about();
-	about.language = language;
-	about.pictures.merge(other.pictures);
-	for(PageFont& font : other.fonts)
-		if(std::ranges::find(about.fonts, font.name, &PageFont::name) == about.fonts.end())
-			about.fonts.push_back(std::move(font));
-	for(const LivePage* page : {wide.get(), narrow.get()})
-		std::ranges::copy(page->pictures(), std::back_inserter(pictures));
-	return writeFirstPage({{.page = &first.light, .dark = first.dark, .width = likely(false).width},
-	                       {.page = &second.light, .dark = second.dark, .width = likely(true).width}},
-	                      about);
-}
-
 const AppServer::Made& AppServer::pageForAll(const std::string& language, bool phone) {
 	const bool still = web_.render == format::AppWeb::Render::Static;
 	const std::string key = language + (phone && !still ? "/phone" : "");
@@ -347,9 +310,12 @@ const AppServer::Made& AppServer::pageForAll(const std::string& language, bool p
 	made.at = Clock::now();
 	WrittenPage written;
 	if(still) {
-		written = writeStatic(language, made.pictures);
+		StillPage page = StillPage::read([&](const Display& display) { return open({}, display, language); });
+		page.about.language = language;
+		made.pictures = std::move(page.pictures);
+		written = page.write();
 	} else {
-		const std::unique_ptr<LivePage> page = open({}, likely(phone), language);
+		const std::unique_ptr<LivePage> page = open({}, likelyDisplay(phone), language);
 		made.shown = page->show();
 		made.pictures = page->pictures();
 		// Called by what it shows: made again and the same, it is the same page to a browser that has it
@@ -383,10 +349,10 @@ HttpAnswer AppServer::page(const HttpRequest& request, const Who& who, const Web
 	if(mine == visits_.end() && !pageRate_.allows(client.address)) return plainAnswer(429);
 	WrittenPage written;
 	if(web_.render == format::AppWeb::Render::Static) {
-		const std::unique_ptr<LivePage> page = open(who.person, likely(phone), language);
+		const std::unique_ptr<LivePage> page = open(who.person, likelyDisplay(phone), language);
 		written = write(*page, page->show(), {}, language);
 	} else {
-		const auto at = mine != visits_.end() ? mine : visit(who, client, likely(phone), language);
+		const auto at = mine != visits_.end() ? mine : visit(who, client, likelyDisplay(phone), language);
 		if(at == visits_.end()) return plainAnswer(503);
 		Visit& visit = at->second;
 		visit.shown = visit.page->joined() ? visit.page->showing() : visit.page->show();

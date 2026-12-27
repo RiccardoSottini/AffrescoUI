@@ -37,6 +37,7 @@ struct FirstPage {
 	std::map<std::string, std::string> pictures; ///< The addresses of its pictures, by Bitmap::id() in digits.
 	std::string scripts;                         ///< The address its scripts are in, ending with "/"; empty: no script.
 	std::string session;                         ///< The session it was made for; empty for one page for everybody.
+	bool carriesPolicy = false; ///< Its Content-Security-Policy is in it too: for a web server that sends none.
 };
 
 /// Under this width, in CSS pixels, a page with two layouts shows the narrow one.

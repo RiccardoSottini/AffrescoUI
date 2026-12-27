@@ -146,7 +146,16 @@ WrittenPage writeFirstPage(const std::vector<PageLayout>& layouts, const FirstPa
 
 	std::string out = "<!doctype html>\n<html";
 	if(!about.language.empty()) writeAttribute(out, "lang", about.language);
-	out += ">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"";
+	out += ">\n<head>\n<meta charset=\"utf-8\">\n";
+	std::string policy =
+	    policyFor(sheet, about.scripts.empty() ? "form-action 'none'"
+		                                       : "script-src 'self'; connect-src 'self'; form-action 'none'");
+	if(about.carriesPolicy) {
+		out += "<meta http-equiv=\"Content-Security-Policy\"";
+		writeAttribute(out, "content", policy);
+		out += ">\n";
+	}
+	out += "<meta name=\"viewport\" content=\"";
 	// With a script the page is laid out again for the real width; without one, the browser fits the one it has
 	const bool fits = !about.scripts.empty() || layouts.size() > 1;
 	out += fits ? "width=device-width, initial-scale=1" : "width=" + std::to_string(layouts.front().width);
@@ -169,10 +178,7 @@ WrittenPage writeFirstPage(const std::vector<PageLayout>& layouts, const FirstPa
 		out += "></script>\n";
 	}
 	out += "<style>" + sheet + "</style>\n</head>\n<body>\n" + body + "</body>\n</html>\n";
-	return {.html = std::move(out),
-	        .policy =
-	            policyFor(sheet, about.scripts.empty() ? "form-action 'none'"
-	                                                   : "script-src 'self'; connect-src 'self'; form-action 'none'")};
+	return {.html = std::move(out), .policy = std::move(policy)};
 }
 
 } // namespace affresco::server
