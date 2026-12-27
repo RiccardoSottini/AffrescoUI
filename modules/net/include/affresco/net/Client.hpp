@@ -60,7 +60,7 @@ public:
 	/// @copydoc affresco::network::Network::wanted
 	void wanted(std::string_view url) override { tellRefused(std::string(url)); }
 	/// @copydoc affresco::network::Network::onAllowed
-	void onAllowed(std::function<void()> told) override { allowed_ = std::move(told); }
+	void onAllowed(const std::function<void()>& told) override { allowed_ = told; }
 	/// @copydoc affresco::network::Network::start
 	[[nodiscard]] std::unique_ptr<network::Transfer> start(network::Request request, network::Handlers handlers) override;
 	/// @copydoc affresco::network::Network::connect

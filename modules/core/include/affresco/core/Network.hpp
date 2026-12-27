@@ -138,7 +138,7 @@ public:
 	/// Sets what runs once allow() lets one more origin be reached, so that what was refused can be tried again.
 	/// Nothing by default.
 	/// @param told Runs on the main thread; empty for nothing.
-	virtual void onAllowed(std::function<void()> told) { static_cast<void>(told); }
+	virtual void onAllowed(const std::function<void()>& told) { static_cast<void>(told); }
 	/// Starts a request.
 	/// @param request The request; its URL is checked first (a refused one fails with "refused").
 	/// @param handlers Told the outcome.
