@@ -77,7 +77,7 @@ bool isPlainName(std::string_view name) noexcept {
 /// what is under it never changes.
 /// @param name The name.
 /// @return It.
-bool isHashedName(std::string_view name) noexcept {
+bool isHashedName(std::string_view name) {
 	const auto end = name.rfind('.');
 	if(end == std::string_view::npos || end == 0) return false;
 	const auto start = name.rfind('.', end - 1);

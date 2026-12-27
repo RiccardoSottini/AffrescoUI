@@ -123,9 +123,10 @@ struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
 	/// Shows `part` alone, in the form shown if it has the part, else in the first that does, one update after the
 	/// other; without one, the whole app, and both people are told.
 	void findPart();
-	/// The forms the part may be in.
+	/// The forms a part may be in.
+	/// @param spec The part.
 	/// @return Their names, the first to try last.
-	[[nodiscard]] std::vector<std::string> formsOfPart() const;
+	[[nodiscard]] std::vector<std::string> formsOf(const format::PortalSpec& spec) const;
 	/// Shows the whole app again, in the form it was in.
 	void showWhole();
 	/// Tells the home that the whole app is shown again, by the person here or because the part is gone.

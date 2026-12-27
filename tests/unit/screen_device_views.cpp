@@ -7,12 +7,10 @@
 
 #include <affresco/format/Rules.hpp>
 
+using affresco::DeviceAnswer;
 using affresco::json;
 using affresco::Panel;
 using affresco::TextArea;
-using affresco::format::PortalSpec;
-/// What asking something of a device comes to.
-using DeviceAnswer = affresco::DeviceAnswer;
 using namespace devicepair;
 
 namespace {
@@ -96,7 +94,7 @@ template <typename... Devices> void settleViews(Home& home, Devices&... devices)
 /// A device's message sent as it is.
 /// @param device The device.
 /// @param message The message.
-void sendRaw(Device& device, const json& message) { device.link.home->onMessage(message.dump()); }
+void sendRaw(const Device& device, const json& message) { device.link.home->onMessage(message.dump()); }
 
 } // namespace
 
@@ -147,8 +145,9 @@ TEST_CASE("devices, go on: what a device offers waits for the person at the home
 	CHECK(home.window->focusedPanel() == nullptr);
 	CHECK(seen == std::vector<std::string>{"phone"});
 	REQUIRE(home.devices->view("phone").offer);
-	CHECK(home.devices->view("phone").offer->text.starts_with("Half a"));
-	CHECK(home.devices->view("phone").offer->places > 0);
+	const auto offer = home.devices->view("phone").offer.value_or(affresco::ContinueOffer{});
+	CHECK(offer.text.starts_with("Half a"));
+	CHECK(offer.places > 0);
 
 	SUBCASE("no") {
 		home.devices->declineContinue("phone");

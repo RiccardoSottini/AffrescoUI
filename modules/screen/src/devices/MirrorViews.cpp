@@ -81,7 +81,7 @@ void DeviceMirror::State::findPart() {
 		seeking.reset();
 		return;
 	}
-	if(!seeking) seeking = formsOfPart();
+	if(!seeking) seeking = formsOf(part->spec);
 	while(!seeking->empty()) {
 		const std::string form = std::move(seeking->back());
 		seeking->pop_back();
@@ -95,10 +95,10 @@ void DeviceMirror::State::findPart() {
 	owner.onPart();
 }
 
-std::vector<std::string> DeviceMirror::State::formsOfPart() const {
+std::vector<std::string> DeviceMirror::State::formsOf(const format::PortalSpec& spec) const {
 	const json& document = impl->repository.document();
-	const bool named = part->spec.address.starts_with('#'); // else a definition's: any form may use it
-	const std::string id = named ? part->spec.address.substr(1) : std::string();
+	const bool named = spec.address.starts_with('#'); // else a definition's: any form may use it
+	const std::string id = named ? spec.address.substr(1) : std::string();
 	std::vector<std::string> forms;
 	if(!named || format::nodePointer(document, id)) forms.emplace_back("full");
 	for(const format::FormInfo& form : screen->forms() | std::views::reverse) {

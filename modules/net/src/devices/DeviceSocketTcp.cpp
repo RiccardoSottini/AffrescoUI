@@ -59,7 +59,7 @@ std::string clientFrame(Opcode opcode, std::string_view payload) {
 /// What this end says it runs on, as a browser does: the kind of device alone (deviceName() reads it), never its name,
 /// its model or its person's.
 /// @return A User-Agent.
-std::string systemAgent() {
+std::string_view systemAgent() {
 #if defined(__APPLE__) && TARGET_OS_IPHONE
 	std::array<char, 64> model{};
 	std::size_t size = model.size() - 1U;
@@ -164,7 +164,7 @@ private:
 		const std::string host = authorityOf(address_, port_);
 		const std::string key = base64(randomText<16>());
 		const std::string request = "GET " + std::string(linkPath) + " HTTP/1.1\r\nHost: " + host +
-		                            "\r\nOrigin: http://" + host + "\r\nUser-Agent: " + systemAgent() +
+		                            "\r\nOrigin: http://" + host + "\r\nUser-Agent: " + std::string(systemAgent()) +
 		                            "\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\n" +
 		                            "Sec-WebSocket-Key: " + key + "\r\n\r\n";
 		if(!connection_->send(request, writeTimeout)) return false;

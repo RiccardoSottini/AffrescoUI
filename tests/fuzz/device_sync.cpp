@@ -117,7 +117,8 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 	auto channel = std::make_unique<CheckedChannel>(rest.contains(secret));
 	affresco::Channel& device = *channel; // lives as long as the home, or until the home lets the device go and updates
 	home.add(std::move(channel), "device");
-	if(!rest.starts_with('!')) device.onMessage(R"({"type": "hello", "protocol": 1, "mirror": "m"})");
+	if(!rest.starts_with('!'))
+		device.onMessage(R"({"type": "hello", "protocol": 1, "mirror": "m", "can": ["continue", "show"]})");
 	else rest.remove_prefix(1);
 	int changes = 0;
 	bool took = false;
