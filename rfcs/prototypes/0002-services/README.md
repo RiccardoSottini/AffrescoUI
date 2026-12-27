@@ -16,7 +16,7 @@ Run the checks (only the standard library):
 python3 rfcs/prototypes/0002-services/client.py
 ```
 
-They print one line per check and end with `all checks passed` (18 checks). They are the behaviour 8.5a's C++
+They print one line per check and end with `all checks passed` (18 checks). They are the behaviour the C++
 provider is meant to have, and the first unit tests it should port.
 
 Count the tokens:

@@ -248,7 +248,7 @@ runs.
 it off for one part of a screen. Morph never changes what assistive technology reads: the accessibility tree, the
 bounds and the focus are those of the final layout from the first frame of a change.
 
-## The backend (decision D8)
+## The backend
 
 | OS | API | How | Why |
 |---|---|---|---|

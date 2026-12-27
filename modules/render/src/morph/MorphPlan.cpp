@@ -161,7 +161,7 @@ void Morph::Impl::afterLayout() {
 	recordSide(current, false, focusedInput(), carriedPart());
 	match();
 	const bool rootReplaced = current.records.empty() || current.records.front().key != previous.records.front().key;
-	if(cause == MorphCause::Appearance || rootReplaced) { // one cross-fade of the whole window (D6, D12)
+	if(cause == MorphCause::Appearance || rootReplaced) { // one cross-fade of the whole window
 		if(!allows(previous.records.front().policy)) return skip();
 		planCrossFade();
 		return start();

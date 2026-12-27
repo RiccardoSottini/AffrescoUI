@@ -10,10 +10,9 @@ opened from disk.
 | `<id>/<release>.affresco.json` | A package: a version of an app of `examples/`, as `affrescoui pack` writes it |
 | `<id>/<release>.json` | A feature's manifest (RFC 0004) |
 
-The index in the repository is **unsigned**, and a host refuses an unsigned index. The release job signs it with the
-release key. The Launcher of a release trusts only that key's public half, which is built into it
-(`AFFRESCOUI_CATALOGUE_KEY`). A development build has no key built in, so it lists no catalogue. To try a change
-locally, pass the folder and say that it is unsigned:
+The index is **unsigned**, and a host refuses an unsigned index. A Launcher trusts only the public key built into it
+(`AFFRESCOUI_CATALOGUE_KEY`). No build sets one yet, a release's included, and no release ships the catalogue, so the
+Catalogue page lists nothing by itself. To try a change locally, pass the folder and say that it is unsigned:
 
 ```sh
 ./build/affrescoui catalogue refresh catalogue   # writes each release's digest and size into index.json

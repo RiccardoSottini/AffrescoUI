@@ -277,7 +277,7 @@ const std::vector<Case> cases = {
     {"{{length(join(range(300), join(range(10000), 'aaaaaaaaaa')))}}", 41525910, {}},
     // A "$path" that isn't text was a json::type_error, which the runtime doesn't catch: now it is a document error
     {J(R"({"$path": 5})"), {}, "test.$path: expected a path written as text"},
-    // `||` and `&&` give an operand, like JavaScript (D1): the first that decides, else the last
+    // `||` and `&&` give an operand, like JavaScript: the first that decides, else the last
     {"{{null || 0 || 'x'}}", "x", {}},
     {"{{card && card.title}}", "x", {}},
     {"{{state.missing && state.missing.name}}", nullptr, {}},

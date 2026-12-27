@@ -1,8 +1,8 @@
 # RFC 0004: Features as packages
 
-- **Issue:** none yet (written for roadmap item 8.7, wave 3; uses 4.6's imports; decides the format for D12's
-  signatures)
-- **Author:** the `3-rfcs` fleet agent (Claude), for the maintainer
+- **Issue:** none
+- **Author:** the maintainer
+- **Status:** accepted and built
 - **Changes:** the screen format; the live protocol and the MCP tools (`installFeature`); the security model
   (who may install what, signatures)
 - **Prototype:** [`prototypes/0004-features/`](prototypes/0004-features/README.md): an app with two contribution
@@ -45,7 +45,7 @@ people.
 | **The app's side** | **Contribution points** (nodes marked `point`, menus from RFC 0001, setting categories) and **exports** (named values features read as `app.<name>`) |
 | **The `features` section** | One record per installed feature: its manifest, where it came from, `enabled` and `order`. Installing, switching, ordering, upgrading and removing are edits to it, so each is a reviewable revision |
 | **Composition** | Checks that run before a person sees the proposal: requirements met, names in the feature's namespace, no conflicts, no capability, and the checker's proof on the merged screen |
-| **Signatures and the catalogue** | Ed25519 signatures over canonical JSON (D12), and a signed catalogue index |
+| **Signatures and the catalogue** | Ed25519 signatures over canonical JSON, and a signed catalogue index |
 | **Shared points** | Contribution point and export names that unrelated apps agree on, so a feature written for one fits another, with adapters where they differ |
 
 ### A package
@@ -96,7 +96,7 @@ The word count, whole (`prototypes/0004-features/word-count.feature.json`):
 | `title`, `description`, `license`, `publisher`, `homepage`, `note` | For people and catalogues |
 | `requires` | What must exist for it to work (below) |
 | `provides` | What it adds (below) |
-| `scenarios` | Its automation scenarios (7.4), run when it is installed and in the catalogue's checks |
+| `scenarios` | Its automation scenarios, run when it is installed and in the catalogue's checks |
 | `signature` | Ed25519, over the rest of the manifest (below) |
 
 **`requires`:**
@@ -137,7 +137,7 @@ A feature's name is its namespace, and a package can only add names inside it:
 - **The app's own names stay unprefixed.** A feature can't use a namespace that an installed feature, or the app's
   own names (`wordCount.*` actions, a `state.wordCount` key), already use.
 
-**Imports (4.6).** A component library is a feature that provides only components (and styles). A screen imports it
+**Imports.** A component library is a feature that provides only components (and styles). A screen imports it
 under a short name:
 
 ```json
@@ -149,7 +149,7 @@ under a short name:
 `imports` maps a local alias to an installed feature and a range; `ui.palette` then means that feature's `palette`
 component. It is how RFC 0001's standard palette, menu, keybinding editor and settings page are shared, and how a
 change set records which version of a library it was made against (the alias's range is in the document).
-Component-local state and screens with parameters, the rest of 4.6, are separate format items.
+Component-local state and screens with parameters, the rest of imports, are separate format items.
 
 ### The app's side: contribution points and exports
 
@@ -197,7 +197,7 @@ Installing a feature writes **one record**:
   and pictures of proposals need nothing outside it, and `source`, `digest` and `publisher` say where it came from.
 - **The runtime merges** every `enabled` record into the screen it builds, in `order` (then name), after
   dependencies: state, computed, actions, components, styles, keys, menu items, settings and views, under their full
-  names. With compiled nodes (7.6) the merge happens once per version, and each feature's part is cached by its
+  names. With compiled nodes the merge happens once per version, and each feature's part is cached by its
   record's hash, so a change to one feature recompiles only that feature.
 - **`#id` paths reach into features.** `#wordCount-label/textColor` finds the node inside its record
   (`/features/wordCount/provides/views/statusBar.right/wordCount-label/textColor`), so agents edit an installed
@@ -257,9 +257,9 @@ The checks, in order:
 5. **Conflicts:** keybindings (RFC 0001's checker), and two features putting the same item into one menu.
 6. **The checker's proof:** the merged screen has no finding the screen without the feature didn't have: every
    reference resolves (state paths, computed values, actions, components, styles, fonts, colours, exports), with
-   typed state (4.4b) types match too. This is the existing rule for revisions ("a revision can't bring new
+   typed state types match too. This is the existing rule for revisions ("a revision can't bring new
    findings"), applied to the merged screen, so it **proves the composition fits before anyone sees it**.
-7. **Its scenarios** (7.4) run against the merged screen headless, and their results go with the proposal (5.2).
+7. **Its scenarios** run against the merged screen headless, and their results go with the proposal.
 
 The prototype runs checks 2 to 5 itself and proves 6 with the real checker: `compose.py expand` writes the merged
 screen in today's format, and `affrescoui check` finds no problems in it (the word count and the TODO tree together).
@@ -274,10 +274,10 @@ screen in today's format, and `affrescoui check` finds no problems in it (the wo
 This keeps the line drawn for every capability: granted by the host, never widened by a revision. Using what the
 app already declares follows RFC 0002's and RFC 0003's rule (writes always reviewed).
 
-### Signatures (D12)
+### Signatures
 
-- **Algorithm:** Ed25519 through Monocypher (CC0 or BSD-2-Clause, two files, no other dependency), as D12
-  recommends.
+- **Algorithm:** Ed25519 through Monocypher (CC0 or BSD-2-Clause, two files, no other
+  dependency).
 - **What is signed:** the manifest without its `signature` key, as canonical JSON (RFC 8785, the JSON
   Canonicalization Scheme), so formatting changes don't break it and any content change does.
 - **`signature`:** `{ "publisher": "ed25519:<public key, base64url>", "value": "<signature, base64url>" }`.
@@ -441,14 +441,14 @@ notes left out):
 
 ## Performance
 
-- **Merging** happens when a version is compiled (7.6), not per update or frame, and each feature's part is cached
+- **Merging** happens when a version is compiled, not per update or frame, and each feature's part is cached
   by its record's hash: a revision to one feature recompiles that feature only. A disabled feature costs nothing.
 - **Composition checks** run on install and upgrade only. The checker already takes 0.05 to 0.2 ms per template; a
   feature adds what it adds (its nodes and expressions), so the cost follows the feature, not the app.
 - **Runtime cost** of an installed feature is the cost of its nodes and computed values, the same as if written by
   hand; `app.<name>` exports are evaluated like `computed` values (cached until the state they read changes).
-- **What 8.7a must measure:** compiling the Forge template with 10 features against without (target: within 5% of the
-  same parts written by hand); toggling a feature on a large screen (target: one frame).
+- **What the implementation must measure:** compiling the Forge template with 10 features against without (target:
+  within 5% of the same parts written by hand); toggling a feature on a large screen (target: one frame).
 
 ## Security review
 
@@ -482,7 +482,7 @@ notes left out):
 - **The schema, `SCREEN_FORMAT.md` and the catalog** change together; `VERSION_CONTROL.md` gains "Features" next to
   "Change sets"; the live protocol gains `installFeature` (and MCP `install_feature`).
 - **The public C++ API** gains `Screen::features()` (catalogues, trusted publishers, install with the host's
-  authority); nothing changes. Monocypher is a new dependency (D12).
+  authority); nothing changes. Monocypher is a new dependency.
 
 ## What it costs
 
@@ -503,8 +503,8 @@ notes left out):
 3. **Signatures required for every install, or only from catalogues?** *Recommendation:* required from catalogues;
    an unsigned feature an agent wrote may be installed by revision, since it is reviewed like any change. A host may
    require signatures everywhere.
-4. **Monocypher for Ed25519 (D12).** *Recommendation:* yes (CC0 or BSD-2-Clause, two source files, audited, no other
-   dependency), pinned by hash, in wave 6 when 5.5 builds the catalogue.
+4. **Monocypher for Ed25519.** *Recommendation:* yes (CC0 or BSD-2-Clause, two source files, audited, no other
+   dependency), pinned by hash, when the catalogue is built.
 5. **Upgrades that can't carry a local edit over.** *Recommendation:* refuse the upgrade with the operation named, and
    let the person choose: keep the old release, or upgrade and drop the edit (a second, explicit revision).
 6. **The `exports` section and the `app` variable.** *Recommendation:* as designed: features read the app through

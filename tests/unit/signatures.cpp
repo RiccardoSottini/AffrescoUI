@@ -1,5 +1,5 @@
 /// @file
-/// Unit tests for the signatures of features and catalogues (RFC 0004, D12): base64url, canonical JSON (RFC
+/// Unit tests for the signatures of features and catalogues (RFC 0004): base64url, canonical JSON (RFC
 /// 8785), Ed25519 with Monocypher, and SHA-512 digests. Every key is made when the tests run; none is kept.
 
 #include "FeatureSignatures.hpp"

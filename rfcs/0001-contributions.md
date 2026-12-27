@@ -1,7 +1,8 @@
 # RFC 0001: Contributions: commands, keybindings, menus and settings
 
-- **Issue:** none yet (written for roadmap item 8.1, wave 3)
-- **Author:** the `3-rfcs` fleet agent (Claude), for the maintainer
+- **Issue:** none
+- **Author:** the maintainer
+- **Status:** accepted and built
 - **Changes:** the screen format; the MCP tools (one read, optional)
 - **Prototype:** [`prototypes/0001-contributions/`](prototypes/0001-contributions/README.md): a screen that runs
   today and builds a palette, a menu, a keybinding editor and a settings page from data, the same app in the proposed
@@ -38,8 +39,8 @@ way), and in the second case the command is still missing from the palette (see 
 a CAD viewer, a game launcher with a settings page.
 
 **Out of scope here:**
-- the widgets: menu bars, context menus and dialogs (8.2c), the quick pick and fuzzy matching (8.3), native menus
-  (2.7). They read what this RFC declares; they are designed in their own items;
+- the widgets: menu bars, context menus and dialogs, the quick pick and fuzzy matching, native menus.
+  They read what this RFC declares; they are designed separately;
 - setting scopes beyond one user (per-workspace and per-language overrides): a later RFC (open question 8);
 - compatibility with any editor's extension API or manifest format: there is no JavaScript extension host.
 
@@ -80,7 +81,7 @@ An action can already be a step, a list of steps or a name. It gains one more fo
 | `do` | handler | required | What the command runs: a step, a list of steps or an action name, as anywhere else |
 | `title` | text (may be bound) | none | Makes the action a **command**: it is listed in `commands`, and palettes and menus show it |
 | `category` | text (may be bound) | none | A group for palettes and the keybinding editor: `"File"` shows as "File: Save" |
-| `icon` | icon name | none | An icon from the host's icon set (2.2), for menus and toolbars |
+| `icon` | icon name | none | An icon from the host's icon set, for menus and toolbars |
 | `enablement` | expression | `true` | When it is false, keys, menus and palettes don't run the command, and show it disabled |
 | `description` | text | none | A longer sentence for the palette and the keybinding editor |
 | `note` | text | | A comment, as everywhere |
@@ -150,7 +151,7 @@ key's value can now also be a **binding object** or a **list of bindings**:
 6. **Nothing matched:** the node's `onKey` handlers bubble as today.
 
 Today the focused node's keys and the document's keys are matched by two separate hooks (`Events::key` and
-`Events::screenKey`); the implementation (8.1a) makes them one walk in this order, without changing what existing
+`Events::screenKey`); the implementation makes them one walk in this order, without changing what existing
 screens do.
 
 **The checker** reports, for every scope: two bindings of the same key whose `when` is missing or written the same
@@ -185,7 +186,7 @@ That is how a workbench says "the editor has the focus" without any built-in not
 
 **Widgets offer context keys.** A node type can name keys it keeps up to date, through a new optional hook of the
 type registry (`TypeRegistry`, next to the value hooks): `editor` offers `hasSelection` and `readOnly`; the `tree`
-and `list` of 8.2b will offer `listFocus` and `selectionCount`. A registered application type does the same through
+and `list` widgets will offer `listFocus` and `selectionCount`. A registered application type does the same through
 `Screen::registerType`. They are visible while the focus is in a node of that type, like a node's own `context`.
 
 **Selection, and anything else the app knows,** is state: a `when` can read `state.selection` or a `computed` value.
@@ -237,8 +238,8 @@ which menus exist by naming them in a `menus` section:
 - **A menu is a contribution point.** An app offers it by declaring it, even empty (`"statusBar.right": { "items":
   {} }`). An item in a menu nobody declared is a checker finding, and RFC 0004's features `require` menus by name.
 - **Menus are data, not widgets.** The `menus` variable turns each menu into a list ready to draw (below). A menu bar,
-  a context menu, a toolbar, a status bar or a native macOS menu (2.7) reads the same list, so one declaration feeds
-  every surface. The widgets that draw them are 8.2c's.
+  a context menu, a toolbar, a status bar or a native macOS menu reads the same list, so one declaration feeds
+  every surface. The widgets that draw them are designed separately.
 
 ### Settings: a schema, values in state, a generated page
 
@@ -255,7 +256,7 @@ which menus exist by naming them in a `menus` section:
 | Key | Meaning |
 |---|---|
 | setting name | Words joined by dots, a namespace first, as for commands. No name may be the start of another (`editor` and `editor.fontSize` can't both be settings) |
-| `type`, `enum`, `minimum`, `maximum`, `pattern`, `items` | A JSON Schema for the value: the same subset typed state uses (4.4b), so the checker, revisions and the page share one validator |
+| `type`, `enum`, `minimum`, `maximum`, `pattern`, `items` | A JSON Schema for the value: the same subset typed state uses, so the checker, revisions and the page share one validator |
 | `default` | Required; must satisfy the schema |
 | `title` | Default: the last part of the name, in words (`fontSize` gives "Font Size") |
 | `category` | Default: the first part of the name, in words (`editor` gives "Editor"), so the page shows "Editor: Font Size" |
@@ -287,7 +288,7 @@ setting's schema:
 lists `state.settings`, as for any state. A revision can add a setting (a new key in a path that is already
 persisted, like pushing an item onto a persisted list), but can't make the screen write anything new to disk.
 
-**Revisions** that change `/state/settings/...` are checked against the schema like any typed state (4.4b), and
+**Revisions** that change `/state/settings/...` are checked against the schema like any typed state, and
 permission rules apply to them as to any state path.
 
 ### The variables palettes, menus and pages bind to
@@ -320,10 +321,10 @@ hand because the variables don't exist yet):
     "onClick": [{ "set": "state.palette", "to": false }, { "run": "{{command.name}}" }] }
   ```
 
-  With 8.3, `filter` and `contains` give way to the quick pick's fuzzy `match` and its highlights; the palette stays a
+  With the quick pick, `filter` and `contains` give way to its fuzzy `match` and its highlights; the palette stays a
   component.
 - **A menu** repeats over `menus['view.appearance']`, draws a separator where `item.separator` is true, and runs
-  `item.run` with `item.with` on click. A context menu (8.2c) takes the same list as its `items`.
+  `item.run` with `item.with` on click. A context menu takes the same list as its `items`.
 - **The keybinding editor** is a table over `keybindings`, with a search box. "Record a key" is a `textarea` whose
   `onKey` collects `event.shortcut` (twice for a chord). Saving is a `patch` step that the screen file holds, which
   writes the user's binding into the document's `keys`: the user's keybindings are revisions, with history, undo,
@@ -366,7 +367,7 @@ title can be changed in one place. A conditional shortcut is one edit too:
 ### The catalog, the checker and the MCP server
 
 - **The catalog** lists the new sections, the command keys, the binding forms, the built-in context keys, the five
-  variables and the steps' `settings` paths, from the registries (7.10 generates the schema and the guide from them).
+  variables and the steps' `settings` paths, from the registries (the schema and the guide are generated from them).
 - **The checker** learns commands (actions), menus and settings: it reports an item, binding or `run` naming an
   unknown action; an item in an undeclared menu; a `submenu` naming an unknown menu; `settings.x` reads and writes of
   unknown settings; a `default` its schema refuses; undeclared `context` keys; and the keybinding conflicts above.
@@ -376,7 +377,7 @@ title can be changed in one place. A conditional shortcut is one edit too:
 
 ### The C++ side
 
-- `Screen::runAction(name)` already runs a command. A host that builds native menus (2.7) reads the `menus` and
+- `Screen::runAction(name)` already runs a command. A host that builds native menus reads the `menus` and
   `commands` variables through a new read-only `Screen::variable(name)` (or the catalog), and runs items with
   `runAction`.
 - The type registry gains the optional context-key hook described above. Nothing else in the public API changes.
@@ -407,9 +408,9 @@ and `keys`), node-scoped keys can't use it, and the user's own bindings would st
 native menus can't be generated, and each entry costs a styled node (163 tokens measured). Rejected as the way to
 declare menus; a hand-built node tree stays possible for anything that isn't a menu.
 
-**5. Settings as typed state alone (4.4b), without a section.** Typed state gives types, but not titles,
+**5. Settings as typed state alone, without a section.** Typed state gives types, but not titles,
 descriptions, categories or defaults that stay out of the stored values, so no page can be generated and a reset
-can't exist. The section reuses 4.4b's schema subset rather than competing with it.
+can't exist. The section reuses typed state's schema subset rather than competing with it.
 
 **6. Doing nothing.** Every app keeps its own lists in state and builds its own menus, as the prototype does: it works
 (the prototype renders), but every command lives in three to four hand-kept places, menus can't be contributed to,
@@ -435,7 +436,7 @@ Alternatives, same edit: a separate `commands` section 88; a `keybindings` list 
 
 ## Performance
 
-- **Key presses.** Bindings are indexed once per version of the document (with 7.6's compiled nodes): per scope, a
+- **Key presses.** Bindings are indexed once per version of the document (with the compiled nodes): per scope, a
   map from the normalised press to its bindings. A press costs a walk up the focus path (the tree's depth) with one
   map lookup per scope that has `keys`, plus evaluating the `when` of only the bindings of that key. No allocation
   per press in steady state. Today a press scans every entry of the document's `keys` and normalises each one
@@ -444,11 +445,11 @@ Alternatives, same edit: a separate `commands` section 88; a `keybindings` list 
 - **`commands`, `menus`, `keybindings`, `settingsList`** are built when first read after a change, then cached like
   `computed`; reading them costs nothing while nothing changed. Building `commands` evaluates each command's
   `enablement`: with 500 commands, about 500 small expressions (an estimate of 0.25 ms from the 488 ns per evaluation
-  measured in wave 1, before 7.5 made expressions 4.4× faster), and only on frames where something that binds to
+  measured before expressions became 4.4× faster), and only on frames where something that binds to
   `commands` is visible and the state changed. Menus are built when
   the screen reads them (an open menu), so a closed menu costs nothing.
 - **Settings** add one lookup per read (`state.settings` then the default), cached in the `settings` variable.
-- **What 8.1a and 8.1b must measure:** a key press with 500 bindings in the document and a focus 30 levels deep
+- **What the implementation must measure:** a key press with 500 bindings in the document and a focus 30 levels deep
   (target: under 20 µs); building `commands` with 500 commands (under 0.5 ms); and the `update/400` and `load`
   benchmarks unchanged for screens that use none of this (within 1%).
 
@@ -457,15 +458,15 @@ Alternatives, same edit: a separate `commands` section 88; a `keybindings` list 
 - **New input.** Commands, bindings, menus and settings arrive in documents and revisions, which are untrusted.
   Limits: a chord has at most four presses; a binding list at most 64 items; menus nest (`submenu`) at most 8 levels
   and may not form a cycle (the checker and the runtime both refuse one); a settings schema has the nesting limit of
-  typed state (4.4b). The `revision` and `json` fuzz targets get seeds with each new form, and a new `keys` fuzz
-  target covers shortcut parsing and resolution (8.1a).
+  typed state. The `revision` and `json` fuzz targets get seeds with each new form, and a new `keys` fuzz
+  target covers shortcut parsing and resolution.
 - **No new capability.** Nothing here reaches outside the document. Commands are actions, so the existing guard
   holds unchanged: a revision can't add, change or move a control step, nor add a way to run one.
 - **New ways to run an action must be guarded.** A menu item and a binding are triggers, like `onClick` and `keys`
   today. `checkChange` must refuse a revision that adds or changes a menu item or a binding whose command holds
   control steps (directly or through the actions it runs), names a native action, or names a computed action. This
-  is the existing rule ("a way to run a control step") extended to `menus` and the new binding forms, and 8.1a and
-  8.1b each add unit tests for the refusal in `tests/unit/rules.cpp`.
+  is the existing rule ("a way to run a control step") extended to `menus` and the new binding forms, and the
+  implementation adds unit tests for the refusal in `tests/unit/rules.cpp`.
 - **`enablement` and `when` are expressions:** pure, with the expression nesting limit, and they can't change state.
 - **Running commands from a palette is the user's own input.** The palette's `run` with a computed name is written in
   the screen file (or the trusted component library), which may do so; a revision still can't add a computed `run`.
@@ -492,7 +493,7 @@ Alternatives, same edit: a separate `commands` section 88; a `keybindings` list 
   names; the checker warns where a document does.
 - **History** stays RFC 6902: the new sections are ordinary document keys. **Change sets** that add commands or menu
   items apply to any copy of the screen that declares the menus they use.
-- **The schema, `SCREEN_FORMAT.md` and the catalog** change together (generated from the registries once 7.10 lands).
+- **The schema, `SCREEN_FORMAT.md` and the catalog** change together (generated from the registries).
 - **The public C++ API** stays source-compatible: one optional hook in the type registry, one optional read.
 
 ## What it costs
@@ -500,7 +501,7 @@ Alternatives, same edit: a separate `commands` section 88; a `keybindings` list 
 | | |
 |---|---|
 | **Tokens** | A command with a shortcut and a menu entry: 74 tokens, against 118 to 163 today, and it reaches the palette and every menu. Reads shrink a little (−6% on the prototype), because hand-kept lists disappear |
-| **Speed** | Key presses get cheaper (indexed bindings). Commands and menus are built lazily and cached. Screens that use none of it pay nothing (to be measured by 8.1a and 8.1b) |
+| **Speed** | Key presses get cheaper (indexed bindings). Commands and menus are built lazily and cached. Screens that use none of it pay nothing (to be measured when built) |
 | **Security** | No new capability. `checkChange` gains two triggers (menu items, the new binding forms) under the existing "a way to run a control step" rule |
 | **`SCREEN_FORMAT.md`** | Rows for the action object, binding forms and chords, the `context` node key, two sections (`menus`, `settings`), five variables, `settings` paths in steps, and a "Keyboard resolution" paragraph replacing the current "Shortcuts" one |
 
@@ -519,12 +520,12 @@ Alternatives, same edit: a separate `commands` section 88; a `keybindings` list 
    Consuming it in some cases is harder to predict; falling through is easier.
 5. **Should `enablement` also stop `run` steps?** *Recommendation:* no: it guards the user's ways in
    (keys, menus, palettes). A screen's own logic that wants the check writes an `if`.
-6. **An MCP `get_commands` tool?** *Recommendation:* yes, small and read-only, once 8.1a lands: it answers "what can
+6. **An MCP `get_commands` tool?** *Recommendation:* yes, small and read-only, once commands exist: it answers "what can
    this app do?" in about 15 tokens per command, without the steps.
 7. **Where the standard components live.** *Recommendation:* a document of components shipped with the library and
    imported by name (RFC 0004's imports), not C++ widgets, so they are restyled and changed like any part of an app.
 8. **Setting scopes** (per workspace, per language, per window). *Recommendation:* a later RFC, once the document
-   server (8.8) defines what a workspace is. The flat storage by full name leaves room for `"[cpp]"`-style override
+   server defines what a workspace is. The flat storage by full name leaves room for `"[cpp]"`-style override
    objects.
 9. **Reading settings nested (`settings.editor.fontSize`) but storing them flat.** *Recommendation:* as designed:
    nested reads are the short, familiar form in bindings; flat storage keeps resets, defaults and diffs simple, and

@@ -1,6 +1,6 @@
 /// @file
 /// Unit tests for the three-way JSON merge (vcs/src/Merge.hpp) and for proposals rebasing themselves onto a
-/// newer main with it: a clean rebase, a conflict, and lists of nodes merged by id (D15).
+/// newer main with it: a clean rebase, a conflict, and lists of nodes merged by id.
 
 #include "Helpers.hpp"
 #include "review/Merge.hpp" // modules/vcs/src

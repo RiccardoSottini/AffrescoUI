@@ -358,7 +358,7 @@ bool numbersEqual(const Value& first, const Value& second) noexcept {
 
 bool equalAt(Machine* machine, const Value& first, const Value& second, int depth);
 
-/// Tells whether a value is text as `=` sees it: a keyword is the string of its text (decision D2), since a
+/// Tells whether a value is text as `=` sees it: a keyword is the string of its text, since a
 /// binding writes `(= state.mode :edit)` as `state.mode == 'edit'`, and data never holds a keyword once it is in an
 /// app's state. A symbol stays apart.
 /// @param value The value.
@@ -561,7 +561,7 @@ std::size_t hashAt(Machine* machine, const Value& value, int depth) {
 	case Kind::Function:
 	case Kind::Native:
 		return std::hash<const void*>{}(value.pointer());
-	default: // a keyword as the string of its text (decision D2); a symbol so too, as `=` keeps them apart anyway
+	default: // a keyword as the string of its text; a symbol so too, as `=` keeps them apart anyway
 		spendText(machine, value.text().size());
 		return std::hash<std::string_view>{}(value.text());
 	}

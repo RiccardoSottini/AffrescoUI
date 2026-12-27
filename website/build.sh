@@ -16,7 +16,7 @@ if [ -z "$cli" ]; then
 	cli=$(command -v affrescoui || true)
 fi
 if [ -z "$cli" ]; then
-	echo "build.sh: no affrescoui tool: build it (cmake --build build --target affrescoui) or set AFFRESCOUI_CLI" >&2
+	echo "build.sh: no affrescoui tool: build it (cmake --build build --target affrescoui_cli) or set AFFRESCOUI_CLI" >&2
 	exit 1
 fi
 

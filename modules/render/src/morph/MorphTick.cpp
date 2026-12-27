@@ -23,7 +23,7 @@ using detail::noIndex;
 /// The tick's period: one frame at 60 Hz. A morph never draws more often.
 constexpr double tickMs = 16.0;
 
-/// The scale an enter grows from (D4).
+/// The scale an enter grows from.
 constexpr float enterScale = 0.92f;
 
 /// A tween's progress.

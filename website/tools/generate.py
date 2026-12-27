@@ -28,12 +28,15 @@ BLOB = GITHUB + "blob/master/"
 # Repository documents the site includes whole, and the page each becomes. Links to them become links to the page.
 INCLUDED = {
     "SCREEN_FORMAT.md": "reference/screen-format.md",
+    "LISP.md": "reference/lisp.md",
     "VERSION_CONTROL.md": "reference/version-control.md",
     "SECURITY.md": "security.md",
     "tools/affrescoui/README.md": "reference/cli.md",
     "schema/affrescoui-screen.schema.json": "reference/schemas.md",
     "schema/affrescoui-scenarios.schema.json": "reference/schemas.md",
     "schema/affrescoui-app.schema.json": "reference/schemas.md",
+    "schema/affrescoui-feature.schema.json": "reference/schemas.md",
+    "schema/affrescoui-package.schema.json": "reference/schemas.md",
 }
 
 FENCE = re.compile(r"^(```|~~~)")
@@ -298,6 +301,7 @@ def main():
         shutil.copyfile(REPO / "brand" / name, DOCS / "assets" / name)
 
     include_document("SCREEN_FORMAT.md", "reference/screen-format.md")
+    include_document("LISP.md", "reference/lisp.md")
     include_document("VERSION_CONTROL.md", "reference/version-control.md")
     include_document("SECURITY.md", "security.md")
     include_document("tools/affrescoui/README.md", "reference/cli.md")

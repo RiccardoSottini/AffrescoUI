@@ -1,8 +1,8 @@
 # Unit tests
 
 Fast tests for what needs no window: `core`, `vcs`, `format` (rules, expressions and the checker), `channel`, and
-loading a `Screen`. They use [doctest](https://github.com/doctest/doctest) 2.4.12, fetched by CMake, and run in well
-under a second. The rendering check (`tests/render`) covers what is drawn; these tests cover the logic underneath.
+loading a `Screen`. They use [doctest](https://github.com/doctest/doctest) 2.4.12, fetched by CMake. The rendering check
+(`tests/render`) covers what is drawn; these tests cover the logic underneath.
 
 ```sh
 cmake -S . -B build -G Ninja && cmake --build build   # AFFRESCOUI_BUILD_TESTS is on in a top-level build
@@ -19,6 +19,8 @@ job and never sleep. Only drawing needs an OpenGL context: the tests of pictures
 `affrescoui_window_tests`, made of the files in `window/`, which runs where the rendering check runs: on a desktop, or under Xvfb on Linux, as in CI.
 
 ## Where they are
+
+The main files, not all of them: each file's `@file` comment, its first lines, says what it tests.
 
 | File | Tests |
 |---|---|

@@ -485,7 +485,7 @@ Value range(Machine& machine, Arguments arguments) {
 }
 
 /// The natural order of two numbers or two texts: what isn't a number comes after all that are, so that it is
-/// an order, as sorting needs. A keyword is the string of its text (decision D2). Comparing costs what the texts' sizes
+/// an order, as sorting needs. A keyword is the string of its text. Comparing costs what the texts' sizes
 /// cost.
 /// @param machine The machine.
 /// @param first One.

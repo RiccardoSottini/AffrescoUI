@@ -9,7 +9,7 @@ each time the site is built, so nothing is copied by hand.
 | `pages/` | The pages written by hand (not `docs/`, which the repository ignores) |
 | `recipes/` | The cookbook's screens and scenarios, each checked by the build; pages include them, never copy them |
 | `tools/check_snippets.py` | Checks every recipe (`affrescoui check`), plays every scenarios file (`affrescoui test`), and fails on a page that shows a screen inline instead of including a recipe |
-| `tools/generate.py` | Stages the site in `build/docs`: the pages, the repository documents it includes (`SCREEN_FORMAT.md`, `VERSION_CONTROL.md`, `SECURITY.md`, the CLI's README), the catalog from `affrescoui schema`, the MCP tools from the server's tool list, the JSON Schemas, and the C++ API reference |
+| `tools/generate.py` | Stages the site in `build/docs`: the pages, the repository documents it includes (`SCREEN_FORMAT.md`, `LISP.md`, `VERSION_CONTROL.md`, `SECURITY.md`, the CLI's README), the catalog from `affrescoui schema`, the MCP tools from the server's tool list, the JSON Schemas, and the C++ API reference |
 | `requirements.in` / `requirements.txt` | MkDocs and its plugins; `requirements.txt` pins every package by version and hash |
 | `build.sh` | The whole build |
 
@@ -18,7 +18,7 @@ each time the site is built, so nothing is copied by hand.
 You need Python 3.11 or later (with `venv`), Doxygen, and the `affrescoui` tool:
 
 ```sh
-cmake -S . -B build && cmake --build build --target affrescoui -j 4
+cmake -S . -B build && cmake --build build --target affrescoui_cli -j 4
 website/build.sh
 ```
 

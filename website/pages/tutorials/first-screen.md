@@ -1,6 +1,7 @@
 # A first screen
 
-A screen is one JSON file. This one shows a counter and a button:
+A screen can be one JSON file, as here, or a program in [AffrescoUI Lisp](../reference/lisp.md), which builds the same
+document. This one shows a counter and a button:
 
 ```json
 --8<-- "recipes/counter.screen.json"

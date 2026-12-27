@@ -1,6 +1,6 @@
 /// @file
 /// Unit tests for what preparing one revision may cost (vcs/src/Budget.hpp): its operations, the members it
-/// gives an object, and what its copies copy. Found in the security review of wave 2: a peer could make the host run
+/// gives an object, and what its copies copy. Found in a security review: a peer could make the host run
 /// out of memory, or freeze it for minutes, with one small revision.
 
 #include "revisions/Budget.hpp"

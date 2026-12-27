@@ -69,6 +69,7 @@ document's state as JSON; the vertices and pixels it names by id stay in an `Ass
 
 ## Tests
 
-`tests/unit/scene3d.cpp` (maths, scenes, glTF in and out, hostile files, rendering), `tests/unit/scene3d_modello.cpp`
-and `tests/unit/scene3d_tools.cpp` (Modello's tools over the module), `tests/unit/scene3d_polymesh.cpp` (polygon meshes and their operations), the fuzz target `tests/fuzz/gltf.cpp`, and
+`tests/unit/scene3d.cpp` (maths, scenes, glTF in and out, rendering), `tests/unit/scene3d_hostile.cpp` (hostile files),
+`tests/unit/scene3d_index.cpp`, `tests/unit/scene3d_tools.cpp` (Modello's tools over the module),
+`tests/unit/scene3d_polymesh.cpp` (polygon meshes and their operations), the fuzz target `tests/fuzz/gltf.cpp`, and
 `tests/perf/modello.cpp`.

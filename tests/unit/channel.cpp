@@ -251,7 +251,7 @@ TEST_CASE("channel: a SocketChannel splits lines across reads, and closes on a l
 }
 #endif
 
-// Found in the security review of wave 2: Windows' process and stdio channels framed lines with a loop of their own,
+// Found in a security review: Windows' process and stdio channels framed lines with a loop of their own,
 // which had no limit (a child's output without a line break grew without end) and searched the whole buffer at each
 // read. They now use this framing, with dropCarriageReturns for CRLF; it runs here on any system
 TEST_CASE("channel: the shared line framing drops CRs when asked, and ends the stream past maxMessageBytes") {

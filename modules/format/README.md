@@ -17,7 +17,7 @@ Target: `affrescoui::format` (uses `core`, `render` and nlohmann/json).
 | Header | Offers |
 |---|---|
 | `Rules.hpp` | `Rules`, the format's `DocumentRules`: `validate`, `findNode` (`#id`), `permissions`, `checkChange`, `nameNodes` (ids for the nodes a revision adds), `pathHint` (hints for paths that find nothing), `reviewLines` (the service steps a change adds, which always need a reviewer) and `behaviourLines` (what a change does to behaviour, for review policies and evidence); `findings` (the checker's findings as text); `addNativeAction` |
-| `NodeIds.hpp` | Node ids (D15): `nodeTrees`, `forEachNode`, `findNodeWithId`, `nodeIds`, `duplicateIds`, `isNodePlace`, `placeOf`, and `NodeNamer`, which gives readable ids (`label-blocked`) to nodes that have none |
+| `NodeIds.hpp` | Node ids: `nodeTrees`, `forEachNode`, `findNodeWithId`, `nodeIds`, `duplicateIds`, `isNodePlace`, `placeOf`, and `NodeNamer`, which gives readable ids (`label-blocked`) to nodes that have none |
 | `Runtime.hpp` | `Runtime`: `registerType`, `createWindow` and `build`, `instantiate`, `onAction`, `onCall`, `onAsyncCall`, `setExecutor`, `setServices`, `setNetwork`, `setIdentity`, `setModel`, `runAction`, `setHandlersSuspended`, `catalog`, `find`, `color`, `resolveColor`, `font`; images: `setImage`, `allowImageDirectory`, `waitForImages`; audio: `setAudio`, `audio`, `setAudioSource`, `allowAudioDirectory`; `setSpeech` (what recognises speech for `listen`); the signals `onEvent`, `onError`, `onSend`, `onConnect`, `onUpdated`; for the inspector, `inspect` (a panel's node, bindings as written and handlers, never a value) and `lastUpdate` (`UpdateStatistics`); for pointing at a node, `picks` (the records the person made with `pick` and hasn't sent), `keepPick` (a record of a part the host chose), `sketch` and `sketchFor` (a drawing's record, with its ink, by its id or for a proposal that answers it), `source` (where a node is written: a program's definition, or a JSON node) and `setFileOf` (the file holding a JSON entry, a `FileOf`); for an editor connected to the app, `console` (a `ProgramConsole`, below); for lenses, `collections`, `collectionAt` (the collection a panel shows or holds) and `shapeOf` (by address), computed when asked, `shapes` (the roles, for an application's own), and the person's lenses: `setLens`, `lenses`, `lensesJson`, `restoreLenses`, the signal `onLensesChanged`, and `setLensesDrawn` (left out while a picture for agents is drawn) |
 | `Shapes.hpp` | What a collection holds (SCREEN_FORMAT.md, "Shapes"): `Shape` (kind, fields, roles, group, identity, record, address), `ShapeField`, `ShapeGroup`, `Collection` (a shape, its items now, its panel), `LensChoice`; `shapeRoles`, `isShapeRole`, `shapeProblem` (the `shape` key's checks); `Shapes`, the role registry (`registerRole`, `roleNames`, `matcherOf`) |
 | `Portals.hpp` | A part cut out into a window of its own, live (SCREEN_FORMAT.md, "Portals"): `PortalSpec` (the part's `address`, the `item` identity of its row, its `frame` size), `PortalInfo` (`id`, `spec`, `gone`) and `PortalId`, and `PortalPart` (the part a cut at a panel takes), as `Runtime::openPortal`, `closePortal`, `portals`, `portalPartAt` and the signals `onPortalRequested` and `onPortalCloseRequested` take and give them |
@@ -262,7 +262,7 @@ Sculpt. `src/filter/ItemFilter.cpp` narrows a collection's items to those whose 
   typing, scroll and drags survive. If a version can't be built, the runtime refuses it and version control rolls
   it back.
 - **State changes during one event become one update,** run once the event has been delivered.
-- **Cost follows the change** (4.1, `src/updates/`). An update costs what it touches: the readers of the places that
+- **Cost follows the change** (`src/updates/`). An update costs what it touches: the readers of the places that
   changed, the rows a list gained or lost, and the panels the layout moves.
   - *Readers and places.* Each record's values, its list of children and the items its variables copy are readers
     (`Reader`, `src/updates/Tracker.hpp`), each with what it read (`ReadSet`, `src/updates/Reads.hpp`): JSON Pointers
@@ -311,7 +311,7 @@ Sculpt. `src/filter/ItemFilter.cpp` narrows a collection's items to those whose 
     created and visited, the nodes and computed values evaluated, the lists and rows expanded, the variables built,
     the readers that read always (`alwaysReaders`), and whether it was full and why. `Runtime::lastChanges()` gives
     the places it changed, for the host only.
-- **Data models** (4.3). `setModel(name, model)` registers rows the application owns (`DataModel`), which
+- **Data models.** `setModel(name, model)` registers rows the application owns (`DataModel`), which
   `"repeat": {"in": "models.<name>"}` goes over (`src/updates/Models.*`). Their rows lie at `/~m/<name>/<row>` among the
   places values read (`~m` is no JSON Pointer key, so it is never one of the state), and an item's bindings read its
   row there, live. A changed row marks its own place, so an update applies again only what reads it; an insertion, a
@@ -330,7 +330,7 @@ Sculpt. `src/filter/ItemFilter.cpp` narrows a collection's items to those whose 
   (`Runtime::setDataAuthor`) writes only where `permissions.data` lets it (`/data/<collection>`). The checker reads
   `data` as lists of records with their model's fields (`CheckerData.cpp`). `computed.<name>` is read in place
   (`Context::computedValues`): a large computed list is never copied by a value that reads one item of it.
-- **Async calls** (4.7). `onAsyncCall(name, call)` registers a slow native function: a `call` step runs it on a
+- **Async calls.** `onAsyncCall(name, call)` registers a slow native function: a `call` step runs it on a
   worker pool (2 to 4 threads, started on first use), so no frame waits for it (`src/calls/AsyncCalls.*`). The step's
   `loading` place is true while it runs, `progress` goes from 0 to 1, partial results stream into `into`, `timeout`
   (ms) ends it with the error `timeout`, `then` runs with `result` and `onError` with `error`; `{"cancel": name}`
