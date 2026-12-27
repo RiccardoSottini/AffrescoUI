@@ -86,10 +86,13 @@ text and colours. A check draws every app both ways and compares. For that to be
 
 **A layer of elements over the canvas, always on.** Each part with a meaning gets an HTML element in its place, unseen,
 with its role, name, value and state; pressing or focusing it acts on the app. Only what changed is updated. The rows of
-lists, tables and tabs join the tree, on every platform.
+lists, tables and tabs join the tree, on every platform. ARIA allows less nesting than an app does (nothing inside a button, an
+option only in a list), so an element's place or role may differ from the app's own there.
 
 **A real text field.** The field with the focus is a real `<input>` or `<textarea>` in its place: composition,
-autofill, the phone's keyboard, dictation and paste are the browser's own.
+autofill, the phone's keyboard, dictation and paste are the browser's own. An edit there reaches the app's field as the keys and
+pastes that would have made it, so its limits and events are the same, and the page then holds what the app made of it. Of a
+long text the page has the lines around the caret. A password is dots there.
 
 **The HTML view, `?view=html`.** The same engine runs without a canvas and writes the app as HTML elements and CSS:
 text is text, so find, selection, translation and zoom work. It is a second *look*, not a copy: positions, colours and fonts come
@@ -167,10 +170,13 @@ Measured before the change, on one machine: the browser build is 9.63 MB with gz
 Brotli. The drawing code and its text libraries are about 8% of the program, so the HTML view doesn't make the first download small by
 itself; slimming the engine does, for both views.
 
+The accessible layer, in headless Chromium on a Mac, in milliseconds of the page's main thread for a frame, with it and
+without it: 1.4 and 1.0 when one text changes, 1.8 and 0.9 when a list of a thousand rows scrolls by ten, the same when
+nothing changes. It is always on.
+
 To be measured, before and after, and written here:
 
 - the first download of one app, gzip and Brotli, and the time to its first frame;
-- the accessible layer: the time added to a frame when one part, and when a thousand rows, change;
 - the desktop with GLFW: unchanged frame times, startup and pictures (the rendering check, pixel for pixel);
 - a phone simulator: startup, frames while a list scrolls, and no frame drawn when nothing changes.
 

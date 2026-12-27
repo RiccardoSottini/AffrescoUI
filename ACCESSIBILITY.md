@@ -1,7 +1,8 @@
 # Accessibility
 
 Every AffrescoUI window hands its screen to the platform's accessibility API, so VoiceOver (macOS), Narrator
-(Windows) and Orca (Linux) read and drive it like a native application. This page says how, what the automated tests
+(Windows) and Orca (Linux) read and drive it like a native application, and in a browser to the page itself, so any
+screen reader there reads it as a page. This page says how, what the automated tests
 check through each platform's API, and what the maintainer checks by ear before a release.
 
 ## What a screen exposes
@@ -16,14 +17,43 @@ becomes an element of the window's tree:
 | Value | a slider's number with its minimum, maximum and step; a toggle's checked state; a field's text |
 | States | `isOpen` (expanded), `selected`, `disabled`, and whether it has the focus |
 | Live region | `live: "polite"` (toasts: the built-in `toast` is one) or `"assertive"`: new text is read without moving the focus |
-| Text field | its text, the caret and the selection |
+| Text field | its text (never a secret's), its placeholder, the caret and the selection |
+| Rows, cells and tabs | a list's rows as options, a tree's as tree items with their level, a table's as rows of cells under column headers with how they are sorted, a strip's tabs: each with its name, its place among the others, whether it is selected, and its actions |
 | Actions | press (its `onClick`), increment and decrement (a slider), expand and collapse (an `isOpen` node), focus |
 | Bounds | in screen points: the platform scales them on HiDPI displays |
+
+A list, a tree or a table shows only the rows in view, so only those, with the few just out of view, are elements, each
+told as "12 of 1,000". Moving on brings the next ones into view and into the tree.
 
 Updates are incremental: after a frame that changed something, the window sends only the elements whose role, name,
 value, state or bounds changed (`modules/render/src/platform/AccessKitTree.cpp`). They are bounded (at most 20,000
 elements and 16 KiB of text per element) and never wait for the assistive technology: AccessKit answers it from the
 last tree it was given. Actions it asks for are queued and run on the UI thread in the next frame, as a click would.
+
+## In a browser
+
+An app in a browser is drawn in a canvas, which a screen reader can't look into. So the page holds, over the canvas, an
+element for each one of the window's tree: not seen, but in its place, with its role, name, value and state in ARIA's
+terms (`modules/render/src/platform/web/Access.js`). It is there from the start, in every page, with nothing to turn on.
+
+- **Reading.** Headings, landmarks, lists, tables and live regions are the browser's own to a screen reader, so its
+  shortcuts work. Where the screen's nesting isn't what ARIA allows (a button in a button, an option in no list), the
+  element's place or role changes for the page only (`PageTree.hpp`).
+- **Acting.** A press, a new value, opening and closing go through the same input as a click or a key. The focus is one:
+  when the window's moves by keyboard the page's follows it, and the other way round.
+- **Typing.** A text field is a real `<input>` or `<textarea>`, which has the page's focus while the app's field has the
+  window's. So the browser's correction, composition, dictation, paste and password managers work, and a phone shows the
+  keyboard the field asks for. The app's field still decides: its `maxLength`, `accept` and its own `onChange` apply to
+  what arrives, and the page then holds what it made of it (`PageField.hpp`).
+- **Secrets.** A secret field is a password field that holds dots, as many as its characters: the text itself never goes
+  back to the page.
+- **Its cost.** Only the elements that changed are touched, and the browser gets at least nine tenths of the time. In
+  headless Chromium on a Mac, a frame that changes one text takes 1.4 ms of the page's main thread with the layer and
+  1.0 ms without; one that scrolls ten rows of a list of a thousand, 1.8 and 0.9 ms; one that changes nothing, the same
+  (`check_access.mjs --cost`). A page that doesn't want the layer sets `Module.accessibility = false` before the program starts.
+
+`node tools/web/check_access.mjs` reads and drives two apps through it in Chromium and WebKit, and checks the page
+against axe's rules when axe-core is installed.
 
 ## Pointing with the keyboard
 
@@ -256,6 +286,8 @@ bounds and the focus are those of the final layout from the first frame of a cha
 | Windows | UI Automation | AccessKit's adapter; the window's procedure is subclassed (`SetWindowSubclass`) to answer `WM_GETOBJECT`, so GLFW is untouched | A native UIA provider is several COM interfaces per pattern; AccessKit implements them |
 | Linux, BSDs | AT-SPI over D-Bus | AccessKit's unix adapter, which runs on its own thread: it reads the last tree handed over and queues actions | AT-SPI over D-Bus by hand means a D-Bus binding and the AT-SPI protocol; AccessKit brings both |
 
+| Browsers | The page's own elements, with ARIA | An element per node over the canvas, changed by a script of the module's | A page has no other API; AccessKit has no library for it |
+
 AccessKit's C bindings ship prebuilt static libraries for each platform and architecture, so no Rust toolchain is
 needed: CMake downloads the release pinned by its SHA-256 (`cmake/AffrescoUIAccessibility.cmake`).
 `-DAFFRESCOUI_ACCESSIBILITY=OFF` builds without it, and windows then expose nothing.
@@ -265,6 +297,9 @@ needed: CMake downloads the release pinned by its SHA-256 (`cmake/AffrescoUIAcce
 | Test | What it reads | Where it runs |
 |---|---|---|
 | `tests/unit/accessibility_os.cpp` | the tree the platform gets: ids that last, values and ranges, a field's selection, bounds, `isOpen`, `selected`, `disabled`, `live`, the actions allowed, and running them | every platform, headless |
+| `tests/unit/accessibility_rows.cpp`, `accessibility_reader.cpp` | the rows, cells and tabs, their places and actions, and what changed since the tree was last read | every platform, headless |
+| `tests/unit/page_tree.cpp`, `page_field.cpp` | what a browser's page is told, and what an edit of its field does | every platform, headless |
+| `tools/web/check_access.mjs` | the page's elements, as a browser reads them: roles, names and places; a press, typing and axe's rules | Chromium and WebKit, by hand |
 | `tests/unit/window/accessibility_mac.cpp` | NSAccessibility, as VoiceOver reads it: roles (`AXStaticText`, `AXButton`, `AXCheckBox`, `AXSlider`, `AXTextField`), names, help, values, the caret, frames in screen points, press and increment, updates after a change, a disabled element, a hidden panel leaving the tree | macOS: `ctest -R window` locally; CI builds it |
 | `tests/unit/window/accessibility_windows.cpp` | UI Automation, as Narrator reads it: control types, names, the RangeValue pattern, bounds in physical pixels, Invoke and Toggle | Windows: compiled in CI; it runs on a desktop with OpenGL 4.1 (`ctest -R window`), which CI's runners lack |
 | `tests/unit/window/accessibility_linux.cpp` | AT-SPI, as Orca reads it: roles, names, the Value interface, a press through the Action interface | Linux CI under Xvfb with at-spi2-core (`AFFRESCOUI_ATSPI=1`); skipped where no accessibility bus is up |
