@@ -384,7 +384,9 @@
      :text ~item.text
      :icon ~item.icon
      :fitText false
-     :width ~(cond item.separator 1 (= item.text "") 44 :else (+ 16 (* 6 (count item.text))))
+     :width ~(cond item.separator 1
+                   (= item.text "") 44
+                   :else (-> (count item.text) (* 6) (+ 16)))
      :height ~(if item.separator 24 44)
      :radius ~(if item.separator 0 12)
      :align center
@@ -500,7 +502,8 @@
                         (phone-level (if (= title "") (t "phone.menu") title) items))
               :height ~(+ 8
                         (sum
-                          (map #(if (true? (:separator %)) 9 48) (:items (phone-level "" items)))))}
+                          (map #(if (true? (:separator %)) 9 48)
+                               (:items (phone-level "" items)))))}
        (column#phoneMenuRows :fill 0
          :scroll vertical
          :role menu

@@ -602,7 +602,7 @@
 						"text": "{{item.text}}",
 						"icon": "{{item.icon}}",
 						"fitText": false,
-						"width": "{{item.separator ? 1 : ((item.text == '') ? 44 : (16 + (6 * length(item.text))))}}",
+						"width": "{{item.separator ? 1 : ((item.text == '') ? 44 : ((length(item.text) * 6) + 16))}}",
 						"height": "{{item.separator ? 24 : 44}}",
 						"radius": "{{item.separator ? 0 : 12}}",
 						"align": "center",
