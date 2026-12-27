@@ -815,6 +815,11 @@ public:
 	/// @param axis The bar's axis.
 	/// @return true if so.
 	[[nodiscard]] bool isScrollBarActive(const Panel& panel, ScrollBar::Axis axis) const noexcept;
+	/// Whether a panel's scroll bars show: always for a mouse, and for a finger, which scrolls the content itself, only
+	/// while it does and a moment after.
+	/// @param panel The panel.
+	/// @return true if so.
+	[[nodiscard]] bool showsScrollBars(const Panel& panel) const noexcept;
 
 	/* Signals, fired after the focused or hovered panel handled the event */
 
@@ -912,6 +917,13 @@ public:
 	/// Says which kind of device the window is shown on: the platform does, and tests do.
 	/// @param device The kind.
 	void setDevice(DeviceKind device);
+	/// Whether the person sees the window in a page of a browser, where there are no other programs, folders of the
+	/// computer or windows: true in a browser build, and where the host says so.
+	[[nodiscard]] bool inBrowser() const noexcept { return inBrowser_; }
+	/// Says whether the person sees the window in a page of a browser: a server that runs the app for a page does, and
+	/// tests do.
+	/// @param browser Whether they do.
+	void setInBrowser(bool browser);
 	/// What the device covers of the window's edges; zeros unless the platform says otherwise.
 	[[nodiscard]] const SafeArea& safeArea() const noexcept { return safeArea_; }
 	/// Says what the device covers of the window's edges: the platform does, as an on-screen keyboard shows and hides,
@@ -1391,7 +1403,7 @@ private:
 	/// @param event The button.
 	/// @param hit The panel under the pointer.
 	void deliverButton(const MouseButtonEvent& event, Panel* hit);
-	/// Finds the innermost scroll bar under a point, and shows it wider.
+	/// Finds the innermost scroll bar under a point, and shows it wider. A finger finds none: it scrolls the content.
 	/// @param hit The panel under the point, or nullptr.
 	/// @param position In window units.
 	void offerScrollBar(Panel* hit, Vec2 position);
@@ -1399,6 +1411,9 @@ private:
 	/// @param panel Its panel, or nullptr for none.
 	/// @param axis Its axis.
 	void showScrollBar(Panel* panel, ScrollBar::Axis axis);
+	/// Shows the bars of the panel a finger scrolls, and hides them when it hasn't for a moment.
+	/// @param panel The panel, or nullptr to hide them now.
+	void showWhileScrolled(Panel* panel);
 	/// The bar being held, as it is now.
 	/// @return The bar, or std::nullopt while a question or a tool has the pointer, or if it scrolls nothing any more.
 	[[nodiscard]] std::optional<ScrollBar> heldScrollBar() const;
@@ -1638,6 +1653,11 @@ private:
 	bool capsLock_ = false;                          ///< See capsLock().
 	InputDevice pointerDevice_ = InputDevice::Mouse; ///< See pointerDevice().
 	DeviceKind device_ = DeviceKind::Desktop;        ///< See device().
+#ifdef __EMSCRIPTEN__
+	bool inBrowser_ = true; ///< See inBrowser().
+#else
+	bool inBrowser_ = false; ///< See inBrowser().
+#endif
 	SafeArea safeArea_{};                            ///< See safeArea().
 	TextEntry keyboard_ = TextEntry::None;           ///< See onScreenKeyboard().
 	bool cancellingPress_ = false;                   ///< See cancellingPress().

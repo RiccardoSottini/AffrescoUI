@@ -83,12 +83,20 @@ template <typename Found> [[nodiscard]] std::optional<Vec2> nearest(Vec2 positio
 
 void Window::setPointerDevice(InputDevice device) {
 	if(std::exchange(pointerDevice_, device) == device) return;
+	showWhileScrolled(nullptr);
+	invalidate(); // every scroll bar shows for a mouse, and none for a finger at rest
 	onDevice();
 	if(routing_ == 0) runDeferred();
 }
 
 void Window::setDevice(DeviceKind device) {
 	if(std::exchange(device_, device) == device) return;
+	onDevice();
+	if(routing_ == 0) runDeferred();
+}
+
+void Window::setInBrowser(bool browser) {
+	if(std::exchange(inBrowser_, browser) == browser) return;
 	onDevice();
 	if(routing_ == 0) runDeferred();
 }
@@ -297,7 +305,10 @@ bool Window::panFrom(Vec2 delta) {
 	Touching& touch = *touching_;
 	touch.walked = touch.panned;
 	while(touch.walked) {
-		if(touch.walked->panContent(delta, touch.gesture)) return true;
+		if(touch.walked->panContent(delta, touch.gesture)) {
+			showWhileScrolled(touch.walked);
+			return true;
+		}
 		if(touch.walked) touch.walked = touch.walked->parent_; // unless it was destroyed, and its ancestors may be too
 	}
 	return false;
@@ -364,6 +375,7 @@ void Window::forgetInTouch(const Panel& panel) noexcept {
 	if(touch.panned == &panel) touch.panned = nullptr;
 	if(touch.walked == &panel) touch.walked = nullptr;
 	if(touch.pinched == &panel) touch.pinched = nullptr;
+	if(touch.scrolled == &panel) touch.scrolled = nullptr; // its timer then hides nothing
 	if(touch.kept && touch.kept->panel == &panel) touch.kept.reset();
 }
 

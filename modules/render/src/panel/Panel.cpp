@@ -595,6 +595,7 @@ void Panel::paintOver(Painter& painter) const {
 }
 
 void Panel::paintScrollBar(Painter& painter, ScrollBar::Axis axis) const {
+	if(window_ && !window_->showsScrollBars(*this)) return;
 	const std::optional<ScrollBar> bar = scrollBar(axis);
 	if(bar) bar->paint(painter, window_ && window_->isScrollBarActive(*this, axis));
 }

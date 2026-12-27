@@ -463,7 +463,8 @@ src/
   window/Toolbox.cpp       the Toolbox (Window::setTool()): its strip (Toolboxing.hpp), its keys, and the corner mark
   window/WindowPlacement.cpp where a window is on the desktop and whether it stays on top
   window/Frame.cpp         the frame a host draws around a window (Frame.hpp: its bar), its grip, controls and keys
-  window/WindowScrollBar.cpp the scroll bar under the pointer: dragging its thumb, paging beside it
+  window/WindowScrollBar.cpp the scroll bar under the pointer: dragging its thumb, paging beside it; for a finger, the
+                           bars of what it scrolls, only while it does
   window/WindowInput.cpp   input routing (each event checked first), hover, capture, tooltips, the cursor
   window/WindowTouch.cpp   what the fingers' gestures do, the on-screen keyboard, the device (Touching.hpp: its state)
   touch/                   Gestures: the fingers' positions and times into taps, pans, drags, long presses and pinches

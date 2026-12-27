@@ -1,8 +1,10 @@
 /// @file
 /// Window's scroll bars: the bar under the pointer (wider while it is there), dragging its thumb, and a press beside
-/// it, which pages while it is held. The panels only say where their bars are (Panel::scrollBar()).
+/// it, which pages while it is held; for a finger, the bars of what it scrolls, while it does. The panels only say where their bars are (Panel::scrollBar()).
 
 #include "affresco/render/Window.hpp"
+
+#include "Touching.hpp"
 
 #include <array>
 #include <cmath>
@@ -15,6 +17,7 @@ namespace {
 
 constexpr double pageDelayMs = 350.0; ///< How long a press beside the thumb is held before it pages again.
 constexpr double pageEveryMs = 60.0;  ///< Between the pages that follow.
+constexpr double lingerMs = 600.0;    ///< How long the bars of what a finger scrolled stay.
 
 /// Which way a press beside the thumb goes. Paging, rather than going straight there, is decided here and in
 /// Window::pageScrollBar().
@@ -32,8 +35,28 @@ bool Window::isScrollBarActive(const Panel& panel, ScrollBar::Axis axis) const n
 	return barUse_.panel == &panel && barUse_.axis == axis;
 }
 
+bool Window::showsScrollBars(const Panel& panel) const noexcept {
+	return pointerDevice_ != InputDevice::Touch || (touching_ && touching_->scrolled == &panel);
+}
+
+void Window::showWhileScrolled(Panel* panel) {
+	if(!touching_) return;
+	Touching& touch = *touching_;
+	cancelTimer(std::exchange(touch.barTimer, 0));
+	Panel* const before = std::exchange(touch.scrolled, panel);
+	if(before != panel) {
+		if(before) before->invalidatePaint();
+		if(panel) panel->invalidatePaint();
+	}
+	if(panel) touch.barTimer = setTimer(lingerMs, [this] {
+		touching_->barTimer = 0;
+		showWhileScrolled(nullptr);
+	});
+}
+
 void Window::offerScrollBar(Panel* hit, Vec2 position) {
 	constexpr std::array axes{ScrollBar::Axis::Vertical, ScrollBar::Axis::Horizontal};
+	if(pointerDevice_ == InputDevice::Touch) return showScrollBar(nullptr, ScrollBar::Axis::Vertical);
 	// The innermost bar under the pointer; what an overlay was opened from isn't under it
 	for(Panel* panel = hit; panel; panel = panel->isOverlay() ? nullptr : panel->parent()) {
 		for(const ScrollBar::Axis axis : axes) {
