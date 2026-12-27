@@ -138,6 +138,10 @@ public:
 	/// @param position In window units.
 	/// @return The row, or rowCount() for none.
 	[[nodiscard]] std::size_t rowAt(Vec2 position) const noexcept;
+	/// Where a row is drawn, scrolled, whole even where the list's edges cut it: its width is the list's.
+	/// @param row Less than rowCount().
+	/// @return Its rectangle, in the space of frame().
+	[[nodiscard]] Rect rowRect(std::size_t row) const noexcept;
 	/// The row that shows an item.
 	/// @param item The item's index in the model.
 	/// @return The row, or rowCount() when the item isn't shown (e.g. inside a collapsed folder).

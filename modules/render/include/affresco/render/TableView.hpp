@@ -59,6 +59,15 @@ public:
 	[[nodiscard]] static constexpr float minimumColumnWidth() noexcept { return 24.0f; }
 	/// The height of the header, in pixels.
 	[[nodiscard]] static constexpr float headerSize() noexcept { return 28.0f; }
+	/// Where a column's header is drawn; past the table's right edge for a column that doesn't fit.
+	/// @param column Its index, less than columns().size().
+	/// @return Its rectangle, in the space of frame().
+	[[nodiscard]] Rect headerRect(std::size_t column) const noexcept;
+	/// Where a cell is drawn, as rowRect() of its row.
+	/// @param row Less than rowCount().
+	/// @param column Its index, less than columns().size().
+	/// @return Its rectangle, in the space of frame().
+	[[nodiscard]] Rect cellRect(std::size_t row, std::size_t column) const noexcept;
 	/// The row that shows an item.
 	/// @param item The item's index in the model.
 	/// @return The row, or rowCount().

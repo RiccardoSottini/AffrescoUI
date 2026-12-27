@@ -104,6 +104,17 @@ float TableView::columnLeft(std::size_t column) const noexcept {
 	return left;
 }
 
+Rect TableView::headerRect(std::size_t column) const noexcept {
+	const float left = frame().left + columnLeft(column);
+	return {left, frame().top, left + columns_[column].width, frame().top + headerSize()};
+}
+
+Rect TableView::cellRect(std::size_t row, std::size_t column) const noexcept {
+	const Rect area = rowRect(row);
+	const float left = area.left + columnLeft(column);
+	return {left, area.top, left + columns_[column].width, area.bottom};
+}
+
 std::size_t TableView::edgeAt(float x) const noexcept {
 	float right = frame().left;
 	for(std::size_t i = 0; i < columns_.size(); ++i) {

@@ -101,6 +101,10 @@ public:
 	/// @param position In window units.
 	/// @return Its index, or the number of tabs for none.
 	[[nodiscard]] std::size_t tabAt(Vec2 position) const noexcept;
+	/// Where a tab is drawn, scrolled, whole even where the strip's ends cut it.
+	/// @param index Less than tabs().size(), once laid out.
+	/// @return Its rectangle, in the space of frame(); empty before the first layout.
+	[[nodiscard]] Rect tabRect(std::size_t index) const noexcept;
 	/// Shows where something dragged over the strip would be dropped.
 	/// @param index An index from insertionAt(), or std::nullopt to hide it.
 	void showDropIndicator(std::optional<std::size_t> index);
