@@ -34,8 +34,11 @@ const checkedApp = {
 			rows: Array.from({length: 1000}, (_, at) => ({id: `r${at + 1}`, label: `Row ${at + 1}`}))},
 		root: {id: "root", children: [{id: "all", type: "column", fill: true, padding: 20, gap: 10, children: [
 			{id: "count", type: "label", text: "Count {{state.count}}"},
-			{id: "raise", role: "button", label: "Raise", focusable: true, width: 120, height: 30, color: "#446688",
-				onClick: [{set: "state.count", to: "{{state.count + 1}}"}]},
+			{id: "acts", type: "row", height: 30, gap: 10, children: [
+				{id: "raise", role: "button", label: "Raise", focusable: true, width: 120, height: 30, color: "#446688",
+					onClick: [{set: "state.count", to: "{{state.count + 1}}"}]},
+				{id: "copy", role: "button", label: "Copy", focusable: true, width: 120, height: 30, color: "#446688",
+					onClick: [{copy: "Counted {{state.count}}"}]}]},
 			{id: "name", type: "textarea", bind: "state.name", label: "Name", placeholder: "Yours", width: 300, height: 30, maxLength: 12},
 			{id: "hello", type: "label", text: "Hello {{state.name}}!"},
 			{id: "word", type: "textarea", bind: "state.word", label: "Password", secret: true, width: 300, height: 30},
@@ -45,6 +48,30 @@ const checkedApp = {
 	},
 };
 
+/** An app written from right to left, in Arabic. */
+const mirroredApp = {
+	"mirrored/json/app.json": {format: "affrescoui-app", version: 1, id: "mirrored", name: "Mirrored", entry: "index.screen.json"},
+	"mirrored/json/index.screen.json": {
+		format: "affrescoui-screen", version: 2, window: {title: "اختبار"},
+		fonts: {arabic: {file: "../../shared/fonts/NotoSansArabic-Subset.ttf", size: 14},
+			default: {file: "../../shared/fonts/Roboto-Regular.ttf", size: 14, fallback: ["arabic"]}},
+		state: {name: "", count: 0},
+		root: {id: "root", children: [{id: "all", type: "column", dir: "rtl", fill: true, padding: 20, gap: 10, children: [
+			{id: "count", type: "label", text: "{{state.count}} مرات"},
+			{id: "both", type: "row", height: 30, gap: 10, children: [
+				{id: "raise", role: "button", label: "زيادة", focusable: true, width: 120, height: 30, color: "#446688",
+					onClick: [{set: "state.count", to: "{{state.count + 1}}"}]},
+				{id: "lower", role: "button", label: "نقصان", focusable: true, width: 120, height: 30, color: "#886644",
+					onClick: [{set: "state.count", to: "{{state.count - 1}}"}]}]},
+			{id: "name", type: "textarea", bind: "state.name", label: "الاسم", width: 300, height: 30},
+			{id: "hello", type: "label", text: "مرحبا {{state.name}}"},
+		]}]},
+	},
+};
+
+/** This check's own apps, by their pages' names. */
+const ownApps = {check: checkedApp, mirrored: mirroredApp};
+
 /** An app's files as one, as tools/web/site.py writes them for a page. */
 function packed(app) {
 	const files = Object.entries(app).map(([path, holds]) => [path, Buffer.from(JSON.stringify(holds))]);
@@ -53,13 +80,15 @@ function packed(app) {
 	return Buffer.concat([length, list, ...files.map(([, bytes]) => bytes)]);
 }
 
-/** A file of the site, or of the check's own app: another app's page with its files changed. */
+/** A file of the site, or of one of the check's own apps: another app's page with its files changed. */
 async function served(path) {
-	if (path === "/check.pack") return packed(checkedApp);
-	if (path !== "/check.html") return readFile(join(site, path === "/" ? "index.html" : path));
-	const page = await readFile(join(site, "streak.html"), "utf8");
+	const [, name, type] = /^\/(\w+)\.(pack|html)$/.exec(path) ?? [];
+	const app = ownApps[name];
+	if (!app) return readFile(join(site, path === "/" ? "index.html" : path));
+	if (type === "pack") return packed(app);
+	const page = await readFile(join(site, "flow.html"), "utf8");
 	return page.replace(/data-app="[^"]*" data-folder="[^"]*" data-package="[^"]*"/,
-		'data-app="check" data-folder="check/json" data-package="check.pack"');
+		`data-app="${name}" data-folder="${name}/json" data-package="${name}.pack"`);
 }
 
 /** Serves the site on this computer only. */
@@ -106,6 +135,11 @@ async function open(browser, app, options = {}, layer = true) {
 		let module_;
 		Object.defineProperty(window, "Module", {get: () => module_, set: (made) => { module_ = Object.assign(made, {accessibility: false}); }});
 	});
+	return enter(page, app, layer);
+}
+
+/** Goes to an app on a page, and waits for its elements. */
+async function enter(page, app, layer = true) {
 	page.on("pageerror", (error) => check("no error on the page", false, String(error)));
 	await page.goto(`${origin}/${app}.html`);
 	await page.waitForSelector('#state[data-state="open"]', {state: "attached", timeout: 60000});
@@ -154,11 +188,34 @@ const typedIn = (page) => page.evaluate(() => {
 		name: document.activeElement.getAttribute("aria-label")};
 });
 
-/** Habits: names, a press that opens a part, and typing in it. */
+/** Habits: names of controls that show only an icon, and what its controls hold. */
 async function streak(browser) {
 	const page = await open(browser, "streak");
 	if (given("list")) console.log(await elements(page));
 	await reads(page, "button", "Add habit");
+	await audit(page);
+	await page.close();
+}
+
+/** A form: Tab goes through it as on a desktop, from its first field. */
+async function signIn(browser) {
+	const page = await open(browser, "sign-in");
+	if (given("list")) console.log(await elements(page));
+	await reads(page, "textbox", "Email");
+	for (const name of ["Email", "Continue", "Sign in with a passkey"]) {
+		await page.keyboard.press("Tab");
+		await until(`Tab goes to "${name}"`, () => page.evaluate((said) =>
+			(document.activeElement.getAttribute("aria-label") ?? document.activeElement.textContent) === said, name));
+	}
+	await audit(page);
+	await page.close();
+}
+
+/** Another app: its page has elements, no error, and nothing that axe finds. */
+async function arcadia(browser) {
+	const page = await open(browser, "arcadia");
+	if (given("list")) console.log(await elements(page));
+	check("every control has a name", (await elements(page)).every(({role, name}) => role !== "button" || name !== ""));
 	await audit(page);
 	await page.close();
 }
@@ -170,6 +227,7 @@ async function flow(browser) {
 	await reads(page, "tab", "All issues");
 	await reads(page, "button", "Upgrade the build toolchain, chore, Jon Doe, Backlog");
 	await reads(page, "link", "Roadmap");
+	await reads(page, "link", "Inbox 3");
 	await audit(page);
 	await press(page, "button", "New issue in Backlog");
 	await until("pressing a button by role opens the field it opens", async () => ["input", "textarea"].includes((await typedIn(page)).tag));
@@ -264,6 +322,90 @@ async function phone(browser) {
 	await page.close();
 }
 
+/** From right to left: the elements are where the app is drawn, and its text is typed and read as written. */
+async function mirrored(browser) {
+	const page = await open(browser, "mirrored", {locale: "ar"});
+	if (given("list")) console.log(await elements(page));
+	await page.evaluate(() => { document.documentElement.dir = "rtl"; }); // a page that is mirrored itself moves nothing
+	const [first, second] = [await page.getByRole("button", {name: "زيادة"}).boundingBox(), await page.getByRole("button", {name: "نقصان"}).boundingBox()];
+	check("the first button is the one on the right", first.x > second.x && first.x + first.width > 1100, JSON.stringify([first, second]));
+	await clickAt(page, "button", "زيادة");
+	await until("a click where an element is reaches what is drawn there", () => page.getByText("1 مرات", {exact: true}).count());
+	await clickAt(page, "textbox", "الاسم");
+	await until("the field gets the page's focus", async () => (await typedIn(page)).name === "الاسم");
+	await page.keyboard.type("سلمى");
+	await until("what is typed reaches the app", () => page.getByText("مرحبا سلمى", {exact: true}).count());
+	check("and the field runs as the app's", await page.evaluate(() => getComputedStyle(document.activeElement).direction) === "rtl");
+	await page.keyboard.press("Backspace");
+	await until("so does what is deleted", () => page.getByText("مرحبا سلم", {exact: true}).count());
+	await audit(page);
+	await page.close();
+}
+
+/** At 200% zoom: a window half as wide and high, drawn twice as fine, is what the browser makes of it. */
+async function zoomed(browser) {
+	const page = await open(browser, "check", {viewport: {width: 600, height: 400}, deviceScaleFactor: 2});
+	const shown = await page.evaluate(() => {
+		const canvas = document.querySelector("#canvas"), box = canvas.getBoundingClientRect();
+		return [box.width, box.height, canvas.width / box.width];
+	});
+	check("the app fills the window, and is drawn as fine", JSON.stringify(shown) === "[600,400,2]", JSON.stringify(shown));
+	await clickAt(page, "button", "Raise");
+	await until("a click where an element is reaches what is drawn there", () => page.getByText("Count 1", {exact: true}).count());
+	await clickAt(page, "textbox", "Name");
+	await page.keyboard.type("Ada");
+	await until("what is typed reaches the app", () => page.getByText("Hello Ada!", {exact: true}).count());
+	await audit(page);
+	await page.setViewportSize({width: 1200, height: 800}); // and back at 100%
+	await until("the elements follow the window", async () => (await page.getByRole("main").boundingBox()).width === 1200);
+	await clickAt(page, "button", "Raise");
+	await until("and are still where the app is drawn", () => page.getByText("Count 2", {exact: true}).count());
+	await page.close();
+}
+
+/** A password: in no element, attribute, field, log or clipboard. The person's own clipboard is never written. */
+async function secret(browser) {
+	const page = await browser.newPage({viewport: {width: 1200, height: 800}, locale: "en-US"});
+	const said = [];
+	page.on("console", (message) => said.push(message.text()));
+	await page.addInitScript(() => {
+		window.copied = [];
+		const clipboard = {writeText: async (text) => { window.copied.push(text); }, readText: async () => "",
+			write: async (items) => { window.copied.push(JSON.stringify(items)); }};
+		Object.defineProperty(navigator, "clipboard", {get: () => clipboard});
+		window.addEventListener("keydown", (event) => { // the app copies by itself: the browser's own way never runs
+			if ((event.metaKey || event.ctrlKey) && ["c", "x"].includes(event.key)) event.preventDefault();
+		}, true);
+	});
+	await enter(page, "check");
+	const chord = process.platform === "darwin" ? "Meta" : "Control";
+	const copies = async (field, text) => {
+		await clickAt(page, "textbox", field);
+		await until(`${field} has the focus`, async () => (await typedIn(page)).name === field);
+		await page.keyboard.type(text);
+		await until("and what was typed", async () => (await typedIn(page)).value.length === text.length);
+		for (const key of ["a", "c"]) await page.keyboard.press(`${chord}+${key}`);
+		await new Promise((later) => setTimeout(later, 500));
+	};
+	await copies("Name", "Ada");
+	check("an ordinary text is copied, before the mouse moves again", (await page.evaluate(() => window.copied)).includes("Ada"));
+	await press(page, "button", "Copy");
+	await until("so is what a button pressed by role copies", () => page.evaluate(() => window.copied.includes("Counted 0")));
+	await copies("Password", "hunter2");
+	const held = () => page.evaluate(() => [...document.querySelectorAll("*")].flatMap((element) =>
+		[element.value, element.defaultValue, ...[...element.attributes].map(({value}) => value), ...(element.children.length ? [] : [element.textContent])])
+		.filter((text) => typeof text === "string" && /hunter|unter2/.test(text)));
+	check("a password is in no element, attribute or field", (await held()).length === 0, (await held()).join(", "));
+	await page.keyboard.press(`${chord}+x`);
+	await new Promise((later) => setTimeout(later, 500));
+	const copied = await page.evaluate(() => window.copied);
+	check("copying or cutting it gives nothing of it", !copied.some((text) => /hunter|unter2/.test(text)), JSON.stringify(copied));
+	check("nor is it in what the page logs", !said.some((text) => text.includes("hunter2")));
+	check("nor in the page's storage or address", !await page.evaluate(() =>
+		(JSON.stringify({...localStorage}) + JSON.stringify({...sessionStorage}) + location.href).includes("hunter2")));
+	await page.close();
+}
+
 /** What the elements add to the page's work, in milliseconds of the main thread for each frame that changes. */
 async function cost(browser) {
 	const measured = {};
@@ -299,7 +441,7 @@ const arguments_ = {chromium: ["--use-angle=metal", "--enable-gpu", "--ignore-gp
 for (const name of option("browser") ? [option("browser")] : ["chromium", "webkit"]) {
 	console.log(name);
 	const browser = await playwright[name].launch({args: process.platform === "darwin" ? arguments_[name] : []});
-	for (const part of [streak, flow, fields, phone, ...(given("cost") && name === "chromium" ? [cost] : [])]) {
+	for (const part of [streak, flow, signIn, arcadia, fields, phone, mirrored, zoomed, secret, ...(given("cost") && name === "chromium" ? [cost] : [])]) {
 		try {
 			await part(browser, name);
 		} catch (error) {

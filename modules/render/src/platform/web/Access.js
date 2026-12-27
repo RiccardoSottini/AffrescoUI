@@ -295,6 +295,7 @@ addToLibrary({
 			state.assisted = true;
 			if (affrescoAccess.coarse()) state.layer.style.setProperty("pointer-events", "auto"); // found under a finger too
 			_affresco_access_act(state.window, entry.id, affrescoAccess.press);
+			affrescoTouch.pressed();
 		},
 		/** Something else than this file gave an element the page's focus. */
 		entered(state, event) {
@@ -387,6 +388,7 @@ addToLibrary({
 			if (key !== 0) {
 				state.held.set(event.code, [key, mods]);
 				_affresco_touch_key(state.window, key, event.repeat ? 2 : 1, mods);
+				affrescoTouch.pressed(); // a copy fills the clipboard now, not when the mouse next moves
 			}
 			if (writes && (character !== "" || key === 0)) return; // the field types it
 			if (key === 0 && character === "") return;
