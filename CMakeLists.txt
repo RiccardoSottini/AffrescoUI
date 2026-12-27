@@ -65,7 +65,8 @@ include(FetchContent)
 set(AFFRESCOUI_GLFW_VERSION 3.4)
 include(cmake/AffrescoUITemplates.cmake) # the templates' folders (examples/templates.json)
 include(cmake/AffrescoUIWeb.cmake) # the browser build: GLFW's Emscripten port and the browser's network instead
-if(NOT EMSCRIPTEN)
+include(cmake/AffrescoUIPlatform.cmake) # AFFRESCOUI_PLATFORM: glfw, or sdl (always on iOS and Android), with SDL 3
+if(NOT TARGET glfw)
 set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
@@ -82,7 +83,9 @@ FetchContent_MakeAvailable(glfw)
 endif()
 # Warnings as errors are for our code: GLFW's own warnings (e.g. sprintf, deprecated in recent macOS SDKs) must not
 # fail the build
-set_target_properties(glfw PROPERTIES COMPILE_WARNING_AS_ERROR OFF)
+if(AFFRESCOUI_PLATFORM STREQUAL "glfw")
+	set_target_properties(glfw PROPERTIES COMPILE_WARNING_AS_ERROR OFF)
+endif()
 # The OpenGL backend: gl41 (the default) or gles3, through ANGLE, Mesa's EGL or WebGL2
 include(cmake/AffrescoUIAngle.cmake)
 
@@ -97,7 +100,7 @@ FetchContent_MakeAvailable(json)
 include(cmake/AffrescoUIText.cmake)
 
 # libcurl with the platform's TLS: the network module (RFC 0003, decision D3)
-if(NOT EMSCRIPTEN)
+if(NOT EMSCRIPTEN AND NOT AFFRESCOUI_PHONE)
 include(cmake/AffrescoUINetwork.cmake)
 endif()
 
@@ -190,7 +193,8 @@ if(AFFRESCOUI_BUILD_EXAMPLES)
 	add_executable(affrescoui_launcher apps/host/host.cpp apps/host/ChangesWindow.cpp apps/host/Permissions.cpp
 		apps/host/Forms.cpp apps/host/Lenses.cpp apps/host/Opened.cpp apps/host/PersonFiles.cpp apps/host/Sculpt.cpp
 		apps/host/Style.cpp apps/host/Portals.cpp apps/host/Session.cpp apps/host/Toolbox.cpp
-		apps/host/HostOptions.cpp apps/host/Draw.cpp apps/shared/MirrorLink.cpp)
+		apps/host/HostOptions.cpp apps/host/Draw.cpp apps/shared/MirrorLink.cpp
+		apps/shared/MirroredApp.cpp)
 	target_link_libraries(affrescoui_launcher PRIVATE affrescoui::intelligence affrescoui::speech) # the assistant's
 	# providers, and what the person says to it
 	target_include_directories(affrescoui_launcher PRIVATE apps/shared)

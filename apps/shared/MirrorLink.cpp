@@ -89,7 +89,7 @@ void MirrorLink::closed() {
 	if(accepted_) return retry();
 	if(code_.empty() && page_.ticket.empty()) return expire(); // it said so itself
 	// Never accepted: the computer refused it, or it isn't there
-	page_.probe([this, attempt = std::weak_ptr<int>(attempt_), when = *attempt_](bool reachable) {
+	page_.probe(address_, [this, attempt = std::weak_ptr<int>(attempt_), when = *attempt_](bool reachable) {
 		const std::shared_ptr<int> now = attempt.lock();
 		if(!now || *now != when || waiting_) return;
 		if(reachable) refused();

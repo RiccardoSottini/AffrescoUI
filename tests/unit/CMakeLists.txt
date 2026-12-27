@@ -10,6 +10,9 @@ FetchContent_MakeAvailable(doctest)
 file(GLOB affrescoui_unit_test_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/*.cpp)
 # second_window.cpp draws (images of panels, second windows): it is a window test, below
 list(REMOVE_ITEM affrescoui_unit_test_files ${CMAKE_CURRENT_SOURCE_DIR}/second_window.cpp)
+if(NOT AFFRESCOUI_PLATFORM STREQUAL "sdl")
+	list(FILTER affrescoui_unit_test_files EXCLUDE REGEX "/sdl_[^/]*\\.cpp$")
+endif()
 # audio_*.cpp test the audio module, which AFFRESCOUI_AUDIO=OFF leaves out
 if(NOT AFFRESCOUI_AUDIO)
 	list(FILTER affrescoui_unit_test_files EXCLUDE REGEX "/audio_[^/]*\\.cpp$")
@@ -55,7 +58,7 @@ target_include_directories(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/a
 target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/HostOptions.cpp)
 # host_devices.cpp tests what "Open on your phone" shares and its panel, and host_mirror.cpp the phone's end, on fakes
 target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/Devices.cpp
-	${PROJECT_SOURCE_DIR}/apps/shared/MirrorLink.cpp)
+	${PROJECT_SOURCE_DIR}/apps/shared/MirrorLink.cpp ${PROJECT_SOURCE_DIR}/apps/shared/MirroredApp.cpp)
 # scene3d*.cpp test the 3D module on Modello's sample models (examples/modello/assets/samples)
 target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui::scene3d)
 if(AFFRESCOUI_AUDIO)
@@ -73,6 +76,11 @@ add_test(NAME unit COMMAND affrescoui_unit_tests WORKING_DIRECTORY ${PROJECT_BIN
 # (ctest runs the costliest first, and a fresh build has no times of its own)
 set_tests_properties(unit PROPERTIES COST 100000)
 
+# sdl_*.cpp test the SDL platform on its dummy video driver, with no window: only a build with it has them
+if(AFFRESCOUI_PLATFORM STREQUAL "sdl")
+	target_link_libraries(affrescoui_unit_tests PRIVATE SDL3::SDL3)
+	return() # the window tests' windows are GLFW's
+endif()
 # Tests that need a window (an OpenGL context), so a display or Xvfb, like the rendering check: timers, review
 # steps, shapes, pictures. Helpers.hpp is shared with the unit tests.
 file(GLOB affrescoui_window_test_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/window/*.cpp)

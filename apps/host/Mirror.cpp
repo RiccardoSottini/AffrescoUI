@@ -1,11 +1,11 @@
 /// @file
-/// host::runMirror(): the page's side of MirrorLink in the browser, over `Module.mirrorPage` (web/device.js), and the
-/// screen the mirror opens.
+/// host::runMirror(): the page's side of MirroredApp in the browser, over `Module.mirrorPage` (web/device.js), and the
+/// window of the screen it opens.
 
 #include "Mirror.hpp"
 
 #include "MirrorLimits.hpp"
-#include "MirrorLink.hpp"
+#include "MirroredApp.hpp"
 
 #include <affresco/DeviceSync.hpp>
 #include <affresco/affresco.hpp>
@@ -130,14 +130,14 @@ const char* nameOf(MirrorState state) {
 class Mirror {
 public:
 	/// Makes the link; start() connects it.
-	Mirror() : link_(page()) {}
+	Mirror() : app_(page(), events(), sharedAssets) {}
 	Mirror(const Mirror&) = delete;            ///< The page's callbacks refer to it.
 	Mirror& operator=(const Mirror&) = delete; ///< The page's callbacks refer to it.
 
 	/// Connects.
-	void start() { link_.connect(); }
+	void start() { app_.connect(); }
 	/// Hears that the person looks at the page again.
-	void woken() { link_.woken(); }
+	void woken() { app_.woken(); }
 	/// Hears whether the computer still gives out the page.
 	/// @param probe The question asked.
 	/// @param reachable The answer.
@@ -157,10 +157,9 @@ private:
 		                   std::function<void(const std::string&)> onTicket) {
 			return affresco::net::openDeviceLink(executor_, url, ticket, std::move(onTicket));
 		};
-		page.use = [this](std::unique_ptr<affresco::Channel> channel) { use(std::move(channel)); };
 		page.keepTicket = [](const std::string& ticket) { affresco_mirror_keep(ticket.c_str()); };
 		page.forgetTicket = [] { affresco_mirror_keep(""); };
-		page.probe = [this](std::function<void(bool)> answer) {
+		page.probe = [this](const std::string& /*address*/, std::function<void(bool)> answer) {
 			answer_ = std::move(answer);
 			affresco_mirror_probe(++probe_);
 		};
@@ -171,35 +170,30 @@ private:
 		return page;
 	}
 
-	/// Gives the app a new connection: its first asks for the app, the ones after go on with it.
-	/// @param channel The connection.
-	void use(std::unique_ptr<affresco::Channel> channel) {
-		if(mirror_) return mirror_->reconnect(std::move(channel));
-		mirror_ = std::make_unique<affresco::DeviceMirror>(
-		    std::move(channel), [this](affresco::Screen& screen) { open(screen); }, sharedAssets);
-		// Outside the connection's own callback, which the next one replaces
-		mirror_->onClosed.connect([this] { PageExecutor::later(0.0, [this] { link_.closed(); }); });
-		mirror_->onFailed.connect([](const std::string& why) { affresco_mirror_show("failed", why.c_str()); });
-		mirror_->onNotice.connect([](const std::string& what) { affresco_mirror_notice(what.c_str()); });
+	/// What the page tells of the app.
+	/// @return It.
+	MirroredAppEvents events() {
+		MirroredAppEvents events;
+		events.arrived = [this](const affresco::Screen& /*screen*/) { arrived(); };
+		events.failed = [](const std::string& why) { affresco_mirror_show("failed", why.c_str()); };
+		events.notice = [](const std::string& what) { affresco_mirror_notice(what.c_str()); };
+		return events;
 	}
 
-	/// Grants a screen that arrived what a mirror may have, which is nothing of its own, and shows it once the mirror
-	/// is done making it. The page has one canvas, so a second screen starts the page again, with its ticket.
-	/// @param screen The screen, before its window.
-	void open(affresco::Screen& screen) {
+	/// Shows a screen that arrived once the mirror is done making it. The page has one canvas, so a second screen
+	/// starts the page again, with its ticket.
+	void arrived() {
 		if(window_ != nullptr) { // the screen it showed is gone
 			restarting_ = true;
 			application_.destroyWindow(*std::exchange(window_, nullptr));
 			affresco_mirror_restart();
 		}
-		if(restarting_) return;
-		limitMirrored(screen);
-		PageExecutor::later(0.0, [this] { show(); });
+		if(!restarting_) PageExecutor::later(0.0, [this] { show(); });
 	}
 
 	/// Opens the window in the page's canvas and starts drawing it.
 	void show() {
-		affresco::Screen* screen = mirror_->screen();
+		affresco::Screen* screen = app_.mirror()->screen();
 		if(screen == nullptr || window_ != nullptr || restarting_) return;
 		try {
 			window_ = &screen->createWindow(application_);
@@ -208,22 +202,21 @@ private:
 			return;
 		}
 		limitMirrored(*window_);
-		const std::string name = mirror_->appName();
+		const std::string name = app_.mirror()->appName();
 		affresco_mirror_title((name.empty() ? window_->title() : name).c_str());
-		link_.opened();
+		app_.opened();
 		// On its own turn, as the loop starts by leaving every function under it
 		emscripten_async_call([](void* application) { static_cast<affresco::Application*>(application)->run(); },
 		                      &application_, 0);
 	}
 
-	affresco::Application application_;              ///< Draws the window; its loop starts with it.
-	PageExecutor executor_;                          ///< Delivers the connection's messages.
-	MirrorLink link_;                                ///< Keeps the page connected.
-	std::unique_ptr<affresco::DeviceMirror> mirror_; ///< The app, once a connection was made.
-	affresco::Window* window_ = nullptr;             ///< The page's window, once the app arrived.
-	bool restarting_ = false;                        ///< The page starts again: nothing more opens in it.
-	int probe_ = 0;                                  ///< The last question of affresco_mirror_probe().
-	std::function<void(bool)> answer_;               ///< Waits for its answer.
+	affresco::Application application_;  ///< Draws the window; its loop starts with it.
+	PageExecutor executor_;              ///< Delivers the connection's messages.
+	MirroredApp app_;                    ///< The app, and the connection to its computer.
+	affresco::Window* window_ = nullptr; ///< The page's window, once the app arrived.
+	bool restarting_ = false;            ///< The page starts again: nothing more opens in it.
+	int probe_ = 0;                      ///< The last question of affresco_mirror_probe().
+	std::function<void(bool)> answer_;   ///< Waits for its answer.
 };
 
 /// The page's mirror, for the functions the page calls.

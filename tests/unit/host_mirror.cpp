@@ -67,7 +67,10 @@ struct FakePage {
 		page.use = [this](std::unique_ptr<affresco::Channel> channel) { used = std::move(channel); };
 		page.keepTicket = [this](const std::string& ticket) { kept = ticket; };
 		page.forgetTicket = [this] { kept.clear(); };
-		page.probe = [this](std::function<void(bool)> asked) { answer = std::move(asked); };
+		page.probe = [this](const std::string& address, std::function<void(bool)> asked) {
+			CHECK(address == plainAddress); // never with its code
+			answer = std::move(asked);
+		};
 		page.after = [this](double wait, std::function<void()> task) { later.emplace_back(wait, std::move(task)); };
 		page.show = [this](MirrorState state) { shown.push_back(state); };
 		return page;

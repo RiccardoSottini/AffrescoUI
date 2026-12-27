@@ -36,8 +36,9 @@ struct MirrorPage {
 	std::function<void(std::unique_ptr<affresco::Channel>)> use{}; ///< Gives the app a new connection.
 	std::function<void(const std::string&)> keepTicket{};          ///< Keeps the ticket for the next visit.
 	std::function<void()> forgetTicket{};                          ///< Forgets the ticket kept.
-	/// Asks whether the computer still gives out its page, which tells a refusal from a network that is away.
-	std::function<void(std::function<void(bool reachable)>)> probe{};
+	/// Asks whether the computer still answers at the address (without a code), which tells a refusal from a network
+	/// that is away.
+	std::function<void(const std::string& address, std::function<void(bool reachable)> answered)> probe{};
 	std::function<void(double milliseconds, std::function<void()>)> after{}; ///< Runs a task later.
 	std::function<void(MirrorState)> show{};                                 ///< Tells the person.
 };
