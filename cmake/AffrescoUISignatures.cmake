@@ -1,4 +1,4 @@
-# Monocypher, the Ed25519 signatures of feature packages and catalogues (RFC 0004, decision D12), included by
+# Monocypher, the Ed25519 signatures of feature packages and catalogues (RFC 0004), included by
 # CMakeLists.txt. Downloaded as its release archive, pinned by its hash like the other dependencies; its two C files
 # (the library and its optional Ed25519, which uses SHA-512) are compiled into the format module, which is the only one
 # that checks signatures, so nothing new is installed or exported.

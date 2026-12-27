@@ -374,7 +374,7 @@ jobs:
       needs.changes.outputs.code == 'true' &&
       (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'full-ci'))
     runs-on: ubuntu-24.04
-    timeout-minutes: 60 # the build alone takes 20 to 35 minutes, then the 58 targets about 15
+    timeout-minutes: 60 # the build alone takes 20 to 35 minutes, then the 82 targets about 20
     env:
       CC: clang-18
       CXX: clang++-18

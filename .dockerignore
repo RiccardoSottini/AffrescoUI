@@ -1,0 +1,32 @@
+# What apps/server/Dockerfile's "COPY . ." leaves out: a build of a working copy must hold nothing private and nothing
+# the build doesn't read. A clone of the repository has none of the first two groups
+
+# Private notes, editors' and agents' files, secrets
+/docs/
+/reports/
+/research_notes/
+CLAUDE.local.md
+.claude/
+.vscode/
+.idea/
+.vs/
+.calva/
+.clj-kondo/
+.lsp/
+**/.env
+**/.env.*
+**/.nrepl-port
+**/.DS_Store
+
+# Build output and caches
+build/
+build-*/
+dist/
+out/
+**/node_modules/
+**/__pycache__/
+**/*.vsix
+
+# The repository's history and its CI
+.git
+.github/

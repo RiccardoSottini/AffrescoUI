@@ -30,16 +30,14 @@ body:
     attributes:
       label: The screen file
       description: |
-        The smallest `.screen.json` that shows the bug, or the name of the template it happens in. Remove anything
-        private first. A revision or change set that triggers it helps too.
-      render: json
-    validations:
-      required: true
+        If a screen shows it: the smallest `.screen.json` or `.screen.lisp` that does, or the name of the example app.
+        Remove anything private first. A revision or change set that triggers it helps too.
+      render: text
   - type: input
     id: version
     attributes:
       label: AffrescoUI version or commit
-      placeholder: "1.0.0, or the output of git rev-parse --short HEAD"
+      placeholder: "2.1.0, or the output of git rev-parse --short HEAD"
     validations:
       required: true
   - type: input
@@ -53,10 +51,8 @@ body:
     id: gpu
     attributes:
       label: GPU and driver
-      description: On Linux, `glxinfo -B` shows the renderer and the OpenGL version.
+      description: For a drawing or window problem. On Linux, `glxinfo -B` shows the renderer and the OpenGL version.
       placeholder: "Apple M4 Pro, NVIDIA RTX 4070 (driver 560), Mesa llvmpipe, ..."
-    validations:
-      required: true
   - type: input
     id: compiler
     attributes:

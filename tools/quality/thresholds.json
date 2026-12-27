@@ -8,6 +8,6 @@
     "length": 60,
     "complexity": 12
   },
-  "sources": ["modules", "examples", "tests"],
+  "sources": ["modules", "apps", "tools", "tests"],
   "top": 20
 }

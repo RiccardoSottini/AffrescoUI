@@ -1,4 +1,4 @@
-# libcurl, the HTTP(S) transport of the net module (RFC 0003, decision D3), included by CMakeLists.txt.
+# libcurl, the HTTP(S) transport of the net module (RFC 0003), included by CMakeLists.txt.
 #
 # On macOS the system's libcurl is used: Apple maintains it with the system's TLS and trust store, and it is built for
 # every architecture a universal binary needs. Elsewhere curl is downloaded as its release archive, pinned by its hash

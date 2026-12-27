@@ -52,4 +52,5 @@ From the filled copies in `dist/packages/`:
 - **Conan**: `conan create conan` builds the package and its `test_package`.
 
 The release workflow's dry run (*Run workflow*) fills them for its own files, builds and starts the AppImage and runs
-`winget validate`.
+`winget validate`. No workflow builds the Homebrew, vcpkg and Conan recipes: try those by hand, as above, before you
+rely on them.
