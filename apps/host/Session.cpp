@@ -263,7 +263,12 @@ void grantRun(affresco::Screen& screen, const Opened& opened, const Options& opt
 	if(grantOwn && !screenshotOnly) grantOwn(screen); // a screenshot shows the Launcher's stand-ins
 	if(options.mode) screen.setModeForThisRun(*options.mode);
 	if(options.usage && !screenshotOnly) enableUsage(screen);
-	if(!screenshotOnly) screen.setLocale(affresco::format::systemLocale()); // screenshots stay in the default locale
+	if(screenshotOnly) return; // screenshots stay in the default locale
+#ifdef __EMSCRIPTEN__ // whoever opens the page chose no language in the app: it starts in the browser's
+	screen.preferLocale(affresco::format::systemLocale());
+#else
+	screen.setLocale(affresco::format::systemLocale());
+#endif
 }
 
 #ifndef __EMSCRIPTEN__ // a browser tab has no local sockets to listen on (web/README.md)
