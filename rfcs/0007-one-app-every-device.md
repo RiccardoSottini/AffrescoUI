@@ -106,7 +106,7 @@ In the example apps 3,019 of the 3,147 parts written are clean, 86 lose somethin
 apps have at least one that is drawn only. So the canvas stays the default, and `affrescoui check --html` tells an author which
 parts of an app would be drawn or simplified.
 
-**A smaller download.** Each app loads its own assets instead of every app's, the files are compressed with Brotli, and the
+**A smaller download.** Each app loads its own assets instead of every app's, the files are compressed (Brotli over HTTPS, gzip on the local network), and the
 features an app doesn't use stay out of the first download where that proves worth it.
 
 ### 3. One app, several devices
