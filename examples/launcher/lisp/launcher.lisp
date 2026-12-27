@@ -244,7 +244,7 @@
 
 (defn open-app "Opens an app of the cards or the rows: the person's own, or an example." [app]
   (if window.browser
-    (open-page app (true? event.mod))
+    (open-page app (boolean (or event.mod event.cmd)))
     (open-here app)))
 
 (defn open-here "Opens an app in a window of its own, through the host's program: what an agent may ask for too." [app]

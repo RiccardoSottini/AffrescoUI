@@ -298,7 +298,7 @@
 		],
 		"openApp": [
 			{ "note": "with: app. The person's own, or an example" },
-			{ "if": "{{window.browser}}", "then": [{ "run": "openPage", "with": { "app": "{{app}}", "tab": "{{event.mod == true}}" } }],
+			{ "if": "{{window.browser}}", "then": [{ "run": "openPage", "with": { "app": "{{app}}", "tab": "{{event.mod == true || event.cmd == true}}" } }],
 			  "else": [{ "run": "openHere", "with": { "app": "{{app}}" } }] }
 		],
 		"openHere": [
