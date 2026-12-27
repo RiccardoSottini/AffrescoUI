@@ -1,10 +1,10 @@
 # AffrescoUI in a browser tab
 
 A static site that runs AffrescoUI compiled to WebAssembly with Emscripten, drawing with WebGL2 (the library's
-OpenGL ES 3.0 backend). It has three kinds of page:
+OpenGL ES 3.0 backend). It has these pages:
 
-- `index.html`: the template picker, a link per template;
-- `<template>.html`: one template in the host, the same program as `affrescoui_launcher` on a desktop;
+- `index.html`: the Launcher, the same screen as on a desktop, filling the page;
+- `<app>.html`: an app the Launcher lists, from its Lisp version, and `<app>-json.html` from its JSON one;
 - `device.html`: an app that runs on a computer, opened on a phone ("On your phone", below).
 
 The files here are the site's sources; `tools/web/build.sh` builds the programs and writes the site.
@@ -28,15 +28,38 @@ left out, and counted: Node has no OpenGL):
 node build-web/affrescoui.js test examples/flow/lisp/index.scenarios.json
 ```
 
-The templates' folders (`examples/templates.json`) and `examples/shared` are preloaded into the host under `/assets`
-(`/assets/flow`, `/assets/shared`, ..., without their C++ sources), in the `.data` file next to its `.wasm`.
+To look at the site on this computer, with its compressed copies and headers:
 
-Measured with emsdk 6.0.10 (Release, `gzip -9`):
+```sh
+python3 tools/web/serve.py          # http://localhost:8000/
+```
 
-| File | Size | Gzipped |
-|---|---|---|
-| `affrescoui_launcher.wasm` | 24.2 MB | 7.40 MB |
-| `affrescoui_launcher.data` (the assets) | 5.26 MB | 1.96 MB |
+## The pages
+
+`tools/web/site.py` writes the site: the Launcher's list of apps (`examples/launcher/json/apps.json`) is the site's, and
+each page is `template.html` with one app's names in it. `site.js` starts the app.
+
+- **An app fills its page.** Loading, and what went wrong, show over the app's place: a browser without WebGL 2, a file
+  that didn't arrive, an app that failed, with the way back to the Launcher.
+- **An app has an address of its own.** The Launcher opens an app by going to its page, so back, forward, reload, a
+  bookmark and a new tab (Ctrl or Cmd with the press) do what they do everywhere. An app that closes
+  its window goes back to the Launcher. The program asks for a page by an app's name only (`page.open`,
+  `apps/host/Page.cpp`), and the page takes only the names the build wrote in it: no address, no scheme, no other site.
+- **A page loads its own app only.** The program and the fonts are in files every page shares; the app's files and
+  the shared add-ons they name are one package, `apps/<app>.<hash>.pack`. The program is compiled while it arrives.
+- **What an app saves stays in this browser**, in an IndexedDB database under the app's own name, which the program mounts
+  as its data folder: an app is given its own and no other's. It is written every few seconds and as the person leaves. A
+  second tab with the same app, a private window or a full storage opens the app without it, and says so.
+- **What an app asks.** A page can grant one thing, the network, so nothing else is asked. The question comes when the app
+  first reaches for a server, names only the servers the app declares, and is drawn by the host, over the app. A no holds
+  until the page is left. SECURITY.md, "In a browser", has the rules.
+- **Its language** is the browser's, or the nearest one the app has, until the person chooses one in the app.
+- **As elements.** An app's address with `?view=html` shows the app as the page's own elements (`view.js`) in place of a
+  canvas. `site.js` compares what follows the address's name with that one value, whole, and uses it for nothing else.
+
+Sizes, in bytes, with emsdk 6.0.10 (`tools/web/build.sh` prints them for every page):
+
+@SIZES@
 
 ## On your phone
 
@@ -45,9 +68,9 @@ Measured with emsdk 6.0.10 (Release, `gzip -9`):
 shares an app. Build it once with `tools/web/build.sh`: a host run from this source tree finds `build-web/site`. Elsewhere,
 put it in a folder `device-site` beside the program, or name it with `--device-site DIR`. The page needs only these files:
 
-`device.html`, `device.css`, `device.js`, `affrescoui_launcher.js`, `affrescoui_launcher.wasm`,
-`affrescoui_launcher.data`, `affrescoui-mark.svg`, `favicon.svg`, `apple-touch-icon.png`; and the `.gz` copies of the
-three `affrescoui_launcher` files, which the computer sends in their place: a third of the size.
+`device.html`, `device.css`, `device.js`, `view.css`, `view.js`, the three `affrescoui_launcher` files (`.js`, `.wasm`
+and `.data`), `affrescoui-mark.svg`, `favicon.svg`, `apple-touch-icon.png`; and the `.gz` copies of the program's files,
+which the computer sends in their place: a third of the size.
 
 The page starts the launcher with `--mirror` (`apps/host/Mirror.cpp`): it connects to the computer that gave it out, gets
 the app from it and draws it in a canvas that fills what the person sees of the page. A phone's own size picks the app's
@@ -60,6 +83,11 @@ form. The Toolbox is off there in this version: its tools need a keyboard or a p
   row. A page added to the home screen has a storage of its own on some phones, so its first opening may ask for a new code.
 - **A lost connection** (a phone's browser closes it in the background) is tried again after 0.5 s, then twice as long
   each time up to 15 s, and at once when the person looks at the page again.
+- **Open in AffrescoUI** is a link on the page while the program downloads: AffrescoUI installed on the phone opens the
+  app itself, with the code, which is still unspent then. The link goes when the page connects; pressed, the page doesn't
+  connect any more, as the code is the other's.
+- **The handle** at the screen's edge opens the page's own choices: *Continue at the computer* offers what the person is
+  in the middle of to the computer, which asks whether to take it; *Whole app* shows when the computer sent only one part.
 - **What it says**, in English, Spanish or French: connecting, "Scan a new code" (used, expired or forgotten),
   "Disconnected, trying again" (a line over the app's top, which stays usable: what is changed waits for the connection), and a browser without WebGL 2. The app's own
   notices, such as a change the computer didn't take, show the same way for a few seconds, in English.
@@ -77,16 +105,30 @@ change prose alone) and keeps it
 as the run's `web-site` artifact; the release workflow keeps it, zipped, as its run's `web-build` artifact (it is not a
 file of the GitHub Release). Nothing uploads it anywhere else.
 
-Each page carries its Content Security Policy in a `<meta>` tag: scripts from the site only (and
-`'wasm-unsafe-eval'`, which WebAssembly needs), styles from the site, no forms posted anywhere, no `<base>`, no
-plug-ins, and no referrer. A host that adds headers can repeat them; nothing else is needed.
+Each page carries its Content Security Policy in a `<meta>` tag: scripts and styles from the site only, none inline (and
+`'wasm-unsafe-eval'`, which WebAssembly needs), connections to the site and to the servers the page's app declares, no
+forms posted anywhere, no `<base>`, no plug-ins, and no referrer. A page shown inside another site's says so and doesn't
+start its app; only a header can keep it from being shown there at all.
+
+What a host adds, if it can:
+
+- **Headers.** `_headers` has them in the form Cloudflare Pages and Netlify read. For another host, on every file:
+  `Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: no-referrer` and `Cache-Control: no-cache`; and, on the files with a hash in their name
+  (`affrescoui_launcher.*`, `site.*`, `view.*`, `apps/*`), `Cache-Control: public, max-age=31536000, immutable` in place
+  of the last.
+- **Compression.** Those files have a `.br` and a `.gz` copy beside them, for a host that sends copies made before
+  (nginx's `gzip_static` and `brotli_static`, Caddy's `file_server { precompressed br gzip }`). A host that compresses by
+  itself needs neither.
+
+Without any of it the site works: it is larger to download, and asks for its files again at each visit.
 
 ## What the site trusts
 
-Nothing from the page's address. Which program a page starts and which template it shows come from its own `<body>`
-(`data-program`, `data-screen`), written by the build, and `site.js` checks both against fixed lists before loading
-anything. A query string or fragment is never read, but for the code in `device.html`'s fragment ("On your phone"),
-which is only a secret to prove: it names no program, app or server.
+Nothing from the page's address. Which app a page opens, the files it loads and the pages it may go to come from its own
+`<body>` (`data-app`, `data-package`, `data-files`, `data-apps`), written by the build. A query string or fragment is
+never read, but for two things: the code in `device.html`'s fragment ("On your phone"), which is only a secret to prove
+and names no program, app or server; and the ending `?view=html` ("The pages"), compared whole.
 
 ## Remote peers
 
@@ -108,6 +150,41 @@ affrescoui_server --folder screens --listen 127.0.0.1:7420 --origin https://your
   header).
 - Every message is bounded by the client's limits, as on a desktop.
 
+## Screen readers and text fields
+
+The page holds the app's elements over the canvas, not seen but in their places, with real text fields
+([ACCESSIBILITY.md](../ACCESSIBILITY.md#in-a-browser)). Any page that starts the program has them:
+
+- The canvas's container needs `position: relative` (or absolute), and no style of the page's that reaches the elements
+  inside it. The layer follows the canvas's place and size.
+- The layer takes no pointer: a mouse or a finger reaches the canvas. Only once a screen reader pressed something on a
+  touch device does it take the fingers too, so that what is under one is found; they go to the app all the same.
+- `Module.accessibility = false`, set before the program starts, leaves the layer out. It is out as well when the app is
+  shown as elements of the page (`Module.page`).
+
+`check_access.mjs` reads and drives Streak and Flow through it, in headless Chromium and WebKit. It needs Playwright, and
+checks axe's rules too when axe-core is there:
+
+```sh
+npm install --prefix /tmp/check playwright axe-core && npx --prefix /tmp/check playwright install chromium webkit
+NODE_PATH=/tmp/check/node_modules node tools/web/check_access.mjs build-web/site
+```
+
+## Checking
+
+`compare.mjs` draws every app at one size and scale on the desktop (`affrescoui render`, from a desktop build) and in the
+site's pages, in headless Chromium and WebKit, and compares the pictures. A pixel is different when a channel is off by
+more than 16 levels of 255, and a page passes with at most 0.5% of its pixels different, as two graphics drivers round
+edges and letters a few levels apart; the pages that differ by design are listed in the script, each with its share and
+why. It writes the pictures, and one that marks what differs, to `build-web/compare/`:
+
+```sh
+npm install --prefix /tmp/check playwright && npx --prefix /tmp/check playwright install chromium webkit
+NODE_PATH=/tmp/check/node_modules node tools/web/compare.mjs build-web/site --size=1280x800 --scale=1
+```
+
+With `--open` it needs no desktop build: a page passes if its app opens and draws something.
+
 ## What a browser can't do
 
 The services registry reports these missing, and a screen that declares them gets a refusal it can show, never a
@@ -121,7 +198,8 @@ crash:
 | Local sockets (the host's `studio.sock`, `agent.sock`) | A page can't listen; use a remote-peer server |
 | A peer server, a sign-in's loopback redirect | The same: a sign-in uses a window of the page instead |
 
-`fs` works, on the page's own folder in memory: `/assets` and what the screen writes, gone when the tab closes.
+`fs` works, on the page's own files in memory: `/assets`, gone when the tab closes, and the app's data folder, which is
+kept ("The pages").
 The network uses the browser's `fetch` and `WebSocket` (with the library's allowlist and limits, credentials never
 sent and redirects refused), not libcurl.
 
@@ -136,4 +214,5 @@ static host may not send). So:
   in.
 - A request goes through `fetch` and its answer comes back on the main thread between frames; there is no worker to
   read a large body.
+- A sign-in's timers are timeouts of the page.
 - Nothing is watched and no process runs (above).
