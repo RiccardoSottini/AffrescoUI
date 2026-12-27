@@ -59,14 +59,22 @@
   [p]
   `(+ (:votes ~p) (count (filter #(= % (:id ~p)) state.hubVoted))))
 
+(defcomputed hubSide "The room at each side of the hub." (roomy 32 computed.pocketSide))
+
 (defcomputed hubWidth "The width of the hub's content: the page's, less its margins."
-  (- (or-else (get-in nodes ["hub-page" :width]) 1008) 64))
+  (- (or-else (get-in nodes ["hub-page" :width]) 1008) (* 2 computed.hubSide)))
+
+(defcomputed hubPostHeight "How high a post of the hub is: its title takes two lines on a phone." (roomy 68 88))
 
 (defcomputed hubThumbWidth "The width of a screenshot on the hub's shelf: four to a row." (/ (- computed.hubWidth 36) 4))
 
 (defcomputed hubThumbHeight "The height of a screenshot on the hub's shelf, at 16:9." (/ (* computed.hubThumbWidth 9) 16))
 
-(defcomputed hubCardWidth "The width of a screenshot on the screenshots tab: two to a row." (/ (- computed.hubWidth 12) 2))
+(defcomputed hubAcross "How many screenshots of the screenshots tab are side by side: one on a phone held upright."
+  (if (and computed.pocket (< computed.phoneSize.w 600)) 1 2))
+
+(defcomputed hubCardWidth "The width of a screenshot on the screenshots tab."
+  (share-of computed.hubWidth computed.hubAcross 12))
 
 (defcomputed hubCardHeight "The height of a screenshot's picture on the screenshots tab, at 16:9."
   (/ (* computed.hubCardWidth 9) 16))
@@ -78,8 +86,8 @@
 
 (defcomputed hubBigLeft "Where the open screenshot starts, centred in the hub." (/ (- computed.hubWidth computed.hubBigWidth) 2))
 
-(defmacro hub-shot-rows "How many rows the screenshots tab takes, two to a row." []
-  `(ceil (/ (count state.hubShots) 2)))
+(defmacro hub-shot-rows "How many rows the screenshots tab takes." []
+  `(ceil (/ (count state.hubShots) computed.hubAcross)))
 
 (defmacro hub-browsing
   ;; A macro: the test stays an expression, for each part of the page it shows or hides.
@@ -98,7 +106,7 @@
 (defcomponent hubPage
   "The hub of the game on the page: its name, the three sections and the posts of the one chosen."
   {}
-  `(column :fill true :scroll vertical :let {:g ~computed.game}
+  `(column#hub-page :fill true :scroll vertical :let {:g ~computed.game}
      ~(hub-header)
      ~(hub-tabs)
      ~(hub-thread)
@@ -106,15 +114,16 @@
      ~(hub-shots-shelf)
      ~(hub-shots-grid)
      (column#hub-posts :when ~(and (hub-browsing) (not= state.hubTab "screenshots"))
-       :anchors {:left 32 :right 32}
-       :height ~(+ 8 (* (count (hub-posts-shown)) 76))
+       :anchors {:left ~computed.hubSide :right ~computed.hubSide}
+       :height ~(+ (roomy 8 88)
+                   (* (count (hub-posts-shown)) (+ computed.hubPostHeight 8)))
        :gap 8
        :role list
        :label ~(t "hub.subtitle")
        ~(repeat [p (hub-posts-shown)] (hub-post p)))))
 
 (defview hub-header "The game's cover and name over the hub's subtitle, and the way back to the game's page." []
-  `(row :height 84 :anchors {:left 32 :right 32} :gap 16 :alignItems center
+  `(row :height 84 :anchors {:left ~computed.hubSide :right ~computed.hubSide} :gap 16 :alignItems center
      (image :file ~(str "../assets/art/" (or-else g.art g.id) "/cover.svg")
        :width 40
        :height 60
@@ -123,13 +132,18 @@
      (column :grow 1 :height 48
        (label :font heading :height 26 :anchors {:left 0 :right 0} :text ~g.title :textColor @color.bright)
        (label :font small :height 18 :anchors {:left 0 :right 0} :text ~(t "hub.subtitle") :textColor @color.muted))
-     (node#hub-back :style sectionLink :icon arrow-left :text ~(t "hub.back") :onClick ~(handler openGame g.id))))
+     (node#hub-back :when ~(not computed.pocket) :style sectionLink :icon arrow-left :text ~(t "hub.back") :onClick ~(handler openGame g.id))))
 
 (defview hub-tabs "The hub's sections, everything, the discussions, the guides and the screenshots, the chosen one lit."
   []
   `(row#hub-tabs :when ~(hub-browsing)
-     :height 40
-     :anchors {:left 32 :right 32} :gap 6 :alignItems center :role tablist :arrows horizontal
+     :height ~(touch 40)
+     :anchors {:left ~computed.hubSide :right ~computed.hubSide}
+     :gap 6
+     :alignItems center
+     :scroll horizontal
+     :role tablist
+     :arrows horizontal
      ~(repeat [s ["hub" "discussions" "guides" "screenshots"]]
         `(node :id ~(str "hub-tab-" s)
            :style pillButton
@@ -150,7 +164,7 @@
      :focusable true
      :cursor hand
      :anchors {:left 0 :right 0}
-     :height 68
+     :height ~computed.hubPostHeight
      :gap 12
      :alignItems center
      :color @color.panel
@@ -168,9 +182,10 @@
      (panel :width 2 :height 1 :color transparent)))
 
 (defview hub-post-title "A post's title, with the game's name in it, over who wrote it." [p]
-  `(column :grow 1 :height 40
+  `(column :grow 1 :height ~(roomy 40 60)
      (label :font strong
-       :height 22
+       :wrap ~computed.pocket
+       :height ~(roomy 22 40)
        :anchors {:left 0 :right 0}
        :text ~(t p.key {:game g.title})
        :textColor @color.text)
@@ -185,8 +200,8 @@
 (defview hub-thread "The open post: the way back to the list, the post itself, its replies, and the box to reply in." []
   `(column#hub-thread :when ~(some? computed.hubOpen)
      :let {:p ~computed.hubOpen}
-     :anchors {:left 32 :right 32}
-     :height ~(+ 40 196 18 (* (count computed.hubThread) 80) 72 48)
+     :anchors {:left ~computed.hubSide :right ~computed.hubSide}
+     :height ~(+ 40 (roomy 196 300) 18 (* (count computed.hubThread) (roomy 80 100)) 72 (roomy 48 120))
      :gap 12
      (row :height 40 :anchors {:left 0 :right 0} :alignItems center
        (node#hub-thread-back :style sectionLink
@@ -200,7 +215,7 @@
        :text ~(upper-case (t "hub.replies" {:n (hub-reply-count p)}))
        :textColor @color.muted)
      (column#hub-replies :anchors {:left 0 :right 0}
-       :height ~(* (count computed.hubThread) 80)
+       :height ~(* (count computed.hubThread) (roomy 80 100))
        :gap 8
        :role list
        :label ~(t "hub.replies" {:n (hub-reply-count p)})
@@ -210,7 +225,7 @@
 (defview hub-thread-post "The post: its kind, title and author, what it says, and its vote." []
   `(column#hub-thread-post :let {:who ~(get data.friends (mod p.by (count data.friends)))}
      :anchors {:left 0 :right 0}
-     :height 196
+     :height ~(roomy 196 288)
      :color @color.panel
      :radius 10
      :gap 8
@@ -222,7 +237,8 @@
        :text ~(upper-case (t (str "game.section." p.kind)))
        :textColor @color.accent)
      (label#hub-thread-title :font heading
-       :height 26
+       :wrap ~computed.pocket
+       :height ~(roomy 26 48)
        :anchors {:left 20 :right 20}
        :text ~(t p.key {:game g.title})
        :textColor @color.bright)
@@ -230,19 +246,19 @@
        (node :use avatar :with {:avatar ~who.avatar :presence ~who.presence :size 22})
        (label :font small :fitText true :text ~(t "hub.by" {:who who.name}) :textColor @color.muted))
      (label :font default
-       :height 40
+       :height ~(roomy 40 92)
        :anchors {:left 20 :right 20}
        :wrap true
        :text ~(t (str "hub.body." p.id) {:game g.title})
        :textColor @color.text)
-     (row :height 28 :anchors {:left 20 :right 20} :gap 8 :alignItems center
+     (row :height ~(touch 28) :anchors {:left 20 :right 20} :gap 8 :alignItems center
        ~(hub-vote-button "hub-vote" p))))
 
 (defview hub-reply "A reply: who wrote it, the person's own marked as theirs, and what it says." [r]
   `(row :let {:who ~(if r.mine nil (get data.friends r.by))}
      :role listitem
      :anchors {:left 0 :right 0}
-     :height 72
+     :height ~(roomy 72 92)
      :gap 12
      :alignItems center
      :color ~(if r.mine "@color.raised" "@color.panel")
@@ -252,14 +268,15 @@
        :with {:avatar ~(if r.mine state.user.avatar who.avatar)
               :presence ~(if r.mine state.user.status who.presence)
               :size 36})
-     (column :grow 1 :height 44 :gap 4
+     (column :grow 1 :height ~(roomy 44 64) :gap 4
        (label :font strong
          :height 20
          :anchors {:left 0 :right 0}
          :text ~(if r.mine (t "hub.you" {:name state.user.name}) who.name)
          :textColor ~(if r.mine "@color.accent" "@color.bright"))
        (label :font default
-         :height 20
+         :wrap ~computed.pocket
+         :height ~(roomy 20 40)
          :anchors {:left 0 :right 0}
          :text ~(if r.mine r.text (t r.key {:game g.title}))
          :textColor @color.text))
@@ -268,7 +285,7 @@
 (defview hub-reply-box "The box to reply in, which Enter posts, and Reply, lit once there is something to post." []
   `(row :height 72 :anchors {:left 0 :right 0} :gap 10 :alignItems center
      (textarea#hub-reply-input :grow 1
-       :height 38
+       :height ~(touch 38)
        :padding 12
        :bind state.hubDraft
        :radius 6
@@ -284,7 +301,7 @@
      (label#hub-reply-send :font strong
        :fitText true
        :padding 16
-       :height 38
+       :height ~(touch 38)
        :radius 6
        :icon send
        :text ~(t "hub.reply")
@@ -300,9 +317,9 @@
   `(label :id ~id
      :font small
      :fitText true
-     :padding 10
-     :height 26
-     :radius 13
+     :padding ~(roomy 10 15)
+     :height ~(touch 26)
+     :radius ~(/ (touch 26) 2)
      :icon thumbs-up
      :text ~(str (t "hub.helpful") "  " (formatNumber (hub-votes p)))
      :focusable true
@@ -332,7 +349,7 @@
 
 (defview hub-shots-shelf "On the hub's own tab: four screenshots in a row, under a heading with a link to them all." []
   `(column#hub-shots-shelf :when ~(and (hub-browsing) (= state.hubTab "hub"))
-     :anchors {:left 32 :right 32}
+     :anchors {:left ~computed.hubSide :right ~computed.hubSide}
      :height ~(+ 44 computed.hubThumbHeight 12)
      (row :height 40 :anchors {:left 0 :right 0} :alignItems center
        (label :font caps :fitText true :text ~(upper-case (t "hub.screenshots")) :textColor @color.muted)
@@ -344,12 +361,12 @@
        ~(repeat [sh state.hubShots :index n]
           (hub-shot-picture sh n false)))))
 
-(defview hub-shots-grid "The screenshots tab: every screenshot, two to a row, each over its caption, author and votes."
+(defview hub-shots-grid "The screenshots tab: every screenshot, each over its caption, author and votes."
   []
   `(row#hub-shots-grid :when ~(and (hub-browsing) (= state.hubTab "screenshots"))
      :wrap true
      :gap 12
-     :anchors {:left 32 :right 32}
+     :anchors {:left ~computed.hubSide :right ~computed.hubSide}
      :height ~(* (hub-shot-rows) (+ computed.hubCardHeight 64))
      :role list
      :label ~(t "hub.screenshots")
@@ -376,8 +393,8 @@
 (defview hub-shot-view "An open screenshot, big: the way back, the picture between arrows, its caption and its vote." []
   `(column#hub-shot-view :when ~(some? state.hubShot)
      :let {:sh ~(get state.hubShots state.hubShot)}
-     :anchors {:left 32 :right 32}
-     :height ~(+ 40 computed.hubBigHeight 64)
+     :anchors {:left ~computed.hubSide :right ~computed.hubSide}
+     :height ~(+ 40 computed.hubBigHeight (roomy 64 152))
      :gap 8
      (row :height 40 :anchors {:left 0 :right 0} :alignItems center
        (node#hub-shot-back :style sectionLink

@@ -33,7 +33,9 @@
 		"recent": "{{slice(sort(filter(computed.owned, it.lastPlayed != null), it.lastPlayed, 'desc'), 0, 10)}}",
 		"recentGroups": "{{filter([{ label: t('time.today'), games: filter(computed.recent, state.today - it.lastPlayed < 86400000) }, { label: t('time.yesterday'), games: filter(computed.recent, state.today - it.lastPlayed >= 86400000 && state.today - it.lastPlayed < 172800000) }, { label: t('time.thisWeek'), games: filter(computed.recent, state.today - it.lastPlayed >= 172800000 && state.today - it.lastPlayed < 604800000) }, { label: t('time.lastWeek'), games: filter(computed.recent, state.today - it.lastPlayed >= 604800000 && state.today - it.lastPlayed < 1209600000) }, { label: t('time.earlier'), games: filter(computed.recent, state.today - it.lastPlayed >= 1209600000) }], length(it.games) > 0)}}",
 		"allGames": "{{settings.library.sortBy == 'playtime' ? sort(computed.owned, it.hours, 'desc') : settings.library.sortBy == 'recent' ? sort(computed.owned, it.lastPlayed ?? 0, 'desc') : sort(computed.owned, lower(it.title))}}",
-		"lastPlayed": "{{computed.game.lastPlayed == null ? t('time.never') : state.today - computed.game.lastPlayed < 86400000 ? t('time.today') : state.today - computed.game.lastPlayed < 172800000 ? t('time.yesterday') : formatDate(computed.game.lastPlayed, 'd MMM', 'utc')}}"
+		"sortItems": "{{map(['name', 'playtime', 'recent'], { title: t('sort.' + it), checked: settings.library.sortBy == it, run: 'setSort', with: { by: it } })}}",
+		"lastPlayed": "{{computed.game.lastPlayed == null ? t('time.never') : state.today - computed.game.lastPlayed < 86400000 ? t('time.today') : state.today - computed.game.lastPlayed < 172800000 ? t('time.yesterday') : formatDate(computed.game.lastPlayed, 'd MMM', 'utc')}}",
+		"playItems": "{{computed.game != null ? [{ title: t('game.play', { title: computed.game.title }), enabled: computed.game.status == 'ready', run: 'play', with: { id: computed.game.id } }, { title: t('game.playSafe'), enabled: computed.game.status == 'ready', run: 'play', with: { id: computed.game.id, safe: true } }, { separator: true }, { title: t('game.launchOptions'), run: 'openProperties', with: { id: computed.game.id, tab: 'general' } }] : []}}"
 	},
 
 	"actions": {
@@ -259,11 +261,7 @@
 								"when": "{{computed.here.page == 'game' && computed.game != null}}",
 								"use": "gamePage"
 							},
-							{
-								"id": "hub-page",
-								"when": "{{computed.here.page == 'hub' && computed.game != null}}",
-								"use": "hubPage"
-							}
+							{ "when": "{{computed.here.page == 'hub' && computed.game != null}}", "use": "hubPage" }
 						]
 					}
 				]
@@ -575,6 +573,62 @@
 				]
 			}
 		},
+		"newsCard": {
+			"note": "A piece of news: the game's banner, its kind and age, its title, and the game.",
+			"params": { "n": {}, "i": 0 },
+			"node": {
+				"type": "column",
+				"id": "news-{{i}}",
+				"let": { "g": "{{find(data.games, it.id == n.game)}}" },
+				"width": 232,
+				"height": 216,
+				"style": "card",
+				"focusable": true,
+				"role": "link",
+				"label": "{{n.title}}",
+				"cursor": "hand",
+				"hover": { "color": "@color.hover", "shadow": { "y": 4, "blur": 14, "color": "#00000080" } },
+				"onClick": { "run": "openGame", "with": { "id": "{{n.game}}" } },
+				"children": [
+					{
+						"type": "image",
+						"file": "../assets/art/{{n.game}}/hero.svg",
+						"anchors": { "left": 0, "right": 0 },
+						"height": 120,
+						"fit": "cover",
+						"radius": { "topLeft": 8, "topRight": 8 }
+					},
+					{
+						"type": "label",
+						"font": "caps",
+						"height": 26,
+						"anchors": { "left": 0, "right": 0 },
+						"padding": 10,
+						"runs": [
+							{ "text": "{{upper(t('news.' + n.kind))}}", "color": "@color.link" },
+							{ "text": " · {{t('time.daysAgo', { n: n.ago })}}", "color": "@color.muted" }
+						]
+					},
+					{
+						"type": "label",
+						"font": "strong",
+						"text": "{{n.title}}",
+						"textColor": "@color.bright",
+						"wrap": true,
+						"anchors": { "left": 10, "right": 10 },
+						"height": 40
+					},
+					{
+						"type": "label",
+						"font": "small",
+						"text": "{{g.title}}",
+						"textColor": "@color.muted",
+						"anchors": { "left": 10, "right": 10 },
+						"height": 18
+					}
+				]
+			}
+		},
 		"libraryHome": {
 			"note": "The library's home: what's new, recent games grouped by day, a shelf per collection and every game.",
 			"params": {},
@@ -589,7 +643,7 @@
 						"id": "home-content",
 						"anchors": { "left": 28, "right": 28 },
 						"gap": 6,
-						"height": "{{412 + 286 * length(filter(computed.sections, it.id != 'uncategorised' && (it.rule != null || length(it.ids ?? it.games) > 0))) + 239 * ceil(length(computed.owned) / max(1, floor(((nodes['home-scroll'].width ?? 1008) - 42) / 164)))}}",
+						"height": "{{412 + 286 * length(filter(computed.sections, it.id != 'uncategorised' && length(it.ids ?? it.games) > 0)) + 239 * ceil(length(computed.owned) / max(1, floor(((nodes['home-scroll'].width ?? 1008) - 42) / 164)))}}",
 						"children": [
 							{ "type": "panel", "height": 10, "width": 1, "color": "transparent" },
 							{
@@ -611,7 +665,14 @@
 													"open": "state.newsOpen",
 													"width": 220,
 													"placement": "below-end",
-													"items": [{ "title": "{{t('lib.showNews')}}", "checked": "{{state.showNews}}", "run": "toggleFilter", "with": { "key": "showNews" } }]
+													"items": [
+														{
+															"title": "{{t('lib.showNews')}}",
+															"checked": "{{state.showNews}}",
+															"run": "toggleFilter",
+															"with": { "key": "showNews" }
+														}
+													]
 												}
 											}
 										]
@@ -629,66 +690,9 @@
 								"arrows": "horizontal",
 								"children": [
 									{
-										"type": "column",
-										"id": "{{'news-' + i}}",
-										"repeat": { "for": "n", "in": "{{data.news}}", "index": "i" },
-										"let": { "g": "{{find(data.games, it.id == n.game)}}" },
-										"width": 232,
-										"height": 216,
-										"style": "card",
-										"focusable": true,
-										"role": "link",
-										"label": "{{n.title}}",
-										"cursor": "hand",
-										"hover": {
-											"color": "@color.hover",
-											"shadow": { "y": 4, "blur": 14, "color": "#00000080" }
-										},
-										"onClick": { "run": "openGame", "with": { "id": "{{n.game}}" } },
-										"children": [
-											{
-												"type": "image",
-												"file": "{{'../assets/art/' + n.game + '/hero.svg'}}",
-												"anchors": { "left": 0, "right": 0 },
-												"height": 120,
-												"fit": "cover",
-												"radius": { "topLeft": 8, "topRight": 8 }
-											},
-											{
-												"type": "label",
-												"font": "caps",
-												"height": 26,
-												"anchors": { "left": 0, "right": 0 },
-												"padding": 10,
-												"runs": [
-													{
-														"text": "{{upper(t('news.' + n.kind))}}",
-														"color": "@color.link"
-													},
-													{
-														"text": " · {{t('time.daysAgo', { n: n.ago })}}",
-														"color": "@color.muted"
-													}
-												]
-											},
-											{
-												"type": "label",
-												"font": "strong",
-												"text": "{{n.title}}",
-												"textColor": "@color.bright",
-												"wrap": true,
-												"anchors": { "left": 10, "right": 10 },
-												"height": 40
-											},
-											{
-												"type": "label",
-												"font": "small",
-												"text": "{{g.title}}",
-												"textColor": "@color.muted",
-												"anchors": { "left": 10, "right": 10 },
-												"height": 18
-											}
-										]
+										"repeat": { "for": "n", "in": "data.news", "index": "i" },
+										"use": "newsCard",
+										"with": { "n": "{{n}}", "i": "{{i}}" }
 									}
 								]
 							},
@@ -703,7 +707,7 @@
 								"children": [
 									{
 										"type": "column",
-										"repeat": { "for": "group", "in": "{{computed.recentGroups}}", "index": "gi" },
+										"repeat": { "for": "group", "in": "computed.recentGroups", "index": "gi" },
 										"gap": 8,
 										"height": 256,
 										"width": "{{gi == 0 ? 345 + (length(group.games) - 1) * 164 : length(group.games) * 164 - 14}}",
@@ -725,23 +729,23 @@
 												"children": [
 													{
 														"type": "stack",
-														"repeat": { "for": "g", "in": "{{group.games}}", "index": "i" },
+														"repeat": { "for": "g", "in": "group.games", "index": "i" },
+														"width": "{{gi == 0 && i == 0 ? 345 : 150}}",
+														"height": 225,
 														"children": [
 															{
-																"id": "{{'recent-big-' + g.id}}",
+																"id": "recent-big-{{g.id}}",
 																"when": "{{gi == 0 && i == 0}}",
 																"use": "bigCapsule",
 																"with": { "game": "{{g}}" }
 															},
 															{
-																"id": "{{'recent-' + g.id}}",
+																"id": "recent-{{g.id}}",
 																"when": "{{!(gi == 0 && i == 0)}}",
 																"use": "capsule",
 																"with": { "game": "{{g}}" }
 															}
-														],
-														"width": "{{gi == 0 && i == 0 ? 345 : 150}}",
-														"height": 225
+														]
 													}
 												]
 											}
@@ -757,25 +761,28 @@
 									"key": "{{section.id}}"
 								},
 								"let": {
-									"games": "{{filter(computed.owned, section.rule != null ? it[section.rule.field] == section.rule.value : contains(section.ids ?? section.games, it.id))}}"
+									"games": "{{filter(computed.owned, contains(section.ids ?? section.games, it.id))}}"
 								},
 								"anchors": { "left": 0, "right": 0 },
 								"height": 280,
 								"gap": 6,
-								"when": "{{length(games) > 0 || section.rule != null}}",
+								"when": "{{length(games) > 0}}",
 								"children": [
 									{
 										"use": "shelfHeader",
 										"with": { "title": "{{section.title}}", "count": "{{length(games)}}" },
 										"children": [
 											{
-												"id": "{{'shelf-edit-' + section.id}}",
+												"id": "shelf-edit-{{section.id}}",
 												"when": "{{contains(map(state.collections, it.id), section.id)}}",
 												"style": "iconButton",
 												"icon": "pencil",
 												"tooltip": "{{t('coll.edit')}}",
 												"label": "{{t('coll.edit')}}",
-												"onClick": { "run": "editCollection", "with": { "id": "{{section.id}}" } }
+												"onClick": {
+													"run": "editCollection",
+													"with": { "id": "{{section.id}}" }
+												}
 											}
 										]
 									},
@@ -788,8 +795,8 @@
 										"arrows": "horizontal",
 										"children": [
 											{
-												"id": "{{'shelf-' + section.id + '-' + g.id}}",
-												"repeat": { "for": "g", "in": "{{games}}" },
+												"id": "shelf-{{section.id}}-{{g.id}}",
+												"repeat": { "for": "g", "in": "games" },
 												"use": "capsule",
 												"with": { "game": "{{g}}" }
 											}
@@ -833,26 +840,7 @@
 													"open": "state.sortOpen",
 													"width": 180,
 													"placement": "below-end",
-													"items": [
-														{
-															"title": "{{t('sort.name')}}",
-															"checked": "{{settings.library.sortBy == 'name'}}",
-															"run": "setSort",
-															"with": { "by": "name" }
-														},
-														{
-															"title": "{{t('sort.playtime')}}",
-															"checked": "{{settings.library.sortBy == 'playtime'}}",
-															"run": "setSort",
-															"with": { "by": "playtime" }
-														},
-														{
-															"title": "{{t('sort.recent')}}",
-															"checked": "{{settings.library.sortBy == 'recent'}}",
-															"run": "setSort",
-															"with": { "by": "recent" }
-														}
-													]
+													"items": "{{computed.sortItems}}"
 												}
 											}
 										]
@@ -862,15 +850,15 @@
 							{
 								"type": "row",
 								"id": "all-grid",
-								"shape": { "image": "{{'../assets/art/' + (it.art ?? it.id) + '/cover.svg'}}" },
 								"wrap": true,
 								"gap": 14,
 								"anchors": { "left": 0, "right": 0 },
 								"height": "{{ceil(length(computed.owned) / max(1, floor(((nodes['home-scroll'].width ?? 1008) - 42) / 164))) * 239}}",
+								"shape": { "image": "../assets/art/{{it.art ?? it.id}}/cover.svg" },
 								"children": [
 									{
-										"id": "{{'all-' + g.id}}",
-										"repeat": { "for": "g", "in": "{{computed.allGames}}", "key": "{{g.id}}" },
+										"id": "all-{{g.id}}",
+										"repeat": { "for": "g", "in": "computed.allGames", "key": "{{g.id}}" },
 										"use": "capsule",
 										"with": { "game": "{{g}}" }
 									}
@@ -964,7 +952,7 @@
 							{
 								"type": "image",
 								"id": "hero-image",
-								"file": "{{'../assets/art/' + (g.art ?? g.id) + '/hero.svg'}}",
+								"file": "../assets/art/{{g.art ?? g.id}}/hero.svg",
 								"fill": true,
 								"fit": "cover"
 							},
@@ -1028,7 +1016,9 @@
 										"cursor": "hand",
 										"radius": { "topLeft": 24, "bottomLeft": 24 },
 										"color": "{{g.status == 'ready' ? '@color.play' : '@color.warm'}}",
-										"hover": { "color": "{{g.status == 'ready' ? '@color.playEnd' : '@color.warmEnd'}}" },
+										"hover": {
+											"color": "{{g.status == 'ready' ? '@color.playEnd' : '@color.warmEnd'}}"
+										},
 										"onClick": { "run": "primary", "with": { "game": "{{g}}" } }
 									},
 									{
@@ -1045,7 +1035,9 @@
 										"label": "{{t('game.launchOptions')}}",
 										"cursor": "hand",
 										"color": "{{g.status == 'ready' ? '@color.play' : '@color.warm'}}",
-										"hover": { "color": "{{g.status == 'ready' ? '@color.playEnd' : '@color.warmEnd'}}" },
+										"hover": {
+											"color": "{{g.status == 'ready' ? '@color.playEnd' : '@color.warmEnd'}}"
+										},
 										"radius": { "topRight": 24, "bottomRight": 24 },
 										"borderWidth": 1,
 										"borderColor": "@color.shade",
@@ -1057,22 +1049,7 @@
 												"with": {
 													"open": "state.playOpen",
 													"width": 240,
-													"items": [
-														{
-															"title": "{{t('game.play', { title: g.title })}}",
-															"enabled": "{{g.status == 'ready'}}",
-															"run": "play",
-															"with": { "id": "{{g.id}}" }
-														},
-														{
-															"title": "{{t('game.playSafe')}}",
-															"enabled": "{{g.status == 'ready'}}",
-															"run": "play",
-															"with": { "id": "{{g.id}}", "safe": true }
-														},
-														{ "separator": true },
-														{ "title": "{{t('game.launchOptions')}}", "run": "openProperties", "with": { "id": "{{g.id}}", "tab": "general" } }
-													]
+													"items": "{{computed.playItems}}"
 												}
 											}
 										]
@@ -1131,7 +1108,7 @@
 													{
 														"anchors": { "left": 0, "top": 0, "bottom": 0 },
 														"radius": 3,
-														"width": "{{text(floor(100 * (g.achievements[0] ?? 0) / max(1, g.achievements[1] ?? 0))) + '%'}}",
+														"width": "{{text(floor(100 * (g.achievements[0] ?? 0) / max(1, g.achievements[1] ?? 0)))}}%",
 														"gradient": {
 															"kind": "linear",
 															"angle": 90,
@@ -1257,7 +1234,7 @@
 						"arrows": "horizontal",
 						"children": [
 							{
-								"id": "{{'section-link-' + s}}",
+								"id": "section-link-{{s}}",
 								"repeat": {
 									"for": "s",
 									"in": "{{g.local ? ['support'] : ['store', 'dlc', 'hub', 'discussions', 'guides', 'support']}}"
@@ -1271,12 +1248,22 @@
 										"else": [
 											{
 												"if": "{{s == 'dlc'}}",
-												"then": [{ "run": "openProperties", "with": { "id": "{{g.id}}", "tab": "dlc" } }],
+												"then": [
+													{
+														"run": "openProperties",
+														"with": { "id": "{{g.id}}", "tab": "dlc" }
+													}
+												],
 												"else": [
 													{
 														"if": "{{s == 'support'}}",
 														"then": [{ "run": "showInfo", "with": { "kind": "support" } }],
-														"else": [{ "run": "openHub", "with": { "id": "{{g.id}}", "section": "{{s}}" } }]
+														"else": [
+															{
+																"run": "openHub",
+																"with": { "id": "{{g.id}}", "section": "{{s}}" }
+															}
+														]
 													}
 												]
 											}
@@ -1309,21 +1296,7 @@
 										"height": 22,
 										"anchors": { "left": 0, "right": 0 }
 									},
-									{
-										"type": "textarea",
-										"id": "post-box",
-										"height": 44,
-										"anchors": { "left": 0, "right": 0 },
-										"padding": 12,
-										"bind": "state.post",
-										"placeholder": "{{t('game.say')}}",
-										"placeholderColor": "@color.dim",
-										"textColor": "@color.text",
-										"color": "@color.panel",
-										"radius": 3,
-										"label": "{{t('game.say')}}",
-										"focused": { "borderWidth": 1, "borderColor": "@color.accent" }
-									},
+									{ "use": "postBox" },
 									{
 										"type": "row",
 										"repeat": {
@@ -1339,8 +1312,8 @@
 										"children": [
 											{
 												"type": "image",
-												"file": "{{'../assets/art/' + (g.art ?? g.id) + '/hero.svg'}}",
-												"width": 180,
+												"file": "../assets/art/{{g.art ?? g.id}}/hero.svg",
+												"width": "{{computed.pocket ? 96 : 180}}",
 												"height": 108,
 												"fit": "cover",
 												"radius": { "topLeft": 3, "bottomLeft": 3 }
@@ -1403,7 +1376,7 @@
 										"children": [
 											{
 												"type": "image",
-												"file": "{{'../assets/art/avatars/' + f.avatar + '.svg'}}",
+												"file": "../assets/art/avatars/{{f.avatar}}.svg",
 												"width": 36,
 												"height": 36,
 												"anchors": { "top": 14 },
@@ -1446,7 +1419,7 @@
 													{
 														"type": "image",
 														"when": "{{a.kind == 'screenshot'}}",
-														"file": "{{'../assets/art/' + (g.art ?? g.id) + '/shot' + a.shot + '.svg'}}",
+														"file": "../assets/art/{{g.art ?? g.id}}/shot{{a.shot}}.svg",
 														"width": 160,
 														"height": 90,
 														"fit": "cover",
@@ -1466,7 +1439,7 @@
 									},
 									{
 										"type": "label",
-										"when": "{{length(filter(data.activity, it.game == g.id)) + length(filter(data.news, it.game == g.id)) == 0}}",
+										"when": "{{empty(filter(data.activity, it.game == g.id)) && empty(filter(data.news, it.game == g.id))}}",
 										"text": "{{t('game.noActivity')}}",
 										"textColor": "@color.muted",
 										"height": 40,
@@ -1481,358 +1454,11 @@
 								"gap": 14,
 								"anchors": { "top": 16, "bottom": 0 },
 								"children": [
-									{
-										"id": "friends-card",
-										"use": "sideCard",
-										"with": { "title": "{{t('game.friendsWhoPlay')}}", "height": 118 },
-										"children": [
-											{
-												"type": "column",
-												"let": {
-													"who": "{{filter(data.friends, it.game == g.id || g.hours > 40 && (it.presence == 'online' || it.avatar == 'owl'))}}"
-												},
-												"anchors": { "left": 14, "right": 14, "top": 40 },
-												"height": 70,
-												"gap": 8,
-												"children": [
-													{
-														"type": "label",
-														"font": "small",
-														"text": "{{t('game.friendsCount', { n: length(who) })}}",
-														"textColor": "@color.muted",
-														"anchors": { "left": 0, "right": 0 },
-														"height": 16
-													},
-													{
-														"type": "row",
-														"gap": 6,
-														"height": 36,
-														"anchors": { "left": 0, "right": 0 },
-														"children": [
-															{
-																"type": "image",
-																"repeat": { "for": "f", "in": "{{slice(who, 0, 7)}}" },
-																"file": "{{'../assets/art/avatars/' + f.avatar + '.svg'}}",
-																"width": 34,
-																"height": 34,
-																"fit": "cover",
-																"radius": 2,
-																"tooltip": "{{f.name}}",
-																"borderWidth": 1,
-																"borderColor": "{{f.game == g.id ? '@color.ingame' : '@color.online'}}"
-															}
-														]
-													}
-												]
-											}
-										]
-									},
-									{
-										"id": "achievements-card",
-										"use": "sideCard",
-										"with": { "title": "{{t('game.achievements')}}", "height": 150 },
-										"children": [
-											{
-												"type": "column",
-												"anchors": { "left": 14, "right": 14, "top": 40 },
-												"height": 100,
-												"gap": 8,
-												"children": [
-													{
-														"type": "label",
-														"font": "small",
-														"textColor": "@color.muted",
-														"anchors": { "left": 0, "right": 0 },
-														"height": 16,
-														"text": "{{t('game.unlocked', { got: g.achievements[0], total: g.achievements[1], percent: floor(g.achievements[0] / max(1, g.achievements[1]) * 100) })}}"
-													},
-													{
-														"id": "achievement-track-side",
-														"height": 6,
-														"radius": 3,
-														"color": "@color.raised",
-														"anchors": { "left": 0, "right": 0 },
-														"children": [
-															{
-																"anchors": { "left": 0, "top": 0, "bottom": 0 },
-																"radius": 3,
-																"width": "{{text(floor(100 * (g.achievements[0] ?? 0) / max(1, g.achievements[1] ?? 0))) + '%'}}",
-																"gradient": {
-																	"kind": "linear",
-																	"angle": 90,
-																	"stops": ["@color.warm", "@color.accent"]
-																}
-															}
-														]
-													},
-													{
-														"type": "row",
-														"gap": 6,
-														"height": 44,
-														"anchors": { "left": 0, "right": 0 },
-														"children": [
-															{
-																"type": "label",
-																"repeat": {
-																	"for": "icon",
-																	"in": "{{['trophy', 'flame', 'gem', 'crown', 'swords']}}",
-																	"index": "k"
-																},
-																"icon": "{{icon}}",
-																"text": "",
-																"font": "heading",
-																"width": 42,
-																"height": 44,
-																"align": "center",
-																"radius": 3,
-																"textColor": "{{k < 4 ? g.logo : '@color.dim'}}",
-																"gradient": {
-																	"kind": "linear",
-																	"stops": ["@color.hover", "@color.raised"]
-																}
-															},
-															{
-																"type": "label",
-																"font": "strong",
-																"text": "+{{max(0, g.achievements[1] - 5)}}",
-																"width": 44,
-																"height": 44,
-																"align": "center",
-																"textColor": "@color.muted",
-																"color": "@color.raised",
-																"radius": 3
-															}
-														]
-													}
-												]
-											}
-										]
-									},
-									{
-										"id": "screenshots-card",
-										"use": "sideCard",
-										"with": {
-											"title": "{{t('shots.title')}}",
-											"height": 150
-										},
-										"children": [
-											{
-												"type": "label",
-												"font": "small",
-												"anchors": {
-													"left": 14,
-													"right": 14,
-													"top": 38
-												},
-												"height": 16,
-												"text": "{{t('shots.count', {'n': length(computed.myShots)})}}",
-												"textColor": "@color.muted"
-											},
-											{
-												"type": "label",
-												"id": "shots-none",
-												"when": "{{empty(computed.myShots)}}",
-												"font": "small",
-												"wrap": true,
-												"anchors": {
-													"left": 14,
-													"right": 14,
-													"top": 62
-												},
-												"height": 64,
-												"text": "{{t('shots.none')}}",
-												"textColor": "@color.dim"
-											},
-											{
-												"type": "row",
-												"when": "{{(length(computed.myShots) > 0)}}",
-												"gap": 6,
-												"anchors": {
-													"left": 14,
-													"right": 14,
-													"top": 62
-												},
-												"height": 74,
-												"children": [
-													{
-														"type": "image",
-														"id": "my-shot-{{k}}",
-														"repeat": {
-															"for": "s",
-															"in": "{{slice(computed.myShots, 0, 3)}}",
-															"index": "k"
-														},
-														"file": "../assets/art/{{(g.art ?? g.id)}}/{{s.file}}.svg",
-														"width": 90,
-														"height": 74,
-														"fit": "cover",
-														"radius": 3,
-														"focusable": true,
-														"role": "button",
-														"cursor": "hand",
-														"label": "{{t('shots.open')}}",
-														"hover": {
-															"borderWidth": 2,
-															"borderColor": "@color.accent"
-														},
-														"onClick": {
-															"run": "openShot",
-															"with": {
-																"game": "{{g.id}}",
-																"n": "{{k}}"
-															}
-														}
-													}
-												]
-											}
-										]
-									},
-									{
-										"id": "controller-card",
-										"use": "sideCard",
-										"with": {
-											"title": "{{t('game.controller')}}",
-											"height": "{{((g.controller == 'none') ? 74 : 204)}}"
-										},
-										"children": [
-											{
-												"type": "label",
-												"id": "controller-support",
-												"icon": "gamepad-2",
-												"text": "{{t(('controller.' + g.controller))}}",
-												"textColor": "@color.text",
-												"anchors": {
-													"left": 14,
-													"right": 14,
-													"top": 42
-												},
-												"height": 20
-											},
-											{
-												"type": "column",
-												"when": "{{(g.controller != 'none')}}",
-												"anchors": {
-													"left": 14,
-													"right": 14,
-													"top": 72
-												},
-												"height": 120,
-												"gap": 8,
-												"children": [
-													{
-														"type": "row",
-														"id": "pad-layouts",
-														"height": 26,
-														"anchors": {
-															"left": 0,
-															"right": 0
-														},
-														"gap": 4,
-														"role": "tablist",
-														"arrows": "horizontal",
-														"children": [
-															{
-																"type": "label",
-																"id": "pad-layout-{{l}}",
-																"repeat": {
-																	"for": "l",
-																	"in": "{{['default', 'southpaw', 'classic']}}"
-																},
-																"font": "small",
-																"fitText": true,
-																"padding": 9,
-																"height": 26,
-																"radius": 13,
-																"role": "tab",
-																"focusable": true,
-																"cursor": "hand",
-																"selected": "{{(computed.padLayout == l)}}",
-																"text": "{{t(('pad.layout.' + l))}}",
-																"color": "{{((computed.padLayout == l) ? '@color.select' : '@color.raised')}}",
-																"textColor": "{{((computed.padLayout == l) ? '@color.bright' : '@color.text')}}",
-																"hover": {
-																	"textColor": "@color.bright"
-																},
-																"onClick": {
-																	"run": "setPadLayout",
-																	"with": {
-																		"id": "{{g.id}}",
-																		"layout": "{{l}}"
-																	}
-																}
-															}
-														]
-													},
-													{
-														"type": "column",
-														"id": "pad-bindings",
-														"height": 84,
-														"anchors": {
-															"left": 0,
-															"right": 0
-														},
-														"gap": 2,
-														"role": "list",
-														"children": [
-															{
-																"type": "row",
-																"repeat": {
-																	"for": "b",
-																	"in": "{{state.padBindings[computed.padLayout]}}"
-																},
-																"height": 19,
-																"anchors": {
-																	"left": 0,
-																	"right": 0
-																},
-																"role": "listitem",
-																"children": [
-																	{
-																		"type": "label",
-																		"font": "small",
-																		"grow": 1,
-																		"height": 19,
-																		"text": "{{t(b[0])}}",
-																		"textColor": "@color.muted"
-																	},
-																	{
-																		"type": "label",
-																		"font": "small",
-																		"fitText": true,
-																		"height": 19,
-																		"text": "{{t(b[1])}}",
-																		"textColor": "@color.text"
-																	}
-																]
-															}
-														]
-													}
-												]
-											}
-										]
-									},
-									{
-										"id": "notes-card",
-										"use": "sideCard",
-										"with": { "title": "{{t('game.notes')}}", "height": 74 },
-										"children": [
-											{
-												"type": "label",
-												"id": "write-note",
-												"icon": "pencil",
-												"text": "{{empty(g.note) ? t('game.writeNote') : g.note}}",
-												"onClick": { "run": "editNote", "with": { "id": "{{g.id}}" } },
-												"textColor": "@color.link",
-												"cursor": "hand",
-												"focusable": true,
-												"role": "button",
-												"anchors": { "left": 14, "top": 42 },
-												"width": 200,
-												"height": 20,
-												"hover": { "textColor": "@color.bright" }
-											}
-										]
-									}
+									{ "use": "friendsCard", "with": { "g": "{{g}}" } },
+									{ "use": "achievementsCard", "with": { "g": "{{g}}" } },
+									{ "use": "shotsCard", "with": { "g": "{{g}}" } },
+									{ "use": "controllerCard", "with": { "g": "{{g}}" } },
+									{ "use": "noteCard", "with": { "g": "{{g}}" } }
 								]
 							}
 						]
@@ -1868,6 +1494,25 @@
 				]
 			}
 		},
+		"postBox": {
+			"note": "The box to say something about the game to your friends in.",
+			"params": {},
+			"node": {
+				"type": "textarea",
+				"id": "post-box",
+				"height": 44,
+				"anchors": { "left": 0, "right": 0 },
+				"padding": 12,
+				"bind": "state.post",
+				"placeholder": "{{t('game.say')}}",
+				"placeholderColor": "@color.dim",
+				"textColor": "@color.text",
+				"color": "@color.panel",
+				"radius": 3,
+				"label": "{{t('game.say')}}",
+				"focused": { "borderWidth": 1, "borderColor": "@color.accent" }
+			}
+		},
 		"sideCard": {
 			"params": { "title": "", "height": 100 },
 			"node": {
@@ -1884,6 +1529,165 @@
 						"fitText": true
 					},
 					{ "slot": true }
+				]
+			}
+		},
+		"noteCard": {
+			"note": "Your note about the game, or a way to write one.",
+			"params": { "g": {} },
+			"node": {
+				"id": "notes-card",
+				"use": "sideCard",
+				"with": { "title": "{{t('game.notes')}}", "height": 74 },
+				"children": [
+					{
+						"type": "label",
+						"id": "write-note",
+						"icon": "pencil",
+						"text": "{{empty(g.note) ? t('game.writeNote') : g.note}}",
+						"onClick": { "run": "editNote", "with": { "id": "{{g.id}}" } },
+						"textColor": "@color.link",
+						"cursor": "hand",
+						"focusable": true,
+						"role": "button",
+						"anchors": { "left": 14, "top": "{{computed.pocket ? 26 : 42}}" },
+						"width": 200,
+						"height": "{{computed.pocket ? 44 : 20}}",
+						"align": { "horizontal": "start", "vertical": "{{computed.pocket ? 'center' : 'start'}}" },
+						"hover": { "textColor": "@color.bright" }
+					}
+				]
+			}
+		},
+		"friendsCard": {
+			"note": "Friends who play the game: how many, and their avatars.",
+			"params": { "g": {} },
+			"node": {
+				"id": "friends-card",
+				"use": "sideCard",
+				"with": { "title": "{{t('game.friendsWhoPlay')}}", "height": 118 },
+				"children": [
+					{
+						"type": "column",
+						"let": {
+							"who": "{{filter(data.friends, it.game == g.id || g.hours > 40 && (it.presence == 'online' || it.avatar == 'owl'))}}"
+						},
+						"anchors": { "left": 14, "right": 14, "top": 40 },
+						"height": 70,
+						"gap": 8,
+						"children": [
+							{
+								"type": "label",
+								"font": "small",
+								"text": "{{t('game.friendsCount', { n: length(who) })}}",
+								"textColor": "@color.muted",
+								"anchors": { "left": 0, "right": 0 },
+								"height": 16
+							},
+							{
+								"type": "row",
+								"gap": 6,
+								"height": 36,
+								"anchors": { "left": 0, "right": 0 },
+								"children": [
+									{
+										"type": "image",
+										"repeat": { "for": "f", "in": "{{slice(who, 0, 7)}}" },
+										"file": "../assets/art/avatars/{{f.avatar}}.svg",
+										"width": 34,
+										"height": 34,
+										"fit": "cover",
+										"radius": 2,
+										"tooltip": "{{f.name}}",
+										"borderWidth": 1,
+										"borderColor": "{{f.game == g.id ? '@color.ingame' : '@color.online'}}"
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		},
+		"achievementsCard": {
+			"note": "The achievements: how many are won, a bar, and the latest five with how many more.",
+			"params": { "g": {} },
+			"node": {
+				"id": "achievements-card",
+				"use": "sideCard",
+				"with": { "title": "{{t('game.achievements')}}", "height": 150 },
+				"children": [
+					{
+						"type": "column",
+						"anchors": { "left": 14, "right": 14, "top": 40 },
+						"height": 100,
+						"gap": 8,
+						"children": [
+							{
+								"type": "label",
+								"font": "small",
+								"textColor": "@color.muted",
+								"anchors": { "left": 0, "right": 0 },
+								"height": 16,
+								"text": "{{t('game.unlocked', { got: g.achievements[0], total: g.achievements[1], percent: floor(g.achievements[0] / max(1, g.achievements[1]) * 100) })}}"
+							},
+							{
+								"id": "achievement-track-side",
+								"height": 6,
+								"radius": 3,
+								"color": "@color.raised",
+								"anchors": { "left": 0, "right": 0 },
+								"children": [
+									{
+										"anchors": { "left": 0, "top": 0, "bottom": 0 },
+										"radius": 3,
+										"width": "{{text(floor(100 * (g.achievements[0] ?? 0) / max(1, g.achievements[1] ?? 0)))}}%",
+										"gradient": {
+											"kind": "linear",
+											"angle": 90,
+											"stops": ["@color.warm", "@color.accent"]
+										}
+									}
+								]
+							},
+							{
+								"type": "row",
+								"gap": 6,
+								"height": 44,
+								"anchors": { "left": 0, "right": 0 },
+								"children": [
+									{
+										"type": "label",
+										"repeat": {
+											"for": "icon",
+											"in": "{{['trophy', 'flame', 'gem', 'crown', 'swords']}}",
+											"index": "k"
+										},
+										"icon": "{{icon}}",
+										"text": "",
+										"font": "heading",
+										"width": 42,
+										"height": 44,
+										"align": "center",
+										"radius": 3,
+										"textColor": "{{k < 4 ? g.logo : '@color.dim'}}",
+										"gradient": { "kind": "linear", "stops": ["@color.hover", "@color.raised"] }
+									},
+									{
+										"type": "label",
+										"font": "strong",
+										"text": "+{{max(0, g.achievements[1] - 5)}}",
+										"width": 44,
+										"height": 44,
+										"align": "center",
+										"textColor": "@color.muted",
+										"color": "@color.raised",
+										"radius": 3
+									}
+								]
+							}
+						]
+					}
 				]
 			}
 		}

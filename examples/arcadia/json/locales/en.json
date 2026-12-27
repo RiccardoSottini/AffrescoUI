@@ -609,7 +609,19 @@
 			"pad.right": "Right button",
 			"pad.top": "Top button",
 			"properties.browse": "Browse files",
-			"properties.hideFiles": "Hide files"
+			"properties.hideFiles": "Hide files",
+			"pocket.you": "You",
+			"pocket.downloads": "Downloads",
+			"pocket.account": "Your account",
+			"pocket.hours": "Hours",
+			"shots.countPocket": "{n, plural, one {# screenshot} other {# screenshots}}",
+			"shots.nonePocket": "No screenshots yet. Start the game, and take one from here.",
+			"settings.limitValue": "{n} MB/s",
+			"profile.sinceStatus": "{since} · {status}",
+			"dl.sizeOf": "{done} GB / {size} GB",
+			"dl.rate": "{n} MB/s",
+			"command.takeScreenshot": "Take a screenshot",
+			"store.offerDate": "2 Nov"
 		}
 	}
 }

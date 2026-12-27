@@ -101,6 +101,7 @@
 		"storeRows": "{{state.storeList == 'top' ? slice(sort(computed.storeGames, it.reviewCount, 'desc'), 0, 8) : state.storeList == 'specials' ? slice(sort(filter(computed.storeGames, it.discount > 0), it.discount, 'desc'), 0, 8) : slice(reverse(computed.storeGames), 0, 8)}}",
 		"storePreview": "{{find(computed.storeRows, it.id == state.storeHover) ?? computed.storeRows[0]}}",
 		"results": "{{filter(computed.storeGames, contains(lower(it.title), lower(state.storeQuery)) || lower(it.genre) == lower(state.storeQuery) || some(it.tags, lower(it) == lower(state.storeQuery)))}}",
+		"genreItems": "{{map(['Action', 'Adventure', 'Horror', 'Platformer', 'Puzzle', 'Racing', 'RPG', 'Shooter', 'Simulation', 'Strategy'], { title: t('genre.' + it), run: 'storeSearch', with: { query: it } })}}",
 		"cartGames": "{{filter(data.games, contains(state.cart, it.id))}}",
 		"cartTotal": "{{round(sum(computed.cartGames, it.price * (100 - it.discount))) / 100}}",
 		"wishGames": "{{filter(data.games, contains(state.wishlist, it.id) && (state.wishQuery == '' || contains(lower(it.title), lower(state.wishQuery)) || some(it.tags, contains(lower(it), lower(state.wishQuery)))))}}",
@@ -233,6 +234,23 @@
 				{ "set": "state.receipt", "to": "{{state.cart}}" },
 				{ "set": "state.cart", "to": [] }
 			]
+		}
+	},
+	"styles": {
+		"factName": {
+			"type": "label",
+			"font": "small",
+			"width": 110,
+			"textColor": "@store.label",
+			"height": 20,
+			"align": { "horizontal": "start", "vertical": "center" }
+		},
+		"factValue": {
+			"type": "label",
+			"font": "small",
+			"grow": 1,
+			"height": 20,
+			"align": { "horizontal": "start", "vertical": "center" }
 		}
 	},
 	"components": {
@@ -436,12 +454,14 @@
 							{ "type": "panel", "width": 1, "height": 1, "color": "transparent" },
 							{
 								"type": "label",
-								"id": "{{'store-bar-' + item}}",
+								"id": "store-bar-{{item}}",
 								"repeat": {
 									"for": "item",
 									"in": "{{['yours', 'noteworthy', 'categories', 'points', 'news', 'labs']}}"
 								},
-								"let": { "here": "{{computed.here.tab == 'store' && computed.storeView == ({ yours: 'home', points: 'points', labs: 'labs' })[item]}}" },
+								"let": {
+									"here": "{{computed.here.tab == 'store' && computed.storeView == { yours: 'home', points: 'points', labs: 'labs' }[item]}}"
+								},
 								"fitText": true,
 								"padding": 13,
 								"height": 30,
@@ -462,18 +482,33 @@
 										"else": [
 											{
 												"if": "{{item == 'news'}}",
-												"then": [{ "run": "libraryHome" }, { "after": 50, "do": [{ "scrollTo": "#news-header" }] }],
-												"else": [{
-												"if": "{{item == 'points' || item == 'labs'}}",
-												"then": [{ "run": "{{item == 'points' ? 'showRewards' : 'showExperiments'}}" }],
+												"then": [
+													{ "run": "libraryHome" },
+													{ "after": 50, "do": [{ "scrollTo": "#news-header" }] }
+												],
 												"else": [
-													{ "run": "storeHome" },
 													{
-														"if": "{{item == 'noteworthy'}}",
-														"then": [{ "set": "state.storeList", "to": "new" }, { "after": 50, "do": [{ "scrollTo": "#store-tabs" }] }]
+														"if": "{{item == 'points' || item == 'labs'}}",
+														"then": [
+															{
+																"run": "{{item == 'points' ? 'showRewards' : 'showExperiments'}}"
+															}
+														],
+														"else": [
+															{ "run": "storeHome" },
+															{
+																"if": "{{item == 'noteworthy'}}",
+																"then": [
+																	{ "set": "state.storeList", "to": "new" },
+																	{
+																		"after": 50,
+																		"do": [{ "scrollTo": "#store-tabs" }]
+																	}
+																]
+															}
+														]
 													}
 												]
-												}]
 											}
 										]
 									}
@@ -485,7 +520,7 @@
 										"with": {
 											"open": "state.storeCatsOpen",
 											"width": 200,
-											"items": "{{map(['Action', 'Adventure', 'Horror', 'Platformer', 'Puzzle', 'Racing', 'RPG', 'Shooter', 'Simulation', 'Strategy'], { title: t('genre.' + it), run: 'storeSearch', with: { query: it } })}}"
+											"items": "{{computed.genreItems}}"
 										}
 									}
 								]
@@ -1283,7 +1318,7 @@
 										"anchors": { "left": 0, "right": 0 },
 										"fit": "cover",
 										"color": "#000000",
-										"file": "{{'../assets/art/' + g.id + '/' + ['hero', 'shot1', 'shot2', 'shot3'][state.shotIndex] + '.svg'}}"
+										"file": "../assets/art/{{g.id}}/{{['hero', 'shot1', 'shot2', 'shot3'][state.shotIndex]}}.svg"
 									},
 									{
 										"type": "row",
@@ -1294,31 +1329,9 @@
 										"arrows": "horizontal",
 										"children": [
 											{
-												"id": "{{'shot-' + s}}",
-												"repeat": { "for": "s", "in": "{{range(4)}}" },
-												"width": 116,
-												"height": 65,
-												"focusable": true,
-												"role": "button",
-												"cursor": "hand",
-												"label": "{{t('store.screenshot', { n: s + 1 })}}",
-												"selected": "{{state.shotIndex == s}}",
-												"onClick": { "set": "state.shotIndex", "to": "{{s}}" },
-												"children": [
-													{
-														"type": "image",
-														"fill": true,
-														"fit": "cover",
-														"file": "{{'../assets/art/' + g.id + '/' + ['hero', 'shot1', 'shot2', 'shot3'][s] + '.svg'}}"
-													},
-													{
-														"fill": true,
-														"color": "{{state.shotIndex == s ? 'transparent' : '#00000055'}}",
-														"borderWidth": "{{state.shotIndex == s ? 2 : 0}}",
-														"borderColor": "#ffffff"
-													}
-												],
-												"color": "transparent"
+												"repeat": { "for": "s", "in": "{{[0, 1, 2, 3]}}" },
+												"use": "galleryShot",
+												"with": { "g": "{{g}}", "s": "{{s}}" }
 											}
 										]
 									}
@@ -1336,7 +1349,7 @@
 										"height": 151,
 										"anchors": { "left": 0, "right": 0 },
 										"fit": "cover",
-										"file": "{{'../assets/art/' + g.id + '/hero.svg'}}"
+										"file": "../assets/art/{{g.id}}/hero.svg"
 									},
 									{ "type": "panel", "color": "transparent", "height": 4, "width": 1 },
 									{
@@ -1355,21 +1368,14 @@
 										"children": [
 											{
 												"type": "label",
-												"font": "small",
-												"text": "{{upper(t('store.recentReviews'))}}",
-												"width": 110,
-												"textColor": "@store.label",
-												"height": 20,
-												"align": { "horizontal": "start", "vertical": "center" }
+												"style": "factName",
+												"text": "{{upper(t('store.recentReviews'))}}"
 											},
 											{
 												"type": "label",
-												"font": "small",
+												"style": "factValue",
 												"text": "{{t('review.' + g.review)}}",
-												"grow": 1,
-												"textColor": "@store.chipText",
-												"height": 20,
-												"align": { "horizontal": "start", "vertical": "center" }
+												"textColor": "@store.chipText"
 											}
 										]
 									},
@@ -1380,21 +1386,14 @@
 										"children": [
 											{
 												"type": "label",
-												"font": "small",
-												"text": "{{upper(t('store.allReviews'))}}",
-												"width": 110,
-												"textColor": "@store.label",
-												"height": 20,
-												"align": { "horizontal": "start", "vertical": "center" }
+												"style": "factName",
+												"text": "{{upper(t('store.allReviews'))}}"
 											},
 											{
 												"type": "label",
-												"font": "small",
-												"text": "{{t('review.' + g.review) + ' (' + formatNumber(g.reviewCount) + ')'}}",
-												"grow": 1,
-												"textColor": "@store.chipText",
-												"height": 20,
-												"align": { "horizontal": "start", "vertical": "center" }
+												"style": "factValue",
+												"text": "{{t('review.' + g.review)}} ({{formatNumber(g.reviewCount)}})",
+												"textColor": "@store.chipText"
 											}
 										]
 									},
@@ -1405,21 +1404,14 @@
 										"children": [
 											{
 												"type": "label",
-												"font": "small",
-												"text": "{{upper(t('game.release'))}}",
-												"width": 110,
-												"textColor": "@store.label",
-												"height": 20,
-												"align": { "horizontal": "start", "vertical": "center" }
+												"style": "factName",
+												"text": "{{upper(t('game.release'))}}"
 											},
 											{
 												"type": "label",
-												"font": "small",
+												"style": "factValue",
 												"text": "{{g.release}}",
-												"grow": 1,
-												"textColor": "@store.text",
-												"height": 20,
-												"align": { "horizontal": "start", "vertical": "center" }
+												"textColor": "@store.text"
 											}
 										]
 									},
@@ -1431,21 +1423,14 @@
 										"children": [
 											{
 												"type": "label",
-												"font": "small",
-												"text": "{{upper(t('game.developer'))}}",
-												"width": 110,
-												"textColor": "@store.label",
-												"height": 20,
-												"align": { "horizontal": "start", "vertical": "center" }
+												"style": "factName",
+												"text": "{{upper(t('game.developer'))}}"
 											},
 											{
 												"type": "label",
-												"font": "small",
+												"style": "factValue",
 												"text": "{{g.developer}}",
-												"grow": 1,
-												"textColor": "@store.chipText",
-												"height": 20,
-												"align": { "horizontal": "start", "vertical": "center" }
+												"textColor": "@store.chipText"
 											}
 										]
 									},
@@ -1456,21 +1441,14 @@
 										"children": [
 											{
 												"type": "label",
-												"font": "small",
-												"text": "{{upper(t('game.publisher'))}}",
-												"width": 110,
-												"textColor": "@store.label",
-												"height": 20,
-												"align": { "horizontal": "start", "vertical": "center" }
+												"style": "factName",
+												"text": "{{upper(t('game.publisher'))}}"
 											},
 											{
 												"type": "label",
-												"font": "small",
+												"style": "factValue",
 												"text": "{{g.publisher}}",
-												"grow": 1,
-												"textColor": "@store.chipText",
-												"height": 20,
-												"align": { "horizontal": "start", "vertical": "center" }
+												"textColor": "@store.chipText"
 											}
 										]
 									},
@@ -1492,7 +1470,7 @@
 										"children": [
 											{
 												"type": "label",
-												"repeat": { "for": "tag", "in": "{{g.tags}}" },
+												"repeat": { "for": "tag", "in": "g.tags" },
 												"font": "small",
 												"text": "{{tag}}",
 												"fitText": true,
@@ -1605,7 +1583,7 @@
 												"type": "label",
 												"when": "{{!g.owned && g.discount > 0}}",
 												"font": "small",
-												"text": "{{upper(t('store.promo', { date: '2 Nov' }))}}",
+												"text": "{{upper(t('store.promo', { date: t('store.offerDate') }))}}",
 												"textColor": "#ffd9a0",
 												"fitText": true,
 												"anchors": { "left": 16, "top": 42 }
@@ -1628,12 +1606,7 @@
 												"alignItems": "center",
 												"gap": 6,
 												"children": [
-													{
-														"type": "panel",
-														"color": "transparent",
-														"grow": 1,
-														"height": 1
-													},
+													{ "type": "panel", "color": "transparent", "grow": 1, "height": 1 },
 													{
 														"when": "{{!g.owned}}",
 														"use": "priceTag",
@@ -1651,7 +1624,10 @@
 																"if": "{{contains(state.cart, g.id)}}",
 																"then": [{ "run": "showCart" }],
 																"else": [
-																	{ "run": "addToCart", "with": { "id": "{{g.id}}" } }
+																	{
+																		"run": "addToCart",
+																		"with": { "id": "{{g.id}}" }
+																	}
 																]
 															}
 														]
@@ -1702,7 +1678,7 @@
 									},
 									{
 										"type": "label",
-										"text": "{{g.blurb + ' ' + t('store.aboutText', { title: g.title, genre: lower(t('genre.' + g.genre)) })}}",
+										"text": "{{g.blurb}} {{t('store.aboutText', { title: g.title, genre: lower(t('genre.' + g.genre)) })}}",
 										"wrap": true,
 										"height": 76,
 										"anchors": { "left": 0, "right": 0 },
@@ -1736,35 +1712,7 @@
 											}
 										]
 									},
-									{
-										"type": "row",
-										"id": "req-tabs",
-										"height": 40,
-										"anchors": { "left": 0, "right": 0 },
-										"gap": 2,
-										"alignItems": "center",
-										"arrows": "horizontal",
-										"role": "tablist",
-										"children": [
-											{
-												"type": "label",
-												"id": "{{'req-' + p}}",
-												"repeat": { "for": "p", "in": "{{['windows', 'macos', 'linux']}}" },
-												"font": "small",
-												"text": "{{upper(t('req.platform.' + p))}}",
-												"fitText": true,
-												"padding": 12,
-												"radius": 2,
-												"role": "tab",
-												"focusable": true,
-												"cursor": "hand",
-												"selected": "{{state.reqTab == p}}",
-												"color": "{{state.reqTab == p ? '@store.chip' : 'transparent'}}",
-												"textColor": "{{state.reqTab == p ? '@color.bright' : '@store.chipText'}}",
-												"onClick": { "set": "state.reqTab", "to": "{{p}}" }
-											}
-										]
-									},
+									{ "use": "reqTabs" },
 									{
 										"type": "row",
 										"height": 150,
@@ -1783,119 +1731,8 @@
 								"height": 480,
 								"gap": 12,
 								"children": [
-									{
-										"type": "column",
-										"id": "features",
-										"height": 196,
-										"anchors": { "left": 0, "right": 0 },
-										"color": "@store.card",
-										"gap": 2,
-										"children": [
-											{ "type": "panel", "color": "transparent", "height": 6, "width": 1 },
-											{
-												"type": "row",
-												"repeat": {
-													"for": "f",
-													"in": "{{filter([{ id: 'single', icon: 'user', on: true }, { id: 'coop', icon: 'users', on: contains(g.tags, 'Co-op') }, { id: 'achievements', icon: 'trophy', on: true }, { id: 'controller', icon: 'gamepad-2', on: g.controller != 'none' }, { id: 'cloud', icon: 'cloud', on: true }, { id: 'family', icon: 'share-2', on: true }], it.on)}}"
-												},
-												"height": 30,
-												"anchors": { "left": 8, "right": 8 },
-												"gap": 8,
-												"alignItems": "center",
-												"color": "#ffffff0a",
-												"children": [
-													{
-														"type": "label",
-														"icon": "{{f.icon}}",
-														"text": "",
-														"width": 30,
-														"height": 30,
-														"align": "center",
-														"textColor": "@store.chipText",
-														"color": "#00000033"
-													},
-													{
-														"type": "label",
-														"font": "small",
-														"text": "{{f.id == 'controller' ? t('controller.' + g.controller) : t('store.feature.' + f.id)}}",
-														"grow": 1,
-														"textColor": "@store.chipText",
-														"height": 30,
-														"align": { "horizontal": "start", "vertical": "center" }
-													}
-												]
-											}
-										]
-									},
-									{
-										"type": "column",
-										"id": "languages",
-										"height": 150,
-										"anchors": { "left": 0, "right": 0 },
-										"color": "@store.card",
-										"children": [
-											{ "type": "panel", "color": "transparent", "height": 8, "width": 1 },
-											{
-												"type": "row",
-												"height": 22,
-												"anchors": { "left": 10, "right": 10 },
-												"children": [
-													{
-														"type": "label",
-														"font": "caps",
-														"text": "{{t('store.languages')}}",
-														"grow": 1,
-														"textColor": "@store.text",
-														"height": 22,
-														"align": { "horizontal": "start", "vertical": "center" }
-													},
-													{
-														"type": "label",
-														"repeat": {
-															"for": "c",
-															"in": "{{['interface', 'audio', 'subtitles']}}"
-														},
-														"font": "small",
-														"text": "{{t('store.lang.' + c)}}",
-														"width": 62,
-														"align": "center",
-														"textColor": "@color.muted",
-														"height": 22
-													}
-												]
-											},
-											{
-												"type": "row",
-												"repeat": {
-													"for": "l",
-													"in": "{{[['en', true, true, true], ['es', true, false, true], ['fr', true, false, true]]}}"
-												},
-												"height": 26,
-												"anchors": { "left": 10, "right": 10 },
-												"children": [
-													{
-														"type": "label",
-														"font": "small",
-														"text": "{{t('lang.' + l[0])}}",
-														"grow": 1,
-														"textColor": "@store.text",
-														"height": 26,
-														"align": { "horizontal": "start", "vertical": "center" }
-													},
-													{
-														"type": "label",
-														"repeat": { "for": "k", "in": "{{[1, 2, 3]}}" },
-														"icon": "{{l[k] ? 'check' : ''}}",
-														"text": "",
-														"width": 62,
-														"align": "center",
-														"textColor": "@color.ingame",
-														"height": 26
-													}
-												]
-											}
-										]
-									}
+									{ "use": "gameFeatures", "with": { "g": "{{g}}" } },
+									{ "use": "gameLanguages" }
 								]
 							}
 						]
@@ -1966,7 +1803,7 @@
 										"height": 8,
 										"radius": 4,
 										"color": "@store.chipText",
-										"width": "{{text(g.reviewPercent) + '%'}}",
+										"width": "{{text(g.reviewPercent)}}%",
 										"anchors": { "left": 0, "top": 0 }
 									}
 								]
@@ -1991,7 +1828,7 @@
 						"children": [
 							{
 								"type": "row",
-								"repeat": { "for": "r", "in": "{{state.reviews}}" },
+								"repeat": { "for": "r", "in": "state.reviews" },
 								"height": 136,
 								"anchors": { "left": 0, "right": 0 },
 								"gap": 0,
@@ -2013,7 +1850,7 @@
 												"children": [
 													{
 														"type": "image",
-														"file": "{{'../assets/art/avatars/' + r.avatar + '.svg'}}",
+														"file": "../assets/art/avatars/{{r.avatar}}.svg",
 														"width": 34,
 														"height": 34,
 														"radius": 2,
@@ -2132,7 +1969,7 @@
 													},
 													{
 														"type": "label",
-														"id": "{{'vote-' + slug(r.author) + '-' + b}}",
+														"id": "vote-{{slug(r.author)}}-{{b}}",
 														"repeat": { "for": "b", "in": "{{['yes', 'no', 'funny']}}" },
 														"let": { "on": "{{state.votes[slug(r.author)] == b}}" },
 														"font": "small",
@@ -2147,7 +1984,10 @@
 														"selected": "{{on}}",
 														"cursor": "hand",
 														"hover": { "textColor": "@color.bright" },
-														"onClick": { "set": "{{'state.votes.' + slug(r.author)}}", "to": "{{on ? null : b}}" }
+														"onClick": {
+															"set": "{{'state.votes.' + slug(r.author)}}",
+															"to": "{{on ? null : b}}"
+														}
 													}
 												]
 											}
@@ -2156,6 +1996,189 @@
 								]
 							}
 						]
+					}
+				]
+			}
+		},
+		"galleryShot": {
+			"note": "A picture of the strip, dimmed unless it is the one shown, which shows it.",
+			"params": { "g": {}, "s": 0 },
+			"node": {
+				"id": "shot-{{s}}",
+				"width": 116,
+				"height": 65,
+				"focusable": true,
+				"role": "button",
+				"cursor": "hand",
+				"label": "{{t('store.screenshot', { n: s + 1 })}}",
+				"selected": "{{state.shotIndex == s}}",
+				"onClick": { "set": "state.shotIndex", "to": "{{s}}" },
+				"color": "transparent",
+				"children": [
+					{
+						"type": "image",
+						"fill": true,
+						"fit": "cover",
+						"file": "../assets/art/{{g.id}}/{{['hero', 'shot1', 'shot2', 'shot3'][s]}}.svg"
+					},
+					{
+						"fill": true,
+						"color": "{{state.shotIndex == s ? 'transparent' : '#00000055'}}",
+						"borderWidth": "{{state.shotIndex == s ? 2 : 0}}",
+						"borderColor": "#ffffff"
+					}
+				]
+			}
+		},
+		"gameFeatures": {
+			"note": "What the game offers: single player, co-op, achievements, controllers, cloud saves, sharing.",
+			"params": { "g": {} },
+			"node": {
+				"type": "column",
+				"id": "features",
+				"radius": "{{computed.pocket ? 14 : 0}}",
+				"height": 196,
+				"anchors": { "left": 0, "right": 0 },
+				"color": "@store.card",
+				"gap": 2,
+				"children": [
+					{ "type": "panel", "color": "transparent", "height": 6, "width": 1 },
+					{
+						"type": "row",
+						"repeat": {
+							"for": "f",
+							"in": "{{filter([{ id: 'single', icon: 'user', on: true }, { id: 'coop', icon: 'users', on: contains(g.tags, 'Co-op') }, { id: 'achievements', icon: 'trophy', on: true }, { id: 'controller', icon: 'gamepad-2', on: g.controller != 'none' }, { id: 'cloud', icon: 'cloud', on: true }, { id: 'family', icon: 'share-2', on: true }], it.on)}}"
+						},
+						"height": 30,
+						"anchors": { "left": 8, "right": 8 },
+						"gap": 8,
+						"alignItems": "center",
+						"color": "#ffffff0a",
+						"children": [
+							{
+								"type": "label",
+								"icon": "{{f.icon}}",
+								"text": "",
+								"width": 30,
+								"height": 30,
+								"align": "center",
+								"textColor": "@store.chipText",
+								"color": "#00000033"
+							},
+							{
+								"type": "label",
+								"font": "small",
+								"text": "{{f.id == 'controller' ? t('controller.' + g.controller) : t('store.feature.' + f.id)}}",
+								"grow": 1,
+								"textColor": "@store.chipText",
+								"height": 30,
+								"align": { "horizontal": "start", "vertical": "center" }
+							}
+						]
+					}
+				]
+			}
+		},
+		"gameLanguages": {
+			"note": "The languages the game speaks: a tick for its interface, its audio and its subtitles in each.",
+			"params": {},
+			"node": {
+				"type": "column",
+				"id": "languages",
+				"radius": "{{computed.pocket ? 14 : 0}}",
+				"height": 150,
+				"anchors": { "left": 0, "right": 0 },
+				"color": "@store.card",
+				"children": [
+					{ "type": "panel", "color": "transparent", "height": 8, "width": 1 },
+					{
+						"type": "row",
+						"height": 22,
+						"anchors": { "left": 10, "right": 10 },
+						"children": [
+							{
+								"type": "label",
+								"font": "caps",
+								"text": "{{t('store.languages')}}",
+								"grow": 1,
+								"textColor": "@store.text",
+								"height": 22,
+								"align": { "horizontal": "start", "vertical": "center" }
+							},
+							{
+								"type": "label",
+								"repeat": { "for": "c", "in": "{{['interface', 'audio', 'subtitles']}}" },
+								"font": "small",
+								"text": "{{t('store.lang.' + c)}}",
+								"width": 62,
+								"align": "center",
+								"textColor": "@color.muted",
+								"height": 22
+							}
+						]
+					},
+					{
+						"type": "row",
+						"repeat": {
+							"for": "l",
+							"in": "{{[['en', true, true, true], ['es', true, false, true], ['fr', true, false, true]]}}"
+						},
+						"height": 26,
+						"anchors": { "left": 10, "right": 10 },
+						"children": [
+							{
+								"type": "label",
+								"font": "small",
+								"text": "{{t('lang.' + l[0])}}",
+								"grow": 1,
+								"textColor": "@store.text",
+								"height": 26,
+								"align": { "horizontal": "start", "vertical": "center" }
+							},
+							{
+								"type": "label",
+								"repeat": { "for": "k", "in": "{{[1, 2, 3]}}" },
+								"icon": "{{l[k] ? 'check' : ''}}",
+								"text": "",
+								"width": 62,
+								"align": "center",
+								"textColor": "@color.ingame",
+								"height": 26
+							}
+						]
+					}
+				]
+			}
+		},
+		"reqTabs": {
+			"note": "The requirements' platforms: Windows, macOS and Linux.",
+			"params": {},
+			"node": {
+				"type": "row",
+				"id": "req-tabs",
+				"height": 40,
+				"anchors": { "left": 0, "right": 0 },
+				"gap": 2,
+				"alignItems": "center",
+				"arrows": "horizontal",
+				"role": "tablist",
+				"children": [
+					{
+						"type": "label",
+						"id": "req-{{p}}",
+						"repeat": { "for": "p", "in": "{{['windows', 'macos', 'linux']}}" },
+						"font": "small",
+						"text": "{{upper(t('req.platform.' + p))}}",
+						"fitText": true,
+						"padding": 12,
+						"radius": 2,
+						"role": "tab",
+						"focusable": true,
+						"cursor": "hand",
+						"selected": "{{state.reqTab == p}}",
+						"color": "{{state.reqTab == p ? '@store.chip' : 'transparent'}}",
+						"textColor": "{{state.reqTab == p ? '@color.bright' : '@store.chipText'}}",
+						"onClick": { "set": "state.reqTab", "to": "{{p}}" }
 					}
 				]
 			}

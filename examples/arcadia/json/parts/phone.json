@@ -1,0 +1,942 @@
+{
+	"$schema": "../../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "Arcadia's phone form, included by index.screen.json: on a phone, or in a window too small for the wide form, one page at a time over the places at the bottom: the store, your games, the downloads, your friends (the list, then a chat) and you, with what the client's menus hold. It is another view of the same state: the same places, actions and dialogs as the wide window's. The places, the sheets and the edges a device covers come from the shared phone add-on; what a finger touches is at least 44 units high. The library, a game and the downloads are in phone-library.json, the store in phone-store.json.",
+	"state": { "pocketChat": false },
+	"computed": {
+		"pocket": "{{window.device == 'phone' || window.width < 1000 || window.height < 560}}",
+		"pocketSide": "{{max(16, (computed.phoneSize.w - 720) / 2)}}",
+		"pocketRoom": "{{computed.phoneSize.w - 2 * computed.pocketSide}}",
+		"pocketCovers": "{{max(3, floor((computed.pocketRoom + 10) / 128))}}",
+		"pocketCover": "{{floor((computed.pocketRoom - 10 * (computed.pocketCovers - 1)) / computed.pocketCovers)}}",
+		"pocketCards": "{{max(1, floor((computed.pocketRoom + 12) / 320))}}",
+		"pocketCard": "{{floor((computed.pocketRoom - 12 * (computed.pocketCards - 1)) / computed.pocketCards)}}",
+		"pocketSpotlight": "{{min(420, computed.phoneSize.w - 56)}}",
+		"pocketPage": "{{computed.here.tab == 'store' ? state.session.offline ? 'offline' : computed.storeView : computed.here.tab == 'library' ? computed.here.page == 'home' ? 'library' : computed.here.page : computed.here.tab == 'community' ? state.session.offline ? 'offline' : state.pocketChat && computed.chatFriend != null ? 'chat' : 'friends' : computed.here.tab}}",
+		"pocketTitle": "{{computed.pocketPage == 'home' ? t('nav.store') : computed.pocketPage == 'results' ? t('nav.store') : computed.pocketPage == 'app' || computed.pocketPage == 'game' || computed.pocketPage == 'hub' ? computed.game.title ?? '' : computed.pocketPage == 'cart' ? t('store.yourCart') : computed.pocketPage == 'wishlist' ? t('store.wishlist') : computed.pocketPage == 'points' ? t('store.bar.points') : computed.pocketPage == 'labs' ? t('store.bar.labs') : computed.pocketPage == 'library' ? t('nav.library') : computed.pocketPage == 'downloads' ? t('menu.downloads') : computed.pocketPage == 'chat' ? computed.chatFriend.name : computed.pocketPage == 'friends' ? t('nav.community') : computed.pocketPage == 'profile' ? t('pocket.you') : 'Arcadia'}}",
+		"pocketSubtitle": "{{computed.pocketPage == 'hub' ? t('game.section.hub') : computed.pocketPage == 'chat' ? computed.chatFriend.presence == 'ingame' ? t('friends.playing', { game: find(data.games, it.id == computed.chatFriend.game).title }) : t('presence.' + computed.chatFriend.presence) : ''}}",
+		"pocketHome": "{{contains(['home', 'library', 'downloads', 'friends', 'profile', 'offline'], computed.pocketPage)}}",
+		"pocketDialog": "{{state.newCollection.open || state.uninstall.open || state.code.open || state.addGame.open || state.backup.open || state.note.open || state.shotView.open || state.info.open || state.addFriend.open}}",
+		"pocketSheet": "{{state.phone.sheet != '' || state.gameMenu.open || state.playOpen || state.sortOpen || state.statusOpen || state.storeCatsOpen || state.settingsDialog.open || state.properties.open || computed.pocketDialog}}"
+	},
+	"styles": {
+		"pocketChip": {
+			"type": "label",
+			"fitText": true,
+			"height": 44,
+			"padding": 16,
+			"radius": 22,
+			"align": "center",
+			"color": "@color.raised",
+			"textColor": "@color.text",
+			"focusable": true,
+			"role": "button",
+			"cursor": "hand",
+			"hover": { "color": "@color.hover" }
+		},
+		"pocketText": {
+			"type": "label",
+			"wrap": true,
+			"fitText": { "maxWidth": "{{computed.pocketRoom}}" },
+			"textColor": "@color.text"
+		},
+		"pocketCardText": {
+			"type": "label",
+			"wrap": true,
+			"fitText": { "maxWidth": "{{computed.pocketRoom - 28}}" },
+			"textColor": "@color.text"
+		},
+		"pocketField": {
+			"type": "textarea",
+			"height": 44,
+			"padding": 14,
+			"radius": 22,
+			"color": "@color.field",
+			"textColor": "@color.text",
+			"placeholderColor": "@color.dim",
+			"borderWidth": 1,
+			"borderColor": "@color.border",
+			"focused": { "borderColor": "@color.accent" }
+		}
+	},
+	"actions": {
+		"pocketBack": [
+			{ "note": "Back to the page before: from a chat to the friends, from the results to the store" },
+			{
+				"if": "{{computed.pocketPage == 'chat'}}",
+				"then": [{ "set": "state.pocketChat", "to": false }],
+				"else": [
+					{
+						"if": "{{computed.pocketPage == 'results'}}",
+						"then": [{ "set": "state.storeQuery", "to": "" }],
+						"else": [
+							{
+								"if": "{{state.at > 0}}",
+								"then": [{ "run": "back" }],
+								"else": [
+									{
+										"run": "go",
+										"with": { "tab": "{{computed.here.tab}}", "page": "home", "id": null }
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		],
+		"pocketStore": [{ "note": "The store's front page, its search cleared" }, { "run": "storeHome" }],
+		"pocketFriends": [
+			{ "note": "The list of friends, whatever chat was open" },
+			{ "set": "state.pocketChat", "to": false },
+			{ "run": "showCommunity" }
+		],
+		"pocketChat": [
+			{ "note": "with: id. The chat with a friend, over the list" },
+			{ "set": "state.pocketChat", "to": true },
+			{ "run": "openChat", "with": { "id": "{{id}}" } }
+		],
+		"pocketStatus": [
+			{ "note": "The choice of how you show to friends" },
+			{ "set": "state.statusOpen", "to": true }
+		],
+		"showSettingsPage": [
+			{ "note": "with: page, a page of Settings" },
+			{ "set": "state.settingsDialog.page", "to": "{{page}}" }
+		],
+		"showPropertiesTab": [
+			{ "note": "with: page, a page of a game's properties" },
+			{ "set": "state.properties.tab", "to": "{{page}}" }
+		],
+		"showStoreList": [
+			{ "note": "with: id, a list of the store's front page" },
+			{ "set": "state.storeList", "to": "{{id}}" },
+			{ "set": "state.storeHover", "to": null }
+		],
+		"cartOrAdd": [
+			{ "note": "with: id. Puts a game in the cart, or shows the cart when it is there" },
+			{
+				"if": "{{contains(state.cart, id)}}",
+				"then": [{ "run": "showCart" }],
+				"else": [{ "run": "addToCart", "with": { "id": "{{id}}" } }]
+			}
+		]
+	},
+	"components": {
+		"pocketHead": {
+			"note": "A section's heading, with how many it holds; what is put in it goes at the end.",
+			"params": { "title": "", "count": null },
+			"node": {
+				"type": "row",
+				"height": 48,
+				"gap": 8,
+				"alignItems": "center",
+				"role": "heading",
+				"label": "{{title}}",
+				"children": [
+					{
+						"type": "label",
+						"font": "heading",
+						"fitText": true,
+						"text": "{{title}}",
+						"textColor": "@color.bright"
+					},
+					{
+						"type": "label",
+						"when": "{{count != null}}",
+						"font": "small",
+						"fitText": true,
+						"text": "{{count}}",
+						"textColor": "@color.muted"
+					},
+					{ "type": "panel", "grow": 1, "height": 1, "color": "transparent" },
+					{ "slot": true }
+				]
+			}
+		},
+		"pocketRows": {
+			"note": "A card with a row for each item of a menu: it runs, and a tick marks what is on.",
+			"params": { "items": [] },
+			"runsActions": "items",
+			"node": {
+				"type": "column",
+				"fitContent": "height",
+				"alignItems": "stretch",
+				"radius": 14,
+				"color": "@color.panel",
+				"role": "list",
+				"children": [
+					{
+						"repeat": {
+							"for": "item",
+							"in": "{{map(items, merge({ run: '', with: {}, checked: null }, it))}}",
+							"index": "i"
+						},
+						"height": 52,
+						"color": "transparent",
+						"cursor": "hand",
+						"focusable": true,
+						"role": "button",
+						"label": "{{item.title}}",
+						"selected": "{{item.checked}}",
+						"onClick": { "run": "{{item.run}}", "with": "{{item.with}}" },
+						"children": [
+							{
+								"type": "panel",
+								"when": "{{i > 0}}",
+								"height": 1,
+								"anchors": { "left": 16, "right": 0, "top": 0 },
+								"color": "@color.border"
+							},
+							{
+								"type": "label",
+								"text": "{{item.title}}",
+								"textColor": "@color.text",
+								"align": { "horizontal": "start", "vertical": "center" },
+								"anchors": { "left": 16, "right": 48, "top": 0, "bottom": 0 }
+							},
+							{
+								"type": "label",
+								"when": "{{item.checked != null}}",
+								"icon": "{{item.checked == true ? 'check' : ''}}",
+								"text": "",
+								"font": "phoneIcons",
+								"align": "center",
+								"textColor": "@color.accent",
+								"anchors": { "right": 8, "top": 0, "bottom": 0 },
+								"width": 36
+							}
+						]
+					}
+				]
+			}
+		},
+		"pocketYou": {
+			"note": "You: the profile, then the client's menus as rows to touch.",
+			"params": {},
+			"node": {
+				"type": "column",
+				"fill": 0,
+				"scroll": "vertical",
+				"alignItems": "stretch",
+				"children": [
+					{
+						"type": "column",
+						"id": "pocket-banner",
+						"fitContent": "height",
+						"alignItems": "stretch",
+						"gap": 12,
+						"padding": [16, "{{computed.pocketSide}}"],
+						"gradient": {
+							"kind": "linear",
+							"angle": 0,
+							"stops": ["@profile.bannerStart", "@profile.bannerEnd"]
+						},
+						"children": [
+							{
+								"type": "row",
+								"height": 80,
+								"gap": 16,
+								"alignItems": "center",
+								"children": [
+									{
+										"use": "avatar",
+										"with": {
+											"avatar": "{{state.user.avatar}}",
+											"presence": "{{state.user.status}}",
+											"size": 80
+										}
+									},
+									{
+										"type": "column",
+										"grow": 1,
+										"height": 70,
+										"gap": 2,
+										"alignItems": "stretch",
+										"children": [
+											{
+												"type": "label",
+												"font": "title",
+												"height": 32,
+												"text": "{{state.user.name}}",
+												"textColor": "@color.bright",
+												"role": "heading"
+											},
+											{
+												"type": "label",
+												"font": "small",
+												"height": 16,
+												"textColor": "@color.muted",
+												"text": "{{t('profile.since', { year: text(state.user.since) })}}"
+											},
+											{
+												"type": "label",
+												"font": "small",
+												"height": 18,
+												"textColor": "{{state.user.status == 'ingame' ? '@color.ingame' : state.user.status == 'offline' || state.user.status == 'invisible' ? '@color.offline' : '@color.online'}}",
+												"text": "{{t('presence.' + state.user.status)}}"
+											}
+										]
+									},
+									{
+										"type": "label",
+										"font": "nav",
+										"text": "{{state.user.level}}",
+										"width": 48,
+										"height": 48,
+										"radius": 24,
+										"align": "center",
+										"borderWidth": 3,
+										"borderColor": "@color.accent",
+										"textColor": "@color.bright",
+										"label": "{{t('profile.levelIs', { n: state.user.level })}}"
+									}
+								]
+							},
+							{ "use": "profileRewards" }
+						]
+					},
+					{
+						"type": "row",
+						"id": "pocket-numbers",
+						"height": 76,
+						"padding": [0, "{{computed.pocketSide - 8}}"],
+						"alignItems": "center",
+						"children": [
+							{
+								"use": "pocketNumber",
+								"with": { "value": "{{length(computed.owned)}}", "title": "{{t('profile.games')}}" }
+							},
+							{
+								"use": "pocketNumber",
+								"with": {
+									"value": "{{formatNumber(sum(map(computed.owned, it.hours)), 0, 0)}}",
+									"title": "{{t('pocket.hours')}}"
+								}
+							},
+							{
+								"use": "pocketNumber",
+								"with": {
+									"value": "{{sum(map(computed.owned, it.achievements[0] ?? 0))}}",
+									"title": "{{t('profile.achievements')}}"
+								}
+							},
+							{
+								"use": "pocketNumber",
+								"with": { "value": "{{length(data.friends)}}", "title": "{{t('profile.friends')}}" }
+							}
+						]
+					},
+					{
+						"type": "column",
+						"fitContent": "height",
+						"alignItems": "stretch",
+						"padding": [0, "{{computed.pocketSide}}", 88, "{{computed.pocketSide}}"],
+						"children": [
+							{ "use": "pocketHead", "with": { "title": "{{t('profile.showcase')}}" } },
+							{
+								"type": "row",
+								"id": "pocket-showcase",
+								"height": "{{1.5 * computed.pocketCover}}",
+								"gap": 10,
+								"scroll": "horizontal",
+								"children": [
+									{
+										"repeat": {
+											"for": "g",
+											"in": "{{filter(computed.owned, it.favourite)}}",
+											"key": "{{g.id}}"
+										},
+										"use": "capsule",
+										"with": { "game": "{{g}}", "width": "{{computed.pocketCover}}" }
+									}
+								]
+							},
+							{ "use": "pocketHead", "with": { "title": "{{t('profile.recent')}}" } },
+							{
+								"type": "column",
+								"fitContent": "height",
+								"alignItems": "stretch",
+								"gap": 8,
+								"children": [
+									{
+										"type": "row",
+										"id": "pocket-recent-{{g.id}}",
+										"repeat": { "for": "g", "in": "computed.profileRecent", "key": "{{g.id}}" },
+										"height": 72,
+										"gap": 12,
+										"padding": [0, 12, 0, 8],
+										"alignItems": "center",
+										"radius": 14,
+										"color": "@color.panel",
+										"hover": { "color": "@color.raised" },
+										"cursor": "hand",
+										"focusable": true,
+										"role": "link",
+										"label": "{{g.title}}",
+										"onClick": { "run": "openGame", "with": { "id": "{{g.id}}" } },
+										"children": [
+											{
+												"type": "image",
+												"file": "../assets/art/{{g.art ?? g.id}}/hero.svg",
+												"width": 96,
+												"height": 56,
+												"fit": "cover",
+												"radius": 8
+											},
+											{
+												"type": "column",
+												"grow": 1,
+												"height": 44,
+												"gap": 4,
+												"alignItems": "stretch",
+												"children": [
+													{
+														"type": "label",
+														"font": "strong",
+														"height": 20,
+														"text": "{{g.title}}",
+														"textColor": "@color.bright"
+													},
+													{
+														"type": "label",
+														"font": "small",
+														"height": 16,
+														"textColor": "@color.muted",
+														"text": "{{t('game.hours', { n: formatNumber(g.hours, 0, 1) })}} · {{t('profile.achieved', { got: g.achievements[0] ?? 0, total: g.achievements[1] ?? 0 })}}"
+													}
+												]
+											},
+											{
+												"type": "label",
+												"icon": "chevron-right",
+												"mirror": true,
+												"text": "",
+												"fitText": true,
+												"textColor": "@color.muted"
+											}
+										]
+									}
+								]
+							},
+							{ "use": "pocketHead", "with": { "title": "{{t('pocket.account')}}" } },
+							{
+								"id": "pocket-client",
+								"use": "pocketRows",
+								"with": {
+									"items": [
+										{ "title": "{{t('friends.status')}}", "run": "pocketStatus" },
+										{
+											"title": "{{t('menu.offline')}}",
+											"run": "toggleOffline",
+											"checked": "{{state.session.offline}}"
+										},
+										{ "title": "{{t('menu.updates')}}", "run": "checkUpdates" },
+										{ "title": "{{t('menu.backup')}}", "run": "openBackup" },
+										{
+											"title": "{{t('menu.settings')}}",
+											"run": "openSettings",
+											"with": { "page": "interface" },
+											"keyLabel": "⌘,"
+										},
+										{ "title": "{{t('menu.theme')}}", "run": "toggleTheme" },
+										{ "title": "{{t('menu.language')}}", "run": "nextLanguage" },
+										{
+											"title": "{{t('account.wallet', { amount: formatCurrency(state.user.wallet, 'EUR') })}}",
+											"run": "openCode",
+											"with": { "kind": "redeem" }
+										},
+										{ "title": "{{t('account.signOut')}}", "run": "signOut" }
+									]
+								}
+							},
+							{ "use": "pocketHead", "with": { "title": "{{t('menu.games')}}" } },
+							{
+								"id": "pocket-games",
+								"use": "pocketRows",
+								"with": {
+									"items": [
+										{
+											"title": "{{t('menu.activate')}}",
+											"run": "openCode",
+											"with": { "kind": "activate" }
+										},
+										{
+											"title": "{{t('menu.redeem')}}",
+											"run": "openCode",
+											"with": { "kind": "redeem" }
+										},
+										{ "title": "{{t('menu.addOther')}}", "run": "openAddGame" },
+										{ "title": "{{t('coll.new')}}", "run": "newCollection" }
+									]
+								}
+							},
+							{ "use": "pocketHead", "with": { "title": "{{t('menu.help')}}" } },
+							{
+								"id": "pocket-help",
+								"use": "pocketRows",
+								"with": {
+									"items": [
+										{
+											"title": "{{t('menu.support')}}",
+											"run": "showInfo",
+											"with": { "kind": "support" }
+										},
+										{
+											"title": "{{t('menu.privacy')}}",
+											"run": "showInfo",
+											"with": { "kind": "privacy" }
+										},
+										{
+											"title": "{{t('menu.system')}}",
+											"run": "showInfo",
+											"with": { "kind": "system" }
+										},
+										{
+											"title": "{{t('menu.about')}}",
+											"run": "showInfo",
+											"with": { "kind": "about" }
+										}
+									]
+								}
+							}
+						]
+					}
+				]
+			}
+		},
+		"pocketNumber": {
+			"note": "A number over its name, as wide as its share of the row.",
+			"params": { "value": "", "title": "" },
+			"node": {
+				"type": "column",
+				"grow": 1,
+				"basis": 0,
+				"height": 44,
+				"alignItems": "stretch",
+				"children": [
+					{
+						"type": "label",
+						"font": "nav",
+						"height": 24,
+						"align": "center",
+						"text": "{{value}}",
+						"textColor": "@color.bright"
+					},
+					{
+						"type": "label",
+						"font": "small",
+						"height": 16,
+						"align": "center",
+						"text": "{{title}}",
+						"textColor": "@color.muted"
+					}
+				]
+			}
+		},
+		"pocketFriends": {
+			"note": "The friends: a search, and the list by who is in a game, online or offline.",
+			"params": {},
+			"node": {
+				"type": "column",
+				"fill": 0,
+				"scroll": "vertical",
+				"alignItems": "stretch",
+				"children": [
+					{
+						"type": "row",
+						"height": 64,
+						"padding": [10, "{{computed.pocketSide}}"],
+						"children": [
+							{
+								"type": "textarea",
+								"id": "pocket-friends-search",
+								"grow": 1,
+								"style": "pocketField",
+								"bind": "state.friendQuery",
+								"placeholder": "{{t('friends.search')}}",
+								"label": "{{t('friends.search')}}"
+							}
+						]
+					},
+					{
+						"type": "column",
+						"fitContent": "height",
+						"alignItems": "stretch",
+						"padding": [0, "{{computed.pocketSide - 16}}", 88, "{{computed.pocketSide - 16}}"],
+						"children": [
+							{
+								"type": "column",
+								"repeat": { "for": "group", "in": "computed.friendGroups", "key": "{{group.key}}" },
+								"fitContent": "height",
+								"alignItems": "stretch",
+								"children": [
+									{
+										"type": "label",
+										"style": "caps",
+										"fitText": false,
+										"height": 40,
+										"padding": 16,
+										"align": { "horizontal": "start", "vertical": "center" },
+										"role": "heading",
+										"text": "{{t('friends.group.' + group.key, { n: length(group.friends) })}}"
+									},
+									{
+										"repeat": { "for": "f", "in": "group.friends", "key": "{{f.id}}" },
+										"use": "friendRow",
+										"with": { "friend": "{{f}}" },
+										"height": 60,
+										"onClick": { "run": "pocketChat", "with": { "id": "{{f.id}}" } }
+									}
+								]
+							},
+							{
+								"type": "label",
+								"when": "{{empty(computed.friendGroups)}}",
+								"style": "pocketText",
+								"textColor": "@color.muted",
+								"text": "{{t('friends.noMatch', { query: state.friendQuery })}}"
+							}
+						]
+					}
+				]
+			}
+		},
+		"pocketChat": {
+			"note": "The chat with a friend: the messages over the box to write in.",
+			"params": {},
+			"node": {
+				"type": "column",
+				"fill": 0,
+				"alignItems": "stretch",
+				"color": "@color.main",
+				"let": { "friend": "{{computed.chatFriend}}" },
+				"children": [
+					{
+						"grow": 1,
+						"height": 0,
+						"color": "transparent",
+						"children": [{ "use": "chatMessages", "with": { "friend": "{{friend}}" } }]
+					},
+					{ "use": "messageBox", "with": { "friend": "{{friend}}" } }
+				]
+			}
+		}
+	},
+	"forms": {
+		"phone": {
+			"note": "On a phone, or in a window too small for the wide form: one page at a time",
+			"when": "{{window.device == 'phone' || window.width < 1000 || window.height < 560}}",
+			"node": {
+				"id": "app",
+				"color": "@color.page",
+				"children": [
+					{
+						"id": "pocket-stage",
+						"anchors": {
+							"left": "{{computed.phoneStage.left}}",
+							"right": "{{computed.phoneStage.right}}",
+							"top": "{{computed.phoneStage.top}}",
+							"bottom": "{{computed.phoneStage.bottom}}"
+						},
+						"color": "transparent",
+						"children": [
+							{
+								"id": "pocket-library",
+								"when": "{{computed.pocketPage == 'library'}}",
+								"use": "pocketLibrary"
+							},
+							{
+								"id": "pocket-game",
+								"when": "{{computed.pocketPage == 'game' && computed.game != null}}",
+								"use": "pocketGame"
+							},
+							{ "when": "{{computed.pocketPage == 'hub' && computed.game != null}}", "use": "hubPage" },
+							{
+								"id": "pocket-store",
+								"when": "{{computed.here.tab == 'store' && computed.pocketPage != 'offline'}}",
+								"use": "pocketStore"
+							},
+							{
+								"id": "pocket-downloads",
+								"when": "{{computed.pocketPage == 'downloads'}}",
+								"use": "pocketDownloads"
+							},
+							{
+								"id": "pocket-friends",
+								"when": "{{computed.pocketPage == 'friends'}}",
+								"use": "pocketFriends"
+							},
+							{ "id": "pocket-chat", "when": "{{computed.pocketPage == 'chat'}}", "use": "pocketChat" },
+							{
+								"id": "pocket-offline",
+								"when": "{{computed.pocketPage == 'offline'}}",
+								"use": "offlinePage"
+							},
+							{ "id": "pocket-you", "when": "{{computed.pocketPage == 'profile'}}", "use": "pocketYou" }
+						]
+					},
+					{
+						"id": "pocket-top",
+						"use": "phoneTop",
+						"with": {
+							"title": "{{computed.pocketTitle}}",
+							"subtitle": "{{computed.pocketSubtitle}}",
+							"menu": false,
+							"back": "{{computed.pocketHome ? '' : 'pocketBack'}}",
+							"items": "{{concat(computed.pocketPage == 'library' ? [{ id: 'add', title: t('bottom.add'), icon: 'plus', run: 'phone.open', with: { id: 'add' } }] : computed.pocketPage == 'game' ? [{ title: t(computed.game.favourite ? 'game.unfavourite' : 'game.favourite'), icon: 'star', checked: computed.game.favourite, run: 'toggleFavourite', with: { id: computed.game.id } }, { title: t('game.manage'), icon: 'ellipsis', run: 'openGameMenu', with: { id: computed.game.id } }] : computed.pocketPage == 'chat' ? [{ title: t('chat.inviteButton'), icon: 'gamepad-2', enabled: computed.inviteGame != null, run: 'inviteToPlay' }] : computed.pocketPage == 'friends' ? [{ title: t('friends.add'), icon: 'user-plus', run: 'addFriendDialog' }] : computed.pocketPage == 'profile' ? [{ title: t('menu.settings'), icon: 'settings', run: 'openSettings', with: { page: 'interface' } }] : [], computed.here.tab == 'store' && !state.session.offline ? [{ title: t('store.wishlist'), icon: 'heart', checked: computed.pocketPage == 'wishlist', run: 'showWishlist' }, { title: t('store.cart') + ' (' + length(state.cart) + ')', icon: 'shopping-cart', checked: computed.pocketPage == 'cart', run: 'showCart' }] : [], contains(['library', 'home', 'profile'], computed.pocketPage) ? [{ title: t('notice.title', { n: computed.unread }), icon: computed.unread > 0 ? 'bell-ring' : 'bell', run: 'phone.open', with: { id: 'notices' } }] : [])}}"
+						}
+					},
+					{
+						"id": "pocket-places",
+						"use": "phoneBar",
+						"with": {
+							"items": [
+								{
+									"id": "store",
+									"title": "{{t('nav.store')}}",
+									"icon": "store",
+									"run": "pocketStore",
+									"on": "{{computed.here.tab == 'store'}}"
+								},
+								{
+									"id": "library",
+									"title": "{{t('nav.library')}}",
+									"icon": "library-big",
+									"run": "libraryHome",
+									"on": "{{computed.here.tab == 'library'}}"
+								},
+								{
+									"id": "downloads",
+									"title": "{{t('pocket.downloads')}}",
+									"icon": "download",
+									"run": "showDownloads",
+									"on": "{{computed.here.tab == 'downloads'}}",
+									"badge": "{{length(computed.dlQueue) + (computed.download != null ? 1 : 0)}}"
+								},
+								{
+									"id": "friends",
+									"title": "{{t('nav.community')}}",
+									"icon": "users",
+									"run": "pocketFriends",
+									"on": "{{computed.here.tab == 'community'}}",
+									"badge": "{{computed.unreadChats}}"
+								},
+								{
+									"id": "you",
+									"title": "{{t('pocket.you')}}",
+									"icon": "circle-user",
+									"run": "showProfile",
+									"on": "{{computed.here.tab == 'profile'}}"
+								}
+							]
+						}
+					},
+					{
+						"id": "pocket-notices",
+						"use": "phoneMenu",
+						"with": {
+							"id": "notices",
+							"title": "{{t('notice.title', { n: computed.unread })}}",
+							"items": "{{computed.noticeItems}}"
+						}
+					},
+					{
+						"id": "pocket-add",
+						"use": "phoneMenu",
+						"with": {
+							"id": "add",
+							"title": "{{t('bottom.add')}}",
+							"items": [
+								{
+									"title": "{{t('menu.activate')}}",
+									"run": "openCode",
+									"with": { "kind": "activate" }
+								},
+								{
+									"title": "{{t('menu.redeem')}}",
+									"run": "openCode",
+									"with": { "kind": "redeem" }
+								},
+								{ "title": "{{t('menu.addOther')}}", "run": "openAddGame" },
+								{ "title": "{{t('coll.new')}}", "run": "newCollection" }
+							]
+						}
+					},
+					{
+						"id": "pocket-game-menu",
+						"use": "phoneMenu",
+						"with": {
+							"id": "game",
+							"open": "state.gameMenu.open",
+							"title": "{{computed.manageGame.title ?? ''}}",
+							"items": "{{computed.gameMenuItems}}"
+						}
+					},
+					{
+						"id": "pocket-play",
+						"use": "phoneMenu",
+						"with": {
+							"id": "play",
+							"open": "state.playOpen",
+							"title": "{{computed.game.title ?? ''}}",
+							"items": "{{computed.playItems}}"
+						}
+					},
+					{
+						"id": "pocket-sort",
+						"use": "phoneMenu",
+						"with": {
+							"id": "sort",
+							"open": "state.sortOpen",
+							"title": "{{t('settings.sortBy')}}",
+							"items": "{{computed.sortItems}}"
+						}
+					},
+					{
+						"id": "pocket-presence",
+						"use": "phoneMenu",
+						"with": {
+							"id": "presence",
+							"open": "state.statusOpen",
+							"title": "{{t('friends.status')}}",
+							"items": "{{computed.statusItems}}"
+						}
+					},
+					{
+						"id": "pocket-genres",
+						"use": "phoneMenu",
+						"with": {
+							"id": "genres",
+							"open": "state.storeCatsOpen",
+							"title": "{{t('store.categories')}}",
+							"items": "{{computed.genreItems}}"
+						}
+					},
+					{
+						"id": "pocket-settings",
+						"use": "phoneSheet",
+						"with": {
+							"id": "settings",
+							"open": "state.settingsDialog.open",
+							"title": "{{t('menu.settings')}}",
+							"height": 540
+						},
+						"children": [
+							{
+								"type": "column",
+								"fill": 0,
+								"padding": [0, 16, 12, 16],
+								"gap": 16,
+								"alignItems": "stretch",
+								"children": [
+									{
+										"type": "row",
+										"height": 44,
+										"gap": 8,
+										"scroll": "horizontal",
+										"role": "tablist",
+										"arrows": "horizontal",
+										"children": [
+											{
+												"type": "label",
+												"repeat": {
+													"for": "page",
+													"in": "{{['interface', 'downloads', 'storage', 'account']}}"
+												},
+												"style": "pocketChip",
+												"role": "tab",
+												"selected": "{{state.settingsDialog.page == page}}",
+												"color": "{{state.settingsDialog.page == page ? '@color.select' : '@color.raised'}}",
+												"textColor": "{{state.settingsDialog.page == page ? '@color.bright' : '@color.text'}}",
+												"text": "{{t('' + 'settings.page.' + page)}}",
+												"onClick": {
+													"run": "showSettingsPage",
+													"with": { "page": "{{page}}" }
+												}
+											}
+										]
+									},
+									{
+										"type": "column",
+										"grow": 1,
+										"scroll": "vertical",
+										"alignItems": "stretch",
+										"children": [{ "height": 468, "use": "settingsPage" }]
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "pocket-properties",
+						"use": "phoneSheet",
+						"with": {
+							"id": "properties",
+							"open": "state.properties.open",
+							"title": "{{computed.manageGame.title ?? ''}}",
+							"height": 540
+						},
+						"children": [
+							{
+								"type": "column",
+								"fill": 0,
+								"padding": [0, 16, 12, 16],
+								"gap": 16,
+								"alignItems": "stretch",
+								"children": [
+									{
+										"type": "row",
+										"height": 44,
+										"gap": 8,
+										"scroll": "horizontal",
+										"role": "tablist",
+										"arrows": "horizontal",
+										"children": [
+											{
+												"type": "label",
+												"repeat": {
+													"for": "page",
+													"in": "{{['general', 'updates', 'files', 'compat', 'dlc']}}"
+												},
+												"style": "pocketChip",
+												"role": "tab",
+												"selected": "{{state.properties.tab == page}}",
+												"color": "{{state.properties.tab == page ? '@color.select' : '@color.raised'}}",
+												"textColor": "{{state.properties.tab == page ? '@color.bright' : '@color.text'}}",
+												"text": "{{t('' + 'properties.tab.' + page)}}",
+												"onClick": {
+													"run": "showPropertiesTab",
+													"with": { "page": "{{page}}" }
+												}
+											}
+										]
+									},
+									{
+										"type": "column",
+										"grow": 1,
+										"scroll": "vertical",
+										"alignItems": "stretch",
+										"children": [{ "height": 468, "use": "propertiesPage" }]
+									}
+								]
+							}
+						]
+					},
+					{ "id": "collection-dialog", "use": "collectionDialog" },
+					{ "id": "uninstall-dialog", "use": "uninstallDialog" },
+					{ "id": "code-dialog", "use": "codeDialog" },
+					{ "id": "add-game-dialog", "use": "addGameDialog" },
+					{ "id": "backup-dialog", "use": "backupDialog" },
+					{ "id": "note-dialog", "use": "noteDialog" },
+					{ "id": "shot-viewer", "use": "shotViewer" },
+					{ "id": "info-dialog", "use": "infoDialog" },
+					{ "id": "add-friend-dialog", "use": "addFriendDialog" },
+					{ "use": "clientToast" },
+					{ "use": "signedOutScreen" }
+				]
+			}
+		}
+	}
+}

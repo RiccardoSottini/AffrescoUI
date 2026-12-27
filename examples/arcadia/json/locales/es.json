@@ -609,7 +609,19 @@
 			"pad.right": "Botón derecho",
 			"pad.top": "Botón superior",
 			"properties.browse": "Ver archivos",
-			"properties.hideFiles": "Ocultar archivos"
+			"properties.hideFiles": "Ocultar archivos",
+			"pocket.you": "Tú",
+			"pocket.downloads": "Descargas",
+			"pocket.account": "Tu cuenta",
+			"pocket.hours": "Horas",
+			"shots.countPocket": "{n, plural, one {# captura} other {# capturas}}",
+			"shots.nonePocket": "Aún no hay capturas. Inicia el juego y haz una desde aquí.",
+			"settings.limitValue": "{n} MB/s",
+			"profile.sinceStatus": "{since} · {status}",
+			"dl.sizeOf": "{done} GB / {size} GB",
+			"dl.rate": "{n} MB/s",
+			"command.takeScreenshot": "Hacer una captura",
+			"store.offerDate": "2 nov"
 		}
 	}
 }

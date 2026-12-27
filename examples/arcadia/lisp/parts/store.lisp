@@ -57,6 +57,10 @@
                 (some #(= (str/lower-case %) (str/lower-case state.storeQuery)) it.tags)))
           computed.storeGames))
 
+(defcomputed genreItems "The genres as a menu's items, each searching the store for its games."
+  (map #(hash-map :title (t (str "genre." %)) :run "storeSearch" :with {:query %})
+       ["Action" "Adventure" "Horror" "Platformer" "Puzzle" "Racing" "RPG" "Shooter" "Simulation" "Strategy"]))
+
 ;;; The store's measures
 
 (defmacro results-height
@@ -313,18 +317,7 @@
        :use menu
        :with {:open state.storeCatsOpen
               :width 200
-              ; style: keep, #(...) can't give a map
-              :items ~(map (fn [it] {:title (t (str "genre." it)) :run "storeSearch" :with {:query it}})
-                           ["Action"
-                            "Adventure"
-                            "Horror"
-                            "Platformer"
-                            "Puzzle"
-                            "Racing"
-                            "RPG"
-                            "Shooter"
-                            "Simulation"
-                            "Strategy"])})))
+              :items ~computed.genreItems})))
 
 (defview store-search "The store's search field, round, with a magnifier at its end." []
   `(textarea#store-search :width 200

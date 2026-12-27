@@ -672,8 +672,8 @@
     (update-record "games" :id id :fields {:installed false :status "none"})
     (set "state.uninstall.open" false)))
 
-(defn show-properties-tab "Shows a page of a game's properties: general, updates, files or dlc." [tab]
-  (set "state.properties.tab" tab))
+(defn show-properties-tab "Shows a page of a game's properties: general, updates, files or dlc." [page]
+  (set "state.properties.tab" page))
 
 (defn set-launch-options "Keeps the launch options typed for the game being managed." [text]
   (update-record "games" :id computed.manageGame.id :fields {:launchOptions text}))

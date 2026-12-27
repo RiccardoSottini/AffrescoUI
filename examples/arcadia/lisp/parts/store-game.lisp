@@ -58,7 +58,7 @@
      (panel :color transparent :height 20 :width 1)
      (row :height 480 :anchors {:left 0 :right 0} :gap 16 :alignItems start
        ~(about-game g)
-       (column :width 308 :height 480 :gap 12 ~(features g) ~(languages)))
+       (column :width 308 :height 480 :gap 12 (node :use gameFeatures :with {:g ~g}) (node :use gameLanguages)))
      ~(section-heading "store.reviews")
      (panel :color transparent :height 10 :width 1)
      ~(review-summary g)
@@ -109,11 +109,12 @@
          :color "#000000"
          :file ~(str "../assets/art/" g.id "/" (get ["hero" "shot1" "shot2" "shot3"] state.shotIndex) ".svg"))
        (row#gallery-strip :height 72 :anchors {:left 0 :right 0} :gap 4 :arrows horizontal
-         ~(repeat [s (range 4)] (gallery-shot g s))))
+         ~(repeat [s (range 4)] `(node :use galleryShot :with {:g ~g :s ~s}))))
      ~(game-summary g)
      (panel :color transparent :width 10 :height 1)))
 
-(defview gallery-shot "A picture of the strip, dimmed unless it is the one shown, which shows it." [g s]
+(defcomponent galleryShot "A picture of the strip, dimmed unless it is the one shown, which shows it."
+  {:g {} :s 0}
   `(node :id ~(str "shot-" s)
      :width 116
      :height 65
@@ -260,13 +261,14 @@
        :textColor @store.text
        :padding 0)
      ~(section-heading "store.requirements")
-     ~(req-tabs)
+     (node :use reqTabs)
      (row :height 150 :anchors {:left 0 :right 0} :gap 20
        (node :use requirements :with {:g ~g :level minimum})
        (node :use requirements :with {:g ~g :level recommended}))))
 
-(defview features "What the game offers: single player, co-op, achievements, controllers, cloud saves, sharing." [g]
-  `(column#features :height 196 :anchors {:left 0 :right 0} :color @store.card :gap 2
+(defcomponent gameFeatures "What the game offers: single player, co-op, achievements, controllers, cloud saves, sharing."
+  {:g {}}
+  `(column#features :radius ~(if computed.pocket 14 0) :height 196 :anchors {:left 0 :right 0} :color @store.card :gap 2
      (panel :color transparent :height 6 :width 1)
      ~(repeat [f
                (filter :on
@@ -291,9 +293,9 @@
              :height 30
              :align {:horizontal start :vertical center})))))
 
-(defview languages "The languages the game speaks: a tick for its interface, its audio and its subtitles in each."
-  []
-  `(column#languages :height 150 :anchors {:left 0 :right 0} :color @store.card
+(defcomponent gameLanguages "The languages the game speaks: a tick for its interface, its audio and its subtitles in each."
+  {}
+  `(column#languages :radius ~(if computed.pocket 14 0) :height 150 :anchors {:left 0 :right 0} :color @store.card
      (panel :color transparent :height 8 :width 1)
      (row :height 22 :anchors {:left 10 :right 10}
        (label :font caps
@@ -327,7 +329,8 @@
 
 ;;; System requirements
 
-(defview req-tabs "The requirements' platforms: Windows, macOS and Linux." []
+(defcomponent reqTabs "The requirements' platforms: Windows, macOS and Linux."
+  {}
   `(row#req-tabs :height 40 :anchors {:left 0 :right 0} :gap 2 :alignItems center :arrows horizontal :role tablist
      ~(repeat [p ["windows" "macos" "linux"]]
         `(label :id ~(str "req-" p)

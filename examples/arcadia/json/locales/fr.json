@@ -609,7 +609,19 @@
 			"pad.right": "Bouton de droite",
 			"pad.top": "Bouton du haut",
 			"properties.browse": "Parcourir les fichiers",
-			"properties.hideFiles": "Masquer les fichiers"
+			"properties.hideFiles": "Masquer les fichiers",
+			"pocket.you": "Vous",
+			"pocket.downloads": "Téléch.",
+			"pocket.account": "Votre compte",
+			"pocket.hours": "Heures",
+			"shots.countPocket": "{n, plural, one {# capture} other {# captures}}",
+			"shots.nonePocket": "Pas encore de captures. Lancez le jeu et prenez-en une d'ici.",
+			"settings.limitValue": "{n} Mo/s",
+			"profile.sinceStatus": "{since} · {status}",
+			"dl.sizeOf": "{done} Go / {size} Go",
+			"dl.rate": "{n} Mo/s",
+			"command.takeScreenshot": "Prendre une capture",
+			"store.offerDate": "2 nov."
 		}
 	}
 }

@@ -49,7 +49,7 @@
          :text ~(t "profile.sinceStatus"
                    {:since (t "profile.since" {:year (text state.user.since)})
                     :status (t (str "presence." state.user.status))}))
-       ~(profile-rewards))
+       (node :use profileRewards))
      (column#profile-level :width 140 :height 120 :gap 6 :alignItems center :alignSelf center
        (label :font small :text ~(t "profile.level") :textColor @color.muted :fitText true)
        (label :font nav
@@ -64,7 +64,8 @@
          :label ~(t "profile.levelIs" {:n state.user.level})))
      (panel :color transparent :width 32 :height 1)))
 
-(defview profile-rewards "The rewards redeemed with points, each a small tile in its colours with its icon." []
+(defcomponent profileRewards "The rewards redeemed with points, each a small tile in its colours with its icon."
+  {}
   `(row#profile-rewards :when ~(not (empty? state.rewardsOwned))
      :height 32
      :anchors {:left 0 :right 0}

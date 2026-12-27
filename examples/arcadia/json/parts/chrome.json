@@ -27,7 +27,9 @@
 	"computed": {
 		"download": "{{find(state.downloads, it.status == 'downloading')}}",
 		"downloadGame": "{{find(data.games, it.id == computed.download.id)}}",
-		"unread": "{{count(state.notifications, it.unread)}}"
+		"unread": "{{count(state.notifications, it.unread)}}",
+		"noticeItems": "{{map(state.notifications, { title: t(it.text, { game: it.game ?? '', who: it.who ?? '', n: it.n ?? 0 }), icon: it.icon, run: 'openNotice', with: { i: index } })}}",
+		"statusItems": "{{map(['online', 'away', 'invisible', 'offline'], { title: t('presence.' + it), checked: state.user.status == it, run: 'setStatus', with: { status: it } })}}"
 	},
 
 	"styles": {
@@ -84,11 +86,20 @@
 									"title": "{{t('menu.app')}}",
 									"items": [
 										{ "title": "{{t('menu.changeAccount')}}", "run": "signOut" },
-										{ "title": "{{t('menu.offline')}}", "run": "toggleOffline", "checked": "{{state.session.offline}}" },
+										{
+											"title": "{{t('menu.offline')}}",
+											"run": "toggleOffline",
+											"checked": "{{state.session.offline}}"
+										},
 										{ "separator": true },
 										{ "title": "{{t('menu.updates')}}", "run": "checkUpdates" },
 										{ "title": "{{t('menu.backup')}}", "run": "openBackup" },
-										{ "title": "{{t('menu.settings')}}", "run": "openSettings", "with": { "page": "interface" }, "keyLabel": "⌘," },
+										{
+											"title": "{{t('menu.settings')}}",
+											"run": "openSettings",
+											"with": { "page": "interface" },
+											"keyLabel": "⌘,"
+										},
 										{ "separator": true },
 										{ "title": "{{t('menu.exit')}}", "run": "exitApp" }
 									]
@@ -150,8 +161,16 @@
 									"title": "{{t('menu.games')}}",
 									"items": [
 										{ "title": "{{t('menu.viewLibrary')}}", "run": "showLibrary" },
-										{ "title": "{{t('menu.activate')}}", "run": "openCode", "with": { "kind": "activate" } },
-										{ "title": "{{t('menu.redeem')}}", "run": "openCode", "with": { "kind": "redeem" } },
+										{
+											"title": "{{t('menu.activate')}}",
+											"run": "openCode",
+											"with": { "kind": "activate" }
+										},
+										{
+											"title": "{{t('menu.redeem')}}",
+											"run": "openCode",
+											"with": { "kind": "redeem" }
+										},
 										{ "title": "{{t('menu.addOther')}}", "run": "openAddGame" },
 										{ "separator": true },
 										{ "title": "{{t('coll.new')}}", "run": "newCollection" }
@@ -161,11 +180,27 @@
 									"name": "help",
 									"title": "{{t('menu.help')}}",
 									"items": [
-										{ "title": "{{t('menu.support')}}", "run": "showInfo", "with": { "kind": "support" } },
-										{ "title": "{{t('menu.privacy')}}", "run": "showInfo", "with": { "kind": "privacy" } },
-										{ "title": "{{t('menu.system')}}", "run": "showInfo", "with": { "kind": "system" } },
+										{
+											"title": "{{t('menu.support')}}",
+											"run": "showInfo",
+											"with": { "kind": "support" }
+										},
+										{
+											"title": "{{t('menu.privacy')}}",
+											"run": "showInfo",
+											"with": { "kind": "privacy" }
+										},
+										{
+											"title": "{{t('menu.system')}}",
+											"run": "showInfo",
+											"with": { "kind": "system" }
+										},
 										{ "separator": true },
-										{ "title": "{{t('menu.about')}}", "run": "showInfo", "with": { "kind": "about" } }
+										{
+											"title": "{{t('menu.about')}}",
+											"run": "showInfo",
+											"with": { "kind": "about" }
+										}
 									]
 								}
 							]
@@ -198,7 +233,7 @@
 									"width": 330,
 									"icons": true,
 									"placement": "below-end",
-									"items": "{{map(state.notifications, { title: t(it.text, { game: it.game ?? '', who: it.who ?? '', n: it.n ?? 0 }), icon: it.icon, run: 'openNotice', with: { i: index } })}}"
+									"items": "{{computed.noticeItems}}"
 								}
 							}
 						]
@@ -222,7 +257,7 @@
 							{
 								"type": "image",
 								"id": "account-avatar",
-								"file": "{{'../assets/art/avatars/' + state.user.avatar + '.svg'}}",
+								"file": "../assets/art/avatars/{{state.user.avatar}}.svg",
 								"width": 22,
 								"height": 22,
 								"fit": "cover",
@@ -262,7 +297,11 @@
 									"placement": "below-end",
 									"items": [
 										{ "title": "{{t('account.profile')}}", "run": "showProfile" },
-										{ "title": "{{t('account.details')}}", "run": "openSettings", "with": { "page": "account" } },
+										{
+											"title": "{{t('account.details')}}",
+											"run": "openSettings",
+											"with": { "page": "account" }
+										},
 										{
 											"title": "{{t('account.wallet', { amount: formatCurrency(state.user.wallet, 'EUR') })}}",
 											"run": "openCode",

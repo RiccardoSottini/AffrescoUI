@@ -29,6 +29,10 @@
             arcadia.parts.settings
             arcadia.parts.client
             arcadia.parts.hub
+            arcadia.parts.phone
+            arcadia.parts.phone-library
+            arcadia.parts.phone-store
+            "../../shared/addons/phone/phone.lisp"
             "../../shared/addons/assistant/assistant.lisp"
             arcadia.arcadia))
 
@@ -39,8 +43,8 @@
   :window {:title "Arcadia"
            :width 1280
            :height 800
-           :minWidth 1024
-           :minHeight 680
+           :minWidth 320
+           :minHeight 320
            :focusRing {:color "#f5a524" :width 2 :offset 1}}
   :strings {:default en
             :locale ~settings.appearance.language

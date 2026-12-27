@@ -31,7 +31,8 @@
 		"drives": "{{[{ id: 'main', title: t('storage.main'), totalGb: 1000, otherGb: 180 }, { id: 'second', title: t('storage.second'), totalGb: 2000, otherGb: 60 }]}}",
 		"drive": "{{find(computed.drives, it.id == state.storageDrive)}}",
 		"driveGames": "{{filter(computed.installedGames, (it.drive ?? 'main') == state.storageDrive)}}",
-		"driveUsedGb": "{{computed.drive.otherGb + sum(computed.driveGames, it.sizeGb ?? 0)}}"
+		"driveUsedGb": "{{computed.drive.otherGb + sum(computed.driveGames, it.sizeGb ?? 0)}}",
+		"otherDrive": "{{find(computed.drives, (it.id != state.storageDrive))}}"
 	},
 
 	"actions": {
@@ -354,15 +355,26 @@
 		"pillButton": {
 			"type": "label",
 			"fitText": true,
-			"padding": 12,
-			"height": 30,
-			"radius": 15,
+			"padding": "{{computed.pocket ? 15 : 12}}",
+			"height": "{{computed.pocket ? 44 : 30}}",
+			"radius": "{{(computed.pocket ? 44 : 30) / 2}}",
 			"focusable": true,
 			"role": "button",
 			"cursor": "hand",
 			"color": "@color.raised",
 			"textColor": "@color.text",
 			"hover": { "color": "@color.hover", "textColor": "@color.bright" }
+		},
+		"storageLink": {
+			"type": "label",
+			"font": "small",
+			"fitText": true,
+			"padding": 6,
+			"radius": 3,
+			"focusable": true,
+			"role": "button",
+			"cursor": "hand",
+			"hover": { "color": "@color.hover" }
 		}
 	},
 
@@ -385,26 +397,32 @@
 			"note": "A setting's caps title over its choices, each { value, title }.",
 			"params": { "title": "", "key": "", "current": null, "options": [], "top": 0 },
 			"node": {
-				"anchors": { "left": 0, "right": 0, "top": "{{top}}" },
-				"height": 60,
+				"anchors": { "left": 0, "right": 0, "top": "{{computed.pocket ? top * 1.375 : top}}" },
+				"height": "{{computed.pocket ? 82.5 : 60}}",
 				"color": "transparent",
 				"children": [
 					{ "style": "sectionCaps", "text": "{{upper(title)}}" },
 					{
 						"type": "row",
 						"anchors": { "left": 0, "right": 0, "top": 22 },
-						"height": 38,
+						"height": "{{computed.pocket ? 44 : 38}}",
 						"gap": 6,
 						"alignItems": "center",
+						"scroll": "horizontal",
 						"role": "radiogroup",
 						"label": "{{title}}",
 						"arrows": "horizontal",
 						"children": [
 							{
-								"id": "{{'setting-' + slug(key) + '-' + o.value}}",
-								"repeat": { "for": "o", "in": "{{options}}" },
+								"id": "setting-{{slug(key)}}-{{o.value}}",
+								"repeat": { "for": "o", "in": "options" },
 								"use": "choice",
-								"with": { "title": "{{o.title}}", "key": "{{key}}", "value": "{{o.value}}", "current": "{{current}}" }
+								"with": {
+									"title": "{{o.title}}",
+									"key": "{{key}}",
+									"value": "{{o.value}}",
+									"current": "{{current}}"
+								}
 							}
 						]
 					}
@@ -445,8 +463,11 @@
 								"children": [
 									{
 										"type": "label",
-										"id": "{{'settings-page-' + page}}",
-										"repeat": { "for": "page", "in": "{{['interface', 'downloads', 'storage', 'account']}}" },
+										"id": "settings-page-{{page}}",
+										"repeat": {
+											"for": "page",
+											"in": "{{['interface', 'downloads', 'storage', 'account']}}"
+										},
 										"anchors": { "left": 0, "right": 0 },
 										"height": 30,
 										"padding": 10,
@@ -464,20 +485,23 @@
 								]
 							},
 							{ "type": "panel", "width": 1, "alignSelf": "stretch", "color": "@color.border" },
-							{
-								"id": "settings-page",
-								"grow": 1,
-								"alignSelf": "stretch",
-								"color": "transparent",
-								"children": [
-									{ "when": "{{state.settingsDialog.page == 'interface'}}", "use": "settingsInterface" },
-									{ "when": "{{state.settingsDialog.page == 'downloads'}}", "use": "settingsDownloads" },
-									{ "when": "{{state.settingsDialog.page == 'storage'}}", "use": "settingsStorage" },
-									{ "when": "{{state.settingsDialog.page == 'account'}}", "use": "settingsAccount" }
-								]
-							}
+							{ "grow": 1, "alignSelf": "stretch", "use": "settingsPage" }
 						]
 					}
+				]
+			}
+		},
+		"settingsPage": {
+			"note": "The page of Settings shown.",
+			"params": {},
+			"node": {
+				"id": "settings-page",
+				"color": "transparent",
+				"children": [
+					{ "when": "{{state.settingsDialog.page == 'interface'}}", "use": "settingsInterface" },
+					{ "when": "{{state.settingsDialog.page == 'downloads'}}", "use": "settingsDownloads" },
+					{ "when": "{{state.settingsDialog.page == 'storage'}}", "use": "settingsStorage" },
+					{ "when": "{{state.settingsDialog.page == 'account'}}", "use": "settingsAccount" }
 				]
 			}
 		},
@@ -535,6 +559,7 @@
 			}
 		},
 		"settingsDownloads": {
+			"note": "The downloads page: the region, the speed limit, the schedule, downloading while playing, and the download cache.",
 			"params": {},
 			"node": {
 				"fill": true,
@@ -557,7 +582,7 @@
 							"title": "{{t('settings.limit')}}",
 							"key": "downloads.limit",
 							"current": "{{settings.downloads.limit}}",
-							"options": "{{map([0, 10, 25], { value: it, title: it == 0 ? t('settings.noLimit') : it + ' MB/s' })}}"
+							"options": "{{map([0, 10, 25], { value: it, title: it == 0 ? t('settings.noLimit') : t('settings.limitValue', { n: it }) })}}"
 						}
 					},
 					{
@@ -573,11 +598,17 @@
 					{
 						"type": "row",
 						"id": "settings-while-playing",
-						"anchors": { "left": 0, "right": 0, "top": 196 },
-						"height": 30,
+						"anchors": { "left": 0, "right": 0, "top": "{{computed.pocket ? 269.5 : 196}}" },
+						"height": "{{computed.pocket ? 44 : 30}}",
 						"alignItems": "center",
 						"children": [
-							{ "type": "label", "grow": 1, "height": 22, "text": "{{t('settings.whilePlaying')}}", "textColor": "@color.text" },
+							{
+								"type": "label",
+								"grow": 1,
+								"height": 22,
+								"text": "{{t('settings.whilePlaying')}}",
+								"textColor": "@color.text"
+							},
 							{
 								"type": "toggle",
 								"id": "settings-while-playing-toggle",
@@ -590,12 +621,16 @@
 							}
 						]
 					},
-					{ "style": "sectionCaps", "anchors": { "left": 0, "right": 0, "top": 244 }, "text": "{{upper(t('settings.cache'))}}" },
+					{
+						"style": "sectionCaps",
+						"anchors": { "left": 0, "right": 0, "top": "{{computed.pocket ? 335.5 : 244}}" },
+						"text": "{{upper(t('settings.cache'))}}"
+					},
 					{
 						"type": "label",
 						"font": "small",
 						"wrap": true,
-						"anchors": { "left": 0, "right": 0, "top": 266 },
+						"anchors": { "left": 0, "right": 0, "top": "{{computed.pocket ? 365.75 : 266}}" },
 						"height": 36,
 						"text": "{{t('settings.cacheNote')}}",
 						"textColor": "@color.muted"
@@ -603,7 +638,7 @@
 					{
 						"id": "settings-clear-cache",
 						"style": "pillButton",
-						"anchors": { "left": 0, "top": 304 },
+						"anchors": { "left": 0, "top": "{{computed.pocket ? 418.0 : 304}}" },
 						"text": "{{t('settings.clearCache')}}",
 						"onClick": "clearCache"
 					}
@@ -620,24 +655,17 @@
 					{
 						"type": "row",
 						"id": "storage-drives",
-						"anchors": {
-							"left": 0,
-							"right": 0,
-							"top": 0
-						},
-						"height": 38,
+						"anchors": { "left": 0, "right": 0, "top": 0 },
+						"height": "{{computed.pocket ? 44 : 38}}",
 						"gap": 6,
 						"alignItems": "center",
+						"scroll": "horizontal",
 						"role": "tablist",
 						"arrows": "horizontal",
 						"children": [
 							{
-								"repeat": {
-									"for": "d",
-									"in": "{{computed.drives}}",
-									"key": "{{d.id}}"
-								},
-								"id": "{{'storage-drive-' + d.id}}",
+								"id": "storage-drive-{{d.id}}",
+								"repeat": { "for": "d", "in": "computed.drives", "key": "{{d.id}}" },
 								"style": "pillButton",
 								"role": "tab",
 								"icon": "hard-drive",
@@ -645,10 +673,7 @@
 								"selected": "{{state.storageDrive == d.id}}",
 								"color": "{{state.storageDrive == d.id ? '@color.select' : '@color.raised'}}",
 								"textColor": "{{state.storageDrive == d.id ? '@color.bright' : '@color.text'}}",
-								"onClick": {
-									"set": "state.storageDrive",
-									"to": "{{d.id}}"
-								}
+								"onClick": { "set": "state.storageDrive", "to": "{{d.id}}" }
 							}
 						]
 					},
@@ -656,11 +681,7 @@
 						"type": "label",
 						"id": "storage-used",
 						"font": "small",
-						"anchors": {
-							"left": 0,
-							"right": 0,
-							"top": 48
-						},
+						"anchors": { "left": 0, "right": 0, "top": 48 },
 						"height": 18,
 						"text": "{{t('settings.used', { used: formatNumber(computed.driveUsedGb, 0, 1), total: formatNumber(computed.drive.totalGb) })}}",
 						"textColor": "@color.text"
@@ -668,28 +689,20 @@
 					{
 						"type": "row",
 						"id": "storage-bar",
-						"anchors": {
-							"left": 0,
-							"right": 0,
-							"top": 72
-						},
+						"anchors": { "left": 0, "right": 0, "top": 72 },
 						"height": 12,
 						"radius": 6,
 						"color": "@color.raised",
 						"label": "{{t('settings.used', { used: formatNumber(computed.driveUsedGb, 0, 1), total: formatNumber(computed.drive.totalGb) })}}",
 						"children": [
 							{
-								"width": "{{text(100 * computed.drive.otherGb / computed.drive.totalGb) + '%'}}",
+								"width": "{{text(computed.drive.otherGb * 100 / computed.drive.totalGb)}}%",
 								"alignSelf": "stretch",
 								"color": "@color.dim"
 							},
 							{
-								"repeat": {
-									"for": "g",
-									"in": "{{computed.driveGames}}",
-									"index": "i"
-								},
-								"width": "{{text(100 * g.sizeGb / computed.drive.totalGb) + '%'}}",
+								"repeat": { "for": "g", "in": "computed.driveGames", "index": "i" },
+								"width": "{{text(g.sizeGb * 100 / computed.drive.totalGb)}}%",
 								"alignSelf": "stretch",
 								"color": "{{['@color.accent', '@color.play', '@color.online', '@color.warm', '@color.link'][i % 5]}}"
 							}
@@ -700,11 +713,7 @@
 						"id": "storage-empty",
 						"when": "{{empty(computed.driveGames)}}",
 						"font": "small",
-						"anchors": {
-							"left": 0,
-							"right": 0,
-							"top": 100
-						},
+						"anchors": { "left": 0, "right": 0, "top": 100 },
 						"height": 18,
 						"text": "{{t('storage.empty')}}",
 						"textColor": "@color.muted"
@@ -712,28 +721,15 @@
 					{
 						"type": "column",
 						"id": "storage-games",
-						"anchors": {
-							"left": 0,
-							"right": 0,
-							"top": 96,
-							"bottom": 0
-						},
+						"anchors": { "left": 0, "right": 0, "top": 96, "bottom": 0 },
 						"scroll": "vertical",
 						"children": [
 							{
 								"type": "row",
-								"id": "{{'storage-' + g.id}}",
-								"repeat": {
-									"for": "g",
-									"in": "{{computed.driveGames}}",
-									"index": "i",
-									"key": "{{g.id}}"
-								},
-								"anchors": {
-									"left": 0,
-									"right": 0
-								},
-								"height": 32,
+								"id": "storage-{{g.id}}",
+								"repeat": { "for": "g", "in": "computed.driveGames", "index": "i", "key": "{{g.id}}" },
+								"anchors": { "left": 0, "right": 0 },
+								"height": "{{computed.pocket ? 44 : 32}}",
 								"gap": 10,
 								"alignItems": "center",
 								"children": [
@@ -759,51 +755,21 @@
 										"textColor": "@color.muted"
 									},
 									{
-										"type": "label",
-										"id": "{{'storage-move-' + g.id}}",
-										"font": "small",
-										"fitText": true,
-										"padding": 6,
-										"radius": 3,
-										"focusable": true,
-										"role": "button",
-										"cursor": "hand",
-										"hover": {
-											"color": "@color.hover"
-										},
-										"text": "{{t('storage.moveTo', { name: t(state.storageDrive == 'main' ? 'storage.second' : 'storage.main') })}}",
+										"id": "storage-move-{{g.id}}",
+										"style": "storageLink",
+										"text": "{{t('storage.moveTo', { name: computed.otherDrive.title })}}",
 										"textColor": "{{g.status == 'running' ? '@color.dim' : '@color.link'}}",
 										"disabled": "{{g.status == 'running'}}",
 										"tooltip": "{{t(g.status == 'running' ? 'storage.moveRunning' : 'storage.moveAbout')}}",
-										"onClick": {
-											"run": "moveGame",
-											"with": {
-												"id": "{{g.id}}"
-											}
-										}
+										"onClick": { "run": "moveGame", "with": { "id": "{{g.id}}" } }
 									},
 									{
-										"type": "label",
-										"id": "{{'storage-uninstall-' + g.id}}",
-										"font": "small",
-										"fitText": true,
-										"padding": 6,
-										"radius": 3,
-										"focusable": true,
-										"role": "button",
-										"cursor": "hand",
-										"hover": {
-											"color": "@color.hover"
-										},
+										"id": "storage-uninstall-{{g.id}}",
+										"style": "storageLink",
 										"text": "{{t('menu.game.uninstall')}}",
 										"textColor": "{{g.status == 'running' ? '@color.dim' : '@color.link'}}",
 										"disabled": "{{g.status == 'running'}}",
-										"onClick": {
-											"run": "askUninstall",
-											"with": {
-												"id": "{{g.id}}"
-											}
-										}
+										"onClick": { "run": "askUninstall", "with": { "id": "{{g.id}}" } }
 									}
 								]
 							}
@@ -813,6 +779,7 @@
 			}
 		},
 		"settingsAccount": {
+			"note": "The account page: the avatar, the name and friend code, the wallet, and signing out.",
 			"params": {},
 			"node": {
 				"fill": true,
@@ -820,7 +787,7 @@
 				"children": [
 					{
 						"type": "image",
-						"file": "{{'../assets/art/avatars/' + state.user.avatar + '.svg'}}",
+						"file": "../assets/art/avatars/{{state.user.avatar}}.svg",
 						"anchors": { "left": 0, "top": 0 },
 						"width": 64,
 						"height": 64,
@@ -843,7 +810,11 @@
 						"text": "{{t('settings.friendCode', { code: state.user.code })}}",
 						"textColor": "@color.muted"
 					},
-					{ "style": "sectionCaps", "anchors": { "left": 0, "right": 0, "top": 88 }, "text": "{{upper(t('settings.wallet'))}}" },
+					{
+						"style": "sectionCaps",
+						"anchors": { "left": 0, "right": 0, "top": 88 },
+						"text": "{{upper(t('settings.wallet'))}}"
+					},
 					{
 						"type": "label",
 						"id": "settings-wallet",
@@ -856,14 +827,14 @@
 					{
 						"id": "settings-redeem",
 						"style": "pillButton",
-						"anchors": { "left": 0, "top": 144 },
+						"anchors": { "left": 0, "top": "{{computed.pocket ? 198.0 : 144}}" },
 						"text": "{{t('menu.redeem')}}",
 						"onClick": { "run": "openCode", "with": { "kind": "redeem" } }
 					},
 					{
 						"id": "settings-sign-out",
 						"style": "pillButton",
-						"anchors": { "left": 0, "top": 196 },
+						"anchors": { "left": 0, "top": "{{computed.pocket ? 269.5 : 196}}" },
 						"text": "{{t('account.signOut')}}",
 						"onClick": "signOut"
 					}
@@ -994,10 +965,12 @@
 			}
 		},
 		"clientToast": {
+			"note": "A short notice at the bottom right, which goes away by itself.",
 			"params": {},
 			"node": {
 				"id": "client-toast",
 				"use": "toast",
+				"anchors": { "right": 16, "bottom": "{{computed.pocket ? computed.phoneStage.bottom + 12 : 16}}" },
 				"with": {
 					"open": "state.toast.open",
 					"message": "{{state.toast.text}}",
@@ -1022,13 +995,26 @@
 				"children": [
 					{
 						"type": "column",
-						"width": 420,
+						"width": "{{min(420, window.width - 32)}}",
 						"height": 140,
 						"gap": 12,
 						"alignItems": "center",
 						"children": [
-							{ "type": "label", "icon": "wifi-off", "text": "", "font": "nav", "fitText": true, "textColor": "@color.muted" },
-							{ "type": "label", "font": "heading", "fitText": true, "text": "{{t('offline.title')}}", "textColor": "@color.text" },
+							{
+								"type": "label",
+								"icon": "wifi-off",
+								"text": "",
+								"font": "nav",
+								"fitText": true,
+								"textColor": "@color.muted"
+							},
+							{
+								"type": "label",
+								"font": "heading",
+								"fitText": true,
+								"text": "{{t('offline.title')}}",
+								"textColor": "@color.text"
+							},
 							{
 								"id": "offline-online",
 								"style": "pillButton",

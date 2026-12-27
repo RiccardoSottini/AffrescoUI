@@ -996,6 +996,499 @@
 					"capture": "profile-rewards"
 				}
 			]
+		},
+		{
+			"name": "phone-plays-a-game",
+			"note": "On a phone the library is shelves of covers: a cover opens the game's page, Play starts it, and the arrow goes back",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#pocket-library",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#library",
+						"exists": false
+					}
+				},
+				{
+					"expect": {
+						"node": "#friends-chat",
+						"exists": false
+					}
+				},
+				{
+					"click": {
+						"role": "button",
+						"name": "Starfall Odyssey"
+					}
+				},
+				{
+					"expect": {
+						"state": "selected",
+						"is": "starfall"
+					}
+				},
+				{
+					"expect": {
+						"node": "#pocket-game-title",
+						"text": "Starfall Odyssey"
+					}
+				},
+				{
+					"click": "#pocket-play-button"
+				},
+				{
+					"expect": {
+						"state": "running",
+						"is": "starfall"
+					}
+				},
+				{
+					"expect": {
+						"node": "#pocket-play-button",
+						"text": "Stop"
+					}
+				},
+				{
+					"click": "#pocket-play-button"
+				},
+				{
+					"expect": {
+						"state": "running",
+						"is": null
+					}
+				},
+				{
+					"click": "#phoneTopStart"
+				},
+				{
+					"expect": {
+						"node": "#pocket-library",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#pocket-game",
+						"exists": false
+					}
+				}
+			]
+		},
+		{
+			"name": "phone-buys-from-the-store",
+			"note": "The store's front page is a search and cards; a game's page has the button that puts it in the cart, which the top bar opens",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": "#phonePlace",
+					"nth": 0
+				},
+				{
+					"expect": {
+						"node": "#pocket-store",
+						"exists": true
+					}
+				},
+				{
+					"click": "#pocket-store-search"
+				},
+				{
+					"type": "aurora"
+				},
+				{
+					"expect": {
+						"node": "#pocket-results",
+						"exists": true
+					}
+				},
+				{
+					"click": "#pocket-clear-search"
+				},
+				{
+					"expect": {
+						"state": "storeQuery",
+						"is": ""
+					}
+				},
+				{
+					"click": "#pocket-store-search"
+				},
+				{
+					"type": "aurora"
+				},
+				{
+					"click": {
+						"role": "button",
+						"name": "Aurora Rally"
+					}
+				},
+				{
+					"expect": {
+						"node": "#pocket-store-game",
+						"exists": true
+					}
+				},
+				{
+					"click": "#pocket-add-to-cart"
+				},
+				{
+					"expect": {
+						"state": "cart[1]",
+						"is": "aurora"
+					}
+				},
+				{
+					"click": {
+						"role": "button",
+						"name": "View my cart"
+					}
+				},
+				{
+					"expect": {
+						"node": "#pocket-cart",
+						"exists": true
+					}
+				}
+			]
+		},
+		{
+			"name": "phone-chat-keeps-what-is-typed",
+			"note": "The friends are a list and the chat a page over it; what is being written is there in the wide window too, and back",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": "#phonePlace",
+					"nth": 3
+				},
+				{
+					"expect": {
+						"node": "#pocket-friends",
+						"exists": true
+					}
+				},
+				{
+					"click": "#friend-f1"
+				},
+				{
+					"expect": {
+						"node": "#pocket-chat",
+						"exists": true
+					}
+				},
+				{
+					"click": "#chat-input"
+				},
+				{
+					"type": "Tonight at"
+				},
+				{
+					"device": {
+						"kind": "desktop",
+						"pointer": "mouse"
+					}
+				},
+				{
+					"resize": [
+						1280,
+						800
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#friends-page",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#chat-input",
+						"text": "Tonight at"
+					}
+				},
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#pocket-chat",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#chat-input",
+						"text": "Tonight at"
+					}
+				},
+				{
+					"click": "#phoneTopStart"
+				},
+				{
+					"expect": {
+						"node": "#pocket-chat",
+						"exists": false
+					}
+				},
+				{
+					"expect": {
+						"node": "#pocket-friends",
+						"exists": true
+					}
+				}
+			]
+		},
+		{
+			"name": "phone-settings-are-a-sheet",
+			"note": "Settings open as a sheet from the bottom, its pages as chips; a menu of the wide window is a sheet too",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"action": "showProfile"
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#pocket-you",
+						"exists": true
+					}
+				},
+				{
+					"click": {
+						"role": "button",
+						"name": "Settings"
+					}
+				},
+				{
+					"expect": {
+						"state": "settingsDialog.open",
+						"is": true
+					}
+				},
+				{
+					"click": {
+						"role": "tab",
+						"name": "Downloads"
+					}
+				},
+				{
+					"expect": {
+						"state": "settingsDialog.page",
+						"is": "downloads"
+					}
+				},
+				{
+					"key": "escape"
+				},
+				{
+					"expect": {
+						"state": "settingsDialog.open",
+						"is": false
+					}
+				},
+				{
+					"wait": 400
+				},
+				{
+					"click": "#phonePlace",
+					"nth": 1
+				},
+				{
+					"click": {
+						"role": "button",
+						"name": "Add a Game"
+					}
+				},
+				{
+					"expect": {
+						"state": "phone.sheet",
+						"is": "add"
+					}
+				}
+			]
+		},
+		{
+			"name": "phone-held-sideways",
+			"note": "Held sideways the places are a rail on the left, clear of the camera, and the page keeps what it showed",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": {
+						"role": "button",
+						"name": "Starfall Odyssey"
+					}
+				},
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 0,
+							"right": 47,
+							"bottom": 21,
+							"left": 47
+						}
+					}
+				},
+				{
+					"resize": [
+						844,
+						390
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#pocket-game-title",
+						"text": "Starfall Odyssey"
+					}
+				},
+				{
+					"expect": {
+						"node": "#pocket-places",
+						"exists": true
+					}
+				},
+				{
+					"click": "#phonePlace",
+					"nth": 2
+				},
+				{
+					"expect": {
+						"node": "#pocket-downloads",
+						"exists": true
+					}
+				}
+			]
 		}
 	]
 }

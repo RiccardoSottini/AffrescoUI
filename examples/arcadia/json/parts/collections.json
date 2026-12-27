@@ -128,7 +128,7 @@
 				"with": {
 					"open": "state.newCollection.open",
 					"width": 540,
-					"height": 440,
+					"height": "{{min(440, window.height - 40)}}",
 					"title": "{{state.newCollection.editing != null ? t('coll.editTitle') : t('coll.title')}}",
 					"color": "@color.panel",
 					"textColor": "@color.text",
@@ -180,8 +180,8 @@
 						"label": "{{t('coll.kind')}}",
 						"children": [
 							{
+								"id": "coll-kind-{{kind}}",
 								"repeat": { "for": "kind", "in": "{{['manual', 'dynamic']}}" },
-								"id": "{{'coll-kind-' + kind}}",
 								"style": "pillButton",
 								"role": "radio",
 								"icon": "{{kind == 'manual' ? 'list-checks' : 'sparkles'}}",
@@ -216,20 +216,20 @@
 						"children": [
 							{
 								"type": "row",
+								"id": "coll-pick-{{g.id}}",
 								"repeat": {
 									"for": "g",
 									"in": "{{sort(computed.owned, lower(it.title))}}",
 									"key": "{{g.id}}"
 								},
-								"id": "{{'coll-pick-' + g.id}}",
 								"anchors": { "left": 0, "right": 0 },
-								"height": 30,
+								"height": "{{computed.pocket ? 44 : 30}}",
 								"gap": 10,
 								"alignItems": "center",
 								"children": [
 									{
 										"type": "checkbox",
-										"id": "{{'coll-check-' + g.id}}",
+										"id": "coll-check-{{g.id}}",
 										"checked": "{{contains(state.newCollection.games, g.id)}}",
 										"label": "{{g.title}}",
 										"width": 18,
@@ -243,7 +243,7 @@
 									},
 									{
 										"type": "image",
-										"file": "{{'../assets/art/' + (g.art ?? g.id) + '/cover.svg'}}",
+										"file": "../assets/art/{{g.art ?? g.id}}/cover.svg",
 										"width": 18,
 										"height": 18,
 										"fit": "cover",
@@ -280,12 +280,8 @@
 						"label": "{{t('coll.rule')}}",
 						"children": [
 							{
-								"repeat": {
-									"for": "rule",
-									"in": "{{computed.collectionRules}}",
-									"key": "{{rule.key}}"
-								},
-								"id": "{{'coll-rule-' + rule.key}}",
+								"id": "coll-rule-{{rule.key}}",
+								"repeat": { "for": "rule", "in": "computed.collectionRules", "key": "{{rule.key}}" },
 								"style": "pillButton",
 								"role": "radio",
 								"text": "{{rule.title}}",

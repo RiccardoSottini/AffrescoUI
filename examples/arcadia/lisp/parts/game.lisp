@@ -20,6 +20,30 @@
   [records]
   `(filter #(= (:game %) g.id) ~records))
 
+;;; What Play does
+
+(defmacro play-icon
+  ;; A macro: the icon stays an expression of the game.
+  "The icon of the game's button: play, stop, pause its download, or download."
+  []
+  `(case g.status
+     :ready "play"
+     :running "square"
+     :downloading "pause"
+     "download"))
+
+(defcomputed playItems "The menu beside Play, for the game on the page: play, play in safe mode, or the launch options."
+  (if (some? computed.game)
+    (let [ready (= computed.game.status "ready")]
+      [{:title (t "game.play" {:title computed.game.title})
+        :enabled ready
+        :run "play"
+        :with {:id computed.game.id}}
+       {:title (t "game.playSafe") :enabled ready :run "play" :with {:id computed.game.id :safe true}}
+       {:separator true}
+       {:title (t "game.launchOptions") :run "openProperties" :with {:id computed.game.id :tab "general"}}])
+    []))
+
 ;;; The page
 
 (defcomponent gamePage
@@ -102,11 +126,7 @@
      :height 48
      :font button
      :align center
-     :icon ~(case g.status
-              :ready "play"
-              :running "square"
-              :downloading "pause"
-              "download")
+     :icon ~(play-icon)
      :text ~(t (str "status.button." g.status))
      :textColor @color.onAccent
      :focusable true
@@ -138,16 +158,7 @@
      (node :use menu
        :with {:open state.playOpen
               :width 240
-              :items [{:title ~(t "game.play" {:title g.title})
-                       :enabled ~(= g.status "ready")
-                       :run play
-                       :with {:id ~g.id}}
-                      {:title ~(t "game.playSafe")
-                       :enabled ~(= g.status "ready")
-                       :run play
-                       :with {:id ~g.id :safe true}}
-                      {:separator true}
-                      {:title ~(t "game.launchOptions") :run openProperties :with {:id ~g.id :tab general}}]})))
+              :items ~computed.playItems})))
 
 (defcomponent stat "A figure of the play bar: a caps title over a value, as wide as the value."
   {:title "" :value "" :icon ""}
@@ -218,29 +229,36 @@
        :textColor @color.text
        :height 22
        :anchors {:left 0 :right 0})
-     (textarea#post-box :height 44
-       :anchors {:left 0 :right 0}
-       :padding 12
-       :bind state.post
-       :placeholder ~(t "game.say")
-       :placeholderColor @color.dim
-       :textColor @color.text
-       :color @color.panel
-       :radius 3
-       :label ~(t "game.say")
-       :focused {:borderWidth 1 :borderColor @color.accent})
+     (node :use postBox)
      ~(repeat [n (of-game data.news) :index i] (game-news n))
      ~(repeat [a (of-game data.activity) :index i] (friend-activity a))
-     (label :when ~(= (+ (count (of-game data.activity)) (count (of-game data.news))) 0)
-       :text ~(t "game.noActivity")
-       :textColor @color.muted
-       :height 40
-       :anchors {:left 0 :right 0})))
+     ~(no-activity)))
+
+(defcomponent postBox "The box to say something about the game to your friends in."
+  {}
+  `(textarea#post-box :height 44
+     :anchors {:left 0 :right 0}
+     :padding 12
+     :bind state.post
+     :placeholder ~(t "game.say")
+     :placeholderColor @color.dim
+     :textColor @color.text
+     :color @color.panel
+     :radius 3
+     :label ~(t "game.say")
+     :focused {:borderWidth 1 :borderColor @color.accent}))
+
+(defview no-activity "A line for a game nothing has happened in yet." []
+  `(label :when ~(and (empty? (of-game data.activity)) (empty? (of-game data.news)))
+     :text ~(t "game.noActivity")
+     :textColor @color.muted
+     :height 40
+     :anchors {:left 0 :right 0}))
 
 (defview game-news "A piece of the game's news: its banner, kind and age, title and text." [n]
   `(row :height 108 :anchors {:left 0 :right 0} :style card :gap 14 :alignItems center
      (image :file ~(str "../assets/art/" (or-else g.art g.id) "/hero.svg")
-       :width 180
+       :width ~(if computed.pocket 96 180)
        :height 108
        :fit cover
        :radius {:topLeft 3 :bottomLeft 3})
@@ -311,22 +329,31 @@
   "The side panels: friends who play it, achievements, your screenshots, the controller (game-panels.lisp) and your note."
   []
   `(column#game-side :width 312 :gap 14 :anchors {:top 16 :bottom 0}
-     (node#friends-card :use sideCard :with {:title ~(t "game.friendsWhoPlay") :height 118} ~(friends-who-play))
-     ~(achievements-card)
-     ~(your-shots-card)
-     ~(controller-card)
-     (node#notes-card :use sideCard :with {:title ~(t "game.notes") :height 74}
-       (label#write-note :icon pencil
-         :text ~(if (empty? g.note) (t "game.writeNote") g.note)
-         :onClick ~(handler editNote g.id)
-         :textColor @color.link
-         :cursor hand
-         :focusable true
-         :role button
-         :anchors {:left 14 :top 42}
-         :width 200
-         :height 20
-         :hover {:textColor @color.bright}))))
+     (node :use friendsCard :with {:g ~g})
+     (node :use achievementsCard :with {:g ~g})
+     (node :use shotsCard :with {:g ~g})
+     (node :use controllerCard :with {:g ~g})
+     (node :use noteCard :with {:g ~g})))
+
+(defcomponent noteCard "Your note about the game, or a way to write one."
+  {:g {}}
+  `(node#notes-card :use sideCard :with {:title ~(t "game.notes") :height 74}
+     (label#write-note :icon pencil
+       :text ~(if (empty? g.note) (t "game.writeNote") g.note)
+       :onClick ~(handler editNote g.id)
+       :textColor @color.link
+       :cursor hand
+       :focusable true
+       :role button
+       :anchors {:left 14 :top ~(roomy 42 26)}
+       :width 200
+       :height ~(touch 20)
+       :align {:horizontal start :vertical ~(roomy "start" "center")}
+       :hover {:textColor @color.bright})))
+
+(defcomponent friendsCard "Friends who play the game: how many, and their avatars."
+  {:g {}}
+  `(node#friends-card :use sideCard :with {:title ~(t "game.friendsWhoPlay") :height 118} ~(friends-who-play)))
 
 (defview friends-who-play "How many friends play the game, and their avatars, lime for those playing it now." []
   `(column :let {:who ~(filter (fn [it]
@@ -352,7 +379,8 @@
              :borderWidth 1
              :borderColor ~(if (= f.game g.id) "@color.ingame" "@color.online"))))))
 
-(defview achievements-card "The achievements: how many are won, a bar, and the latest five with how many more." []
+(defcomponent achievementsCard "The achievements: how many are won, a bar, and the latest five with how many more."
+  {:g {}}
   `(node#achievements-card :use sideCard :with {:title ~(t "game.achievements") :height 150}
      (column :anchors {:left 14 :right 14 :top 40} :height 100 :gap 8
        (label :font small

@@ -36,6 +36,14 @@
 
 (defcomputed unread "How many notifications are unread." (count (filter :unread state.notifications)))
 
+(defcomputed noticeItems "The notifications as a menu's items, each opening what it is about."
+  (map-indexed (fn [index it]
+                 {:title (t it.text {:game (or-else it.game "") :who (or-else it.who "") :n (or-else it.n 0)})
+                  :icon it.icon
+                  :run "openNotice"
+                  :with {:i index}})
+               state.notifications))
+
 ;;; The bars' looks
 
 (defstyle navTab "A tab of the big navigation."
@@ -160,15 +168,7 @@
               :width 330
               :icons true
               :placement below-end
-              :items ~(map-indexed (fn [index it]
-                                     {:title (t it.text
-                                                {:game (or-else it.game "")
-                                                 :who (or-else it.who "")
-                                                 :n (or-else it.n 0)})
-                                      :icon it.icon
-                                      :run "openNotice"
-                                      :with {:i index}})
-                                   state.notifications)})))
+              :items ~computed.noticeItems})))
 
 (defview account-button "The account: the avatar, the name and the wallet, and the account's menu." []
   `(row#account :height 30

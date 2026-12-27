@@ -193,6 +193,23 @@
 			]
 		}
 	},
+	"styles": {
+		"roundButton": {
+			"note": "A round button for an icon",
+			"type": "label",
+			"text": "",
+			"width": "{{(computed.pocket ? 44 : 30)}}",
+			"height": "{{(computed.pocket ? 44 : 30)}}",
+			"radius": "{{((computed.pocket ? 44 : 30) / 2)}}",
+			"align": "center",
+			"color": "@color.raised",
+			"textColor": "@color.text",
+			"focusable": true,
+			"role": "button",
+			"cursor": "hand",
+			"hover": { "color": "@color.hover", "textColor": "@color.bright" }
+		}
+	},
 	"components": {
 		"dlGraph": {
 			"note": "The network rate as bars and the disk rate as a line over the last samples, newest on the right.",
@@ -255,6 +272,91 @@
 				]
 			}
 		},
+		"queueButtons": {
+			"note": "What the download at place k of the queue may do: up, down, now, unschedule, remove.",
+			"params": { "q": {}, "k": 0 },
+			"node": {
+				"type": "row",
+				"fitContent": "width",
+				"height": "{{computed.pocket ? 44 : 86}}",
+				"gap": "{{computed.pocket ? 4 : 16}}",
+				"alignItems": "center",
+				"children": [
+					{
+						"type": "label",
+						"id": "dl-up-{{q.d.id}}",
+						"style": "roundButton",
+						"icon": "arrow-up",
+						"color": "{{k > 0 ? '@color.raised' : 'transparent'}}",
+						"textColor": "{{k > 0 ? '@color.text' : '@color.dim'}}",
+						"label": "{{t('dl.moveUp')}}",
+						"tooltip": "{{t('dl.moveUp')}}",
+						"onClick": {
+							"if": "{{k > 0}}",
+							"then": [
+								{ "run": "dlMove", "with": { "i": "{{q.at}}", "j": "{{computed.dlQueue[k - 1].at}}" } }
+							]
+						}
+					},
+					{
+						"type": "label",
+						"id": "dl-down-{{q.d.id}}",
+						"style": "roundButton",
+						"icon": "arrow-down",
+						"color": "{{k < length(computed.dlQueue) - 1 ? '@color.raised' : 'transparent'}}",
+						"textColor": "{{k < length(computed.dlQueue) - 1 ? '@color.text' : '@color.dim'}}",
+						"label": "{{t('dl.moveDown')}}",
+						"tooltip": "{{t('dl.moveDown')}}",
+						"onClick": {
+							"if": "{{k < length(computed.dlQueue) - 1}}",
+							"then": [
+								{ "run": "dlMove", "with": { "i": "{{q.at}}", "j": "{{computed.dlQueue[k + 1].at}}" } }
+							]
+						}
+					},
+					{ "use": "startButton", "with": { "id": "{{q.d.id}}" } },
+					{
+						"type": "label",
+						"id": "dl-unschedule-{{q.d.id}}",
+						"style": "roundButton",
+						"icon": "clock-3",
+						"label": "{{t('dl.unschedule')}}",
+						"tooltip": "{{t('dl.unschedule')}}",
+						"onClick": { "run": "dlUnschedule", "with": { "id": "{{q.d.id}}" } }
+					},
+					{ "use": "removeButton", "with": { "id": "{{q.d.id}}" } }
+				]
+			}
+		},
+		"startButton": {
+			"note": "Download now: the item to the top of the queue, started.",
+			"params": { "id": "" },
+			"node": {
+				"type": "label",
+				"id": "dl-start-{{id}}",
+				"style": "roundButton",
+				"icon": "download",
+				"color": "@dl.net",
+				"textColor": "#ffffff",
+				"label": "{{t('dl.startNow')}}",
+				"tooltip": "{{t('dl.startNow')}}",
+				"onClick": { "run": "dlStart", "with": { "id": "{{id}}" } }
+			}
+		},
+		"removeButton": {
+			"note": "Remove from the downloads.",
+			"params": { "id": "" },
+			"node": {
+				"type": "label",
+				"id": "dl-remove-{{id}}",
+				"style": "roundButton",
+				"icon": "x",
+				"font": "icons",
+				"label": "{{t('dl.remove')}}",
+				"tooltip": "{{t('dl.remove')}}",
+				"onClick": { "run": "dlRemove", "with": { "id": "{{id}}" } }
+			}
+		},
 		"dlCurrent": {
 			"note": "The current download over its art: capsule, title, progress, pause, and the graph with its figures.",
 			"params": {},
@@ -269,7 +371,7 @@
 						"when": "{{computed.download != null}}",
 						"fill": true,
 						"fit": "cover",
-						"file": "{{'../assets/art/' + computed.download.id + '/hero.svg'}}"
+						"file": "../assets/art/{{computed.download.id}}/hero.svg"
 					},
 					{ "fill": true, "color": "@dl.shade" },
 					{
@@ -289,7 +391,7 @@
 						"children": [
 							{
 								"type": "image",
-								"file": "{{'../assets/art/' + computed.download.id + '/hero.svg'}}",
+								"file": "../assets/art/{{computed.download.id}}/hero.svg",
 								"fit": "cover",
 								"width": 300,
 								"height": 140,
@@ -297,102 +399,7 @@
 								"cursor": "hand",
 								"onClick": { "run": "openGame", "with": { "id": "{{computed.download.id}}" } }
 							},
-							{
-								"type": "column",
-								"grow": 1,
-								"height": 182,
-								"gap": 6,
-								"children": [
-									{
-										"type": "label",
-										"id": "dl-title",
-										"font": "title",
-										"text": "{{computed.downloadGame.title}}",
-										"height": 36,
-										"anchors": { "left": 0, "right": 0 },
-										"textColor": "@color.bright"
-									},
-									{
-										"type": "label",
-										"font": "caps",
-										"text": "{{upper(state.dlPaused ? t('dl.paused') : computed.dlWaiting ? t('dl.waitingSchedule') : computed.download.kind == 'update' ? t('dl.updating') : t('dl.downloading'))}}",
-										"height": 18,
-										"anchors": { "left": 0, "right": 0 },
-										"textColor": "{{state.dlPaused || computed.dlWaiting ? '@color.muted' : '@dl.net'}}"
-									},
-									{ "type": "panel", "color": "transparent", "height": 8, "width": 1 },
-									{
-										"type": "row",
-										"height": 30,
-										"anchors": { "left": 0, "right": 0 },
-										"gap": 12,
-										"alignItems": "center",
-										"children": [
-											{
-												"id": "dl-progress",
-												"grow": 1,
-												"height": 8,
-												"radius": 4,
-												"color": "@color.raised",
-												"role": "progressbar",
-												"label": "{{t('dl.progress')}}",
-												"value": "{{computed.download.doneGb / computed.dlSize}}",
-												"children": [
-													{
-														"anchors": { "left": 0, "top": 0 },
-														"height": 8,
-														"radius": 4,
-														"width": "{{text(floor(100 * computed.download.doneGb / computed.dlSize)) + '%'}}",
-														"color": "{{state.dlPaused ? '@color.muted' : '@dl.net'}}"
-													}
-												]
-											},
-											{
-												"type": "label",
-												"id": "dl-pause",
-												"icon": "{{state.dlPaused ? 'play' : 'pause'}}",
-												"text": "",
-												"width": 30,
-												"height": 30,
-												"radius": 15,
-												"align": "center",
-												"color": "{{true ? '@dl.net' : 'transparent'}}",
-												"textColor": "{{true ? '#ffffff' : '@color.dim'}}",
-												"focusable": true,
-												"role": "button",
-												"cursor": "hand",
-												"label": "{{state.dlPaused ? t('dl.resume') : t('dl.pause')}}",
-												"tooltip": "{{state.dlPaused ? t('dl.resume') : t('dl.pause')}}",
-												"hover": { "color": "@color.hover", "textColor": "@color.bright" },
-												"onClick": "dlPause"
-											}
-										]
-									},
-									{
-										"type": "row",
-										"height": 20,
-										"anchors": { "left": 0, "right": 0 },
-										"gap": 16,
-										"children": [
-											{
-												"type": "label",
-												"text": "{{formatNumber(computed.download.doneGb, 1, 1)}} GB / {{formatNumber(computed.dlSize, 1, 1)}} GB",
-												"fitText": true,
-												"font": "small",
-												"textColor": "@color.text"
-											},
-											{ "type": "panel", "color": "transparent", "grow": 1, "height": 1 },
-											{
-												"type": "label",
-												"text": "{{state.dlPaused || computed.dlWaiting ? '' : t('dl.left', { n: computed.dlLeft })}}",
-												"fitText": true,
-												"font": "small",
-												"textColor": "@color.muted"
-											}
-										]
-									}
-								]
-							},
+							{ "use": "dlProgress" },
 							{
 								"type": "column",
 								"width": 336,
@@ -410,7 +417,7 @@
 												"use": "dlStat",
 												"with": {
 													"label": "{{t('dl.current')}}",
-													"value": "{{formatNumber(computed.dlNow, 1, 1)}} MB/s",
+													"value": "{{t('dl.rate', { n: formatNumber(computed.dlNow, 1, 1) })}}",
 													"color": "@dl.net"
 												}
 											},
@@ -418,20 +425,112 @@
 												"use": "dlStat",
 												"with": {
 													"label": "{{t('dl.peak')}}",
-													"value": "{{formatNumber(computed.dlPeak, 1, 1)}} MB/s"
+													"value": "{{t('dl.rate', { n: formatNumber(computed.dlPeak, 1, 1) })}}"
 												}
 											},
 											{
 												"use": "dlStat",
 												"with": {
 													"label": "{{t('dl.disk')}}",
-													"value": "{{formatNumber(computed.dlNow * 0.82, 1, 1)}} MB/s",
+													"value": "{{t('dl.rate', { n: formatNumber(computed.dlNow * 0.82, 1, 1) })}}",
 													"color": "@dl.disk"
 												}
 											}
 										]
 									}
 								]
+							}
+						]
+					}
+				]
+			}
+		},
+		"dlProgress": {
+			"note": "The game's title, what it is doing, its bar with Pause, and how much is done and left.",
+			"params": {},
+			"node": {
+				"type": "column",
+				"grow": 1,
+				"height": "{{computed.pocket ? 160 : 182}}",
+				"gap": 6,
+				"children": [
+					{
+						"type": "label",
+						"id": "dl-title",
+						"font": "title",
+						"text": "{{computed.downloadGame.title}}",
+						"height": 36,
+						"anchors": { "left": 0, "right": 0 },
+						"textColor": "@color.bright"
+					},
+					{
+						"type": "label",
+						"font": "caps",
+						"text": "{{upper(state.dlPaused ? t('dl.paused') : computed.dlWaiting ? t('dl.waitingSchedule') : computed.download.kind == 'update' ? t('dl.updating') : t('dl.downloading'))}}",
+						"height": 18,
+						"anchors": { "left": 0, "right": 0 },
+						"textColor": "{{state.dlPaused || computed.dlWaiting ? '@color.muted' : '@dl.net'}}"
+					},
+					{ "type": "panel", "color": "transparent", "height": 8, "width": 1 },
+					{
+						"type": "row",
+						"height": "{{computed.pocket ? 44 : 30}}",
+						"anchors": { "left": 0, "right": 0 },
+						"gap": 12,
+						"alignItems": "center",
+						"children": [
+							{
+								"id": "dl-progress",
+								"grow": 1,
+								"height": 8,
+								"radius": 4,
+								"color": "@color.raised",
+								"role": "progressbar",
+								"label": "{{t('dl.progress')}}",
+								"value": "{{computed.download.doneGb / computed.dlSize}}",
+								"children": [
+									{
+										"anchors": { "left": 0, "top": 0 },
+										"height": 8,
+										"radius": 4,
+										"width": "{{text(floor(100 * computed.download.doneGb / computed.dlSize))}}%",
+										"color": "{{state.dlPaused ? '@color.muted' : '@dl.net'}}"
+									}
+								]
+							},
+							{
+								"type": "label",
+								"id": "dl-pause",
+								"style": "roundButton",
+								"icon": "{{state.dlPaused ? 'play' : 'pause'}}",
+								"color": "@dl.net",
+								"textColor": "#ffffff",
+								"label": "{{state.dlPaused ? t('dl.resume') : t('dl.pause')}}",
+								"tooltip": "{{state.dlPaused ? t('dl.resume') : t('dl.pause')}}",
+								"onClick": "dlPause"
+							}
+						]
+					},
+					{
+						"type": "row",
+						"height": 20,
+						"anchors": { "left": 0, "right": 0 },
+						"gap": 16,
+						"children": [
+							{
+								"type": "label",
+								"text": "{{t('dl.sizeOf', { done: formatNumber(computed.download.doneGb, 1, 1), size: formatNumber(computed.dlSize, 1, 1) })}}",
+								"fitText": true,
+								"font": "small",
+								"textColor": "@color.text"
+							},
+							{ "type": "panel", "color": "transparent", "grow": 1, "height": 1 },
+							{
+								"type": "label",
+								"text": "{{state.dlPaused || computed.dlWaiting ? '' : t('dl.left', { n: computed.dlLeft })}}",
+								"fitText": true,
+								"font": "small",
+								"textColor": "@color.muted"
 							}
 						]
 					}
@@ -523,12 +622,7 @@
 														"font": "small",
 														"textColor": "@color.muted"
 													},
-													{
-														"type": "panel",
-														"color": "transparent",
-														"grow": 1,
-														"height": 1
-													},
+													{ "type": "panel", "color": "transparent", "grow": 1, "height": 1 },
 													{
 														"type": "label",
 														"text": "",
@@ -548,7 +642,7 @@
 											},
 											{
 												"type": "label",
-												"when": "{{length(computed.dlQueue) == 0}}",
+												"when": "{{empty(computed.dlQueue)}}",
 												"font": "small",
 												"text": "{{t('dl.queueEmpty')}}",
 												"height": 30,
@@ -557,10 +651,10 @@
 											},
 											{
 												"type": "row",
-												"id": "{{'dl-q-' + q.d.id}}",
+												"id": "dl-q-{{q.d.id}}",
 												"repeat": {
 													"for": "q",
-													"in": "{{computed.dlQueue}}",
+													"in": "computed.dlQueue",
 													"index": "k",
 													"key": "{{q.d.id}}"
 												},
@@ -580,7 +674,7 @@
 													},
 													{
 														"type": "image",
-														"file": "{{'../assets/art/' + q.d.id + '/hero.svg'}}",
+														"file": "../assets/art/{{q.d.id}}/hero.svg",
 														"fit": "cover",
 														"width": 150,
 														"height": 70,
@@ -608,7 +702,7 @@
 															{
 																"type": "label",
 																"font": "small",
-																"text": "{{formatNumber(q.d.doneGb, 1, 1)}} GB / {{formatNumber(q.d.sizeGb ?? find(data.games, it.id == q.d.id).sizeGb, 1, 1)}} GB",
+																"text": "{{t('dl.sizeOf', { done: formatNumber(q.d.doneGb, 1, 1), size: formatNumber(q.d.sizeGb ?? find(data.games, it.id == q.d.id).sizeGb, 1, 1) })}}",
 																"height": 18,
 																"anchors": { "left": 0, "right": 0 },
 																"textColor": "@color.muted"
@@ -624,142 +718,7 @@
 														"height": 86,
 														"align": { "horizontal": "start", "vertical": "center" }
 													},
-													{
-														"type": "label",
-														"id": "{{'dl-up-' + q.d.id}}",
-														"icon": "arrow-up",
-														"text": "",
-														"width": 30,
-														"height": 30,
-														"radius": 15,
-														"align": "center",
-														"color": "{{k > 0 ? '@color.raised' : 'transparent'}}",
-														"textColor": "{{k > 0 ? '@color.text' : '@color.dim'}}",
-														"focusable": true,
-														"role": "button",
-														"cursor": "hand",
-														"label": "{{t('dl.moveUp')}}",
-														"tooltip": "{{t('dl.moveUp')}}",
-														"hover": {
-															"color": "@color.hover",
-															"textColor": "@color.bright"
-														},
-														"onClick": {
-															"if": "{{k > 0}}",
-															"then": [
-																{
-																	"run": "dlMove",
-																	"with": {
-																		"i": "{{q.at}}",
-																		"j": "{{computed.dlQueue[k - 1].at}}"
-																	}
-																}
-															]
-														}
-													},
-													{
-														"type": "label",
-														"id": "{{'dl-down-' + q.d.id}}",
-														"icon": "arrow-down",
-														"text": "",
-														"width": 30,
-														"height": 30,
-														"radius": 15,
-														"align": "center",
-														"color": "{{k < length(computed.dlQueue) - 1 ? '@color.raised' : 'transparent'}}",
-														"textColor": "{{k < length(computed.dlQueue) - 1 ? '@color.text' : '@color.dim'}}",
-														"focusable": true,
-														"role": "button",
-														"cursor": "hand",
-														"label": "{{t('dl.moveDown')}}",
-														"tooltip": "{{t('dl.moveDown')}}",
-														"hover": {
-															"color": "@color.hover",
-															"textColor": "@color.bright"
-														},
-														"onClick": {
-															"if": "{{k < length(computed.dlQueue) - 1}}",
-															"then": [
-																{
-																	"run": "dlMove",
-																	"with": {
-																		"i": "{{q.at}}",
-																		"j": "{{computed.dlQueue[k + 1].at}}"
-																	}
-																}
-															]
-														}
-													},
-													{
-														"type": "label",
-														"id": "{{'dl-start-' + q.d.id}}",
-														"icon": "download",
-														"text": "",
-														"width": 30,
-														"height": 30,
-														"radius": 15,
-														"align": "center",
-														"color": "{{true ? '@dl.net' : 'transparent'}}",
-														"textColor": "{{true ? '#ffffff' : '@color.dim'}}",
-														"focusable": true,
-														"role": "button",
-														"cursor": "hand",
-														"label": "{{t('dl.startNow')}}",
-														"tooltip": "{{t('dl.startNow')}}",
-														"hover": {
-															"color": "@color.hover",
-															"textColor": "@color.bright"
-														},
-														"onClick": { "run": "dlStart", "with": { "id": "{{q.d.id}}" } }
-													},
-													{
-														"type": "label",
-														"id": "{{'dl-unschedule-' + q.d.id}}",
-														"icon": "clock-3",
-														"text": "",
-														"width": 30,
-														"height": 30,
-														"radius": 15,
-														"align": "center",
-														"color": "{{true ? '@color.raised' : 'transparent'}}",
-														"textColor": "{{true ? '@color.text' : '@color.dim'}}",
-														"focusable": true,
-														"role": "button",
-														"cursor": "hand",
-														"label": "{{t('dl.unschedule')}}",
-														"tooltip": "{{t('dl.unschedule')}}",
-														"hover": {
-															"color": "@color.hover",
-															"textColor": "@color.bright"
-														},
-														"onClick": {
-															"run": "dlUnschedule",
-															"with": { "id": "{{q.d.id}}" }
-														}
-													},
-													{
-														"type": "label",
-														"id": "{{'dl-remove-' + q.d.id}}",
-														"icon": "x",
-														"font": "icons",
-														"text": "",
-														"width": 30,
-														"height": 30,
-														"radius": 15,
-														"align": "center",
-														"color": "{{true ? '@color.raised' : 'transparent'}}",
-														"textColor": "{{true ? '@color.text' : '@color.dim'}}",
-														"focusable": true,
-														"role": "button",
-														"cursor": "hand",
-														"label": "{{t('dl.remove')}}",
-														"tooltip": "{{t('dl.remove')}}",
-														"hover": {
-															"color": "@color.hover",
-															"textColor": "@color.bright"
-														},
-														"onClick": { "run": "dlRemove", "with": { "id": "{{q.d.id}}" } }
-													},
+													{ "use": "queueButtons", "with": { "q": "{{q}}", "k": "{{k}}" } },
 													{
 														"type": "panel",
 														"color": "transparent",
@@ -791,22 +750,13 @@
 														"font": "small",
 														"textColor": "@color.muted"
 													},
-													{
-														"type": "panel",
-														"color": "transparent",
-														"grow": 1,
-														"height": 1
-													}
+													{ "type": "panel", "color": "transparent", "grow": 1, "height": 1 }
 												]
 											},
 											{
 												"type": "row",
-												"id": "{{'dl-p-' + d.id}}",
-												"repeat": {
-													"for": "d",
-													"in": "{{computed.dlParked}}",
-													"key": "{{d.id}}"
-												},
+												"id": "dl-p-{{d.id}}",
+												"repeat": { "for": "d", "in": "computed.dlParked", "key": "{{d.id}}" },
 												"height": 86,
 												"anchors": { "left": 0, "right": 0 },
 												"gap": 16,
@@ -823,7 +773,7 @@
 													},
 													{
 														"type": "image",
-														"file": "{{'../assets/art/' + d.id + '/hero.svg'}}",
+														"file": "../assets/art/{{d.id}}/hero.svg",
 														"fit": "cover",
 														"width": 150,
 														"height": 70,
@@ -851,7 +801,7 @@
 															{
 																"type": "label",
 																"font": "small",
-																"text": "{{formatNumber(d.doneGb, 1, 1)}} GB / {{formatNumber((d.sizeGb ?? find(data.games, it.id == d.id).sizeGb), 1, 1)}} GB",
+																"text": "{{t('dl.sizeOf', { done: formatNumber(d.doneGb, 1, 1), size: formatNumber(d.sizeGb ?? find(data.games, it.id == d.id).sizeGb, 1, 1) })}}",
 																"height": 18,
 																"anchors": { "left": 0, "right": 0 },
 																"textColor": "@color.muted"
@@ -867,51 +817,8 @@
 														"height": 86,
 														"align": { "horizontal": "start", "vertical": "center" }
 													},
-													{
-														"type": "label",
-														"id": "{{'dl-start-' + d.id}}",
-														"icon": "download",
-														"text": "",
-														"width": 30,
-														"height": 30,
-														"radius": 15,
-														"align": "center",
-														"color": "{{true ? '@dl.net' : 'transparent'}}",
-														"textColor": "{{true ? '#ffffff' : '@color.dim'}}",
-														"focusable": true,
-														"role": "button",
-														"cursor": "hand",
-														"label": "{{t('dl.startNow')}}",
-														"tooltip": "{{t('dl.startNow')}}",
-														"hover": {
-															"color": "@color.hover",
-															"textColor": "@color.bright"
-														},
-														"onClick": { "run": "dlStart", "with": { "id": "{{d.id}}" } }
-													},
-													{
-														"type": "label",
-														"id": "{{'dl-remove-' + d.id}}",
-														"icon": "x",
-														"font": "icons",
-														"text": "",
-														"width": 30,
-														"height": 30,
-														"radius": 15,
-														"align": "center",
-														"color": "{{true ? '@color.raised' : 'transparent'}}",
-														"textColor": "{{true ? '@color.text' : '@color.dim'}}",
-														"focusable": true,
-														"role": "button",
-														"cursor": "hand",
-														"label": "{{t('dl.remove')}}",
-														"tooltip": "{{t('dl.remove')}}",
-														"hover": {
-															"color": "@color.hover",
-															"textColor": "@color.bright"
-														},
-														"onClick": { "run": "dlRemove", "with": { "id": "{{d.id}}" } }
-													},
+													{ "use": "startButton", "with": { "id": "{{d.id}}" } },
+													{ "use": "removeButton", "with": { "id": "{{d.id}}" } },
 													{
 														"type": "panel",
 														"color": "transparent",
@@ -943,12 +850,7 @@
 														"font": "small",
 														"textColor": "@color.muted"
 													},
-													{
-														"type": "panel",
-														"color": "transparent",
-														"grow": 1,
-														"height": 1
-													},
+													{ "type": "panel", "color": "transparent", "grow": 1, "height": 1 },
 													{
 														"type": "label",
 														"id": "dl-clear",
@@ -968,12 +870,8 @@
 											},
 											{
 												"type": "row",
-												"id": "{{'dl-d-' + d.id}}",
-												"repeat": {
-													"for": "d",
-													"in": "{{computed.dlDone}}",
-													"key": "{{d.id}}"
-												},
+												"id": "dl-d-{{d.id}}",
+												"repeat": { "for": "d", "in": "computed.dlDone", "key": "{{d.id}}" },
 												"height": 86,
 												"anchors": { "left": 0, "right": 0 },
 												"gap": 16,
@@ -990,7 +888,7 @@
 													},
 													{
 														"type": "image",
-														"file": "{{'../assets/art/' + d.id + '/hero.svg'}}",
+														"file": "../assets/art/{{d.id}}/hero.svg",
 														"fit": "cover",
 														"width": 150,
 														"height": 70,
@@ -1018,7 +916,7 @@
 															{
 																"type": "label",
 																"font": "small",
-																"text": "{{t('dl.doneSize', { n: formatNumber((d.sizeGb ?? find(data.games, it.id == d.id).sizeGb), 1, 1) })}}",
+																"text": "{{t('dl.doneSize', { n: formatNumber(d.sizeGb ?? find(data.games, it.id == d.id).sizeGb, 1, 1) })}}",
 																"height": 18,
 																"anchors": { "left": 0, "right": 0 },
 																"textColor": "@color.muted"
@@ -1037,25 +935,12 @@
 													{ "use": "playButton", "with": { "id": "{{d.id}}" } },
 													{
 														"type": "label",
-														"id": "{{'dl-forget-' + d.id}}",
+														"id": "dl-forget-{{d.id}}",
+														"style": "roundButton",
 														"icon": "x",
 														"font": "icons",
-														"text": "",
-														"width": 30,
-														"height": 30,
-														"radius": 15,
-														"align": "center",
-														"color": "{{true ? '@color.raised' : 'transparent'}}",
-														"textColor": "{{true ? '@color.text' : '@color.dim'}}",
-														"focusable": true,
-														"role": "button",
-														"cursor": "hand",
 														"label": "{{t('dl.remove')}}",
 														"tooltip": "{{t('dl.remove')}}",
-														"hover": {
-															"color": "@color.hover",
-															"textColor": "@color.bright"
-														},
 														"onClick": { "run": "dlRemove", "with": { "id": "{{d.id}}" } }
 													},
 													{

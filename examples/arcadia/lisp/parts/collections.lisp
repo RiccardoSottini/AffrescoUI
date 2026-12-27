@@ -37,7 +37,7 @@
   `(node :use dialog
      :with {:open state.newCollection.open
             :width 540
-            :height 440
+            :height ~(min 440 (- window.height 40))
             :title ~(if (some? state.newCollection.editing) (t "coll.editTitle") (t "coll.title"))
             :color @color.panel
             :textColor @color.text
@@ -114,7 +114,7 @@
      :onClick ~(handler set-collection-kind kind)))
 
 (defview pick-row "An owned game with a box to tick it into the new collection." [g]
-  `(row :id ~(str "coll-pick-" g.id) :anchors {:left 0 :right 0} :height 30 :gap 10 :alignItems center
+  `(row :id ~(str "coll-pick-" g.id) :anchors {:left 0 :right 0} :height ~(touch 30) :gap 10 :alignItems center
      (checkbox :id ~(str "coll-check-" g.id)
        :checked ~(contains state.newCollection.games g.id)
        :label ~g.title

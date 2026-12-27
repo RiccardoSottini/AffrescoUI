@@ -34,9 +34,14 @@ hold a game, a swap of two places and a game by its id are one function each (`h
 - **Keyboard and commands**: every control has a role and a name; the commands back the buttons, menus, the
   context menu and the palette (`mod+shift+p`, `mod+p` for games); keys `mod+1..5`, `mod+f`, `mod+enter`,
   `mod+d`, `alt+left`, `escape` and the chords `mod+k mod+t` (theme) and `mod+k mod+l` (language).
-- **Layouts**: from the 960 x 640 minimum, where the top bar drops the name and labels to fit, to full screen, where the cover
-  grid takes the extra width.
-- **Scenarios**: 33 in `index.scenarios.json`, covering each of the above, both themes, the three languages,
+- **Layouts**: from a phone's size to full screen, where the cover grid takes the extra width.
+- **On a phone** (or in a window as narrow or as low as one): one page at a time (the `phone` form), with the store, your
+  games, the downloads, your friends and you in the bar at the bottom. The library is shelves of covers; a game's page has
+  Play as wide as the screen; a chat is a page over the list of friends; the menus, Settings and a game's properties are
+  sheets. Held sideways, the places move to a rail on the left. It is the same state and the same commands, so a message
+  half written is still there when the window changes size. Couch mode, the previews on hover and F12 stay with the wide
+  window; a chip on a running game takes the screenshot (`parts/phone.lisp`, `parts/phone.json`).
+- **Scenarios**: 35 in `index.scenarios.json` and `controls.scenarios.json`, covering each of the above, both themes, the three languages,
   keyboard-only use and the bugs found while walking the app across sizes, themes and languages.
 
 - **The client's own controls** (`parts/client.lisp`, `parts/hub.lisp`, `parts/rewards.lisp`, `parts/game-panels.lisp`,
