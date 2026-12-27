@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <span>
 #include <string>
+#include <string_view>
 
 namespace affresco {
 class Bitmap;
@@ -16,7 +17,7 @@ namespace affresco::html {
 /// Bytes in base64.
 /// @param bytes The bytes.
 /// @return The text, padded with '='.
-[[nodiscard]] std::string base64(std::span<const unsigned char> bytes);
+[[nodiscard]] std::string base64(std::string_view bytes);
 
 /// A font as an address that holds it.
 /// @param file The font's file.

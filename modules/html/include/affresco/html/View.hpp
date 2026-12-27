@@ -28,7 +28,7 @@ struct Input {
 		Release,   ///< It went up.
 		Move,      ///< The pointer moved; with a button down, @ref id stays the element it went down on.
 		Activate,  ///< The element was pressed without a place: with the keyboard, a finger or a screen reader.
-		Text,      ///< A field's text is now @ref text.
+		Text,      ///< A field's text is now @ref text; in any other part, @ref text was pasted.
 		Check,     ///< A checkbox is now on (@ref number is 1) or off (0).
 		Slide,     ///< A slider is now at @ref number.
 		Scroll,    ///< The element is now scrolled to @ref x and @ref y.
@@ -48,13 +48,17 @@ struct Input {
 	int mods = 0;           ///< The modifier keys held (Mods::bits).
 	bool repeated = false;  ///< The key is held down.
 	double number = 0.0;    ///< See Kind.
+	int start = -1;         ///< For a key in a field of several lines, the characters before its selection; -1: unsaid.
+	int end = -1;           ///< The characters before its selection's end.
 	std::string key{};      ///< See Kind::Key.
 	std::string text{};     ///< See Kind.
 };
 
 /// Reads an input written as JSON, as web/view.js writes it:
 /// `{"kind": "press", "id": 12, "x": 3.5, "y": 8, "button": 0, "mods": 0}`; the kinds are those of Input::Kind, in
-/// lower case, and the members those of Input. It may come from anyone: nothing in it is trusted.
+/// lower case, and the members those of Input. In `mods`, the bit 16 is the command key of the person's machine, Cmd on
+/// a Mac and Control elsewhere: it becomes the one of the machine the app runs on, which "mod" is in a shortcut. It may
+/// come from anyone: nothing in it is trusted.
 /// @param json The text, at most inputBytesAtMost bytes.
 /// @return It; std::nullopt when it isn't one: broken, too long, of an unknown kind or with a member of a wrong type.
 [[nodiscard]] std::optional<Input> decodeInput(std::string_view json);

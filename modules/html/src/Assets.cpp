@@ -1,6 +1,8 @@
 /// @file
 /// html: base64, fonts cut down with HarfBuzz's subsetter, and pictures as PNG files whose data is stored as it is.
 
+#include "affresco/html/Assets.hpp"
+
 #include "Assets.hpp"
 
 #include "affresco/render/Bitmap.hpp"
@@ -93,15 +95,14 @@ std::vector<unsigned char> stored(std::span<const unsigned char> bytes) {
 
 } // namespace
 
-std::string base64(std::span<const unsigned char> bytes) {
+std::string base64(std::string_view bytes) {
 	constexpr std::string_view digits = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+	const auto byte = [bytes](std::size_t at) { return static_cast<unsigned>(static_cast<unsigned char>(bytes[at])); };
 	std::string out;
 	out.reserve((bytes.size() + 2) / 3 * 4);
 	for(std::size_t at = 0; at < bytes.size(); at += 3) {
 		const std::size_t left = bytes.size() - at;
-		const unsigned group = static_cast<unsigned>(bytes[at]) << 16U |
-		                       (left > 1 ? static_cast<unsigned>(bytes[at + 1]) << 8U : 0U) |
-		                       (left > 2 ? static_cast<unsigned>(bytes[at + 2]) : 0U);
+		const unsigned group = byte(at) << 16U | (left > 1 ? byte(at + 1) << 8U : 0U) | (left > 2 ? byte(at + 2) : 0U);
 		out += digits[group >> 18U & 63U];
 		out += digits[group >> 12U & 63U];
 		out += left > 1 ? digits[group >> 6U & 63U] : '=';
@@ -110,8 +111,7 @@ std::string base64(std::span<const unsigned char> bytes) {
 	return out;
 }
 
-std::string fontAddress(std::span<const unsigned char> file, std::span<const std::uint32_t> characters) {
-	constexpr std::string_view start = "data:font/ttf;base64,";
+std::string fontSubset(std::span<const unsigned char> file, std::span<const std::uint32_t> characters) {
 	const Blob blob(hb_blob_create(reinterpret_cast<const char*>(file.data()), static_cast<unsigned>(file.size()),
 	                               HB_MEMORY_MODE_READONLY, nullptr, nullptr));
 	const Face face(hb_face_create(blob.get(), 0));
@@ -123,13 +123,13 @@ std::string fontAddress(std::span<const unsigned char> file, std::span<const std
 			const Blob made(hb_face_reference_blob(cut.get()));
 			unsigned size = 0;
 			const char* data = hb_blob_get_data(made.get(), &size);
-			return std::string(start) + base64({reinterpret_cast<const unsigned char*>(data), size});
+			return {data, size};
 		}
 	}
-	return std::string(start) + base64(file);
+	return {reinterpret_cast<const char*>(file.data()), file.size()};
 }
 
-std::string pictureAddress(const Bitmap& picture) {
+std::string pictureFile(const Bitmap& picture) {
 	const auto width = static_cast<std::size_t>(picture.width()), height = static_cast<std::size_t>(picture.height());
 	const std::span<const std::uint8_t> pixels = picture.pixels();
 	std::vector<unsigned char> rows;
@@ -148,7 +148,13 @@ std::string pictureAddress(const Bitmap& picture) {
 	appendChunk(out, "IHDR", header);
 	appendChunk(out, "IDAT", stored(rows));
 	appendChunk(out, "IEND", {});
-	return "data:image/png;base64," + base64(out);
+	return {out.begin(), out.end()};
 }
+
+std::string fontAddress(std::span<const unsigned char> file, std::span<const std::uint32_t> characters) {
+	return "data:font/ttf;base64," + base64(fontSubset(file, characters));
+}
+
+std::string pictureAddress(const Bitmap& picture) { return "data:image/png;base64," + base64(pictureFile(picture)); }
 
 } // namespace affresco::html

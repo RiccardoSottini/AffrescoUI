@@ -21,6 +21,7 @@
 #include <nlohmann/json.hpp>
 
 #include "detail/Utf8.hpp"
+#include "window/Toolboxing.hpp"
 
 #include "Css.hpp"
 #include "Keys.hpp"
@@ -58,6 +59,9 @@ constexpr std::array<std::pair<std::string_view, Input::Kind>, 14> kinds{{
     {"menu", Input::Kind::Menu},
     {"resize", Input::Kind::Resize},
 }};
+
+/// The bit of an input's modifiers for the command key of the person's own machine (decodeInput()).
+constexpr int commandKey = 0x10;
 
 /// The element with an id.
 /// @param within Where to look.
@@ -231,16 +235,21 @@ std::optional<Input> decodeInput(std::string_view text) {
 	                                     [](const auto& known) { return std::string(known.first); });
 	if(kind == kinds.end() || (id != object.end() && !id->is_number_unsigned())) return std::nullopt;
 	Input input{.kind = kind->second, .id = id != object.end() ? id->get<std::uint64_t>() : 0};
-	double x = 0.0, y = 0.0, button = 0.0, mods = 0.0;
+	double x = 0.0, y = 0.0, button = 0.0, mods = 0.0, start = -1.0, end = -1.0;
 	const bool numbers = readNumber(object, "x", x) && readNumber(object, "y", y) &&
 	                     readNumber(object, "button", button) && readNumber(object, "mods", mods) &&
-	                     readNumber(object, "number", input.number);
+	                     readNumber(object, "number", input.number) && readNumber(object, "start", start) &&
+	                     readNumber(object, "end", end);
 	if(!numbers || !readText(object, "key", input.key) || !readText(object, "text", input.text)) return std::nullopt;
-	if(button < 0.0 || button > 2.0 || mods < 0.0 || mods > 63.0) return std::nullopt;
+	if(button < 0.0 || button > 2.0 || mods < 0.0 || mods > 31.0) return std::nullopt;
 	input.x = coordinate(x);
 	input.y = coordinate(y);
 	input.button = static_cast<int>(button);
 	input.mods = static_cast<int>(mods);
+	if((input.mods & commandKey) != 0) input.mods = (input.mods & ~commandKey) | detail::commandModifier;
+	constexpr double longest = inputBytesAtMost;
+	input.start = static_cast<int>(std::clamp(start, -1.0, longest));
+	input.end = static_cast<int>(std::clamp(end, -1.0, longest));
 	const auto repeated = object.find("repeated");
 	input.repeated = repeated != object.end() && repeated->is_boolean() && repeated->get<bool>();
 	return input;
@@ -346,9 +355,13 @@ bool View::State::activate(const Target& target) {
 bool View::State::write(const Target& target, const Input& input) {
 	auto* field = dynamic_cast<TextArea*>(target.panel);
 	auto* editor = dynamic_cast<TextEditor*>(target.panel);
-	if((!field && !editor) || (editor && editor->readOnly())) return false;
+	if(editor && editor->readOnly()) return false;
 	if(window.focusedPanel() != target.panel) window.setFocus(target.panel);
-	if(window.focusedPanel() != target.panel) return false; // taking the focus sent it elsewhere
+	if(window.focusedPanel() != target.panel) return false; // it takes none, or sent it elsewhere
+	if(!field && !editor) {
+		window.routePaste(input.text);
+		return true;
+	}
 	shows(input.id, Attribute::Value,
 	      field && field->secret() ? std::string(detail::fromUtf8(input.text).size(), '*') : input.text);
 	if(field) edit(window, *field, input.text);
@@ -394,6 +407,14 @@ void View::State::scroll(const Target& target, const Input& input) {
 bool View::State::key(const Input& input) {
 	const Key key = keyOf(input.key);
 	if(key == Key::Unknown) return false;
+	const Target target = input.start >= 0 ? reader.target(input.id) : Target{};
+	if(auto* editor = dynamic_cast<TextEditor*>(target.panel)) { // the engine edits where the page's caret is
+		const std::u32string text = detail::fromUtf8(editor->text());
+		const auto place = [&text](int at) {
+			return positionAfter(text, std::min(static_cast<std::size_t>(std::max(at, 0)), text.size()));
+		};
+		editor->selectRange(place(input.start), place(input.end));
+	}
 	const Panel* focused = window.focusedPanel();
 	strike(window, {.key = key, .action = input.repeated ? Action::Repeat : Action::Press, .mods = Mods{input.mods}});
 	return key != Key::Tab || window.focusedPanel() != focused;
