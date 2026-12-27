@@ -64,11 +64,28 @@ def translation_units(build, root, sources):
     return sorted(units)
 
 
-def unbuilt(paths, units):
-    """The .cpp files among `paths` that aren't among the build's translation `units`, sorted: the ones this platform
-    doesn't build. Headers are kept, since clang-tidy reads them through the files that include them."""
+def unbuilt(paths, units, root=None):
+    """The files among `paths` that this platform doesn't build, sorted: the .cpp files that aren't among the build's
+    translation `units`, and, with `root`, the headers beside .cpp files of which none is (another platform's folder,
+    whose library may not be here). Other headers are kept: clang-tidy reads them through the files that include them."""
     units = set(units)
-    return sorted(path for path in paths if path.endswith(".cpp") and path not in units)
+
+    def beside(path):
+        """The .cpp files in the folder of a file, relative to root."""
+        folder = os.path.dirname(path)
+        try:
+            return [f"{folder}/{name}" for name in os.listdir(os.path.join(root, folder)) if name.endswith(".cpp")]
+        except OSError:
+            return []
+
+    def left_out(path):
+        """Whether this platform doesn't build a file."""
+        if path.endswith(".cpp"):
+            return path not in units
+        sources = beside(path) if root is not None else []
+        return bool(sources) and units.isdisjoint(sources)
+
+    return sorted(filter(left_out, paths))
 
 
 def relative(path, root):

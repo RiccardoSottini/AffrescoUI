@@ -159,6 +159,14 @@ class TidyTest(unittest.TestCase):
         changed = ["modules/r/src/Win32.cpp", "modules/r/src/Desktop.hpp", "modules/r/src/Other.cpp"]
         self.assertEqual(tidy.unbuilt(changed, ["modules/r/src/Other.cpp"]), ["modules/r/src/Win32.cpp"])
 
+    def test_a_header_of_a_folder_the_platform_does_not_build_is_left_out_too(self):
+        with tempfile.TemporaryDirectory() as root:
+            for name in ("sdl/Sdl.cpp", "sdl/Sdl.hpp", "gl/Gl.cpp", "gl/Gl.hpp", "gl/Win32.cpp", "api/Api.hpp"):
+                os.makedirs(os.path.join(root, os.path.dirname(name)), exist_ok=True)
+                open(os.path.join(root, name), "w").close()
+            changed = ["api/Api.hpp", "gl/Gl.hpp", "gone/Gone.hpp", "sdl/Sdl.hpp"]
+            self.assertEqual(tidy.unbuilt(changed, ["gl/Gl.cpp"], root), ["sdl/Sdl.hpp"])
+
     def test_a_path_is_outside_the_root_only_under_a_real_parent(self):
         with tempfile.TemporaryDirectory() as folder:
             root = os.path.join(folder, "root")
