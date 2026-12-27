@@ -55,6 +55,13 @@ class Site(http.server.BaseHTTPRequestHandler):
         if self.command == "GET":
             self.wfile.write(data)
 
+    def handle_one_request(self):
+        """Answers one request; a page that was closed meanwhile is nothing to report."""
+        try:
+            super().handle_one_request()
+        except ConnectionError:
+            self.close_connection = True
+
     do_HEAD = do_GET
 
     def headers_of(self, name):

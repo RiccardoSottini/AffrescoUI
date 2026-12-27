@@ -5,7 +5,8 @@
  * (web/README.md, "Checking").
  *
  *   NODE_PATH=<folder>/node_modules node tools/web/compare.mjs [build-web/site] [--cli=build/affrescoui]
- *       [--out=build-web/compare] [--size=1280x800] [--scale=1] [--browser=chromium] [--only=flow,index] [--notation=lisp]
+ *       [--out=build-web/compare] [--size=1280x800] [--scale=1] [--scheme=light|dark] [--browser=chromium]
+ *       [--only=flow,index] [--notation=lisp]
  *
  * A pixel counts as different once a channel is off by more than `levelTolerance`; a page passes with at most
  * `shareTolerance` of its pixels different. The three pictures of each app and what differs are written to --out.
@@ -28,6 +29,20 @@ const cli = resolve(option("cli", join(root, "build/affrescoui")));
 const out = resolve(option("out", join(root, "build-web/compare")));
 const [width, height] = option("size", "1280x800").split("x").map(Number);
 const scale = Number(option("scale", "1"));
+
+/**
+ * This computer's look, light or dark, which the desktop's pictures follow and the pages are given too.
+ * @return {string} "light" or "dark".
+ */
+function look() {
+	if (process.platform !== "darwin") return "light";
+	try {
+		return execFileSync("defaults", ["read", "-g", "AppleInterfaceStyle"], {encoding: "utf8", stdio: ["ignore", "pipe", "ignore"]}).trim().toLowerCase();
+	} catch {
+		return "light"; // it is only set when dark
+	}
+}
+const scheme = option("scheme", look());
 
 /** How far a channel may be off, of 255: two graphics drivers round the same edge a few levels apart. */
 const levelTolerance = 16;
@@ -69,7 +84,7 @@ function desktop(app) {
  * @return {Promise<Buffer>} The picture, a PNG.
  */
 async function pictured(browser, address, app) {
-	const context = await browser.newContext({viewport: {width, height}, deviceScaleFactor: scale, colorScheme: "light", locale: "en-GB"});
+	const context = await browser.newContext({viewport: {width, height}, deviceScaleFactor: scale, colorScheme: scheme, locale: "en-GB"});
 	try {
 		const page = await context.newPage();
 		await page.goto(`${address}${app.name}.html`);

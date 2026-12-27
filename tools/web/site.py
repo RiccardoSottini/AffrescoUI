@@ -27,7 +27,7 @@ PROGRAM = "affrescoui_launcher"
 HOME = "launcher"
 
 # What an app's folder holds beside the app: its tests, how it is made and what is said about it
-LEFT_OUT = re.compile(r"(\.scenarios\.json|\.policy\.(json|lisp)|\.(md|py|c|cc|cpp|h|hpp|cmake)|/CMakeLists\.txt)$")
+LEFT_OUT = re.compile(r"(\.scenarios\.json|/e2e\.screen\.(json|lisp)|\.policy\.(json|lisp)|\.(md|py|c|cc|cpp|h|hpp|cmake)|/CMakeLists\.txt)$")
 APP_NAME = re.compile(r"[a-z][a-z0-9-]{0,63}")
 
 
@@ -39,9 +39,10 @@ def files_of(folder):
             and not any(part.startswith(".") for part in path.relative_to(folder).parts)]
 
 
-def shared_files(files):
-    """The shared files (add-ons, components, languages) some files name, and those these name in turn. An add-on is
-    taken whole, with its locales. The fonts are in the program, which every page loads."""
+def shared_files(files, notation):
+    """The shared files (add-ons, components, languages) an app's files name, and those these name in turn. An add-on is
+    taken whole, with its locales; of a file written in both notations only the app's ("json" or "lisp") is, unless the
+    app itself names the other. The fonts are in the program, which every page loads."""
     taken, looking = set(), list(files)
     while looking:
         path = looking.pop()
@@ -49,15 +50,18 @@ def shared_files(files):
             continue
         text = path.read_text(encoding="utf-8")
         named = [SHARED / name for name in re.findall(r"shared/([\w./-]+)", text)]
-        if path.is_relative_to(SHARED):
-            named += [(path.parent / name).resolve() for name in re.findall(r'"((?:\.\./)*[\w./-]+\.(?:json|lisp))"', text)]
+        if path.is_relative_to(SHARED):  # a name may have no quotes in Lisp
+            named += [(path.parent / name).resolve() for name in re.findall(r"(?<![\w./-])([\w./-]+\.(?:json|lisp))\b", text)]
         for name in named:
             if not name.is_relative_to(SHARED) or name.is_relative_to(SHARED / "fonts") or name == SHARED:
                 continue
             parts = name.relative_to(SHARED).parts
             folder = SHARED / "addons" / parts[1] if parts[0] == "addons" and len(parts) > 1 else name
-            for file in files_of(folder) if folder.is_dir() else [folder] if folder.is_file() else []:
-                if file not in taken:
+            wanted = files_of(folder) if folder.is_dir() else [folder] if folder.is_file() else []
+            for file in wanted:
+                twin = file.suffix in (".json", ".lisp") and file.suffix[1:] != notation and \
+                    file.with_suffix("." + notation).is_file()
+                if file not in taken and (not twin or (file == name and not path.is_relative_to(SHARED))):
                     taken.add(file)
                     looking.append(file)
     return sorted(taken)
@@ -67,7 +71,7 @@ def package(folder):
     """An app's files as one file: the length of the list, the list as JSON, then the files (web/site.js unpacks it)."""
     own = files_of(EXAMPLES / folder) + files_of((EXAMPLES / folder).parent / "assets")
     listed, contents = [], []
-    for path in own + shared_files(own):
+    for path in own + shared_files(own, pathlib.Path(folder).name):
         data = path.read_bytes()
         listed.append([path.relative_to(EXAMPLES).as_posix(), len(data)])
         contents.append(data)
@@ -147,6 +151,7 @@ def main():
     arguments = argparse.ArgumentParser(description=__doc__.split("\n", maxsplit=1)[0])
     arguments.add_argument("--build", type=pathlib.Path, required=True, help="the browser build's folder")
     arguments.add_argument("--site", type=pathlib.Path, required=True, help="the folder to write, emptied first")
+    arguments.add_argument("--plain", action="store_true", help="no compressed copies, to try a change quickly")
     options = arguments.parse_args()
 
     site = Site(options.site)
@@ -180,6 +185,9 @@ def main():
     for name in ("device.html", "device.css", "device.js"):
         text = (WEB / name).read_text(encoding="utf-8")
         (site.folder / name).write_text(filled(text, shared) if name == "device.html" else text, encoding="utf-8")
+    if options.plain:
+        print(f"Site: {site.folder}, without compressed copies")
+        return
     site.compress()
 
     print(f"Site: {site.folder}")
