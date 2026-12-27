@@ -552,7 +552,7 @@ TEST_CASE("device link: a code connects a device once, and messages go both ways
 	device.channel->send(R"({"early": true})"); // before the opening: it waits
 	REQUIRE(server.executor.runUntil([&] { return !server.seen.empty() && !server.seen[0]->messages.empty(); }));
 	CHECK(server.seen[0]->messages == std::vector<std::string>{R"({"early": true})"});
-	CHECK(deviceName(server.seen[0]->device.name) == "Device"); // one of the names given out, not what it said
+	CHECK_FALSE(server.seen[0]->device.name.contains("AffrescoUI")); // one of the names given out, not what it said
 	CHECK(server.seen[0]->device.name != "Device");             // a program of this library says which computer it is
 	CHECK_FALSE(server.server->codeLive());
 

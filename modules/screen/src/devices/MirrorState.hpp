@@ -229,8 +229,8 @@ struct DeviceMirror::State : std::enable_shared_from_this<DeviceMirror::State> {
 	std::uint64_t edits = 0;                           ///< Changes of the app sent.
 	/// The part of the app shown alone (show()).
 	struct Part {
-		format::PortalSpec spec{}; ///< The part.
-		std::string name{};        ///< What the home's person calls it.
+		format::PortalSpec spec; ///< The part.
+		std::string name;        ///< What the home's person calls it.
 	};
 	std::optional<Part> part;                        ///< It, also until the app opens; std::nullopt for the whole app.
 	std::optional<std::vector<std::string>> seeking; ///< The forms still to look for it in (findPart()).

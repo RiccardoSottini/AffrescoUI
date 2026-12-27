@@ -48,8 +48,8 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 		                            devices::HomeLimits::requestsPerSecond}; ///< Requests and changes of the app.
 		/// The part the home has it show alone (DeviceHome::showPart()).
 		struct Part {
-			format::PortalSpec spec{}; ///< The part.
-			std::string name{};        ///< What the person calls it.
+			format::PortalSpec spec; ///< The part.
+			std::string name;        ///< What the person calls it.
 		};
 		std::optional<Part> part{}; ///< It; std::nullopt for the whole app.
 		devices::Allowance places{devices::HomeLimits::placesAtOnce,

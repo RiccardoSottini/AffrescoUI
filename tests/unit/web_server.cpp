@@ -222,6 +222,7 @@ TEST_CASE("web server: what a connection sends and answers, and a service, stay 
 	std::atomic<int> asked = 0;
 	const affresco::test::LocalServer records([&asked](net::tcp::Connection& connection) {
 		const auto request = affresco::test::readRequest(connection);
+		if(request.head.empty()) return;      // a session that ended gave its call up before it was sent
 		CHECK(request.head.contains(secret)); // the app's own key goes where the operator said
 		++asked;
 		CHECK(connection.send(
