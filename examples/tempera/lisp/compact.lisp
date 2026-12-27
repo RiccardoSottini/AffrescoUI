@@ -27,11 +27,13 @@
 (defcomputed compactFull "Whether the compact form shows the image alone: the full screen mode, until a panel opens."
   (and (= state.screenMode "full") (= state.phone.panel "")))
 
-(defcomputed compactLift "How far the assistant's button rises in the compact form, to clear the tools and the panel."
+(defcomputed assistantRise "How far the assistant's button rises in the compact form, to clear the tools and the panel."
   (cond (not= form "compact") 0
         (truthy? state.quickPick.open) computed.phoneAway
         computed.compactFull computed.phoneLift
         :else (+ computed.phoneLift strip-height)))
+
+(defcomputed assistantLauncherSize "The assistant's button: a finger's size in the compact form." (if (= form "compact") 48 28))
 
 (defcomputed toolGroups "The tools bar's groups, without the gaps between them and what isn't available."
   (filter #(some? (:id (first %))) state.tools))
@@ -60,12 +62,6 @@
 
 (defn choose-history "Shows the History or the Navigator." [id] (set "state.compactHistory" id))
 
-(defn lift-assistant
-  "Raises the assistant's button over the tools and the panel, a finger's size in the compact form, or lets it down."
-  []
-  (set "state.assistant.lift" computed.compactLift)
-  (set "state.assistant.size" (if (= form "compact") 48 28)))
-
 (defn fit-canvas "Fits the image in the window again as it takes the compact form, leaves it, or is turned." []
   (after 60 fit-now))
 
@@ -87,10 +83,8 @@
   (when (= form "compact") (scrollTo (str "#phoneTool-" state.doc.tool))))
 
 (defpart compact-form
-  "The assistant's button stays clear of the panel, the image fits what a panel or a new form leaves it, and the strip
-  shows the current tool."
-  :watch {:computed.compactLift lift-assistant
-          :form [{:lisp fit-canvas} {:lisp show-tool}]
+  "The image fits what a panel or a new form leaves it, and the strip shows the current tool."
+  :watch {:form [{:lisp fit-canvas} {:lisp show-tool}]
           :computed.phoneRail fit-canvas
           :computed.phonePanelSize follow-panel
           :state.doc.tool show-tool})

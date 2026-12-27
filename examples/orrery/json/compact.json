@@ -101,7 +101,6 @@
 	},
 	"computed": {
 		"browsing": "{{(form == 'compact') && state.showBrowser}}",
-		"compactLift": "{{(form != 'compact') ? 0 : ((state.renderOpen || (state.quickPick.open == true)) ? computed.phoneAway : (computed.phoneLift + 52))}}",
 		"compactTools": "{{concat(state.shownView == 'sky' && state.skyPart == 'ground' ? concat(computed.skyBar, [{separator: true}]) : [], filter(computed.toolbarItems, it.run != 'toggleBrowser'), [{title: 'Zoom in', icon: 'zoom-in', run: 'zoomIn'}, {title: 'Zoom out', icon: 'zoom-out', run: 'zoomOut'}])}}",
 		"eventKinds": "{{map(['eclipse', 'conjunction', 'opposition'], {'id': it, 'title': t(('events.' + it + 's')), 'on': !contains(state.muted, it)})}}"
 	},
@@ -159,12 +158,6 @@
 						"run": "centreChart"
 					}
 				]
-			}
-		],
-		"computed.compactLift": [
-			{
-				"set": "state.assistant.lift",
-				"to": "{{computed.compactLift}}"
 			}
 		]
 	},

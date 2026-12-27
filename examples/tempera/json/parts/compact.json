@@ -10,12 +10,10 @@
 	"computed": {
 		"compactScale": "{{clamp((computed.phonePanelRoom.w / 262), 1.2, 1.5)}}",
 		"compactFull": "{{(state.screenMode == 'full') && (state.phone.panel == '')}}",
-		"compactLift": "{{(form != 'compact') ? 0 : (!(!(state.quickPick.open)) ? computed.phoneAway : (computed.compactFull ? computed.phoneLift : (computed.phoneLift + 52)))}}",
 		"toolGroups": "{{filter(state.tools, (it[0].id != null))}}",
 		"toolStrip": "{{concat(reduce(computed.toolGroups, concat(acc, map(it, {id: it.id, title: it.title, icon: it.icon, checked: it.id == state.doc.tool, run: 'setTool', with: {args: {tool: it.id}}}), [{'separator': true}]), []), [{'title': 'Paint the selection as a mask (Q)', 'icon': 'circle-dashed', 'checked': state.doc.options.quickMask, 'run': 'toggleQuickMask'}])}}"
 	},
 	"watch": {
-		"computed.compactLift": "liftAssistant",
 		"form": [
 			{
 				"run": "fitCanvas"
@@ -47,19 +45,6 @@
 			{
 				"set": "state.compactHistory",
 				"to": "{{id}}"
-			}
-		],
-		"liftAssistant": [
-			{
-				"note": "The assistant's button over the tools and the panel, a finger's size in the compact form"
-			},
-			{
-				"set": "state.assistant.lift",
-				"to": "{{computed.compactLift}}"
-			},
-			{
-				"set": "state.assistant.size",
-				"to": "{{form == 'compact' ? 48 : 28}}"
 			}
 		],
 		"fitCanvas": [

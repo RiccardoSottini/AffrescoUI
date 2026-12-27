@@ -984,6 +984,7 @@
 		}
 	},
 	"computed": {
+		"assistantRise": "{{(form != 'compact') ? 0 : ((state.renderOpen || (state.quickPick.open == true)) ? computed.phoneAway : (computed.phoneLift + 52))}}",
 		"ids": "{{map(state.bodies, it.id)}}",
 		"local": "{{map(state.bodies, merge(it, {f: it.parent == '' ? 0 : (it.phase + state.time / it.period) % 1, pi: indexOf(computed.ids, it.parent)}))}}",
 		"rel": "{{map(computed.local, merge(it, {lx: it.radius * cos(2 * pi() * it.f), lz: -it.radius * sin(2 * pi() * it.f)}))}}",

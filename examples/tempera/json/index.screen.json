@@ -218,6 +218,10 @@
 
 	"persist": ["state.theme", "state.view", "state.workspaces"],
 
+	"computed": {
+		"assistantRise": "{{form != 'compact' ? 0 : (state.quickPick.open ? computed.phoneAway : computed.compactFull ? computed.phoneLift : computed.phoneLift + 52)}}",
+		"assistantLauncherSize": "{{form == 'compact' ? 48 : 28}}"
+	},
 	"onLoad": [{ "set": "state.assistant.size", "to": 28 }, { "set": "state.assistant.inset", "to": 10 }, { "run": "drawSample" }],
 
 	"root": {

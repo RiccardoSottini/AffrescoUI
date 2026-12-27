@@ -24,7 +24,7 @@
 (defcomputed browsing "Whether the compact form shows what the browser holds: its panel follows the browser, open or closed."
   (and (= form "compact") state.showBrowser))
 
-(defcomputed compactLift "How far the assistant's button rises in the compact form, to clear the tools and the panel."
+(defcomputed assistantRise "How far the assistant's button rises in the compact form, to clear the tools and the panel."
   (cond (not= form "compact") 0
         (or state.renderOpen (true? state.quickPick.open)) computed.phoneAway
         :else (+ computed.phoneLift 52)))
@@ -72,21 +72,17 @@
 (defn follow-panel "The browser is open while its panel is." []
   (when (= form "compact") (set "state.showBrowser" (= state.phone.panel "objects"))))
 
-(defn lift-assistant "Raises the assistant's button over the tools and the panel, or lets it down." []
-  (set "state.assistant.lift" computed.compactLift))
-
 (defn toggle-kind "Next and previous stop at a kind of event again, or pass it by, as muting its track does." [kind]
   (set "state.muted"
        (if (some #{kind} state.muted) (remove #{kind} state.muted) (conj state.muted kind))))
 
 (defn remove-view "Deletes a saved view." [id] (set "state.bookmark" id) (deleteBookmark))
 
-(defpart compact-form "The browser and its panel open together, and the assistant's button stays clear of both."
+(defpart compact-form "The browser and its panel open together."
   :watch {:computed.browsing follow-browser
           :state.phone.panel follow-panel
           :state.skyMode follow-sky
-          :computed.phoneRail turn-chart
-          :computed.compactLift lift-assistant})
+          :computed.phoneRail turn-chart})
 
 ;;; The views
 
