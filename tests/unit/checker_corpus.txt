@@ -201,25 +201,29 @@ checkOwnChange: passes
 validate: throws: AffrescoUI lisp: "strings.locale" is built by the program and written in the document differently: change its definition under /program
 == calamaio/lisp
 == calamaio/lisp | a state key read renamed
-check: root.children[0].dir: 'state.renamed_dir' doesn't exist (state has assistant, registers, regread, regTmp, rect, keyseq, kmacro, recenter, drag, home, files, bufs, ...)
-rules: root.children[0].dir: 'state.renamed_dir' doesn't exist (state has assistant, registers, regread, regTmp, rect, keyseq, kmacro, recenter, drag, home, files, bufs, ...)
-== calamaio/lisp | actions.assistant.review deleted
-== calamaio/lisp | components.assistantPast deleted
-check: overlays.assistantPanel.children[2].children[0].children[2].use: unknown component 'assistantPast' (defined: assistantChip, assistantFile, assistantPointedChip, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, echoArea, completions, splash, frameMenuBar, ...)
-rules: overlays.assistantPanel.children[2].children[0].children[2].use: unknown component 'assistantPast' (defined: assistantChip, assistantFile, assistantPointedChip, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, echoArea, completions, splash, frameMenuBar, ...)
+check: root.children[0].dir: 'state.renamed_dir' doesn't exist (state has phone, assistant, registers, regread, regTmp, rect, keyseq, kmacro, recenter, drag, home, files, ...)
+rules: root.children[0].dir: 'state.renamed_dir' doesn't exist (state has phone, assistant, registers, regread, regTmp, rect, keyseq, kmacro, recenter, drag, home, files, ...)
+== calamaio/lisp | actions.describe-mode deleted
+== calamaio/lisp | components.assistantReviewRow deleted
+check: overlays.assistantPanel.children[2].children[1].children[4].children[1].children[0].use: unknown component 'assistantReviewRow' (defined: pocketRowText, phoneTop, phoneBar, phonePanel, phoneAction, phoneTools, phoneGround, phoneSegments, phoneSheet, phoneMenu, assistantChip, assistantFile, ...)
+rules: overlays.assistantPanel.children[2].children[1].children[4].children[1].children[0].use: unknown component 'assistantReviewRow' (defined: pocketRowText, phoneTop, phoneBar, phonePanel, phoneAction, phoneTools, phoneGround, phoneSegments, phoneSheet, phoneMenu, assistantChip, assistantFile, ...)
+== calamaio/lisp | styles.pocketRow deleted
+check: forms.pocket.node.children[3].children[0].children[0].style: unknown style 'pocketRow' (defined: pocketCaption, phoneButton)
+check: forms.pocket.node.children[3].children[1].children[0].style: unknown style 'pocketRow' (defined: pocketCaption, phoneButton)
+check: forms.pocket.node.children[3].children[1].children[2].style: unknown style 'pocketRow' (defined: pocketCaption, phoneButton)
+rules: forms.pocket.node.children[3].children[0].children[0].style: unknown style 'pocketRow' (defined: pocketCaption, phoneButton)
+rules: forms.pocket.node.children[3].children[1].children[0].style: unknown style 'pocketRow' (defined: pocketCaption, phoneButton)
+rules: forms.pocket.node.children[3].children[1].children[2].style: unknown style 'pocketRow' (defined: pocketCaption, phoneButton)
 == calamaio/lisp | a duplicate id
 check: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
 rules: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
-== calamaio/lisp | an unknown step in actions.assistant.review
-check: actions.assistant.review[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-rules: actions.assistant.review[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 == calamaio/lisp | an expression broken
 == calamaio/lisp | judged
 -- state.regTmp set, the same shape
 checkChange: passes
 checkOwnChange: passes
 validate: passes
--- state.mb set, another shape
+-- state.killTmp set, another shape
 checkChange: passes
 checkOwnChange: passes
 validate: passes
@@ -236,11 +240,11 @@ checkChange: passes
 checkOwnChange: passes
 validate: throws: AffrescoUI lisp: "root.id" is built by the program and written in the document differently: change its definition under /program
 -- an action added
-checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkChange: passes
 checkOwnChange: passes
 validate: passes
 -- an action removed
-checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkChange: passes
 checkOwnChange: passes
 validate: passes
 -- a control step added to an action
@@ -252,25 +256,25 @@ checkChange: passes
 checkOwnChange: passes
 validate: passes
 -- a state key read renamed
-checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].dir: 'state.renamed_dir' doesn't exist (state has assistant, registers, regread, regTmp, rect, keyseq, kmacro, recenter, drag, home, files, bufs, ...)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].dir: 'state.renamed_dir' doesn't exist (state has assistant, registers, regread, regTmp, rect, keyseq, kmacro, recenter, drag, home, files, bufs, ...)
+checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].dir: 'state.renamed_dir' doesn't exist (state has phone, assistant, registers, regread, regTmp, rect, keyseq, kmacro, recenter, drag, home, files, ...)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[0].dir: 'state.renamed_dir' doesn't exist (state has phone, assistant, registers, regread, regTmp, rect, keyseq, kmacro, recenter, drag, home, files, ...)
 validate: throws: AffrescoUI lisp: "root.children" is built by the program and written in the document differently: change its definition under /program
--- actions.assistant.review deleted
-checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+-- actions.describe-mode deleted
+checkChange: passes
 checkOwnChange: passes
 validate: passes
--- components.assistantPast deleted
-checkChange: throws: AffrescoUI screen: revision: the checker found: overlays.assistantPanel.children[2].children[0].children[2].use: unknown component 'assistantPast' (defined: assistantChip, assistantFile, assistantPointedChip, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, echoArea, completions, splash, frameMenuBar, ...)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: overlays.assistantPanel.children[2].children[0].children[2].use: unknown component 'assistantPast' (defined: assistantChip, assistantFile, assistantPointedChip, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, echoArea, completions, splash, frameMenuBar, ...)
+-- components.assistantReviewRow deleted
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: overlays.assistantPanel.children[2].children[1].children[4].children[1].children[0].use: unknown component 'assistantReviewRow' (defined: pocketRowText, phoneTop, phoneBar, phonePanel, phoneAction, phoneTools, phoneGround, phoneSegments, phoneSheet, phoneMenu, assistantChip, assistantFile, ...)
+validate: passes
+-- styles.pocketRow deleted
+checkChange: throws: AffrescoUI screen: revision: the checker found: forms.pocket.node.children[3].children[0].children[0].style: unknown style 'pocketRow' (defined: pocketCaption, phoneButton); forms.pocket.node.children[3].children[1].children[0].style: unknown style 'pocketRow' (defined: pocketCaption, phoneButton); forms.pocket.node.children[3].children[1].children[2].style: unknown style 'pocketRow' (defined: pocketCaption, phoneButton)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: forms.pocket.node.children[3].children[0].children[0].style: unknown style 'pocketRow' (defined: pocketCaption, phoneButton); forms.pocket.node.children[3].children[1].children[0].style: unknown style 'pocketRow' (defined: pocketCaption, phoneButton); forms.pocket.node.children[3].children[1].children[2].style: unknown style 'pocketRow' (defined: pocketCaption, phoneButton)
 validate: passes
 -- a duplicate id
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[1]: id 'root' is taken by root (an id names one node: give this one another)
 validate: throws: AffrescoUI lisp: "root.children" is built by the program and written in the document differently: change its definition under /program
--- an unknown step in actions.assistant.review
-checkChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.review[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.assistant.review[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
-validate: throws: AffrescoUI lisp: "actions.assistant.review" is built by the program and written in the document differently: change its definition under /program
 -- an expression broken
 checkChange: passes
 checkOwnChange: passes
@@ -612,28 +616,64 @@ checkOwnChange: passes
 validate: throws: AffrescoUI lisp: "strings.locale" is built by the program and written in the document differently: change its definition under /program
 == forge/json
 == forge/json | a state key read renamed
-check: theme: 'state.renamed_theme' doesn't exist (state has assistant, closedTabs, editorMenu, outline, outlineSymbols, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, agent, ...)
-rules: theme: 'state.renamed_theme' doesn't exist (state has assistant, closedTabs, editorMenu, outline, outlineSymbols, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, agent, ...)
-== forge/json | actions.debugRestart deleted
-check: components.forgeDebugOverlays.node.children[0].children[4].onClick.run: unknown action 'debugRestart' (defined: assistant.toggle, assistant.open, assistant.grab, assistant.drag, assistant.nudge, assistant.place, assistant.corner, assistant.fold, assistant.headerTwice, assistant.close, assistant.start, assistant.send, ...)
-check: components.forgeEditors.node.children[0].children[3].children[2].keys.mod+shift+f5: unknown action 'debugRestart' (defined: assistant.toggle, assistant.open, assistant.grab, assistant.drag, assistant.nudge, assistant.place, assistant.corner, assistant.fold, assistant.headerTwice, assistant.close, assistant.start, assistant.send, ...)
-check: keys.mod+shift+f5: unknown action 'debugRestart' (defined: assistant.toggle, assistant.open, assistant.grab, assistant.drag, assistant.nudge, assistant.place, assistant.corner, assistant.fold, assistant.headerTwice, assistant.close, assistant.start, assistant.send, ...)
-rules: components.forgeDebugOverlays.node.children[0].children[4].onClick.run: unknown action 'debugRestart' (defined: assistant.toggle, assistant.open, assistant.grab, assistant.drag, assistant.nudge, assistant.place, assistant.corner, assistant.fold, assistant.headerTwice, assistant.close, assistant.start, assistant.send, ...)
-rules: components.forgeEditors.node.children[0].children[3].children[2].keys.mod+shift+f5: unknown action 'debugRestart' (defined: assistant.toggle, assistant.open, assistant.grab, assistant.drag, assistant.nudge, assistant.place, assistant.corner, assistant.fold, assistant.headerTwice, assistant.close, assistant.start, assistant.send, ...)
-rules: keys.mod+shift+f5: unknown action 'debugRestart' (defined: assistant.toggle, assistant.open, assistant.grab, assistant.drag, assistant.nudge, assistant.place, assistant.corner, assistant.fold, assistant.headerTwice, assistant.close, assistant.start, assistant.send, ...)
-== forge/json | components.forgeDebugView deleted
-check: components.forgeSideBar.node.children[1].use: unknown component 'forgeDebugView' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantFact, assistantAction, assistantSimpleCard, assistantViewButton, forgeConflictButton, forgeConflictBar, forgeEditorMenu, ...)
-rules: components.forgeSideBar.node.children[1].use: unknown component 'forgeDebugView' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantFact, assistantAction, assistantSimpleCard, assistantViewButton, forgeConflictButton, forgeConflictBar, forgeEditorMenu, ...)
+check: computed.assistantHeight: 'state.renamed_assistant' doesn't exist (state has phone, assistant, closedTabs, editorMenu, outline, outlineSymbols, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, ...)
+rules: computed.assistantHeight: 'state.renamed_assistant' doesn't exist (state has phone, assistant, closedTabs, editorMenu, outline, outlineSymbols, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, ...)
+== forge/json | actions.tasksReadFile deleted
+check: actions.tasksApplyFile[0].run: unknown action 'tasksReadFile' (defined: phone.show, phone.hide, phone.place, phone.resize, phone.open, phone.close, phone.in, phone.out, assistant.toggle, assistant.open, assistant.grab, assistant.drag, ...)
+check: actions.tasksLoad[0].else[0].onDone[0].run: unknown action 'tasksReadFile' (defined: phone.show, phone.hide, phone.place, phone.resize, phone.open, phone.close, phone.in, phone.out, assistant.toggle, assistant.open, assistant.grab, assistant.drag, ...)
+rules: actions.tasksApplyFile[0].run: unknown action 'tasksReadFile' (defined: phone.show, phone.hide, phone.place, phone.resize, phone.open, phone.close, phone.in, phone.out, assistant.toggle, assistant.open, assistant.grab, assistant.drag, ...)
+rules: actions.tasksLoad[0].else[0].onDone[0].run: unknown action 'tasksReadFile' (defined: phone.show, phone.hide, phone.place, phone.resize, phone.open, phone.close, phone.in, phone.out, assistant.toggle, assistant.open, assistant.grab, assistant.drag, ...)
+== forge/json | components.forgeBreadcrumbs deleted
+check: components.forgeEditors.node.children[0].children[1].use: unknown component 'forgeBreadcrumbs' (defined: phoneTop, phoneBar, phonePanel, phoneAction, phoneGround, phoneTools, phoneSegments, phoneSheet, phoneMenu, assistantChip, assistantFile, assistantPointedChip, ...)
+rules: components.forgeEditors.node.children[0].children[1].use: unknown component 'forgeBreadcrumbs' (defined: phoneTop, phoneBar, phonePanel, phoneAction, phoneGround, phoneTools, phoneSegments, phoneSheet, phoneMenu, assistantChip, assistantFile, assistantPointedChip, ...)
+== forge/json | styles.phoneButton deleted
+check: components.compactFind.node.children[0].children[2].style: unknown style 'phoneButton' (defined: none)
+check: components.compactFind.node.children[0].children[3].style: unknown style 'phoneButton' (defined: none)
+check: components.compactFind.node.children[1].children[0].style: unknown style 'phoneButton' (defined: none)
+check: components.compactFind.node.children[1].children[1].style: unknown style 'phoneButton' (defined: none)
+check: components.compactFind.node.children[1].children[2].style: unknown style 'phoneButton' (defined: none)
+check: components.compactFind.node.children[1].children[3].style: unknown style 'phoneButton' (defined: none)
+check: components.compactFind.node.children[1].children[5].style: unknown style 'phoneButton' (defined: none)
+check: components.compactFind.node.children[1].children[6].style: unknown style 'phoneButton' (defined: none)
+check: components.compactFind.node.children[2].children[1].style: unknown style 'phoneButton' (defined: none)
+check: components.compactFind.node.children[2].children[2].style: unknown style 'phoneButton' (defined: none)
+check: components.phonePanel.node.children[1].children[1].style: unknown style 'phoneButton' (defined: none)
+check: components.phonePanel.node.children[1].children[2].style: unknown style 'phoneButton' (defined: none)
+check: components.phonePanel.node.children[1].children[3].style: unknown style 'phoneButton' (defined: none)
+check: components.phoneSheet.node.children[1].children[0].children[0].style: unknown style 'phoneButton' (defined: none)
+check: components.phoneSheet.node.children[1].children[0].children[2].style: unknown style 'phoneButton' (defined: none)
+check: components.phoneTop.node.children[0].style: unknown style 'phoneButton' (defined: none)
+check: components.phoneTop.node.children[2].style: unknown style 'phoneButton' (defined: none)
+rules: components.compactFind.node.children[0].children[2].style: unknown style 'phoneButton' (defined: none)
+rules: components.compactFind.node.children[0].children[3].style: unknown style 'phoneButton' (defined: none)
+rules: components.compactFind.node.children[1].children[0].style: unknown style 'phoneButton' (defined: none)
+rules: components.compactFind.node.children[1].children[1].style: unknown style 'phoneButton' (defined: none)
+rules: components.compactFind.node.children[1].children[2].style: unknown style 'phoneButton' (defined: none)
+rules: components.compactFind.node.children[1].children[3].style: unknown style 'phoneButton' (defined: none)
+rules: components.compactFind.node.children[1].children[5].style: unknown style 'phoneButton' (defined: none)
+rules: components.compactFind.node.children[1].children[6].style: unknown style 'phoneButton' (defined: none)
+rules: components.compactFind.node.children[2].children[1].style: unknown style 'phoneButton' (defined: none)
+rules: components.compactFind.node.children[2].children[2].style: unknown style 'phoneButton' (defined: none)
+rules: components.phonePanel.node.children[1].children[1].style: unknown style 'phoneButton' (defined: none)
+rules: components.phonePanel.node.children[1].children[2].style: unknown style 'phoneButton' (defined: none)
+rules: components.phonePanel.node.children[1].children[3].style: unknown style 'phoneButton' (defined: none)
+rules: components.phoneSheet.node.children[1].children[0].children[0].style: unknown style 'phoneButton' (defined: none)
+rules: components.phoneSheet.node.children[1].children[0].children[2].style: unknown style 'phoneButton' (defined: none)
+rules: components.phoneTop.node.children[0].style: unknown style 'phoneButton' (defined: none)
+rules: components.phoneTop.node.children[2].style: unknown style 'phoneButton' (defined: none)
 == forge/json | a duplicate id
 check: root.children[8]: id 'root' is taken by root (an id names one node: give this one another)
 rules: root.children[8]: id 'root' is taken by root (an id names one node: give this one another)
+== forge/json | an unknown step in actions.tasksReadFile
+check: actions.tasksReadFile[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: actions.tasksReadFile[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 == forge/json | an expression broken
 == forge/json | judged
 -- state.outlineSymbols set, the same shape
 checkChange: passes
 checkOwnChange: passes
 validate: passes
--- state.outlineSymbols set, another shape
+-- state.notificationCentre set, another shape
 checkChange: passes
 checkOwnChange: passes
 validate: passes
@@ -650,12 +690,16 @@ checkChange: passes
 checkOwnChange: passes
 validate: passes
 -- an action added
-checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkChange: passes
 checkOwnChange: passes
 validate: passes
 -- an action removed
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: keys.mod+shift+a: unknown action 'assistant.toggle' (defined: assistant.open, assistant.grab, assistant.drag, assistant.nudge, assistant.place, assistant.corner, assistant.fold, assistant.headerTwice, assistant.close, assistant.start, assistant.send, assistant.ask, ...)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.phone.place[1].else[0].run: unknown action 'phone.show' (defined: phone.hide, phone.place, phone.resize, phone.open, phone.close, phone.in, phone.out, assistant.toggle, assistant.open, assistant.grab, assistant.drag, assistant.nudge, ...); actions.showPanel[1].then[0].run: unknown action 'phone.show' (defined: phone.hide, phone.place, phone.resize, phone.open, phone.close, phone.in, phone.out, assistant.toggle, assistant.open, assistant.grab, assistant.drag, assistant.nudge, ...); actions.showSideBar[2].then[0].run: unknown action 'phone.show' (defined: phone.hide, phone.place, phone.resize, phone.open, phone.close, phone.in, phone.out, assistant.toggle, assistant.open, assistant.grab, assistant.drag, assistant.nudge, ...); actions.toggleMaximizedPanel.do[0].then[0].run: unknown action 'phone.show' (defined: phone.hide, phone.place, phone.resize, phone.open, phone.close, phone.in, phone.out, assistant.toggle, assistant.open, assistant.grab, assistant.drag, assistant.nudge, ...)
+validate: passes
+-- an action changed
+checkChange: passes
+checkOwnChange: passes
 validate: passes
 -- a control step added to an action
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
@@ -666,20 +710,28 @@ checkChange: passes
 checkOwnChange: passes
 validate: passes
 -- a state key read renamed
-checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, closedTabs, editorMenu, outline, outlineSymbols, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, agent, ...)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, closedTabs, editorMenu, outline, outlineSymbols, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, agent, ...)
+checkChange: throws: AffrescoUI screen: revision: the checker found: computed.assistantHeight: 'state.renamed_assistant' doesn't exist (state has phone, assistant, closedTabs, editorMenu, outline, outlineSymbols, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, ...)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: computed.assistantHeight: 'state.renamed_assistant' doesn't exist (state has phone, assistant, closedTabs, editorMenu, outline, outlineSymbols, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, ...)
 validate: passes
--- actions.debugRestart deleted
+-- actions.tasksReadFile deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: components.forgeDebugOverlays.node.children[0].children[4].onClick.run: unknown action 'debugRestart' (defined: assistant.toggle, assistant.open, assistant.grab, assistant.drag, assistant.nudge, assistant.place, assistant.corner, assistant.fold, assistant.headerTwice, assistant.close, assistant.start, assistant.send, ...); components.forgeEditors.node.children[0].children[3].children[2].keys.mod+shift+f5: unknown action 'debugRestart' (defined: assistant.toggle, assistant.open, assistant.grab, assistant.drag, assistant.nudge, assistant.place, assistant.corner, assistant.fold, assistant.headerTwice, assistant.close, assistant.start, assistant.send, ...); keys.mod+shift+f5: unknown action 'debugRestart' (defined: assistant.toggle, assistant.open, assistant.grab, assistant.drag, assistant.nudge, assistant.place, assistant.corner, assistant.fold, assistant.headerTwice, assistant.close, assistant.start, assistant.send, ...)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.tasksApplyFile[0].run: unknown action 'tasksReadFile' (defined: phone.show, phone.hide, phone.place, phone.resize, phone.open, phone.close, phone.in, phone.out, assistant.toggle, assistant.open, assistant.grab, assistant.drag, ...); actions.tasksLoad[0].else[0].onDone[0].run: unknown action 'tasksReadFile' (defined: phone.show, phone.hide, phone.place, phone.resize, phone.open, phone.close, phone.in, phone.out, assistant.toggle, assistant.open, assistant.grab, assistant.drag, ...)
 validate: passes
--- components.forgeDebugView deleted
+-- components.forgeBreadcrumbs deleted
 checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: components.forgeSideBar.node.children[1].use: unknown component 'forgeDebugView' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantFact, assistantAction, assistantSimpleCard, assistantViewButton, forgeConflictButton, forgeConflictBar, forgeEditorMenu, ...)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: components.forgeEditors.node.children[0].children[1].use: unknown component 'forgeBreadcrumbs' (defined: phoneTop, phoneBar, phonePanel, phoneAction, phoneGround, phoneTools, phoneSegments, phoneSheet, phoneMenu, assistantChip, assistantFile, assistantPointedChip, ...)
+validate: passes
+-- styles.phoneButton deleted
+checkChange: throws: AffrescoUI screen: revision: the checker found: components.compactFind.node.children[0].children[2].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[0].children[3].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[0].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[1].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[2].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[3].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[5].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[6].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[2].children[1].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[2].children[2].style: unknown style 'phoneButton' (defined: none); and 7 more
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: components.compactFind.node.children[0].children[2].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[0].children[3].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[0].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[1].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[2].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[3].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[5].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[6].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[2].children[1].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[2].children[2].style: unknown style 'phoneButton' (defined: none); and 7 more
 validate: passes
 -- a duplicate id
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[8]: id 'root' is taken by root (an id names one node: give this one another)
 checkOwnChange: throws: AffrescoUI screen: revision: the checker found: root.children[8]: id 'root' is taken by root (an id names one node: give this one another)
+validate: passes
+-- an unknown step in actions.tasksReadFile
+checkChange: throws: AffrescoUI screen: revision: the checker found: actions.tasksReadFile[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: actions.tasksReadFile[1]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
 validate: passes
 -- an expression broken
 checkChange: passes
@@ -687,34 +739,47 @@ checkOwnChange: passes
 validate: passes
 == forge/lisp
 == forge/lisp | a state key read renamed
-check: theme: 'state.renamed_theme' doesn't exist (state has assistant, outline, outlineSymbols, closedTabs, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, agent, features, ...)
-rules: theme: 'state.renamed_theme' doesn't exist (state has assistant, outline, outlineSymbols, closedTabs, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, agent, features, ...)
-== forge/lisp | actions.openRecent deleted
-== forge/lisp | components.forgeInset deleted
-check: components.forgeDebugView.node.children[1].children[1].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-check: components.forgeDebugView.node.children[8].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-check: components.forgeFeaturesView.node.children[1].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-check: components.forgeScmView.node.children[2].children[1].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-check: components.forgeScmView.node.children[2].children[2].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-check: components.forgeScmView.node.children[4].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-check: components.forgeScmView.node.children[5].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-check: components.forgeScmView.node.children[6].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-check: components.forgeSearchFilter.node.use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-check: components.forgeSearchPage.node.children[1].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-check: components.forgeSearchPage.node.children[2].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-check: components.forgeSearchPage.node.children[5].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-rules: components.forgeDebugView.node.children[1].children[1].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-rules: components.forgeDebugView.node.children[8].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-rules: components.forgeFeaturesView.node.children[1].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-rules: components.forgeScmView.node.children[2].children[1].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-rules: components.forgeScmView.node.children[2].children[2].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-rules: components.forgeScmView.node.children[4].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-rules: components.forgeScmView.node.children[5].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-rules: components.forgeScmView.node.children[6].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-rules: components.forgeSearchFilter.node.use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-rules: components.forgeSearchPage.node.children[1].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-rules: components.forgeSearchPage.node.children[2].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
-rules: components.forgeSearchPage.node.children[5].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...)
+check: theme: 'state.renamed_theme' doesn't exist (state has phone, assistant, outline, outlineSymbols, closedTabs, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, agent, ...)
+rules: theme: 'state.renamed_theme' doesn't exist (state has phone, assistant, outline, outlineSymbols, closedTabs, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, agent, ...)
+== forge/lisp | actions.showSourceControl deleted
+== forge/lisp | components.forgeDebugView deleted
+check: components.forgeSideBar.node.children[1].use: unknown component 'forgeDebugView' (defined: compactFind, phoneTop, phoneBar, phonePanel, phoneAction, phoneTools, phoneGround, phoneSegments, phoneSheet, phoneMenu, assistantChip, assistantFile, ...)
+rules: components.forgeSideBar.node.children[1].use: unknown component 'forgeDebugView' (defined: compactFind, phoneTop, phoneBar, phonePanel, phoneAction, phoneTools, phoneGround, phoneSegments, phoneSheet, phoneMenu, assistantChip, assistantFile, ...)
+== forge/lisp | styles.phoneButton deleted
+check: components.compactFind.node.children[0].children[2].style: unknown style 'phoneButton' (defined: none)
+check: components.compactFind.node.children[0].children[3].style: unknown style 'phoneButton' (defined: none)
+check: components.compactFind.node.children[1].children[0].style: unknown style 'phoneButton' (defined: none)
+check: components.compactFind.node.children[1].children[1].style: unknown style 'phoneButton' (defined: none)
+check: components.compactFind.node.children[1].children[2].style: unknown style 'phoneButton' (defined: none)
+check: components.compactFind.node.children[1].children[3].style: unknown style 'phoneButton' (defined: none)
+check: components.compactFind.node.children[1].children[5].style: unknown style 'phoneButton' (defined: none)
+check: components.compactFind.node.children[1].children[6].style: unknown style 'phoneButton' (defined: none)
+check: components.compactFind.node.children[2].children[1].style: unknown style 'phoneButton' (defined: none)
+check: components.compactFind.node.children[2].children[2].style: unknown style 'phoneButton' (defined: none)
+check: components.phonePanel.node.children[1].children[1].style: unknown style 'phoneButton' (defined: none)
+check: components.phonePanel.node.children[1].children[2].style: unknown style 'phoneButton' (defined: none)
+check: components.phonePanel.node.children[1].children[3].style: unknown style 'phoneButton' (defined: none)
+check: components.phoneSheet.node.children[1].children[0].children[0].style: unknown style 'phoneButton' (defined: none)
+check: components.phoneSheet.node.children[1].children[0].children[2].style: unknown style 'phoneButton' (defined: none)
+check: components.phoneTop.node.children[0].style: unknown style 'phoneButton' (defined: none)
+check: components.phoneTop.node.children[2].style: unknown style 'phoneButton' (defined: none)
+rules: components.compactFind.node.children[0].children[2].style: unknown style 'phoneButton' (defined: none)
+rules: components.compactFind.node.children[0].children[3].style: unknown style 'phoneButton' (defined: none)
+rules: components.compactFind.node.children[1].children[0].style: unknown style 'phoneButton' (defined: none)
+rules: components.compactFind.node.children[1].children[1].style: unknown style 'phoneButton' (defined: none)
+rules: components.compactFind.node.children[1].children[2].style: unknown style 'phoneButton' (defined: none)
+rules: components.compactFind.node.children[1].children[3].style: unknown style 'phoneButton' (defined: none)
+rules: components.compactFind.node.children[1].children[5].style: unknown style 'phoneButton' (defined: none)
+rules: components.compactFind.node.children[1].children[6].style: unknown style 'phoneButton' (defined: none)
+rules: components.compactFind.node.children[2].children[1].style: unknown style 'phoneButton' (defined: none)
+rules: components.compactFind.node.children[2].children[2].style: unknown style 'phoneButton' (defined: none)
+rules: components.phonePanel.node.children[1].children[1].style: unknown style 'phoneButton' (defined: none)
+rules: components.phonePanel.node.children[1].children[2].style: unknown style 'phoneButton' (defined: none)
+rules: components.phonePanel.node.children[1].children[3].style: unknown style 'phoneButton' (defined: none)
+rules: components.phoneSheet.node.children[1].children[0].children[0].style: unknown style 'phoneButton' (defined: none)
+rules: components.phoneSheet.node.children[1].children[0].children[2].style: unknown style 'phoneButton' (defined: none)
+rules: components.phoneTop.node.children[0].style: unknown style 'phoneButton' (defined: none)
+rules: components.phoneTop.node.children[2].style: unknown style 'phoneButton' (defined: none)
 == forge/lisp | a duplicate id
 check: root.children[8]: id 'root' is taken by root (an id names one node: give this one another)
 rules: root.children[8]: id 'root' is taken by root (an id names one node: give this one another)
@@ -724,7 +789,7 @@ rules: root.children[8]: id 'root' is taken by root (an id names one node: give 
 checkChange: passes
 checkOwnChange: passes
 validate: passes
--- state.problems set, another shape
+-- state.findBar set, another shape
 checkChange: passes
 checkOwnChange: passes
 validate: passes
@@ -741,11 +806,11 @@ checkChange: passes
 checkOwnChange: passes
 validate: throws: AffrescoUI lisp: "root.id" is built by the program and written in the document differently: change its definition under /program
 -- an action added
-checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkChange: passes
 checkOwnChange: passes
 validate: passes
 -- an action removed
-checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkChange: passes
 checkOwnChange: passes
 validate: passes
 -- a control step added to an action
@@ -757,16 +822,20 @@ checkChange: passes
 checkOwnChange: passes
 validate: passes
 -- a state key read renamed
-checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, outline, outlineSymbols, closedTabs, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, agent, features, ...)
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has assistant, outline, outlineSymbols, closedTabs, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, agent, features, ...)
+checkChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has phone, assistant, outline, outlineSymbols, closedTabs, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, agent, ...)
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: theme: 'state.renamed_theme' doesn't exist (state has phone, assistant, outline, outlineSymbols, closedTabs, settingsJson, settingsJsonError, findBar, debug, lsp, symbolPick, agent, ...)
 validate: throws: AffrescoUI lisp: "theme" is built by the program and written in the document differently: change its definition under /program
--- actions.openRecent deleted
+-- actions.showSourceControl deleted
 checkChange: passes
 checkOwnChange: passes
 validate: passes
--- components.forgeInset deleted
-checkChange: throws: AffrescoUI screen: revision: the checker found: components.forgeDebugView.node.children[1].children[1].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...); components.forgeDebugView.node.children[8].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...); components.forgeFeaturesView.node.children[1].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...); components.forgeScmView.node.children[2].children[1].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...); components.forgeScmView.node.children[2].children[2].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...); components.forgeScmView.node.children[4].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...); components.forgeScmView.node.children[5].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...); components.forgeScmView.node.children[6].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...); components.forgeSearchFilter.node.use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...); components.forgeSearchPage.node.children[1].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...); and 2 more
-checkOwnChange: throws: AffrescoUI screen: revision: the checker found: components.forgeDebugView.node.children[1].children[1].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...); components.forgeDebugView.node.children[8].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...); components.forgeFeaturesView.node.children[1].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...); components.forgeScmView.node.children[2].children[1].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...); components.forgeScmView.node.children[2].children[2].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...); components.forgeScmView.node.children[4].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...); components.forgeScmView.node.children[5].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...); components.forgeScmView.node.children[6].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...); components.forgeSearchFilter.node.use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...); components.forgeSearchPage.node.children[1].use: unknown component 'forgeInset' (defined: assistantChip, assistantFile, assistantPointedChip, assistantPast, assistantExtras, assistantProposal, assistantChange, assistantAction, assistantReviewRow, forgeConflictButton, forgeConflictBar, forgeSecondarySideBar, ...); and 2 more
+-- components.forgeDebugView deleted
+checkChange: throws: AffrescoUI screen: revision: permission denied: revisions can't add, change or move accept, reject, preview, endPreview, restore, revert, undo, patch, call, send, connect or respond steps, nor run an action that has them, a native action or a computed one
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: components.forgeSideBar.node.children[1].use: unknown component 'forgeDebugView' (defined: compactFind, phoneTop, phoneBar, phonePanel, phoneAction, phoneTools, phoneGround, phoneSegments, phoneSheet, phoneMenu, assistantChip, assistantFile, ...)
+validate: passes
+-- styles.phoneButton deleted
+checkChange: throws: AffrescoUI screen: revision: the checker found: components.compactFind.node.children[0].children[2].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[0].children[3].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[0].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[1].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[2].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[3].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[5].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[6].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[2].children[1].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[2].children[2].style: unknown style 'phoneButton' (defined: none); and 7 more
+checkOwnChange: throws: AffrescoUI screen: revision: the checker found: components.compactFind.node.children[0].children[2].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[0].children[3].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[0].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[1].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[2].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[3].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[5].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[1].children[6].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[2].children[1].style: unknown style 'phoneButton' (defined: none); components.compactFind.node.children[2].children[2].style: unknown style 'phoneButton' (defined: none); and 7 more
 validate: passes
 -- a duplicate id
 checkChange: throws: AffrescoUI screen: revision: the checker found: root.children[8]: id 'root' is taken by root (an id names one node: give this one another)
@@ -11969,6 +12038,12 @@ checkChange: passes
 checkOwnChange: passes
 validate: throws: AffrescoUI screen: include: unknown section
 == examples/forge/json/index.screen.json
+check: computed.assistantLauncherSize: 'state.assistant' doesn't exist (state has featureRows, featureStatus, layout, folder)
+check: computed.assistantRise: 'computed.asking' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.phoneAway' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.phoneLift' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.phoneTyping' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.stripHeight' doesn't exist (computed has assistantRise, assistantLauncherSize)
 check: onLoad[1].run: unknown action 'explorerRefresh' (defined: refreshFeatures, installFeature, upgradeFeature)
 check: onLoad[2].then[0].run: unknown action 'indexFolder' (defined: refreshFeatures, installFeature, upgradeFeature)
 check: root.children[0].children[0].use: unknown component 'forgeTitleBar' (defined: none)
@@ -11995,6 +12070,12 @@ check: root.color: unknown color '@color.editor' (defined: none)
 check: settings.workbench.language.description: unknown key 'settings.workbench.language.about': no locale of "strings" has it
 check: settings.workbench.language.title: unknown key 'settings.workbench.language': no locale of "strings" has it
 check: theme: 'state.theme' doesn't exist (state has featureRows, featureStatus, layout, folder)
+rules: computed.assistantLauncherSize: 'state.assistant' doesn't exist (state has featureRows, featureStatus, layout, folder)
+rules: computed.assistantRise: 'computed.asking' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.phoneAway' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.phoneLift' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.phoneTyping' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.stripHeight' doesn't exist (computed has assistantRise, assistantLauncherSize)
 rules: onLoad[1].run: unknown action 'explorerRefresh' (defined: refreshFeatures, installFeature, upgradeFeature)
 rules: onLoad[2].then[0].run: unknown action 'indexFolder' (defined: refreshFeatures, installFeature, upgradeFeature)
 rules: root.children[0].children[0].use: unknown component 'forgeTitleBar' (defined: none)
@@ -12022,6 +12103,12 @@ rules: settings.workbench.language.description: unknown key 'settings.workbench.
 rules: settings.workbench.language.title: unknown key 'settings.workbench.language': no locale of "strings" has it
 rules: theme: 'state.theme' doesn't exist (state has featureRows, featureStatus, layout, folder)
 == examples/forge/json/index.screen.json | a state key read renamed
+check: computed.assistantLauncherSize: 'state.assistant' doesn't exist (state has featureRows, featureStatus, layout, folder)
+check: computed.assistantRise: 'computed.asking' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.phoneAway' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.phoneLift' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.phoneTyping' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.stripHeight' doesn't exist (computed has assistantRise, assistantLauncherSize)
 check: onLoad[1].run: unknown action 'explorerRefresh' (defined: refreshFeatures, installFeature, upgradeFeature)
 check: onLoad[2].then[0].run: unknown action 'indexFolder' (defined: refreshFeatures, installFeature, upgradeFeature)
 check: root.children[0].children[0].use: unknown component 'forgeTitleBar' (defined: none)
@@ -12048,6 +12135,12 @@ check: root.color: unknown color '@color.editor' (defined: none)
 check: settings.workbench.language.description: unknown key 'settings.workbench.language.about': no locale of "strings" has it
 check: settings.workbench.language.title: unknown key 'settings.workbench.language': no locale of "strings" has it
 check: theme: 'state.renamed_theme' doesn't exist (state has featureRows, featureStatus, layout, folder)
+rules: computed.assistantLauncherSize: 'state.assistant' doesn't exist (state has featureRows, featureStatus, layout, folder)
+rules: computed.assistantRise: 'computed.asking' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.phoneAway' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.phoneLift' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.phoneTyping' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.stripHeight' doesn't exist (computed has assistantRise, assistantLauncherSize)
 rules: onLoad[1].run: unknown action 'explorerRefresh' (defined: refreshFeatures, installFeature, upgradeFeature)
 rules: onLoad[2].then[0].run: unknown action 'indexFolder' (defined: refreshFeatures, installFeature, upgradeFeature)
 rules: root.children[0].children[0].use: unknown component 'forgeTitleBar' (defined: none)
@@ -12075,6 +12168,12 @@ rules: settings.workbench.language.description: unknown key 'settings.workbench.
 rules: settings.workbench.language.title: unknown key 'settings.workbench.language': no locale of "strings" has it
 rules: theme: 'state.renamed_theme' doesn't exist (state has featureRows, featureStatus, layout, folder)
 == examples/forge/json/index.screen.json | actions.upgradeFeature deleted
+check: computed.assistantLauncherSize: 'state.assistant' doesn't exist (state has featureRows, featureStatus, layout, folder)
+check: computed.assistantRise: 'computed.asking' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.phoneAway' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.phoneLift' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.phoneTyping' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.stripHeight' doesn't exist (computed has assistantRise, assistantLauncherSize)
 check: onLoad[1].run: unknown action 'explorerRefresh' (defined: refreshFeatures, installFeature)
 check: onLoad[2].then[0].run: unknown action 'indexFolder' (defined: refreshFeatures, installFeature)
 check: root.children[0].children[0].use: unknown component 'forgeTitleBar' (defined: none)
@@ -12101,6 +12200,12 @@ check: root.color: unknown color '@color.editor' (defined: none)
 check: settings.workbench.language.description: unknown key 'settings.workbench.language.about': no locale of "strings" has it
 check: settings.workbench.language.title: unknown key 'settings.workbench.language': no locale of "strings" has it
 check: theme: 'state.theme' doesn't exist (state has featureRows, featureStatus, layout, folder)
+rules: computed.assistantLauncherSize: 'state.assistant' doesn't exist (state has featureRows, featureStatus, layout, folder)
+rules: computed.assistantRise: 'computed.asking' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.phoneAway' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.phoneLift' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.phoneTyping' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.stripHeight' doesn't exist (computed has assistantRise, assistantLauncherSize)
 rules: onLoad[1].run: unknown action 'explorerRefresh' (defined: refreshFeatures, installFeature)
 rules: onLoad[2].then[0].run: unknown action 'indexFolder' (defined: refreshFeatures, installFeature)
 rules: root.children[0].children[0].use: unknown component 'forgeTitleBar' (defined: none)
@@ -12128,6 +12233,12 @@ rules: settings.workbench.language.description: unknown key 'settings.workbench.
 rules: settings.workbench.language.title: unknown key 'settings.workbench.language': no locale of "strings" has it
 rules: theme: 'state.theme' doesn't exist (state has featureRows, featureStatus, layout, folder)
 == examples/forge/json/index.screen.json | a duplicate id
+check: computed.assistantLauncherSize: 'state.assistant' doesn't exist (state has featureRows, featureStatus, layout, folder)
+check: computed.assistantRise: 'computed.asking' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.phoneAway' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.phoneLift' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.phoneTyping' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.stripHeight' doesn't exist (computed has assistantRise, assistantLauncherSize)
 check: onLoad[1].run: unknown action 'explorerRefresh' (defined: refreshFeatures, installFeature, upgradeFeature)
 check: onLoad[2].then[0].run: unknown action 'indexFolder' (defined: refreshFeatures, installFeature, upgradeFeature)
 check: root.children[0].children[0].use: unknown component 'forgeTitleBar' (defined: none)
@@ -12156,6 +12267,12 @@ check: root.color: unknown color '@color.editor' (defined: none)
 check: settings.workbench.language.description: unknown key 'settings.workbench.language.about': no locale of "strings" has it
 check: settings.workbench.language.title: unknown key 'settings.workbench.language': no locale of "strings" has it
 check: theme: 'state.theme' doesn't exist (state has featureRows, featureStatus, layout, folder)
+rules: computed.assistantLauncherSize: 'state.assistant' doesn't exist (state has featureRows, featureStatus, layout, folder)
+rules: computed.assistantRise: 'computed.asking' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.phoneAway' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.phoneLift' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.phoneTyping' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.stripHeight' doesn't exist (computed has assistantRise, assistantLauncherSize)
 rules: onLoad[1].run: unknown action 'explorerRefresh' (defined: refreshFeatures, installFeature, upgradeFeature)
 rules: onLoad[2].then[0].run: unknown action 'indexFolder' (defined: refreshFeatures, installFeature, upgradeFeature)
 rules: root.children[0].children[0].use: unknown component 'forgeTitleBar' (defined: none)
@@ -12186,6 +12303,12 @@ rules: settings.workbench.language.title: unknown key 'settings.workbench.langua
 rules: theme: 'state.theme' doesn't exist (state has featureRows, featureStatus, layout, folder)
 == examples/forge/json/index.screen.json | an unknown step in actions.upgradeFeature
 check: actions.upgradeFeature[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+check: computed.assistantLauncherSize: 'state.assistant' doesn't exist (state has featureRows, featureStatus, layout, folder)
+check: computed.assistantRise: 'computed.asking' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.phoneAway' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.phoneLift' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.phoneTyping' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.stripHeight' doesn't exist (computed has assistantRise, assistantLauncherSize)
 check: onLoad[1].run: unknown action 'explorerRefresh' (defined: refreshFeatures, installFeature, upgradeFeature)
 check: onLoad[2].then[0].run: unknown action 'indexFolder' (defined: refreshFeatures, installFeature, upgradeFeature)
 check: root.children[0].children[0].use: unknown component 'forgeTitleBar' (defined: none)
@@ -12213,6 +12336,12 @@ check: settings.workbench.language.description: unknown key 'settings.workbench.
 check: settings.workbench.language.title: unknown key 'settings.workbench.language': no locale of "strings" has it
 check: theme: 'state.theme' doesn't exist (state has featureRows, featureStatus, layout, folder)
 rules: actions.upgradeFeature[2]: unknown step (expected set, push, remove, toggle, increment, if, forEach, while, run, call, emit, send, connect, patch, focus, scrollTo, navigate, press, dismiss, form, after, debounce, animate, copy, log, stop, note, accept, reject, preview, endPreview, restore, revert, undo, invoke, subscribe, respond, ask, signIn, signOut, chooseFolder, audio, attach, saveFile, openFile, export, openWindow, closeWindow, fullscreen, openUrl, portal, runInTerminal, clearTerminal, closeTerminal or lisp)
+rules: computed.assistantLauncherSize: 'state.assistant' doesn't exist (state has featureRows, featureStatus, layout, folder)
+rules: computed.assistantRise: 'computed.asking' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.phoneAway' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.phoneLift' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.phoneTyping' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.stripHeight' doesn't exist (computed has assistantRise, assistantLauncherSize)
 rules: onLoad[1].run: unknown action 'explorerRefresh' (defined: refreshFeatures, installFeature, upgradeFeature)
 rules: onLoad[2].then[0].run: unknown action 'indexFolder' (defined: refreshFeatures, installFeature, upgradeFeature)
 rules: root.children[0].children[0].use: unknown component 'forgeTitleBar' (defined: none)
@@ -12240,6 +12369,12 @@ rules: settings.workbench.language.description: unknown key 'settings.workbench.
 rules: settings.workbench.language.title: unknown key 'settings.workbench.language': no locale of "strings" has it
 rules: theme: 'state.theme' doesn't exist (state has featureRows, featureStatus, layout, folder)
 == examples/forge/json/index.screen.json | an expression broken
+check: computed.assistantLauncherSize: 'state.assistant' doesn't exist (state has featureRows, featureStatus, layout, folder)
+check: computed.assistantRise: 'computed.asking' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.phoneAway' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.phoneLift' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.phoneTyping' doesn't exist (computed has assistantRise, assistantLauncherSize)
+check: computed.assistantRise: 'computed.stripHeight' doesn't exist (computed has assistantRise, assistantLauncherSize)
 check: onLoad[1].run: unknown action 'explorerRefresh' (defined: refreshFeatures, installFeature, upgradeFeature)
 check: onLoad[2].then[0].run: unknown action 'indexFolder' (defined: refreshFeatures, installFeature, upgradeFeature)
 check: root.children[0].children[0].use: unknown component 'forgeTitleBar' (defined: none)
@@ -12266,6 +12401,12 @@ check: root.color: unknown color '@color.editor' (defined: none)
 check: settings.workbench.language.description: unknown key 'settings.workbench.language.about': no locale of "strings" has it
 check: settings.workbench.language.title: unknown key 'settings.workbench.language': no locale of "strings" has it
 check: theme: 'state.theme' doesn't exist (state has featureRows, featureStatus, layout, folder)
+rules: computed.assistantLauncherSize: 'state.assistant' doesn't exist (state has featureRows, featureStatus, layout, folder)
+rules: computed.assistantRise: 'computed.asking' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.phoneAway' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.phoneLift' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.phoneTyping' doesn't exist (computed has assistantRise, assistantLauncherSize)
+rules: computed.assistantRise: 'computed.stripHeight' doesn't exist (computed has assistantRise, assistantLauncherSize)
 rules: onLoad[1].run: unknown action 'explorerRefresh' (defined: refreshFeatures, installFeature, upgradeFeature)
 rules: onLoad[2].then[0].run: unknown action 'indexFolder' (defined: refreshFeatures, installFeature, upgradeFeature)
 rules: root.children[0].children[0].use: unknown component 'forgeTitleBar' (defined: none)
