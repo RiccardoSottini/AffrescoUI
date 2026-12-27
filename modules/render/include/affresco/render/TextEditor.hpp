@@ -473,6 +473,12 @@ public:
 	/// An on-screen keyboard types text into it; with line numbers, code, which it doesn't correct.
 	/// @return Which; None when it is read only.
 	[[nodiscard]] TextEntry textEntry() const noexcept override;
+	/// Its role when none was given.
+	/// @return "textbox".
+	[[nodiscard]] std::string_view impliedRole() const noexcept override { return "textbox"; }
+	/// Adds the start of its text to its element.
+	/// @param node The element.
+	void describeElement(AccessibleNode& node) const override;
 	/// The caret, which stays above an on-screen keyboard.
 	/// @return It, in the editor's layout space; the editor's frame while the caret isn't drawn.
 	[[nodiscard]] Rect textEntryArea() const override { return caretRect().value_or(frame()); }

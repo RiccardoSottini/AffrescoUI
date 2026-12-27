@@ -36,6 +36,9 @@ namespace affresco {
 
 class Window;
 class Stack;
+struct AccessibleNode;
+struct AccessiblePart;
+enum class AccessibleAction : std::uint8_t;
 
 namespace gl {
 class QuadRenderer;
@@ -347,6 +350,10 @@ public:
 	void setScrollable(bool horizontal, bool vertical);
 	/// Whether it scrolls along either axis.
 	[[nodiscard]] bool isScrollable() const noexcept { return scrollX_ || scrollY_; }
+	/// Whether it scrolls along x (setScrollable()).
+	[[nodiscard]] bool scrollsX() const noexcept { return scrollX_; }
+	/// Whether it scrolls along y.
+	[[nodiscard]] bool scrollsY() const noexcept { return scrollY_; }
 	/// How far the children are scrolled, in pixels (positive: content moved up or left).
 	[[nodiscard]] Vec2 scrollOffset() const noexcept { return scroll_; }
 	/// Scrolls by an amount, within the content.
@@ -362,6 +369,9 @@ public:
 	[[nodiscard]] virtual std::optional<ScrollBar> scrollBar(ScrollBar::Axis axis) const;
 	/// Scrolls every scrollable ancestor so this panel's frame is inside their visible area.
 	void scrollIntoView();
+	/// Scrolls the ancestors, each once the last one's scrolling is laid out, so that a part of this panel shows.
+	/// @param part The part, in the space of frame(); std::nullopt for all of it.
+	void reveal(std::optional<Rect> part = std::nullopt);
 
 	/* Overlays: menus, popovers, dialogs */
 
@@ -435,6 +445,29 @@ public:
 	}
 	/// The states setAccessibleState() gave.
 	[[nodiscard]] const AccessibleState& accessibleState() const noexcept { return state_; }
+	/// The role a panel with none given has, by what it is (a label's is "text"); empty by default: none.
+	[[nodiscard]] virtual std::string_view impliedRole() const noexcept { return {}; }
+	/// Adds what only the panel knows to its element: its value, its range, and an element for each part it draws
+	/// without a panel (a list's rows). By default nothing.
+	/// @param node Its element, with its id, role, name, states and bounds.
+	virtual void describeElement(AccessibleNode& node) const { static_cast<void>(node); }
+	/// Where a part it draws without a panel is.
+	/// @param part The part, as describeElement() named it.
+	/// @return Its rectangle, in the space of frame(); std::nullopt for a part it doesn't have.
+	[[nodiscard]] virtual std::optional<Rect> partRect(const AccessiblePart& part) const {
+		static_cast<void>(part);
+		return std::nullopt;
+	}
+	/// Does what an assistive technology asks of such a part, when it isn't a click: focuses it (the panel already has
+	/// the focus), expands or collapses it, or scrolls it into view.
+	/// @param part The part.
+	/// @param action The action; never Press.
+	/// @return Whether it was done.
+	virtual bool actOnPart(const AccessiblePart& part, AccessibleAction action) {
+		static_cast<void>(part);
+		static_cast<void>(action);
+		return false;
+	}
 
 	/* Appearance */
 
@@ -948,6 +981,10 @@ private:
 	[[nodiscard]] Vec2 withAspectRatio(Vec2 size, bool widthSet, bool heightSet, Vec2 reference) const noexcept;
 	/// Lays out the children (not overlays) inside this panel's frame, moved by the scroll offset.
 	void layoutChildren();
+	/// How far this panel has to scroll for an area of its content to show.
+	/// @param area The area, in the space of frame().
+	/// @return The change of its scroll offset; 0 along what doesn't scroll. The area's start wins when it is too large.
+	[[nodiscard]] Vec2 scrollFor(const Rect& area) const noexcept;
 	/// The absolute position of an anchored edge.
 	/// @param edge The edge.
 	/// @param origin See layout().

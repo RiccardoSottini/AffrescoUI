@@ -121,7 +121,8 @@ endif()
 
 # widgets: the views, the windows and the platform, one line per sub-folder of src/
 # The window, the application loop and the accessibility tree they publish
-target_sources(affrescoui_render PRIVATE src/window/Accessibility.cpp src/window/Application.cpp src/window/Window.cpp
+target_sources(affrescoui_render PRIVATE src/window/Accessibility.cpp src/window/AccessibleActions.cpp
+	src/window/AccessibleText.cpp src/window/Application.cpp src/window/Window.cpp
 	src/window/WindowPlacement.cpp src/window/WindowScrollBar.cpp src/window/Frame.cpp
 	src/window/WindowConfirm.cpp src/window/WindowInput.cpp src/window/WindowTouch.cpp src/window/WindowListening.cpp
 	src/window/WindowPick.cpp src/window/Choose.cpp
@@ -152,7 +153,7 @@ target_sources(affrescoui_render PRIVATE src/widgets/Calendar.cpp src/widgets/Ca
 	src/widgets/PathView.cpp src/widgets/Split.cpp src/widgets/Tabs.cpp src/widgets/TextArea.cpp)
 # The virtualised rows: lists, trees and tables
 target_sources(affrescoui_render PRIVATE src/lists/ListView.cpp src/lists/RowWindow.cpp src/lists/TableView.cpp
-	src/lists/TreeView.cpp)
+	src/lists/TreeView.cpp src/lists/ListAccess.cpp)
 # The code editor, its text model and the diff view
 target_sources(affrescoui_render PRIVATE src/editor/DiffView.cpp src/editor/TextEditor.cpp
 	src/editor/TextEditorCommands.cpp src/editor/TextEditorEditCommands.cpp src/editor/TextEditorCursors.cpp src/editor/TextEditorFind.cpp src/editor/TextEditorInput.cpp

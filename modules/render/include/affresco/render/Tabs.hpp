@@ -10,6 +10,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace affresco {
@@ -75,7 +76,6 @@ public:
 	/// @param activeBackground The active tab's background.
 	/// @param accent The line under the active tab, the markers and the drop indicator.
 	void setColors(Color text, Color activeText, Color activeBackground, Color accent);
-	/// Sets which edge of the active tab its accent line is on.
 	/// The font the labels use: setFont()'s, or the window's default.
 	[[nodiscard]] const Font* font() const noexcept;
 	/// The labels' colour.
@@ -86,6 +86,7 @@ public:
 	[[nodiscard]] Color activeBackground() const noexcept { return activeBackground_; }
 	/// The colour of the line under the active tab and of the drop indicator.
 	[[nodiscard]] Color accent() const noexcept { return accent_; }
+	/// Sets which edge of the active tab its accent line is on.
 	/// @param top The top edge; false (the default) for the bottom one.
 	void setAccentOnTop(bool top);
 	/// Whether the accent line is on the active tab's top edge.
@@ -124,6 +125,9 @@ public:
 	/// A press picks a tab.
 	/// @return true.
 	[[nodiscard]] bool takesPress() const noexcept override { return true; }
+	/// Its role when none was given.
+	/// @return "tablist".
+	[[nodiscard]] std::string_view impliedRole() const noexcept override { return "tablist"; }
 	/// A finger scrolls the strip; once it has rested on a tab, it moves it.
 	/// @param position Unused.
 	/// @return TouchDrag::AfterHold.

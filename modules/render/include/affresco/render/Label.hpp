@@ -42,6 +42,9 @@ public:
 	[[nodiscard]] std::string text() const;
 	/// The text, one element per code point.
 	[[nodiscard]] const std::u32string& codepoints() const noexcept { return text_; }
+	/// Its role when none was given.
+	/// @return "text".
+	[[nodiscard]] std::string_view impliedRole() const noexcept override { return "text"; }
 
 	/// Replaces the text with runs of styled text; setText() goes back to one style.
 	/// @param runs The runs, in order; text() is their text, without icons.
@@ -89,12 +92,12 @@ public:
 	/// draws "chevron-right"), when the font has the swapped one.
 	/// @param mirrored Whether it is.
 	void setIconMirrored(bool mirrored);
-
-	/// Sets the label's own font.
-	/// @param font The font, or nullptr for the window's default.
 	/// The icon's character as last laid out, mirrored if it is.
 	/// @return It, or 0 without an icon, or when no face has it.
 	[[nodiscard]] char32_t iconCharacter() const noexcept;
+
+	/// Sets the label's own font.
+	/// @param font The font, or nullptr for the window's default.
 	void setFont(std::shared_ptr<const Font> font);
 	/// The font in use: its own, else the window's default, else nullptr (nothing is drawn).
 	[[nodiscard]] const Font* font() const noexcept;
@@ -118,19 +121,19 @@ public:
 	/// @param horizontal Each line's placement.
 	/// @param vertical The block of lines' placement.
 	void setAlignment(Align horizontal, Align vertical);
-
-	/// Turns word wrap on or off.
-	/// @param wrap true to break lines that don't fit the width.
 	/// Each line's placement.
 	[[nodiscard]] Align horizontalAlign() const noexcept { return horizontal_; }
 	/// The block of lines' placement.
 	[[nodiscard]] Align verticalAlign() const noexcept { return vertical_; }
+
+	/// Turns word wrap on or off.
+	/// @param wrap true to break lines that don't fit the width.
 	void setWrap(bool wrap);
+	/// Whether lines that don't fit the width are broken.
+	[[nodiscard]] bool wrap() const noexcept { return wrap_; }
 	/// Justifies wrapped text, plain or rich (runs): every line but a paragraph's last is stretched to the full
 	/// width, the room left shared between its spaces. Lines are placed from the start otherwise; right-to-left text is
 	/// left as it is.
-	/// Whether lines that don't fit the width are broken.
-	[[nodiscard]] bool wrap() const noexcept { return wrap_; }
 	/// @param justify true to justify.
 	void setJustify(bool justify);
 	/// Whether wrapped lines are justified (setJustify()).

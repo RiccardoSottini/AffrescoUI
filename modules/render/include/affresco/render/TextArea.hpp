@@ -90,6 +90,12 @@ public:
 		if(secret_) return TextEntry::Password;
 		return accept_ == Accept::Digits ? TextEntry::Number : TextEntry::Line;
 	}
+	/// Its role when none was given.
+	/// @return "textbox".
+	[[nodiscard]] std::string_view impliedRole() const noexcept override { return "textbox"; }
+	/// Adds its text (none when it is secret), placeholder and selection to its element.
+	/// @param node The element.
+	void describeElement(AccessibleNode& node) const override;
 
 	Signal<const std::string&> onTextChanged; ///< The user edited the text (not setText() or clear()); UTF-8.
 

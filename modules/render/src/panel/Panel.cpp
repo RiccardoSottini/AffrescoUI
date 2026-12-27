@@ -394,20 +394,32 @@ bool Panel::scrollBy(Vec2 delta) {
 	return true;
 }
 
+Vec2 Panel::scrollFor(const Rect& area) const noexcept {
+	Vec2 delta;
+	if(scrollY_) {
+		if(area.bottom > frame_.bottom) delta.y = area.bottom - frame_.bottom;
+		if(area.top - delta.y < frame_.top) delta.y = area.top - frame_.top;
+	}
+	if(scrollX_) {
+		if(area.right > frame_.right) delta.x = area.right - frame_.right;
+		if(area.left - delta.x < frame_.left) delta.x = area.left - frame_.left;
+	}
+	return delta;
+}
+
 void Panel::scrollIntoView() {
+	for(Panel* ancestor = parent_; ancestor; ancestor = ancestor->parent_)
+		if(ancestor->isScrollable()) ancestor->scrollBy(ancestor->scrollFor(frame_));
+}
+
+void Panel::reveal(std::optional<Rect> part) {
+	const Rect area = part.value_or(frame_);
+	const Rect from{area.left - frame_.left, area.top - frame_.top, area.right - frame_.left, area.bottom - frame_.top};
 	for(Panel* ancestor = parent_; ancestor; ancestor = ancestor->parent_) {
 		if(!ancestor->isScrollable()) continue;
-		const Rect& area = ancestor->frame_;
-		Vec2 delta;
-		if(ancestor->scrollY_) {
-			if(frame_.bottom > area.bottom) delta.y = frame_.bottom - area.bottom;
-			if(frame_.top - delta.y < area.top) delta.y = frame_.top - area.top;
-		}
-		if(ancestor->scrollX_) {
-			if(frame_.right > area.right) delta.x = frame_.right - area.right;
-			if(frame_.left - delta.x < area.left) delta.x = frame_.left - area.left;
-		}
-		ancestor->scrollBy(delta);
+		const Rect now{frame_.left + from.left, frame_.top + from.top, frame_.left + from.right,
+		               frame_.top + from.bottom};
+		if(ancestor->scrollBy(ancestor->scrollFor(now)) && window_) window_->updateLayout();
 	}
 }
 

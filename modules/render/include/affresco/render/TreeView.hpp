@@ -6,6 +6,7 @@
 #include "affresco/render/ListView.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -53,6 +54,10 @@ public:
 	[[nodiscard]] bool guides() const noexcept { return guides_; }
 	/// The items pinned at the top now, outermost first.
 	[[nodiscard]] const std::vector<std::size_t>& stuck() const noexcept { return stuck_; }
+	/// Its role when none was given.
+	/// @return "tree".
+	[[nodiscard]] std::string_view impliedRole() const noexcept override { return "tree"; }
+	bool actOnPart(const AccessiblePart& part, AccessibleAction action) override;
 
 	Signal<const ExpandChange&> onExpandedChanged; ///< The user opened or closed an item.
 
@@ -62,11 +67,22 @@ protected:
 	bool rowKey(const KeyEvent& event) override;
 	bool rowPress(std::size_t row, Vec2 position) override;
 	[[nodiscard]] bool dropsInside() const noexcept override { return true; }
+	/// Adds a row's level, whether it is open, and its place among the items of its folder.
+	/// @param row The row.
+	/// @param element The row's element.
+	void describeRow(std::size_t row, AccessibleNode& element) const override;
 	void paintOverlay(Painter& painter, const Font& font) const override;
 	/// Finds the folders to pin at the top and decodes their labels.
 	void viewChanged() override;
 
 private:
+	/// A row's place among the items of its folder.
+	struct Place {
+		std::uint32_t position = 0; ///< From 1.
+		std::uint32_t count = 0;    ///< How many the folder has.
+	};
+	/// Works out places_ when the rows changed since.
+	void placeRows() const;
 	/// How far one level indents, in pixels.
 	[[nodiscard]] static constexpr float indent() noexcept { return 16.0f; }
 	/// Where an item's chevron starts.
@@ -101,6 +117,7 @@ private:
 	bool guides_ = true;                     ///< See setGuides().
 	std::vector<std::size_t> stuck_;         ///< See stuck().
 	std::vector<std::u32string> stuckText_;  ///< Their labels, decoded; the storage is reused.
+	mutable std::vector<Place> places_;      ///< Each row's place, for assistive technologies; empty until asked.
 };
 
 } // namespace affresco

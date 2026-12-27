@@ -2,6 +2,7 @@
 /// Toggle and Slider (Controls.hpp): their input and drawing.
 
 #include "affresco/render/Controls.hpp"
+#include "affresco/render/Accessibility.hpp"
 #include "affresco/render/Painter.hpp"
 
 #include <algorithm>
@@ -91,6 +92,8 @@ void Toggle::paint(Painter& painter) const {
 	painter.fillRect({left, f.top + inset, left + knob, f.bottom - inset}, knobColor_);
 }
 
+void Toggle::describeElement(AccessibleNode& node) const { node.checked = checked_; }
+
 /* Slider */
 
 Slider::Slider() {
@@ -128,6 +131,10 @@ void Slider::change(double value) {
 	value_ = value;
 	invalidatePaint();
 	onValueChanged(value_);
+}
+
+void Slider::describeElement(AccessibleNode& node) const {
+	node.range = AccessibleRange{value_, minimum_, maximum_, step_};
 }
 
 void Slider::keyEvent(const KeyEvent& event) {
