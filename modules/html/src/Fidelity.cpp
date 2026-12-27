@@ -86,6 +86,8 @@ PartReport report(const Panel& panel) {
 		PartReport part = found->second;
 		const auto* path = dynamic_cast<const PathView*>(&panel);
 		if(path && path->feather() > 1.0f) part = {Fidelity::Simplified, "a path", "its soft edge"};
+		if(panel.isSnapshot() && part.fidelity == Fidelity::Element) // drawn into a picture by the graphics card
+			part = {Fidelity::Simplified, "a part shown small elsewhere", "its small picture, which stays empty"};
 		return part;
 	}
 	if(dynamic_cast<const SurfaceView*>(&panel))

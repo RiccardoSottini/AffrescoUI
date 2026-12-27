@@ -40,6 +40,9 @@ The page's side is `web/view.js` (applies the changes, sends the input) and `web
   change whatever follows it. After `apply()`, a page equals the one that was read.
 - **The page isn't told what it knows.** What the person typed, ticked or scrolled is noted as shown, so it comes back
   only if the app made something else of it.
+- **A key the app answers comes first.** The browser waits for nobody, so what is typed right after a key that was given
+  to the app (Enter in a list, say) goes to the app too, for half a second: letters never land in the field it is about
+  to change.
 
 ## How each part is shown
 
@@ -55,6 +58,7 @@ The page's side is `web/view.js` (applies the changes, sends the input) and `web
 | Tab strips | their drawing, with a `button` over each tab |
 | Code editors (with line numbers), canvases, timelines, node graphs, calendars, colour pickers, comparisons, terminals, any other part that draws itself | their drawing as shapes (`svg`), pressed and typed in through the engine |
 | 3D views and other pictures of the graphics card | a box with the part's name |
+| Small pictures of another part (`snapshot`) | empty: the graphics card makes them |
 
 `affrescoui check --html <app>` lists the parts of an app that lose something, each with its address.
 
@@ -75,6 +79,25 @@ Both were tried on the examples. **Rows and columns are flex boxes; everything e
 
 What it costs: when a row's children change size, their margins change too, so such a change is a few patches rather than
 none. A page doesn't reflow by itself when it gets narrower: the engine is told the new size and answers with changes.
+
+## What it costs
+
+Measured on an Apple M4 Pro busy with other work: the page read again, the change found and encoded, without the network:
+
+| Change | Patches | Size | Time |
+|---|---|---|---|
+| One label's text, in a small page | 1 | 58 bytes or less | 0.1 ms |
+| A day ticked in the habit tracker | 19 | 909 bytes | 1 to 3 ms |
+| One row removed from a thousand rows of elements | 2 | 54 bytes | 2 to 4 ms |
+| A list of a thousand rows that draws its own, scrolled by 5,000 pixels | 652 | 79 KB | 2 to 5 ms |
+| Nothing changed, three thousand elements read again | 0 | 0 | 2 to 6 ms |
+
+## What a page can't do
+
+- The browser's find sees the rows of a self-drawn list that are in view and near it, not all of them.
+- It keeps its own chords (find, address, tabs, zoom), so an app doesn't get them.
+- Dragging from one part to another works with a mouse, not with a finger, which scrolls.
+- An input method composes in fields, not in parts that are only drawn.
 
 ## Threads
 
