@@ -52,20 +52,20 @@ struct ApplicationOptions {
 /// @return Off for "0", On for "1", and Auto (as ApplicationOptions::morph says) for anything else or unset.
 [[nodiscard]] MorphMode morphRequested(const char* value) noexcept;
 
-/// Owns the windowing system (GLFW) and every Window, and runs the event loop.
+/// Owns the windowing system (GLFW, or SDL 3 on a phone) and every Window, and runs the event loop.
 ///
 /// One instance at a time. It is the Executor other modules post main-thread work to. Its windows read the time from
 /// one clock: a SteadyClock, unless ApplicationOptions gives another.
 class Application final : public Executor {
 public:
-	/// Starts GLFW, with windows shown and on the system's steady clock.
+	/// Starts the windowing system, with windows shown and on the system's steady clock.
 	/// @throws std::logic_error If another Application exists.
-	/// @throws std::runtime_error If GLFW can't start.
+	/// @throws std::runtime_error If the windowing system can't start.
 	Application();
-	/// Starts GLFW, with windows opened as the options say.
+	/// Starts the windowing system, with windows opened as the options say.
 	/// @param options The clock and whether windows are hidden.
 	/// @throws std::logic_error If another Application exists.
-	/// @throws std::runtime_error If GLFW can't start.
+	/// @throws std::runtime_error If the windowing system can't start.
 	explicit Application(ApplicationOptions options);
 	~Application() override;
 
@@ -74,9 +74,9 @@ public:
 	Application(Application&&) = delete;
 	Application& operator=(Application&&) = delete;
 
-	/// Opens a window with an OpenGL 4.1 core context.
+	/// Opens a window with an OpenGL context of the build's backend.
 	/// @param title The title.
-	/// @param width Width in window units.
+	/// @param width Width in window units; on a phone the window fills the screen, whatever is asked for.
 	/// @param height Height in window units.
 	/// @return The window, owned by the application.
 	/// @throws std::runtime_error If the window or its context can't be created.
@@ -119,6 +119,25 @@ public:
 	/// its Dock icon, or opening it from the Finder, where a program shows its main window again if it was closed.
 	/// Never elsewhere.
 	Signal<> onReopen;
+
+	/// Announces, inside run(), that a phone's system puts the application in the background: the time to save, before
+	/// the slots return, as the system may end it there without another word. Until onForeground nothing is drawn, and
+	/// no timer or posted task runs. A slot may not draw. Never on a desktop.
+	Signal<> onBackground;
+	/// Announces, inside run(), that the application is back from the background (onBackground). Every window draws
+	/// again.
+	Signal<> onForeground;
+	/// Announces, inside run(), that the person asked to go back with the system's gesture or button (Android). The
+	/// system does nothing by itself: the application may leave with quit(). Never elsewhere.
+	Signal<> onBack;
+	/// Announces, inside run(), a link the system opened the application with (setLinkScheme()): on iOS and Android,
+	/// from another application or a camera. One that came before a slot was connected, as when the link started the
+	/// application, is announced once there is one. It may be a secret: the library never logs it.
+	Signal<const std::string&> onOpenLink;
+	/// Says which links are the application's own (onOpenLink): those that begin with a scheme and ":". The system must
+	/// know the scheme too (the application's Info.plist or manifest).
+	/// @param scheme The scheme, without the ":"; in any case. Empty for none, as at first.
+	void setLinkScheme(std::string scheme);
 
 	/// Runs the event loop until every window is closed or quit() is called.
 	///
@@ -175,6 +194,12 @@ private:
 
 	/// Announces the times the person opened the application again since the last time (onReopen).
 	void followReopen();
+	/// Hears what the system tells the application besides its windows' events (onBackground and those after it).
+	void followSystemEvents();
+	/// Announces the links that came (onOpenLink), once somebody listens.
+	void followLinks();
+	/// Makes the windows' renderers again after the system threw their OpenGL contexts away.
+	void followContexts();
 	/// Tells every window the system's colour scheme and motion setting, if they changed. Where the system
 	/// announces their changes (Platform::appearanceChanges()), they are read only after one.
 	void followSystem();
@@ -196,6 +221,8 @@ private:
 	std::array<std::uint64_t, 4> turnsBy_{};       ///< turns(Wake), by Wake.
 	std::optional<std::uint64_t> appearanceSeen_;  ///< The appearance changes followSystem() last read after.
 	std::uint64_t reopeningsSeen_ = 0;             ///< The reopenings followReopen() announced.
+	std::uint64_t contextsSeen_ = 0;               ///< The lost contexts followContexts() made renderers for.
+	std::vector<std::string> links_;               ///< Links nobody has heard of yet (followLinks()).
 	std::atomic<bool> posted_ = false;             ///< A task was posted since the last wait.
 
 	/// Runs the tasks posted so far.

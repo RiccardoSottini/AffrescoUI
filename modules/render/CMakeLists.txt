@@ -66,8 +66,23 @@ affrescoui_gl_backend(affrescoui_render) # the glad loader of AFFRESCOUI_GL_BACK
 target_link_libraries(affrescoui_render PUBLIC affrescoui::core nlohmann_json::nlohmann_json PRIVATE glfw freetype
 	affrescoui_harfbuzz affrescoui_regex)
 target_compile_definitions(affrescoui_render PRIVATE GLFW_INCLUDE_NONE)
+if(AFFRESCOUI_PLATFORM STREQUAL "sdl")
+	# SDL 3 (cmake/AffrescoUIPlatform.cmake), and what it doesn't do, per phone system
+	target_sources(affrescoui_render PRIVATE src/platform/sdl/SdlKeys.cpp src/platform/sdl/SdlPlatform.cpp
+		src/platform/sdl/SdlText.cpp src/platform/sdl/SdlWindow.cpp)
+	target_link_libraries(affrescoui_render PRIVATE SDL3::SDL3)
+	target_compile_definitions(affrescoui_render PRIVATE AFFRESCOUI_SDL)
+	if(IOS)
+		target_sources(affrescoui_render PRIVATE src/platform/sdl/SdlSystemIos.mm)
+		set_source_files_properties(src/platform/sdl/SdlSystemIos.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+		target_link_libraries(affrescoui_render PRIVATE "-framework UIKit" "-framework OpenGLES")
+	elseif(ANDROID)
+		target_sources(affrescoui_render PRIVATE src/platform/sdl/SdlSystemAndroid.cpp)
+	else()
+		target_sources(affrescoui_render PRIVATE src/platform/sdl/SdlSystemNone.cpp)
+	endif()
 # What GLFW doesn't do (the colour scheme, native menu bars), per OS: Cocoa on macOS, Win32 on Windows, none elsewhere
-if(APPLE)
+elseif(APPLE)
 	target_sources(affrescoui_render PRIVATE src/platform/DesktopMac.mm)
 	set_source_files_properties(src/platform/DesktopMac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 	target_link_libraries(affrescoui_render PRIVATE "-framework Cocoa")
@@ -98,9 +113,11 @@ if(NOT MSVC)
 	set_source_files_properties(src/image/Bitmap.cpp PROPERTIES COMPILE_OPTIONS "-fwrapv;-fno-sanitize=signed-integer-overflow")
 endif()
 # File dialogs (open, save, choose a folder): nativefiledialog-extended, compiled in (cmake/AffrescoUIDialogs.cmake)
-include(${PROJECT_SOURCE_DIR}/cmake/AffrescoUIDialogs.cmake)
-target_sources(affrescoui_render PRIVATE src/platform/FileDialogs.cpp)
-affrescoui_file_dialogs(affrescoui_render)
+if(AFFRESCOUI_PLATFORM STREQUAL "glfw")
+	include(${PROJECT_SOURCE_DIR}/cmake/AffrescoUIDialogs.cmake)
+	target_sources(affrescoui_render PRIVATE src/platform/FileDialogs.cpp)
+	affrescoui_file_dialogs(affrescoui_render)
+endif()
 
 # widgets: the views, the windows and the platform, one line per sub-folder of src/
 # The window, the application loop and the accessibility tree they publish
@@ -153,7 +170,8 @@ target_sources(affrescoui_render PRIVATE src/graph/GraphView.cpp src/graph/Graph
 # The timeline
 target_sources(affrescoui_render PRIVATE src/timeline/TimelineView.cpp src/timeline/TimelineInput.cpp
 	src/timeline/TimelineKeys.cpp src/timeline/TimelineMath.cpp src/timeline/TimelinePaint.cpp)
-# The desktop (GLFW) and embedded platforms; the per-OS parts are above
-target_sources(affrescoui_render PRIVATE src/platform/GlfwPlatform.cpp src/platform/EmbeddedPlatform.cpp
-	src/platform/EmbeddedPlatformGl.cpp)
-target_sources(affrescoui_render PRIVATE src/platform/GlfwHints.cpp)
+# The desktop (GLFW) and embedded platforms; the per-OS parts are above, with SDL's
+target_sources(affrescoui_render PRIVATE src/platform/EmbeddedPlatform.cpp src/platform/EmbeddedPlatformGl.cpp)
+if(AFFRESCOUI_PLATFORM STREQUAL "glfw")
+	target_sources(affrescoui_render PRIVATE src/platform/GlfwPlatform.cpp src/platform/GlfwHints.cpp)
+endif()

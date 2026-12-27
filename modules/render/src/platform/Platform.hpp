@@ -1,8 +1,9 @@
 #pragma once
 
 /// @file
-/// platform::Platform and platform::NativeWindow: what the render module asks of the windowing system (GLFW
-/// today), so that Window and Application never call it themselves and a Window can run without one (headless).
+/// platform::Platform and platform::NativeWindow: what the render module asks of the windowing system (GLFW, or
+/// SDL 3 on a phone: modules/render/README.md, "Platforms"), so that Window and Application never call it themselves
+/// and a Window can run without one (headless).
 
 #include "affresco/render/Events.hpp"
 #include "affresco/render/Input.hpp"
@@ -34,7 +35,7 @@ struct PixelSize {
 	int height = 0; ///< In pixels.
 };
 
-/// An OS window with an OpenGL 4.1 core context, as one Window sees it.
+/// An OS window with an OpenGL context of the build's backend, as one Window sees it.
 ///
 /// It speaks in window units (sizes, positions) everywhere but framebufferSize(): converting from the windowing
 /// system's own coordinates, where they are pixels, is its job, not the Window's.
@@ -140,6 +141,10 @@ public:
 
 	/// The framebuffer's size.
 	[[nodiscard]] virtual PixelSize framebufferSize() const = 0;
+	/// The framebuffer the window shows, which its frames are copied into: 0 but on iOS, whose windows have one of
+	/// their own.
+	/// @return It.
+	[[nodiscard]] virtual unsigned outputFramebuffer() const { return 0; }
 	/// Makes the window's OpenGL context current, if it isn't.
 	virtual void makeCurrent() = 0;
 	/// Shows what was drawn into the back buffer.
@@ -208,6 +213,17 @@ protected:
 	static void focusChanged(Window& window, bool focused);
 };
 
+/// What the system tells the program besides its windows' events (Platform::listen()). Each is called on the main
+/// thread, inside Platform::waitEvents(); an empty one is left out.
+struct PlatformEvents {
+	std::function<void()> background; ///< A phone puts the program in the background, where it may be ended without
+	                                  ///< another word: called before it is suspended, the time to save.
+	std::function<void()> foreground; ///< It is back, and may draw again.
+	std::function<void()> back;       ///< The person asked to go back (Android's gesture or button).
+	/// The system opened the program with a link of its scheme (Platform::setLinkScheme()): a secret, never logged.
+	std::function<void(std::string link)> link;
+};
+
 /// The windowing system: starts it, opens windows, and waits for their events. One at a time, owned by the
 /// Application; main thread only, except wake().
 class Platform {
@@ -220,9 +236,9 @@ public:
 	Platform(Platform&&) = delete;
 	Platform& operator=(Platform&&) = delete;
 
-	/// Opens a window with an OpenGL 4.1 core context, made current, with vsync.
+	/// Opens a window with an OpenGL context of the build's backend, made current, with vsync.
 	/// @param title The title.
-	/// @param width In window units.
+	/// @param width In window units; a phone's window is as large as its screen, and says so once connected.
 	/// @param height In window units.
 	/// @return The window.
 	/// @throws std::runtime_error If the window or its context can't be created.
@@ -283,6 +299,19 @@ public:
 	/// the event loop can announce it (Application::onReopen). The default counts none.
 	/// @return The count since the platform started.
 	[[nodiscard]] virtual std::uint64_t reopenings() const noexcept { return 0; }
+
+	/// Says what to call when the system tells the program something (PlatformEvents). The default never calls any:
+	/// a desktop has no background, no back and no links.
+	/// @param events What to call.
+	virtual void listen(PlatformEvents events) { static_cast<void>(events); }
+	/// Says which links are the program's own: one that begins with the scheme and ":" goes to PlatformEvents::link, and
+	/// is never a dropped file. The default does nothing.
+	/// @param scheme The scheme, in lower case, without the ":"; empty for none.
+	virtual void setLinkScheme(std::string scheme) { static_cast<void>(scheme); }
+	/// How many times the system threw the windows' OpenGL contexts away and gave new ones (Android, coming back from
+	/// the background), so that the event loop makes their renderers again. The default counts none.
+	/// @return The count since the platform started.
+	[[nodiscard]] virtual std::uint64_t contextsLost() const noexcept { return 0; }
 };
 
 /// Starts GLFW.
@@ -290,6 +319,13 @@ public:
 /// @return The platform.
 /// @throws std::runtime_error If GLFW can't start.
 [[nodiscard]] std::unique_ptr<Platform> createGlfwPlatform(bool hiddenWindows = false);
+
+/// Starts the windowing system this build was made for (AFFRESCOUI_PLATFORM, cmake/AffrescoUIPlatform.cmake): defined by
+/// the one that is compiled.
+/// @param hiddenWindows Whether its windows open hidden (never on screen, drawn offscreen only).
+/// @return The platform.
+/// @throws std::runtime_error If it can't start.
+[[nodiscard]] std::unique_ptr<Platform> createPlatform(bool hiddenWindows);
 
 } // namespace platform
 } // namespace affresco

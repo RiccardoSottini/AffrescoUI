@@ -4,9 +4,9 @@
 # toolchain is needed. The target affrescoui_accesskit links the one for this platform and architecture, with the
 # system libraries it needs. AFFRESCOUI_ACCESSIBILITY=OFF leaves it out: windows then expose nothing to assistive
 # technologies (modules/render/src/platform/AccessibilityNone.cpp). So does the browser, which AccessKit has no
-# library for.
+# library for, and the sdl platform, whose windows aren't connected to it yet.
 option(AFFRESCOUI_ACCESSIBILITY "Expose windows to screen readers through AccessKit (a prebuilt download)" ON)
-if(NOT AFFRESCOUI_ACCESSIBILITY OR EMSCRIPTEN)
+if(NOT AFFRESCOUI_ACCESSIBILITY OR EMSCRIPTEN OR AFFRESCOUI_PLATFORM STREQUAL "sdl")
 	return()
 endif()
 
