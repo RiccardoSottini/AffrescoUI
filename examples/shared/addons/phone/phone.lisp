@@ -31,6 +31,7 @@
 ;;; - phoneSheet: the same sheet holding what the use holds, `height` high; `id`, `title` and `open` as phoneMenu's.
 ;;; - phoneSegments: a choice of `items`, {id title icon}, 44 high, `value` the one chosen; touching one runs `run` with
 ;;;   its `id` (and what `with` gives).
+;;; - phoneAction: a button of `title` and `icon`, 44 high, that runs `run` (and `with`); `on` puts it on the accent.
 ;;; - phoneButton, a style: an icon to touch, 44 units round.
 ;;;
 ;;; Actions: `phone.show` {id} opens a panel, `phone.hide` closes it; `phone.open` {id} opens a sheet, `phone.close`
@@ -38,8 +39,9 @@
 ;;;
 ;;; An app gives the frame its own look: the phone.* colours, the corners' `phone.radius` and the fonts phoneText,
 ;;; phoneTitle, phoneSmall and phoneIcons, each replaced by defining it (the fonts' files are found from
-;;; examples/<app>/<notation>/). The app names its `:strings {:default en}` itself. A button floating over the content, such as the assistant's, clears the bar and the
-;;; panel when it is raised by `computed.phoneLift`. Everything is named phone..., the same in both notations.
+;;; examples/<app>/<notation>/). The app names its `:strings {:default en}` itself. A button floating over the content,
+;;; such as the assistant's, clears the bar and the panel when it is raised by `computed.phoneLift` (by
+;;; `computed.phoneAway` it is out of sight). Everything is named phone..., the same in both notations.
 
 (ns shared.addons.phone.phone
   (:require "locales/en.lisp"
@@ -109,11 +111,13 @@
   {:w (max (- window.width computed.phoneStage.left computed.phoneStage.right) 1)
    :h (max (- window.height computed.phoneStage.top computed.phoneStage.bottom) 1)})
 
-(defcomputed phoneLift "How far a button floating over the content rises, over what the device covers, to clear the bar and the panel."
-  (if computed.phoneRail
-    0
-    (+ (- computed.phoneBarSize computed.phoneSafe.bottom)
-       (min computed.phonePanelSize (max (- computed.phoneRoom 72) 0)))))
+(defcomputed phoneAway "How far a floating button \"rises\" to be out of sight, under the window's bottom edge." -400)
+
+(defcomputed phoneLift
+  "How far a floating button rises over what the device covers to clear the bar and the panel; phoneAway while a sheet is open or the panel is tall."
+  (cond (or (not= state.phone.sheet "") (and state.phone.tall (not= state.phone.panel ""))) computed.phoneAway
+        computed.phoneRail 0
+        :else (+ (- computed.phoneBarSize computed.phoneSafe.bottom) computed.phonePanelSize)))
 
 ;;; What it runs
 
@@ -362,6 +366,41 @@
        :color transparent
        {:slot true})))
 
+;;; A button with words
+
+(defcomponent phoneAction "A button with an icon and words, 44 high: on the accent when it is the main one, or on."
+  {:title "" :icon "" :run "" :with {} :on false :enabled true}
+  :runsActions true
+  `(row#phoneActionButton :height 44
+     :fitContent width
+     :padding [0 14]
+     :gap 8
+     :radius 14
+     :alignItems center
+     :justify center
+     :color ~(if on "@phone.accent" "@phone.raised")
+     :cursor hand
+     :focusable true
+     :disabled ~(not enabled)
+     :role button
+     :label ~title
+     :onClick {:run ~run :with ~with}
+     (label#phoneActionIcon :when ~(not= icon "")
+       :font phoneIcons
+       :fitText false
+       :width 22
+       :height 44
+       :align center
+       :text ""
+       :icon ~icon
+       :textColor ~(cond (not enabled) "@phone.dim" on "@phone.bar" :else "@phone.text"))
+     (label#phoneActionTitle :fitText true
+       :height 44
+       :font phoneText
+       :align center
+       :text ~title
+       :textColor ~(cond (not enabled) "@phone.dim" on "@phone.bar" :else "@phone.text"))))
+
 ;;; The strip of tools
 
 (defcomponent phoneTools "Tools side by side, that scroll when they are more than fit."
@@ -396,7 +435,6 @@
                        plain "@phone.dim"
                        (true? item.checked) "@phone.accent"
                        :else "@phone.text")
-     :focused {:borderWidth 2 :borderColor @phone.accent}
      :focusable ~(not plain)
      :disabled ~(or plain (not item.enabled))
      :cursor ~(if plain "arrow" "hand")
@@ -424,8 +462,7 @@
           :align center
           :color ~(if (= item.id value) "@phone.surface" "transparent")
           :textColor ~(if (= item.id value) "@phone.accent" "@phone.dim")
-          :focused {:borderWidth 2 :borderColor @phone.accent}
-          :cursor hand
+               :cursor hand
           :focusable true
           :role radio
           :selected ~(= item.id value)

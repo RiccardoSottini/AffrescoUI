@@ -2,7 +2,7 @@
 	"$schema": "../../../../schema/affrescoui-screen.schema.json",
 	"format": "affrescoui-screen",
 	"version": 2,
-	"note": "The phone add-on: the frame of an app's phone form, to include. For an app whose content should have the screen, with its places, panels and menus in reach of a thumb: held upright the places are a bar at the bottom and a panel opens above it, held sideways the bar is a rail on the left and the panel opens beside it. What is left is computed.phoneStage (as anchors) and computed.phoneSize. The components phoneTop, phoneBar, phonePanel, phoneTools, phoneMenu, phoneSheet and phoneSegments, their parameters, actions and state are the same as the Lisp version's, whose head says how to use each (phone.lisp). An app gives the frame its own look with the phone.* tokens and the phone... fonts.",
+	"note": "The phone add-on: the frame of an app's phone form, to include. For an app whose content should have the screen, with its places, panels and menus in reach of a thumb: held upright the places are a bar at the bottom and a panel opens above it, held sideways the bar is a rail on the left and the panel opens beside it. What is left is computed.phoneStage (as anchors) and computed.phoneSize. The components phoneTop, phoneBar, phonePanel, phoneTools, phoneMenu, phoneSheet, phoneSegments and phoneAction, their parameters, actions and state are the same as the Lisp version's, whose head says how to use each (phone.lisp). An app gives the frame its own look with the phone.* tokens and the phone... fonts.",
 	"tokens": {
 		"phone.accent": {
 			"light": "#0969da",
@@ -107,7 +107,8 @@
 		"phonePanelSize": "{{(state.phone.panel == '') ? 0 : (state.phone.tall ? computed.phoneRoom : (computed.phoneRail ? clamp((computed.phoneRoom * 0.46), 280, 400) : min(clamp((window.height * 0.44), 260, 460), max((computed.phoneRoom - 120), 160))))}}",
 		"phoneStage": "{{{'left': (computed.phoneRail ? (computed.phoneBarSize + computed.phonePanelSize) : computed.phoneSafe.left), 'right': computed.phoneSafe.right, 'top': computed.phoneTopEnd, 'bottom': (computed.phoneRail ? computed.phoneSafe.bottom : (computed.phoneBarSize + computed.phonePanelSize))}}}",
 		"phoneSize": "{{{'w': max((window.width - computed.phoneStage.left - computed.phoneStage.right), 1), 'h': max((window.height - computed.phoneStage.top - computed.phoneStage.bottom), 1)}}}",
-		"phoneLift": "{{computed.phoneRail ? 0 : ((computed.phoneBarSize - computed.phoneSafe.bottom) + min(computed.phonePanelSize, max((computed.phoneRoom - 72), 0)))}}"
+		"phoneAway": -400,
+		"phoneLift": "{{((state.phone.sheet != '') || (state.phone.tall && (state.phone.panel != ''))) ? computed.phoneAway : (computed.phoneRail ? 0 : ((computed.phoneBarSize - computed.phoneSafe.bottom) + computed.phonePanelSize))}}"
 	},
 	"actions": {
 		"phone.show": [
@@ -570,6 +571,64 @@
 				]
 			}
 		},
+		"phoneAction": {
+			"note": "A button with an icon and words, 44 high: on the accent when it is the main one, or on.",
+			"params": {
+				"title": "",
+				"icon": "",
+				"run": "",
+				"with": {},
+				"on": false,
+				"enabled": true
+			},
+			"runsActions": true,
+			"node": {
+				"type": "row",
+				"id": "phoneActionButton",
+				"height": 44,
+				"fitContent": "width",
+				"padding": [0, 14],
+				"gap": 8,
+				"radius": 14,
+				"alignItems": "center",
+				"justify": "center",
+				"color": "{{on ? '@phone.accent' : '@phone.raised'}}",
+				"cursor": "hand",
+				"focusable": true,
+				"disabled": "{{!(enabled)}}",
+				"role": "button",
+				"label": "{{title}}",
+				"onClick": {
+					"run": "{{run}}",
+					"with": "{{with}}"
+				},
+				"children": [
+					{
+						"type": "label",
+						"id": "phoneActionIcon",
+						"when": "{{icon != ''}}",
+						"font": "phoneIcons",
+						"fitText": false,
+						"width": 22,
+						"height": 44,
+						"align": "center",
+						"text": "",
+						"icon": "{{icon}}",
+						"textColor": "{{!(enabled) ? '@phone.dim' : (on ? '@phone.bar' : '@phone.text')}}"
+					},
+					{
+						"type": "label",
+						"id": "phoneActionTitle",
+						"fitText": true,
+						"height": 44,
+						"font": "phoneText",
+						"align": "center",
+						"text": "{{title}}",
+						"textColor": "{{!(enabled) ? '@phone.dim' : (on ? '@phone.bar' : '@phone.text')}}"
+					}
+				]
+			}
+		},
 		"phoneTools": {
 			"note": "Tools side by side, that scroll when they are more than fit.",
 			"params": {
@@ -611,10 +670,6 @@
 							"color": "{{item.separator ? '@phone.border' : (plain ? 'transparent' : '@phone.raised')}}"
 						},
 						"textColor": "{{!(item.enabled) ? '@phone.border' : (plain ? '@phone.dim' : ((item.checked == true) ? '@phone.accent' : '@phone.text'))}}",
-						"focused": {
-							"borderWidth": 2,
-							"borderColor": "@phone.accent"
-						},
 						"focusable": "{{!(plain)}}",
 						"disabled": "{{plain || !(item.enabled)}}",
 						"cursor": "{{plain ? 'arrow' : 'hand'}}",
@@ -668,10 +723,6 @@
 						"align": "center",
 						"color": "{{(item.id == value) ? '@phone.surface' : 'transparent'}}",
 						"textColor": "{{(item.id == value) ? '@phone.accent' : '@phone.dim'}}",
-						"focused": {
-							"borderWidth": 2,
-							"borderColor": "@phone.accent"
-						},
 						"cursor": "hand",
 						"focusable": true,
 						"role": "radio",
