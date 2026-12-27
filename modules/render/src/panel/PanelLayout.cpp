@@ -222,15 +222,22 @@ void Panel::layoutPass(const Rect& origin, const Rect& clip, Vec2 parentSize, bo
 	prepareLayout();
 	if(window_) layoutPass_ = window_->layoutPass_;
 	placeFrame(origin, clip, parentSize, parentShown);
-	if(!arranged) arrange();
-	layoutChildren();
+	if(const Panel* alone = alone_ ? childAlone() : nullptr) {
+		layoutAlone(*alone);
+	} else {
+		if(!arranged) arrange();
+		layoutChildren();
+	}
 	layoutDirty_ = false;
 }
 
 void Panel::placeFrame(const Rect& origin, const Rect& clip, Vec2 parentSize, bool parentShown) {
-	sizeOwn(parentSize);
-	Rect rect = anchoredFrame(origin, parentSize);
-	mirrorFrame(rect, origin, parentSize);
+	Rect rect = origin; // shown alone, it fills its parent (layoutAlone())
+	if(!alone_ || !parent_) {
+		sizeOwn(parentSize);
+		rect = anchoredFrame(origin, parentSize);
+		mirrorFrame(rect, origin, parentSize);
+	}
 
 	// A panel anchored on opposite edges is stretched: its real size (what children measure against) comes from them
 	size_ = {std::max(rect.width(), 0.0f), std::max(rect.height(), 0.0f)};
@@ -312,8 +319,30 @@ void Panel::clipFrame(Rect rect, const Rect& clip, bool parentShown) {
 
 	bounds_ = rect;
 	childClip_ = within;
-	shown_ =
-	    parentShown && visible_ && stowage_ != Stowage::Stowed && rect.bottom >= rect.top && rect.right >= rect.left;
+	shown_ = parentShown && (alone_ || (visible_ && stowage_ != Stowage::Stowed)) && rect.bottom >= rect.top &&
+	         rect.right >= rect.left;
+}
+
+Panel* Panel::childAlone() const noexcept {
+	const auto found = std::ranges::find_if(children_, [](const auto& child) { return child->alone_; });
+	return found == children_.end() ? nullptr : found->get();
+}
+
+// Neither arranged nor scrolled: the one fills the frame. The others keep their inputs but for being shown, so a pass
+// that changed nothing skips them
+void Panel::layoutAlone(const Panel& alone) {
+	bool below = false, overlays = false;
+	for(auto& child : children_) {
+		child->listed_ = false;
+		if(!child->isOverlay()) child->layout(frame_, childClip(), size_, shown_ && child.get() == &alone);
+		below = below || child->layoutDirty_ || child->layoutBelow_;
+		overlays = overlays || child->isOverlay() || child->overlaysBelow_;
+	}
+	marks_.reset(); // the next arrange starts over
+	for(auto& child : children_) child->countsOverlay_ = child->countsAnchor_ = false;
+	layoutBelow_ = below;
+	anchorsBelow_ = true; // read by every pass: a panel shown alone is few panels deep
+	overlaysBelow_ = overlays;
 }
 
 // What the subtree has is gathered from the children as they are laid out. A change made during the pass to a panel

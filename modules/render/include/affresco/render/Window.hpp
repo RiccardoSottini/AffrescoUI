@@ -744,6 +744,16 @@ public:
 	/// The root panel, which always fills the window.
 	[[nodiscard]] Panel& root() noexcept { return root_; }
 
+	/// Shows one panel of the tree alone: it fills the window, whatever its place and size in the tree, and only it is
+	/// drawn, hit and read by a screen reader, with the overlays (menus, dialogs) the tree has open. The tree stays as
+	/// it is, so showing it whole again brings everything back. A focused panel outside it loses the focus. When the
+	/// panel goes, so does its being alone: the window shows the whole tree.
+	/// @param panel The panel, in this window's tree; nullptr, or the root, for the whole tree.
+	void showAlone(Panel* panel);
+	/// The panel shown alone.
+	/// @return It, or nullptr while the whole tree is shown.
+	[[nodiscard]] Panel* alone() const noexcept { return alonePath_.empty() ? nullptr : alonePath_.back(); }
+
 	/// Creates a child of the root panel.
 	/// @tparam T Panel or a subclass.
 	/// @param args Forwarded to T's constructor.
@@ -1188,6 +1198,8 @@ private:
 	/// Lays out the overlays inside a subtree (after the tree), collecting them in drawing order.
 	/// @param panel The subtree.
 	void layoutOverlays(Panel& panel);
+	/// Shows the whole tree again (showAlone()), without touching the focus.
+	void endAlone() noexcept;
 	/// Lays out the focus ring around the focused panel, and lists what is drawn above the tree (drawn_).
 	void layoutFocusRing();
 	/// Lays out the inspection layer over the window, if it is visible, and adds it to what is drawn (drawn_).
@@ -1694,6 +1706,7 @@ private:
 	/// (the tree, the focus ring, the inspection layer), so it is still there when each of them is forgotten.
 	Carry carry_{*this};
 
+	std::vector<Panel*> alonePath_;      ///< From the root to the panel shown alone (showAlone()); empty for none.
 	std::vector<Panel*> overlays_;       ///< Overlays shown in the last layout, in drawing order.
 	std::vector<Panel*> drawn_;          ///< What is drawn above the tree: the overlays, then the focus ring if shown.
 	std::vector<Panel*> snapshots_;      ///< Snapshot sources found in the last layout (Panel::setSnapshot()).

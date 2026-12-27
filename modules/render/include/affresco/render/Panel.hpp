@@ -985,6 +985,12 @@ private:
 	/// @param area The area, in the space of frame().
 	/// @return The change of its scroll offset; 0 along what doesn't scroll. The area's start wins when it is too large.
 	[[nodiscard]] Vec2 scrollFor(const Rect& area) const noexcept;
+	/// The child that is shown alone, or holds the panel that is (Window::showAlone()).
+	/// @return It, or nullptr: the panel shown alone itself has none.
+	[[nodiscard]] Panel* childAlone() const noexcept;
+	/// Lays out the children with one of them filling this panel, and the others hidden.
+	/// @param alone The one (childAlone()).
+	void layoutAlone(const Panel& alone);
 	/// The absolute position of an anchored edge.
 	/// @param edge The edge.
 	/// @param origin See layout().
@@ -1202,6 +1208,9 @@ private:
 		std::uint64_t generation = 0; ///< The window's paint generation then.
 		bool drawn = false;           ///< Drawn since setSnapshot().
 	};
+	/// It is shown alone, or holds the panel that is (Window::showAlone()): it fills its parent, whatever its place in
+	/// it, and is shown whatever hides it there.
+	bool alone_ = false;
 	std::unique_ptr<Snapshot> snapshot_; ///< See setSnapshot(); null for an ordinary panel.
 
 	std::uint64_t layoutPass_ = 0;         ///< The window's layout pass this panel was last laid out in.

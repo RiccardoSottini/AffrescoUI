@@ -352,6 +352,11 @@ void Window::forget(const Panel& panel) noexcept {
 	}
 	if(hovered_ == &panel) hovered_ = nullptr;
 	if(grabbed_ == &panel) grabbed_ = nullptr;
+	if(!alonePath_.empty() && std::ranges::find(alonePath_, &panel) != alonePath_.end()) {
+		endAlone(); // all of the path is still there: a panel is forgotten before it goes, and those inside it first
+		layoutAll_ = true;
+		requestLayout();
+	}
 	if(barUse_.panel == &panel) barUse_.panel = nullptr; // held, its release still reaches nothing
 	if(touching_) forgetInTouch(panel);
 	carry_.forget(panel); // a part carried, or one of its ancestors, leaving: it lets go
