@@ -72,6 +72,7 @@
 	                                    }];
 	UIButtonConfiguration* look = [UIButtonConfiguration plainButtonConfiguration];
 	look.imagePadding = 4.0;
+	look.baseForegroundColor = UIColor.labelColor;
 	look.contentInsets = NSDirectionalEdgeInsetsMake(8.0, 4.0, 8.0, 8.0);
 	item.leftBarButtonItem =
 	    [[UIBarButtonItem alloc] initWithCustomView:[UIButton buttonWithConfiguration:look primaryAction:leave]];

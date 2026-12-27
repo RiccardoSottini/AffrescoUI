@@ -46,7 +46,8 @@ UIWindow* appWindow() {
 	return nil;
 }
 
-/// An iPhone or an iPad. UIKit calls everything on the main thread, where SDL runs the program too.
+/// An iPhone or an iPad. UIKit calls everything on the main thread, where SDL runs the program too: in one callback
+/// that ends with the program, so each function here releases what it used itself.
 class IosPhone final : public Phone {
 public:
 	/// Finds the folders.
@@ -72,56 +73,70 @@ public:
 	[[nodiscard]] std::filesystem::path data() const override { return data_; }
 
 	[[nodiscard]] bool canScan() const override {
-		return [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo] != nil;
+		@autoreleasepool {
+			return [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo] != nil;
+		}
 	}
 
 	void scan(ScanWords words, std::function<bool(const std::string& text)> accepts,
 	          std::function<void(Scan what, std::string text)> ended) override {
-		if(!canScan()) return ended(Scan::Missing, {});
-		[AVCaptureDevice requestAccessForMediaType:AVMediaTypeVideo
-		                         completionHandler:^(BOOL granted) {
-			                         dispatch_async(dispatch_get_main_queue(), ^{
-				                         if(granted) present(words, accepts, ended);
-				                         else ended(Scan::Refused, {});
-			                         });
-		                         }];
+		@autoreleasepool {
+			if(!canScan()) return ended(Scan::Missing, {});
+			[AVCaptureDevice requestAccessForMediaType:AVMediaTypeVideo
+			                         completionHandler:^(BOOL granted) {
+				                         dispatch_async(dispatch_get_main_queue(), ^{
+					                         if(granted) present(words, accepts, ended);
+					                         else ended(Scan::Refused, {});
+				                         });
+			                         }];
+		}
 	}
 
 	[[nodiscard]] std::string readSecret() const override {
-		NSMutableDictionary* query = secretItem();
-		query[(__bridge id)kSecReturnData] = @YES;
-		CFTypeRef found = nullptr;
-		if(SecItemCopyMatching((__bridge CFDictionaryRef)query, &found) != errSecSuccess) return {};
-		NSData* data = CFBridgingRelease(found);
-		return {static_cast<const char*>(data.bytes), data.length};
+		@autoreleasepool {
+			NSMutableDictionary* query = secretItem();
+			query[(__bridge id)kSecReturnData] = @YES;
+			CFTypeRef found = nullptr;
+			if(SecItemCopyMatching((__bridge CFDictionaryRef)query, &found) != errSecSuccess) return {};
+			NSData* data = CFBridgingRelease(found);
+			return {static_cast<const char*>(data.bytes), data.length};
+		}
 	}
 
 	bool keepSecret(const std::string& text) override {
-		NSDictionary* value = @{
-			(__bridge id)kSecValueData : [NSData dataWithBytes:text.data() length:text.size()],
-			// Never in a backup nor on another device, and only while the phone is unlocked
-			(__bridge id)kSecAttrAccessible : (__bridge id)kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-		};
-		NSMutableDictionary* item = secretItem();
-		OSStatus status = SecItemUpdate((__bridge CFDictionaryRef)item, (__bridge CFDictionaryRef)value);
-		if(status == errSecItemNotFound) {
-			[item addEntriesFromDictionary:value];
-			status = SecItemAdd((__bridge CFDictionaryRef)item, nullptr);
+		@autoreleasepool {
+			NSDictionary* value = @{
+				(__bridge id)kSecValueData : [NSData dataWithBytes:text.data() length:text.size()],
+				// Never in a backup nor on another device, and only while the phone is unlocked
+				(__bridge id)kSecAttrAccessible : (__bridge id)kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+			};
+			NSMutableDictionary* item = secretItem();
+			OSStatus status = SecItemUpdate((__bridge CFDictionaryRef)item, (__bridge CFDictionaryRef)value);
+			if(status == errSecItemNotFound) {
+				[item addEntriesFromDictionary:value];
+				status = SecItemAdd((__bridge CFDictionaryRef)item, nullptr);
+			}
+			if(status != errSecSuccess)
+				affresco::log(affresco::LogLevel::Warning, "player: the Keychain answered " + std::to_string(status));
+			return status == errSecSuccess;
 		}
-		if(status != errSecSuccess)
-			affresco::log(affresco::LogLevel::Warning, "player: the Keychain answered " + std::to_string(status));
-		return status == errSecSuccess;
 	}
 
-	void forgetSecret() override { SecItemDelete((__bridge CFDictionaryRef)secretItem()); }
+	void forgetSecret() override {
+		@autoreleasepool {
+			SecItemDelete((__bridge CFDictionaryRef)secretItem());
+		}
+	}
 
 	void showBar(const std::optional<Bar>& bar) override {
-		UIWindow* const window = appWindow();
-		if(!bar || !window) return [bar_ hide];
-		[bar_ showOver:window
-		          back:textOf(bar->back)
-		         title:textOf(bar->title)
-		        action:bar->action.empty() ? nil : textOf(bar->action)];
+		@autoreleasepool {
+			UIWindow* const window = appWindow();
+			if(!bar || !window) return [bar_ hide];
+			[bar_ showOver:window
+			          back:textOf(bar->back)
+			         title:textOf(bar->title)
+			        action:bar->action.empty() ? nil : textOf(bar->action)];
+		}
 	}
 
 private:
