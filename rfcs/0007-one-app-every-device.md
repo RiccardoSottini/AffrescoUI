@@ -189,7 +189,8 @@ To be measured, before and after, and written here:
   security policy goes on the page.
 - **Password fields** never put their text in the accessible layer, in `continue` or in a log.
 - **The `affrescoui:` link.** Another app on the phone could claim it and read a code. A code works once, for two minutes, and
-  the computer shows who joined. The camera in the player avoids it.
+  the computer shows who joined. The camera in the player avoids it. The page a code opens offers "Open in AffrescoUI" only
+  before it has connected: from then on its code is spent, and it hands over no other.
 - **Timers and callbacks** end with their owner: the page's elements with the window, the camera with its view, a part with
   its device's connection.
 
