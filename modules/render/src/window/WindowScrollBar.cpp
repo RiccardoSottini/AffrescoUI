@@ -1,6 +1,7 @@
 /// @file
 /// Window's scroll bars: the bar under the pointer (wider while it is there), dragging its thumb, and a press beside
-/// it, which pages while it is held; for a finger, the bars of what it scrolls, while it does. The panels only say where their bars are (Panel::scrollBar()).
+/// it, which pages while it is held; for a finger, the bars of what it scrolls, while it does. The panels only say
+/// where their bars are (Panel::scrollBar()).
 
 #include "affresco/render/Window.hpp"
 
@@ -48,10 +49,11 @@ void Window::showWhileScrolled(Panel* panel) {
 		if(before) before->invalidatePaint();
 		if(panel) panel->invalidatePaint();
 	}
-	if(panel) touch.barTimer = setTimer(lingerMs, [this] {
-		touching_->barTimer = 0;
-		showWhileScrolled(nullptr);
-	});
+	if(panel)
+		touch.barTimer = setTimer(lingerMs, [this] {
+			touching_->barTimer = 0;
+			showWhileScrolled(nullptr);
+		});
 }
 
 void Window::offerScrollBar(Panel* hit, Vec2 position) {
