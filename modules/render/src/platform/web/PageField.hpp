@@ -82,7 +82,7 @@ private:
 	/// A place in the editor's text.
 	/// @param offset In characters of held_.
 	/// @return It.
-	[[nodiscard]] TextPosition placeOf(std::size_t offset) const noexcept;
+	[[nodiscard]] TextPosition placeOf(std::size_t offset) const;
 	/// Holds the lines of an editor around its caret.
 	/// @param editor The editor.
 	/// @return Where its selection is, in characters of held_.

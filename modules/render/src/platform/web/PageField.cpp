@@ -35,7 +35,7 @@ constexpr std::size_t units(char32_t character) noexcept { return character > 0x
 /// @param text The text.
 /// @param at The place, in characters.
 /// @return It.
-std::size_t toUnits(std::u32string_view text, std::size_t at) noexcept {
+std::size_t toUnits(std::u32string_view text, std::size_t at) {
 	std::size_t count = 0;
 	for(const char32_t character : text.substr(0, at)) count += units(character);
 	return count;
@@ -116,7 +116,7 @@ std::pair<std::size_t, std::size_t> PageField::holdLines(const TextEditor& edito
 	return {offset(first), offset(last)};
 }
 
-TextPosition PageField::placeOf(std::size_t offset) const noexcept {
+TextPosition PageField::placeOf(std::size_t offset) const {
 	TextPosition place = start_;
 	for(const char32_t character : std::u32string_view(held_).substr(0, offset)) {
 		if(character == U'\n') place = {.line = place.line + 1, .column = 0};
@@ -133,7 +133,7 @@ void PageField::press(Key key, std::size_t times) {
 }
 
 void PageField::enter(std::u32string_view text) {
-	if(text.size() > longestTyped || (text.size() > 1 && text.find(U'\n') != std::u32string_view::npos)) {
+	if(text.size() > longestTyped || (text.size() > 1 && text.contains(U'\n'))) {
 		if(isHere()) window_->routePaste(detail::toUtf8(text));
 		return;
 	}

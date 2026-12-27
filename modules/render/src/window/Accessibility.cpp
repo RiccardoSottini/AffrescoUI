@@ -17,6 +17,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -282,14 +283,18 @@ void find(Panel& panel, std::string_view role, std::string_view name, std::vecto
 } // namespace
 
 bool AccessibleNode::reads(const AccessibleNode& other) const {
-	const bool sameText = role == other.role && name == other.name && namedByContent == other.namedByContent &&
-	                      description == other.description && value == other.value &&
-	                      placeholder == other.placeholder && entry == other.entry && selection == other.selection;
-	const bool sameState = range == other.range && checked == other.checked && state == other.state &&
-	                       descending == other.descending && multiselectable == other.multiselectable &&
-	                       actions == other.actions && focused == other.focused;
-	return sameText && sameState && position == other.position && setSize == other.setSize && level == other.level &&
-	       column == other.column && inView == other.inView && bounds == other.bounds;
+	const auto said = [](const AccessibleNode& node) {
+		return std::tie(node.role, node.name, node.namedByContent, node.description, node.value, node.placeholder,
+		                node.entry, node.selection);
+	};
+	const auto stated = [](const AccessibleNode& node) {
+		return std::tie(node.range, node.checked, node.state, node.descending, node.multiselectable, node.actions,
+		                node.focused);
+	};
+	const auto placed = [](const AccessibleNode& node) {
+		return std::tie(node.position, node.setSize, node.level, node.column, node.inView, node.bounds);
+	};
+	return said(*this) == said(other) && stated(*this) == stated(other) && placed(*this) == placed(other);
 }
 
 AccessibleNode detail::accessibleElement(const Panel& panel, std::string role, bool transformed) {

@@ -222,7 +222,7 @@ void placeWithin(AccessibleNode& node) { // NOLINT(misc-no-recursion): as deep a
 /// "true" or "false", as ARIA writes them.
 /// @param value The value.
 /// @return It.
-std::string truth(bool value) { return value ? "true" : "false"; }
+std::string_view truth(bool value) { return value ? "true" : "false"; }
 
 /// A number as a page's attributes have it.
 /// @param value The number.
@@ -296,16 +296,25 @@ json fieldOf(const AccessibleNode& node) {
 	    {"k", static_cast<int>(node.entry)}, {"v", node.value}, {"p", node.placeholder}, {"o", fill}, {"x", disabled}};
 }
 
+/// Adds what an element is and what it is called.
+/// @param node The element.
+/// @param field Whether it is a field of the page's own, which says itself what it is.
+/// @param out Its attributes.
+void addName(const AccessibleNode& node, bool field, json& out) {
+	const bool own = field && (node.role == "textbox" || node.role == "slider" || node.entry == TextEntry::Password);
+	const bool text = node.role == "text"; // which is only its text
+	if(!text && node.role != "window" && !own) out["role"] = node.role;
+	if(!text && !node.name.empty() && (field || !node.namedByContent)) out["aria-label"] = node.name;
+	if(!node.description.empty()) out["aria-description"] = node.description;
+}
+
 /// An element's attributes.
 /// @param node The element.
 /// @param field Whether it is a field of the page's own, which says itself what it is and holds.
 /// @return Their names and values.
 json attributesOf(const AccessibleNode& node, bool field) {
 	json out = json::object();
-	const bool own = field && (node.role == "textbox" || node.role == "slider" || node.entry == TextEntry::Password);
-	if(node.role != "text" && node.role != "window" && !own) out["role"] = node.role;
-	if(!node.name.empty() && node.role != "text" && (field || !node.namedByContent)) out["aria-label"] = node.name;
-	if(!node.description.empty()) out["aria-description"] = node.description;
+	addName(node, field, out);
 	if(!field && node.range && (node.role == "progressbar" || node.role == "meter" || node.role == "spinbutton")) {
 		out["aria-valuenow"] = number(node.range->value);
 		out["aria-valuemin"] = number(node.range->minimum);
