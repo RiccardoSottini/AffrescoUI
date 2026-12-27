@@ -221,6 +221,7 @@ Exit runScreen(std::span<const std::string_view> args) {
 // Drawn as the rendering check draws a first frame: a hidden window, offscreen at the scale asked for, the file as it
 // is (no history, no saved state), channels finding nobody
 Exit renderScreen(std::span<const std::string_view> args) {
+	if(std::ranges::contains(args, std::string_view("--html"))) return renderPage(args);
 	static constexpr std::array<std::string_view, 3> valued = {"-o", "--scale", "--size"};
 	const Arguments arguments(args, valued, {});
 	const std::filesystem::path file = arguments.file();

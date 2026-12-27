@@ -42,9 +42,10 @@ constexpr std::array<Command, 8> screenCommands() {
 		 lispBinding},
 	    {"check",
 		 "<file> [--json] | --compose <screen> <feature> [--adapter FILE] [--base COMMIT] [--scenarios FILE|none] "
-		 "[--document FILE] [--revision out.json] [--json]",
+		 "[--document FILE] [--revision out.json] [--json] | --html <file>",
 		 "Check a screen or an app (its folder or app.json): the schema, the format's rules and the checker; --compose "
-		 "proves a feature from another app fits it",
+		 "proves a feature from another app fits it; --html lists the parts a web page shows with something lost, or "
+		 "only draws",
 		 checkScreen},
 	    {"contributions", "<file> [--json] [--document FILE]",
 		 "List a screen's contribution points, typed exports and installable parts, compactly", listContributions},
@@ -56,8 +57,11 @@ constexpr std::array<Command, 8> screenCommands() {
 		 testScreen},
 	    {"policy", "test <policy-file>... [--json]",
 		 "Play policy files' example revisions and report the decisions that aren't the expected ones", policyCommand},
-	    {"render", "<file> -o out.png [--scale 1|1.25|1.5|1.75|2] [--size WIDTHxHEIGHT]",
-		 "Draw a screen's first frame offscreen, to a PNG", renderScreen},
+	    {"render", "<file> -o out.png [--scale 1|1.25|1.5|1.75|2] [--size WIDTHxHEIGHT] | --html <file> -o page.html [--size "
+		           "WIDTHxHEIGHT]",
+		 "Draw a screen's first frame offscreen, to a PNG; --html writes it as one web page, its text readable and "
+		 "searchable, with no script",
+		 renderScreen},
 	}};
 }
 

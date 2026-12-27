@@ -301,6 +301,7 @@ void printProblems(const std::filesystem::path& file, const std::vector<Problem>
 Exit checkScreen(std::span<const std::string_view> args) {
 	if(std::ranges::contains(args, std::string_view("--compose")))
 		return checkComposition(args, registerApplicationTypes);
+	if(std::ranges::contains(args, std::string_view("--html"))) return checkPage(args);
 	static constexpr std::array<std::string_view, 2> flags = {"--json", "--truth"};
 	const Arguments arguments(args, {}, flags);
 	const std::filesystem::path file = arguments.file();
