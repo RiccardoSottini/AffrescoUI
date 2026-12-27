@@ -1,0 +1,32 @@
+#pragma once
+
+/// @file
+/// html: fonts and pictures written inside a file, as `data:` addresses.
+
+#include <cstdint>
+#include <span>
+#include <string>
+
+namespace affresco {
+class Bitmap;
+}
+
+namespace affresco::html {
+
+/// Bytes in base64.
+/// @param bytes The bytes.
+/// @return The text, padded with '='.
+[[nodiscard]] std::string base64(std::span<const unsigned char> bytes);
+
+/// A font as an address that holds it.
+/// @param file The font's file.
+/// @param characters The characters to keep: the rest of the font is left out.
+/// @return The address; the whole font when it can't be cut down.
+[[nodiscard]] std::string fontAddress(std::span<const unsigned char> file, std::span<const std::uint32_t> characters);
+
+/// A picture as an address that holds it, as a PNG.
+/// @param picture The picture.
+/// @return The address.
+[[nodiscard]] std::string pictureAddress(const Bitmap& picture);
+
+} // namespace affresco::html

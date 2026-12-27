@@ -147,6 +147,7 @@ include(cmake/AffrescoUISyntax.cmake)
 #   lisp     the language: reader, compiler, machine, programs and their pure build  core, notation
 #   data     records: typed models, SQLite, queries, the journal, migrations         core
 #   render   rendering engine: windows, panels, text, OpenGL                         core
+#   html     a window as the elements of a web page: read, kept up to date, written    core, render
 #   format   JSON screen format: rules, expressions, building panels, actions        core, render, data, lisp
 #   themes   kits' components and themes' tokens, as JSON files built in            core
 #   vcs      version control: commits, branches, permission rules, review, change sets  core
@@ -174,7 +175,7 @@ endfunction()
 if(AFFRESCOUI_AUDIO)
 	add_subdirectory(modules/audio) # before format and screen, which use it
 endif()
-foreach(module core notation lisp data render export format themes vcs channel net services speech screen automation intelligence)
+foreach(module core notation lisp data render export html format themes vcs channel net services speech screen automation intelligence)
 	add_subdirectory(modules/${module})
 endforeach()
 add_subdirectory(modules/scene3d) # general 3D: the scene, glTF, picking, gizmos, the PBR renderer
