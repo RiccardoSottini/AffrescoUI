@@ -178,6 +178,8 @@
 		"sceneName": "Scene", "layerName": "Main Layer"
 	},
 	"computed": {
+		"assistantRise": "{{(form != 'compact') ? 0 : ((state.quickPick.open || state.rendering || state.about || state.ctx.open || contains(values(state.open), true)) ? computed.phoneAway : (computed.phoneLift + 52))}}",
+		"assistantLauncherSize": "{{(form == 'compact') ? 48 : 26}}",
 		"activeNode": "{{find(state.scene.nodes, it.id == state.active)}}",
 		"selectedNodes": "{{filter(state.scene.nodes, contains(state.view.selection, it.id))}}",
 		"gizmo": "{{merge({ visible: state.gizmos && (contains(['move', 'rotate', 'scale'], state.tool) && state.toolGizmos != false || state.tool == 'select' && state.objectGizmo != null), mode: state.tool == 'rotate' ? 'rotate' : state.tool == 'scale' ? 'scale' : state.tool == 'select' && state.objectGizmo != null ? state.objectGizmo : 'translate', space: state.orientation == 'local' || state.orientation == 'normal' ? 'local' : state.orientation == 'view' || state.orientation == 'gimbal' ? state.orientation : 'world', snap: state.snap ? computed.snapSteps : {} }, state.pivot == 'individual' ? { individual: true } : state.pivot == 'cursor' ? { pivot: state.cursor } : state.pivot == 'active' && computed.activeNode ? { pivot: computed.activeNode.translation } : state.pivot == 'bounds' && computed.boundsCentre != null ? { pivot: computed.boundsCentre } : {})}}"
