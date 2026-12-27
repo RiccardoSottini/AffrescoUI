@@ -274,6 +274,7 @@ export function createView(root, options) {
 	const isIsland = (element) => element.closest('[data-part="island"]') !== null;
 
 	on(root, "pointerdown", (event) => {
+		engineTypesUntil = 0;
 		pointer.touch = event.pointerType === "touch";
 		const element = nearest(event.target);
 		if (!element || ![0, 1].includes(event.button) || onBar(event) || isNative(element)) return;
@@ -352,9 +353,14 @@ export function createView(root, options) {
 		const element = nearest(event.target);
 		if (element && !ownFocus && !pointer.down) send({kind: "focus", id: ids.get(element)});
 	});
-	on(root, "beforeinput", ({target}) => {
+	on(root, "beforeinput", (event) => {
+		const {target} = event;
 		if (!masked.delete(target)) return;
-		target.value = ""; // what is typed replaces the text whose characters the page doesn't have
+		// What is typed replaces the text whose characters the page doesn't have
+		target.value = event.cancelable ? event.data ?? "" : "";
+		if (!event.cancelable) return;
+		event.preventDefault();
+		send({kind: "text", id: ids.get(target), text: target.value});
 	});
 	on(root, "input", ({target}) => {
 		const id = ids.get(target);
@@ -395,21 +401,40 @@ export function createView(root, options) {
 		if (isNative(element)) return !chord && !["Tab", "Escape", "Enter"].includes(key);
 		return element.localName === "button" && ["Enter", " "].includes(key);
 	};
+	/** Until when what is typed goes to the engine, not to the field: it may not have answered the last key (Enter makes
+	 * a line, sends a message, or goes to the next field), and a field typed in before that would bring its old text back. */
+	let engineTypesUntil = 0;
+	const quiet = 500;
+	const typeInEngine = (event, element, chord) => {
+		if (event.timeStamp > engineTypesUntil || event.key === "Shift") return false;
+		const plain = !event.ctrlKey && !event.metaKey;
+		if (plain && event.key.length === 1) send({kind: "character", text: event.key});
+		else if (plain && ["Backspace", "Delete"].includes(event.key)) send({kind: "key", id: 0, key: event.key, mods: modsOf(event), repeated: event.repeat});
+		else {
+			if (typesIn(element, event, chord)) engineTypesUntil = 0; // the field's own caret moves
+			return false;
+		}
+		engineTypesUntil = event.timeStamp + quiet;
+		event.preventDefault();
+		return true;
+	};
 	on(document, "keydown", (event) => {
 		if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
 		const element = nearest(event.target);
 		if (!element && event.target !== document.body && event.target !== root) return; // the page's own
 		const chord = isMac ? event.metaKey : event.ctrlKey;
+		if (element && isField(element) && typeInEngine(event, element, chord)) return;
 		if (isBrowsers(element, event, chord)) return;
 		if (event.key === "Enter" && element?.dataset.link) {
 			send({kind: "activate", id: ids.get(element)});
 			return event.preventDefault();
 		}
 		const input = {kind: "key", id: element ? ids.get(element) : 0, key: event.code || event.key, mods: modsOf(event), repeated: event.repeat};
-		if (element?.localName === "textarea") { // where the caret is: the engine edits there
+		if (element?.localName === "textarea" && event.timeStamp > engineTypesUntil) { // the engine edits where the caret is
 			input.start = characters(element.value, element.selectionStart);
 			input.end = characters(element.value, element.selectionEnd);
 		}
+		if (element && isField(element) && !["Shift", "Control", "Alt", "Meta"].includes(event.key)) engineTypesUntil = event.timeStamp + quiet;
 		let used = send(input);
 		if (event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
 			send({kind: "character", text: event.key});

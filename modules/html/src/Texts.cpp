@@ -113,14 +113,14 @@ void Builder::fill(const Label& label, Element& element) {
 	// The icon apart, for no reader to spell it
 	Element glyph = part(Tag::Span, label, Target::Kind::Other, 0);
 	glyph.attributes.set(Attribute::Hidden, "true");
-	glyph.styles.set(Style::Display, "inline");
+	glyph.attributes.set(Attribute::Part, "run");
 	detail::appendUtf8(glyph.text, icon);
 	if(!label.codepoints().empty()) glyph.text += ' ';
 	write(*font, std::u32string{icon, U' '});
 	element.children.push_back(std::move(glyph));
 	if(label.codepoints().empty()) return;
 	Element text = part(Tag::Span, label, Target::Kind::Other, 1);
-	text.styles.set(Style::Display, "inline");
+	text.attributes.set(Attribute::Part, "run");
 	text.text = label.text();
 	element.children.push_back(std::move(text));
 }
@@ -130,7 +130,7 @@ void Builder::fillRuns(const Label& label, Element& element) {
 		const TextRun& run = label.runs()[index];
 		const Font& font = run.font ? *run.font : *label.font();
 		Element made = part(Tag::Span, label, run.link.empty() ? Target::Kind::Other : Target::Kind::Run, index);
-		made.styles.set(Style::Display, "inline");
+		made.attributes.set(Attribute::Part, "run");
 		setFont(made, font, label.font());
 		if(run.icon.empty()) {
 			made.text = detail::toUtf8(run.text);

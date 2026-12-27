@@ -81,11 +81,35 @@ struct Shown {
 	const Element& tagged(Tag tag) const {
 		return find([tag](const Element& element) { return element.tag == tag; });
 	}
-	/// Gives the app an input.
+	/// Does what a person does in a browser, which shows it at once and tells the app.
+	/// @param input The input.
+	/// @return Whether it reached something.
+	bool act(const Input& input) {
+		const auto set = [&](Attribute key, const std::string& value) {
+			const std::function<void(Element&)> look = [&](Element& element) {
+				if(element.id == input.id && element.attributes.find(key)) element.attributes.set(key, value);
+				for(Element& child : element.children) look(child);
+			};
+			look(page.root);
+		};
+		const auto whole = [](double value) { return std::to_string(static_cast<int>(value)); };
+		if(input.kind == Input::Kind::Focus) page.focus = input.id;
+		if(input.kind == Input::Kind::Check) set(Attribute::Checked, input.number != 0.0 ? "true" : "false");
+		if(input.kind == Input::Kind::Slide) set(Attribute::Value, whole(input.number));
+		if(input.kind == Input::Kind::Scroll) set(Attribute::ScrollTop, whole(input.y));
+		if(input.kind == Input::Kind::Text) {
+			const Element& field = find([&input](const Element& element) { return element.id == input.id; });
+			const std::string* type = field.attributes.find(Attribute::Type);
+			const bool secret = type && *type == "password";
+			set(Attribute::Value, secret ? std::string(input.text.size(), '*') : input.text);
+		}
+		return view.input(input);
+	}
+	/// Does what a person does, and brings the page up to date.
 	/// @param input The input.
 	/// @return Whether it reached something.
 	bool send(const Input& input) {
-		const bool reached = view.input(input);
+		const bool reached = act(input);
 		update();
 		return reached;
 	}
@@ -108,14 +132,14 @@ std::string textOf(const Element& element) { // NOLINT(misc-no-recursion): the p
 /// @return Its children.
 json parts() {
 	return json::parse(R"([{"type": "column", "id": "all", "fill": true, "gap": 8, "children": [
-		{"type": "text", "id": "title", "text": "{{state.title}}", "role": "heading"},
-		{"type": "button", "id": "add", "text": "Add", "onClick": [{"set": {"count": "{{state.count + 1}}"}}]},
-		{"type": "input", "id": "name", "bind": "state.name", "placeholder": "Your name", "width": 200, "height": 24,
-		 "onSubmit": [{"set": {"sent": "{{state.name}}"}}]},
-		{"type": "input", "id": "secret", "bind": "state.secret", "secret": true, "width": 200, "height": 24},
-		{"type": "checkbox", "id": "done", "bind": "state.done"},
-		{"type": "slider", "id": "level", "bind": "state.level", "min": 0, "max": 10, "step": 1, "width": 100},
-		{"type": "text", "id": "count", "text": "{{'Count: ' + state.count}}"}
+		{"type": "label", "id": "title", "text": "{{state.title}}", "role": "heading", "fitText": true},
+		{"type": "label", "id": "add", "text": "Add", "fitText": true, "focusable": true, "role": "button", "onClick": [{"set": "state.count", "to": "{{state.count + 1}}"}]},
+		{"type": "textarea", "id": "name", "bind": "state.name", "placeholder": "Your name", "width": 200, "height": 24,
+		 "onSubmit": [{"set": "state.sent", "to": "{{state.name}}"}]},
+		{"type": "textarea", "id": "secret", "bind": "state.secret", "secret": true, "width": 200, "height": 24},
+		{"type": "checkbox", "id": "done", "bind": "state.done", "width": 20, "height": 20},
+		{"type": "slider", "id": "level", "bind": "state.level", "min": 0, "max": 10, "step": 1, "width": 100, "height": 20},
+		{"type": "label", "id": "count", "text": "{{'Count: ' + state.count}}", "fitText": true}
 	]}])");
 }
 
@@ -148,7 +172,7 @@ TEST_CASE("html view: each part is the element made for it") {
 TEST_CASE("html view: a changed text is one change") {
 	Shown shown(parts(), partsState());
 	CHECK(shown.update().empty());
-	static_cast<void>(shown.view.input({.kind = Input::Kind::Activate, .id = shown.tagged(Tag::Button).id}));
+	static_cast<void>(shown.act({.kind = Input::Kind::Activate, .id = shown.tagged(Tag::Button).id}));
 	std::vector<Patch> patches = shown.update();
 	std::erase_if(patches, [](const Patch& patch) { return patch.kind != Patch::Kind::Text; }); // the focus moved too
 	REQUIRE(patches.size() == 1);
@@ -178,8 +202,8 @@ TEST_CASE("html view: presses, typing, ticks and slides reach the app") {
 		CHECK(shown.send({.kind = Input::Kind::Text, .id = name, .text = text}));
 		CHECK(shown.state("name") == text);
 	}
-	CHECK(shown.view.input({.kind = Input::Kind::Text, .id = name, .text = "Zoë"}));
-	CHECK(shown.view.input({.kind = Input::Kind::Key, .id = name, .key = "Enter"}));
+	CHECK(shown.act({.kind = Input::Kind::Text, .id = name, .text = "Zoë"}));
+	CHECK(shown.act({.kind = Input::Kind::Key, .id = name, .key = "Enter"}));
 	const std::vector<Patch> echoed = shown.update();
 	CHECK(std::ranges::none_of(echoed, [](const Patch& patch) { return patch.attribute == Attribute::Value; }));
 	CHECK(shown.state("sent") == "Zoë");
@@ -214,13 +238,13 @@ TEST_CASE("html view: a long list scrolls in the page, and the app is told") {
 	for(int i = 0; i < 300; ++i) rows.push_back("Row " + std::to_string(i));
 	Shown shown(
 	    json::parse(R"([{"type": "column", "id": "list", "width": 300, "height": 200, "scroll": true, "children": [
-		{"type": "text", "repeat": "state.rows", "text": "{{item}}", "height": 20}]}])"),
+		{"type": "label", "repeat": {"for": "item", "in": "state.rows"}, "text": "{{item}}", "width": 200, "height": 20}]}])"),
 	    {{"rows", rows}});
 	const Element& list =
 	    shown.find([](const Element& element) { return element.attributes.find(Attribute::ScrollTop) != nullptr; });
 	CHECK(textOf(list).contains("Row 299")); // the browser finds it, though it isn't in view
 	const std::uint64_t id = list.id;
-	CHECK(shown.view.input({.kind = Input::Kind::Scroll, .id = id, .y = 500}));
+	CHECK(shown.act({.kind = Input::Kind::Scroll, .id = id, .y = 500}));
 	// The page is there already: what scrolls isn't sent back
 	for(const Patch& patch : shown.update()) CHECK(patch.attribute != Attribute::ScrollTop);
 	const Target target = PageReader(shown.window).target(id);
@@ -234,10 +258,10 @@ TEST_CASE("html view: what an app writes is never markup, an address or a style"
 	state["name"] = hostile;
 	json children = parts();
 	children[0]["children"].push_back(
-	    {{"type", "text"},
+	    {{"type", "label"},
 		 {"id", "links"},
-		 {"markdown", true},
-		 {"text", "[" + hostile + "](javascript:alert(1)) [ok](https://example.org/?a=\"b)"}});
+		 {"runs", json::array({{{"text", hostile}, {"link", "javascript:alert(1)"}},
+		                       {{"text", "ok"}, {"link", "https://example.org/?a=\"b"}}})}});
 	Shown shown(children, state);
 	affresco::html::PageReader reader(shown.window);
 	const std::string written = document(reader.read(true), {.title = hostile});
