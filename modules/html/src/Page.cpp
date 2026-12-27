@@ -76,6 +76,22 @@ std::vector<bool> longestGrowing(const std::vector<std::size_t>& numbers, std::s
 /// @param changes Where they go.
 void compare(const Element& before, const Element& after, Changes& changes); // NOLINT(misc-no-recursion): the tree
 
+/// Where each child wanted was.
+/// @param had The children there were.
+/// @param wanted The children wanted.
+/// @param none What stands for one that is new, or of another tag.
+/// @return Their places among those there were.
+std::vector<std::size_t> placesBefore(const std::vector<Element>& had, const std::vector<Element>& wanted,
+                                      std::size_t none) {
+	std::unordered_map<std::uint64_t, std::size_t> places;
+	for(std::size_t i = 0; i < had.size(); ++i) places.emplace(had[i].id, i);
+	std::vector<std::size_t> from(wanted.size(), none);
+	for(std::size_t i = 0; i < wanted.size(); ++i)
+		if(const auto at = places.find(wanted[i].id); at != places.end() && had[at->second].tag == wanted[i].tag)
+			from[i] = at->second;
+	return from;
+}
+
 /// Adds the patches that turn an element's children into another's.
 /// @param before The element.
 /// @param after The element wanted.
@@ -91,16 +107,10 @@ void compareChildren(const Element& before, const Element& after, Changes& chang
 		for(std::size_t i = 0; i < had.size(); ++i) compare(had[i], wanted[i], changes);
 		return;
 	}
-	std::unordered_map<std::uint64_t, std::size_t> places;
-	for(std::size_t i = 0; i < had.size(); ++i) places.emplace(had[i].id, i);
-	std::vector<std::size_t> from(wanted.size(), none); // where each child wanted was, none if it is new
+	const std::vector<std::size_t> from = placesBefore(had, wanted, none);
 	std::vector<bool> stays(had.size(), false);
-	for(std::size_t i = 0; i < wanted.size(); ++i) {
-		const auto at = places.find(wanted[i].id);
-		if(at == places.end() || had[at->second].tag != wanted[i].tag) continue;
-		from[i] = at->second;
-		stays[at->second] = true;
-	}
+	for(const std::size_t at : from)
+		if(at != none) stays[at] = true;
 	for(std::size_t i = 0; i < had.size(); ++i)
 		if(!stays[i]) changes.removals.push_back({.kind = Patch::Kind::Remove, .id = had[i].id});
 	const std::vector<bool> still = longestGrowing(from, none);

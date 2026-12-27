@@ -5,9 +5,30 @@
 
 #include <algorithm>
 #include <array>
+#include <optional>
 #include <utility>
 
 namespace affresco::html {
+
+namespace {
+
+/// The key of a code that ends with a letter or a number: "KeyA", "Digit4", "Numpad0", "F12".
+/// @param code The code.
+/// @return It, or nothing for another code.
+std::optional<Key> numbered(std::string_view code) {
+	const auto from = [](Key first, int places) { return static_cast<Key>(static_cast<int>(first) + places); };
+	const auto digit = [](char c) { return c >= '0' && c <= '9'; };
+	const char last = code.empty() ? ' ' : code.back();
+	if(code.size() == 4 && code.starts_with("Key") && last >= 'A' && last <= 'Z') return from(Key::A, last - 'A');
+	if(!digit(last)) return std::nullopt;
+	if(code.size() == 6 && code.starts_with("Digit")) return from(Key::Num0, last - '0');
+	if(code.size() == 7 && code.starts_with("Numpad")) return from(Key::Keypad0, last - '0');
+	if(code.size() > 3 || code.front() != 'F' || !std::ranges::all_of(code.substr(1), digit)) return std::nullopt;
+	const int number = code.size() == 2 ? last - '0' : (code[1] - '0') * 10 + last - '0';
+	return number >= 1 && number <= 25 ? std::optional(from(Key::F1, number - 1)) : std::nullopt;
+}
+
+} // namespace
 
 Key keyOf(std::string_view code) {
 	using Named = std::pair<std::string_view, Key>;
@@ -60,16 +81,7 @@ Key keyOf(std::string_view code) {
 	    {"MetaRight", Key::RightSuper},
 	    {"ContextMenu", Key::Menu},
 	}};
-	const auto from = [](Key first, int places) { return static_cast<Key>(static_cast<int>(first) + places); };
-	const auto digit = [](char c) { return c >= '0' && c <= '9'; };
-	if(code.size() == 4 && code.starts_with("Key") && code[3] >= 'A' && code[3] <= 'Z')
-		return from(Key::A, code[3] - 'A');
-	if(code.size() == 6 && code.starts_with("Digit") && digit(code[5])) return from(Key::Num0, code[5] - '0');
-	if(code.size() == 7 && code.starts_with("Numpad") && digit(code[6])) return from(Key::Keypad0, code[6] - '0');
-	if((code.size() == 2 || code.size() == 3) && code[0] == 'F' && std::ranges::all_of(code.substr(1), digit)) {
-		const int number = code.size() == 2 ? code[1] - '0' : (code[1] - '0') * 10 + code[2] - '0';
-		return number >= 1 && number <= 25 ? from(Key::F1, number - 1) : Key::Unknown;
-	}
+	if(const std::optional<Key> key = numbered(code)) return *key;
 	for(const auto& [name, key] : names)
 		if(name == code) return key;
 	return Key::Unknown;

@@ -67,7 +67,7 @@ Element* DrawingPainter::shape(Tag tag, Color color) {
 	if(made_.empty() || made_.back().tag != Tag::Drawing) {
 		Element& drawing = made_.emplace_back(builder_.part(Tag::Drawing, panel_, Target::Kind::Other, 100));
 		drawing.attributes.set(Attribute::Hidden, "true");
-		builder_.placeAt(drawing, {});
+		Builder::placeAt(drawing, {});
 		drawing.styles.set(Style::Width, css::px(panel_.frame().width()));
 		drawing.styles.set(Style::Height, css::px(panel_.frame().height()));
 	}
@@ -78,7 +78,7 @@ Element* DrawingPainter::shape(Tag tag, Color color) {
 
 Element& DrawingPainter::box(Tag tag, const Rect& rect, const CornerRadii& radii) {
 	Element& made = made_.emplace_back(builder_.part(tag, panel_, Target::Kind::Other, 100 + ++shapes_));
-	builder_.placeAt(made, {rect.left - origin_.x, rect.top - origin_.y, 0.0f, 0.0f});
+	Builder::placeAt(made, {rect.left - origin_.x, rect.top - origin_.y, 0.0f, 0.0f});
 	made.styles.set(Style::Width, css::px(rect.width()));
 	made.styles.set(Style::Height, css::px(rect.height()));
 	if(!radii.isSquare()) made.styles.set(Style::Radius, css::radius(radii));

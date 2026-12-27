@@ -117,8 +117,7 @@ Rect rectOf(const Target& target) {
 		if(tabs && target.index < tabs->tabs().size()) return tabs->tabRect(target.index);
 		break;
 	case Target::Kind::Run:
-		if(label && target.index < label->runs().size()) return runRect(*label, target.index);
-		break;
+		return label ? runRect(*label, target.index) : panel.frame();
 	case Target::Kind::Panel:
 	case Target::Kind::Other:
 		break;

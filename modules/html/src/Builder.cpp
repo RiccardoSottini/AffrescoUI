@@ -98,24 +98,33 @@ bool holdsControls(const Panel& panel) { // NOLINT(misc-no-recursion): the panel
 	});
 }
 
+/// Whether a panel is one of the page's own controls: a field, a box to tick, a slider.
+/// @param panel The panel.
+/// @return true if so.
+bool isInput(const Panel& panel) {
+	return dynamic_cast<const TextArea*>(&panel) || dynamic_cast<const Toggle*>(&panel) ||
+	       dynamic_cast<const Slider*>(&panel);
+}
+
 /// The tag of a panel by its role.
 /// @param panel The panel.
 /// @param inside Whether only spans may be here.
 /// @return It.
 Tag tagOf(const Panel& panel, bool inside) {
-	if(dynamic_cast<const TextArea*>(&panel) || dynamic_cast<const Toggle*>(&panel) ||
-	   dynamic_cast<const Slider*>(&panel))
-		return inside ? Tag::Span : Tag::Input;
-	if(isTextField(panel)) return inside ? Tag::Span : Tag::TextArea;
 	if(inside) return Tag::Span;
+	if(isInput(panel)) return Tag::Input;
+	if(isTextField(panel)) return Tag::TextArea;
 	const std::string& role = panel.accessibleRole();
 	if(role == "button") return holdsControls(panel) ? Tag::Division : Tag::Button;
-	if(role == "heading") return Tag::Heading;
-	if(role == "list") return Tag::List;
-	if(role == "listitem" && panel.parent() && panel.parent()->accessibleRole() == "list") return Tag::ListItem;
-	if(role == "navigation") return Tag::Navigation;
-	if(role == "main") return Tag::Main;
-	if(role == "dialog") return Tag::Dialog;
+	if(role == "listitem")
+		return panel.parent() && panel.parent()->accessibleRole() == "list" ? Tag::ListItem : Tag::Division;
+	static constexpr std::array<std::pair<std::string_view, Tag>, 5> tags{{{"heading", Tag::Heading},
+	                                                                       {"list", Tag::List},
+	                                                                       {"navigation", Tag::Navigation},
+	                                                                       {"main", Tag::Main},
+	                                                                       {"dialog", Tag::Dialog}}};
+	for(const auto& [name, tag] : tags)
+		if(name == role) return tag;
 	return Tag::Division;
 }
 
@@ -200,6 +209,39 @@ Flow flowOf(const Panel& panel, const std::vector<const Panel*>& shown) {
 /// @param value The length.
 void setLength(Element& element, Style style, float value) {
 	if(std::abs(value) >= 0.005f) element.styles.set(style, css::px(value));
+}
+
+/// Where a panel's content starts: a scrolled panel's children are placed as when it isn't scrolled.
+/// @param panel The panel.
+/// @return The place, in window units.
+Vec2 contentStart(const Panel& panel) {
+	const Vec2 corner{panel.frame().left, panel.frame().top};
+	if(!panel.isScrollable()) return corner;
+	const std::optional<ScrollBar> down = panel.scrollBar(ScrollBar::Axis::Vertical);
+	const std::optional<ScrollBar> across = panel.scrollBar(ScrollBar::Axis::Horizontal);
+	return {corner.x - (across ? across->offset : 0.0f), corner.y - (down ? down->offset : 0.0f)};
+}
+
+/// Places a child in the flow, by its distance from the one before.
+/// @param element Its element.
+/// @param at Where it is in its parent.
+/// @param flow How the children flow: a row or a column.
+/// @param reached Where the one before ends.
+/// @return Where it ends.
+float placeAfter(Element& element, const Rect& at, Flow flow, float reached) {
+	const bool row = flow == Flow::Row;
+	setLength(element, Style::MarginLeft, row ? at.left - reached : at.left);
+	setLength(element, Style::MarginTop, row ? at.top : at.top - reached);
+	return row ? at.right : at.bottom;
+}
+
+/// Whether a child is inside its parent, give or take half a pixel.
+/// @param size The parent's size.
+/// @param child The child, from the parent's corner.
+/// @return true if so.
+bool holds(Vec2 size, const Rect& child) {
+	constexpr float give = 0.5f;
+	return child.left >= -give && child.top >= -give && child.right <= size.x + give && child.bottom <= size.y + give;
 }
 
 } // namespace
@@ -307,7 +349,10 @@ void Builder::meaning(const Panel& panel, Element& element) {
 	else if(pressed && !panel.tooltip().empty()) attributes.set(Attribute::Name, accessibleName(panel));
 	if(!panel.accessibleDescription().empty()) attributes.set(Attribute::Description, panel.accessibleDescription());
 	if(!panel.tooltip().empty()) attributes.set(Attribute::Title, panel.tooltip());
-	const AccessibleState& state = panel.accessibleState();
+	states(panel.accessibleState(), role, attributes);
+}
+
+void Builder::states(const AccessibleState& state, std::string_view role, Values<Attribute>& attributes) {
 	const auto word = [](bool yes) { return std::string(yes ? "true" : "false"); };
 	if(state.expanded) attributes.set(Attribute::Expanded, word(*state.expanded));
 	if(state.selected)
@@ -338,8 +383,15 @@ Element Builder::panel(const Panel& panel, bool inside) { // NOLINT(misc-no-recu
 	element.styles.set(wide ? Style::MinimumWidth : Style::Width, css::px(panel.frame().width()));
 	element.styles.set(tall ? Style::MinimumHeight : Style::Height, css::px(panel.frame().height()));
 
-	const PartReport how = report(panel);
 	const bool spans = inside || element.tag == Tag::Button || element.tag == Tag::Heading;
+	contents(panel, element);
+	if(element.text.empty() && element.tag != Tag::Input && element.tag != Tag::TextArea)
+		children(panel, element, spans);
+	return element;
+}
+
+void Builder::contents(const Panel& panel, Element& element) {
+	const PartReport how = report(panel);
 	if(how.fidelity == Fidelity::Drawn || how.fidelity == Fidelity::Boxed) fillDrawn(panel, element, how);
 	else if(const auto* field = dynamic_cast<const TextArea*>(&panel)) fill(*field, element);
 	else if(const auto* label = dynamic_cast<const Label*>(&panel)) fill(*label, element);
@@ -350,10 +402,8 @@ Element Builder::panel(const Panel& panel, bool inside) { // NOLINT(misc-no-recu
 	else if(const auto* editor = dynamic_cast<const TextEditor*>(&panel)) fill(*editor, element);
 	else if(const auto* tabs = dynamic_cast<const Tabs*>(&panel)) fill(*tabs, element);
 	else if(const auto* list = dynamic_cast<const ListView*>(&panel)) fill(*list, element);
-	else if(!stack && typeid(panel) != typeid(Panel) && typeid(panel) != typeid(Grid)) draw(panel, element);
-	if(element.text.empty() && element.tag != Tag::Input && element.tag != Tag::TextArea)
-		children(panel, element, spans);
-	return element;
+	else if(!dynamic_cast<const Stack*>(&panel) && typeid(panel) != typeid(Panel) && typeid(panel) != typeid(Grid))
+		draw(panel, element);
 }
 
 void Builder::children(const Panel& panel, Element& element, bool inside) { // NOLINT(misc-no-recursion): the panel tree
@@ -363,12 +413,7 @@ void Builder::children(const Panel& panel, Element& element, bool inside) { // N
 		element.styles.set(Style::Display, "flex");
 		if(flow == Flow::Column) element.styles.set(Style::Direction, "column");
 	}
-	// From the content's start: a scrolled panel's children are where they are when it isn't
-	const std::optional<ScrollBar> down = panel.scrollBar(ScrollBar::Axis::Vertical);
-	const std::optional<ScrollBar> across = panel.scrollBar(ScrollBar::Axis::Horizontal);
-	const bool scrolls = panel.isScrollable();
-	const Vec2 start{panel.frame().left - (scrolls && across ? across->offset : 0.0f),
-	                 panel.frame().top - (scrolls && down ? down->offset : 0.0f)};
+	const Vec2 start = contentStart(panel);
 	const Vec2 size{panel.frame().width(), panel.frame().height()};
 	Vec2 end{};
 	float reached = 0.0f;
@@ -378,20 +423,15 @@ void Builder::children(const Panel& panel, Element& element, bool inside) { // N
 		const Rect at{child->frame().left - start.x, child->frame().top - start.y, child->frame().right - start.x,
 		              child->frame().bottom - start.y};
 		if(flow == Flow::Free) placeAt(made, at);
-		else {
-			setLength(made, Style::MarginLeft, flow == Flow::Row ? at.left - reached : at.left);
-			setLength(made, Style::MarginTop, flow == Flow::Column ? at.top - reached : at.top);
-			reached = flow == Flow::Row ? at.right : at.bottom;
-		}
+		else reached = placeAfter(made, at, flow, reached);
 		end = {std::max(end.x, at.right), std::max(end.y, at.bottom)};
-		spills = spills || at.left < -0.5f || at.top < -0.5f || at.right > size.x + 0.5f || at.bottom > size.y + 0.5f;
+		spills = spills || !holds(size, at);
 		element.children.push_back(std::move(made));
 	}
-	if(scrolls) scrolling(panel, element, end, flow != Flow::Free);
-	else if(spills && !panel.overflows()) {
-		element.styles.set(Style::OverflowX, "hidden");
-		element.styles.set(Style::OverflowY, "hidden");
-	}
+	if(panel.isScrollable()) return scrolling(panel, element, end, flow != Flow::Free);
+	if(!spills || panel.overflows()) return;
+	element.styles.set(Style::OverflowX, "hidden");
+	element.styles.set(Style::OverflowY, "hidden");
 }
 
 void Builder::scrolling(const Panel& panel, Element& element, Vec2 end, bool flows) {
@@ -402,20 +442,25 @@ void Builder::scrolling(const Panel& panel, Element& element, Vec2 end, bool flo
 	if(across) element.attributes.set(Attribute::ScrollLeft, css::number(across->offset));
 	if(down) element.attributes.set(Attribute::ScrollTop, css::number(down->offset));
 	// The room after the last child: a padding in the flow, else an empty box at the content's end
-	const Vec2 room{across ? across->content - end.x : 0.0f, down ? down->content - end.y : 0.0f};
+	const Vec2 content{across ? across->content : 0.0f, down ? down->content : 0.0f};
+	const Vec2 room{content.x - end.x, content.y - end.y};
 	if(room.x < 0.5f && room.y < 0.5f) return;
 	if(flows) {
 		if(room.x >= 0.5f) setLength(element, Style::PaddingRight, room.x);
 		if(room.y >= 0.5f) setLength(element, Style::PaddingBottom, room.y);
 		return;
 	}
-	Element last = part(element.tag == Tag::List ? Tag::ListItem : Tag::Span, panel, Target::Kind::Other, 0);
+	element.children.push_back(contentEnd(panel, element.tag == Tag::List ? Tag::ListItem : Tag::Span, content));
+}
+
+Element Builder::contentEnd(const Panel& panel, Tag tag, Vec2 end) {
+	constexpr std::size_t which = 1'000'000; // no part of a panel is numbered so
+	Element last = part(tag, panel, Target::Kind::Other, which);
 	last.attributes.set(Attribute::Hidden, "true");
-	placeAt(last, {std::max(0.0f, (across ? across->content : 1.0f) - 1.0f),
-	               std::max(0.0f, (down ? down->content : 1.0f) - 1.0f), 0.0f, 0.0f});
+	placeAt(last, {std::max(0.0f, end.x - 1.0f), std::max(0.0f, end.y - 1.0f), 0.0f, 0.0f});
 	last.styles.set(Style::Width, "1px");
 	last.styles.set(Style::Height, "1px");
-	element.children.push_back(std::move(last));
+	return last;
 }
 
 } // namespace affresco::html

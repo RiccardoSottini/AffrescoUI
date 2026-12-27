@@ -24,6 +24,7 @@ class Label;
 class ListView;
 class PathView;
 class Slider;
+class TableView;
 class Tabs;
 class TextArea;
 class TextEditor;
@@ -159,6 +160,15 @@ private:
 	/// @param panel The panel.
 	/// @param element Its element.
 	static void meaning(const Panel& panel, Element& element);
+	/// What assistive technology reads of a panel's state.
+	/// @param state The state.
+	/// @param role The panel's role.
+	/// @param attributes Its element's.
+	static void states(const AccessibleState& state, std::string_view role, Values<Attribute>& attributes);
+	/// Fills an element with what its panel shows by itself, by its type.
+	/// @param panel The panel.
+	/// @param element Its element.
+	void contents(const Panel& panel, Element& element);
 	/// Puts a panel's children in its element, where the engine placed them.
 	/// @param panel The panel.
 	/// @param element Its element.
@@ -171,10 +181,20 @@ private:
 	/// @param flows Whether the children are in the flow.
 	void scrolling(const Panel& panel, Element& element, Vec2 end, bool flows);
 
+	/// An empty box where a scrolled content ends, which the browser scrolls to.
+	/// @param panel The panel that scrolls.
+	/// @param tag A tag that may be in its element.
+	/// @param end Where the content ends.
+	/// @return It.
+	Element contentEnd(const Panel& panel, Tag tag, Vec2 end);
+
 	/// Fills the element of a label. @param label The label. @param element Its element.
 	void fill(const Label& label, Element& element);
 	/// Fills it with its runs. @param label The label. @param element Its element.
 	void fillRuns(const Label& label, Element& element);
+	/// The element of one of its runs. @param label The label. @param index The run. @return It, without a text if the
+	/// run shows nothing.
+	Element run(const Label& label, std::size_t index);
 	/// Fills the element of a line of text to type in. @param field The field. @param element Its element.
 	void fill(const TextArea& field, Element& element);
 	/// Fills the element of a text of several lines. @param editor The editor. @param element Its element.
@@ -191,8 +211,15 @@ private:
 	void fill(const Tabs& tabs, Element& element);
 	/// Fills the element of a list, a tree or a table. @param list The list. @param element Its element.
 	void fill(const ListView& list, Element& element);
+	/// Adds a list's rows around those in view. @param list The list. @param element Its element.
+	void addRows(const ListView& list, Element& element);
 	/// A row of a list. @param list The list. @param row The row. @param tag Its tag. @return Its element.
 	Element row(const ListView& list, std::size_t row, Tag tag);
+	/// Adds a table's cells to one of its rows. @param table The table. @param item The item. @param row The row.
+	/// @param element The row's element.
+	void addCells(const TableView& table, const ListItem& item, std::size_t row, Element& element);
+	/// A table's header. @param table The table. @return Its element.
+	Element header(const TableView& table);
 	/// Adds a text in one line to a row. @param list The list. @param item The item. @param row The row's element.
 	/// @param left Where the text starts, from the row's left.
 	void addItem(const ListView& list, const ListItem& item, Element& row, float left);

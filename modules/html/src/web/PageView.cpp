@@ -27,24 +27,24 @@
 extern "C" {
 /// Whether the page asked for elements.
 /// @return 1 if so.
-int affresco_page_wanted(void);
+int affresco_elements_wanted(void);
 /// Makes the page's view.
 /// @param self What the page's calls give back.
-void affresco_page_open(void* self);
+void affresco_elements_open(void* self);
 /// Takes the page's elements away.
-void affresco_page_close(void);
+void affresco_elements_close(void);
 /// Gives the page a font.
 /// @param name The name its styles give it.
 /// @param bytes The font's file.
 /// @param size How many bytes.
-void affresco_page_font(const char* name, const unsigned char* bytes, std::size_t size);
+void affresco_elements_font(const char* name, const unsigned char* bytes, std::size_t size);
 /// Shows a tree, or changes the one that is shown.
 /// @param text JSON: html::encode()'s.
 /// @param whole 1 for a tree.
-void affresco_page_show(const char* text, int whole);
+void affresco_elements_show(const char* text, int whole);
 /// Puts a text on the system's clipboard.
 /// @param text The text, UTF-8.
-void affresco_page_copy(const char* text);
+void affresco_elements_copy(const char* text);
 }
 
 namespace affresco::html {
@@ -83,7 +83,7 @@ struct ShownPage {
 
 void ShownPage::giveFonts() {
 	for(const std::vector<FontFace>& all = view->page().fonts; fonts < all.size(); ++fonts)
-		affresco_page_font(all[fonts].name.c_str(), all[fonts].bytes.data(), all[fonts].bytes.size());
+		affresco_elements_font(all[fonts].name.c_str(), all[fonts].bytes.data(), all[fonts].bytes.size());
 }
 
 void ShownPage::open(Window& opened) {
@@ -91,10 +91,10 @@ void ShownPage::open(Window& opened) {
 	window = &opened;
 	view = std::make_unique<View>(opened);
 	copied = opened.clipboardText();
-	affresco_page_open(this);
+	affresco_elements_open(this);
 	static_cast<void>(view->changes());
 	giveFonts();
-	affresco_page_show(encode(view->page().root).c_str(), 1);
+	affresco_elements_show(encode(view->page().root).c_str(), 1);
 	frames = opened.frameStatistics().frames;
 	waitForFrame();
 }
@@ -119,17 +119,17 @@ void ShownPage::frame() {
 	frames = window->frameStatistics().frames;
 	if(patches.empty()) return;
 	giveFonts();
-	affresco_page_show(encode(patches).c_str(), 0);
+	affresco_elements_show(encode(patches).c_str(), 0);
 }
 
 ApplicationOptions applicationOptions() {
 	ApplicationOptions options;
-	options.drawn = affresco_page_wanted() == 0;
+	options.drawn = affresco_elements_wanted() == 0;
 	return options;
 }
 
 PageView::PageView(Application& application) {
-	if(affresco_page_wanted() == 0) return;
+	if(affresco_elements_wanted() == 0) return;
 	shown_ = std::make_unique<ShownPage>();
 	application.onWindowOpened.connect([shown = shown_.get()](Window& window) { shown->open(window); });
 	application.onWindowClosed.connect([shown = shown_.get()](Window& window) {
@@ -140,7 +140,7 @@ PageView::PageView(Application& application) {
 }
 
 PageView::~PageView() {
-	if(shown_) affresco_page_close();
+	if(shown_) affresco_elements_close();
 }
 
 } // namespace affresco::html
@@ -151,7 +151,7 @@ extern "C" {
 /// @param self What is shown.
 /// @param text JSON: html::decodeInput()'s.
 /// @return 1 when it reached something.
-EMSCRIPTEN_KEEPALIVE int affresco_page_input(affresco::html::ShownPage* self, const char* text) {
+EMSCRIPTEN_KEEPALIVE int affresco_elements_input(affresco::html::ShownPage* self, const char* text) {
 	if(!self->window) return 0;
 	const std::optional<affresco::html::Input> input = affresco::html::decodeInput(text);
 	if(!input) return 0;
@@ -159,7 +159,7 @@ EMSCRIPTEN_KEEPALIVE int affresco_page_input(affresco::html::ShownPage* self, co
 	self->touched = true;
 	if(std::string now = self->window->clipboardText(); now != self->copied) {
 		self->copied = std::move(now);
-		affresco_page_copy(self->copied.c_str()); // while the browser still sees the person's own press
+		affresco_elements_copy(self->copied.c_str()); // while the browser still sees the person's own press
 	}
 	return reached ? 1 : 0;
 }
@@ -168,7 +168,7 @@ EMSCRIPTEN_KEEPALIVE int affresco_page_input(affresco::html::ShownPage* self, co
 /// @param self What is shown.
 /// @param id Bitmap::id().
 /// @return Where its pixels are, its width and its height; nullptr when the page has none with the id.
-EMSCRIPTEN_KEEPALIVE const std::uint32_t* affresco_page_picture(affresco::html::ShownPage* self, double id) {
+EMSCRIPTEN_KEEPALIVE const std::uint32_t* affresco_elements_picture(affresco::html::ShownPage* self, double id) {
 	if(!self->view) return nullptr;
 	const auto& images = self->view->page().images;
 	const auto found =

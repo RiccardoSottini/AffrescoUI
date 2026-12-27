@@ -73,6 +73,40 @@ void setInputMode(TextEntry entry, Element& element) {
 	if(entry != TextEntry::Line && entry != TextEntry::Lines) element.attributes.set(Attribute::SpellCheck, "false");
 }
 
+/// Gives a run's element its colours and its lines.
+/// @param run The run.
+/// @param font Its font.
+/// @param styles Its element's.
+void setLook(const TextRun& run, const Font& font, Values<Style>& styles) {
+	if(run.color) styles.set(Style::Color, css::color(*run.color));
+	if(run.background) styles.set(Style::Background, css::color(*run.background));
+	if(run.shadow) {
+		const float by = std::max(1.0f, std::round(font.pixelHeight() / 16.0f));
+		styles.set(Style::TextShadow, css::px(by) + " " + css::px(by) + " " + css::color(*run.shadow));
+	}
+	std::string lines = run.underline || !run.link.empty() ? "underline" : "";
+	if(run.strike) lines += lines.empty() ? "line-through" : " line-through";
+	if(!lines.empty()) styles.set(Style::Decoration, std::move(lines));
+}
+
+/// Gives a label's element its size: as tall as its lines, whatever the browser makes of them, unless they are cut.
+/// @param label The label.
+/// @param height The height of its lines.
+/// @param styles Its element's, with the engine's size.
+void setSize(const Label& label, float height, Values<Style>& styles) {
+	const float across = label.frame().width(), inner = across - 2.0f * label.padding();
+	if(label.textLayout().width() > inner + 1.0f || height > label.frame().height() + 1.0f) { // as the engine cuts it
+		styles.set(Style::OverflowX, "hidden");
+		styles.set(Style::OverflowY, "hidden");
+		return;
+	}
+	styles.erase(Style::Height);
+	styles.erase(Style::Width);
+	if(!label.wrap()) return styles.set(Style::MinimumWidth, css::px(across));
+	styles.set(Style::Width, css::px(across + wrapSlack));
+	styles.set(Style::MarginRight, css::px(-wrapSlack));
+}
+
 } // namespace
 
 void Builder::fill(const Label& label, Element& element) {
@@ -83,18 +117,7 @@ void Builder::fill(const Label& label, Element& element) {
 	setFont(element, *font, window_.defaultFont());
 	if(label.textColor() != colors::black) styles.set(Style::Color, css::color(label.textColor()));
 	const float height = textHeight(label, *font);
-	const float across = label.frame().width(), inner = across - 2.0f * label.padding();
-	const bool cut = label.textLayout().width() > inner + 1.0f || height > label.frame().height() + 1.0f;
-	if(cut) { // as the engine cuts it
-		styles.set(Style::OverflowX, "hidden");
-		styles.set(Style::OverflowY, "hidden");
-	} else {
-		styles.erase(Style::Height); // as tall as its lines, whatever the browser makes of them
-		styles.erase(Style::Width);
-		styles.set(label.wrap() ? Style::Width : Style::MinimumWidth,
-		           css::px(across + (label.wrap() ? wrapSlack : 0.0f)));
-		if(label.wrap()) styles.set(Style::MarginRight, css::px(-wrapSlack));
-	}
+	setSize(label, height, styles);
 	pad(label, height, element);
 	if(label.wrap()) styles.set(Style::WhiteSpace, "pre-wrap");
 	const std::string_view align =
@@ -111,14 +134,15 @@ void Builder::fill(const Label& label, Element& element) {
 		return;
 	}
 	// The icon apart, for no reader to spell it
+	const bool alone = label.codepoints().empty();
 	Element glyph = part(Tag::Span, label, Target::Kind::Other, 0);
 	glyph.attributes.set(Attribute::Hidden, "true");
 	glyph.attributes.set(Attribute::Part, "run");
 	detail::appendUtf8(glyph.text, icon);
-	if(!label.codepoints().empty()) glyph.text += ' ';
+	if(!alone) glyph.text += ' ';
 	write(*font, std::u32string{icon, U' '});
 	element.children.push_back(std::move(glyph));
-	if(label.codepoints().empty()) return;
+	if(alone) return;
 	Element text = part(Tag::Span, label, Target::Kind::Other, 1);
 	text.attributes.set(Attribute::Part, "run");
 	text.text = label.text();
@@ -126,42 +150,33 @@ void Builder::fill(const Label& label, Element& element) {
 }
 
 void Builder::fillRuns(const Label& label, Element& element) {
-	for(std::size_t index = 0; index < label.runs().size(); ++index) {
-		const TextRun& run = label.runs()[index];
-		const Font& font = run.font ? *run.font : *label.font();
-		Element made = part(Tag::Span, label, run.link.empty() ? Target::Kind::Other : Target::Kind::Run, index);
-		made.attributes.set(Attribute::Part, "run");
-		setFont(made, font, label.font());
-		if(run.icon.empty()) {
-			made.text = detail::toUtf8(run.text);
-			write(font, run.text);
-		} else if(const char32_t icon = font.codepointNamed(run.icon); icon != 0) {
-			detail::appendUtf8(made.text, icon);
-			made.attributes.set(Attribute::Hidden, "true");
-			write(font, std::u32string(1, icon));
-		}
-		if(made.text.empty()) continue;
-		if(run.color) made.styles.set(Style::Color, css::color(*run.color));
-		if(run.background) made.styles.set(Style::Background, css::color(*run.background));
-		if(run.shadow) {
-			const float by = std::max(1.0f, std::round(font.pixelHeight() / 16.0f));
-			made.styles.set(Style::TextShadow, css::px(by) + " " + css::px(by) + " " + css::color(*run.shadow));
-		}
-		const bool under = run.underline || !run.link.empty();
-		if(under || run.strike)
-			made.styles.set(Style::Decoration, under && run.strike ? "underline line-through"
-			                                   : under             ? "underline"
-			                                                       : "line-through");
-		if(!run.link.empty()) {
-			made.attributes.set(Attribute::Role, "link");
-			made.attributes.set(Attribute::TabIndex, "0");
-			made.attributes.set(Attribute::Link, std::to_string(index));
-			made.styles.set(Style::Cursor, "pointer");
-			// Its address is only for a file: here a press goes to the app, which asks before it opens anything
-			if(ids_.characters && isWebAddress(run.link)) made.attributes.set(Attribute::Address, run.link);
-		}
-		element.children.push_back(std::move(made));
+	for(std::size_t index = 0; index < label.runs().size(); ++index)
+		if(Element made = run(label, index); !made.text.empty()) element.children.push_back(std::move(made));
+}
+
+Element Builder::run(const Label& label, std::size_t index) {
+	const TextRun& run = label.runs()[index];
+	const Font& font = run.font ? *run.font : *label.font();
+	Element made = part(Tag::Span, label, run.link.empty() ? Target::Kind::Other : Target::Kind::Run, index);
+	made.attributes.set(Attribute::Part, "run");
+	setFont(made, font, label.font());
+	if(run.icon.empty()) {
+		made.text = detail::toUtf8(run.text);
+		write(font, run.text);
+	} else if(const char32_t icon = font.codepointNamed(run.icon); icon != 0) {
+		detail::appendUtf8(made.text, icon);
+		made.attributes.set(Attribute::Hidden, "true");
+		write(font, std::u32string(1, icon));
 	}
+	setLook(run, font, made.styles);
+	if(run.link.empty()) return made;
+	made.attributes.set(Attribute::Role, "link");
+	made.attributes.set(Attribute::TabIndex, "0");
+	made.attributes.set(Attribute::Link, std::to_string(index));
+	made.styles.set(Style::Cursor, "pointer");
+	// Its address is only for a file: here a press goes to the app, which asks before it opens anything
+	if(ids_.characters && isWebAddress(run.link)) made.attributes.set(Attribute::Address, run.link);
+	return made;
 }
 
 void Builder::fill(const TextArea& field, Element& element) {

@@ -59,7 +59,7 @@ Page PageReader::read(bool characters) {
 	if(const Font* font = window.defaultFont()) builder.setFont(page.root, *font);
 	const auto add = [&](const Panel& panel) {
 		Element element = builder.panel(panel, false);
-		builder.placeAt(element, panel.frame());
+		Builder::placeAt(element, panel.frame());
 		page.root.children.push_back(std::move(element));
 	};
 	add(frame.root);

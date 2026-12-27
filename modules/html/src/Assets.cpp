@@ -94,6 +94,26 @@ std::vector<unsigned char> stored(std::span<const unsigned char> bytes) {
 	return out;
 }
 
+/// The mean of a rectangle of a picture's pixels.
+/// @param from The picture's pixels, premultiplied.
+/// @param wide How many are in a row.
+/// @param columns The rectangle's first column, and the one after its last.
+/// @param rows Its first row, and the one after its last.
+/// @return The mean, not premultiplied: its colour is over what is seen of each pixel.
+std::array<std::uint8_t, 4> meanOf(std::span<const std::uint8_t> from, std::size_t wide,
+                                   std::pair<std::size_t, std::size_t> columns,
+                                   std::pair<std::size_t, std::size_t> rows) {
+	std::array<std::size_t, 4> sums{};
+	for(std::size_t row = rows.first; row < rows.second; ++row)
+		for(std::size_t at = (row * wide + columns.first) * 4; at < (row * wide + columns.second) * 4; ++at)
+			sums[at % 4] += from[at];
+	const std::size_t count = (rows.second - rows.first) * (columns.second - columns.first), alpha = sums[3];
+	const auto channel = [&](std::size_t which) {
+		return static_cast<std::uint8_t>(alpha == 0 ? 0U : std::min<std::size_t>(sums[which] * 255U / alpha, 255U));
+	};
+	return {channel(0), channel(1), channel(2), static_cast<std::uint8_t>(alpha / count)};
+}
+
 /// A picture made smaller: each pixel is the mean of those it stands for.
 /// @param picture The picture.
 /// @param across How many pixels wide, at most the picture's.
@@ -108,16 +128,8 @@ std::vector<std::uint8_t> shrunk(const Bitmap& picture, int across, int down) {
 		for(std::size_t x = 0; x < width; ++x) {
 			const std::size_t top = y * tall / height, bottom = std::max((y + 1) * tall / height, top + 1);
 			const std::size_t left = x * wide / width, right = std::max((x + 1) * wide / width, left + 1);
-			std::array<std::size_t, 4> sums{};
-			for(std::size_t row = top; row < bottom; ++row)
-				for(std::size_t at = (row * wide + left) * 4; at < (row * wide + right) * 4; ++at)
-					sums[at % 4] += from[at];
-			const std::size_t count = (bottom - top) * (right - left), alpha = sums[3];
-			std::uint8_t* pixel = &to[(y * width + x) * 4];
-			for(std::size_t channel = 0; channel < 3; ++channel) // premultiplied: the mean is over what is seen of each
-				pixel[channel] = static_cast<std::uint8_t>(
-				    alpha == 0 ? 0U : std::min<std::size_t>(sums[channel] * 255U / alpha, 255U));
-			pixel[3] = static_cast<std::uint8_t>(alpha / count);
+			const std::array<std::uint8_t, 4> pixel = meanOf(from, wide, {left, right}, {top, bottom});
+			std::ranges::copy(pixel, to.begin() + static_cast<std::ptrdiff_t>((y * width + x) * 4));
 		}
 	return to;
 }
