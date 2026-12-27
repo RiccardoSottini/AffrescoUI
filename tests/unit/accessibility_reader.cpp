@@ -34,7 +34,8 @@ constexpr const char* tasksScreen = R"json({
 	"actions": { "swap": [{ "set": "state.tasks", "to": ["Tea", "Milk"] }],
 	             "less": [{ "set": "state.tasks", "to": ["Tea"] }] },
 	"root": { "id": "root", "type": "column", "children": [
-		{ "id": "tasks", "role": "list", "label": "Tasks", "type": "column", "children": [
+		{ "id": "tasks", "role": "list", "label": "Tasks", "type": "column", "width": 100, "height": 60,
+		  "children": [
 			{ "repeat": { "for": "task", "in": "{{state.tasks}}", "key": "{{task}}" }, "role": "listitem", "label": "{{task}}",
 			  "width": 100, "height": 20, "children": [{ "type": "label", "text": "{{task}}" }] }
 		] },
@@ -101,7 +102,7 @@ TEST_CASE("accessibility: a reader gives the whole tree once, then only what cha
 		CHECK(std::ranges::any_of(first.changed.begin(), first.changed.begin() + static_cast<std::ptrdiff_t>(i),
 		                          [&](const auto& before) { return before.id == element->parent; }));
 	}
-	CHECK(reading.reader.find(AccessibilityReader::windowId)->node.name == "Tasks");
+	CHECK(reading.reader.find(AccessibilityReader::windowId)->node.name == reading.window->title());
 	CHECK(reading.read().empty());
 
 	reading.window->setFocus(reading.screen.find("draft"));

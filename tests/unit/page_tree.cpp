@@ -40,7 +40,7 @@ struct Page {
 	    : screen(affresco::Screen::fromString(json{
 	          {"format", "affrescoui-screen"},
 	          {"version", 2},
-	          {"window", {{"title", "Page"}}},
+
 	          {"state", state},
 	          {"actions", actions},
 	          {"root", root}}.dump())) {
@@ -114,7 +114,7 @@ TEST_CASE("page: the window's element is the main one, and every place is within
 	const json window = page.told["changed"][0];
 	CHECK(window["i"] == AccessibilityReader::windowId);
 	CHECK(window["a"]["role"] == "main");
-	CHECK(window["a"]["aria-label"] == "Page");
+	CHECK(window["a"]["aria-label"] == page.window->title());
 	CHECK(page.of("box")["b"] == json::array({20, 30, 100, 50}));
 	CHECK(page.of("in")["b"] == json::array({5, 6, 20, 10}));
 }

@@ -215,11 +215,11 @@ TEST_CASE("accessibility: a button scrolling hides is told, and pressing it scro
 	const std::unique_ptr<Window> window = createHeadlessWindow(200, 200, clock);
 	json screen = json::parse(R"json({
 		"format": "affrescoui-screen", "version": 2, "state": { "pressed": -1 },
-		"root": { "id": "root", "type": "column", "scroll": "y", "children": [
+		"root": { "id": "root", "children": [{ "id": "all", "type": "column", "fill": true, "scroll": "vertical", "children": [
 			{ "repeat": { "for": "n", "in": "{{range(20)}}", "key": "{{n}}" }, "id": "b", "role": "button",
 			  "label": "Button {{n}}", "width": 100, "height": 50, "shrink": 0,
 			  "onClick": [{ "set": "state.pressed", "to": "{{n}}" }] }
-		] }
+		] }] }
 	})json");
 	affresco::Screen built = affresco::Screen::fromString(screen.dump());
 	built.build(*window);
