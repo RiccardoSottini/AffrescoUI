@@ -1,12 +1,12 @@
 # render: the rendering engine
 
-`render` draws a tree of panels in a window and routes input to them. It owns the windowing system (GLFW, behind an
+`render` draws a tree of panels in a window and routes input to them. It owns the windowing system (GLFW, or SDL 3 on a phone, behind an
 internal platform layer), the OpenGL 4.1 core or OpenGL ES 3.0 context ("Backends") and the renderer (behind an
 internal interface), and knows nothing about documents: you build the tree in C++, or `format` builds
 it from a screen document. It keeps the ideas of 2017: nested panels, pixel and percentage sizes, anchors to edges,
 minimum sizes, hex colours and signal-to-slot events. It adds rows, columns and grids, scrolling, overlays, rounded
 shapes with borders and shadows, shaped text with fallback fonts and colour emoji, images and icons, and a multi-line editor. No public
-header exposes OpenGL, GLFW, FreeType, HarfBuzz or stb_image. Target: `affrescoui::render` (uses `core`; vendors glad from
+header exposes OpenGL, GLFW, SDL, FreeType, HarfBuzz or stb_image. Target: `affrescoui::render` (uses `core`; vendors glad from
 `external/`; links FreeType and HarfBuzz, pinned in `cmake/AffrescoUIText.cmake`).
 
 ## Public headers (`include/affresco/render/`)
@@ -161,7 +161,8 @@ header exposes OpenGL, GLFW, FreeType, HarfBuzz or stb_image. Target: `affrescou
 - **A form switch always animates.** `MorphCause::Form` (another form of the app shown in place of the root) moves
   whatever the parts' `morph` policies, as `MorphCause::Lens` does: parts with the same id in both forms are matched
   by that key and fly into each other. Reduced motion and `AFFRESCOUI_MORPH=0` still turn it off.
-- **Every OpenGL call is in `src/gl/`, and every GLFW call in `src/platform/GlfwPlatform.cpp`** (and what GLFW
+- **Every OpenGL call is in `src/gl/`, and every GLFW call in `src/platform/GlfwPlatform.cpp`, or SDL call in
+  `src/platform/sdl/`** (and what GLFW
   doesn't do, the colour scheme, reduced motion and native menu bars, in `src/platform/Desktop*`: Cocoa on macOS,
   Win32 on Windows; the web reads `prefers-reduced-motion` and watches it change; elsewhere the scheme is light,
   motion is full (Linux, which would need the desktop's settings portal) and there is no native bar, so `setMenuBar`
@@ -312,6 +313,52 @@ header exposes OpenGL, GLFW, FreeType, HarfBuzz or stb_image. Target: `affrescou
 - **Diff bounds:** lines are diffed within core's `DiffLimits`; characters only on lines up to 2,000 code points, for
   at most 2,000 changed line pairs, 50,000 steps each.
 
+## Platforms
+
+The window, its input and the event loop's waiting come from one of two windowing systems, chosen when building
+(`cmake/AffrescoUIPlatform.cmake`):
+
+| `AFFRESCOUI_PLATFORM` | Windowing system | Where |
+|---|---|---|
+| `glfw` (default) | GLFW 3.4 (`src/platform/GlfwPlatform.cpp`) | macOS, Linux, Windows, a browser |
+| `sdl` | SDL 3 (`src/platform/sdl/`) | iOS and Android, where it is the only one, on OpenGL ES 3.0 |
+
+A program calls the same `Application` and `Window` on both. `CMakePresets.json` has the configure line of each phone
+system, which build the libraries and not the desktop's programs or tests:
+
+```
+cmake --preset ios-simulator && cmake --build --preset ios-simulator   # on a Mac with Xcode; `ios` for a device
+ANDROID_HOME=/path/to/sdk cmake --preset android                       # the NDK the preset names; `android-x86_64`
+cmake --build --preset android                                         # for an emulator on such a computer
+```
+
+What a phone changes, with the SDL platform:
+
+- **One window, as large as the display.** The size asked for is ignored; turning the device resizes it. Its `device()`
+  is a phone or a tablet (a display 600 units wide or more on its shorter side), its pointer a finger until a mouse
+  moves. Its place, its layer, native menus, file dialogs and images on the clipboard aren't there, and say so.
+- **Fingers go to `Window::routeTouch()`**, never as a mouse, and `safeArea()` is what the system's bars, a cutout and
+  the on-screen keyboard cover, asked of the system itself (`src/platform/sdl/SdlSystem.hpp`: UIKit on iOS, JNI on
+  Android, with the keyboard from Android 11).
+- **The on-screen keyboard types.** It is the kind the field asks for (`TextEntry`). What an input method composes is
+  shown in its place as characters and Backspace presses (`sdl/SdlText.hpp`), a password's never; several lines at once
+  are a paste.
+- **In the background nothing runs.** `Application::onBackground` is emitted before the system suspends the program, the
+  time to save; then the event loop waits, with no frame, no timer and no posted task, until `onForeground`. If Android
+  threw the OpenGL context away meanwhile, every window gets a new renderer (`Application::followContexts()`).
+- **`onBack`** is Android's back gesture, which does nothing else, and **`onOpenLink`** a link of the scheme given to
+  `setLinkScheme()`. A link may be a secret: it is never logged.
+- **It sleeps.** On iOS the wait is the main run loop's (`system::wait()`), as SDL's own looks a thousand times a second.
+
+The program itself includes `SDL3/SDL_main.h` where its `main()` is, and links `SDL3::SDL3`: static on iOS, shared on
+Android, as SDL's activity loads it (its Java is in `${AFFRESCOUI_SDL_SOURCE_DIR}/android-project`). On a desktop
+`-DAFFRESCOUI_PLATFORM=sdl` builds the libraries and the unit tests, of which `tests/unit/sdl_platform.cpp` runs the
+platform on SDL's dummy video driver; the programs stay GLFW's.
+
+Other modules leave out on a phone what its systems don't give an app: programs, terminals, language servers and folder
+watching (`services`), and libcurl (`net`: requests and connections fail as offline, web pages open in the system's
+browser, and the devices' link works, on its own sockets).
+
 ## Backends
 
 The renderer draws with one of two OpenGL backends, chosen when building (`cmake/AffrescoUIAngle.cmake`):
@@ -319,7 +366,7 @@ The renderer draws with one of two OpenGL backends, chosen when building (`cmake
 | `AFFRESCOUI_GL_BACKEND` | Context | Where |
 |---|---|---|
 | `gl41` (default) | OpenGL 4.1 core, the platform's driver | macOS, Linux, Windows |
-| `gles3` | OpenGL ES 3.0 through EGL | ANGLE on macOS (Metal) and Windows (Direct3D 11), Mesa on Linux, WebGL2 in a browser |
+| `gles3` | OpenGL ES 3.0 through EGL | ANGLE on macOS (Metal) and Windows (Direct3D 11), Mesa on Linux, WebGL2 in a browser, the system's on iOS and Android |
 
 The code in `src/gl/` calls only what both share, and every shader body is written once, in the common subset of GLSL
 4.10 core and GLSL ES 3.00 (no implicit int-to-float conversions, `layout(location)` only on vertex inputs and
