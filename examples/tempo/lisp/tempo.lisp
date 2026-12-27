@@ -642,7 +642,7 @@
           :state.page [{:run place-changed}]
           :state.current [{:run place-changed}]
           :state.collection [{:run place-changed}]}
-  :onLoad [{:run liftAssistant} {:run buildLibrary}])
+  :onLoad [{:run buildLibrary}])
 
 (defn sort-library "The library's table sorted by a column, its header clicked." []
   (set "state.librarySort" {:column event.column :descending event.descending}))

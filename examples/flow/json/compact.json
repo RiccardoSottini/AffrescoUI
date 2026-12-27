@@ -7,15 +7,12 @@
 		"safe": "{{ window.safeArea ?? { top: 0, right: 0, bottom: 0, left: 0 } }}",
 		"place": "{{state.page == 'inbox' ? 'inbox' : state.view == 'list' ? 'list' : 'board'}}",
 		"narrowed": "{{length(computed.activeFilters) > 0 || state.query != '' || state.scope != 'all'}}",
-		"assistantLift": "{{form != 'compact' ? 0 : state.sheet.open == true ? computed.sheetHeight - 68 - computed.safe.bottom : state.toast.open == true ? 58 : 0}}",
 		"boxWidth": "{{min(560, window.width - computed.safe.left - computed.safe.right - 16)}}",
 		"sheetTitle": "{{state.sheet.kind == 'boards' ? t('compact.boards') : length(state.marked) > 0 ? t('bulk.count', { n: length(state.marked) }) : state.sheet.kind == 'card' ? computed.card.title ?? '' : t('issue.' + { status: 'status', priority: 'priority', assignee: 'assignee', tag: 'labels', estimate: 'estimate' }[state.sheet.kind])}}",
 		"sheetMoves": "{{filter(map(computed.columns, { title: t('compact.moveTo', { column: it.name }), color: it.color, icon: state.statusIcons[index] ?? 'circle', run: 'moveToColumn', with: { to: index, c: index } }), it.with.c != computed.chosen.c)}}",
 		"sheetItems": "{{state.sheet.kind == 'card' ? concat(computed.sheetMoves, [{ title: t('issue.priority'), icon: 'chevrons-up', run: 'openSheet', with: { kind: 'priority' } }, { title: t('issue.assignee'), icon: 'user', run: 'openSheet', with: { kind: 'assignee' } }, { title: t('command.editCard'), icon: 'pencil', run: 'editCard' }, { title: t('command.toggleMark'), icon: 'list-checks', run: 'toggleMark' }, { title: t('command.deleteCard'), icon: 'trash-2', color: '@bug', run: 'deleteCard' }]) : state.sheet.kind == 'status' ? map(computed.columns, { title: it.name, icon: state.statusIcons[index] ?? 'circle', color: it.color, on: index == computed.chosen.c, run: 'moveToColumn', with: { to: index } }) : state.sheet.kind == 'priority' ? map(state.priorities, { title: t('priority.' + index), icon: it, on: index == (computed.card.priority ?? 0), run: 'setPriority', with: { p: index } }) : state.sheet.kind == 'assignee' ? map(state.members, { title: it.name, icon: 'circle-user', color: it.color, on: it.who == computed.card.who, run: 'setAssignee', with: { who: it.who } }) : state.sheet.kind == 'tag' ? map(keys(state.tagIcons), { title: t('tag.' + it), icon: state.tagIcons[it], color: '@' + it, on: it == computed.card.tag, run: 'setTag', with: { tag: it } }) : state.sheet.kind == 'estimate' ? map(state.estimates, { title: t('card.points', { n: it }), icon: 'triangle', on: it == (computed.card.points ?? 0), run: 'setEstimate', with: { n: it } }) : concat(map(state.boards, { title: it.label, icon: 'layers-2', on: it.id == state.boardId, run: 'switchBoard', with: { id: it.id } }), [{ title: t('theme.menu'), icon: state.theme == 'light' ? 'moon' : 'sun', run: 'toggleTheme' }, { title: t('command.openSettings'), icon: 'settings', run: 'openSettings' }])}}",
 		"sheetHeight": "{{min(length(computed.sheetItems) * 48 + 60 + computed.safe.bottom, window.height - computed.safe.top - 24)}}"
 	},
-
-	"watch": { "computed.assistantLift": "liftAssistant" },
 
 	"actions": {
 		"showColumn": [{ "note": "with: c, its place on the board" }, { "set": "state.shownColumn", "to": "{{c}}" }],
@@ -51,8 +48,7 @@
 			{ "set": "state.toastUndo", "to": false, "note": "an earlier change's, which would say the card moved when it is there already" },
 			{ "run": "setStatus", "with": { "to": "{{to}}" } },
 			{ "if": "{{state.toastUndo}}", "then": [{ "run": "notify", "with": { "message": "{{t('compact.moved', { column: computed.columns[to].name })}}" } }] }
-		],
-		"liftAssistant": [{ "note": "Raises the assistant's button over the sheet or the notice, or lets it down" }, { "set": "state.assistant.lift", "to": "{{computed.assistantLift}}" }]
+		]
 	},
 
 	"styles": {

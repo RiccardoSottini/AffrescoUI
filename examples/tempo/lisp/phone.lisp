@@ -59,7 +59,7 @@
 (defcomputed pocketSheet "Whether a sheet covers the page."
   (or state.songMenu.open state.listMenu.open (not= state.phone.sheet "")))
 
-(defcomputed assistantLift "How far the assistant's button rises: over the player, or the phone form's bars."
+(defcomputed assistantRise "How far the assistant's button rises: over the player, or the phone form's bars."
   (cond (and (= form "phone") (or computed.pocketSheet (= state.page :nowPlaying)) (not state.assistant.open))
           window.height ; out of the way of a sheet, or of the song that fills the window
         (= form "phone") (- computed.pocketStage.bottom computed.phoneSafe.bottom)
@@ -112,14 +112,6 @@
 (defn touch-found-song "A song the search found touched: the songs found after it come next." []
   (touch-song state.searchPick
               #(start-list (list-of %) (track-of %) "" (ids-after computed.searchRows %))))
-
-; style: keep, a string of the code names it, and a rename never changes a string
-(defn liftAssistant "The assistant's button keeps over the player, on the side of the covers in the phone form." []
-  (set "state.assistant.lift" computed.assistantLift)
-  (set "state.assistant.side" (if (= form "phone") :start :end)))
-
-(defpart phone-form "Keeps the assistant's button clear of the player in every form."
-  :watch {:computed.assistantLift liftAssistant})
 
 ;;; Styles
 

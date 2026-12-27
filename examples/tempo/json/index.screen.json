@@ -433,6 +433,7 @@
 	},
 
 	"computed": {
+		"assistantRise": "{{form == 'phone' && (computed.pocketSheet || state.page == 'nowPlaying') && !state.assistant.open ? window.height : form == 'phone' ? computed.pocketStage.bottom - computed.phoneSafe.bottom : state.mini ? 0 : 92}}",
 		"library": "{{map(data.songs, { id: it.id, cells: [it.number, it.title, it.artist, it.album, it.time], sound: it.sound })}}",
 		"list": "{{data.playlists[state.current]}}",
 		"playing": "{{state.playingList < 0 ? state.libraryInfo : data.playlists[state.playingList]}}",
@@ -738,11 +739,6 @@
 			{ "set": "state.page", "to": "{{length(data.playlists) > 0 ? 'playlist' : 'library'}}" },
 			{ "set": "state.where", "to": "{{merge({ page: state.page }, { current: state.current, collection: state.collection })}}" }
 		],
-		"liftAssistant": [
-			{ "note": "The assistant's button keeps over the player, on the side of the covers in the phone form" },
-			{ "set": "state.assistant.lift", "to": "{{computed.assistantLift}}" },
-			{ "set": "state.assistant.side", "to": "{{form == 'phone' ? 'start' : 'end'}}" }
-		],
 		"buildLibrary": [
 			{ "note": "Makes the library's 3,000 songs once, from the word lists: the first time the app starts" },
 			{ "if": "{{length(data.songs) == 0}}", "then": [
@@ -930,12 +926,11 @@
 		"state.eq": [{ "run": "followEqualiser" }],
 		"state.eqOn": [{ "run": "followEqualiser" }],
 		"state.page": [{ "run": "placeChanged" }],
-		"computed.assistantLift": [{ "run": "liftAssistant" }],
 		"state.current": [{ "run": "placeChanged" }],
 		"state.collection": [{ "run": "placeChanged" }]
 	},
 
-	"onLoad": [{ "run": "liftAssistant" }, { "run": "buildLibrary" }],
+	"onLoad": [{ "run": "buildLibrary" }],
 
 	"root": {
 		"id": "panel-root",

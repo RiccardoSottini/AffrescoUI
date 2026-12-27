@@ -9,7 +9,6 @@
 		"pocketCover": "{{computed.phoneRail ? min(window.height - computed.phoneSafe.top - computed.phoneSafe.bottom - 88, window.width * 0.42 - computed.phoneSafe.left - 24) : min(computed.pocketWidth - 64, window.height * 0.36)}}",
 		"pocketRows": "{{map(state.page == 'library' ? computed.library : state.page == 'collection' ? computed.collectionRows : state.page == 'search' ? computed.searchRows : [], { id: it.id, cells: [it.cells[1], it.cells[2], '…'] })}}",
 		"pocketSheet": "{{state.songMenu.open || state.listMenu.open || state.phone.sheet != ''}}",
-		"assistantLift": "{{form == 'phone' && (computed.pocketSheet || state.page == 'nowPlaying') && !state.assistant.open ? window.height : form == 'phone' ? computed.pocketStage.bottom - computed.phoneSafe.bottom : state.mini ? 0 : 92}}",
 		"mixCount": "{{length(state.page == 'liked' ? computed.likedRows : computed.list.tracks ?? [])}}"
 	},
 	"styles": {
