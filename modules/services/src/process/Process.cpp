@@ -371,8 +371,8 @@ private:
 /// @param directory The directory.
 /// @return 0 or an error number.
 int changeDirectory(posix_spawn_file_actions_t& actions, const char* directory) noexcept {
-#if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE) // an app starts no programs there: no provider asks for one
-	(void)actions;
+#if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE)
+	(void)actions; // an app starts no programs there: no provider asks for one
 	(void)directory;
 	return ENOTSUP;
 #elif defined(__APPLE__)
