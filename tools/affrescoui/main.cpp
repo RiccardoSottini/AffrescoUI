@@ -26,7 +26,7 @@ namespace {
 
 /// The commands that show, check and test a screen, and translate its expressions.
 /// @return Them, in the order help lists them.
-constexpr std::array<Command, 9> screenCommands() {
+constexpr std::array<Command, 8> screenCommands() {
 	return {{
 	    {"run",
 		 "<file> [--print] [--socket DIR] [--data DIR] [--mode default|acceptEdits|plan] [--plugin changes.json]... "
@@ -62,12 +62,25 @@ constexpr std::array<Command, 9> screenCommands() {
 		 "Draw a screen's first frame offscreen, to a PNG; --html writes it as one web page, its text readable and "
 		 "searchable, with no script",
 		 renderScreen},
+	}};
+}
+
+#ifdef AFFRESCOUI_CLI_SITE
+/// The command that writes an app as web pages, where the web server is built (not for a browser itself).
+/// @return It.
+constexpr std::array<Command, 1> siteCommands() {
+	return {{
 	    {"site", "<app> -o FOLDER [--network ORIGIN]",
 		 "Write an app's first view as pages for any web server, one for each of its languages, with no script; "
 		 "--network lets its connections reach an address while they are made",
 		 writeSite},
 	}};
 }
+#else
+/// No command: the web server isn't built for this platform.
+/// @return None.
+constexpr std::array<Command, 0> siteCommands() { return {}; }
+#endif
 
 /// The commands that rewrite a screen's files, and move its history and format in and out.
 /// @return Them, in the order help lists them.
@@ -159,7 +172,7 @@ template <std::size_t... Sizes> constexpr auto joined(const std::array<Command, 
 } // namespace
 
 std::span<const Command> commands() {
-	static constexpr auto list = joined(screenCommands(), fileCommands(), packageCommands(), upkeepCommands());
+	static constexpr auto list = joined(screenCommands(), siteCommands(), fileCommands(), packageCommands(), upkeepCommands());
 	return list;
 }
 
