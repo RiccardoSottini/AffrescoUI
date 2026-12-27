@@ -635,8 +635,7 @@
 				"label": "{{app.mine ? t('mine.openLabel', {name: app.name}) : t('apps.openLabel', {name: app.name, tagline: t('tagline.' + app.id)})}}",
 				"hover": { "borderColor": "@c.accent", "shadow": { "y": 8, "blur": 22, "color": "@c.shadow" } },
 				"focused": { "borderColor": "@c.accent", "borderWidth": 2 },
-				"onClick": { "if": "{{app.mine}}", "then": [{ "run": "openMine", "with": { "id": "{{app.id}}", "name": "{{app.name}}", "firstRequest": "" } }],
-				             "else": [{ "run": "openExample", "with": { "app": "{{app}}" } }] },
+				"onClick": { "run": "openApp", "with": { "app": "{{app}}" } },
 				"children": [
 					{ "id": "cardCoverFrame", "anchors": { "left": 10, "right": 10, "top": 10 }, "height": 156, "radius": 10, "color": "@c.raised",
 					  "children": [
