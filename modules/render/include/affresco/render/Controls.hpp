@@ -43,6 +43,14 @@ protected:
 	void paint(Painter& painter) const override;
 
 private:
+	/// How it looks.
+	[[nodiscard]] Look look() const noexcept { return look_; }
+	/// The colour of the track or the check when on.
+	[[nodiscard]] Color onColor() const noexcept { return onColor_; }
+	/// The colour of the track or the box when off.
+	[[nodiscard]] Color offColor() const noexcept { return offColor_; }
+	/// The colour of the knob, or of the box's inside.
+	[[nodiscard]] Color knobColor() const noexcept { return knobColor_; }
 	Look look_;                       ///< See Look.
 	bool checked_ = false;            ///< See isChecked().
 	Color onColor_ = colors::accent;  ///< See setOnColor().
@@ -93,6 +101,12 @@ public:
 protected:
 	void mouseButtonEvent(const MouseButtonEvent& event) override;
 	void mouseMoveEvent(const MouseMoveEvent& event) override;
+	/// The colour of the empty part of the track.
+	[[nodiscard]] Color trackColor() const noexcept { return track_; }
+	/// The colour of the part before the knob.
+	[[nodiscard]] Color fillColor() const noexcept { return fill_; }
+	/// The knob's colour.
+	[[nodiscard]] Color knobColor() const noexcept { return knob_; }
 	/// The arrows move it a step (a hundredth without one), Page Up and Down ten, Home and End to the ends.
 	/// @param event The key.
 	void keyEvent(const KeyEvent& event) override;

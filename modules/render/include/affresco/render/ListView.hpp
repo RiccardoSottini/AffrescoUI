@@ -129,6 +129,19 @@ public:
 	/// @param accent The cursor's outline, the drop indicator and a tree's guides.
 	void setColors(Color text, Color selectedText, Color selectedBackground, Color accent);
 
+	/// Every row's height, in pixels.
+	[[nodiscard]] float rowHeight() const noexcept { return rowHeight_; }
+	/// The font the rows use: setFont()'s, or the window's default.
+	[[nodiscard]] const Font* font() const noexcept;
+	/// The rows' text colour.
+	[[nodiscard]] Color textColor() const noexcept { return text_; }
+	/// A selected row's text colour.
+	[[nodiscard]] Color selectedTextColor() const noexcept { return selectedText_; }
+	/// A selected row's background.
+	[[nodiscard]] Color selectedBackground() const noexcept { return selectedBackground_; }
+	/// The colour of the cursor's outline, the drop indicator, a tree's guides and a table's lines.
+	[[nodiscard]] Color accent() const noexcept { return accent_; }
+
 	/// How many rows are shown, scrolled into view or not.
 	[[nodiscard]] std::size_t rowCount() const noexcept { return rows_.size(); }
 	/// The item a row shows.
@@ -226,8 +239,6 @@ protected:
 	void rebuildRows(bool anchored = true);
 	/// Where each row sits.
 	[[nodiscard]] const RowWindow& rowWindow() const noexcept { return window_; }
-	/// The font the rows use: setFont()'s, or the window's default.
-	[[nodiscard]] const Font* font() const noexcept;
 	/// A visible row's cell, decoded for drawing.
 	/// @param row The row, within the rows drawn.
 	/// @param cell The cell.
@@ -257,10 +268,7 @@ protected:
 	                const Rect& area) const;
 	/// The left padding of a row's text.
 	[[nodiscard]] static constexpr float padding() noexcept { return 8.0f; }
-	/// The colour of a tree's guides and a table's lines.
-	[[nodiscard]] Color accent() const noexcept { return accent_; }
-	/// The text colour.
-	[[nodiscard]] Color textColor() const noexcept { return text_; }
+
 
 	std::vector<std::size_t> rows_; ///< The items shown, in order: see itemAt().
 

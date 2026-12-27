@@ -6,11 +6,15 @@
 #include "VectorMath.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
+#include <charconv>
 #include <cmath>
 #include <numbers>
+#include <span>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 
 namespace affresco {
 
@@ -45,6 +49,56 @@ std::optional<Rect> VectorPath::bounds() const noexcept {
 		box.bottom = std::max(box.bottom, point.y);
 	}
 	return box;
+}
+
+namespace {
+
+/// Appends a command of SVG path data: its letter, then its points' coordinates with up to 3 decimals.
+/// @param out Where it goes.
+/// @param letter The command.
+/// @param points Its points.
+void appendCommand(std::string& out, char letter, std::span<const Vec2> points) {
+	out += letter;
+	bool first = true;
+	for(const Vec2 point : points) {
+		for(const float coordinate : {point.x, point.y}) {
+			if(!first) out += ' ';
+			first = false;
+			const double thousandths = std::isfinite(coordinate) ? std::round(double{coordinate} * 1000.0) : 0.0;
+			std::array<char, 64> text{};
+			const auto written =
+			    std::to_chars(text.data(), text.data() + text.size(), thousandths == 0.0 ? 0.0 : thousandths / 1000.0);
+			out += written.ec == std::errc() ? std::string_view(text.data(), written.ptr) : std::string_view("0");
+		}
+	}
+}
+
+} // namespace
+
+std::string VectorPath::data() const {
+	std::string out;
+	std::span<const Vec2> left(points_);
+	const auto command = [&](char letter, std::size_t count) {
+		appendCommand(out, letter, left.first(count));
+		left = left.subspan(count);
+	};
+	for(const Verb verb : verbs_) {
+		switch(verb) {
+		case Verb::move:
+			command('M', 1);
+			break;
+		case Verb::line:
+			command('L', 1);
+			break;
+		case Verb::cubic:
+			command('C', 3);
+			break;
+		case Verb::close:
+			command('Z', 0);
+			break;
+		}
+	}
+	return out;
 }
 
 namespace {

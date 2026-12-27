@@ -29,10 +29,15 @@ public:
 	/// Sets the text shown while empty.
 	/// @param utf8 UTF-8 text.
 	void setPlaceholder(std::string_view utf8);
+	/// The text shown while empty.
+	/// @return It, UTF-8.
+	[[nodiscard]] std::string placeholder() const;
 
 	/// Sets the placeholder's colour.
 	/// @param color The colour.
 	void setPlaceholderColor(Color color);
+	/// The placeholder's colour.
+	[[nodiscard]] Color placeholderColor() const noexcept { return placeholderColor_; }
 
 	/// Which characters typing and pasting may add.
 	enum class Accept : std::uint8_t {

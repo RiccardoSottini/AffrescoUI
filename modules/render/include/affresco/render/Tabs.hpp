@@ -76,6 +76,16 @@ public:
 	/// @param accent The line under the active tab, the markers and the drop indicator.
 	void setColors(Color text, Color activeText, Color activeBackground, Color accent);
 	/// Sets which edge of the active tab its accent line is on.
+	/// The font the labels use: setFont()'s, or the window's default.
+	[[nodiscard]] const Font* font() const noexcept;
+	/// The labels' colour.
+	[[nodiscard]] Color textColor() const noexcept { return text_; }
+	/// The active tab's label's colour.
+	[[nodiscard]] Color activeTextColor() const noexcept { return activeText_; }
+	/// The active tab's background.
+	[[nodiscard]] Color activeBackground() const noexcept { return activeBackground_; }
+	/// The colour of the line under the active tab and of the drop indicator.
+	[[nodiscard]] Color accent() const noexcept { return accent_; }
 	/// @param top The top edge; false (the default) for the bottom one.
 	void setAccentOnTop(bool top);
 	/// Whether the accent line is on the active tab's top edge.
@@ -164,8 +174,6 @@ private:
 	void describeTabs();
 	/// Puts each tab's element over its tab, as scrolled.
 	void placeElements();
-	/// The font the labels use: setFont()'s, or the window's default.
-	[[nodiscard]] const Font* font() const noexcept;
 	/// Whether a point is on a tab's close button.
 	/// @param index The tab.
 	/// @param position In window units.

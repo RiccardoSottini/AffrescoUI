@@ -98,6 +98,8 @@ void TextArea::setPlaceholder(std::string_view utf8) {
 }
 
 void TextArea::setPlaceholderColor(Color color) { setLook(placeholderColor_, color); }
+std::string TextArea::placeholder() const { return detail::toUtf8(placeholder_); }
+
 
 void TextArea::setSecret(bool secret) {
 	if(secret_ == secret) return;
