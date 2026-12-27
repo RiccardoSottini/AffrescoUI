@@ -4,6 +4,7 @@
 	position: relative;
 	margin: 0;
 	overflow: auto; /* a page zoomed in may be smaller than the app can be */
+	overscroll-behavior: contain; /* a list at its end scrolls what it is in, as in a window, but not the page around */
 	-webkit-text-size-adjust: 100%;
 	text-size-adjust: 100%;
 }
@@ -79,7 +80,6 @@
 .affresco-view [data-scroll-left] {
 	scrollbar-width: thin;
 	scrollbar-color: rgb(128 128 128 / 60%) transparent;
-	overscroll-behavior: contain;
 }
 
 /* Fields to type in */
