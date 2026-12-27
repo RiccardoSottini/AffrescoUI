@@ -197,6 +197,15 @@ void edit(Window& window, TextArea& field, const std::string& wanted) {
 	static_cast<void>(setAccessibleValue(window, field, wanted));
 }
 
+/// The kind of input a word names.
+/// @param word The word.
+/// @return It, or nothing.
+std::optional<Input::Kind> kindOf(std::string_view word) {
+	for(const auto& [name, kind] : kinds)
+		if(name == word) return kind;
+	return std::nullopt;
+}
+
 /// Reads a member of an input that is a number.
 /// @param object The input.
 /// @param name The member.
@@ -231,10 +240,9 @@ std::optional<Input> decodeInput(std::string_view text) {
 	if(!object.is_object()) return std::nullopt;
 	const auto name = object.find("kind"), id = object.find("id");
 	if(name == object.end() || !name->is_string()) return std::nullopt;
-	const auto* kind = std::ranges::find(kinds, name->get_ref<const std::string&>(),
-	                                     [](const auto& known) { return std::string(known.first); });
-	if(kind == kinds.end() || (id != object.end() && !id->is_number_unsigned())) return std::nullopt;
-	Input input{.kind = kind->second, .id = id != object.end() ? id->get<std::uint64_t>() : 0};
+	const std::optional<Input::Kind> kind = kindOf(name->get_ref<const std::string&>());
+	if(!kind || (id != object.end() && !id->is_number_unsigned())) return std::nullopt;
+	Input input{.kind = *kind, .id = id != object.end() ? id->get<std::uint64_t>() : 0};
 	double x = 0.0, y = 0.0, button = 0.0, mods = 0.0, start = -1.0, end = -1.0;
 	const bool numbers = readNumber(object, "x", x) && readNumber(object, "y", y) &&
 	                     readNumber(object, "button", button) && readNumber(object, "mods", mods) &&

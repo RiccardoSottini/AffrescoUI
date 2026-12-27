@@ -70,8 +70,9 @@ Key keyOf(std::string_view code) noexcept {
 		const int number = code.size() == 2 ? code[1] - '0' : (code[1] - '0') * 10 + code[2] - '0';
 		return number >= 1 && number <= 25 ? from(Key::F1, number - 1) : Key::Unknown;
 	}
-	const auto* found = std::ranges::find(names, code, &Named::first);
-	return found != names.end() ? found->second : Key::Unknown;
+	for(const auto& [name, key] : names)
+		if(name == code) return key;
+	return Key::Unknown;
 }
 
 } // namespace affresco::html
