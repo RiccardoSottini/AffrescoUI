@@ -133,12 +133,13 @@ start any of them.**
 
 ### The messages
 
-They are added to the devices' protocol. An end that doesn't know a type ignores it, as today.
+They are added to the devices' protocol. A home drops a device that sends a type it doesn't know, so each end says in its first
+message what it can do (`can`), and nothing else is sent to it.
 
 | Message | From | Fields |
 |---|---|---|
-| `continue` | either | `state` (own places and values), `focus` (`#id`, `text`, `caret`), `scroll` (`#id` to offset) |
-| `show` | home | `address` (`#id`), `item` (a record's id, optional), `name`; `null` for the whole app |
+| `continue` | either | `state` (own places and values), `focus` (`#id`, `text`, and an editor's `caret`), `scroll` (`#id` to offset) |
+| `show` | home | `part`: `address` (`#id`), `item` (a record's id, optional), `name`; `null` for the whole app |
 | `left` | device | the part shown was closed on the device |
 
 ## The alternatives
