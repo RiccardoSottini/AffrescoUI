@@ -33,5 +33,4 @@ android {
 		jniLibs.srcDir(packed.getProperty("libraries"))
 		assets.srcDir(packed.getProperty("assets"))
 	}
-	androidResources { noCompress += "txt" }
 }

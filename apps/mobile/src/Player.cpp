@@ -13,6 +13,7 @@
 
 #include <cstddef>
 #include <exception>
+#include <stdexcept>
 #include <utility>
 
 namespace player {
@@ -106,8 +107,8 @@ void Player::after(double milliseconds, std::function<void()> task) {
 
 void Player::run() {
 	next_ = Showing::Shelf;
-	while(next_) {
-		showing_ = *std::exchange(next_, std::nullopt);
+	while(const std::optional<Showing> now = std::exchange(next_, std::nullopt)) {
+		showing_ = *now;
 		try {
 			open();
 		} catch(const std::exception& error) {
@@ -133,6 +134,7 @@ void Player::open() {
 	case Showing::Shelf:
 		return openShelf();
 	case Showing::App:
+		if(!app_) throw std::logic_error("no app was prepared");
 		openWindow(*app_);
 		break;
 	case Showing::Joined:
@@ -165,9 +167,9 @@ void Player::openWindow(affresco::Screen& screen) {
 }
 
 void Player::openShelf() {
-	shelf_.emplace(affresco::Screen::fromApp(phone_.assets() / "player" / "lisp", {}));
-	apps_ = shelfApps(*shelf_);
-	giveShelfCalls(*shelf_, apps_,
+	affresco::Screen& shelf = shelf_.emplace(affresco::Screen::fromApp(phone_.assets() / "player" / "lisp", {}));
+	apps_ = shelfApps(shelf);
+	giveShelfCalls(shelf, apps_,
 	               {.open = [this](const std::string& app) { prepare(app); },
 	                .deleteData = [this](const std::string& app) { data_.remove(app); },
 	                .scan = [this] { scan(); },
@@ -176,12 +178,12 @@ void Player::openShelf() {
 	                .forget = [this] { joining_.forget(); },
 	                .stop = [this] { joining_.stop(); },
 	                .view = [this] { return view(); }});
-	openWindow(*shelf_);
+	openWindow(shelf);
 	if(!link_.empty()) joining_.start(std::exchange(link_, {}));
 	if(std::exchange(joinPage_, false)) pushView(true);
 	if(!notOpened_.empty())
-		shelf_->runAction("player.note", window_->root(),
-		                  dumped({{"key", "notOpened"}, {"name", appName_}, {"why", std::exchange(notOpened_, {})}}));
+		shelf.runAction("player.note", window_->root(),
+		                dumped({{"key", "notOpened"}, {"name", appName_}, {"why", std::exchange(notOpened_, {})}}));
 }
 
 void Player::prepare(const std::string& app) {

@@ -28,7 +28,7 @@ using player::JoinStage;
 namespace {
 
 /// A code's link, as a computer shows it.
-const std::string codeLink = "http://192.168.1.4:7000/device.html#" + std::string(43, 'A');
+constexpr const char* codeLink = "http://192.168.1.4:7000/device.html#AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 constexpr const char* address = "http://192.168.1.4:7000/device.html"; ///< Its address.
 
 /// A folder of a test's own, deleted with it.
@@ -166,7 +166,7 @@ TEST_CASE("player: only a link to an app on the local network is connected with"
 		CHECK(joining.stage() == JoinStage::NotALink);
 	}
 	CHECK(phone.asked.empty());
-	joining.start("  " + codeLink + "\n");
+	joining.start("  " + std::string(codeLink) + "\n");
 	CHECK(joining.stage() == JoinStage::Connecting);
 	REQUIRE(phone.asked.size() == 1);
 	CHECK(phone.asked[0].first == codeLink);

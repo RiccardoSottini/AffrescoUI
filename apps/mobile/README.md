@@ -82,3 +82,10 @@ computer.
 On iOS a bar over an open app leads back to the first screen; Android's own back does, once nothing inside the app takes
 it. Over an app joined the bar also offers to go on at the computer, or to show the whole app again when only a part of it
 was sent.
+
+## What isn't there yet
+
+- **A camera on Android.** It takes a link: from the page the code opens in the browser, or pasted.
+- **Simplified Chinese on iOS 27.** Letters the examples' fonts don't have come from the system's; that system has no
+  font for them a program may read.
+- **Screen readers.** An app is drawn, and says nothing to VoiceOver or TalkBack (the bar over it does).
