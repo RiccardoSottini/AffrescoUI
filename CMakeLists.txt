@@ -214,7 +214,8 @@ if(AFFRESCOUI_BUILD_EXAMPLES)
 		endif()
 		target_include_directories(affrescoui_launcher SYSTEM PRIVATE $<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES>)
 	else()
-		target_sources(affrescoui_launcher PRIVATE apps/host/Mirror.cpp) # the phone's end
+		target_sources(affrescoui_launcher PRIVATE apps/host/Mirror.cpp # the phone's end
+			apps/host/Page.cpp apps/host/FirstUse.cpp) # a page of the site: its apps, and what it asks when first used
 	endif()
 	# A proposal's evidence plays its scenarios; automation brings the library with it (linking both twice makes the
 	# linker warn about a duplicate library)

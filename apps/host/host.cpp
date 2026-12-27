@@ -60,6 +60,7 @@
 #include "HostScreens.hpp"
 #ifdef __EMSCRIPTEN__
 #include "Mirror.hpp"
+#include "Page.hpp"
 #else
 #include "Joined.hpp"
 #endif
@@ -73,6 +74,9 @@
 #include <affresco/PackagesProvider.hpp>
 #include <affresco/affresco.hpp>
 #include <affresco/format/App.hpp>
+#ifdef __EMSCRIPTEN__
+#include <affresco/html/PageView.hpp>
+#endif
 #include <affresco/services/Grants.hpp>
 #include <affresco/speech/Speech.hpp>
 
@@ -302,8 +306,10 @@ public:
 		checkDeclared(opened, options);
 		const std::filesystem::path file = host::grantsFile(options.dataDir, opened.manifest.id, opened.location);
 		Decisions decisions = host::loadDecisions(file);
-		const std::vector<affresco::format::AppCapability> asked =
-		    undecided(opened.manifest, decisions, options.grants);
+		std::vector<affresco::format::AppCapability> asked = undecided(opened.manifest, decisions, options.grants);
+#ifdef __EMSCRIPTEN__ // a page asks about what it can give, when the app first uses it (start())
+		asked.clear();
+#endif
 		if(asked.empty() || environmentHas("AFFRESCOUI_SCREENSHOT")) // never asked in a screenshot
 			return start(place, opened, options, allowedBy(opened.manifest, decisions, options.grants));
 		const std::filesystem::path prompt =
@@ -351,7 +357,9 @@ private:
 	           const Allowed& allowed) {
 		const bool launcher = options.file.empty();
 		host::Session::GrantOwn grantOwn;
-#ifndef __EMSCRIPTEN__ // a browser tab opens no other app
+#ifdef __EMSCRIPTEN__ // each app of the site is a page of its own
+		if(launcher) grantOwn = host::givePageOpen;
+#else
 		if(launcher)
 			grantOwn = [this, &options](affresco::Screen& screen) {
 				grantLauncher(screen, options,
@@ -370,6 +378,11 @@ private:
 			tiles_ = std::make_unique<host::Tiles>(session->screen(), session->window());
 		else if(tiles_ && !opened.manifest.id.empty())
 			tiles_->add(opened.manifest.id, session->screen(), opened.entry.parent_path());
+#else
+		if(!launcher)
+			host::askOnFirstUse(session->screen(), session->window(), opened.manifest,
+			                    host::grantsFile(options.dataDir, opened.manifest.id, opened.location));
+		host::pageOpened();
 #endif
 		sessions_.emplace(place, std::move(session));
 	}
@@ -432,6 +445,8 @@ private:
 		if(found == sessions_.end() || found->first == launcher_) return; // a changes window, a second window
 #ifndef __EMSCRIPTEN__
 		if(tiles_) tiles_->remove(found->second->screen()); // its tile goes with it
+#else
+		host::pageClosed();
 #endif
 		sessions_.erase(found);
 	}
@@ -450,6 +465,9 @@ private:
 	/// @param error Why.
 	void report(const std::exception& error) {
 		std::cerr << "affrescoui_launcher: " << error.what() << '\n';
+#ifdef __EMSCRIPTEN__
+		host::pageFailed(error.what());
+#endif
 		failed_ = true;
 	}
 
@@ -484,7 +502,12 @@ int run(const Options& options) {
 	}
 #endif
 	const Opened opened = host::locate(options.file);
+#ifdef __EMSCRIPTEN__
+	affresco::Application app(affresco::html::applicationOptions());
+	const affresco::html::PageView page(app); // the page's elements, where it asked for them (web/view.js)
+#else
 	affresco::Application app;
+#endif
 	Host host(app);
 	host.open(opened, options);
 	const int status = app.run();
@@ -512,6 +535,9 @@ int main(int argc, char** argv) { // NOLINT(misc-const-correctness): main's own 
 		return options->forget.empty() ? run(*options) : forgetPermissions(*options);
 	} catch(const std::exception& error) {
 		std::cerr << "affrescoui_launcher: " << error.what() << '\n';
+#ifdef __EMSCRIPTEN__
+		host::pageFailed(error.what());
+#endif
 		return 1;
 	}
 }

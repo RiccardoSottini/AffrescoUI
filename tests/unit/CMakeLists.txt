@@ -55,8 +55,12 @@ target_compile_definitions(affrescoui_unit_tests PRIVATE AFFRESCOUI_PYTHON="${Py
 target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/server/DocumentServer.cpp
 	${PROJECT_SOURCE_DIR}/apps/server/TokenFile.cpp ${PROJECT_SOURCE_DIR}/apps/server/UserInfoVerifier.cpp)
 target_include_directories(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/server)
+target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui_web_server) # web_*.cpp: an app served over the web
+target_include_directories(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/modules/imaging/src) # web_request.cpp: io/Stb.hpp
 # host_options.cpp tests the Launcher's command line (apps/host/HostOptions.cpp), which needs no window
 target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/HostOptions.cpp)
+# host_first_use.cpp tests what a page of a browser asks the person about, and when (apps/host/FirstUse.cpp)
+target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/FirstUse.cpp)
 # host_devices.cpp tests what "Open on another device" shares and its panel, and host_mirror.cpp the phone's end, on fakes
 target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/Devices.cpp ${PROJECT_SOURCE_DIR}/apps/host/Join.cpp
 	${PROJECT_SOURCE_DIR}/apps/shared/MirrorLink.cpp ${PROJECT_SOURCE_DIR}/apps/shared/MirroredApp.cpp)
