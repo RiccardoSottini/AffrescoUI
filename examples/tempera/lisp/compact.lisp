@@ -215,6 +215,7 @@
   (node#root :color @background
     ~(compact-canvas)
     ~(compact-status)
+    (node#compact-ground :use phoneGround)
     (node#compact-tools :use phoneTools
       :when ~(not computed.compactFull)
       :anchors {:left ~computed.phoneStage.left :right ~computed.phoneStage.right :bottom ~computed.phoneStage.bottom}

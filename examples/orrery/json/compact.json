@@ -764,6 +764,10 @@
 						]
 					},
 					{
+						"id": "compact-ground",
+						"use": "phoneGround"
+					},
+					{
 						"id": "compact-tools",
 						"use": "phoneTools",
 						"anchors": {

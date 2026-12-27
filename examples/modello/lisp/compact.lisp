@@ -332,6 +332,7 @@
   :when (or (<= window.width 900) (< window.height 560) (= window.device "phone"))
   (node#root :color @gap
     ~(compact-stage)
+    (node#compact-ground :use phoneGround)
     (node#compact-tools :use phoneTools
       :anchors {:left ~computed.phoneStage.left :right ~computed.phoneStage.right :bottom ~computed.phoneStage.bottom}
       :with {:items ~computed.toolStrip})

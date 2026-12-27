@@ -630,6 +630,24 @@
 				]
 			}
 		},
+		"phoneGround": {
+			"note": "Behind a strip at the content's bottom, sideways: its colour, on to the window's edges.",
+			"params": {
+				"height": 52
+			},
+			"node": {
+				"type": "node",
+				"id": "phoneGround",
+				"when": "{{computed.phoneRail}}",
+				"anchors": {
+					"left": "{{computed.phoneStage.left}}",
+					"right": 0,
+					"bottom": 0
+				},
+				"height": "{{computed.phoneStage.bottom + height}}",
+				"color": "@phone.surface"
+			}
+		},
 		"phoneTools": {
 			"note": "Tools side by side, that scroll when they are more than fit.",
 			"params": {

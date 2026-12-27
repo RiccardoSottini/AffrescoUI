@@ -384,6 +384,7 @@
   (node#root :color @background :every {:ms 50 :do tick}
     ~(compact-space)
     ~(compact-sky)
+    (node#compact-ground :use phoneGround)
     (node#compact-tools :use phoneTools
       :anchors {:left ~computed.phoneStage.left :right ~computed.phoneStage.right :bottom ~computed.phoneStage.bottom}
       :with {:items ~computed.compactTools})

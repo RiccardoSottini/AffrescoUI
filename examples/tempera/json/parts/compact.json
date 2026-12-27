@@ -145,6 +145,10 @@
 						"text": "{{state.doc.message}}"
 					},
 					{
+						"id": "compact-ground",
+						"use": "phoneGround"
+					},
+					{
 						"id": "compact-tools",
 						"use": "phoneTools",
 						"when": "{{!(computed.compactFull)}}",

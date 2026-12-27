@@ -26,6 +26,8 @@
 ;;; - phoneTools: a strip of `items`, {title icon checked enabled run with}, that scrolls sideways; {text} is a title
 ;;;   between them, {separator} a line. 52 high; the app anchors it, e.g. at `computed.phoneStage`'s bottom. A tool with
 ;;;   an `id` can be scrolled to: it is `#phoneTool-<id>`.
+;;; - phoneGround: the strip's colour on to the window's right and bottom edges while the device is held sideways, for a
+;;;   strip at `computed.phoneStage`'s bottom, `height` high; drawn before the strip.
 ;;; - phoneMenu: a sheet of `items` as the built-in menus take them, {title icon checked enabled separator submenu run
 ;;;   with}, a row each to touch; a submenu opens in the same sheet. It shows while the sheet of its `id` is open (`main`,
 ;;;   the menu button's), or, given `open`, a state path of the app's own, while that is true.
@@ -424,6 +426,13 @@
      :arrows horizontal
      :color @phone.surface
      ~(repeat [item (phone-items items)] (phone-tool item))))
+
+(defcomponent phoneGround "Behind a strip at the content's bottom, sideways: its colour, on to the window's edges."
+  {:height 52}
+  `(node#phoneGround :when ~computed.phoneRail
+     :anchors {:left ~computed.phoneStage.left :right 0 :bottom 0}
+     :height ~(+ computed.phoneStage.bottom height)
+     :color @phone.surface))
 
 (defview phone-tool "A tool of the strip, or the title or the line between two groups of them." [item]
   `(label :id ~(if (= item.id "") "phoneTool" (str "phoneTool-" item.id))
