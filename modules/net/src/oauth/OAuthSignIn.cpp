@@ -176,6 +176,7 @@ void SignIn::onStatus(std::function<void()> callback) { onStatus_ = std::move(ca
 
 void SignIn::startBrowser(Entry& entry) {
 	if(const auto refused = network_.check(entry.provider.tokenUrl)) {
+		network_.wanted(entry.provider.tokenUrl);
 		fail(entry, *refused);
 		return;
 	}

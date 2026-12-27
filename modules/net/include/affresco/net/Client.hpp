@@ -57,6 +57,10 @@ public:
 	std::optional<std::string> allow(std::string_view origin) override;
 	/// @copydoc affresco::network::Network::check
 	[[nodiscard]] std::optional<std::string> check(std::string_view url) const override;
+	/// @copydoc affresco::network::Network::wanted
+	void wanted(std::string_view url) override { tellRefused(std::string(url)); }
+	/// @copydoc affresco::network::Network::onAllowed
+	void onAllowed(std::function<void()> told) override { allowed_ = std::move(told); }
 	/// @copydoc affresco::network::Network::start
 	[[nodiscard]] std::unique_ptr<network::Transfer> start(network::Request request, network::Handlers handlers) override;
 	/// @copydoc affresco::network::Network::connect
@@ -78,6 +82,7 @@ private:
 	ClientOptions options_;          ///< See the constructor.
 	OriginAllowlist allowlist_;      ///< The origins the host allows.
 	std::shared_ptr<Worker> worker_; ///< The HTTP worker; transfers hold it weakly.
+	std::function<void()> allowed_;  ///< See onAllowed().
 	/// See onRefused(); a task posted holds it weakly.
 	std::shared_ptr<std::function<void(const std::string&)>> refused_;
 };

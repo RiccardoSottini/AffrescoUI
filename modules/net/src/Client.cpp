@@ -130,7 +130,11 @@ Client::Client(Executor& executor, ClientOptions options) : executor_(executor),
 
 Client::~Client() = default;
 
-std::optional<std::string> Client::allow(std::string_view origin) { return allowlist_.allow(origin); }
+std::optional<std::string> Client::allow(std::string_view origin) {
+	std::optional<std::string> error = allowlist_.allow(origin);
+	if(!error && allowed_) allowed_();
+	return error;
+}
 
 void Client::onRefused(std::function<void(const std::string& url)> told) {
 	refused_ = told ? std::make_shared<std::function<void(const std::string&)>>(std::move(told)) : nullptr;

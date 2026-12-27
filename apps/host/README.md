@@ -162,6 +162,13 @@ and remembers the answer in `<data folder>/apps/<id>/grants.json`. `--grant KEY`
 and allows only those. A script that starts an app this way gives one for each capability the manifest declares, or
 the host waits for the person's answer.
 
+In a page of a browser ([`../../web/README.md`](../../web/README.md)) a site gives each app an address of its own, so the
+Launcher's screen has one more call there: `page.open`, from the person's own press only, asks the page for an app by its
+name ([`Page.cpp`](Page.cpp)). And a page can grant only the network, so the host opens the app without a question, and
+asks for a declared server when the app first needs it: the window's own question names the server and why
+([`FirstUse.cpp`](FirstUse.cpp)). What needed it fails with `refused` meanwhile; after a yes the server's connections
+are back, and it is kept in `grants.json` as above. A no holds until the page is left.
+
 `--nrepl [PORT]` lets an nREPL client (CIDER, Calva, Conjure) evaluate in an app written as a program, as the person:
 the host listens on 127.0.0.1 (the port given, or one the system picks), prints the port, and writes it to `.nrepl-port`
 in the app's folder, removed when the host ends. Each connection waits until the person says yes in the window's

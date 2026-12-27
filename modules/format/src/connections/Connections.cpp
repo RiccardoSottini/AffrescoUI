@@ -169,6 +169,10 @@ Connections::~Connections() {
 
 void Connections::setNetwork(network::Network* network) {
 	network_ = network;
+	if(network_)
+		network_->onAllowed([this, alive = std::weak_ptr<bool>(alive_)] {
+			if(alive.lock()) readmit();
+		});
 	if(!section_) return;
 	const json section = std::move(*section_);
 	section_.reset();
@@ -216,6 +220,19 @@ std::vector<std::string> Connections::load(const json& section) {
 	declareSignIns();
 	changed();
 	return refused;
+}
+
+void Connections::readmit() {
+	if(!network_) return;
+	bool any = false;
+	for(auto& [name, live] : connections_) {
+		if(live.state != "refused" || network_->check(live.spec.url)) continue;
+		live.state = "idle";
+		live.error.reset();
+		if(live.spec.socket) open(live);
+		any = true;
+	}
+	if(any) changed();
 }
 
 void Connections::declareSignIns() {
@@ -293,7 +310,10 @@ std::optional<std::string> Connections::start(std::string_view service, std::str
 	const Operation& operation = declared->second;
 	const bool shown = engine_.versions.previewing() || engine_.versions.previewedCommit(); // a past commit's too
 	if(shown && previewed(operation, *call, stream)) return std::nullopt;
-	if(live.state == "refused") return live.error.value_or("connection '" + live.spec.name + "' is refused");
+	if(live.state == "refused") {
+		if(network_) network_->wanted(live.spec.url);
+		return live.error.value_or("connection '" + live.spec.name + "' is refused");
+	}
 	if(!admit(live)) return "too many requests on '" + live.spec.name + "' (at most 50 a second)";
 	if(operation.message) {
 		sendMessage(live, operation, *call);

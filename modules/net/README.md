@@ -62,6 +62,9 @@ requests depend on the interface, not on this module.
   `state` and a `nonce`, and listens on 127.0.0.1 on a random port for one answer to the exact redirect path; the
   `state` and the `nonce` are compared in constant time. Answers are bounded (64 KiB) and time out. A 401 refreshes
   once; a refused refresh signs out and erases the stored token. No client secret: these are public clients.
+- **A host can ask as a server is first needed.** `Client::onRefused` tells it each address that was refused because its
+  origin isn't allowed, also when a connection or a sign-in only needed it; the request fails all the same. After
+  `allow()`, the connections refused before are tried again (`Network::onAllowed`).
 - **Cancelling is final:** after `Transfer::cancel` (or the `Transfer` being destroyed) no handler is called.
 
 ## Threads
