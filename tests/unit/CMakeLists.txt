@@ -61,6 +61,9 @@ target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/Dev
 	${PROJECT_SOURCE_DIR}/apps/shared/MirrorLink.cpp ${PROJECT_SOURCE_DIR}/apps/shared/MirroredApp.cpp)
 # scene3d*.cpp test the 3D module on Modello's sample models (examples/modello/assets/samples)
 target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui::scene3d)
+# mobile_player.cpp tests what the player for phones does without one (apps/mobile)
+target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/mobile/src/AppData.cpp
+	${PROJECT_SOURCE_DIR}/apps/mobile/src/Joining.cpp ${PROJECT_SOURCE_DIR}/apps/mobile/src/ShelfCalls.cpp)
 if(AFFRESCOUI_AUDIO)
 	target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui::audio)
 	target_compile_definitions(affrescoui_unit_tests PRIVATE AFFRESCOUI_TEST_SPEECH_HELPER) # macOS's: speech_server.cpp

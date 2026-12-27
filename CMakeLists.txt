@@ -189,6 +189,10 @@ if(AFFRESCOUI_INSTALL)
 	include(cmake/AffrescoUIInstall.cmake)
 endif()
 
+if(AFFRESCOUI_PHONE)
+	add_subdirectory(apps/mobile) # the player: the example apps on a phone, and joining one that runs on a computer
+endif()
+
 if(AFFRESCOUI_BUILD_EXAMPLES)
 	# affrescoui_launcher, the stock host: renders any screen and accepts peers; without a file it opens the Launcher
 	add_executable(affrescoui_launcher apps/host/host.cpp apps/host/ChangesWindow.cpp apps/host/Permissions.cpp
