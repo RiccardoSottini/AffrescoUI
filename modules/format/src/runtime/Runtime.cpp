@@ -333,6 +333,8 @@ void Runtime::setWebOpener(std::function<bool(const std::string& url)> open) {
 	impl_->openWebAddress = std::move(open);
 }
 
+void Runtime::allowReview(bool allowed) { impl_->mirror.allowReview(allowed); }
+
 json Runtime::catalog() const { return format::catalog(*impl_); }
 
 json Runtime::schema() const { return format::schema(*impl_); }

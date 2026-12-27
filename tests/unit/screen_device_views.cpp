@@ -552,3 +552,25 @@ TEST_CASE("devices, go on: two devices offer at once, and a link that breaks tak
 		CHECK(tablet.state()["section"] == "tablet's");
 	}
 }
+
+TEST_CASE("a visitor's screen: the steps that decide on the app fail, and the rest runs") {
+	Home home(mail(json::parse(R"json({
+		"state": { "why": "" },
+		"actions": {
+			"undo": [{ "undo": "main", "onError": [{ "set": "state.why", "to": "{{error.code}}" }] },
+			         { "set": "state.section", "to": "after" }],
+			"accept": [{ "accept": "1", "onError": [{ "set": "state.why", "to": "{{error.code}}" }] }]
+		}
+	})json")));
+	const std::string before = home.screen.documentJson();
+	home.screen.allowReview(false);
+	SUBCASE("undo") {
+		home.run("undo");
+		CHECK(home.state()["section"] == "after"); // the steps after it go on, as on a device
+	}
+	SUBCASE("accept") { home.run("accept"); }
+	CHECK(home.state()["why"] == "notAllowed");
+	CHECK(home.screen.documentJson() == before);
+	home.run("drop");
+	CHECK(home.state()["songs"].empty());
+}

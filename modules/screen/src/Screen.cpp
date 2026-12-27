@@ -235,6 +235,8 @@ void Screen::setWebOpener(std::function<bool(const std::string& url)> open) {
 	impl_->runtime.setWebOpener(std::move(open));
 }
 
+void Screen::allowReview(bool allowed) { impl_->runtime.allowReview(allowed); }
+
 void Screen::setSpeech(std::shared_ptr<speech::Recogniser> recogniser) {
 	impl_->runtime.setSpeech(std::move(recogniser));
 }

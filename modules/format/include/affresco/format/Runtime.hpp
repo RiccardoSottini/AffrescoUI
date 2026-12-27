@@ -405,6 +405,12 @@ public:
 	/// one, the step asks nothing and reports that this host opens no web addresses.
 	/// @param open Opens the address; returns whether it did (net::openWebAddress()).
 	void setWebOpener(std::function<bool(const std::string& url)> open);
+	/// Sets whether the steps that decide on the app's versions and runs work here (`accept`, `reject`, `preview`,
+	/// `restore`, `revert`, `undo`, `propose`, `allowRun`, `evaluate`, `attach`, `signIn`, the terminals' and the
+	/// like): they do unless a host shows its app to someone it isn't the app of, who may only use it. Off, each fails
+	/// with "notAllowed" whoever starts it, and every other step runs.
+	/// @param allowed Whether they do.
+	void allowReview(bool allowed);
 
 	/* Commands as tools */
 
