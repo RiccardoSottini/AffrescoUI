@@ -2,6 +2,7 @@
 /// The device's end of the link, natively and in a page: the opening, then records, over a DeviceSocket.
 
 #include "affresco/net/DeviceLink.hpp"
+#include "affresco/net/Url.hpp"
 
 #include "devices/DeviceAddress.hpp"
 #include "devices/DeviceProtocol.hpp"
@@ -17,6 +18,9 @@ namespace {
 
 /// The most bytes of messages kept until the link opens.
 constexpr std::size_t maxWaitingBytes = std::size_t{16} << 20;
+
+/// The longest link readDeviceLink() reads: an address and a code are about 90 bytes.
+constexpr std::size_t longestLink = 256;
 
 /// The device's end, as a Channel. Main thread only.
 class DeviceLink final : public Channel {
@@ -157,6 +161,26 @@ private:
 };
 
 } // namespace
+
+DeviceLinkText readDeviceLink(std::string_view text) {
+	static constexpr std::string_view blank = " \t\r\n";
+	static constexpr std::string_view appScheme = "affrescoui:";
+	const auto refused = [](LinkProblem problem) { return DeviceLinkText{.url = {}, .problem = problem}; };
+	const std::size_t start = text.find_first_not_of(blank);
+	if(start == std::string_view::npos) return refused(LinkProblem::Empty);
+	text = text.substr(start, text.find_last_not_of(blank) - start + 1U);
+	if(text.size() > longestLink) return refused(LinkProblem::NotALink);
+	std::string url(text);
+	if(url.starts_with(appScheme)) url.replace(0, appScheme.size(), "http:");
+	const auto address = parseUrl(std::string_view(url).substr(0, url.find('#')));
+	if(!address || address->scheme != "http" || address->target != device::pagePath)
+		return refused(LinkProblem::NotALink);
+	if(!device::isPrivateAddress(address->host) && !device::isLoopbackAddress(address->host))
+		return refused(LinkProblem::NotPrivate);
+	const auto read = device::parseDeviceUrl(url);
+	if(!read || !read->secret) return refused(LinkProblem::NoCode);
+	return {.url = std::move(url), .problem = LinkProblem::None};
+}
 
 std::unique_ptr<Channel> openDeviceLink(Executor& executor, std::string_view url, std::string_view ticket,
                                         std::function<void(const std::string&)> onTicket) {

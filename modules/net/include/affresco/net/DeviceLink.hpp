@@ -81,6 +81,38 @@ private:
 	std::shared_ptr<State> state_; ///< Shared with its threads and the posted tasks.
 };
 
+/// Why a text isn't a link to a running app (readDeviceLink()).
+enum class LinkProblem : std::uint8_t {
+	None,       ///< It is one.
+	Empty,      ///< There is no text.
+	NotALink,   ///< It isn't an address a DeviceServer makes.
+	NotPrivate, ///< It is one outside the local network, which no DeviceServer is on.
+	NoCode      ///< It is one without its code, or with part of it.
+};
+
+/// A link as the person gave it, read.
+struct DeviceLinkText {
+	std::string url{};                       ///< The address for openDeviceLink(), with its code; empty for a problem.
+	LinkProblem problem = LinkProblem::None; ///< What is wrong with it.
+};
+
+/// Reads a link the person pasted, scanned, or was handed by the system: DeviceServer::newCode()'s address, or the same
+/// with "affrescoui:" in place of "http:" (what the page gives to an installed AffrescoUI), and spaces or line ends
+/// around it. Nothing else is taken, and nothing is connected to: a code too old or already used reads as any other.
+/// @param text The text: anything.
+/// @return The address, or what is wrong.
+[[nodiscard]] DeviceLinkText readDeviceLink(std::string_view text);
+
+/// Asks whether a home still answers at its address, to tell a code it refuses from a computer that is away or asleep:
+/// connects, and closes at once. Not in a browser build.
+/// @param executor Runs the answer on the main thread; outlives what is returned.
+/// @param url The address, with or without its code, which isn't sent; one that openDeviceLink() refuses isn't
+/// connected to.
+/// @param answered Told once whether it answered, within about 4 seconds; never during the call.
+/// @return The question: letting go of it ends it, and nothing is told then.
+[[nodiscard]] std::shared_ptr<void> probeDeviceHome(Executor& executor, std::string_view url,
+                                                    std::function<void(bool reachable)> answered);
+
 /// The device's end: connects to the DeviceServer that gave out the page.
 /// @param executor Delivers messages on the main thread; outlives the channel.
 /// @param url The page's address as opened, its secret after the `#`; or without one, to connect again with @p ticket.

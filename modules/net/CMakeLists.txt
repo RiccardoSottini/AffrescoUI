@@ -52,6 +52,7 @@ else()
 	target_sources(affrescoui_net PRIVATE
 		src/devices/DeviceConnection.cpp
 		src/devices/DeviceKeys.cpp
+		src/devices/DeviceProbe.cpp
 		src/devices/DeviceServer.cpp
 		src/devices/DeviceSite.cpp
 		src/devices/DeviceSocketTcp.cpp

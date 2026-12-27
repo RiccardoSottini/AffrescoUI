@@ -31,6 +31,12 @@ std::string DeviceMirror::appName() const { return state_->app; }
 
 void DeviceMirror::reconnect(std::unique_ptr<Channel> channel) { state_->connect(std::move(channel)); }
 
+bool DeviceMirror::offerContinue() { return false; }
+
+std::optional<std::string> DeviceMirror::part() const { return std::nullopt; }
+
+void DeviceMirror::leavePart() {}
+
 /* The connection */
 
 void DeviceMirror::State::connect(std::unique_ptr<Channel> next) {
