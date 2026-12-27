@@ -303,10 +303,12 @@ public:
 	/// Says what to call when the system tells the program something (PlatformEvents). The default never calls any:
 	/// a desktop has no background, no back and no links.
 	/// @param events What to call.
+	// NOLINTNEXTLINE(performance-unnecessary-value-param): one that uses them keeps them
 	virtual void listen(PlatformEvents events) { static_cast<void>(events); }
-	/// Says which links are the program's own: one that begins with the scheme and ":" goes to PlatformEvents::link, and
-	/// is never a dropped file. The default does nothing.
+	/// Says which links are the program's own: one that begins with the scheme and ":" goes to PlatformEvents::link,
+	/// and is never a dropped file. The default does nothing.
 	/// @param scheme The scheme, in lower case, without the ":"; empty for none.
+	// NOLINTNEXTLINE(performance-unnecessary-value-param): one that uses it keeps it
 	virtual void setLinkScheme(std::string scheme) { static_cast<void>(scheme); }
 	/// How many times the system threw the windows' OpenGL contexts away and gave new ones (Android, coming back from
 	/// the background), so that the event loop makes their renderers again. The default counts none.
@@ -320,8 +322,8 @@ public:
 /// @throws std::runtime_error If GLFW can't start.
 [[nodiscard]] std::unique_ptr<Platform> createGlfwPlatform(bool hiddenWindows = false);
 
-/// Starts the windowing system this build was made for (AFFRESCOUI_PLATFORM, cmake/AffrescoUIPlatform.cmake): defined by
-/// the one that is compiled.
+/// Starts the windowing system this build was made for (AFFRESCOUI_PLATFORM, cmake/AffrescoUIPlatform.cmake): defined
+/// by the one that is compiled.
 /// @param hiddenWindows Whether its windows open hidden (never on screen, drawn offscreen only).
 /// @return The platform.
 /// @throws std::runtime_error If it can't start.

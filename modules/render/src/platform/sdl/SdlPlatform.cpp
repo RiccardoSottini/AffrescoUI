@@ -60,7 +60,7 @@ void setHints(const SdlOptions& options) {
 /// @param text The text.
 /// @param scheme The scheme, in lower case; empty for none.
 /// @return Whether it begins with it and ":", in any case.
-bool hasScheme(std::string_view text, std::string_view scheme) noexcept {
+bool hasScheme(std::string_view text, std::string_view scheme) {
 	if(scheme.empty() || text.size() <= scheme.size() || text[scheme.size()] != ':') return false;
 	return std::ranges::equal(text.substr(0, scheme.size()), scheme, [](char given, char wanted) {
 		return (given >= 'A' && given <= 'Z' ? static_cast<char>(given - 'A' + 'a') : given) == wanted;

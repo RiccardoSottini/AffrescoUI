@@ -72,7 +72,7 @@ void askForContext(bool sharing) {
 /// @return Them; the caller destroys them.
 SDL_PropertiesID keyboardFor(TextEntry entry) {
 	const SDL_PropertiesID keyboard = SDL_CreateProperties();
-	const bool prose = entry == TextEntry::Line || entry == TextEntry::Lines;
+	const bool words = entry == TextEntry::Line || entry == TextEntry::Lines;
 	const bool several = entry == TextEntry::Lines || entry == TextEntry::Code;
 	SDL_TextInputType type = SDL_TEXTINPUT_TYPE_TEXT;
 	if(entry == TextEntry::Number) type = SDL_TEXTINPUT_TYPE_NUMBER;
@@ -80,7 +80,7 @@ SDL_PropertiesID keyboardFor(TextEntry entry) {
 	SDL_SetNumberProperty(keyboard, SDL_PROP_TEXTINPUT_TYPE_NUMBER, type);
 	SDL_SetNumberProperty(keyboard, SDL_PROP_TEXTINPUT_CAPITALIZATION_NUMBER,
 	                      entry == TextEntry::Lines ? SDL_CAPITALIZE_SENTENCES : SDL_CAPITALIZE_NONE);
-	SDL_SetBooleanProperty(keyboard, SDL_PROP_TEXTINPUT_AUTOCORRECT_BOOLEAN, prose);
+	SDL_SetBooleanProperty(keyboard, SDL_PROP_TEXTINPUT_AUTOCORRECT_BOOLEAN, words);
 	SDL_SetBooleanProperty(keyboard, SDL_PROP_TEXTINPUT_MULTILINE_BOOLEAN, several);
 	return keyboard;
 }
@@ -122,7 +122,7 @@ SdlWindow::SdlWindow(const std::string& title, int width, int height, SDL_Window
 	if(!window.decorated && !options.phone) flags |= SDL_WINDOW_BORDERLESS;
 	if(window.floating) flags |= SDL_WINDOW_ALWAYS_ON_TOP;
 
-	const SDL_GLContext shared = sharing && options.contexts ? SDL_GL_GetCurrentContext() : nullptr;
+	SDL_GLContextState* const shared = sharing && options.contexts ? SDL_GL_GetCurrentContext() : nullptr;
 	if(options.contexts) askForContext(shared != nullptr);
 	handle_ = SDL_CreateWindow(title.c_str(), width, height, flags);
 	if(!handle_) throw std::runtime_error(because("could not create a window"));
@@ -305,7 +305,7 @@ void SdlWindow::deliverSoftKey(const SDL_KeyboardEvent& event) {
 
 void SdlWindow::deliverText(const std::string& utf8) {
 	followFocus();
-	if(utf8.find('\n') != std::string::npos) { // several lines at once: pasted, and its Enters with it
+	if(utf8.contains('\n')) { // several lines at once: pasted, and its Enters with it
 		enters_ = 0;
 		type(composer_.commit({}));
 		delivered().routePaste(utf8);
