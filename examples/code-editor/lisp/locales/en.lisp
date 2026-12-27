@@ -236,4 +236,8 @@
                 :command.switchBranch.about "Picks the branch the status bar shows."
                 :ui.selectABranch "Select a branch"
                 :keys.header "// Quaderno key bindings: add yours to the list at the end, then save (Cmd+S) to apply them.\n// \"keys\" as in the list below (mod is cmd on macOS, ctrl elsewhere; two presses for a chord, apart).\n// \"command\" is a command’s name. The built-in bindings:\n"
-                :cmd.keyBindingsJsonNotValid "Key Bindings.json: not a list of bindings, nothing applied"}}}
+                :cmd.keyBindingsJsonNotValid "Key Bindings.json: not a list of bindings, nothing applied"
+                :pocket.files "Files"
+                :pocket.search "Search"
+                :pocket.insert "Type {sign}"
+                :pocket.noFile "No file open. Pick one in Files."}}}

@@ -80,9 +80,9 @@
      :onChange ~(handler mark-dirty open)))
 
 (defview editor-tabs "The open files' tabs: a dot on an unsaved one; drag to reorder, right-click for the menu." []
-  `(tabs#editorTabs :when ~(not state.zen)
+  `(tabs#editorTabs :when ~(pos? computed.tabsHeight)
      :anchors {:left 0 :right 0 :top 0}
-     :height 32
+     :height ~computed.tabsHeight
      :tabs ~computed.tabItems
      :value ~(text state.active)
      :color @tabBar
@@ -91,7 +91,7 @@
      :activeBackground @background
      :accentColor transparent
      :markerColor @accent
-     :keepMarker true
+     :keepMarker ~(not computed.pocket)
      :tabRadius 7
      :tabGap 4
      :tabInset 5
@@ -117,25 +117,29 @@
                 "mod+]" indentLines
                 "mod+c" copyLine
                 "mod+x" cutLine}
-     :minimap ~state.minimap :minimapStyle bars :minimapWidth 44 :minimapViewport always
+     :minimap ~(and state.minimap (not computed.pocket)) :minimapStyle bars :minimapWidth 44 :minimapViewport always
      :matchStyle outline
      :indentGuides ~(not (get-in state.files [open :scratch]))
      :brackets true :bracketStyle underline :foldMarkers true
      :tabSize ~(or-else (get-in state.files [open :tabSize]) 4)
      :rulers ~(if state.ruler [80] [])
-     :wrap ~state.wrap
+     :wrap ~computed.wrapped
      :find ~computed.findQuery
      :insert ~state.snippetInsert
      :bind "state.files[open].text"
      :caret state.caret
-     :autofocus true
-     :anchors {:left ~(if state.zen 160 0) :right ~(if state.zen 160 0) :top ~(if state.zen 24 32) :bottom 0}
+     :autofocus ~(not computed.pocket)
+     :anchors {:left ~(if computed.zen 160 0)
+               :right ~(if computed.zen 160 0)
+               :top ~(if computed.zen 24 computed.tabsHeight)
+               :bottom 0}
      :color @background :textColor @plain :lineNumberColor @faint :activeLineNumberColor @text
      :lineColor @line :selectionColor @selection :caretColor @accent :guideColor @guide
      :matchColor @selection :bracketColor @accent
      :onShow editor-shown
      :onChange ~(handler mark-dirty open)
      :onContextMenu ~(handler open-editor-menu event.x event.y event.left event.top event.width event.height)
+     :onClick ~(handler result-touched open state.caret.line)
      :onDoubleClick ~(handler result-clicked open state.caret.line)))
 
 (defview find-panel "The find panel under the editor: find, replace, where, its toggles and buttons." []

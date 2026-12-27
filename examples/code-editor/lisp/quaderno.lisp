@@ -34,7 +34,19 @@
 
 (defn open "Shows a file in a tab, giving it one if it has none." [file]
   (when-not (contains state.tabs file) (push "state.tabs" file))
-  (set "state.active" file))
+  (set "state.active" file)
+  (uncover))
+
+(defn uncover "In the phone form, closes the panel over the code; the wide form has room for both." []
+  (when computed.pocket (phone-hide)))
+
+(defn reveal "In the phone form, opens the panel of that name: it has one at a time, where the wide form has its own."
+  [panel]
+  (when computed.pocket (phone-show panel)))
+
+(defn to-editor "Gives the editor the keys; on a phone that waits for a touch, for it brings the keyboard over the code."
+  []
+  (when-not computed.pocket (focus "#editor")))
 
 (defn close-now "Closes a file's tab: the next tab takes its place, and Reopen Closed File brings it back." [file]
   (set "state.closing.open" false)
@@ -58,8 +70,7 @@
   (let [values (parseJsonc (:text (file-at file)))]
     (if (or (nil? values) (not= (type values) "object"))
       (do (push "state.terminal" {:t (t "cmd.settingsJsonNotValidJson") :c :error})
-          (set "state.panelOpen" true)
-          (set "state.panelTab" :terminal))
+          (to-console))
       (let [theme (:theme values)]
         (set "state.theme" (if (#{:dark :light :system} theme) theme state.theme))
         (set "state.wrap" (or-else (:wordWrap values) state.wrap))
@@ -87,8 +98,7 @@
   (let [values (parseJsonc (:text (file-at file)))]
     (if (not= (type values) "list")
       (do (push "state.terminal" {:t (t "cmd.keyBindingsJsonNotValid") :c :error})
-          (set "state.panelOpen" true)
-          (set "state.panelTab" :terminal))
+          (to-console))
       (do (set "state.userKeys" (filterv binding? values))
           (set (place file "saved") (:text (file-at file)))
           (set (place file "dirty") false)))))
@@ -144,15 +154,19 @@
 
           :else
           (let [column (or-else (:column item) 1)]
-            (focus "#editor")
+            (uncover)
+            (to-editor)
             (edit "select" :in "#editor" :line line :column column
                   :toLine line :toColumn (+ column (or-else (:length item) 0)))))))
 
-(defn open-problem "A problem row chosen: its id is 'file:line'." []
-  (let [id (or-else event.id event.value)
-        [f line] (map number (str/split id ":"))]
+(defn problem-place "The place a problem's id names: 'file:line'." [id]
+  (let [[file line] (map number (str/split id ":"))]
+    {:file file :line line :column 1 :length 0}))
+
+(defn open-problem "A problem row chosen: goes to its line." []
+  (let [id (or-else event.id event.value)]
     (set "state.problemPick" id)
-    (go-to-place {:file f :line line :column 1 :length 0})))
+    (go-to-place (problem-place id))))
 
 (defn open-result
   "A line of the Search Results buffer: a match line ('   12: text') opens its file, the path line above it, there."
@@ -183,9 +197,13 @@
         (push "state.terminal" out)))
     (set "state.command" "")))
 
-(defn type-command "Runs a console command as if typed." [name]
+(defn to-console "Shows the console, in the bottom panel or in the phone form's own." []
   (set "state.panelOpen" true)
   (set "state.panelTab" :terminal)
+  (reveal "console"))
+
+(defn type-command "Runs a console command as if typed." [name]
+  (to-console)
   (set "state.command" name)
   (runCommand))
 
@@ -347,9 +365,9 @@
 (defedit cut edit scissors)
 (defedit copy edit copy)
 (defedit paste edit clipboard-paste)
-(defedit selectAll selection text-select)
-(defedit indentLines edit indent)
-(defedit outdentLines edit outdent)
+(defedit selectAll selection box-select)
+(defedit indentLines edit indent-increase)
+(defedit outdentLines edit indent-decrease)
 (defedit unfoldAll view unfold-vertical)
 (defedit duplicateLines edit copy-plus)
 (defedit deleteLines edit trash-2)
@@ -366,8 +384,8 @@
 (defedit lowerCase convertcase case-lower)
 (defedit titleCase convertcase case-sensitive)
 (defedit swapCase convertcase case-sensitive)
-(defedit expandToLine selection text-select)
-(defedit expandToWord selection text-select)
+(defedit expandToLine selection box-select)
+(defedit expandToWord selection box-select)
 (defedit splitIntoLines selection text-cursor)
 (defedit selectAllOccurrences selection text-cursor)
 
@@ -402,11 +420,16 @@
   (remove-state "state.tabs" :at from)
   (set "state.tabs" (concat (slice state.tabs 0 to) [file] (slice state.tabs to))))
 
-(defn editor-shown "A file shown in the editor: the caret at its start, or at the place a search asked for." []
-  (set "state.caret" {:line 1 :column 1 :selected 0})
-  (when-some [place state.place]
-    (set "state.place" nil)
-    (go-to-place place)))
+(defn editor-shown
+  "A file shown in the editor: the caret at the place a search asked for, where it was in the other form, or at the start."
+  []
+  (let [{:keys [place caret caretFile active]} state]
+    (set "state.caretFile" active)
+    (cond (some? place) (do (set "state.place" nil)
+                            (go-to-place place))
+          (= caretFile active) (edit "select" :in "#editor" :line (:line caret) :column (:column caret)
+                                     :toLine (:line caret) :toColumn (:column caret))
+          :else (set "state.caret" {:line 1 :column 1 :selected 0}))))
 
 (defn mark-dirty "Marks a file as changed since it was saved, unless it is a scratch buffer; a snippet sent is spent." [file]
   (set (place file "dirty") (not (:scratch (file-at file))))
@@ -421,8 +444,8 @@
   (when (:scratch (file-at file))
     (open-result line)))
 
-(defn lift-assistant "Keeps the assistant's button above the find panel." []
-  (set "state.assistant.lift" computed.findHeight))
+(defn result-touched "A touch on a line of the search results, in the phone form, does what a double click does." [file line]
+  (when computed.pocket (result-clicked file line)))
 
 (defn line-problems "A file's problems: each line with TODO, a warning, or FIXME, an error." [f]
   (let [{:keys [saved text]} (file-at f)]
@@ -505,6 +528,7 @@
   (set "state.findBar.open" true)
   (set "state.findBar.replacing" false)
   (set "state.findBar.inFiles" false)
+  (uncover)
   (focus "#findText"))
 
 (defcommand openReplace "Opens the find panel, with Replace."
@@ -512,6 +536,8 @@
   :icon "replace" :enablement ~(>= state.active 0) []
   (set "state.findBar.open" true)
   (set "state.findBar.replacing" true)
+  (when computed.pocket (set "state.findBar.inFiles" false))
+  (uncover)
   (focus "#findText"))
 
 (defcommand closeFind "Hides the find panel, and gives the editor the keys."
@@ -519,12 +545,12 @@
   :enablement ~state.findBar.open []
   (set "state.findBar.open" false)
   (set "state.findBar.inSelection" false)
-  (focus "#editor"))
+  (to-editor))
 
 (defcommand toggleWordWrap "Wraps long lines, or not."
   :description ~(t "command.toggleWordWrap.about") :title ~(t "command.toggleWordWrap")
-  :category ~(t "category.view") :icon "wrap" []
-  (set "state.wrap" (not state.wrap)))
+  :category ~(t "category.view") :icon "text-wrap" []
+  (toggle (if computed.pocket "state.pocketWrap" "state.wrap")))
 
 (defcommand toggleRuler "Shows the ruler at column 80, or hides it."
   :description ~(t "command.toggleRuler.about") :title ~(t "command.toggleRuler") :category ~(t "category.view")
@@ -554,25 +580,29 @@
 (defcommand toggleSidebar "Shows the side bar, or hides it."
   :description ~(t "command.toggleSidebar.about") :title ~(t "command.toggleSidebar") :category ~(t "category.view")
   :icon "panel-left" []
-  (toggle "state.sidebarOpen"))
+  (if computed.pocket
+    (phone-place "files")
+    (toggle "state.sidebarOpen")))
 
 (defcommand togglePanel "Shows the bottom panel, or hides it."
   :description ~(t "command.togglePanel.about") :title ~(t "command.togglePanel") :category ~(t "category.view")
   :icon "square-terminal" []
-  (toggle "state.panelOpen"))
+  (if computed.pocket
+    (phone-place (if (= state.panelTab :terminal) "console" "problems"))
+    (toggle "state.panelOpen")))
 
 (defcommand showProblems "Shows the problems in the bottom panel."
   :description ~(t "command.showProblems.about") :title ~(t "command.showProblems") :category ~(t "category.view")
   :icon "alert-triangle" []
   (set "state.panelOpen" true)
-  (set "state.panelTab" :problems))
+  (set "state.panelTab" :problems)
+  (reveal "problems"))
 
 (defcommand showTerminal "Shows the console in the bottom panel."
   :description ~(t "command.showTerminal.about") :title ~(t "command.showTerminal") :category ~(t "category.view")
   :icon "square-terminal" []
-  (set "state.panelOpen" true)
-  (set "state.panelTab" :terminal)
-  (focus "#command"))
+  (to-console)
+  (when-not computed.pocket (focus "#command")))
 
 (defcommand clearConsole "Empties the console."
   :description ~(t "command.clearConsole.about") :title ~(t "command.clearConsole") :category ~(t "category.tools")
@@ -618,7 +648,8 @@
   (set "state.findBar.inFiles" true)
   (set "state.findBar.replacing" true)
   (set "state.findBar.where" (if (filled? state.findBar.where) state.findBar.where "<open folders>"))
-  (focus "#findText"))
+  (reveal "search")
+  (focus (if computed.pocket "#pocketFindText" "#findText")))
 
 (defn file-hits
   "A file's lines that hold the text: how many times, and the lines as Find in Files lists them; nil if none."
@@ -695,12 +726,12 @@
 
 (defcommand toggleMinimap "Shows the minimap, or hides it."
   :description ~(t "command.toggleMinimap.about") :title ~(t "command.toggleMinimap") :category ~(t "category.view")
-  :icon "map" []
+  :icon "map" :enablement ~(not computed.pocket) []
   (toggle "state.minimap"))
 
 (defcommand toggleZen "Hides everything but the code, or shows it again."
   :description ~(t "command.toggleZen.about") :title ~(t "command.toggleZen") :category ~(t "category.view")
-  :icon "maximize" []
+  :icon "maximize" :enablement ~(not computed.pocket) []
   (toggle "state.zen")
   (focus "#editor"))
 
@@ -736,7 +767,7 @@
 
 (defcommand splitEditor "Shows the file in a second editor group too, beside the first; again, closes it."
   :description ~(t "command.splitEditor.about") :title ~(t "command.splitEditor") :category ~(t "category.view")
-  :icon columns-2 :enablement ~(or (file-open) (>= state.split 0)) []
+  :icon columns-2 :enablement ~(and (not computed.pocket) (or (file-open) (>= state.split 0))) []
   (set "state.split" (if (>= state.split 0) -1 state.active)))
 
 (defcommand closeSplit "Closes the second editor group; its file stays open in the first."
@@ -746,7 +777,7 @@
 
 (defcommand toggleLayout "Puts the two editor groups side by side, or one under the other."
   :description ~(t "command.toggleLayout.about") :title ~(t "command.toggleLayout") :category ~(t "category.view")
-  :icon rows-2 []
+  :icon rows-2 :enablement ~(not computed.pocket) []
   (set "state.splitSizes" [])
   (set "state.layout" (if (= state.layout :row) :column :row))
   (when (neg? state.split) (set "state.split" state.active)))
@@ -758,7 +789,7 @@
 
 (defcommand selectIndentation "Picks how many spaces an indentation level is, for the file shown."
   :description ~(t "command.selectIndentation.about") :title ~(t "command.selectIndentation")
-  :category ~(t "category.view") :icon indent :enablement ~(file-open) []
+  :category ~(t "category.view") :icon indent-increase :enablement ~(file-open) []
   (set "state.indentPick" {:open true :query ""}))
 
 (defn set-indentation "Gives the file shown a row of the indentation picker's size." [item]
@@ -775,10 +806,11 @@
   (let [lines (str/split (:text (file-at state.active)) "\n")
         line (nth lines (dec state.caret.line) "")
         before (subs line 0 (min (count line) (dec state.caret.column)))]
-    (set "state.snippetRequest" (inc state.snippetRequest))
-    (set "state.snippetInsert" {:text item.text
-                                :before (if (str/ends-with? before item.title) (count item.title) 0)
-                                :request state.snippetRequest})))
+    (send-text item.text (if (str/ends-with? before item.title) (count item.title) 0))))
+
+(defn send-text "Puts a text at the caret, in place of what is selected and of that many characters before it." [text before]
+  (set "state.snippetRequest" (inc state.snippetRequest))
+  (set "state.snippetInsert" {:text text :before before :request state.snippetRequest}))
 
 ;;; Branches
 

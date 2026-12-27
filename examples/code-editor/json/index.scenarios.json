@@ -825,6 +825,720 @@
 				{ "key": "down" },
 				{ "expect": { "state": "caret.line", "is": 6, "note": "unfolded" } }
 			]
+		},
+		{
+			"name": "phone-opens-a-file",
+			"note": "On a phone the code has the screen; the files are a panel, and a file touched there closes it",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#pocketCode",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#explorer",
+						"exists": false
+					}
+				},
+				{
+					"expect": {
+						"node": "#statusBar",
+						"exists": false
+					}
+				},
+				{
+					"click": "#phonePlace",
+					"nth": 0
+				},
+				{
+					"expect": {
+						"node": "#pocketTree",
+						"exists": true
+					}
+				},
+				{
+					"click": "#pocketFile",
+					"nth": 1
+				},
+				{
+					"expect": {
+						"state": "active",
+						"is": 1
+					}
+				},
+				{
+					"expect": {
+						"node": "#pocketTree",
+						"exists": false
+					}
+				},
+				{
+					"click": "#phonePlace",
+					"nth": 0
+				},
+				{
+					"click": {
+						"role": "button",
+						"name": "Close Station.hpp"
+					}
+				},
+				{
+					"expect": {
+						"state": "tabs",
+						"is": [
+							0,
+							3
+						]
+					}
+				},
+				{
+					"click": {
+						"role": "button",
+						"name": "New File"
+					}
+				},
+				{
+					"expect": {
+						"state": "files.length",
+						"is": 8
+					}
+				},
+				{
+					"expect": {
+						"state": "phone.panel",
+						"is": ""
+					}
+				}
+			]
+		},
+		{
+			"name": "phone-searches-every-file",
+			"note": "The search is a panel; its results open in the editor, where a touch on one goes to its line",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": "#phonePlace",
+					"nth": 1
+				},
+				{
+					"wait": 50
+				},
+				{
+					"type": "sensor"
+				},
+				{
+					"key": "enter"
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "files[7].name",
+						"is": "Search Results"
+					}
+				},
+				{
+					"expect": {
+						"state": "phone.panel",
+						"is": ""
+					}
+				},
+				{
+					"tap": [
+						200,
+						235
+					]
+				},
+				{
+					"wait": 100
+				},
+				{
+					"expect": {
+						"state": "active",
+						"is": 0
+					}
+				},
+				{
+					"expect": {
+						"state": "caret.line",
+						"is": 11
+					}
+				}
+			]
+		},
+		{
+			"name": "phone-goes-to-a-problem",
+			"note": "A problem touched opens its file at the line; in the wide window the caret is still there",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": "#phonePlace",
+					"nth": 2
+				},
+				{
+					"click": "#pocketProblem",
+					"nth": 1
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "active",
+						"is": 2
+					}
+				},
+				{
+					"expect": {
+						"state": "caret.line",
+						"is": 6
+					}
+				},
+				{
+					"expect": {
+						"state": "phone.panel",
+						"is": ""
+					}
+				},
+				{
+					"device": {
+						"kind": "desktop",
+						"pointer": "mouse"
+					}
+				},
+				{
+					"resize": [
+						1280,
+						800
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#statusBar",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"state": "caret.line",
+						"is": 6
+					}
+				},
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "caret.line",
+						"is": 6
+					}
+				}
+			]
+		},
+		{
+			"name": "phone-keys-keep-the-keyboard",
+			"note": "The strip over the keyboard types signs and runs edits, and the editor keeps the keys; what was typed is in the wide window too",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 336,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"action": "newFile"
+				},
+				{
+					"click": [
+						200,
+						150
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#editor",
+						"property": "focused",
+						"is": true
+					}
+				},
+				{
+					"click": {
+						"role": "button",
+						"name": "Type {"
+					}
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#editor",
+						"property": "focused",
+						"is": true
+					}
+				},
+				{
+					"type": "abc"
+				},
+				{
+					"click": {
+						"role": "button",
+						"name": "Indent"
+					}
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#editor",
+						"property": "focused",
+						"is": true
+					}
+				},
+				{
+					"expect": {
+						"state": "files[7].text",
+						"is": "    {abc"
+					}
+				},
+				{
+					"expect": {
+						"state": "caret.line",
+						"is": 1
+					}
+				},
+				{
+					"device": {
+						"kind": "desktop",
+						"pointer": "mouse"
+					}
+				},
+				{
+					"resize": [
+						1280,
+						800
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#statusBar",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"state": "files[7].text",
+						"is": "    {abc"
+					}
+				}
+			]
+		},
+		{
+			"name": "phone-finds-and-replaces",
+			"note": "The find strip counts and steps through the matches; replacing is one more row",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"action": "openFind"
+				},
+				{
+					"wait": 50
+				},
+				{
+					"type": "station"
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#pocketFindCount",
+						"text": "6 matches"
+					}
+				},
+				{
+					"click": {
+						"role": "button",
+						"name": "Replace"
+					}
+				},
+				{
+					"expect": {
+						"state": "findBar.replacing",
+						"is": true
+					}
+				},
+				{
+					"click": "#replaceText"
+				},
+				{
+					"type": "post"
+				},
+				{
+					"click": {
+						"role": "button",
+						"name": "Replace All"
+					}
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#pocketFindCount",
+						"text": "No results"
+					}
+				},
+				{
+					"click": {
+						"role": "button",
+						"name": "Hide Find Panel"
+					}
+				},
+				{
+					"expect": {
+						"state": "findBar.open",
+						"is": false
+					}
+				},
+				{
+					"expect": {
+						"node": "#pocketFind",
+						"exists": false
+					}
+				}
+			]
+		},
+		{
+			"name": "phone-menus-are-a-sheet",
+			"note": "The menus are a sheet, a menu inside it another; a command that opens a list closes the sheet",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": "#phoneTopStart"
+				},
+				{
+					"wait": 300
+				},
+				{
+					"expect": {
+						"state": "phone.sheet",
+						"is": "main"
+					}
+				},
+				{
+					"click": "#phoneMenuRow",
+					"nth": 4
+				},
+				{
+					"wait": 300
+				},
+				{
+					"click": "#phoneMenuRow",
+					"nth": 0
+				},
+				{
+					"wait": 300
+				},
+				{
+					"expect": {
+						"state": "palette.open",
+						"is": true
+					}
+				},
+				{
+					"expect": {
+						"state": "phone.sheet",
+						"is": ""
+					}
+				},
+				{
+					"type": "switch branch"
+				},
+				{
+					"key": "enter"
+				},
+				{
+					"wait": 100
+				},
+				{
+					"expect": {
+						"state": "branchPick.open",
+						"is": true
+					}
+				}
+			]
+		},
+		{
+			"name": "phone-runs-in-the-console",
+			"note": "Building opens the console's panel; a command can be typed there",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"action": "build"
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "phone.panel",
+						"is": "console"
+					}
+				},
+				{
+					"expect": {
+						"state": "terminal.length",
+						"is": 7
+					}
+				},
+				{
+					"click": "#command"
+				},
+				{
+					"type": "run"
+				},
+				{
+					"key": "enter"
+				},
+				{
+					"expect": {
+						"state": "terminal.length",
+						"is": 9
+					}
+				}
+			]
+		},
+		{
+			"name": "phone-held-sideways",
+			"note": "Held sideways the places are a rail and a panel is beside the code; what only the wide form shows waits there",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 0,
+							"right": 47,
+							"bottom": 21,
+							"left": 47
+						}
+					}
+				},
+				{
+					"resize": [
+						844,
+						390
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": "#phonePlace",
+					"nth": 2
+				},
+				{
+					"expect": {
+						"node": "#pocketProblems",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#editor",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#editorTabs",
+						"exists": false
+					}
+				},
+				{
+					"action": "toggleWordWrap"
+				},
+				{
+					"expect": {
+						"state": "pocketWrap",
+						"is": false
+					}
+				},
+				{
+					"expect": {
+						"state": "wrap",
+						"is": false
+					}
+				}
+			]
 		}
 	]
 }

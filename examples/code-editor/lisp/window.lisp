@@ -93,12 +93,7 @@
 
 (defview status-size "Where the caret is, and how much is selected." []
   `(node#statusSize :style statusItem
-     :text ~(if computed.file
-                (if state.caret.selected
-                  (t "status.caretSelected" {:line (text state.caret.line) :column (text state.caret.column)
-                                             :n state.caret.selected})
-                  (t "status.caret" {:line (text state.caret.line) :column (text state.caret.column)}))
-                "")
+     :text ~computed.caretText
      :hover {:textColor @text}
      :anchors {:right 236}
      :cursor hand
@@ -164,6 +159,9 @@
 
 ;;; Dialogs, menus and pickers over the window
 
+(defview pickers "Every list to pick from: commands, files, symbols, themes, syntaxes, indentations, snippets, branches." []
+  [(command-palette) (symbol-pick) (quick-pick) (theme-pick) (syntax-pick) (indent-pick) (snippet-pick) (branch-pick)])
+
 (defview close-dialog "The dialog that asks whether to save a file before its tab closes." []
   `(node#closeDialog :use dialog
      :with {:open state.closing.open
@@ -192,7 +190,7 @@
             :color @menu
             :textColor @text
             :dimColor @muted
-            :highlight @selection
+            :highlight ~(if computed.pocket "@accent" "@selection")
             :backdrop @backdrop
             :buttons [{:title ~(t "ui.ok")}]}))
 
@@ -223,39 +221,39 @@
             :field @input
             :providers [{:items ~computed.projectSymbols :run go-to-place :placeholder ~(t "ui.goToASymbolIn")}]}))
 
+(defview tab-items "What a tab's menu offers." []
+  `[{:title ~(t "ui.close") :run close :with {:file ~state.tabMenu.file}}
+    {:title ~(t "ui.closeOthers")
+     :run close-others-of
+     :with {:file ~state.tabMenu.file}
+     :enabled ~(> (count state.tabs) 1)}
+    {:title ~(t "ui.closeTabsToTheRight")
+     :run close-to-the-right
+     :with {:file ~state.tabMenu.file}
+     :enabled ~(< (indexOf state.tabs state.tabMenu.file) (dec (count state.tabs)))}
+    {:separator true}
+    {:title ~(t "ui.openToTheSide") :run open-to-side :with {:file ~state.tabMenu.file} :enabled ~(not computed.pocket)}
+    {:separator true}
+    {:title ~(t "ui.reopenClosedFile") :run reopenClosed :enabled ~(pos? (count state.closed))}])
+
 (defview tab-menu "A tab's context menu." []
   `(node#tabMenu :use contextMenu
-     :with {:open state.tabMenu.open
-            :x ~state.tabMenu.x
-            :y ~state.tabMenu.y
-            :items [{:title ~(t "ui.close") :run close :with {:file ~state.tabMenu.file}}
-                    {:title ~(t "ui.closeOthers")
-                     :run close-others-of
-                     :with {:file ~state.tabMenu.file}
-                     :enabled ~(> (count state.tabs) 1)}
-                    {:title ~(t "ui.closeTabsToTheRight")
-                     :run close-to-the-right
-                     :with {:file ~state.tabMenu.file}
-                     :enabled ~(< (indexOf state.tabs state.tabMenu.file) (dec (count state.tabs)))}
-                    {:separator true}
-                    {:title ~(t "ui.openToTheSide") :run open-to-side :with {:file ~state.tabMenu.file}}
-                    {:separator true}
-                    {:title ~(t "ui.reopenClosedFile") :run reopenClosed :enabled ~(pos? (count state.closed))}]}))
+     :with {:open state.tabMenu.open :x ~state.tabMenu.x :y ~state.tabMenu.y :items ~(tab-items)}))
+
+(defview editor-items "What the editor's menu offers." []
+  `[{:title ~(t "ui.cut") :run cut :enabled ~(not (or-else computed.file.readOnly false))}
+    {:title ~(t "ui.copy") :run copy}
+    {:title ~(t "ui.paste") :run paste :enabled ~(not (or-else computed.file.readOnly false))}
+    {:separator true}
+    {:title ~(t "ui.selectAll") :run selectAll}
+    {:title ~(t "ui.toggleComment") :run toggleComment}
+    {:separator true}
+    {:title ~(t "ui.find") :run openFind}
+    {:title ~(t "ui.syntax") :run selectSyntax}])
 
 (defview editor-menu "The editor's context menu." []
   `(node#editorMenu :use contextMenu
-     :with {:open state.editorMenu.open
-            :x ~state.editorMenu.x
-            :y ~state.editorMenu.y
-            :items [{:title ~(t "ui.cut") :run cut :enabled ~(not (or-else computed.file.readOnly false))}
-                    {:title ~(t "ui.copy") :run copy}
-                    {:title ~(t "ui.paste") :run paste :enabled ~(not (or-else computed.file.readOnly false))}
-                    {:separator true}
-                    {:title ~(t "ui.selectAll") :run selectAll}
-                    {:title ~(t "ui.toggleComment") :run toggleComment}
-                    {:separator true}
-                    {:title ~(t "ui.find") :run openFind}
-                    {:title ~(t "ui.syntax") :run selectSyntax}]}))
+     :with {:open state.editorMenu.open :x ~state.editorMenu.x :y ~state.editorMenu.y :items ~(editor-items)}))
 
 (defview syntax-pick "The syntax picker: the language of the file shown." []
   `(node#syntaxPick :when ~state.syntaxPick.open

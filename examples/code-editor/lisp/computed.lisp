@@ -121,6 +121,22 @@
          (map-indexed (fn [index it] (if (and (= (slice it 0 1) " ") (str/includes? it ": ")) (inc index) 0)))
          (filter #(pos? %)))))
 
+(defcomputed zen "Whether only the code is shown: in the wide form, for a phone's hides what it can by itself."
+  (and state.zen (not computed.pocket)))
+
+(defcomputed tabsHeight "How high the open files' tabs are; 0 when they are hidden, as on a phone held sideways."
+  (cond computed.pocket (if computed.phoneRail 0 44) state.zen 0 :else 32))
+
+(defcomputed wrapped "Whether long lines wrap: a phone's form has a choice of its own."
+  (if computed.pocket state.pocketWrap state.wrap))
+
+(defcomputed caretText "Where the caret is, and how much is selected."
+  (cond (not computed.file) ""
+        state.caret.selected (t "status.caretSelected" {:line (text state.caret.line)
+                                                        :column (text state.caret.column)
+                                                        :n state.caret.selected})
+        :else (t "status.caret" {:line (text state.caret.line) :column (text state.caret.column)})))
+
 (defcomputed findHeight "How tall the find panel is: closed, find, replace, or in files."
   (if state.findBar.open
     (cond state.findBar.inFiles (if state.findBar.replacing 94 64) state.findBar.replacing 64 :else 34)

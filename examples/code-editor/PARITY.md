@@ -16,6 +16,7 @@ reference; Quaderno keeps its own name, palette, icons, text and sample project.
 | Look | Gutter with line numbers and fold markers | done | a chevron beside each line that folds (down) or is folded (right); a click on it folds or unfolds |
 | Look | Indent guides, bracket matching | done | the paired brackets are underlined |
 | Look | Rulers | done | off by default; View, Toggle Ruler shows one at column 80 |
+| Look | Phone: a layout of its own | done | the code with panels at the bottom, a strip of keys over the keyboard, menus as sheets; no second group, minimap or Distraction Free there |
 | Navigation | Quick Switcher (Cmd+P) by file name | done | two-line rows: name, then its path |
 | Navigation | Quick Switcher with `@` symbol, `:` line, `#` search | done | also after a file name: `file@symbol`, `file:line` |
 | Navigation | All Commands (Cmd+Shift+P) | done | "Category: Title" rows in Title Case, no placeholder |
