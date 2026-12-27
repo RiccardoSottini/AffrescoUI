@@ -8,9 +8,8 @@ examples, in JSON and in Lisp, shown by the program in [`apps/mobile`](../../app
 ./build/affrescoui test examples/player/lisp/index.scenarios.json
 ```
 
-- **The apps** are the examples of `apps.json` (`apps.lisp`), each a card a thumb opens. On a phone those with a layout
-  for one (`fits`) come first; on a tablet they are all together, in columns. Forge isn't among them: it works on
-  folders and programs, which a phone doesn't give.
+- **The apps** are the examples of `apps.json` (`apps.lisp`), each a card a thumb opens; on a tablet they show in columns.
+  Forge isn't among them: it works on folders and programs, which a phone doesn't give.
 - **Joining** says what to press on the computer, then offers the camera where the program has one, a pasted link, and
   the computer joined before.
 - **The edges** a device covers (`window.safeArea`) stay clear, and it follows the system's light or dark scheme and

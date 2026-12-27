@@ -58,5 +58,5 @@
     :focusable true
     :role button))
 
-(defstyle section "The title of a list."
-  (label :font section :textColor @c.muted :height 20))
+(defstyle section "The title of a list, nearer to it than to what is above."
+  (label :font section :textColor @c.muted :height 28 :align "start end"))

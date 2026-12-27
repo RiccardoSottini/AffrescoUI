@@ -49,7 +49,7 @@
 		"primary": { "style": "button", "color": "@c.primary", "textColor": "@c.onPrimary", "borderWidth": 0, "hover": { "color": "@c.primaryPressed" } },
 		"touchIcon": { "type": "label", "font": "bigIcons", "align": "center", "width": 44, "height": 44, "radius": 22, "color": "transparent", "textColor": "@c.muted",
 			"hover": { "color": "@c.pressed" }, "cursor": "hand", "focusable": true, "role": "button" },
-		"section": { "type": "label", "font": "section", "textColor": "@c.muted", "height": 20 }
+		"section": { "type": "label", "font": "section", "textColor": "@c.muted", "height": 28, "align": "start end" }
 	},
 
 	"state": {
@@ -67,10 +67,7 @@
 		"right": "{{computed.safe.right + computed.edge}}",
 		"columns": "{{window.width >= 1000 ? 3 : window.width >= 640 ? 2 : 1}}",
 		"small": "{{window.device == 'phone' || min(window.width, window.height) < 600}}",
-		"first": "{{computed.small ? filter(state.apps, it.fits) : state.apps}}",
-		"large": "{{filter(state.apps, !it.fits)}}",
-		"fitsHeight": "{{ceil(length(computed.first) / computed.columns) * 100 - 12}}",
-		"largeHeight": "{{ceil(length(computed.large) / computed.columns) * 100 - 12}}",
+		"appsHeight": "{{ceil(length(state.apps) / computed.columns) * 100 - 12}}",
 		"app": "{{find(state.apps, it.id == state.sheet.id) ?? state.apps[0]}}",
 		"keeps": "{{contains(state.view.kept, state.sheet.id)}}",
 		"sheetEdge": "{{max(0, (window.width - 480) / 2)}}",
@@ -170,12 +167,12 @@
 			{ "type": "column", "id": "shelf", "dir": "auto", "when": "{{state.page == 'apps'}}", "scroll": "vertical", "gap": 12, "alignItems": "stretch",
 			  "anchors": { "left": "{{computed.left}}", "right": "{{computed.right}}", "top": "{{computed.safe.top}}", "bottom": 0 },
 			  "children": [
-				{ "id": "brand", "height": 76, "color": "transparent", "children": [
-					{ "type": "image", "id": "brandMark", "file": "../assets/affrescoui-mark.svg", "fit": "contain", "anchors": { "left": 0, "top": 16 }, "width": 44, "height": 44, "label": "AffrescoUI" },
+				{ "id": "brand", "height": 60, "color": "transparent", "children": [
+					{ "type": "image", "id": "brandMark", "file": "../assets/affrescoui-mark.svg", "fit": "contain", "anchors": { "left": 0, "top": 8 }, "width": 44, "height": 44, "label": "AffrescoUI" },
 					{ "type": "label", "id": "brandName", "text": "AffrescoUI", "font": "title", "textColor": "@c.text", "role": "heading",
-					  "anchors": { "left": 58, "right": 0, "top": 13 }, "height": 28, "align": "start center" },
+					  "anchors": { "left": 58, "right": 0, "top": 5 }, "height": 28, "align": "start center" },
 					{ "type": "label", "id": "brandSub", "text": "{{t(computed.small ? 'brand.sub' : 'brand.subTablet')}}", "font": "small", "textColor": "@c.muted",
-					  "anchors": { "left": 58, "right": 0, "top": 41 }, "height": 20, "align": "start center" }
+					  "anchors": { "left": 58, "right": 0, "top": 33 }, "height": 20, "align": "start center" }
 				] },
 				{ "id": "joinCard", "height": 76, "radius": 18, "color": "@c.accentSoft", "hover": { "color": "@c.pressed" }, "cursor": "hand",
 				  "focusable": true, "role": "button", "label": "{{t('join.title')}}", "onClick": "showJoin", "children": [
@@ -188,14 +185,9 @@
 					{ "type": "label", "id": "joinGo", "icon": "chevron-right", "font": "bigIcons", "textColor": "@c.accent", "align": "center",
 					  "anchors": { "right": 10, "top": 22 }, "width": 32, "height": 32 }
 				] },
-				{ "id": "fitsTitle", "style": "section", "text": "{{t(computed.small ? 'shelf.fits' : 'shelf.apps')}}" },
-				{ "type": "grid", "id": "fits", "columns": "{{computed.columns}}", "gap": 12, "height": "{{computed.fitsHeight}}", "children": [
-					{ "id": "appCard", "repeat": { "for": "app", "in": "computed.first", "key": "app.id" }, "use": "appCard", "with": { "app": "{{app}}" } }
-				] },
-				{ "id": "largeTitle", "when": "{{computed.small}}", "style": "section", "text": "{{t('shelf.large')}}" },
-				{ "type": "label", "id": "largeNote", "when": "{{computed.small}}", "text": "{{t('shelf.largeNote')}}", "font": "small", "textColor": "@c.muted", "wrap": true, "height": 38 },
-				{ "type": "grid", "id": "large", "when": "{{computed.small}}", "columns": "{{computed.columns}}", "gap": 12, "height": "{{computed.largeHeight}}", "children": [
-					{ "id": "largeCard", "repeat": { "for": "app", "in": "computed.large", "key": "app.id" }, "use": "appCard", "with": { "app": "{{app}}" } }
+				{ "id": "appsTitle", "style": "section", "text": "{{t('shelf.apps')}}" },
+				{ "type": "grid", "id": "apps", "columns": "{{computed.columns}}", "gap": 12, "height": "{{computed.appsHeight}}", "children": [
+					{ "id": "appCard", "repeat": { "for": "app", "in": "state.apps", "key": "app.id" }, "use": "appCard", "with": { "app": "{{app}}" } }
 				] },
 				{ "id": "shelfEnd", "height": "{{16 + computed.safe.bottom}}", "color": "transparent" }
 			] },

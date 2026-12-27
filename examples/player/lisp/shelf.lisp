@@ -49,7 +49,7 @@
 
 ;;; The page
 
-(defview shelf "The apps: joining a running one first, then those made for a phone, then the others." []
+(defview shelf "Joining a running app first, then the apps." []
   `(column#shelf :when ~(= state.page "apps")
      :dir auto
      :scroll vertical
@@ -58,18 +58,17 @@
      :anchors {:left ~computed.left :right ~computed.right :top ~computed.safe.top :bottom 0}
      ~(brand)
      ~(join-card)
-     (label#fitsTitle :style section :text ~(t (if computed.small "shelf.fits" "shelf.apps")))
-     (grid#fits :columns ~computed.columns :gap 12 :height ~computed.fitsHeight
-       ~(repeat [app computed.first :key app.id]
+     (label#appsTitle :style section :text ~(t "shelf.apps"))
+     (grid#apps :columns ~computed.columns :gap 12 :height ~computed.appsHeight
+       ~(repeat [app state.apps :key app.id]
          `(node#appCard :use appCard :with {:app ~app})))
-     ~@(larger-apps)
      (node#shelfEnd :height ~(+ 16 computed.safe.bottom) :color transparent)))
 
 (defview brand "The mark, the name, and what this is." []
-  `(node#brand :height 76 :color transparent
+  `(node#brand :height 60 :color transparent
      (image#brandMark :file "../assets/affrescoui-mark.svg"
        :fit contain
-       :anchors {:left 0 :top 16}
+       :anchors {:left 0 :top 8}
        :width 44
        :height 44
        :label "AffrescoUI")
@@ -77,13 +76,13 @@
        :font title
        :textColor @c.text
        :role heading
-       :anchors {:left 58 :right 0 :top 13}
+       :anchors {:left 58 :right 0 :top 5}
        :height 28
        :align "start center")
      (label#brandSub :text ~(t (if computed.small "brand.sub" "brand.subTablet"))
        :font small
        :textColor @c.muted
-       :anchors {:left 58 :right 0 :top 41}
+       :anchors {:left 58 :right 0 :top 33}
        :height 20
        :align "start center")))
 
@@ -123,15 +122,3 @@
        :anchors {:right 10 :top 22}
        :width 32
        :height 32)))
-
-(defview larger-apps "On a phone, the apps laid out for a larger screen: they open too, and the note says how." []
-  [`(label#largeTitle :when ~computed.small :style section :text ~(t "shelf.large"))
-   `(label#largeNote :when ~computed.small
-      :text ~(t "shelf.largeNote")
-      :font small
-      :textColor @c.muted
-      :wrap true
-      :height 38)
-   `(grid#large :when ~computed.small :columns ~computed.columns :gap 12 :height ~computed.largeHeight
-      ~(repeat [app computed.large :key app.id]
-        `(node#largeCard :use appCard :with {:app ~app})))])

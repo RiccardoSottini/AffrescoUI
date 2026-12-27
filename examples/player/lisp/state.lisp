@@ -33,21 +33,13 @@
         (>= window.width 640) 2
         :else 1))
 
-(defcomputed small "Whether this is a phone: an app laid out for a larger screen is told apart."
+(defcomputed small "Whether this is a phone, and not a tablet."
   (or (= window.device "phone") (< (min window.width window.height) 600)))
 
 ;;; The apps
 
-(defcomputed first "The apps of the first list: those with a layout for a phone, or on a larger screen every one."
-  (if computed.small (filter :fits state.apps) state.apps))
-
-(defcomputed large "The apps laid out for a larger screen." (remove :fits state.apps))
-
-(defcomputed fitsHeight "The height of the first list: 88 for a card, 12 between two."
-  (-> computed.first count (/ computed.columns) ceil (* 100) (- 12)))
-
-(defcomputed largeHeight "The height of the second list."
-  (-> computed.large count (/ computed.columns) ceil (* 100) (- 12)))
+(defcomputed appsHeight "The height of the list: 88 for a card, 12 between two."
+  (-> state.apps count (/ computed.columns) ceil (* 100) (- 12)))
 
 ;;; The sheet
 

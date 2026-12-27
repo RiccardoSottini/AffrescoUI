@@ -5,23 +5,22 @@
 	"note": "The player's first screen, played headless without its program: its natives are refused, and what the program would push comes through the actions player.show and player.note",
 	"scenarios": [
 		{
-			"name": "a-phone-lists-what-fits-it-first",
+			"name": "a-phone-lists-the-apps",
 			"steps": [
 				{ "resize": [390, 844] },
-				{ "expect": { "node": "#fitsTitle", "text": "Made for a phone" } },
+				{ "expect": { "node": "#appsTitle", "text": "Apps" } },
 				{ "expect": { "node": { "role": "button", "name": "Open Flow: A Kanban board for a team's issues" }, "property": "shown", "is": true } },
-				{ "expect": { "node": "#largeCard", "nth": 10, "exists": true } },
-				{ "expect": { "node": "#largeCard", "nth": 0, "property": "width", "is": 358 } }
+				{ "expect": { "node": "#appCard", "nth": 11, "exists": true } },
+				{ "expect": { "node": "#appCard", "nth": 0, "property": "width", "is": 358 } }
 			]
 		},
 		{
 			"name": "a-tablet-lists-every-app-in-columns",
 			"steps": [
 				{ "resize": [1180, 820] },
-				{ "expect": { "node": "#fitsTitle", "text": "Apps" } },
+				{ "expect": { "node": "#appsTitle", "text": "Apps" } },
 				{ "expect": { "node": "#appCard", "nth": 11, "exists": true } },
-				{ "expect": { "node": "#largeCard", "exists": false } },
-				{ "expect": { "node": "#appCard", "nth": 2, "property": "y", "is": 208 } }
+				{ "expect": { "node": "#appCard", "nth": 2, "property": "y", "is": 200 } }
 			]
 		},
 		{
