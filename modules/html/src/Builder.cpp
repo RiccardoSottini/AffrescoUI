@@ -3,6 +3,7 @@
 
 #include "Builder.hpp"
 
+#include "affresco/core/Sha256.hpp"
 #include "affresco/render/Accessibility.hpp"
 #include "affresco/render/Bitmap.hpp"
 #include "affresco/render/Controls.hpp"
@@ -23,11 +24,25 @@
 #include <cmath>
 #include <optional>
 #include <span>
+#include <string>
 #include <utility>
 
 namespace affresco::html {
 
 namespace {
+
+/// The name of a font's family in a page: the same wherever the font is the same, so that a page made by one program
+/// can be carried on by another.
+/// @param file The font's file.
+/// @return "affresco-" and twelve digits, from the file's size and its start, where a font keeps the checksums of the
+/// rest.
+std::string familyOf(std::span<const unsigned char> file) {
+	constexpr std::size_t start = 4096, digits = 12;
+	sha256::Hasher hasher;
+	hasher.update(std::to_string(file.size()) + ":");
+	hasher.update({reinterpret_cast<const char*>(file.data()), std::min(file.size(), start)});
+	return "affresco-" + hasher.hex().substr(0, digits);
+}
 
 /// How a container's children are placed.
 enum class Flow : std::uint8_t {
@@ -219,7 +234,7 @@ const FontStyles& Builder::styles(const Font& font) {
 		if(face.color) continue; // the system's own emoji
 		if(size == 0.0f) size = face.scale * static_cast<float>(unitsPerEm(face.bytes));
 		std::string& name = ids_.faces[face.bytes.data()];
-		if(name.empty()) name = "affresco-" + std::to_string(ids_.faces.size());
+		if(name.empty()) name = familyOf(face.bytes);
 		if(!std::ranges::contains(page_.fonts, name, &FontFace::name)) page_.fonts.push_back({name, face.bytes, {}});
 		made.families += name + ", ";
 	}

@@ -214,7 +214,7 @@ struct Element {
 
 /// A font file a page's text is drawn with.
 struct FontFace {
-	std::string name;                        ///< The name styles give it, made here: "affresco-1".
+	std::string name; ///< The name styles give it, made from the file: the same font has it in every page.
 	std::span<const unsigned char> bytes;    ///< The file; it lives as long as the window's fonts do.
 	std::vector<std::uint32_t> characters{}; ///< The characters the page writes in it, sorted (a static file's subset).
 };

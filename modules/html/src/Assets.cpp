@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <string_view>
 #include <vector>
@@ -129,9 +130,21 @@ std::string fontSubset(std::span<const unsigned char> file, std::span<const std:
 	return {reinterpret_cast<const char*>(file.data()), file.size()};
 }
 
+std::vector<std::uint8_t> straightPixels(const Bitmap& picture) {
+	std::vector<std::uint8_t> pixels(picture.pixels().begin(), picture.pixels().end());
+	for(std::size_t at = 0; at + 3 < pixels.size(); at += 4) {
+		const unsigned alpha = pixels[at + 3];
+		if(alpha == 0 || alpha == 255) continue;
+		for(std::size_t channel = at; channel < at + 3; ++channel)
+			pixels[channel] = static_cast<std::uint8_t>(std::min((pixels[channel] * 255U + alpha / 2U) / alpha, 255U));
+	}
+	return pixels;
+}
+
 std::string pictureFile(const Bitmap& picture) {
 	const auto width = static_cast<std::size_t>(picture.width()), height = static_cast<std::size_t>(picture.height());
-	const std::span<const std::uint8_t> pixels = picture.pixels();
+	const std::vector<std::uint8_t> straight = straightPixels(picture);
+	const std::span<const std::uint8_t> pixels = straight;
 	std::vector<unsigned char> rows;
 	rows.reserve((width * 4 + 1) * height);
 	for(std::size_t y = 0; y < height; ++y) {

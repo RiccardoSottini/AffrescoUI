@@ -26,3 +26,9 @@ affrescoui_module(html
 target_include_directories(affrescoui_html PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated
 	${PROJECT_SOURCE_DIR}/modules/render/src)
 target_link_libraries(affrescoui_html PUBLIC affrescoui::render PRIVATE affrescoui_harfbuzz_subset)
+if(EMSCRIPTEN) # the elements of the page the program runs in, with the page's side as a library of the program's
+	target_sources(affrescoui_html PRIVATE src/web/PageView.cpp)
+	set(AFFRESCOUI_PAGE_VIEW_JS ${CMAKE_CURRENT_SOURCE_DIR}/src/web/PageView.js)
+	target_link_options(affrescoui_html PUBLIC "SHELL:--js-library ${AFFRESCOUI_PAGE_VIEW_JS}")
+	set_property(TARGET affrescoui_html APPEND PROPERTY INTERFACE_LINK_DEPENDS ${AFFRESCOUI_PAGE_VIEW_JS})
+endif()
