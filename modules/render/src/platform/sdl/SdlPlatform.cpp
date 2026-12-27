@@ -340,7 +340,7 @@ void SdlPlatform::enterBackground() {
 void SdlPlatform::enterForeground() {
 	if(!std::exchange(background_, false)) return; // it opens
 	++appearanceChanges_;                          // the person may have been in the system's settings
-	for(SdlWindow* window : loop_.windows) window->shownAgain();
+	for(SdlWindow* window : loop_.windows) window->updateSafeArea();
 	if(events_.foreground) events_.foreground();
 }
 

@@ -416,11 +416,6 @@ void SdlWindow::redrawNow() {
 	refresh(*window_);
 }
 
-void SdlWindow::shownAgain() {
-	updateSafeArea();
-	if(window_) framebufferResized(*window_);
-}
-
 PixelSize SdlWindow::framebufferSize() const {
 	PixelSize size;
 	SDL_GetWindowSizeInPixels(handle_, &size.width, &size.height);
