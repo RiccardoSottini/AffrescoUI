@@ -326,6 +326,14 @@ public:
 	/// Sets the computer's locale (format::systemLocale()), for screens whose "strings" name no "locale".
 	/// @param tag "fr-CA"; "" for the screen's default.
 	void setLocale(std::string tag);
+	/// Starts the app in the language of who opens it, for a host that shows it to others (a page, a phone):
+	/// setLocale(), and when "strings" binds its "locale" to one place of the state or one setting ("{{state.locale}}")
+	/// that nobody has chosen yet, that place starts as this language, or the nearest one the app has ("fr" for
+	/// "fr-CA"). It is never kept as a choice: the language of the next opening counts again, until the person chooses
+	/// one in the app, which then always wins. A place kept inside a larger one is left alone. Call it once, after the
+	/// state is loaded and before the screen is built.
+	/// @param tag The language, which may come from anyone: ignored unless it is a tag.
+	void preferLocale(std::string_view tag);
 
 	/* Building */
 

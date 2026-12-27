@@ -123,6 +123,13 @@ struct Screen::Impl {
 	json saved;                                      ///< What was last loaded or written there.
 	bool saveDue = false; ///< A change wasn't saved yet (a write failed, or came while a picture was drawn).
 
+	/// The language an app started in for who opened it (Screen::preferLocale()): in the state, but not their choice.
+	struct LanguageStart {
+		json::json_pointer place; ///< Where the state has it.
+		json value;               ///< It.
+	};
+	std::optional<LanguageStart> languageStart; ///< Until they choose another.
+
 	/// The document's "persist" list read once: kept until the document's list differs, so save(), which runs
 	/// after every update, doesn't parse it each time.
 	struct PersistedPaths {
@@ -218,6 +225,17 @@ struct Screen::Impl {
 	/// The persisted part of the live state.
 	/// @return {pointer: value}.
 	json persistedState();
+
+	/// Has the place that chooses the app's language start as one (ScreenLanguage.cpp), unless it was chosen before.
+	/// @param tag The language, checked.
+	void startIn(const std::string& tag);
+	/// Whether the state file has a value for a place.
+	/// @param place The place.
+	/// @return true if so.
+	[[nodiscard]] bool chosenBefore(const json::json_pointer& place) const;
+	/// Takes the language the app only started in out of what is kept.
+	/// @param kept persistedState()'s value.
+	void leaveOutStart(json& kept);
 
 	/// Reads the state file into the live state (the paths it has).
 	void load();

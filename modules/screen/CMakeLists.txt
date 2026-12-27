@@ -16,6 +16,7 @@ add_library(affrescoui
 	src/ScreenForms.cpp
 	src/ScreenPortals.cpp
 	src/ScreenPicks.cpp # drawings and kept picks
+	src/ScreenLanguage.cpp # the language an app starts in
 	src/ScreenTile.cpp # the `tile` form, for launchers
 	src/ScreenSculpt.cpp
 	src/ScreenCollections.cpp # what each list holds, for peers
