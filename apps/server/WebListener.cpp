@@ -87,7 +87,7 @@ private:
 				                                            const auto state = weak.lock();
 				                                            if(!state) return;
 				                                            // The reader can't destroy itself: the main thread does,
-															// and waits for it
+				                                            // and waits for it
 				                                            state->shared_->executor.post([weak, &settled, socket] {
 					                                            if(const auto alive = weak.lock())
 						                                            alive->settle(&settled, socket);

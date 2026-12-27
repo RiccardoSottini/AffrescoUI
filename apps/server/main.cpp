@@ -1,26 +1,26 @@
 /// @file
-/// affrescoui_server: the document server, headless (apps/server/README.md).
+/// affrescoui_server: serves documents, or an app over the web, headless (apps/server/README.md).
 ///
 ///   affrescoui_server --folder DIR [--listen 127.0.0.1:7420] [--allow-remote] [--origin URL]...
 ///                     [--introspect URL --client FILE --people FILE | --userinfo URL --people FILE]
+///   affrescoui_server --folder DIR --app APP [--public] [--url https://HOST] [--network ORIGIN]...
+///                     [--listen 127.0.0.1:7420] [--allow-remote] [--documents ADDRESS:PORT]
 ///   affrescoui_server --folder DIR --add-token NAME
 
+#include "AppServer.hpp"
 #include "DocumentServer.hpp"
+#include "MainLoop.hpp"
 #include "UserInfoVerifier.hpp"
 
-#include <affresco/core/Executor.hpp>
+#include <affresco/render/Application.hpp>
 #include <affresco/themes/Themes.hpp>
 
 #include <algorithm>
-#include <condition_variable>
 #include <csignal>
-#include <deque>
 #include <exception>
 #include <filesystem>
-#include <functional>
 #include <iostream>
 #include <memory>
-#include <mutex>
 #include <optional>
 #include <string>
 #include <thread>
@@ -32,58 +32,20 @@
 
 namespace {
 
-/// The main thread's queue: tasks posted from any thread run in order on the thread that calls run().
-class MainLoop final : public affresco::Executor {
-public:
-	/// Queues a task.
-	/// @param task The task.
-	void post(std::function<void()> task) override {
-		{
-			const std::scoped_lock lock(mutex_);
-			tasks_.push_back(std::move(task));
-		}
-		ready_.notify_one();
-	}
-	/// Runs tasks until stop().
-	void run() {
-		for(;;) {
-			std::function<void()> task;
-			{
-				std::unique_lock lock(mutex_);
-				ready_.wait(lock, [this] { return stopped_ || !tasks_.empty(); });
-				if(stopped_) return;
-				task = std::move(tasks_.front());
-				tasks_.pop_front();
-			}
-			task();
-		}
-	}
-	/// Makes run() return.
-	void stop() {
-		{
-			const std::scoped_lock lock(mutex_);
-			stopped_ = true;
-		}
-		ready_.notify_one();
-	}
-
-private:
-	std::mutex mutex_;                         ///< Guards what follows.
-	std::condition_variable ready_;            ///< Signalled on post() and stop().
-	std::deque<std::function<void()>> tasks_; ///< Waiting.
-	bool stopped_ = false;                     ///< See stop().
-};
-
 /// The command line.
 struct Options {
-	std::filesystem::path folder;              ///< --folder.
-	std::string listen = "127.0.0.1:7420";     ///< --listen.
-	std::string addToken;                      ///< --add-token.
-	std::string userinfo;                      ///< --userinfo: OAuth access tokens are checked there.
-	std::string introspect;                    ///< --introspect: OAuth access tokens are introspected there.
-	std::filesystem::path client;              ///< --client: the server's client id and secret, for --introspect.
-	std::filesystem::path people;              ///< --people: who, by OAuth subject, may connect.
-	affresco::net::PeerServerOptions server;   ///< --allow-remote, --origin.
+	std::filesystem::path folder;            ///< --folder.
+	std::string listen = "127.0.0.1:7420";   ///< --listen.
+	std::string addToken;                    ///< --add-token.
+	std::string userinfo;                    ///< --userinfo: OAuth access tokens are checked there.
+	std::string introspect;                  ///< --introspect: OAuth access tokens are introspected there.
+	std::filesystem::path client;            ///< --client: the server's client id and secret, for --introspect.
+	std::filesystem::path people;            ///< --people: who, by OAuth subject, may connect.
+	affresco::net::PeerServerOptions server; ///< --allow-remote, --origin.
+	affresco::server::ServedApp app;         ///< --app, --network.
+	std::string url;                         ///< --url: the address people open the app at, through a proxy.
+	std::string documents;                   ///< --documents: where the documents are served, beside an app.
+	bool openToAll = false;                  ///< --public.
 };
 
 /// Sets the option a flag that takes a value names.
@@ -99,9 +61,21 @@ bool setValue(Options& options, const std::string& flag, const std::string& valu
 	else if(flag == "--introspect") options.introspect = value;
 	else if(flag == "--client") options.client = value;
 	else if(flag == "--people") options.people = value;
+	else if(flag == "--app") options.app.folder = value;
+	else if(flag == "--network") options.app.network.push_back(value);
+	else if(flag == "--url") options.url = value;
+	else if(flag == "--documents") options.documents = value;
 	else if(flag == "--origin") options.server.allowedOrigins.push_back(value);
 	else return false;
 	return true;
+}
+
+/// Whether the options about an app come with one.
+/// @param options The options.
+/// @return true if so, or if there are none.
+bool hasAppFor(const Options& options) {
+	return !options.app.folder.empty() ||
+	       (options.app.network.empty() && options.url.empty() && options.documents.empty() && !options.openToAll);
 }
 
 /// Reads the command line.
@@ -112,6 +86,7 @@ std::optional<Options> parse(const std::vector<std::string>& arguments) {
 	for(std::size_t i = 0; i < arguments.size(); ++i) {
 		if(i + 1 < arguments.size() && setValue(options, arguments[i], arguments[i + 1])) ++i;
 		else if(arguments[i] == "--allow-remote") options.server.allowRemote = true;
+		else if(arguments[i] == "--public") options.openToAll = true;
 		else {
 			options.folder.clear(); // an unknown flag, or one without its value: print the usage
 			break;
@@ -119,11 +94,13 @@ std::optional<Options> parse(const std::vector<std::string>& arguments) {
 	}
 	const int providers = int(!options.userinfo.empty()) + int(!options.introspect.empty());
 	if(!options.folder.empty() && providers <= 1 && (providers == 1) != options.people.empty() &&
-	   options.introspect.empty() == options.client.empty())
+	   options.introspect.empty() == options.client.empty() && hasAppFor(options))
 		return options;
 	std::cerr
 	    << "usage: affrescoui_server --folder DIR [--listen 127.0.0.1:7420] [--allow-remote] [--origin URL]...\n"
 	       "                         [--introspect URL --client FILE --people FILE | --userinfo URL --people FILE]\n"
+	       "       affrescoui_server --folder DIR --app APP [--public] [--url https://HOST] [--network ORIGIN]...\n"
+	       "                         [--listen 127.0.0.1:7420] [--allow-remote] [--documents ADDRESS:PORT]\n"
 	       "       affrescoui_server --folder DIR --add-token NAME\n";
 	return std::nullopt;
 }
@@ -160,7 +137,7 @@ Verifiers makeVerifiers(const Options& options) {
 /// Stops a loop on SIGINT or SIGTERM (POSIX; the main thread has them blocked, so they come to sigwait).
 /// @param loop The loop.
 /// @return The thread waiting for them, to keep while the loop runs; none on Windows, where the process is ended.
-std::jthread waitForSignals(MainLoop& loop) {
+std::jthread waitForSignals(affresco::server::MainLoop& loop) {
 #ifndef _WIN32
 	sigset_t signals;
 	sigemptyset(&signals);
@@ -177,36 +154,68 @@ std::jthread waitForSignals(MainLoop& loop) {
 #endif
 }
 
+/// The people who may connect, by name, whichever way they show who they are.
+/// @param made The verifiers.
+/// @return Their names.
+std::vector<std::string> peopleOf(const Verifiers& made) {
+	std::vector<std::string> names = made.tokens ? made.tokens->people() : std::vector<std::string>();
+	for(const std::string& name : made.userinfo ? made.userinfo->people() : std::vector<std::string>())
+		if(std::ranges::find(names, name) == names.end()) names.push_back(name);
+	return names;
+}
+
+/// Serves the app until the loop is stopped.
+/// @param options The options.
+/// @param verifier Says whose a token is; null if there are none.
+/// @param loop The main loop.
+void serveApp(const Options& options, std::shared_ptr<affresco::net::TokenVerifier> verifier,
+              affresco::server::MainLoop& loop) {
+	affresco::Application application({.morph = affresco::MorphMode::Off, .drawn = false});
+	affresco::server::AppServer server(
+	    loop, application,
+	    {.app = options.app,
+		 .data = options.folder,
+		 .address = {.listen = options.listen, .allowRemote = options.server.allowRemote, .url = options.url},
+		 .openToAll = options.openToAll,
+		 .people = std::move(verifier)});
+	std::cout << "serving " << options.app.folder.string() << " at " << server.url() << '\n' << std::flush;
+	while(loop.turn(server.wait())) server.turn();
+}
+
 /// Serves until SIGINT or SIGTERM (POSIX), or until the process is ended (Windows).
 /// @param options The options.
 /// @return The exit status.
 int serve(const Options& options) {
-	MainLoop loop;
 	using namespace affresco::server;
-	const Verifiers made = makeVerifiers(options);
-	const std::shared_ptr<TokenFile> tokens = made.tokens;
-	const std::shared_ptr<UserInfoVerifier> userinfo = made.userinfo;
+	MainLoop loop;
+	const bool hasApp = !options.app.folder.empty();
+	// An app that is open to everybody needs nobody to sign in
+	const bool nobody = hasApp && options.documents.empty() && options.people.empty() &&
+	                    !std::filesystem::exists(options.folder / "tokens");
+	const Verifiers made = nobody ? Verifiers{} : makeVerifiers(options);
 	std::vector<std::shared_ptr<affresco::net::TokenVerifier>> verifiers;
-	if(tokens) verifiers.push_back(tokens);
-	if(userinfo) verifiers.push_back(userinfo);
-	const auto people = [tokens, userinfo] {
-		std::vector<std::string> names = tokens ? tokens->people() : std::vector<std::string>();
-		for(const std::string& name : userinfo ? userinfo->people() : std::vector<std::string>())
-			if(std::ranges::find(names, name) == names.end()) names.push_back(name);
-		return names;
-	};
-	const DocumentServer server(loop, options.folder, std::make_shared<ChainVerifier>(std::move(verifiers)), people,
-	                      options.listen, options.server);
-	std::cout << "serving " << server.documents().size() << " documents on port " << server.port() << '\n'
-	          << std::flush; // flushed: whoever started the server may wait for this line
+	if(made.tokens) verifiers.push_back(made.tokens);
+	if(made.userinfo) verifiers.push_back(made.userinfo);
+	const auto verifier = nobody ? nullptr : std::make_shared<ChainVerifier>(std::move(verifiers));
+	std::optional<DocumentServer> documents;
+	if(!hasApp || !options.documents.empty()) {
+		documents.emplace(
+		    loop, options.folder, verifier, [made] { return peopleOf(made); },
+		    hasApp ? options.documents : options.listen, options.server);
+		std::cout << "serving " << documents->documents().size() << " documents on port " << documents->port() << '\n'
+		          << std::flush; // flushed: whoever started the server may wait for this line
+	}
 	const std::jthread waiter = waitForSignals(loop);
-	loop.run();
+	if(hasApp) serveApp(options, verifier, loop);
+	else
+		while(loop.turn(std::nullopt)) {
+		}
 	return 0;
 }
 
 } // namespace
 
-/// Serves the documents, or adds a token.
+/// Serves the documents or an app, or adds a token.
 /// @param argc The argument count.
 /// @param argv The arguments.
 /// @return The exit status.

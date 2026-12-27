@@ -193,6 +193,10 @@ if(AFFRESCOUI_PHONE)
 	add_subdirectory(apps/mobile) # the player: the example apps on a phone, and joining one that runs on a computer
 endif()
 
+if(NOT EMSCRIPTEN AND NOT AFFRESCOUI_PHONE)
+	add_subdirectory(apps/server) # an app served over the web: a library, built where something uses it
+endif()
+
 if(AFFRESCOUI_BUILD_EXAMPLES)
 	# affrescoui_launcher, the stock host: renders any screen and accepts peers; without a file it opens the Launcher
 	add_executable(affrescoui_launcher apps/host/host.cpp apps/host/ChangesWindow.cpp apps/host/Permissions.cpp
@@ -252,12 +256,13 @@ if(AFFRESCOUI_BUILD_EXAMPLES)
 	target_compile_options(affrescoui_surfaces PRIVATE ${AFFRESCOUI_WARNINGS})
 	target_compile_definitions(affrescoui_surfaces PRIVATE
 		AFFRESCOUI_SURFACES_SCREEN="${CMAKE_CURRENT_SOURCE_DIR}/tests/render/surfaces/surfaces.screen.json")
-	# The document server, headless: documents and their history on disk, shared with people (apps/server/README.md)
+	# The document server, headless: documents and their history on disk, shared with people (apps/server/README.md);
+	# and an app over the web, whose library is apps/server/CMakeLists.txt's
 	set(AFFRESCOUI_SERVER_SOURCES apps/server/DocumentServer.cpp apps/server/TokenFile.cpp
 	    apps/server/UserInfoVerifier.cpp)
 	add_executable(affrescoui_server apps/server/main.cpp ${AFFRESCOUI_SERVER_SOURCES})
-	target_link_libraries(affrescoui_server PRIVATE affrescoui::format affrescoui::themes affrescoui::vcs affrescoui::channel
-		affrescoui::net)
+	target_link_libraries(affrescoui_server PRIVATE affrescoui_web_server affrescoui::format affrescoui::themes affrescoui::vcs
+		affrescoui::channel affrescoui::net)
 	target_compile_options(affrescoui_server PRIVATE ${AFFRESCOUI_WARNINGS})
 	# A host's own GLFW and OpenGL app, with a screen over its scene or on a turning quad (modules/capi/example/README.md). Its
 	# scene is OpenGL 4.1 core, with that backend's glad: not built with gles3, whose render module has the other loader
