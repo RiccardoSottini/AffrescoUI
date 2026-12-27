@@ -32,9 +32,11 @@ APP_NAME = re.compile(r"[a-z][a-z0-9-]{0,63}")
 
 
 def files_of(folder):
-    """The files a package takes from a folder, sorted, or none if it isn't there."""
+    """The files a package takes from a folder, sorted, or none if it isn't there. Nothing hidden, at any depth: an
+    editor's cache there names this computer's folders."""
     found = sorted(path for path in folder.rglob("*") if path.is_file()) if folder.is_dir() else []
-    return [path for path in found if not LEFT_OUT.search(path.as_posix()) and not path.name.startswith(".")]
+    return [path for path in found if not LEFT_OUT.search(path.as_posix())
+            and not any(part.startswith(".") for part in path.relative_to(folder).parts)]
 
 
 def shared_files(files):
