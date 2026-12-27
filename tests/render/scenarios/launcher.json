@@ -75,6 +75,20 @@
 			]
 		},
 		{
+			"name": "launcher-reviewing",
+			"screen": "index.screen.json",
+			"note": "The Settings once the host answers with how changes are reviewed: the card in the simple view, then the advanced one",
+			"steps": [
+				{ "key": "mod+comma" },
+				{ "action": "launcher.reviewing", "event": { "view": "simple" } },
+				{ "wait": 0 },
+				{ "expect": { "image": "reviewing-simple" } },
+				{ "action": "launcher.reviewing", "event": { "view": "advanced" } },
+				{ "wait": 0 },
+				{ "expect": { "image": "reviewing-advanced" } }
+			]
+		},
+		{
 			"name": "launcher-catalogue",
 			"screen": "index.screen.json",
 			"note": "The Catalogue page once the service answers with a catalogue, and the review of one of its versions, with where it was listed",

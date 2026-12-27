@@ -551,6 +551,23 @@ for an applied change.
 - **It adds no way to approve.** Its buttons are the person's, through the same `acceptProposal`, `rejectProposal` and
   revert the rest of the library uses, and the deny rules and review policies apply to them as ever.
 
+**In words.** The person reviews in *Simple* until they choose *Advanced*, in the assistant or in the Launcher's
+Settings, and the window follows: it asks the host for `assistant.view` whenever it opens or lists its changes again,
+and has no switch of its own. All of the above is *Advanced*. In *Simple*, where the files were, it says what the change
+affects: how many parts look different, in how many places what the app does changes, the files it brings or removes,
+what it does once when accepted, whether it alters what is in the app now (`impact.state`), and what it does to the
+person's records, in the danger colour when some are lost. It says that their data stays only when neither is
+touched and nothing is run once, which could touch either.
+Paths, commit ids, the diff and its layout and notation are left out; the list, the film, Preview, Accept, Reject and
+Undo stay, with the same rules and the same head.
+
+- **It hides code, never a warning.** A warning whose text names a path is said as a sentence or a count instead: what
+  only the person can accept and why, a conflict, a part a merge left out, a feature an undo leaves out.
+- **An undo is still chosen.** The later changes built on it are listed by title and author, with the same choices.
+- **A source asked for shows the changes**, since the Source page is code. *Advanced* shows it again.
+
+A host that gives the window no data folder shows the files, as *Advanced* does.
+
 **The film.** A strip at the bottom of the window plays the app's history: see [The history film](#the-history-film).
 
 **The Source page.** `{"call": "changes.open", "with": {"source": at, "line": n}}` opens the window on where an element is
@@ -733,7 +750,7 @@ proposal carries it, as do diffs (`get_diff`) and the MCP server's proposals:
 
 ```json
 "impact": { "view": 2, "logic": 1, "model": [{ "collection": "songs", "field": "artist",
-  "change": "songs: moves the field 'artist' (a migration)", "class": "transforming" }], "data": "migrates 312 records" }
+  "change": "songs: moves the field 'artist' (a migration)", "class": "transforming" }], "data": "migrates 312 records", "state": 0 }
 ```
 
 - `view`: the nodes added, removed or changed in their look, and the entries of styles, components, colours, tokens,
@@ -744,6 +761,11 @@ proposal carries it, as do diffs (`get_diff`) and the MCP server's proposals:
   field or collection removed, a type narrowed, a drop).
 - `data`: `"none"`, or what a dry run on a copy of the store says: `"migrates 312 records"`, `"destructive: 12
   records change, 12 archived (restorable)"`, or why it is refused.
+- `state`: how many entries of the live state the change alters or takes away (also counted in `logic`): what the person
+  has in the app now, where an app keeps it in its state and not in records. An entry it adds isn't counted. So
+  `"data": "none"` says that nothing of theirs changes only with `"state": 0`. A change
+  already made leaves `state` out when it added whole entries and altered nothing else: whether one took the place of an
+  entry of that name isn't recorded.
 
 **Migrations.** A transforming change is refused unless the same revision raises the model's `version` and adds a
 migration from the old version to the new (`"migrations": [{"from": 3, "to": 4, "steps": [...]}]`), and every change

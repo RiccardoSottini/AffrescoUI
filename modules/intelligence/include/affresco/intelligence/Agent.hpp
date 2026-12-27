@@ -120,6 +120,7 @@ private:
 		std::string text;         ///< What the person asked.
 		std::string model;        ///< The model it asks for (`options.model`), or "" for the person's default.
 		std::string conversation; ///< Its conversation (`options.conversation`), or "" for none.
+		bool plain = false;       ///< Whether the person reads changes without code (`options.view` is "simple").
 		affresco::json attached;  ///< What the person attached to it: [{ id, name, type, size, ... }].
 		affresco::json earlier;   ///< What was attached to the conversation's earlier requests, the same way.
 		affresco::json picks;     ///< What the person pointed at on the screen (its "picks", kept to their sizes).

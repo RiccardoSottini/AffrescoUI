@@ -53,7 +53,8 @@ void checkModelChange(const json& before, const json& after, const data::Store* 
 
 /// The impact of a change on each layer, computed from what it changes:
 /// `{"view": nodes and look entries, "logic": actions, computed, rules, handlers and UI state, "model": [changes with
-/// their class], "data": "none" | "migrates N records" | "destructive: ..."}`.
+/// their class], "data": "none" | "migrates N records" | "destructive: ...", "state": entries of the live state it
+/// alters or takes away}`.
 /// @param before The document before.
 /// @param after The document after.
 /// @param store The screen's store, or nullptr.

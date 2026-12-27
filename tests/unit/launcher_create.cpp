@@ -2,8 +2,9 @@
 /// The Launcher (examples/launcher) on temporary folders, headless: an app made shows at the top of My apps,
 /// the apps are listed last changed first and once each, its assistant's changes wait for review, a name whose folder
 /// something else holds is refused with a clear reason (and that folder kept), Settings save the provider the form
-/// shows, with no pick first, and the window that asks for a new app's permissions shows no empty reason for a screen
-/// without an app.json; the export dialog and the review of a file show what the packages service answered.
+/// shows, with no pick first, and keep how every app's assistant shows a change, and the window that asks for a new
+/// app's permissions shows no empty reason for a screen without an app.json; the export dialog and the review of a file
+/// show what the packages service answered.
 
 #include "Headless.hpp"
 #include "HistoryFiles.hpp" // TemporaryFolder
@@ -11,6 +12,7 @@
 #include <affresco/affresco.hpp>
 #include <affresco/automation/Scenarios.hpp>
 #include <affresco/intelligence/Intelligence.hpp>
+#include <affresco/intelligence/Settings.hpp>
 #include <affresco/services/Grants.hpp>
 #include <affresco/services/ServiceRegistry.hpp>
 
@@ -24,6 +26,7 @@
 #include <functional>
 #include <iterator>
 #include <memory>
+#include <stdexcept>
 #include <string>
 
 using affresco::json;
@@ -155,7 +158,7 @@ TEST_CASE("launcher: the apps are listed last changed first, once each, and an a
 			{ "propose": { "author": "agent", "message": "A subtitle", "set": { "#welcomeTitle/text": "Mango, with a subtitle" } } },
 			{ "wait": 0 },
 			{ "expect": { "node": "#welcomeTitle", "text": "Mango" } },
-			{ "expect": { "node": "#assistantWaiting1", "exists": true } },
+			{ "expect": { "node": "#assistantSimpleWaiting1", "exists": true } },
 			{ "click": { "role": "button", "name": "Accept" } },
 			{ "wait": 0 },
 			{ "expect": { "node": "#welcomeTitle", "text": "Mango, with a subtitle" } }
@@ -223,6 +226,57 @@ TEST_CASE("launcher: Settings save the provider the form shows first, with no pi
 		INFO(report.text());
 		CHECK(report.failed() == 0);
 		CHECK(fs::exists(affresco::intelligence::Settings::file(data)));
+	}
+}
+
+TEST_CASE("launcher: Settings show and keep how every app's assistant reviews a change, where the host has the calls") {
+	namespace intelligence = affresco::intelligence;
+	const json scenarios = json::parse(R"json([{ "name": "reviewing", "steps": [
+		{ "key": "mod+comma" },
+		{ "wait": 10 },
+		{ "expect": { "state": "reviewView", "is": "advanced" } },
+		{ "expect": { "node": "#reviewingText", "text": "Each change line by line, with its code and its diff." } },
+		{ "click": { "role": "radio", "name": "Simple" } },
+		{ "wait": 0 },
+		{ "expect": { "state": "reviewView", "is": "simple" } },
+		{ "expect": { "node": "#reviewingText", "text": "Each change in words: what it does, what it affects, and a preview." } },
+		{ "expect": { "state": "toasts.length", "is": 0 } }
+	] }])json");
+	const json refused = json::parse(R"json([{ "name": "refused", "steps": [
+		{ "key": "mod+comma" },
+		{ "wait": 10 },
+		{ "click": { "role": "radio", "name": "Advanced" } },
+		{ "wait": 0 },
+		{ "expect": { "state": "reviewView", "is": "simple" } },
+		{ "expect": { "state": "toasts[0].message", "is": "the disk is full" } }
+	] }])json");
+	const json absent = json::parse(R"json([{ "name": "absent", "steps": [
+		{ "key": "mod+comma" },
+		{ "wait": 10 },
+		{ "expect": { "node": "#settingsNotation", "exists": true } },
+		{ "expect": { "node": "#settingsReviewing", "exists": false } },
+		{ "expect": { "state": "toasts.length", "is": 0 } }
+	] }])json");
+	for(const std::string notation : notations) {
+		CAPTURE(notation);
+		const TemporaryFolder folder;
+		intelligence::Settings settings;
+		settings.view = intelligence::AssistantView::Advanced;
+		settings.save(folder.path());
+		const auto check = [&](const json& played, const std::function<void(affresco::Screen&)>& grant) {
+			const automation::Report report = playLauncher(played, grant, notation);
+			INFO(report.text());
+			CHECK(report.failed() == 0);
+		};
+		check(scenarios, [&](affresco::Screen& screen) { intelligence::registerAssistantView(screen, folder.path()); });
+		CHECK(intelligence::Settings::load(folder.path()).view == intelligence::AssistantView::Simple);
+		// The host can't keep the choice: the control shows the kept one again, and a note says why
+		check(refused, [](affresco::Screen& screen) {
+			screen.onCall("assistant.view", [](const std::string&) { return std::string(R"({"view": "simple"})"); });
+			screen.onCall("assistant.saveView",
+			              [](const std::string&) -> std::string { throw std::runtime_error("the disk is full"); });
+		});
+		check(absent, nullptr);
 	}
 }
 

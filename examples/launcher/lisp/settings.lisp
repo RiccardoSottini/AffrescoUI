@@ -1,4 +1,4 @@
-;;; settings.lisp --- the Settings page: the look, the notation of the examples, the folder, the AI, the keys
+;;; settings.lisp --- the Settings page: the look, the notation of the examples, the folder, the review, the AI, the keys
 ;;;
 ;;; The AI provider's card is the shared intelligence add-on's (../../shared/addons/intelligence/settings.lisp): every
 ;;; app's assistant uses what is set there.
@@ -37,6 +37,7 @@
          :width 160
          :height 38
          :onClick ~(handler reveal-mine "")))
+     ~(reviewing-card)
      (node#settingsIntelligence :style card :anchors {:left 0 :right 16} :height 960
        (node#intelligenceSettingsPage :use intelligenceSettings))
      ~(keys-card)
@@ -122,6 +123,38 @@
        :text ~(t "settings.notationText")
        :anchors {:left 54 :right 20 :top 102}
        :height 44)))
+
+(defview reviewing-card
+  "How much of a change every app's assistant shows, in words or with its code: only where the host keeps the choice."
+  []
+  `(node#settingsReviewing :when ~(not= state.reviewView "")
+     :use settingsCard
+     :with {:title ~(t "settings.reviewing") :icon list-checks :height 158}
+     (label#reviewingLabel :text ~(t "settings.reviewingView")
+       :textColor @c.muted
+       :anchors {:left 54 :top 58}
+       :width 110
+       :height 32
+       :align "start center")
+     (node#reviewingChoice :use segmentedControl
+       :anchors {:left 170 :top 58}
+       :with {:name reviewView
+              :label ~(t "settings.reviewing")
+              :height 32
+              :color @c.raised
+              :selectedColor @c.surface
+              :highlight @c.hover
+              :items [{:id simple :title ~(t "settings.reviewingSimple") :width 100 :run save-review-view}
+                      {:id advanced :title ~(t "settings.reviewingAdvanced") :width 100 :run save-review-view}]})
+     (label#reviewingText :text ~(t (if (= state.reviewView :advanced)
+                                      "settings.reviewingAdvancedText"
+                                      "settings.reviewingSimpleText"))
+       :anchors {:left 54 :right 20 :top 100}
+       :height 22)
+     (label#reviewingEverywhere :textColor @c.muted
+       :text ~(t "settings.reviewingEverywhere")
+       :anchors {:left 54 :right 20 :top 124}
+       :height 22)))
 
 (defview keys-card "The keys, as the platform writes them, and what each does." []
   `(node#settingsKeys :use settingsCard :with {:title ~(t "settings.keys") :icon keyboard :height 208}

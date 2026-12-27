@@ -281,7 +281,8 @@ src/
     OAuthSignIn.hpp, .cpp      SignIn: providers, states, tokens, the browser flow and refresh
     OAuthDevice.cpp      the device flow (RFC 8628)
     LoopbackRedirect.hpp, .cpp the one-time redirect listener on 127.0.0.1
-    OAuthTimer.hpp, .cpp tasks on the main thread after a delay (polls, refreshes)
+    OAuthTimer.hpp, .cpp tasks on the main thread after a delay (polls, refreshes);
+                         OAuthTimerWeb.cpp: on the page's timeouts, in a browser
     OAuthBrowser.cpp, OAuthBrowserWeb.cpp  opening the browser, without a shell
   secrets/             systemSecretStore: SecretStoreApple.cpp (Keychain), SecretStoreLinux.cpp (Secret Service,
                        loaded at run time), SecretStoreWindows.cpp (Credential Manager)

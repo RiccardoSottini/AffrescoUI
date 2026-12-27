@@ -9,7 +9,8 @@
 ;;; Definitions
 
 (defpart test
-  "What stands in for a connected agent."
+  "What stands in for a connected agent; the page opens in the Advanced view."
+  :onLoad [{:set state.assistant.view :to "advanced"}]
   :actions {:test.online [{:set state.assistant.simulate :to {:online true}}]})
 
 (defscreen main

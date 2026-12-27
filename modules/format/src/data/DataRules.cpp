@@ -117,6 +117,23 @@ std::size_t changedEntries(const json& before, const json& after, const char* na
 	return count;
 }
 
+/// How many entries of the live state a change alters or takes away: what the person has in the app now, when it keeps
+/// it there and not in records. An entry it adds isn't one: nothing they had changes.
+/// @param before The document before, with the live state as its "state".
+/// @param after The document after.
+/// @return The count.
+std::size_t alteredState(const json& before, const json& after) {
+	const json& was = sectionOf(before, "state");
+	const json& now = sectionOf(after, "state");
+	if(!was.is_object() || was == now) return 0;
+	std::size_t count = 0;
+	for(const auto& [key, value] : was.items()) {
+		const auto kept = now.is_object() ? now.find(key) : now.end();
+		if(!now.is_object() || kept == now.end() || *kept != value) ++count;
+	}
+	return count;
+}
+
 /// A node's own part, without its children: its look (view) or its handlers (logic).
 struct NodeParts {
 	json view = json::object();  ///< Its keys but the handlers.
@@ -336,7 +353,8 @@ json dataImpact(const json& before, const json& after, const data::Store* store)
 		model = diff.toJson();
 		effect = dataEffect(diff, after, store);
 	}
-	return {{"view", view}, {"logic", logic}, {"model", model}, {"data", effect}};
+	return {
+	    {"view", view}, {"logic", logic}, {"model", model}, {"data", effect}, {"state", alteredState(before, after)}};
 }
 
 } // namespace affresco::format

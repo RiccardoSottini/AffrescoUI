@@ -302,6 +302,8 @@ void Screen::onCall(std::string name, Call call) {
 	});
 }
 
+bool Screen::personPressing() const { return impl_->runtime.personPressing(); }
+
 void Screen::onAsyncCall(std::string name, AsyncCall call) {
 	impl_->runtime.onAsyncCall(std::move(name),
 	                           [call = std::move(call)](const json& arguments, CallProgress& progress) {

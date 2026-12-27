@@ -2,7 +2,7 @@
 	"$schema": "../../../schema/affrescoui-screen.schema.json",
 	"format": "affrescoui-screen",
 	"version": 2,
-	"note": "The host's own view of a change, in a window of its own (apps/host/ChangesWindow.cpp): what a proposal or a commit changes, file by file, and where an element of the app is written (its Source page). It is read from the host's assets and fed only by the host from the version control, so nothing in the change or the source it shows can alter it. Before an applied change is undone, the host's plan (changes.undoPlan) says which later changes were built on it, and the person chooses: take them out too, leave them, or ask the app's assistant to keep them another way. The action changes.show stands in for the host in scenarios. The film strip (changes.scrub, changes.play, changes.pause, changes.endScrub, changes.restore, changes.history) shows the app as each commit built it, with today's state, to the person only.",
+	"note": "The host's own view of a change, in a window of its own (apps/host/ChangesWindow.cpp): what a proposal or a commit changes, file by file, and where an element of the app is written (its Source page). It is read from the host's assets and fed only by the host from the version control, so nothing in the change or the source it shows can alter it. Before an applied change is undone, the host's plan (changes.undoPlan) says which later changes were built on it, and the person chooses: take them out too, leave them, or ask the app's assistant to keep them another way. The action changes.show stands in for the host in scenarios. The film strip (changes.scrub, changes.play, changes.pause, changes.endScrub, changes.restore, changes.history) shows the app as each commit built it, with today's state, to the person only. It has two faces, the one the person chose for every app (assistant.view): advanced shows a change's files, simple says in words what it affects. Simple hides code (files, paths, ids, the Source page) and never a warning: one that names a path becomes a sentence or a count.",
 	"include": [
 		"../languages/json.json",
 		"../languages/lisp.json"
@@ -86,6 +86,10 @@
 		"c.warning": {
 			"light": "#9a5b00",
 			"dark": "#f1b65a"
+		},
+		"c.danger": {
+			"light": "#b3261e",
+			"dark": "#ff8f86"
 		},
 		"c.deleted": {
 			"light": "#fbd9d9",
@@ -186,7 +190,49 @@
 			"changes.play": "Play",
 			"changes.pause": "Pause",
 			"changes.backToNow": "Back to now",
-			"changes.restoreVersion": "Restore this version"
+			"changes.restoreVersion": "Restore this version",
+			"changes.who": "{who, select, user {By you} agent {From the assistant} app {By the app itself} file {Before any change} other {From {name}}}",
+			"changes.undid": "Undone: {name}",
+			"changes.broughtBack": "An earlier version, brought back",
+			"changes.when": "MMM d, h:mm a",
+			"changes.originalApp": "The app as it first opened",
+			"changes.notAccepted": "Not accepted",
+			"changes.decided": "This change has been decided.",
+			"changes.didNotFit": "It no longer fitted the app.",
+			"changes.notDone": "That could not be done, and nothing was changed.",
+			"changes.affects": "What it affects",
+			"changes.affectsNow": "Changes what is in the app now, such as the items of a list",
+			"changes.changedTwice": "Changed on both sides",
+			"changes.partOf": "Part {i} of {n}",
+			"changes.bothSides": "Yours: {mine}. Theirs: {theirs}.",
+			"changes.bothSidesCode": "Its two versions can only be read as code. If you use theirs, preview the change before you accept it.",
+			"changes.builtOnChoose": "Later changes were built on this one. Choose what becomes of them.",
+			"changes.undoNotAlone": "This change can't be undone on its own.",
+			"changes.undoBreaks": "{n, plural, one {# other part} other {# other parts}} of the app may stop working",
+			"changes.undoKeepsRun": "What it ran once when it was accepted is not undone",
+			"changes.affectsLook": "Changes how {n, plural, one {# part looks} other {# parts look}}",
+			"changes.affectsLogic": "Changes what the app does{n, plural, =0 {} one {, in # place} other {, in # places}}",
+			"changes.dataKept": "Your data stays as it is",
+			"changes.dataMoves": "{n, plural, =0 {Updates your records to fit} one {Updates # of your records to fit} other {Updates # of your records to fit}}",
+			"changes.dataLoses": "Removes or changes data you have: {changed, plural, one {# record changes} other {# records change}}, {archived, plural, =0 {none is put away} one {# is put away, and you can get it back} other {# are put away, and you can get them back}}",
+			"changes.dataLosesSome": "Removes or changes data you have",
+			"changes.dataRefused": "It doesn't fit the data you have now, so it can't be accepted as it is. Ask the assistant to change it.",
+			"changes.clashes": "It clashes with changes made since, so it can't be accepted yet. Ask the assistant to update it.",
+			"changes.addsFiles": "Brings {n, plural, one {# file} other {# files}} into the app: {names}",
+			"changes.removesFiles": "Removes {n, plural, one {# file} other {# files}} from the app: {names}",
+			"changes.runsOnce": "When you accept, it also does this, once: {what}",
+			"changes.runsUntold": "When you accept, it also does {n, plural, one {something} other {# things}} once, without saying what",
+			"changes.opens": "Opens {name} as the new document",
+			"changes.personWhy": "Only you can accept this: {why}",
+			"changes.why.once": "it does something once when accepted",
+			"changes.why.sent": "it was sent for you to decide",
+			"changes.why.sound": "it changes the app's sounds",
+			"changes.why.file": "it changes the app's files or shows a new one",
+			"changes.why.service": "it uses something outside the app",
+			"changes.why.other": "it changes something that is yours to decide",
+			"changes.made": "Changed",
+			"changes.askToUndo": "Ask the assistant to undo it",
+			"changes.askWithDate": "Undo the change \"{message}\" of {date}, and keep what later changes built on it. Look at what it takes first, then suggest one change."
 		},
 		"es": {
 			"changes.title": "Cambios",
@@ -252,7 +298,49 @@
 			"changes.play": "Reproducir",
 			"changes.pause": "Pausa",
 			"changes.backToNow": "Volver a ahora",
-			"changes.restoreVersion": "Restaurar esta versión"
+			"changes.restoreVersion": "Restaurar esta versión",
+			"changes.who": "{who, select, user {Hecho por ti} agent {Del asistente} app {De la propia app} file {Antes de cualquier cambio} other {De {name}}}",
+			"changes.undid": "Deshecho: {name}",
+			"changes.broughtBack": "Una versión anterior, recuperada",
+			"changes.when": "d MMM, H:mm",
+			"changes.originalApp": "La app como se abrió por primera vez",
+			"changes.notAccepted": "No aceptados",
+			"changes.decided": "Ya se ha decidido sobre este cambio.",
+			"changes.didNotFit": "Ya no encajaba en la app.",
+			"changes.notDone": "No se ha podido hacer, y no ha cambiado nada.",
+			"changes.affects": "A qué afecta",
+			"changes.affectsNow": "Cambia lo que hay ahora en la app, como los elementos de una lista",
+			"changes.changedTwice": "Cambiado en ambos lados",
+			"changes.partOf": "Parte {i} de {n}",
+			"changes.bothSides": "La tuya: {mine}. La suya: {theirs}.",
+			"changes.bothSidesCode": "Sus dos versiones solo se pueden leer como código. Si usas la suya, mira la vista previa antes de aceptar.",
+			"changes.builtOnChoose": "Hay cambios posteriores hechos a partir de este. Elige qué pasa con ellos.",
+			"changes.undoNotAlone": "Este cambio no se puede deshacer por sí solo.",
+			"changes.undoBreaks": "{n, plural, one {# parte más de la app puede} other {# partes más de la app pueden}} dejar de funcionar",
+			"changes.undoKeepsRun": "Lo que ejecutó una vez al aceptarse no se deshace",
+			"changes.affectsLook": "Cambia el aspecto de {n, plural, one {# parte} other {# partes}}",
+			"changes.affectsLogic": "Cambia lo que hace la app{n, plural, =0 {} one {, en # sitio} other {, en # sitios}}",
+			"changes.dataKept": "Tus datos quedan como están",
+			"changes.dataMoves": "{n, plural, =0 {Adapta tus registros al cambio} one {Adapta # de tus registros al cambio} other {Adapta # de tus registros al cambio}}",
+			"changes.dataLoses": "Quita o cambia datos que tienes: {changed, plural, one {cambia # registro} other {cambian # registros}}, {archived, plural, =0 {ninguno se guarda aparte} one {# se guarda aparte y puedes recuperarlo} other {# se guardan aparte y puedes recuperarlos}}",
+			"changes.dataLosesSome": "Quita o cambia datos que tienes",
+			"changes.dataRefused": "No encaja con los datos que tienes ahora, así que no se puede aceptar tal como está. Pide al asistente que lo cambie.",
+			"changes.clashes": "Choca con cambios hechos después, así que aún no se puede aceptar. Pide al asistente que lo ponga al día.",
+			"changes.addsFiles": "Trae {n, plural, one {# archivo} other {# archivos}} a la app: {names}",
+			"changes.removesFiles": "Quita {n, plural, one {# archivo} other {# archivos}} de la app: {names}",
+			"changes.runsOnce": "Al aceptar, también hace esto, una sola vez: {what}",
+			"changes.runsUntold": "Al aceptar, también hace {n, plural, one {algo} other {# cosas}} una sola vez, sin decir qué",
+			"changes.opens": "Abre {name} como el nuevo documento",
+			"changes.personWhy": "Solo tú puedes aceptarlo: {why}",
+			"changes.why.once": "hace algo una sola vez al aceptarlo",
+			"changes.why.sent": "se envió para que tú decidas",
+			"changes.why.sound": "cambia los sonidos de la app",
+			"changes.why.file": "cambia los archivos de la app o muestra uno nuevo",
+			"changes.why.service": "usa algo de fuera de la app",
+			"changes.why.other": "cambia algo que te toca decidir a ti",
+			"changes.made": "Cambiado",
+			"changes.askToUndo": "Pedir al asistente que lo deshaga",
+			"changes.askWithDate": "Deshaz el cambio «{message}» del {date} y conserva lo que los cambios posteriores hicieron a partir de él. Mira primero qué hace falta y luego sugiere un solo cambio."
 		},
 		"fr": {
 			"changes.title": "Modifications",
@@ -318,7 +406,49 @@
 			"changes.play": "Lire",
 			"changes.pause": "Pause",
 			"changes.backToNow": "Revenir à maintenant",
-			"changes.restoreVersion": "Restaurer cette version"
+			"changes.restoreVersion": "Restaurer cette version",
+			"changes.who": "{who, select, user {Par vous} agent {De l''assistant} app {Par l''app elle-même} file {Avant toute modification} other {De {name}}}",
+			"changes.undid": "Annulé : {name}",
+			"changes.broughtBack": "Une version antérieure, rétablie",
+			"changes.when": "d MMM, HH:mm",
+			"changes.originalApp": "L''app telle qu''à sa première ouverture",
+			"changes.notAccepted": "Non acceptées",
+			"changes.decided": "Cette modification a déjà été traitée.",
+			"changes.didNotFit": "Elle ne convenait plus à l''app.",
+			"changes.notDone": "Cela n''a pas pu être fait, et rien n''a changé.",
+			"changes.affects": "Ce qu''elle touche",
+			"changes.affectsNow": "Change ce qui se trouve dans l''app en ce moment, comme les éléments d''une liste",
+			"changes.changedTwice": "Modifié des deux côtés",
+			"changes.partOf": "Partie {i} sur {n}",
+			"changes.bothSides": "La vôtre : {mine}. La leur : {theirs}.",
+			"changes.bothSidesCode": "Ses deux versions ne se lisent que sous forme de code. Si vous prenez la leur, regardez l''aperçu avant d''accepter.",
+			"changes.builtOnChoose": "Des modifications ultérieures partent de celle-ci. Choisissez ce qu''elles deviennent.",
+			"changes.undoNotAlone": "Cette modification ne peut pas être annulée seule.",
+			"changes.undoBreaks": "{n, plural, one {# autre partie de l''app pourrait} other {# autres parties de l''app pourraient}} ne plus fonctionner",
+			"changes.undoKeepsRun": "Ce qu''elle a exécuté une fois à son acceptation n''est pas annulé",
+			"changes.affectsLook": "Change l'aspect de {n, plural, one {# élément} other {# éléments}}",
+			"changes.affectsLogic": "Change ce que fait l'app{n, plural, =0 {} one {, à # endroit} other {, à # endroits}}",
+			"changes.dataKept": "Vos données restent telles quelles",
+			"changes.dataMoves": "{n, plural, =0 {Adapte vos fiches au changement} one {Adapte # de vos fiches au changement} other {Adapte # de vos fiches au changement}}",
+			"changes.dataLoses": "Supprime ou modifie des données que vous avez : {changed, plural, one {# fiche change} other {# fiches changent}}, {archived, plural, =0 {aucune n'est mise de côté} one {# est mise de côté, et vous pouvez la récupérer} other {# sont mises de côté, et vous pouvez les récupérer}}",
+			"changes.dataLosesSome": "Supprime ou modifie des données que vous avez",
+			"changes.dataRefused": "Elle ne convient pas aux données que vous avez, et ne peut donc pas être acceptée telle quelle. Demandez à l'assistant de la revoir.",
+			"changes.clashes": "Elle entre en conflit avec des modifications faites depuis, et ne peut pas encore être acceptée. Demandez à l'assistant de la mettre à jour.",
+			"changes.addsFiles": "Apporte {n, plural, one {# fichier} other {# fichiers}} dans l'app : {names}",
+			"changes.removesFiles": "Retire {n, plural, one {# fichier} other {# fichiers}} de l'app : {names}",
+			"changes.runsOnce": "Quand vous acceptez, elle fait aussi ceci, une seule fois : {what}",
+			"changes.runsUntold": "Quand vous acceptez, elle fait aussi {n, plural, one {quelque chose} other {# choses}} une seule fois, sans dire quoi",
+			"changes.opens": "Ouvre {name} comme nouveau document",
+			"changes.personWhy": "Vous êtes la seule personne à pouvoir l'accepter : {why}",
+			"changes.why.once": "elle fait quelque chose une seule fois à l'acceptation",
+			"changes.why.sent": "elle vous a été envoyée pour décision",
+			"changes.why.sound": "elle change les sons de l'app",
+			"changes.why.file": "elle change les fichiers de l'app ou en montre un nouveau",
+			"changes.why.service": "elle utilise quelque chose hors de l'app",
+			"changes.why.other": "elle change quelque chose qui vous revient",
+			"changes.made": "Modifiée",
+			"changes.askToUndo": "Demander à l'assistant de l'annuler",
+			"changes.askWithDate": "Annulez la modification « {message} » du {date} et gardez ce que les modifications ultérieures ont fait à partir d'elle. Regardez d'abord ce qu'il faut, puis suggérez une seule modification."
 		}
 	},
 	"state": {
@@ -327,6 +457,7 @@
 			"history": [],
 			"selectionCount": 0
 		},
+		"assistantView": "advanced",
 		"selectionCount": 0,
 		"selected": null,
 		"view": null,
@@ -349,6 +480,7 @@
 		"historyPage": null
 	},
 	"computed": {
+		"simple": "{{state.assistantView == 'simple'}}",
 		"added": "{{sum(map(state.view.files ?? [], it.added ?? 0))}}",
 		"removed": "{{sum(map(state.view.files ?? [], it.removed ?? 0))}}",
 		"isProposal": "{{state.view != null && state.view.kind == 'proposal'}}",
@@ -357,7 +489,7 @@
 		"filmShown": "{{state.list.film != null && (state.list.film.total ?? 0) > 1}}",
 		"filmLast": "{{(state.list.film.total ?? 1) - 1}}",
 		"filmActive": "{{state.list.film.active == true}}",
-		"filmCaption": "{{computed.filmActive ? t('changes.filmCommit', {'message': state.list.film.commit.message, 'author': state.list.film.commit.author}) : t('changes.now')}}",
+		"filmCaption": "{{!computed.filmActive ? t('changes.now') : computed.simple ? (slice(state.list.film.commit.message, 0, 17) == 'Restore revision ' ? t('changes.broughtBack') : slice(state.list.film.commit.message, 0, 8) == 'Revert \"' && length(split(state.list.film.commit.message, '\"')) > 2 ? t('changes.undid', {name: slice(join(slice(split(state.list.film.commit.message, '\"'), 1, length(split(state.list.film.commit.message, '\"')) - 1), '\"'), 0, 17) == 'Restore revision ' ? t('changes.broughtBack') : join(slice(split(state.list.film.commit.message, '\"'), 1, length(split(state.list.film.commit.message, '\"')) - 1), '\"')}) : state.list.film.commit.message) + ' · ' + t('changes.who', {who: contains(state.list.film.commit.author ?? '', '/') ? 'other' : split(state.list.film.commit.author ?? '', ':')[0], name: split(state.list.film.commit.author ?? '', '/')[1] ?? reverse(split(state.list.film.commit.author ?? '', ':'))[0]}) : t('changes.filmCommit', {'message': state.list.film.commit.message, 'author': state.list.film.commit.author})}}",
 		"filmCaptionLeft": "{{88 + max(0, min((nodes.changesFilmSlider.width ?? 0) - 280, (nodes.changesFilmSlider.width ?? 0) * (state.filmValue / max(1, computed.filmLast)) - 140))}}",
 		"canRestoreFilm": "{{computed.filmActive && state.list.film.commit.number != state.list.history[0].number}}",
 		"extras": "{{concat(map(state.view.assets ?? [], it.removed == true ? t('changes.removed', {name: it.name}) : it.name), map(state.view.run ?? [], json(it)))}}",
@@ -373,12 +505,35 @@
 		"undoDoable": "{{computed.decided && computed.planShown && !computed.undoBlocked}}",
 		"leaveBlocked": "{{state.keepPlan != null && state.keepPlan.outcome == 'blocked'}}",
 		"canAsk": "{{state.list.canAsk == true && (computed.choosing || computed.undoBlocked)}}",
-		"askText": "{{length(state.plan.later ?? []) > 0 ? t('changes.askKeep', {message: state.plan.of.message, n: state.plan.of.number, later: join(map(state.plan.later, t('changes.askLater', {n: it.number, message: it.message})), '; ')}) : t('changes.askUndo', {message: state.plan.of.message, n: state.plan.of.number})}}"
+		"askText": "{{computed.simple ? t('changes.askWithDate', {message: (slice(state.plan.of.message, 0, 17) == 'Restore revision ' ? t('changes.broughtBack') : slice(state.plan.of.message, 0, 8) == 'Revert \"' && length(split(state.plan.of.message, '\"')) > 2 ? t('changes.undid', {name: slice(join(slice(split(state.plan.of.message, '\"'), 1, length(split(state.plan.of.message, '\"')) - 1), '\"'), 0, 17) == 'Restore revision ' ? t('changes.broughtBack') : join(slice(split(state.plan.of.message, '\"'), 1, length(split(state.plan.of.message, '\"')) - 1), '\"')}) : state.plan.of.message), date: (length(computed.madeAt ?? '') >= 16 ? formatDate(dateMs(slice(computed.madeAt, 0, 10)) + number(slice(computed.madeAt, 11, 13)) * 3600000 + number(slice(computed.madeAt, 14, 16)) * 60000, t('changes.when')) : '')}) : length(state.plan.later ?? []) > 0 ? t('changes.askKeep', {message: state.plan.of.message, n: state.plan.of.number, later: join(map(state.plan.later, t('changes.askLater', {n: it.number, message: it.message})), '; ')}) : t('changes.askUndo', {message: state.plan.of.message, n: state.plan.of.number})}}",
+		"madeAt": "{{state.view.time ?? (computed.isProposal ? find(state.list.proposals ?? [], it.id == state.view.proposal) : find(state.list.history ?? [], it.id == state.view.commit)).time}}",
+		"messageShown": "{{computed.simple && state.message != '' && !(type(state.message) == 'string' && length(state.message) > 0 && length(state.message) <= 120 && !some(['/', '#', '@', '{', '[', '(', '<', '=', '_', '`', '\"', \" '\", '\\n'], contains(state.message, it))) ? t('changes.notDone') : state.message}}",
+		"affectsLogic": "{{max((state.view.impact.logic ?? 0) - (state.view.impact.state ?? 0), length(state.view.behaviour ?? []))}}",
+		"runsTold": "{{filter(map(state.view.run ?? [], (it.note ?? (contains(['open', 'openAsset'], it.image) ? t('changes.opens', {name: it.with.asset ?? it.asset ?? ''}) : null))), it != null)}}",
+		"whyPerson": "{{formatList(map(distinct(map(state.view.person ?? [], slice(it, 0, 5) == 'runs ' ? 'once' : slice(it, 0, 11) == 'was opened ' ? 'sent' : contains(it, ' the sound ') ? 'sound' : contains(it, ' the asset ') ? 'file' : slice(it, 0, 5) == 'uses ' ? 'service' : 'other')), t('changes.why.' + it)))}}",
+		"dataCounts": "{{filter(map(split(split((state.view.impact.data ?? ''), 'refused: ')[0], ' '), number(it)), it != null)}}",
+		"dataAffected": "{{slice((state.view.impact.data ?? ''), 0, 11) == 'destructive' ? {icon: 'alert-triangle', tone: 'danger', text: length(computed.dataCounts) > 0 ? t('changes.dataLoses', {changed: computed.dataCounts[0], archived: computed.dataCounts[1] ?? 0}) : t('changes.dataLosesSome')} : slice((state.view.impact.data ?? ''), 0, 8) == 'migrates' ? {icon: 'database', text: t('changes.dataMoves', {n: computed.dataCounts[0] ?? 0})} : (state.view.impact.data ?? '') == 'none' && state.view.impact.state == 0 && state.view.run != null && length(state.view.run ?? []) == 0 ? {icon: 'database', text: t('changes.dataKept')} : null}}",
+		"affected": "{{filter([(state.view.impact.view ?? 0) > 0 ? {icon: 'eye', text: t('changes.affectsLook', {n: state.view.impact.view})} : null, computed.affectsLogic > 0 ? {icon: 'zap', tone: length(state.view.behaviour ?? []) > 0 ? 'warning' : null, text: t('changes.affectsLogic', {n: length(state.view.behaviour ?? []) > 40 ? 0 : computed.affectsLogic})} : null, (state.view.impact.state ?? 0) > 0 ? {icon: 'layers', tone: 'warning', text: t('changes.affectsNow')} : null, computed.dataAffected, contains((state.view.impact.data ?? ''), 'refused: ') ? {icon: 'alert-triangle', tone: 'danger', text: t('changes.dataRefused')} : null, length(filter(state.view.assets ?? [], (it.removed == true) == false)) > 0 ? {icon: 'paperclip', tone: 'warning', text: t('changes.addsFiles', {n: length(filter(state.view.assets ?? [], (it.removed == true) == false)), names: join(map(slice(filter(state.view.assets ?? [], (it.removed == true) == false), 0, 6), reverse(split(it.name, '/'))[0]), ', ') + (length(filter(state.view.assets ?? [], (it.removed == true) == false)) > 6 ? '…' : '')})} : null, length(filter(state.view.assets ?? [], (it.removed == true) == true)) > 0 ? {icon: 'paperclip', tone: 'warning', text: t('changes.removesFiles', {n: length(filter(state.view.assets ?? [], (it.removed == true) == true)), names: join(map(slice(filter(state.view.assets ?? [], (it.removed == true) == true), 0, 6), reverse(split(it.name, '/'))[0]), ', ') + (length(filter(state.view.assets ?? [], (it.removed == true) == true)) > 6 ? '…' : '')})} : null, length(computed.runsTold) > 0 ? {icon: 'play', tone: 'warning', text: t('changes.runsOnce', {what: join(computed.runsTold, '; ')})} : null, length(state.view.run ?? []) > length(computed.runsTold) ? {icon: 'play', tone: 'warning', text: t('changes.runsUntold', {n: length(state.view.run) - length(computed.runsTold)})} : null], it != null)}}",
+		"undoBreaks": "{{count(state.plan.warnings ?? [], slice(it, 0, 7) != 'it ran ')}}",
+		"undoWarnings": "{{!computed.undoDoable ? [] : !computed.simple ? (state.plan.warnings ?? []) : filter([computed.undoBreaks > 0 ? t('changes.undoBreaks', {n: computed.undoBreaks}) : null, computed.undoBreaks < length(state.plan.warnings ?? []) ? t('changes.undoKeepsRun') : null], it != null)}}"
 	},
 	"actions": {
 		"changes.refresh": [
 			{
 				"note": "Every half second: what the host wants shown, and whether what is shown has moved on"
+			},
+			{
+				"note": "How much of a change the person sees now: a host without the call leaves it as it is",
+				"call": "assistant.view",
+				"then": [
+					{
+						"run": "changes.viewChosen",
+						"with": {
+							"chosen": "{{result.view}}"
+						}
+					}
+				],
+				"onError": []
 			},
 			{
 				"call": "changes.list",
@@ -405,10 +560,21 @@
 						"to": "{{state.list.sourceCount}}"
 					},
 					{
-						"run": "changes.showSource",
-						"with": {
-							"asked": "{{state.list.source}}"
-						}
+						"note": "The Source page is code: in words, the newest change instead, if none is shown yet",
+						"if": "{{computed.simple}}",
+						"then": [
+							{
+								"run": "changes.showNewest"
+							}
+						],
+						"else": [
+							{
+								"run": "changes.showSource",
+								"with": {
+									"asked": "{{state.list.source}}"
+								}
+							}
+						]
 					},
 					{
 						"stop": true
@@ -459,6 +625,47 @@
 								"run": "changes.load"
 							}
 						]
+					}
+				]
+			}
+		],
+		"changes.viewChosen": [
+			{
+				"note": "with: chosen, simple or advanced: a change in words, or with its files; the Source page is code"
+			},
+			{
+				"set": "state.assistantView",
+				"to": "{{chosen}}"
+			},
+			{
+				"if": "{{computed.simple && state.source != null}}",
+				"then": [
+					{
+						"set": "state.source",
+						"to": null
+					},
+					{
+						"set": "state.message",
+						"to": ""
+					},
+					{
+						"run": "changes.showNewest"
+					}
+				]
+			}
+		],
+		"changes.showNewest": [
+			{
+				"note": "The newest change, one waiting first, if none is shown yet"
+			},
+			{
+				"if": "{{state.selected == null}}",
+				"then": [
+					{
+						"run": "changes.select",
+						"with": {
+							"what": "{{length(state.list.proposals) > 0 ? {proposal: reverse(state.list.proposals)[0].id} : {to: 'HEAD'}}}"
+						}
 					}
 				]
 			}
@@ -646,7 +853,11 @@
 		],
 		"changes.show": [
 			{
-				"note": "For scenarios, in the host's place: event.list (with canAsk), event.view, event.text, event.source, what changes.source answers, for the Source page, and event.plan and event.keepPlan, what changes.undoPlan answers"
+				"note": "For scenarios, in the host's place: event.assistantView, what assistant.view answers (advanced without it), event.list (with canAsk), event.view, event.text, event.source, what changes.source answers, for the Source page, and event.plan and event.keepPlan, what changes.undoPlan answers"
+			},
+			{
+				"set": "state.assistantView",
+				"to": "{{event.assistantView ?? 'advanced'}}"
 			},
 			{
 				"set": "state.selectionCount",
@@ -691,6 +902,15 @@
 			{
 				"set": "state.asked",
 				"to": false
+			},
+			{
+				"if": "{{event.list.film != null}}",
+				"then": [
+					{
+						"set": "state.filmValue",
+						"to": "{{event.list.film.at + event.list.film.t}}"
+					}
+				]
 			}
 		],
 		"changes.preview": [
@@ -1223,7 +1443,7 @@
 									},
 									{
 										"type": "label",
-										"text": "{{t('changes.by', {author: p.author})}}",
+										"text": "{{computed.simple ? join(filter([t('changes.who', {who: contains(p.author ?? '', '/') ? 'other' : split(p.author ?? '', ':')[0], name: split(p.author ?? '', '/')[1] ?? reverse(split(p.author ?? '', ':'))[0]}), (length(p.time ?? '') >= 16 ? formatDate(dateMs(slice(p.time, 0, 10)) + number(slice(p.time, 11, 13)) * 3600000 + number(slice(p.time, 14, 16)) * 60000, t('changes.when')) : '')], it != ''), ' · ') : t('changes.by', {author: p.author})}}",
 										"textColor": "@c.muted",
 										"font": "small",
 										"anchors": {
@@ -1238,7 +1458,7 @@
 							{
 								"type": "label",
 								"id": "changesHistoryTitle",
-								"text": "{{t('changes.history')}}",
+								"text": "{{t(computed.simple ? 'changes.made' : 'changes.history')}}",
 								"font": "small",
 								"textColor": "@c.muted",
 								"height": 20
@@ -1260,7 +1480,7 @@
 								},
 								"color": "{{state.view != null && state.view.commit == c.id ? '@c.selected' : 'transparent'}}",
 								"selected": "{{state.view != null && state.view.commit == c.id}}",
-								"label": "{{c.number == 0 ? t('changes.original') : c.message}}",
+								"label": "{{c.number == 0 ? t(computed.simple ? 'changes.originalApp' : 'changes.original') : computed.simple ? (slice(c.message, 0, 17) == 'Restore revision ' ? t('changes.broughtBack') : slice(c.message, 0, 8) == 'Revert \"' && length(split(c.message, '\"')) > 2 ? t('changes.undid', {name: slice(join(slice(split(c.message, '\"'), 1, length(split(c.message, '\"')) - 1), '\"'), 0, 17) == 'Restore revision ' ? t('changes.broughtBack') : join(slice(split(c.message, '\"'), 1, length(split(c.message, '\"')) - 1), '\"')}) : c.message) : c.message}}",
 								"onClick": [
 									{
 										"run": "changes.select",
@@ -1274,7 +1494,7 @@
 								"children": [
 									{
 										"type": "label",
-										"text": "{{c.number == 0 ? t('changes.original') : c.message}}",
+										"text": "{{c.number == 0 ? t(computed.simple ? 'changes.originalApp' : 'changes.original') : computed.simple ? (slice(c.message, 0, 17) == 'Restore revision ' ? t('changes.broughtBack') : slice(c.message, 0, 8) == 'Revert \"' && length(split(c.message, '\"')) > 2 ? t('changes.undid', {name: slice(join(slice(split(c.message, '\"'), 1, length(split(c.message, '\"')) - 1), '\"'), 0, 17) == 'Restore revision ' ? t('changes.broughtBack') : join(slice(split(c.message, '\"'), 1, length(split(c.message, '\"')) - 1), '\"')}) : c.message) : c.message}}",
 										"textColor": "@c.text",
 										"anchors": {
 											"left": 10,
@@ -1285,7 +1505,7 @@
 									},
 									{
 										"type": "label",
-										"text": "{{t('changes.revision', {n: c.number}) + ' · ' + c.author}}",
+										"text": "{{computed.simple ? join(filter([t('changes.who', {who: contains(c.author ?? '', '/') ? 'other' : split(c.author ?? '', ':')[0], name: split(c.author ?? '', '/')[1] ?? reverse(split(c.author ?? '', ':'))[0]}), (length(c.time ?? '') >= 16 ? formatDate(dateMs(slice(c.time, 0, 10)) + number(slice(c.time, 11, 13)) * 3600000 + number(slice(c.time, 14, 16)) * 60000, t('changes.when')) : '')], it != ''), ' · ') : t('changes.revision', {n: c.number}) + ' · ' + c.author}}",
 										"textColor": "@c.muted",
 										"font": "small",
 										"anchors": {
@@ -1301,7 +1521,7 @@
 								"type": "label",
 								"id": "changesClosedTitle",
 								"when": "{{length(state.list.closed ?? []) > 0}}",
-								"text": "{{t('changes.declined')}}",
+								"text": "{{t(computed.simple ? 'changes.notAccepted' : 'changes.declined')}}",
 								"font": "small",
 								"textColor": "@c.muted",
 								"height": 20
@@ -1349,7 +1569,7 @@
 									},
 									{
 										"type": "label",
-										"text": "{{t('changes.by', {author: p.author}) + ' · ' + t(p.outcome == 'failed' ? 'changes.failed' : 'changes.rejected')}}",
+										"text": "{{(computed.simple ? t('changes.who', {who: contains(p.author ?? '', '/') ? 'other' : split(p.author ?? '', ':')[0], name: split(p.author ?? '', '/')[1] ?? reverse(split(p.author ?? '', ':'))[0]}) : t('changes.by', {author: p.author})) + ' · ' + t(p.outcome == 'failed' ? 'changes.failed' : 'changes.rejected')}}",
 										"textColor": "@c.muted",
 										"font": "small",
 										"anchors": {
@@ -1366,7 +1586,7 @@
 					{
 						"type": "column",
 						"id": "changesSource",
-						"when": "{{state.source != null}}",
+						"when": "{{state.source != null && !computed.simple}}",
 						"grow": 1,
 						"gap": 8,
 						"alignItems": "stretch",
@@ -1526,7 +1746,7 @@
 					{
 						"type": "column",
 						"id": "changesMain",
-						"when": "{{state.source == null}}",
+						"when": "{{state.source == null || computed.simple}}",
 						"grow": 1,
 						"gap": 10,
 						"alignItems": "stretch",
@@ -1548,7 +1768,7 @@
 								"id": "changesTitle",
 								"when": "{{state.view != null}}",
 								"font": "heading",
-								"text": "{{state.view.message}}",
+								"text": "{{computed.simple ? (slice(state.view.message, 0, 17) == 'Restore revision ' ? t('changes.broughtBack') : slice(state.view.message, 0, 8) == 'Revert \"' && length(split(state.view.message, '\"')) > 2 ? t('changes.undid', {name: slice(join(slice(split(state.view.message, '\"'), 1, length(split(state.view.message, '\"')) - 1), '\"'), 0, 17) == 'Restore revision ' ? t('changes.broughtBack') : join(slice(split(state.view.message, '\"'), 1, length(split(state.view.message, '\"')) - 1), '\"')}) : state.view.message) : state.view.message}}",
 								"textColor": "@c.text",
 								"height": 26,
 								"role": "heading"
@@ -1557,7 +1777,7 @@
 								"type": "label",
 								"id": "changesSummary",
 								"when": "{{state.view != null}}",
-								"text": "{{t('changes.by', {author: state.view.author}) + '   ' + t('changes.filesSummary', {n: length(state.view.files), added: computed.added, removed: computed.removed}) + (state.view.impact == null ? '' : '   ' + t('changes.layers', {view: state.view.impact.view, logic: state.view.impact.logic, data: state.view.impact.data}))}}",
+								"text": "{{computed.simple ? join(filter([t('changes.who', {who: contains(state.view.author ?? '', '/') ? 'other' : split(state.view.author ?? '', ':')[0], name: split(state.view.author ?? '', '/')[1] ?? reverse(split(state.view.author ?? '', ':'))[0]}), (length(computed.madeAt ?? '') >= 16 ? formatDate(dateMs(slice(computed.madeAt, 0, 10)) + number(slice(computed.madeAt, 11, 13)) * 3600000 + number(slice(computed.madeAt, 14, 16)) * 60000, t('changes.when')) : '')], it != ''), ' · ') : t('changes.by', {author: state.view.author}) + '   ' + t('changes.filesSummary', {n: length(state.view.files), added: computed.added, removed: computed.removed}) + (state.view.impact == null ? '' : '   ' + t('changes.layers', {view: state.view.impact.view, logic: state.view.impact.logic, data: state.view.impact.data}))}}",
 								"textColor": "@c.muted",
 								"height": 20
 							},
@@ -1579,7 +1799,7 @@
 								"id": "changesClosed",
 								"when": "{{state.closed && state.view.closed != true}}",
 								"wrap": true,
-								"text": "{{t('changes.closed')}}",
+								"text": "{{t(computed.simple ? 'changes.decided' : 'changes.closed')}}",
 								"textColor": "@c.muted",
 								"anchors": {
 									"left": 0,
@@ -1622,7 +1842,7 @@
 									{
 										"type": "label",
 										"id": "changesOutcomeReason",
-										"text": "{{state.view.reason ?? ''}}",
+										"text": "{{computed.simple && state.view.outcome == 'failed' && !(type((state.view.reason ?? '')) == 'string' && length((state.view.reason ?? '')) > 0 && length((state.view.reason ?? '')) <= 120 && !some(['/', '#', '@', '{', '[', '(', '<', '=', '_', '`', '\"', \" '\", '\\n'], contains((state.view.reason ?? ''), it))) ? t('changes.didNotFit') : (state.view.reason ?? '')}}",
 										"textColor": "@c.muted",
 										"grow": 1,
 										"height": 24,
@@ -1635,7 +1855,7 @@
 								"id": "changesConflicts",
 								"when": "{{length(state.view.conflicts ?? []) > 0}}",
 								"wrap": true,
-								"text": "{{t('changes.conflicts')}}",
+								"text": "{{t(computed.simple ? 'changes.clashes' : 'changes.conflicts')}}",
 								"textColor": "@c.warning",
 								"anchors": {
 									"left": 0,
@@ -1648,7 +1868,7 @@
 								"id": "changesPerson",
 								"when": "{{length(state.view.person ?? []) > 0}}",
 								"wrap": true,
-								"text": "{{t('changes.person', {lines: join(state.view.person, '; ')})}}",
+								"text": "{{computed.simple ? t('changes.personWhy', {why: computed.whyPerson}) : t('changes.person', {lines: join(state.view.person, '; ')})}}",
 								"textColor": "@c.warning",
 								"anchors": {
 									"left": 0,
@@ -1659,7 +1879,7 @@
 							{
 								"type": "label",
 								"id": "changesBehaviour",
-								"when": "{{length(state.view.behaviour ?? []) > 0}}",
+								"when": "{{!computed.simple && length(state.view.behaviour ?? []) > 0}}",
 								"wrap": true,
 								"text": "{{t('changes.behaviour', {lines: join(slice(state.view.behaviour, 0, 3), '; ') + (length(state.view.behaviour) > 3 ? '; …' : '')})}}",
 								"textColor": "@c.warning",
@@ -1672,7 +1892,7 @@
 							{
 								"type": "row",
 								"id": "changesBody",
-								"when": "{{state.view != null}}",
+								"when": "{{state.view != null && !computed.simple}}",
 								"grow": 1,
 								"gap": 12,
 								"children": [
@@ -2004,6 +2224,69 @@
 							},
 							{
 								"type": "column",
+								"id": "changesAffected",
+								"when": "{{computed.simple && state.view != null}}",
+								"grow": 1,
+								"gap": 8,
+								"alignItems": "stretch",
+								"anchors": {
+									"left": 0,
+									"right": 0
+								},
+								"scroll": "vertical",
+								"children": [
+									{
+										"type": "label",
+										"id": "changesAffectedTitle",
+										"text": "{{t('changes.affects')}}",
+										"font": "small",
+										"textColor": "@c.muted",
+										"height": 20
+									},
+									{
+										"type": "row",
+										"id": "changesAffected{{index}}",
+										"repeat": {
+											"for": "line",
+											"in": "{{computed.affected}}",
+											"index": "index"
+										},
+										"fitContent": "height",
+										"minHeight": 44,
+										"gap": 12,
+										"padding": [
+											10,
+											14
+										],
+										"alignItems": "center",
+										"color": "@c.surface",
+										"borderWidth": 1,
+										"borderColor": "{{line.tone == 'danger' ? '@c.danger' : '@c.border'}}",
+										"radius": 10,
+										"children": [
+											{
+												"type": "label",
+												"icon": "{{line.icon}}",
+												"text": "",
+												"textColor": "{{line.tone == 'danger' ? '@c.danger' : line.tone == 'warning' ? '@c.warning' : '@c.text'}}",
+												"width": 18,
+												"height": 20
+											},
+											{
+												"type": "label",
+												"text": "{{line.text}}",
+												"wrap": true,
+												"textColor": "{{line.tone == 'danger' ? '@c.danger' : line.tone == 'warning' ? '@c.warning' : '@c.text'}}",
+												"fitText": {
+													"maxWidth": "{{window.width - 396}}"
+												}
+											}
+										]
+									}
+								]
+							},
+							{
+								"type": "column",
 								"id": "changesNotMerged",
 								"when": "{{length(computed.leftOut) > 0}}",
 								"height": 262,
@@ -2018,7 +2301,7 @@
 									{
 										"type": "label",
 										"id": "changesNotMergedTitle",
-										"text": "{{t('changes.notMerged')}}",
+										"text": "{{t(computed.simple ? 'changes.changedTwice' : 'changes.notMerged')}}",
 										"font": "small",
 										"textColor": "@c.muted",
 										"height": 20
@@ -2043,7 +2326,7 @@
 											"in": "{{computed.leftOut}}",
 											"index": "index"
 										},
-										"height": 182,
+										"height": "{{computed.simple ? 98 : 182}}",
 										"gap": 6,
 										"alignItems": "stretch",
 										"anchors": {
@@ -2053,13 +2336,30 @@
 										"children": [
 											{
 												"type": "label",
+												"when": "{{!computed.simple}}",
 												"text": "{{part.path}}",
 												"font": "code",
 												"textColor": "@c.text",
 												"height": 18
 											},
 											{
+												"type": "label",
+												"when": "{{computed.simple}}",
+												"text": "{{t('changes.partOf', {i: index + 1, n: length(computed.leftOut)})}}",
+												"textColor": "@c.text",
+												"height": 18
+											},
+											{
+												"type": "label",
+												"when": "{{computed.simple}}",
+												"text": "{{(type(part.mine) == 'string' && length(part.mine) > 0 && length(part.mine) <= 120 && !some(['/', '#', '@', '{', '[', '(', '<', '=', '_', '`', '\"', \" '\", '\\n'], contains(part.mine, it))) && (type(part.theirs) == 'string' && length(part.theirs) > 0 && length(part.theirs) <= 120 && !some(['/', '#', '@', '{', '[', '(', '<', '=', '_', '`', '\"', \" '\", '\\n'], contains(part.theirs, it))) ? t('changes.bothSides', {mine: part.mine, theirs: part.theirs}) : t('changes.bothSidesCode')}}",
+												"wrap": true,
+												"textColor": "@c.muted",
+												"height": 36
+											},
+											{
 												"type": "row",
+												"when": "{{!computed.simple}}",
 												"gap": 8,
 												"height": 18,
 												"children": [
@@ -2083,6 +2383,7 @@
 											},
 											{
 												"type": "row",
+												"when": "{{!computed.simple}}",
 												"gap": 8,
 												"height": 96,
 												"children": [
@@ -2217,7 +2518,7 @@
 								"id": "changesUndoBlocked",
 								"when": "{{computed.undoBlocked}}",
 								"wrap": true,
-								"text": "{{t('changes.undoBlocked', {reason: state.plan.blocked})}}",
+								"text": "{{computed.simple ? t('changes.undoNotAlone') : t('changes.undoBlocked', {reason: state.plan.blocked})}}",
 								"textColor": "@c.warning",
 								"anchors": {
 									"left": 0,
@@ -2229,7 +2530,7 @@
 								"type": "label",
 								"id": "changesUndoLaterTitle",
 								"when": "{{computed.choosing}}",
-								"text": "{{t('changes.builtOn')}}",
+								"text": "{{t(computed.simple ? 'changes.builtOnChoose' : 'changes.builtOn')}}",
 								"font": "small",
 								"textColor": "@c.muted",
 								"height": 20
@@ -2250,7 +2551,7 @@
 								"children": [
 									{
 										"type": "label",
-										"text": "{{c.message}}",
+										"text": "{{computed.simple ? (slice(c.message, 0, 17) == 'Restore revision ' ? t('changes.broughtBack') : slice(c.message, 0, 8) == 'Revert \"' && length(split(c.message, '\"')) > 2 ? t('changes.undid', {name: slice(join(slice(split(c.message, '\"'), 1, length(split(c.message, '\"')) - 1), '\"'), 0, 17) == 'Restore revision ' ? t('changes.broughtBack') : join(slice(split(c.message, '\"'), 1, length(split(c.message, '\"')) - 1), '\"')}) : c.message) : c.message}}",
 										"textColor": "@c.text",
 										"anchors": {
 											"left": 10,
@@ -2261,7 +2562,7 @@
 									},
 									{
 										"type": "label",
-										"text": "{{t('changes.revision', {n: c.number}) + ' · ' + c.author + ' · ' + join(c.parts ?? [], ', ')}}",
+										"text": "{{computed.simple ? t('changes.who', {who: contains(c.author ?? '', '/') ? 'other' : split(c.author ?? '', ':')[0], name: split(c.author ?? '', '/')[1] ?? reverse(split(c.author ?? '', ':'))[0]}) : t('changes.revision', {n: c.number}) + ' · ' + c.author + ' · ' + join(c.parts ?? [], ', ')}}",
 										"textColor": "@c.muted",
 										"font": "small",
 										"anchors": {
@@ -2305,7 +2606,7 @@
 								"id": "changesUndoWarning{{index}}",
 								"repeat": {
 									"for": "w",
-									"in": "{{computed.undoDoable ? (state.plan.warnings ?? []) : []}}"
+									"in": "{{computed.undoWarnings}}"
 								},
 								"text": "{{w}}",
 								"textColor": "@c.warning",
@@ -2331,7 +2632,7 @@
 								"id": "changesMessage",
 								"when": "{{state.message != ''}}",
 								"wrap": true,
-								"text": "{{state.message}}",
+								"text": "{{computed.messageShown}}",
 								"textColor": "@c.warning",
 								"height": 36
 							},
@@ -2598,7 +2899,7 @@
 										"color": "@c.raised",
 										"borderWidth": 1,
 										"borderColor": "@c.border",
-										"label": "{{t('changes.askAssistant')}}",
+										"label": "{{t(computed.simple ? 'changes.askToUndo' : 'changes.askAssistant')}}",
 										"focused": {
 											"borderColor": "@c.accent",
 											"borderWidth": 1
@@ -2611,7 +2912,7 @@
 										"children": [
 											{
 												"type": "label",
-												"text": "{{t('changes.askAssistant')}}",
+												"text": "{{t(computed.simple ? 'changes.askToUndo' : 'changes.askAssistant')}}",
 												"textColor": "@c.text",
 												"anchors": {
 													"left": 10,

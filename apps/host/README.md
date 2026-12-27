@@ -18,6 +18,10 @@ change, file by file, with preview, accept, reject and undo
 An app's `{"call": "changes.open", "with": {"source": address, "line": n}}` opens it on its Source page instead: the
 text that drew an element, read-only, its line marked, and the commit that last changed it.
 
+The window follows the view the person chose for the assistant (`assistant.view`, kept in the data folder). In
+*Simple* it says what a change affects in words, with every warning, and shows no file, path or commit id; asked for a
+source, it shows the changes. That is the view until the person chooses *Advanced*, which shows the files.
+
 Before an applied change is undone, the window shows what the undo would do. Its screen asks the host through three
 calls, and the host decides only through version control, as the person (the channel `user`):
 

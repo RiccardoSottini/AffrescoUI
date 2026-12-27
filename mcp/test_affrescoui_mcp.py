@@ -907,6 +907,17 @@ class Requests(unittest.TestCase):
         self.assertEqual(meta, {"request_id": "ask-1", "sender": "user", "origin": "app"})
         self.assertEqual(server.host.sent, [{"type": "reply", "request": "ask-1", "done": False}])
 
+    def test_the_channel_says_how_much_of_a_change_the_person_sees(self):
+        def meta_of(options):
+            request = mcp.server.request_of({"type": "request", "id": "ask-1", "from": "user", "text": "a",
+                                                "source": "screen", "options": options}, iter([1]))
+            return mcp.server.channel_event(request)["meta"]
+        self.assertEqual(meta_of({"view": "simple"})["view"], "simple")
+        self.assertEqual(meta_of({"view": "advanced"})["view"], "advanced")
+        self.assertNotIn("view", meta_of({"view": "expert"}))
+        self.assertNotIn("view", meta_of({"view": ["simple"]}))
+        self.assertNotIn("view", meta_of({}))
+
     def test_a_reply_not_done_keeps_the_request(self):
         server = self.serving()
         with contextlib.redirect_stderr(io.StringIO()):

@@ -48,8 +48,12 @@ opens it when it is started without a file.
   to the new app's assistant (`--ask`). The app opens at once.
 - **Settings:** theme and language (kept with `persist`), whether the examples open from their `json` or their `lisp`
   folder, and which one a new app is copied from (also kept; Calamaio, which `apps.json` marks `"notation": "lisp"`,
-  has only its `lisp` folder and always opens from it), the apps folder, the keyboard shortcuts, and the container
-  `settingsIntelligence` for the intelligence settings.
+  has only its `lisp` folder and always opens from it), the apps folder, how changes are reviewed, the
+  keyboard shortcuts, and the container `settingsIntelligence` for the intelligence settings. **Reviewing changes**
+  chooses how every app's assistant shows a change: **Simple**, in words with a preview, or **Advanced**, with its code
+  and its diff. The host keeps the choice, not this screen (`assistant.view` reads it when the Settings show,
+  `assistant.saveView` keeps it, from the person's own press only); a host without these calls has no such card, and a
+  refusal puts the kept choice back and says why.
 - English, Spanish and French ([`locales/`](json/locales)), light and dark, the keyboard
   throughout (Cmd+1, Cmd+2, Cmd+N, Cmd+, and Cmd+F), from 800 × 600 up.
 
@@ -75,7 +79,7 @@ opens it when it is started without a file.
   after its folder.
 - **Without the grants** (the rendering check, `affrescoui test`, a screenshot run), the services are refused: the
   examples come from `apps.json`, My apps says the folder isn't available, and scenarios play the folder's answer with
-  the action `launcher.show`, the service's with `launcher.export` and `launcher.review` (the summary in the event), and the catalogue's with
+  the action `launcher.show`, the host's kept view with `launcher.reviewing` (`{view}`), the service's with `launcher.export` and `launcher.review` (the summary in the event), and the catalogue's with
   `launcher.catalogue` (its rows) and `launcher.reviewListed` (an entry's summary and where it was listed).
 
 | File | What it is |

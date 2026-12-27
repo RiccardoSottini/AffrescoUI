@@ -138,6 +138,10 @@ void Runtime::setAudio(std::shared_ptr<audio::Engine> engine) { impl_->audio.set
 
 std::shared_ptr<audio::Engine> Runtime::audio() const { return impl_->audio.engine(); }
 
+bool Runtime::personPressing() const {
+	return impl_->personPressing() && !impl_->asks.deciding(); // a reply handled during a press isn't the person's
+}
+
 void Runtime::setSpeech(std::shared_ptr<speech::Recogniser> recogniser) {
 	impl_->listening.setRecogniser(std::move(recogniser));
 }

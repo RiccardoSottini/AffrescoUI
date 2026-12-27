@@ -153,7 +153,7 @@ TEST_CASE("history film: the strip hears where the film is, and pages main's his
 		affresco::Application app({nullptr, true});
 		Screen screen = Screen::fromString(filmScreen, {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		const std::vector<std::string> ids = commitFive(screen);
 		Screen& own = openChanges(window, changes);
 
@@ -190,7 +190,7 @@ TEST_CASE("history film: a scrub is bounded, the same scrub twice changes nothin
 		affresco::Application app({nullptr, true});
 		Screen screen = Screen::fromString(filmScreen, {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		const std::vector<std::string> ids = commitFive(screen);
 		Screen& own = openChanges(window, changes);
 
@@ -245,7 +245,7 @@ TEST_CASE("history film: a change the app asks for while the film stands stays s
 		document["keys"] = {{"f5", "review"}};
 		Screen screen = Screen::fromString(document.dump(), {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		const std::vector<std::string> ids = commitFive(screen);
 		Screen& own = openChanges(window, changes);
 
@@ -272,7 +272,7 @@ TEST_CASE("history film: the arrow keys step one commit, and Escape goes back to
 		affresco::Application app({nullptr, true});
 		Screen screen = Screen::fromString(filmScreen, {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		const std::vector<std::string> ids = commitFive(screen);
 		Screen& own = openChanges(window, changes);
 		layOut(own);
@@ -311,7 +311,7 @@ TEST_CASE("history film: Play runs to now on the window's clock and stops; Pause
 	affresco::Application app({&clock, true});
 	Screen screen = Screen::fromString(filmScreen, {});
 	affresco::Window& window = screen.createWindow(app);
-	const host::ChangesWindow changes(app, screen, window, changesScreen("lisp"));
+	const host::ChangesWindow changes(app, screen, window, changesScreen("lisp"), {});
 	const std::vector<std::string> ids = commitFive(screen);
 	Screen& own = openChanges(window, changes);
 	const affresco::MorphTiming timing = window.morph().timing();
@@ -359,7 +359,7 @@ TEST_CASE("history film: Restore brings the version shown back, as the person's 
 		affresco::Application app({nullptr, true});
 		Screen screen = Screen::fromString(filmScreen, {});
 		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation));
+		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
 		const std::vector<std::string> ids = commitFive(screen);
 		Screen& own = openChanges(window, changes);
 
@@ -385,7 +385,7 @@ TEST_CASE("history film: a scrub shows the step's commit, settled, as the app th
 	affresco::Application app({nullptr, true});
 	Screen screen = Screen::fromString(filmScreen, {});
 	affresco::Window& window = screen.createWindow(app);
-	const host::ChangesWindow changes(app, screen, window, changesScreen("json"));
+	const host::ChangesWindow changes(app, screen, window, changesScreen("json"), {});
 	const std::vector<std::string> ids = commitFive(screen);
 	Screen& own = openChanges(window, changes);
 	const std::vector<std::uint8_t> now = affresco::detail::drawFromScratch(window, 1.0f);
@@ -411,7 +411,7 @@ TEST_CASE("history film: a step is a morph held at its progress; once the film e
 	Screen screen = Screen::fromString(filmScreen, {});
 	affresco::Window& window = screen.createWindow(app);
 	window.morph().setEnabled(true);
-	const host::ChangesWindow changes(app, screen, window, changesScreen("json"));
+	const host::ChangesWindow changes(app, screen, window, changesScreen("json"), {});
 	commitFive(screen);
 	Screen& own = openChanges(window, changes);
 	window.render();
@@ -462,7 +462,7 @@ TEST_CASE("history film: a held step drawn at its start is the commit before, an
 	Screen screen = Screen::fromString(filmScreen, {});
 	affresco::Window& window = screen.createWindow(app);
 	window.morph().setEnabled(true);
-	const host::ChangesWindow changes(app, screen, window, changesScreen("json"));
+	const host::ChangesWindow changes(app, screen, window, changesScreen("json"), {});
 	const std::vector<std::string> ids = commitFive(screen);
 	Screen& own = openChanges(window, changes);
 	window.render();

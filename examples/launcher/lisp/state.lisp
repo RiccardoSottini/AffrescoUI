@@ -19,6 +19,10 @@
 
 (defstate notation lisp "The notation each example opens in: Lisp, the standard, or JSON." :type {:enum [json lisp]})
 
+(defstate reviewView ""
+  "How much of a change every app's assistant shows: simple or advanced, as the host keeps it; empty while it hasn't said."
+  :type {:enum ["" simple advanced]})
+
 (defstate toasts [] "The notes at the bottom, the newest last.")
 
 ;;; The person's apps

@@ -12,12 +12,15 @@
 
 (defpart test
   "The code font, what stands in for what the check's runner has none of (a connected agent, the runs it asked for, a
-host with a Changes window), a draft set by a step, not typed, and a command an agent may ask to run."
-  :onLoad [{:set state.assistant.codeFont :to mono}]
+host with a Changes window), a draft set by a step, not typed, and a command an agent may ask to run. The page opens in
+the Advanced view, whose cards show code; test.simple is for the Simple one's, once the page has loaded."
+  :onLoad [{:set state.assistant.codeFont :to mono} {:set state.assistant.view :to "advanced"}]
   :actions {:test.note {:title "Add a note"
                         :description "Writes the page's note."
                         :arguments {:text {:type "string"}}
                         :do [{:set state.note :to "{{text}}"}]}
+            :test.simple [{:set state.assistant.view :to "simple"}]
+            :test.choose [{:run assistant.setView :with {:view "advanced"}}]
             :test.online [{:set state.assistant.simulate :to {:online true}}]
             :test.listening [{:set state.assistant.simulate
                               :to {:online true
@@ -34,6 +37,7 @@ host with a Changes window), a draft set by a step, not typed, and a command an 
                          {:set state.assistant.decided :to {"6" "accepted"}}
                          {:set state.assistant.rejected :to ~(test-rejected)}
                          {:set state.assistant.messages :to ~(test-messages)}]
+            :test.warnings [{:set state.assistant.simulate :to ~(test-warned)}]
             :test.runs [{:set state.assistant.simulate
                          :to {:online true
                               :pending []
@@ -74,7 +78,9 @@ put on one line, which it must still draw on one line."
                 :author "agent/claude"
                 :message "Add a rule-of-thirds composition grid over the image"
                 :touches ["a" "b" "c" "d" "e"]
-                :changes test-changes}]
+                :changes test-changes
+                :behaviour ["adds the command toggleThirds"]
+                :impact {:view 4 :logic 1 :model [] :data "none" :state 0}}]
    :history [{:id "c000" :short "c000" :number 0 :author "studio" :message "Load" :time "2026-03-14T13:00:00Z"}
              {:id "c111" :short "c111" :number 1 :author "studio" :message "Rename the document to Harbour"
               :time "2026-03-14T14:02:00Z"}
@@ -82,6 +88,32 @@ put on one line, which it must still draw on one line."
               :time "2026-03-14T14:40:00Z" :proposal 6}
              {:id "c333" :short "c333" :number 3 :author "studio" :message "Undo: Make the toolbar icons larger"
               :time "2026-03-14T14:55:00Z" :undo {:of "c222"}}]})
+
+(defn test-warned
+  "What stands in for a waiting proposal with everything a person should know before a yes: data it removes, files, steps
+run once, a conflict, places left out, and why only they may accept it."
+  []
+  {:online true
+   :pending [9]
+   :proposals [{:id 9
+                :author "agent"
+                :message "Keep one address for each customer"
+                :touches ["a" "b"]
+                :changes ["remove /models/customers/fields/address2" "set #customerForm/children/4 to {...}"]
+                :behaviour ["#saveCustomer: a click now runs saveOne"]
+                :impact {:view 2
+                         :logic 1
+                         :model [{:collection "customers" :field "address2" :change "removed" :class "destructive"}]
+                         :data "destructive: 12 records change, 3 archived (restorable)"
+                         :state 1}
+                :assets [{:name "map-pin.svg" :type "image/svg+xml" :size 812}
+                         {:name "old-map.png" :type "image/png" :size 40112 :removed true}]
+                :run [{:note "Fills in the city from the postcode"} {:update "customers" :id "c1"}]
+                :leftOut [{:path "#customerForm/children/2" :reason "both changed it"}]
+                :person ["brings the asset 'map-pin.svg' (image/svg+xml, 812 bytes)"
+                         "runs 2 steps once when it is accepted"
+                         "uses maps.lookup (reads)"]
+                :conflicts [{:path "/actions/saveCustomer" :reason "both changed it"}]}]})
 
 (defn test-rejected
   "A proposal the person rejected here, for the review history: the first 20 of its 45 changes, and its last head."

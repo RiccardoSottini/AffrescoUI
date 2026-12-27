@@ -7,6 +7,10 @@
 ;;; changes.scrub, changes.play, changes.pause, changes.endScrub and changes.restore: nothing in the change or the source
 ;;; it shows can alter it. The film strip shows the app as each commit built it, with today's state, to the person only.
 ;;; The host runs its actions by name (changes.refresh...), and scenarios play the host's part with changes.show.
+;;;
+;;; It has two faces, the one the person chose for every app (assistant.view): Advanced shows a change's files, Simple
+;;; says in words what it affects. Simple hides code (files, paths, ids, the Source page) and never a warning: one that
+;;; names a path becomes a sentence or a count.
 
 (ns shared.changes
   (:require "locales/changes.en.lisp"
@@ -20,6 +24,10 @@
 (defstate list {:proposals [] :history [] :selectionCount 0}
   "What the host lists: the proposals waiting, those closed without being merged, the commits applied, and which it
   wants shown (selection).")
+
+(defstate assistantView advanced
+  "How much of a change the person sees, as they chose for every app: simple, in words, or advanced, its files too. The
+  host says it at each look; one that can't leaves it as it is.")
 
 (defstate selectionCount 0 "How many times the host has asked for a change: a new count shows its selection.")
 
@@ -69,6 +77,8 @@
 
 (defstate historyPage nil "A page of main's history, oldest first, as changes.history answers it.")
 
+(defcomputed simple "Whether a change is shown in words, without its code." (= state.assistantView :simple))
+
 (defcomputed added "The lines the change adds." (sum (map #(or-else (:added %) 0) (or-else state.view.files []))))
 
 (defcomputed removed "The lines it removes."
@@ -114,13 +124,15 @@
 (defcomputed canAsk "Whether the app's assistant can be asked to undo it and keep what was built on it."
   (and (= state.list.canAsk true) (or computed.choosing computed.undoBlocked)))
 
-(defcomputed askText "The request to the assistant, in the person's language, built from the plan."
-  (if (pos? (count (or-else state.plan.later [])))
-    (t "changes.askKeep"
-       {:message state.plan.of.message
-        :n state.plan.of.number
-        :later (join "; " (map #(t "changes.askLater" {:n (:number %) :message (:message %)}) state.plan.later))})
-    (t "changes.askUndo" {:message state.plan.of.message :n state.plan.of.number})))
+(defcomputed askText "The request to the assistant, in the person's language, built from the plan; in words, by its title and date."
+  (cond computed.simple
+        (t "changes.askWithDate" {:message (title-in-words state.plan.of.message) :date (when-made computed.madeAt)})
+        (pos? (count (or-else state.plan.later [])))
+        (t "changes.askKeep"
+           {:message state.plan.of.message
+            :n state.plan.of.number
+            :later (join "; " (map #(t "changes.askLater" {:n (:number %) :message (:message %)}) state.plan.later))})
+        :else (t "changes.askUndo" {:message state.plan.of.message :n state.plan.of.number})))
 
 (defcomputed filmShown
   "Whether the history film's strip is shown: the host gives the film (a scenario's list doesn't), with a version before
@@ -132,9 +144,10 @@
 (defcomputed filmActive "Whether the app shows a past version." (true? state.list.film.active))
 
 (defcomputed filmCaption "The version nearest the thumb: its message and who made it; at the right end, now."
-  (if computed.filmActive
-    (t "changes.filmCommit" {:message state.list.film.commit.message :author state.list.film.commit.author})
-    (t "changes.now")))
+  (let [commit state.list.film.commit]
+    (cond (not computed.filmActive) (t "changes.now")
+          computed.simple (str (title-in-words commit.message) " · " (who commit.author))
+          :else (t "changes.filmCommit" {:message commit.message :author commit.author}))))
 
 (defcomputed filmCaptionLeft "Where the caption starts, so that it stands above the thumb, inside the strip."
   (let [width (or-else nodes.changesFilmSlider.width 0)
@@ -150,20 +163,179 @@
   (concat (map #(if (true? (:removed %)) (t "changes.removed" {:name (:name %)}) (:name %)) (or-else state.view.assets []))
           (map #(json %) (or-else state.view.run []))))
 
+;;; A change in words, for the Simple face
+
+(defn who "Who a change is from, in words: you, the assistant, or a name." [author]
+  (let [author (or author "")
+        [channel name] (str/split author "/")]
+    (t "changes.who" {:who (if (some? name) "other" channel) :name (or name (last (str/split author ":")) "")})))
+
+(defn title-in-words
+  "A change's title without the words of version control: an undo says the title of the change it undid, and a restore,
+  whose own names a revision and its id, that an earlier version came back."
+  [message]
+  (let [closed (or (str/last-index-of message "\"") 0)]
+    (cond (str/starts-with? message "Restore revision ") (t "changes.broughtBack")
+          (and (str/starts-with? message "Revert \"") (> closed 8))
+          (t "changes.undid" {:name (title-in-words (subs message 8 closed))})
+          :else message)))
+
+(defn when-made "When a change was made, in the person's language, from version control's time (UTC); empty without one."
+  [time]
+  (if (and (string? time) (>= (count time) 16))
+    (formatDate (+ (dateMs (subs time 0 10))
+                   (* 3600000 (parse-long (subs time 11 13)))
+                   (* 60000 (parse-long (subs time 14 16))))
+                (t "changes.when"))
+    ""))
+
+(defn who-and-when "Who a change is from and when it was made, on one line." [author time]
+  (str/join " · " (remove str/blank? [(who author) (when-made time)])))
+
+(defn in-words?
+  "Whether a text the host gives (an error, a reason, a value) can be read by someone who doesn't read code: one short
+  line with no path, id, quoted name or bracket in it."
+  [text]
+  (and (string? text)
+       (<= 1 (count text) 120)
+       (not-any? #(str/includes? text %) ["/" "#" "@" "{" "[" "(" "<" "=" "_" "`" "\"" " '" "\n"])))
+
+(defn in-words "A text if it can be read without knowing code; or else the sentence of a key." [text key]
+  (if (in-words? text) text (t key)))
+
+(defcomputed madeAt "When the change shown was made, as version control writes it."
+  (or-else state.view.time
+           (:time (if computed.isProposal
+                    (find #(= (:id %) state.view.proposal) (or-else state.list.proposals []))
+                    (find #(= (:id %) state.view.commit) (or-else state.list.history []))))))
+
+(defcomputed messageShown "What the host said went wrong, in words on the Simple face."
+  (if (and computed.simple (not= state.message "")) (in-words state.message "changes.notDone") state.message))
+
+(defn data-affected
+  "What the change does to the records, from the host's dry run (impact.data: \"none\", \"migrates 312 records\",
+  \"destructive: 12 records change, 12 archived (restorable)\", or why the data refuses it), as lines: what a person worries
+  about most. That it stays is said only when the change leaves what is in the app now (impact.state) as it is too: many
+  apps keep the person's items there. And only of a proposal that runs nothing once: a step could change either, and a
+  commit doesn't say what it ran."
+  [data]
+  (let [told (or (first (str/split data "refused: ")) "")
+        [changed archived] (->> (str/split told " ") (map parse-long) (remove nil?))]
+    [(cond (str/starts-with? told "destructive")
+           {:icon "alert-triangle"
+            :tone :danger
+            :text (if (some? changed)
+                    (t "changes.dataLoses" {:changed changed :archived (or archived 0)})
+                    (t "changes.dataLosesSome"))}
+           (str/starts-with? told "migrates") {:icon "database" :text (t "changes.dataMoves" {:n (or changed 0)})}
+           (and (= told "none") (= state.view.impact.state 0) (some? state.view.run) (empty? state.view.run))
+           {:icon "database" :text (t "changes.dataKept")})
+     (when (str/includes? data "refused: ") {:icon "alert-triangle" :tone :danger :text (t "changes.dataRefused")})]))
+
+(defn files-affected "The files the change brings, or those it removes, by their names: six at most, then an ellipsis."
+  [removed key]
+  (let [files (filter #(= (true? (:removed %)) removed) (or-else state.view.assets []))
+        names (map #(last (str/split (:name %) "/")) (take 6 files))
+        more (if (> (count files) 6) "…" "")]
+    (when (seq files)
+      {:icon "paperclip"
+       :tone :warning
+       :text (t key {:n (count files) :names (str (str/join ", " names) more)})})))
+
+(defn step-in-words
+  "What a step run once when the change is accepted does, if it says so: its note, or the picture it opens; else nil."
+  [step]
+  (cond (some? (:note step)) (:note step)
+        (contains? #{"open" "openAsset"} (:image step))
+        (t "changes.opens" {:name (or (-> step :with :asset) (:asset step) "")})))
+
+(defn runs-affected "The steps the change runs once when it is accepted: those that say what they do, then how many don't."
+  []
+  (let [told (map step-in-words (or-else state.view.run []))
+        untold (count (filter nil? told))]
+    [(when (some some? told)
+       {:icon "play" :tone :warning :text (t "changes.runsOnce" {:what (str/join "; " (filter some? told))})})
+     (when (pos? untold) {:icon "play" :tone :warning :text (t "changes.runsUntold" {:n untold})})]))
+
+(defn why-person "Why only the person may accept the change, in words, from the host's lines: each kind of reason once." []
+  (->> state.view.person
+       (map #(cond (str/starts-with? % "runs ") "changes.why.once"
+                   (str/starts-with? % "was opened ") "changes.why.sent"
+                   (str/includes? % " the sound ") "changes.why.sound"
+                   (str/includes? % " the asset ") "changes.why.file"
+                   (str/starts-with? % "uses ") "changes.why.service"
+                   :else "changes.why.other"))
+       distinct
+       (map #(t %))
+       vec
+       formatList))
+
+(defn what-it-affects
+  "What the change affects, a line each: [{:icon :text :tone}]. How it looks, what the app does, what is in it now, the
+  records, then what to know before a yes: the files it brings or removes and what it runs once."
+  []
+  (let [impact (or-else state.view.impact {})
+        looks (or-else (:view impact) 0)
+        behaviour (count (or-else state.view.behaviour []))
+        ;; The engine counts what is in the app now among the logic too: that has a line of its own
+        now (or-else (:state impact) 0)
+        logic (or-else (:logic impact) 0)
+        does (max behaviour (- logic now))]
+    (->> (concat
+          [(when (pos? looks) {:icon "eye" :text (t "changes.affectsLook" {:n looks})})
+           (when (pos? does)
+             {:icon "zap"
+              :tone (when (pos? behaviour) :warning)
+              :text (t "changes.affectsLogic" {:n (if (> behaviour 40) 0 does)})}) ; the host lists only so many
+           (when (pos? now)
+             {:icon "layers" :tone :warning :text (t "changes.affectsNow")})]
+          (when-some [told (:data impact)] (data-affected told))
+          [(files-affected false "changes.addsFiles") (files-affected true "changes.removesFiles")]
+          (runs-affected))
+         (filterv some?))))
+
+(defcomputed affected "What the change affects, in words." (what-it-affects))
+
+(defn undo-warnings-in-words
+  "An undo plan's warnings as sentences: how many parts of the app may stop working, and that what the change ran once
+  stays done."
+  []
+  (let [ran? #(str/starts-with? % "it ran ")
+        warnings (or-else state.plan.warnings [])
+        broken (count (remove ran? warnings))]
+    (filterv some?
+             [(when (pos? broken) (t "changes.undoBreaks" {:n broken}))
+              (when (some ran? warnings) (t "changes.undoKeepsRun"))])))
+
 ;;; What the host asks for, and what it answers
 
 (defn ignored "Nothing: a call that failed changes nothing." [])
 
 (defn failed "Says what went wrong." [error] (set "state.message" error))
 
-(defn refresh-changes "Every half second: what the host wants shown, and whether what is shown has moved on." []
+(defn refresh-changes
+  "Every half second: how much of a change the person sees now, what the host wants shown, and whether what is shown has
+  moved on."
+  []
+  (call "assistant.view" :then view-chosen :onError ignored)
   (call "changes.list" :into "state.list" :then listed :onError ignored))
+
+(defn view-chosen "Shows a change with its files or in words, as the person chose; the Source page is code." [result]
+  (set "state.assistantView" (:view result))
+  (when (and computed.simple (some? state.source))
+    (set "state.source" nil)
+    (set "state.message" "")
+    (show-newest)))
+
+(defn show-newest "Shows the newest change, one waiting first, if none is shown yet." []
+  (when (nil? state.selected)
+    (select-change (if-some [waiting (last state.list.proposals)] {:proposal (:id waiting)} {:to "HEAD"}))))
 
 (defn listed "Shows what the host asks for; or notes that the proposal shown was decided or updated." []
   (follow-film)
   (cond (not= (or-else state.list.sourceCount 0) state.sourceCount)
         (do (set "state.sourceCount" state.list.sourceCount)
-            (showSource state.list.source))
+            (if computed.simple (show-newest) (showSource state.list.source)))
         (not= state.list.selectionCount state.selectionCount)
         (do (set "state.selectionCount" state.list.selectionCount)
             (select-change state.list.selection))
@@ -263,9 +435,11 @@
   (set "state.message" (or (:error state.source) "")))
 
 (defn show-for-scenario
-  "For scenarios, in the host's place: event.list (with canAsk), event.selected, event.view, event.text, event.source,
-  what changes.source answers, for the Source page, and event.plan and event.keepPlan, what changes.undoPlan answers."
+  "For scenarios, in the host's place: event.assistantView, what assistant.view answers (advanced without it), event.list
+  (with canAsk), event.selected, event.view, event.text, event.source, what changes.source answers, for the Source page,
+  and event.plan and event.keepPlan, what changes.undoPlan answers."
   []
+  (set "state.assistantView" (or event.assistantView "advanced"))
   (set "state.selectionCount" (or event.list.selectionCount 0))
   (set "state.sourceCount" (or event.list.sourceCount 0))
   (set "state.list" event.list)
@@ -276,7 +450,8 @@
   (set "state.source" event.source)
   (set "state.plan" event.plan)
   (set "state.keepPlan" event.keepPlan)
-  (set "state.asked" false))
+  (set "state.asked" false)
+  (when-some [film event.list.film] (set "state.filmValue" (+ film.at film.t))))
 
 (defn answered "Says what the host answered went wrong, if anything; then looks again." [result]
   (set "state.message" (or (:error result) ""))
@@ -448,6 +623,7 @@
    :c.accent {:light "#5b4fe0" :dark "#8b80ff"}
    :c.onAccent {:light "#ffffff" :dark "#111118"}
    :c.warning {:light "#9a5b00" :dark "#f1b65a"}
+   :c.danger {:light "#b3261e" :dark "#ff8f86"}
    :c.deleted {:light "#fbd9d9" :dark "#4a2428"}
    :c.inserted {:light "#d5f2dc" :dark "#1f3f2a"}
    :c.marked {:light "#fbefc4" :dark "#3d3519"}
@@ -474,11 +650,16 @@
      :label ~p.message
      :onClick ~(handler select-proposal p.id)
      (label :text ~p.message :textColor @c.text :anchors {:left 10 :right 10 :top 8} :height 18)
-     (label :text ~(t "changes.by" {:author p.author})
+     (label :text ~(if computed.simple (who-and-when p.author p.time) (t "changes.by" {:author p.author}))
        :textColor @c.muted
        :font small
        :anchors {:left 10 :right 10 :top 28}
        :height 16)))
+
+(defn commit-title "A commit's message; the first is the app as its file has it." [c]
+  (cond (pos? c.number) (if computed.simple (title-in-words c.message) c.message)
+        computed.simple (t "changes.originalApp")
+        :else (t "changes.original")))
 
 (defview commit-row "A commit applied: its message (the first, the file as loaded), its number and its author." [c]
   `(node :id ~(str "changesCommit" c.number)
@@ -490,13 +671,15 @@
      :anchors {:left 0 :right 0}
      :color ~(if (and (some? state.view) (= state.view.commit c.id)) "@c.selected" "transparent")
      :selected ~(and (some? state.view) (= state.view.commit c.id))
-     :label ~(if (zero? c.number) (t "changes.original") c.message)
+     :label ~(commit-title c)
      :onClick ~(handler select-commit c.id)
-     (label :text ~(if (zero? c.number) (t "changes.original") c.message)
+     (label :text ~(commit-title c)
        :textColor @c.text
        :anchors {:left 10 :right 10 :top 8}
        :height 18)
-     (label :text ~(str (t "changes.revision" {:n c.number}) " · " c.author)
+     (label :text ~(if computed.simple
+                     (who-and-when c.author c.time)
+                     (str (t "changes.revision" {:n c.number}) " · " c.author))
        :textColor @c.muted
        :font small
        :anchors {:left 10 :right 10 :top 28}
@@ -515,7 +698,7 @@
      :label ~p.message
      :onClick ~(handler select-closed p.id p.head)
      (label :text ~p.message :textColor @c.text :anchors {:left 10 :right 10 :top 8} :height 18)
-     (label :text ~(str (t "changes.by" {:author p.author})
+     (label :text ~(str (if computed.simple (who p.author) (t "changes.by" {:author p.author}))
                         " · "
                         (t (if (= p.outcome :failed) "changes.failed" "changes.rejected")))
        :textColor @c.muted
@@ -531,10 +714,10 @@
        :textColor @c.muted
        :height 20)
      ~(repeat [p state.list.proposals] (proposal-row p))
-     (label#changesHistoryTitle :text ~(t "changes.history") :font small :textColor @c.muted :height 20)
+     (label#changesHistoryTitle :text ~(t (if computed.simple "changes.made" "changes.history")) :font small :textColor @c.muted :height 20)
      ~(repeat [c state.list.history] (commit-row c))
      (label#changesClosedTitle :when ~(pos? (count (or-else state.list.closed [])))
-       :text ~(t "changes.declined")
+       :text ~(t (if computed.simple "changes.notAccepted" "changes.declined"))
        :font small
        :textColor @c.muted
        :height 20)
@@ -648,7 +831,7 @@
   `((label#changesPick :when ~(nil? state.view) :text ~(t "changes.pick") :textColor @c.muted :height 24)
     (label#changesTitle :when ~(some? state.view)
       :font heading
-      :text ~state.view.message
+      :text ~(if computed.simple (title-in-words state.view.message) state.view.message)
       :textColor @c.text
       :height 26
       :role heading)
@@ -656,17 +839,24 @@
     (label#changesStale :when ~(and state.stale (not state.closed))
       :wrap true :text ~(t "changes.stale") :textColor @c.warning :anchors {:left 0 :right 0} :height 36)
     (label#changesClosed :when ~(and state.closed (not (true? state.view.closed)))
-      :wrap true :text ~(t "changes.closed") :textColor @c.muted :anchors {:left 0 :right 0} :height 36)
+      :wrap true
+      :text ~(t (if computed.simple "changes.decided" "changes.closed"))
+      :textColor @c.muted :anchors {:left 0 :right 0} :height 36)
     ~(outcome)
     (label#changesConflicts :when ~(pos? (count (or-else state.view.conflicts [])))
-      :wrap true :text ~(t "changes.conflicts") :textColor @c.warning :anchors {:left 0 :right 0} :height 36)
+      :wrap true
+      :text ~(t (if computed.simple "changes.clashes" "changes.conflicts"))
+      :textColor @c.warning :anchors {:left 0 :right 0} :height 36)
     (label#changesPerson :when ~(pos? (count (or-else state.view.person [])))
       :wrap true
-      :text ~(t "changes.person" {:lines (join "; " state.view.person)})
+      :text ~(if computed.simple
+               (t "changes.personWhy" {:why (why-person)})
+               (t "changes.person" {:lines (join "; " state.view.person)}))
       :textColor @c.warning
       :anchors {:left 0 :right 0}
       :height 36)
-    (label#changesBehaviour :when ~(pos? (count (or-else state.view.behaviour [])))
+    (label#changesBehaviour :when ~(and (not computed.simple) ; in words it is a line of what the change affects
+                                        (pos? (count (or-else state.view.behaviour []))))
       :wrap true
       :text ~(t "changes.behaviour"
                 {:lines (str (join "; " (slice state.view.behaviour 0 3))
@@ -684,23 +874,61 @@
          :anchors {:left 8 :right 8 :top 4}
          :height 16
          :align center))
-     (label#changesOutcomeReason :text ~(or-else state.view.reason "")
+     (label#changesOutcomeReason :text ~(if (and computed.simple (= state.view.outcome :failed))
+                                          (in-words state.view.reason "changes.didNotFit")
+                                          (or-else state.view.reason "")) ; a rejection's is the person's own words
        :textColor @c.muted
        :grow 1
        :height 24
        :align "start center")))
 
-(defview change-summary "Who the change is by, how many files and lines it changes, and in which layers." []
+(defview change-summary
+  "Who the change is by, how many files and lines it changes, and in which layers; in words, who and when." []
   `(label#changesSummary :when ~(some? state.view)
-     :text ~(str (t "changes.by" {:author state.view.author})
-                 "   "
-                 (t "changes.filesSummary"
-                    {:n (count state.view.files) :added computed.added :removed computed.removed})
-                 (if-some [impact state.view.impact]
-                   (str "   " (t "changes.layers" {:view impact.view :logic impact.logic :data impact.data}))
-                   ""))
+     :text ~(if computed.simple
+              (who-and-when state.view.author computed.madeAt)
+              (str (t "changes.by" {:author state.view.author})
+                   "   "
+                   (t "changes.filesSummary"
+                      {:n (count state.view.files) :added computed.added :removed computed.removed})
+                   (if-some [impact state.view.impact]
+                     (str "   " (t "changes.layers" {:view impact.view :logic impact.logic :data impact.data}))
+                     "")))
      :textColor @c.muted
      :height 20))
+
+;;; What the change affects, in words: the Simple face, in the place of the files and their diff
+
+(defn tone-colour "A line's colour: a warning's, a danger's, or the text's." [tone]
+  (case tone
+    :danger "@c.danger"
+    :warning "@c.warning"
+    "@c.text"))
+
+(defview affected-row "A line of what the change affects: its icon and its sentence." [line index]
+  `(row :id ~(str "changesAffected" index)
+     :fitContent height
+     :minHeight 44
+     :gap 12
+     :padding [10 14]
+     :alignItems center
+     :color @c.surface
+     :borderWidth 1
+     :borderColor ~(if (= line.tone :danger) "@c.danger" "@c.border")
+     :radius 10
+     (label :icon ~line.icon :text "" :textColor ~(tone-colour line.tone) :width 18 :height 20)
+     (label :text ~line.text :wrap true :textColor ~(tone-colour line.tone)
+       :fitText {:maxWidth ~(- window.width 396)}))) ; what the list, the margins and the icon leave
+
+(defview affected-lines "What the change affects, in words: a line for each." []
+  `(column#changesAffected :when ~(and computed.simple (some? state.view))
+     :grow 1
+     :gap 8
+     :alignItems stretch
+     :anchors {:left 0 :right 0}
+     :scroll vertical
+     (label#changesAffectedTitle :text ~(t "changes.affects") :font small :textColor @c.muted :height 20)
+     ~(repeat [line computed.affected :index index] (affected-row line index))))
 
 ;;; The Source page: where an element is written, shown in the place of the change
 
@@ -749,7 +977,7 @@
          :align center))))
 
 (defview source-page "Where an element is written: its place, who last changed it, and its text, the line marked." []
-  `(column#changesSource :when ~(some? state.source) :grow 1 :gap 8 :alignItems stretch :anchors {:top 0 :bottom 0}
+  `(column#changesSource :when ~(and (some? state.source) (not computed.simple)) :grow 1 :gap 8 :alignItems stretch :anchors {:top 0 :bottom 0}
      (label#changesSourceTitle :font heading :text ~(t "changes.source") :textColor @c.text :height 26 :role heading)
      (label#changesSourceName :when ~computed.sourceShown
        :text ~computed.sourceName
@@ -797,14 +1025,21 @@
 
 ;;; Undoing an applied change: what it takes, before it happens
 
-(defview later-row "A later change built on the one to undo: its message, number, author and the parts it changed." [c]
+(defview later-row
+  "A later change built on the one to undo: its message, number, author and the parts it changed (in words, who made it)."
+  [c]
   `(node :id ~(str "changesUndoLater" c.number)
      :height 40
      :radius 8
      :color @c.raised
      :anchors {:left 0 :right 0}
-     (label :text ~c.message :textColor @c.text :anchors {:left 10 :right 10 :top 3} :height 18)
-     (label :text ~(str (t "changes.revision" {:n c.number}) " · " c.author " · " (join ", " (or-else c.parts [])))
+     (label :text ~(if computed.simple (title-in-words c.message) c.message)
+       :textColor @c.text
+       :anchors {:left 10 :right 10 :top 3}
+       :height 18)
+     (label :text ~(if computed.simple
+                     (who c.author)
+                     (str (t "changes.revision" {:n c.number}) " · " c.author " · " (join ", " (or-else c.parts []))))
        :textColor @c.muted
        :font small
        :anchors {:left 10 :right 10 :top 21}
@@ -816,12 +1051,14 @@
   []
   `((label#changesUndoBlocked :when ~computed.undoBlocked
       :wrap true
-      :text ~(t "changes.undoBlocked" {:reason state.plan.blocked})
+      :text ~(if computed.simple
+               (t "changes.undoNotAlone")
+               (t "changes.undoBlocked" {:reason state.plan.blocked}))
       :textColor @c.warning
       :anchors {:left 0 :right 0}
       :height 36)
     (label#changesUndoLaterTitle :when ~computed.choosing
-      :text ~(t "changes.builtOn")
+      :text ~(t (if computed.simple "changes.builtOnChoose" "changes.builtOn"))
       :font small
       :textColor @c.muted
       :height 20)
@@ -841,7 +1078,10 @@
       :font small
       :textColor @c.muted
       :height 18)
-    ~(repeat [w (if computed.undoDoable (or-else state.plan.warnings []) []) :index index]
+    ~(repeat [w (cond (not computed.undoDoable) []
+                      computed.simple (undo-warnings-in-words)
+                      :else (or-else state.plan.warnings []))
+              :index index]
       `(label :id ~(str "changesUndoWarning" index) :text ~w :textColor @c.warning :font small :height 18))
     (label#changesUndoAsked :when ~state.asked
       :wrap true
@@ -887,14 +1127,31 @@
      :text ~text
      :readOnly true))
 
-(defview left-out-row "A part a merge left out: its path, main's and the proposal's texts side by side, and the choice."
+(defn left-out-in-words "A part a merge left out, its two versions quoted if both can be read without knowing code."
+  [part]
+  (if (and (in-words? part.mine) (in-words? part.theirs))
+    (t "changes.bothSides" {:mine part.mine :theirs part.theirs})
+    (t "changes.bothSidesCode")))
+
+(defview left-out-row
+  "A part a merge left out: its path, main's and the proposal's texts side by side, and the choice. In words, its place
+  among them and what its two versions say."
   [part index]
-  `(column :id ~(str "changesLeftOut" index) :height 182 :gap 6 :alignItems stretch :anchors {:left 0 :right 0}
-     (label :text ~part.path :font code :textColor @c.text :height 18)
-     (row :gap 8 :height 18
+  `(column :id ~(str "changesLeftOut" index)
+     :height ~(if computed.simple 98 182)
+     :gap 6
+     :alignItems stretch
+     :anchors {:left 0 :right 0}
+     (label :when ~(not computed.simple) :text ~part.path :font code :textColor @c.text :height 18)
+     (label :when ~computed.simple
+       :text ~(t "changes.partOf" {:i (inc index) :n (count computed.leftOut)})
+       :textColor @c.text
+       :height 18)
+     (label :when ~computed.simple :text ~(left-out-in-words part) :wrap true :textColor @c.muted :height 36)
+     (row :when ~(not computed.simple) :gap 8 :height 18
        (label :text ~(t "changes.mine") :font small :textColor @c.muted :grow 1 :height 18)
        (label :text ~(t "changes.theirs") :font small :textColor @c.muted :grow 1 :height 18))
-     (row :gap 8 :height 96
+     (row :when ~(not computed.simple) :gap 8 :height 96
        ~(left-out-text (str "changesLeftOutMine" index) 'part.mine)
        ~(left-out-text (str "changesLeftOutTheirs" index) 'part.theirs))
      (row :gap 8 :height 32
@@ -938,7 +1195,7 @@
      :gap 8
      :alignItems stretch
      :anchors {:left 0 :right 0}
-     (label#changesNotMergedTitle :text ~(t "changes.notMerged") :font small :textColor @c.muted :height 20)
+     (label#changesNotMergedTitle :text ~(t (if computed.simple "changes.changedTwice" "changes.notMerged")) :font small :textColor @c.muted :height 20)
      (label#changesNotMergedNote :wrap true :text ~(t "changes.notMergedNote") :textColor @c.warning
        :anchors {:left 0 :right 0} :height 36)
      ~(repeat [part computed.leftOut :index index] (left-out-row part index))))
@@ -1010,7 +1267,9 @@
      ~(action-button "changesUndo" 170 'computed.canUndo false "changes.undo" "undoChange")
      ~(action-button "changesUndoDropping" 240 'computed.choosing false "changes.undoDropping" "undoDropping")
      ~(leave-button)
-     ~(action-button "changesAskUndo" 260 'computed.canAsk false "changes.askAssistant" "askAssistant")))
+     ~(action-button "changesAskUndo" 260 'computed.canAsk false
+         (if computed.simple "changes.askToUndo" "changes.askAssistant")
+         "askAssistant")))
 
 ;;; The history film
 
@@ -1068,7 +1327,8 @@
 ;;; The window
 
 (defscreen main
-  "The list on the left; on the right the change shown, its files and their diff, and the decision, or the Source page."
+  "The list on the left; on the right the change shown, its files and their diff (or what it affects, in words), and the
+  decision, or the Source page."
   :window {:title "Changes" :width 1120 :height 740 :minWidth 760 :minHeight 480}
   :theme ~window.colorScheme
   :onLoad refresh-changes
@@ -1082,16 +1342,17 @@
     (row#changesLayout :fill 16 :gap 16
       ~(side)
       ~(source-page)
-      (column#changesMain :when ~(nil? state.source) :grow 1 :gap 10 :alignItems stretch :anchors {:top 0 :bottom 0}
+      (column#changesMain :when ~(or (nil? state.source) computed.simple) :grow 1 :gap 10 :alignItems stretch :anchors {:top 0 :bottom 0}
         ~@(heading)
-        (row#changesBody :when ~(some? state.view) :grow 1 :gap 12
+        (row#changesBody :when ~(and (some? state.view) (not computed.simple)) :grow 1 :gap 12
           ~(files)
           ~(pane))
+        ~(affected-lines)
         ~(not-merged)
         ~@(undo-plan)
         (label#changesMessage :when ~(not= state.message "")
           :wrap true
-          :text ~state.message
+          :text ~computed.messageShown
           :textColor @c.warning
           :height 36)
         ~(actions)

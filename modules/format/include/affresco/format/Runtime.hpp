@@ -194,6 +194,10 @@ public:
 	/// @param name The function's name.
 	/// @param call The function.
 	void onCall(std::string name, Call call);
+	/// Whether the person's own press is being delivered to one of the screen's windows (Window::routingOwnPress()) and
+	/// no agent's reply runs what runs now, for a native function that only the person may start.
+	/// @return true while one is.
+	[[nodiscard]] bool personPressing() const;
 
 	/// Registers a slow native function for "call" steps: it runs on a worker thread, so no frame waits for it.
 	/// The step may add "loading" (a state path, true while it runs), "progress" (a state path, from 0 to 1),
