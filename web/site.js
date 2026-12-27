@@ -422,7 +422,8 @@ function siteStart() {
 	document.documentElement.lang = siteLanguage();
 	if (window.top !== window.self) return siteShow("framed", ""); // no other site shows an app as a part of itself
 	siteShow("loading", "");
-	if (!document.createElement("canvas").getContext("webgl2")) return siteShow("unsupported", "");
+	const draws = !siteElements(); // elements need no canvas
+	if (draws && !document.createElement("canvas").getContext("webgl2")) return siteShow("unsupported", "");
 	if (window.visualViewport) {
 		siteFit();
 		window.visualViewport.addEventListener("resize", siteFit);
