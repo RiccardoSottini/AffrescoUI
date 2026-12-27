@@ -37,7 +37,9 @@
             calamaio.loop
             calamaio.keys
             calamaio.menus
-            "../../shared/addons/assistant/assistant.lisp"))
+            "../../shared/addons/assistant/assistant.lisp"
+            "../../shared/addons/phone/phone.lisp"
+            calamaio.pocket))
 
 ;;; Starting
 
@@ -54,8 +56,8 @@
 ;;; The frame, and what is in it, in the order it is drawn
 
 (defscreen main "Calamaio's frame: the top bar, the windows in their groups, the completions and the echo area."
-  :window {:title "Calamaio" :width 960 :height 720 :minWidth 640 :minHeight 420 :keyLabels letters :focusRing false}
-  :strings {:default en :locale ~settings.appearance.language :keep ["Calamaio" "*Completions*"]}
+  :window {:title "Calamaio" :width 960 :height 720 :minWidth 360 :minHeight 360 :keyLabels letters :focusRing false}
+  :strings {:default en :locale ~settings.appearance.language :keep ["Calamaio" "*Completions*" "M-x"]}
   :fonts {:default {:file "../../shared/fonts/Roboto-Regular.ttf" :size 14 :fallback [icons code]}
           :code {:file "../../shared/fonts/JetBrainsMono-Regular.ttf" :size 14 :fallback [icons]}
           :icons {:file "../../shared/fonts/Lucide.ttf" :size 20}

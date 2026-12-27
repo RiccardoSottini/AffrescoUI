@@ -3620,6 +3620,434 @@
 					}
 				}
 			]
+		},
+		{
+			"name": "phone-visits-and-switches",
+			"note": "On a phone the selected window has the screen; files and buffers are panels, and a touch there closes them",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#menuBar",
+						"exists": false
+					}
+				},
+				{
+					"expect": {
+						"node": "#pocketStage",
+						"exists": true
+					}
+				},
+				{
+					"click": "#phonePlace",
+					"nth": 0
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": "#pocketFile",
+					"nth": 4
+				},
+				{
+					"wait": 150
+				},
+				{
+					"expect": {
+						"state": "phone.panel",
+						"is": ""
+					}
+				},
+				{
+					"expect": {
+						"state": "bufs.b3.name",
+						"is": "notes.txt"
+					}
+				},
+				{
+					"expect": {
+						"state": "win.w1.buf",
+						"is": "b3"
+					}
+				},
+				{
+					"click": "#phonePlace",
+					"nth": 1
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": "#pocketBuffer",
+					"nth": 2
+				},
+				{
+					"wait": 100
+				},
+				{
+					"expect": {
+						"state": "win.w1.buf",
+						"is": "b1"
+					}
+				}
+			]
+		},
+		{
+			"name": "phone-runs-commands",
+			"note": "M-x offers its completions in the strip; the windows are one at a time, and the buffers' panel goes between them",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": "#phonePlace",
+					"nth": 1
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": "#pocketBuffer",
+					"nth": 1
+				},
+				{
+					"wait": 100
+				},
+				{
+					"click": "#phonePlace",
+					"nth": 2
+				},
+				{
+					"wait": 50
+				},
+				{
+					"type": "split-window-b"
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": {
+						"role": "button",
+						"name": "split-window-below"
+					}
+				},
+				{
+					"wait": 100
+				},
+				{
+					"expect": {
+						"state": "layout.groups.length",
+						"is": 2
+					}
+				},
+				{
+					"expect": {
+						"state": "mb.open",
+						"is": false
+					}
+				},
+				{
+					"click": "#phonePlace",
+					"nth": 1
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": "#pocketOther",
+					"nth": 1
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "sel",
+						"is": "w2"
+					}
+				},
+				{
+					"expect": {
+						"node": "#edw2",
+						"exists": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#edw1",
+						"exists": false
+					}
+				},
+				{
+					"click": "#phonePlace",
+					"nth": 2
+				},
+				{
+					"wait": 50
+				},
+				{
+					"type": "delete-window"
+				},
+				{
+					"click": "#mbAnswer"
+				},
+				{
+					"wait": 150
+				},
+				{
+					"expect": {
+						"state": "sel",
+						"is": "w1"
+					}
+				},
+				{
+					"expect": {
+						"state": "layout.groups.length",
+						"is": 1
+					}
+				}
+			]
+		},
+		{
+			"name": "phone-searches-and-edits",
+			"note": "The strip has the search's answers while one is on, and the text keeps the keyboard; a sign of the strip is typed at point",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": "#phonePlace",
+					"nth": 0
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": "#pocketFile",
+					"nth": 4
+				},
+				{
+					"wait": 150
+				},
+				{
+					"click": "#phoneTopItem",
+					"nth": 0
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "is.on",
+						"is": true
+					}
+				},
+				{
+					"type": "the"
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "is.text",
+						"is": "the"
+					}
+				},
+				{
+					"click": "#phoneTool-ctrl+s"
+				},
+				{
+					"wait": 80
+				},
+				{
+					"expect": {
+						"state": "win.w1.caret.line",
+						"is": 3
+					}
+				},
+				{
+					"click": "#phoneTool-enter"
+				},
+				{
+					"wait": 80
+				},
+				{
+					"expect": {
+						"state": "is.on",
+						"is": false
+					}
+				},
+				{
+					"click": {
+						"role": "button",
+						"name": "Insert ("
+					}
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "bufs.b3.dirty",
+						"is": true
+					}
+				},
+				{
+					"click": "#phoneTopItem",
+					"nth": 1
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "bufs.b3.dirty",
+						"is": false
+					}
+				}
+			]
+		},
+		{
+			"name": "phone-changes-a-folder",
+			"note": "In a folder's listing the strip has its keys: a file touched is flagged, deleted once answered, and the start screen's cards are one a row",
+			"steps": [
+				{
+					"device": {
+						"kind": "phone",
+						"pointer": "touch",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": "#phonePlace",
+					"nth": 2
+				},
+				{
+					"wait": 50
+				},
+				{
+					"type": "dired-home"
+				},
+				{
+					"click": "#mbAnswer"
+				},
+				{
+					"wait": 150
+				},
+				{
+					"tap": [
+						200,
+						170
+					]
+				},
+				{
+					"click": "#phoneTool-dired-flag-file-deletion"
+				},
+				{
+					"wait": 80
+				},
+				{
+					"expect": {
+						"state": "bufs.bd.flagged",
+						"is": [
+							"~/hello.py"
+						]
+					}
+				},
+				{
+					"click": "#phoneTool-dired-do-flagged-delete"
+				},
+				{
+					"wait": 80
+				},
+				{
+					"type": "yes"
+				},
+				{
+					"click": "#mbAnswer"
+				},
+				{
+					"wait": 100
+				},
+				{
+					"expect": {
+						"state": "files.length",
+						"is": 7
+					}
+				}
+			]
 		}
 	]
 }

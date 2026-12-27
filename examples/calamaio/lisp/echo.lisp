@@ -34,19 +34,37 @@
 
 (defcomponent echoArea
   "The echo area: a message, or the minibuffer's prompt, answer and note; and the reader C-h k listens with." {}
-  `(node :height 26 :color @bar
-     (label :when ~(not state.mb.open) :font code :textColor @fg :anchors {:left 4 :top 5} :fitText true
+  `(node :height ~(if computed.pocket computed.echoHeight 26) :color ~(if computed.pocket "@field" "@bar")
+     (label :when ~(not (or state.mb.open (and computed.pocket state.is.on))) :font code :textColor @fg :fitText true
+       :anchors {:left ~(if computed.pocket 12 4) :top ~(if computed.pocket 8 5)}
        :text ~computed.echoText)
-     (row :when ~state.mb.open :anchors {:left 4 :right 0 :top 4} :height 19
+     (row :when ~state.mb.open :anchors {:left ~(if computed.pocket 12 4) :right 0 :top ~(if computed.pocket 1 4)}
+       :height ~(if computed.pocket 46 19)
+       :alignItems ~(if computed.pocket "center" "start")
        (label :font code :textColor @prompt :fitText true :text ~state.mb.prompt)
        ~(minibuffer-answer)
-       (label :font code :textColor @prompt :fitText true :text ~state.mb.note))
+       (label :font code :textColor @prompt :fitText true :text ~state.mb.note)
+       (label#mbAnswer :when ~computed.pocket :style phoneButton :icon corner-down-left :label ~(t "pocket.answer")
+         :onClick minibuffer-exit))
+     (row#isearch :when ~(and computed.pocket state.is.on) :anchors {:left 12 :right 12 :top 1} :height 46 :alignItems center
+       (label :font code :textColor @prompt :fitText true :text ~(t "echo.search" {:text ""}))
+       ~(search-field))
      (node#keyReader :when ~state.keyread.on :focusable true :width 1 :height 1 :label ~(t "echo.keyReader")
        :keys {"*" key-read})))
 
+(defview search-field "What is searched for, on a phone: its keyboard types text, not keys the search could read." []
+  `(textarea#isField :grow 1 :height 46 :padding 13 :font code :textColor @fg :color @field
+     :bind state.is.text
+     :label ~(t "command.isearch-forward")
+     :autofocus true
+     :onChange pocket-find
+     :onSubmit pocket-found
+     :keys {:escape pocket-found "ctrl+g" {:do pocket-search :with {:key "ctrl+g"}}}))
+
 (defview minibuffer-answer
-  "The answer being typed, as wide as it is: RET answers, Tab completes, M-p and M-n go through the history." []
-  `(textarea#mb :grow 0 :height 19 :font code :textColor @fg :color @bar
+  "The answer being typed, as wide as it is, or on a phone as the window lets it: RET answers, Tab completes, M-p and M-n go through the history." []
+  `(textarea#mb :grow ~(if computed.pocket 1 0) :height ~(if computed.pocket 46 19) :padding ~(if computed.pocket 13 0)
+     :font code :textColor @fg :color ~(if computed.pocket "@field" "@bar")
      :bind state.mb.text
      :autofocus true
      :onSubmit minibuffer-exit
@@ -57,7 +75,7 @@
             :down {:do minibuffer-history :with {:step -1}}
             "ctrl+g" keyboard-quit}
      :onChange {:set state.mb.comp :to nil}
-     :width ~(max 30 (+ (* (count state.mb.text) 8.4) 10))))
+     :width ~(if computed.pocket 30 (-> (count state.mb.text) (* 8.4) (+ 10) (max 30)))))
 
 ;;; *Completions*
 

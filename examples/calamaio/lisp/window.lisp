@@ -52,7 +52,8 @@
      :lineNumbers ~(get settings "global-display-line-numbers-mode")
      :lineNumberColor @kit.dim
      :activeLineNumberColor @fg
-     :wrap ~(get settings "visual-line-mode")
+     :wrap ~(or (get settings "visual-line-mode")
+                (and computed.pocket (not= b.mode "dired") (not= b.mode "buffer-menu")))
      :brackets ~(get settings "show-paren-mode")
      :whitespace ~(get settings "whitespace-mode")
      :rulers ~(if (get settings "display-fill-column-indicator-mode") [(get settings "fill-column")] [])
@@ -134,8 +135,8 @@
 ;;; The mode line
 
 (defview mode-line
-  "The mode line: the buffer's name in a chip, a lock if it is read-only, its mode, and where point is." []
-  `(row :height 26 :alignSelf stretch :alignItems center :gap 8 :color ~(if on "@ml" "@mli")
+  "The mode line: the buffer's name in a chip, a lock if it is read-only, its mode, and where point is; a phone has them on top." []
+  `(row :when ~(not computed.pocket) :height 26 :alignSelf stretch :alignItems center :gap 8 :color ~(if on "@ml" "@mli")
      :let {:top ~(or-else v.first 1)
            :bottom ~(or-else v.last 1)
            :lines ~(or-else v.lines 1)
