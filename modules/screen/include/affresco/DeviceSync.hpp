@@ -63,6 +63,10 @@ public:
 	/// @param channel Its channel.
 	/// @param id Its id, unique; one already there is replaced (it connected again).
 	void add(std::unique_ptr<Channel> channel, std::string id);
+	/// Lets devices only use the app, for a home whose devices are visitors rather than its own person's: a change of
+	/// the app is answered as refused, and so is a request to the assistant. Off by default.
+	/// @param only Whether they may do nothing else.
+	void setUseOnly(bool only);
 	/// Disconnects a device.
 	/// @param id Its id; an unknown one is ignored.
 	void remove(std::string_view id);
@@ -86,7 +90,7 @@ public:
 	/// Goes on here with what a device offered (DeviceView::offer): the person said yes, at the home. What it brings
 	/// counts as written by a device; what doesn't fit the app any more is left out.
 	/// @param id The device.
-	/// @return Whether there was an offer, and any of it could be taken.
+	/// @return Whether there was an offer, and the home shows the app as it is: false leaves the offer waiting.
 	bool acceptContinue(std::string_view id);
 	/// Drops what a device offered.
 	/// @param id The device; one that offered nothing is ignored.
@@ -107,7 +111,9 @@ public:
 	[[nodiscard]] DeviceView view(std::string_view id) const;
 
 	Signal<const std::string&> onGone; ///< A device's channel closed by itself (its id).
-	Signal<const std::string&> onView; ///< A device's view() changed (its id): it offers something, or left its part.
+	/// A device's view() changed (its id): it is connected and can be handed something (continueOn()), it offers
+	/// something, or its part is another.
+	Signal<const std::string&> onView;
 
 private:
 	struct State;

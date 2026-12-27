@@ -38,12 +38,18 @@ void sendMessage(Channel& channel, const json& message) {
 	}
 }
 
+bool can(const json& message, const char* what) {
+	const json& said = member(message, "can");
+	return said.is_array() && std::ranges::find(said, json(what)) != said.end();
+}
+
 std::size_t longestFrom(std::string_view beginning) {
 	static constexpr std::string_view start = R"({"type":")";
 	if(!beginning.starts_with(start)) return HomeLimits::smallBytes;
 	const std::string_view rest = beginning.substr(start.size());
 	const std::string_view type = rest.substr(0, rest.find('"'));
 	if(type == "write" || type == "change") return HomeLimits::messageBytes;
+	if(type == "continue") return ContinueLimits::messageBytes;
 	if(type == "part") return FlowLimits::partBytes * 8U; // its text, escaped
 	return type == "ask" ? 6U * HomeLimits::askBytes + 4U * HomeLimits::askDetails : HomeLimits::smallBytes;
 }

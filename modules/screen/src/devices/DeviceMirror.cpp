@@ -31,12 +31,6 @@ std::string DeviceMirror::appName() const { return state_->app; }
 
 void DeviceMirror::reconnect(std::unique_ptr<Channel> channel) { state_->connect(std::move(channel)); }
 
-bool DeviceMirror::offerContinue() { return false; }
-
-std::optional<std::string> DeviceMirror::part() const { return std::nullopt; }
-
-void DeviceMirror::leavePart() {}
-
 /* The connection */
 
 void DeviceMirror::State::connect(std::unique_ptr<Channel> next) {
@@ -58,8 +52,11 @@ void DeviceMirror::State::connect(std::unique_ptr<Channel> next) {
 		const std::shared_ptr<State> state = self.lock();
 		if(state && !here.expired()) state->closed();
 	});
-	json hello = {{"type", "hello"}, {"protocol", protocolVersion}, {"mirror", token}};
-	if(opened && !stale) hello["known"] = {{"home", home}, {"head", head}, {"seq", seq}};
+	json hello = {{"type", "hello"},
+	              {"protocol", protocolVersion},
+	              {"mirror", token},
+	              {"can", json::array({canContinue, canShowPart})}};
+	if(opened && !stale) hello["known"] = {{"home", home}, {"head", head}, {"seq", seq}, {"part", part.has_value()}};
 	send(hello);
 }
 
@@ -118,6 +115,10 @@ bool DeviceMirror::State::take(const json& message) {
 		make(message);
 	} else if(type == "bye") {
 		fail(textOf(message, "reason"));
+	} else if(type == "show") {
+		show(message);
+	} else if(type == "continue") {
+		goOn(message);
 	} else if(!impl) {
 		return true; // of a screen that couldn't be made
 	} else if(type == "records") {
@@ -193,6 +194,9 @@ void DeviceMirror::State::make(const json& message) {
 		throw DocumentError("this app and this device are of different versions: update the older one");
 	dropWaiting();
 	ready = opened = stale = landing = false;
+	homeContinues = can(message, canContinue);
+	seeking.reset();
+	pinned.reset(); // the next screen's forms are its own
 	json state = member(message, "state");
 	if(home == textOf(message, "home") && head == textOf(message, "head")) keepOwn(state);
 	home = textOf(message, "home");
@@ -271,6 +275,10 @@ void DeviceMirror::State::confine(Screen& made) {
 		if(!state || !state->impl) return;
 		state->collectRecords();
 		state->flush();
+		if(state->seeking) state->findPart();
+	});
+	impl->runtime.onAloneGone.connect([self] {
+		if(const std::shared_ptr<State> state = self.lock(); state && state->part) state->findPart();
 	});
 }
 
@@ -286,6 +294,8 @@ void DeviceMirror::State::open() {
 	}
 	ready = true;
 	flush();
+	if(part) findPart();
+	if(!going.is_null()) goOn(std::exchange(going, nullptr));
 }
 
 RevisionResult DeviceMirror::State::forward(const json& revision) {

@@ -46,6 +46,12 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 		                         devices::HomeLimits::bytesPerSecond}; ///< Their size.
 		devices::Allowance requests{devices::HomeLimits::requestsAtOnce,
 		                            devices::HomeLimits::requestsPerSecond}; ///< Requests and changes of the app.
+		/// The part the home has it show alone (DeviceHome::showPart()).
+		struct Part {
+			format::PortalSpec spec{}; ///< The part.
+			std::string name{};        ///< What the person calls it.
+		};
+		std::optional<Part> part{}; ///< It; std::nullopt for the whole app.
 		devices::Allowance places{devices::HomeLimits::placesAtOnce,
 		                          devices::HomeLimits::placesPerSecond}; ///< The state places it writes.
 		devices::Allowance records{devices::HomeLimits::recordsAtOnce,
@@ -71,6 +77,9 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 		std::size_t files = 0;              ///< The files it was told of.
 		json agents;                        ///< The agents it was told of; null if it wasn't.
 		std::deque<Page> pages;             ///< The collections it is being sent whole.
+		bool continues = false;             ///< It can go on with what the person does here (devices::canContinue).
+		bool showsParts = false;            ///< It can show a part alone (devices::canShowPart).
+		json offer;                         ///< What it offers to go on with here (offered()); null for nothing.
 		bool opening = false;               ///< It waits for "ready", after a snapshot's pages.
 		std::uint64_t sent = 0;             ///< Messages it was sent, but for pieces of files.
 		std::uint64_t got = 0;              ///< Those it said it took.
@@ -375,6 +384,48 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	/// @param decision The decision.
 	void decided(const Decision& decision);
 
+	/* Going on at another device, and a part alone (HomeViews.cpp) */
+
+	/// A device by its id, if it is ready for the app.
+	/// @param id The id.
+	/// @return It, or nullptr.
+	[[nodiscard]] std::shared_ptr<Device> ready(std::string_view id) const;
+	/// What a device can do and shows, as it says when it begins: the part it is to show alone is said again to one
+	/// that begins anew, and forgotten when its person left it while it was away.
+	/// @param device The device.
+	/// @param message Its "hello".
+	void beginView(Device& device, const json& message);
+	/// The places of the state that each device keeps for itself and another may be told of.
+	/// @return What must not be told: the shared places, the person's keys, and what holds a password.
+	[[nodiscard]] std::vector<std::string> apart() const;
+	/// Whether a rule keeps the part with an id from devices.
+	/// @param id The id.
+	/// @return It.
+	[[nodiscard]] bool hidesPart(const std::string& id) const;
+	/// Takes out of what is told of the view what a rule keeps from devices.
+	/// @param message The "continue" message.
+	void readableView(json& message) const;
+	/// What the person here is in the middle of, as a device may read it.
+	/// @return The "continue" message.
+	[[nodiscard]] json viewHere() const;
+	/// Keeps what a device offers to go on with, until the person here says.
+	/// @param device The device.
+	/// @param message `{"state": [[place, value]], "focus"?, "scroll"?}` (format::Handover).
+	void offered(Device& device, const json& message);
+	/// Goes on with what a device offered.
+	/// @param device The device.
+	/// @param offer What offered() kept.
+	void goOn(Device& device, const json& offer);
+	/// The places of an offer that this app would take from a device.
+	/// @param device The device.
+	/// @param offer See goOn().
+	/// @return They.
+	[[nodiscard]] std::vector<devices::PlaceChange> takeable(Device& device, const json& offer) const;
+	/// A device's person went back to the whole app, or its part is gone.
+	/// @param device The device.
+	/// @param message `{}`.
+	void left(Device& device, const json& message);
+
 	/* What a device may read of a program (HomeReadable.cpp) */
 
 	/// The state's keys that a rule keeps from devices, in whole or in part, as the document begins them.
@@ -417,6 +468,7 @@ struct DeviceHome::State : std::enable_shared_from_this<DeviceHome::State> {
 	std::uint64_t recordsAt = 0;               ///< data::Store::changes() when the records were last looked at.
 	const void* readFrom = nullptr;            ///< The store they were read from.
 	bool limited = false;                      ///< A data rule of the document keeps something from devices.
+	bool useOnly = false;                      ///< See DeviceHome::setUseOnly().
 	bool ruled = false;                        ///< The document has "permissions".
 	std::vector<std::string> bindings;         ///< Where the person's own key bindings are (format::bindingPlaces()).
 	std::string unsendable;                    ///< Why no device can be sent this version; empty when it can.

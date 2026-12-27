@@ -314,6 +314,10 @@ public:
 	/// until they allow it.
 	/// @param allowed Whether it may.
 	void allowOtherWindows(bool allowed);
+	/// Sets what opens a web address once the person said yes to an openUrl step; by default this computer's browser. A
+	/// host that shows the app elsewhere, to someone else, sets its own: nothing should open here for them.
+	/// @param open Opens the address, and tells whether it could; empty: this host opens none, and the step fails.
+	void setWebOpener(std::function<bool(const std::string& url)> open);
 	/// Sets the computer's locale (format::systemLocale()), for screens whose "strings" name no "locale".
 	/// @param tag "fr-CA"; "" for the screen's default.
 	void setLocale(std::string tag);

@@ -426,6 +426,32 @@ TEST_CASE("device link: only a device page's address is opened") {
 		CHECK_FALSE_MESSAGE(parseDeviceUrl(url), url);
 }
 
+TEST_CASE("device link: a link is read as a person pastes it, or refused for a reason") {
+	const std::string address = "http://192.168.1.4:49200/device.html#" + Secret::random().text();
+	const std::string rest = address.substr(4);
+	for(const std::string& text :
+	    {address, "  " + address + " \r\n", "affrescoui" + rest, "\taffrescoui" + rest + "\n"}) {
+		const DeviceLinkText read = readDeviceLink(text);
+		CHECK_MESSAGE(read.problem == LinkProblem::None, text);
+		CHECK_MESSAGE(read.url == address, text);
+	}
+	const auto refused = [](const std::string& text, LinkProblem why) {
+		const DeviceLinkText read = readDeviceLink(text);
+		CHECK_MESSAGE(read.problem == why, text);
+		CHECK_MESSAGE(read.url.empty(), text);
+	};
+	refused("", LinkProblem::Empty);
+	refused(" \n\t ", LinkProblem::Empty);
+	refused("http://192.168.1.4:49200/device.html", LinkProblem::NoCode);
+	refused(address.substr(0, address.size() - 1), LinkProblem::NoCode);
+	refused(address + " and more", LinkProblem::NoCode);
+	refused("http://8.8.8.8:49200" + address.substr(address.find("/device")), LinkProblem::NotPrivate);
+	for(const std::string& text :
+	    {std::string("hello"), "https" + rest, "file" + rest, "javascript" + rest,
+	     "http://192.168.1.4:49200/other.html" + address.substr(address.find('#')), std::string(100'000, 'a')})
+		refused(text, LinkProblem::NotALink);
+}
+
 TEST_CASE("device link: a device's name is one of a few, never its browser's own text") {
 	CHECK(deviceName("Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) Mobile/15E148") == "iPhone");
 	CHECK(deviceName("Mozilla/5.0 (iPad; CPU OS 26_0 like Mac OS X)") == "iPad");
@@ -513,7 +539,8 @@ TEST_CASE("device link: a code connects a device once, and messages go both ways
 	device.channel->send(R"({"early": true})"); // before the opening: it waits
 	REQUIRE(server.executor.runUntil([&] { return !server.seen.empty() && !server.seen[0]->messages.empty(); }));
 	CHECK(server.seen[0]->messages == std::vector<std::string>{R"({"early": true})"});
-	CHECK(server.seen[0]->device.name == "Device");
+	CHECK(deviceName(server.seen[0]->device.name) == "Device"); // one of the names given out, not what it said
+	CHECK(server.seen[0]->device.name != "Device");             // a program of this library says which computer it is
 	CHECK_FALSE(server.server->codeLive());
 
 	server.seen[0]->channel->send(R"({"n": 1})");
@@ -529,6 +556,28 @@ TEST_CASE("device link: a code connects a device once, and messages go both ways
 
 	device.channel.reset();
 	REQUIRE(server.executor.runUntil([&] { return server.seen[0]->closed; }));
+}
+
+TEST_CASE("device link: a home that is away is told from one that answers") {
+	Server server;
+	const std::string page = server.page();
+	const auto ask = [&](const std::string& url) {
+		std::optional<bool> reached;
+		const auto question = probeDeviceHome(server.executor, url, [&reached](bool there) { reached = there; });
+		REQUIRE(server.executor.runUntil([&] { return reached.has_value(); }));
+		return *reached;
+	};
+	const std::string code = server.server->newCode();
+	CHECK(ask(page));
+	CHECK(ask(code));
+	CHECK(server.server->codeLive()); // asking spends no code
+	CHECK_FALSE(ask("http://example.com/device.html"));
+	CHECK_FALSE(ask("nonsense"));
+	bool told = false;
+	static_cast<void>(probeDeviceHome(server.executor, page, [&told](bool) { told = true; })); // nobody waits for it
+	server.server.reset();
+	CHECK_FALSE(ask(page));
+	CHECK_FALSE(told);
 }
 
 TEST_CASE("device link: messages of many megabytes arrive whole, both ways") {

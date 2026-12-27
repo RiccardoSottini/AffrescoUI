@@ -231,6 +231,10 @@ void Screen::allowFileDialogs(bool allowed) { impl_->runtime.allowFileDialogs(al
 
 void Screen::allowOtherWindows(bool allowed) { impl_->runtime.allowOtherWindows(allowed); }
 
+void Screen::setWebOpener(std::function<bool(const std::string& url)> open) {
+	impl_->runtime.setWebOpener(std::move(open));
+}
+
 void Screen::setSpeech(std::shared_ptr<speech::Recogniser> recogniser) {
 	impl_->runtime.setSpeech(std::move(recogniser));
 }

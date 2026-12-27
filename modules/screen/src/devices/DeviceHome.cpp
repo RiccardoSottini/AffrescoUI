@@ -71,32 +71,6 @@ bool DeviceHome::undo() {
 	return true;
 }
 
-DeviceAnswer DeviceHome::continueOn(std::string_view id) {
-	static_cast<void>(id);
-	return DeviceAnswer::Unsupported;
-}
-
-bool DeviceHome::acceptContinue(std::string_view id) {
-	static_cast<void>(id);
-	return false;
-}
-
-void DeviceHome::declineContinue(std::string_view id) { static_cast<void>(id); }
-
-DeviceAnswer DeviceHome::showPart(std::string_view id, const format::PortalSpec& part, std::string name) {
-	static_cast<void>(id);
-	static_cast<void>(part);
-	static_cast<void>(name);
-	return DeviceAnswer::Unsupported;
-}
-
-void DeviceHome::showWhole(std::string_view id) { static_cast<void>(id); }
-
-DeviceView DeviceHome::view(std::string_view id) const {
-	static_cast<void>(id);
-	return {};
-}
-
 void DeviceHome::State::drop(Device& device, const std::string& reason, bool tell) {
 	if(std::exchange(device.gone, true)) return;
 	if(!reason.empty()) {
