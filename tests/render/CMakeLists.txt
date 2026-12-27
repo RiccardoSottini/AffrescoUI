@@ -68,7 +68,7 @@ endforeach()
 # or by an end-to-end test (Arcadia's and Orrery's): their scenarios are played here too. Forge's Lisp catalogue is the
 # same as its JSON one, so the runner's grants (forge_dir's catalogue, a fresh copy of forge/folder per scenario) serve
 # both, and no folder is written to.
-list(APPEND scenario_folders forge/lisp launcher/lisp sign-in/lisp arcadia/lisp orrery/lisp)
+list(APPEND scenario_folders forge/lisp launcher/lisp sign-in/lisp arcadia/lisp orrery/lisp player/json player/lisp)
 list(TRANSFORM scenario_folders PREPEND ${PROJECT_SOURCE_DIR}/examples/ OUTPUT_VARIABLE template_globs)
 list(TRANSFORM template_globs APPEND /*.scenarios.json)
 file(GLOB AFFRESCOUI_TEMPLATE_SCENARIOS CONFIGURE_DEPENDS ${template_globs}
