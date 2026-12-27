@@ -279,6 +279,9 @@ long startDetached(const Launch& launch) {
 #include <thread>
 #include <unistd.h>
 #include <vector>
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
 
 namespace affresco::services {
 
@@ -368,7 +371,11 @@ private:
 /// @param directory The directory.
 /// @return 0 or an error number.
 int changeDirectory(posix_spawn_file_actions_t& actions, const char* directory) noexcept {
-#ifdef __APPLE__
+#if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE) // an app starts no programs there: no provider asks for one
+	(void)actions;
+	(void)directory;
+	return ENOTSUP;
+#elif defined(__APPLE__)
 	if(__builtin_available(macOS 26.0, *)) return posix_spawn_file_actions_addchdir(&actions, directory);
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations" // the only name macOS before 26 has
