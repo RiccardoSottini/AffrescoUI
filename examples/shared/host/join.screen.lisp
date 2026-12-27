@@ -30,17 +30,19 @@
   (set "state.view" view)
   (when (= (:state view) :connecting) (set "state.link" "")))
 
+(defn show-answer "Shows what the host answered." [result] (show-view result))
+
 (defn ignored "Nothing: a scenario has no host, and shows what it would with an action." [])
 
 (defn load-status "Asks the host where joining has come to, and leads the keys to the field." []
   (focus "#joinLink")
-  (call "join.status" :then show-view :onError ignored))
+  (call "join.status" :then show-answer :onError ignored))
 
 (defn show-status "Shows what the host pushes." [] (show-view event.view))
 
 (defn join-app "Joins with the link in the field: the host checks it, and says at once what is wrong with it." []
   (when-not computed.busy
-    (call "join.start" :with {:link state.link} :then show-view)))
+    (call "join.start" :with {:link state.link} :then show-answer)))
 
 (defn close-window "Closes the window: nothing is joined, or an app joined already stays." [] (call "join.close"))
 

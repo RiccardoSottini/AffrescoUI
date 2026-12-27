@@ -620,16 +620,34 @@ TEST_CASE("devices: only the person's own press asks anything, whatever a step, 
 	fake.scan("a", "iPhone");
 	fake.views["a"].offer = affresco::ContinueOffer{};
 	fake.theirs = 1;
-	Opened panel(share, "json", 440, 720);
+	json actions = json::object();
+	const std::vector<std::string> asks{"newCode",   "continue",   "accept", "decline",
+	                                    "bringBack", "disconnect", "undo",   "stop"};
+	for(const std::string& ask : asks)
+		actions[ask] = json::array({json{{"call", "devices." + ask}, {"with", {{"id", "a"}}}}});
+	const json document{{"format", "affrescoui-screen"},
+	                    {"version", 2},
+	                    {"actions", actions},
+	                    {"root", {{"id", "root"}, {"every", {{"ms", 10}, {"do", "stop"}}}}}};
+	ManualClock clock;
+	const std::unique_ptr<affresco::Window> window = createHeadlessWindow(100, 100, clock);
+	affresco::Screen screen = affresco::Screen::fromString(document.dump());
+	host::giveDeviceCalls(screen, share, [] {});
 	std::string told;
-	static_cast<void>(panel.screen.onError([&](const std::string& error) { told += error; }));
-	for(const std::string action :
-	    {"newCode", "continue", "accept", "decline", "bringBack", "disconnect", "undo", "stop"}) {
-		CAPTURE(action);
+	static_cast<void>(screen.onError([&](const std::string& error) { told += error; }));
+	screen.build(*window);
+	window->render();
+	const std::string refusal = "only the person's own click or key";
+	for(const std::string& ask : asks) {
+		CAPTURE(ask);
 		told.clear();
-		panel.screen.runAction(action, panel.window->root(), json{{"id", "a"}}.dump());
-		CHECK(told.find("only the person's own click or key") != std::string::npos);
+		screen.runAction(ask, window->root(), "{}");
+		CHECK(told.find(refusal) != std::string::npos);
 	}
+	told.clear();
+	clock.advance(50.0); // the timer's
+	window->render();
+	CHECK(told.find(refusal) != std::string::npos);
 	CHECK(fake.asked.empty());
 	CHECK(fake.forgotten.empty());
 	CHECK(fake.codes == 1);

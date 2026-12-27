@@ -29,7 +29,7 @@ using host::JoinState;
 namespace {
 
 /// A code of the length a link has (nothing checks it here).
-const std::string secret = "AAAAAAAAAAAAAAAAAAAAAA";
+const std::string secret(43, 'A');
 /// A link as the other computer copies it.
 const std::string link = "http://192.168.1.4:7000/device.html#" + secret;
 /// The app of the other computer.
@@ -279,6 +279,8 @@ TEST_CASE("join: the window takes a pasted link, forgets it once used, and says 
 		Joining fake;
 		Panel panel(fake.join, notation);
 		CHECK(panel.text("joinMessage") == "Join only an app of yours, on a network you trust.");
+		panel.clock.advance(10.0);
+		panel.window->render();
 		CHECK(panel.window->focusedPanel() == panel.screen.find("joinLink")); // ready to paste into
 
 		panel.type("hello");

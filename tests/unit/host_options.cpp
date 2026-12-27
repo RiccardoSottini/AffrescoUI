@@ -20,7 +20,8 @@ constexpr const char* usage =
     "[--auto-accept] [--plugin changes.json] [--usage] [--folder DIR] [--allow NAME[=PROGRAM ARG...]] [--ask TEXT] "
     "[--apps DIR] [--grant KEY] [--nrepl [PORT]] [--catalogue DIR [--trust-unsigned-catalogue]] "
     "[--device-site DIR]\n"
-    "       affrescoui_launcher --permissions APP\n";
+    "       affrescoui_launcher --permissions APP\n"
+    "       affrescoui_launcher --join LINK\n";
 
 /// A command line read, and what it printed.
 struct Read {
