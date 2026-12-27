@@ -34,7 +34,7 @@ const checkedApp = {
 			rows: Array.from({length: 1000}, (_, at) => ({id: `r${at + 1}`, label: `Row ${at + 1}`}))},
 		root: {id: "root", children: [{id: "all", type: "column", fill: true, padding: 20, gap: 10, children: [
 			{id: "count", type: "label", text: "Count {{state.count}}"},
-			{id: "acts", type: "row", height: 30, gap: 10, children: [
+			{id: "acts", type: "row", width: "100%", height: 30, gap: 10, children: [
 				{id: "raise", role: "button", label: "Raise", focusable: true, width: 120, height: 30, color: "#446688",
 					onClick: [{set: "state.count", to: "{{state.count + 1}}"}]},
 				{id: "copy", role: "button", label: "Copy", focusable: true, width: 120, height: 30, color: "#446688",
@@ -58,7 +58,7 @@ const mirroredApp = {
 		state: {name: "", count: 0},
 		root: {id: "root", children: [{id: "all", type: "column", dir: "rtl", fill: true, padding: 20, gap: 10, children: [
 			{id: "count", type: "label", text: "{{state.count}} مرات"},
-			{id: "both", type: "row", height: 30, gap: 10, children: [
+			{id: "both", type: "row", width: "100%", height: 30, gap: 10, children: [
 				{id: "raise", role: "button", label: "زيادة", focusable: true, width: 120, height: 30, color: "#446688",
 					onClick: [{set: "state.count", to: "{{state.count + 1}}"}]},
 				{id: "lower", role: "button", label: "نقصان", focusable: true, width: 120, height: 30, color: "#886644",
