@@ -31,6 +31,20 @@ if(AFFRESCOUI_PHONE)
 	foreach(desktop BUILD_TESTS BUILD_BENCHMARKS BUILD_FUZZERS BUILD_EXAMPLES BUILD_TOOLS)
 		set(AFFRESCOUI_${desktop} OFF CACHE BOOL "" FORCE)
 	endforeach()
+
+	# No libcurl: a phone's system has none, and a build of our own would bring its TLS along. The net module keeps what
+	# has its own sockets, the devices' link, and answers every request and connection that this app is offline.
+	add_library(CURL::libcurl INTERFACE IMPORTED)
+	# Gives the net module that answer in place of its curl sources (src/Web/curl/curl.h names libcurl's types).
+	# target: affrescoui_net.
+	function(affrescoui_phone_net target)
+		get_target_property(sources ${target} SOURCES)
+		list(REMOVE_ITEM sources src/http/Curl.cpp src/http/Worker.cpp src/websocket/WebSocketClient.cpp
+			src/oauth/OAuthBrowser.cpp)
+		set_property(TARGET ${target} PROPERTY SOURCES ${sources} src/Offline.cpp)
+		target_include_directories(${target} PRIVATE ${PROJECT_SOURCE_DIR}/modules/net/src/Web)
+		target_link_libraries(${target} PRIVATE SDL3::SDL3) # opens web pages in the system's browser
+	endfunction()
 endif()
 if(NOT AFFRESCOUI_PLATFORM STREQUAL "sdl")
 	return()
