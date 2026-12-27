@@ -94,7 +94,8 @@ bool takes(const TextArea& input, const std::string& text) {
 		if(first >= 0xC0U) character = first & (first >= 0xF0U ? 0x07U : first >= 0xE0U ? 0x0FU : 0x1FU);
 		for(; i < text.size() && (static_cast<unsigned char>(text[i]) & 0xC0U) == 0x80U; ++i)
 			character = (character << 6U) | (static_cast<unsigned char>(text[i]) & 0x3FU);
-		if(character < U' ' || !input.accepts(character)) return false;
+		const bool control = character < U' ' && character != U'\n' && character != U'\t';
+		if(control || !input.accepts(character)) return false;
 	}
 	return input.maxLength() == 0 || count <= input.maxLength();
 }

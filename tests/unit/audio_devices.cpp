@@ -19,9 +19,9 @@ std::string bells(const json& more = json::object()) {
 	json document = json::parse(R"json({
 		"format": "affrescoui-screen", "version": 2,
 		"state": { "count": 0, "page": 0 }, "persist": ["state.count"],
-		"audio": { "bell": { "tone": { "seconds": 60 }, "into": "state.bell" },
-		           "page": { "tone": { "seconds": 60 }, "into": "state.turned" },
-		           "tap": { "tone": { "seconds": 60 }, "into": "state.tap" } },
+		"audio": { "bell": { "tone": { "frequency": 440, "seconds": 60 }, "into": "state.bell" },
+		           "page": { "tone": { "frequency": 440, "seconds": 60 }, "into": "state.turned" },
+		           "tap": { "tone": { "frequency": 440, "seconds": 60 }, "into": "state.tap" } },
 		"watch": { "state.count": [{ "audio": "play", "of": "bell" }], "state.page": [{ "audio": "play", "of": "page" }] },
 		"actions": {
 			"tap": [{ "audio": "play", "of": "tap" }],

@@ -57,14 +57,13 @@ struct Songs {
 		"format": "affrescoui-screen", "version": 2,
 		"state": { "player": true, "title": "One", "songs": [
 			{ "id": "a", "name": "A" }, { "id": "b", "name": "B" }, { "id": "c", "name": "C" } ] },
-		"root": { "type": "row", "id": "root", "padding": 10, "children": [
+		"root": { "type": "row", "id": "root", "children": [
 			{ "type": "column", "id": "side", "width": 100, "scroll": true, "children": [
-				{ "repeat": "state.songs", "as": "song", "node":
-					{ "type": "row", "id": "song", "height": 200, "children": [
-						{ "type": "label", "id": "name", "text": "${song.name}" } ] } } ] },
+				{ "type": "row", "id": "song", "repeat": { "for": "song", "in": "state.songs" }, "height": 200, "children": [
+					{ "type": "label", "id": "name", "text": "{{song.name}}" } ] } ] },
 			{ "type": "column", "id": "page", "padding": 20, "grow": 1, "children": [
-				{ "when": "state.player", "type": "column", "id": "player", "width": 80, "height": 40, "children": [
-					{ "type": "label", "id": "title", "text": "${state.title}" } ] } ] } ] }
+				{ "when": "{{state.player}}", "type": "column", "id": "player", "width": 80, "height": 40, "children": [
+					{ "type": "label", "id": "title", "text": "{{state.title}}" } ] } ] } ] }
 	})json")),
 	      runtime(repository, ".") {
 		runtime.onAloneGone.connect([this] { ++gone; });

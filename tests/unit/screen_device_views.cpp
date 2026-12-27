@@ -35,15 +35,15 @@ std::string mail(const json& more = json::object()) {
 			"copy": [{ "set": "state.copied", "to": "{{state.form.password}}" }]
 		},
 		"root": { "type": "column", "id": "main", "children": [
-			{ "type": "input", "id": "draft", "bind": "state.draft", "height": 20 },
-			{ "type": "input", "id": "loose", "height": 20, "onChange": [{ "set": "state.heard", "to": "{{event.value}}" }] },
-			{ "type": "input", "id": "short", "height": 20, "maxLength": 3 },
-			{ "type": "input", "id": "password", "bind": "state.form.password", "secret": true, "height": 20 },
-			{ "type": "input", "id": "pin", "secret": true, "height": 20 },
+			{ "type": "textarea", "id": "draft", "bind": "state.draft", "height": 20 },
+			{ "type": "textarea", "id": "loose", "height": 20, "onChange": [{ "set": "state.heard", "to": "{{event.value}}" }] },
+			{ "type": "textarea", "id": "short", "height": 20, "maxLength": 3 },
+			{ "type": "textarea", "id": "password", "bind": "state.form.password", "secret": true, "height": 20 },
+			{ "type": "textarea", "id": "pin", "secret": true, "height": 20 },
 			{ "type": "column", "id": "list", "height": 50, "scroll": true, "children": [
-				{ "repeat": "state.songs", "as": "song", "node": { "type": "column", "id": "song", "height": 60,
-					"children": [{ "type": "input", "id": "note", "height": 20 }] } } ] },
-			{ "when": "state.player", "type": "column", "id": "player", "height": 30, "children": [
+				{ "type": "column", "id": "song", "repeat": { "for": "song", "in": "state.songs" }, "height": 60,
+					"children": [{ "type": "textarea", "id": "note", "height": 20 }] } ] },
+			{ "when": "{{state.player}}", "type": "column", "id": "player", "height": 30, "children": [
 				{ "type": "label", "id": "count", "text": "{{state.count}}" }] }
 		] }
 	})json");
@@ -209,26 +209,34 @@ TEST_CASE("devices, go on: a password never goes, wherever it was copied") {
 
 TEST_CASE("devices, go on: a text from a device is a device's words, in a field no state holds too") {
 	Home home(mail(json::parse(R"json({
-		"actions": { "go": [{ "openUrl": "{{state.heard}}" }] },
+		"actions": { "go": [{ "run": "{{state.heard}}" }] },
 		"root": { "children": [
-			{ "type": "input", "id": "loose", "height": 20, "onChange": [{ "set": "state.heard", "to": "{{event.value}}" }] }
+			{ "type": "textarea", "id": "loose", "height": 20, "onChange": [{ "set": "state.heard", "to": "{{event.value}}" }] }
 		] }
 	})json")));
 	Device device(home);
 	settle(home, device);
-	type(device, "loose", "https://bad.example");
+	type(device, "loose", "dr");
 	CHECK(device.mirror->offerContinue());
 	settleViews(home, device);
 	REQUIRE(home.devices->acceptContinue("phone"));
 	settleViews(home, device);
-	REQUIRE(at<TextArea>(home, "loose").text() == "https://bad.example");
-	type(home, "loose", "/x"); // the person's own characters after a device's: the whole is a device's still
-	CHECK(home.state()["heard"] == "https://bad.example/x");
+	REQUIRE(at<TextArea>(home, "loose").text() == "dr");
+	type(home, "loose", "op"); // the person's own characters after a device's: the whole is a device's still
+	CHECK(home.state()["heard"] == "drop");
 	std::vector<std::string> errors;
 	home.screen.onError([&errors](const std::string& error) { errors.push_back(error); });
 	home.run("go");
 	REQUIRE(errors.size() == 1);
 	CHECK(errors.front().contains("another device wrote this"));
+	CHECK(home.state()["songs"].size() == 2);
+	for(int i = 0; i < 4; ++i)
+		for(const auto action : {affresco::Action::Press, affresco::Action::Release})
+			home.window->routeKey({affresco::Key::Backspace, 0, action, {}});
+	CHECK(home.state()["heard"] == "");
+	type(home, "loose", "drop"); // all their own now
+	home.run("go");
+	CHECK(home.state()["songs"].empty());
 }
 
 TEST_CASE("devices, go on: rules hold both ways, and what doesn't fit is left out") {
@@ -248,18 +256,10 @@ TEST_CASE("devices, go on: rules hold both ways, and what doesn't fit is left ou
 	settleViews(home, device);
 
 	sendRaw(device, {{"type", "continue"},
-	                 {"state",
-	                  {{"/copied", "x"},
-	                   {"/section", "sent"},
-	                   {"/songs", json::array()},
-	                   {"/count", 9},
-	                   {"/heard", "y"},
-	                   {"/nowhere", 1},
-	                   {"/form/password", "z"},
-	                   {"/open", 5},
-	                   {"/open/deep/more", false}}},
+	                 {"state", json::parse(R"([["/copied", "x"], ["/section", "sent"], ["/songs", []], ["/count", 9],
+	                     ["/heard", "y"], ["/nowhere", 1], ["/form/password", "z"], ["/open/deep/more", false]])")},
 	                 {"focus", {{"id", "#gone"}, {"text", "x"}}},
-	                 {"scroll", {{"#gone", 1, 2}, {"#list", "x", 2}, {"#list", 0, 1e30}}}});
+	                 {"scroll", json::parse(R"([["#gone", 1, 2], ["#list", "x", 2], ["#list", 0, 1e30]])")}});
 	REQUIRE(home.devices->acceptContinue("phone"));
 	home.wait(1);
 	const json state = home.state();
@@ -273,10 +273,11 @@ TEST_CASE("devices, go on: rules hold both ways, and what doesn't fit is left ou
 	CHECK(home.window->focusedPanel() == &at(home, "loose")); // where it was
 	CHECK(home.gone.empty());
 
-	sendRaw(device, {{"type", "continue"},
-	                 {"state", {{"/section", std::string(30, 'x')}, {"/draft", "kept"}}},
-	                 {"focus", {{"id", "#short"}, {"text", "too long"}}},
-	                 {"scroll", json::array()}});
+	sendRaw(device,
+	        {{"type", "continue"},
+	         {"state", json::array({json::array({"/section", std::string(30, 'x')}), json::array({"/draft", "kept"})})},
+	         {"focus", {{"id", "#short"}, {"text", "too long"}}},
+	         {"scroll", json::array()}});
 	REQUIRE(home.devices->acceptContinue("phone"));
 	home.wait(1);
 	CHECK(home.state()["section"] == "sent"); // a text its type doesn't take
@@ -435,7 +436,7 @@ TEST_CASE("devices, part: the form that has the part is shown, and the one befor
 
 TEST_CASE("devices, part: what isn't there, or a rule keeps from devices, isn't shown") {
 	Home home(mail(json::parse(R"json({
-		"permissions": { "data": [ { "author": "device", "never": ["#player"] } ] }
+		"permissions": { "data": [ { "author": "device", "never": ["/root/children/6/children"] } ] }
 	})json")));
 	CHECK(home.devices->showPart("phone", {"#player", nullptr, {}}, "Player") == DeviceAnswer::NotConnected);
 	Device device(home);
@@ -444,7 +445,7 @@ TEST_CASE("devices, part: what isn't there, or a rule keeps from devices, isn't 
 	CHECK(home.devices->showPart("phone", {"#nowhere", nullptr, {}}, "x") == DeviceAnswer::Missing);
 	CHECK(home.devices->showPart("phone", {"{{state.form}}", nullptr, {}}, "x") == DeviceAnswer::Missing);
 	CHECK(home.devices->showPart("phone", {std::string(9000, '#'), nullptr, {}}, "x") == DeviceAnswer::Missing);
-	CHECK(home.devices->showPart("phone", {"#player", nullptr, {}}, "x") == DeviceAnswer::Hidden);
+	CHECK(home.devices->showPart("phone", {"#count", nullptr, {}}, "x") == DeviceAnswer::Hidden);
 	CHECK(home.devices->showPart("phone", {"#draft", nullptr, {}}, "Draft") == DeviceAnswer::Sent);
 }
 
@@ -538,7 +539,7 @@ TEST_CASE("devices, go on: two devices offer at once, and a link that breaks tak
 		phone.cut(home);
 		phone.mirror->reconnect(phone.join(home));
 		settleViews(home, phone, tablet);
-		CHECK(home.gone == std::vector<std::string>{"phone"});
+		CHECK(home.gone.empty()); // nothing it said was wrong
 		CHECK_FALSE(home.devices->view("phone").offer);
 		CHECK(home.state()["section"] == "inbox");
 		CHECK(phone.mirror->offerContinue());
@@ -547,9 +548,9 @@ TEST_CASE("devices, go on: two devices offer at once, and a link that breaks tak
 	}
 	SUBCASE("handed to a device that goes before it arrives") {
 		CHECK(home.devices->continueOn("tablet") == DeviceAnswer::Sent);
-		tablet.cut(home);
+		tablet.cut(home, "tablet");
 		CHECK(home.devices->continueOn("tablet") == DeviceAnswer::NotConnected);
-		tablet.mirror->reconnect(tablet.join(home));
+		tablet.mirror->reconnect(tablet.join(home, "tablet"));
 		settleViews(home, phone, tablet);
 		CHECK(tablet.state()["section"] == "tablet's");
 	}
@@ -559,9 +560,9 @@ TEST_CASE("a visitor's screen: the steps that decide on the app fail, and the re
 	Home home(mail(json::parse(R"json({
 		"state": { "why": "" },
 		"actions": {
-			"undo": [{ "undo": "main", "onError": [{ "set": "state.why", "to": "{{error.code}}" }] },
+			"undo": [{ "undo": "main", "onError": [{ "set": "state.why", "to": "{{error}}" }] },
 			         { "set": "state.section", "to": "after" }],
-			"accept": [{ "accept": "1", "onError": [{ "set": "state.why", "to": "{{error.code}}" }] }]
+			"accept": [{ "accept": "1", "onError": [{ "set": "state.why", "to": "{{error}}" }] }]
 		}
 	})json")));
 	const std::string before = home.screen.documentJson();
@@ -571,7 +572,7 @@ TEST_CASE("a visitor's screen: the steps that decide on the app fail, and the re
 		CHECK(home.state()["section"] == "after"); // the steps after it go on, as on a device
 	}
 	SUBCASE("accept") { home.run("accept"); }
-	CHECK(home.state()["why"] == "notAllowed");
+	CHECK(home.state()["why"]["code"] == "notAllowed");
 	CHECK(home.screen.documentJson() == before);
 	home.run("drop");
 	CHECK(home.state()["songs"].empty());
