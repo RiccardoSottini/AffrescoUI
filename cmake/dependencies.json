@@ -647,6 +647,39 @@
       "scope": "runtime"
     },
     {
+      "name": "Gradle Wrapper",
+      "version": "9.9.4",
+      "purpose": "starts Gradle, which packs the Android player; Gradle itself is downloaded, its SHA-256 checked",
+      "kind": "vendored",
+      "url": "https://github.com/gradle/gradle",
+      "files": [
+        {
+          "path": "apps/mobile/android/gradle/wrapper/gradle-wrapper.jar",
+          "sha256": "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8"
+        }
+      ],
+      "license": "Apache-2.0",
+      "licenseNote": "Apache License 2.0",
+      "usedBy": [
+        "apps/mobile (build)"
+      ],
+      "scope": "build"
+    },
+    {
+      "name": "Android Gradle plugin",
+      "version": "9.5.3",
+      "purpose": "packs the Android player",
+      "kind": "toolchain",
+      "url": "https://developer.android.com/build",
+      "fetchedBy": "apps/mobile/android/build.gradle.kts (fetched by Gradle, not pinned by a hash here); used to build, not shipped",
+      "license": "Apache-2.0",
+      "licenseNote": "Apache License 2.0",
+      "usedBy": [
+        "apps/mobile (build)"
+      ],
+      "scope": "build"
+    },
+    {
       "name": "AccessKit C bindings",
       "version": "0.23.1",
       "purpose": "the accessibility tree to NSAccessibility, UI Automation and AT-SPI",
