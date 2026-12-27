@@ -4,6 +4,7 @@
 #include "platform/web/PageTree.hpp"
 
 #include "affresco/render/CodeInput.hpp"
+#include "affresco/render/Label.hpp"
 #include "affresco/render/TextArea.hpp"
 #include "affresco/render/TextEditor.hpp"
 
@@ -152,12 +153,23 @@ bool isOnlySeen(const AccessibleNode& node) noexcept {
 	return (node.role == "text" || node.role == "img") && node.state.live == LiveRegion::Off;
 }
 
-/// Takes the elements out of a control that ARIA would hide in it, or that its name says already.
+/// Whether an element's name is a text of its own, so that the texts in it, such as a count, are others.
+/// @param node The element.
+/// @return Whether it is.
+bool saysOwnText(const AccessibleNode& node) noexcept {
+	const auto* label = node.namedByContent && !node.part ? dynamic_cast<const Label*>(node.panel) : nullptr;
+	return label && !label->text().empty();
+}
+
+/// Takes the elements out of a control that ARIA would hide in it, but for those its name says already.
 /// @param node The control; it is left empty.
 /// @return Those to put after it.
 std::vector<AccessibleNode> openUp(AccessibleNode& node) {
 	std::vector<AccessibleNode> out = std::exchange(node.children, {});
-	std::erase_if(out, isOnlySeen);
+	const bool others = saysOwnText(node);
+	std::erase_if(out, [&](const AccessibleNode& child) {
+		return isOnlySeen(child) && !(others && child.role == "text" && !child.name.empty());
+	});
 	return out;
 }
 
@@ -184,7 +196,8 @@ void settle(AccessibleNode&& node, std::vector<AccessibleNode>& out) {
 			else (kept.empty() ? out : after).push_back(std::move(child));
 		}
 		node.children = std::move(kept);
-	} else if(node.namedByContent && std::ranges::any_of(node.children, [](const AccessibleNode& child) {
+	} else if(node.namedByContent && !saysOwnText(node) &&
+	          std::ranges::any_of(node.children, [](const AccessibleNode& child) {
 		          return child.role == "text" && !child.name.empty();
 	          })) {
 		node.name.clear(); // the texts in it say it

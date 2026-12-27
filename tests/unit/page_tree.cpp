@@ -10,6 +10,7 @@
 #include <doctest/doctest.h>
 #include <nlohmann/json.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -83,6 +84,29 @@ TEST_CASE("page: a button says its own text, and the controls ARIA would hide in
 	CHECK_FALSE(card["a"].contains("aria-label")); // its text says it
 	CHECK(card["c"].empty());
 	CHECK(close["a"]["aria-label"] == "Close");
+}
+
+TEST_CASE("page: a text of its own is said along with the count in it, by a link and by a button") {
+	const json count = {{"type", "label"}, {"text", "3"}, {"width", 10}, {"height", 10}};
+	Page page({{"id", "root"},
+	           {"children", json::array({{{"id", "inbox"},
+	                                      {"type", "label"},
+	                                      {"role", "link"},
+	                                      {"text", "Inbox"},
+	                                      {"children", json::array({count})}},
+	                                     {{"id", "all"},
+	                                      {"type", "label"},
+	                                      {"role", "button"},
+	                                      {"text", "All"},
+	                                      {"children", json::array({count})}}})}});
+	const json link = page.of("inbox"), button = page.of("all");
+	CHECK(link["t"] == "Inbox");
+	CHECK(link["c"].size() == 1); // the count, read after it
+	CHECK(button["t"] == "All");
+	CHECK(button["c"].empty()); // ARIA hides what is in a button: the count goes beside it
+	std::size_t counts = 0;
+	for(const json& change : page.told["changed"]) counts += change.value("t", "") == "3" ? 1 : 0;
+	CHECK(counts == 2);
 }
 
 TEST_CASE("page: an item outside a list, and a list without items, get roles that are right by themselves") {
