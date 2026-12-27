@@ -40,7 +40,7 @@ Measured with emsdk 6.0.10 (Release, `gzip -9`):
 
 ## On your phone
 
-*Open on your phone* in the desktop host ([`../apps/host/README.md`](../apps/host/README.md)) shows a code that opens
+*Open on another device* in the desktop host ([`../apps/host/README.md`](../apps/host/README.md)) shows a code that opens
 `device.html` in the phone's browser. The computer itself gives out this folder, on the local network, while the person
 shares an app. Build it once with `tools/web/build.sh`: a host run from this source tree finds `build-web/site`. Elsewhere,
 put it in a folder `device-site` beside the program, or name it with `--device-site DIR`. The page needs only these files:

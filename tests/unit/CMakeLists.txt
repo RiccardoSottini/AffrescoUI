@@ -57,7 +57,7 @@ target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/server/D
 target_include_directories(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/server)
 # host_options.cpp tests the Launcher's command line (apps/host/HostOptions.cpp), which needs no window
 target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/HostOptions.cpp)
-# host_devices.cpp tests what "Open on your phone" shares and its panel, and host_mirror.cpp the phone's end, on fakes
+# host_devices.cpp tests what "Open on another device" shares and its panel, and host_mirror.cpp the phone's end, on fakes
 target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/Devices.cpp ${PROJECT_SOURCE_DIR}/apps/host/Join.cpp
 	${PROJECT_SOURCE_DIR}/apps/shared/MirrorLink.cpp ${PROJECT_SOURCE_DIR}/apps/shared/MirroredApp.cpp)
 # scene3d*.cpp test the 3D module on Modello's sample models (examples/modello/assets/samples)

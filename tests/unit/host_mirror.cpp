@@ -1,6 +1,6 @@
 /// @file
-/// The phone's end of "Open on your phone" (apps/shared/MirrorLink.hpp), on a page and a network that are fakes: the code
-/// connects once and the ticket after it, a lost connection is tried again with growing waits and at once when the
+/// The phone's end of "Open on another device" (apps/shared/MirrorLink.hpp), on a page and a network that are fakes: the
+/// code connects once and the ticket after it, a lost connection is tried again with growing waits and at once when the
 /// person looks, and a refusal is told from a network that is away.
 
 #include "../../apps/shared/MirrorLink.hpp"
