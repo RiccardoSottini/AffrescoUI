@@ -8,9 +8,11 @@
 #include "ShelfCalls.hpp"
 
 #include <affresco/core/Log.hpp>
+#include <affresco/format/App.hpp>
 #include <affresco/format/Locale.hpp>
 #include <affresco/net/DeviceLink.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <exception>
 #include <stdexcept>
@@ -195,6 +197,11 @@ void Player::prepare(const std::string& app) {
 	screen.allowOtherWindows(false);
 	screen.allowChannels(false);
 	appName_ = screen.app() != nullptr ? screen.app()->name : app;
+	// Only for one that has some: a sound device opened stops the music the person listens to
+	using affresco::format::AppCapability;
+	if(screen.app() != nullptr &&
+	   std::ranges::contains(screen.app()->capabilities, AppCapability::Kind::Audio, &AppCapability::kind))
+		static_cast<void>(screen.audio());
 	app_.emplace(std::move(screen));
 	joining_.stop();
 	go(Showing::App);

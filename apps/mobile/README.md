@@ -75,9 +75,9 @@ Removing the application removes all of it, except the Keychain's item on iOS, w
 
 ## What an app may do here
 
-An app gets its window and its own storage: no file dialog, no second window, no channel to other programs, no
-assistant and no microphone. An app joined from a computer has nothing of the phone's either: what it keeps is on its
-computer.
+An app gets its window, its own storage and, if it says it plays some, sound: no file dialog, no second window, no
+channel to other programs, no assistant and no microphone. An app joined from a computer has nothing of the phone's
+either: what it keeps is on its computer.
 
 On iOS a bar over an open app leads back to the first screen; Android's own back does, once nothing inside the app takes
 it. Over an app joined the bar also offers to go on at the computer, or to show the whole app again when only a part of it
