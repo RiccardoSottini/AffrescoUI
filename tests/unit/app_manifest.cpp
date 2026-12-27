@@ -98,6 +98,24 @@ TEST_CASE("app manifest: a full manifest is read, each capability keyed") {
 	CHECK(app.capabilities[3].why == "Plays a sound when a note is due.");
 }
 
+TEST_CASE("app manifest: how a server serves an app has a default, and nothing else is taken") {
+	using Render = affresco::format::AppWeb::Render;
+	CHECK(affresco::format::parseApp(fullManifest()).web == affresco::format::AppWeb{});
+	json manifest = fullManifest();
+	manifest["web"] = {{"render", "server"}, {"public", true}};
+	CHECK(affresco::format::parseApp(manifest).web == affresco::format::AppWeb{Render::Server, true});
+	manifest["web"] = {{"render", "static"}};
+	CHECK(affresco::format::parseApp(manifest).web == affresco::format::AppWeb{Render::Static, false});
+	manifest["web"] = {{"render", "pictures"}};
+	CHECK(errorOf(manifest).contains("web.render"));
+	manifest["web"] = {{"public", "yes"}};
+	CHECK(errorOf(manifest).contains("web.public"));
+	manifest["web"] = {{"open", true}};
+	CHECK(errorOf(manifest).contains("web: unknown key 'open'"));
+	manifest["web"] = true;
+	CHECK(errorOf(manifest).contains("web"));
+}
+
 TEST_CASE("app manifest: every bad part is refused, with its place") {
 	const auto with = [](const std::string& pointer, const json& value) {
 		json manifest = fullManifest();

@@ -8,6 +8,7 @@
 #include "affresco/core/Json.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -50,6 +51,23 @@ struct AppCapability {
 	[[nodiscard]] bool runsAnyCommand() const;
 };
 
+/// How an app is opened by its address in a browser (SCREEN_FORMAT.md, "Apps: app.json", `web`): read by a server that
+/// serves it. The host and the desktop ignore it.
+struct AppWeb {
+	/// Which of the three stages of a served page the app has.
+	enum class Render : std::uint8_t {
+		Auto,   ///< The first page, live from the server, then live in the browser once the engine has loaded.
+		Static, ///< The first page only, the same for everyone.
+		Server, ///< The first page, then live from the server: nothing of the engine is downloaded.
+		Client, ///< The first page, then live in the browser.
+	};
+	Render render = Render::Auto; ///< Which stages.
+	bool openToAll = false;       ///< `public`: whether someone who hasn't signed in may open it.
+
+	/// Equal when both are.
+	bool operator==(const AppWeb&) const = default;
+};
+
 /// An app's manifest, as parseApp() read it.
 struct AppManifest {
 	std::string id;                                        ///< Its id: [a-z0-9-], at most 64; its data is kept by it.
@@ -63,10 +81,11 @@ struct AppManifest {
 	std::string models;                                    ///< A file of data models merged into the screen, or "".
 	std::vector<std::pair<std::string, std::string>> seed; ///< Collection → its first records' file (JSON or CSV).
 	std::vector<std::string> assets;                       ///< Its other files and folders, shipped with it.
+	AppWeb web{};                                          ///< How a server serves it.
 };
 
 /// Reads and checks an app's manifest: `{"format": "affrescoui-app", "version": 1, "id", "name",
-/// "description", "icon", "release", "entry", "themes", "capabilities", "data": {"models", "seed"}, "assets"}`,
+/// "description", "icon", "release", "entry", "themes", "capabilities", "data": {"models", "seed"}, "assets", "web"}`,
 /// every path relative and inside the app's folder, every capability with a reason, the release three numbers.
 /// @param manifest The manifest.
 /// @return What it says.

@@ -9,6 +9,9 @@
 #include <array>
 #include <cctype>
 #include <set>
+#include <string>
+#include <string_view>
+#include <utility>
 
 namespace affresco::format {
 
@@ -17,7 +20,7 @@ namespace {
 /// The keys a manifest may have.
 constexpr auto manifestKeys =
     std::to_array<std::string_view>({"$schema", "format", "version", "note", "id", "name", "description", "icon",
-	                                 "release", "entry", "themes", "capabilities", "data", "assets"});
+	                                 "release", "entry", "themes", "capabilities", "data", "assets", "web"});
 
 /// The kinds of capability, as "capabilities" names them.
 constexpr auto capabilityKeys = std::to_array<std::string_view>(
@@ -253,6 +256,33 @@ std::string readRelease(const json& manifest) {
 	return release.get<std::string>();
 }
 
+/// Reads "web.render".
+/// @param value The value.
+/// @return Which stages it names.
+AppWeb::Render readRender(const json& value) {
+	using Render = AppWeb::Render;
+	const std::string word = text(value, "web.render", 16);
+	if(word == "auto") return Render::Auto;
+	if(word == "static") return Render::Static;
+	if(word == "server") return Render::Server;
+	if(word != "client") fail("web.render", R"(expected "auto", "static", "server" or "client")");
+	return Render::Client;
+}
+
+/// Reads "web": how a server serves the app.
+/// @param section The section.
+/// @return It.
+AppWeb readWeb(const json& section) {
+	AppWeb read;
+	for(const auto& [key, value] : members(section, "web", 2).items()) {
+		if(key == "render") read.render = readRender(value);
+		else if(key != "public") fail("web", "unknown key '" + key + "'");
+		else if(!value.is_boolean()) fail("web.public", "expected true or false");
+		else read.openToAll = value.get<bool>();
+	}
+	return read;
+}
+
 /// Reads the manifest's own fields: format, version, id, name, description, icon, release and entry.
 /// @param manifest The manifest.
 /// @param read Receives them.
@@ -436,6 +466,7 @@ AppManifest parseApp(const json& manifest) {
 		for(std::size_t i = 0; i < manifest["assets"].size(); ++i)
 			read.assets.push_back(assetPath(manifest["assets"][i], "assets[" + std::to_string(i) + "]"));
 	}
+	if(manifest.contains("web")) read.web = readWeb(manifest["web"]);
 	return read;
 }
 

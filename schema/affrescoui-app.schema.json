@@ -104,6 +104,23 @@
 			"maxItems": 256,
 			"items": { "$ref": "#/$defs/assetPath" },
 			"description": "Its other files and folders (images, sounds, fonts), shipped with it; ../assets for what the two notations of an example share."
+		},
+		"web": {
+			"type": "object",
+			"additionalProperties": false,
+			"description": "How a server that serves the app by a link (affrescoui_server --app) opens it. The host ignores it.",
+			"properties": {
+				"render": {
+					"enum": ["auto", "static", "server", "client"],
+					"default": "auto",
+					"description": "static: one page, the same for everyone. server: live from the server, nothing of the engine is downloaded. client: live once the engine has loaded in the browser. auto: from the server, then in the browser."
+				},
+				"public": {
+					"type": "boolean",
+					"default": false,
+					"description": "Whether someone who hasn't signed in may open it. What they do isn't kept."
+				}
+			}
 		}
 	},
 	"$defs": {

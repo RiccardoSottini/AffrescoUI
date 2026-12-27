@@ -1086,7 +1086,8 @@ display's pixels per unit, `colorScheme`: the system's `"light"` or `"dark"`, `m
 (or `[]`), `nativeMenuBar`: whether it is shown natively, `reducedMotion`, `reducedTransparency`: whether the person
 asked the system for less transparency (a backdrop then draws its part's colour opaque), `capsLock`: whether caps lock was on at the
 latest key, `pointer`: what the person pointed with last, `"mouse"` or `"touch"`, `device`: `"desktop"`, `"tablet"` or
-`"phone"`, `safeArea`: `{top, right, bottom, left}`, the edges the device covers, in units: see
+`"phone"`, `browser`: whether the person sees the app in a page of a browser, which has no other programs, windows or
+folders of the computer, `safeArea`: `{top, right, bottom, left}`, the edges the device covers, in units: see
 [Devices](#devices-the-same-app-on-a-phone)); `theme`; `screen` (the screen an outlet shows); `form` (the form shown:
 a name of `forms`, or `"full"` for the root); `nodes` (`nodes.sidebar.width`: a built node's `x`, `y`, `width`, `height`,
 `visible`, from the last layout); `revision` (the current commit: `number`, `id`, `short`, `author`, `committer`,
@@ -2777,6 +2778,11 @@ without `app.json` reads `app.lisp`. A generated example:
 - **`assets`**: its other files and folders, shipped with it. An app in a folder named `json` or `lisp` may also read
   images and sounds in the `assets` folder beside it, which an example's two notations have in common, and `icon` and
   `assets` may name them (`../assets/covers`).
+- **`web`**: how `affrescoui_server --app` serves it by a link ([apps/server](apps/server/README.md)); a host ignores
+  it. `render`: `"static"` (one page, the same for everyone), `"server"` (live from the server; the browser downloads
+  nothing of the engine), `"client"` (live once the engine has loaded in the browser) or `"auto"`, the default (from the
+  server, then in the browser). `public` (default `false`): whether someone who hasn't signed in may open it; what they
+  do isn't kept.
 
 Limits: the manifest at most 256 KiB, a name 100 characters, a reason 300, 64 entries of each kind, 256 assets, a
 theme, models or seed file 16 MiB.
