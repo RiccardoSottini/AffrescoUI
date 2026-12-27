@@ -63,6 +63,7 @@ private:
 	std::filesystem::path shared_;                   ///< See the constructor.
 	std::optional<MirrorLink> link_;                 ///< Keeps it connected.
 	std::unique_ptr<affresco::DeviceMirror> mirror_; ///< The app, once a connection was made.
+	bool shown_ = false;                             ///< Whether the app shows (opened()).
 	std::shared_ptr<bool> alive_;                    ///< Lets a task that waits know this is still there.
 };
 

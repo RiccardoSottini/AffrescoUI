@@ -41,6 +41,7 @@ struct MirrorPage {
 	std::function<void(const std::string& address, std::function<void(bool reachable)> answered)> probe{};
 	std::function<void(double milliseconds, std::function<void()>)> after{}; ///< Runs a task later.
 	std::function<void(MirrorState)> show{};                                 ///< Tells the person.
+	bool silent = false; ///< Whether this program opens no sound (a hidden run, a test): MirroredApp gives none.
 };
 
 /// The connection of a device to the computer, kept while its page or window is open.
@@ -67,6 +68,9 @@ public:
 	void closed();
 	/// Hears that the app shows for the first time.
 	void opened();
+	/// Hears, before connect(), that the app shows already, from an earlier link: MirrorState::Open is told once the
+	/// computer answers this one.
+	void showing();
 	/// Hears that the person looks at the page again: a lost connection is tried at once.
 	void woken();
 

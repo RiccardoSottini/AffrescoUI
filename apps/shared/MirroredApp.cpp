@@ -26,10 +26,14 @@ void MirroredApp::join(const std::string& url) {
 	MirrorPage page = page_;
 	page.url = url;
 	link_.emplace(std::move(page));
+	if(shown_) link_->showing();
 	link_->connect();
 }
 
-void MirroredApp::opened() { link_->opened(); }
+void MirroredApp::opened() {
+	shown_ = true;
+	link_->opened();
+}
 
 void MirroredApp::woken() { link_->woken(); }
 
@@ -39,6 +43,7 @@ void MirroredApp::use(std::unique_ptr<affresco::Channel> channel) {
 	    std::move(channel),
 	    [this](affresco::Screen& screen) {
 		    limitMirrored(screen);
+		    if(!page_.silent) static_cast<void>(screen.audio()); // what plays here is the home's to say
 		    events_.arrived(screen);
 	    },
 	    shared_);
@@ -48,7 +53,10 @@ void MirroredApp::use(std::unique_ptr<affresco::Channel> channel) {
 			if(!alive.expired()) link_->closed();
 		});
 	});
-	mirror_->onFailed.connect([this](const std::string& why) { events_.failed(why); });
+	mirror_->onFailed.connect([this](const std::string& why) {
+		shown_ = false;
+		events_.failed(why);
+	});
 	mirror_->onNotice.connect([this](const std::string& what) { events_.notice(what); });
 	mirror_->onPart.connect([this] {
 		if(events_.part) events_.part();

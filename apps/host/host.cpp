@@ -6,6 +6,7 @@
 //               [--plugin changes.json ...] [--usage] [--folder DIR] [--allow NAME[=PROGRAM ARG...] ...] [--ask TEXT]
 //               [--apps DIR] [--grant KEY ...] [--nrepl [PORT]] [--device-site DIR]
 //   affrescoui_launcher --permissions APP
+//   affrescoui_launcher --join LINK
 //
 // APP is an app's folder, its app.json, or a screen file (SCREEN_FORMAT.md, "Apps: app.json"): a screen that is the
 // entry of the app in its folder opens that app; any other is opened bare, and its manifest declares what it uses.
@@ -42,9 +43,12 @@
 // Dock, as an editor's windows), each a host::Session with its own grants, data, sockets and assistant; an app open
 // already comes to the front instead. Closing an app's window closes the app; the process ends with its last window.
 // Every template has a folder in examples (examples/README.md): the Kanban board is examples/flow.
-// Mod+Shift+Y opens "Open on your phone" (Devices.hpp): a code that opens the app in the browser of the person's phone,
-// on the same network. Nothing listens before that press. --device-site DIR names the browser build it gives the phone
-// (web/README.md, "On your phone"); without it, the one in device-site beside the program, or in the source tree.
+// --join LINK opens an app that runs on another computer (Joined.hpp): LINK is what that computer's "Open on another
+// device" copies, which works once, for two minutes. The Launcher's "Join a running app" asks for one.
+// Mod+Shift+Y opens "Open on another device" (Devices.hpp): a code and a link that open the app on the person's phone,
+// or on another computer, on the same network. Nothing listens before that press. --device-site DIR names the browser
+// build it gives the phone (web/README.md, "On your phone"); without it, the one in device-site beside the program, or
+// in the source tree.
 // --nrepl [PORT] lets an nREPL client (CIDER, Calva, Conjure) evaluate Lisp into an app written as a program
 // (Screen::listenEditor(), SECURITY.md, "Editors (nREPL)"): it listens on 127.0.0.1 only, on PORT or any free port,
 // writes the port into .nrepl-port in the app's folder while it runs, and the person says yes in the app to each
@@ -56,6 +60,8 @@
 #include "HostScreens.hpp"
 #ifdef __EMSCRIPTEN__
 #include "Mirror.hpp"
+#else
+#include "Joined.hpp"
 #endif
 #include "Opened.hpp"
 #include "Permissions.hpp"
@@ -263,6 +269,9 @@ public:
 #endif
 		sessions_.clear();
 		prompts_.clear();
+#ifndef __EMSCRIPTEN__
+		joined_.clear();
+#endif
 	}
 
 	Host(const Host&) = delete;            ///< It owns windows.
@@ -315,6 +324,19 @@ public:
 		    place, std::make_unique<host::PermissionPrompt>(application_, opened.manifest, asked, prompt, answered));
 	}
 
+#ifndef __EMSCRIPTEN__
+	/// Opens the window that joins an app of another computer, or brings the one waiting for a link to the front.
+	/// @param link The link to join with at once (--join), or empty for the person to paste one.
+	/// @throws std::exception If the window can't be opened.
+	void join(const std::string& link) {
+		const auto waiting = std::ranges::find_if(joined_, [](const auto& joined) { return joined->waiting(); });
+		if(waiting != joined_.end() && link.empty()) return (*waiting)->show();
+		const std::filesystem::path assets = assetsDirectory() / "shared";
+		joined_.push_back(std::make_unique<host::Joined>(
+		    application_, host::hostScreenFile(assets / "host", "join", {}), assets / "fonts", link));
+	}
+#endif
+
 	/// Whether an app the person waited for (after a prompt, or opened by the Launcher) failed to open.
 	[[nodiscard]] bool failed() const noexcept { return failed_; }
 
@@ -334,6 +356,7 @@ private:
 			grantOwn = [this, &options](affresco::Screen& screen) {
 				grantLauncher(screen, options,
 				              [this](const affresco::services::ProcessRun& run) { return handle(run); });
+				giveJoin(screen);
 			};
 #endif
 		auto session = std::make_unique<host::Session>(application_, opened, options, allowed, grantOwn, portalCount_);
@@ -350,6 +373,26 @@ private:
 #endif
 		sessions_.emplace(place, std::move(session));
 	}
+
+#ifndef __EMSCRIPTEN__
+	/// Gives the Launcher `devices.join`, which opens the window that joins an app of another computer. Only the
+	/// person's own press may: no step, agent, peer or timer. The Launcher neither gives nor sees the link.
+	/// @param screen The Launcher's screen.
+	void giveJoin(affresco::Screen& screen) {
+		screen.onCall("devices.join", [this, &screen](const std::string&) {
+			if(!screen.personPressing())
+				throw std::runtime_error("only the person's own click or key joins an app of another computer");
+			application_.post([this] {
+				try {
+					join({});
+				} catch(const std::exception& error) {
+					report(error);
+				}
+			});
+			return std::string("null");
+		});
+	}
+#endif
 
 	/// Opens an app the Launcher asked for in this process (the app-programs grant's handler), once the grant's
 	/// rule checked it: the arguments are those it gives the program (the app, `--ask TEXT`, its own `--data` and
@@ -381,6 +424,9 @@ private:
 	/// Closes the app whose window closed; the Launcher's session stays, hidden.
 	/// @param window The window.
 	void closed(affresco::Window& window) {
+#ifndef __EMSCRIPTEN__
+		std::erase_if(joined_, [&](const auto& joined) { return joined->closed(window); });
+#endif
 		const auto found =
 		    std::ranges::find_if(sessions_, [&](const auto& open) { return &open.second->window() == &window; });
 		if(found == sessions_.end() || found->first == launcher_) return; // a changes window, a second window
@@ -418,7 +464,8 @@ private:
 	std::filesystem::path launcher_;   ///< The Launcher's place, if it is open.
 	std::filesystem::path deviceSite_; ///< The Launcher's --device-site, which the apps it opens share.
 #ifndef __EMSCRIPTEN__
-	std::unique_ptr<host::Tiles> tiles_; ///< The open apps' tiles, while the Launcher is open.
+	std::unique_ptr<host::Tiles> tiles_;                ///< The open apps' tiles, while the Launcher is open.
+	std::vector<std::unique_ptr<host::Joined>> joined_; ///< The apps of other computers, joined or about to be.
 #endif
 	bool failed_ = false; ///< See failed().
 };
@@ -428,6 +475,14 @@ private:
 /// @return The exit status: EXIT_FAILURE too if an app the person waited for failed to open.
 /// @throws std::exception If the app, a plugin or a socket can't be opened.
 int run(const Options& options) {
+#ifndef __EMSCRIPTEN__
+	if(!options.join.empty()) { // an app of another computer, alone
+		affresco::Application app;
+		Host host(app);
+		host.join(options.join);
+		return app.run();
+	}
+#endif
 	const Opened opened = host::locate(options.file);
 	affresco::Application app;
 	Host host(app);

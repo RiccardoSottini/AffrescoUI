@@ -141,6 +141,16 @@ TEST_CASE("host options: --permissions names the app to forget, and a later file
 	CHECK(read.file == "second");
 }
 
+TEST_CASE("host options: --join takes a link in place of an app") {
+	const char* const link = "http://192.168.1.4:7000/device.html#code";
+	CHECK(accepted({"--join", link}).join == link);
+	CHECK(accepted({}).join.empty());
+	checkRefused({"--join"});
+	checkRefused({"--join", link, "app"});
+	checkRefused({"app", "--join", link});
+	checkRefused({"--permissions", "flow", "--join", link});
+}
+
 TEST_CASE("host options: --nrepl takes a port only when the next argument is one") {
 	const host::Options alone = accepted({"app", "--nrepl"});
 	CHECK(alone.editor);

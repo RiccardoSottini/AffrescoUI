@@ -203,7 +203,8 @@ if(AFFRESCOUI_BUILD_EXAMPLES)
 	if(NOT EMSCRIPTEN) # the open apps' live tiles, drawn offscreen in the Launcher's context (a browser tab opens no app)
 		target_sources(affrescoui_launcher PRIVATE apps/host/Tiles.cpp)
 		# "Open on your phone": the panel, the code and the devices (a browser tab is the phone's end, below)
-		target_sources(affrescoui_launcher PRIVATE apps/host/Devices.cpp apps/host/DevicesLink.cpp)
+		target_sources(affrescoui_launcher PRIVATE apps/host/Devices.cpp apps/host/DevicesLink.cpp
+			apps/host/Join.cpp apps/host/Joined.cpp) # "Join a running app": this computer as another's device
 		if(AFFRESCOUI_TEST_DEVICES)
 			target_compile_definitions(affrescoui_launcher PRIVATE AFFRESCOUI_TEST_DEVICES)
 		endif()

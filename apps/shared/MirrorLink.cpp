@@ -102,6 +102,8 @@ void MirrorLink::opened() {
 	page_.show(MirrorState::Open);
 }
 
+void MirrorLink::showing() { opened_ = lost_ = true; }
+
 void MirrorLink::woken() {
 	if(waiting_) {
 		wait_ = firstWaitMs;
