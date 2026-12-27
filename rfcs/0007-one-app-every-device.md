@@ -119,8 +119,8 @@ The home (where the app was opened) keeps the only history, records and services
   the state that are each device's own (`devices.own`), the field with the focus, its text and its caret, and where the lists
   are scrolled. On a device, "Continue at the computer" offers the same to the home, which takes it only once the
   person accepts it there.
-- **A part on another device.** The Toolbox's Portal tool, which puts a part of an app in a window of its own, gains a
-  choice: this computer, or one of the devices. That device then shows the part alone, live, filling its screen, with a way
+- **A part on another device.** Sculpt's "Cut out", which puts a part of an app in a window of its own, asks where while a
+  device is connected: this computer, or one of the devices. That device then shows the part alone, live, filling its screen, with a way
   back to the whole app.
 - **Sounds play once.** What plays because of the state (a track) plays at the home. A sound a press makes plays where the
   person pressed.
@@ -191,6 +191,8 @@ To be measured, before and after, and written here:
 - **The `affrescoui:` link.** Another app on the phone could claim it and read a code. A code works once, for two minutes, and
   the computer shows who joined. The camera in the player avoids it. The page a code opens offers "Open in AffrescoUI" only
   before it has connected: from then on its code is spent, and it hands over no other.
+- **`--join LINK`** puts a link where the computer's other programs can read it while it is good. Pasting it in the window doesn't:
+  the window is the host's own, so the link is in no app's state, history or picture.
 - **Timers and callbacks** end with their owner: the page's elements with the window, the camera with its view, a part with
   its device's connection.
 
