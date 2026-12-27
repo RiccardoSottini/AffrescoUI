@@ -4,7 +4,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'self' ws:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="format-detection" content="telephone=no">
@@ -15,17 +15,26 @@
 <meta name="apple-mobile-web-app-title" content="AffrescoUI">
 <title>AffrescoUI</title>
 <link rel="stylesheet" href="device.css">
+<link rel="stylesheet" href="view.css">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script src="device.js" defer></script>
 </head>
-<body>
+<body data-files="@FILES@">
 <div id="canvas-container"><canvas id="canvas" tabindex="0"></canvas></div>
 <main id="state" role="status" data-state="connecting">
 <img src="affrescoui-mark.svg" alt="" width="60" height="48">
 <p id="state-title"></p>
 <p id="state-text"></p>
+<a id="state-app" hidden></a>
 </main>
+<div id="page-menu" hidden>
+<button id="page-more" type="button" aria-expanded="false" aria-controls="page-choices"></button>
+<div id="page-choices" hidden>
+<button id="page-offer" type="button"></button>
+<button id="page-whole" type="button" hidden></button>
+</div>
+</div>
 <p id="notice" role="status" hidden></p>
 </body>
 </html>

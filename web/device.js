@@ -8,7 +8,10 @@
  */
 "use strict";
 
-/** What the page says, by the person's language: a title and a text for each state of the connection. */
+/**
+ * What the page says, by the person's language: a title and a text for each state of the connection, and the words of
+ * its own controls.
+ */
 const mirrorTexts = {
 	en: {
 		connecting: ["Connecting…", "Opening the app from your computer."],
@@ -16,6 +19,13 @@ const mirrorTexts = {
 		lost: ["Disconnected, trying again…", "Keep this page open, on the same network as your computer."],
 		failed: ["The app can't open here", ""],
 		unsupported: ["This browser can't run the app", "It has no WebGL 2. Update it, or open the code in another browser."],
+		handed: ["Opening in AffrescoUI…", "If nothing opened, AffrescoUI isn't on this device: scan a new code to use the app here."],
+		app: "Open in AffrescoUI",
+		more: "This page",
+		offer: "Continue at the computer",
+		offered: "Your computer asks whether to go on from here.",
+		nothing: "There is nothing to continue yet.",
+		whole: "Whole app",
 	},
 	es: {
 		connecting: ["Conectando…", "Abriendo la app de tu ordenador."],
@@ -23,6 +33,13 @@ const mirrorTexts = {
 		lost: ["Sin conexión, reintentando…", "Deja esta página abierta, en la misma red que tu ordenador."],
 		failed: ["La app no se puede abrir aquí", ""],
 		unsupported: ["Este navegador no puede ejecutar la app", "No tiene WebGL 2. Actualízalo o abre el código en otro navegador."],
+		handed: ["Abriendo en AffrescoUI…", "Si no se abrió nada, AffrescoUI no está en este dispositivo: escanea otro código para usar la app aquí."],
+		app: "Abrir en AffrescoUI",
+		more: "Esta página",
+		offer: "Continuar en el ordenador",
+		offered: "Tu ordenador pregunta si quieres seguir desde aquí.",
+		nothing: "Todavía no hay nada que continuar.",
+		whole: "Toda la app",
 	},
 	fr: {
 		connecting: ["Connexion…", "Ouverture de l’app de votre ordinateur."],
@@ -30,6 +47,13 @@ const mirrorTexts = {
 		lost: ["Déconnecté, nouvel essai…", "Gardez cette page ouverte, sur le même réseau que votre ordinateur."],
 		failed: ["L’app ne peut pas s’ouvrir ici", ""],
 		unsupported: ["Ce navigateur ne peut pas lancer l’app", "Il n’a pas WebGL 2. Mettez-le à jour, ou ouvrez le code dans un autre navigateur."],
+		handed: ["Ouverture dans AffrescoUI…", "Si rien ne s’est ouvert, AffrescoUI n’est pas sur cet appareil : scannez un autre code pour utiliser l’app ici."],
+		app: "Ouvrir dans AffrescoUI",
+		more: "Cette page",
+		offer: "Continuer sur l’ordinateur",
+		offered: "Votre ordinateur demande s’il faut continuer à partir d’ici.",
+		nothing: "Il n’y a encore rien à continuer.",
+		whole: "Toute l’app",
 	},
 };
 
@@ -49,6 +73,14 @@ function mirrorLanguage() {
 }
 
 /**
+ * The page's words, in its language.
+ * @return {object} One of mirrorTexts.
+ */
+function mirrorWords() {
+	return mirrorTexts[document.documentElement.lang] || mirrorTexts.en;
+}
+
+/**
  * Tells the person how the connection is; "open" shows the app alone.
  * @param {string} state One of mirrorTexts' states, or "open".
  * @param {string} detail What to say in the text's place; may be empty.
@@ -56,12 +88,13 @@ function mirrorLanguage() {
 function mirrorShow(state, detail) {
 	const panel = document.getElementById("state");
 	panel.dataset.state = state;
-	if (state === "open") {
-		panel.classList.add("over"); // from now on a lost connection is a line over the app
-		return;
-	}
-	if (state !== "lost") panel.classList.remove("over");
-	const [title, text] = mirrorTexts[document.documentElement.lang][state] || ["", ""];
+	if (state === "open") panel.classList.add("over"); // from now on a lost connection is a line over the app
+	else if (state !== "lost") panel.classList.remove("over");
+	const app = panel.classList.contains("over");
+	document.getElementById("canvas-container").inert = !app; // covered: a screen reader reads what covers it
+	document.getElementById("page-menu").hidden = state !== "open" || !window.Module._affresco_mirror_offer;
+	if (state === "open") return;
+	const [title, text] = mirrorWords()[state] || ["", ""];
 	document.getElementById("state-title").textContent = title;
 	document.getElementById("state-text").textContent = detail || text;
 }
@@ -164,13 +197,24 @@ function mirrorWake() {
 }
 
 /**
+ * Where the app is shown as elements of the page instead of drawn, when the address asks for it: "?view=html", whole.
+ * @return {Promise<object|undefined>} What the program works on (view.js); undefined for a drawn app.
+ */
+async function mirrorView() {
+	if (location.search !== "?view=html") return undefined;
+	return (await import("./view.js")).pageIn(document.getElementById("canvas-container"));
+}
+
+/**
  * Starts the program as a mirror.
  * @param {string} opened The page's address as it was opened.
  */
-function mirrorStart(opened) {
+async function mirrorStart(opened) {
 	document.documentElement.lang = mirrorLanguage();
 	mirrorShow("connecting", "");
-	if (!document.createElement("canvas").getContext("webgl2")) return mirrorShow("unsupported", "");
+	mirrorMenu();
+	const page = await mirrorView();
+	if (!page && !document.createElement("canvas").getContext("webgl2")) return mirrorShow("unsupported", "");
 	mirrorFit();
 	window.visualViewport?.addEventListener("resize", mirrorFit);
 	window.visualViewport?.addEventListener("scroll", mirrorFit);
@@ -180,33 +224,131 @@ function mirrorStart(opened) {
 	// The app takes every touch: no menu, no page zoom of Safari's own
 	document.addEventListener("contextmenu", (event) => event.preventDefault());
 	document.addEventListener("gesturestart", (event) => event.preventDefault());
+	if (new URL(opened).hash) mirrorOfferApp(opened);
 	window.Module = {
 		canvas: document.getElementById("canvas"),
-		arguments: ["--mirror"],
+		page,
+		locateFile: mirrorFile,
+		noInitialRun: true, // mirrorRun() decides
+		onRuntimeInitialized: mirrorRun,
 		mirrorPage: {
-			address: opened,
+			// Read once, to connect with it; the program empties it then
+			get address() {
+				mirrorEndOffer();
+				return opened;
+			},
+			set address(left) { opened = left; },
 			ticket: mirrorTicket,
 			keep: mirrorKeep,
 			show: mirrorShow,
 			notice: mirrorNotice,
+			part: mirrorPart,
 			title: (name) => { document.title = name; },
 			restart: mirrorRestart,
 			reachable: mirrorReachable,
 		},
 		print: (text) => console.log(text),
 		printErr: (text) => console.warn(text),
-		onAbort: () => mirrorShow("failed", ""),
+		onAbort: () => mirrorHanded || mirrorShow("failed", ""),
 	};
 	mirrorNoticeAgain();
 	mirrorLoad();
 }
 
+/** The person opened the app in AffrescoUI instead: this page connects no more, as the code is the other's. */
+let mirrorHanded = false;
+
+/**
+ * Offers to open the app in AffrescoUI, installed on this device, while the program downloads. Only then is the code
+ * the address holds unspent: it is gone from here once the page connects with it, or gives it away.
+ * @param {string} opened The page's address as it was opened, with its code.
+ */
+function mirrorOfferApp(opened) {
+	const link = document.getElementById("state-app");
+	link.href = "affrescoui" + opened.slice(opened.indexOf(":")).replace("?view=html", "");
+	link.textContent = mirrorWords().app;
+	link.hidden = false;
+	link.addEventListener("click", () => {
+		mirrorHanded = true;
+		mirrorShow("handed", "");
+		setTimeout(mirrorEndOffer, 0); // once the browser has followed it
+	});
+}
+
+/** Takes the offer back: its code is spent. */
+function mirrorEndOffer() {
+	const link = document.getElementById("state-app");
+	link.hidden = true;
+	link.removeAttribute("href");
+}
+
+/** Runs the program, once it is here. */
+function mirrorRun() {
+	if (!mirrorHanded) window.Module.callMain(["--mirror"]);
+}
+
+/**
+ * Shows or hides the page's own choices, over the app's edge.
+ * @param {boolean} shown Whether they show.
+ */
+function mirrorChoices(shown) {
+	document.getElementById("page-choices").hidden = !shown;
+	document.getElementById("page-more").setAttribute("aria-expanded", String(shown));
+}
+
+/** Prepares the page's own choices: to go on at the computer from here, and to see the whole app when a part shows. */
+function mirrorMenu() {
+	const words = mirrorWords(), more = document.getElementById("page-more");
+	more.setAttribute("aria-label", words.more);
+	const choose = (id, text, act) => {
+		const button = document.getElementById(id);
+		button.textContent = text;
+		button.addEventListener("click", () => {
+			mirrorChoices(false);
+			act();
+		});
+	};
+	choose("page-offer", words.offer, () => {
+		mirrorNotice(window.Module._affresco_mirror_offer() ? words.offered : words.nothing);
+	});
+	choose("page-whole", words.whole, () => window.Module._affresco_mirror_leave_part());
+	more.addEventListener("click", () => mirrorChoices(document.getElementById("page-choices").hidden));
+	// A touch of the app, or Escape, puts them away
+	document.addEventListener("pointerdown", (event) => {
+		if (!document.getElementById("page-menu").contains(event.target)) mirrorChoices(false);
+	}, true);
+	document.getElementById("page-menu").addEventListener("keydown", (event) => {
+		event.stopPropagation(); // the app has no part in it
+		if (event.key !== "Escape") return;
+		mirrorChoices(false);
+		more.focus();
+	});
+}
+
+/**
+ * The computer sent one part of the app, or the whole of it.
+ * @param {string} name The part's name; "" for the whole app.
+ */
+function mirrorPart(name) {
+	document.getElementById("page-whole").hidden = name === "";
+}
+
+/**
+ * Where a file of the program is: under a name of its contents, which the site's pages share.
+ * @param {string} name Its plain name.
+ * @return {string} Its address.
+ */
+function mirrorFile(name) {
+	return JSON.parse(document.body.dataset.files)[name]?.[0] ?? name;
+}
+
 /** Loads the program, again every few seconds while the computer can't be reached. */
 function mirrorLoad() {
 	const script = document.createElement("script");
-	script.src = "affrescoui_launcher.js";
+	script.src = mirrorFile("affrescoui_launcher.js");
 	script.onerror = () => {
 		script.remove();
+		if (mirrorHanded) return;
 		mirrorShow("lost", "");
 		setTimeout(mirrorLoad, 3000);
 	};
@@ -215,6 +357,6 @@ function mirrorLoad() {
 
 {
 	const opened = location.href;
-	if (location.hash) history.replaceState(null, "", location.pathname);
-	mirrorStart(opened);
+	if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+	mirrorStart(opened).catch(() => mirrorShow("failed", ""));
 }

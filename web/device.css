@@ -73,6 +73,18 @@ p {
 	margin-top: 8px;
 	color: var(--muted);
 }
+#state-app {
+	margin-top: 28px;
+	padding: 12px 20px;
+	border: 1px solid var(--muted);
+	border-radius: 999px;
+	color: var(--text);
+	font-weight: 600;
+	text-decoration: none;
+}
+[hidden] {
+	display: none !important;
+}
 /* Once the app has shown, a lost connection is a line over its top, which hides none of what a thumb needs: the app can
    still be read and used */
 #state.over[data-state="lost"] {
@@ -113,6 +125,60 @@ p {
 	overflow-wrap: anywhere;
 	pointer-events: none;
 }
-#notice[hidden] {
-	display: none;
+/* The page's own choices: a thin handle at the app's edge, which hides nothing, and what it opens */
+#page-menu {
+	position: absolute;
+	top: 50%;
+	right: env(safe-area-inset-right, 0px);
+	display: flex;
+	flex-direction: row-reverse;
+	align-items: center;
+	transform: translateY(-50%);
+	pointer-events: none;
+}
+#page-menu button {
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	pointer-events: auto;
+	touch-action: manipulation;
+}
+#page-more {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	width: 24px;
+	height: 64px;
+	padding: 0 3px 0 0;
+}
+#page-more::before {
+	width: 4px;
+	height: 40px;
+	border-radius: 2px;
+	background: var(--muted);
+	box-shadow: 0 0 0 1px var(--background);
+	opacity: 0.6;
+	content: "";
+}
+#page-choices {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	border: 1px solid var(--muted);
+	border-radius: 14px;
+	background: var(--background);
+}
+#page-choices button {
+	min-height: 48px;
+	padding: 0 18px;
+	text-align: left;
+}
+#page-choices button:not([hidden]) ~ button {
+	border-top: 1px solid var(--muted);
+}
+#page-menu button:focus-visible,
+#state-app:focus-visible {
+	outline: 2px solid var(--text);
+	outline-offset: -2px;
 }
