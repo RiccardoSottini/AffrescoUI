@@ -9,6 +9,8 @@
 #include "ViewSheet.hpp"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdlib>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -115,6 +117,28 @@ void Writer::write(std::string& out, const Element& element) { // NOLINT(misc-no
 	out += '>';
 }
 
+/// How many pixels a picture is shown in.
+struct Size {
+	int width = 0;  ///< Across.
+	int height = 0; ///< Down.
+};
+
+/// Finds the largest each picture is shown, in the pixels of a display of twice the density.
+/// @param element Where to look.
+/// @param sizes Gets the size of each picture, by its id.
+void measure(const Element& element, std::unordered_map<std::string, Size>& sizes) { // NOLINT(misc-no-recursion)
+	if(const std::string* image = element.attributes.find(Attribute::Image)) {
+		const auto pixels = [&element](Style style) { // "120.5px", as this module writes it
+			const std::string* length = element.styles.find(style);
+			const float value = length ? std::strtof(length->c_str(), nullptr) : 0.0f; // the "C" locale: a dot
+			return static_cast<int>(std::ceil(value * 2.0f));
+		};
+		Size& size = sizes[*image];
+		size = {std::max(size.width, pixels(Style::Width)), std::max(size.height, pixels(Style::Height))};
+	}
+	for(const Element& child : element.children) measure(child, sizes);
+}
+
 /// Whether a text is a language's name as HTML writes it.
 /// @param text The text.
 /// @return true if so.
@@ -160,10 +184,15 @@ std::string document(const Page& page, const DocumentOptions& options) {
 			out +=
 			    "@font-face{font-family:" + face.name + ";src:url(" + fontAddress(face.bytes, face.characters) + ")}\n";
 	out += viewSheet;
-	out += "</style>\n</head>\n<body>\n<div class=\"affresco-view\">";
+	out += "\nbody{margin:0}\n</style>\n</head>\n<body>\n<div class=\"affresco-view\">";
+	std::unordered_map<std::string, Size> sizes;
+	measure(page.root, sizes);
 	Pictures pictures;
-	for(const std::shared_ptr<const Bitmap>& image : page.images)
-		pictures.emplace(std::to_string(image->id()), pictureAddress(*image));
+	for(const std::shared_ptr<const Bitmap>& image : page.images) {
+		const std::string id = std::to_string(image->id());
+		const Size shown = sizes[id];
+		pictures.emplace(id, pictureAddress(*image, shown.width, shown.height));
+	}
 	Writer{.pictures = pictures, .sheet = nullptr}.write(out, page.root);
 	return out + "</div>\n</body>\n</html>\n";
 }

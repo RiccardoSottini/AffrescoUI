@@ -66,6 +66,12 @@ struct Ids {
 	bool characters = false; ///< Whether to gather what each font writes (FontFace::characters).
 };
 
+/// Whether an editor is shown as a field of the page: one without line numbers, for prose (a message, a note). One with
+/// them is for code, whose colours and columns only the engine draws.
+/// @param panel The panel.
+/// @return true if it is such an editor.
+[[nodiscard]] bool isTextField(const Panel& panel);
+
 /// A font as styles name it.
 struct FontStyles {
 	std::string families; ///< font-family: the names of its files, then the system's.

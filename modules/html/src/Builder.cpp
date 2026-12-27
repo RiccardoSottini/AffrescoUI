@@ -106,7 +106,7 @@ Tag tagOf(const Panel& panel, bool inside) {
 	if(dynamic_cast<const TextArea*>(&panel) || dynamic_cast<const Toggle*>(&panel) ||
 	   dynamic_cast<const Slider*>(&panel))
 		return inside ? Tag::Span : Tag::Input;
-	if(typeid(panel) == typeid(TextEditor)) return inside ? Tag::Span : Tag::TextArea;
+	if(isTextField(panel)) return inside ? Tag::Span : Tag::TextArea;
 	if(inside) return Tag::Span;
 	const std::string& role = panel.accessibleRole();
 	if(role == "button") return holdsControls(panel) ? Tag::Division : Tag::Button;
@@ -319,8 +319,9 @@ void Builder::meaning(const Panel& panel, Element& element) {
 
 void Builder::placeAt(Element& element, const Rect& frame) const {
 	element.styles.set(Style::Position, "absolute");
-	setLength(element, Style::Left, frame.left);
-	setLength(element, Style::Top, frame.top);
+	// Even at the start: without a place, an element is where the flow would have it, which a button centres
+	element.styles.set(Style::Left, css::px(frame.left));
+	element.styles.set(Style::Top, css::px(frame.top));
 }
 
 Element Builder::panel(const Panel& panel, bool inside) { // NOLINT(misc-no-recursion): the panel tree

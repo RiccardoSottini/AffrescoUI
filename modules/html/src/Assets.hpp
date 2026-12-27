@@ -33,7 +33,9 @@ namespace affresco::html {
 
 /// A picture as an address that holds it, as a PNG.
 /// @param picture The picture.
+/// @param width The most pixels across it is shown in: it is made smaller, never larger. 0 for as it is.
+/// @param height The most pixels down.
 /// @return The address.
-[[nodiscard]] std::string pictureAddress(const Bitmap& picture);
+[[nodiscard]] std::string pictureAddress(const Bitmap& picture, int width, int height);
 
 } // namespace affresco::html

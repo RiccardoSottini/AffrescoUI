@@ -94,6 +94,60 @@ std::vector<unsigned char> stored(std::span<const unsigned char> bytes) {
 	return out;
 }
 
+/// A picture made smaller: each pixel is the mean of those it stands for.
+/// @param picture The picture.
+/// @param across How many pixels wide, at most the picture's.
+/// @param down How many tall.
+/// @return Its pixels, not premultiplied.
+std::vector<std::uint8_t> shrunk(const Bitmap& picture, int across, int down) {
+	const std::span<const std::uint8_t> from = picture.pixels();
+	const auto wide = static_cast<std::size_t>(picture.width()), tall = static_cast<std::size_t>(picture.height());
+	const auto width = static_cast<std::size_t>(across), height = static_cast<std::size_t>(down);
+	std::vector<std::uint8_t> to(width * height * 4);
+	for(std::size_t y = 0; y < height; ++y)
+		for(std::size_t x = 0; x < width; ++x) {
+			const std::size_t top = y * tall / height, bottom = std::max((y + 1) * tall / height, top + 1);
+			const std::size_t left = x * wide / width, right = std::max((x + 1) * wide / width, left + 1);
+			std::array<std::size_t, 4> sums{};
+			for(std::size_t row = top; row < bottom; ++row)
+				for(std::size_t at = (row * wide + left) * 4; at < (row * wide + right) * 4; ++at)
+					sums[at % 4] += from[at];
+			const std::size_t count = (bottom - top) * (right - left), alpha = sums[3];
+			std::uint8_t* pixel = &to[(y * width + x) * 4];
+			for(std::size_t channel = 0; channel < 3; ++channel) // premultiplied: the mean is over what is seen of each
+				pixel[channel] = static_cast<std::uint8_t>(
+				    alpha == 0 ? 0U : std::min<std::size_t>(sums[channel] * 255U / alpha, 255U));
+			pixel[3] = static_cast<std::uint8_t>(alpha / count);
+		}
+	return to;
+}
+
+/// Writes pixels as a PNG.
+/// @param pixels Red, green, blue and alpha of each, not premultiplied, top row first.
+/// @param across How many in a row.
+/// @param down How many rows.
+/// @return The file.
+std::string png(std::span<const std::uint8_t> pixels, int across, int down) {
+	const auto width = static_cast<std::size_t>(across), height = static_cast<std::size_t>(down);
+	std::vector<unsigned char> rows;
+	rows.reserve((width * 4 + 1) * height);
+	for(std::size_t y = 0; y < height; ++y) {
+		rows.push_back(0); // no filter
+		const auto row = pixels.subspan(y * width * 4, width * 4);
+		rows.insert(rows.end(), row.begin(), row.end());
+	}
+	std::vector<unsigned char> out{0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
+	std::vector<unsigned char> header;
+	appendNumber(header, static_cast<std::uint32_t>(width));
+	appendNumber(header, static_cast<std::uint32_t>(height));
+	constexpr std::array<unsigned char, 5> depth{8, 6, 0, 0, 0}; // 8 bits a channel, with alpha
+	header.insert(header.end(), depth.begin(), depth.end());
+	appendChunk(out, "IHDR", header);
+	appendChunk(out, "IDAT", stored(rows));
+	appendChunk(out, "IEND", {});
+	return {out.begin(), out.end()};
+}
+
 } // namespace
 
 std::string base64(std::string_view bytes) {
@@ -142,32 +196,19 @@ std::vector<std::uint8_t> straightPixels(const Bitmap& picture) {
 }
 
 std::string pictureFile(const Bitmap& picture) {
-	const auto width = static_cast<std::size_t>(picture.width()), height = static_cast<std::size_t>(picture.height());
-	const std::vector<std::uint8_t> straight = straightPixels(picture);
-	const std::span<const std::uint8_t> pixels = straight;
-	std::vector<unsigned char> rows;
-	rows.reserve((width * 4 + 1) * height);
-	for(std::size_t y = 0; y < height; ++y) {
-		rows.push_back(0); // no filter
-		const auto row = pixels.subspan(y * width * 4, width * 4);
-		rows.insert(rows.end(), row.begin(), row.end());
-	}
-	std::vector<unsigned char> out{0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
-	std::vector<unsigned char> header;
-	appendNumber(header, static_cast<std::uint32_t>(width));
-	appendNumber(header, static_cast<std::uint32_t>(height));
-	constexpr std::array<unsigned char, 5> depth{8, 6, 0, 0, 0}; // 8 bits a channel, with alpha
-	header.insert(header.end(), depth.begin(), depth.end());
-	appendChunk(out, "IHDR", header);
-	appendChunk(out, "IDAT", stored(rows));
-	appendChunk(out, "IEND", {});
-	return {out.begin(), out.end()};
+	return png(straightPixels(picture), picture.width(), picture.height());
 }
 
 std::string fontAddress(std::span<const unsigned char> file, std::span<const std::uint32_t> characters) {
 	return "data:font/ttf;base64," + base64(fontSubset(file, characters));
 }
 
-std::string pictureAddress(const Bitmap& picture) { return "data:image/png;base64," + base64(pictureFile(picture)); }
+std::string pictureAddress(const Bitmap& picture, int width, int height) {
+	const bool smaller = width > 0 && height > 0 && (width < picture.width() || height < picture.height());
+	const int across = smaller ? std::min(width, picture.width()) : picture.width();
+	const int down = smaller ? std::min(height, picture.height()) : picture.height();
+	const std::string file = smaller ? png(shrunk(picture, across, down), across, down) : pictureFile(picture);
+	return "data:image/png;base64," + base64(file);
+}
 
 } // namespace affresco::html

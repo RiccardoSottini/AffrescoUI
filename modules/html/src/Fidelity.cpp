@@ -25,6 +25,8 @@
 #include "affresco/render/TimelineView.hpp"
 #include "affresco/render/TreeView.hpp"
 
+#include "Builder.hpp"
+
 #include <algorithm>
 #include <array>
 #include <typeindex>
@@ -60,8 +62,6 @@ const std::unordered_map<std::type_index, PartReport>& known() {
 	    {typeid(ListView), {Fidelity::Simplified, "a list", "the highlight of a search's matches, dragging by touch"}},
 	    {typeid(TreeView), {Fidelity::Simplified, "a tree", "the highlight of a search's matches, dragging by touch"}},
 	    {typeid(TableView), {Fidelity::Simplified, "a table", "resizing a column by touch"}},
-	    {typeid(TextEditor),
-		 {Fidelity::Simplified, "a text editor", "colours, line numbers, folds, marks and several cursors"}},
 	    {typeid(Calendar), {Fidelity::Drawn, "a calendar", drawnLoss}},
 	    {typeid(CanvasView), {Fidelity::Drawn, "a canvas", drawnLoss}},
 	    {typeid(ColorPicker), {Fidelity::Drawn, "a colour picker", drawnLoss}},
@@ -76,6 +76,11 @@ const std::unordered_map<std::type_index, PartReport>& known() {
 
 } // namespace
 
+bool isTextField(const Panel& panel) {
+	const auto* editor = dynamic_cast<const TextEditor*>(&panel);
+	return editor && !editor->showsLineNumbers();
+}
+
 PartReport report(const Panel& panel) {
 	if(const auto found = known().find(typeid(panel)); found != known().end()) {
 		PartReport part = found->second;
@@ -85,6 +90,7 @@ PartReport report(const Panel& panel) {
 	}
 	if(dynamic_cast<const SurfaceView*>(&panel))
 		return {Fidelity::Boxed, "a view drawn by the graphics card", "the whole picture: only its name is shown"};
+	if(isTextField(panel)) return {Fidelity::Simplified, "a text editor", "colours, folds, marks and several cursors"};
 	if(dynamic_cast<const TextEditor*>(&panel)) return {Fidelity::Drawn, "a code editor", drawnLoss};
 	return {Fidelity::Drawn, "a part that draws itself", drawnLoss};
 }

@@ -355,6 +355,8 @@ public:
 	/// Shows or hides the line numbers.
 	/// @param shown true to show them in a gutter on the left.
 	void setLineNumbers(bool shown);
+	/// Whether it shows the line numbers.
+	[[nodiscard]] bool showsLineNumbers() const noexcept { return lineNumbers_; }
 	/// Sets the numbers the gutter shows instead of each line's own (a diff shows each text's numbers).
 	/// @param numbers One per line, from line 0 (0: none shown); lines past the end show their own. Empty: all do.
 	void setLineLabels(std::vector<std::size_t> numbers);
