@@ -221,6 +221,17 @@ All in `state.assistant`:
 | `confirmed` | In the Lisp version: what the person just decided on a card, `{ id, kind }`, for six seconds, or `null` |
 | `simulate` | For tests only: see below |
 
+Two computed values are an app's to replace with its own, for a launcher that follows what the app shows without the app
+writing any state as it does (a form shown must write none):
+
+| Computed | What it is |
+|---|---|
+| `computed.assistantRise` | Pixels the launcher, and the panel over it, rise above `floor` and `lift` (`0` unless replaced), e.g. over a phone form's sheet. A panel the person moved stays where they put it |
+| `computed.assistantLauncherSize` | The launcher's diameter (`state.assistant.size` unless replaced), e.g. larger where a finger presses it |
+
+In Lisp: `(defcomputed assistantRise "Over the sheet of the phone form." (if (= form "phone") computed.sheetHeight 0))`. In
+JSON: the same name in the app's own `computed`.
+
 `messages`, `decided`, `model`, `view`, `conversation`, `conversations` and `rejected` are persisted (`persist`); whether the
 panel is open, or a list shows, is not. In the Lisp version a card message keeps the proposal's `author` and its first 20
 `changes` as `lines`. In both versions it keeps `facts`, what the change affects and warns of (`computed.assistantFacts`,
