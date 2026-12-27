@@ -28,6 +28,19 @@ left out, and counted: Node has no OpenGL):
 node build-web/affrescoui.js test examples/flow/lisp/index.scenarios.json
 ```
 
+## Checking
+
+```sh
+NODE_PATH=<folder>/node_modules node tools/web/compare.mjs --open --browser=chromium
+```
+
+It opens every app's page of `build-web/site` in a browser without a window, through Playwright (installed in a folder of
+yours), and fails if an app doesn't open and draw: the scenarios above run without a canvas or a window. Without `--open` it
+also compares each page with the desktop's first frame at the same size, and writes the pictures and what differs to
+`build-web/compare`.
+
+A sign-in's timers are timeouts of the page: a program in a browser has no threads.
+
 To look at the site on this computer, with its compressed copies and headers:
 
 ```sh
@@ -59,7 +72,28 @@ each page is `template.html` with one app's names in it. `site.js` starts the ap
 
 Sizes, in bytes, with emsdk 6.0.10 (`tools/web/build.sh` prints them for every page):
 
-@SIZES@
+| File | Bytes | gzip | Brotli |
+|---|---:|---:|---:|
+| `affrescoui_launcher.js` | 301,041 | 66,698 | 57,581 |
+| `affrescoui_launcher.wasm` | 25,204,158 | 7,714,026 | 5,144,189 |
+| `affrescoui_launcher.data` | 1,821,946 | 856,566 | 696,895 |
+
+| Page | Its own files | gzip | Brotli | First visit, gzip | First visit, Brotli |
+|---|---:|---:|---:|---:|---:|
+| launcher | 741,596 | 340,968 | 317,004 | 8,978,258 | 6,215,669 |
+| flow | 545,394 | 120,311 | 95,904 | 8,757,601 | 5,994,569 |
+| streak | 381,923 | 87,567 | 72,407 | 8,724,857 | 5,971,072 |
+| sign-in | 418,874 | 96,605 | 80,653 | 8,733,895 | 5,979,318 |
+| sinopia | 826,180 | 199,147 | 154,251 | 8,836,437 | 6,052,916 |
+| tempera | 630,042 | 142,814 | 113,175 | 8,780,104 | 6,011,840 |
+| modello | 1,517,205 | 840,224 | 783,408 | 9,477,514 | 6,682,073 |
+| forge | 782,147 | 174,890 | 137,140 | 8,812,180 | 6,035,805 |
+| quaderno | 423,794 | 98,652 | 81,940 | 8,735,942 | 5,980,605 |
+| haven | 540,253 | 124,742 | 101,398 | 8,762,032 | 6,000,063 |
+| tempo | 795,785 | 373,668 | 238,161 | 9,010,958 | 6,136,826 |
+| arcadia | 2,106,216 | 430,404 | 306,325 | 9,067,694 | 6,204,990 |
+| orrery | 437,129 | 100,470 | 82,772 | 8,737,760 | 5,981,437 |
+| calamaio | 483,741 | 117,596 | 94,906 | 8,754,886 | 5,993,571 |
 
 ## On your phone
 
@@ -216,3 +250,6 @@ static host may not send). So:
   read a large body.
 - A sign-in's timers are timeouts of the page.
 - Nothing is watched and no process runs (above).
+
+The page has one canvas, so one window at a time: an app that asks the person for permissions opens once the prompt's
+window is destroyed.
