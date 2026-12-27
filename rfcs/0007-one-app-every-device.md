@@ -72,6 +72,7 @@ route: someone changing the network's traffic while the page loads.
 
 **Every example app has a phone layout,** a form of its own (SCREEN_FORMAT.md, "Forms") chosen by the size and the pointer:
 the same app as a phone would have it, not the wide one squeezed. It is the same in the player, in a phone's browser and in a narrow window.
+Sign in, a single card, adapts to the width instead.
 
 ### 2. In a browser: the same picture, accessible, and as HTML
 
