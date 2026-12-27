@@ -3,8 +3,10 @@
 /// program.
 ///
 /// The input is lines, delivered to the home as a device's messages; a "hello" is said first unless the input starts
-/// with '!'. A line "~" has the home change a shared place itself, and a line "?" shows or leaves a past version.
-/// However malformed a message, the home's app must go on, what it doesn't share must stay as it was, shared places
+/// with '!'. A line "~" has the home change a shared place itself, "?" shows or leaves a past version, "+" takes what
+/// the device offers to go on with, "-" doesn't, and "@" hands it what the person is at and a part to show alone.
+/// However malformed a message, the home's app must go on, what it doesn't share must stay as it was unless the person
+/// took an offer, a password's place stays whatever they took, shared places
 /// must fit their types, no version may land (a device only proposes, as "device"), and what the device is sent must be
 /// JSON objects with a "type" that never hold the text of a proposal. An input's first maxLines lines are delivered.
 
@@ -32,13 +34,19 @@ constexpr std::string_view secret = "proposed-only"; ///< In a proposal the home
 /// The app: a shared list, typed count and settings, a place of its own, records, and rules.
 constexpr std::string_view document = R"json({
 	"format": "affrescoui-screen", "version": 2,
-	"state": { "items": ["a", { "b": 1 }], "count": 0, "settings": { "size": 1 }, "private": "mine" },
-	"stateTypes": { "count": { "type": "integer", "minimum": 0 } },
+	"state": { "items": ["a", { "b": 1 }], "count": 0, "settings": { "size": 1 }, "private": "mine",
+	           "password": "hidden-word" },
+	"stateTypes": { "count": { "type": "integer", "minimum": 0 }, "private": { "type": "string" } },
 	"persist": ["state.items", "state.count", "state.settings"],
 	"permissions": { "allow": ["studio"], "ask": ["*"], "reviewers": ["studio"] },
 	"models": { "notes": { "version": 1, "fields": { "title": { "type": "string", "maxLength": 20 } },
 	                       "seed": [{ "id": "n1", "title": "First" }] } },
-	"root": { "type": "column", "id": "main", "children": [{ "type": "label", "id": "count", "text": "{{state.count}}" }] }
+	"root": { "type": "column", "id": "main", "children": [
+		{ "type": "label", "id": "count", "text": "{{state.count}}" },
+		{ "type": "textarea", "id": "loose", "onChange": [{ "set": "state.private", "to": "mine" }] },
+		{ "type": "textarea", "id": "password", "secret": true, "bind": "state.password" },
+		{ "type": "column", "id": "list", "scroll": true, "children": [
+			{ "type": "textarea", "id": "note", "repeat": { "for": "note", "in": "data.notes" }, "height": 900 }] }] }
 })json";
 
 /// The device's channel: checks what the home sends, and drops it.
@@ -53,6 +61,8 @@ public:
 		const json parsed = json::parse(message, nullptr, false);
 		if(!parsed.is_object() || !parsed.contains("type") || !parsed["type"].is_string())
 			affresco::fuzz::broken("a home sends objects with a \"type\"");
+		if(parsed["type"] == "continue" && message.contains("hidden-word"))
+			affresco::fuzz::broken("a password stays at the home");
 		if(!known_ && message.contains(secret)) affresco::fuzz::broken("a device never reads a proposal");
 	}
 
@@ -62,14 +72,17 @@ private:
 
 /// Checks what must hold whatever the device said.
 /// @param screen The home's screen.
-void check(const affresco::Screen& screen) {
+/// @param took Whether the person took what the device offered.
+void check(const affresco::Screen& screen, bool took) {
 	const json state = json::parse(screen.stateJson());
 	for(const auto& [key, value] : state.items()) {
 		static_cast<void>(value);
-		if(key != "items" && key != "count" && key != "settings" && key != "private")
+		if(key != "items" && key != "count" && key != "settings" && key != "private" && key != "password")
 			affresco::fuzz::broken("a device adds nothing the app doesn't share");
 	}
-	if(state.value("private", "") != "mine") affresco::fuzz::broken("a device writes shared places only");
+	if(!state.contains("private") || !state["private"].is_string() || (!took && state["private"] != "mine"))
+		affresco::fuzz::broken("a device writes shared places only");
+	if(state.value("password", json()) != "hidden-word") affresco::fuzz::broken("a device writes no password");
 	if(!state.contains("count") || !state["count"].is_number_integer() || state["count"] < 0)
 		affresco::fuzz::broken("what a device writes fits its type");
 	if(screen.revision() != 0) affresco::fuzz::broken("a device lands no version");
@@ -107,6 +120,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 	if(!rest.starts_with('!')) device.onMessage(R"({"type": "hello", "protocol": 1, "mirror": "m"})");
 	else rest.remove_prefix(1);
 	int changes = 0;
+	bool took = false;
 	for(int lines = 0; !rest.empty() && lines < maxLines && !home.devices().empty(); ++lines) {
 		const std::size_t end = rest.find('\n');
 		const std::string line(rest.substr(0, end));
@@ -116,6 +130,13 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 		} else if(line == "?") {
 			if(screen.previewedCommit()) screen.endCommitPreview();
 			else static_cast<void>(screen.previewCommit("0"));
+		} else if(line == "+") {
+			took = home.acceptContinue("device") || took;
+		} else if(line == "-") {
+			home.declineContinue("device");
+		} else if(line == "@") {
+			static_cast<void>(home.continueOn("device"));
+			static_cast<void>(home.showPart("device", {"#list", nullptr, {}}, "List"));
 		} else {
 			device.onMessage(line);
 		}
@@ -123,6 +144,6 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 	}
 	if(screen.previewedCommit()) screen.endCommitPreview();
 	window->render();
-	check(screen);
+	check(screen, took);
 	return 0;
 }
