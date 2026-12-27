@@ -45,17 +45,15 @@ agent would send, an executable specification of a protocol). Prototypes use onl
 library, change nothing outside their folder, and aren't part of the build. `prototypes/tokens.py` counts the tokens
 of a prototype's documents and edits, the way `tests/perf/tokens.py` does for the templates.
 
-## Accepted RFCs
+## The RFCs
 
-None yet.
-
-## Under review
+Accepted and built: 0001 to 0005, below, and [0006](0006-clojure-dialect.md). Each RFC says its status at its top.
 
 | RFC | Decides |
 |---|---|
 | [0001: Contributions](0001-contributions.md) | Commands, keybindings with chords and `when`, context keys, menus, settings |
-| [0002: Services and data models](0002-services.md) | Native providers, out-of-process JSON-RPC services, `invoke` and `subscribe`, host data models (D2) |
-| [0003: Connections, sign-in and servers](0003-network.md) | Declared connections and operations, OAuth sign-in, secrets, remote peers, a document server (D3) |
+| [0002: Services and data models](0002-services.md) | Native providers, out-of-process JSON-RPC services, `invoke` and `subscribe`, host data models |
+| [0003: Connections, sign-in and servers](0003-network.md) | Declared connections and operations, OAuth sign-in, secrets, remote peers, a document server |
 | [0004: Features as packages](0004-features.md) | Manifests, namespaces, installs as revisions, composition checks, signatures, a catalogue |
 | [0005: Lisp as a programming language](0005-lisp-language.md) | A runtime for Lisp apps, with JSON staying as the format for static apps; run-time checks by author; diffs and review of programs |
 | [0006: The language as a subset of Clojure](0006-clojure-dialect.md) | Which Clojure the language is, how additions are made, and the differences on purpose |

@@ -1,7 +1,8 @@
 # RFC 0005: Lisp as a programming language
 
 - **Issue:** none yet
-- **Author:** Claude, for the maintainer
+- **Author:** the maintainer
+- **Status:** accepted and built
 - **Changes:** the screen format; the live protocol and the MCP tools; the security model; the modules (a new one)
 - **Builds on:** the Lisp notation (#97, #108), per-file diffs (#99), RFC 0004 (features)
 

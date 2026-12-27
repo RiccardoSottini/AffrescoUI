@@ -4,10 +4,9 @@ Forge is a demo of what the library can carry: a code workbench whose whole user
 which people and agents change while it runs. It is written in Lisp (`lisp/`) and in JSON (`json/`), the
 Launcher's Settings choosing which one opens, with no C++ of its own: an app that the stock host opens, from the Launcher or from the command line. It is an example, not part of the library.
 
-**It has real behaviour, and is still JSON for now** (RFC 0005, stage 6): most of its actions run services through
-`invoke`, `request` and `subscribe`. A program's code that names their methods written out is judged as JSON is
-(VERSION_CONTROL.md, "Programs"), so moving that logic into functions wouldn't narrow what an agent's revision may wire
-a button to; its size and its signed catalogue make it a move of its own.
+**It has real behaviour:** most of its actions run services through `invoke`, `request` and `subscribe`. A program's
+code that names their methods written out is judged as JSON is (VERSION_CONTROL.md, "Programs"), so an agent's revision
+may wire a button to the same things in both notations.
 
 ```
 ./build/affrescoui_launcher examples/forge/json/app.json [--socket DIR] [--data DIR]

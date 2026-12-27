@@ -44,7 +44,7 @@ body:
     id: compatibility
     attributes:
       label: Compatibility
-      description: Is it additive within format version 1? What happens to existing screens, revisions and history?
+      description: Is it additive within format version 2? What happens to existing screens, revisions and history?
     validations:
       required: true
   - type: textarea

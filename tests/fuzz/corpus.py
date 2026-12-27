@@ -70,8 +70,8 @@
 - lisp:       the examples' Lisp files, and programs of every construct of the language: closures, macros, tail calls,
               conditions, templates, the forms that define, and what runs out each limit.
 
-Every other target CMakeLists.txt declares (icc, path_tree, ...) starts from its regressions alone, without a
-dictionary.
+Every other target CMakeLists.txt declares (icc, path_tree, provider_answer, ...) starts from the files kept in
+seeds/<target>/, if any, and its regressions, without a dictionary.
 
 Generated rather than checked in, so the seeds follow the templates and the docs as they change; the inputs that found
 a bug are checked in, in regressions/<target>/, and added as they are. A regressions folder whose target is gone is
@@ -982,8 +982,9 @@ def checked_in_seeds(target):
 
 
 def bencode_seeds():
-    """An editor's bytes: nREPL's first messages (clone, describe, eval), then the bencode kept in seeds/bencode/."""
-    return EDITOR_MESSAGES + checked_in_seeds("bencode")
+    """An editor's bytes: nREPL's first messages (clone, describe, eval), one with a string longer than the reader takes
+    (64 KiB), then the bencode kept in seeds/bencode/."""
+    return EDITOR_MESSAGES + [b"d4:code70000:" + b"x" * 70000 + b"e"] + checked_in_seeds("bencode")
 
 
 def nrepl_seeds():
@@ -1819,11 +1820,11 @@ def main():
         for target, seeds, target_words in group(words):
             write(out, target, seeds, target_words)
             written.add(target)
-    # The targets without seeds of their own start from the inputs that found their bugs
+    # The targets without a function here start from their files in seeds/, if any, and the inputs that found their bugs
     targets = fuzz_targets()
     for target in targets:
         if target not in written:
-            write(out, target, [], [])
+            write(out, target, checked_in_seeds(target), [])
     for folder in sorted((ROOT / "tests" / "fuzz" / "regressions").iterdir()):
         if folder.is_dir() and folder.name not in targets:
             print(f"corpus.py: regressions/{folder.name} has no fuzz target", file=sys.stderr)

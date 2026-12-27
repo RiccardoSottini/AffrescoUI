@@ -2,7 +2,7 @@
 /// The language's further functions on collections and functions (Machine.hpp, defineFunctions()): those that
 /// call a function back, written in the language as entries of the library (Library.hpp), like Prelude.cpp's; and the
 /// native ones that build maps (`zipmap`, `frequencies`, `hash-map`, `select-keys`), which find a key through a hash
-/// index, so that building a map of n keys walks n items, not n times n. A map's key stays text (decision D3): a key
+/// index, so that building a map of n keys walks n items, not n times n. A map's key stays text: a key
 /// that is neither a keyword nor a string is an error that says what to write instead.
 
 #include "library/Library.hpp"

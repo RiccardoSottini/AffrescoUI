@@ -146,7 +146,7 @@ TEST_CASE("core: parseUntrusted builds what json::parse builds, the order of key
 	}
 }
 
-// Found in the security review of wave 2: ordered_json searches an object's keys one by one, so json::parse took time
+// Found in a security review: ordered_json searches an object's keys one by one, so json::parse took time
 // in proportion to the square of an object's keys (100,000 keys in a 1 MiB message: 8.5 s); 300,000 would take
 // minutes. The time is a ratio: four times the keys take about four times as long (16 times before), on any machine;
 // the timeout only guards against a hang.

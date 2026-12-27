@@ -233,4 +233,4 @@ ctest --test-dir build-fuzz/tests/fuzz -R fuzz/regressions --output-on-failure
 
 To add a target, for a new kind of input: a `<name>.cpp` with `LLVMFuzzerTestOneInput`, one `affrescoui_fuzzer()`
 line in `CMakeLists.txt`, and its seeds in `corpus.py`; CI finds it in the build. A target without seeds in `corpus.py`
-starts from its `regressions/` folder alone.
+starts from the files in `seeds/<target>/`, if any, and its `regressions/` folder.

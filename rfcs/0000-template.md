@@ -5,6 +5,7 @@
 
 - **Issue:** #
 - **Author:** @
+- **Status:** under review <!-- then: accepted; built -->
 - **Changes:** the screen format / the live protocol or the MCP tools / the security model / the modules
 
 ## The problem
@@ -62,7 +63,7 @@
 
 ## Compatibility
 
-<!-- Is it additive within format version 1? What happens to existing screens, saved state, history (which stays
+<!-- Is it additive within format version 2? What happens to existing screens, saved state, history (which stays
      RFC 6902) and change sets? Do the schema, SCREEN_FORMAT.md and the catalog change together? Is the public C++
      API source-compatible? If anything breaks, how do people migrate? -->
 

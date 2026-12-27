@@ -707,7 +707,7 @@ TEST_CASE("vcs: a history written by hand can't grant more than \"don't ask agai
 	CHECK(second.proposals().empty());
 }
 
-// Found in the security review of wave 2: the files were made with the process's default mode (0644 with the usual
+// Found in a security review: the files were made with the process's default mode (0644 with the usual
 // umask). The folder is private, but a file copied or moved out of it took that mode along
 TEST_CASE("vcs: every file of a history is readable by its owner only") {
 	const affresco::format::Rules rules;
@@ -735,7 +735,7 @@ TEST_CASE("vcs: every file of a history is readable by its owner only") {
 	CHECK(files >= 4); // the lock, the refs and the objects
 }
 
-// Found in the security review of wave 2: a history folder that is a symbolic link was followed, so whoever made the
+// Found in a security review: a history folder that is a symbolic link was followed, so whoever made the
 // link chose where the history went (and which folder was made private)
 TEST_CASE("vcs: a history folder that is a symbolic link is refused, and nothing is written through it") {
 	const affresco::format::Rules rules;

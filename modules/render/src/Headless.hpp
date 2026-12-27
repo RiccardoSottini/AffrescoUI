@@ -5,7 +5,7 @@
 /// test moves by hand.
 ///
 /// Internal for now (the unit tests reach it through the private include path). It is meant to become public API once
-/// the maintainer agrees on its shape: see the PR of roadmap item 7.3.
+/// its shape is agreed.
 
 #include "paint/Renderer.hpp"
 

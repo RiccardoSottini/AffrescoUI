@@ -12,17 +12,17 @@ examples/
 ├── launcher/           template "launcher": the apps, your own, creating one (what the host opens without a file)
 ├── player/             the first screen on a phone or a tablet: the apps, joining a running one (apps/mobile)
 ├── flow/               template "kanban": a Kanban board
-├── haven/              template "smart-home": a smart-home dashboard, images/
-├── tempo/              template "music-player": a music player, images/
+├── haven/              template "smart-home": a smart-home dashboard
+├── tempo/              template "music-player": a music player
 ├── streak/             template "habit-tracker": a habit tracker
 ├── sign-in/            template "sign-in": sign in, create an account, signed in
 ├── code-editor/        template "code-editor": Quaderno, a code editor
 ├── calamaio/           template "calamaio": Calamaio, a text editor configured by its document
 │
-├── arcadia/            a game launcher built only from the public docs and tools, covers/, its end-to-end test
-├── forge/              a demo IDE run by the host: features/, catalog/, its scenarios
-├── tempera/            an image editor on modules/imaging, parts/, run by the host
-├── sinopia/            slides and vector documents, parts/, run by the host
+├── arcadia/            a game launcher built only from the public docs and tools, its end-to-end test
+├── forge/              a demo IDE run by the host: its features, a signed catalogue, its scenarios
+├── tempera/            an image editor on modules/imaging, run by the host
+├── sinopia/            slides and vector documents, run by the host
 ├── modello/            a 3D modeller and scene editor on modules/scene3d, run by the host
 └── orrery/             a planetarium, run by the host
 ```
@@ -37,13 +37,13 @@ same scenarios check each, and the Launcher opens Calamaio whichever notation is
 both. The generator, `python3 tools/notation/lisp_examples.py`, writes only the language tables the apps share,
 `shared/languages/`, from their JSON (the test `cli_lisp_examples` fails if you forget it). To check a change to an
 app's `lisp/`: `python3 tools/notation/lisp_tree.py --save DIR` before it and `--compare DIR` after (the tree it builds
-is the same, but for bindings' and definitions' text), `python3 tools/notation/lisp_idioms.py --check` (no old
-spelling; a place kept is marked `; style: keep, <reason>` and counted in `tools/notation/idioms/<app>.json`),
-`ctest -R "lisp_parity|scenarios"`, and `python3 tests/render/check.py`. In `lisp/`, every document
-an app loads is a `.lisp` file: its screens, what they include, its themes, models and seed data. The files with a reader
-of their own stay JSON (`app.json`, scenarios, policies, adapters, a package's manifest and catalogue). There is one copy
-of the assets, in `<app>/assets/`, named `../assets/...` in both notations. `shared/` keeps a `.lisp` file beside each JSON one it serves. Both versions load as
-the same document (`tests/unit/lisp_examples.cpp`), and each keeps its own data, permissions and history. The Launcher's
+is the same, but for bindings' and definitions' text), `python3 tools/notation/lisp_idioms.py --check` (no old spelling;
+a place kept is marked `; style: keep, <reason>` and counted in `tools/notation/idioms/<app>.json`),
+`ctest -R "lisp_parity|scenarios"`, and `python3 tests/render/check.py`. In `lisp/`, every document an app loads is a `.lisp`
+file: its screens, what they include, its themes, models and seed data. Scenarios stay JSON, and so does Forge's signed
+catalogue, whose index pins its files' bytes. There is one copy of the assets, in `<app>/assets/`, named `../assets/...`
+in both notations. `shared/` keeps a `.lisp` file beside each JSON one it serves. Both versions load as the same
+document (`tests/unit/lisp_examples.cpp`), and each keeps its own data, permissions and history. The Launcher's
 **Settings → Example apps** chooses which one opens; `./build/affrescoui_launcher examples/flow/lisp` opens one directly.
 
 **Commands as tools.** Flow, Streak and Tempo give an agent typed commands, so it can use the app as well as change
@@ -66,7 +66,7 @@ the tools, the web build and the release archive read (CI's scenarios step names
 
 The programs find this folder through `apps/shared/Assets.hpp`: in a build, `examples/` in the source tree; in a release
 (`tools/release`), `assets/` next to the program, which has the template folders and `shared/` laid out the same way,
-without the C++ sources.
+without the scripts.
 
 ## Gallery
 
@@ -85,6 +85,7 @@ chat with the connected agents.
 | [Streak](streak/README.md), a habit tracker | <img src="../.github/media/habit-tracker.png" width="200" alt="habit-tracker"> <img src="../.github/media/habit-tracker-scene.png" width="200" alt="habit-tracker, a scene"> | `./build/affrescoui_launcher examples/streak/lisp/index.screen.lisp` | `persist`, schedules and goals, a year heatmap and charts, reminders as toasts, a document-server connection |
 | [Sign in](sign-in/README.md) | <img src="../.github/media/sign-in.png" width="200" alt="sign-in"> <img src="../.github/media/sign-in-scene.png" width="200" alt="sign-in, a scene"> | `./build/affrescoui_launcher examples/sign-in/json/index.screen.json` | `secret` fields, `codeInput`, `check` rules, `screens` and `navigate`, a made-up OAuth provider, ICU plurals |
 | [Quaderno](code-editor/README.md), a code editor | <img src="../.github/media/code-editor.png" width="200" alt="code-editor"> <img src="../.github/media/code-editor-scene.png" width="200" alt="code-editor, a scene"> | `./build/affrescoui_launcher examples/code-editor/lisp/index.screen.lisp` | a menu bar, an explorer tree, editor tabs with the host's `code` type, quick open, problems, a terminal |
+| [Calamaio](calamaio/README.md), a text editor | <img src="../.github/media/calamaio.png" width="200" alt="calamaio"> <img src="../.github/media/calamaio-scene.png" width="200" alt="calamaio, a scene"> | `./build/affrescoui_launcher examples/calamaio/lisp/index.screen.lisp` | an editor whose commands, keys, modes and hooks are Lisp definitions the person changes while it runs; Lisp only |
 | [Arcadia](arcadia/README.md), a game launcher | <img src="../.github/media/arcadia.png" width="200" alt="arcadia"> <img src="../.github/media/arcadia-scene.png" width="200" alt="arcadia, a scene"> | `./build/affrescoui_launcher examples/arcadia/lisp/index.screen.lisp` | a `carousel`, `quickPick` with two providers, key chords, declared settings; built only from the public docs |
 | [Forge](forge/README.md), a demo IDE | <img src="../.github/media/forge.png" width="200" alt="forge"> <img src="../.github/media/forge-scene.png" width="200" alt="forge, a scene"> | `./build/affrescoui_launcher examples/forge/json/app.json [--folder DIR]` | no C++: files, search, source control, a terminal, language servers and a debugger on the library's services, a workbench of panels |
 | [Tempera](tempera/README.md), an image editor | <img src="../.github/media/tempera.png" width="200" alt="tempera"> <img src="../.github/media/tempera-scene.png" width="200" alt="tempera, a scene"> | `./build/affrescoui_launcher examples/tempera/lisp/index.screen.lisp` | a `surface` canvas the host composites, layers, masks and filters with a live preview, agents limited to proposals |
@@ -94,8 +95,8 @@ chat with the connected agents.
 
 The technical demos:
 
-- [host](host/README.md): `affrescoui_launcher`, the stock host that runs any screen, with its sockets for the person's client and agents.
-- [server](server/README.md): `affrescoui_server`, the document server: history on disk, tokens, live sharing.
-- [embed](embed/README.md): `affrescoui_embed`, a screen inside a host's own OpenGL scene, through the C API.
-- [surfaces](surfaces/README.md): `affrescoui_surfaces`, the host's own OpenGL in `surface` nodes.
-- [shared](shared/README.md): what more than one example uses (assets, the `code` type, fonts, chart components).
+- [host](../apps/host/README.md): `affrescoui_launcher`, the stock host that runs any screen, with its sockets for the person's client and agents.
+- [server](../apps/server/README.md): `affrescoui_server`, the document server: history on disk, tokens, live sharing.
+- [embed](../modules/capi/example/README.md): `affrescoui_embed`, a screen inside a host's own OpenGL scene, through the C API.
+- [surfaces](../tests/render/surfaces/README.md): `affrescoui_surfaces`, the host's own OpenGL in `surface` nodes.
+- [shared](shared/README.md): what more than one example uses (add-ons, components, fonts, languages, the host's own windows).

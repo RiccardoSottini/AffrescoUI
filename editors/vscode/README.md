@@ -6,10 +6,9 @@ download it from a workflow run's `vscode-extension` artifact) and install it wi
 
 ## What it does
 
-- **Schemas.** `*.screen.json` and `*.scenarios.json` files are validated against the schemas in
-  [`schema/`](../../schema), and feature manifests (`features/<name>/feature.json`) against the one in
-  [`schemas/`](schemas), written from the rules the format module checks. Completion and validation come from VS
-  Code's JSON support.
+- **Schemas.** `*.screen.json`, `*.scenarios.json` and feature manifests (`features/<name>/feature.json`) are
+  validated against the schemas in [`schema/`](../../schema), which the build copies into the extension. Completion and
+  validation come from VS Code's JSON support.
 - **Lisp files.** AffrescoUI Lisp files ([LISP.md](../../LISP.md)) open as Clojure, so VS Code's Clojure colouring
   and any Clojure plugin reach them: `*.screen.lisp`, `*.policy.lisp`, `*.adapter.lisp`, `app.lisp`, `feature.lisp`
   and the `.lisp` files in a folder named `lisp`. Other `.lisp` files keep whatever language they had. The extension
@@ -64,5 +63,5 @@ npm test            # compiles, then runs the unit tests of the resolver, the pr
 npm run package     # writes affrescoui.vsix
 ```
 
-`affrescoui` comes from the main build (`cmake --build build --target affrescoui`); put `build/affrescoui` on `PATH`
+`affrescoui` comes from the main build (`cmake --build build --target affrescoui_cli`); put `build/affrescoui` on `PATH`
 or set `affrescoui.cliPath` to it. `affrescoui render` needs OpenGL.

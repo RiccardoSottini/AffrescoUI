@@ -1,8 +1,9 @@
 /// @file
-/// Packages' format (schema/affrescoui-package.schema.json, Package.hpp): the schema accepts a minimal package
-/// of each kind and refuses an unknown key, an operation other than add, remove and replace in the base's delta, and a
-/// whole app without its files; a document's tree is the same whatever the order of its keys, and another when a value
-/// changes.
+/// The formats of packages and of features' manifests. Packages (schema/affrescoui-package.schema.json, Package.hpp):
+/// the schema accepts a minimal package of each kind and refuses an unknown key, an operation other than add, remove
+/// and replace in the base's delta, and a whole app without its files; a document's tree is the same whatever the order
+/// of its keys, and another when a value changes. Manifests (schema/affrescoui-feature.schema.json): the schema accepts
+/// every example's feature.json, and refuses an unknown key, kind of need or version.
 
 #include <affresco/format/Package.hpp>
 
@@ -12,6 +13,7 @@
 
 #include <doctest/doctest.h>
 
+#include <filesystem>
 #include <fstream>
 #include <string>
 
@@ -19,10 +21,11 @@ using affresco::json;
 
 namespace {
 
-/// The package schema, read from the repository.
+/// One of the repository's schemas.
+/// @param name What it describes: "package" or "feature".
 /// @return It.
-json packageSchema() {
-	std::ifstream file(std::string(AFFRESCOUI_EXAMPLES_DIRECTORY) + "/../schema/affrescoui-package.schema.json");
+json schemaOf(const std::string& name) {
+	std::ifstream file(std::string(AFFRESCOUI_EXAMPLES_DIRECTORY) + "/../schema/affrescoui-" + name + ".schema.json");
 	return json::parse(file);
 }
 
@@ -54,7 +57,7 @@ json minimalApp() {
 /// Whether the package schema accepts a value.
 /// @param value The value.
 /// @return Whether it does.
-bool accepted(const json& value) { return affresco::cli::Schema(packageSchema()).check(value).empty(); }
+bool accepted(const json& value) { return affresco::cli::Schema(schemaOf("package")).check(value).empty(); }
 
 } // namespace
 
@@ -93,6 +96,32 @@ TEST_CASE("package format: the schema refuses an unknown key, a move in the delt
 	json outside = minimalApp();
 	outside["base"]["files"]["../escape.json"] = {{"text", "{}"}};
 	CHECK_FALSE(accepted(outside));
+}
+
+TEST_CASE("feature manifests: the schema accepts every example's feature.json and refuses what the library does") {
+	affresco::cli::Schema schema(schemaOf("feature"));
+	json withNeeds;
+	int manifests = 0;
+	for(const auto& entry : std::filesystem::recursive_directory_iterator(AFFRESCOUI_EXAMPLES_DIRECTORY)) {
+		if(entry.path().filename() != "feature.json") continue;
+		CAPTURE(entry.path().string());
+		std::ifstream file(entry.path());
+		const json manifest = json::parse(file);
+		CHECK(schema.check(manifest).empty());
+		if(manifest.contains("needs")) withNeeds = manifest;
+		++manifests;
+	}
+	CHECK(manifests >= 9);
+	REQUIRE(withNeeds.is_object()); // the slide sorter's
+	json unknown = withNeeds;
+	unknown["runs"] = "anything";
+	CHECK_FALSE(schema.check(unknown).empty());
+	json badKind = withNeeds;
+	badKind["needs"].front()["kind"] = "anything";
+	CHECK_FALSE(schema.check(badKind).empty());
+	json badVersion = withNeeds;
+	badVersion["version"] = 3;
+	CHECK_FALSE(schema.check(badVersion).empty());
 }
 
 TEST_CASE("package format: a document's tree follows its content, not the order of its keys") {

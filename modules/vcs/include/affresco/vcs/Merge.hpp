@@ -35,7 +35,7 @@ struct MergeOptions {
 /// A value only one side changed takes that side's value. Objects merge key by key, in main's order of keys; a key
 /// only the proposal added lands after the key it followed in the proposal, or at the start if it followed none the
 /// merge keeps, so a definition added in the middle of a program file stays in the middle. A list whose items are all
-/// objects with distinct string ids, on all three sides, merges by id (D15). Text is never merged inside: a string
+/// objects with distinct string ids, on all three sides, merges by id. Text is never merged inside: a string
 /// both sides changed differently, such as a definition's source, is one conflict holding the three texts. Anything
 /// else changed differently on both sides is a conflict, and there the merged document keeps main's value.
 ///

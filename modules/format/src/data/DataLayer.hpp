@@ -85,12 +85,6 @@ public:
 	///         or may have changed since. Valid until the next variable().
 	[[nodiscard]] const json* currentRecords(std::string_view collection) const;
 
-	/// The places of the state the declared queries read (their "where", "limit", ...): when one changes,
-	/// the queries are evaluated again at the start of the next update, and the places of those whose results
-	/// differ are marked.
-	/// @return They, as of the last variable().
-	[[nodiscard]] const ReadSet& queryReads() const noexcept { return queryReads_; }
-
 	/// What agents see: each collection's version, fields and count, and the declared queries.
 	/// @return `{"collections": {...}, "queries": [...]}`.
 	[[nodiscard]] json outline() const;
@@ -209,7 +203,7 @@ private:
 	std::uint64_t builtStore_ = 0;                            ///< The store version value_ was built at.
 	std::uint64_t builtState_ = 0;                            ///< The state version value_ was built at.
 	bool building_ = false;                                   ///< variable() is running.
-	ReadSet queryReads_;                                      ///< See queryReads().
+	ReadSet queryReads_;                                      ///< The state the queries read, for the tracker.
 	std::map<std::string, json, std::less<>> queryArguments_; ///< Each query's evaluated declaration, last built.
 	std::map<std::string, std::uint64_t, std::less<>> asOf_;  ///< The store's changes() each result in value_ is as of.
 	std::set<std::string, std::less<>> changed_;              ///< The collections changed since they were read.

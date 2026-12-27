@@ -14,7 +14,7 @@ namespace {
 /// @return The branch's value.
 Value choose(const Call& call) { return truthy(call.evaluateToChoose(0)) ? call.evaluate(1) : call.evaluate(2); }
 
-/// `a && b`: the first operand that is false, else the last one, like JavaScript (D1); later ones aren't
+/// `a && b`: the first operand that is false, else the last one, like JavaScript; later ones aren't
 /// evaluated.
 /// @param call The operands.
 /// @return An operand (true when there are none).
@@ -22,7 +22,7 @@ Value both(const Call& call) {
 	return call.firstThat([](const Value& value) { return !truthy(value); }, Value::fromBoolean(true));
 }
 
-/// `a || b`: the first operand that is true, else the last one, like JavaScript (D1); later ones aren't
+/// `a || b`: the first operand that is true, else the last one, like JavaScript; later ones aren't
 /// evaluated.
 /// @param call The operands.
 /// @return An operand (false when there are none).

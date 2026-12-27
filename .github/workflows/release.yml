@@ -295,7 +295,7 @@ jobs:
       - name: Build the affrescoui tool
         run: |
           .github/workflows/configure.sh -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build build --target affrescoui -j 4
+          cmake --build build --target affrescoui_cli -j 4
       - name: Build the site (strict)
         run: website/build.sh
       - name: Zip it

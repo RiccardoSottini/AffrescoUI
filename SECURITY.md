@@ -15,12 +15,12 @@ advisory. A fix is released, and the advisory published, once users can update.
 
 ## Supported versions
 
-AffrescoUI is at 1.x. Only the latest 1.x release gets security fixes. Older releases don't. Fixes are made on
+AffrescoUI is at 2.x. Only the latest 2.x release gets security fixes. Older releases don't. Fixes are made on
 `master` and ship in the next release.
 
 | Version | Supported |
 |---|---|
-| Latest 1.x release | Yes |
+| Latest 2.x release | Yes |
 | Earlier releases | No |
 
 ## What AffrescoUI protects
@@ -1233,12 +1233,12 @@ it. Results and errors name the roots, never a path. At most 4 calls run at once
 The Launcher lists the catalogue in the repository (`catalogue/`, its `README.md`): versions of apps and features,
 each added by a pull request that `affrescoui catalogue check` and a reviewer pass ("Adding to the catalogue" in
 `CONTRIBUTING.md`).
-- **Who signs.** The maintainer signs `catalogue/index.json` with the release key, in the release job only. The key's
-  private half is never in the repository, and the index is committed unsigned. The Launcher of a release trusts only
-  the public half built into it (`AFFRESCOUI_CATALOGUE_KEY`). A development build has no key built in, so it refuses
-  every index. It reads one unsigned only with `--catalogue DIR --trust-unsigned-catalogue`, and then prints a
-  warning. An app's own host is given no catalogue.
-- **What the signature says.** It says that the maintainer published this index and that it is unchanged since. Each
+- **Who signs.** Nobody yet: the index is committed unsigned, and no release signs or ships it. A Launcher trusts
+  only the key built into it (`AFFRESCOUI_CATALOGUE_KEY`, the public half of the key that signs the index). No build
+  sets one today, so every build, a release's included, refuses every index. It reads one unsigned only with
+  `--catalogue DIR --trust-unsigned-catalogue`, and then prints a warning. The private half must never be in the
+  repository. An app's own host is given no catalogue.
+- **What a signature says.** It says that the maintainer published this index and that it is unchanged since. Each
   file the index lists is pinned by its SHA-512 digest and its size, so a changed file is refused before it is read.
   The signature is not a promise that an entry is safe. It means that the entry was reviewed and is unchanged.
 - **What installing does.** An entry installs as a file from disk would. The `packages` service reads it from the
@@ -1798,7 +1798,7 @@ removes the gap from this list.
   peer may read. Tracking: G-28.
 - **`slice` cuts a text by bytes.** The text it gives can end inside a character, which isn't valid UTF-8. Lists
   and Morph key their rows by such a text, but a document or a state that holds one can't be loaded again: a
-  repository built from it refuses it. Cut texts that may hold more than ASCII another way. Tracking: G-33.
+  repository built from it refuses it. Cut texts that may hold more than ASCII another way. Tracking: G-36.
 - **A reopened portal goes back where it was.** Its place in `portals.json` is kept within bounds, and its size within
   the display's work area, but its place isn't checked against the displays there are now: a portal left on a display
   that has since gone reopens off every screen. With the app's window closed, the app then runs on with nothing of it

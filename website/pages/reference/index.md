@@ -4,6 +4,7 @@ Everything here is generated from the repository when the site is built, so it m
 
 | Reference | What it covers |
 |---|---|
+| [AffrescoUI Lisp](lisp.md) | The language apps are written in: definitions, views, bindings, commands and running code |
 | [Screen format](screen-format.md) | Every key, node type, property, step and expression function, and how errors are reported |
 | [Catalog](catalog.md) | The node types, sections, properties, steps and value types, from `affrescoui schema` |
 | [JSON Schemas](schemas.md) | The schemas for screens, scenarios and the other files, and how editors use them |
