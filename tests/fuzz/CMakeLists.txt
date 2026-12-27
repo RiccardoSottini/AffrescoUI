@@ -127,6 +127,8 @@ affrescoui_fuzzer(peer_handshake affrescoui::net)
 target_include_directories(affrescoui_fuzz_peer_handshake PRIVATE ${PROJECT_SOURCE_DIR}/modules/net/src) # PeerHandshake.hpp
 affrescoui_fuzzer(device_link affrescoui::net) # what a stranger sends to a device server, or to a device
 target_include_directories(affrescoui_fuzz_device_link PRIVATE ${PROJECT_SOURCE_DIR}/modules/net/src) # devices/*.hpp
+affrescoui_fuzzer(html_view affrescoui::html) # what a page sends to the app it shows
+target_include_directories(affrescoui_fuzz_html_view PRIVATE ${PROJECT_SOURCE_DIR}/modules/render/src) # Headless.hpp
 affrescoui_fuzzer(bencode affrescoui::net) # an editor's bytes, to the editor server's bencode reader
 target_include_directories(affrescoui_fuzz_bencode PRIVATE ${PROJECT_SOURCE_DIR}/modules/net/src) # nrepl/Bencode.hpp
 affrescoui_fuzzer(nrepl affrescoui::net) # an editor's messages, to a connection's nREPL protocol
