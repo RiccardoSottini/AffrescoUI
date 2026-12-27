@@ -2,14 +2,19 @@
 	"$schema": "../../../schema/affrescoui-screen.schema.json",
 	"format": "affrescoui-screen",
 	"version": 2,
-	"include": ["sky.json", "../../shared/addons/assistant/assistant.json"],
+	"include": [
+		"sky.json",
+		"../../shared/addons/assistant/assistant.json",
+		"../../shared/addons/phone/phone.json",
+		"compact.json"
+	],
 	"note": "Orrery, a small planetarium, all in this file and the sky from the ground in sky.json: the 3D view is a scene node bound to computed values, and each body's thumbnail is a node drawn into the image body:<id> (snapshot). The bodies strip at the bottom is Sinopia's slide sorter, installed through the bodies.dock point and orrery-sorter.adapter.json.",
 	"window": {
 		"title": "Orrery",
 		"width": 1280,
 		"height": 860,
-		"minWidth": 1000,
-		"minHeight": 700,
+		"minWidth": 360,
+		"minHeight": 360,
 		"menuBar": [
 			{
 				"menu": "view",
@@ -144,7 +149,20 @@
 			"light": "#00000000",
 			"dark": "#00000000",
 			"night": "#2a0000c4"
-		}
+		},
+		"phone.accent": "@accent",
+		"phone.accentSoft": {
+			"light": "#d3ebe7",
+			"dark": "#173b38",
+			"night": "#3a1010"
+		},
+		"phone.bar": "@panel",
+		"phone.surface": "@panel",
+		"phone.raised": "@raised",
+		"phone.border": "@border",
+		"phone.text": "@text",
+		"phone.dim": "@muted",
+		"phone.radius": 20
 	},
 	"permissions": {
 		"allow": ["studio"],
@@ -988,7 +1006,7 @@
 		"selectedPosition": "{{find(computed.placed, it.id == state.selected)}}",
 		"followed": "{{find(computed.placed, it.id == state.follow)}}",
 		"flyPosition": "{{state.flying != '' ? find(computed.placed, it.id == state.flying) : null}}",
-		"pane": "{{ {w: max(window.width - 461, 200), h: max(window.height - 324, 160)} }}",
+		"pane": "{{form == 'compact' ? {w: computed.phoneSize.w, h: max(computed.phoneSize.h - 52, 1)} : {w: max(window.width - 461, 200), h: max(window.height - 324, 160)} }}",
 		"view": "{{ {w: computed.pane.w, h: computed.pane.h, f: state.zoom * min(computed.pane.w, computed.pane.h), distance: state.camera.distance, cy: cos(state.camera.yaw), sy: sin(state.camera.yaw), cp: cos(state.camera.pitch), sp: sin(state.camera.pitch)} }}",
 		"stars": "{{map(range(400), {u: abs(sin(index * 12.9898) * 43758.5453) % 1 * 2 - 1, t: abs(sin(index * 78.233) * 12543.917) % 1 * 2 * pi(), mag: 0.5 + 6 * sqrt(abs(sin(index * 39.425) * 24634.633) % 1)})}}",
 		"starVectors": "{{map(computed.stars, {x: sqrt(1 - it.u * it.u) * cos(it.t), y: it.u, z: sqrt(1 - it.u * it.u) * sin(it.t), mag: it.mag})}}",
@@ -1006,6 +1024,7 @@
 		"realTime": "{{abs(abs(state.speed) * 1728000 - 1) < 0.01}}",
 		"rate": "{{state.playing ? (state.speed < 0 ? 'Reversed, ' : '') + (computed.realTime ? 'Real time' : formatNumber(abs(state.speed) * 1728000, 0, 0) + 'x faster' + (abs(state.speed) < 0.0005 ? '' : ': ' + fixed(abs(state.speed) * 20, abs(state.speed) < 0.05 ? 2 : 0) + ' days a second')) : 'Paused'}}",
 		"viewMenu": "{{map(menus.view, merge(it, {checked: it.run == 'toggleTheme' ? state.theme == 'light' : it.run == 'toggleNight' ? state.theme == 'night' : it.run == 'playTour' ? state.touring : it.run == 'toggleOrbits' ? state.showOrbits : (it.run == 'toggleLabels' ? state.showLabels : (it.run == 'toggleBrowser' ? state.showBrowser : (it.run == 'toggleStars' ? state.showStars : (it.run == 'toggleShading' ? state.showShading : (it.run == 'toggleGlow' ? state.showGlow : (it.run == 'toggleMarker' ? indexOf(state.markers, state.selected) >= 0 : (it.run == 'follow' ? state.follow != '' && state.follow != null : false)))))))}))}}",
+		"timeMenu": "{{map(menus.time, merge(it, {checked: it.run == 'realTime' ? state.playing && computed.realTime : (it.run == 'reverse' ? state.speed < 0 : (it.run == 'togglePlay' ? !state.playing : null))}))}}",
 		"toolbarItems": "{{[{title: 'Back to day 0', icon: 'skip-back', keyLabel: 'Ctrl+0', run: 'rewind'}, {title: state.playing ? 'Pause' : 'Play', icon: state.playing ? 'pause' : 'play', keyLabel: 'Space', run: 'togglePlay'}, {title: state.speed < 0 ? 'Previous event' : 'Next event', icon: state.speed < 0 ? 'skip-back' : 'skip-forward', keyLabel: 'Ctrl+N', run: 'nextEvent'}, {separator: true}, {title: 'Slower', icon: 'chevrons-left', keyLabel: 'K', run: 'slower'}, {title: 'Reverse', icon: 'arrow-left-right', keyLabel: 'J', checked: state.speed < 0, run: 'reverse'}, {title: 'Faster', icon: 'chevrons-right', keyLabel: 'L', run: 'faster'}, {title: 'Real time', icon: 'timer', keyLabel: 'Shift+K', checked: state.playing && computed.realTime, run: 'realTime'}, {separator: true}, {title: 'Go to the selected body', icon: 'rocket', keyLabel: 'G', run: 'goTo'}, {title: 'Centre the selected body', icon: 'crosshair', keyLabel: 'C', run: 'centre'}, {title: 'Follow the selected body', icon: 'locate-fixed', keyLabel: 'F', checked: state.follow != '' && state.follow != null, run: 'follow'}, {title: 'Mark the selected body', icon: 'scan', keyLabel: 'M', checked: indexOf(state.markers, state.selected) >= 0, run: 'toggleMarker'}, {separator: true}, {title: 'Orbits', icon: 'orbit', keyLabel: 'O', checked: state.showOrbits, run: 'toggleOrbits'}, {title: 'Labels', icon: 'tag', keyLabel: 'P', checked: state.showLabels, run: 'toggleLabels'}, {title: 'Browser', icon: 'list-tree', keyLabel: 'B', checked: state.showBrowser, run: 'toggleBrowser'}, {separator: true}, {title: 'Render options', icon: 'sliders-horizontal', keyLabel: 'Ctrl+,', run: 'openRender'}]}}",
 		"statusItems": "{{[{text: 'Day ' + round(state.time * 10) / 10, color: '@accent'}, {text: computed.goal ? (state.speed < 0 ? 'Previous: ' : 'Next: ') + computed.goal.label + ' on day ' + round(computed.goal.time) + ' (' + (state.speed < 0 ? round(state.time - computed.goal.time) + ' days ago)' : 'in ' + round(computed.goal.time - state.time) + ' days)') : 'No more events in this window'}, {side: 'end', text: computed.selectedBody ? computed.selectedBody.name + (computed.selectedBody.parent ? ', orbits ' + (find(state.bodies, it.id == computed.selectedBody.parent).name ?? computed.selectedBody.parent) + ' every ' + computed.selectedBody.period + ' days' : ', at the centre') : 'Nothing selected'}]}}",
 		"fov": "{{ {deg: degrees(2 * atan(min(computed.view.w, computed.view.h) / (2 * computed.view.f))), times: state.zoom / 1.1} }}",
@@ -1076,13 +1095,27 @@
 			{
 				"run": "syncScene"
 			}
+		],
+		"computed.pane": [
+			{
+				"run": "syncScene"
+			}
 		]
 	},
 	"onLoad": [
 		{
 			"run": "syncScene"
 		},
-		{ "set": "state.assistant.floor", "to": 24 }
+		{
+			"set": "state.assistant.floor",
+			"to": 24
+		},
+		{
+			"set": "state.assistant.floors",
+			"to": {
+				"compact": 0
+			}
+		}
 	],
 	"styles": {
 		"button": {
@@ -2301,7 +2334,7 @@
 								"width": 56,
 								"with": {
 									"open": "state.menuBar",
-									"menus": "{{[{name: 'view', title: 'View', items: computed.viewMenu}, {name: 'time', title: 'Time', items: map(menus.time, merge(it, {checked: it.run == 'realTime' ? state.playing && computed.realTime : (it.run == 'reverse' ? state.speed < 0 : (it.run == 'togglePlay' ? !state.playing : null))}))}]}}",
+									"menus": "{{[{name: 'view', title: 'View', items: computed.viewMenu}, {name: 'time', title: 'Time', items: computed.timeMenu}]}}",
 									"width": 260,
 									"color": "@panel",
 									"textColor": "@text",

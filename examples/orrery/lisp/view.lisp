@@ -7,7 +7,10 @@
 
 ;;; The camera
 
-(defcomputed pane "The 3D view's size." {:w (max (- window.width 461) 200) :h (max (- window.height 324) 160)})
+(defcomputed pane "The 3D view's size: in the compact form, what the bars and the panel leave."
+  (if (= form "compact")
+    {:w computed.phoneSize.w :h (max (- computed.phoneSize.h tools-height) 1)}
+    {:w (max (- window.width 461) 200) :h (max (- window.height 324) 160)}))
 
 (defcomputed view "The 3D view's camera: its size, focal length, the point it looks at and its turn and tilt."
   {:w computed.pane.w
@@ -307,15 +310,21 @@
      :onRelease view-release
      :onScroll view-scroll
      ~(scene-view)
-     ~(repeat [t computed.marked :key t.id]
-        `(panel :id ~(str "view-marker-" t.id) :x ~t.x :y ~t.y :width ~t.w :height ~t.h :color "#f0abfc"))
+     ~(body-marks)
      ~(repeat [b computed.projected :key b.id] (body-label b))
-     ~(repeat [b (filter #(= (or-else (:look %) "") "") state.bodies) :key b.id] (thumbnail b))
+     ~(thumbnails)
      ~(info-card)
      ~(clock-card)
      ~(browser)
      ~(view-hint)
-     ~(optics)))
+     ~(optics {:right 12 :bottom 12})))
+
+(defview body-marks "The marks' corners, round the marked bodies." []
+  (repeat [t computed.marked :key t.id]
+    `(panel :id ~(str "view-marker-" t.id) :x ~t.x :y ~t.y :width ~t.w :height ~t.h :color "#f0abfc")))
+
+(defview thumbnails "A picture of each body that has no other's look, for what shows the bodies." []
+  (repeat [b (filter #(= (or-else (:look %) "") "") state.bodies) :key b.id] (thumbnail b)))
 
 (defview body-label "A body's name beside it on the view; a moon's name goes under it." [b]
   `(label :id ~(str "view-label-" b.id)
@@ -365,7 +374,7 @@
      :radius 10
      :borderWidth 1
      :borderColor @hudBorder
-     :visible ~(some? computed.info)
+     :visible ~(and (some? computed.info) (or (not= form "compact") (> computed.pane.h 360)))
      (panel#info-stripe :x 0 :y 12 :width 3 :height 92 :radius 2 :color @accent)
      ~(info-lines)))
 
@@ -417,8 +426,8 @@
        :textColor ~(if state.playing "@accent" "@onSkyMuted")
        :text ~computed.rate)))
 
-(defview optics "The field of view and the faintest stars shown, at the bottom right." []
-  `(row#view-optics :anchors {:right 12 :bottom 12}
+(defview optics "The field of view and the faintest stars shown, at these edges of the view." [edges]
+  `(row#view-optics :anchors ~edges
      :fitContent width
      :height 28
      :gap 12
@@ -443,7 +452,10 @@
 
 (defview search-dialog "The search (Cmd+F): the bodies and the events, or a day after @." []
   `(node#quickPick :use quickPick
-     :with {:color @panel
+     :with {:width ~(min 600 (- window.width 16))
+            :rowHeight ~(if (= form "compact") 48 26)
+            :rows ~(if (= form "compact") 6 10)
+            :color @panel
             :textColor @text
             :dimColor @muted
             :accent @accent

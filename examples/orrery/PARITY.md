@@ -76,3 +76,4 @@ system of six bodies on circular orbits in one plane.
 | 16 | The assistant add-on (one include line, in Orrery's colours) | 28 / 1 / 0 | 30,588 + 7,213 for `sky.json` |
 | 17 | A look of its own (teal on slate green, the HUD as cards, sand and teal orbits, new sky colours); every control audited: the timeline's L locks a kind of event, Enter adds a note, the 3D view keeps left to right; `controls.scenarios.json` | 28 / 1 / 0 | 31,205 + 7,210 for `sky.json` |
 | 18 | The strip becomes the tour of the saved views (four views preset, played one after another), a night mode, a search over the bodies and events, going to a date, the observer's latitude; locales in Spanish and French | 31 / 1 / 0 | |
+| 19 | A compact form for a phone or a narrow window: one view at a time, the bodies, places and events in a panel | 31 / 1 / 0 | |

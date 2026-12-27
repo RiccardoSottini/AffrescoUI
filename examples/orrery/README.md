@@ -32,6 +32,7 @@ can give.
 | Tour strip | Sinopia's slide sorter (`examples/sinopia/lisp/features/slide-sorter`), installed from that app (see below): the Lisp Orrery installs it written as a program (`sorter.lisp`), the JSON one its JSON manifest. Its pages are the saved views, titled "Tour of saved views": four come preset (the whole system, the inner planets, the Earth and Moon, Mars at opposition). Click one to go there, drag to change the tour's order, and the copy button copies the picked view. The play button beside the places (or View, Tour) shows each view for four seconds, one after another. |
 | Search | Cmd+F (View, Find) finds a body, which is selected and flown to, or an event, whose day is shown. `@` and a date such as 2030-06-15, or a day number, goes to that day (Time, Go to a day). |
 | Location | Shift+Up and Shift+Down (View, Go north and Go south) stand 5° further north or south, between 85°S and 85°N; the sky from the ground turns with it. |
+| On a phone | The compact form (`lisp/compact.lisp`, `json/compact.json`): one view has the window, the bodies in 3D or the sky (from the ground, from above, or what orbits what), over a strip with the time and the camera's tools. The bodies, the saved views and the tour, the eclipses and the events open in a panel in reach of a thumb, beside the view when the phone is held sideways; the menus and the render options are sheets. The window narrows to 360 pixels, and changing form keeps the day, the selection and the view. The timeline's lanes and the docked strip are the wide form's. |
 | Night mode | N (View, Night mode) turns everything dim red, to keep the eyes used to the dark: the panels, the 3D scene and its light, the sky, the timeline's clips, the graph's wires and the strip's thumbnails. N again goes back to the theme before. |
 
 The 3D view, the chart's items, the graph's nodes and links and the timeline's tracks are all computed values,
@@ -82,7 +83,7 @@ need gets those names.
 ## Checks
 
 - `index.scenarios.json`: the day counter, the next event, play, annotations, reparenting, the camera, the night
-  mode, the search and the location.
+  mode, the search, the location, and the form for a phone.
 - `controls.scenarios.json`: every control clicked as a person would: the toolbar, the keys, the sky's bar, the
   render options, the browser's tabs, the notes and the timeline's M and L.
 - `tour-strip.scenarios.json`: the installed strip. It is in a file of its own because the proof plays

@@ -1917,6 +1917,186 @@
 					}
 				}
 			]
+		},
+		{
+			"name": "phone-form",
+			"note": "On a phone one view has the window; the day, the selection and the mode of the sky are the wide form's.",
+			"steps": [
+				{
+					"device": {
+						"pointer": "touch",
+						"kind": "phone",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#view-pane",
+						"property": "visible",
+						"is": true
+					}
+				},
+				{
+					"expect": {
+						"node": "#compact-sky",
+						"property": "visible",
+						"is": false
+					}
+				},
+				{
+					"click": {
+						"role": "button",
+						"name": "Objects"
+					}
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "showBrowser",
+						"is": true
+					}
+				},
+				{
+					"click": {
+						"role": "radio",
+						"name": "Places"
+					}
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": {
+						"role": "listitem",
+						"name": "Mars at opposition"
+					}
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "selected",
+						"is": "mars"
+					}
+				},
+				{
+					"click": {
+						"role": "button",
+						"name": "Events"
+					}
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "showBrowser",
+						"is": false
+					}
+				},
+				{
+					"click": {
+						"role": "button",
+						"name": "Lunar eclipse, Day 44"
+					}
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "playing",
+						"is": false
+					}
+				},
+				{
+					"click": {
+						"role": "button",
+						"name": "Events"
+					}
+				},
+				{
+					"click": {
+						"role": "button",
+						"name": "Sky"
+					}
+				},
+				{
+					"wait": 50
+				},
+				{
+					"click": {
+						"role": "radio",
+						"name": "Above"
+					}
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "skyMode",
+						"is": "above"
+					}
+				},
+				{
+					"device": {
+						"pointer": "mouse",
+						"kind": "desktop",
+						"safeArea": {
+							"top": 0,
+							"right": 0,
+							"bottom": 0,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						1280,
+						860
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#browser",
+						"property": "visible",
+						"is": false
+					}
+				},
+				{
+					"expect": {
+						"state": "selected",
+						"is": "mars"
+					}
+				},
+				{
+					"expect": {
+						"state": "skyMode",
+						"is": "above"
+					}
+				}
+			]
 		}
 	]
 }
