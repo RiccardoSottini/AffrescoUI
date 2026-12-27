@@ -99,6 +99,12 @@ add_executable(affrescoui_window_tests ${CMAKE_CURRENT_SOURCE_DIR}/main.cpp ${af
 	${PROJECT_SOURCE_DIR}/apps/host/PersonFiles.cpp ${PROJECT_SOURCE_DIR}/apps/host/Style.cpp
 	${PROJECT_SOURCE_DIR}/apps/host/Portals.cpp ${PROJECT_SOURCE_DIR}/apps/host/Sculpt.cpp
 	${PROJECT_SOURCE_DIR}/apps/host/Toolbox.cpp)
+# devices_join.cpp joins an app shared over the real link, on the loopback
+target_sources(affrescoui_window_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/host/DevicesLink.cpp
+	${PROJECT_SOURCE_DIR}/apps/host/HostOptions.cpp ${PROJECT_SOURCE_DIR}/apps/host/Join.cpp
+	${PROJECT_SOURCE_DIR}/apps/host/Joined.cpp ${PROJECT_SOURCE_DIR}/apps/shared/MirrorLink.cpp
+	${PROJECT_SOURCE_DIR}/apps/shared/MirroredApp.cpp)
+target_compile_definitions(affrescoui_window_tests PRIVATE AFFRESCOUI_EXAMPLES_ASSETS="${PROJECT_SOURCE_DIR}/examples")
 # glyphs.cpp draws with render's private gl::QuadRenderer, so it sees render's src and glad
 target_include_directories(affrescoui_window_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
 	${PROJECT_SOURCE_DIR}/modules/render/src ${PROJECT_SOURCE_DIR}/apps/shared # idle.cpp: Templates.hpp

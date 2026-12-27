@@ -34,7 +34,7 @@ const std::string secret(43, 'A');
 const std::string link = "http://192.168.1.4:7000/device.html#" + secret;
 /// The app of the other computer.
 constexpr const char* counter = R"json({
-	"format": "affrescoui-screen", "version": 2, "state": { "count": 0 },
+	"format": "affrescoui-screen", "version": 2, "state": { "count": 0 }, "persist": ["state.count"],
 	"actions": { "add": [{ "set": "state.count", "to": "{{state.count + 1}}" }] },
 	"root": { "type": "panel", "id": "root" }
 })json";
@@ -207,6 +207,7 @@ TEST_CASE("join: the app shows, follows its computer, and changes go both ways")
 	CHECK((fake.join.state() == JoinState::Open));
 	affresco::Screen& screen = *fake.join.mirror()->screen();
 	screen.runAction("add", fake.window->root());
+	fake.window->render(); // a frame sends what changed
 	fake.settle();
 	CHECK(fake.home.state()["count"] == 1);
 	fake.home.run("add");
@@ -245,7 +246,7 @@ TEST_CASE("join: a lost connection is tried again with the ticket, and the app s
 TEST_CASE("join: an app whose computer disconnected it stays, and a new link goes on with it") {
 	Joining fake;
 	fake.show();
-	for(int refusal = 0; refusal < host::MirrorLink::mostRefusals; ++refusal) {
+	for(int closes = 0; closes <= host::MirrorLink::mostRefusals; ++closes) { // lost once, then refused each time
 		fake.close(true);
 		fake.turn();
 	}
