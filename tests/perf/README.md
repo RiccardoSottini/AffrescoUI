@@ -27,9 +27,9 @@ python3 tests/perf/tokens.py --table
 
 `--annotate a,b` keeps those workloads' callgrind output beside `--out` (or in the current folder), with
 `callgrind_annotate --inclusive=yes` of each in `<name>.annotate.txt`: the instructions per function, callees included.
-[PROFILE.md](PROFILE.md) is a profile of the missed budgets made this way and with a sampler. On macOS, sample one workload in a loop
-(`./build-release/affrescoui_bench --only update/record/400 --runs 2000 &`, then `sample <pid> 10 -file out.txt`);
-BENCHMARKS.md's causes of the misses come from that. The `command/` workloads stop after 30 runs (a peer's run burst).
+On macOS, sample one workload in a loop (`./build-release/affrescoui_bench --only update/record/400 --runs 2000 &`, then
+`sample <pid> 10 -file out.txt`); BENCHMARKS.md's causes of the misses come from that. The `command/` workloads stop
+after 30 runs (a peer's run burst).
 
 `run.py` only passes its options to `./build/affrescoui_bench`, which you can also run yourself. The workloads that need
 a window open hidden ones, so a display is needed, like the rendering check (`xvfb-run` on a Linux server).
@@ -102,7 +102,7 @@ model of the processor, another scope): never compare the two.
 | `expressions` | One evaluation of an expression from `tests/unit/expressions.cpp`. Every expression that succeeds is used, except the two that test the 10,000-item limits. Each run evaluates the table 100 times. Evaluation reuses the compiled expression, as a screen does |
 | `expressions/tracked` | The same evaluation as `expressions`, recording the places of the state it reads, as an update does: one read set, cleared before each evaluation |
 | `expressions/list-400` | One card of a list of 400 cards of 12 fields, through three values evaluated as a computed value is (reads recorded, the result turned into JSON): a `filter` by column and text, a `map` that adds a field, and a `count`. Each run evaluates the three values once |
-| `fuzzy/100000` | A quick pick's filter: `fuzzySort` over 100,000 path-like texts, keeping the best 50. Roadmap item 8.3 asks for 10 ms or less |
+| `fuzzy/100000` | A quick pick's filter: `fuzzySort` over 100,000 path-like texts, keeping the best 50. The aim is 10 ms or less |
 | `commits` | One small commit (a label's text) on the Kanban template's history, 1,000 per run. `retainedBytes` is the memory each commit keeps |
 | `text` | Measuring and wrapping 10,000 lines, in Roboto at 15 px, to 240 px |
 | `history/commit/<n>` | One small commit (a label's text) on a Kanban history of 100 or 10,000 commits, 100 per run: the same cost at both sizes, and `retainedBytes` is what each commit keeps. Each run adds to the history |
@@ -126,11 +126,11 @@ model of the processor, another scope): never compare the two.
 | `revision/state-only/400` | A revision that sets one state key on the 400-card board: everything a revision does, with no change to the document |
 | `revision/one-label/<cards>` | A revision that renames the logo (`#logo/text`) on the board with 14, 100 or 400 cards. It uses the JSON twin (`examples/flow/json`): in the program the logo is built, so a pick can't change it |
 | `layout/400` | Laying out the largest screen, the Kanban template with 400 cards, after a resize |
-| `layout/5000` | The same with 770 cards: 5,066 panels, more than the 5,000 that roadmap item 4.5 sets 4 ms of layout for |
+| `layout/5000` | The same with 770 cards: 5,066 panels, more than the 5,000 that the layout budget of 4 ms is set for |
 | `layout/5000/change` | On that screen, one card's title changes, then the layout: only what the change moves is laid out again |
 | `frame/<cards>` | Laying out and drawing a full frame of the Kanban template with 14 or 400 cards (`Window::invalidate()`: every panel laid out, recorded and drawn again). This is the main thread's CPU time; the GPU's work isn't counted |
 | `frame/blink/400` | On the 400-card board, the text field's caret appears or disappears (its focus changes, as a blink would), then a frame: only that field is recorded and drawn again. The main thread's CPU time, presenting the frame included |
-| `frame/blink/400/drawn` | The same, without presenting the frame (`detail::renderWithoutPresenting`): what the frame costs the library, the windowing system's own part left out. Roadmap item 7.8 asks for 0.1 ms or less |
+| `frame/blink/400/drawn` | The same, without presenting the frame (`detail::renderWithoutPresenting`): what the frame costs the library, the windowing system's own part left out. The aim is 0.1 ms or less |
 | `frame/list-append-25000` | On the 25,000-row keyed list of `update/panels-50000`, an item appended as `update/list-append-25000` appends it, then the frame laid out and drawn: the main thread's CPU time. Between runs the item is taken back and drawn, unmeasured. It runs 5 times and has no budget. Each `frame/` result also gives `drawCalls`, the draw calls of its last frame |
 | `morph/capture/400` | On the 400-card board with Morph on, recording what the window shows before a change, as a revision does before it commits. Between runs the capture is laid out with nothing changed, unmeasured, which ends it |
 | `morph/tick/400`, `morph/frame/400` | On that board, a morph in which every card in view moves (a revision opens the side panel), held, a step on: its presentations computed and not drawn, or the frame drawn without presenting it |
@@ -145,7 +145,7 @@ model of the processor, another scope): never compare the two.
 | `views/list-scroll-100k` | A list of 100,000 rows scrolled to a new place, then a frame: only the rows in view are drawn |
 | `views/table-sort-100k` | A table of 100,000 rows sorted by a column of numbers, descending or ascending (each run does both) |
 | `views/table-scroll-100k` | That table scrolled to a new place, then a frame |
-| `editor/type-1k`, `editor/type-100k` | A key typed (a letter, then a backspace, in turn) in the middle of a file of 1,000 or 100,000 lines, then a frame drawn without presenting it, in a hidden window: 200 operations per run, each timed. With `AFFRESCOUI_PERF_BUDGETS` set, a run whose 99th percentile is over 8 ms fails (roadmap item 8.4b) |
+| `editor/type-1k`, `editor/type-100k` | A key typed (a letter, then a backspace, in turn) in the middle of a file of 1,000 or 100,000 lines, then a frame drawn without presenting it, in a hidden window: 200 operations per run, each timed. With `AFFRESCOUI_PERF_BUDGETS` set, a run whose 99th percentile is over 8 ms fails |
 | `editor/scroll-10k`, `editor/scroll-1m` | A file of 10,000 or 1,000,000 lines scrolled to a new place, then a frame drawn without presenting it. With `AFFRESCOUI_PERF_BUDGETS` set, a run whose 99th percentile is over a 120 Hz frame (8.3 ms) fails |
 | `lisp/event`, `lisp/event-as-steps` | One event that adds 1 to a number in the state, through a program's function and through a step, 1,000 times: what the language adds to a handler (`lisp.cpp`) |
 | `lisp/binding`, `lisp/binding-as-expression` | A frame after that event, with 100 labels bound to a program's function and to the same expression, per label: what the language adds to a binding |

@@ -60,17 +60,14 @@ hold a game, a swap of two places and a game by its id are one function each (`h
 
 ### Gamepad
 
-Not supported yet, on purpose. The library reads no gamepad or joystick today. GLFW already polls pads with
-`glfwGetGamepadState`, so the simplest path is a host-level mapping from pad buttons to the key events the screen
-already handles (d-pad to arrows, A to enter, B to escape, shoulders to `mod+1..5`). A screen then needs nothing new,
-and every keyboard scenario covers the pad as well. A `gamepad` key name in `keys` can come later if a screen needs
-buttons that keys can't express.
+A connected gamepad presses keys in the focused window (`SCREEN_FORMAT.md`, "Gamepads"), so every path the keyboard has
+works with a pad, and every keyboard scenario covers it.
 
 ## What is in it
 
 | Part | How it is made |
 |---|---|
-| Library, covers, details | A `split` (sidebar, covers, details) with a `tree` of collections, a repeated grid of cards with `image` covers (SVG files in `covers/`), and a `table` view with sorting |
+| Library, covers, details | A `split` (sidebar, covers, details) with a `tree` of collections, a repeated grid of cards with `image` covers (`assets/art/<game>/cover.svg`), and a `table` view with sorting |
 | Top bar | `tabs` bound to `state.view` (role `tablist`), a search field, a palette button and a menu button (built-in `menu`); the window menu bar |
 | Game page | The built-in `carousel` over the game's shots, achievements and news, all repeated from state |
 | Friends, downloads | Repeated rows over state, an `every` timer for download progress, sliders with key bindings |
@@ -103,4 +100,4 @@ buttons that keys can't express.
 - **Permissions:** `studio` peers (the person's client) change it directly; an agent's change waits for the person's review (on its card in the assistant chat, or from a `studio` peer). It keeps nothing with `persist`.
 - **Threading and ownership:** it has no C++ of its own. The stock host owns the window and the screen, and runs the document on its UI thread.
 - **Extension points:** a game is a record of `data.games` (models.lisp, its first ones in `seed/games.lisp`), a friend of `data.friends`; charts come from `../shared/components/charts.lisp`; `statCard` and `settingRow` are its local components.
-- **Assets:** the pictures in `covers/` are simple vector drawings made for this project, under the repository's Apache-2.0 licence. The fonts' licences are with them in `../shared/fonts`.
+- **Assets:** the pictures in `assets/art/` are drawings made for this project by `make_art.py` there, under the repository's Apache-2.0 licence. The fonts' licences are with them in `../shared/fonts`.

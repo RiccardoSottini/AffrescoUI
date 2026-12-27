@@ -31,7 +31,7 @@ void needCount(std::span<const Value> arguments, std::size_t least, std::size_t 
 /// @throws Problem If the value has no items.
 [[nodiscard]] Value sequenceOf(Machine& machine, const Value& value, std::string_view function);
 
-/// A map's key from a value, where a function builds the map (decision D3: a map's key stays text).
+/// A map's key from a value, where a function builds the map (a map's key stays text).
 /// @param key The value: a keyword or a string.
 /// @param fix What to write instead, as the message's end: `(group-by (comp str f) xs)`.
 /// @return Its text.
@@ -46,7 +46,7 @@ void needCount(std::span<const Value> arguments, std::size_t least, std::size_t 
 [[nodiscard]] Value conjMap(Machine& machine, std::span<const Value> arguments);
 
 /// The order of `compare` (CoreNumbers.cpp): numbers with numbers, text with text (a keyword is the string of
-/// its text, decision D2), nil before everything.
+/// its text), nil before everything.
 /// @param machine The machine, whose budget comparing texts spends.
 /// @param first One.
 /// @param second The other.

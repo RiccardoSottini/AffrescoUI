@@ -1,7 +1,8 @@
 # RFC 0002: Services and data models
 
-- **Issue:** none yet (written for roadmap item 8.5, wave 3; decides D2)
-- **Author:** the `3-rfcs` fleet agent (Claude), for the maintainer
+- **Issue:** none
+- **Author:** the maintainer
+- **Status:** accepted and built
 - **Changes:** the screen format; the security model; the modules (a new `services` module, two interfaces in
   `core`)
 - **Prototype:** [`prototypes/0002-services/`](prototypes/0002-services/README.md): a JSON-RPC service with LSP's
@@ -34,8 +35,8 @@ What exists today, and why it isn't enough:
 colour engine), a music tool (an audio engine), a dashboard (a database), any app whose data is larger than a
 screen.
 
-**Out of scope here:** the individual providers' contracts beyond the general ones listed (8.5a, b, c and the app
-layer define them); the network (RFC 0003); packaging services with features (RFC 0004); the WASM sandbox (open
+**Out of scope here:** the individual providers' contracts beyond the general ones listed (they are defined when built,
+or by the app layer); the network (RFC 0003); packaging services with features (RFC 0004); the WASM sandbox (open
 question 1, a later RFC).
 
 ## The design
@@ -124,9 +125,9 @@ class ServiceRegistry { /* add, find, addRoot, allowProcess, catalog */ };
 - **`Grant`** is what the host allowed this service: the roots it may use, the processes it may start (by name,
   resolved to an absolute path by the host), limits. A provider can't reach beyond its grant, and the document can
   only name things the grant contains: `"root": "workspace"` names a root, never a path.
-- **The general providers** (8.5a, b, c): `fs` (read, write, list, stat inside a root; its directory tree as a
-  model), `watch` (file changes, debounced; 8.5b), `process` (an allowlisted program with streamed stdio), `pty`
-  (8.5c), `jsonrpc` and `dap` (below). Search, git, a database or an image engine are applications' providers, or
+- **The general providers**: `fs` (read, write, list, stat inside a root; its directory tree as a
+  model), `watch` (file changes, debounced), `process` (an allowlisted program with streamed stdio), `pty`
+  (a terminal), `jsonrpc` and `dap` (below). Search, git, a database or an image engine are applications' providers, or
   later general ones when two unrelated apps want the same contract.
 
 ### The `services` section
@@ -261,8 +262,8 @@ public:
 ```
 
 - **Documents read models like lists:** `"repeat": { "for": "entry", "in": "models.files.tree", "key":
-  "{{entry.path}}" }`, `{{models.search.results.count}}`, `{{models.files.tree[0].name}}`. With virtualised lists
-  (4.2), a `repeat` over a model builds only the visible rows; without them, a `repeat` over a model of more than
+  "{{entry.path}}" }`, `{{models.search.results.count}}`, `{{models.files.tree[0].name}}`. With virtualised lists,
+  a `repeat` over a model builds only the visible rows; without them, a `repeat` over a model of more than
   10,000 rows is an error naming the place, as `forEach` is limited today.
 - **Models are read-only to documents.** Changing data is a method of the service (`files.write`), whose model then
   reports the change through `onChanged`, and the views that show the changed range update.
@@ -289,9 +290,9 @@ public:
   runs: deliveries check a liveness guard, as channels do today.
 - No exceptions cross threads: a provider reports failure with `Call::fail`.
 
-### `call` (4.7)
+### `call`
 
-`call` stays what it is (a small native function, a control step), and 4.7 gives it what `invoke` has (`loading`,
+`call` stays what it is (a small native function, a control step), and gains what `invoke` has (`loading`,
 `timeout`, and a worker pool for functions the host registers as asynchronous) so that a slow native function never
 blocks a frame either. New native work with a contract should be a provider: it gets a catalog entry, effects the
 capability boundary can read, cancellation and streams.
@@ -331,7 +332,7 @@ change it`.
 
 ## The alternatives
 
-**D2: how heavy app logic plugs in.**
+**How heavy app logic plugs in.**
 
 | Option | For | Against |
 |---|---|---|
@@ -369,16 +370,17 @@ Measured with `python3 rfcs/prototypes/tokens.py rfcs/prototypes/0002-services` 
 ## Performance
 
 - **Nothing on the hot path until used.** A screen without `services` pays nothing; services start on demand.
-- **No frame waits on a service.** `invoke` posts and returns; 8.5a measures the main thread's time per invoke
-  (target: under 20 µs to validate and send) and that a 2-second call never delays a frame (4.7's test).
+- **No frame waits on a service.** `invoke` posts and returns; the implementation measures the main thread's time per
+  invoke (target: under 20 µs to validate and send) and that a 2-second call never delays a frame (a test).
 - **Streams cost one update per frame**, however fast they arrive: events between frames are batched, `keep` caps the
   list, and progress is coalesced to its latest value.
-- **Models cost what is visible:** with 4.2, a `repeat` over a model reads only the visible rows (about 50 `row()`
-  calls a frame while scrolling, none while idle), and a change updates only the views showing the changed range.
+- **Models cost what is visible:** with virtual lists, a `repeat` over a model reads only the visible rows (about 50
+  `row()` calls a frame while scrolling, none while idle), and a change updates only the views showing the changed
+  range.
 - **Memory:** a model's rows stay in the provider's own structures; the document holds none of them.
-- **What 8.5a must measure:** invoke-to-result round trip through the `jsonrpc` provider against the prototype's
-  service (target under 1 ms on a local process for a small result); 10,000 streamed events per second staying at
-  one update per frame; the `update/400` and `load` benchmarks unchanged for screens without services.
+- **What the implementation must measure:** invoke-to-result round trip through the `jsonrpc` provider against the
+  prototype's service (target under 1 ms on a local process for a small result); 10,000 streamed events per second
+  staying at one update per frame; the `update/400` and `load` benchmarks unchanged for screens without services.
 
 ## Security review
 
@@ -391,7 +393,8 @@ Measured with `python3 rfcs/prototypes/tokens.py rfcs/prototypes/0002-services` 
   is stopped, and `restart` decides). New fuzz targets: `content-length` framing, JSON-RPC dispatch, DAP dispatch.
 - **New capabilities: processes, files and native work.** The host grants them in C++ (`addRoot`, `allowProcess`,
   registering a provider). The screen file declares which it uses (`services`, a capability section), and no revision
-  may change that: `checkChange` already guards capability sections, and 8.5a adds unit tests for `services`.
+  may change that: `checkChange` already guards capability sections, and the implementation adds unit tests for
+  `services`.
 - **Processes:** started only from the host's allowlist, by name, resolved to an absolute path by the host; from an
   argument vector, never a shell; with the arguments the host fixed (a document may add arguments only where the host
   allows a pattern); in a working directory that is a granted root; with an environment the host chooses (not the
@@ -437,8 +440,8 @@ Measured with `python3 rfcs/prototypes/tokens.py rfcs/prototypes/0002-services` 
 
 ## Open questions
 
-1. **D2.** *Recommendation:* native providers plus out-of-process JSON-RPC services now (option A); a WASM provider
-   later, in its own RFC, when a portable feature needs logic no general provider offers.
+1. **Heavy app logic.** *Recommendation:* native providers plus out-of-process JSON-RPC services now (option A); a WASM
+   provider later, in its own RFC, when a portable feature needs logic no general provider offers.
 2. **May a revision add an `invoke` at all?** Today no revision may add a `call`. This RFC lets revisions *use*
    declared, `revisable` methods, with `write` and `run` always reviewed. The alternative is to make `invoke` a
    control step like `call`, which keeps today's line but means agents can never build a feature that searches,
@@ -448,7 +451,7 @@ Measured with `python3 rfcs/prototypes/tokens.py rfcs/prototypes/0002-services` 
 3. **A new `services` module, and two interfaces in `core`?** *Recommendation:* yes. It keeps `format` free of
    threads and processes, and mirrors how `vcs` sits behind `core::VersionControl`.
 4. **Default `keep` and `timeout`.** *Recommendation:* 1,000 events and 30 seconds; both set per step.
-5. **An OS sandbox for service processes.** *Recommendation:* not in 8.5a; a host option later (per process), with
+5. **An OS sandbox for service processes.** *Recommendation:* not at first; a host option later (per process), with
    `SECURITY.md` saying plainly that services run with the user's rights until then.
 6. **Who declares a generic server's method effects?** *Recommendation:* the screen file (`methods` in the
    declaration), because the `services` section is trusted and a generic provider can't know them; undeclared methods

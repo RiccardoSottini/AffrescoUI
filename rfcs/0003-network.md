@@ -1,7 +1,8 @@
 # RFC 0003: Connections, sign-in and servers
 
-- **Issue:** none yet (written for roadmap item 8.6, wave 3; decides D3)
-- **Author:** the `3-rfcs` fleet agent (Claude), for the maintainer
+- **Issue:** none
+- **Author:** the maintainer
+- **Status:** accepted and built
 - **Changes:** the screen format; the live protocol (a WebSocket transport for peers); the security model (the network,
   secrets, remote peers); the modules (a new `net` module, a `SecretStore` interface in `core`)
 - **Prototype:** [`prototypes/0003-network/`](prototypes/0003-network/README.md): a mock identity provider and API, and
@@ -96,7 +97,7 @@ RFC 0002); peer-to-peer networking; the details of presence UI.
 | `stream` | none | `"events"` (server-sent events) or `"lines"` (one JSON value per line): the operation is used with `subscribe` |
 | `result` | the whole body | A JSON Pointer into the response body: `"/data"` |
 | `timeout` | the connection's | |
-| `mock` | none | `{ "status", "body" }`: the answer used while a proposal is previewed and by scenarios (7.4), instead of the server |
+| `mock` | none | `{ "status", "body" }`: the answer used while a proposal is previewed and by scenarios, instead of the server |
 
 **A message** (WebSocket) is a value evaluated with the step's `with` as variables and sent as one JSON text frame;
 its `effect` defaults to `write`. Messages the server sends run the action `"<connection>:<type>"` with the message as
@@ -241,12 +242,12 @@ see shouldn't let agents add requests.
 While a proposal is previewed (by a reviewer, or drawn by `render`), requests with a `write` effect, messages, and
 `signIn`/`signOut` are not sent: they answer with the operation's `mock` if it has one, else with `error.code`
 `"preview"`. `read` requests are answered by their `mock` when they have one, and otherwise sent (GET is safe by HTTP's
-own rules), unless the host turns that off. Scenarios (7.4) use the same mocks, so an app's behaviour is tested
+own rules), unless the host turns that off. Scenarios use the same mocks, so an app's behaviour is tested
 without a server.
 
 ### Remote peers over WebSocket
 
-Today peers connect over local sockets only, and a peer is a program of the same user. Remote peers (8.8a) bring the
+Today peers connect over local sockets only, and a peer is a program of the same user. Remote peers bring the
 same live protocol (`SCREEN_FORMAT.md`, "Peers and the live protocol") over WebSocket, one JSON object per text frame:
 
 ```cpp
@@ -260,7 +261,7 @@ screen.listenWebSocket(app, "127.0.0.1:7420", MyTokenVerifier{issuer, audience})
   peer. A peer that fails is closed with a reason, and the refusal logged.
 - **Origins checked.** A browser's `Origin` must be on an allowlist, so a web page can't connect with the user's
   cookies.
-- **Limits.** `PeerLimits` (1.8b) apply per peer, plus a cap on connections and on new connections per second per
+- **Limits.** `PeerLimits` apply per peer, plus a cap on connections and on new connections per second per
   address (which also closes, for this transport, the "number of peers isn't bounded" gap in `SECURITY.md`).
 - **TLS by a proxy.** The host listens on the loopback by default and a reverse proxy (Caddy, nginx) terminates TLS
   and forwards the WebSocket. There is no TLS server code in the app; documented with a sample Caddy file.
@@ -269,7 +270,7 @@ screen.listenWebSocket(app, "127.0.0.1:7420", MyTokenVerifier{issuer, audience})
 
 ### The document server
 
-A headless host (8.8b) that keeps documents and their history on disk (1.6, 4.8a) and serves them to authenticated
+A headless host that keeps documents and their history on disk and serves them to authenticated
 remote peers:
 
 - **No window, no steps.** It builds no panels and runs no actions: it applies revisions through version control and
@@ -287,14 +288,14 @@ remote peers:
 
 ### The modules
 
-A new `net` module (8.6a) implements HTTP(S), server-sent events and WebSocket clients, the OAuth flows, the
+A new `net` module implements HTTP(S), server-sent events and WebSocket clients, the OAuth flows, the
 `SecretStore` backends and the WebSocket peer transport; it uses `core` and `channel`. `format` registers the section
 and the steps (`ConnectionSteps.cpp`) and calls `net` only through a `core` interface (as for services), and `screen`
 wires them. All network I/O runs on `net`'s own threads and posts to the `Executor`, like the channels.
 
 ## The alternatives
 
-**D3: the networking stack.**
+**The networking stack.**
 
 | Option | For | Against |
 |---|---|---|
@@ -304,11 +305,11 @@ wires them. All network I/O runs on `net`'s own threads and posts to the `Execut
 | cpp-httplib (MIT, header-only) | Very small, easy | Blocking, HTTP/1.1 only, TLS through OpenSSL; not built for many concurrent streams |
 | libwebsockets (MIT) | Client and server, HTTP/2, WebSocket, event loop | A large C API with its own event loop to integrate; more than the clients need |
 
-**Recommended (D3):** **libcurl** for every client (HTTP, server-sent events, WebSocket), with Schannel on Windows and
+**Recommended:** **libcurl** for every client (HTTP, server-sent events, WebSocket), with Schannel on Windows and
 OpenSSL 3 elsewhere (or the system libcurl where the platform ships a maintained one), pinned by hash like the other
 dependencies; the OS trust store; **no TLS server in the process** (remote peers and the document server sit behind a
 TLS proxy); and a **small WebSocket server framer of our own** for the loopback side (RFC 6455's framing is small),
-fuzzed from its first commit. The size of libcurl and OpenSSL in the release binaries is measured in 8.6a before it is
+fuzzed from its first commit. The size of libcurl and OpenSSL in the release binaries is measured before it is
 added, as `AIMS.md` asks for every dependency.
 
 **Other choices:**
@@ -345,8 +346,8 @@ The declaration is written once in the screen file; agents only ever write the s
 - **Streams cost one update per frame** (server-sent events and WebSocket messages are batched, as RFC 0002's
   streams are).
 - **Memory:** responses are read into a buffer up to the limit, parsed once, and moved into state.
-- **What 8.6a and 8.6b must measure:** a request's round trip against the local test server (overhead over curl's own
-  under 0.2 ms); 1,000 WebSocket messages a second at one update per frame; the `update/400` and `load` benchmarks
+- **What the implementation must measure:** a request's round trip against the local test server (overhead over curl's
+  own under 0.2 ms); 1,000 WebSocket messages a second at one update per frame; the `update/400` and `load` benchmarks
   unchanged for screens without connections.
 
 ## Security review
@@ -356,7 +357,7 @@ This is the largest change to the threat model since peers. The delta, for `SECU
 - **New untrusted input: servers.** Anything a server sends (HTTP responses, headers, server-sent events, WebSocket
   frames, JSON, OAuth and OIDC answers) is untrusted, even from the app's own backend. Limits above; new fuzz targets
   for HTTP response handling, server-sent events, WebSocket frames (client and server), the OAuth callback query and
-  token answers, and JWT parsing (7.16c lists them for wave 6).
+  token answers, and JWT parsing.
 - **A new listening socket: the loopback redirect.** Bound to `127.0.0.1` only, an ephemeral port, one-shot, closed
   after 5 minutes; protected by `state` (a forged callback is ignored) and PKCE (a stolen code is useless without the
   verifier). This is the only port the app opens for sign-in, and it accepts nothing but the callback.
@@ -365,11 +366,11 @@ This is the largest change to the threat model since peers. The delta, for `SECU
   is a program of the same user" no longer holds for these peers: `SECURITY.md`'s trust model gains "remote peers",
   who can do exactly what their author name's permissions allow and read what every peer reads (the document, the
   state, the history), which is why secrets must never be there.
-- **New capabilities: connections.** Granted by the host's allowlist in C++, declared in the screen file, never
-  changed by a revision (`checkChange` guards the capability section; 8.6b adds the unit tests). The same `Rules` code
-  decides the "always reviewed" effects.
+- **New capabilities: connections.** Granted by the host's allowlist in C++, declared in the screen file, never changed
+  by a revision (`checkChange` guards the capability section; the implementation adds the unit tests). The same `Rules`
+  code decides the "always reviewed" effects.
 - **Secrets.** Tokens live in the `SecretStore` (refresh) and in memory (access), and are sent only to their origin. A
-  test (8.6c) runs a sign-in, requests and a refresh against the mock provider and searches the document, state,
+  test runs a sign-in, requests and a refresh against the mock provider and searches the document, state,
   history, log and a screenshot for every token issued (the prototype does this for the `auth` variable and the log).
   Log lines name the method and path, never headers.
 - **Self-approval:** unchanged. `signIn` and `signOut` and `write` operations are always reviewed when a revision adds a
@@ -379,7 +380,7 @@ This is the largest change to the threat model since peers. The delta, for `SECU
   can be added by a revision.
 - **Server-side request forgery:** documents can't choose hosts; path arguments are encoded as single segments;
   redirects stay within the origin.
-- **Denial of service:** request rates per connection and concurrency per origin are capped; 1.8c's work budget
+- **Denial of service:** request rates per connection and concurrency per origin are capped; the work budget
   bounds the steps that start requests.
 - **Supply chain:** libcurl and its TLS library become security-critical dependencies, pinned by hash and updated on
   their advisories; `SECURITY.md` lists them.
@@ -410,9 +411,9 @@ This is the largest change to the threat model since peers. The delta, for `SECU
 
 ## Open questions
 
-1. **D3, the networking stack.** *Recommendation:* libcurl for all clients with Schannel on Windows and OpenSSL 3
+1. **The networking stack.** *Recommendation:* libcurl for all clients with Schannel on Windows and OpenSSL 3
    elsewhere, the OS trust store, no TLS server in the process, and a small fuzzed WebSocket server framer of our own
-   behind a TLS proxy. Measure the binary size in 8.6a first. On macOS, decide in 8.6a between Apple's system libcurl
+   behind a TLS proxy. Measure the binary size first. On macOS, decide then between Apple's system libcurl
    (LibreSSL, maintained by Apple) and a bundled one that reads the system's certificate authorities itself; the
    alternative is NSURLSession on macOS only, which this RFC doesn't recommend because it adds a second
    implementation.
@@ -425,11 +426,12 @@ This is the largest change to the threat model since peers. The delta, for `SECU
 4. **Where a secret is kept when there is no keychain** (a Linux machine without a Secret Service). *Recommendation:*
    memory only by default; a host may pass its own `SecretStore`, but the library never writes tokens to a plain file
    on its own.
-5. **The `key` auth type** (a user-typed API key in the keychain). *Recommendation:* include it in 8.6c: many small
+5. **The `key` auth type** (a user-typed API key in the keychain). *Recommendation:* include it: many small
    APIs have no OAuth, and without it people would put keys in state.
 6. **A WebSocket server framer of our own, or a library** (libwebsockets, IXWebSocket)? *Recommendation:* our own,
    small, loopback-only and fuzzed, because the TLS and HTTP hardening sit in the proxy.
 7. **Leases on subtrees: applied as proposals, or refused?** *Recommendation:* proposals, so nothing is lost and the
    lease holder reviews.
 8. **Settings sync as documents on the server** (RFC 0001's settings live in state). *Recommendation:* a person's
-   settings are a small document of their own on the server, merged into `state.settings` at sign-in; decided in 8.8b.
+   settings are a small document of their own on the server, merged into `state.settings` at sign-in; decided when the
+   server is built.

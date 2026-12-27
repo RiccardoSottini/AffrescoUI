@@ -23,7 +23,7 @@ namespace detail {
 /// No index: no parent, no match, no entry.
 inline constexpr std::uint32_t noIndex = std::numeric_limits<std::uint32_t>::max();
 
-/// More parts than this cross-fade the whole window instead (D12).
+/// More parts than this cross-fade the whole window instead.
 inline constexpr std::uint64_t mostParticipants = 1500;
 
 /// What a look blend tweens: a panel's colours, radius and border width.

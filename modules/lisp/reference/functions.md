@@ -98,16 +98,16 @@ The core functions are wider too:
   `(into [] xf coll)` is an error that says so. `doall` and `dorun` are there only so that Clojure code still runs.
 - **`seq` doesn't copy.** A list or a vector, a view of JSON included, comes back as it is, so `(seq [1 2])` prints
   as `[1 2]`, not `(1 2)`.
-- **A keyword is the string of its text (decision D2).** `(= :a "a")` is true in functions, in `distinct`, in
+- **A keyword is the string of its text.** `(= :a "a")` is true in functions, in `distinct`, in
   `frequencies` and in the bindings a template's `~form` lowers to. Map keys are text in JSON, and a keyword is how
   the language writes one.
-- **A map's key is text (decision D3).** A function that builds a map refuses a key that isn't a keyword or a string,
+- **A map's key is text.** A function that builds a map refuses a key that isn't a keyword or a string,
   and its message names the fix: `(frequencies [1 1 2])` says `a map's key is a keyword or a string, not a number:
   give the key as text, (frequencies (map str xs))`. `(group-by even? xs)` is refused the same way; write
   `(group-by (comp str even?) xs)`.
 - **`set` is the host's word.** Make a set with `(into #{} xs)` or `(hash-set x y)` (`sets.md`); `(set xs)` gives a
   hint saying so. `set`, `empty`, `time`, `type`, `find` and `repeat` keep the meanings they already had in the
-  language (decision D5).
+  language.
 - **`compare` and `sort`** order numbers with numbers and text with text, with nil first; booleans and mixed kinds
   are an error, not an order. `<` and `>` used as comparators take numbers only.
 - **`int`** is an error beyond an integer's range, instead of wrapping around.

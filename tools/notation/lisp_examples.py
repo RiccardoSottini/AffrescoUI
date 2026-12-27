@@ -1,19 +1,15 @@
 #!/usr/bin/env python3
-"""Writes each example's lisp/ folder: the app of its json/ folder, complete, in the Lisp notation.
+"""Writes the Lisp of the examples that have no Lisp source of their own, from their JSON, in the Lisp notation.
 
-An example holds the same app twice, examples/<app>/json/ and examples/<app>/lisp/. The json/ folder is the source, so a
-change is made there and this is run again; `--check` fails if what is there isn't what it would write
-(`ctest -R cli_lisp_examples`). An app written as a program (RFC 0005), whose lisp/ folder holds code, has two sources:
-its json/ folder and its lisp/ folder, each written by hand, so this leaves both alone.
+Today that is the language tables the apps share, examples/shared/languages/*.lisp: the JSON beside each is the source,
+so a change is made there and this is run again; `--check` fails if what is there isn't what it would write
+(`ctest -R cli_lisp_examples`). Every app's lisp/ folder is a program (RFC 0005) written by hand beside its json/
+folder, so this leaves both alone, as it does the shared add-ons and components written as programs.
 
-Every document becomes a .lisp file: an app's manifest, its entry and every other screen, what they include, its themes,
-models and seed data, its policies, adapters and features' manifests, but a feature written as a program, whose folder in
-lisp/ holds its code beside its manifest, written by hand. Two kinds stay JSON and are copied: scenarios, and
-a signed catalogue (its index pins each package's bytes, so spelling one differently needs the publisher's key). Assets
-are never copied: both folders read examples/<app>/assets/. What
-the apps share in examples/shared/ gets a .lisp file beside its JSON, as the fonts there serve both, unless that file is
-written by hand as a program (a shared add-on, with its locales beside it): then it is a source of its own, never
-overwritten.
+An app whose lisp/ folder held no code would be written whole from its json/ folder: its manifest, its screens, what
+they include, its themes, models and seed data, its policies, adapters and features' manifests. Two kinds stay JSON and
+are copied: scenarios, and a signed catalogue (its index pins each package's bytes, so spelling one differently needs
+the publisher's key). Assets are never copied: both folders read examples/<app>/assets/.
 
     python3 tools/notation/lisp_examples.py [--check] [--cli build/affrescoui]
 """

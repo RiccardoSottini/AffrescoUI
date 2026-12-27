@@ -9,7 +9,7 @@ tests in `tests/unit/lisp_clojure_sets.cpp`.
 
 ## What a set is
 
-- **Membership is by `=`.** A keyword is the string of its text (decision D2), so `(contains? #{:a :b} "a")` is true,
+- **Membership is by `=`.** A keyword is the string of its text, so `(contains? #{:a :b} "a")` is true,
   and `1` and `1.0` are one item. A set keeps each member as it was first added: `(get #{:a} "a")` is `:a`.
 - **Finding a member doesn't walk the set.** A set keeps a hash index beside its items, so membership in a set of
   100,000 items costs about what it costs in a set of ten.
@@ -76,5 +76,5 @@ their first argument.
    `(into #{} state.tags)` to have a set again.
 2. **A set keeps the order its members were added in.** `(vec (conj #{3 1} 2))` is `[3 1 2]` and prints `#{3 1 2}`,
    so the same program builds the same tree every time. Clojure's order is the hash's.
-3. **`set` is the host's word**, for a state's value (decision D5), not a function that makes a set. Write
+3. **`set` is the host's word**, for a state's value, not a function that makes a set. Write
    `(into #{} xs)` or `(hash-set x y)`; `(set xs)` gives a hint saying so.

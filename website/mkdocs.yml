@@ -1,7 +1,7 @@
 # The AffrescoUI documentation site (website/README.md). build.sh stages the pages and the generated references
 # into build/docs, then runs `mkdocs build --strict`: a broken link or a missing snippet fails the build.
 site_name: AffrescoUI
-site_description: A C++23 / OpenGL GUI library whose interfaces are JSON screen documents, changed live and reviewed
+site_description: A C++23 / OpenGL GUI library whose interfaces are documents in Lisp or JSON, changed live and reviewed
 repo_url: https://github.com/RiccardoSottini/AffrescoUI
 repo_name: AffrescoUI
 edit_uri: ""
@@ -75,6 +75,7 @@ nav:
   - Cookbook: cookbook.md
   - Reference:
       - reference/index.md
+      - AffrescoUI Lisp: reference/lisp.md
       - Screen format: reference/screen-format.md
       - Catalog: reference/catalog.md
       - JSON Schemas: reference/schemas.md

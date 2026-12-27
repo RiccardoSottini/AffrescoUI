@@ -114,7 +114,7 @@ inline constexpr std::size_t mostRowViews = 60;
 /// @return The node, or null if its repeat isn't written so it can be capped.
 [[nodiscard]] json rowViews(const json& node, std::string_view address);
 
-/// What tells a collection's node from another's when the document changes: its id (every node has one, D15), or
+/// What tells a collection's node from another's when the document changes: its id (every node has one), or
 /// else its repeat as written.
 /// @param node The node written at a lens's address (lensTarget()).
 /// @return `{"id": ...}` or `{"repeat": ...}`.

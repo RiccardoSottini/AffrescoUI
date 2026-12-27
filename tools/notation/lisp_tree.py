@@ -123,7 +123,7 @@ def program_differences(before, after, path):
 
 
 def names(definitions):
-    """A file's definitions by name, in order, without its `ns` form: a label (decision D2) names the file and defines
+    """A file's definitions by name, in order, without its `ns` form: a label names the file and defines
     nothing, so adding, changing or removing one is a definition's text, not a definition added or moved."""
     return [name for name in definitions if name != NS]
 

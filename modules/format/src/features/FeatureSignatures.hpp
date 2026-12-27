@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// Signatures of feature packages and catalogues (RFC 0004, decision D12): Ed25519 over canonical JSON
+/// Signatures of feature packages and catalogues (RFC 0004): Ed25519 over canonical JSON
 /// (RFC 8785), with Monocypher, and their SHA-512 digests.
 ///
 /// A signed document carries `"signature": { "publisher": "ed25519:<key>", "value": "<signature>" }`; what is signed

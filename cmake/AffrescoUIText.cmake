@@ -1,5 +1,5 @@
 # The text dependencies of the render module, included by CMakeLists.txt: FreeType rasterises glyphs, HarfBuzz shapes
-# text (decision D6). Both are downloaded as release archives pinned by their hashes, like the other dependencies, and
+# text. Both are downloaded as release archives pinned by their hashes, like the other dependencies, and
 # built from source with nothing else: no zlib, libpng, bzip2 or brotli for FreeType (WOFF and PNG colour glyphs
 # aren't read), and no FreeType, ICU or GLib for HarfBuzz (its own font functions and Unicode tables are used).
 

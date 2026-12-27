@@ -2,7 +2,7 @@
 
 /// @file
 /// The three-way merge of JSON documents that rebases a proposal onto a newer main: objects merge key by key,
-/// and lists of nodes merge by their ids (D15), so two peers who change different nodes never conflict.
+/// and lists of nodes merge by their ids, so two peers who change different nodes never conflict.
 
 #include "affresco/core/Json.hpp"
 #include "affresco/vcs/Merge.hpp"

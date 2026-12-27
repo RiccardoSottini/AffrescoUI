@@ -1,4 +1,5 @@
-# Only out/ (without the tests), schemas/, snippets/, language-configuration.json and the documents go in the package.
+# Only out/ (without the tests; the schemas are in it), snippets/, language-configuration.json and the documents go in
+# the package.
 src/**
 scripts/**
 out/test/**

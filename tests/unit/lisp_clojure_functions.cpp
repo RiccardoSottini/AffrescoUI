@@ -1,8 +1,8 @@
 /// @file
 /// Unit tests for the language's everyday functions (modules/lisp/reference/functions.md): the tests on numbers
 /// and kinds, the sequence functions, the functions that take functions, the widened `map`, `mapcat`, `sort`,
-/// `sort-by`, `reduce` and `conj`, a keyword equal to the string of its text (decision D2) and a map's key kept as text
-/// (decision D3). Each name has its usual case, an edge and an error.
+/// `sort-by`, `reduce` and `conj`, a keyword equal to the string of its text and a map's key kept as text.
+/// Each name has its usual case, an edge and an error.
 
 #include "LispApp.hpp"
 
@@ -151,7 +151,7 @@ TEST_CASE("lisp functions: distinct, dedupe and flatten") {
 	CHECK(errorOf("(distinct 1)").find("a number") != std::string::npos);
 }
 
-TEST_CASE("lisp functions: building maps keeps a key as text (decision D3)") {
+TEST_CASE("lisp functions: building maps keeps a key as text") {
 	CHECK(run("(frequencies [:a :b :a \"a\"])") == "{:a 3 :b 1}");
 	CHECK(errorOf("(frequencies [1 1 2])") ==
 	      "a map's key is a keyword or a string, not a number: give the key as text, (frequencies (map str xs))");
@@ -257,7 +257,7 @@ TEST_CASE("lisp functions: functions that make functions") {
 	CHECK(errorOf("((partial 1) 2)").find("this isn't a function") != std::string::npos);
 }
 
-TEST_CASE("lisp functions: a keyword is the string of its text, in a function as in a binding (decision D2)") {
+TEST_CASE("lisp functions: a keyword is the string of its text, in a function as in a binding") {
 	CHECK(run("[(= :a \"a\") (= \"a\" :a) (not= :a \"a\") (= :a :b) (= [:a {:b :c}] [\"a\" {\"b\" \"c\"}])]") ==
 	      "[true true false false true]");
 	CHECK(run("(= 'a \"a\")") == "false");

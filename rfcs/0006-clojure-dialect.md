@@ -2,6 +2,7 @@
 
 - **Issue:** none yet
 - **Author:** the maintainer
+- **Status:** accepted and built
 - **Changes:** the modules (`lisp`, and `notation`'s lexer and word lists); no change to the screen format, the live
   protocol or the security model
 - **Builds on:** RFC 0005 (Lisp as a programming language)

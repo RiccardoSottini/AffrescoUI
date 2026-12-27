@@ -2,7 +2,7 @@
 
 /// @file
 /// The bridge from a window's accessibility tree (affresco/render/Accessibility.hpp) to the platform's API:
-/// NSAccessibility on macOS, UI Automation on Windows, AT-SPI on Linux, through AccessKit (decision D8).
+/// NSAccessibility on macOS, UI Automation on Windows, AT-SPI on Linux, through AccessKit.
 
 #include <memory>
 

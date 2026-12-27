@@ -14,4 +14,4 @@
                :news "seed/news.lisp"
                :activity "seed/activity.lisp"
                :messages "seed/messages.lisp"}}
- :assets ["../assets/art" "../assets/covers"]}
+ :assets ["../assets/art"]}

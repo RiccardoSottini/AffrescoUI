@@ -70,7 +70,7 @@ Checks:
   - -misc-unused-parameters                    # -Wunused-parameter (-Wextra)
 
 # Our headers only: not external/ or the fetched dependencies in build/_deps.
-HeaderFilterRegex: '/(modules|examples|tests)/'
+HeaderFilterRegex: '/(modules|apps|tools|tests)/'
 WarningsAsErrors: ''
 FormatStyle: none
 

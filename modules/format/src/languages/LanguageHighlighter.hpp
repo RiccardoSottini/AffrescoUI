@@ -50,13 +50,6 @@ public:
 	/// Its tag (setOwner()).
 	[[nodiscard]] const void* owner() const noexcept { return owner_; }
 
-	/// The scopes at a place, outermost first, for example to tell a comment or a string from code.
-	/// @param model The text.
-	/// @param line The line.
-	/// @param column The column, in code points.
-	/// @return Their names.
-	[[nodiscard]] std::vector<std::string> scopesAt(const TextModel& model, std::size_t line, std::size_t column);
-
 	/// Forgets every line's tokens and overlays. @param model The text, not read.
 	void reset(const TextModel& model) override;
 	/// Forgets the tokens from the first changed line on, and moves the overlays after the change with their

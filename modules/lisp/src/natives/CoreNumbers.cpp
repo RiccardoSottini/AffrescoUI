@@ -216,7 +216,7 @@ int compareValues(Machine& machine, const Value& first, const Value& second, std
 	if(first.isNil() || second.isNil()) return first.isNil() == second.isNil() ? 0 : first.isNil() ? -1 : 1;
 	if(first.isNumber() && second.isNumber()) return compareNumbers(first, second);
 	const auto text = [](const Value& value) { return value.kind() == Kind::String || value.kind() == Kind::Keyword; };
-	if(text(first) && text(second)) { // a keyword is the string of its text (decision D2)
+	if(text(first) && text(second)) { // a keyword is the string of its text
 		machine.spendText(std::min(first.text().size(), second.text().size()));
 		const int order = first.text().compare(second.text());
 		return (order > 0) - (order < 0);

@@ -480,7 +480,7 @@ TEST_CASE("text pattern: expansion, errors and the limits that stop runaway patt
 	REQUIRE(found.match);
 	CHECK(pattern.expand(subject, *found.match, "$2/${year}") == "05/2024");
 
-	// Found in the security review of wave 6: a replacement repeating a long match had no cap, so a screen's search
+	// Found in a security review: a replacement repeating a long match had no cap, so a screen's search
 	// replace could ask for gigabytes and end the process
 	TextPattern all;
 	REQUIRE_FALSE(all.compile(".+", {.regex = true}));

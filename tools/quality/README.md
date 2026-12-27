@@ -6,9 +6,9 @@ clean-ups can pick their files.
 
 | What | Checks | In CI |
 |---|---|---|
-| **Gate: clang-tidy** | No finding of [`.clang-tidy`](../../.clang-tidy) in a line the change adds or modifies | `Linux` fails (its "Quality gate" step) |
-| **Gate: function size** | No function the change touches is over 80 lines or complexity 15, unless it was already over and didn't grow | `Linux` fails (its "Quality gate" step) |
-| **Gate: generalism** | Apps are folders of JSON and the engine holds mechanisms: the rules below, with the leftovers in [`generalism-allow.json`](generalism-allow.json) | `Linux` fails (its "Generalism gate" step) |
+| **Gate: clang-tidy** | No finding of [`.clang-tidy`](../../.clang-tidy) in a line the change adds or modifies | `Quality gate` fails |
+| **Gate: function size** | No function the change touches is over 80 lines or complexity 15, unless it was already over and didn't grow | `Quality gate` fails |
+| **Gate: generalism** | Apps are folders of JSON and the engine holds mechanisms: the rules below, with the leftovers in [`generalism-allow.json`](generalism-allow.json) | `Quality gate` fails (its "Generalism gate" step) |
 | **Report: coverage** | Line, function and branch coverage of the unit tests, per module | Job summary, `coverage` artifact |
 | **Floor: coverage** | The line coverage of `core`, `vcs`, `channel`, `format/Rules.cpp` and `format/RulesControl.cpp` stays at or above [`coverage-baseline.json`](coverage-baseline.json) | `Quality report` fails |
 | **Report: whole repository** | The 20 longest and 20 most complex functions, tidy findings per module, check and file | Job summary, `quality-report` artifact |
@@ -126,6 +126,6 @@ than CI does; CI's result is the one that counts.
 | `tidy.py` | Runs clang-tidy in parallel and collects its findings |
 | `coverage.py` | Per-module coverage from `llvm-cov export` |
 | `test_quality.py` | Unit tests of the above (`run.sh test`, in the `Linux` job's "Quality gate" step) |
-| `thresholds.json` | The limits, the aims, and the folders checked (`modules`, `examples`, `tests`) |
+| `thresholds.json` | The limits, the aims, and the folders checked (`modules`, `apps`, `tools`, `tests`) |
 | `coverage-baseline.json` | The coverage floor, per module and per file |
 | `requirements.txt` | lizard and its dependencies, pinned by hash |

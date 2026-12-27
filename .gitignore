@@ -1,6 +1,7 @@
 # Build output
 build/
 build-*/
+dist/
 out/
 compile_commands.json
 
@@ -10,6 +11,9 @@ compile_commands.json
 .vscode/
 .idea/
 .vs/
+.calva/
+.clj-kondo/
+.lsp/
 .cache/
 .DS_Store
 
@@ -19,18 +23,11 @@ compile_commands.json
 # The port of a host's editor server (--nrepl), written in the app's folder while it runs
 .nrepl-port
 
-# Personal project notes and screenshots stay local
-docs/
+# Personal project notes, research and screenshots stay local
+/docs/
+/reports/
+/research_notes/
 CLAUDE.local.md
-
-# .github: the README media, the CI workflows and their shared actions, and the contributor templates are published
-.github/*
-!.github/media/
-!.github/workflows/
-!.github/actions/
-!.github/dependabot.yml
-!.github/ISSUE_TEMPLATE/
-!.github/pull_request_template.md
 
 # Python
 __pycache__/
@@ -38,7 +35,6 @@ __pycache__/
 # Rendering check golden images stay local (recorded on first run of tests/render/check.py)
 tests/render/golden/
 tests/render/golden-gles3/
-dist/
 
 # The VS Code extension's installed devDependencies and its package
 node_modules/
