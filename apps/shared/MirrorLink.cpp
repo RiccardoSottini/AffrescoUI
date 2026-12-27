@@ -131,6 +131,6 @@ void MirrorLink::retry() {
 	wait_ = std::min(wait_ * 2.0, longestWaitMs);
 }
 
-void MirrorLink::expire() { page_.show(MirrorState::Expired); }
+void MirrorLink::expire() const { page_.show(MirrorState::Expired); }
 
 } // namespace host

@@ -13,7 +13,7 @@ MirroredApp::MirroredApp(MirrorPage page, MirroredAppEvents events, std::filesys
     : page_(std::move(page)), events_(std::move(events)), shared_(std::move(shared)),
       alive_(std::make_shared<bool>(true)) {
 	page_.use = [this](std::unique_ptr<affresco::Channel> channel) { use(std::move(channel)); };
-	link_.emplace(page_);
+	link_ = std::make_unique<MirrorLink>(page_);
 	page_.url.clear(); // the link keeps the secrets, and only until they are used
 	page_.ticket.clear();
 }
@@ -25,7 +25,7 @@ void MirroredApp::connect() { link_->connect(); }
 void MirroredApp::join(const std::string& url) {
 	MirrorPage page = page_;
 	page.url = url;
-	link_.emplace(std::move(page));
+	link_ = std::make_unique<MirrorLink>(std::move(page));
 	if(shown_) link_->showing();
 	link_->connect();
 }

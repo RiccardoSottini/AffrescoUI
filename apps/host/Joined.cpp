@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <exception>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -90,7 +91,7 @@ struct Joined::State {
 	std::string locale{};                          ///< The person's language.
 	std::weak_ptr<State> self{};                   ///< Itself, for what may run after it.
 	std::shared_ptr<void> probe{};                 ///< The question under way (net::probeDeviceHome()).
-	std::optional<Join> join{};                    ///< The app, and the connection to its computer.
+	std::unique_ptr<Join> join{};                  ///< The app, and the connection to its computer.
 	std::optional<affresco::Screen> panelScreen{}; ///< The screen of the window that takes the link, while open.
 	affresco::Window* panel = nullptr;             ///< That window, while open.
 	affresco::Window* app = nullptr;               ///< The app's window, once it arrived.
@@ -189,7 +190,7 @@ struct Joined::State {
 	}
 
 	/// Listens to the app's window. A window closing may still tell of a key let go, once this has gone.
-	void listen() {
+	void listen() const {
 		app->onKey.connect([weak = self](const affresco::KeyEvent& event) {
 			if(const std::shared_ptr<State> state = weak.lock()) state->key(event);
 		});
@@ -212,7 +213,7 @@ struct Joined::State {
 			closeApp();
 		}
 		if(now == JoinState::Ended) openPanel();
-		if(panel != nullptr)
+		if(panel != nullptr && panelScreen)
 			panelScreen->runAction("join.show", panel->root(),
 			                       affresco::json{{"view", join->status()}}.dump(
 			                           -1, ' ', false, affresco::json::error_handler_t::replace));
@@ -293,7 +294,7 @@ Joined::Joined(affresco::Application& application, std::filesystem::path panel, 
     : state_(std::make_shared<State>(application, std::move(panel))) {
 	State* state = state_.get();
 	state->self = state_;
-	state->join.emplace(
+	state->join = std::make_unique<Join>(
 	    state->page(), [state](affresco::Screen& screen) { state->arrived(screen); }, std::move(shared));
 	// On a turn of its own: it changes inside calls of the window's own screen, and inside the connection's
 	state->join->onChanged.connect([state] { state->after(0.0, [state] { state->changed(); }); });

@@ -81,7 +81,7 @@ constexpr Words aloneThere{"It shows alone there, live, and its window here clos
 /// @param said What it said.
 /// @return It; "Device" when nothing is left.
 std::string shownName(const std::string& said) {
-	std::string name = plainText(said, maxDeviceNameBytes);
+	const std::string name = plainText(said, maxDeviceNameBytes);
 	return name.empty() ? "Device" : name;
 }
 
@@ -89,7 +89,7 @@ std::string shownName(const std::string& said) {
 /// @param name What it was called.
 /// @return It, never empty: empty is the whole app.
 std::string shownPart(const std::string& name) {
-	std::string shown = plainText(name, maxDeviceNameBytes);
+	const std::string shown = plainText(name, maxDeviceNameBytes);
 	return shown.empty() ? "…" : shown;
 }
 
@@ -565,6 +565,7 @@ struct Devices::State {
 				                           .note = std::string(aloneThere.in(locale))});
 		if(options.options.size() == 1U) return; // only here: nothing to choose
 		std::vector<std::string> ids;
+		ids.reserve(options.options.size());
 		for(const affresco::ChooseOption& option : options.options) ids.push_back(option.id);
 		main.choose(std::move(options),
 		            [weak = self, ids = std::move(ids), part = std::move(part), name = std::move(name),

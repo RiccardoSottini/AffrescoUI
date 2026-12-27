@@ -32,7 +32,6 @@
 
 namespace {
 
-using affresco::json;
 using affresco::Panel;
 using affresco::Vec2;
 using affresco::Window;
@@ -202,9 +201,11 @@ struct Ends {
 		return !all.empty() && all.front().here;
 	}
 
-	/// What the first device shows and offers, as the panel reads it.
-	/// @return It.
-	[[nodiscard]] json device() const { return devices->share().status()["devices"][0]; }
+	/// The part the first device shows alone, as the panel reads it.
+	/// @return Its name; empty for the whole app.
+	[[nodiscard]] std::string part() const {
+		return devices->share().status()["devices"][0]["part"].get<std::string>();
+	}
 };
 
 /// The text of a field.
@@ -240,7 +241,7 @@ TEST_CASE("join from end to end: the app opens from its link, and what is under 
 
 	// A change here reaches the home
 	click(*there.root().findById("add"));
-	REQUIRE(ends.until([&] { return ends.home.stateJson().find("n0") != std::string::npos; }));
+	REQUIRE(ends.until([&] { return ends.home.stateJson().contains("n0"); }));
 
 	// Going on there: the home's text, in the same field, which has the focus
 	type(ends.main, "draft", "from the home");
@@ -277,14 +278,14 @@ TEST_CASE("join from end to end: a part goes to the other computer, and comes ba
 	choose(ends.main, 0); // this computer: the part stays in its window here
 	CHECK_FALSE(ends.main.choosing());
 	CHECK_FALSE(sent);
-	CHECK(ends.device()["part"] == "");
+	CHECK(ends.part().empty());
 
 	send();
 	choose(ends.main, 1);
 	CHECK(sent);
 	REQUIRE(ends.until([&] { return there.alone() != nullptr; }));
 	CHECK(there.alone() == there.root().findById("player"));
-	REQUIRE(ends.until([&] { return ends.device()["part"] == "Player"; }));
+	REQUIRE(ends.until([&] { return ends.part() == "Player"; }));
 	CHECK(markOf(there).ends_with(": Player"));
 	REQUIRE(ends.until([&] { return ends.panelHas("devicesBringBack"); }));
 	click(ends.inPanel("devicesBringBack"));
@@ -295,7 +296,7 @@ TEST_CASE("join from end to end: a part goes to the other computer, and comes ba
 	REQUIRE(ends.until([&] { return there.alone() != nullptr; }));
 	press(there, affresco::Key::Y, command | shift);
 	choose(there, 1); // the whole app
-	CHECK(ends.until([&] { return there.alone() == nullptr && ends.device()["part"] == ""; }));
+	CHECK(ends.until([&] { return there.alone() == nullptr && ends.part().empty(); }));
 }
 
 TEST_CASE("join from end to end: a spent link opens nothing, and leaving or stopping is told at the other end") {

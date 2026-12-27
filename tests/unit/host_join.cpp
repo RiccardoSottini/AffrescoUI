@@ -29,9 +29,9 @@ using host::JoinState;
 namespace {
 
 /// A code of the length a link has (nothing checks it here).
-const std::string secret(43, 'A');
+constexpr const char* secret = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 /// A link as the other computer copies it.
-const std::string link = "http://192.168.1.4:7000/device.html#" + secret;
+constexpr const char* link = "http://192.168.1.4:7000/device.html#AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 /// The app of the other computer.
 constexpr const char* counter = R"json({
 	"format": "affrescoui-screen", "version": 2, "state": { "count": 0 }, "persist": ["state.count"],
@@ -95,7 +95,7 @@ struct Joining {
 		settle();
 	}
 	/// Delivers what waits, both ways, until there is nothing more.
-	void settle() {
+	void settle() const {
 		bool more = true;
 		for(int round = 0; more && round < 100; ++round) {
 			more = devicepair::deliver(*wires.toHome, wires.home);
@@ -157,7 +157,7 @@ struct Panel {
 	}
 	/// Presses and releases a key.
 	/// @param key It.
-	void press(affresco::Key key) {
+	void press(affresco::Key key) const {
 		affresco::KeyEvent event;
 		event.key = key;
 		event.action = affresco::Action::Press;
@@ -186,7 +186,7 @@ TEST_CASE("join: what isn't a link to a running app nearby is told at once, and 
 	    {"   ", JoinState::Empty},
 	    {"hello", JoinState::NotALink},
 	    {"https://example.com/", JoinState::NotALink},
-	    {"http://8.8.8.8:7000/device.html#" + secret, JoinState::NotPrivate},
+	    {std::string("http://8.8.8.8:7000/device.html#") + secret, JoinState::NotPrivate},
 	    {"http://192.168.1.4:7000/device.html", JoinState::NoCode}};
 	for(const auto& [text, state] : wrong) {
 		CAPTURE(text);
@@ -199,7 +199,7 @@ TEST_CASE("join: what isn't a link to a running app nearby is told at once, and 
 
 TEST_CASE("join: the app shows, follows its computer, and changes go both ways") {
 	Joining fake;
-	fake.join.start("  " + link + "\n");
+	fake.join.start(std::string("  ") + link + "\n");
 	CHECK((fake.join.state() == JoinState::Connecting));
 	CHECK(fake.asked == std::vector<std::string>{link});
 	fake.accept();
@@ -340,7 +340,7 @@ TEST_CASE("join: every state has its sentence in every language, in both notatio
 				const std::string text = panel.text("joinMessage");
 				CHECK(text.find("join.") == std::string::npos);
 				CHECK(text.size() > 5);
-				CHECK((state != "failed" || text.find("REASON") != std::string::npos));
+				CHECK((state != "failed" || text.contains("REASON")));
 			}
 		}
 }

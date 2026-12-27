@@ -80,7 +80,7 @@ private:
 	/// Tells the person the connection is lost and tries again after the wait, which grows.
 	void retry();
 	/// Says that nothing here can connect.
-	void expire();
+	void expire() const;
 	/// Runs a task unless another connection was tried meanwhile, or this has gone.
 	/// @param task The task.
 	/// @return The guarded task.
