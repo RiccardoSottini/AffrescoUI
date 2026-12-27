@@ -239,6 +239,8 @@ TEST_CASE("devices, go on: rules hold both ways, and what doesn't fit is left ou
 	Device device(home);
 	settle(home, device);
 	REQUIRE(device.mirror->screen() != nullptr);
+	CHECK(home.devices->continueOn("phone") == DeviceAnswer::Sent); // with nothing focused
+	CHECK(latest(*device.link.toDevice, "continue")["focus"] == nullptr);
 	type(home, "loose", "for the home alone");
 	CHECK(home.devices->continueOn("phone") == DeviceAnswer::Sent);
 	const json told = latest(*device.link.toDevice, "continue");

@@ -96,7 +96,8 @@ network's), version `protocolVersion` in `src/devices/Messages.hpp`.
 - **What an end can do** is in its first message (`can`), since a home lets a device go that sends what it doesn't know:
   neither end sends `continue`, `show` or `left` to one that didn't say so.
 - **Visitors rather than the person's own devices:** `setUseOnly(true)` has the home refuse changes of the app and requests to
-  the assistant, and `Screen::setWebOpener()` keeps an `openUrl` step from opening a browser at the home.
+  the assistant, `Screen::setWebOpener()` keeps an `openUrl` step from opening a browser at the home, and `Screen::allowReview(false)` has
+  the app's own steps that decide on its versions and runs fail in a screen a visitor is in front of.
 - **When the link breaks** the screen stays and keeps what the person does. `reconnect()` sends it if it is still based
   on what the home has; `onNotice` says what was dropped.
 

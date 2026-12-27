@@ -173,12 +173,13 @@ void DeviceHome::State::readableView(json& message) const {
 	const auto hidden = [&document](const json& address) {
 		return !address.is_string() || !hasNode(document, address.get<std::string>().substr(1));
 	};
+	// Neither a text, which may show what a rule keeps from devices, nor which record a row is of
 	json& focus = message["focus"];
-	focus.erase("text"); // it may show what a rule keeps from devices
-	if(!focus.is_null() && hidden(focus["id"])) focus = nullptr;
+	if(focus.is_object()) focus.erase("text");
+	if(focus.is_object() && (focus.contains("item") || hidden(focus["id"]))) focus = nullptr;
 	json scrolls = json::array();
 	for(json& scroll : message["scroll"])
-		if(!hidden(scroll[0])) scrolls.push_back(std::move(scroll));
+		if(scroll.size() == 3 && !hidden(scroll[0])) scrolls.push_back(std::move(scroll));
 	message["scroll"] = std::move(scrolls);
 }
 

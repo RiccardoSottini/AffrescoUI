@@ -832,9 +832,9 @@ app's host serves the browser build of the engine and accepts the device on the 
 machine at home has no certificate a phone would trust. So once the page has loaded nothing relies on the network
 being honest; while it loads, something does ("The limit of this design", below):
 
-- **Nothing listens until the person asks.** No port is open until the person opens the panel "Open on your phone" by
-  their own click or key. No document, step, timer, peer, agent or revision can open it, or start the server. "Stop
-  sharing" and closing the app end it, and with it every device's connection; so does closing the panel when no device
+- **Nothing listens until the person asks.** No port is open until the person opens the panel "Open on another
+  device" by their own click or key. No document, step, timer, peer, agent or revision can open it, or start the server.
+  "Stop sharing" and closing the app end it, and with it every device's connection; so does closing the panel when no device
   came. It listens on private IPv4 addresses only (never IPv6), takes connections from those only, answers only to
   its own name and page, and gives out only the engine's files, from a list made when it starts.
 - **The code works once, for two minutes.** The QR code holds the page's address and, after its `#`, 32 random bytes.
@@ -843,6 +843,13 @@ being honest; while it loads, something does ("The limit of this design", below)
   old or replaced by a newer one is refused. Closing the panel ends it, and so do five connections that name this code
   but can't prove its secret. A connection that names another code never ends it: it counts against its own address,
   which is refused for a while after five.
+- **The link is the code.** *Copy link* puts the same address on the clipboard, for a browser or another computer. Until
+  it is used, or its two minutes end, whoever has it on that network can open the app: send it only to yourself.
+- **A computer that joins is a device like any other.** The Launcher's "Join a running app" takes a link in a window of
+  the host's, on the person's own press only, and only a link on a private address. The app then has nothing of the
+  computer it is joined from: no file, program, channel, window, tool or setting. The link and the ticket after it stay
+  in memory, and are never in a log, a history, or the state of an app or of the Launcher. `--join LINK` puts the link on
+  the command line, which other programs of that computer can read while it is good.
 - **Every message is encrypted and authenticated**, by the engine itself (Monocypher): a key for each direction made
   from the secret and a fresh X25519 exchange, so traffic recorded earlier stays closed even to someone who sees the
   code later; XChaCha20-Poly1305; and a number, so a message changed, repeated, dropped or out of order ends the
@@ -863,7 +870,8 @@ being honest; while it loads, something does ("The limit of this design", below)
   place like any write of a device (the data rules, `stateTypes`, the size of the state), marked as a device's, also in a
   field no state holds, and kept to the places each device has for itself. A secret input's text is never in it, in
   either direction, nor any place it is bound to or was copied to unchanged; a text the app made from it (a hash, a
-  longer sentence) isn't recognised. A device can't fill in a secret input.
+  longer sentence) isn't recognised. A device can't fill in a secret input. Where a data rule keeps anything from devices, a
+  field's text that no state holds, and which record a row shows, aren't sent either.
 - **A part shown alone is a view, not a limit.** The device has the whole app and can go back to it: to keep something from a
   device, use a data rule. The part is looked up by its address, never evaluated, and one a rule keeps from devices isn't
   shown.
