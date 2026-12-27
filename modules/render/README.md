@@ -348,6 +348,9 @@ What a phone changes, with the SDL platform:
   threw the OpenGL context away meanwhile, every window gets a new renderer (`Application::followContexts()`).
 - **`onBack`** is Android's back gesture, which does nothing else, and **`onOpenLink`** a link of the scheme given to
   `setLinkScheme()`. A link may be a secret: it is never logged.
+- **The system's fallback fonts are mapped, not read** (`font/FontFiles.hpp`), as the Chinese, Japanese and Korean ones
+  are tens of megabytes; a program asks for them with `AFFRESCOUI_SYSTEM_FONTS=1`, as on a desktop. iOS 27 has no font
+  for simplified Chinese that FreeType can read: a program that needs it brings its own.
 - **It sleeps.** On iOS the wait is the main run loop's (`system::wait()`), as SDL's own looks a thousand times a second.
 
 The program itself includes `SDL3/SDL_main.h` where its `main()` is, and links `SDL3::SDL3`: static on iOS, shared on
@@ -469,6 +472,7 @@ src/
   window/WindowTouch.cpp   what the fingers' gestures do, the on-screen keyboard, the device (Touching.hpp: its state)
   touch/                   Gestures: the fingers' positions and times into taps, pans, drags, long presses and pinches
   window/Accessibility.cpp roles, accessible names, the tree, values, states, actions, finding by role or id
+  window/AccessibilityReader.cpp what changed in the tree since it was last read, by ids that last
   Headless.hpp / .cpp      a headless window and a manual clock, for tests (internal)
   platform/                Platform.hpp (the internal interface), GlfwPlatform.cpp (every GLFW call), Desktop.hpp
                            and DesktopMac.mm, DesktopWin32.cpp, DesktopOther.cpp (colour scheme, reduced motion,
@@ -480,7 +484,9 @@ src/
                            AccessibilityLinux.cpp, AccessibilityNone.cpp (AFFRESCOUI_ACCESSIBILITY=OFF),
                            AccessKitText.hpp (text made safe for AccessKit: valid UTF-8, no NUL),
                            EmbeddedPlatformGl.cpp (the OpenGL state an embedding saves and restores),
-                           web/ (WebTouch.cpp and Touch.js: a browser's fingers, keyboard, covered edges and device)
+                           web/ (WebTouch.cpp and Touch.js: a browser's fingers, keyboard, covered edges and device;
+                           WebAccessibility.cpp and Access.js: the tree as the page's elements, over the canvas;
+                           PageTree: what they are, in ARIA's terms; PageField: the focused field, as a real one)
   paint/                   no OpenGL: Renderer.hpp (detail::Renderer, what a window draws with),
                            RetainedGeometry.hpp (what a panel drew: quads, batch steps, what the drawing depended on),
                            PaintRecorder (the Painter panels draw with: clipped quads and batch steps, recorded),
