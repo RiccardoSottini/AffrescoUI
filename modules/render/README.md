@@ -354,7 +354,9 @@ What a phone changes, with the SDL platform:
 - **It sleeps.** On iOS the wait is the main run loop's (`system::wait()`), as SDL's own looks a thousand times a second.
 
 The program itself includes `SDL3/SDL_main.h` where its `main()` is, and links `SDL3::SDL3`: static on iOS, shared on
-Android, as SDL's activity loads it (its Java is in `${AFFRESCOUI_SDL_SOURCE_DIR}/android-project`). On a desktop
+Android, as SDL's activity loads it (its Java is in `${AFFRESCOUI_SDL_SOURCE_DIR}/android-project`). An activity of your
+own calls `mSurface.setDefaultFocusHighlightEnabled(false)` after `super.onCreate()`: else Android darkens the whole
+picture once a key is used, as it marks a focused view. On a desktop
 `-DAFFRESCOUI_PLATFORM=sdl` builds the libraries and the unit tests, of which `tests/unit/sdl_platform.cpp` runs the
 platform on SDL's dummy video driver; the programs stay GLFW's.
 
