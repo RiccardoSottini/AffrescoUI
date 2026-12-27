@@ -32,6 +32,17 @@ void writeAttribute(std::string& out, std::string_view name, std::string_view va
 	out += '"';
 }
 
+/// What a page with scripts may do beside showing itself.
+/// @param about The page.
+/// @return Directives of its policy.
+std::string scriptRules(const FirstPage& about) {
+	if(about.scripts.empty()) return "form-action 'none'";
+	// The engine is WebAssembly, and its pictures and sounds are made in the page
+	if(!about.engine.empty())
+		return "script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; media-src data: blob:; form-action 'none'";
+	return "script-src 'self'; connect-src 'self'; form-action 'none'";
+}
+
 /// The rules that load the page's fonts.
 /// @param fonts The fonts.
 /// @return They.
@@ -91,6 +102,8 @@ std::string pictureRules(const std::map<std::string, std::string>& pictures) {
 std::string told(const FirstPage& about) {
 	json said = {{"session", about.session}, {"pictures", json::object()}};
 	for(const auto& [id, address] : about.pictures) said["pictures"][id] = address;
+	if(!about.engine.empty()) said["engine"] = about.engine;
+	if(!about.engine.empty() && about.eager) said["eager"] = true;
 	return said.dump();
 }
 
@@ -147,12 +160,13 @@ WrittenPage writeFirstPage(const std::vector<PageLayout>& layouts, const FirstPa
 	std::string out = "<!doctype html>\n<html";
 	if(!about.language.empty()) writeAttribute(out, "lang", about.language);
 	out += ">\n<head>\n<meta charset=\"utf-8\">\n";
-	std::string policy =
-	    policyFor(sheet, about.scripts.empty() ? "form-action 'none'"
-		                                       : "script-src 'self'; connect-src 'self'; form-action 'none'");
+	std::string policy = policyFor(sheet, scriptRules(about));
 	if(about.carriesPolicy) {
+		std::string carried = policy;
+		constexpr std::string_view framing = "; frame-ancestors 'none'"; // only a header can say it
+		if(const std::size_t at = carried.find(framing); at != std::string::npos) carried.erase(at, framing.size());
 		out += "<meta http-equiv=\"Content-Security-Policy\"";
-		writeAttribute(out, "content", policy);
+		writeAttribute(out, "content", carried);
 		out += ">\n";
 	}
 	out += "<meta name=\"viewport\" content=\"";

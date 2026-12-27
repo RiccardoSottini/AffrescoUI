@@ -107,10 +107,15 @@ std::optional<PageMessage> readPageMessage(std::string_view text) {
 	const char letter = text.front();
 	const std::string_view rest = text.substr(1);
 	if(letter == 'i') return readInput(rest);
+	if(letter == 'e' && (rest == "+" || rest == "-" || rest.starts_with(':')))
+		return PageMessage{
+		    .kind = PageMessage::Kind::Engine, .hello = {}, .number = 0, .input = {}, .engine = std::string(text)};
 	if(text.size() > mostBytes) return std::nullopt;
 	if(letter == 'h') return readAbout(rest, PageMessage::Kind::Hello);
 	if(letter == 'd') return readAbout(rest, PageMessage::Kind::Display);
-	if(letter == 'l' && rest.empty()) return PageMessage{.kind = PageMessage::Kind::Lost};
+	if(rest.empty() && letter == 'l') return PageMessage{.kind = PageMessage::Kind::Lost};
+	if(rest.empty() && letter == 's') return PageMessage{.kind = PageMessage::Kind::Switch};
+	if(rest.empty() && letter == 'b') return PageMessage{.kind = PageMessage::Kind::Back};
 	const std::optional<std::uint64_t> count = letter == 'g' ? number(rest) : std::nullopt;
 	if(!count) return std::nullopt;
 	return PageMessage{.kind = PageMessage::Kind::Got, .hello = {}, .number = *count};

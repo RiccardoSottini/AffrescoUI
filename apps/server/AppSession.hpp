@@ -14,6 +14,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace affresco::server {
@@ -73,6 +74,8 @@ public:
 	/// @param input What.
 	/// @return Whether it reached something.
 	bool input(const html::Input& input);
+	/// Says that something else than its page changed the app: it is worked out again.
+	void touch() noexcept { touched_ = true; }
 
 	/// Whether there is something to do: a task of the session ran, or one of its timers is due.
 	/// @return true if so.
@@ -96,6 +99,11 @@ public:
 	/// Whether the app declares records or connections it was given: a page of it is then one person's.
 	/// @return true if so.
 	[[nodiscard]] bool personal() const noexcept { return personal_; }
+	/// What of the app keeps it on the server: a browser that runs an app has its document or program, its state and
+	/// the session's records, and not only what it shows. Read once from the whole document, with what it includes. The
+	/// records are the session's own in any case: no two people share one.
+	/// @return "connections", "services", "channels" or "permissions.data"; empty if a browser may have it.
+	[[nodiscard]] std::string_view keptBy() const noexcept { return keptBy_; }
 
 	/// Called with a web address the person agreed to open, for their browser to open it.
 	std::function<void(const std::string& address)> onOpen;
@@ -137,6 +145,7 @@ private:
 	std::unique_ptr<html::View> view_;       ///< The window as a page.
 	Display display_;                        ///< See display().
 	bool personal_ = false;                  ///< See personal().
+	std::string_view keptBy_{};              ///< See keptBy().
 	bool touched_ = true;                    ///< Something was given to the window since the last settle().
 	std::uint64_t frames_ = 0;               ///< The frames laid out when the page was last read.
 };

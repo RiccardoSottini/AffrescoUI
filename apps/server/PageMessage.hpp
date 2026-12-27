@@ -10,7 +10,11 @@
 /// - `d {"width", "height", "scale", "dark", "touch", "contrast"}`: what it is seen on changed;
 /// - `i12 {...}`: what the person did, the 12th thing in this page, as html::decodeInput() reads it;
 /// - `g7`: the page shows the server's 7th message;
-/// - `l`: the page couldn't apply a message: it asks for everything again.
+/// - `l`: the page couldn't apply a message: it asks for everything again;
+/// - `e+`, `e-`, `e:...`: the engine that loads behind the page begins its connection, ends it, or says something
+/// (PageEngine.hpp);
+/// - `s`: the engine shows the app: hand it what the person is in the middle of;
+/// - `b`: the page shows the app itself again.
 
 #include "AppSession.hpp"
 
@@ -38,13 +42,17 @@ struct PageMessage {
 		Display, ///< The page is seen on something else now.
 		Input,   ///< The person did something.
 		Got,     ///< The page applied a message.
-		Lost     ///< It couldn't.
+		Lost,    ///< It couldn't.
+		Engine,  ///< The engine behind the page says something.
+		Switch,  ///< The engine can take the page over.
+		Back     ///< It doesn't: the page goes on.
 	};
 
 	Kind kind = Kind::Lost;   ///< What it is.
 	PageHello hello{};        ///< Hello; its display is also Display's.
 	std::uint64_t number = 0; ///< Input's, from 1, and Got's.
 	html::Input input{};      ///< Input's.
+	std::string engine{};     ///< Engine's: the whole of it.
 };
 
 /// Reads a message.

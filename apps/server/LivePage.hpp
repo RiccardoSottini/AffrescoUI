@@ -6,6 +6,7 @@
 
 #include "AppSession.hpp"
 #include "FirstPage.hpp"
+#include "PageEngine.hpp"
 #include "PageFonts.hpp"
 #include "PageMessage.hpp"
 #include "WebFiles.hpp"
@@ -35,6 +36,7 @@ struct PageLimits {
 	std::size_t messagesAhead = 4;                ///< Messages the page hasn't applied; more changes wait for it.
 	std::size_t bytesKept = std::size_t{4} << 20; ///< Bytes of those kept, to send again after a break.
 	std::chrono::milliseconds pace{33};           ///< Between messages that answer nothing the person did.
+	bool engine = false;                          ///< Whether the engine may take the page over (PageEngine).
 };
 
 /// Connections that have been told goodbye. One can't be destroyed in the middle of its own message, nor before what it
@@ -142,8 +144,13 @@ public:
 private:
 	/// Something the person did, waiting for its turn.
 	struct Waiting {
-		std::uint64_t number = 0; ///< Its number in the page.
+		std::uint64_t number = 0; ///< Its number in the page; 0 for what the engine says.
 		html::Input input{};      ///< What.
+		std::string engine{};     ///< What the engine says, or that it is ready (PageMessage::Kind::Switch).
+
+		/// How many bytes of text it holds.
+		/// @return The count.
+		[[nodiscard]] std::size_t bytes() const noexcept { return input.text.size() + engine.size(); }
 	};
 	/// A message the page hasn't said it applied.
 	struct Sent {
@@ -157,6 +164,14 @@ private:
 	/// Queues an input, or ends the connection when there are too many.
 	/// @param message It.
 	void take(PageMessage message);
+	/// Queues what waits for its turn, or ends the connection when there is too much.
+	/// @param next It.
+	void queue(Waiting next);
+	/// Hands the page over to its engine, or says that it can't be now.
+	void handOver();
+	/// Whether what changed is the page's to show, and not its engine's.
+	/// @return true if so.
+	[[nodiscard]] bool showsHere() const noexcept { return changed_ && !taken_; }
 	/// Handles the first input waiting.
 	/// @param now The time.
 	/// @return Whether one was there, and its time had come.
@@ -215,6 +230,8 @@ private:
 	std::map<std::uint64_t, std::shared_ptr<const FileShelf::Held>> pictures_; ///< The page's, by Bitmap::id().
 	std::set<std::uint64_t> picturesTold_;                                     ///< Those the page knows of.
 	std::string open_;                                                         ///< An address to open, to be told.
+	std::unique_ptr<PageEngine> engine_;                                       ///< The page's engine, once it came.
+	bool taken_ = false;                                                       ///< The engine shows the app.
 };
 
 } // namespace affresco::server

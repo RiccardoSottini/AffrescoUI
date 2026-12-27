@@ -37,6 +37,20 @@ Screen open(const ServedApp& app, const std::filesystem::path& data) {
 	return screen;
 }
 
+/// What of an app keeps it from a browser (AppSession::keptBy()).
+/// @param document The app's document.
+/// @return It.
+std::string_view keeperIn(const json& document) {
+	const auto has = [](const json& in, const char* name) {
+		const auto found = in.find(name);
+		return found != in.end() && !found->empty();
+	};
+	for(const char* section : {"connections", "services", "channels"})
+		if(has(document, section)) return section;
+	const auto permissions = document.find("permissions");
+	return permissions != document.end() && has(*permissions, "data") ? "permissions.data" : "";
+}
+
 } // namespace
 
 Display bounded(Display display) noexcept {
@@ -59,7 +73,7 @@ AppSession::AppSession(Application& application, Executor& loop, const ServedApp
                        const std::filesystem::path& data, const Display& display, const std::string& language)
     : tasks_(loop), window_(&application.createWindow("", display.width, display.height), Closer{&application}),
       screen_(open(app, data)) {
-	screen_.setLocale(language);
+	screen_.preferLocale(language);
 	screen_.setExecutor(&tasks_);
 	screen_.setWebOpener([this](const std::string& address) {
 		if(!onOpen) return false;
@@ -70,12 +84,8 @@ AppSession::AppSession(Application& application, Executor& loop, const ServedApp
 	show(display);
 	const json document = json::parse(screen_.documentJson(), nullptr, false);
 	personal_ = document.contains("models") || (document.contains("connections") && !app.network.empty());
+	keptBy_ = keeperIn(document);
 	const json settings = document.value("window", json::object());
-	const auto least = [&settings](const char* key) {
-		const auto found = settings.is_object() ? settings.find(key) : settings.end();
-		return found != settings.end() && found->is_number_integer() ? std::clamp(found->get<int>(), 0, mostSide) : 0;
-	};
-	window_->setMinSize(least("minWidth"), least("minHeight"));
 	const auto title = settings.is_object() ? settings.find("title") : settings.end();
 	const format::AppManifest* manifest = screen_.app();
 	// A title the app computes replaces this as it is built

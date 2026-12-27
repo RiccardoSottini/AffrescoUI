@@ -5,6 +5,7 @@
 ///                     [--introspect URL --client FILE --people FILE | --userinfo URL --people FILE]
 ///   affrescoui_server --folder DIR --app APP [--public] [--url https://HOST] [--network ORIGIN]...
 ///                     [--listen 127.0.0.1:7420] [--allow-remote] [--documents ADDRESS:PORT]
+///                     [--engine SITE]
 ///   affrescoui_server --folder DIR --add-token NAME
 
 #include "AppServer.hpp"
@@ -45,6 +46,7 @@ struct Options {
 	affresco::server::ServedApp app;         ///< --app, --network.
 	std::string url;                         ///< --url: the address people open the app at, through a proxy.
 	std::string documents;                   ///< --documents: where the documents are served, beside an app.
+	std::filesystem::path engine;            ///< --engine: the browser build's site, to take the app's pages over.
 	bool openToAll = false;                  ///< --public.
 };
 
@@ -64,6 +66,7 @@ bool setValue(Options& options, const std::string& flag, const std::string& valu
 	else if(flag == "--app") options.app.folder = value;
 	else if(flag == "--network") options.app.network.push_back(value);
 	else if(flag == "--url") options.url = value;
+	else if(flag == "--engine") options.engine = value;
 	else if(flag == "--documents") options.documents = value;
 	else if(flag == "--origin") options.server.allowedOrigins.push_back(value);
 	else return false;
@@ -74,8 +77,8 @@ bool setValue(Options& options, const std::string& flag, const std::string& valu
 /// @param options The options.
 /// @return true if so, or if there are none.
 bool hasAppFor(const Options& options) {
-	return !options.app.folder.empty() ||
-	       (options.app.network.empty() && options.url.empty() && options.documents.empty() && !options.openToAll);
+	return !options.app.folder.empty() || (options.app.network.empty() && options.url.empty() &&
+	                                       options.documents.empty() && options.engine.empty() && !options.openToAll);
 }
 
 /// Reads the command line.
@@ -101,6 +104,7 @@ std::optional<Options> parse(const std::vector<std::string>& arguments) {
 	       "                         [--introspect URL --client FILE --people FILE | --userinfo URL --people FILE]\n"
 	       "       affrescoui_server --folder DIR --app APP [--public] [--url https://HOST] [--network ORIGIN]...\n"
 	       "                         [--listen 127.0.0.1:7420] [--allow-remote] [--documents ADDRESS:PORT]\n"
+	       "                         [--engine SITE]\n"
 	       "       affrescoui_server --folder DIR --add-token NAME\n";
 	return std::nullopt;
 }
@@ -177,8 +181,11 @@ void serveApp(const Options& options, std::shared_ptr<affresco::net::TokenVerifi
 		 .data = options.folder,
 		 .address = {.listen = options.listen, .allowRemote = options.server.allowRemote, .url = options.url},
 		 .openToAll = options.openToAll,
+		 .engine = options.engine,
 		 .people = std::move(verifier)});
-	std::cout << "serving " << options.app.folder.string() << " at " << server.url() << '\n' << std::flush;
+	std::cout << "serving " << options.app.folder.string() << " at " << server.url()
+	          << (server.handsOver() ? ", with the engine" : "") << '\n'
+	          << std::flush;
 	while(loop.turn(server.wait())) server.turn();
 }
 

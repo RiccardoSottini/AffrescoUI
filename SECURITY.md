@@ -403,6 +403,15 @@ that ends TLS.
 - **What reaches the browser.** The elements of what is shown, as escaped text: not the app's document, state, records
   or messages. A test puts a secret in the state, in parts that aren't shown, in a service and in a connection, tries
   every element there could be, and looks for it in every byte sent (`tests/unit/web_server.cpp`).
+- **When the engine takes the page over** (only with `--engine`), the browser runs the app, so the app's own source,
+  its starting state and the session's records are public to its visitors, as a web page's source is. The server decides
+  once, as it starts, from the whole document with what it includes: an app with connections, services, channels or `permissions.data`
+  rules is never given to a browser, nor one whose manifest says `"render": "server"`. A page that asks all the same is
+  shown out. The browser is then a device of its own session ("Your other devices"), a stranger's: it may only use
+  the app; a change of the app and a request to the assistant are refused, and no code or ticket of a device link
+  exists. It speaks over the page's own connection, within its limits, and a message a device can't send ends its part
+  of it (`tests/unit/web_engine.cpp`). The page's policy then allows WebAssembly (`'wasm-unsafe-eval'`), and still no
+  inline script.
 - **What a browser may say.** Requests are read within 16 KiB and 96 headers, bodies within 8 KiB; page messages within
   256 KiB, with known names, and only what `html::decodeInput` takes. An input names an element the session gave its
   page; any other is ignored. Both readers are fuzzed (`web_request`, `html_view`).
@@ -1525,7 +1534,7 @@ Input from peers, revisions and change sets is limited so that one message can't
 | Modello's file list and exports | 200 files listed a folder; an export name of 64 characters |
 | A remote peer's upgrade request | 16 KiB and 64 header lines; a larger one is refused with 431 |
 | One message from a remote peer, and what waits to be written to it | 8 MiB a message (a larger one closes it with 1009); 64 MiB queued, or a write stalled for 10 s, closes it |
-| A request to an app over the web, and a page's messages | 16 KiB and 96 header lines (431), a body of 8 KiB; a message of 256 KiB; 120 inputs a second after a burst of 600, 2,000 of them and 2 MiB of text waiting |
+| A request to an app over the web, and a page's messages | 16 KiB and 96 header lines (431), a body of 8 KiB; a message of 256 KiB (1 MiB where the engine may take the page over); 120 inputs a second after a burst of 600, 2,000 of them and 2 MiB of text waiting |
 | Connections, requests and pages of an app over the web, for each address | 64 connections (1,024 in all), 40 requests a second after a burst of 200, 2 pages made a second after 20, a token tried every 2 seconds after 10 |
 | Sessions of an app over the web | 256 in all, 16 for each address; ended 30 seconds after a page whose script never came, 2 minutes after a visitor's last page closed (10 for someone who signed in), and after half an hour in which nothing was done |
 | Where a peer server listens | The loopback, unless `allowRemote` is set |

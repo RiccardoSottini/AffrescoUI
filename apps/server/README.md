@@ -20,6 +20,9 @@ Nothing is written for the web: the app runs on the server as it runs in a windo
    person does goes to the server, and what changed comes back as patches. Typing, scrolling and focus are the
    browser's own and don't wait. What is done before the script has joined is kept and sent in order. A broken
    connection comes back to the same session.
+3. **The engine takes the page over**, with `--engine`: it loads behind the page once the page has nothing else to do,
+   opens the same session as one of its devices, and shows the app at the first quiet moment, with what the person was
+   in the middle of. From then on a press is answered in the browser, and the server keeps what is shared.
 
 `app.json` or `app.lisp` may say how it is served (SCREEN_FORMAT.md, "Apps"); every key has a default:
 
@@ -34,6 +37,7 @@ Nothing is written for the web: the app runs on the server as it runs in a windo
 | `--public` | Anybody may open the app, as `"public": true` in its manifest does. Without either, the page asks for an access code: a token of `--add-token`, or whatever `--introspect` or `--userinfo` admits |
 | `--network ORIGIN` | Repeatable: an address the app's connections may reach (`https://api.example.com`). None by default |
 | `--url URL` | The address people open, when a proxy that ends TLS is in front: `https://app.example.com`. The server then answers that name only, and its cookie is marked `Secure` |
+| `--engine SITE` | The site `tools/web/build.sh` wrote (`build-web/site`), whose engine takes the pages over. Without it they stay live from the server |
 | `--documents ADDRESS:PORT` | Serves the folder's documents too, on another port |
 
 **What a session is.** A visitor has one of their own, kept in memory and gone two minutes after their last page
@@ -41,13 +45,21 @@ closes. Someone who signed in has one session on every page they open; their rec
 the app may do is what its window could, less what is the server's own: it reads no folder, runs no program, opens no
 file, window or channel, plays no sound, has no assistant, and accepts no proposal.
 
+**What the engine gets.** The app itself: its document or its program's source, its whole state and the session's
+records. They are its visitors' to read, as the source of any web page is; a page without the engine gets only what it shows.
+So an app that has `connections`, `services`, `channels` or `permissions.data` rules is never given to a browser: the server
+says so as it starts, and its pages stay live from there (with `"render": "client"` it doesn't start). An app that has
+none of these and must stay all the same says `"render": "server"`. A browser without WebGL 2, on a slow connection or
+saving data stays at the second stage too.
+
 **What is cached.** A page that is the same for everybody carries an `ETag` and is made again after a minute at most.
 A `"render": "static"` one is made once in each language, for wide displays and phones in one document, and has no script.
 A page of someone who signed in, or of an app that has records or a connection it may use, is made for that request
 and sent with `Cache-Control: no-store`. Fonts and scripts have names that never mean anything else and are kept for good.
 
 **The files.** `AppServer` answers requests and owns the sessions; `WebListener` and `WebConnection` speak HTTP and
-WebSocket within limits; `AppSession` runs one app for one person; `LivePage` turns its window into messages;
+WebSocket within limits; `AppSession` runs one app for one person; `LivePage` turns its window into messages, and `PageEngine` is the
+home of the engine that takes a page over;
 `FirstPage` writes the document; `StillPage` writes pages that need no server (`affrescoui site`).
 
 Beyond this machine it needs a proxy that ends TLS ([`deploy`](deploy/README.md)): give it `--url` too. SECURITY.md,

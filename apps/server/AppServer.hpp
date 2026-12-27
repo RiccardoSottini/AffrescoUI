@@ -4,6 +4,7 @@
 /// server::AppServer: serves an app over the web. A request gets the app's page; its script joins the page to a session
 /// here, which is what runs the app. Who may open it, how many may, and what may be kept by a browser is decided here.
 
+#include "EngineFiles.hpp"
 #include "LivePage.hpp"
 #include "WebListener.hpp"
 
@@ -48,10 +49,12 @@ struct AppLimits {
 
 /// What an AppServer serves, and to whom.
 struct AppServerOptions {
-	ServedApp app;                                ///< The app.
-	std::filesystem::path data;                   ///< Where the data of the people who signed in is.
-	WebAddress address{};                         ///< Where it listens.
-	bool openToAll = false;                       ///< Whether the operator opens it to all, whatever the app says.
+	ServedApp app;              ///< The app.
+	std::filesystem::path data; ///< Where the data of the people who signed in is.
+	WebAddress address{};       ///< Where it listens.
+	bool openToAll = false;     ///< Whether the operator opens it to all, whatever the app says.
+	/// The folder of the browser build's site, for the engine to take the pages over; empty: they stay live from here.
+	std::filesystem::path engine{};
 	std::shared_ptr<net::TokenVerifier> people{}; ///< Says whose a token is; null: nobody can sign in.
 	AppLimits limits{};                           ///< See AppLimits.
 	PageLimits page{};                            ///< See PageLimits.
@@ -88,6 +91,10 @@ public:
 	/// The port it listens on.
 	/// @return It.
 	[[nodiscard]] std::uint16_t port() const noexcept { return listener_->port(); }
+	/// Whether the engine takes the app's pages over: false too when the app says it doesn't want that, or has
+	/// something a browser must not be given (AppSession::keptBy()).
+	/// @return true if so.
+	[[nodiscard]] bool handsOver() const noexcept { return options_.page.engine; }
 	/// How many sessions run.
 	/// @return The count.
 	[[nodiscard]] std::size_t sessions() const noexcept { return visits_.size(); }
@@ -133,6 +140,14 @@ private:
 		Clock::time_point until; ///< When it ends.
 	};
 
+	/// Has the engine take the pages over, if the app can be given to a browser.
+	/// @param keptBy AppSession::keptBy().
+	/// @throws std::runtime_error If the build isn't there, or the app must run in the browser and can't.
+	void prepareEngine(std::string_view keptBy);
+	/// A file of the page's own: a script, or one of the engine's.
+	/// @param path The address asked for.
+	/// @return It, or nullptr.
+	[[nodiscard]] const WebFile* fileAt(std::string_view path) const;
 	/// Answers a request. On its own thread.
 	/// @param request The request.
 	/// @param body Its body.
@@ -237,6 +252,7 @@ private:
 	bool openToAll_ = false;                                  ///< Whether nobody needs to sign in.
 	std::string scripts_;                                     ///< The address of the scripts, ending with "/".
 	std::map<std::string, WebFile, std::less<>> scriptFiles_; ///< They, by address.
+	EngineFiles engine_;                                      ///< The engine's; empty without one.
 	FileShelf shelf_;                                         ///< Fonts and pictures.
 	std::unique_ptr<PageFonts> fonts_;                        ///< The app's fonts.
 	Farewells farewells_;                                     ///< Connections that end.

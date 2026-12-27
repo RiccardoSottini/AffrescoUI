@@ -51,9 +51,12 @@ HttpAnswer documentAnswer(const WrittenPage& page, std::string cache) {
 /// @param file The file.
 /// @param request What asked.
 void give(HttpAnswer& answer, const WebFile& file, const HttpRequest& request) {
-	const bool small = file.smaller && std::ranges::find(request.encodings, "gzip") != request.encodings.end();
-	answer.body = small ? file.smaller : file.bytes;
-	answer.encoding = small ? "gzip" : "";
+	const auto reads = [&request](const char* encoding) {
+		return std::ranges::find(request.encodings, encoding) != request.encodings.end();
+	};
+	const bool smallest = file.smallest && reads("br"), small = !smallest && file.smaller && reads("gzip");
+	answer.body = smallest ? file.smallest : small ? file.smaller : file.bytes;
+	answer.encoding = smallest ? "br" : small ? "gzip" : "";
 	answer.headers.emplace_back("Vary", "Accept-Encoding");
 }
 
@@ -93,6 +96,7 @@ AppServer::AppServer(Executor& loop, Application& application, AppServerOptions 
       pageRate_(options_.limits.pageBurst, options_.limits.pagesPerSecond),
       signInRate_(options_.limits.signInBurst, options_.limits.signInsPerSecond) {
 	std::string document;
+	std::string_view keptBy;
 	{
 		AppSession first(application_, loop_, options_.app, {}, {}, {});
 		const format::AppManifest* manifest = first.screen().app();
@@ -100,6 +104,7 @@ AppServer::AppServer(Executor& loop, Application& application, AppServerOptions 
 		web_ = manifest->web;
 		title_ = manifest->name;
 		personal_ = first.personal();
+		keptBy = first.keptBy();
 		document = first.screen().documentJson();
 	}
 	languages_ = languagesOf(document);
@@ -114,6 +119,7 @@ AppServer::AppServer(Executor& loop, Application& application, AppServerOptions 
 	scripts_ = "/w/" + sha256::hex(all).substr(0, 16) + "/";
 	for(const auto& [name, script] : scripts)
 		scriptFiles_.emplace(scripts_ + name, makeWebFile("text/javascript; charset=utf-8", std::string(script)));
+	prepareEngine(keptBy);
 	const std::weak_ptr<bool> alive = alive_;
 	WebHandlers handlers{
 	    .answer = [this](const HttpRequest& request, const std::string& body,
@@ -148,9 +154,9 @@ HttpAnswer AppServer::answer(const HttpRequest& request, const std::string& body
 	if(request.method == "POST")
 		return request.path == "/sign-in" || request.path == "/sign-out" ? sign(request, body, client)
 		                                                                 : plainAnswer(404);
-	if(const auto script = scriptFiles_.find(request.path); script != scriptFiles_.end()) {
-		HttpAnswer answer{.status = 200, .type = script->second.type, .cache = keptForGood};
-		give(answer, script->second, request);
+	if(const WebFile* const file = fileAt(request.path)) {
+		HttpAnswer answer{.status = 200, .type = file->type, .cache = keptForGood};
+		give(answer, *file, request);
 		return answer;
 	}
 	if(request.path.starts_with(filesPath)) {
@@ -165,6 +171,28 @@ HttpAnswer AppServer::answer(const HttpRequest& request, const std::string& body
 	const Who who = whoIs(request, client);
 	if(!openToAll_ && who.person.empty()) return signInPage(request, false);
 	return ask([this, request, who, client] { return page(request, who, client); });
+}
+
+void AppServer::prepareEngine(std::string_view keptBy) {
+	options_.page.engine = false;
+	using Render = format::AppWeb::Render;
+	const std::string why = "it has " + std::string(keptBy) + ", which only the server may know";
+	if(web_.render == Render::Client && !keptBy.empty())
+		throw std::runtime_error("the app says \"render\": \"client\", and can't be given to a browser: " + why +
+		                         "; use \"auto\" or \"server\"");
+	if(options_.engine.empty() || web_.render == Render::Static || web_.render == Render::Server) return;
+	if(!keptBy.empty()) {
+		log(LogLevel::Warning, "affrescoui_server: the app's pages stay live from the server: " + why);
+		return;
+	}
+	engine_ = EngineFiles::read(options_.engine);
+	options_.page.engine = true;
+}
+
+const WebFile* AppServer::fileAt(std::string_view path) const {
+	if(const auto script = scriptFiles_.find(path); script != scriptFiles_.end()) return &script->second;
+	const auto file = engine_.files.find(path);
+	return file == engine_.files.end() ? nullptr : &file->second;
 }
 
 HttpAnswer AppServer::ask(std::function<HttpAnswer()> question) {
@@ -217,6 +245,7 @@ WebAdmission AppServer::admit(const HttpRequest& request, const WebClient& clien
 		who.visitor = randomName();
 		admission.cookie = cookie(cookieName(request, client), who.visitor, client);
 	}
+	if(handsOver()) admission.messageBytes = std::size_t{1} << 20; // a change the engine made may hold a long text
 	admission.pass = json({{"visitor", who.visitor}, {"person", who.person}}).dump();
 	return admission;
 }
@@ -297,6 +326,8 @@ WrittenPage AppServer::write(LivePage& page, const ShownPage& shown, const std::
 	about.language = language;
 	about.scripts = scripts_;
 	about.session = name;
+	about.engine = engine_.names;
+	about.eager = web_.render == format::AppWeb::Render::Client;
 	return writeFirstPage({{.page = &shown.light, .dark = shown.dark, .width = page.session().display().width}}, about);
 }
 

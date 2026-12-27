@@ -80,6 +80,7 @@ LivePage::LivePage(std::unique_ptr<AppSession> session, PageFonts& fonts, FileSh
 }
 
 LivePage::~LivePage() {
+	engine_.reset();
 	*alive_ = false;
 	farewells_.add(std::move(channel_));
 }
@@ -134,6 +135,7 @@ void LivePage::join(std::unique_ptr<Channel> channel, const PageHello& hello, co
 	*alive_ = false;
 	alive_ = std::make_shared<bool>(true);
 	channel_ = std::move(channel);
+	if(engine_) engine_->close(); // the page's begins again
 	const std::weak_ptr<bool> alive = alive_;
 	channel_->onMessage.connect([this, alive](const std::string& text) {
 		if(const auto here = alive.lock(); here && *here) receive(text);
@@ -143,12 +145,14 @@ void LivePage::join(std::unique_ptr<Channel> channel, const PageHello& hello, co
 		if(!here || !*here) return;
 		*here = false;
 		lastSeen_ = Clock::now();
+		if(engine_) engine_->close();
 		farewells_.add(std::move(channel_));
 	});
 	lastSeen_ = Clock::now();
 	name_ = name;
 	session_->show(hello.display);
 	if(hello.got > 0 && !shown) return goOn(hello.got);
+	taken_ = false; // another page, which shows the app itself
 	waiting_.clear();
 	waitingBytes_ = 0;
 	received_ = done_ = doneTold_ = number_ = got_ = 0;
@@ -179,6 +183,7 @@ void LivePage::goOn(std::uint64_t got) {
 void LivePage::leave(std::string_view why) {
 	if(!channel_) return;
 	*alive_ = false;
+	if(engine_) engine_->close();
 	channel_->send("{\"end\":\"" + std::string(why) + "\"}");
 	farewells_.add(std::move(channel_));
 	lastSeen_ = Clock::now();
@@ -205,7 +210,25 @@ void LivePage::receive(const std::string& text) {
 		return sendAll();
 	case PageMessage::Kind::Hello:
 		return; // it said so already
+	case PageMessage::Kind::Engine:
+		if(!limits_.engine) return leave("ended"); // it wasn't offered one
+		lastSeen_ = Clock::now();
+		return queue({.number = 0, .input = {}, .engine = std::move(message->engine)});
+	case PageMessage::Kind::Switch:
+		if(!limits_.engine) return leave("ended");
+		return queue({.number = 0, .input = {}, .engine = {PageEngine::handOverLetter}}); // after all that came before
+	case PageMessage::Kind::Back:
+		if(std::exchange(taken_, false)) sendAll();
+		return;
 	}
+}
+
+void LivePage::handOver() {
+	const bool taken = engine_ && engine_->handOver();
+	taken_ = taken_ || taken;
+	std::string members;
+	addMember(members, "taken", taken ? "true" : "false");
+	send(std::move(members));
 }
 
 /* What the person does */
@@ -214,8 +237,12 @@ void LivePage::take(PageMessage message) {
 	lastSeen_ = Clock::now();
 	if(message.number <= received_) return; // sent again after a break, and it had come
 	received_ = message.number;
-	waitingBytes_ += message.input.text.size();
-	waiting_.push_back({.number = message.number, .input = std::move(message.input)});
+	queue({.number = message.number, .input = std::move(message.input), .engine = {}});
+}
+
+void LivePage::queue(Waiting next) {
+	waitingBytes_ += next.bytes();
+	waiting_.push_back(std::move(next));
 	if(waiting_.size() > limits_.inputsWaiting || waitingBytes_ > limits_.inputBytesWaiting) leave("busy");
 }
 
@@ -237,7 +264,20 @@ bool LivePage::handleNext(Clock::time_point now) {
 	tokens_ -= 1.0;
 	const Waiting next = std::move(waiting_.front());
 	waiting_.pop_front();
-	waitingBytes_ -= next.input.text.size();
+	waitingBytes_ -= next.bytes();
+	if(!next.engine.empty()) {
+		if(next.engine.front() == PageEngine::handOverLetter) {
+			handOver();
+			return true;
+		}
+		if(!engine_)
+			engine_ = std::make_unique<PageEngine>(session_->screen(), [this](std::string text) {
+				if(channel_) channel_->send(text);
+			});
+		static_cast<void>(engine_->hear(next.engine));
+		session_->touch(); // it may have changed the app
+		return true;
+	}
 	done_ = next.number;
 	if(next.input.kind == html::Input::Kind::Resize) return true; // the page says it with its display
 	if(next.number <= early_ && !stillMeans(next.input)) {
@@ -253,7 +293,7 @@ bool LivePage::turn(Clock::time_point now) {
 	const bool handled = handleNext(now);
 	answers_ = answers_ || handled;
 	if(session_->pending() && session_->settle()) changed_ = true;
-	if(channel_ && maySend(now) && (changed_ || done_ != doneTold_ || !open_.empty())) sendChanges(now);
+	if(channel_ && maySend(now) && (showsHere() || done_ != doneTold_ || !open_.empty())) sendChanges(now);
 	return (!waiting_.empty() && tokens_ >= 1.0) || session_->pending();
 }
 
@@ -272,14 +312,14 @@ std::optional<std::chrono::milliseconds> LivePage::wait(Clock::time_point now) c
 		at(milliseconds(static_cast<long long>(std::min(*due, 3600.0) * 1000.0)));
 	if(session_->pending()) at(milliseconds(0));
 	if(!waiting_.empty()) at(milliseconds(tokens_ >= 1.0 ? 0 : 10));
-	if(channel_ && changed_ && number_ - got_ < limits_.messagesAhead)
+	if(channel_ && showsHere() && number_ - got_ < limits_.messagesAhead)
 		at(std::max(milliseconds(0), std::chrono::ceil<milliseconds>(limits_.pace - (now - lastSent_))));
 	return least;
 }
 
 void LivePage::sendChanges(Clock::time_point now) {
 	std::string members;
-	if(changed_) {
+	if(showsHere()) {
 		const std::vector<html::Patch> patches = session_->view().changes();
 		holdPictures();
 		members = news();

@@ -26,9 +26,10 @@ namespace affresco::server {
 
 /// A file as it is sent.
 struct WebFile {
-	std::string type{};                           ///< Its Content-Type.
-	std::shared_ptr<const std::string> bytes{};   ///< The file.
-	std::shared_ptr<const std::string> smaller{}; ///< The same with gzip; null where that isn't much smaller.
+	std::string type{};                            ///< Its Content-Type.
+	std::shared_ptr<const std::string> bytes{};    ///< The file.
+	std::shared_ptr<const std::string> smaller{};  ///< The same with gzip; null where that isn't much smaller.
+	std::shared_ptr<const std::string> smallest{}; ///< The same with Brotli, where a build made it; else null.
 };
 
 /// Makes a file, compressed too where that is worth it.

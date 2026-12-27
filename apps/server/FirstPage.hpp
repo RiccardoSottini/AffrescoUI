@@ -37,6 +37,10 @@ struct FirstPage {
 	std::map<std::string, std::string> pictures; ///< The addresses of its pictures, by Bitmap::id() in digits.
 	std::string scripts;                         ///< The address its scripts are in, ending with "/"; empty: no script.
 	std::string session;                         ///< The session it was made for; empty for one page for everybody.
+	/// The addresses of the engine's files, by the names its program asks for them, for the engine to take the page
+	/// over; empty: it never does.
+	std::map<std::string, std::string> engine;
+	bool eager = false;         ///< The engine loads at once, not when the page has nothing else to do.
 	bool carriesPolicy = false; ///< Its Content-Security-Policy is in it too: for a web server that sends none.
 };
 
