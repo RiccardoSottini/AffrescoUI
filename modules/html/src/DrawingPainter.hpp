@@ -19,7 +19,8 @@ public:
 	/// A painter for a panel.
 	/// @param builder What gives ids, fonts and pictures.
 	/// @param panel The panel: its frame's corner is the shapes' origin.
-	DrawingPainter(Builder& builder, const Panel& panel);
+	/// @param first The number of its first part (Target::index): two drawings of a panel have ranges of their own.
+	DrawingPainter(Builder& builder, const Panel& panel, std::size_t first = 100);
 
 	/// Whether the panel painted more than a page should hold (PageReader::shapesAtMost).
 	[[nodiscard]] bool full() const noexcept { return full_; }
@@ -62,6 +63,7 @@ private:
 
 	Builder& builder_;          ///< See the constructor.
 	const Panel& panel_;        ///< The panel.
+	std::size_t first_;         ///< See the constructor.
 	Vec2 origin_;               ///< Its frame's corner.
 	std::vector<Element> made_; ///< What was painted.
 	std::size_t shapes_ = 0;    ///< How many shapes it is.

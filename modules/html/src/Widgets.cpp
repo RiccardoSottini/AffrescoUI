@@ -45,7 +45,8 @@ void setStroke(const PathView& path, float scale, Element& shape) {
 	const StrokeStyle& style = path.strokeStyle();
 	Values<Attribute>& attributes = shape.attributes;
 	attributes.set(Attribute::Stroke, css::color(path.strokeColor()));
-	attributes.set(Attribute::StrokeWidth, css::number(style.width * scale));
+	// The window fades a stroke out over its feather on both sides: it looks half of it wider on each
+	attributes.set(Attribute::StrokeWidth, css::number(style.width * scale + std::min(path.feather(), 1.0f)));
 	attributes.set(Attribute::StrokeJoin, std::string(name(style.join)));
 	attributes.set(Attribute::StrokeCap, std::string(name(style.cap)));
 	attributes.set(Attribute::StrokeMiter, css::number(style.miterLimit));
@@ -197,7 +198,16 @@ bool Builder::draw(const Panel& panel, Element& element) {
 	return true;
 }
 
-void Builder::fillDrawn(const Panel& panel, Element& element, const PartReport& how) {
+void Builder::drawOver(const Panel& panel, Element& element) {
+	constexpr std::size_t first = 500'000; // apart from the ids of what is under the children
+	DrawingPainter painter(*this, panel, first);
+	panel.paintContentOver(painter);
+	std::vector<Element> drawings = painter.take();
+	if(painter.full()) return;
+	for(Element& drawing : drawings) element.children.push_back(std::move(drawing));
+}
+
+bool Builder::fillDrawn(const Panel& panel, Element& element, const PartReport& how) {
 	Values<Attribute>& attributes = element.attributes;
 	std::string name = accessibleName(panel);
 	if(name.empty()) name = std::string(how.what);
@@ -208,12 +218,13 @@ void Builder::fillDrawn(const Panel& panel, Element& element, const PartReport& 
 	element.styles.set(Style::OverflowY, "hidden");
 	const bool drawn = how.fidelity == Fidelity::Drawn && draw(panel, element);
 	if(!attributes.find(Attribute::Role)) attributes.set(Attribute::Role, drawn ? "application" : "img");
-	if(drawn) return;
+	if(drawn) return true;
 	Element caption = part(Tag::Span, panel, Target::Kind::Other, 0);
 	caption.text = std::move(name);
 	caption.attributes.set(Attribute::Part, "caption");
 	caption.attributes.set(Attribute::Hidden, "true");
 	element.children.push_back(std::move(caption));
+	return false;
 }
 
 } // namespace affresco::html

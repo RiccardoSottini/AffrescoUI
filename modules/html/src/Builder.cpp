@@ -300,7 +300,12 @@ const FontStyles& Builder::setFont(Element& element, const Font& font, const Fon
 	element.styles.set(Style::FontSize, made.size);
 	element.styles.set(Style::LineHeight, made.line);
 	const FontStyle style = font.style();
-	if(style.bold || (base && base->style().bold)) element.styles.set(Style::FontWeight, style.bold ? "700" : "400");
+	if(style.bold || (base && base->style().bold)) {
+		element.styles.set(Style::FontWeight, style.bold ? "700" : "400");
+		// The browser's own bold is thinner than the window's, and as narrow as the text that isn't
+		element.styles.set(Style::Stroke, style.bold ? std::string(css::boldShare) : "0");
+		element.styles.set(Style::LetterSpacing, style.bold ? std::string(css::boldShare) : "normal");
+	}
 	if(style.italic || (base && base->style().italic))
 		element.styles.set(Style::FontStyle, style.italic ? "italic" : "normal");
 	return made;
@@ -391,15 +396,16 @@ Element Builder::panel(const Panel& panel, bool inside) { // NOLINT(misc-no-recu
 	element.styles.set(tall ? Style::MinimumHeight : Style::Height, css::px(panel.frame().height()));
 
 	const bool spans = inside || element.tag == Tag::Button || element.tag == Tag::Heading;
-	contents(panel, element);
+	const bool drawn = contents(panel, element);
 	if(holdsOthers(element)) children(panel, element, spans);
+	if(drawn) drawOver(panel, element);
 	return element;
 }
 
-void Builder::contents(const Panel& panel, Element& element) {
+bool Builder::contents(const Panel& panel, Element& element) {
 	const PartReport how = report(panel);
-	if(how.fidelity == Fidelity::Drawn || how.fidelity == Fidelity::Boxed) fillDrawn(panel, element, how);
-	else if(const auto* field = dynamic_cast<const TextArea*>(&panel)) fill(*field, element);
+	if(how.fidelity == Fidelity::Drawn || how.fidelity == Fidelity::Boxed) return fillDrawn(panel, element, how);
+	if(const auto* field = dynamic_cast<const TextArea*>(&panel)) fill(*field, element);
 	else if(const auto* label = dynamic_cast<const Label*>(&panel)) fill(*label, element);
 	else if(const auto* toggle = dynamic_cast<const Toggle*>(&panel)) fill(*toggle, element);
 	else if(const auto* slider = dynamic_cast<const Slider*>(&panel)) fill(*slider, element);
@@ -410,6 +416,7 @@ void Builder::contents(const Panel& panel, Element& element) {
 	else if(const auto* list = dynamic_cast<const ListView*>(&panel)) fill(*list, element);
 	else if(!dynamic_cast<const Stack*>(&panel) && typeid(panel) != typeid(Panel) && typeid(panel) != typeid(Grid))
 		draw(panel, element);
+	return false;
 }
 
 void Builder::children(const Panel& panel, Element& element, bool inside) { // NOLINT(misc-no-recursion): the panel tree

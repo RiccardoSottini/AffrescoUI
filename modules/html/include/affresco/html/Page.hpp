@@ -131,6 +131,7 @@ enum class Style : std::uint8_t {
 	Font,            ///< font-family: names this module made (FontFace::name).
 	FontSize,        ///< font-size.
 	FontWeight,      ///< font-weight.
+	Stroke,          ///< -webkit-text-stroke-width: what makes a bold text thicker.
 	FontStyle,       ///< font-style.
 	LineHeight,      ///< line-height.
 	LetterSpacing,   ///< letter-spacing.

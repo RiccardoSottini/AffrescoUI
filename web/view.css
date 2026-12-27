@@ -3,6 +3,7 @@
 .affresco-view {
 	position: relative;
 	margin: 0;
+	font-synthesis-weight: none; /* a bold text is made as thick as in a window (Style::Stroke) */
 	overflow: auto; /* a page zoomed in may be smaller than the app can be */
 	overscroll-behavior: contain; /* a list at its end scrolls what it is in, as in a window, but not the page around */
 	-webkit-text-size-adjust: 100%;

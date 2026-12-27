@@ -186,6 +186,21 @@ TEST_CASE("html view: what is in a field is beside it, over it") {
 	CHECK(all.children[2].styles.find(Style::MarginTop) == nullptr); // what follows is where it was
 }
 
+TEST_CASE("html view: a bold text is as thick as the window draws it, and a drawing has what goes over its parts") {
+	const Shown shown(json::parse(R"([{"type": "column", "id": "all", "fill": true, "children": [
+		{"type": "label", "id": "mixed", "runs": ["plain", {"text": "strong", "bold": true}], "fitText": true, "letterSpacing": 2},
+		{"type": "timeline", "id": "line", "width": 300, "height": 100, "duration": 10, "time": 0}]}])"),
+	                  json::object());
+	const Element& strong = shown.find([](const Element& element) { return element.text == "strong"; });
+	CHECK(strong.styles.find(Style::Stroke) != nullptr);
+	CHECK(strong.styles.find(Style::LetterSpacing)->starts_with("calc(2px + "));
+	const Element& line = shown.find([](const Element& element) {
+		const std::string* role = element.attributes.find(Attribute::Role);
+		return role && *role == "application";
+	});
+	CHECK(line.children.size() >= 2); // what is under its parts, and the playhead over them
+}
+
 TEST_CASE("html view: a changed text is one change") {
 	Shown shown(parts(), partsState());
 	CHECK(shown.update().empty());

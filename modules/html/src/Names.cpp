@@ -187,6 +187,8 @@ std::string_view textName(Style style) noexcept {
 		return "font-family";
 	case Style::FontSize:
 		return "font-size";
+	case Style::Stroke:
+		return "-webkit-text-stroke-width";
 	case Style::FontWeight:
 		return "font-weight";
 	case Style::FontStyle:

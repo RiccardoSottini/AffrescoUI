@@ -107,6 +107,17 @@ void setSize(const Label& label, float height, Values<Style>& styles) {
 	styles.set(Style::MarginRight, css::px(-wrapSlack));
 }
 
+/// Sets how far apart a label's characters are, over what a bold font sets.
+/// @param label The label.
+/// @param font The font of its text or of one of its runs.
+/// @param styles The styles of that text.
+void space(const Label& label, const Font& font, Values<Style>& styles) {
+	if(label.letterSpacing() == 0.0f) return;
+	const std::string own = css::px(label.letterSpacing());
+	styles.set(Style::LetterSpacing,
+	           font.style().bold ? "calc(" + own + " + " + std::string(css::boldShare) + ")" : own);
+}
+
 } // namespace
 
 void Builder::fill(const Label& label, Element& element) {
@@ -124,7 +135,7 @@ void Builder::fill(const Label& label, Element& element) {
 	    label.justify() && label.wrap() ? "justify" : alignName(label.readingAlign(label.horizontalAlign()));
 	if(align != "left") styles.set(Style::TextAlign, std::string(align));
 	if(label.rightToLeft()) element.attributes.set(Attribute::Direction, "rtl");
-	if(label.letterSpacing() != 0.0f) styles.set(Style::LetterSpacing, css::px(label.letterSpacing()));
+	space(label, *font, styles);
 	if(!label.runs().empty()) return fillRuns(label, element);
 
 	write(*font, label.codepoints());
@@ -160,6 +171,7 @@ Element Builder::run(const Label& label, std::size_t index) {
 	Element made = part(Tag::Span, label, run.link.empty() ? Target::Kind::Other : Target::Kind::Run, index);
 	made.attributes.set(Attribute::Part, "run");
 	setFont(made, font, label.font());
+	space(label, font, made.styles);
 	if(run.icon.empty()) {
 		made.text = detail::toUtf8(run.text);
 		write(font, run.text);

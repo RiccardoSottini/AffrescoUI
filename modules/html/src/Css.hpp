@@ -10,8 +10,13 @@
 #include "affresco/render/Transform.hpp"
 
 #include <string>
+#include <string_view>
 
 namespace affresco::html::css {
+
+/// How much thicker, and how much further apart, the characters of a bold text are: as the window draws them
+/// (FontStyle::bold), a 24th of the font's size.
+inline constexpr std::string_view boldShare = "0.0417em";
 
 /// A number: up to 3 decimals, no exponent.
 /// @param value The number; one that isn't finite, or is past a million million, is 0.

@@ -150,6 +150,10 @@ public:
 	/// @param element Where the drawings go, first.
 	/// @return false when it is too much for shapes: nothing was added.
 	bool draw(const Panel& panel, Element& element);
+	/// Draws what a panel paints over its children, after them: its scroll bars, a playhead.
+	/// @param panel The panel.
+	/// @param element Where the drawings go, last.
+	void drawOver(const Panel& panel, Element& element);
 
 private:
 	/// A box's look: background, corners, border, shadow, opacity, transform, cursor.
@@ -168,7 +172,8 @@ private:
 	/// Fills an element with what its panel shows by itself, by its type.
 	/// @param panel The panel.
 	/// @param element Its element.
-	void contents(const Panel& panel, Element& element);
+	/// @return Whether it is a drawing, which may have more to draw over its children (drawOver()).
+	bool contents(const Panel& panel, Element& element);
 	/// Puts a panel's children in its element, where the engine placed them.
 	/// @param panel The panel.
 	/// @param element Its element.
@@ -231,7 +236,8 @@ private:
 	void addItem(const ListView& list, const ListItem& item, Element& row, float left);
 	/// Fills the element of a part that is drawn. @param panel The part. @param element Its element.
 	/// @param how How it is shown (report()).
-	void fillDrawn(const Panel& panel, Element& element, const PartReport& how);
+	/// @return Whether it is drawn, rather than a box with its name.
+	bool fillDrawn(const Panel& panel, Element& element, const PartReport& how);
 
 	Window& window_;                                                        ///< The window.
 	Ids& ids_;                                                              ///< See Ids.

@@ -56,8 +56,8 @@ float turnedArea(std::span<const Vec2> points) noexcept {
 
 } // namespace
 
-DrawingPainter::DrawingPainter(Builder& builder, const Panel& panel)
-    : builder_(builder), panel_(panel), origin_{panel.frame().left, panel.frame().top} {}
+DrawingPainter::DrawingPainter(Builder& builder, const Panel& panel, std::size_t first)
+    : builder_(builder), panel_(panel), first_(first), origin_{panel.frame().left, panel.frame().top} {}
 
 std::vector<Element> DrawingPainter::take() { return std::move(made_); }
 
@@ -65,19 +65,20 @@ Element* DrawingPainter::shape(Tag tag, Color color) {
 	full_ = full_ || ++shapes_ > PageReader::shapesAtMost || dataBytes_ > dataAtMost;
 	if(full_ || color.a <= 0.0f) return nullptr;
 	if(made_.empty() || made_.back().tag != Tag::Drawing) {
-		Element& drawing = made_.emplace_back(builder_.part(Tag::Drawing, panel_, Target::Kind::Other, 100));
+		Element& drawing = made_.emplace_back(builder_.part(Tag::Drawing, panel_, Target::Kind::Other, first_));
 		drawing.attributes.set(Attribute::Hidden, "true");
 		Builder::placeAt(drawing, {});
 		drawing.styles.set(Style::Width, css::px(panel_.frame().width()));
 		drawing.styles.set(Style::Height, css::px(panel_.frame().height()));
 	}
-	Element& made = made_.back().children.emplace_back(builder_.part(tag, panel_, Target::Kind::Other, 100 + shapes_));
+	Element& made =
+	    made_.back().children.emplace_back(builder_.part(tag, panel_, Target::Kind::Other, first_ + shapes_));
 	made.attributes.set(Attribute::Fill, css::color(color));
 	return &made;
 }
 
 Element& DrawingPainter::box(Tag tag, const Rect& rect, const CornerRadii& radii) {
-	Element& made = made_.emplace_back(builder_.part(tag, panel_, Target::Kind::Other, 100 + ++shapes_));
+	Element& made = made_.emplace_back(builder_.part(tag, panel_, Target::Kind::Other, first_ + ++shapes_));
 	Builder::placeAt(made, {rect.left - origin_.x, rect.top - origin_.y, 0.0f, 0.0f});
 	made.styles.set(Style::Width, css::px(rect.width()));
 	made.styles.set(Style::Height, css::px(rect.height()));
@@ -123,6 +124,10 @@ void DrawingPainter::drawText(const Font& font, std::u32string_view text, Vec2 o
 	made->attributes.set(Attribute::X, css::number(origin.x - origin_.x));
 	made->attributes.set(Attribute::Y, css::number(origin.y - origin_.y));
 	builder_.setFont(*made, font, panel_.window() ? panel_.window()->defaultFont() : nullptr);
+	if(font.style().bold) { // as thick as Style::Stroke makes a text of the page
+		made->attributes.set(Attribute::Stroke, css::color(color));
+		made->attributes.set(Attribute::StrokeWidth, std::string(css::boldShare));
+	}
 	builder_.write(font, text);
 	made->text = detail::toUtf8(text);
 	dataBytes_ += made->text.size();
