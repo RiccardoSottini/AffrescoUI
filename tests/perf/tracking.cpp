@@ -1,5 +1,5 @@
 /// @file
-/// The workloads that dependency tracking is judged on (tests/perf/PROFILE.md): what an update, a revision and
+/// The workloads that dependency tracking is judged on: what an update, a revision and
 /// an idle second cost when a change touches little of a large screen. Each one sets its screen up on its first run, so
 /// selecting one workload loads only its own screen, and each step leaves the screen as it found it, or the next run's
 /// prepare puts it back, unmeasured.
@@ -275,7 +275,7 @@ void addListWorkloads(Context& context, std::vector<Workload>& workloads) {
 	};
 	for(const ListEdit& edit : listEdits)
 		for(const bool layout : {true, false}) {
-			// 5 runs: an edit that builds the rows again takes seconds (PROFILE.md, H6)
+			// 5 runs: an edit that builds the rows again takes seconds
 			Workload workload{.name = std::string("update/list-") + edit.name + (layout ? "" : "-without-layout"),
 			                  .runs = 5};
 			workload.prepare = [screen, load] {

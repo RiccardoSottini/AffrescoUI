@@ -66,10 +66,8 @@ public:
 	/// How many previews are shown now.
 	[[nodiscard]] std::size_t previewsShown() const noexcept { return previewsShown_; }
 	/// The tidy shapes, one per mark that has one, for tests.
-	/// @return The paths, shown or not; the first shapesShown() are shown.
+	/// @return The paths, shown or not.
 	[[nodiscard]] const std::vector<PathView*>& shapes() const noexcept { return shapes_; }
-	/// How many tidy shapes are shown now.
-	[[nodiscard]] std::size_t shapesShown() const noexcept { return shapesShown_; }
 
 private:
 	/// Places each preview's outline, insertion line and caption.

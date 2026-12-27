@@ -17,7 +17,6 @@
 
 namespace affresco::format {
 
-constexpr std::size_t maxSavedBytes = std::size_t{256} << 20; ///< The largest file a step writes.
 constexpr std::size_t maxOpenedBytes = std::size_t{16} << 20; ///< The largest file openFile reads.
 
 /// The steps run once a dialog has answered, and the variables they see.

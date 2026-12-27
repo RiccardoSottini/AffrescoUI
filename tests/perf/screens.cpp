@@ -163,7 +163,7 @@ std::size_t panelCount(const Panel& panel) {
 
 namespace {
 
-/// The card counts the Kanban workloads fill the template to, the roadmap item's: the template has 12 cards, so
+/// The card counts the Kanban workloads fill the template to: the template has 12 cards, so
 /// even the smallest board has two copies.
 constexpr std::array<int, 3> cardCounts = {14, 100, 400};
 

@@ -351,7 +351,7 @@ inline void layOut(Window& window) { static_cast<void>(window.panelAt({})); }
 /// @return The panels, the root included.
 [[nodiscard]] std::size_t panelCount(const Panel& panel);
 
-/// The "update" workloads that dependency tracking is judged on (tracking.cpp, tests/perf/PROFILE.md): a state
+/// The "update" workloads that dependency tracking is judged on (tracking.cpp): a state
 /// change one label reads, a record written, an app-shaped screen of 50,000 panels, list edits, a computed value and
 /// parameters, a program's rows and an animation's frame. Registered in screenGroups() as a second "update" group;
 /// each sets its screen up on its first run.

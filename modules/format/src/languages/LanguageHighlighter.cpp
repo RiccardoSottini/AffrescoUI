@@ -122,20 +122,4 @@ void LanguageHighlighter::colorLine(const TextModel& model, std::size_t line, st
 	}
 }
 
-std::vector<std::string> LanguageHighlighter::scopesAt(const TextModel& model, std::size_t line, std::size_t column) {
-	std::vector<std::string> names;
-	const TokenizedLine* tokens = tokensOf(model, line);
-	if(tokens == nullptr) return names;
-	std::u32string text;
-	model.line(line, text);
-	std::size_t byte = 0;
-	for(std::size_t i = 0; i < column && i < text.size(); ++i) byte += utf8Length(text[i]);
-	const LanguageToken* found = nullptr;
-	for(const LanguageToken& token : tokens->tokens)
-		if(token.from <= byte && byte < token.to) found = &token; // the last painted wins, as when colouring
-	if(found != nullptr)
-		for(const ScopeId scope : found->scopes) names.push_back(language_->scopes[scope - 1]);
-	return names;
-}
-
 } // namespace affresco::format

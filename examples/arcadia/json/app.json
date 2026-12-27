@@ -22,7 +22,6 @@
 		}
 	},
 	"assets": [
-		"../assets/art",
-		"../assets/covers"
+		"../assets/art"
 	]
 }
