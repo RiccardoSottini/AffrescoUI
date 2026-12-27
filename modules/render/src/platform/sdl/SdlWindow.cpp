@@ -15,6 +15,7 @@
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_timer.h>
 #include <SDL3/SDL_touch.h>
+#include <glad/glad.h>
 
 #include <algorithm>
 #include <cmath>
@@ -507,7 +508,12 @@ void SdlWindow::makeCurrent() {
 }
 
 void SdlWindow::present() {
-	if(context_) SDL_GL_SwapWindow(handle_);
+	if(!context_) return;
+	// iOS presents the renderbuffer that is bound, and the renderer binds its own while it draws
+	const auto shown = static_cast<GLuint>(
+	    SDL_GetNumberProperty(SDL_GetWindowProperties(handle_), SDL_PROP_WINDOW_UIKIT_OPENGL_RENDERBUFFER_NUMBER, 0));
+	if(shown != 0) glBindRenderbuffer(GL_RENDERBUFFER, shown);
+	SDL_GL_SwapWindow(handle_);
 }
 
 ProcAddressLoader SdlWindow::procAddressLoader() const { return context_ ? glFunction : noFunction; }
