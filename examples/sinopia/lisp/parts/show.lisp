@@ -33,6 +33,9 @@
    :typed ""
    :preview false})
 
+(defcomputed presenting "Whether the show has a window of its own, with the presenter view here: a phone has one window."
+  (and state.presenterView (not= window.device "phone")))
+
 (defcomputed showOrder "The indexes of the slides the show shows: those not hidden."
   (remove #(or-else (get-in state.deck.slides [% :hidden]) false) (range (count state.deck.slides))))
 
@@ -255,9 +258,10 @@
      :label ~(t "show.slideShow")
      :every {:ms 1000 :do show-second}
      :onClick ~(handler show-view-click event.left event.top event.width event.height)
-     (image#show-image :when ~(or (not state.presenterView) state.show.preview) :fill 0 :source audience :fit contain)
-     ~(pen-layer "show-pen-layer" (or (not state.presenterView) state.show.preview))
-     (node :use presenter :when ~(and state.presenterView (not state.show.preview)))
+     (image#show-image :when ~(or (not computed.presenting) state.show.preview) :fill 0 :source audience :fit contain)
+     ~(pen-layer "show-pen-layer" (or (not computed.presenting) state.show.preview))
+     (node :use presenter :when ~(and computed.presenting (not state.show.preview)))
+     (node :use showTouch :when ~(and (= window.pointer "touch") (not computed.presenting)))
      ~(rehearsal)))
 
 (defcomponent presenter "The presenter view: the slide shown, the next, the notes, a timer and the controls."
@@ -408,7 +412,7 @@
 (defview rehearsal "The rehearsal's bar over the show: Next, Pause, this slide's time and the total." []
   `(row#rehearsal :when ~state.show.rehearsing
      :x 16
-     :y 16
+     :y ~(if (= window.pointer "touch") (+ computed.phoneSafe.top 64) 16)
      :fitContent width
      :height 40
      :gap 4
@@ -569,7 +573,8 @@
 (defn present "Starts the show at a slide: full screen, or in the audience's window with the presenter view here."
   [from]
   (show-start from)
-  (if state.presenterView (openWindow "audience") (fullscreen true)))
+  (cond computed.presenting (openWindow "audience")
+        (not= window.device "phone") (fullscreen true)))
 
 ; style: keep, a string of the code names it, and a rename never changes a string
 (defn readingView "Starts the show in this window, at a slide." [from]
@@ -659,7 +664,7 @@
 
 (defn show-view-click "A click on the show in this window, at its place on the slide drawn to fit."
   [left top width height]
-  (when (or (not state.presenterView) state.show.preview)
+  (when (or (not computed.presenting) state.show.preview)
     (let [scale (min (/ width 960) (/ height 540))]
       (show-click (/ (- left (/ (- width (* 960 scale)) 2)) scale) (/ (- top (/ (- height (* 540 scale)) 2)) scale)))))
 

@@ -55,7 +55,7 @@
           (effect-items computed.pathEffects)))
 
 (defpart ribbon-extras "The collapsed ribbon over the slide."
-         :overlays {:zRibbon (node :use ribbonOverlay :when ~(and state.ribbonPeek (not state.ribbon)))})
+         :overlays {:zRibbon (node :use ribbonOverlay :when ~(and state.ribbonPeek (not state.ribbon) (not= form "compact")))})
 
 ;;; What its commands do
 

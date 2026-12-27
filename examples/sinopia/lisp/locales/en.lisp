@@ -744,4 +744,10 @@
                 :file.exportedPages "Exported {name}, {pages} pages."
                 :file.exportedPictures "Exported {pages} pictures, from {name}."
                 :file.exported "Exported {name}."
-                :file.notExported "Not exported: {why}"}}}
+                :file.notExported "Not exported: {why}"
+                :compact.bold "Bold"
+                :compact.editText "Edit Text"
+                :compact.fit "Fit the Slide"
+                :compact.notesPage "Notes Page"
+                :compact.review "Review"
+                :compact.slideMenu "Slide Options"}}}

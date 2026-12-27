@@ -679,6 +679,10 @@
                :dismiss outside
                :modal true}
      :keys {:escape [{:set state.find.open :to false}]}
+     (node :use findFields :anchors {:left 0 :right 0} :grow 1)))
+
+(defcomponent findFields "What the find box holds: its fields, its buttons and its status." {}
+  `(column#find-fields :gap 6 :color transparent
      (node#find-top :height 4 :color transparent)
      ~(find-title)
      ~(find-text)
@@ -705,7 +709,7 @@
 (defview find-with "The replacement, for Replace." []
   `(textarea#find-with :anchors {:left 10 :right 10}
      :when ~(and state.find.replace (= (or-else state.find.ask "") ""))
-     :height 26
+     :height ~computed.paneButtonHeight
      :padding 6
      :radius 6
      :color @rbFieldBg
@@ -719,7 +723,7 @@
 
 (defview find-text "The text to find, or the section's name, or the footer." []
   `(textarea#find-text :anchors {:left 10 :right 10}
-     :height 26
+     :height ~computed.paneButtonHeight
      :padding 6
      :radius 6
      :color @rbFieldBg
@@ -740,6 +744,7 @@
          :watch {:state.board.selection [~(handler paint-selection event.value)]}
          :overlays {:zDrop (node :use
                        contextMenu
+                       :when ~(not= form "compact")
                        :shadow {:x 0 :y 4 :blur 14 :color "#0000003a"}
                        :with {:open state.drop.open
                         :items ~computed.dropItems
@@ -751,8 +756,9 @@
                         :textColor @rbInk
                         :dimColor @rbMuted
                         :highlight @rbHover})
-          :zColors (node :use colorGrid)
+          :zColors (node :use colorGrid :when ~(not= form "compact"))
           :zContext (node :use contextMenu
+                          :when ~(not= form "compact")
                           :shadow {:x 0 :y 4 :blur 14 :color "#0000003a"}
                           :with {:open state.ctx.open
                            :items ~(if state.ctx.open computed.ctxItems [])
@@ -764,7 +770,7 @@
                            :textColor @rbInk
                            :dimColor @rbMuted
                            :highlight @rbHover})
-          :zFind (node :use findBox :when ~state.find.open)})
+          :zFind (node :use findBox :when ~(and state.find.open (not= form "compact")))})
 
 ;;; Views
 
@@ -791,31 +797,31 @@
           :onClick ~(handler pick-color state.colors.id c)))))
 
 (defview find-buttons "Find Next, Replace and Replace All, or OK for a name." []
-  `(row#find-buttons :anchors {:left 10 :right 10} :height 26 :gap 4 :color transparent :justify end
+  `(row#find-buttons :anchors {:left 10 :right 10} :height ~computed.paneButtonHeight :gap 4 :color transparent :justify end
      (label#find-rename :when ~(not= (or-else state.find.ask "") "")
        :style rbButtonOn
-       :height 26
+       :height ~computed.paneButtonHeight
        :fitText true
        :padding 10
        :runs [{:text ~(if (= state.find.ask "section") (t "menu.rename") (t "menu.apply")) :size 12}]
        :onClick answer)
      (label#find-next :when ~(= (or-else state.find.ask "") "")
        :style rbButton
-       :height 26
+       :height ~computed.paneButtonHeight
        :fitText true
        :padding 8
        :runs [{:text ~(t "menu.findNext") :size 12}]
        :onClick find-next)
      (label#find-replace :when ~(and state.find.replace (= (or-else state.find.ask "") ""))
        :style rbButton
-       :height 26
+       :height ~computed.paneButtonHeight
        :fitText true
        :padding 8
        :runs [{:text ~(t "ribbon.replace") :size 12}]
        :onClick replace-one)
      (label#find-replace-all :when ~(and state.find.replace (= (or-else state.find.ask "") ""))
        :style rbButtonOn
-       :height 26
+       :height ~computed.paneButtonHeight
        :fitText true
        :padding 10
        :runs [{:text ~(t "menu.replaceAll") :size 12}]
@@ -840,7 +846,11 @@
   (when (= state.view "sorter")
     (set "state.view" "normal"))
   (set "state.formatPane" true)
-  (set "state.sidePane" nil))
+  (set "state.sidePane" nil)
+  (show-in-panel "format"))
+
+(defn toggle-format-pane "Opens the format pane, or closes it." []
+  (if (and state.formatPane (not= form "compact")) (set "state.formatPane" false) (openFormatPane)))
 
 ; style: keep, format-background is already a definition
 (defn formatBackground "Opens the format pane on the slide's background." []

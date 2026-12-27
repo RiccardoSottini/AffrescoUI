@@ -71,21 +71,39 @@
 
 ;;; The canvas and its zoom
 
-(defcomputed canvasWidth "The canvas's width: the window's, less the thumbnails or the outline, and a pane."
-  (max (- window.width
-          (if (= state.view "outline") 300 201)
-          (if (or state.formatPane (some? state.sidePane)) 260 0))
-       100))
+(defcomputed canvasWidth
+  "The canvas's width: the window's, less the thumbnails or the outline, and a pane; the compact form's stage."
+  (if (= form "compact")
+    computed.phoneSize.w
+    (max (- window.width
+            (if (= state.view "outline") 300 201)
+            (if (or state.formatPane (some? state.sidePane)) 260 0))
+         100)))
 
-(defcomputed canvasHeight "The canvas's height: the window's, less the bars, the ribbon and the notes."
-  (max (- window.height 45 (if state.ribbon 100 0) 27 (if state.notes 77 0)) 100))
+(defcomputed canvasHeight
+  "The canvas's height: the window's, less the bars, the ribbon and the notes; the compact form's stage, less its strips."
+  (if (= form "compact")
+    (max (- computed.phoneSize.h computed.stripsHeight) 60)
+    (max (- window.height 45 (if state.ribbon 100 0) 27 (if state.notes 77 0)) 100)))
+
+(defcomputed fitBox "What the canvas shows when it is fitted: the page, or, in the compact form, the text being edited."
+  (if (and (= form "compact") (some? state.editing))
+    (let [box computed.selectionBounds]
+      {:x (/ (+ box.left box.right) 2)
+       :y (/ (+ box.top box.bottom) 2)
+       :w (max (- box.right box.left) 300)
+       :h (max (- box.bottom box.top) 60)})
+    {:x 480 :y 270 :w 960 :h 540}))
 
 (defcomputed fitZoom "The zoom that fits the 960 by 540 page in the canvas, with a margin."
-  (min (/ (- computed.canvasWidth 56) 960) (/ (- computed.canvasHeight 40) 540)))
+  (let [across (if (= form "compact") 16 56)
+        down (if (= form "compact") 24 40)]
+    (min (/ (- computed.canvasWidth across) computed.fitBox.w)
+         (/ (- computed.canvasHeight down) computed.fitBox.h))))
 
 (defcomputed fitCamera "Where the canvas looks when the slide is fitted: the page in the middle."
-  {:x (- 480 (/ computed.canvasWidth (* 2 computed.fitZoom)))
-   :y (- 270 (/ computed.canvasHeight (* 2 computed.fitZoom)))
+  {:x (- computed.fitBox.x (/ computed.canvasWidth (* 2 computed.fitZoom)))
+   :y (- computed.fitBox.y (/ computed.canvasHeight (* 2 computed.fitZoom)))
    :zoom computed.fitZoom})
 
 (defcomputed view "The canvas's view: the board's, with the fitted camera while the slide is fitted."
@@ -155,7 +173,7 @@
 
 (defn show-tab "Shows a tab of the ribbon; a collapsed ribbon shows over the slide until a click elsewhere." [tab]
   (set "state.tab" tab)
-  (when-not state.ribbon
+  (when-not (or state.ribbon (= form "compact"))
     (set "state.ribbonPeek" true)))
 
 (defn choose-slide "Shows a slide chosen in a list of slides, which keeps the keys." [index list]
@@ -279,19 +297,22 @@
 (defview ribbon-tabs "The commands of the tab chosen, in the pinned ribbon or over the slide: `id` names their row."
   [id]
   `(node :id ~id :y 2 :anchors {:left 8 :right 8} :height 92 :color transparent :scroll horizontal
-     (node :use tabHome :when ~(= state.tab "home"))
-     (node :use tabInsert :when ~(= state.tab "insert"))
-     (node :use tabDesign :when ~(= state.tab "design"))
-     (node :use tabTransitions :when ~(= state.tab "transitions"))
-     (node :use tabView :when ~(= state.tab "view"))
-     (node :use tabFile :when ~(= state.tab "file"))
-     (node :use tabMotion :when ~(= state.tab "animations"))
-     (node :use tabPresent :when ~(= state.tab "slideShow"))
-     (node :use tabInk :when ~(= state.tab "draw"))
-     (node :use tabRecord :when ~(= state.tab "record"))
-     (node :use tabCheck :when ~(= state.tab "review"))
-     (node :use tabHelp :when ~(= state.tab "help"))
-     (node :use tabShapeFormat :when ~(= state.tab "shapeFormat"))))
+     ~@(tab-groups)))
+
+(defview tab-groups "The groups of the tab chosen." []
+  [`(node :use tabHome :when ~(= state.tab "home"))
+   `(node :use tabInsert :when ~(= state.tab "insert"))
+   `(node :use tabDesign :when ~(= state.tab "design"))
+   `(node :use tabTransitions :when ~(= state.tab "transitions"))
+   `(node :use tabView :when ~(= state.tab "view"))
+   `(node :use tabFile :when ~(= state.tab "file"))
+   `(node :use tabMotion :when ~(= state.tab "animations"))
+   `(node :use tabPresent :when ~(= state.tab "slideShow"))
+   `(node :use tabInk :when ~(= state.tab "draw"))
+   `(node :use tabRecord :when ~(= state.tab "record"))
+   `(node :use tabCheck :when ~(= state.tab "review"))
+   `(node :use tabHelp :when ~(= state.tab "help"))
+   `(node :use tabShapeFormat :when ~(= state.tab "shapeFormat"))])
 
 ;;; The work area
 
@@ -429,12 +450,15 @@
 
 (defview centre "The slide on its canvas, the ink over it, and the speaker notes under it." []
   `(column#centre :when ~(not (#{"sorter" "notesPage"} state.view)) :grow 1 :color @work :alignItems stretch
-     (node#board-area :grow 1 :color @work
-       ~(board)
-       (node :use inkLayer :when ~(and (some? state.inkTool) (not state.show.on)))
-       (node :use motionPathLayer :when ~(and state.pathDrawing (not state.show.on))))
+     (node :use boardArea :grow 1)
      (node#notes-line :height 1 :color @barLine :when ~state.notes)
-     ~(notes-pane)))
+     (node :use notesPane :when ~state.notes)))
+
+(defcomponent boardArea "The canvas, and over it the ink and the motion path being drawn." {}
+  `(node#board-area :color @work
+     ~(board)
+     (node :use inkLayer :when ~(and (some? state.inkTool) (not state.show.on)))
+     (node :use motionPathLayer :when ~(and state.pathDrawing (not state.show.on)))))
 
 (defview board "The canvas: the page, its background and its objects, which a drag moves, sizes or turns." []
   `(canvas#board :fill 0
@@ -463,8 +487,8 @@
           :onContextMenu ~(handler object-menu o.id event.x event.y)
           :onDoubleClick ~(handler edit-object o.id event.left event.top event.width event.height)))))
 
-(defview notes-pane "The speaker notes of the slide shown, edited in place." []
-  `(node#notes-pane :height 76 :color @notes :when ~state.notes
+(defcomponent notesPane "The speaker notes of the slide shown, edited in place." {}
+  `(node#notes-pane :height ~(if (= form "compact") computed.paneRoom.h 76) :color @notes
      (label#notes-placeholder :x 14
        :y 8
        :width 400

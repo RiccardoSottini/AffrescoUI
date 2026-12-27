@@ -113,8 +113,12 @@
 
 		"openSidePane": [
 			{ "note": "with: pane, comments, access, keys or about; the same pane again closes it" },
-			{ "set": "state.sidePane", "to": "{{state.sidePane == pane && !state.formatPane ? null : pane}}" },
-			{ "set": "state.formatPane", "to": false }
+			{
+				"set": "state.sidePane",
+				"to": "{{state.sidePane == pane && !state.formatPane && form != 'compact' ? null : pane}}"
+			},
+			{ "set": "state.formatPane", "to": false },
+			{ "run": "showInPanel", "with": { "place": "panes" } }
 		],
 		"moveAnimation": [
 			{ "note": "with: id, a build of this slide, and by, -1 to play it earlier or 1 later" },
@@ -157,7 +161,8 @@
 			{ "set": "state.commentFocus", "to": "{{'c' + state.deck.next}}" },
 			{ "increment": "state.deck.next", "by": 1 },
 			{ "set": "state.sidePane", "to": "comments" },
-			{ "set": "state.formatPane", "to": false }
+			{ "set": "state.formatPane", "to": false },
+			{ "run": "showInPanel", "with": { "place": "panes" } }
 		],
 		"deleteComment": [
 			{ "note": "with: id" },
@@ -189,8 +194,7 @@
 		"tabInk": {
 			"params": {},
 			"node": {
-				"type": "row", "id": "tab-ink", "fitContent": "width", "height": 92, "gap": 4, "color": "transparent",
-				"children": [
+				"type": "row", "id": "tab-ink", "children": [
 					{ "id": "g-ink-tools", "use": "rbGroup", "with": { "title": "Drawing Tools" }, "children": [
 						{ "id": "b-ink-select", "use": "rbBig", "with": { "icon": "mouse-pointer-2", "title": "Select", "on": "{{state.inkTool == null}}", "width": 46 },
 						  "tooltip": "Select and move objects", "onClick": { "run": "inkTool", "with": { "tool": null } } },
@@ -202,10 +206,10 @@
 						  "tooltip": "Erase the strokes you drag over (Escape stops)", "onClick": { "run": "inkTool", "with": { "tool": "eraser" } } }
 					] },
 					{ "id": "g-ink-pens", "use": "rbGroup", "with": { "title": "Pens" }, "children": [
-						{ "type": "column", "id": "ink-pens", "fitContent": "width", "height": 72, "gap": 8, "justify": "center", "color": "transparent", "children": [
-							{ "type": "row", "id": "ink-colors", "fitContent": "width", "height": 22, "gap": 4, "color": "transparent", "children": [
+						{ "type": "column", "id": "ink-pens", "fitContent": "width", "height": "{{computed.groupBody}}", "gap": 8, "justify": "center", "color": "transparent", "children": [
+							{ "type": "row", "id": "ink-colors", "fitContent": "width", "height": "{{computed.lineHeight}}", "gap": 4, "color": "transparent", "children": [
 								{ "id": "{{(computed.inkHighlight ? 'ink-highlight-' : 'ink-color-') + slug(c[1])}}",
-								  "repeat": { "for": "c", "in": "{{computed.inkSwatches}}", "key": "{{c[0]}}" }, "width": 22, "height": 22, "radius": 11, "color": "{{c[0]}}", "cursor": "hand", "tooltip": "{{c[1]}}",
+								  "repeat": { "for": "c", "in": "{{computed.inkSwatches}}", "key": "{{c[0]}}" }, "width": "{{computed.lineHeight}}", "height": "{{computed.lineHeight}}", "radius": "{{computed.lineHeight / 2}}", "color": "{{c[0]}}", "cursor": "hand", "tooltip": "{{c[1]}}",
 								  "borderWidth": "{{state.inkColor == c[0] ? 2 : 1}}", "borderColor": "{{state.inkColor == c[0] ? '@brand' : '@rbFieldLine'}}",
 								  "onClick": [{ "set": "state.inkColor", "to": "{{c[0]}}" }, { "if": "{{state.inkTool == null || state.inkTool == 'eraser'}}", "then": [{ "run": "inkTool", "with": { "tool": "pen" } }] }] }
 							] },
@@ -221,7 +225,8 @@
 						  "tooltip": "Delete every stroke on this slide", "onClick": "clearInk" }
 					] },
 					{ "use": "inkConvert" }
-				]
+				],
+				"style": "ribbonTab"
 			}
 		},
 
@@ -243,14 +248,13 @@
 		"tabRecord": {
 			"params": {},
 			"node": {
-				"type": "row", "id": "tab-record", "fitContent": "width", "height": 92, "gap": 4, "color": "transparent",
-				"children": [
+				"type": "row", "id": "tab-record", "children": [
 					{ "id": "g-rehearse", "use": "rbGroup", "with": { "title": "Timings" }, "children": [
 						{ "id": "b-rehearse", "use": "rbBig", "with": { "icon": "timer", "title": "Rehearse\nTimings", "width": 60 },
 						  "tooltip": "Present from the beginning, keeping how long each slide is shown", "onClick": "rehearse" },
 						{ "id": "b-clear-timings", "use": "rbBig", "with": { "icon": "timer-off", "title": "Clear\nTimings", "width": 52, "enabled": "{{computed.timed > 0}}" },
 						  "tooltip": "Forget every slide's timing", "onClick": "clearTimings" },
-						{ "type": "column", "id": "timings-col", "width": 130, "height": 72, "gap": 2, "justify": "center", "alignItems": "stretch", "color": "transparent", "children": [
+						{ "type": "column", "id": "timings-col", "width": 130, "height": "{{computed.groupBody}}", "gap": 2, "justify": "center", "alignItems": "stretch", "color": "transparent", "children": [
 							{ "id": "cb-use-timings", "use": "rbCheck", "with": { "title": "Use Timings", "at": "state.deck.useTimings", "prefix": "cb-use-timings" },
 							  "tooltip": "In the show, each timed slide moves on by itself" },
 							{ "type": "label", "id": "timings-count", "height": 20, "textColor": "@rbMuted",
@@ -261,15 +265,15 @@
 						{ "id": "b-record", "use": "rbBig", "with": { "icon": "circle-dot", "title": "Record", "width": 46, "enabled": false }, "tooltip": "Recording audio and video isn't available yet" },
 						{ "id": "b-export-video", "use": "rbBig", "with": { "icon": "film", "title": "Export to\nVideo", "width": 54, "enabled": false }, "tooltip": "Exporting to video isn't available yet" }
 					] }
-				]
+				],
+				"style": "ribbonTab"
 			}
 		},
 
 		"tabCheck": {
 			"params": {},
 			"node": {
-				"type": "row", "id": "tab-check", "fitContent": "width", "height": 92, "gap": 4, "color": "transparent",
-				"children": [
+				"type": "row", "id": "tab-check", "children": [
 					{ "id": "g-proofing", "use": "rbGroup", "with": { "title": "Proofing" }, "children": [
 						{ "id": "b-spelling", "use": "rbBig", "with": { "icon": "spell-check", "title": "Spelling", "width": 50, "enabled": false }, "tooltip": "Checking spelling isn't available yet" },
 						{ "id": "b-access", "use": "rbBig", "with": { "icon": "accessibility", "title": "Check\nAccessibility", "on": "{{state.sidePane == 'access' && !state.formatPane}}", "width": 70 },
@@ -288,15 +292,15 @@
 						{ "id": "b-show-comments", "use": "rbBig", "with": { "icon": "messages-square", "title": "Show\nComments", "on": "{{state.sidePane == 'comments' && !state.formatPane}}", "width": 60 },
 						  "onClick": { "run": "openSidePane", "with": { "pane": "comments" } } }
 					] }
-				]
+				],
+				"style": "ribbonTab"
 			}
 		},
 
 		"tabHelp": {
 			"params": {},
 			"node": {
-				"type": "row", "id": "tab-help", "fitContent": "width", "height": 92, "gap": 4, "color": "transparent",
-				"children": [
+				"type": "row", "id": "tab-help", "children": [
 					{ "id": "g-help", "use": "rbGroup", "with": { "title": "Help" }, "children": [
 						{ "id": "b-shortcuts", "use": "rbBig", "with": { "icon": "keyboard", "title": "Keyboard\nShortcuts", "on": "{{state.sidePane == 'keys' && !state.formatPane}}", "width": 62 },
 						  "onClick": { "run": "openSidePane", "with": { "pane": "keys" } } },
@@ -304,7 +308,8 @@
 						  "onClick": { "run": "openSidePane", "with": { "pane": "about" } } },
 						{ "id": "b-feedback", "use": "rbBig", "with": { "icon": "message-circle-heart", "title": "Feedback", "width": 54, "enabled": false }, "tooltip": "Sending feedback isn't available yet" }
 					] }
-				]
+				],
+				"style": "ribbonTab"
 			}
 		},
 
@@ -312,29 +317,29 @@
 			"params": {},
 			"note": "The comments, the accessibility check, the shortcuts or About, by state.sidePane, where the format pane goes.",
 			"node": {
-				"type": "column", "id": "side-pane", "width": 260, "color": "@rb", "borderWidth": 1, "borderColor": "@rbLine", "gap": 6,
+				"type": "column", "id": "side-pane", "width": "{{computed.paneRoom.w}}", "color": "@rb", "borderWidth": "{{(form == 'compact') ? 0 : 1}}", "borderColor": "@rbLine", "gap": 6,
 				"alignItems": "center", "scroll": "vertical", "role": "region",
-				"let": { "pane": "{{state.sidePane}}" },
+				"let": { "pane": "{{state.sidePane ?? 'comments'}}" },
 				"label": "{{pane == 'comments' ? 'Comments' : pane == 'access' ? 'Accessibility' : pane == 'select' ? 'Selection' : pane == 'motion' ? 'Animation Pane' : pane == 'keys' ? 'Keyboard Shortcuts' : 'About'}}",
 				"children": [
 					{ "id": "side-top", "width": 1, "height": 4, "color": "transparent" },
-					{ "type": "row", "id": "side-head", "width": 236, "height": 24, "alignItems": "center", "color": "transparent", "children": [
-						{ "type": "label", "id": "side-title", "grow": 1, "height": 22, "textColor": "@rbInk",
+					{ "type": "row", "id": "side-head", "width": "{{computed.paneWidth}}", "height": "{{computed.buttonHeight}}", "alignItems": "center", "color": "transparent", "children": [
+						{ "type": "label", "id": "side-title", "grow": 1, "height": "{{computed.lineHeight}}", "textColor": "@rbInk",
 						  "runs": [{ "text": "{{pane == 'comments' ? 'Comments' : pane == 'access' ? 'Accessibility' : pane == 'select' ? 'Selection' : pane == 'motion' ? 'Animation Pane' : pane == 'keys' ? 'Keyboard Shortcuts' : 'About Sinopia'}}", "size": 14, "bold": true }] },
 						{ "id": "side-close", "use": "rbSmall", "with": { "icon": "x" }, "tooltip": "Close", "onClick": [{ "set": "state.sidePane", "to": null }] }
-					] },
+					], "when": "{{form != 'compact'}}" },
 					{ "use": "commentsList", "when": "{{pane == 'comments'}}" },
 					{ "use": "accessList", "when": "{{pane == 'access'}}" },
 					{ "use": "selectionList", "when": "{{pane == 'select'}}" },
 					{ "use": "motionList", "when": "{{pane == 'motion'}}" },
-					{ "type": "column", "id": "shortcuts", "when": "{{pane == 'keys'}}", "width": 236, "fitContent": "height", "gap": 2, "alignItems": "stretch", "color": "transparent", "children": [
+					{ "type": "column", "id": "shortcuts", "when": "{{pane == 'keys'}}", "width": "{{computed.paneWidth}}", "fitContent": "height", "gap": 2, "alignItems": "stretch", "color": "transparent", "children": [
 						{ "type": "row",
 						  "id": "{{'shortcut-' + n}}", "repeat": { "for": "k", "in": "{{computed.shortcuts}}", "index": "n" }, "height": 34, "gap": 8, "alignItems": "center", "color": "transparent", "children": [
 							{ "type": "label", "id": "{{'shortcut-' + n + '-keys'}}", "width": 96, "height": 32, "wrap": true, "align": "start center", "textColor": "@rbInk", "runs": [{ "text": "{{k[0]}}", "size": 11, "font": "mono" }] },
 							{ "type": "label", "id": "{{'shortcut-' + n + '-what'}}", "grow": 1, "height": 32, "wrap": true, "align": "start center", "textColor": "@rbMuted", "runs": [{ "text": "{{k[1]}}", "size": 12 }] }
 						  ] }
 					] },
-					{ "type": "label", "id": "about-text", "when": "{{pane == 'about'}}", "width": 236, "height": 150, "wrap": true, "textColor": "@rbInk",
+					{ "type": "label", "id": "about-text", "when": "{{pane == 'about'}}", "width": "{{computed.paneWidth}}", "height": 150, "wrap": true, "textColor": "@rbInk",
 					  "runs": [{ "text": "Sinopia", "size": 13, "bold": true },
 					           { "text": " is a presentation editor written only in AffrescoUI's screen format: its ribbon, slides, themes, show and these panes are JSON documents, which people and agents change while it runs.\n\nIts themes, layouts and sample deck are its own. Decks are saved as JSON and exported as PDF.", "size": 12 }] }
 				]
@@ -344,24 +349,24 @@
 		"commentsList": {
 			"params": {},
 			"node": {
-				"type": "column", "id": "comments-list", "width": 236, "fitContent": "height", "gap": 8, "alignItems": "stretch", "color": "transparent",
+				"type": "column", "id": "comments-list", "width": "{{computed.paneWidth}}", "fitContent": "height", "gap": 8, "alignItems": "stretch", "color": "transparent",
 				"children": [
-					{ "type": "label", "id": "comment-new", "style": "rbButton", "height": 26, "fitText": true, "padding": 4,
+					{ "type": "label", "id": "comment-new", "style": "rbButton", "height": "{{computed.paneButtonHeight}}", "fitText": true, "padding": 4,
 					  "runs": [{ "icon": "message-square-plus", "size": 14 }, { "text": " New comment", "size": 12 }], "onClick": "newComment" },
 					{ "type": "label", "id": "comments-none", "when": "{{length(computed.comments) == 0}}", "height": 40, "wrap": true, "textColor": "@rbMuted",
 					  "runs": [{ "text": "{{'No comments on slide ' + (state.current + 1) + '.'}}", "size": 12 }] },
 					{ "type": "column",
-					  "id": "{{'comment-' + c.id}}", "repeat": { "for": "c", "in": "{{computed.comments}}", "key": "{{c.id}}", "index": "n" }, "height": 104, "gap": 4, "radius": 6, "alignItems": "center", "justify": "center",
+					  "id": "{{'comment-' + c.id}}", "repeat": { "for": "c", "in": "{{computed.comments}}", "key": "{{c.id}}", "index": "n" }, "height": "{{82 + computed.lineHeight}}", "gap": 4, "radius": 6, "alignItems": "center", "justify": "center",
 					  "color": "@card", "borderWidth": 1, "borderColor": "@rbLine",
 					  "children": [
-						{ "type": "row", "id": "{{'comment-' + c.id + '-head'}}", "width": 220, "height": 22, "gap": 2, "alignItems": "center", "color": "transparent", "children": [
+						{ "type": "row", "id": "{{'comment-' + c.id + '-head'}}", "width": "{{computed.paneWidth - 16}}", "height": "{{computed.lineHeight}}", "gap": 2, "alignItems": "center", "color": "transparent", "children": [
 							{ "type": "label", "id": "{{'comment-' + c.id + '-who'}}", "grow": 1, "height": 20, "textColor": "{{c.done ? '@rbMuted' : '@rbInk'}}",
 							  "runs": [{ "text": "{{c.done ? 'Resolved' : 'Comment ' + (n + 1)}}", "size": 12, "bold": true }] },
 							{ "id": "{{'comment-' + c.id + '-resolve'}}", "use": "rbSmall", "with": { "icon": "{{c.done ? 'rotate-ccw' : 'check'}}" },
 							  "tooltip": "{{c.done ? 'Reopen' : 'Resolve'}}", "onClick": [{ "run": "commit" }, { "toggle": "{{'state.deck.slides[' + state.current + '].comments[' + n + '].done'}}" }] },
 							{ "id": "{{'comment-' + c.id + '-delete'}}", "use": "rbSmall", "with": { "icon": "trash-2" }, "tooltip": "Delete", "onClick": { "run": "deleteComment", "with": { "id": "{{c.id}}" } } }
 						] },
-						{ "type": "editor", "id": "{{'comment-' + c.id + '-text'}}", "width": 220, "height": 62, "wrap": true, "autofocus": "{{state.commentFocus == c.id}}",
+						{ "type": "editor", "id": "{{'comment-' + c.id + '-text'}}", "width": "{{computed.paneWidth - 16}}", "height": 62, "wrap": true, "autofocus": "{{state.commentFocus == c.id}}",
 						  "color": "@rbFieldBg", "lineColor": "transparent", "textColor": "@rbInk", "label": "{{'Comment ' + (n + 1)}}",
 						  "bind": "{{'state.deck.slides[' + state.current + '].comments[' + n + '].text'}}" }
 					  ] }
@@ -373,26 +378,26 @@
 			"params": {},
 			"note": "The slide's objects, front first, by their names: a click selects one, the eye shows or hides it.",
 			"node": {
-				"type": "column", "id": "selection-list", "width": 236, "fitContent": "height", "gap": 2, "alignItems": "stretch", "color": "transparent",
+				"type": "column", "id": "selection-list", "width": "{{computed.paneWidth}}", "fitContent": "height", "gap": 2, "alignItems": "stretch", "color": "transparent",
 				"children": [
-					{ "type": "row", "id": "selection-all", "height": 26, "gap": 6, "color": "transparent", "children": [
-						{ "type": "label", "id": "selection-show-all", "style": "rbButton", "height": 24, "fitText": true, "padding": 4, "disabled": "{{!some(computed.objects, it.hidden ?? false)}}",
+					{ "type": "row", "id": "selection-all", "height": "{{computed.paneButtonHeight}}", "gap": 6, "color": "transparent", "children": [
+						{ "type": "label", "id": "selection-show-all", "style": "rbButton", "height": "{{computed.buttonHeight}}", "fitText": true, "padding": 4, "disabled": "{{!some(computed.objects, it.hidden ?? false)}}",
 						  "runs": [{ "text": "Show All", "size": 12 }], "onClick": { "run": "hideObjects", "with": { "ids": "{{map(computed.objects, it.id)}}", "hidden": false } } },
-						{ "type": "label", "id": "selection-hide-all", "style": "rbButton", "height": 24, "fitText": true, "padding": 4, "disabled": "{{!some(computed.objects, !(it.hidden ?? false))}}",
+						{ "type": "label", "id": "selection-hide-all", "style": "rbButton", "height": "{{computed.buttonHeight}}", "fitText": true, "padding": 4, "disabled": "{{!some(computed.objects, !(it.hidden ?? false))}}",
 						  "runs": [{ "text": "Hide All", "size": 12 }], "onClick": { "run": "hideObjects", "with": { "ids": "{{map(computed.objects, it.id)}}", "hidden": true } } }
 					] },
-					{ "type": "label", "id": "selection-empty", "when": "{{length(computed.objects) == 0}}", "height": 24, "textColor": "@rbMuted", "runs": [{ "text": "This slide has no objects.", "size": 12 }] },
+					{ "type": "label", "id": "selection-empty", "when": "{{length(computed.objects) == 0}}", "height": "{{computed.buttonHeight}}", "textColor": "@rbMuted", "runs": [{ "text": "This slide has no objects.", "size": 12 }] },
 					{ "type": "row",
-					  "id": "{{'selection-' + o.id}}", "repeat": { "for": "o", "in": "{{reverse(computed.objects)}}", "key": "{{o.id}}", "index": "n" }, "height": 26, "gap": 4, "alignItems": "center",
+					  "id": "{{'selection-' + o.id}}", "repeat": { "for": "o", "in": "{{reverse(computed.objects)}}", "key": "{{o.id}}", "index": "n" }, "height": "{{computed.paneButtonHeight}}", "gap": 4, "alignItems": "center",
 					  "let": { "name": "{{o.name ?? ((contains(['title', 'ctrTitle'], o.ph ?? '') ? 'Title' : o.ph == 'subTitle' ? 'Subtitle' : o.ph != null ? 'Content' : o.kind == 'shape' ? 'Shape' : o.kind == 'line' ? 'Line' : o.kind == 'icon' ? 'Icon' : o.kind == 'ink' ? 'Ink' : o.kind == 'table' ? 'Table' : o.kind == 'picture' ? 'Picture' : 'Text Box') + ' ' + (length(computed.objects) - n))}}" },
 					  "color": "{{contains(state.board.selection, o.id) ? '@rbChecked' : 'transparent'}}",
 					  "children": [
-						{ "type": "label", "id": "{{'selection-' + o.id + '-name'}}", "when": "{{state.naming.id != o.id}}", "grow": 1, "height": 24, "align": "start center", "cursor": "hand", "role": "button",
+						{ "type": "label", "id": "{{'selection-' + o.id + '-name'}}", "when": "{{state.naming.id != o.id}}", "grow": 1, "height": "{{computed.buttonHeight}}", "align": "start center", "cursor": "hand", "role": "button",
 						  "textColor": "{{o.hidden ?? false ? '@rbMuted' : '@rbInk'}}", "label": "{{name}}", "tooltip": "Double-click to rename",
 						  "runs": [{ "text": "{{'  ' + name}}", "size": 12, "italic": "{{o.hidden ?? false}}" }],
 						  "onClick": [{ "if": "{{!(o.hidden ?? false)}}", "then": [{ "set": "state.board.selection", "to": "{{[o.id]}}" }] }],
 						  "onDoubleClick": { "set": "state.naming", "to": "{{ { id: o.id, text: name } }}" } },
-						{ "type": "textarea", "id": "{{'selection-' + o.id + '-rename'}}", "when": "{{state.naming.id == o.id}}", "grow": 1, "height": 22, "padding": 4, "radius": 4, "autofocus": true,
+						{ "type": "textarea", "id": "{{'selection-' + o.id + '-rename'}}", "when": "{{state.naming.id == o.id}}", "grow": 1, "height": "{{computed.lineHeight}}", "padding": 4, "radius": 4, "autofocus": true,
 						  "color": "@rbFieldBg", "borderWidth": 1, "borderColor": "@brand", "textColor": "@rbInk", "bind": "state.naming.text", "label": "{{'Name of ' + name}}",
 						  "keys": { "escape": { "set": "state.naming", "to": "{{ { id: null, text: '' } }}" } },
 						  "onSubmit": { "run": "nameObject" }, "onBlur": { "run": "nameObject" } },
@@ -408,23 +413,23 @@
 			"params": {},
 			"note": "The slide's builds in the order they play, each with its click (a number where a click starts it): a click selects its object, the arrows play it earlier or later, the cross takes it off.",
 			"node": {
-				"type": "column", "id": "motion-list", "width": 236, "fitContent": "height", "gap": 2, "alignItems": "stretch", "color": "transparent",
+				"type": "column", "id": "motion-list", "width": "{{computed.paneWidth}}", "fitContent": "height", "gap": 2, "alignItems": "stretch", "color": "transparent",
 				"children": [
-					{ "type": "row", "id": "motion-all", "height": 26, "gap": 6, "color": "transparent", "children": [
-						{ "type": "label", "id": "motion-play", "style": "rbButton", "height": 24, "fitText": true, "padding": 4, "disabled": "{{length(computed.motionRows) == 0}}",
+					{ "type": "row", "id": "motion-all", "height": "{{computed.paneButtonHeight}}", "gap": 6, "color": "transparent", "children": [
+						{ "type": "label", "id": "motion-play", "style": "rbButton", "height": "{{computed.buttonHeight}}", "fitText": true, "padding": 4, "disabled": "{{length(computed.motionRows) == 0}}",
 						  "runs": [{ "icon": "play", "size": 12 }, { "text": " Play All", "size": 12 }], "onClick": "previewSlide" }
 					] },
-					{ "type": "label", "id": "motion-empty", "when": "{{length(computed.motionRows) == 0}}", "width": 236, "height": 36, "wrap": true, "textColor": "@rbMuted",
+					{ "type": "label", "id": "motion-empty", "when": "{{length(computed.motionRows) == 0}}", "width": "{{computed.paneWidth}}", "height": 36, "wrap": true, "textColor": "@rbMuted",
 					  "runs": [{ "text": "No builds on this slide. Select an object and pick an effect on the Motion tab.", "size": 12 }] },
 					{ "type": "column", "id": "{{'motion-build-' + a.id}}", "repeat": { "for": "a", "in": "{{computed.motionRows}}", "key": "{{a.id}}", "index": "n" },
 					  "fitContent": "height", "alignItems": "stretch", "color": "transparent", "children": [
 					{ "type": "row",
-					  "id": "{{'motion-' + a.id}}", "height": 26, "gap": 2, "alignItems": "center",
+					  "id": "{{'motion-' + a.id}}", "height": "{{computed.paneButtonHeight}}", "gap": 2, "alignItems": "center",
 					  "color": "{{contains(state.board.selection, a.target) ? '@rbChecked' : 'transparent'}}",
 					  "children": [
-						{ "type": "label", "id": "{{'motion-' + a.id + '-step'}}", "width": 20, "height": 24, "align": "center", "textColor": "@rbMuted",
+						{ "type": "label", "id": "{{'motion-' + a.id + '-step'}}", "width": 20, "height": "{{computed.buttonHeight}}", "align": "center", "textColor": "@rbMuted",
 						  "runs": [{ "text": "{{a.start == 'click' ? '' + a.step : ''}}", "size": 11 }] },
-						{ "type": "label", "id": "{{'motion-' + a.id + '-name'}}", "grow": 1, "height": 24, "align": "start center", "cursor": "hand", "role": "button",
+						{ "type": "label", "id": "{{'motion-' + a.id + '-name'}}", "grow": 1, "height": "{{computed.buttonHeight}}", "align": "start center", "cursor": "hand", "role": "button",
 						  "textColor": "@rbInk", "label": "{{a.name + ', ' + a.effect + (a.kind == 'exit' ? ' exit' : '') + ', ' + a.start}}",
 						  "runs": "{{[{ icon: a.kind == 'exit' ? 'log-out' : a.kind == 'emphasis' ? 'heart-pulse' : a.kind == 'path' ? 'route' : 'log-in', size: 13 }, { text: ' ' + a.name, size: 12 }, { text: '  ' + a.effect + (a.start == 'click' ? '' : ', ' + a.start), size: 11, color: '@rbMuted' }]}}",
 						  "onClick": [{ "set": "state.board.selection", "to": "{{[a.target]}}" }] },
@@ -445,7 +450,7 @@
 			"params": {},
 			"note": "Each slide's findings: no title, an empty placeholder, an icon or ink without alternative text (which the format pane sets). A click goes to it.",
 			"node": {
-				"type": "column", "id": "access-list", "width": 236, "fitContent": "height", "gap": 2, "alignItems": "stretch", "color": "transparent",
+				"type": "column", "id": "access-list", "width": "{{computed.paneWidth}}", "fitContent": "height", "gap": 2, "alignItems": "stretch", "color": "transparent",
 				"children": [
 					{ "type": "label", "id": "access-summary", "height": 36, "wrap": true, "textColor": "@rbMuted",
 					  "runs": [{ "text": "{{computed.accessIssues == 0 ? 'No problems found. People who use screen readers can follow this deck.' : plural(computed.accessIssues, 'finding') + ' to look at:'}}", "size": 12 }] },
@@ -453,13 +458,13 @@
 					  "id": "{{'access-' + s.id}}", "repeat": { "for": "s", "in": "{{state.deck.slides}}", "key": "{{s.id}}", "index": "n" }, "fitContent": "height", "gap": 2, "alignItems": "stretch", "color": "transparent",
 					  "children": [
 						{ "type": "label", "id": "{{'access-' + s.id + '-title'}}", "when": "{{!some(s.objects ?? [], contains(['title', 'ctrTitle'], it.ph ?? '') && trim(it.text ?? '') != '')}}",
-						  "style": "rbButton", "height": 24, "padding": 4, "tooltip": "Give every slide a title, so it can be found and read out",
+						  "style": "rbButton", "height": "{{computed.buttonHeight}}", "padding": 4, "tooltip": "Give every slide a title, so it can be found and read out",
 						  "runs": [{ "icon": "heading", "size": 13 }, { "text": "{{' Slide ' + (n + 1) + ': no title'}}", "size": 12 }],
 						  "onClick": { "run": "goToIssue", "with": { "slide": "{{n}}", "id": null } } },
 						{ "type": "label",
 						  "id": "{{'access-' + o.id}}", "repeat": { "for": "o", "in": "{{s.objects ?? []}}", "key": "{{o.id}}" },
 						  "when": "{{(o.ph != null && trim(o.text ?? '') == '') || ((o.kind == 'icon' || o.kind == 'ink') && trim(o.alt ?? '') == '')}}",
-						  "style": "rbButton", "height": 24, "padding": 4,
+						  "style": "rbButton", "height": "{{computed.buttonHeight}}", "padding": 4,
 						  "tooltip": "{{o.ph != null ? 'Fill it in or delete it' : 'Describe it in Alt Text, in the format pane'}}",
 						  "runs": [{ "icon": "{{o.ph != null ? 'square-dashed-bottom' : 'image-off'}}", "size": 13 },
 						           { "text": "{{' Slide ' + (n + 1) + ': ' + (o.ph != null ? 'an empty placeholder' : o.kind == 'ink' ? 'ink without alt text' : 'an icon without alt text')}}", "size": 12 }],

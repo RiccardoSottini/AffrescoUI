@@ -238,13 +238,13 @@
 (defview motion-timing "The delay and the repeats of build `a`, in the animation pane." [a]
   `(row :id ~(str "motion-" a.id "-timing")
      :when ~(contains state.board.selection a.target)
-     :height 24
+     :height ~computed.buttonHeight
      :gap 2
      :alignItems center
      :color "@rbChecked"
      (label :id ~(str "motion-" a.id "-delay")
        :width 96
-       :height 22
+       :height ~computed.lineHeight
        :padding 4
        :textColor @rbInk
        :runs ~[{:icon "hourglass" :size 12} {:text (t "motion.delay" {:seconds (fixed (/ (or-else a.delay 0) 1000) 2)})
@@ -261,7 +261,7 @@
        :onClick ~(handler build-delay-by a.id 250))
      (label :id ~(str "motion-" a.id "-repeat")
        :width 50
-       :height 22
+       :height ~computed.lineHeight
        :padding 4
        :textColor @rbInk
        :runs ~[{:icon "repeat" :size 12} {:text (str " " (or-else a.repeat 1)) :size 11}])
@@ -277,10 +277,10 @@
        :onClick ~(handler build-repeat-by a.id 1))))
 
 (defview motion-timing-more "The Motion tab's delay and repeats of the selected objects' build." []
-  `(column#motion-timing-more :width 150 :height 72 :gap 2 :alignItems stretch :color transparent
-     (row#motion-delay-row :height 22 :gap 2 :alignItems center :color transparent
+  `(column#motion-timing-more :width 150 :height ~computed.groupBody :gap 2 :alignItems stretch :color transparent
+     (row#motion-delay-row :height ~computed.lineHeight :gap 2 :alignItems center :color transparent
        (label#motion-delay :width 102
-         :height 22
+         :height ~computed.lineHeight
          :textColor @rbInk
          :runs ~[{:icon "hourglass" :size 14}
                  {:text (t "motion.delay" {:seconds (fixed (/ (or-else a.delay 0) 1000) 2)}) :size 12}])
@@ -292,9 +292,9 @@
          :with {:icon plus :enabled ~(some? a)}
          :tooltip ~(t "motion.moreDelay")
          :onClick ~(handler animation-delay-by 250)))
-     (row#motion-repeat-row :height 22 :gap 2 :alignItems center :color transparent
+     (row#motion-repeat-row :height ~computed.lineHeight :gap 2 :alignItems center :color transparent
        (label#motion-repeat :width 102
-         :height 22
+         :height ~computed.lineHeight
          :textColor @rbInk
          :runs ~[{:icon "repeat" :size 14} {:text (t "motion.repeat" {:n (or-else a.repeat 1)}) :size 12}])
        (node#motion-repeat-less :use rbSmall
@@ -305,7 +305,7 @@
          :with {:icon plus :enabled ~(and (some? a) (< (or-else a.repeat 1) 10))}
          :tooltip ~(t "motion.moreRepeats")
          :onClick ~(handler animation-repeat-by 1)))
-     (label#motion-side :height 22
+     (label#motion-side :height ~computed.lineHeight
        :style ~(if (#{"fly" "wipe"} a.effect) "rbButton" "rbButtonOff")
        :padding 2
        :fitText true

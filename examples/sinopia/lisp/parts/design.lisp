@@ -16,8 +16,9 @@
 
 (defview format-own-colors "The theme's ten colours, each with its hex code to type over; Reset puts the theme's back."
   []
-  `(column#format-own-colors :width 236 :fitContent height :alignItems stretch :gap 3 :color transparent
-     (row#format-own-head :width 236 :height 18 :alignItems center :color transparent
+  `(column#format-own-colors :width ~computed.paneWidth
+     :fitContent height :alignItems stretch :gap 3 :color transparent
+     (row#format-own-head :width ~computed.paneWidth :height 18 :alignItems center :color transparent
        (label#format-own-title :grow 1 :height 18 :textColor @rbMuted :runs [{:text ~(t "design.themeColors") :size 12}])
        (label#format-own-reset :when ~computed.ownColorsOn
          :height 18
@@ -31,7 +32,8 @@
        (own-color-row slot))))
 
 (defview own-color-row "Slot `slot`: its colour, its name, and its hex code, which Enter takes." [slot]
-  `(row :id ~(str "own-" slot) :width 236 :height 22 :gap 6 :alignItems center :color transparent
+  `(row :id ~(str "own-" slot) :width ~computed.paneWidth
+     :height ~computed.lineHeight :gap 6 :alignItems center :color transparent
      (node :id ~(str "own-" slot "-swatch")
        :width 18
        :height 18
@@ -43,7 +45,7 @@
        :runs [{:text ~(get computed.slotTitles slot) :size 12}])
      (textarea :id ~(str "own-" slot "-hex")
        :width 76
-       :height 22
+       :height ~computed.lineHeight
        :padding 4
        :radius 4
        :color @rbFieldBg

@@ -2329,6 +2329,273 @@
 				}
 			],
 			"note": "A chart is named by its kind and series for screen readers, and Insert > Chart > Edit Data opens its data with the first value in an editor"
+		},
+		{
+			"name": "phone-form",
+			"note": "On a phone the slide has the window, the slides and the tools of what is selected are strips under it, and the deck, the ribbon, the format pane, the notes and the review panes a panel; the slide shown, the selection and the tab are the wide form's.",
+			"steps": [
+				{
+					"click": "#tab-insert-label"
+				},
+				{
+					"click": [
+						760,
+						480
+					]
+				},
+				{
+					"expect": {
+						"state": "board.selection.length",
+						"is": 1
+					}
+				},
+				{
+					"device": {
+						"pointer": "touch",
+						"kind": "phone",
+						"safeArea": {
+							"top": 47,
+							"right": 0,
+							"bottom": 34,
+							"left": 0
+						}
+					}
+				},
+				{
+					"resize": [
+						390,
+						844
+					]
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "board.selection.length",
+						"is": 1
+					}
+				},
+				{
+					"tap": "#phoneTool",
+					"nth": 0
+				},
+				{
+					"wait": 100
+				},
+				{
+					"expect": {
+						"node": "#compact-stage",
+						"property": "visible",
+						"is": true
+					}
+				},
+				{
+					"key": "escape"
+				},
+				{
+					"wait": 300
+				},
+				{
+					"tap": "#phonePlace",
+					"nth": 1
+				},
+				{
+					"wait": 300
+				},
+				{
+					"expect": {
+						"state": "phone.panel",
+						"is": "ribbon"
+					}
+				},
+				{
+					"expect": {
+						"state": "tab",
+						"is": "insert"
+					}
+				},
+				{
+					"tap": "#phoneTool-design"
+				},
+				{
+					"wait": 100
+				},
+				{
+					"expect": {
+						"state": "tab",
+						"is": "design"
+					}
+				},
+				{
+					"expect": {
+						"state": "ribbonPeek",
+						"is": false
+					}
+				},
+				{
+					"tap": "#phonePlace",
+					"nth": 2
+				},
+				{
+					"wait": 300
+				},
+				{
+					"expect": {
+						"node": "#format-pane",
+						"property": "visible",
+						"is": true
+					}
+				},
+				{
+					"tap": "#phonePlace",
+					"nth": 4
+				},
+				{
+					"wait": 300
+				},
+				{
+					"tap": "#phoneTool-access"
+				},
+				{
+					"wait": 100
+				},
+				{
+					"expect": {
+						"state": "sidePane",
+						"is": "access"
+					}
+				},
+				{
+					"tap": "#phonePlace",
+					"nth": 0
+				},
+				{
+					"wait": 300
+				},
+				{
+					"expect": {
+						"node": "#sorter-grid",
+						"property": "visible",
+						"is": true
+					}
+				},
+				{
+					"tap": "#phonePanelClose"
+				},
+				{
+					"wait": 300
+				},
+				{
+					"tap": "#film-s2"
+				},
+				{
+					"wait": 100
+				},
+				{
+					"expect": {
+						"state": "current",
+						"is": 1
+					}
+				},
+				{
+					"tap": "#film-s2"
+				},
+				{
+					"wait": 300
+				},
+				{
+					"expect": {
+						"state": "ctx.open",
+						"is": true
+					}
+				},
+				{
+					"key": "escape"
+				},
+				{
+					"wait": 300
+				},
+				{
+					"expect": {
+						"state": "ctx.open",
+						"is": false
+					}
+				},
+				{
+					"tap": [
+						365,
+						72
+					]
+				},
+				{
+					"wait": 500
+				},
+				{
+					"expect": {
+						"state": "show.on",
+						"is": true
+					}
+				},
+				{
+					"expect": {
+						"state": "show.index",
+						"is": 1
+					}
+				},
+				{
+					"tap": "#touch-end"
+				},
+				{
+					"wait": 300
+				},
+				{
+					"expect": {
+						"state": "show.on",
+						"is": false
+					}
+				},
+				{
+					"resize": [
+						1280,
+						800
+					]
+				},
+				{
+					"device": {
+						"pointer": "mouse",
+						"kind": "desktop",
+						"safeArea": {
+							"top": 0,
+							"right": 0,
+							"bottom": 0,
+							"left": 0
+						}
+					}
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"state": "tab",
+						"is": "design"
+					}
+				},
+				{
+					"expect": {
+						"state": "current",
+						"is": 1
+					}
+				},
+				{
+					"expect": {
+						"node": "#command-bar",
+						"property": "visible",
+						"is": true
+					}
+				}
+			]
 		}
 	]
 }

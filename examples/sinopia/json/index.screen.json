@@ -4,7 +4,7 @@
 	"version": 2,
 	"note": "Sinopia, a presentation editor, written only in the format: the deck lives in state.deck (parts/sample-deck.json), its themes and layouts in parts/themes.json, its shapes in parts/geometry.json, and every slide is drawn by parts/slide.json, in the thumbnails and on the canvas alike. The ribbon is parts/ribbon.json and parts/tabs.json; editing is parts/edit.json.",
 
-	"include": ["parts/themes.json", "parts/geometry.json", "parts/slide.json", "parts/sample-deck.json", "parts/edit.json", "parts/arrange.json", "parts/content.json", "parts/chart.json", "parts/picture.json", "parts/ribbon.json", "parts/ribbon-extras.json", "parts/key-hints.json", "parts/own-themes.json", "parts/motion-draw.json", "parts/tabs.json", "parts/show.json", "parts/motion.json", "parts/ink.json", "parts/notes-page.json", "parts/views.json", "parts/format.json", "parts/shape-format.json", "parts/canvas.json", "parts/file.json", "parts/design.json", "parts/search.json", "parts/menus.json", "parts/review.json", "../../shared/addons/assistant/assistant.json"],
+	"include": ["parts/themes.json", "parts/geometry.json", "parts/slide.json", "parts/sample-deck.json", "parts/edit.json", "parts/arrange.json", "parts/content.json", "parts/chart.json", "parts/picture.json", "parts/ribbon.json", "parts/ribbon-extras.json", "parts/key-hints.json", "parts/own-themes.json", "parts/motion-draw.json", "parts/tabs.json", "parts/show.json", "parts/motion.json", "parts/ink.json", "parts/notes-page.json", "parts/views.json", "parts/format.json", "parts/shape-format.json", "parts/canvas.json", "parts/file.json", "parts/design.json", "parts/search.json", "parts/menus.json", "parts/review.json", "parts/compact.json", "../../shared/addons/phone/phone.json", "../../shared/addons/assistant/assistant.json"],
 
 	"theme": "{{state.theme}}",
 
@@ -22,7 +22,7 @@
 		"kit.border": { "light": "#c5d0cc", "dark": "#42504b" }
 	},
 
-	"window": { "title": "Sinopia", "width": 1280, "height": 800, "minWidth": 960, "minHeight": 600 },
+	"window": { "title": "Sinopia", "width": 1280, "height": 800, "minWidth": 360, "minHeight": 360 },
 
 	"fonts": {
 		"default": { "file": "../../shared/fonts/Roboto-Regular.ttf", "size": 12, "fallback": ["icons"] },
@@ -61,17 +61,20 @@
 			{ "id": "slideShow", "title": "Present" }, { "id": "record", "title": "Record" }, { "id": "review", "title": "Check" },
 			{ "id": "view", "title": "View" }, { "id": "help", "title": "Help" }
 		],
-		"canvasWidth": "{{max(window.width - (state.view == 'outline' ? 300 : 201) - (state.formatPane || state.sidePane != null ? 260 : 0), 100)}}",
-		"canvasHeight": "{{max(window.height - 45 - (state.ribbon ? 100 : 0) - 27 - (state.notes ? 77 : 0), 100)}}",
-		"fitZoom": "{{min((computed.canvasWidth - 56) / 960, (computed.canvasHeight - 40) / 540)}}",
-		"fitCamera": "{{ {x: 480 - computed.canvasWidth / (2 * computed.fitZoom), y: 270 - computed.canvasHeight / (2 * computed.fitZoom), zoom: computed.fitZoom} }}",
+		"canvasWidth": "{{(form == 'compact') ? computed.phoneSize.w : max((window.width - ((state.view == 'outline') ? 300 : 201) - ((state.formatPane || (state.sidePane != null)) ? 260 : 0)), 100)}}",
+		"canvasHeight": "{{(form == 'compact') ? max((computed.phoneSize.h - computed.stripsHeight), 60) : max((window.height - 45 - (state.ribbon ? 100 : 0) - 27 - (state.notes ? 77 : 0)), 100)}}",
+		"fitBox": "{{((form == 'compact') && (state.editing != null)) ? {'x': ((computed.selectionBounds.left + computed.selectionBounds.right) / 2), 'y': ((computed.selectionBounds.top + computed.selectionBounds.bottom) / 2), 'w': max((computed.selectionBounds.right - computed.selectionBounds.left), 300), 'h': max((computed.selectionBounds.bottom - computed.selectionBounds.top), 60)} : {'x': 480, 'y': 270, 'w': 960, 'h': 540}}}",
+		"fitZoom": "{{min(((computed.canvasWidth - ((form == 'compact') ? 16 : 56)) / computed.fitBox.w), ((computed.canvasHeight - ((form == 'compact') ? 24 : 40)) / computed.fitBox.h))}}",
+		"fitCamera": "{{{'x': (computed.fitBox.x - (computed.canvasWidth / (2 * computed.fitZoom))), 'y': (computed.fitBox.y - (computed.canvasHeight / (2 * computed.fitZoom))), 'zoom': computed.fitZoom}}}",
 		"view": "{{merge(state.fit ? merge(state.board, {camera: computed.fitCamera}) : state.board, {guides: computed.guidesShown})}}",
 		"zoom": "{{computed.view.camera.zoom}}",
 		"slideTitle": "{{trim(split(find(computed.objects, it.ph == 'title' || it.ph == 'ctrTitle').text ?? '', '\n')[0])}}",
 		"sectionFirsts": "{{map(state.deck.sections ?? [], it.first)}}",
 		"sectionAt": "{{map(state.deck.slides, indexOf(computed.sectionFirsts, index) < 0 ? null : state.deck.sections[indexOf(computed.sectionFirsts, index)])}}",
 		"sectionOf": "{{scan(state.deck.slides, computed.sectionAt[index] != null ? computed.sectionAt[index].id : acc)}}",
-		"folded": "{{map(computed.sectionOf, it != null && contains(state.foldedSections, it))}}"
+		"folded": "{{map(computed.sectionOf, it != null && contains(state.foldedSections, it))}}",
+		"assistantRise": "{{(form != 'compact') ? 0 : ((computed.sheetOpen || state.show.on) ? computed.phoneAway : (computed.phoneLift + computed.stripsHeight))}}",
+		"assistantLauncherSize": "{{(form == 'compact') ? 48 : state.assistant.size}}"
 	},
 
 	"actions": {
@@ -246,37 +249,9 @@
 					{
 						"type": "column", "id": "centre", "when": "{{state.view != 'sorter' && state.view != 'notesPage'}}", "grow": 1, "color": "@work", "alignItems": "stretch",
 						"children": [
-							{ "id": "board-area", "grow": 1, "color": "@work", "children": [
-								{
-									"type": "canvas", "id": "board", "fill": 0, "dir": "ltr", "focusable": true,
-									"onContextMenu": [{ "if": "{{!(event.keyboard ?? false)}}", "then": [{ "set": "state.board.selection", "to": [] }] }, { "run": "openContext", "with": { "x": "{{event.x}}", "y": "{{event.y}}", "kind": "canvas" } }], "color": "@work", "accentColor": "@handles",
-									"view": "{{computed.view}}", "scaleChildren": true, "snap": true, "rulers": "{{state.ruler}}", "grid": "{{state.gridlines ? 12 : 0}}",
-									"label": "{{'Slide ' + (state.current + 1) + (computed.slideTitle == '' ? '' : ', ' + computed.slideTitle)}}",
-									"onChange": { "run": "viewChanged", "with": { "view": "{{event.value}}" } },
-									"onTransform": { "run": "placeObjects", "with": { "moved": "{{event.items}}" } },
-									"children": [
-										{ "x": 0, "y": 0, "width": 960, "height": 540, "color": "#ffffff", "shadow": { "x": 0, "y": 1, "blur": 4, "color": "#00000033" },
-										  "children": [{ "use": "slideBackground", "with": { "slide": "{{computed.slide}}", "prefix": "e-" } }] },
-										{ "use": "gridLines" },
-										{ "use": "motionPathLine" },
-										{ "repeat": { "for": "o", "in": "{{computed.objects}}", "key": "{{o.id}}" },
-										  "use": "slideObject", "with": { "o": "{{o}}", "prefix": "", "layout": "{{computed.layout}}", "edit": true },
-										  "onContextMenu": [{ "if": "{{!contains(state.board.selection, o.id)}}", "then": [{ "set": "state.board.selection", "to": ["{{o.id}}"] }] },
-											{ "run": "openContext", "with": { "x": "{{event.x}}", "y": "{{event.y}}", "kind": "object" } }],
-										  "onDoubleClick": { "run": "editObject", "with": { "id": "{{o.id}}", "left": "{{event.left}}", "top": "{{event.top}}", "width": "{{event.width}}", "height": "{{event.height}}" } } }
-									]
-								},
-								{ "use": "inkLayer", "when": "{{state.inkTool != null && !state.show.on}}" },
-								{ "use": "motionPathLayer", "when": "{{state.pathDrawing && !state.show.on}}" }
-							  ] },
+							{ "use": "boardArea", "grow": 1 },
 							{ "id": "notes-line", "height": 1, "color": "@barLine", "when": "{{state.notes}}" },
-							{ "id": "notes-pane", "height": 76, "color": "@notes", "when": "{{state.notes}}",
-							  "children": [
-								{ "type": "label", "id": "notes-placeholder", "x": 14, "y": 8, "width": 400, "height": 20, "textColor": "@faint",
-								  "runs": [{ "text": "{{(computed.slide.notes ?? '') == '' ? 'Click to add notes' : ''}}", "size": 13 }] },
-								{ "type": "editor", "id": "notes", "fill": 4, "color": "transparent", "wrap": true, "textColor": "@rbInk", "lineColor": "transparent",
-								  "label": "Notes", "bind": "{{'state.deck.slides[' + state.current + '].notes'}}" }
-							  ] }
+							{ "use": "notesPane", "when": "{{state.notes}}" }
 						]
 					},
 					{ "use": "formatPane", "when": "{{state.formatPane && state.view != 'sorter'}}" },

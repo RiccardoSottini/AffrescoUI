@@ -49,7 +49,7 @@
 						  "color": "{{th.colors[th.background]}}", "borderWidth": 1, "borderColor": "@rbFieldLine", "hover": { "borderColor": "@brand" },
 						  "onClick": { "run": "newDeck", "with": { "theme": "{{th.id}}" } },
 						  "children": [
-							{ "type": "label", "id": "{{'new-' + th.id + '-aa'}}", "x": 6, "y": 6, "width": 40, "height": 22, "textColor": "{{th.colors.dark1}}", "runs": [{ "text": "Aa", "size": 16 }] },
+							{ "type": "label", "id": "{{'new-' + th.id + '-aa'}}", "x": 6, "y": 6, "width": 40, "height": "{{computed.lineHeight}}", "textColor": "{{th.colors.dark1}}", "runs": [{ "text": "Aa", "size": 16 }] },
 							{ "type": "row", "id": "{{'new-' + th.id + '-bar'}}", "x": 6, "y": 36, "width": 52, "height": 6, "color": "transparent", "children": [
 								{ "id": "{{'new-' + th.id + '-' + c}}", "repeat": { "for": "c", "in": ["accent1", "accent2", "accent3", "accent4"] }, "width": 13, "height": 6, "color": "{{th.colors[c]}}" }
 							] }
@@ -64,10 +64,10 @@
 			"note": "Recent: the decks last opened or saved; a click opens one again.",
 			"node": {
 				"id": "g-file-recent", "use": "rbGroup", "with": { "title": "Recent" }, "children": [
-					{ "type": "column", "id": "file-recent-list", "width": 200, "height": 72, "gap": 0, "alignItems": "stretch", "color": "transparent", "children": [
-						{ "type": "label", "id": "file-recent-none", "when": "{{length(state.recentDecks) == 0}}", "height": 72, "wrap": true, "padding": 4, "textColor": "@rbMuted",
+					{ "type": "column", "id": "file-recent-list", "width": 200, "height": "{{computed.groupBody}}", "gap": 0, "alignItems": "stretch", "color": "transparent", "children": [
+						{ "type": "label", "id": "file-recent-none", "when": "{{length(state.recentDecks) == 0}}", "height": "{{computed.groupBody}}", "wrap": true, "padding": 4, "textColor": "@rbMuted",
 						  "runs": [{ "text": "The decks you open or save are listed here.", "size": 12 }] },
-						{ "type": "label", "id": "{{'recent-' + i}}", "repeat": { "for": "r", "in": "{{slice(state.recentDecks, 0, 3)}}", "index": "i" }, "height": 22, "padding": 4, "style": "rbButton",
+						{ "type": "label", "id": "{{'recent-' + i}}", "repeat": { "for": "r", "in": "{{slice(state.recentDecks, 0, 3)}}", "index": "i" }, "height": "{{computed.lineHeight}}", "padding": 4, "style": "rbButton",
 						  "tooltip": "{{'Open ' + r.name + ' again'}}", "runs": [{ "icon": "file-clock", "size": 13 }, { "text": "{{' ' + r.name}}", "size": 12 }],
 						  "onClick": { "run": "openRecent", "with": { "index": "{{i}}" } } }
 					] }

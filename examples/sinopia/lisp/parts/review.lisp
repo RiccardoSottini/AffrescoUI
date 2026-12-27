@@ -123,7 +123,7 @@
 
 (defcomponent tabInk "The Ink tab: the drawing tools, the pens, Clear Ink, and what isn't there yet."
   {}
-  `(row#tab-ink :fitContent width :height 92 :gap 4 :color transparent
+  `(row#tab-ink :style ribbonTab
      ~(g-ink-tools)
      (node#g-ink-pens :use rbGroup :with {:title ~(t "pane.pens")}
        ~(ink-pens))
@@ -155,7 +155,7 @@
 
 (defcomponent tabRecord "The Record tab: rehearsing the timings, and recording, which isn't there yet."
   {}
-  `(row#tab-record :fitContent width :height 92 :gap 4 :color transparent
+  `(row#tab-record :style ribbonTab
      ~(g-rehearse)
      (node#g-record :use rbGroup :with {:title ~(t "bar.record")}
        (node#b-record :use rbBig
@@ -167,7 +167,7 @@
 
 (defcomponent tabCheck "The Check tab: the accessibility check and the comments."
   {}
-  `(row#tab-check :fitContent width :height 92 :gap 4 :color transparent
+  `(row#tab-check :style ribbonTab
      (node#g-proofing :use rbGroup :with {:title ~(t "pane.proofing")}
        (node#b-spelling :use rbBig
          :with {:icon spell-check :title ~(t "pane.spelling") :width 50 :enabled false}
@@ -183,7 +183,7 @@
 
 (defcomponent tabHelp "The Help tab: the keyboard shortcuts and About."
   {}
-  `(row#tab-help :fitContent width :height 92 :gap 4 :color transparent
+  `(row#tab-help :style ribbonTab
      (node#g-help :use rbGroup :with {:title ~(t "bar.help")}
        (node#b-shortcuts :use rbBig
          :with {:icon keyboard
@@ -202,15 +202,15 @@
 (defcomponent sidePane
   "The comments, the accessibility check, the shortcuts or About, by state.sidePane, where the format pane goes."
   {}
-  `(column#side-pane :width 260
+  `(column#side-pane :width ~computed.paneRoom.w
      :color @rb
-     :borderWidth 1
+     :borderWidth ~(if (= form "compact") 0 1)
      :borderColor @rbLine
      :gap 6
      :alignItems center
      :scroll vertical
      :role region
-     :let {:pane ~state.sidePane}
+     :let {:pane ~(or-else state.sidePane "comments")}
      :label ~(case pane
                  "comments" (t "ribbon.comments")
                  "access" (t "pane.accessibility")
@@ -226,7 +226,7 @@
      (node :use motionList :when ~(= pane "motion"))
      ~(shortcuts)
      (label#about-text :when ~(= pane "about")
-       :width 236
+       :width ~computed.paneWidth
        :height 150
        :wrap true
        :textColor @rbInk
@@ -235,9 +235,10 @@
                :size 12}])))
 
 (defview side-head "The side pane's title, and Close." []
-  `(row#side-head :width 236 :height 24 :alignItems center :color transparent
+  `(row#side-head :when ~(not= form "compact")
+     :width ~computed.paneWidth :height ~computed.buttonHeight :alignItems center :color transparent
      (label#side-title :grow 1
-       :height 22
+       :height ~computed.lineHeight
        :textColor @rbInk
        :runs [{:text ~(case pane
                          "comments" (t "ribbon.comments")
@@ -252,9 +253,9 @@
 
 (defcomponent commentsList "The slide's comments, each edited in place, resolved or deleted; and New comment."
   {}
-  `(column#comments-list :width 236 :fitContent height :gap 8 :alignItems stretch :color transparent
+  `(column#comments-list :width ~computed.paneWidth :fitContent height :gap 8 :alignItems stretch :color transparent
      (label#comment-new :style rbButton
-       :height 26
+       :height ~computed.paneButtonHeight
        :fitText true
        :padding 4
        :runs [{:icon message-square-plus :size 14} {:text ~(t "pane.newComment") :size 12}]
@@ -270,24 +271,24 @@
 (defcomponent selectionList
   "The slide's objects, front first, by their names: a click selects one, the eye shows or hides it."
   {}
-  `(column#selection-list :width 236 :fitContent height :gap 2 :alignItems stretch :color transparent
-     (row#selection-all :height 26 :gap 6 :color transparent
+  `(column#selection-list :width ~computed.paneWidth :fitContent height :gap 2 :alignItems stretch :color transparent
+     (row#selection-all :height ~computed.paneButtonHeight :gap 6 :color transparent
        (label#selection-show-all :style rbButton
-         :height 24
+         :height ~computed.buttonHeight
          :fitText true
          :padding 4
          :disabled ~(not (some #(or-else (:hidden %) false) computed.objects))
          :runs [{:text ~(t "pane.showAll") :size 12}]
          :onClick ~(handler hide-objects (map :id computed.objects) false))
        (label#selection-hide-all :style rbButton
-         :height 24
+         :height ~computed.buttonHeight
          :fitText true
          :padding 4
          :disabled ~(not (some #(not (or-else (:hidden %) false)) computed.objects))
          :runs [{:text ~(t "pane.hideAll") :size 12}]
          :onClick ~(handler hide-objects (map :id computed.objects) true)))
      (label#selection-empty :when ~(empty? computed.objects)
-       :height 24
+       :height ~computed.buttonHeight
        :textColor @rbMuted
        :runs [{:text ~(t "pane.thisSlideHasNoObjects") :size 12}])
      ~(repeat [o (reverse computed.objects) :index n :key o.id]
@@ -296,17 +297,17 @@
 (defcomponent motionList
   "The slide's builds in the order they play: a click selects one's object, the arrows move it, the cross removes it."
   {}
-  `(column#motion-list :width 236 :fitContent height :gap 2 :alignItems stretch :color transparent
-     (row#motion-all :height 26 :gap 6 :color transparent
+  `(column#motion-list :width ~computed.paneWidth :fitContent height :gap 2 :alignItems stretch :color transparent
+     (row#motion-all :height ~computed.paneButtonHeight :gap 6 :color transparent
        (label#motion-play :style rbButton
-         :height 24
+         :height ~computed.buttonHeight
          :fitText true
          :padding 4
          :disabled ~(empty? computed.motionRows)
          :runs [{:icon play :size 12} {:text ~(t "pane.playAll") :size 12}]
          :onClick previewSlide))
      (label#motion-empty :when ~(empty? computed.motionRows)
-       :width 236
+       :width ~computed.paneWidth
        :height 36
        :wrap true
        :textColor @rbMuted
@@ -317,7 +318,7 @@
 (defcomponent accessList
   "Each slide's findings: no title, an empty placeholder, an icon or ink without alt text; a click goes there."
   {}
-  `(column#access-list :width 236 :fitContent height :gap 2 :alignItems stretch :color transparent
+  `(column#access-list :width ~computed.paneWidth :fitContent height :gap 2 :alignItems stretch :color transparent
      (label#access-summary :height 36
        :wrap true
        :textColor @rbMuted
@@ -333,7 +334,7 @@
                                      (not= (str/trim (or-else it.text "")) "")))
                               (or-else s.objects [])))
             :style rbButton
-            :height 24
+            :height ~computed.buttonHeight
             :padding 4
             :tooltip ~(t "pane.giveEverySlideATitle")
             :runs [{:icon heading :size 13} {:text ~(t "pane.slideNoTitle" {:n (inc n)}) :size 12}]
@@ -363,8 +364,8 @@
        :onClick ~(handler inkTool "eraser"))))
 
 (defview ink-pens "The pens' colours (or the highlighter's), and their widths." []
-  `(column#ink-pens :fitContent width :height 72 :gap 8 :justify center :color transparent
-     (row#ink-colors :fitContent width :height 22 :gap 4 :color transparent
+  `(column#ink-pens :fitContent width :height ~computed.groupBody :gap 8 :justify center :color transparent
+     (row#ink-colors :fitContent width :height ~computed.lineHeight :gap 4 :color transparent
        ~(repeat [c computed.inkSwatches :key c.0]
          (ink-swatch c)))
      (node#ink-widths :use rbRow
@@ -386,7 +387,7 @@
        :with {:icon timer-off :title ~(t "pane.clearTimings") :width 52 :enabled ~(pos? computed.timed)}
        :tooltip ~(t "pane.forgetEverySlideSTiming")
        :onClick clear-timings)
-     (column#timings-col :width 130 :height 72 :gap 2 :justify center :alignItems stretch :color transparent
+     (column#timings-col :width 130 :height ~computed.groupBody :gap 2 :justify center :alignItems stretch :color transparent
        (node#cb-use-timings :use rbCheck
          :with {:title ~(t "pane.useTimings") :at state.deck.useTimings :prefix cb-use-timings}
          :tooltip ~(t "pane.inTheShowEachTimed"))
@@ -422,7 +423,8 @@
        :onClick ~(handler openSidePane "comments"))))
 
 (defview shortcuts "The keyboard shortcuts, in the side pane." []
-  `(column#shortcuts :when ~(= pane "keys") :width 236 :fitContent height :gap 2 :alignItems stretch :color transparent
+  `(column#shortcuts :when ~(= pane "keys")
+     :width ~computed.paneWidth :fitContent height :gap 2 :alignItems stretch :color transparent
      ~(repeat [k computed.shortcuts :index n]
        `(row :id ~(str "shortcut-" n) :height 34 :gap 8 :alignItems center :color transparent
           (label :id ~(str "shortcut-" n "-keys")
@@ -441,7 +443,8 @@
             :runs [{:text ~k.1 :size 12}])))))
 
 (defview comment-head "A comment's heading: its number, or Resolved, with Resolve and Delete." [c n]
-  `(row :id ~(str "comment-" c.id "-head") :width 220 :height 22 :gap 2 :alignItems center :color transparent
+  `(row :id ~(str "comment-" c.id "-head") :width ~(- computed.paneWidth 16)
+     :height ~computed.lineHeight :gap 2 :alignItems center :color transparent
      (label :id ~(str "comment-" c.id "-who")
        :grow 1
        :height 20
@@ -460,7 +463,7 @@
 
 (defview comment "Comment `c` of the slide, at `n`: its heading and its text, edited in place." [c n]
   `(column :id ~(str "comment-" c.id)
-     :height 104
+     :height ~(+ 82 computed.lineHeight)
      :gap 4
      :radius 6
      :alignItems center
@@ -470,7 +473,7 @@
      :borderColor @rbLine
      ~(comment-head c n)
      (editor :id ~(str "comment-" c.id "-text")
-       :width 220
+       :width ~(- computed.paneWidth 16)
        :height 62
        :wrap true
        :autofocus ~(= state.commentFocus c.id)
@@ -482,7 +485,7 @@
 
 (defview selection-row "Object `o` in the selection pane: its name, which selects it, and the eye that hides it." [o n]
   `(row :id ~(str "selection-" o.id)
-     :height 26
+     :height ~computed.paneButtonHeight
      :gap 4
      :alignItems center
      :let {:title ~(object-name o (- (count computed.objects) n))}
@@ -490,7 +493,7 @@
      (label :id ~(str "selection-" o.id "-name")
        :when ~(not= state.naming.id o.id)
        :grow 1
-       :height 24
+       :height ~computed.buttonHeight
        :align "start center"
        :cursor hand
        :role button
@@ -503,7 +506,7 @@
      (textarea :id ~(str "selection-" o.id "-rename")
        :when ~(= state.naming.id o.id)
        :grow 1
-       :height 22
+       :height ~computed.lineHeight
        :padding 4
        :radius 4
        :autofocus true
@@ -524,19 +527,19 @@
 
 (defview motion-row "Build `a` in the animation pane: its click, its object and effect, and its buttons." [a n]
   `(row :id ~(str "motion-" a.id)
-     :height 26
+     :height ~computed.paneButtonHeight
      :gap 2
      :alignItems center
      :color ~(if (contains state.board.selection a.target) "@rbChecked" "transparent")
      (label :id ~(str "motion-" a.id "-step")
        :width 20
-       :height 24
+       :height ~computed.buttonHeight
        :align center
        :textColor @rbMuted
        :runs [{:text ~(if (= a.start "click") (str "" a.step) "") :size 11}])
      (label :id ~(str "motion-" a.id "-name")
        :grow 1
-       :height 24
+       :height ~computed.buttonHeight
        :align "start center"
        :cursor hand
        :role button
@@ -567,7 +570,7 @@
      :when ~(or (and (some? o.ph) (= (str/trim (or-else o.text "")) ""))
                 (and (contains? #{:icon :ink} o.kind) (= (str/trim (or-else o.alt "")) "")))
      :style rbButton
-     :height 24
+     :height ~computed.buttonHeight
      :padding 4
      :tooltip ~(if (some? o.ph) (t "pane.fillItInOrDelete") (t "pane.describeItInAltText"))
      :runs [{:icon ~(if (some? o.ph) "square-dashed-bottom" "image-off") :size 13}
@@ -580,9 +583,9 @@
 
 (defview ink-swatch "A colour of the pens, or of the highlighter: a click takes it, and a pen if none is chosen." [c]
   `(node :id ~(str (if computed.inkHighlight "ink-highlight-" "ink-color-") c.1)
-     :width 22
-     :height 22
-     :radius 11
+     :width ~computed.lineHeight
+     :height ~computed.lineHeight
+     :radius ~(/ computed.lineHeight 2)
      :color ~c.0
      :cursor hand
      :tooltip ~(t (str "ink.color." c.1))
@@ -674,8 +677,10 @@
 ; style: keep, a string of the code names it, and a rename never changes a string
 (defn openSidePane "Opens a side pane (comments, select, motion, access, keys or about); the same again closes it."
   [pane]
-  (set "state.sidePane" (if (and (= state.sidePane pane) (not state.formatPane)) nil pane))
-  (set "state.formatPane" false))
+  (set "state.sidePane"
+       (if (and (= state.sidePane pane) (not state.formatPane) (not= form "compact")) nil pane))
+  (set "state.formatPane" false)
+  (show-in-panel "panes"))
 
 (defn close-side-pane "Closes the side pane." []
   (set "state.sidePane" nil))
@@ -741,7 +746,8 @@
     (set "state.commentFocus" id))
   (increment "state.deck.next")
   (set "state.sidePane" "comments")
-  (set "state.formatPane" false))
+  (set "state.formatPane" false)
+  (show-in-panel "panes"))
 
 (defn delete-comment "Deletes a comment of the slide." [id]
   (commit)

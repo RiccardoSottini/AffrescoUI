@@ -34,7 +34,7 @@
 
 (defcomponent tabShapeFormat "The Shape Format tab: insert shapes, shape styles, arrange, and size."
   {}
-  `(row#tab-shape-format :fitContent width :height 92 :gap 4 :color transparent
+  `(row#tab-shape-format :style ribbonTab
      ~(g-sf-shapes)
      ~(g-sf-styles)
      ~(g-sf-arrange)
@@ -42,15 +42,15 @@
 
 (defview g-sf-shapes "The shapes gallery: a click adds one; the last button lists every shape." []
   `(node#g-sf-shapes :use rbGroup :with {:title ~(t "shapeFormat.insertShapes")}
-     (node#sf-shapes :use rbGallery :with {:width 168 :more sf-shapes}
-       (grid#sf-shapes-grid :columns 6 :width 148 :height 66 :gap 1 :color transparent
+     (node#sf-shapes :use rbGallery :with {:width ~(+ computed.galleryCell.across 20) :more sf-shapes}
+       (grid#sf-shapes-grid :columns 6 :width ~computed.galleryCell.across :height ~(+ (* 3 computed.galleryCell.h) 3) :gap 1 :color transparent
          ~(repeat [k computed.galleryShapes]
            (sf-shape k))))))
 
 (defview sf-shape "Shape `k` of the gallery drawn small, or a text box: a click adds one to the slide." [k]
   `(panel :id ~(str "sf-shape-" k)
-     :width 24
-     :height 21
+     :width ~computed.galleryCell.w
+     :height ~computed.galleryCell.h
      :radius 2
      :color transparent
      :cursor hand
@@ -141,7 +141,7 @@
 
 (defview g-sf-size "The selection's height and width, stepped by ten points, and the proportion lock." []
   `(node#g-sf-size :use rbGroup :with {:title ~(t "shapeFormat.size") :launcher "launch-sf-size"}
-     (column#s-sf-size :width 150 :height 72 :gap 0 :color transparent :justify space-evenly
+     (column#s-sf-size :width 150 :height ~computed.groupBody :gap 0 :color transparent :justify space-evenly
        ~(size-row "sf-h" "move-vertical" "view.height" "h" (or-else computed.sizeBox.h 100))
        ~(size-row "sf-w" "move-horizontal" "view.width" "w" (or-else computed.sizeBox.w 100))
        (node#b-sf-ratio :use rbSmall
@@ -154,8 +154,8 @@
 
 (defview size-row "A size of the selection, `key`, its value and the buttons that step it; `title` is a key."
   [prefix icon title key value]
-  `(row :id ~prefix :fitContent width :height 22 :gap 2 :alignItems center :color transparent
-     (label :id ~(str prefix "-icon") :width 20 :height 22 :align center :textColor @rbInk
+  `(row :id ~prefix :fitContent width :height ~computed.lineHeight :gap 2 :alignItems center :color transparent
+     (label :id ~(str prefix "-icon") :width 20 :height ~computed.lineHeight :align center :textColor @rbInk
        :runs [{:icon ~icon :size 14}]
        :tooltip ~(t title))
      (label :id ~(str prefix "-value")

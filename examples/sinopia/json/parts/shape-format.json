@@ -18,13 +18,12 @@
 			"params": {},
 			"note": "The Shape Format tab: insert shapes, shape styles, arrange, and size.",
 			"node": {
-				"type": "row", "id": "tab-shape-format", "fitContent": "width", "height": 92, "gap": 4, "color": "transparent",
-				"children": [
+				"type": "row", "id": "tab-shape-format", "children": [
 					{ "id": "g-sf-shapes", "use": "rbGroup", "with": { "title": "Insert Shapes" }, "children": [
-						{ "id": "sf-shapes", "use": "rbGallery", "with": { "width": 168, "more": "sf-shapes" }, "children": [
-							{ "type": "grid", "id": "sf-shapes-grid", "columns": 6, "width": 148, "height": 66, "gap": 1, "color": "transparent", "children": [
+						{ "id": "sf-shapes", "use": "rbGallery", "with": { "width": "{{computed.galleryCell.across + 20}}", "more": "sf-shapes" }, "children": [
+							{ "type": "grid", "id": "sf-shapes-grid", "columns": 6, "width": "{{computed.galleryCell.across}}", "height": "{{(3 * computed.galleryCell.h) + 3}}", "gap": 1, "color": "transparent", "children": [
 								{ "type": "panel",
-								  "id": "{{'sf-shape-' + k}}", "repeat": { "for": "k", "in": "{{['textBox', 'rect', 'ellipse', 'triangle', 'rtTriangle', 'line', 'lineArrow', 'roundRect', 'rightArrow', 'downArrow', 'star5', 'curvedRightArrow', 'leftBrace', 'rightBrace', 'smileyFace', 'heart', 'cloud', 'wedgeRoundRectCallout']}}", "index": "n" }, "width": 24, "height": 21, "radius": 2, "color": "transparent", "cursor": "hand",
+								  "id": "{{'sf-shape-' + k}}", "repeat": { "for": "k", "in": "{{['textBox', 'rect', 'ellipse', 'triangle', 'rtTriangle', 'line', 'lineArrow', 'roundRect', 'rightArrow', 'downArrow', 'star5', 'curvedRightArrow', 'leftBrace', 'rightBrace', 'smileyFace', 'heart', 'cloud', 'wedgeRoundRectCallout']}}", "index": "n" }, "width": "{{computed.galleryCell.w}}", "height": "{{computed.galleryCell.h}}", "radius": 2, "color": "transparent", "cursor": "hand",
 								  "hover": { "color": "@rbHover" }, "tooltip": "{{k == 'textBox' ? 'Text Box' : computed.shapes[k].name ?? k}}",
 								  "onClick": [{ "if": "{{k == 'textBox'}}", "then": [{ "run": "insertTextBox" }], "else": [{ "run": "insertShape", "with": { "shape": "{{k}}" } }] }],
 								  "children": [
@@ -60,14 +59,15 @@
 						{ "id": "sf-arrange", "use": "rbBig", "with": { "icon": "layers-2", "title": "Arrange", "menu": true, "width": 52, "enabled": "{{computed.first != null}}" }, "tooltip": "Arrange", "onClick": { "run": "openDrop", "with": { "id": "sf-arrange" } } }
 					] },
 					{ "id": "g-sf-size", "use": "rbGroup", "with": { "title": "Size", "launcher": true }, "children": [
-						{ "type": "column", "id": "s-sf-size", "width": 150, "height": 72, "gap": 0, "color": "transparent", "justify": "space-evenly", "children": [
+						{ "type": "column", "id": "s-sf-size", "width": 150, "height": "{{computed.groupBody}}", "gap": 0, "color": "transparent", "justify": "space-evenly", "children": [
 							{ "use": "sizeRow", "with": { "name": "sf-h", "icon": "move-vertical", "title": "Height", "key": "h", "value": "{{computed.sizeBox.h ?? 100}}" } },
 							{ "use": "sizeRow", "with": { "name": "sf-w", "icon": "move-horizontal", "title": "Width", "key": "w", "value": "{{computed.sizeBox.w ?? 100}}" } },
 							{ "id": "b-sf-ratio", "use": "rbSmall", "with": { "icon": "{{computed.ratioLocked ? 'link-2' : 'link-2-off'}}", "title": "Lock proportions", "on": "{{computed.ratioLocked}}", "enabled": "{{computed.first != null}}" },
 							  "tooltip": "The width and the height change together", "onClick": "toggleRatio" }
 						] }
 					] }
-				]
+				],
+				"style": "ribbonTab"
 			}
 		},
 
@@ -75,9 +75,9 @@
 			"params": { "name": "", "icon": "", "title": "", "key": "", "value": 0 },
 			"note": "A size of the selection, key, its value and the buttons that step it by ten points.",
 			"node": {
-				"type": "row", "id": "{{name}}", "fitContent": "width", "height": 22, "gap": 2, "alignItems": "center", "color": "transparent",
+				"type": "row", "id": "{{name}}", "fitContent": "width", "height": "{{computed.lineHeight}}", "gap": 2, "alignItems": "center", "color": "transparent",
 				"children": [
-					{ "type": "label", "id": "{{name + '-icon'}}", "width": 20, "height": 22, "align": "center", "textColor": "@rbInk", "runs": [{ "icon": "{{icon}}", "size": 14 }], "tooltip": "{{title}}" },
+					{ "type": "label", "id": "{{name + '-icon'}}", "width": 20, "height": "{{computed.lineHeight}}", "align": "center", "textColor": "@rbInk", "runs": [{ "icon": "{{icon}}", "size": 14 }], "tooltip": "{{title}}" },
 					{ "type": "label", "id": "{{name + '-value'}}", "width": 70, "height": 20, "radius": 4, "align": "end", "padding": 4, "color": "@rbFieldBg", "borderWidth": 1, "borderColor": "@rbFieldLine",
 					  "textColor": "{{computed.first != null ? '@rbInk' : '@rbMuted'}}", "label": "{{title}}", "runs": [{ "text": "{{fixed(value, 1) + ' pt'}}", "size": 12 }] },
 					{ "id": "{{name + '-minus'}}", "use": "rbSmall", "with": { "icon": "minus", "enabled": "{{computed.first != null}}" }, "tooltip": "Less",

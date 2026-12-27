@@ -1,0 +1,989 @@
+{
+	"$schema": "../../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "Sinopia's compact form, for a phone or a narrow window: the slide in the whole window, the other slides and a strip of tools for what is selected under it, and the deck, the ribbon's tabs, the format pane, the notes and the review panes in a panel in reach of a thumb. The ribbon's groups and the panes are the wide form's own, drawn larger (parts/ribbon.json gives their sizes); every menu, the colours, the table's sizes and the find box are sheets. The frame round them is the shared phone add-on's.",
+	"tokens": {
+		"phone.accent": "@brand",
+		"phone.accentSoft": "@rbChecked",
+		"phone.bar": "@rb",
+		"phone.surface": "@rb",
+		"phone.raised": "@rbHover",
+		"phone.border": "@rbLine",
+		"phone.text": "@rbInk",
+		"phone.dim": "@rbMuted"
+	},
+	"state": {
+		"slidesAs": "sorter",
+		"quickPick": {
+			"open": false,
+			"query": ""
+		}
+	},
+	"computed": {
+		"filmShown": "{{(state.phone.panel == '') && !(computed.phoneRail) && !(computed.phoneTyping)}}",
+		"stripsHeight": "{{52 + (computed.filmShown ? 78 : 0)}}",
+		"sheetOpen": "{{state.drop.open || state.ctx.open || state.colors.open || state.find.open || state.tablePick.open || state.quickPick.open}}",
+		"assistantRise": "{{(form != 'compact') ? 0 : ((computed.sheetOpen || state.show.on) ? computed.phoneAway : (computed.phoneLift + computed.stripsHeight))}}",
+		"assistantLauncherSize": "{{(form == 'compact') ? 48 : state.assistant.size}}",
+		"slideTools": "{{[{ title: 'New Slide', icon: 'copy-plus', run: 'openDrop', with: { id: 'b-new-slide'}}, { separator: true }, { title: 'Text Box', icon: 'type', run: 'insertTextBox' }, { title: 'Shapes', icon: 'shapes', run: 'openDrop', with: { id: 'b-ins-shapes'}}, { title: 'Pictures', icon: 'image', run: 'insertPicture' }, { title: 'Table', icon: 'table', run: 'openTableGrid' }, { title: 'Chart', icon: 'chart-column-stacked', run: 'openDrop', with: { id: 'b-ins-chart'}}, { title: 'Icons', icon: 'face-slightly-smiling', run: 'openDrop', with: { id: 'b-ins-icons'}}, { separator: true }, { title: 'Paste', icon: 'clipboard-paste', run: 'pasteObjects' }, { title: 'Pen', icon: 'pencil-line', run: 'inkTool', with: { tool: 'pen'}}, { title: 'Fit the Slide', icon: 'scan', checked: state.fit, run: 'fit' }]}}",
+		"objectTools": "{{[{ title: 'Edit Text', icon: 'text-cursor-input', checked: (state.editing != null), run: 'editSelected', enabled: contains(['text', 'shape', 'table', 'chart'], (computed.first.kind ?? 'text')) }, { separator: true }, { title: 'Shape Fill', icon: 'paint-bucket', run: 'openColors', with: { id: 'b-fill'}}, { title: 'Font Color', icon: 'baseline', run: 'openColors', with: { id: 'b-color'}}, { title: 'Bold', icon: 'bold', checked: computed.allOn.bold, run: 'toggleText', with: { key: 'bold'}}, { title: 'Arrange', icon: 'layers-2', run: 'openDrop', with: { id: 'b-arrange'}}, { separator: true }, { title: 'Cut', icon: 'scissors', run: 'cutObjects' }, { title: 'Copy', icon: 'copy', run: 'copyObjects' }, { title: 'Duplicate', icon: 'copy-plus', run: 'duplicateObjects' }, { title: 'Delete', icon: 'trash-2', run: 'deleteObjects' }]}}",
+		"inkTools": "{{concat(map([{ id: 'pen', name: 'Pen', icon: 'pencil-line' }, { id: 'highlighter', name: 'Highlighter', icon: 'highlighter' }, { id: 'eraser', name: 'Eraser', icon: 'eraser' }], { title: it.name, icon: it.icon, checked: (state.inkTool == it.id), run: 'inkTool', with: { tool: it.id } }), [{ separator: true }, { title: 'Select', icon: 'mouse-pointer-2', run: 'inkTool', with: { tool: null}}])}}",
+		"compactTools": "{{(state.inkTool != null) ? computed.inkTools : ((computed.first != null) ? computed.objectTools : computed.slideTools)}}",
+		"tabIcons": {
+			"file": "folder",
+			"home": "home",
+			"insert": "circle-plus",
+			"draw": "pencil-line",
+			"design": "palette",
+			"transitions": "blend",
+			"animations": "wand-2",
+			"slideShow": "presentation",
+			"record": "timer",
+			"review": "clipboard-check",
+			"view": "eye",
+			"help": "circle-help",
+			"shapeFormat": "shapes"
+		},
+		"tabTools": "{{map(concat(computed.tabs, computed.contextTabs), { id: it.id, title: it.title, icon: computed.tabIcons[it.id], checked: (it.id == state.tab), run: 'showTab', with: { tab: it.id } })}}",
+		"reviewPanes": "{{[{ id: 'comments', title: 'Comments', icon: 'message-square' }, { id: 'select', title: 'Selection', icon: 'layers-2' }, { id: 'motion', title: 'Animation Pane', icon: 'list-ordered' }, { id: 'access', title: 'Accessibility', icon: 'accessibility' }, { id: 'keys', title: 'Keyboard Shortcuts', icon: 'keyboard' }, { id: 'about', title: 'About', icon: 'info' }]}}",
+		"paneTools": "{{map(computed.reviewPanes, merge(it, { checked: (it.id == (state.sidePane ?? 'comments')), run: 'openSidePane', with: { pane: it.id}}))}}",
+		"quickRows": "{{clamp(floor(((window.height - computed.phoneSafe.bottom - 140) / 44)), 2, 7)}}",
+		"compactMenu": "{{[{ title: 'File', icon: 'folder', submenu: [{ title: 'Open', icon: 'folder-open', run: 'openDeck' }, { title: 'Save', icon: 'save', run: 'saveDeck' }, { separator: true }, { title: 'Export to PDF', icon: 'file-text', run: 'exportPdf' }, { title: 'Export Slide as Picture', icon: 'file-image', run: 'exportPng' }, { title: 'Export Every Slide as Pictures', icon: 'images', run: 'exportPngs' }] }, { title: 'Slide show', icon: 'presentation', submenu: [{ title: 'Present from the Start', icon: 'play', run: 'present', with: { from: 0}}, { title: 'Present from This Slide', icon: 'presentation', run: 'present', with: { from: state.current}}, { title: 'Rehearse Timings', icon: 'timer', run: 'rehearse' }] }, { title: 'View', icon: 'eye', submenu: [{ title: 'Normal', icon: 'panel-left', checked: (state.view != 'notesPage'), run: 'showView', with: { view: 'normal'}}, { title: 'Notes Page', icon: 'notebook-text', checked: (state.view == 'notesPage'), run: 'showView', with: { view: 'notesPage'}}, { separator: true }, { title: 'Ruler', icon: 'ruler', checked: state.ruler, run: 'toggleView', with: { at: 'state.ruler'}}, { title: 'Gridlines', icon: 'grid-3-x-3', checked: state.gridlines, run: 'toggleView', with: { at: 'state.gridlines'}}, { title: 'Guides', icon: 'crosshair', checked: state.guides, run: 'toggleView', with: { at: 'state.guides'}}, { separator: true }, { title: 'Dark Mode', icon: 'moon', checked: (state.theme == 'dark'), run: 'toggleTheme' }] }, { separator: true }, { title: 'Find', icon: 'search', run: 'openFind', with: { replace: false}}, { title: 'Replace', icon: 'replace', run: 'openFind', with: { replace: true}}, { title: 'Search commands', icon: 'terminal', run: 'searchCommands' }]}}"
+	},
+	"watch": {
+		"state.current": [
+			{
+				"run": "followSlide"
+			}
+		]
+	},
+	"actions": {
+		"showInPanel": [
+			{
+				"note": "with: place: opens a place of the compact form's panel, for a pane the wide form shows beside the slide"
+			},
+			{
+				"if": "{{form == 'compact'}}",
+				"then": [
+					{
+						"run": "phone.show",
+						"with": {
+							"id": "{{place}}"
+						}
+					}
+				]
+			}
+		],
+		"showView": [
+			{
+				"note": "with: view: the compact form shows the deck's pictures and its outline in the panel"
+			},
+			{
+				"if": "{{form == 'compact' && contains(['sorter', 'outline'], view)}}",
+				"then": [
+					{
+						"set": "state.slidesAs",
+						"to": "{{view}}"
+					},
+					{
+						"run": "phone.show",
+						"with": {
+							"id": "slides"
+						}
+					}
+				],
+				"else": [
+					{
+						"set": "state.view",
+						"to": "{{view}}"
+					}
+				]
+			}
+		],
+		"showAs": [
+			{
+				"set": "state.slidesAs",
+				"to": "{{id}}"
+			}
+		],
+		"showTab": [
+			{
+				"set": "state.tab",
+				"to": "{{tab}}"
+			}
+		],
+		"editSelected": [
+			{
+				"note": "Edits the text of the first selected object, or stops; a table's first cell"
+			},
+			{
+				"if": "{{state.editing != null}}",
+				"then": [
+					{
+						"run": "stopEditing"
+					}
+				],
+				"else": [
+					{
+						"run": "editObject",
+						"with": {
+							"id": "{{computed.first.id}}",
+							"left": 0,
+							"top": 0,
+							"width": 1,
+							"height": 1
+						}
+					}
+				]
+			}
+		],
+		"searchCommands": [
+			{
+				"set": "state.quickPick",
+				"to": {
+					"open": true,
+					"query": ""
+				}
+			}
+		],
+		"filmPick": [
+			{
+				"note": "with: i: shows a slide of the strip; the one shown opens its menu"
+			},
+			{
+				"if": "{{i == state.current}}",
+				"then": [
+					{
+						"run": "openContext",
+						"with": {
+							"x": 0,
+							"y": 0,
+							"kind": "slide"
+						}
+					}
+				],
+				"else": [
+					{
+						"run": "pickSlide",
+						"with": {
+							"index": "{{i}}"
+						}
+					}
+				]
+			}
+		],
+		"followSlide": [
+			{
+				"note": "Keeps the slide shown in sight in the strip"
+			},
+			{
+				"if": "{{form == 'compact' && computed.filmShown}}",
+				"then": [
+					{
+						"scrollTo": "{{'#film-' + computed.slide.id}}"
+					}
+				]
+			}
+		],
+		"toggleView": [
+			{
+				"note": "with: what, ruler, gridlines or guides"
+			},
+			{
+				"set": "state[what]",
+				"to": "{{!state[what]}}"
+			}
+		],
+		"takeColor": [
+			{
+				"note": "with: color, or null for none: the button that opened the colours takes it"
+			},
+			{
+				"set": "state.colors.open",
+				"to": false
+			},
+			{
+				"run": "pickColor",
+				"with": {
+					"id": "{{state.colors.id}}",
+					"value": "{{color}}"
+				}
+			}
+		]
+	},
+	"styles": {
+		"showButton": {
+			"type": "label",
+			"font": "phoneIcons",
+			"text": "",
+			"width": 48,
+			"height": 48,
+			"radius": 24,
+			"align": "center",
+			"color": "#14201db3",
+			"textColor": "#ffffff",
+			"cursor": "hand",
+			"focusable": true,
+			"role": "button"
+		}
+	},
+	"components": {
+		"showTouch": {
+			"note": "The show's buttons for a finger, clear of the slide: end, the pen, the laser, back and on.",
+			"params": {},
+			"node": {
+				"id": "show-touch",
+				"fill": 0,
+				"color": "transparent",
+				"let": {
+					"safe": "{{computed.phoneSafe}}"
+				},
+				"children": [
+					{
+						"type": "label",
+						"id": "touch-end",
+						"style": "showButton",
+						"icon": "x",
+						"color": "#14201db3",
+						"label": "End Slide Show",
+						"tooltip": "End Slide Show",
+						"anchors": "{{{ right: (safe.right + 12), top: (safe.top + 12)}}}",
+						"onClick": {
+							"run": "showEnd",
+							"with": {}
+						}
+					},
+					{
+						"type": "label",
+						"id": "touch-pen",
+						"style": "showButton",
+						"icon": "pencil",
+						"color": "{{((state.showPen.tool == 'pen')) ? '#1f8a78' : '#14201db3'}}",
+						"label": "Pen",
+						"tooltip": "Pen",
+						"anchors": "{{{ left: (safe.left + 12), top: (safe.top + 12)}}}",
+						"onClick": {
+							"run": "penTool",
+							"with": {
+								"tool": "pen"
+							}
+						}
+					},
+					{
+						"type": "label",
+						"id": "touch-previous",
+						"style": "showButton",
+						"icon": "chevron-left",
+						"color": "#14201db3",
+						"label": "Previous",
+						"tooltip": "Previous",
+						"anchors": "{{{ left: (safe.left + 12), bottom: (safe.bottom + 12)}}}",
+						"onClick": {
+							"run": "showPrevious",
+							"with": {}
+						}
+					},
+					{
+						"type": "label",
+						"id": "touch-next",
+						"style": "showButton",
+						"icon": "chevron-right",
+						"color": "#14201db3",
+						"label": "Next",
+						"tooltip": "Next",
+						"anchors": "{{{ right: (safe.right + 12), bottom: (safe.bottom + 12)}}}",
+						"onClick": {
+							"run": "showNext",
+							"with": {}
+						}
+					},
+					{
+						"type": "label",
+						"id": "touch-where",
+						"when": "{{!(computed.phoneRail)}}",
+						"anchors": {
+							"left": 80,
+							"right": 80,
+							"bottom": "{{safe.bottom + 12}}"
+						},
+						"height": 48,
+						"align": "center",
+						"font": "phoneText",
+						"textColor": "#ffffffcc",
+						"text": "{{('Slide ' + computed.showPosition + ' of ' + length(computed.showOrder))}}"
+					}
+				]
+			}
+		}
+	},
+	"forms": {
+		"compact": {
+			"note": "The slide in the whole window, the deck and the tools under it, and the ribbon a touch away.",
+			"when": "{{(window.width < 960) || (window.height < 600) || (window.device == 'phone')}}",
+			"node": {
+				"id": "root",
+				"color": "@work",
+				"children": [
+					{
+						"id": "compact-stage",
+						"color": "@work",
+						"anchors": {
+							"left": "{{computed.phoneStage.left}}",
+							"right": "{{computed.phoneStage.right}}",
+							"top": "{{computed.phoneStage.top}}",
+							"bottom": "{{computed.phoneStage.bottom + computed.stripsHeight}}"
+						},
+						"children": [
+							{
+								"use": "boardArea",
+								"when": "{{state.view != 'notesPage'}}",
+								"fill": 0
+							},
+							{
+								"use": "notesPageView",
+								"when": "{{state.view == 'notesPage'}}",
+								"fill": 0
+							}
+						]
+					},
+					{
+						"type": "row",
+						"id": "compact-film",
+						"when": "{{computed.filmShown}}",
+						"anchors": {
+							"left": "{{computed.phoneStage.left}}",
+							"right": "{{computed.phoneStage.right}}",
+							"bottom": "{{computed.phoneStage.bottom + 52}}"
+						},
+						"height": 78,
+						"padding": [8, 12],
+						"gap": 8,
+						"color": "@work",
+						"scroll": "horizontal",
+						"alignItems": "center",
+						"role": "list",
+						"label": "Slides",
+						"children": [
+							{
+								"id": "film-{{s.id}}",
+								"repeat": {
+									"for": "s",
+									"in": "state.deck.slides",
+									"index": "i",
+									"key": "{{s.id}}"
+								},
+								"width": 104,
+								"height": 62,
+								"radius": 8,
+								"color": "{{(i == state.current) ? '@brandLine' : '@thumbLine'}}",
+								"cursor": "hand",
+								"focusable": true,
+								"role": "listitem",
+								"selected": "{{i == state.current}}",
+								"label": "{{('Slide ' + (i + 1))}}",
+								"drag": {
+									"data": {
+										"slide": "{{i}}"
+									}
+								},
+								"onDrop": {
+									"run": "moveSlide",
+									"with": {
+										"from": "{{event.data.slide ?? -1}}",
+										"to": "{{i}}"
+									}
+								},
+								"onClick": {
+									"run": "filmPick",
+									"with": {
+										"i": "{{i}}"
+									}
+								},
+								"children": [
+									{
+										"type": "image",
+										"id": "film-{{s.id}}-image",
+										"fill": "{{(i == state.current) ? 3 : 1}}",
+										"radius": 6,
+										"source": "slide-{{s.id}}",
+										"fit": "fill"
+									},
+									{
+										"id": "film-{{s.id}}-veil",
+										"when": "{{s.hidden ?? false}}",
+										"fill": 3,
+										"radius": 5,
+										"color": "#ffffff99"
+									},
+									{
+										"type": "label",
+										"id": "film-{{s.id}}-number",
+										"anchors": {
+											"right": 5,
+											"bottom": 5
+										},
+										"width": 22,
+										"height": 16,
+										"radius": 8,
+										"align": "center",
+										"color": "#14201dcc",
+										"textColor": "#ffffff",
+										"runs": [
+											{
+												"text": "{{'' + (i + 1)}}",
+												"size": 11,
+												"bold": true
+											}
+										]
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "compact-ground",
+						"use": "phoneGround"
+					},
+					{
+						"id": "compact-tools",
+						"use": "phoneTools",
+						"anchors": {
+							"left": "{{computed.phoneStage.left}}",
+							"right": "{{computed.phoneStage.right}}",
+							"bottom": "{{computed.phoneStage.bottom}}"
+						},
+						"with": {
+							"items": "{{computed.compactTools}}"
+						}
+					},
+					{
+						"id": "compact-top",
+						"use": "phoneTop",
+						"with": {
+							"title": "{{computed.deckName}}",
+							"subtitle": "{{('Slide ' + (state.current + 1) + ' of ' + length(state.deck.slides))}}",
+							"items": "{{[{ title: 'Undo', icon: 'undo-2', run: 'undo', enabled: computed.canUndo }, { title: 'Redo', icon: 'redo-2', run: 'redo', enabled: computed.canRedo }, { title: 'Present', icon: 'play', run: 'present', with: { from: state.current}}]}}"
+						}
+					},
+					{
+						"id": "compact-panel",
+						"use": "phonePanel",
+						"with": {
+							"title": "{{(state.phone.panel == 'slides') ? 'Slides' : ((state.phone.panel == 'ribbon') ? (find(computed.tabTools, (it.id == state.tab)).title ?? '') : ((state.phone.panel == 'format') ? ((computed.first != null) ? 'Format Shape' : 'Format Background') : ((state.phone.panel == 'notes') ? 'Notes' : find(computed.reviewPanes, (it.id == (state.sidePane ?? 'comments'))).title)))}}",
+							"items": "{{((state.phone.panel == 'slides') ? [{ title: 'New Slide', icon: 'plus', run: 'newSlide', with: { layout: 'content'}}, { title: 'Slide Options', icon: 'ellipsis', run: 'openContext', with: { x: 0, y: 0, kind: 'slide'}}] : [])}}"
+						},
+						"children": [
+							{
+								"id": "compact-slides",
+								"when": "{{state.phone.panel == 'slides'}}",
+								"fill": 0,
+								"color": "transparent",
+								"children": [
+									{
+										"id": "compact-slides-as",
+										"use": "phoneSegments",
+										"anchors": {
+											"left": 12,
+											"right": 12,
+											"top": 0
+										},
+										"with": {
+											"value": "{{state.slidesAs}}",
+											"run": "showAs",
+											"items": "{{[{ id: 'sorter', title: 'Slides' }, { id: 'outline', title: 'Outline' }]}}"
+										}
+									},
+									{
+										"use": "sorterView",
+										"when": "{{state.slidesAs == 'sorter'}}",
+										"anchors": {
+											"left": 0,
+											"right": 0,
+											"top": 50,
+											"bottom": 0
+										}
+									},
+									{
+										"id": "compact-outline",
+										"when": "{{state.slidesAs == 'outline'}}",
+										"x": 0,
+										"y": 50,
+										"width": "{{computed.paneRoom.w}}",
+										"height": "{{max((computed.phonePanelRoom.h - 50), 1) / computed.compactScale}}",
+										"scale": "{{computed.compactScale}}",
+										"transformOrigin": "topLeft",
+										"color": "transparent",
+										"children": [
+											{
+												"use": "outlineView",
+												"height": "100%"
+											}
+										]
+									}
+								]
+							},
+							{
+								"id": "compact-strip-ribbon",
+								"when": "{{state.phone.panel == 'ribbon'}}",
+								"use": "phoneTools",
+								"anchors": {
+									"left": 0,
+									"right": 0,
+									"top": 0
+								},
+								"with": {
+									"items": "{{computed.tabTools}}"
+								}
+							},
+							{
+								"id": "compact-ribbon",
+								"when": "{{state.phone.panel == 'ribbon'}}",
+								"x": 0,
+								"y": 52,
+								"width": "{{computed.paneRoom.w}}",
+								"height": "{{max((computed.phonePanelRoom.h - 52), 1) / computed.compactScale}}",
+								"scale": "{{computed.compactScale}}",
+								"transformOrigin": "topLeft",
+								"color": "transparent",
+								"children": [
+									{
+										"id": "compact-groups",
+										"anchors": {
+											"left": 6,
+											"right": 6,
+											"top": 0,
+											"bottom": 0
+										},
+										"color": "transparent",
+										"children": [
+											{
+												"use": "tabHome",
+												"when": "{{state.tab == 'home'}}"
+											},
+											{
+												"use": "tabInsert",
+												"when": "{{state.tab == 'insert'}}"
+											},
+											{
+												"use": "tabDesign",
+												"when": "{{state.tab == 'design'}}"
+											},
+											{
+												"use": "tabTransitions",
+												"when": "{{state.tab == 'transitions'}}"
+											},
+											{
+												"use": "tabView",
+												"when": "{{state.tab == 'view'}}"
+											},
+											{
+												"use": "tabFile",
+												"when": "{{state.tab == 'file'}}"
+											},
+											{
+												"use": "tabMotion",
+												"when": "{{state.tab == 'animations'}}"
+											},
+											{
+												"use": "tabPresent",
+												"when": "{{state.tab == 'slideShow'}}"
+											},
+											{
+												"use": "tabInk",
+												"when": "{{state.tab == 'draw'}}"
+											},
+											{
+												"use": "tabRecord",
+												"when": "{{state.tab == 'record'}}"
+											},
+											{
+												"use": "tabCheck",
+												"when": "{{state.tab == 'review'}}"
+											},
+											{
+												"use": "tabHelp",
+												"when": "{{state.tab == 'help'}}"
+											},
+											{
+												"use": "tabShapeFormat",
+												"when": "{{state.tab == 'shapeFormat'}}"
+											}
+										]
+									}
+								]
+							},
+							{
+								"id": "compact-format",
+								"when": "{{state.phone.panel == 'format'}}",
+								"x": 0,
+								"y": 0,
+								"width": "{{computed.paneRoom.w}}",
+								"height": "{{max((computed.phonePanelRoom.h - 0), 1) / computed.compactScale}}",
+								"scale": "{{computed.compactScale}}",
+								"transformOrigin": "topLeft",
+								"color": "transparent",
+								"children": [
+									{
+										"use": "formatPane",
+										"height": "100%"
+									}
+								]
+							},
+							{
+								"id": "compact-notes",
+								"when": "{{state.phone.panel == 'notes'}}",
+								"x": 0,
+								"y": 0,
+								"width": "{{computed.paneRoom.w}}",
+								"height": "{{max((computed.phonePanelRoom.h - 0), 1) / computed.compactScale}}",
+								"scale": "{{computed.compactScale}}",
+								"transformOrigin": "topLeft",
+								"color": "transparent",
+								"children": [
+									{
+										"use": "notesPane",
+										"width": "100%"
+									}
+								]
+							},
+							{
+								"id": "compact-strip-panes",
+								"when": "{{state.phone.panel == 'panes'}}",
+								"use": "phoneTools",
+								"anchors": {
+									"left": 0,
+									"right": 0,
+									"top": 0
+								},
+								"with": {
+									"items": "{{computed.paneTools}}"
+								}
+							},
+							{
+								"id": "compact-panes",
+								"when": "{{state.phone.panel == 'panes'}}",
+								"x": 0,
+								"y": 52,
+								"width": "{{computed.paneRoom.w}}",
+								"height": "{{max((computed.phonePanelRoom.h - 52), 1) / computed.compactScale}}",
+								"scale": "{{computed.compactScale}}",
+								"transformOrigin": "topLeft",
+								"color": "transparent",
+								"children": [
+									{
+										"use": "sidePane",
+										"height": "100%"
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "compact-bar",
+						"use": "phoneBar",
+						"with": {
+							"items": "{{[{ id: 'slides', title: 'Slides', icon: 'layout-grid' }, { id: 'ribbon', title: 'Edit', icon: 'edit' }, { id: 'format', title: 'Format', icon: 'paintbrush' }, { id: 'notes', title: 'Notes', icon: 'notebook-pen' }, { id: 'panes', title: 'Review', icon: 'message-square', badge: length(computed.comments) }]}}"
+						}
+					},
+					{
+						"id": "compact-menu",
+						"use": "phoneMenu",
+						"with": {
+							"title": "Sinopia",
+							"items": "{{computed.compactMenu}}"
+						}
+					},
+					{
+						"id": "drop-sheet",
+						"use": "phoneMenu",
+						"with": {
+							"open": "state.drop.open",
+							"title": "{{t('phone.menu')}}",
+							"items": "{{computed.dropItems}}"
+						}
+					},
+					{
+						"id": "context-sheet",
+						"use": "phoneMenu",
+						"with": {
+							"open": "state.ctx.open",
+							"title": "{{(state.ctx.kind == 'slide') ? ('Slide ' + (state.current + 1)) : ((length(computed.selected) > 0) ? 'Selection' : ('Slide ' + (state.current + 1)))}}",
+							"items": "{{computed.ctxItems}}"
+						}
+					},
+					{
+						"id": "colour-sheet",
+						"use": "phoneSheet",
+						"with": {
+							"open": "state.colors.open",
+							"title": "Colours",
+							"height": 420
+						},
+						"children": [
+							{
+								"type": "column",
+								"id": "colour-rows",
+								"fill": 0,
+								"padding": [0, 12],
+								"gap": 4,
+								"alignItems": "stretch",
+								"scroll": "vertical",
+								"color": "transparent",
+								"let": {
+									"drop": "{{computed.colorDrop ?? { sections: [], none: ''}}}"
+								},
+								"children": [
+									{
+										"id": "colour-none",
+										"use": "phoneAction",
+										"with": {
+											"title": "{{drop.none}}",
+											"icon": "ban",
+											"run": "takeColor",
+											"with": {
+												"color": null
+											}
+										}
+									},
+									{
+										"type": "column",
+										"id": "colour-section-{{s}}",
+										"repeat": {
+											"for": "sec",
+											"in": "drop.sections",
+											"index": "s"
+										},
+										"let": {
+											"rows": "{{ceil((length(sec.cells) / sec.columns))}}"
+										},
+										"height": "{{24 + (44 * rows)}}",
+										"color": "transparent",
+										"alignItems": "stretch",
+										"children": [
+											{
+												"type": "label",
+												"id": "colour-title-{{s}}",
+												"height": 24,
+												"font": "phoneSmall",
+												"textColor": "@phone.dim",
+												"text": "{{sec.title}}",
+												"align": {
+													"horizontal": "start",
+													"vertical": "center"
+												}
+											},
+											{
+												"type": "grid",
+												"id": "colour-grid-{{s}}",
+												"columns": "{{sec.columns}}",
+												"height": "{{44 * rows}}",
+												"color": "transparent",
+												"children": [
+													{
+														"id": "colour-{{s}}-{{k}}",
+														"repeat": {
+															"for": "c",
+															"in": "sec.cells",
+															"index": "k"
+														},
+														"height": 44,
+														"let": {
+															"line": "{{slice(c, 0, 5) == 'line:'}}",
+															"slot": "{{(slice(c, 0, 5) == 'line:') ? slice(c, 5) : c}}"
+														},
+														"color": "transparent",
+														"cursor": "hand",
+														"focusable": true,
+														"role": "menuitem",
+														"label": "{{computed.slotTitles[split(slot, '.')[0]] ?? slot}}",
+														"onClick": {
+															"run": "takeColor",
+															"with": {
+																"color": "{{c}}"
+															}
+														},
+														"children": [
+															{
+																"id": "colour-{{s}}-{{k}}-fill",
+																"fill": 3,
+																"radius": 6,
+																"color": "{{line ? '@card' : (computed.palette[slot] ?? slot)}}",
+																"borderWidth": "{{line ? 2 : 1}}",
+																"borderColor": "{{line ? computed.palette[slot] : '@rbFieldLine'}}"
+															}
+														]
+													}
+												]
+											}
+										]
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "table-sheet",
+						"use": "phoneSheet",
+						"with": {
+							"open": "state.tablePick.open",
+							"title": "Insert Table",
+							"height": "{{computed.tableSelected ? 350 : 280}}"
+						},
+						"children": [
+							{
+								"type": "grid",
+								"id": "table-sizes",
+								"anchors": {
+									"left": 16,
+									"right": 16,
+									"top": 4
+								},
+								"height": 264,
+								"columns": 8,
+								"color": "transparent",
+								"children": [
+									{
+										"type": "label",
+										"id": "table-size-{{z.r}}-{{z.c}}",
+										"repeat": {
+											"for": "z",
+											"in": "computed.tableSizes"
+										},
+										"height": 44,
+										"align": "center",
+										"radius": 6,
+										"font": "phoneSmall",
+										"text": "{{z.r}}×{{z.c}}",
+										"textColor": "@phone.dim",
+										"color": "transparent",
+										"borderWidth": 1,
+										"borderColor": "@phone.border",
+										"cursor": "hand",
+										"focusable": true,
+										"role": "menuitem",
+										"label": "{{(z.r + ' × ' + z.c + ' Table')}}",
+										"onClick": {
+											"run": "insertTable",
+											"with": {
+												"rows": "{{z.r}}",
+												"cols": "{{z.c}}"
+											}
+										}
+									}
+								]
+							},
+							{
+								"type": "row",
+								"id": "table-tints",
+								"when": "{{computed.tableSelected}}",
+								"anchors": {
+									"left": 16,
+									"right": 16,
+									"top": 284
+								},
+								"height": 44,
+								"gap": 8,
+								"color": "transparent",
+								"children": [
+									{
+										"id": "table-tint-{{tint}}",
+										"repeat": {
+											"for": "tint",
+											"in": "{{['accent1', 'accent2', 'accent3', 'accent4', 'accent5', 'accent6']}}"
+										},
+										"width": 44,
+										"height": 44,
+										"radius": 8,
+										"cursor": "hand",
+										"focusable": true,
+										"role": "menuitem",
+										"label": "{{('Accent ' + slice(tint, 6))}}",
+										"color": "{{computed.palette[tint]}}",
+										"onClick": {
+											"run": "setTableTint",
+											"with": {
+												"tint": "{{tint}}"
+											}
+										}
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "find-sheet",
+						"use": "phoneSheet",
+						"with": {
+							"open": "state.find.open",
+							"title": "{{(state.find.ask == 'section') ? 'Rename Section' : ((state.find.ask == 'footer') ? 'Footer' : (state.find.replace ? 'Replace' : 'Find'))}}",
+							"height": 210
+						},
+						"children": [
+							{
+								"id": "find-room",
+								"x": 0,
+								"y": 0,
+								"width": "{{min(window.width, 560) / computed.compactScale}}",
+								"height": 150,
+								"scale": "{{computed.compactScale}}",
+								"transformOrigin": "topLeft",
+								"color": "transparent",
+								"children": [
+									{
+										"use": "findFields",
+										"fill": 0
+									}
+								]
+							}
+						]
+					},
+					{
+						"id": "command-search",
+						"when": "{{state.quickPick.open}}",
+						"use": "quickPick",
+						"with": {
+							"width": "{{min(460, (window.width - 16))}}",
+							"rows": "{{computed.quickRows}}",
+							"rowHeight": 44,
+							"providers": [
+								{
+									"items": "{{computed.searchCommands}}",
+									"placeholder": "Search commands"
+								}
+							]
+						}
+					},
+					{
+						"repeat": {
+							"for": "s",
+							"in": "state.deck.slides",
+							"key": "{{s.id}}"
+						},
+						"use": "slideImage",
+						"with": {
+							"s": "{{s}}"
+						}
+					},
+					{
+						"repeat": {
+							"for": "s",
+							"in": "{{(state.view == 'notesPage') ? state.deck.slides : []}}",
+							"index": "n",
+							"key": "{{s.id}}"
+						},
+						"use": "notesPageImage",
+						"with": {
+							"s": "{{s}}",
+							"n": "{{n}}"
+						}
+					},
+					{
+						"use": "showStage",
+						"when": "{{state.show.on}}"
+					}
+				]
+			}
+		}
+	}
+}

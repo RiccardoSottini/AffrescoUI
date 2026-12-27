@@ -16,6 +16,123 @@
 			"note": "The gridlines over the slide, under its objects, while View > Gridlines is on.",
 			"node": { "type": "path", "when": "{{state.gridlines}}", "x": 0, "y": 0, "width": 960, "height": 540, "viewBox": "0 0 960 540", "fit": "fill",
 			          "d": "{{computed.gridPath}}", "stroke": "#8090a040", "strokeWidth": 0.5 }
+		},
+		"boardArea": {
+			"note": "The canvas, and over it the ink and the motion path being drawn.",
+			"node": {
+				"id": "board-area",
+				"color": "@work",
+				"children": [
+					{
+						"type": "canvas",
+						"id": "board",
+						"fill": 0,
+						"dir": "ltr",
+						"focusable": true,
+						"onContextMenu": [
+							{
+								"if": "{{!(event.keyboard ?? false)}}",
+								"then": [{ "set": "state.board.selection", "to": [] }]
+							},
+							{
+								"run": "openContext",
+								"with": { "x": "{{event.x}}", "y": "{{event.y}}", "kind": "canvas" }
+							}
+						],
+						"color": "@work",
+						"accentColor": "@handles",
+						"view": "{{computed.view}}",
+						"scaleChildren": true,
+						"snap": true,
+						"rulers": "{{state.ruler}}",
+						"grid": "{{state.gridlines ? 12 : 0}}",
+						"label": "{{'Slide ' + (state.current + 1) + (computed.slideTitle == '' ? '' : ', ' + computed.slideTitle)}}",
+						"onChange": { "run": "viewChanged", "with": { "view": "{{event.value}}" } },
+						"onTransform": { "run": "placeObjects", "with": { "moved": "{{event.items}}" } },
+						"children": [
+							{
+								"x": 0,
+								"y": 0,
+								"width": 960,
+								"height": 540,
+								"color": "#ffffff",
+								"shadow": { "x": 0, "y": 1, "blur": 4, "color": "#00000033" },
+								"children": [
+									{
+										"use": "slideBackground",
+										"with": { "slide": "{{computed.slide}}", "prefix": "e-" }
+									}
+								]
+							},
+							{ "use": "gridLines" },
+							{ "use": "motionPathLine" },
+							{
+								"repeat": { "for": "o", "in": "{{computed.objects}}", "key": "{{o.id}}" },
+								"use": "slideObject",
+								"with": { "o": "{{o}}", "prefix": "", "layout": "{{computed.layout}}", "edit": true },
+								"onContextMenu": [
+									{
+										"if": "{{!contains(state.board.selection, o.id)}}",
+										"then": [{ "set": "state.board.selection", "to": ["{{o.id}}"] }]
+									},
+									{
+										"run": "openContext",
+										"with": { "x": "{{event.x}}", "y": "{{event.y}}", "kind": "object" }
+									}
+								],
+								"onDoubleClick": {
+									"run": "editObject",
+									"with": {
+										"id": "{{o.id}}",
+										"left": "{{event.left}}",
+										"top": "{{event.top}}",
+										"width": "{{event.width}}",
+										"height": "{{event.height}}"
+									}
+								}
+							}
+						]
+					},
+					{ "use": "inkLayer", "when": "{{state.inkTool != null && !state.show.on}}" },
+					{ "use": "motionPathLayer", "when": "{{state.pathDrawing && !state.show.on}}" }
+				]
+			}
+		},
+		"notesPane": {
+			"note": "The speaker notes of the slide shown, edited in place.",
+			"node": {
+				"id": "notes-pane",
+				"height": "{{(form == 'compact') ? computed.paneRoom.h : 76}}",
+				"color": "@notes",
+				"children": [
+					{
+						"type": "label",
+						"id": "notes-placeholder",
+						"x": 14,
+						"y": 8,
+						"width": 400,
+						"height": 20,
+						"textColor": "@faint",
+						"runs": [
+							{
+								"text": "{{(computed.slide.notes ?? '') == '' ? 'Click to add notes' : ''}}",
+								"size": 13
+							}
+						]
+					},
+					{
+						"type": "editor",
+						"id": "notes",
+						"fill": 4,
+						"color": "transparent",
+						"wrap": true,
+						"textColor": "@rbInk",
+						"lineColor": "transparent",
+						"label": "Notes",
+						"bind": "{{'state.deck.slides[' + state.current + '].notes'}}"
+					}
+				]
+			}
 		}
 	}
 }
