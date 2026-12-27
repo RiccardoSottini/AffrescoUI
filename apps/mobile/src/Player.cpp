@@ -224,12 +224,13 @@ const affresco::Screen* Player::shown() {
 void Player::back() {
 	const affresco::Screen* const screen = shown();
 	if(screen == nullptr || next_) return;
-	// As a keyboard's Escape first: a sheet that closes, or a page that turns, is what going back means there
+	// As a keyboard's Escape first: a sheet that closes, or a page that turns, is what going back means there. A key
+	// alone says nothing: many apps bind Escape to something that also runs with nothing to close
 	const std::string before = screen->stateJson();
 	affresco::KeyEvent escape;
 	escape.key = affresco::Key::Escape;
 	window_->routeKey(escape);
-	const bool taken = window_->keyTaken() || screen->stateJson() != before;
+	const bool taken = screen->stateJson() != before;
 	escape.action = affresco::Action::Release;
 	window_->routeKey(escape);
 	if(taken || next_) return;
