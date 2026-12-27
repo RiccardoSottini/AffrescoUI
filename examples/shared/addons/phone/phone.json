@@ -636,7 +636,6 @@
 				"height": 52
 			},
 			"node": {
-				"type": "node",
 				"id": "phoneGround",
 				"when": "{{computed.phoneRail}}",
 				"anchors": {

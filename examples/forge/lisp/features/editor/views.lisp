@@ -15,9 +15,10 @@
      :sashColor @color.border
      :sashActiveColor @color.accent
      ~(repeat [g state.groups :index gi]
-       `(column#group :color @color.editor :onClick ~(handler focus-group gi)
+       `(column#group :visible ~(or (not= form "compact") (= gi state.activeGroup)) :color @color.editor :onClick ~(handler focus-group gi)
           ~(group-head g gi)
           (node :when ~(and settings.breadcrumbs.enabled
+                            (not= form "compact")
                             (some #(and (= (:id %) g.active) (= (:kind %) :file)) state.docs))
             :use forgeBreadcrumbs
             :with {:path ~g.active})
@@ -26,9 +27,9 @@
             (group-body gi d))))))
 
 (defview group-head "A group's head, once it has tabs: the tabs, then Split Editor and the editor's menu." [g gi]
-  `(row#group-head :when ~(not (empty? g.tabs)) :width "100%" :height 34 :color @color.tabs :alignItems center
+  `(row#group-head :when ~(and (not (empty? g.tabs)) (or (not= form "compact") computed.tabsShown)) :width "100%" :height ~(max 34 computed.touchPage) :color @color.tabs :alignItems center
      ~(group-tabs g gi)
-     (label#group-split :role button
+     (label#group-split :when ~(not= form "compact") :role button
        :label ~(t "group-split.tip")
        :icon columns-2
        :width 26
@@ -40,7 +41,7 @@
        :tooltip ~(t "group-split.tip")
        :hover {:color @color.hover :textColor @color.text}
        :onClick ~(handler split-from-group gi))
-     (label#group-more :role button
+     (label#group-more :when ~(not= form "compact") :role button
        :label ~(t "group-more.tip")
        :icon ellipsis
        :width 26
@@ -52,12 +53,12 @@
        :tooltip ~(t "group-more.tip")
        :hover {:color @color.hover :textColor @color.text}
        :onClick ~(handler open-editor-menu gi))
-     (node#group-head-end :width 6)))
+     (node#group-head-end :when ~(not= form "compact") :width 6)))
 
 (defview group-tabs "A group's tabs: a dirty file's has a marker, the preview's is in italics, each its file's icon."
   [g gi]
   `(tabs#group-tabs :grow 1
-     :height 34
+     :height ~(max 34 computed.touchPage)
      :bind "state.groups[gi].active"
      :color @color.tabs
      :textColor @color.muted
@@ -98,7 +99,8 @@
 
 (defview group-body "A group's page: the active tab's file in an editor, or the page another feature gives it." [gi d]
   `(column#group-body :width "100%" :grow 1
-     (node :when ~(and state.findBar.open (= gi state.activeGroup) (file-page? d)) :use forgeFindBar)
+     (node :when ~(and (not= form "compact") state.findBar.open (= gi state.activeGroup) (file-page? d)) :use forgeFindBar)
+     (node :when ~(and (= form "compact") state.findBar.open (= gi state.activeGroup) (file-page? d)) :use compactFind)
      (node :when ~(file-page? d)
        :use forgeConflictBar
        :visible ~(and (= gi state.activeGroup) (not (empty? computed.conflictBlocks))))

@@ -15,11 +15,11 @@
        :textColor @color.text)
      (row#problems-filter-row :when ~(and (= state.panelTab :problems) (not (empty? state.problems)))
        :width "100%"
-       :height 32
+       :height ~(max 32 (+ computed.touch 4))
        :alignItems center
        (node#problems-filter-start :width 12)
-       (textarea#problems-filter :width 300
-         :height 24
+       (textarea#problems-filter :width ~(if (= form "compact") 190 300)
+         :height ~(max 24 computed.touch)
          :padding 5
          :color @color.input
          :textColor @color.text
@@ -39,13 +39,15 @@
        :grow 1
        :items ~computed.problemRows
        :expanded ~computed.problemsOpen
-       :rowHeight 22
+       :rowHeight ~(max 22 computed.touch)
        :color @color.panel
        :textColor @color.text
        :selectedBackground @color.selection
        :accentColor @color.accent
        :onExpand fold-problems
-       :onOpen go-to-problem)
+       :bind state.problemSelected
+       :onOpen go-to-problem
+       :onClick problem-tapped)
      (list#output :when ~(= state.panelTab :output)
        :role log
        :label ~(t "output.label")
@@ -79,7 +81,7 @@
              {:id "terminal" :label (t "panel.terminal") :closable false}]))
 
 (defview panel-head "The panel's head: its tabs, then its buttons: a new terminal, clear, maximize and hide." []
-  `(row#panel-head :width "100%" :height 32 :alignItems center
+  `(row#panel-head :when ~(not= form "compact") :width "100%" :height 32 :alignItems center
      ~(panel-tabs)
      (node#panel-gap :grow 1)
      (node#panel-new-terminal :use forgeTitleButton

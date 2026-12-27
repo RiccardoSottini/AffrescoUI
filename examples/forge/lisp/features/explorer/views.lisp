@@ -48,7 +48,8 @@
   {}
   `(column#explorer-view :width "100%" :grow 1
      ~(explorer-tree)
-     (node#explorer-menu :use contextMenu
+     (node#explorer-menu :when ~(not= form "compact")
+       :use contextMenu
        :with {:open state.explorerEdit.menu :items ~menus.explorer :x ~state.explorerEdit.x :y ~state.explorerEdit.y})
      ~(name-dialog)
      ~(delete-dialog)))
@@ -62,7 +63,7 @@
      :items ~computed.explorerItems
      :expanded ~state.explorer.expanded
      :bind state.explorer.selected
-     :rowHeight 22
+     :rowHeight ~(max 22 computed.touch)
      :color @color.sideBar
      :textColor @color.text
      :selectedTextColor @color.text
@@ -70,6 +71,7 @@
      :accentColor @color.accent
      :onExpand explorerExpand
      :onOpen openExplorerItem
+     :onClick explorer-tapped
      :onDrop explorerDrop
      :onContextMenu explorer-menu))
 
@@ -90,7 +92,7 @@
        :bind state.explorerEdit.name
        :autofocus true
        :anchors {:left 20 :right 20 :top 48}
-       :height 28
+       :height ~(max 28 computed.touchPage)
        :padding 7
        :color @color.input
        :textColor @color.text

@@ -34,29 +34,32 @@
   "The Search view: the query and its options, the replacement, the file filters, the results."
   {}
   `(column#search-page :width "100%" :grow 1 :gap 4
-     (node :use forgeViewTitle :with {:text ~(t "searchPage.search")})
+     (node :when ~(not= form "compact") :use forgeViewTitle :with {:text ~(t "searchPage.search")})
      ~(search-query-row)
-     (node#search-replace-row :use forgeInset :height 26 :alignItems center
+     (node#search-replace-row :use forgeInset :height ~(max 26 computed.touch) :alignItems center
        (node :use forgeSearchField :with {:field replace :hint ~(t "searchPage.replace.hint")})
        (label#search-replace-all :role button
          :label ~(t "search-replace-all.label")
          :icon replace-all
          :font icons
-         :width 26
-         :height 26
+         :width ~(max 26 computed.touch)
+         :height ~(max 26 computed.touch)
          :align center
          :cursor hand
          :tooltip ~(t "search-replace-all.tip")
          :textColor @color.text
          :hover {:color @color.hover}
          :onClick askReplace))
-     (node :use forgeSearchFilter
+     (node :when ~computed.searchFiltersShown
+       :use forgeSearchFilter
        :with {:title ~(t "searchPage.filesToInclude") :filter include :example ~(t "searchPage.eGSrc.example")})
-     (node :use forgeSearchFilter
+     (node :when ~computed.searchFiltersShown
+       :use forgeSearchFilter
        :with {:title ~(t "searchPage.filesToExclude") :filter exclude :example ~(t "searchPage.eGBuild.example")})
      ~(search-summary)
      ~(search-results)
-     (node#search-menu :use contextMenu
+     (node#search-menu :when ~(not= form "compact")
+       :use contextMenu
        :with {:open state.search.menu :items ~menus.searchResult :x ~state.search.x :y ~state.search.y})
      (node :use dialog
        :with {:open state.search.confirm
@@ -69,8 +72,8 @@
               :buttons [{:title ~(t "searchPage.replace") :run replaceAll} {:title ~(t "searchPage.cancel")}]})))
 
 (defview search-query-row "The query field, and its options: match case, whole words, a regular expression." []
-  `(node#search-query-row :use forgeInset :height 26
-     (row#search-query-box :grow 1 :height 26 :color @color.input :alignItems center
+  `(node#search-query-row :use forgeInset :height ~(max 26 computed.touch)
+     (row#search-query-box :grow 1 :height ~(max 26 computed.touch) :color @color.input :alignItems center
        (node :use forgeSearchField :with {:field query :hint ~(t "searchPage.search.hint")} :onSubmit runSearch)
        (node :use forgeSearchOption
          :with {:option case :bind caseSensitive :icon case-sensitive :tip ~(t "searchPage.matchCase.tip")})
@@ -88,8 +91,8 @@
 
 (defcomponent forgeSearchFilter "A file filter: its title over a field of patterns."
   {:title "" :filter "" :example ""}
-  `(node :use forgeInset :height 44
-     (column :grow 1 :height 44
+  `(node :use forgeInset :height ~(+ 18 (max 26 computed.touch))
+     (column :grow 1 :height ~(+ 18 (max 26 computed.touch))
        (label :text ~title :textColor @color.muted :width "100%" :height 18)
        (node :use forgeSearchField :with {:field ~filter :hint ~example} :width "100%" :grow 0 :onSubmit runSearch))))
 
@@ -98,7 +101,7 @@
   `(textarea :id ~(str "search-" field)
      :bind ~(str "state.search." field)
      :grow 1
-     :height 26
+     :height ~(max 26 computed.touch)
      :padding 5
      :color @color.input
      :textColor @color.text
@@ -113,8 +116,8 @@
      :checked ~(get state.search bind)
      :icon ~icon
      :font icons
-     :width 22
-     :height 22
+     :width ~(max 22 computed.touch)
+     :height ~(max 22 computed.touch)
      :align center
      :cursor hand
      :tooltip ~tip
@@ -127,20 +130,21 @@
      :onClick ~(handler toggle-search-option bind)))
 
 (defview search-summary "What the search found, and the button that opens the results in an editor." []
-  `(node :use forgeInset :height 22
+  `(node :use forgeInset :height ~(max 22 computed.touch)
      (label#search-summary :text ~(if state.search.busy
                                       (t "search.searching" {:summary computed.searchSummary})
                                       computed.searchSummary)
        :textColor @color.muted
        :grow 1
-       :height 22)
+       :height ~(max 22 computed.touch)
+       :align ~computed.touchAlign)
      (label#search-collapse-all :when ~(some? state.search.result)
        :role button
        :label ~(t "command.searchCollapseAll")
        :icon list-collapse
        :font icons
-       :width 22
-       :height 22
+       :width ~(max 22 computed.touch)
+       :height ~(max 22 computed.touch)
        :align center
        :cursor hand
        :radius 3
@@ -153,8 +157,8 @@
        :label ~(t "command.searchClear")
        :icon list-x
        :font icons
-       :width 22
-       :height 22
+       :width ~(max 22 computed.touch)
+       :height ~(max 22 computed.touch)
        :align center
        :cursor hand
        :radius 3
@@ -167,8 +171,8 @@
        :label ~(t "search-open-editor.label")
        :icon file-text
        :font icons
-       :width 22
-       :height 22
+       :width ~(max 22 computed.touch)
+       :height ~(max 22 computed.touch)
        :align center
        :cursor hand
        :radius 3
@@ -184,7 +188,7 @@
      :items ~state.search.result.tree
      :expanded ~computed.searchExpanded
      :bind state.search.selected
-     :rowHeight 22
+     :rowHeight ~(max 22 computed.touch)
      :color @color.sideBar
      :textColor @color.text
      :selectedTextColor @color.text
@@ -192,5 +196,6 @@
      :accentColor @color.accent
      :onExpand search-expand
      :onOpen openSearchHit
+     :onClick search-hit-tapped
      :keys {:delete searchDismiss :backspace searchDismiss}
      :onContextMenu search-menu))

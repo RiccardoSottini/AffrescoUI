@@ -20,8 +20,7 @@
 				{ "push": "state.terminals.list", "value": "{{ {id: 't' + state.terminals.next, label: t('terminal.label', { n: state.terminals.next }), closable: true} }}" },
 				{ "set": "state.terminals.active", "to": "{{'t' + state.terminals.next}}" },
 				{ "increment": "state.terminals.next", "by": 1 },
-				{ "set": "state.layout.panel", "to": true },
-				{ "set": "state.panelTab", "to": "terminal" },
+				{ "run": "showPanel", "with": { "tab": "terminal" } },
 				{ "after": 0, "do": [{ "focus": "#terminal" }] }
 			] },
 		"terminalSplit": { "title": "{{t('command.terminalSplit')}}", "category": "{{t('category.terminal')}}", "icon": "columns-2",
@@ -34,8 +33,7 @@
 					{ "set": "state.terminals.split", "to": "{{'t' + state.terminals.next}}" },
 					{ "push": "state.terminals.list", "value": "{{ {id: 't' + state.terminals.next, label: t('terminal.label', { n: state.terminals.next }), closable: true} }}" },
 					{ "increment": "state.terminals.next", "by": 1 },
-					{ "set": "state.layout.panel", "to": true },
-					{ "set": "state.panelTab", "to": "terminal" },
+					{ "run": "showPanel", "with": { "tab": "terminal" } },
 					{ "after": 0, "do": [{ "focus": "#terminal-split" }] }
 				  ] }
 			] },
@@ -58,7 +56,7 @@
 			"do": [
 				{ "if": "{{length(state.terminals.list) == 0}}",
 				  "then": [{ "run": "terminalNew" }],
-				  "else": [{ "set": "state.layout.panel", "to": true }, { "set": "state.panelTab", "to": "terminal" }, { "after": 0, "do": [{ "focus": "#terminal" }] }] }
+				  "else": [{ "run": "showPanel", "with": { "tab": "terminal" } }, { "after": 0, "do": [{ "focus": "#terminal" }] }] }
 			] },
 		"terminalClear": { "title": "{{t('command.terminalClear')}}", "category": "{{t('category.terminal')}}", "icon": "eraser",
 			"enablement": "{{!empty(state.terminals.active)}}",
@@ -135,26 +133,26 @@
 			"node": {
 				"type": "column", "id": "terminal-panel", "width": "100%", "grow": 1, "color": "@color.panel",
 				"children": [
-					{ "type": "row", "id": "terminal-head", "width": "100%", "height": 28, "alignItems": "center",
+					{ "type": "row", "id": "terminal-head", "width": "100%", "height": "{{max(28, computed.touch)}}", "alignItems": "center",
 					  "children": [
-						{ "type": "tabs", "id": "terminal-tabs", "grow": 1, "height": 28, "bind": "state.terminals.active",
+						{ "type": "tabs", "id": "terminal-tabs", "grow": 1, "height": "{{max(28, computed.touch)}}", "bind": "state.terminals.active",
 						  "color": "@color.panel", "textColor": "@color.muted", "activeTextColor": "@color.text",
 						  "activeBackground": "@color.panel", "accentColor": "@color.accent",
 						  "tabs": "{{state.terminals.list}}",
 						  "onClose": { "run": "terminalClose", "with": { "id": "{{event.id}}" } } },
 						{ "type": "label", "id": "terminal-new", "icon": "plus", "textColor": "@color.muted", "padding": 8,
 						  "fitText": true, "cursor": "hand", "tooltip": "{{t('command.terminalNew')}}", "hover": { "color": "@color.hover" },
-						  "onClick": { "run": "terminalNew" } },
+						  "onClick": { "run": "terminalNew" }, "when": "{{form != 'compact'}}" },
 						{ "type": "label", "id": "terminal-split-button", "icon": "columns-2", "textColor": "@color.muted", "padding": 8,
 						  "fitText": true, "cursor": "hand", "tooltip": "{{t('terminal-split.tip')}}", "hover": { "color": "@color.hover" },
-						  "onClick": { "run": "terminalSplit" } }
+						  "onClick": { "run": "terminalSplit" }, "when": "{{form != 'compact'}}" }
 					  ] },
 					{ "type": "row", "id": "terminal-body", "width": "100%", "grow": 1, "children": [
 						{ "type": "terminal",
 						  "id": "terminal", "repeat": { "for": "t", "in": "{{filter(map(state.terminals.list, it.id), it == state.terminals.active)}}", "key": "{{t}}" }, "session": "{{t}}", "font": "code", "grow": 1, "height": "100%",
 						  "color": "@color.editor", "textColor": "@color.text", "cursorColor": "@color.accent", "scrollback": 1000,
 						  "focusable": true, "keys": { "tab": "terminalKeepTab", "shift+tab": "terminalKeepTab" } },
-						{ "type": "row", "id": "terminal-split-pane", "repeat": { "for": "s", "in": "{{filter(map(state.terminals.list, it.id), it == state.terminals.split && it != state.terminals.active)}}", "key": "{{s}}" },
+						{ "type": "row", "id": "terminal-split-pane", "repeat": { "for": "s", "in": "{{filter(map(state.terminals.list, it.id), ((form != 'compact') && (it == state.terminals.split) && (it != state.terminals.active)))}}", "key": "{{s}}" },
 						  "grow": 1, "height": "100%", "children": [
 							{ "id": "terminal-split-line", "width": 1, "height": "100%", "color": "@color.border" },
 							{ "type": "terminal", "id": "terminal-split", "session": "{{s}}", "font": "code", "grow": 1, "height": "100%",

@@ -21,7 +21,7 @@
             :scrollback 1000
             :focusable true
             :keys {:tab terminal-keep-tab "shift+tab" terminal-keep-tab}))
-       ~(repeat [session (filter #(and (= % state.terminals.split) (not= % state.terminals.active))
+       ~(repeat [session (filter #(and (not= form "compact") (= % state.terminals.split) (not= % state.terminals.active))
                                  (map :id state.terminals.list))
                  :key session]
          `(row#terminal-split-pane :grow 1 :height "100%"
@@ -38,9 +38,9 @@
               :keys {:tab terminal-keep-tab "shift+tab" terminal-keep-tab}))))))
 
 (defview terminal-head "The terminals' tabs, each closable, and a button for a new one." []
-  `(row#terminal-head :width "100%" :height 28 :alignItems center
+  `(row#terminal-head :width "100%" :height ~(max 28 computed.touch) :alignItems center
      (tabs#terminal-tabs :grow 1
-       :height 28
+       :height ~(max 28 computed.touch)
        :bind state.terminals.active
        :color @color.panel
        :textColor @color.muted
@@ -49,7 +49,8 @@
        :accentColor @color.accent
        :tabs ~state.terminals.list
        :onClose ~(handler terminal-close event.id))
-     (label#terminal-new :icon plus
+     (label#terminal-new :when ~(not= form "compact")
+       :icon plus
        :textColor @color.muted
        :padding 8
        :fitText true
@@ -57,7 +58,8 @@
        :tooltip ~(t "terminal-new.tip")
        :hover {:color @color.hover}
        :onClick terminalNew)
-     (label#terminal-split-button :icon columns-2
+     (label#terminal-split-button :when ~(not= form "compact")
+       :icon columns-2
        :textColor @color.muted
        :padding 8
        :fitText true

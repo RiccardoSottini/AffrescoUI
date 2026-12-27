@@ -165,7 +165,7 @@
 		"forgeAgentButton": {
 			"params": { "id": "", "text": "", "icon": "", "action": "", "on": true },
 			"node": {
-				"type": "label", "id": "{{id}}", "icon": "{{icon}}", "text": "{{text}}", "height": 26, "padding": 8, "fitText": true,
+				"type": "label", "id": "{{id}}", "icon": "{{icon}}", "text": "{{text}}", "height": "{{max(26, computed.touch)}}", "padding": 8, "fitText": true,
 				"align": "center", "radius": 2, "cursor": "hand", "focusable": true, "role": "button",
 				"textColor": "{{on ? '#ffffff' : '@color.muted'}}", "color": "{{on ? '@color.accent' : '@color.border'}}",
 				"onClick": { "run": "{{action}}" }
@@ -174,14 +174,14 @@
 		"forgeAgentView": {
 			"node": {
 				"type": "column", "id": "agent-view", "width": "100%", "grow": 1, "color": "@color.sideBar", "gap": 4,
-				"children": [
+				"scroll": "{{(form == 'compact') ? 'vertical' : 'none'}}", "children": [
 					{ "type": "label", "id": "agent-title", "text": "{{t('activity.agent')}}", "textColor": "@color.muted", "width": "100%", "height": 32,
-					  "padding": 12 },
+					  "padding": 12, "when": "{{form != 'compact'}}" },
 					{ "type": "label", "id": "agent-status", "icon": "{{state.agent.connected ? 'plug' : 'unplug'}}",
 					  "text": "{{state.agent.status}}", "wrap": true, "width": "100%", "height": 36, "padding": 8, "textColor": "@color.muted" },
 					{ "type": "column", "id": "agent-empty", "when": "{{length(state.agent.log) == 0}}", "width": "100%", "grow": 2,
 					  "alignItems": "center", "justify": "center", "gap": 8,
-					  "children": [
+					  "minHeight": "{{(form == 'compact') ? 130 : 0}}", "children": [
 						{ "type": "label", "id": "agent-empty-icon", "icon": "bot", "font": "iconsLarge", "textColor": "@color.accent",
 						  "fitText": true },
 						{ "type": "label", "id": "agent-empty-title", "text": "{{t('agent-empty-title')}}", "textColor": "@color.text",
@@ -192,12 +192,12 @@
 					  ] },
 					{ "type": "list", "id": "agent-log", "when": "{{length(state.agent.log) > 0}}", "width": "100%", "grow": 2, "items": "{{computed.agentLogRows}}",
 					  "selection": "none", "rowHeight": 22, "color": "@color.sideBar", "textColor": "@color.text",
-					  "accentColor": "@color.accent" },
+					  "accentColor": "@color.accent", "minHeight": "{{computed.touch * clamp(length(state.agent.log), ((computed.touch > 0) ? 1 : 0), 6)}}" },
 					{ "type": "textarea", "id": "agent-draft", "width": "100%", "height": 52, "padding": 6, "wrap": true,
 					  "color": "@color.input", "textColor": "@color.text", "placeholderColor": "@color.muted",
 					  "bind": "state.agent.draft", "placeholder": "{{t('agent-draft.placeholder')}}",
 					  "onSubmit": { "run": "agentAsk" } },
-					{ "type": "row", "id": "agent-ask-row", "width": "100%", "height": 30, "justify": "end",
+					{ "type": "row", "id": "agent-ask-row", "width": "100%", "height": "{{max(30, computed.touch)}}", "padding": "{{form == 'compact' ? [0, 8, 0, 0] : 0}}", "justify": "end",
 					  "children": [
 						{ "use": "forgeAgentButton", "with": { "id": "agent-ask", "text": "{{t('agentView.ask')}}", "icon": "send", "action": "agentAsk",
 							"on": "{{!empty(trim(state.agent.draft))}}" } }
@@ -207,10 +207,10 @@
 					{ "type": "label", "id": "agent-review-empty", "when": "{{length(proposals) == 0}}", "wrap": true, "width": "100%", "height": 44,
 					  "padding": 8, "textColor": "@color.muted", "text": "{{t('agent-review-empty')}}" },
 					{ "type": "list", "id": "agent-proposals", "when": "{{length(proposals) > 0}}", "width": "100%", "grow": 1,
-					  "items": "{{computed.agentProposalRows}}", "bind": "state.agent.selected", "rowHeight": 22,
+					  "items": "{{computed.agentProposalRows}}", "bind": "state.agent.selected", "rowHeight": "{{max(22, computed.touch)}}",
 					  "color": "@color.sideBar", "textColor": "@color.text", "selectedTextColor": "@color.text",
 					  "selectedBackground": "@color.selection", "accentColor": "@color.accent",
-					  "onOpen": { "run": "agentOpenChanges" } },
+					  "onOpen": { "run": "agentOpenChanges" }, "minHeight": "{{computed.touch * clamp(length(proposals), ((computed.touch > 0) ? 1 : 0), 6)}}" },
 					{ "use": "forgeAgentReview", "when": "{{computed.agentCurrent != null}}" }
 				]
 			}
@@ -218,13 +218,13 @@
 		"forgeAgentReview": {
 			"node": {
 				"type": "column", "id": "agent-review", "width": "100%", "grow": 2, "gap": 4,
-				"children": [
+				"minHeight": "{{(form == 'compact') ? 340 : 0}}", "children": [
 					{ "type": "label", "id": "agent-proposal-message", "wrap": true, "width": "100%", "padding": 8,
 					  "textColor": "@color.text",
 					  "text": "{{t('agent-proposal-message', { message: computed.agentCurrent.message, n: computed.agentCurrent.operations, author: computed.agentCurrent.author })}}" },
 					{ "type": "list", "id": "agent-changes", "width": "100%", "grow": 1, "items": "{{computed.agentChangeRows}}",
 					  "selection": "none", "rowHeight": 20, "font": "code", "color": "@color.sideBar", "textColor": "@color.text",
-					  "accentColor": "@color.accent" },
+					  "accentColor": "@color.accent", "minHeight": "{{(form == 'compact') ? (20 * clamp(length(computed.agentChangeRows), 1, 8)) : 0}}" },
 					{ "type": "label", "id": "agent-evidence-none", "when": "{{computed.agentEvidence == null}}", "wrap": true,
 					  "width": "100%", "padding": 8, "textColor": "@color.muted",
 					  "text": "{{t('agent-evidence-none')}}" },
@@ -261,14 +261,14 @@
 				"type": "column", "id": "features-view", "width": "100%", "grow": 1, "color": "@color.sideBar", "gap": 4,
 				"children": [
 					{ "type": "row", "id": "features-head", "width": "100%", "height": 35, "alignItems": "center",
-					  "children": [
+					  "when": "{{form != 'compact'}}", "children": [
 						{ "type": "label", "id": "features-title", "text": "{{t('activity.features')}}", "textColor": "@color.muted", "grow": 1, "height": 35, "padding": 12 },
 						{ "type": "label", "id": "features-refresh", "icon": "refresh-cw", "padding": 6, "fitText": true, "cursor": "hand",
 						  "textColor": "{{state.features.busy ? '@color.accent' : '@color.muted'}}", "tooltip": "{{t('command.scmRefresh')}}",
 						  "hover": { "textColor": "@color.text" }, "onClick": { "run": "featuresRefresh" } }
 					  ] },
-					{ "id": "features-filter-row", "use": "forgeInset", "height": 26, "children": [
-						{ "type": "textarea", "id": "features-filter", "grow": 1, "height": 26, "padding": 6, "color": "@color.input",
+					{ "id": "features-filter-row", "use": "forgeInset", "height": "{{max(26, computed.touch)}}", "children": [
+						{ "type": "textarea", "id": "features-filter", "grow": 1, "height": "{{max(26, computed.touch)}}", "padding": 6, "color": "@color.input",
 						  "textColor": "@color.text", "placeholderColor": "@color.muted", "bind": "state.features.filter",
 						  "placeholder": "{{t('features-filter.placeholder')}}" }
 					] },

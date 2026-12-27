@@ -9,6 +9,7 @@
   "Run and Debug: the configuration, the status, the variables, watches, stack and breakpoints, each folding."
   {}
   `(column#debug-view :width "100%" :grow 1 :color @color.sideBar :gap 2
+     :scroll ~(if (= form "compact") "vertical" "none")
      ~(debug-head)
      ~(debug-empty)
      (label#debug-error :when ~(not (empty? state.debug.error))
@@ -31,7 +32,8 @@
      ~(repeat [f state.debug.exceptionFilters :key f.filter]
        `(label#debug-filter :when ~(not (contains state.debug.collapsed "breakpoints"))
           :width "100%"
-          :height 22
+          :height ~(max 22 computed.touch)
+          :align ~computed.touchAlign
           :padding 8
           :cursor hand
           :textColor @color.text
@@ -42,7 +44,7 @@
      ~(debug-breakpoints)))
 
 (defview debug-head "The view's title, and Start and Reload." []
-  `(row#debug-head :width "100%" :height 35 :alignItems center
+  `(row#debug-head :when ~(not= form "compact") :width "100%" :height 35 :alignItems center
      (label#debug-title :text ~(t "debug-title") :textColor @color.muted :grow 1 :height 35 :padding 12)
      (label#debug-start :icon play
        :padding 6
@@ -64,10 +66,10 @@
 (defview debug-configurations "The launch configurations, one chosen, and Start." []
   `(list#debug-configurations :when ~(> (count state.debug.configurations) 0)
      :width "100%"
-     :height ~(* (min 4 (count state.debug.configurations)) 22)
+     :height ~(* (min 4 (count state.debug.configurations)) (max 22 computed.touch))
      :items ~computed.debugConfigurationRows
      :bind state.debug.selected
-     :rowHeight 22
+     :rowHeight ~(max 22 computed.touch)
      :color @color.sideBar
      :textColor @color.text
      :selectedTextColor @color.text
@@ -80,15 +82,15 @@
                                    (empty? state.debug.error)
                                    (= state.debug.status "inactive"))
      :width "100%"
-     :height 124
+     :height ~(+ 96 (max 28 computed.touch))
      :gap 10
      (node#debug-empty-top :height 4)
-     (node :use forgeInset :height 28
+     (node :use forgeInset :height ~(max 28 computed.touch)
        (label#debug-empty-start :role button
          :label ~(t "debug-empty-start.label")
          :text ~(t "debug-empty-start")
          :grow 1
-         :height 28
+         :height ~(max 28 computed.touch)
          :align center
          :radius 2
          :cursor hand
@@ -107,7 +109,8 @@
 (defview debug-status "Whether the program is running, starting or paused, and why." []
   `(label#debug-status :when ~(not= state.debug.status "inactive")
      :width "100%"
-     :height 22
+     :height ~(max 22 computed.touch)
+     :align ~computed.touchAlign
      :padding 8
      :icon bug
      :textColor ~(if (= state.debug.status "stopped") "#e5c07b" "@color.muted")
@@ -117,7 +120,7 @@
               (t "debug-status.running"))))
 
 (defview debug-variables-head "The variables' title, and Set Value." []
-  `(row#debug-variables-head :width "100%" :height 22 :alignItems center
+  `(row#debug-variables-head :width "100%" :height ~(max 22 computed.touch) :alignItems center
      (label#debug-variables-title :role button
        :label ~(t "debug-variables-title.label")
        :icon ~(if (contains state.debug.collapsed "variables") "chevron-right" "chevron-down")
@@ -128,10 +131,11 @@
        :onClick ~(handler debug-toggle-section "variables")
        :textColor @color.text
        :grow 1
-       :height 22
+       :height ~(max 22 computed.touch)
+       :align ~computed.touchAlign
        :padding 4)
      (label#debug-set-value :icon pencil
-       :padding 4
+       :padding ~(max 4 computed.touchPad)
        :fitText true
        :cursor hand
        :textColor @color.muted
@@ -144,18 +148,20 @@
      :width "100%"
      :grow 2
      :font code
+     :minHeight ~(touch-rows (count computed.debugVariableRows))
      :items ~computed.debugVariableRows
      :bind state.debug.selectedVariable
-     :rowHeight 20
+     :rowHeight ~(max 20 computed.touch)
      :color @color.sideBar
      :textColor @color.text
      :selectedTextColor @color.text
      :selectedBackground @color.selection
      :accentColor @color.accent
-     :onOpen ~(handler debug-expand event.id)))
+     :onOpen ~(handler debug-expand event.id)
+     :onClick debug-variable-tapped))
 
 (defview debug-watch-head "The watches' title, and Remove." []
-  `(row#debug-watch-head :width "100%" :height 22 :alignItems center
+  `(row#debug-watch-head :width "100%" :height ~(max 22 computed.touch) :alignItems center
      (label#debug-watch-title :role button
        :label ~(t "debug-watch-title.label")
        :icon ~(if (contains state.debug.collapsed "watch") "chevron-right" "chevron-down")
@@ -166,10 +172,11 @@
        :onClick ~(handler debug-toggle-section "watch")
        :textColor @color.text
        :grow 1
-       :height 22
+       :height ~(max 22 computed.touch)
+       :align ~computed.touchAlign
        :padding 4)
      (label#debug-watch-remove :icon x
-       :padding 4
+       :padding ~(max 4 computed.touchPad)
        :fitText true
        :cursor hand
        :textColor @color.muted
@@ -178,9 +185,9 @@
        :onClick debug-remove-watch)))
 
 (defview debug-watch-input "The expression to watch: Enter adds it." []
-  `(node#debug-watch-row :when ~(not (contains state.debug.collapsed "watch")) :use forgeInset :height 24
+  `(node#debug-watch-row :when ~(not (contains state.debug.collapsed "watch")) :use forgeInset :height ~(max 24 computed.touch)
      (textarea#debug-watch-input :grow 1
-       :height 24
+       :height ~(max 24 computed.touch)
        :padding 5
        :color @color.input
        :textColor @color.text
@@ -194,9 +201,10 @@
      :width "100%"
      :grow 1
      :font code
+     :minHeight ~(touch-rows (count computed.debugWatchRows))
      :items ~computed.debugWatchRows
      :bind state.debug.selectedWatch
-     :rowHeight 20
+     :rowHeight ~(max 20 computed.touch)
      :color @color.sideBar
      :textColor @color.text
      :selectedTextColor @color.text
@@ -213,7 +221,8 @@
      :isOpen ~(not (contains state.debug.collapsed "stack"))
      :onClick ~(handler debug-toggle-section "stack")
      :width "100%"
-     :height 22
+     :height ~(max 22 computed.touch)
+     :align ~computed.touchAlign
      :textColor @color.text
      :padding 4))
 
@@ -221,9 +230,10 @@
   `(list#debug-stack :when ~(not (contains state.debug.collapsed "stack"))
      :width "100%"
      :grow 1
+     :minHeight ~(touch-rows (count computed.debugStackRows))
      :items ~computed.debugStackRows
      :bind state.debug.selectedStack
-     :rowHeight 22
+     :rowHeight ~(max 22 computed.touch)
      :color @color.sideBar
      :textColor @color.text
      :selectedTextColor @color.text
@@ -232,10 +242,18 @@
      :onChange ~(handler debug-select-stack (or-else event.value ""))))
 
 (defview debug-breakpoints-head "The breakpoints' title, and Edit, Enable, Remove and Remove All." []
-  `(row#debug-breakpoints-head :width "100%" :height 22 :alignItems center
+  `(row#debug-breakpoints-head :width "100%" :height ~(max 22 computed.touch) :alignItems center
      ~(debug-breakpoints-title)
+     (label#debug-breakpoint-go :when ~(= form "compact")
+       :role button
+       :label ~(t "compact.goThere")
+       :icon locate
+       :padding ~(max 4 computed.touchPad)
+       :fitText true
+       :textColor ~(if (some? state.debug.selectedBreakpoint) "@color.muted" "@color.border")
+       :onClick debug-open-breakpoint)
      (label#debug-breakpoint-edit :icon pencil
-       :padding 4
+       :padding ~(max 4 computed.touchPad)
        :fitText true
        :cursor hand
        :textColor @color.muted
@@ -243,7 +261,7 @@
        :hover {:textColor @color.text}
        :onClick debugEditSelectedBreakpoint)
      (label#debug-breakpoint-enable :icon circle-off
-       :padding 4
+       :padding ~(max 4 computed.touchPad)
        :fitText true
        :cursor hand
        :textColor @color.muted
@@ -251,7 +269,7 @@
        :hover {:textColor @color.text}
        :onClick debug-toggle-selected-enabled)
      (label#debug-breakpoint-remove :icon x
-       :padding 4
+       :padding ~(max 4 computed.touchPad)
        :fitText true
        :cursor hand
        :textColor @color.muted
@@ -259,7 +277,7 @@
        :hover {:textColor @color.text}
        :onClick debug-remove-breakpoint)
      (label#debug-breakpoint-remove-all :icon list-x
-       :padding 4
+       :padding ~(max 4 computed.touchPad)
        :fitText true
        :cursor hand
        :textColor @color.muted
@@ -278,16 +296,18 @@
      :onClick ~(handler debug-toggle-section "breakpoints")
      :textColor @color.text
      :grow 1
-     :height 22
+     :height ~(max 22 computed.touch)
+     :align ~computed.touchAlign
      :padding 4))
 
 (defview debug-breakpoints "The breakpoints: a row opens its place." []
   `(list#debug-breakpoints :when ~(not (contains state.debug.collapsed "breakpoints"))
      :width "100%"
      :grow 1
+     :minHeight ~(touch-rows (count computed.debugBreakpointRows))
      :items ~computed.debugBreakpointRows
      :bind state.debug.selectedBreakpoint
-     :rowHeight 22
+     :rowHeight ~(max 22 computed.touch)
      :color @color.sideBar
      :textColor @color.text
      :selectedTextColor @color.text
@@ -321,10 +341,10 @@
 
 (defview debug-console-input-row "The console's input: Enter evaluates it, Up and Down walk the history, Tab completes."
   []
-  `(row#debug-console-input-row :width "100%" :height 26 :alignItems center
+  `(row#debug-console-input-row :width "100%" :height ~(max 26 (+ computed.touch 2)) :alignItems center
      (label#debug-console-prompt :icon chevron-right :padding 4 :fitText true :textColor @color.info)
      (textarea#debug-console-input :grow 1
-       :height 24
+       :height ~(max 24 computed.touch)
        :padding 5
        :font code
        :color @color.input
@@ -335,7 +355,7 @@
        :onSubmit debug-evaluate
        :keys {:up debug-history-back :down debug-history-forward :tab debug-complete})
      (label#debug-console-clear :icon trash-2
-       :padding 6
+       :padding ~(max 6 computed.touchPad)
        :fitText true
        :cursor hand
        :textColor @color.muted
@@ -369,7 +389,7 @@
      :gap 2
      :height 30
      :anchors {:top 40 :right 220}
-     :overlay {:placement window :open ~(not= state.debug.status "inactive")}
+     :overlay {:placement window :open ~(and (not= form "compact") (not= state.debug.status "inactive"))}
      ~(debug-toolbar-continue)
      (label#debug-toolbar-over :icon redo-dot
        :padding 6
@@ -431,7 +451,7 @@
 (defview debug-edit-dialog "A breakpoint's condition, hit count and log message." []
   `(node#debug-edit-dialog :use dialog
      :with {:open state.debug.edit.open
-            :height 230
+            :height ~(+ 146 (* 3 (max 28 computed.touchPage)))
             :title ~(t "command.debugEditSelectedBreakpoint")
             :message ""
             :buttons [{:title ~(t "debug-edit-dialog.ok") :run debug-save-breakpoint}
@@ -439,7 +459,7 @@
      (textarea#debug-edit-condition :bind state.debug.edit.condition
        :autofocus true
        :anchors {:left 20 :right 20 :top 48}
-       :height 28
+       :height ~(max 28 computed.touchPage)
        :padding 7
        :font code
        :color @color.input
@@ -448,8 +468,8 @@
        :placeholder ~(t "debug-edit-condition.placeholder")
        :onSubmit debug-save-breakpoint)
      (textarea#debug-edit-hits :bind state.debug.edit.hitCondition
-       :anchors {:left 20 :right 20 :top 84}
-       :height 28
+       :anchors {:left 20 :right 20 :top ~(+ 48 8 (max 28 computed.touchPage))}
+       :height ~(max 28 computed.touchPage)
        :padding 7
        :font code
        :color @color.input
@@ -458,8 +478,8 @@
        :placeholder ~(t "debug-edit-hits.placeholder")
        :onSubmit debug-save-breakpoint)
      (textarea#debug-edit-log :bind state.debug.edit.logMessage
-       :anchors {:left 20 :right 20 :top 120}
-       :height 28
+       :anchors {:left 20 :right 20 :top ~(+ 48 16 (* 2 (max 28 computed.touchPage)))}
+       :height ~(max 28 computed.touchPage)
        :padding 7
        :font code
        :color @color.input
@@ -478,7 +498,7 @@
      (textarea#debug-value :bind state.debug.setValue.value
        :autofocus true
        :anchors {:left 20 :right 20 :top 48}
-       :height 28
+       :height ~(max 28 computed.touchPage)
        :padding 7
        :font code
        :color @color.input

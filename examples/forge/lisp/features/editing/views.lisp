@@ -18,17 +18,7 @@
 
 (defview find-row "The query, its options, how many matches, and Previous, Next and Close." []
   `(row#find-row :width "100%" :height 26 :gap 6 :alignItems center
-     (textarea#find-text :bind state.findBar.text
-       :grow 1
-       :height 26
-       :padding 5
-       :color @color.input
-       :textColor @color.text
-       :placeholderColor @color.muted
-       :placeholder ~(t "find-text.placeholder")
-       :autofocus true
-       :onChange ~(handler find-step :first)
-       :onSubmit findNext)
+     (node :use forgeFindField :with {:name find-text :path state.findBar.text :enter findNext})
      (node :use forgeFindOption :with {:option case :bind state.findBar.caseSensitive :text ~(t "findBar.aa")})
      (node :use forgeFindOption :with {:option word :bind state.findBar.wholeWord :text ~(t "findBar.word")})
      (node :use forgeFindOption :with {:option regex :bind state.findBar.regex :text ".*"})
@@ -41,18 +31,27 @@
 
 (defview replace-row "The replacement, and Replace and Replace All." []
   `(row#replace-row :when ~state.findBar.replacing :width "100%" :height 26 :gap 6 :alignItems center
-     (textarea#replace-text :bind state.findBar.replace
-       :grow 1
-       :height 26
-       :padding 5
-       :color @color.input
-       :textColor @color.text
-       :placeholderColor @color.muted
-       :placeholder ~(t "replace-text.placeholder")
-       :onSubmit replaceOne)
+     (node :use forgeFindField :with {:name replace-text :path state.findBar.replace :enter replaceOne})
      (node :use forgeFindButton :with {:name replace :icon replace :label ~(t "findBar.replace.label") :run replaceOne})
      (node :use forgeFindButton
        :with {:name replace-all :icon replace-all :label ~(t "findBar.replaceAll.label") :run replaceAllInFile})))
+
+(defcomponent forgeFindField "A field of the bar, bound to `path`: Enter runs `enter`; a finger's size in the compact form."
+  {:name "" :path "" :enter ""}
+  `(textarea :id ~name
+     :bind ~path
+     :grow 1
+     :height ~(max 26 computed.touchPage)
+     :padding ~(if (= form "compact") 10 5)
+     :radius ~(if (= form "compact") 10 0)
+     :font ~(if (= form "compact") "phoneText" "default")
+     :color @color.input
+     :textColor @color.text
+     :placeholderColor @color.muted
+     :placeholder ~(t (str name ".placeholder"))
+     :autofocus ~(= name "find-text")
+     :onChange ~(handler find-changed name)
+     :onSubmit {:run ~enter}))
 
 (defcomponent forgeFindOption
   "An option of the query, a check box bound to `bind`; changing it finds again from the top."

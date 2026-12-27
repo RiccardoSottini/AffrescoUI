@@ -121,6 +121,10 @@
         computed.explorerTarget
         (join "/" (slice (split computed.explorerTarget "/") 0 (- 1)))))
 
+(defn explorer-tapped "An entry clicked: the compact form leaves the window to a file, which its selection opened." []
+  (let [{:keys [kind]} (find #(= (:path %) state.explorer.selected) state.explorerTree.entries)]
+    (when (= kind "file") (show-document))))
+
 (defn explorer-menu "The explorer's menu, opened where the right-click was." []
   (set "state.explorerEdit.x" event.x)
   (set "state.explorerEdit.y" event.y)
@@ -147,7 +151,7 @@
   (explorer-ask-name :rename computed.explorerTargetName))
 
 (defn explorer-ask-name "Asks for a name: a new file's, a new folder's, or a new name for the entry chosen." [mode name]
-  (set "state.layout.sidebar" true)
+  (if (= form "compact") (show-side-bar "explorer") (set "state.layout.sidebar" true))
   (set "state.explorerEdit"
        {:mode mode
         :id (if (= mode :rename) computed.explorerTarget computed.explorerTargetFolder)
@@ -236,7 +240,7 @@
   :title ~(t "command.explorerDelete")
   :description ~(t "command.explorerDelete") :category ~(t "category.files") :icon "trash-2"
   :enablement ~(not (empty? computed.explorerTarget)) []
-  (set "state.layout.sidebar" true)
+  (if (= form "compact") (show-side-bar "explorer") (set "state.layout.sidebar" true))
   (set "state.explorerEdit"
        (assoc state.explorerEdit
               :id computed.explorerTarget
@@ -324,6 +328,5 @@
   :title ~(t "command.explorerReveal")
   :description ~(t "command.explorerReveal") :category ~(t "category.files") :icon "locate"
   :enablement ~(and (some? computed.activeDoc) (= computed.activeDoc.kind "file")) []
-  (set "state.layout.sidebar" true)
-  (set "state.sideView" "explorer")
+  (show-side-bar "explorer")
   (explorer-show computed.activeDoc.id))

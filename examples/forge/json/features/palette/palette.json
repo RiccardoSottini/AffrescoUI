@@ -12,6 +12,7 @@
 	},
 
 	"computed": {
+		"settingWrap": "{{(form == 'compact') ? 16 : 0}}",
 		"commandItems": "{{map(filter(commands, it.enabled), {title: (it.category && it.category != it.title ? it.category + ': ' : '') + it.title, detail: it.keyLabel ?? '', run: it.name})}}",
 		"indentItems": "{{map([2, 4, 8], {title: t('pick.spaces', { n: it }), detail: it == (settings.editor.tabSize ?? 4) ? t('pick.current') : '', run: 'setTabSize', with: {spaces: it}})}}",
 		"eolItems": "{{map(['LF', 'CRLF'], {title: it, detail: it == (computed.activeDoc.eol ?? 'LF') ? t('pick.current') : '', run: 'setEol', with: {eol: it}})}}",
@@ -35,6 +36,10 @@
 	},
 
 	"actions": {
+		"showSettingsGroup": [
+			{ "note": "query: the group whose settings the page shows; '' for every one" },
+			{ "set": "state.settingsQuery", "to": "{{query}}" }
+		],
 		"quickOpen": { "title": "{{t('command.quickOpen')}}", "category": "{{t('category.go')}}", "icon": "search",
 			"do": [{ "set": "state.quickPick.query", "to": "" }, { "set": "state.quickPick.open", "to": true }] },
 		"showCommands": { "title": "{{t('command.showCommands')}}", "category": "{{t('category.view')}}", "icon": "search",
@@ -111,28 +116,39 @@
 					  "placeholder": "{{t('palette.cloneAddress')}}" }
 				] } }
 		},
+		"forgeSettingsToc": {
+			"note": "The settings' groups: a click shows only that group's",
+			"node": {
+				"type": "column", "id": "settings-toc", "label": "{{t('settings-toc.label')}}", "width": 176, "height": "100%",
+				"color": "@color.editor", "gap": 2,
+				"children": [
+					{ "width": "100%", "height": 6, "color": "@color.editor" },
+					{
+						"id": "settings-toc-item", "repeat": { "for": "group", "in": "{{computed.settingsToc}}" }, "role": "button",
+						"label": "{{group.label}}", "width": "100%", "height": 26, "cursor": "hand", "radius": 4,
+						"color": "{{state.settingsQuery == group.query ? '@color.selection' : '@color.editor'}}",
+						"tooltip": "{{empty(group.query) ? t('settings-toc.every') : t('settings-toc.group', { group: group.label })}}",
+						"onClick": { "run": "showSettingsGroup", "with": { "query": "{{group.query}}" } },
+						"children": [
+							{
+								"type": "label", "text": "{{group.label}}", "anchors": { "left": 16, "top": 5 }, "fitText": true,
+								"textColor": "{{state.settingsQuery == group.query ? '@color.text' : '@color.muted'}}"
+							}
+						]
+					}
+				]
+			}
+		},
 		"forgeSettingsPage": {
 			"node": {
 				"type": "row", "id": "settings-editor", "width": "100%", "grow": 1, "color": "@color.editor",
 				"children": [
-					{ "type": "column", "id": "settings-toc", "label": "{{t('settings-toc.label')}}", "width": 176, "height": "100%",
-					  "color": "@color.editor", "gap": 2,
-					  "children": [
-						{ "width": "100%", "height": 6, "color": "@color.editor" },
-						{ "id": "settings-toc-item", "repeat": { "for": "group", "in": "{{computed.settingsToc}}" }, "role": "button",
-						  "label": "{{group.label}}", "width": "100%", "height": 26, "cursor": "hand", "radius": 4,
-						  "color": "{{state.settingsQuery == group.query ? '@color.selection' : '@color.editor'}}",
-						  "tooltip": "{{empty(group.query) ? t('settings-toc.every') : t('settings-toc.group', { group: group.label })}}",
-						  "onClick": { "set": "state.settingsQuery", "to": "{{group.query}}" },
-						  "children": [
-							{ "type": "label", "text": "{{group.label}}", "anchors": { "left": 16, "top": 5 }, "fitText": true,
-							  "textColor": "{{state.settingsQuery == group.query ? '@color.text' : '@color.muted'}}" }
-						  ] }
-					  ] },
+					{ "use": "forgeSettingsToc", "when": "{{form != 'compact'}}" },
 					{ "type": "column", "id": "settings-page", "height": "100%", "grow": 1, "color": "@color.editor", "gap": 8,
 					  "children": [
+						{ "type": "row", "id": "settings-groups", "when": "{{form == 'compact'}}", "width": "100%", "height": 52, "padding": [8, 12, 0, 12], "gap": 8, "color": "transparent", "scroll": "horizontal", "children": [{ "id": "settings-group", "repeat": { "for": "group", "in": "computed.settingsToc" }, "use": "phoneAction", "with": { "title": "{{group.label}}", "on": "{{state.settingsQuery == group.query}}", "run": "showSettingsGroup", "with": { "query": "{{group.query}}" } } }] },
 						{ "type": "textarea", "id": "settings-search", "role": "searchbox", "label": "{{t('settings-search.label')}}", "bind": "state.settingsQuery",
-						  "width": "100%", "height": 30, "padding": 7, "color": "@color.input", "textColor": "@color.text",
+						  "width": "100%", "height": "{{max(30, computed.touchPage)}}", "padding": 7, "color": "@color.input", "textColor": "@color.text",
 						  "placeholderColor": "@color.muted", "placeholder": "{{t('settings-search.placeholder')}}" },
 						{ "type": "label", "id": "settings-none", "when": "{{empty(computed.settingsRows)}}", "text": "{{t('settings-none')}}",
 						  "textColor": "@color.muted", "width": "100%", "height": 28, "padding": 8 },
@@ -144,7 +160,7 @@
 		},
 		"forgeSettingRow": {
 			"node": {
-				"label": "{{s.title}}", "width": "100%", "height": "{{s.type == 'boolean' ? 58 : 86}}",
+				"label": "{{s.title}}", "width": "100%", "height": "{{((s.type == 'boolean') ? 58 : 86) + ((form == 'compact') ? ((s.type == 'boolean') ? 16 : 36) : 0)}}",
 				"color": "@color.editor", "hover": { "color": "@color.hover" }, "radius": 4,
 				"children": [
 					{ "when": "{{s.modified}}", "anchors": { "left": 0, "top": 8, "bottom": 8 }, "width": 2, "color": "@color.accent" },
@@ -156,13 +172,14 @@
 					  "borderColor": "{{s.value == true ? '@color.accent' : '@color.border'}}", "textColor": "#ffffff", "focusable": true, "cursor": "hand",
 					  "hover": { "borderColor": "@color.accent" }, "anchors": { "left": 16, "top": 32 },
 					  "onClick": { "set": "{{'settings.' + s.key}}", "to": "{{s.value != true}}" } },
+					{ "id": "setting-touch", "when": "{{(form == 'compact') && (s.type == 'boolean')}}", "fill": 0, "color": "transparent", "cursor": "hand", "onClick": { "set": "{{'settings.' + s.key}}", "to": "{{s.value != true}}" } },
 					{ "type": "label", "id": "setting-description", "text": "{{s.description ?? ''}}", "textColor": "@color.muted",
-					  "height": 18, "anchors": { "left": "{{s.type == 'boolean' ? 38 : 16}}", "right": 90, "top": 31 } },
-					{ "type": "row", "id": "setting-choices", "when": "{{s.type == 'string' && s.enum != null}}", "gap": 4, "width": 480, "height": 24,
-					  "anchors": { "left": 16, "top": 54 }, "color": "#00000000",
-					  "children": [
+					  "height": "{{18 + computed.settingWrap}}", "anchors": { "left": "{{s.type == 'boolean' ? 38 : 16}}", "right": "{{(form == 'compact') ? 16 : 90}}", "top": 31 }, "wrap": "{{form == 'compact'}}" },
+					{ "type": "row", "id": "setting-choices", "when": "{{s.type == 'string' && s.enum != null}}", "gap": 4, "width": "{{(form == 'compact') ? (computed.phoneSize.w - 32) : 480}}", "height": "{{max(24, computed.touchPage)}}",
+					  "anchors": { "left": 16, "top": "{{54 + computed.settingWrap}}" }, "color": "#00000000",
+					  "scroll": "{{(form == 'compact') ? 'horizontal' : 'none'}}", "children": [
 						{ "type": "label", "id": "setting-choice", "repeat": { "for": "choice", "in": "{{s.enum ?? []}}" }, "role": "radio",
-						  "label": "{{choice}}", "checked": "{{s.value == choice}}", "text": "{{choice}}", "height": 24, "width": "{{24 + 7 * length(choice)}}",
+						  "label": "{{choice}}", "checked": "{{s.value == choice}}", "text": "{{choice}}", "height": "{{max(24, computed.touchPage)}}", "width": "{{24 + 7 * length(choice)}}",
 						  "align": "center", "cursor": "hand", "radius": 3, "borderWidth": 1,
 						  "borderColor": "{{s.value == choice ? '@color.accent' : '@color.border'}}",
 						  "color": "{{s.value == choice ? '@color.selection' : '@color.input'}}", "textColor": "@color.text",
@@ -170,16 +187,16 @@
 					  ] },
 					{ "type": "slider", "id": "setting-slider", "when": "{{s.type != 'boolean' && s.minimum != null && s.maximum != null}}",
 					  "label": "{{s.title}}", "bind": "{{'settings.' + s.key}}", "min": "{{s.minimum ?? 0}}", "max": "{{s.maximum ?? 1}}",
-					  "step": "{{s.type == 'integer' ? 1 : 0}}", "width": 200, "height": 20, "anchors": { "left": 16, "top": 56 },
+					  "step": "{{s.type == 'integer' ? 1 : 0}}", "width": 200, "height": "{{max(20, computed.touchPage)}}", "anchors": { "left": 16, "top": "{{(form == 'compact') ? 70 : 56}}" },
 					  "activeColor": "@color.accent", "trackColor": "@color.input", "knobColor": "@color.text" },
 					{ "type": "label", "id": "setting-slider-value", "when": "{{s.type != 'boolean' && s.minimum != null && s.maximum != null}}",
-					  "text": "{{text(s.value)}}", "textColor": "@color.text", "fitText": true, "anchors": { "left": 228, "top": 58 } },
+					  "text": "{{text(s.value)}}", "textColor": "@color.text", "fitText": true, "anchors": { "left": 228, "top": "{{(form == 'compact') ? 84 : 58}}" } },
 					{ "type": "textarea", "id": "setting-text", "when": "{{s.type == 'string' && s.enum == null}}", "label": "{{s.title}}",
-					  "bind": "{{'settings.' + s.key}}", "width": 260, "height": 26, "padding": 5, "anchors": { "left": 16, "top": 52 },
+					  "bind": "{{'settings.' + s.key}}", "width": 260, "height": "{{max(26, computed.touchPage)}}", "padding": 5, "anchors": { "left": 16, "top": "{{52 + computed.settingWrap}}" },
 					  "color": "@color.input", "textColor": "@color.text" },
 					{ "type": "textarea", "id": "setting-number",
-					  "when": "{{s.type != 'boolean' && s.type != 'string' && (s.minimum == null || s.maximum == null)}}", "label": "{{s.title}}", "text": "{{text(s.value)}}", "width": 120, "height": 26, "padding": 5,
-					  "anchors": { "left": 16, "top": 52 }, "color": "@color.input", "textColor": "@color.text",
+					  "when": "{{s.type != 'boolean' && s.type != 'string' && (s.minimum == null || s.maximum == null)}}", "label": "{{s.title}}", "text": "{{text(s.value)}}", "width": 120, "height": "{{max(26, computed.touchPage)}}", "padding": 5,
+					  "anchors": { "left": 16, "top": "{{52 + computed.settingWrap}}" }, "color": "@color.input", "textColor": "@color.text",
 					  "onChange": { "if": "{{number(event.value) != null}}", "then": [{ "set": "{{'settings.' + s.key}}", "to": "{{number(event.value)}}" }] } },
 					{ "type": "label", "id": "setting-reset", "when": "{{s.modified}}", "role": "button", "text": "{{t('setting-reset')}}", "label": "{{t('setting-reset.label', { title: s.title })}}",
 					  "tooltip": "{{t('setting-reset.tip')}}", "textColor": "@color.muted", "hover": { "textColor": "@color.text" }, "cursor": "hand",
@@ -191,13 +208,13 @@
 			"node": {
 				"type": "column", "id": "keybindings-page", "width": "100%", "grow": 1, "color": "@color.editor", "gap": 8,
 				"children": [
-					{ "type": "textarea", "id": "keybindings-search", "role": "searchbox", "label": "{{t('keybindings-search.label')}}", "bind": "state.keysQuery", "width": "100%", "height": 30,
+					{ "type": "textarea", "id": "keybindings-search", "role": "searchbox", "label": "{{t('keybindings-search.label')}}", "bind": "state.keysQuery", "width": "100%", "height": "{{max(30, computed.touchPage)}}",
 					  "padding": 7, "color": "@color.input", "textColor": "@color.text", "placeholderColor": "@color.muted",
 					  "placeholder": "{{t('keybindings-search.placeholder')}}" },
 					{ "type": "table", "id": "keybindings-table", "label": "{{t('keybindings-table.label')}}", "width": "100%", "grow": 1, "items": "{{computed.keyRows}}",
-					  "rowHeight": 24, "color": "@color.editor", "textColor": "@color.text",
+					  "rowHeight": "{{max(24, computed.touchPage)}}", "color": "@color.editor", "textColor": "@color.text",
 					  "selectedBackground": "@color.selection", "accentColor": "@color.accent",
-					  "columns": [{ "id": "command", "title": "{{t('keybindings-table.command')}}", "width": 280 }, { "id": "key", "title": "{{t('keybindings-table.keybinding')}}", "width": 160 },
+					  "columns": [{ "id": "command", "title": "{{t('keybindings-table.command')}}", "width": "{{(form == 'compact') ? (computed.phoneSize.w - 140) : 280}}" }, { "id": "key", "title": "{{t('keybindings-table.keybinding')}}", "width": 160 },
 					              { "id": "when", "title": "{{t('keybindings-table.when')}}", "width": 200 }, { "id": "source", "title": "{{t('keybindings-table.source')}}", "width": 100 }] }
 				]
 			}

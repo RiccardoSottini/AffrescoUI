@@ -19,6 +19,7 @@ P3 rarely. Each round takes the gaps a daily user would notice first.
 | Status bar | partial | P3. Files are read and written as UTF-8 only; the encoding item is disabled and says so. Needs a library feature: the `fs` service reading and writing other encodings |
 | Notifications centre | done | |
 | Sashes | done | |
+| Phone: a layout of its own | done | The file with its tools under it, the side bar's views and the panel over the bar at the bottom, menus as sheets; no split editors, zen mode or breadcrumbs there |
 | Welcome page | partial | Start (New File, Open Folder, Clone Git Repository, Go to File, Run a Command, each with its key), recent files with their folders, a four-step walkthrough checked as it is done, the daily keys. P2: no recent folders: the host's folder picker gives a document a name, never a path to reopen. Needs a host feature: a granted folder the person can reopen by name |
 
 ## Workflows

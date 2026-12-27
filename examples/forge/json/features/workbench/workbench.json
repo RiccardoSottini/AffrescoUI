@@ -14,6 +14,8 @@
 	},
 
 	"computed": {
+		"diffRoom": "{{(form != 'compact') || (computed.phoneSize.w >= 700)}}",
+		"diffSplit": "{{settings.diffEditor.renderSideBySide && computed.diffRoom}}",
 		"outlineItems": "{{map(state.outline, {id: text(it.line) + ':' + index, label: slice('                ', 0, 4 * min(it.depth, 4)) + it.label, icon: it.kind == null ? (it.depth > 0 ? 'chevron-right' : 'box') : contains(['function', 'method', 'constructor'], it.kind) ? 'parentheses' : contains(['class', 'struct', 'interface'], it.kind) ? 'component' : contains(['namespace', 'module', 'package'], it.kind) ? 'braces' : contains(['variable', 'field', 'property', 'constant'], it.kind) ? 'variable' : contains(['enum', 'enumMember'], it.kind) ? 'list-tree' : 'hash'})}}",
 		"symbolTrail": "{{filter(reduce(filter(state.outline, it.line <= state.caret.line), concat(slice(concat(acc, [null, null, null, null, null, null, null, null]), 0, min(it.depth, 7)), [it]), []), it != null)}}",
 		"keybindingsJson": "{{json(map(keybindings, {key: it.key, command: it.command, when: it.when ?? ''}))}}"
@@ -31,7 +33,8 @@
 	"actions": {
 		"toggleSecondarySidebar": { "title": "{{t('command.toggleSecondarySidebar')}}", "category": "{{t('category.view')}}", "icon": "panel-right",
 			"description": "{{t('command.toggleSecondarySidebar.about')}}",
-			"do": [{ "toggle": "state.layout.secondary" }, { "run": "refreshOutline" }] },
+			"do": [{ "if": "{{form == 'compact'}}", "then": [{ "run": "phone.place", "with": { "id": "outline" } }], "else": [{ "toggle": "state.layout.secondary" }] },
+			       { "run": "refreshOutline" }] },
 		"refreshOutline": { "title": "{{t('command.refreshOutline')}}", "category": "{{t('category.outline')}}", "icon": "refresh-cw",
 			"do": [{ "if": "{{computed.activeDoc.kind == 'file'}}",
 			         "then": [{ "if": "{{computed.lspLanguage != null}}", "then": [{ "run": "lspAsk", "with": { "kind": "outline", "query": "", "newName": "", "line": null, "column": null } }] },
@@ -43,7 +46,7 @@
 			{ "note": "rows: a file's lines (line, row, code: the row trimmed); headings: a Markdown file's lines that start with #; python: whether rows are Python's. The outline: the headings, Python's classes and functions by their indentation, or the lines of code that open a block, at the first or second level" },
 			{ "set": "state.outline", "to": "{{slice(concat(map(filter(headings, contains(['# ', '## ', '### ', '#### '], slice(it.row, 0, indexOf(it.row, ' ') + 1))), {line: it.line, depth: indexOf(it.row, ' ') - 1, label: slice(trim(slice(it.row, indexOf(it.row, ' '))), 0, 120)}), map(map(filter(rows, python && (slice(it.code, 0, 4) == 'def ' || slice(it.code, 0, 6) == 'class ' || slice(it.code, 0, 10) == 'async def ')), {line: it.line, indent: indexOf(it.row, it.code), tab: slice(it.row, 0, 1) == '\t', kind: slice(it.code, 0, 6) == 'class ' ? 'class' : 'function', rest: trim(slice(it.code, slice(it.code, 0, 10) == 'async def ' ? 10 : slice(it.code, 0, 4) == 'def ' ? 4 : 6))}), {line: it.line, depth: min(it.tab ? it.indent : it.indent >= 12 ? 3 : it.indent >= 8 ? 2 : it.indent >= 1 ? 1 : 0, 3), kind: it.kind, label: slice(slice(it.rest, 0, indexOf(it.rest, '(') > 0 ? indexOf(it.rest, '(') : indexOf(it.rest, ':') > 0 ? indexOf(it.rest, ':') : length(it.rest)), 0, 120)}), map(filter(map(filter(rows, !python && slice(it.code, -1) == '{' && !contains(['}', '/', '#'], slice(it.code, 0, 1))), {line: it.line, indent: indexOf(it.row, it.code), tab: slice(it.row, 0, 1) == '\t', label: slice(trim(slice(it.code, 0, -1)), 0, 120)}), !empty(it.label) && (it.indent == 0 || (it.tab ? it.indent == 1 : it.indent <= 4))), {line: it.line, depth: it.indent == 0 ? 0 : 1, label: it.label, kind: contains(['class ', 'struct', 'interf'], slice(it.label, 0, 6)) ? 'class' : slice(it.label, 0, 10) == 'namespace ' ? 'namespace' : contains(it.label, '(') && !contains(['if ', 'if(', 'for', 'whi', 'swi'], slice(it.label, 0, 3)) ? 'function' : null})), 0, 2000)}}" }
 		],
-		"outlinePicked": [{ "if": "{{number(split(event.value, ':')[0]) > 0}}", "then": [{ "run": "goToLine", "with": { "line": "{{number(split(event.value, ':')[0])}}" } }] }],
+		"outlinePicked": [{ "if": "{{number(split(event.value, ':')[0]) > 0}}", "then": [{ "run": "showDocument" }, { "run": "goToLine", "with": { "line": "{{number(split(event.value, ':')[0])}}" } }] }],
 		"toggleMinimap": { "title": "{{t('command.toggleMinimap')}}", "category": "{{t('category.view')}}", "icon": "map",
 			"do": [{ "set": "settings.editor.minimap.enabled", "to": "{{!settings.editor.minimap.enabled}}" }] },
 		"toggleDiffInline": { "title": "{{t('command.toggleDiffInline')}}", "category": "{{t('category.compare')}}", "icon": "columns",
@@ -56,8 +59,7 @@
 			{ "if": "{{!contains(state.explorer.expanded, path)}}",
 			  "then": [{ "set": "state.explorer.expanded", "to": "{{concat(state.explorer.expanded, [path])}}" },
 			           { "run": "explorerList", "with": { "folder": "{{path}}" } }] },
-			{ "set": "state.sideView", "to": "explorer" },
-			{ "set": "state.layout.sidebar", "to": true }
+			{ "run": "showSideBar", "with": { "view": "explorer" } }
 		],
 
 		"rememberRecent": [
@@ -239,11 +241,11 @@
 		},
 		"forgeSecondarySideBar": {
 			"node": {
-				"type": "column", "id": "secondary-side-bar", "role": "complementary", "label": "{{t('secondary-side-bar.label')}}", "width": 240,
-				"height": "100%", "color": "@color.sideBar", "borderWidth": 1, "borderColor": "@color.border",
+				"type": "column", "id": "secondary-side-bar", "role": "complementary", "label": "{{t('secondary-side-bar.label')}}", "width": "{{(form == 'compact') ? '100%' : 240}}",
+				"height": "100%", "color": "@color.sideBar", "borderWidth": "{{(form == 'compact') ? 0 : 1}}", "borderColor": "@color.border",
 				"children": [
 					{ "type": "row", "id": "outline-head", "width": "100%", "height": 32, "alignItems": "center",
-					  "children": [
+					  "when": "{{form != 'compact'}}", "children": [
 						{ "type": "label", "id": "outline-title", "text": "{{t('category.outline')}}", "textColor": "@color.muted", "grow": 1, "height": 32, "padding": 12 },
 						{ "type": "label", "id": "outline-refresh", "role": "button", "label": "{{t('command.refreshOutline')}}", "icon": "refresh-cw",
 						  "padding": 6, "fitText": true, "cursor": "hand", "textColor": "@color.muted", "tooltip": "{{t('command.refreshOutline')}}",
@@ -255,7 +257,7 @@
 					{ "type": "label", "id": "outline-empty", "when": "{{empty(state.outline)}}", "width": "100%", "padding": 12, "wrap": true,
 					  "textColor": "@color.muted", "text": "{{t('outline-empty')}}" },
 					{ "type": "list", "id": "outline", "label": "{{t('category.outline')}}", "when": "{{!empty(state.outline)}}", "width": "100%", "grow": 1,
-					  "items": "{{computed.outlineItems}}", "rowHeight": 22, "color": "@color.sideBar", "textColor": "@color.text",
+					  "items": "{{computed.outlineItems}}", "rowHeight": "{{max(22, computed.touch)}}", "color": "@color.sideBar", "textColor": "@color.text",
 					  "selectedBackground": "@color.selection", "accentColor": "@color.accent", "onChange": { "run": "outlinePicked" } }
 				]
 			}
@@ -284,7 +286,7 @@
 			"node": {
 				"type": "column", "id": "settings-json-page", "width": "100%", "grow": 1, "color": "@color.editor",
 				"children": [
-					{ "type": "row", "id": "settings-json-head", "width": "100%", "height": 30, "alignItems": "center", "gap": 8,
+					{ "type": "row", "id": "settings-json-head", "width": "100%", "height": "{{max(30, computed.touchPage)}}", "alignItems": "center", "gap": 8,
 					  "children": [
 						{ "type": "label", "id": "settings-json-hint", "text": "{{t('settings-json-hint')}}",
 						  "textColor": "@color.muted", "padding": 8, "grow": 1 },
@@ -292,7 +294,7 @@
 						  "text": "{{state.settingsJsonError}}", "textColor": "@color.error", "fitText": true },
 						{ "type": "label", "id": "settings-json-apply", "role": "button", "label": "{{t('lsp-review-dialog.apply')}}", "text": "{{t('lsp-review-dialog.apply')}}", "icon": "check",
 						  "padding": 6, "fitText": true, "radius": 2, "cursor": "hand", "color": "@color.accent", "textColor": "#ffffff",
-						  "focusable": true, "onClick": { "run": "applySettingsJson" } },
+						  "focusable": true, "onClick": { "run": "applySettingsJson" }, "height": "{{max(25, computed.touchPage)}}" },
 						{ "id": "settings-json-end", "width": 4 }
 					  ] },
 					{ "type": "editor", "id": "settings-json", "font": "code", "width": "100%", "grow": 1, "bind": "state.settingsJson",

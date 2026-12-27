@@ -702,7 +702,19 @@
 			"debug-console.placeholder": "Evaluate (Enter; Up and Down for history; Tab to complete)",
 			"debug-toolbar.continue": "Continue (F5)",
 			"debug-toolbar.pause": "Pause (F6)",
-			"debug-value-dialog.title": "Set Value of {name}"
+			"debug-value-dialog.title": "Set Value of {name}",
+			"compact.undo": "Undo",
+			"compact.redo": "Redo",
+			"compact.comment": "Toggle Comment",
+			"compact.outdent": "Outdent",
+			"compact.indent": "Indent",
+			"compact.openFiles": "Open Files",
+			"compact.thisFile": "This File",
+			"compact.changes": "Changes",
+			"compact.debug": "Debug",
+			"compact.compare": "Compare",
+			"compact.goThere": "Go There",
+			"compact.fileFilters": "Files to Include and Exclude"
 		}
 	}
 }

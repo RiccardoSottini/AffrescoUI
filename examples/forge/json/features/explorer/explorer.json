@@ -21,6 +21,13 @@
 	},
 
 	"actions": {
+		"explorerTapped": [
+			{ "note": "An entry clicked: the compact form leaves the window to a file, which its selection opened" },
+			{
+				"if": "{{(find(state.explorerTree.entries, it.path == state.explorer.selected) ?? {}).kind == 'file'}}",
+				"then": [{ "run": "showDocument" }]
+			}
+		],
 		"explorerRefresh": { "title": "{{t('command.explorerRefresh')}}", "category": "{{t('category.files')}}", "icon": "refresh-cw",
 			"do": [{ "if": "{{!empty(state.folder.root)}}", "then": [
 				{ "subscribe": "fileChanges.changes", "id": "explorer-changes", "do": [{ "run": "explorerChanged", "with": { "batch": "{{event}}" } }] },
@@ -61,7 +68,7 @@
 			"enablement": "{{!empty(computed.explorerTarget)}}",
 			"do": [{ "run": "explorerAskName", "with": { "mode": "rename", "name": "{{computed.explorerTargetName}}" } }] },
 		"explorerAskName": [
-			{ "set": "state.layout.sidebar", "to": true },
+			{ "if": "{{form == 'compact'}}", "then": [{ "run": "showSideBar", "with": { "view": "explorer" } }], "else": [{ "set": "state.layout.sidebar", "to": true }] },
 			{ "set": "state.explorerEdit", "to": "{{ {mode: mode, id: mode == 'rename' ? computed.explorerTarget : computed.explorerTargetFolder, name: name, naming: true, confirm: false, menu: false, x: 0, y: 0, clipboard: state.explorerEdit.clipboard} }}" }
 		],
 		"explorerSubmitName": [
@@ -104,7 +111,7 @@
 		],
 		"explorerDelete": { "title": "{{t('command.explorerDelete')}}", "category": "{{t('category.files')}}", "icon": "trash-2",
 			"enablement": "{{!empty(computed.explorerTarget)}}",
-			"do": [{ "set": "state.layout.sidebar", "to": true },
+			"do": [{ "if": "{{form == 'compact'}}", "then": [{ "run": "showSideBar", "with": { "view": "explorer" } }], "else": [{ "set": "state.layout.sidebar", "to": true }] },
 			       { "set": "state.explorerEdit", "to": "{{merge(state.explorerEdit, {id: computed.explorerTarget, name: computed.explorerTargetName, mode: computed.explorerTargetKind, menu: false, confirm: true})}}" }] },
 		"explorerDeleteConfirmed": [
 			{ "set": "state.explorerEdit.confirm", "to": false },
@@ -140,7 +147,7 @@
 			"do": [{ "set": "state.explorer.expanded", "to": [] }] },
 		"explorerReveal": { "title": "{{t('command.explorerReveal')}}", "category": "{{t('category.files')}}", "icon": "locate",
 			"enablement": "{{computed.activeDoc != null && computed.activeDoc.kind == 'file'}}",
-			"do": [{ "set": "state.layout.sidebar", "to": true }, { "set": "state.sideView", "to": "explorer" },
+			"do": [{ "run": "showSideBar", "with": { "view": "explorer" } },
 			       { "run": "explorerShow", "with": { "id": "{{computed.activeDoc.id}}" } }] }
 	},
 
@@ -193,16 +200,16 @@
 				"children": [
 					{ "type": "tree", "id": "explorer", "role": "tree", "label": "{{t('explorer.label')}}", "width": "100%", "grow": 1, "drag": {},
 					  "items": "{{computed.explorerItems}}", "expanded": "{{state.explorer.expanded}}", "bind": "state.explorer.selected",
-					  "rowHeight": 22, "color": "@color.sideBar", "textColor": "@color.text", "selectedTextColor": "@color.text",
+					  "rowHeight": "{{max(22, computed.touch)}}", "color": "@color.sideBar", "textColor": "@color.text", "selectedTextColor": "@color.text",
 					  "selectedBackground": "@color.selection", "accentColor": "@color.accent",
 					  "onExpand": { "run": "explorerExpand" },
 					  "onOpen": { "run": "openExplorerItem" },
 					  "onDrop": { "run": "explorerDrop" },
 					  "onContextMenu": [{ "set": "state.explorerEdit.x", "to": "{{event.x}}" }, { "set": "state.explorerEdit.y", "to": "{{event.y}}" },
-					                    { "set": "state.explorerEdit.menu", "to": true }] },
+					                    { "set": "state.explorerEdit.menu", "to": true }], "onClick": { "run": "explorerTapped" } },
 					{ "id": "explorer-menu", "use": "contextMenu",
 					  "with": { "open": "state.explorerEdit.menu", "items": "{{menus.explorer}}", "x": "{{state.explorerEdit.x}}",
-					            "y": "{{state.explorerEdit.y}}" } },
+					            "y": "{{state.explorerEdit.y}}" }, "when": "{{form != 'compact'}}" },
 					{ "id": "explorer-name-dialog", "use": "dialog",
 					  "with": { "open": "state.explorerEdit.naming", "height": 150,
 					            "title": "{{state.explorerEdit.mode == 'rename' ? t('lsp-rename-dialog.rename') : state.explorerEdit.mode == 'newFolder' ? t('explorer-name-dialog.newFolder') : t('explorer-name-dialog.newFile')}}",
@@ -210,7 +217,7 @@
 					            "buttons": [{ "title": "{{t('about.ok')}}", "run": "explorerSubmitName" }, { "title": "{{t('explorer-name-dialog.cancel')}}" }] },
 					  "children": [
 						{ "type": "textarea", "id": "explorer-name", "label": "{{t('explorer-name.label')}}", "bind": "state.explorerEdit.name", "autofocus": true,
-						  "anchors": { "left": 20, "right": 20, "top": 48 }, "height": 28, "padding": 7, "color": "@color.input",
+						  "anchors": { "left": 20, "right": 20, "top": 48 }, "height": "{{max(28, computed.touchPage)}}", "padding": 7, "color": "@color.input",
 						  "textColor": "@color.text", "placeholderColor": "@color.muted", "placeholder": "{{t('explorer-name.label')}}",
 						  "onSubmit": { "run": "explorerSubmitName" } }
 					  ] },

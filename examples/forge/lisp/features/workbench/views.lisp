@@ -8,10 +8,10 @@
   {}
   `(column#secondary-side-bar :role complementary
      :label ~(t "secondary-side-bar.label")
-     :width 240
+     :width ~(if (= form "compact") "100%" 240)
      :height "100%"
      :color @color.sideBar
-     :borderWidth 1
+     :borderWidth ~(if (= form "compact") 0 1)
      :borderColor @color.border
      ~(outline-head)
      (label#outline-empty :when ~(empty? state.outline)
@@ -25,7 +25,7 @@
        :width "100%"
        :grow 1
        :items ~computed.outlineItems
-       :rowHeight 22
+       :rowHeight ~(max 22 computed.touch)
        :color @color.sideBar
        :textColor @color.text
        :selectedBackground @color.selection
@@ -33,7 +33,7 @@
        :onChange outlinePicked)))
 
 (defview outline-head "The Outline's title, and Refresh." []
-  `(row#outline-head :width "100%" :height 32 :alignItems center
+  `(row#outline-head :when ~(not= form "compact") :width "100%" :height 32 :alignItems center
      (label#outline-title :text ~(t "outline-title") :textColor @color.muted :grow 1 :height 32 :padding 12)
      (label#outline-refresh :role button
        :label ~(t "outline-refresh.label")
@@ -111,7 +111,7 @@
        :keys {"mod+enter" applySettingsJson})))
 
 (defview settings-json-head "settings.json's head: what it is, Apply, and why the last Apply failed." []
-  `(row#settings-json-head :width "100%" :height 30 :alignItems center :gap 8
+  `(row#settings-json-head :width "100%" :height ~(max 30 computed.touchPage) :alignItems center :gap 8
      (label#settings-json-hint :text ~(t "settings-json-hint") :textColor @color.muted :padding 8 :grow 1)
      (label#settings-json-error :when ~(not (empty? state.settingsJsonError))
        :text ~state.settingsJsonError
@@ -122,6 +122,7 @@
        :text ~(t "settings-json-apply")
        :icon check
        :padding 6
+       :height ~(max 25 computed.touchPage)
        :fitText true
        :radius 2
        :cursor hand

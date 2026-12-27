@@ -33,38 +33,41 @@
 (defcomponent forgeSettingsPage "The settings page: its groups on the left, the settings they hold on the right."
   {}
   `(row#settings-editor :width "100%" :grow 1 :color @color.editor
-     ~(settings-toc)
+     (node :when ~(not= form "compact") :use forgeSettingsToc)
      ~(settings-page)))
 
 (defcomponent forgeSettingRow "A setting `s`: its title and what it is, the control its type asks for, and Reset."
   {}
   `(node :label ~s.title
      :width "100%"
-     :height ~(if (= s.type :boolean) 58 86)
+     :height ~(+ (if (= s.type :boolean) 58 86)
+                (if (= form "compact") (if (= s.type :boolean) 16 36) 0))
      :color @color.editor
      :hover {:color @color.hover}
      :radius 4
      (node :when ~s.modified :anchors {:left 0 :top 8 :bottom 8} :width 2 :color @color.accent)
      ~(setting-title)
      ~(setting-check)
+     ~(setting-touch)
      (label#setting-description :text ~(or-else s.description "")
        :textColor @color.muted
-       :height 18
-       :anchors {:left ~(if (= s.type :boolean) 38 16) :right 90 :top 31})
+       :height ~(+ 18 computed.settingWrap)
+       :wrap ~(= form "compact")
+       :anchors {:left ~(if (= s.type :boolean) 38 16) :right ~(if (= form "compact") 16 90) :top 31})
      ~(setting-choices)
      ~(setting-slider)
      (label#setting-slider-value :when ~(and (not= s.type :boolean) (some? s.minimum) (some? s.maximum))
        :text ~(text s.value)
        :textColor @color.text
        :fitText true
-       :anchors {:left 228 :top 58})
+       :anchors {:left 228 :top ~(if (= form "compact") 84 58)})
      (textarea#setting-text :when ~(and (= s.type :string) (nil? s.enum))
        :label ~s.title
        :bind ~(str "settings." s.key)
        :width 260
-       :height 26
+       :height ~(max 26 computed.touchPage)
        :padding 5
-       :anchors {:left 16 :top 52}
+       :anchors {:left 16 :top ~(+ 52 computed.settingWrap)}
        :color @color.input
        :textColor @color.text)
      ~(setting-number)
@@ -88,6 +91,13 @@
      :cursor hand
      :hover {:borderColor @color.accent}
      :anchors {:left 16 :top 32}
+     :onClick ~(handler toggle-setting s.key s.value)))
+
+(defview setting-touch "The whole row of a boolean setting toggles it, in the compact form." []
+  `(node#setting-touch :when ~(and (= form "compact") (= s.type :boolean))
+     :fill 0
+     :color transparent
+     :cursor hand
      :onClick ~(handler toggle-setting s.key s.value)))
 
 (defview setting-title "A setting's title; its key in the tooltip." []
@@ -114,8 +124,8 @@
      :max ~(or-else s.maximum 1)
      :step ~(if (= s.type :integer) 1 0)
      :width 200
-     :height 20
-     :anchors {:left 16 :top 56}
+     :height ~(max 20 computed.touchPage)
+     :anchors {:left 16 :top ~(if (= form "compact") 70 56)}
      :activeColor @color.accent
      :trackColor @color.input
      :knobColor @color.text))
@@ -127,9 +137,9 @@
      :label ~s.title
      :text ~(text s.value)
      :width 120
-     :height 26
+     :height ~(max 26 computed.touchPage)
      :padding 5
-     :anchors {:left 16 :top 52}
+     :anchors {:left 16 :top ~(+ 52 computed.settingWrap)}
      :color @color.input
      :textColor @color.text
      :onChange ~(handler set-number-setting s.key event.value)))
@@ -144,7 +154,7 @@
        :label ~(t "keybindings-search.label")
        :bind state.keysQuery
        :width "100%"
-       :height 30
+       :height ~(max 30 computed.touchPage)
        :padding 7
        :color @color.input
        :textColor @color.text
@@ -154,17 +164,17 @@
        :width "100%"
        :grow 1
        :items ~computed.keyRows
-       :rowHeight 24
+       :rowHeight ~(max 24 computed.touchPage)
        :color @color.editor
        :textColor @color.text
        :selectedBackground @color.selection
        :accentColor @color.accent
-       :columns [{:id command :title ~(t "keybindings-table.command") :width 280}
+       :columns [{:id command :title ~(t "keybindings-table.command") :width ~(if (= form "compact") (- computed.phoneSize.w 140) 280)}
                  {:id key :title ~(t "keybindings-table.keybinding") :width 160}
                  {:id when :title ~(t "keybindings-table.when") :width 200}
                  {:id source :title ~(t "keybindings-table.source") :width 100}])))
 
-(defview settings-toc "The settings' groups: a click shows only that group's." []
+(defcomponent forgeSettingsToc "The settings' groups: a click shows only that group's." {}
   `(column#settings-toc :label ~(t "settings-toc.label") :width 176 :height "100%" :color @color.editor :gap 2
      (node :width "100%" :height 6 :color @color.editor)
      ~(repeat [group computed.settingsToc]
@@ -184,11 +194,12 @@
 
 (defview settings-page "The settings, searchable: a row for each." []
   `(column#settings-page :height "100%" :grow 1 :color @color.editor :gap 8
+     ~(settings-groups)
      (textarea#settings-search :role searchbox
        :label ~(t "settings-search.label")
        :bind state.settingsQuery
        :width "100%"
-       :height 30
+       :height ~(max 30 computed.touchPage)
        :padding 7
        :color @color.input
        :textColor @color.text
@@ -204,19 +215,35 @@
        ~(repeat [s computed.settingsRows]
          `(node#settings-row :use forgeSettingRow)))))
 
+(defview settings-groups "The groups side by side, in place of the list on the left, in the compact form." []
+  `(row#settings-groups :when ~(= form "compact")
+     :width "100%"
+     :height 52
+     :padding [8 12 0 12]
+     :gap 8
+     :color transparent
+     :scroll horizontal
+     ~(repeat [group computed.settingsToc]
+       `(node#settings-group :use phoneAction
+          :with {:title ~group.label
+                 :on ~(= state.settingsQuery group.query)
+                 :run show-settings-group
+                 :with {:query ~group.query}}))))
+
 (defview setting-choices "A setting with a few values: a button for each, the chosen one outlined." []
   `(row#setting-choices :when ~(and (= s.type :string) (some? s.enum))
      :gap 4
-     :width 480
-     :height 24
-     :anchors {:left 16 :top 54}
+     :width ~(if (= form "compact") (- computed.phoneSize.w 32) 480)
+     :height ~(max 24 computed.touchPage)
+     :scroll ~(if (= form "compact") "horizontal" "none")
+     :anchors {:left 16 :top ~(+ 54 computed.settingWrap)}
      :color "#00000000"
      ~(repeat [choice (or-else s.enum [])]
        `(label#setting-choice :role radio
           :label ~choice
           :checked ~(= s.value choice)
           :text ~choice
-          :height 24
+          :height ~(max 24 computed.touchPage)
           :width ~(+ 24 (* 7 (count choice)))
           :align center
           :cursor hand

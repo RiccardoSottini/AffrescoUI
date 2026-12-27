@@ -18,7 +18,8 @@
             "features/lsp/lsp.lisp" "features/lsp/views.lisp" "features/debug/debug.lisp" "features/debug/views.lisp"
             forge.features.editing.editing forge.features.editing.views forge.features.workbench.workbench
             forge.features.workbench.views "features/merge/merge.lisp" "features/merge/views.lisp"
-            "../../shared/languages/languages.lisp" "../../shared/addons/assistant/assistant.lisp"))
+            "../../shared/languages/languages.lisp" "../../shared/addons/assistant/assistant.lisp"
+            "../../shared/addons/phone/phone.lisp" forge.compact))
 
 ;;; The window, and what is in it, in the order it is drawn
 
@@ -26,8 +27,8 @@
   :window {:title "Forge"
            :width 1200
            :height 760
-           :minWidth 800
-           :minHeight 500
+           :minWidth 360
+           :minHeight 360
            :menuBar [{:menu file :title ~(t "menu.file")}
                      {:menu view :title ~(t "menu.view")}
                      {:menu go :title ~(t "menu.go")}

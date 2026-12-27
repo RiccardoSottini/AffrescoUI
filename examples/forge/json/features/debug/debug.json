@@ -40,6 +40,13 @@
 	},
 
 	"actions": {
+		"debugVariableTapped": [
+			{ "note": "A row clicked: the compact form opens it, as a double click does" },
+			{
+				"if": "{{form == 'compact' && state.debug.selectedVariable != null}}",
+				"then": [{ "run": "debugExpand", "with": { "path": "{{state.debug.selectedVariable}}" } }]
+			}
+		],
 		"showDebug": { "title": "{{t('command.showDebug')}}", "category": "{{t('category.view')}}", "icon": "bug",
 			"do": [{ "run": "forgeShowView", "with": { "view": "debug" } },
 			       { "if": "{{state.sideView == 'debug' && state.debug.status == 'inactive'}}", "then": [{ "run": "debugLoadConfigurations" }] }] },
@@ -95,8 +102,7 @@
 			{ "run": "debugResumed" },
 			{ "set": "state.debug.breakpoints", "to": "{{map(state.debug.breakpoints, merge(it, {verified: false, message: '', adapterId: null}))}}" },
 			{ "run": "debugPrint", "with": { "text": "{{t('debug.starting', { name: configuration.name })}}", "kind": "console" } },
-			{ "set": "state.layout.panel", "to": true },
-			{ "set": "state.panelTab", "to": "debugConsole" }
+			{ "run": "showPanel", "with": { "tab": "debugConsole" } }
 		],
 		"debugApplySession": [
 			{ "set": "state.debug.configurations", "to": "{{[event.configuration]}}" },
@@ -471,7 +477,7 @@
 		"debugClearConsole": { "title": "{{t('command.debugClearConsole')}}", "category": "{{t('category.debug')}}", "icon": "eraser",
 			"do": [{ "set": "state.debug.console", "to": [] }] },
 		"showDebugConsole": { "title": "{{t('command.showDebugConsole')}}", "category": "{{t('category.view')}}", "icon": "terminal",
-			"do": [{ "set": "state.layout.panel", "to": true }, { "set": "state.panelTab", "to": "debugConsole" }] },
+			"do": [{ "run": "showPanel", "with": { "tab": "debugConsole" } }] },
 
 		"debugHover": [
 			{ "if": "{{state.debug.status != 'stopped' || empty(event.word) || event.line == null}}",
@@ -538,8 +544,8 @@
 			{ "if": "{{state.debug.selectedBreakpoint != null}}", "then": [{ "run": "debugToggleEnabled", "with": { "id": "{{state.debug.selectedBreakpoint}}" } }] }
 		],
 		"debugOpenBreakpoint": [
-			{ "if": "{{find(state.debug.breakpoints, it.id == event.id) != null}}",
-			  "then": [{ "run": "debugGoTo", "with": { "breakpoint": "{{find(state.debug.breakpoints, it.id == event.id)}}" } }] }
+			{ "forEach": "{{filter(state.debug.breakpoints, it.id == (event.id ?? state.debug.selectedBreakpoint))}}", "as": "breakpoint",
+			  "do": [{ "run": "showDocument" }, { "run": "debugGoTo", "with": { "breakpoint": "{{breakpoint}}" } }] }
 		],
 		"debugGoTo": [
 			{ "run": "openPath", "with": { "path": "{{breakpoint.path}}", "label": "{{reverse(split(breakpoint.path, '/'))[0]}}" } },

@@ -284,6 +284,20 @@
 
 (defcomputed lspCompletions (fuzzySort state.lsp.completion.items state.lsp.completion.word "filter" 50))
 
+(defcomputed lspCompletionRows "How many completions show at once." (if (= form "compact") 4 10))
+
+(defcomputed lspCompletionsShown "The completions in sight, the chosen one the last of them at most."
+  (let [first-shown (max (- state.lsp.completion.index (dec computed.lspCompletionRows)) 0)]
+    (slice computed.lspCompletions first-shown (+ first-shown computed.lspCompletionRows))))
+
+(defcomputed lspCompletionTop
+  "Where the completions start: under the caret, or over it in the compact form when the tools are in the way."
+  (let [height (* 44 (count computed.lspCompletionsShown))
+        room (- window.height computed.phoneStage.bottom computed.stripHeight)]
+    (if (and (= form "compact") (> (+ state.lsp.at.y height) room))
+      (max computed.phoneTopEnd (- state.lsp.at.top height))
+      state.lsp.at.y)))
+
 (defn lsp-hover-at "The pointer rests over a word: asks for its hover, or hides it." []
   (if (and (true? event.over) (some? computed.activeDoc))
     (do

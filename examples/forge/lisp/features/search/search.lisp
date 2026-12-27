@@ -22,6 +22,7 @@
    :ran nil
    :collapsed []
    :selected nil
+   :filters false
    :menu false
    :x 0
    :y 0
@@ -35,8 +36,7 @@
 (defcommand findInFiles "Shows the Search view, its query field focused."
   :title ~(t "command.findInFiles")
   :description ~(t "command.findInFiles") :category ~(t "category.search") :icon "search" []
-  (set "state.sideView" :search)
-  (set "state.layout.sidebar" true)
+  (show-side-bar "search")
   (after 0 find-in-files-later))
 
 (defn find-in-files-later "Focuses the query field once the view is shown." []
@@ -166,12 +166,14 @@
 
 ; style: keep, named in examples/forge/lisp/search.scenarios.json
 (defn openSearchHit "A row of the results tree, opened: a match at its line, or a file." []
-  (cond
-    (str/starts-with? (or-else event.id "") "hit:") (open-search-match (get state.search.result.hits (number (subs event.id 4))))
-    (str/starts-with? (or-else event.id "") "file:") (open-path (subs event.id 5) (base-name event.id))))
+  (when (seq event.id) (open-search-row event)))
+
+(defn search-hit-tapped "A row clicked: the compact form opens a match, as a double click does." []
+  (when (and (= form "compact") (str/starts-with? (or-else state.search.selected "") "hit:"))
+    (open-search-row {:id state.search.selected})))
 
 (defn open-search-match "Opens a match's file at its line." [hit]
-  (when-some [{:keys [file label line]} hit] (open-path file label) (go-to-line line)))
+  (when-some [{:keys [file label line]} hit] (show-document) (open-path file label) (go-to-line line)))
 
 (defcommand searchDismiss "Take the selected file or match out of the results; the files stay as they are."
   :title ~(t "command.searchDismiss") :category ~(t "category.search") :icon "close"
@@ -216,6 +218,12 @@
   (set "state.search.x" event.x)
   (set "state.search.y" event.y)
   (set "state.search.menu" true))
+
+(defcomputed searchFiltersShown "Whether the file filters show: always beside the editors, on demand in the compact form."
+  (or (not= form "compact") state.search.filters))
+
+(defn toggle-search-filters "Shows or hides the file filters in the compact form." []
+  (toggle "state.search.filters"))
 
 (defn toggle-search-option "Turns an option of the query on or off: caseSensitive, wholeWord or regex." [option]
   (toggle (str "state.search." option)))

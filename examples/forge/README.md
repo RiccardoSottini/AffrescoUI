@@ -23,7 +23,7 @@ to File, Run a Command), the folder's recent files, a walkthrough and the daily 
 ## How it is built
 
 `index.screen.json` names the window, the fonts and the root, and includes one file per feature. Each feature lives in
-its own folder, `features/<name>/`: its JSON and its scenarios.
+its own folder, `features/<name>/`: its JSON and its scenarios. `compact.json` (`compact.lisp`) is the compact form.
 
 | Feature | What it adds |
 |---|---|
@@ -62,6 +62,12 @@ A theme is a set of variants of the same tokens (`themes.json`), switched by `"t
   `colors` onto Forge's colour tokens (a colour it lacks comes from its `type`), keeps it in `state.themes`, and switches to it.
 - **The file icon theme** maps file names and extensions to Lucide glyphs and colours. Turn it off in the settings
   (`workbench.fileIcons`).
+
+## On a phone
+
+On a phone, or in a window as narrow or as low as one, the `compact` form shows: the active file has the window, with the open files' tabs over it, and the bar at the bottom opens the files, the search, the changes, the debugger, the panel and the agent, in a panel over the file (beside it, when the phone is held sideways). They are the wide form's own views, drawn larger, and the shell's `touch` values give each row a finger's size; a touch on a file, a problem, a match or a change opens it and closes the panel. A strip under the file runs the editor's commands, the debugger's while a session runs, or types the signs code needs while the on-screen keyboard is up. Find has a bar of its own, and every menu is a sheet.
+
+It is the same state and the same commands, so what is open and what isn't saved are there when the window changes size. Splitting the editor and zen mode wait for the wide form, and so do the breadcrumbs. The frame is the shared phone add-on (`../shared/addons/phone`), and `phone.scenarios.json` plays the form.
 
 ## Language servers
 

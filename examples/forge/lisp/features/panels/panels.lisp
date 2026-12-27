@@ -17,6 +17,8 @@
 
 (defstate problemsFilter "")
 
+(defstate problemSelected nil "The row chosen in Problems, by its id.")
+
 (defstate problemsFolded [] "The files whose problems are folded away in Problems, by their rows' ids.")
 
 (defn severity-rank "Where a severity sorts: errors first, then warnings, then the rest." [severity]
@@ -61,16 +63,20 @@
                                 (conj state.problemsFolded event.id))))
 
 (defn go-to-problem "A problem's row of Problems, opened: its file shown at its line (a file's row folds instead)." []
-  (when-not (str/starts-with? (str event.id) "file:")
-    (let [{:keys [file label line]} (get state.problems (number event.id))]
-      (showTab file label)
-      (go-to-line line))))
+  (let [id (or-else event.id state.problemSelected)]
+    (when-not (str/starts-with? (str id) "file:")
+      (let [{:keys [file label line]} (get state.problems (number id))]
+        (show-document)
+        (showTab file label)
+        (go-to-line line)))))
+
+(defn problem-tapped "A row clicked: the compact form opens it, as a double click does." []
+  (when (and (= form "compact") (some? state.problemSelected)) (go-to-problem)))
 
 (defcommand showProblems "Focus Problems"
   :title ~(t "command.showProblems")
   :description ~(t "command.showProblems") :category ~(t "category.view") :icon "alert-triangle" []
-  (set "state.layout.panel" true)
-  (set "state.panelTab" :problems))
+  (show-panel "problems"))
 
 (defkey "mod+shift+m" showProblems)
 
@@ -99,8 +105,7 @@
 (defcommand showOutput "Focus Output"
   :title ~(t "command.showOutput")
   :description ~(t "command.showOutput") :category ~(t "category.view") :icon "terminal" []
-  (set "state.layout.panel" true)
-  (set "state.panelTab" :output))
+  (show-panel "output"))
 
 (defcommand clearOutput "Clear Output"
   :title ~(t "command.clearOutput") :description ~(t "command.clearOutput") :category ~(t "category.output") []
@@ -133,7 +138,10 @@
 (defstate panelTab problems)
 
 (defn open-terminal-with-panel "Opens a terminal when the Terminal tab is shown with none." []
-  (when (and (= state.panelTab :terminal) (empty? state.terminals.list) (true? state.layout.panel)) (terminalNew)))
+  (when (and (= state.panelTab :terminal)
+             (empty? state.terminals.list)
+             (if (= form "compact") (= state.phone.panel "panel") (true? state.layout.panel)))
+    (terminalNew)))
 
 (defpart terminal-on-show "The Terminal tab, shown with none open, opens one."
   :watch {:state.panelTab open-terminal-with-panel})

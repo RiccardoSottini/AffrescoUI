@@ -147,6 +147,9 @@
                         (lower-case state.settingsQuery)))
             settingsList))
 
+(defcomputed settingWrap "How much higher a setting's description is in the compact form, where it takes two lines."
+  (if (= form "compact") 16 0))
+
 (defcomputed keyRows
   (map-indexed (fn [index it]
                    {:id index :cells [(or-else it.title it.command "") it.keyLabel (or-else it.when "") it.scope]})

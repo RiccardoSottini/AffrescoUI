@@ -224,8 +224,7 @@
   (set "state.debug.breakpoints"
        (map #(merge % {:verified false :message "" :adapterId nil}) state.debug.breakpoints))
   (debug-print (t "debug.starting" {:name configuration.name}) "console")
-  (set "state.layout.panel" true)
-  (set "state.panelTab" "debugConsole"))
+  (show-panel "debugConsole"))
 
 ; style: keep, named in examples/forge/lisp/debug.scenarios.json, examples/forge/lisp/commands.scenarios.json
 (defn debugApplySession
@@ -666,6 +665,9 @@
 (defn debug-expand "Expands or collapses a row of the variables, by its path." [path]
   (debug-expand-row (find #(= (:path %) path) state.debug.variables)))
 
+(defn debug-variable-tapped "A row clicked: the compact form opens it, as a double click does." []
+  (when (and (= form "compact") (some? state.debug.selectedVariable)) (debug-expand state.debug.selectedVariable)))
+
 (defn debug-expand-row
   "Expands a row (`row`): its variables read; collapses it if it is open; a 'more' row reads the next hundred."
   [row]
@@ -906,8 +908,7 @@
 (defcommand showDebugConsole "Show Debug Console"
   :title ~(t "command.showDebugConsole")
   :description ~(t "command.showDebugConsole") :category ~(t "category.view") :icon "terminal" []
-  (set "state.layout.panel" true)
-  (set "state.panelTab" "debugConsole"))
+  (show-panel "debugConsole"))
 
 (defn debug-hover "A word hovered while stopped: its value asked for." [path]
   (cond
@@ -1041,7 +1042,8 @@
   (when-some [id state.debug.selectedBreakpoint] (debug-toggle-enabled id)))
 
 (defn debug-open-breakpoint "A row of the breakpoints, opened: its file at its line." []
-  (when-some [breakpoint (find #(= (:id %) event.id) state.debug.breakpoints)]
+  (when-some [breakpoint (find #(= (:id %) (or-else event.id state.debug.selectedBreakpoint)) state.debug.breakpoints)]
+    (show-document)
     (debug-go-to breakpoint)))
 
 (defn debug-go-to "Opens a breakpoint's file at its line." [breakpoint]
