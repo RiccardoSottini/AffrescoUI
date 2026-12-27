@@ -6,11 +6,15 @@
 #include "devices/DeviceProtocol.hpp"
 #include "http/Http.hpp"
 
+#include <nlohmann/json.hpp>
+
 #include <algorithm>
 #include <array>
 #include <cstdint>
 #include <fstream>
+#include <initializer_list>
 #include <optional>
+#include <set>
 #include <stdexcept>
 #include <system_error>
 #include <utility>
@@ -22,7 +26,9 @@ namespace {
 
 constexpr std::size_t maxHeaderLines = 64; ///< The most header lines of a request.
 constexpr std::size_t maxPathBytes = 256;  ///< The longest target.
-constexpr std::size_t maxFiles = 256;      ///< The most files on a site's list.
+constexpr std::size_t maxFiles = 64;       ///< The most files a page names.
+constexpr std::size_t maxPageBytes = std::size_t{256} << 10; ///< The longest page.
+constexpr std::size_t leastHashDigits = 12;                  ///< The fewest digits of a hash in a file's name.
 constexpr std::size_t chunkBytes = 65536;  ///< How much of a file is read and sent at once.
 
 /// The longest one chunk may take to send.
@@ -65,6 +71,79 @@ bool isPlainName(std::string_view name) noexcept {
 	static constexpr std::string_view allowed = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.";
 	return !name.empty() && name.size() < maxPathBytes && name.front() != '.' &&
 	       name.find_first_not_of(allowed) == std::string_view::npos;
+}
+
+/// Whether a file's name holds a hash of its contents, as the browser build writes it ("program.0123456789ab.wasm"):
+/// what is under it never changes.
+/// @param name The name.
+/// @return It.
+bool isHashedName(std::string_view name) noexcept {
+	const auto end = name.rfind('.');
+	if(end == std::string_view::npos || end == 0) return false;
+	const auto start = name.rfind('.', end - 1);
+	if(start == std::string_view::npos) return false;
+	const std::string_view hash = name.substr(start + 1, end - start - 1);
+	return hash.size() >= leastHashDigits && hash.find_first_not_of("0123456789abcdef") == std::string_view::npos;
+}
+
+/// Reads a page.
+/// @param path The page.
+/// @return Its text.
+/// @throws std::runtime_error If it isn't there, or is too long for one.
+std::string readPage(const std::filesystem::path& path) {
+	std::error_code error;
+	const auto size = path.empty() ? 0 : std::filesystem::file_size(path, error);
+	if(path.empty() || error) throw std::runtime_error("The browser build has no " + std::string(pagePath.substr(1)));
+	if(size > maxPageBytes) throw std::runtime_error("The browser build's page is too long");
+	std::string text(static_cast<std::size_t>(size), '\0');
+	std::ifstream file(path, std::ios::binary);
+	file.read(text.data(), static_cast<std::streamsize>(text.size()));
+	text.resize(static_cast<std::size_t>(file.gcount()));
+	return text;
+}
+
+/// The values an attribute has in a page the browser build wrote: in double quotes, on any element.
+/// @param page The page.
+/// @param attribute Its name.
+/// @return They, as written.
+std::vector<std::string_view> attributesOf(std::string_view page, std::string_view attribute) {
+	const std::string opening = " " + std::string(attribute) + "=\"";
+	std::vector<std::string_view> values;
+	for(auto at = page.find(opening); at != std::string_view::npos; at = page.find(opening, at)) {
+		at += opening.size();
+		const auto end = page.find('"', at);
+		if(end == std::string_view::npos) break;
+		values.push_back(page.substr(at, end - at));
+		at = end;
+	}
+	return values;
+}
+
+/// The files a page is made of: those its elements load, and those its `data-files` names: an object from each file's
+/// plain name to a list that begins with the name the build gave it. Those must be there.
+/// @param page The page.
+/// @param built Receives the names the build gave.
+/// @return The names, unchecked.
+/// @throws std::runtime_error If it names no program.
+std::set<std::string, std::less<>> namesIn(std::string_view page, std::set<std::string, std::less<>>& built) {
+	std::set<std::string, std::less<>> names;
+	for(const std::string_view attribute : {"href", "src"})
+		for(const std::string_view value : attributesOf(page, attribute)) names.emplace(value);
+	for(const std::string_view value : attributesOf(page, "data-files")) {
+		std::string text(value);
+		for(auto at = text.find("&quot;"); at != std::string::npos; at = text.find("&quot;", at + 1))
+			text.replace(at, 6, "\"");
+		const nlohmann::json files = nlohmann::json::parse(text, nullptr, false);
+		if(!files.is_object()) continue;
+		for(const auto& [name, file] : files.items()) {
+			if(!file.is_array() || file.empty() || !file[0].is_string()) continue;
+			names.insert(name);
+			built.insert(file[0].get<std::string>());
+		}
+	}
+	if(built.empty()) throw std::runtime_error("The browser build's page names no program: build it again");
+	names.insert(built.begin(), built.end());
+	return names;
 }
 
 /// The reason phrase of a status.
@@ -228,22 +307,39 @@ std::chrono::milliseconds FilePace::allowed(std::uintmax_t sent) const noexcept 
 DeviceSite::DeviceSite(const std::filesystem::path& folder) {
 	std::error_code error;
 	const auto root = std::filesystem::canonical(folder, error);
-	for(auto at = std::filesystem::directory_iterator(root, error);
-	    !error && at != std::filesystem::directory_iterator{}; at.increment(error)) {
-		std::string name;
-		try {
-			name = at->path().filename().string();
-		} catch(const std::system_error&) { // Windows: a name its code page can't write, so not a plain one
+	const std::string page(pagePath.substr(1));
+	std::set<std::string, std::less<>> built;
+	std::set<std::string, std::less<>> names = namesIn(readPage(inside(root, root / page)), built);
+	if(names.size() > maxFiles) throw std::runtime_error("The browser build's page names too many files");
+	names.insert(page);
+	for(const std::string& name : names) {
+		const std::string_view type = isPlainName(name) ? typeOf(name) : std::string_view{};
+		auto real = type.empty() ? std::filesystem::path{} : inside(root, root / name);
+		if(real.empty()) {
+			if(built.contains(name))
+				throw std::runtime_error("The browser build has no \"" + name + "\": build it again");
 			continue;
 		}
-		const std::string_view type = isPlainName(name) ? typeOf(name) : std::string_view{};
-		if(type.empty() || files_.size() >= maxFiles) continue;
-		auto real = inside(root, at->path());
-		if(real.empty()) continue;
-		auto compressed = inside(root, root / (name + ".gz"));
-		files_.emplace("/" + name, File{.path = std::move(real), .compressed = std::move(compressed), .type = type});
+		const Keeping keeping = name == page                                 ? Keeping::Never
+		                        : built.contains(name) && isHashedName(name) ? Keeping::Always
+		                                                                     : Keeping::Checked;
+		files_.emplace("/" + name, File{.path = std::move(real),
+		                                .compressed = inside(root, root / (name + ".gz")),
+		                                .type = type,
+		                                .keeping = keeping});
 	}
-	if(!has(pagePath)) throw std::runtime_error("The browser build has no " + std::string(pagePath.substr(1)));
+}
+
+std::string_view DeviceSite::cacheControl(Keeping keeping) noexcept {
+	switch(keeping) {
+	case Keeping::Never:
+		return "no-store";
+	case Keeping::Always:
+		return "private, max-age=31536000, immutable";
+	case Keeping::Checked:
+		break;
+	}
+	return "private, no-cache";
 }
 
 void DeviceSite::serve(tcp::Connection& connection, const DeviceRequest& request, const FilePace& pace) const {
@@ -256,10 +352,12 @@ void DeviceSite::serve(tcp::Connection& connection, const DeviceRequest& request
 		return;
 	}
 	const File& file = found->second;
-	const bool known = request.knownTag == version->tag;
+	const bool known = file.keeping != Keeping::Never && request.knownTag == version->tag;
 	std::string head = headOf(known ? 304 : 200, pagePolicy(request.host));
-	// Kept by the browser, and asked about each time: a phone that wakes up doesn't load the program again
-	head += "Cache-Control: private, no-cache\r\nETag: " + version->tag + "\r\n";
+	head += "Cache-Control: ";
+	head += cacheControl(file.keeping);
+	head += "\r\n";
+	if(file.keeping != Keeping::Never) head += "ETag: " + version->tag + "\r\n";
 	if(!file.compressed.empty()) head += "Vary: Accept-Encoding\r\n";
 	if(!known) {
 		head +=

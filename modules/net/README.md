@@ -98,7 +98,7 @@ that waits for one connection. `signIn`'s `done` and `onStatus` run on the main 
 - A `PeerServer` that can't listen (a malformed address, one off the loopback without `allowRemote`, a port taken,
   no verifier) throws `std::runtime_error`. `connectPeer` returns null for a URL or a token it refuses.
 
-- A `DeviceServer` whose site has no `device.html`, or that can't listen, throws `std::runtime_error`; in a browser it
+- A `DeviceServer` whose site has no `device.html` or lacks a file it names, or that can't listen, throws `std::runtime_error`; in a browser it
   always does. `newCode()` returns an empty address while the machine is on no local network. `openDeviceLink` returns
   null for an address or a secret no server makes; a refusal, or a server that can't prove it has the secret, is
   `onClosed`, after `onTicket("")` if the ticket is what was refused.
@@ -126,8 +126,11 @@ it only counts against its own address. The address is the machine's private IPv
 Wi-Fi first, and VPNs, virtual machines and containers only if there is nothing else. It is looked up at each code, so
 a machine that changed network gives an address that works.
 
-**The page.** HTTP/1.1, GET and HEAD, one request a connection. The files are `device.html` and the scripts, programs,
-data, styles, pictures and fonts right beside it: no other page, no hidden file, no subfolder, no link that leads out.
+**The page.** HTTP/1.1, GET and HEAD, one request a connection. The files are `device.html` and those it names, in the
+`href` and `src` of its elements and in its `data-files` (each file's plain name, and the name the build gave it), if they
+are scripts, programs, data, styles, pictures or fonts right beside it: nothing else in the folder, no hidden file, no
+subfolder, no link that leads out. The page is never kept by a browser; a file whose name holds a hash of its contents is
+kept for good, and any other is asked about each time.
 A request's path is looked up as it was sent, never decoded or made into a file's path. `name.gz` beside a file is
 sent in its place to a browser that takes gzip. The page's policy (`Content-Security-Policy`) lets it run its own
 scripts and the WebAssembly program and connect to this server alone: no inline script or style.

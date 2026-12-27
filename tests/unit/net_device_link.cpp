@@ -52,13 +52,26 @@ void write(const std::filesystem::path& path, std::string_view text) {
 	std::ofstream(path, std::ios::binary) << text;
 }
 
+/// The page of a browser build made for a test, which names its files as tools/web/site.py writes them.
+constexpr std::string_view sitePage =
+    "<!doctype html><link rel=\"stylesheet\" href=\"page.css\"><script src=\"in.js\" defer></script>"
+    "<a href=\"https://example.com/away.js\"></a><a href=\"../secret.js\"></a><img src=\"out.js\">"
+    "<img src=\"inner/deep.js\"><img src=\".hidden.js\"><img src=\"notes.txt\"><img src=\"index.html\">"
+    "<body data-files=\"{&quot;app.js&quot;:[&quot;app.js&quot;,6],&quot;app.wasm&quot;:[&quot;app.wasm&quot;,7],"
+    "&quot;app.data&quot;:[&quot;app.data&quot;,300000],&quot;view.js&quot;:[&quot;view.0123456789ab.js&quot;,4]}\">"
+	"page";
+
 /// A browser build made for a test: the page, a program and its data, and what must not be given out.
 struct SiteFolder {
 	test::TemporaryFolder folder; ///< Where it is.
 
 	/// Writes the files.
 	SiteFolder() {
-		write(root() / "device.html", "<!doctype html>page");
+		write(root() / "device.html", sitePage);
+		write(root() / "page.css", "style");
+		write(root() / "view.js", "view");
+		write(root() / "view.0123456789ab.js", "view");
+		write(root() / "other.js", "of another page");
 		write(root() / "app.js", "script");
 		write(root() / "app.js.gz", "packed");
 		write(root() / "app.wasm", "program");
@@ -775,7 +788,12 @@ TEST_CASE("device link: the page's files are given out with their types and its 
 	const Server server;
 	const std::string page = get(server, "/device.html");
 	CHECK(page.starts_with("HTTP/1.1 200 OK\r\n"));
-	CHECK(page.ends_with("\r\n\r\n<!doctype html>page"));
+	CHECK(page.ends_with("\r\n\r\n" + std::string(sitePage)));
+	CHECK(page.contains("\r\nCache-Control: no-store\r\n")); // it names the others
+	CHECK_FALSE(page.contains("ETag"));
+	CHECK(get(server, "/view.0123456789ab.js").contains("\r\nCache-Control: private, max-age=31536000, immutable\r\n"));
+	for(const char* path : {"/view.js", "/page.css", "/app.wasm"}) // the same name after another build
+		CHECK_MESSAGE(get(server, path).contains("\r\nCache-Control: private, no-cache\r\n"), path);
 	CHECK(page.contains("\r\nContent-Type: text/html; charset=utf-8\r\n"));
 	CHECK(page.contains("\r\nX-Content-Type-Options: nosniff\r\n"));
 	CHECK(page.contains("\r\nReferrer-Policy: no-referrer\r\n"));
@@ -786,7 +804,7 @@ TEST_CASE("device link: the page's files are given out with their types and its 
 	CHECK(get(server, "/device.html?v=1").starts_with("HTTP/1.1 200 "));
 	CHECK(get(server, "/app.data").ends_with("\r\n\r\n" + std::string(300'000, 'd')));
 	const std::string head = get(server, "/device.html", {}, "HEAD");
-	CHECK(head.contains("\r\nContent-Length: 19\r\n"));
+	CHECK(head.contains("\r\nContent-Length: " + std::to_string(sitePage.size()) + "\r\n"));
 	CHECK(head.ends_with("\r\n\r\n"));
 }
 
@@ -817,10 +835,26 @@ TEST_CASE("device link: nothing but the page's files is given out") {
 	if(!linked) CHECK_FALSE(files.has("/out.js"));
 
 	const Server server;
-	for(const char* path :
-	    {"/", "/index.html", "/notes.txt", "/.hidden.js", "/inner/deep.js", "/app.js.gz", "/../secret.js",
-	     "/%2e%2e/secret.js", "/..%2fsecret.js", "/%2e%2e%2fsecret.js", "//app.js", "/./app.js", "/app.js/", "/APP.JS",
-	     "/app%2ejs", "/inner/../app.js", "/etc/passwd", "/C:/secret.js", "/..\\secret.js"})
+	for(const char* path : {"/",
+	                        "/index.html",
+	                        "/other.js",
+	                        "/notes.txt",
+	                        "/.hidden.js",
+	                        "/inner/deep.js",
+	                        "/app.js.gz",
+	                        "/../secret.js",
+	                        "/%2e%2e/secret.js",
+	                        "/..%2fsecret.js",
+	                        "/%2e%2e%2fsecret.js",
+	                        "//app.js",
+	                        "/./app.js",
+	                        "/app.js/",
+	                        "/APP.JS",
+	                        "/app%2ejs",
+	                        "/inner/../app.js",
+	                        "/etc/passwd",
+	                        "/C:/secret.js",
+	                        "/..\\secret.js"})
 		CHECK_MESSAGE(get(server, path).starts_with("HTTP/1.1 404 "), path);
 	CHECK(get(server, "http://127.0.0.1/app.js").starts_with("HTTP/1.1 400 "));
 	CHECK(get(server, (server.site.root() / "app.js").generic_string().substr(1)).starts_with("HTTP/1.1 400 "));
@@ -834,6 +868,23 @@ TEST_CASE("device link: a site without its page starts no server") {
 	options.site = folder.path();
 	options.loopbackOnly = true;
 	CHECK_THROWS_AS(DeviceServer(executor, {}, options), std::runtime_error);
+}
+
+TEST_CASE("device link: a build whose page names no program, or one that isn't there, starts no server") {
+	const SiteFolder site;
+	const auto refused = [&](const std::string& page) {
+		write(site.root() / "device.html", page);
+		CHECK_THROWS_AS(DeviceSite(site.root()), std::runtime_error);
+	};
+	refused("<!doctype html><script src=\"app.js\"></script>");
+	refused("<body data-files=\"@FILES@\">");
+	refused("<body data-files=\"{&quot;app.js&quot;:[&quot;app.cafecafecafe.js&quot;,6]}\">");
+	refused("<body data-files=\"{&quot;app.js&quot;:[&quot;../secret.js&quot;,6]}\">");
+	refused("<body data-files=\"{&quot;app.js&quot;:[&quot;notes.txt&quot;,6]}\">");
+	refused(std::string(sitePage) + std::string(std::size_t{300} << 10, ' '));
+	std::string many;
+	for(int i = 0; i < 100; ++i) many += "<img src=\"" + std::to_string(i) + ".png\">";
+	refused(many + std::string(sitePage));
 }
 
 TEST_CASE("device link: a request must name this server, and be one") {
