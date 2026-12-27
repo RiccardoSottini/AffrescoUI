@@ -913,6 +913,31 @@ the page loads can put a page of their own in its place, take the secret from it
 device would. On a network you don't trust (a café, a conference), don't open an app on your phone. Someone who only
 listens gets nothing. Tracking: G-35.
 
+### In a browser
+
+The site (`web/README.md`) runs the same engine in a page. The browser is the outer wall: an app there has no program,
+folder, socket, microphone or window of the computer's, whatever its manifest declares. Inside it the engine keeps its
+own rules:
+
+- **What an app declares is the most it can get, and only the person gives it.** The one thing a page can grant is the
+  network, for the servers the app's manifest names. The host asks as the app first reaches for one, in a question the
+  window draws over the app, which no document can draw, answer or cover. What a page can't grant is refused without a
+  question. A yes is kept with the app's other permissions; a no holds until the page is left, and the app can't ask
+  again before. On the desktop nothing changes: everything is asked before the app opens.
+- **The page's policy holds too.** Each page's `Content-Security-Policy` names the servers its own app declares and no
+  others, no inline script or style, and no frame, form or plug-in, so the browser refuses what the engine should have.
+- **Another app is opened by name.** The Launcher asks its page for an app by the name of one the site was built with. An
+  address, a path or a scheme isn't a name, and is refused in the engine and again in the page.
+- **Each app has its own storage, but the site is one origin.** An app's data is in a database of its own, mounted as
+  its only data folder, so no document reads another app's through the engine. To the browser, all the apps of one site
+  are one origin: a flaw that ran an app's own code outside the engine would reach what every app of that site keeps
+  there. Serve apps that mustn't trust each other from different origins.
+- **What is kept isn't encrypted**, as any site's isn't: whoever uses that browser profile can read it. The browser may
+  delete it, and its own "clear site data" does. `device.html` keeps no app's data, only its ticket ("Your other
+  devices").
+- **Shown inside another site's page, an app doesn't start.** The `frame-ancestors` and `X-Frame-Options` headers, which
+  refuse the frame itself, are the web server's to send: `web/_headers` has them.
+
 ### Drawing to ask
 
 The person can draw on a running app to ask for a change there (SCREEN_FORMAT.md, "Drawing to ask"). The engine reads
