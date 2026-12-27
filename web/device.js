@@ -202,7 +202,11 @@ function mirrorWake() {
  */
 async function mirrorView() {
 	if (location.search !== "?view=html") return undefined;
-	return (await import("./view.js")).pageIn(document.getElementById("canvas-container"));
+	const style = document.createElement("link");
+	style.rel = "stylesheet";
+	style.href = mirrorFile("view.css");
+	document.head.append(style);
+	return (await import("./" + mirrorFile("view.js"))).pageIn(document.getElementById("canvas-container"));
 }
 
 /**
