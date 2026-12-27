@@ -69,6 +69,10 @@ public:
 	void setFeather(float feather);
 	/// How wide the inside's edge fades out.
 	[[nodiscard]] float feather() const noexcept { return feather_; }
+	/// How the path's coordinates map to the panel's, for a size.
+	/// @param size The panel's width and height.
+	/// @return The transform.
+	[[nodiscard]] PathTransform transformFor(Vec2 size) const noexcept;
 	/// Sets the outline's colour (transparent: no outline).
 	/// @param color The colour.
 	void setStrokeColor(Color color);
@@ -93,10 +97,6 @@ private:
 	/// translucent and nothing else is in the group, so overlapping parts of its mesh aren't darker; else 1.
 	/// @return From 0 to 1.
 	[[nodiscard]] float groupOpacity() const;
-	/// How the path's coordinates map to the panel's, for a size.
-	/// @param size The panel's width and height.
-	/// @return The transform.
-	[[nodiscard]] PathTransform transformFor(Vec2 size) const noexcept;
 
 	VectorPath path_;                         ///< See path().
 	std::string pathData_;                    ///< The data path_ was parsed from by setPathData(), else empty.
