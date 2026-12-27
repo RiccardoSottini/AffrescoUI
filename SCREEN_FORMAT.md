@@ -757,7 +757,8 @@ transformed, a child's text keeps its size while its box, images and paths scale
 A 3D scene: primitive meshes (`cube`, `sphere`, `cylinder`, `cone`, `torus`, `plane`) and glTF models, placed by
 transforms, lit by point, sun and spot lights and drawn with PBR materials, over a ground grid and axes. The middle
 button orbits, Shift with it pans and the wheel zooms at the pointer (`controls`); a click picks, a drag over nothing
-draws a box, and the selection is outlined. A `gizmo` moves, rotates and scales the selection by its handles; the
+draws a box, and the selection is outlined. A finger's drag over nothing orbits instead (unless `orbit` is
+`"none"`), and two fingers pan and zoom. A `gizmo` moves, rotates and scales the selection by its handles; the
 scene doesn't move the nodes itself, the document applies `onTransform`. glTF models (with their buffers and
 textures) are checked and bounded (64 MiB a file, 4,096 nodes and meshes, two million vertices); a model that fails
 to load is left out and named in the log.

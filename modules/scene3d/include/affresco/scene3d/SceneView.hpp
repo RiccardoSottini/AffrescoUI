@@ -153,7 +153,8 @@ public:
 	/// What the last frame drew. @return The stats.
 	[[nodiscard]] const RenderStats& stats() const noexcept;
 
-	/// A finger drags as the left button does. @param position Unused. @return TouchDrag::Any.
+	/// A finger drags as the left button does, but turns the view where that would draw a box.
+	/// @param position Unused. @return TouchDrag::Any.
 	[[nodiscard]] TouchDrag touchDrag(Vec2 position) const noexcept override {
 		static_cast<void>(position);
 		return TouchDrag::Any;
