@@ -77,6 +77,8 @@ public:
 	bool updateSize();
 	/// Draws again at once, while a live resize blocks the event loop.
 	void redrawNow();
+	/// The program is back from the background, where Android took what the window showed on away.
+	void returned();
 	/// Takes the context SDL made in place of the lost one, which it made current.
 	void adoptContext() { context_ = SDL_GL_GetCurrentContext(); }
 
@@ -169,6 +171,8 @@ private:
 	bool shouldClose_ = false;             ///< See shouldClose().
 	TextEntry entry_ = TextEntry::None;    ///< What the on-screen keyboard was last asked to type.
 	int enters_ = 0;                       ///< Enters of the on-screen keyboard not pressed yet.
+	bool newSurface_ = true;               ///< No frame was shown yet on what it shows on now.
+	bool frameWanted_ = false;             ///< Asks for another frame once the events are delivered (present()).
 	bool physicalBackspace_ = false;       ///< A real keyboard holds Backspace down.
 	bool physicalEnter_ = false;           ///< A real keyboard holds Enter down.
 	TextComposer composer_;                ///< What an input method is composing.

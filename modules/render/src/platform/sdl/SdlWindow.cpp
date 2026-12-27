@@ -193,7 +193,9 @@ void SdlWindow::deliver(const SDL_Event& event) {
 }
 
 void SdlWindow::settle() {
-	if(window_) pressEnters();
+	if(!window_) return;
+	pressEnters();
+	if(std::exchange(frameWanted_, false)) framebufferResized(*window_);
 }
 
 bool SdlWindow::deliverWindow(const SDL_Event& event) {
@@ -416,6 +418,11 @@ void SdlWindow::redrawNow() {
 	refresh(*window_);
 }
 
+void SdlWindow::returned() {
+	newSurface_ = true;
+	updateSafeArea();
+}
+
 PixelSize SdlWindow::framebufferSize() const {
 	PixelSize size;
 	SDL_GetWindowSizeInPixels(handle_, &size.width, &size.height);
@@ -514,6 +521,11 @@ void SdlWindow::present() {
 	    SDL_GetNumberProperty(SDL_GetWindowProperties(handle_), SDL_PROP_WINDOW_UIKIT_OPENGL_RENDERBUFFER_NUMBER, 0));
 	if(shown != 0) glBindRenderbuffer(GL_RENDERBUFFER, shown);
 	SDL_GL_SwapWindow(handle_);
+	// Android can show the first frame copied to a new surface as black, so there is a second one
+	if(loop_.options.phone && std::exchange(newSurface_, false)) {
+		frameWanted_ = true;
+		loop_.wake();
+	}
 }
 
 ProcAddressLoader SdlWindow::procAddressLoader() const { return context_ ? glFunction : noFunction; }

@@ -40,7 +40,8 @@ namespace {
 using sdl::LoopState;
 using sdl::SdlWindow;
 
-constexpr double keyboardSettles = 0.6; ///< Seconds an on-screen keyboard takes to come or go, at most.
+constexpr double keyboardStarts = 3.0;  ///< Seconds an on-screen keyboard takes to begin to come or go, at most.
+constexpr double keyboardSettles = 0.6; ///< Seconds it moves for from then on, at most.
 constexpr double keyboardLook = 0.05;   ///< Seconds between two looks at what it covers meanwhile.
 
 /// The hints the platform works by; SDL reads some of them as it starts.
@@ -155,7 +156,10 @@ private:
 	/// The program ends: its windows close, whatever their listeners say if the system won't wait.
 	void quit();
 	/// What the on-screen keyboard covers changes from now on, for a moment.
-	void keyboardMoves() { settlesAt_ = SDL_GetTicksNS() + static_cast<std::uint64_t>(keyboardSettles * 1e9); }
+	/// @param seconds For how long.
+	void keyboardMoves(double seconds = keyboardStarts) {
+		settlesAt_ = SDL_GetTicksNS() + static_cast<std::uint64_t>(seconds * 1e9);
+	}
 	/// Queues what an input method composes, so that it is shown in its turn among SDL's events.
 	/// @param text All of it.
 	void composing(std::string text);
@@ -199,7 +203,10 @@ void SdlPlatform::waitEvents(std::optional<double> timeoutSeconds) {
 		if(now < settlesAt_ && !background_) {
 			left = std::min(left.value_or(keyboardLook), keyboardLook);
 			for(SdlWindow* window : loop_.windows) came = window->updateSafeArea() || came;
-			if(came) break;
+			if(came) {
+				keyboardMoves(keyboardSettles);
+				break;
+			}
 		}
 		sleep(left);
 	}
@@ -340,7 +347,7 @@ void SdlPlatform::enterBackground() {
 void SdlPlatform::enterForeground() {
 	if(!std::exchange(background_, false)) return; // it opens
 	++appearanceChanges_;                          // the person may have been in the system's settings
-	for(SdlWindow* window : loop_.windows) window->updateSafeArea();
+	for(SdlWindow* window : loop_.windows) window->returned();
 	if(events_.foreground) events_.foreground();
 }
 
