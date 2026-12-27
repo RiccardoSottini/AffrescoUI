@@ -77,6 +77,8 @@ public:
 	bool updateSize();
 	/// Draws again at once, while a live resize blocks the event loop.
 	void redrawNow();
+	/// Draws again after the program was in the background: Android's window has lost what it showed.
+	void shownAgain();
 	/// Takes the context SDL made in place of the lost one, which it made current.
 	void adoptContext() { context_ = SDL_GL_GetCurrentContext(); }
 

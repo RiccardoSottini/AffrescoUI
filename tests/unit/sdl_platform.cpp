@@ -16,6 +16,7 @@
 #include <SDL3/SDL_events.h>
 #include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_keyboard.h>
+#include <SDL3/SDL_system.h>
 #include <SDL3/SDL_timer.h>
 #include <SDL3/SDL_video.h>
 
@@ -311,17 +312,15 @@ TEST_CASE("sdl: in the background the event loop waits until the program is back
 	events.foreground = [&] { told.emplace_back("foreground"); };
 	phone.platform->listen(std::move(events));
 
-	phone.push(SDL_EVENT_DID_ENTER_FOREGROUND); // as at its first start
+	SDL_OnApplicationDidEnterForeground(); // as at its first start
 	phone.turn();
 	CHECK(told.empty());
 
-	phone.push(SDL_EVENT_DID_ENTER_BACKGROUND);
+	SDL_OnApplicationDidEnterBackground();
 	CHECK(told == std::vector<std::string>{"background"}); // at once: the system waits for nobody
 	std::thread back([] {
 		std::this_thread::sleep_for(std::chrono::milliseconds(60));
-		SDL_Event event{};
-		event.type = SDL_EVENT_DID_ENTER_FOREGROUND;
-		SDL_PushEvent(&event);
+		SDL_OnApplicationDidEnterForeground();
 	});
 	const std::uint64_t before = SDL_GetTicksNS();
 	phone.platform->wake();          // a task of another thread doesn't end the wait

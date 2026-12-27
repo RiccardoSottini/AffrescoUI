@@ -171,6 +171,7 @@ private:
 	std::uint32_t ownEvents_ = 0;               ///< Its event that wakes the loop; the next is composing()'s.
 	std::atomic<bool> wakeQueued_ = false;      ///< An event that wakes the loop is queued.
 	std::atomic<bool> sleeping_ = false;        ///< Inside sleep(), or about to be.
+	std::atomic<bool> returning_ = false;       ///< The system brought it back, and the wait hasn't seen it yet.
 	bool background_ = false;                   ///< In the background: nothing runs until it is back.
 	std::vector<std::string> dropping_;         ///< The files of the drop under way.
 	std::deque<std::string> compositions_;      ///< The texts of the composing() events queued.
@@ -189,6 +190,7 @@ void SdlPlatform::waitEvents(std::optional<double> timeoutSeconds) {
 	loop_.waiting = true;
 	for(bool came = false;;) {
 		came = drain() || came;
+		if(returning_.exchange(false)) enterForeground();
 		if(came && !background_) break;
 		const std::uint64_t now = SDL_GetTicksNS();
 		std::optional<double> left;
@@ -237,6 +239,10 @@ bool SDLCALL SdlPlatform::watched(void* platform, SDL_Event* event) {
 	case SDL_EVENT_TERMINATING:
 		self.enterBackground();
 		break;
+	case SDL_EVENT_DID_ENTER_FOREGROUND: // said here only, never queued: the wait sees to it once it has its turn
+		self.returning_ = true;
+		self.wake();
+		break;
 	case SDL_EVENT_WINDOW_EXPOSED: // data1: the event loop is blocked while the person resizes the window
 		if(event->window.data1 != 0 && !self.background_ && SDL_IsMainThread())
 			if(SdlWindow* window = self.windowOf(*event)) window->redrawNow();
@@ -268,9 +274,6 @@ bool SdlPlatform::dispatchProgram(const SDL_Event& event) {
 	switch(event.type) {
 	case SDL_EVENT_QUIT:
 		quit();
-		return true;
-	case SDL_EVENT_DID_ENTER_FOREGROUND:
-		enterForeground();
 		return true;
 	case SDL_EVENT_SYSTEM_THEME_CHANGED:
 		++appearanceChanges_;
@@ -329,6 +332,7 @@ void SdlPlatform::composing(std::string text) {
 }
 
 void SdlPlatform::enterBackground() {
+	returning_ = false;
 	if(std::exchange(background_, true)) return;
 	if(events_.background) events_.background();
 }
@@ -336,7 +340,7 @@ void SdlPlatform::enterBackground() {
 void SdlPlatform::enterForeground() {
 	if(!std::exchange(background_, false)) return; // it opens
 	++appearanceChanges_;                          // the person may have been in the system's settings
-	for(SdlWindow* window : loop_.windows) window->updateSafeArea();
+	for(SdlWindow* window : loop_.windows) window->shownAgain();
 	if(events_.foreground) events_.foreground();
 }
 

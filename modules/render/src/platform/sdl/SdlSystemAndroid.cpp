@@ -208,10 +208,7 @@ std::optional<SafeArea> covered(SDL_Window* window) {
 	jobject activity = java.activity();
 	jobject decor = java.object(java.object(activity, "getWindow", "()Landroid/view/Window;"), "getDecorView",
 	                            "()Landroid/view/View;");
-	jclass sdl = java.classOf(activity);
-	const jmethodID contentView = java.staticMethod(sdl, "getContentView", "()Landroid/view/View;");
-	jobject surface = contentView ? java.env().CallStaticObjectMethod(sdl, contentView) : nullptr;
-	if(!java.check()) return std::nullopt;
+	jobject surface = java.staticField(java.classOf(activity), "mSurface", "Lorg/libsdl/app/SDLSurface;");
 	jobject given = java.object(decor, "getRootWindowInsets", "()Landroid/view/WindowInsets;");
 	jobject insets = java.object(given, "getInsets", "(I)Landroid/graphics/Insets;", coveringTypes(java));
 	if(!java.good() || !insets || !surface) return std::nullopt; // not on screen yet
