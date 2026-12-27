@@ -124,7 +124,7 @@ Application::Application(ApplicationOptions options) {
 	    options.hiddenWindows || hiddenWindowsRequested(environmentVariable("AFFRESCOUI_HIDDEN").value_or("").c_str());
 	const MorphMode environment = morphRequested(environmentVariable("AFFRESCOUI_MORPH").value_or("").c_str());
 	morph_ = environment == MorphMode::Auto ? options.morph : environment;
-	platform_ = platform::createPlatform(hidden_);
+	platform_ = options.drawn ? platform::createPlatform(hidden_) : platform::createNoDisplayPlatform();
 	if(options.clock) clock_ = options.clock;
 	followSystemEvents();
 	instanceAlive = true;
@@ -139,7 +139,9 @@ Application::~Application() {
 
 Window& Application::createWindow(std::string title, int width, int height) {
 	std::unique_ptr<platform::NativeWindow> native = platform_->createWindow(title, width, height);
-	return adopt(std::move(native), std::move(title), width, height);
+	Window& window = adopt(std::move(native), std::move(title), width, height);
+	onWindowOpened.emit(window);
+	return window;
 }
 
 Window& Application::createWindow(std::string title, int width, int height, const Window& sharing,
@@ -156,6 +158,7 @@ Window& Application::createWindow(std::string title, int width, int height, cons
 		if(options.position) window.setPosition(*options.position);
 	}
 	if(const auto& font = sharing.defaultFont_) window.setDefaultFont(font);
+	onWindowOpened.emit(window);
 	return window;
 }
 
@@ -198,9 +201,11 @@ void Application::setIconWindow(const Window& window) {
 }
 
 Window& Application::adopt(std::unique_ptr<platform::NativeWindow> native, std::string title, int width, int height) {
-	std::unique_ptr<detail::Renderer> renderer =
-	    gl::createRenderer(native->procAddressLoader()); // its context is current
-	renderer->setOutputFramebuffer(native->outputFramebuffer());
+	std::unique_ptr<detail::Renderer> renderer;
+	if(native) {
+		renderer = gl::createRenderer(native->procAddressLoader()); // its context is current
+		renderer->setOutputFramebuffer(native->outputFramebuffer());
+	}
 
 	// Window's constructor is private: only the Application creates windows
 	windows_.push_back(std::unique_ptr<Window>(

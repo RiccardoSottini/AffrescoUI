@@ -38,6 +38,9 @@ struct ApplicationOptions {
 	/// The environment variable AFFRESCOUI_MORPH, set to 0 or 1, overrides it for every Application of a process
 	/// (morphRequested()).
 	MorphMode morph = MorphMode::Auto;
+	/// Whether windows are drawn. false: they are laid out and take input, but no windowing system starts and no
+	/// graphics context is made: for a program that shows them another way, as modules/html does with a page's elements.
+	bool drawn = true;
 };
 
 /// Whether a value of the environment variable AFFRESCOUI_HIDDEN asks for hidden windows, so that tests and
@@ -110,6 +113,9 @@ public:
 	/// @param window The window, of this application.
 	void setIconWindow(const Window& window);
 
+	/// Announces each window opened with createWindow(), before it returns: still empty.
+	Signal<Window&> onWindowOpened;
+
 	/// Announces, inside run(), each window that closed (its close button, or Window::setShouldClose()) once the
 	/// Application has hid it: once per closing, again only after it was opened again. A slot may destroy it
 	/// (destroyWindow()), or any other window, or open another.
@@ -176,11 +182,11 @@ public:
 
 private:
 	/// Takes a new native window, with a renderer in its context (current), as a Window.
-	/// @param native The native window.
+	/// @param native The native window, or nullptr for none.
 	/// @param title Its title.
 	/// @param width Width in window units.
 	/// @param height Height in window units.
-	/// @return The window, owned by the application.
+	/// @return The window, owned by the application; headless without a native window (ApplicationOptions::drawn).
 	Window& adopt(std::unique_ptr<platform::NativeWindow> native, std::string title, int width, int height);
 
 	/// Announces the windows that closed since the last time (onWindowClosed), then destroys those

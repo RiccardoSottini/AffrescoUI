@@ -327,5 +327,10 @@ public:
 /// @throws std::runtime_error If it can't start.
 [[nodiscard]] std::unique_ptr<Platform> createPlatform(bool hiddenWindows);
 
+/// A platform without a display, for ApplicationOptions::drawn off: its windows are headless (createWindow() gives
+/// nullptr), and waitEvents() only waits for wake().
+/// @return The platform.
+[[nodiscard]] std::unique_ptr<Platform> createNoDisplayPlatform();
+
 } // namespace platform
 } // namespace affresco

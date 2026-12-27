@@ -171,7 +171,8 @@ target_sources(affrescoui_render PRIVATE src/graph/GraphView.cpp src/graph/Graph
 target_sources(affrescoui_render PRIVATE src/timeline/TimelineView.cpp src/timeline/TimelineInput.cpp
 	src/timeline/TimelineKeys.cpp src/timeline/TimelineMath.cpp src/timeline/TimelinePaint.cpp)
 # The desktop (GLFW) and embedded platforms; the per-OS parts are above, with SDL's
-target_sources(affrescoui_render PRIVATE src/platform/EmbeddedPlatform.cpp src/platform/EmbeddedPlatformGl.cpp)
+target_sources(affrescoui_render PRIVATE src/platform/EmbeddedPlatform.cpp src/platform/EmbeddedPlatformGl.cpp
+	src/platform/NoDisplayPlatform.cpp)
 if(AFFRESCOUI_PLATFORM STREQUAL "glfw")
 	target_sources(affrescoui_render PRIVATE src/platform/GlfwPlatform.cpp src/platform/GlfwHints.cpp)
 endif()
