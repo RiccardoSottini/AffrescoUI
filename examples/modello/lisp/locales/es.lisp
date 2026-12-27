@@ -622,4 +622,10 @@
                 :custom.addTip "Añade una propiedad propia al objeto"
                 :custom.name "Nombre de la propiedad"
                 :custom.value "Valor de la propiedad"
-                :custom.remove "Quita la propiedad"}}}
+                :custom.remove "Quita la propiedad"
+                :compact.selectMore "Seleccionar más"
+                :compact.objects "Objetos"
+                :compact.timeline "Tiempo"
+                :compact.frameGraph "Ajustar el grafo"
+                :compact.scenes "Escenas"
+                :compact.frame "Fotograma"}}}

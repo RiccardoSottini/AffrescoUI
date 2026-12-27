@@ -70,18 +70,20 @@
 
 ;;; The area
 
+(defcomputed shaderSideWidth "How wide the sidebar of a colour or a value node is." (if (= form "compact") 150 210))
+
 (defcomponent shaderArea "The Shader Editor: its header, the graph, and the sidebar of a colour or a value node." {}
   `(node#shader-editor :color @region :radius 8
      ~(shader-header)
      (label#shader-empty :when ~(nil? computed.shaderGraph)
-       :anchors {:left 0 :right 0 :top 26 :bottom 0}
+       :anchors {:left 0 :right 0 :top ~(+ computed.rowHeight 6) :bottom 0}
        :align {:horizontal center :vertical center}
        :textColor @dim
        :text ~(t "shader.empty"))
      ~(shader-graph)
      (node#shader-sidebar :when ~(and (some? computed.shaderGraph) (contains? #{:color :number} computed.shaderOp))
-       :anchors {:right 0 :top 26 :bottom 0}
-       :width 210
+       :anchors {:right 0 :top ~(+ computed.rowHeight 6) :bottom 0}
+       :width ~computed.shaderSideWidth
        :color @panelBack
        :radius {:bottomRight 8}
        ~(shader-node-settings))))
@@ -89,13 +91,14 @@
 (defview shader-header "The header: editor type, Add, Delete, and the material's name." []
   `(row#shader-header
      :anchors {:left 0 :right 0 :top 0}
-     :height 26
+     :height ~(+ computed.rowHeight 6)
      :color @header
      :radius {:topLeft 8 :topRight 8}
      :alignItems center
      :gap 2
      (node :use gap)
-     (node#editor-type-shader :use hButton
+     (node#editor-type-shader :when ~(not= form "compact")
+       :use hButton
        :with {:icon git-fork
               :chevron true
               :width 38
@@ -123,7 +126,7 @@
 (defview shader-add-button "Add: a menu of the nodes a material can have, while one is chosen." []
   `(node#shader-add :use hButton
      :with {:text ~(t "header.add")
-            :width 50
+            :width ~(if (= form "compact") 72 50)
             :chevron true
             :back transparent
             :open state.open.shaderAdd
@@ -134,13 +137,15 @@
 
 (defview shader-graph "The graph: nodes dragged, linked and unlinked, selected; a colour or a value node shows it in its body." []
   `(graph#shader-graph :when ~(some? computed.shaderGraph)
-     :anchors {:left 0 :right ~(if (#{:color :number} computed.shaderOp) 210 0) :top 26 :bottom 0}
+     :anchors {:left 0 :right ~(if (#{:color :number} computed.shaderOp) computed.shaderSideWidth 0) :top ~(+ computed.rowHeight 6) :bottom 0}
      :focusable true
      :label ~(t "shader.nodes")
      :nodes ~computed.shaderNodes
      :links ~computed.shaderGraph.links
      :selectedIds ~state.shaderSelected
      :minimap false
+     :zoom ~(if (= form "compact") state.shaderFrame.zoom 1)
+     :pan ~(if (= form "compact") state.shaderFrame.pan [0 0])
      :color @view
      :nodeColor @panel
      :headerColor @header

@@ -4,6 +4,7 @@
 	"version": 2,
 	"note": "Modello's Shader Editor: the active material's node graph, which the scene node compiles into its shader. A material without one shows its output node alone; the first change gives it a graph. The nodes keep only { id, op, x, y, value }: their titles and ports come from computed.shaderOps, the same operations the renderer knows.",
 	"computed": {
+		"shaderSideWidth": "{{form == 'compact' ? 150 : 210}}",
 		"shaderOps": "{{ { output: { title: t('shader.output'), inputs: [{ id: 'baseColor', label: t('properties.baseColor'), kind: 'color', links: 1 }, { id: 'metallic', label: t('properties.metallic'), kind: 'float', links: 1 }, { id: 'roughness', label: t('properties.roughness'), kind: 'float', links: 1 }, { id: 'emissive', label: t('socket.emission'), kind: 'color', links: 1 }], out: '' }, color: { title: t('shader.color'), inputs: [], out: 'color' }, number: { title: t('shader.number'), inputs: [], out: 'float' }, mix: { title: t('shader.mix'), inputs: [{ id: 'a', label: 'A', kind: 'color', links: 1 }, { id: 'b', label: 'B', kind: 'color', links: 1 }, { id: 'factor', label: t('socket.factor'), kind: 'float', links: 1 }], out: 'color' }, multiply: { title: t('shader.multiply'), inputs: [{ id: 'a', label: 'A', kind: 'color', links: 1 }, { id: 'b', label: 'B', kind: 'color', links: 1 }], out: 'color' }, add: { title: t('shader.add'), inputs: [{ id: 'a', label: 'A', kind: 'color', links: 1 }, { id: 'b', label: 'B', kind: 'color', links: 1 }], out: 'color' }, scale: { title: t('shader.scale'), inputs: [{ id: 'color', label: t('shader.color'), kind: 'color', links: 1 }, { id: 'factor', label: t('socket.factor'), kind: 'float', links: 1 }], out: 'color' }, invert: { title: t('shader.invert'), inputs: [{ id: 'value', label: t('shader.number'), kind: 'float', links: 1 }], out: 'float' }, fresnel: { title: t('shader.fresnel'), inputs: [{ id: 'power', label: t('properties.power'), kind: 'float', links: 1 }], out: 'float' }, checker: { title: t('shader.checker'), inputs: [{ id: 'scale', label: t('shader.scale'), kind: 'float', links: 1 }], out: 'float' }, noise: { title: t('shader.noise'), inputs: [{ id: 'scale', label: t('shader.scale'), kind: 'float', links: 1 }], out: 'float' }, height: { title: t('shader.height'), inputs: [], out: 'float' } } }}",
 		"shaderAddItems": "{{map([['color', 'input', 'palette'], ['number', 'input', 'hash'], ['fresnel', 'input', 'aperture'], ['height', 'input', 'arrow-up-down'], ['checker', 'texture', 'grid-3x3'], ['noise', 'texture', 'waves'], ['mix', 'color', 'blend'], ['multiply', 'color', 'x'], ['add', 'color', 'plus'], ['scale', 'color', 'scaling'], ['invert', 'converter', 'contrast']], { id: it[0], title: computed.shaderOps[it[0]].title, icon: it[2], group: t('shader.group.' + it[1]), enabled: computed.activeMaterialIndex >= 0, run: 'addShaderNode', with: { args: { op: it[0] } } })}}",
 		"shaderGraph": "{{computed.activeMaterialIndex < 0 ? null : state.scene.materials[computed.activeMaterialIndex].graph ?? { nodes: [{ id: 'output', op: 'output', x: 320, y: 40 }], links: [] }}}",
@@ -105,13 +106,13 @@
 			"node": {
 				"id": "shader-editor", "color": "@region", "radius": 8,
 				"children": [
-					{ "type": "row", "id": "shader-header", "anchors": { "left": 0, "right": 0, "top": 0 }, "height": 26,
+					{ "type": "row", "id": "shader-header", "anchors": { "left": 0, "right": 0, "top": 0 }, "height": "{{computed.rowHeight + 6}}",
 					  "color": "@header", "radius": { "topLeft": 8, "topRight": 8 }, "alignItems": "center", "gap": 2, "children": [
 						{ "use": "gap" },
-						{ "id": "editor-type-shader", "use": "hButton", "with": { "icon": "git-fork", "chevron": true, "width": 38,
+						{ "id": "editor-type-shader", "when": "{{form != 'compact'}}", "use": "hButton", "with": { "icon": "git-fork", "chevron": true, "width": 38,
 						  "tooltip": "{{t('header.editorType')}}", "open": "state.open.editorShader", "items": "{{map(computed.editorTypes, merge(it, { checked: it.id == 'shader', run: 'swapEditor', with: { args: { from: 'shader', to: it.id } } }))}}" } },
 						{ "use": "gap", "with": { "width": 6 } },
-						{ "id": "shader-add", "use": "hButton", "with": { "text": "{{t('header.add')}}", "width": 50, "chevron": true, "back": "transparent", "open": "state.open.shaderAdd",
+						{ "id": "shader-add", "use": "hButton", "with": { "text": "{{t('header.add')}}", "width": "{{form == 'compact' ? 72 : 50}}", "chevron": true, "back": "transparent", "open": "state.open.shaderAdd",
 						  "items": "{{computed.shaderAddItems}}", "menuWidth": 200, "disabled": "{{computed.activeMaterialIndex < 0}}",
 						  "tooltip": "{{computed.activeMaterialIndex < 0 ? t('shader.addNeeds') : t('shader.addTip')}}" } },
 						{ "id": "shader-delete", "use": "hButton", "with": { "icon": "trash-2", "width": 24, "back": "transparent", "tooltip": "{{t('shader.deleteTip')}}",
@@ -121,13 +122,13 @@
 						  "text": "{{computed.activeMaterialIndex < 0 ? t('properties.noMaterial') : t('shader.material', { name: state.scene.materials[computed.activeMaterialIndex].name })}}" },
 						{ "use": "gap" }
 					  ] },
-					{ "type": "label", "id": "shader-empty", "when": "{{computed.shaderGraph == null}}", "anchors": { "left": 0, "right": 0, "top": 26, "bottom": 0 },
+					{ "type": "label", "id": "shader-empty", "when": "{{computed.shaderGraph == null}}", "anchors": { "left": 0, "right": 0, "top": "{{computed.rowHeight + 6}}", "bottom": 0 },
 					  "align": { "horizontal": "center", "vertical": "center" }, "textColor": "@dim",
 					  "text": "{{t('shader.empty')}}" },
 					{ "type": "graph", "id": "shader-graph", "when": "{{computed.shaderGraph != null}}",
-					  "anchors": { "left": 0, "right": "{{contains(['color', 'number'], computed.shaderOp) ? 210 : 0}}", "top": 26, "bottom": 0 },
+					  "anchors": { "left": 0, "right": "{{contains(['color', 'number'], computed.shaderOp) ? computed.shaderSideWidth : 0}}", "top": "{{computed.rowHeight + 6}}", "bottom": 0 },
 					  "focusable": true, "label": "{{t('shader.nodes')}}", "nodes": "{{computed.shaderNodes}}", "links": "{{computed.shaderGraph.links}}",
-					  "selectedIds": "{{state.shaderSelected}}", "minimap": false, "color": "@view",
+					  "selectedIds": "{{state.shaderSelected}}", "minimap": false, "zoom": "{{form == 'compact' ? state.shaderFrame.zoom : 1}}", "pan": "{{form == 'compact' ? state.shaderFrame.pan : [0, 0]}}", "color": "@view",
 					  "nodeColor": "@panel", "headerColor": "@header", "textColor": "@text", "accentColor": "@selected",
 					  "kindColors": { "color": "@socketColor", "float": "@socketFloat" },
 					  "onConnect": { "run": "shaderConnect" }, "onDisconnect": { "run": "shaderDisconnect" }, "onMove": { "run": "shaderMove" },
@@ -140,7 +141,7 @@
 							  "align": { "horizontal": "center", "vertical": "center" }, "textColor": "@text", "text": "{{fixed(n.value ?? 0.5, 3)}}" }
 						] }] },
 					{ "id": "shader-sidebar",
-					  "when": "{{computed.shaderGraph != null && contains(['color', 'number'], computed.shaderOp)}}", "anchors": { "right": 0, "top": 26, "bottom": 0 }, "width": 210, "color": "@panelBack",
+					  "when": "{{computed.shaderGraph != null && contains(['color', 'number'], computed.shaderOp)}}", "anchors": { "right": 0, "top": "{{computed.rowHeight + 6}}", "bottom": 0 }, "width": "{{computed.shaderSideWidth}}", "color": "@panelBack",
 					  "radius": { "bottomRight": 8 }, "children": [{ "type": "column", "anchors": { "left": 8, "right": 8, "top": 6, "bottom": 8 }, "gap": 6, "color": "transparent", "children": [
 						{ "type": "label", "id": "shader-node-title", "height": 20, "width": "100%", "textColor": "@text",
 						  "text": "{{computed.shaderNode == null ? '' : computed.shaderOps[computed.shaderOp].title + ' (' + computed.shaderNode.id + ')'}}" },

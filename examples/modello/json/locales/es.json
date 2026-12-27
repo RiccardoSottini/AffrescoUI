@@ -625,7 +625,13 @@
 			"custom.addTip": "Añade una propiedad propia al objeto",
 			"custom.name": "Nombre de la propiedad",
 			"custom.value": "Valor de la propiedad",
-			"custom.remove": "Quita la propiedad"
+			"custom.remove": "Quita la propiedad",
+			"compact.frame": "Fotograma",
+			"compact.frameGraph": "Ajustar el grafo",
+			"compact.objects": "Objetos",
+			"compact.scenes": "Escenas",
+			"compact.selectMore": "Seleccionar más",
+			"compact.timeline": "Tiempo"
 		}
 	}
 }

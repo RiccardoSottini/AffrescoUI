@@ -34,8 +34,20 @@ and review cover the scene and the workspace alike.
 | `lisp/scenes.lisp` (`json/parts/scenes.json`) | Several scenes: the top bar's picker switches, adds and deletes them |
 | `lisp/editmode.lisp` (`json/parts/editmode.json`) | Edit Mode on editable meshes (vertices, edges, faces; extrude, inset, loop cut, delete, proportional editing) and the modifier stack (mirror, array, subdivision) |
 | `lisp/look.lisp` | The colours, dark and light |
-| `lisp/compact.lisp` (`json/parts/compact.json`) | The compact form: at 900 pixels wide or less, one area (the maximized one, else the viewport) under the menus, the same ids so the viewport glides between the forms; the window narrows to 560 pixels |
+| `lisp/compact.lisp` (`json/parts/compact.json`) | The compact form, for a phone or a window of 900 pixels or less: see below |
 | `lisp/index.scenarios.json` | The scenarios, run headless (they stay JSON) |
+
+## On a phone
+
+The scene has the window, over a strip with the tools, Select More (a touch adds to the selection, as Shift does) and,
+in Edit Mode, what a touch picks and what changes the mesh. The objects, the properties, the material's graph, the
+timeline and what is displayed open in a panel in reach of a thumb, beside the scene when the phone is held sideways:
+they are the areas of the wide form, drawn larger. The menus, and those that pop up under a long press, are sheets. One
+finger over nothing turns the view, two pinch and pan it, and a tool's gizmo moves, turns or scales. The window narrows
+to 360 pixels, and changing form keeps the scene, the selection, the mode, the tool and the tab.
+
+What needs a keyboard or a mouse stays with them: `g`, `r` and `s` following the pointer with their typed amounts, the
+pie menus, the box selection (Select More instead), and arranging the four areas and the workspaces' sizes.
 
 ## Keys
 

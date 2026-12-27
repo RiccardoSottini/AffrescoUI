@@ -3,7 +3,7 @@
 		"modello/lisp"
 	],
 	"allowed": {
-		"four-nested-calls": 39
+		"four-nested-calls": 36
 	},
 	"kept": {
 		"camel-case-name": 11,

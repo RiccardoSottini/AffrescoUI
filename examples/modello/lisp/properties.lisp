@@ -124,7 +124,7 @@
        ~(repeat [group computed.propTabs]
           `(column :width 24 :height ~(* (count group) 24) :gap 0 :color @panelBack :radius 7
              ~(repeat [tab group] (prop-tab tab)))))
-     ~(properties-panels)))
+     (node :use propertiesPanels)))
 
 (defview properties-header "The header: editor type, the search, and the pin (to come)." []
   `(row#properties-header
@@ -171,8 +171,10 @@
 
 ;;; The panels, in the order they are drawn
 
-(defview properties-panels "The panels of the tab chosen, scrolling; a panel shows when propShown has it." []
-  `(column#properties-panels :anchors {:left 6 :right 36 :top 32 :bottom 0} :gap 2 :color transparent :scroll vertical
+(defcomponent propertiesPanels "The panels of the tab chosen, scrolling; a panel shows when propShown has it." {}
+  `(column#properties-panels
+     :anchors {:left 6 :right ~(if (= form "compact") 6 36) :top ~(if (= form "compact") 40 32) :bottom 0}
+     :gap 2 :color transparent :scroll vertical
      ~(properties-context)
      ~(object-name)
      (node :when ~(contains computed.propShown "transform") :use transformPanel)
@@ -233,10 +235,10 @@
   `(node#object-name
      :when ~(and (= state.propTab :object) (some? computed.activeNode))
      :width "100%"
-     :height 24
+     :height ~(+ computed.rowHeight 4)
      :color @field
      :radius 4
-     (label :font iconsSmall :icon square :text "" :textColor @object :x 6 :width 14 :anchors {:top 0 :bottom 0})
+     (label :font iconsSmall :icon square :text "" :textColor @object :x 6 :width 14 :anchors {:top ~(* computed.rowInset 1.2) :bottom 0})
      (textarea#object-name-field :anchors {:left 24 :right 4 :top 2 :bottom 2}
        :text ~computed.activeNode.name
        :textColor @text
@@ -349,7 +351,7 @@
 
 (defview scene-panel "The Scene tab: the scene's name, and its camera." []
   `(node :when ~(contains computed.propShown "scenePanel") :use propPanel :with {:key scenePanel :body 56}
-     (node :height 20 :width "100%" :color transparent
+     (node :height ~computed.rowHeight :width "100%" :color transparent
        ~(caption "properties.name")
        (node :anchors {:left "41%" :right 22 :top 0 :bottom 0} :color @field :radius 4
          (textarea#prop-scene-name :anchors {:left 6 :right 4 :top 1 :bottom 1}
@@ -388,7 +390,7 @@
   `(node :when ~(and (contains computed.propShown "display") (= computed.activeNode.kind :mesh))
      :use propPanel
      :with {:key display :body 32}
-     (node :height 20 :width "100%" :color transparent
+     (node :height ~computed.rowHeight :width "100%" :color transparent
        ~(caption "properties.displayAs")
        (row
          :anchors {:left "41%" :right 22 :top 0 :bottom 0}
@@ -401,7 +403,7 @@
 (defview display-button "One way the viewport draws the active mesh; the ends round the row's corners." [mode]
   `(node :id ~(str "display-" mode)
      :grow 1
-     :height 20
+     :height "100%"
      :role radio
      :focusable true
      :label ~(t (str "display." mode))
@@ -462,7 +464,7 @@
             :text ~(t "unit.mm" {:value (formatNumber (camera-mm) 0 1)})}))
 
 (defview light-type "A light's type: point, sun or spot, as three buttons in a row." []
-  `(node :when ~(= computed.activeNode.kind :light) :height 20 :width "100%" :color transparent
+  `(node :when ~(= computed.activeNode.kind :light) :height ~computed.rowHeight :width "100%" :color transparent
      ~(caption "properties.type")
      (row
        :anchors {:left "41%" :right 22 :top 0 :bottom 0}
@@ -475,7 +477,7 @@
 (defview light-type-button "One light type; the ends round the row's corners." [kind]
   `(node :id ~(str "light-type-" kind)
      :grow 1
-     :height 20
+     :height "100%"
      :role radio
      :focusable true
      :label ~(t (str "lightType." kind))
@@ -497,12 +499,12 @@
        :with {:icon plus :text ~(t "custom.add") :width 120 :back "@widget" :tooltip ~(t "custom.addTip") :run add-property})))
 
 (defview custom-row "One custom property: its name and its value, each typed in place, and a button that removes it." [p i]
-  `(row :id ~(str "custom-" i) :height 22 :width "100%" :gap 4 :color transparent :alignItems center
-     (node :width "38%" :height 20 :color @field :radius 4
+  `(row :id ~(str "custom-" i) :height ~(+ computed.rowHeight 2) :width "100%" :gap 4 :color transparent :alignItems center
+     (node :width "38%" :height ~computed.rowHeight :color @field :radius 4
        (textarea :id ~(str "custom-name-" i) :anchors {:left 4 :right 2 :top 1 :bottom 1}
          :color transparent :text ~p.name :textColor @text :label ~(t "custom.name")
          :onSubmit ~(handler set-property i "name" event.text)))
-     (node :grow 1 :height 20 :color @field :radius 4
+     (node :grow 1 :height ~computed.rowHeight :color @field :radius 4
        (textarea :id ~(str "custom-value-" i) :anchors {:left 4 :right 2 :top 1 :bottom 1}
          :color transparent :text ~p.value :textColor @text :label ~(t "custom.value")
          :onSubmit ~(handler set-property i "value" event.text)))
@@ -545,7 +547,7 @@
      :with {:key texturePanel :body 56}
      (node :use infoRow :with {:id texture-name :label ~(t "properties.image")
                                :text ~(or-else (get computed.activeTexture :name) (t "properties.none"))})
-     (row#texture-buttons :height 22 :width "100%" :gap 4 :color transparent
+     (row#texture-buttons :height ~(+ computed.rowHeight 2) :width "100%" :gap 4 :color transparent
        (node :use hButton :with {:icon image-plus :text ~(t "command.openTexture") :width 120 :back "@widget"
                                  :tooltip ~(t "command.openTexture.about") :run openTexture})
        (node :use hButton :with {:icon image-off :text ~(t "command.removeTexture") :width 120 :back "@widget"
@@ -557,7 +559,7 @@
      :when ~(and (contains computed.propShown "modifiers") (editable? computed.activeNode))
      :use propPanel
      :with {:key modifiers :body ~(+ 32 (* 50 (count computed.activeNode.modifiers)))}
-     (row#modifier-add :height 22 :width "100%" :gap 4 :color transparent
+     (row#modifier-add :height ~(+ computed.rowHeight 2) :width "100%" :gap 4 :color transparent
        ~(repeat [kind ["mirror" "array" "subdivision"]]
           `(node :id ~(str "modifier-add-" kind)
              :use hButton
@@ -571,19 +573,19 @@
      ~(repeat [m computed.activeNode.modifiers :index i] (modifier-row m i))))
 
 (defview modifier-row "One modifier of the stack: its name, its setting, and a button that removes it." [m i]
-  `(node :id ~(str "modifier-" i) :height 46 :width "100%" :color @widget :radius 4
+  `(node :id ~(str "modifier-" i) :height ~(roomy 46) :width "100%" :color @widget :radius 4
      (label :text ~(t (str "modifier." m.type)) :textColor @text :anchors {:left 8 :top 4} :fitText true)
      (node :use hButton
        :with {:icon x :width 20 :back transparent :tooltip ~(t "modifier.remove") :run remove-modifier :with {:i ~i}}
        :anchors {:right 4 :top 3})
-     (row :when ~(= m.type "mirror") :anchors {:left 8 :right 8 :bottom 4} :height 20 :gap 2 :color transparent
+     (row :when ~(= m.type "mirror") :anchors {:left 8 :right 8 :bottom 4} :height ~computed.rowHeight :gap 2 :color transparent
        ~(repeat [axis ["x" "y" "z"]] (mirror-axis-button m i axis)))
-     (row :when ~(not= m.type "mirror") :anchors {:left 8 :right 8 :bottom 4} :height 20 :gap 2 :color transparent
+     (row :when ~(not= m.type "mirror") :anchors {:left 8 :right 8 :bottom 4} :height ~computed.rowHeight :gap 2 :color transparent
        (node :use hButton
          :with {:icon minus :width 22 :back "@panelBack" :tooltip ~(t "modifier.less") :run step-modifier
                 :with {:i ~i :step -1}})
        (label :text ~(if (= m.type "array") (t "modifier.count" {:n m.count}) (t "modifier.levels" {:n m.levels}))
-         :textColor @text :width 90 :height 20 :align center)
+         :textColor @text :width 90 :height ~computed.rowHeight :align center)
        (node :use hButton
          :with {:icon plus :width 22 :back "@panelBack" :tooltip ~(t "modifier.more") :run step-modifier
                 :with {:i ~i :step 1}}))))
@@ -612,7 +614,7 @@
   `(row#material-slot
      :when ~(and (= state.propTab :material) (= computed.activeNode.kind :mesh) (= (or-else state.propertiesFilter "") ""))
      :width "100%"
-     :height 24
+     :height ~(+ computed.rowHeight 4)
      :gap 2
      :color transparent
      :alignItems center
@@ -627,7 +629,7 @@
               ; style: keep, #(...) can't give a map, and a binding's function names its item it
               :items ~(map (fn [it] {:title it.name :checked (= it.id computed.activeNode.material) :run "assignMaterial" :with {:id it.id}})
                            state.scene.materials)})
-     (node :grow 1 :height 20 :radius 4 :color @field
+     (node :grow 1 :height ~computed.rowHeight :radius 4 :color @field
        (label#material-name :anchors {:left 8 :right 4 :top 0 :bottom 0}
          :align {:horizontal start :vertical center}
          :text ~(if (>= computed.activeMaterialIndex 0)
@@ -681,7 +683,7 @@
      :when ~(and (contains computed.propShown "materialSettings") (>= computed.activeMaterialIndex 0))
      :use propPanel
      :with {:key materialSettings :body 80}
-     (node :height 20 :width "100%" :color transparent
+     (node :height ~computed.rowHeight :width "100%" :color transparent
        ~(caption "properties.blendMode")
        (row
          :anchors {:left "41%" :right 22 :top 0 :bottom 0}
@@ -710,7 +712,7 @@
 (defview blend-mode-button "One way a material uses its alpha; the ends round the row's corners." [mode]
   `(node :id ~(str "blend-mode-" mode)
      :grow 1
-     :height 20
+     :height "100%"
      :role radio
      :focusable true
      :label ~(t (str "blendMode." mode))

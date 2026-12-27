@@ -9,9 +9,12 @@
 
 ;;; A click in the viewport
 
+(defn adding? "Whether a click adds to the selection: with Shift, or with the compact form's Select More on." []
+  (or (true? event.shift) (and (= form "compact") state.selectMore)))
+
 (defn box-select "A box drawn in the viewport: what it holds is selected, or with Shift added to the selection." []
   (set "state.view.selection"
-       (concat (if event.shift (remove #(contains event.ids %) state.view.selection) [])
+       (concat (if (adding?) (remove #(contains event.ids %) state.view.selection) [])
                (filter #(contains computed.pickable %) event.ids)))
   (when-not (contains state.view.selection state.active)
     (set "state.active" (last state.view.selection))))
@@ -28,8 +31,8 @@
         (= state.tool :measure) (measure-point event.point event.x event.y)
         (= state.tool :add) (add-object "mesh" "cube" "Cube" nil (map rounded event.point))
         (or (nil? event.id) (not (contains computed.pickable event.id)))
-          (when-not event.shift (set "state.view.selection" []))
-        :else (select-node event.id event.shift)))
+          (when-not (adding?) (set "state.view.selection" []))
+        :else (select-node event.id (adding?))))
 
 (defn measure-point "A point the Measure tool picked: two make a line, and a third, or a turned view, starts again."
   [point x y]
@@ -40,11 +43,14 @@
 
 ;;; Moving, turning and scaling after the pointer
 
-(defn start-transform "Starts moving, turning or scaling the selection after the pointer." [mode]
-  (when (seq state.view.selection)
-    (set "state.modal" {:mode mode :axis "view" :typed ""})
-    (set "state.modalText" computed.modalName)
-    (transform "#viewport" :mode mode)))
+(defn start-transform
+  "Starts moving, turning or scaling the selection after the pointer; a finger has none to follow, and takes the tool."
+  [mode]
+  (cond (empty? state.view.selection) nil
+        (= window.pointer "touch") (setTool (case mode :translate "move" mode))
+        :else (do (set "state.modal" {:mode mode :axis "view" :typed ""})
+                  (set "state.modalText" computed.modalName)
+                  (transform "#viewport" :mode mode))))
 
 (defcommand grab "Moves the selection after the pointer."
   :title ~(t "command.grab") :description ~(t "command.grab.about")

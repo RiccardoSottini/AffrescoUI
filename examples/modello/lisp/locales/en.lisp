@@ -622,4 +622,10 @@
                 :custom.addTip "Adds a property of your own to the object"
                 :custom.name "Property name"
                 :custom.value "Property value"
-                :custom.remove "Removes the property"}}}
+                :custom.remove "Removes the property"
+                :compact.selectMore "Select More"
+                :compact.objects "Objects"
+                :compact.timeline "Timeline"
+                :compact.frameGraph "Fit the Graph"
+                :compact.scenes "Scenes"
+                :compact.frame "Frame"}}}

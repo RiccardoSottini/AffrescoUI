@@ -106,6 +106,9 @@ and the `mesh...` expression functions): vertex, edge and face selection, extrud
 editing; the modifier stack; Shade Smooth; glTF import; image textures; several scenes; the Gimbal orientation; materials that
 cast no shadow; custom properties; a turned or scaled parent keeping its child's place.
 
+The compact form, for a phone or a narrow window: no row changes; the scene in the whole window, its tools under it and
+the areas in a panel by the thumb.
+
 ## Left for later
 
 Every row above that is partial or missing, and every control Modello shows disabled with a tooltip. "JSON" means

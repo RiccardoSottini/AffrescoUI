@@ -1,39 +1,460 @@
 {
-	"note": "Modello's compact form, included by index.screen.json: at 900 pixels wide or less, it keeps its main task, the 3D viewport, and lets the other areas go. The top bar holds the app's icon and its menus, then one area fills the window (the maximized one, else the first, the viewport in the Layout workspace), then the status bar; its header still switches the area's editor. The same state, tools, keys and menus, and the same ids (root, workspace, top-bar, area-a), so the viewport glides between the forms.",
+	"$schema": "../../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "Modello's compact form, for a phone or a narrow window: the scene in the whole window, the tools in a strip under it (with Select More, which adds to the selection as Shift does, and Edit Mode's own), and the objects, the properties, the material's graph, the timeline and what is displayed in a panel in reach of a thumb; the menus are a sheet. The panels are the areas' own components, drawn larger for a finger, over the same state and actions. The frame round them is the shared phone add-on's. What it leaves to the wide form: arranging the four areas, and the transforms and pie menus of the keyboard, which follow the pointer.",
+	"computed": {
+		"compactScale": "{{clamp((computed.phonePanelRoom.w / 320), 1.1, 1.5)}}",
+		"compactFields": "{{(computed.rowHeight + 8) * computed.compactScale}}",
+		"assistantRise": "{{(form != 'compact') ? 0 : ((state.quickPick.open || state.rendering || state.about || state.ctx.open || contains(values(state.open), true)) ? computed.phoneAway : (computed.phoneLift + 52))}}",
+		"assistantLauncherSize": "{{(form == 'compact') ? 48 : 26}}",
+		"toolStrip": "{{concat(reduce(computed.tools, concat(acc, map(filter(it, !(it.disabled)), { id: it.id, title: it.title, icon: it.icon, checked: (it.id == state.tool), run: 'setTool', with: { args: { tool: it.id } } }), [{ separator: true }]), []), [{ id: 'more', title: t('compact.selectMore'), icon: 'list-plus', checked: state.selectMore, run: 'toggleSelectMore' }, { id: 'delete', title: t('command.deleteMenu'), icon: 'trash-2', enabled: (length(state.view.selection) > 0), run: 'deleteMenu' }, { separator: true }, { id: 'edit', title: t('mode.edit'), icon: 'pen-tool', checked: (state.mode == 'edit'), enabled: ((state.mode == 'edit') || computed.activeEditable), run: 'toggleEditMode' }], ((state.mode == 'edit') ? computed.editStrip : []))}}",
+		"editStrip": "{{concat(map(['vertex', 'edge', 'face'], { id: it, title: t(('edit.' + it)), icon: ((it == 'vertex') ? 'dot' : ((it == 'edge') ? 'minus' : 'square')), checked: (state.edit.select == it), run: 'setSelectMode', with: { args: { mode: it } } }), [{ separator: true }, { id: 'extrude', title: t('command.extrudeFaces'), icon: 'arrow-up-from-line', enabled: (length(state.edit.faces) > 0), run: 'extrudeFaces' }, { id: 'inset', title: t('command.insetFaces'), icon: 'square-square', enabled: (length(state.edit.faces) > 0), run: 'insetFaces' }, { id: 'loop', title: t('command.loopCut'), icon: 'square-split-horizontal', enabled: (state.edit.edge != null), run: 'loopCut' }, { id: 'bevel', title: t('command.bevelEdge'), icon: 'diamond', enabled: (state.edit.edge != null), run: 'bevelEdge' }])}}",
+		"propStrip": "{{reduce(computed.propTabs, concat(acc, (empty(acc) ? [] : [{ separator: true }]), map(it, { id: it.id, title: it.title, icon: it.icon, enabled: (it.needs == null), checked: (it.id == state.propTab), run: 'setOption', with: { args: { key: 'propTab', value: it.id } } })), [])}}",
+		"transportStrip": "{{concat(map(computed.transport, { id: it.id, title: it.title, icon: ((state.playing && (it.id == 'play')) ? 'pause' : it.icon), run: it.id }), [{ separator: true }, { id: 'autoKey', title: t('timeline.autoKeying'), icon: 'circle-dot', checked: (state.autoKey == true), run: 'toggleOption', with: { args: { key: 'autoKey' } }}, { id: 'preview', title: t('command.togglePreviewRange'), icon: 'clock-3', checked: (state.previewRange != null), run: 'togglePreviewRange' }])}}",
+		"transport": "{{[{ id: 'jumpStart', icon: 'skip-back', title: t('timeline.toEndpoint') }, { id: 'prevKey', icon: 'chevrons-left', title: t('timeline.toKeyframe') }, { id: 'play', icon: 'play', title: t('command.play') }, { id: 'nextKey', icon: 'chevrons-right', title: t('timeline.toKeyframe') }, { id: 'jumpEnd', icon: 'skip-forward', title: t('timeline.toEndpoint') }]}}"
+	},
+	"watch": {
+		"state.phone.panel": [
+			{
+				"if": "{{form == 'compact' && state.phone.panel == 'material'}}",
+				"then": [
+					{
+						"run": "frameGraph"
+					}
+				]
+			}
+		],
+		"state.mode": [
+			{
+				"if": "{{form == 'compact' && state.mode == 'edit'}}",
+				"then": [
+					{
+						"after": 60,
+						"do": [
+							{
+								"scrollTo": "#phoneTool-loop"
+							}
+						]
+					}
+				]
+			}
+		]
+	},
+	"actions": {
+		"toggleSelectMore": [
+			{
+				"note": "A touch adds to the selection, as Shift does, or selects what it touches alone again"
+			},
+			{
+				"toggle": "state.selectMore"
+			}
+		],
+		"frameGraph": [
+			{
+				"note": "Fits the material's graph in its panel"
+			},
+			{
+				"if": "{{length(computed.shaderGraph.nodes ?? []) == 0}}",
+				"then": [
+					{
+						"stop": true
+					}
+				]
+			},
+			{
+				"set": "state.shaderFrame",
+				"to": "{{ { left: min(map(computed.shaderGraph.nodes, it.x)), top: min(map(computed.shaderGraph.nodes, it.y)), right: max(map(computed.shaderGraph.nodes, it.x)) + 170, bottom: max(map(computed.shaderGraph.nodes, it.y)) + 150 } }}"
+			},
+			{
+				"set": "state.shaderFrame.zoom",
+				"to": "{{clamp(min(((computed.phonePanelRoom.w / computed.compactScale) - 32) / (state.shaderFrame.right - state.shaderFrame.left), ((computed.phonePanelRoom.h / computed.compactScale - computed.rowHeight - 6) - 24) / (state.shaderFrame.bottom - state.shaderFrame.top)), 0.3, 1)}}"
+			},
+			{
+				"set": "state.shaderFrame",
+				"to": "{{ { zoom: state.shaderFrame.zoom, pan: [((computed.phonePanelRoom.w / computed.compactScale) - state.shaderFrame.zoom * (state.shaderFrame.left + state.shaderFrame.right)) / 2, ((computed.phonePanelRoom.h / computed.compactScale - computed.rowHeight - 6) - state.shaderFrame.zoom * (state.shaderFrame.top + state.shaderFrame.bottom)) / 2] } }}"
+			}
+		]
+	},
 	"forms": {
 		"compact": {
-			"note": "One area, for a narrow window: the maximized one, else the first (the viewport), under the menus.",
-			"when": "{{window.width <= 900}}",
+			"note": "The scene in the whole window, the tools under it, and the areas a touch away.",
+			"when": "{{(window.width <= 900) || (window.height < 560) || (window.device == 'phone')}}",
 			"node": {
 				"id": "root",
 				"color": "@gap",
 				"children": [
 					{
-						"type": "column",
-						"id": "workspace",
-						"fill": true,
+						"id": "compact-stage",
+						"use": "viewportArea",
+						"anchors": {
+							"left": "{{computed.phoneStage.left}}",
+							"right": "{{computed.phoneStage.right}}",
+							"top": "{{computed.phoneStage.top}}",
+							"bottom": "{{computed.phoneStage.bottom + 52}}"
+						}
+					},
+					{
+						"id": "compact-tools",
+						"use": "phoneTools",
+						"anchors": {
+							"left": "{{computed.phoneStage.left}}",
+							"right": "{{computed.phoneStage.right}}",
+							"bottom": "{{computed.phoneStage.bottom}}"
+						},
+						"with": {
+							"items": "{{computed.toolStrip}}"
+						}
+					},
+					{
+						"id": "compact-top",
+						"use": "phoneTop",
+						"with": {
+							"title": "{{state.sceneName}}",
+							"subtitle": "{{computed.viewName}}{{((state.fileStatus == '') ? '' : (' · ' + state.fileStatus))}}",
+							"items": "{{[{ title: t('command.undo'), icon: 'undo-2', run: 'undo', enabled: (length(state.undoStack) > 0) }, { title: t('command.redo'), icon: 'redo-2', run: 'redo', enabled: (length(state.redoStack) > 0) }, { title: t('command.addMenu'), icon: 'plus', run: 'addMenu' }]}}"
+						}
+					},
+					{
+						"id": "compact-panel",
+						"use": "phonePanel",
+						"with": {
+							"title": "{{(state.phone.panel == 'objects') ? t('editor.outliner') : ((state.phone.panel == 'properties') ? t(('tab.' + state.propTab)) : ((state.phone.panel == 'material') ? t('editor.shader') : ((state.phone.panel == 'timeline') ? t('editor.timeline') : ((state.phone.panel == 'image') ? t('editor.image') : ((state.phone.panel == 'notes') ? t('editor.text') : t('viewport.display'))))))}}",
+							"items": "{{(state.phone.panel == 'material') ? [{ title: t('compact.frameGraph'), icon: 'scan', run: 'frameGraph' }] : []}}"
+						},
 						"children": [
-							{ "use": "topBar", "with": { "compact": true } },
-							{ "use": "area", "with": { "slot": "{{state.maximized ?? 'a'}}" }, "width": "100%", "grow": 1 },
-							{ "use": "modelloStatusBar" }
+							{
+								"id": "compact-objects",
+								"when": "{{state.phone.panel == 'objects'}}",
+								"color": "transparent",
+								"x": 0,
+								"y": 0,
+								"width": "{{computed.phonePanelRoom.w / computed.compactScale}}",
+								"height": "{{max((computed.phonePanelRoom.h - 0), 1) / computed.compactScale}}",
+								"scale": "{{computed.compactScale}}",
+								"transformOrigin": "topLeft",
+								"children": [
+									{
+										"use": "outlinerArea",
+										"fill": true
+									}
+								]
+							},
+							{
+								"id": "compact-strip-properties",
+								"when": "{{state.phone.panel == 'properties'}}",
+								"use": "phoneTools",
+								"anchors": {
+									"left": 0,
+									"right": 0,
+									"top": 0
+								},
+								"with": {
+									"items": "{{computed.propStrip}}"
+								}
+							},
+							{
+								"id": "compact-properties",
+								"when": "{{state.phone.panel == 'properties'}}",
+								"color": "transparent",
+								"x": 0,
+								"y": 52,
+								"width": "{{computed.phonePanelRoom.w / computed.compactScale}}",
+								"height": "{{max((computed.phonePanelRoom.h - 52), 1) / computed.compactScale}}",
+								"scale": "{{computed.compactScale}}",
+								"transformOrigin": "topLeft",
+								"children": [
+									{
+										"type": "row",
+										"id": "compact-search",
+										"anchors": {
+											"left": 8,
+											"right": 8,
+											"top": 2
+										},
+										"height": "{{computed.rowHeight}}",
+										"color": "transparent",
+										"children": [
+											{
+												"id": "compact-find",
+												"use": "searchField",
+												"with": {
+													"bind": "state.propertiesFilter",
+													"label": "{{t('properties.search')}}"
+												}
+											}
+										]
+									},
+									{
+										"use": "propertiesPanels"
+									}
+								]
+							},
+							{
+								"id": "compact-material",
+								"when": "{{state.phone.panel == 'material'}}",
+								"color": "transparent",
+								"x": 0,
+								"y": 0,
+								"width": "{{computed.phonePanelRoom.w / computed.compactScale}}",
+								"height": "{{max((computed.phonePanelRoom.h - 0), 1) / computed.compactScale}}",
+								"scale": "{{computed.compactScale}}",
+								"transformOrigin": "topLeft",
+								"children": [
+									{
+										"use": "shaderArea",
+										"fill": true
+									}
+								]
+							},
+							{
+								"id": "compact-strip-timeline",
+								"when": "{{state.phone.panel == 'timeline'}}",
+								"use": "phoneTools",
+								"anchors": {
+									"left": 0,
+									"right": 0,
+									"top": 0
+								},
+								"with": {
+									"items": "{{computed.transportStrip}}"
+								}
+							},
+							{
+								"id": "compact-timeline",
+								"when": "{{state.phone.panel == 'timeline'}}",
+								"color": "transparent",
+								"x": 0,
+								"y": 52,
+								"width": "{{computed.phonePanelRoom.w / computed.compactScale}}",
+								"height": "{{max((computed.phonePanelRoom.h - 52), 1) / computed.compactScale}}",
+								"scale": "{{computed.compactScale}}",
+								"transformOrigin": "topLeft",
+								"children": [
+									{
+										"type": "row",
+										"id": "compact-frames",
+										"anchors": {
+											"left": 8,
+											"right": 8,
+											"top": 0
+										},
+										"height": "{{computed.rowHeight + 8}}",
+										"alignItems": "center",
+										"gap": 4,
+										"color": "transparent",
+										"children": [
+											{
+												"type": "label",
+												"text": "{{t('compact.frame')}}",
+												"textColor": "@dim",
+												"fitText": true
+											},
+											{
+												"id": "compact-frame",
+												"use": "frameField",
+												"with": {
+													"label": "{{t('timeline.currentFrame')}}",
+													"value": "{{state.frame}}",
+													"width": 50,
+													"key": "frame"
+												}
+											},
+											{
+												"grow": 1,
+												"height": 1,
+												"color": "transparent"
+											},
+											{
+												"id": "compact-start",
+												"use": "frameField",
+												"with": {
+													"label": "{{t('timeline.start')}}",
+													"value": "{{computed.range[0]}}",
+													"width": 88,
+													"key": "start",
+													"ranged": "{{state.previewRange != null}}"
+												}
+											},
+											{
+												"id": "compact-end",
+												"use": "frameField",
+												"with": {
+													"label": "{{t('properties.frameEnd')}}",
+													"value": "{{computed.range[1]}}",
+													"width": 88,
+													"key": "end",
+													"ranged": "{{state.previewRange != null}}"
+												}
+											}
+										]
+									}
+								]
+							},
+							{
+								"id": "compact-track",
+								"when": "{{state.phone.panel == 'timeline'}}",
+								"color": "transparent",
+								"anchors": {
+									"left": 0,
+									"right": 0,
+									"top": "{{52 + computed.compactFields}}",
+									"bottom": 0
+								},
+								"children": [
+									{
+										"use": "timelineTrack"
+									}
+								]
+							},
+							{
+								"id": "compact-display",
+								"when": "{{state.phone.panel == 'display'}}",
+								"color": "transparent",
+								"x": 0,
+								"y": 0,
+								"width": "{{computed.phonePanelRoom.w / computed.compactScale}}",
+								"height": "{{max((computed.phonePanelRoom.h - 0), 1) / computed.compactScale}}",
+								"scale": "{{computed.compactScale}}",
+								"transformOrigin": "topLeft",
+								"children": [
+									{
+										"type": "column",
+										"id": "compact-display-rows",
+										"fill": 0,
+										"padding": [2, 8, 8, 8],
+										"gap": 8,
+										"scroll": "vertical",
+										"color": "transparent",
+										"children": [
+											{
+												"type": "row",
+												"id": "compact-shading",
+												"height": "{{computed.rowHeight + 8}}",
+												"fitContent": "width",
+												"padding": [0, 4],
+												"gap": 2,
+												"color": "@toolGroup",
+												"radius": 8,
+												"alignItems": "center",
+												"role": "toolbar",
+												"label": "{{t('viewport.shading')}}",
+												"children": [
+													{
+														"use": "shadingButtons"
+													}
+												]
+											},
+											{
+												"use": "headerDisplay"
+											},
+											{
+												"use": "headerTransform"
+											},
+											{
+												"type": "column",
+												"id": "compact-view",
+												"width": "100%",
+												"height": "{{(2 * (computed.rowHeight + 4)) + ((form == 'compact') ? 252.8 : 158)}}",
+												"gap": 0,
+												"color": "transparent",
+												"children": [
+													{
+														"use": "panelHeader",
+														"with": {
+															"title": "{{t('sidebar.view')}}",
+															"key": "viewPanel"
+														}
+													},
+													{
+														"when": "{{state.panels.viewPanel}}",
+														"use": "viewPanel"
+													},
+													{
+														"use": "panelHeader",
+														"with": {
+															"title": "{{t('sidebar.cursor')}}",
+															"key": "cursorPanel"
+														}
+													},
+													{
+														"when": "{{state.panels.cursorPanel}}",
+														"use": "cursorPanel"
+													}
+												]
+											}
+										]
+									}
+								]
+							},
+							{
+								"id": "compact-image",
+								"when": "{{state.phone.panel == 'image'}}",
+								"color": "transparent",
+								"x": 0,
+								"y": 0,
+								"width": "{{computed.phonePanelRoom.w / computed.compactScale}}",
+								"height": "{{max((computed.phonePanelRoom.h - 0), 1) / computed.compactScale}}",
+								"scale": "{{computed.compactScale}}",
+								"transformOrigin": "topLeft",
+								"children": [
+									{
+										"use": "imageArea",
+										"fill": true
+									}
+								]
+							},
+							{
+								"id": "compact-notes",
+								"when": "{{state.phone.panel == 'notes'}}",
+								"color": "transparent",
+								"x": 0,
+								"y": 0,
+								"width": "{{computed.phonePanelRoom.w / computed.compactScale}}",
+								"height": "{{max((computed.phonePanelRoom.h - 0), 1) / computed.compactScale}}",
+								"scale": "{{computed.compactScale}}",
+								"transformOrigin": "topLeft",
+								"children": [
+									{
+										"use": "textArea",
+										"fill": true
+									}
+								]
+							}
 						]
+					},
+					{
+						"id": "compact-bar",
+						"use": "phoneBar",
+						"with": {
+							"items": "{{[{ id: 'objects', title: t('compact.objects'), icon: 'list-tree' }, { id: 'properties', title: t('editor.properties'), icon: 'sliders-horizontal' }, { id: 'material', title: t('tab.material'), icon: 'palette' }, { id: 'timeline', title: t('compact.timeline'), icon: 'clock-3' }, { id: 'display', title: t('viewport.display'), icon: 'eye' }]}}"
+						}
+					},
+					{
+						"id": "compact-menu",
+						"use": "phoneMenu",
+						"with": {
+							"title": "Modello",
+							"items": "{{concat([{ title: t('menubar.file'), submenu: reduce((menus.file ?? []), ((contains(['toggleToolbar', 'toggleSidebar', 'toggleMaximize', 'nextWorkspace', 'previousWorkspace'], (it.run ?? '')) || (empty(acc) && (it.separator == true))) ? acc : concat(acc, [it])), []) }, { title: t('menubar.edit'), submenu: reduce((menus.edit ?? []), ((contains(['toggleToolbar', 'toggleSidebar', 'toggleMaximize', 'nextWorkspace', 'previousWorkspace'], (it.run ?? '')) || (empty(acc) && (it.separator == true))) ? acc : concat(acc, [it])), []) }, { title: t('header.view'), submenu: reduce((menus.view ?? []), ((contains(['toggleToolbar', 'toggleSidebar', 'toggleMaximize', 'nextWorkspace', 'previousWorkspace'], (it.run ?? '')) || (empty(acc) && (it.separator == true))) ? acc : concat(acc, [it])), []) }, { title: t('header.select'), submenu: reduce((menus.select ?? []), ((contains(['toggleToolbar', 'toggleSidebar', 'toggleMaximize', 'nextWorkspace', 'previousWorkspace'], (it.run ?? '')) || (empty(acc) && (it.separator == true))) ? acc : concat(acc, [it])), []) }, { title: t('header.add'), submenu: reduce((menus.add ?? []), ((contains(['toggleToolbar', 'toggleSidebar', 'toggleMaximize', 'nextWorkspace', 'previousWorkspace'], (it.run ?? '')) || (empty(acc) && (it.separator == true))) ? acc : concat(acc, [it])), []) }, { title: t('header.object'), submenu: reduce((menus.object ?? []), ((contains(['toggleToolbar', 'toggleSidebar', 'toggleMaximize', 'nextWorkspace', 'previousWorkspace'], (it.run ?? '')) || (empty(acc) && (it.separator == true))) ? acc : concat(acc, [it])), []) }, { title: t('menubar.render'), submenu: reduce((menus.render ?? []), ((contains(['toggleToolbar', 'toggleSidebar', 'toggleMaximize', 'nextWorkspace', 'previousWorkspace'], (it.run ?? '')) || (empty(acc) && (it.separator == true))) ? acc : concat(acc, [it])), []) }, { separator: true }, { title: t('compact.scenes'), submenu: computed.sceneItems }, { title: t('topbar.workspaces'), submenu: map(computed.workspaces, { title: it.title, icon: it.icon, checked: (state.workspace == it.name), run: 'setWorkspace', with: { args: { id: it.id, name: it.name } } }) }, { title: t('editor.timeline'), submenu: map(['Playback', 'Keying', 'View', 'Marker'], { title: t(('timeline.menu.' + it)), submenu: computed.timelineMenus[lower(it)] }) }, { title: t('editor.image'), icon: 'image', run: 'phone.show', with: { id: 'image'}}, { title: t('editor.text'), icon: 'file-text', run: 'phone.show', with: { id: 'notes'}}, { separator: true }, { title: t('menubar.window'), submenu: reduce((menus.window ?? []), ((contains(['toggleToolbar', 'toggleSidebar', 'toggleMaximize', 'nextWorkspace', 'previousWorkspace'], (it.run ?? '')) || (empty(acc) && (it.separator == true))) ? acc : concat(acc, [it])), []) }, { title: t('menubar.help'), submenu: reduce((menus.help ?? []), ((contains(['toggleToolbar', 'toggleSidebar', 'toggleMaximize', 'nextWorkspace', 'previousWorkspace'], (it.run ?? '')) || (empty(acc) && (it.separator == true))) ? acc : concat(acc, [it])), []) }])}}"
+						}
 					},
 					{
 						"id": "playback",
 						"when": "{{state.playing != false}}",
 						"width": 0,
 						"height": 0,
-						"every": { "ms": "{{round(1000 / computed.fps)}}", "do": "tick" }
+						"every": {
+							"ms": "{{round(1000 / computed.fps)}}",
+							"do": "tick"
+						}
 					},
 					{
-						"id": "popup",
-						"use": "contextMenu",
+						"id": "popup-sheet",
+						"use": "phoneMenu",
 						"with": {
 							"open": "state.ctx.open",
-							"x": "{{state.ctx.x}}",
-							"y": "{{state.ctx.y}}",
-							"items": "{{state.ctx.items ?? menus[state.ctx.menu] ?? []}}",
-							"icons": "{{some(state.ctx.items ?? menus[state.ctx.menu] ?? [], it.icon != null)}}"
+							"title": "{{((state.ctx.menu == 'add') || (state.ctx.menu == 'shaderAdd')) ? t('header.add') : ((state.ctx.menu == 'delete') ? t('menu.delete') : ((state.ctx.menu == 'collectionContext') ? computed.activeCollectionData.name : (computed.activeNode.name ?? '')))}}",
+							"items": "{{state.ctx.items ?? menus[state.ctx.menu] ?? []}}"
 						}
 					},
 					{
@@ -56,7 +477,11 @@
 							"width": 360,
 							"height": 170,
 							"message": "{{t('about.message')}}",
-							"buttons": [{ "title": "{{t('dialog.close')}}" }]
+							"buttons": [
+								{
+									"title": "{{t('dialog.close')}}"
+								}
+							]
 						}
 					},
 					{
@@ -65,15 +490,29 @@
 						"with": {
 							"open": "state.rendering",
 							"title": "{{t('dialog.render')}}",
-							"width": 760,
-							"height": "{{clamp(100 + round(720 * (state.render.resolution[1] ?? 1080) / (state.render.resolution[0] ?? 1920)), 260, 720)}}",
-							"buttons": [{ "title": "{{t('dialog.close')}}" }, { "title": "{{t('dialog.saveImage')}}", "run": "saveRender", "keepOpen": true }]
+							"width": "{{min(760, window.width - 24)}}",
+							"height": "{{clamp(100 + round((min(760, window.width - 24) - 40) * (state.render.resolution[1] ?? 1080) / (state.render.resolution[0] ?? 1920)), 260, 720)}}",
+							"buttons": [
+								{
+									"title": "{{t('dialog.close')}}"
+								},
+								{
+									"title": "{{t('dialog.saveImage')}}",
+									"run": "saveRender",
+									"keepOpen": true
+								}
+							]
 						},
 						"children": [
 							{
 								"type": "scene",
 								"id": "render-image",
-								"anchors": { "left": 20, "right": 20, "top": 44, "bottom": 56 },
+								"anchors": {
+									"left": 20,
+									"right": 20,
+									"top": 44,
+									"bottom": 56
+								},
 								"scene": "{{merge(state.scene, { nodes: map(state.scene.nodes, it.render == false || contains(computed.collectionsOff.render, it.collection ?? 'collection') ? merge(it, { visible: false }) : it) })}}",
 								"view": "{{ { camera: computed.cameraView, selection: [] } }}",
 								"up": "z",
@@ -84,7 +523,13 @@
 								"grid": false,
 								"axes": false,
 								"background": "{{state.world.color}}",
-								"controls": { "orbit": "none", "pan": "none", "select": "none", "zoom": false, "selects": false },
+								"controls": {
+									"orbit": "none",
+									"pan": "none",
+									"select": "none",
+									"zoom": false,
+									"selects": false
+								},
 								"label": "{{t('render.label', { camera: computed.cameraNode.name ?? t('render.theCamera') })}}",
 								"role": "img"
 							}
@@ -94,7 +539,17 @@
 						"id": "search",
 						"when": "{{state.quickPick.open}}",
 						"use": "quickPick",
-						"with": { "width": 460, "rows": 12, "rowHeight": 22, "providers": [{ "items": "{{computed.searchItems}}", "placeholder": "{{t('search.placeholder')}}" }] }
+						"with": {
+							"width": "{{min(460, window.width - 16)}}",
+							"rows": "{{form == 'compact' ? 6 : 12}}",
+							"rowHeight": "{{form == 'compact' ? 44 : 22}}",
+							"providers": [
+								{
+									"items": "{{computed.searchItems}}",
+									"placeholder": "{{t('search.placeholder')}}"
+								}
+							]
+						}
 					}
 				]
 			}

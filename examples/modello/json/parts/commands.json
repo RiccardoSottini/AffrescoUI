@@ -4,6 +4,7 @@
 	"version": 2,
 	"note": "Modello's actions, keys and menus: G, R and S move, turn and scale the selection after the pointer (X, Y and Z lock an axis, Shift a plane, digits type the amount, Enter or a click confirms, Escape or a right click cancels); Shift+A adds, X and Delete delete, Shift+D duplicates, H hides; the numpad turns the view; Ctrl+Z undoes. Every change of the scene goes through an action that keeps an undo snapshot first.",
 	"computed": {
+		"adding": "{{form == 'compact' && state.selectMore}}",
 		"openedIsScene": "{{type(state.opened) == 'object' ? state.opened.format == 'modello-scene' && type(state.opened.added) == 'number' && (type(state.opened.scene) == 'object' ? type(state.opened.scene.materials) == 'list' && (type(state.opened.scene.nodes) == 'list' ? length(state.opened.scene.nodes) <= 500 && every(state.opened.scene.nodes, (type(it) == 'object' ? type(it.id) == 'string' && type(it.name) == 'string' && (it.kind == 'mesh' || it.kind == 'light' || it.kind == 'camera' || it.kind == 'empty') && (type(it.translation) == 'list' ? length(it.translation) == 3 && every(it.translation, type(it) == 'number') : false) && (type(it.rotationDegrees) == 'list' ? length(it.rotationDegrees) == 3 && every(it.rotationDegrees, type(it) == 'number') : false) && (type(it.scale) == 'list' ? length(it.scale) == 3 && every(it.scale, type(it) == 'number') : false) : false)) : false) : false) : false}}",
 		"centre": "{{ { x: nodes.viewport.x + nodes.viewport.width / 2 - 100, y: nodes.viewport.y + nodes.viewport.height / 2 - 60 } }}",
 		"lastCentre": "{{state.lastOp == null || length(state.lastOp.base) == 0 ? [0, 0, 0] : map([sum(map(state.lastOp.base, it.translation[0])), sum(map(state.lastOp.base, it.translation[1])), sum(map(state.lastOp.base, it.translation[2]))], it / length(state.lastOp.base))}}",
@@ -17,7 +18,7 @@
 		"pick": [
 			{ "if": "{{state.modal != null || (state.mode == 'edit' && event.type == 'boxSelect')}}", "then": [{ "stop": true }] },
 			{ "if": "{{event.type == 'boxSelect'}}", "then": [
-				{ "set": "state.view.selection", "to": "{{concat(event.shift ? filter(state.view.selection, !contains(event.ids, it)) : [], filter(event.ids, contains(computed.pickable, it)))}}" },
+				{ "set": "state.view.selection", "to": "{{concat(event.shift || computed.adding ? filter(state.view.selection, !contains(event.ids, it)) : [], filter(event.ids, contains(computed.pickable, it)))}}" },
 				{ "if": "{{!contains(state.view.selection, state.active)}}",
 				  "then": [{ "set": "state.active", "to": "{{length(state.view.selection) > 0 ? state.view.selection[length(state.view.selection) - 1] : null}}" }] },
 				{ "stop": true }
@@ -30,8 +31,8 @@
 			{ "if": "{{state.tool == 'measure'}}", "then": [{ "run": "measurePoint", "with": { "args": { "point": "{{event.point}}", "x": "{{event.x}}", "y": "{{event.y}}" } } }, { "stop": true }] },
 			{ "if": "{{state.tool == 'add'}}", "then": [{ "run": "addObject", "with": { "args": { "kind": "mesh", "mesh": "cube", "name": "Cube", "light": null, "at": "{{map(event.point, round(it * 10000) / 10000)}}" } } }, { "stop": true }] },
 			{ "if": "{{event.id == null || !contains(computed.pickable, event.id)}}",
-			  "then": [{ "if": "{{!event.shift}}", "then": [{ "set": "state.view.selection", "to": [] }] }, { "stop": true }] },
-			{ "run": "selectNode", "with": { "args": { "id": "{{event.id}}", "shift": "{{event.shift}}" } } }
+			  "then": [{ "if": "{{!(event.shift || computed.adding)}}", "then": [{ "set": "state.view.selection", "to": [] }] }, { "stop": true }] },
+			{ "run": "selectNode", "with": { "args": { "id": "{{event.id}}", "shift": "{{event.shift || computed.adding}}" } } }
 		],
 		"measurePoint": [
 			{ "if": "{{length(state.measure.points) >= 2 || !equals(state.measure.camera, state.view.camera)}}",
@@ -94,6 +95,7 @@
 		},
 		"startTransform": [
 			{ "if": "{{length(state.view.selection) == 0}}", "then": [{ "stop": true }] },
+			{ "if": "{{window.pointer == 'touch'}}", "then": [{ "run": "setTool", "with": { "args": { "tool": "{{args.mode == 'translate' ? 'move' : args.mode}}" } } }, { "stop": true }] },
 			{ "set": "state.modal", "to": { "mode": "{{args.mode}}", "axis": "view", "typed": "" } },
 			{ "set": "state.modalText", "to": "{{computed.modalName}}" },
 			{ "transform": "#viewport", "mode": "{{args.mode}}" }
@@ -115,10 +117,10 @@
 			{ "set": "state.ctx", "to": { "open": true, "menu": "{{args.menu}}", "items": null, "x": "{{args.x ?? computed.centre.x}}", "y": "{{args.y ?? computed.centre.y}}" } }
 		],
 		"openPie": [
-			{ "if": "{{state.modal != null || state.areas[state.hoverSlot ?? 'a'] != 'viewport'}}", "then": [{ "stop": true }] },
+			{ "if": "{{state.modal != null || form != 'compact' && state.areas[state.hoverSlot ?? 'a'] != 'viewport'}}", "then": [{ "stop": true }] },
 			{ "set": "state.pie", "to": { "open": true, "menu": "{{args.menu}}", "x": "{{nodes.viewport.x + nodes.viewport.width / 2}}", "y": "{{nodes.viewport.y + nodes.viewport.height / 2}}" } }
 		],
-		"addMenu": { "title": "{{t('command.addMenu')}}", "category": "{{t('category.object')}}", "icon": "plus", "do": [{ "run": "openPopup", "with": { "args": { "menu": "{{state.areas[state.hoverSlot] == 'shader' ? 'shaderAdd' : 'add'}}", "x": null, "y": null } } }] },
+		"addMenu": { "title": "{{t('command.addMenu')}}", "category": "{{t('category.object')}}", "icon": "plus", "do": [{ "run": "openPopup", "with": { "args": { "menu": "{{(form == 'compact' ? state.phone.panel == 'material' : state.areas[state.hoverSlot] == 'shader') ? 'shaderAdd' : 'add'}}", "x": null, "y": null } } }] },
 		"deleteMenu": { "title": "{{t('command.deleteMenu')}}", "category": "{{t('category.object')}}", "do": [{ "if": "{{length(state.view.selection) > 0}}", "then": [{ "run": "openPopup", "with": { "args": { "menu": "delete", "x": null, "y": null } } }] }] },
 		"uniqueName": [
 			{ "set": "state.tmp", "to": { "n": 0, "name": "{{args.name}}" } },
@@ -263,7 +265,8 @@
 		"startRename": { "title": "{{t('command.startRename')}}", "category": "{{t('category.object')}}", "icon": "pencil", "do": [
 			{ "dismiss": true },
 			{ "if": "{{state.active == null || !contains(state.view.selection, state.active)}}", "then": [{ "stop": true }] },
-			{ "if": "{{!contains(values(state.areas), 'outliner')}}", "then": [{ "run": "swapEditor", "with": { "args": { "from": "properties", "to": "outliner" } } }] },
+			{ "if": "{{form == 'compact'}}", "then": [{ "run": "phone.show", "with": { "id": "objects" } }],
+			  "else": [{ "if": "{{!contains(values(state.areas), 'outliner')}}", "then": [{ "run": "swapEditor", "with": { "args": { "from": "properties", "to": "outliner" } } }] }] },
 			{ "set": "state.outlinerHide", "to": "{{filter(state.outlinerHide, it != computed.activeNode.kind)}}" },
 			{ "set": "state.outlinerFilter", "to": "" },
 			{ "set": "state.outlinerOpen.root", "to": true },

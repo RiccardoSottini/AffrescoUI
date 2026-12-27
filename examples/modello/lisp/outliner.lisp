@@ -38,7 +38,7 @@
 (defcomponent outlinerArea "The outliner: its header, the scene's root, and the rows under it." {}
   `(node#outliner :color @region :radius 8
      ~(outliner-header)
-     (column#outliner-rows :anchors {:left 0 :right 0 :top 28 :bottom 0}
+     (column#outliner-rows :anchors {:left 0 :right 0 :top ~(+ computed.rowHeight 8) :bottom 0}
        :gap 0
        :color transparent
        :role tree
@@ -54,13 +54,14 @@
 (defview outliner-header "The header: editor type, display mode, the search, the filter, and a new collection." []
   `(row#outliner-header
      :anchors {:left 0 :right 0 :top 0}
-     :height 26
+     :height ~(+ computed.rowHeight 6)
      :color @header
      :radius {:topLeft 8 :topRight 8}
      :alignItems center
      :gap 2
      (node :use gap)
-     (node#editor-type-outliner :use hButton
+     (node#editor-type-outliner :when ~(not= form "compact")
+       :use hButton
        :with {:icon list-tree
               :chevron true
               :width 38
@@ -92,7 +93,9 @@
   [item i]
   `(column :let {:n ~(or-else item.node {:id ""})}
      :width "100%"
-     :height ~(if (and item.node (true? (get state.outlinerOpen n.id))) (* 20 (if n.material 3 2)) 20)
+     :height ~(if (and item.node (true? (get state.outlinerOpen n.id)))
+                (* computed.rowHeight (if n.material 3 2))
+                computed.rowHeight)
      :gap 0
      :color transparent
      (node :when ~(some? item.coll)
@@ -144,7 +147,7 @@
   {:depth 0 :name "" :icon "" :iconColor @text :data "" :node nil :coll nil :stripe false :key "" :expand "" :onSelect nil}
   `(node :id ~(str "outliner-" (if node node.id key))
      :width "100%"
-     :height 20
+     :height ~computed.rowHeight
      :color ~(cond (and node (= node.id state.active) (contains state.view.selection node.id)) "@sel"
                    (or (and node (contains state.view.selection node.id)) (and coll (= coll.id computed.activeCollectionData.id))) "@selRow"
                    stripe "@rowAlt"
@@ -165,7 +168,7 @@
        :text ~name
        :textColor ~(if (and node (false? node.visible)) "@dim" "@text")
        :x ~(+ (* depth 18) 40)
-       :anchors {:top 0 :bottom 0}
+       :anchors {:top ~computed.rowInset :bottom 0}
        :fitText true)
      ~(rename-field depth name node coll)
      ~(row-data-icon depth name data)
@@ -197,8 +200,8 @@
   `(row
      :when ~(or (not= data "") (some? coll))
      :anchors {:right 4 :top 0 :bottom 0}
-     :width 66
-     :gap 4
+     :width ~(if (= form "compact") 108 66)
+     :gap ~(if (= form "compact") 0 4)
      :alignItems center
      :color transparent
      ~(repeat [flag computed.outlinerFlags] (row-flag node coll flag))))
@@ -239,8 +242,8 @@
 (defview row-flag "One of a row's switches: whether its object or collection is selectable, visible or rendered." [node coll flag]
   `(node :id ~(str "outliner-" (if node node.id coll.id) "-" flag.key)
      :let {:on ~(if node (not= (get node flag.key) false) (not= (get coll flag.key) false))}
-     :width 18
-     :height 18
+     :width ~(if (= form "compact") 36 18)
+     :height ~(- computed.rowHeight 2)
      :radius 3
      :color transparent
      :hover {:color @widgetHover}

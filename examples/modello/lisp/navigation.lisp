@@ -14,14 +14,17 @@
 (defn open-pie "Opens a pie menu (the view's or the shading's) in the middle of the viewport, if the pointer is over it."
   [menu]
   (let [slot (or state.hoverSlot "a")]
-    (when (and (nil? state.modal) (= (get state.areas slot) :viewport))
+    (when (and (nil? state.modal)
+               (or (= form "compact") (= (get state.areas slot) :viewport)))
       (set "state.pie" {:open true
                         :menu menu
                         :x (+ nodes.viewport.x (/ nodes.viewport.width 2))
                         :y (+ nodes.viewport.y (/ nodes.viewport.height 2))}))))
 
-(defn hovered "The editor under the pointer, or nil." []
-  (when-some [slot state.hoverSlot] (get state.areas slot)))
+(defn hovered "The editor under the pointer, or nil; in the compact form, the material's graph while its panel is open, else the scene." []
+  (cond (not= form "compact") (when-some [slot state.hoverSlot] (get state.areas slot))
+        (= state.phone.panel "material") "shader"
+        :else "viewport"))
 
 (defcommand addMenu "Opens the Add menu: objects in the viewport, nodes in the Shader Editor."
   :title ~(t "command.addMenu") :description ~(t "command.addMenu.about")

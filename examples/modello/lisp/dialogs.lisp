@@ -33,16 +33,20 @@
             :message ~(t "about.message")
             :buttons [{:title ~(t "dialog.close")}]}))
 
-(defn render-height "The render window's height: its image, 720 wide, takes the resolution's shape." []
+(defn render-width "The render window's width: 760, or what a narrow window has." []
+  (min 760 (- window.width 24)))
+
+(defn render-height "The render window's height: its image takes the resolution's shape." []
   (let [[w h] (or-else state.render.resolution [1920 1080])
-        tall (round (* 720 (/ h w)))]
+        wide (- (render-width) 40)
+        tall (round (* wide (/ h w)))]
     (clamp (+ 100 tall) 260 720)))
 
 (defview render-window "The render window: the render, and a button that saves it." []
   `(node#render-window :use dialog
      :with {:open state.rendering
             :title ~(t "dialog.render")
-            :width 760
+            :width ~(render-width)
             :height ~(render-height)
             :buttons [{:title ~(t "dialog.close")} {:title ~(t "dialog.saveImage") :run saveRender :keepOpen true}]}
      ~(render-image)))
@@ -50,12 +54,13 @@
 (defview command-search "F3's search: every command that can run now." []
   `(node#search :when ~state.quickPick.open
      :use quickPick
-     :with {:width 460 :rows 12 :rowHeight 22 :providers [{:items ~computed.searchItems :placeholder ~(t "search.placeholder")}]}))
+     :with {:width ~(min 460 (- window.width 16)) :rows ~(if (= form "compact") 6 12) :rowHeight ~(if (= form "compact") 44 22) :providers [{:items ~computed.searchItems :placeholder ~(t "search.placeholder")}]}))
 
 ;;; The image and text editors, which an area can show
 
-(defview editor-header "An editor's header: its type's button (its menu open at the state path open), and its title." [editor icon title open]
-  `(row :anchors {:left 0 :right 0 :top 0}
+(defview editor-header "An editor's header, but in the compact form, whose panel has its own: its type's button (its menu open at the state path open), and its title." [editor icon title open]
+  `(row :when ~(not= form "compact")
+     :anchors {:left 0 :right 0 :top 0}
      :height 26
      :color @header
      :radius {:topLeft 8 :topRight 8}
@@ -76,7 +81,7 @@
 (defcomponent imageArea "The image editor: the scene through its camera, as F12 renders it, kept up to date." {}
   `(node#image-area :color @region :radius 8
      ~(editor-header "image" "image" (t "image.title") "state.open.editorImage")
-     (scene#image-view :anchors {:left 0 :right 0 :top 26 :bottom 0}
+     (scene#image-view :anchors {:left 0 :right 0 :top ~(if (= form "compact") 0 26) :bottom 0}
        :when ~(some? computed.cameraNode)
        :scene ~computed.renderScene
        :view ~{:camera computed.cameraView :selection []}
@@ -100,7 +105,7 @@
 (defcomponent textArea "The text editor: the scene's notes, saved with it." {}
   `(node#text-area :color @region :radius 8
      ~(editor-header "text" "file-text" (t "text.title") "state.open.editorText")
-     (editor#notes :anchors {:left 0 :right 0 :top 26 :bottom 0}
+     (editor#notes :anchors {:left 0 :right 0 :top ~(if (= form "compact") 0 26) :bottom 0}
        :bind state.scene.notes
        :lineNumbers true
        :wrap true
