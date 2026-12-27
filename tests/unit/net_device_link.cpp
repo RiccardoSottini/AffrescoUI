@@ -433,6 +433,15 @@ TEST_CASE("device link: a device's name is one of a few, never its browser's own
 	CHECK(deviceName("Mozilla/5.0 (Linux; Android 16; K) Chrome/140 Safari/537.36") == "Android tablet");
 	CHECK(deviceName("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)") == "Mac");
 	CHECK(deviceName("Mozilla/5.0 (Windows NT 10.0; Win64; x64)") == "Windows computer");
+	CHECK(deviceName("Mozilla/5.0 (X11; Linux x86_64) Chrome/140 Safari/537.36") == "Linux computer");
+	// What a program of this library says it is (DeviceSocketTcp.cpp)
+	CHECK(deviceName("AffrescoUI (Macintosh)") == "Mac");
+	CHECK(deviceName("AffrescoUI (Windows)") == "Windows computer");
+	CHECK(deviceName("AffrescoUI (Linux)") == "Linux computer");
+	CHECK(deviceName("AffrescoUI (iPhone)") == "iPhone");
+	CHECK(deviceName("AffrescoUI (iPad)") == "iPad");
+	CHECK(deviceName("AffrescoUI (Android; Mobile)") == "Android phone");
+	CHECK(deviceName("AffrescoUI (Android)") == "Android tablet");
 	CHECK(deviceName("<script>alert(1)</script>") == "Device");
 	CHECK(deviceName("") == "Device");
 }

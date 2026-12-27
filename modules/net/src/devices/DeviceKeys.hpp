@@ -122,9 +122,11 @@ private:
 	std::uint64_t lastDevice_ = 0;           ///< The number in the last device's id.
 };
 
-/// What to call a device, from its browser's User-Agent: one of a few fixed names, never the header's own text.
+/// What to call a device, from the User-Agent of its browser or program: one of a few fixed names, never the header's
+/// own text.
 /// @param agent The header; anything.
-/// @return "iPhone", "iPad", "Android phone", "Android tablet", "Mac", "Windows computer" or "Device".
+/// @return "iPhone", "iPad", "Android phone", "Android tablet", "Mac", "Windows computer", "Linux computer" or
+/// "Device".
 [[nodiscard]] std::string_view deviceName(std::string_view agent) noexcept;
 
 } // namespace affresco::net::device
