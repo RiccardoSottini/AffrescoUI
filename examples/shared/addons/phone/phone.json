@@ -1,0 +1,987 @@
+{
+	"$schema": "../../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "The phone add-on: the frame of an app's phone form, to include. For an app whose content should have the screen, with its places, panels and menus in reach of a thumb: held upright the places are a bar at the bottom and a panel opens above it, held sideways the bar is a rail on the left and the panel opens beside it. What is left is computed.phoneStage (as anchors) and computed.phoneSize. The components phoneTop, phoneBar, phonePanel, phoneTools, phoneMenu, phoneSheet and phoneSegments, their parameters, actions and state are the same as the Lisp version's, whose head says how to use each (phone.lisp). An app gives the frame its own look with the phone.* tokens and the phone... fonts.",
+	"tokens": {
+		"phone.accent": {
+			"light": "#0969da",
+			"dark": "#4493f8"
+		},
+		"phone.accentSoft": {
+			"light": "#ddf4ff",
+			"dark": "#388bfd26"
+		},
+		"phone.bar": {
+			"light": "#ffffff",
+			"dark": "#161b22"
+		},
+		"phone.surface": {
+			"light": "#ffffff",
+			"dark": "#161b22"
+		},
+		"phone.raised": {
+			"light": "#eaeef2",
+			"dark": "#262c36"
+		},
+		"phone.border": {
+			"light": "#d0d7de",
+			"dark": "#30363d"
+		},
+		"phone.text": {
+			"light": "#1f2328",
+			"dark": "#e6edf3"
+		},
+		"phone.dim": {
+			"light": "#57606a",
+			"dark": "#8d96a0"
+		},
+		"phone.backdrop": {
+			"light": "#0000004d",
+			"dark": "#00000080"
+		},
+		"phone.radius": 16
+	},
+	"fonts": {
+		"phoneText": {
+			"file": "../../shared/fonts/Roboto-Regular.ttf",
+			"size": 15,
+			"fallback": ["phoneIcons"]
+		},
+		"phoneTitle": {
+			"file": "../../shared/fonts/Roboto-Regular.ttf",
+			"size": 17,
+			"fallback": ["phoneIcons"]
+		},
+		"phoneSmall": {
+			"file": "../../shared/fonts/Roboto-Regular.ttf",
+			"size": 11,
+			"fallback": ["phoneIcons"]
+		},
+		"phoneIcons": {
+			"file": "../../shared/fonts/Lucide.ttf",
+			"size": 21
+		}
+	},
+	"strings": {
+		"en": {
+			"phone.menu": "Menu",
+			"phone.back": "Back",
+			"phone.close": "Close",
+			"phone.places": "Places of the app",
+			"phone.taller": "Make the panel taller",
+			"phone.shorter": "Make the panel shorter"
+		},
+		"es": {
+			"phone.menu": "Menú",
+			"phone.back": "Atrás",
+			"phone.close": "Cerrar",
+			"phone.places": "Lugares de la aplicación",
+			"phone.taller": "Agrandar el panel",
+			"phone.shorter": "Reducir el panel"
+		},
+		"fr": {
+			"phone.menu": "Menu",
+			"phone.back": "Retour",
+			"phone.close": "Fermer",
+			"phone.places": "Lieux de l’application",
+			"phone.taller": "Agrandir le panneau",
+			"phone.shorter": "Réduire le panneau"
+		}
+	},
+	"state": {
+		"phone": {
+			"panel": "",
+			"tall": false,
+			"sheet": "",
+			"path": []
+		}
+	},
+	"computed": {
+		"phoneSafe": "{{window.safeArea ?? {'top': 0, 'right': 0, 'bottom': 0, 'left': 0}}}",
+		"phoneRail": "{{(window.width > window.height) && (window.height < 560)}}",
+		"phoneTyping": "{{(computed.phoneSafe.bottom > 120) && !(computed.phoneRail)}}",
+		"phoneTopEnd": "{{computed.phoneSafe.top + (computed.phoneRail ? 44 : 52)}}",
+		"phoneBarSize": "{{computed.phoneRail ? (computed.phoneSafe.left + 64) : (computed.phoneTyping ? computed.phoneSafe.bottom : (computed.phoneSafe.bottom + 60))}}",
+		"phoneRoom": "{{computed.phoneRail ? (window.width - computed.phoneBarSize - computed.phoneSafe.right) : (window.height - computed.phoneTopEnd - computed.phoneBarSize)}}",
+		"phonePanelSize": "{{(state.phone.panel == '') ? 0 : (state.phone.tall ? computed.phoneRoom : (computed.phoneRail ? clamp((computed.phoneRoom * 0.46), 280, 400) : min(clamp((window.height * 0.44), 260, 460), max((computed.phoneRoom - 120), 160))))}}",
+		"phoneStage": "{{{'left': (computed.phoneRail ? (computed.phoneBarSize + computed.phonePanelSize) : computed.phoneSafe.left), 'right': computed.phoneSafe.right, 'top': computed.phoneTopEnd, 'bottom': (computed.phoneRail ? computed.phoneSafe.bottom : (computed.phoneBarSize + computed.phonePanelSize))}}}",
+		"phoneSize": "{{{'w': max((window.width - computed.phoneStage.left - computed.phoneStage.right), 1), 'h': max((window.height - computed.phoneStage.top - computed.phoneStage.bottom), 1)}}}",
+		"phoneLift": "{{computed.phoneRail ? 0 : ((computed.phoneBarSize - computed.phoneSafe.bottom) + min(computed.phonePanelSize, max((computed.phoneRoom - 72), 0)))}}"
+	},
+	"actions": {
+		"phone.show": [
+			{
+				"note": "with: id, a panel's; opens it in place of the one open"
+			},
+			{
+				"set": "state.phone.panel",
+				"to": "{{id}}"
+			}
+		],
+		"phone.hide": [
+			{
+				"set": "state.phone.panel",
+				"to": ""
+			},
+			{
+				"set": "state.phone.tall",
+				"to": false
+			}
+		],
+		"phone.place": [
+			{
+				"note": "with: id; a place of the bar touched opens its panel, or closes it when it is the one open"
+			},
+			{
+				"if": "{{state.phone.panel == id}}",
+				"then": [
+					{
+						"run": "phone.hide"
+					}
+				],
+				"else": [
+					{
+						"run": "phone.show",
+						"with": {
+							"id": "{{id}}"
+						}
+					}
+				]
+			}
+		],
+		"phone.resize": [
+			{
+				"toggle": "state.phone.tall"
+			}
+		],
+		"phone.open": [
+			{
+				"note": "with: id, a sheet's; a menu opens at its first level"
+			},
+			{
+				"set": "state.phone.path",
+				"to": []
+			},
+			{
+				"set": "state.phone.sheet",
+				"to": "{{id}}"
+			}
+		],
+		"phone.close": [
+			{
+				"note": "with: open, the state path that keeps the sheet open, or \"\""
+			},
+			{
+				"set": "state.phone.path",
+				"to": []
+			},
+			{
+				"set": "state.phone.sheet",
+				"to": ""
+			},
+			{
+				"if": "{{(open ?? '') != ''}}",
+				"then": [
+					{
+						"set": "{{open}}",
+						"to": false
+					}
+				]
+			}
+		],
+		"phone.in": [
+			{
+				"note": "with: i, the place of a submenu in the level shown"
+			},
+			{
+				"push": "state.phone.path",
+				"value": "{{i}}"
+			}
+		],
+		"phone.out": [
+			{
+				"set": "state.phone.path",
+				"to": "{{slice(state.phone.path, 0, length(state.phone.path) - 1)}}"
+			}
+		]
+	},
+	"styles": {
+		"phoneButton": {
+			"type": "label",
+			"text": "",
+			"font": "phoneIcons",
+			"fitText": false,
+			"width": 44,
+			"height": 44,
+			"radius": 22,
+			"align": "center",
+			"color": "transparent",
+			"hover": {
+				"color": "@phone.raised"
+			},
+			"focused": {
+				"color": "@phone.raised"
+			},
+			"textColor": "@phone.text",
+			"cursor": "hand",
+			"focusable": true,
+			"role": "button"
+		}
+	},
+	"components": {
+		"phoneTop": {
+			"note": "The bar at the top: the menus' button or a way back, the title, and what is at hand all the time.",
+			"params": {
+				"title": "",
+				"subtitle": "",
+				"menu": true,
+				"back": "",
+				"items": []
+			},
+			"runsActions": true,
+			"node": {
+				"type": "row",
+				"id": "phoneTopBar",
+				"let": {
+					"start": "{{menu || (back != '')}}"
+				},
+				"anchors": {
+					"left": "{{computed.phoneRail ? computed.phoneStage.left : 0}}",
+					"right": 0,
+					"top": 0
+				},
+				"height": "{{computed.phoneTopEnd}}",
+				"padding": [
+					"{{computed.phoneSafe.top}}",
+					"{{4 + computed.phoneSafe.right}}",
+					0,
+					"{{4 + (computed.phoneRail ? 0 : computed.phoneSafe.left)}}"
+				],
+				"alignItems": "center",
+				"color": "@phone.bar",
+				"children": [
+					{
+						"type": "label",
+						"id": "phoneTopStart",
+						"when": "{{start}}",
+						"style": "phoneButton",
+						"icon": "{{(back == '') ? 'menu' : 'chevron-left'}}",
+						"mirror": true,
+						"label": "{{t(((back == '') ? 'phone.menu' : 'phone.back'))}}",
+						"tooltip": "{{t(((back == '') ? 'phone.menu' : 'phone.back'))}}",
+						"onClick": {
+							"run": "{{(back == '') ? 'phone.open' : back}}",
+							"with": "{{(back == '') ? {'id': 'main'} : {}}}"
+						}
+					},
+					{
+						"type": "column",
+						"id": "phoneTopTitles",
+						"grow": 1,
+						"height": 44,
+						"justify": "center",
+						"padding": [0, 4, 0, "{{start ? 4 : 12}}"],
+						"children": [
+							{
+								"type": "label",
+								"id": "phoneTopTitle",
+								"height": "{{(subtitle == '') ? 44 : 23}}",
+								"fitText": {
+									"maxWidth": "{{max((((length(items) * -44) + window.width + -64) - computed.phoneStage.left - computed.phoneSafe.right), 40)}}"
+								},
+								"font": "phoneTitle",
+								"textColor": "@phone.text",
+								"align": {
+									"horizontal": "start",
+									"vertical": "center"
+								},
+								"text": "{{title}}"
+							},
+							{
+								"type": "label",
+								"id": "phoneTopSubtitle",
+								"when": "{{subtitle != ''}}",
+								"height": 15,
+								"fitText": {
+									"maxWidth": "{{max((((length(items) * -44) + window.width + -64) - computed.phoneStage.left - computed.phoneSafe.right), 40)}}"
+								},
+								"font": "phoneSmall",
+								"textColor": "@phone.dim",
+								"align": {
+									"horizontal": "start",
+									"vertical": "center"
+								},
+								"text": "{{subtitle}}"
+							}
+						]
+					},
+					{
+						"type": "label",
+						"id": "phoneTopItem",
+						"repeat": {
+							"for": "item",
+							"in": "{{map(items, merge({'id': '', 'title': '', 'icon': '', 'text': '', 'run': '', 'with': {}, 'on': false, 'enabled': true, 'checked': null, 'badge': 0, 'separator': false}, it))}}"
+						},
+						"style": "phoneButton",
+						"icon": "{{item.icon}}",
+						"label": "{{item.title}}",
+						"tooltip": "{{item.title}}",
+						"disabled": "{{!(item.enabled)}}",
+						"selected": "{{item.checked}}",
+						"color": "{{(item.checked == true) ? '@phone.accentSoft' : 'transparent'}}",
+						"textColor": "{{!(item.enabled) ? '@phone.border' : ((item.checked == true) ? '@phone.accent' : '@phone.text')}}",
+						"onClick": {
+							"run": "{{item.run}}",
+							"with": "{{item.with}}"
+						}
+					}
+				]
+			}
+		},
+		"phoneBar": {
+			"note": "The app's places, at the bottom in reach of a thumb, or on the left when held sideways.",
+			"params": {
+				"items": []
+			},
+			"runsActions": "items",
+			"node": {
+				"id": "phonePlaces",
+				"visible": "{{!(computed.phoneTyping)}}",
+				"x": 0,
+				"y": "{{computed.phoneRail ? 0 : (window.height - computed.phoneBarSize)}}",
+				"width": "{{computed.phoneRail ? computed.phoneBarSize : window.width}}",
+				"height": "{{computed.phoneRail ? window.height : computed.phoneBarSize}}",
+				"color": "@phone.bar",
+				"role": "toolbar",
+				"arrows": "{{computed.phoneRail ? 'vertical' : 'horizontal'}}",
+				"label": "{{t('phone.places')}}",
+				"children": [
+					{
+						"id": "phoneBarLine",
+						"x": "{{computed.phoneRail ? (computed.phoneBarSize - 1) : 0}}",
+						"y": 0,
+						"width": "{{computed.phoneRail ? 1 : window.width}}",
+						"height": "{{computed.phoneRail ? window.height : 1}}",
+						"color": "@phone.border"
+					},
+					{
+						"id": "phonePlace",
+						"repeat": {
+							"for": "item",
+							"in": "{{map(items, merge({'id': '', 'title': '', 'icon': '', 'text': '', 'run': '', 'with': {}, 'on': false, 'enabled': true, 'checked': null, 'badge': 0, 'separator': false}, it))}}",
+							"index": "i"
+						},
+						"let": {
+							"on": "{{(item.run == '') ? (state.phone.panel == item.id) : item.on}}",
+							"step": "{{computed.phoneRail ? min(64, ((window.height - computed.phoneSafe.top - computed.phoneSafe.bottom) / length(items))) : ((window.width - computed.phoneSafe.left - computed.phoneSafe.right) / length(items))}}"
+						},
+						"x": "{{computed.phoneSafe.left + (computed.phoneRail ? 0 : (i * step))}}",
+						"y": "{{computed.phoneRail ? (computed.phoneSafe.top + (i * step)) : 2}}",
+						"width": "{{computed.phoneRail ? 63 : step}}",
+						"height": "{{computed.phoneRail ? step : 56}}",
+						"color": "transparent",
+						"cursor": "hand",
+						"focusable": true,
+						"role": "button",
+						"selected": "{{on}}",
+						"label": "{{(item.badge > 0) ? (item.title + ', ' + item.badge) : item.title}}",
+						"onClick": {
+							"run": "{{(item.run == '') ? 'phone.place' : item.run}}",
+							"with": "{{(item.run == '') ? {'id': item.id} : item.with}}"
+						},
+						"children": [
+							{
+								"id": "phonePlacePill",
+								"anchors": {
+									"top": 4
+								},
+								"x": "{{((computed.phoneRail ? 63 : step) / 2) - 26}}",
+								"width": 52,
+								"height": 28,
+								"radius": 14,
+								"color": "{{on ? '@phone.accentSoft' : 'transparent'}}"
+							},
+							{
+								"type": "label",
+								"id": "phonePlaceIcon",
+								"font": "phoneIcons",
+								"text": "",
+								"icon": "{{item.icon}}",
+								"anchors": {
+									"left": 0,
+									"right": 0,
+									"top": 4
+								},
+								"height": 28,
+								"align": "center",
+								"textColor": "{{on ? '@phone.accent' : '@phone.dim'}}"
+							},
+							{
+								"type": "label",
+								"id": "phonePlaceName",
+								"font": "phoneSmall",
+								"text": "{{item.title}}",
+								"anchors": {
+									"left": 0,
+									"right": 0,
+									"top": 34
+								},
+								"height": 16,
+								"align": "center",
+								"textColor": "{{on ? '@phone.accent' : '@phone.dim'}}"
+							},
+							{
+								"type": "label",
+								"id": "phonePlaceBadge",
+								"when": "{{item.badge > 0}}",
+								"font": "phoneSmall",
+								"text": "{{item.badge}}",
+								"x": "{{((computed.phoneRail ? 63 : step) / 2) + 6}}",
+								"y": 2,
+								"width": 18,
+								"height": 18,
+								"radius": 9,
+								"align": "center",
+								"color": "@phone.accent",
+								"textColor": "@phone.bar"
+							}
+						]
+					}
+				]
+			}
+		},
+		"phonePanel": {
+			"note": "The open panel: its title, what it offers, and what the use holds, over the bar or on the right.",
+			"params": {
+				"title": "",
+				"items": []
+			},
+			"runsActions": "items",
+			"node": {
+				"id": "phonePanelBox",
+				"when": "{{state.phone.panel != ''}}",
+				"x": "{{computed.phoneRail ? computed.phoneBarSize : 0}}",
+				"y": "{{computed.phoneRail ? 0 : (window.height - computed.phoneBarSize - computed.phonePanelSize)}}",
+				"width": "{{computed.phoneRail ? computed.phonePanelSize : window.width}}",
+				"height": "{{computed.phoneRail ? window.height : computed.phonePanelSize}}",
+				"radius": {
+					"topLeft": "{{computed.phoneRail ? 0 : '@phone.radius'}}",
+					"topRight": "{{computed.phoneRail ? 0 : '@phone.radius'}}"
+				},
+				"color": "@phone.surface",
+				"role": "region",
+				"label": "{{title}}",
+				"children": [
+					{
+						"id": "phonePanelLine",
+						"x": "{{computed.phoneRail ? (computed.phonePanelSize - 1) : 0}}",
+						"y": 0,
+						"width": "{{computed.phoneRail ? 1 : window.width}}",
+						"height": "{{computed.phoneRail ? window.height : 1}}",
+						"color": "@phone.border"
+					},
+					{
+						"type": "row",
+						"id": "phonePanelTop",
+						"anchors": {
+							"left": "{{4 + (computed.phoneRail ? 0 : computed.phoneSafe.left)}}",
+							"right": "{{4 + (computed.phoneRail ? 0 : computed.phoneSafe.right)}}",
+							"top": "{{computed.phoneRail ? computed.phoneSafe.top : 2}}"
+						},
+						"height": 44,
+						"alignItems": "center",
+						"children": [
+							{
+								"type": "label",
+								"id": "phonePanelTitle",
+								"grow": 1,
+								"height": 44,
+								"padding": 12,
+								"font": "phoneText",
+								"text": "{{title}}",
+								"textColor": "@phone.text",
+								"align": {
+									"horizontal": "start",
+									"vertical": "center"
+								}
+							},
+							{
+								"type": "label",
+								"id": "phonePanelItem",
+								"repeat": {
+									"for": "item",
+									"in": "{{map(items, merge({'id': '', 'title': '', 'icon': '', 'text': '', 'run': '', 'with': {}, 'on': false, 'enabled': true, 'checked': null, 'badge': 0, 'separator': false}, it))}}"
+								},
+								"style": "phoneButton",
+								"icon": "{{item.icon}}",
+								"label": "{{item.title}}",
+								"tooltip": "{{item.title}}",
+								"disabled": "{{!(item.enabled)}}",
+								"selected": "{{item.checked}}",
+								"color": "{{(item.checked == true) ? '@phone.accentSoft' : 'transparent'}}",
+								"textColor": "{{!(item.enabled) ? '@phone.border' : ((item.checked == true) ? '@phone.accent' : '@phone.text')}}",
+								"onClick": {
+									"run": "{{item.run}}",
+									"with": "{{item.with}}"
+								}
+							},
+							{
+								"type": "label",
+								"id": "phonePanelTaller",
+								"style": "phoneButton",
+								"icon": "{{state.phone.tall ? 'minimize-2' : 'maximize-2'}}",
+								"textColor": "@phone.dim",
+								"label": "{{t((state.phone.tall ? 'phone.shorter' : 'phone.taller'))}}",
+								"tooltip": "{{t((state.phone.tall ? 'phone.shorter' : 'phone.taller'))}}",
+								"onClick": {
+									"run": "phone.resize"
+								}
+							},
+							{
+								"type": "label",
+								"id": "phonePanelClose",
+								"style": "phoneButton",
+								"icon": "x",
+								"textColor": "@phone.dim",
+								"label": "{{t('phone.close')}}",
+								"tooltip": "{{t('phone.close')}}",
+								"onClick": {
+									"run": "phone.hide"
+								}
+							}
+						]
+					},
+					{
+						"id": "phonePanelBody",
+						"anchors": {
+							"left": "{{computed.phoneRail ? 0 : computed.phoneSafe.left}}",
+							"right": "{{computed.phoneRail ? 1 : computed.phoneSafe.right}}",
+							"top": "{{computed.phoneRail ? (computed.phoneSafe.top + 46) : 48}}",
+							"bottom": "{{computed.phoneRail ? computed.phoneSafe.bottom : 0}}"
+						},
+						"color": "transparent",
+						"children": [
+							{
+								"slot": true
+							}
+						]
+					}
+				]
+			}
+		},
+		"phoneTools": {
+			"note": "Tools side by side, that scroll when they are more than fit.",
+			"params": {
+				"items": []
+			},
+			"runsActions": "items",
+			"node": {
+				"type": "row",
+				"id": "phoneStrip",
+				"height": 52,
+				"padding": [4, 6],
+				"gap": 2,
+				"scroll": "horizontal",
+				"alignItems": "center",
+				"role": "toolbar",
+				"arrows": "horizontal",
+				"color": "@phone.surface",
+				"children": [
+					{
+						"type": "label",
+						"id": "phoneTool",
+						"repeat": {
+							"for": "item",
+							"in": "{{map(items, merge({'id': '', 'title': '', 'icon': '', 'text': '', 'run': '', 'with': {}, 'on': false, 'enabled': true, 'checked': null, 'badge': 0, 'separator': false}, it))}}"
+						},
+						"let": {
+							"plain": "{{item.separator || (item.text != '')}}"
+						},
+						"font": "{{(item.text == '') ? 'phoneIcons' : 'phoneSmall'}}",
+						"text": "{{item.text}}",
+						"icon": "{{item.icon}}",
+						"fitText": false,
+						"width": "{{item.separator ? 1 : ((item.text == '') ? 44 : (16 + (6 * length(item.text))))}}",
+						"height": "{{item.separator ? 24 : 44}}",
+						"radius": "{{item.separator ? 0 : 12}}",
+						"align": "center",
+						"color": "{{item.separator ? '@phone.border' : ((item.checked == true) ? '@phone.accentSoft' : 'transparent')}}",
+						"hover": {
+							"color": "{{item.separator ? '@phone.border' : (plain ? 'transparent' : '@phone.raised')}}"
+						},
+						"textColor": "{{!(item.enabled) ? '@phone.border' : (plain ? '@phone.dim' : ((item.checked == true) ? '@phone.accent' : '@phone.text'))}}",
+						"focused": {
+							"borderWidth": 2,
+							"borderColor": "@phone.accent"
+						},
+						"focusable": "{{!(plain)}}",
+						"disabled": "{{plain || !(item.enabled)}}",
+						"cursor": "{{plain ? 'arrow' : 'hand'}}",
+						"role": "{{plain ? 'text' : 'button'}}",
+						"selected": "{{item.checked}}",
+						"label": "{{(item.text == '') ? item.title : item.text}}",
+						"tooltip": "{{item.title}}",
+						"onClick": {
+							"run": "{{item.run}}",
+							"with": "{{item.with}}"
+						}
+					}
+				]
+			}
+		},
+		"phoneSegments": {
+			"note": "A choice between a few, side by side, one always chosen.",
+			"params": {
+				"items": [],
+				"value": "",
+				"run": "",
+				"with": {}
+			},
+			"runsActions": true,
+			"node": {
+				"type": "row",
+				"id": "phoneSegmentRow",
+				"height": 44,
+				"radius": 12,
+				"padding": 4,
+				"gap": 2,
+				"color": "@phone.raised",
+				"role": "radiogroup",
+				"arrows": "horizontal",
+				"children": [
+					{
+						"type": "label",
+						"id": "phoneSegment",
+						"repeat": {
+							"for": "item",
+							"in": "{{map(items, merge({'id': '', 'title': '', 'icon': '', 'text': '', 'run': '', 'with': {}, 'on': false, 'enabled': true, 'checked': null, 'badge': 0, 'separator': false}, it))}}"
+						},
+						"grow": 1,
+						"basis": 0,
+						"height": 36,
+						"radius": 9,
+						"font": "phoneText",
+						"icon": "{{item.icon}}",
+						"text": "{{item.title}}",
+						"fitText": false,
+						"align": "center",
+						"color": "{{(item.id == value) ? '@phone.surface' : 'transparent'}}",
+						"textColor": "{{(item.id == value) ? '@phone.accent' : '@phone.dim'}}",
+						"focused": {
+							"borderWidth": 2,
+							"borderColor": "@phone.accent"
+						},
+						"cursor": "hand",
+						"focusable": true,
+						"role": "radio",
+						"selected": "{{item.id == value}}",
+						"label": "{{item.title}}",
+						"onClick": {
+							"run": "{{run}}",
+							"with": "{{merge(with, {'id': item.id})}}"
+						}
+					}
+				]
+			}
+		},
+		"phoneSheet": {
+			"note": "A sheet at the bottom, over the app: its title, and what the use holds, `height` high.",
+			"params": {
+				"id": "",
+				"open": "",
+				"title": "",
+				"height": 320,
+				"nested": false
+			},
+			"node": {
+				"id": "phoneSheetLayer",
+				"overlay": {
+					"placement": "window",
+					"open": "{{(open == '') ? (state.phone.sheet == id) : open}}",
+					"modal": true
+				},
+				"fill": 0,
+				"color": "transparent",
+				"children": [
+					{
+						"id": "phoneSheetBackdrop",
+						"fill": 0,
+						"color": "@phone.backdrop",
+						"onClick": {
+							"run": "phone.close",
+							"with": {
+								"open": "{{open}}"
+							}
+						}
+					},
+					{
+						"id": "phoneSheetBox",
+						"let": {
+							"deep": "{{nested && (state.phone.path != [])}}"
+						},
+						"role": "dialog",
+						"label": "{{title}}",
+						"x": "{{max(computed.phoneSafe.left, ((window.width - 560) / 2))}}",
+						"anchors": {
+							"bottom": 0
+						},
+						"width": "{{min(560, (window.width - computed.phoneSafe.left - computed.phoneSafe.right))}}",
+						"height": "{{min(height, (window.height - computed.phoneSafe.top - computed.phoneSafe.bottom - 64)) + 52 + computed.phoneSafe.bottom}}",
+						"radius": {
+							"topLeft": "@phone.radius",
+							"topRight": "@phone.radius"
+						},
+						"color": "@phone.surface",
+						"keys": {
+							"escape": {
+								"run": "phone.close",
+								"with": {
+									"open": "{{open}}"
+								}
+							}
+						},
+						"children": [
+							{
+								"type": "row",
+								"id": "phoneSheetTop",
+								"anchors": {
+									"left": 4,
+									"right": 4,
+									"top": 4
+								},
+								"height": 44,
+								"alignItems": "center",
+								"children": [
+									{
+										"type": "label",
+										"id": "phoneSheetBack",
+										"when": "{{deep}}",
+										"style": "phoneButton",
+										"icon": "chevron-left",
+										"mirror": true,
+										"label": "{{t('phone.back')}}",
+										"tooltip": "{{t('phone.back')}}",
+										"onClick": {
+											"run": "phone.out"
+										}
+									},
+									{
+										"type": "label",
+										"id": "phoneSheetTitle",
+										"grow": 1,
+										"height": 44,
+										"padding": "{{deep ? 4 : 16}}",
+										"font": "phoneTitle",
+										"text": "{{title}}",
+										"textColor": "@phone.text",
+										"align": {
+											"horizontal": "start",
+											"vertical": "center"
+										}
+									},
+									{
+										"type": "label",
+										"id": "phoneSheetClose",
+										"style": "phoneButton",
+										"icon": "x",
+										"textColor": "@phone.dim",
+										"label": "{{t('phone.close')}}",
+										"tooltip": "{{t('phone.close')}}",
+										"onClick": {
+											"run": "phone.close",
+											"with": {
+												"open": "{{open}}"
+											}
+										}
+									}
+								]
+							},
+							{
+								"id": "phoneSheetBody",
+								"anchors": {
+									"left": 0,
+									"right": 0,
+									"top": 52,
+									"bottom": "{{computed.phoneSafe.bottom}}"
+								},
+								"color": "transparent",
+								"children": [
+									{
+										"slot": true
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		},
+		"phoneMenu": {
+			"note": "A menu as a sheet: a row to touch for each item, a submenu in the same sheet.",
+			"params": {
+				"id": "main",
+				"open": "",
+				"title": "",
+				"items": []
+			},
+			"runsActions": "items",
+			"node": {
+				"id": "phoneMenuHost",
+				"width": 0,
+				"height": 0,
+				"color": "transparent",
+				"children": [
+					{
+						"id": "phoneMenuSheet",
+						"use": "phoneSheet",
+						"with": {
+							"id": "{{id}}",
+							"open": "{{open}}",
+							"nested": true,
+							"title": "{{reduce(state.phone.path, {'title': (acc.items[it].title ?? ''), 'items': (acc.items[it].submenu ?? [])}, {'title': ((title == '') ? t('phone.menu') : title), 'items': items}).title}}",
+							"height": "{{8 + sum(map(reduce(state.phone.path, {'title': (acc.items[it].title ?? ''), 'items': (acc.items[it].submenu ?? [])}, {'title': '', 'items': items}).items, ((it.separator == true) ? 9 : 48)))}}"
+						},
+						"children": [
+							{
+								"type": "column",
+								"id": "phoneMenuRows",
+								"fill": 0,
+								"scroll": "vertical",
+								"role": "menu",
+								"arrows": "vertical",
+								"children": [
+									{
+										"id": "phoneMenuRow",
+										"repeat": {
+											"for": "item",
+											"in": "{{map(reduce(state.phone.path, {'title': (acc.items[it].title ?? ''), 'items': (acc.items[it].submenu ?? [])}, {'title': '', 'items': items}).items, merge({'title': '', 'icon': '', 'run': '', 'with': {}, 'enabled': true, 'checked': null, 'separator': false, 'submenu': null}, it))}}",
+											"index": "i"
+										},
+										"let": {
+											"line": "{{item.separator == true}}",
+											"inside": "{{item.submenu != null}}"
+										},
+										"anchors": {
+											"left": 8,
+											"right": 8
+										},
+										"height": "{{line ? 9 : 48}}",
+										"radius": 10,
+										"color": "transparent",
+										"hover": {
+											"color": "{{(line || (item.enabled == false)) ? 'transparent' : '@phone.raised'}}"
+										},
+										"focused": {
+											"color": "@phone.raised"
+										},
+										"cursor": "{{(line || (item.enabled == false)) ? 'arrow' : 'hand'}}",
+										"focusable": "{{!(line)}}",
+										"disabled": "{{line || (item.enabled == false)}}",
+										"role": "{{line ? 'separator' : 'menuitem'}}",
+										"label": "{{item.title ?? ''}}",
+										"selected": "{{(item.checked != null) ? (item.checked == true) : null}}",
+										"onClick": [
+											{
+												"if": "{{inside}}",
+												"then": [
+													{
+														"run": "phone.in",
+														"with": {
+															"i": "{{i}}"
+														}
+													}
+												],
+												"else": [
+													{
+														"run": "phone.close",
+														"with": {
+															"open": "{{open}}"
+														}
+													},
+													{
+														"if": "{{!(!(item.run))}}",
+														"then": [
+															{
+																"run": "{{item.run}}",
+																"with": "{{item.with ?? {}}}"
+															}
+														]
+													}
+												]
+											}
+										],
+										"children": [
+											{
+												"id": "phoneMenuLine",
+												"when": "{{line}}",
+												"anchors": {
+													"left": 8,
+													"right": 8,
+													"top": 4
+												},
+												"height": 1,
+												"color": "@phone.border"
+											},
+											{
+												"type": "label",
+												"id": "phoneMenuIcon",
+												"when": "{{!(line)}}",
+												"font": "phoneIcons",
+												"text": "",
+												"icon": "{{(item.checked == true) ? 'check' : (item.icon ?? '')}}",
+												"textColor": "{{(item.checked == true) ? '@phone.accent' : ((item.enabled == false) ? '@phone.border' : '@phone.dim')}}",
+												"anchors": {
+													"left": 4,
+													"top": 0,
+													"bottom": 0
+												},
+												"width": 40,
+												"align": "center"
+											},
+											{
+												"type": "label",
+												"id": "phoneMenuName",
+												"when": "{{!(line)}}",
+												"font": "phoneText",
+												"text": "{{item.title ?? ''}}",
+												"textColor": "{{(item.enabled == false) ? '@phone.dim' : '@phone.text'}}",
+												"anchors": {
+													"left": 52,
+													"right": 40,
+													"top": 0,
+													"bottom": 0
+												},
+												"align": {
+													"horizontal": "start",
+													"vertical": "center"
+												}
+											},
+											{
+												"type": "label",
+												"id": "phoneMenuMore",
+												"when": "{{inside}}",
+												"font": "phoneIcons",
+												"text": "",
+												"icon": "chevron-right",
+												"mirror": true,
+												"textColor": "@phone.dim",
+												"anchors": {
+													"right": 4,
+													"top": 0,
+													"bottom": 0
+												},
+												"width": 32,
+												"align": "center"
+											}
+										]
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		}
+	}
+}
