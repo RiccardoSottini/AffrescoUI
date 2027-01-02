@@ -1,0 +1,15 @@
+{
+  "format": "affrescoui-history",
+  "version": 2,
+  "main": "1f30904205eb272bc691034a7fff4763cc555709dcdd333cdac9fea4693c5e7e",
+  "nextProposal": 1,
+  "mode": "default",
+  "proposals": [],
+  "closed": [],
+  "grants": [],
+  "imported": [
+    "d8a133a644a391ec7512d1012bc1aa2aa3350d044c1f09790bdccd8284829582"
+  ],
+  "packs": [],
+  "checksum": "60d775de10450377610ca55d0637b384028332ab4a8a8b0a0b627b5146c72e2a"
+}

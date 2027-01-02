@@ -1,7 +1,7 @@
 {
 	"id": "forge-focus",
 	"level": "forge",
-	"screen": "examples/forge/json/index.screen.json",
+	"screen": "examples/forge/lisp/index.screen.lisp",
 	"request": "In Forge, add a command \"Focus the Editor\" (category View) that hides the side bar and the panel, with a title-bar button (id title-focus) and a button \"Focus the Editor\" (id welcome-focus) in the Welcome page's Start list.",
 	"scenarios": [
 		{
@@ -64,47 +64,13 @@
 		{
 			"message": "Focus the Editor",
 			"set": {
-				"/actions/focusEditor": {
-					"title": "Focus the Editor",
-					"category": "View",
-					"icon": "maximize",
-					"do": [
-						{
-							"set": "state.layout.sidebar",
-							"to": false
-						},
-						{
-							"set": "state.layout.panel",
-							"to": false
-						}
-					]
-				}
+				"/program/features~1shell~1views.lisp/welcome-left": "(defview welcome-left \"Start, a button for each way in; then Recent, the files opened in this folder.\" []\n  `(column#welcome-left :width ~(if computed.welcomeStacked computed.welcomeWidth 330) :fitContent height :gap 2\n     ~(welcome-heading \"welcome-start\")\n     (node#welcome-new-file :when ~(not (empty? state.folder.root)) :use forgeWelcomeAction\n       :with {:key welcome-new-file :icon file-plus :command explorerNewFile}\n       :onClick explorerNewFile)\n     (node#welcome-open :use forgeWelcomeAction :with {:key welcome-open :icon folder-open :command openFolder} :onClick openFolder)\n     (node#welcome-clone :use forgeWelcomeAction\n       :with {:key welcome-clone :icon git-branch :command cloneRepository}\n       :onClick cloneRepository)\n     (node#welcome-files :use forgeWelcomeAction :with {:key welcome-files :icon file-search :command quickOpen} :onClick quickOpen)\n     (node#welcome-commands :use forgeWelcomeAction\n       :with {:key welcome-commands :icon command :command showCommands}\n       :onClick showCommands)\n     (node#welcome-focus :use forgeWelcomeAction\n       :with {:key welcome-focus :icon maximize :command focusEditor}\n       :onClick focusEditor)\n     (node#welcome-recent-gap :height 18)\n     (label#welcome-recent :text ~(t \"welcome-recent\") :textColor @color.text :fitText true :height 24)\n     (label#welcome-recent-none :when ~(empty? computed.welcomeRecent)\n       :text ~(t \"welcome-recent-none\")\n       :textColor @color.muted\n       :width \"100%\"\n       :height 36\n       :wrap true)\n     ~(repeat [file computed.welcomeRecent :index fi :key file.id]\n       (welcome-recent-file file fi))))",
+				"/program/features~1shell~1views.lisp/components.forgeTitleBar": ";;; The title bar\n\n(defcomponent forgeTitleBar \"The title bar: the menus, Back and Forward, the command centre, and the layout's buttons.\"\n  {}\n  `(row#title-bar :role banner\n     :label ~(t \"title-bar.label\")\n     :width \"100%\"\n     :height 38\n     :color @color.titleBar\n     :alignItems center\n     (node#menu-bar :when ~(not window.nativeMenuBar)\n       :use menuBar\n       :width 330\n       :with {:open state.menuBar\n              :menus ~[{:name \"file\" :title (t \"menu.file\") :items menus.file}\n                       {:name \"view\" :title (t \"menu.view\") :items menus.view}\n                       {:name \"go\" :title (t \"menu.go\") :items menus.go}\n                       {:name \"preferences\" :title (t \"menu.preferences\") :items menus.preferences}\n                       {:name \"help\" :title (t \"menu.help\") :items menus.help}]})\n     (node#title-left :grow 1)\n     (node#title-back :use forgeTitleButton\n       :with {:icon arrow-left :tip ~(t \"title-back.tip\") :on ~(> (count state.nav.back) 0)}\n       :onClick navigateBack)\n     (node#title-forward :use forgeTitleButton\n       :with {:icon arrow-right :tip ~(t \"title-forward.tip\") :on ~(> (count state.nav.forward) 0)}\n       :onClick navigateForward)\n     (node#title-centre-gap :width 4)\n     ~(command-centre)\n     (node#title-right :grow 1)\n     (node#title-sidebar :use forgeTitleButton\n       :with {:icon panel-left :tip ~(t \"title-sidebar.tip\") :on ~state.layout.sidebar}\n       :onClick toggleSidebar)\n     (node#title-panel :use forgeTitleButton\n       :with {:icon panel-bottom :tip ~(t \"title-panel.tip\") :on ~state.layout.panel}\n       :onClick togglePanel)\n     (node#title-focus :use forgeTitleButton :with {:icon maximize :tip \"Focus the Editor\"} :onClick focusEditor)\n     (node#title-secondary :use forgeTitleButton\n       :with {:icon panel-right :tip ~(t \"title-secondary.tip\") :on ~state.layout.secondary}\n       :onClick toggleSecondarySidebar)\n     (node#title-end :width 8)))"
 			},
 			"add": {
-				"#title-bar/children/10": {
-					"use": "forgeTitleButton",
-					"id": "title-focus",
-					"with": {
-						"icon": "maximize",
-						"tip": "Focus the Editor"
-					},
-					"onClick": {
-						"run": "focusEditor"
-					}
-				},
-				"#welcome-left/children/6": {
-					"id": "welcome-focus",
-					"use": "forgeWelcomeAction",
-					"with": {
-						"icon": "maximize",
-						"text": "Focus the Editor",
-						"tip": "Hide the side bar and the panel",
-						"command": "focusEditor"
-					},
-					"onClick": {
-						"run": "focusEditor"
-					}
-				}
+				"/program/features~1shell~1shell.lisp/focusEditor": "(defcommand focusEditor \"Hides the side bar and the panel.\" :title \"Focus the Editor\" :category \"View\" :icon \"maximize\" []\n  (set \"state.layout.sidebar\" false)\n  (set \"state.layout.panel\" false))",
+				"/strings/en/welcome-focus.label": "Focus the Editor",
+				"/strings/en/welcome-focus.tip": "Hide the side bar and the panel"
 			}
 		}
 	]

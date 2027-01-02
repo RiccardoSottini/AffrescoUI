@@ -94,10 +94,9 @@ affresco::Screen cardsScreen(bool lisp) {
 }
 
 /// An example app, loaded as the host opens it.
-/// @param notation "json" or "lisp".
 /// @return Flow, not built.
-affresco::Screen flowScreen(const std::string& notation) {
-	const std::filesystem::path folder = std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "flow" / notation;
+affresco::Screen flowScreen() {
+	const std::filesystem::path folder = std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "flow" / "lisp";
 	return affresco::Screen::fromApp(folder, {}, affresco::Screen::History::InMemory);
 }
 
@@ -340,18 +339,15 @@ TEST_CASE("sculpt edits: in the Plan mode a gesture waits as a proposal, and mai
 	CHECK(screen.versions().sourceDocument().dump() == before);
 }
 
-TEST_CASE("sculpt edits: Flow, in both notations: move and tuck a detail action, and undo") {
-	for(const std::string notation : {"json", "lisp"}) {
-		INFO(notation);
-		affresco::Screen screen = flowScreen(notation);
-		landsAndUndoes(screen, {.kind = GestureKind::Tuck, .addresses = {"#detailEdit", "#detailNotesEdit"}},
-		               "Sculpt: tucked detailEdit, detailNotesEdit",
-		               [&] { CHECK(nodeOf(screen, "detailEdit")["tucked"] == true); });
-		// In the program, views' calls make some of its siblings: its form is cut and written again among theirs
-		const Gesture move{.kind = GestureKind::Move, .addresses = {"#detailMore"}, .toIndex = 0};
-		landsAndUndoes(screen, move, "Sculpt: moved detailMore to place 1 of its row",
-		               [&] { CHECK(childIds(screen, "detailActions").front() == "detailMore"); });
-	}
+TEST_CASE("sculpt edits: Flow: move and tuck a detail action, and undo") {
+	affresco::Screen screen = flowScreen();
+	landsAndUndoes(screen, {.kind = GestureKind::Tuck, .addresses = {"#detailEdit", "#detailNotesEdit"}},
+	               "Sculpt: tucked detailEdit, detailNotesEdit",
+	               [&] { CHECK(nodeOf(screen, "detailEdit")["tucked"] == true); });
+	// In the program, views' calls make some of its siblings: its form is cut and written again among theirs
+	const Gesture move{.kind = GestureKind::Move, .addresses = {"#detailMore"}, .toIndex = 0};
+	landsAndUndoes(screen, move, "Sculpt: moved detailMore to place 1 of its row",
+	               [&] { CHECK(childIds(screen, "detailActions").front() == "detailMore"); });
 }
 
 namespace {

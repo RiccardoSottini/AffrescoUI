@@ -9,13 +9,11 @@ program"): its files by area, views that read as an outline, and what happens in
 on the image is a function of `lisp/tempera.lisp` that runs the image step, its name written out
 (`(image "moveLayer" :with args)`), so the revision rules judge exactly what it reaches; buttons, keys, menus, scenarios
 and the slide sorter an agent installs run those functions by name, their arguments in `args`, as they ran the actions.
-Its text is in `lisp/locales/` (English, Spanish and French; Settings choose). `json/` beside it is the same app written
-in JSON, also by hand: the Launcher's Settings choose which one opens, the same scenarios check both, and
-`tools/notation/lisp_examples.py` leaves both alone.
+Its text is in `lisp/locales/` (English, Spanish and French; Settings choose).
 
 ```sh
 ./build/affrescoui_launcher examples/tempera/lisp/index.screen.lisp --socket out/s   # opens the sample
-./build/affrescoui test examples/tempera/lisp/index.scenarios.json                   # the 91 scenarios (ctest: scenarios)
+./build/affrescoui test examples/tempera/lisp/index.scenario.lisp                   # the 91 scenarios (ctest: scenarios)
 ```
 
 It opens a generated sample (1200 × 800: Sky, Sun and Hills), drawn by `onLoad`.
@@ -36,9 +34,9 @@ can't work yet is shown disabled, its tooltip saying "not available yet".
 | `lisp/controls.lisp`, `menu.lisp` | The components: icon buttons, sliders, fields, checks, pickers, and the pop-up menu |
 | `lisp/menubar.lisp`, `options.lisp`, `tools.lisp`, `canvas.lisp` | The menu bar, the options bar, the tools bar, the canvas with rulers, guides and status bar |
 | `lisp/panels.lisp`, `properties.lisp`, `layers.lisp`, `dialogs.lisp` | The dock and its panels, and the dialogs |
-| `lisp/compact.lisp` (`json/parts/compact.json`) | The form for a phone or a narrow window |
+| `lisp/compact.lisp` | The form for a phone or a narrow window |
 | `lisp/look.lisp`, `locales/` | The palette and styles; the text in English, Spanish and French |
-| `lisp/index.scenarios.json` | 91 scenarios, an agent's proposal of a Filters panel to the program among them, run headless (they stay JSON); the slide sorter's proof plays them all |
+| `lisp/index.scenario.lisp` | 91 scenarios, an agent's proposal of a Filters panel to the program among them, run headless; the slide sorter's proof plays them all |
 | `PARITY.md` | What a daily user of a professional editor finds, row by row, and how far Tempera has come, round by round |
 | `lisp/sorter/` | Sinopia's slide sorter installed into Tempera: its adapter, a broken one, and an end-to-end test with a scripted agent. The Lisp Tempera installs the sorter written as a program (`sorter.lisp`), the JSON one its JSON manifest |
 

@@ -1,14 +1,14 @@
 # Player
 
 The first screen of AffrescoUI on a phone or a tablet: the apps it opens on the device alone, each with a sheet that
-deletes what it keeps, and joining an app that runs on the person's computer. It is a screen document like the other
-examples, in JSON and in Lisp, shown by the program in [`apps/ui/player`](../../apps/ui/player/README.md).
+deletes what it keeps, and joining an app that runs on the person's computer. It is a Lisp program like the other
+examples, shown by the program in [`apps/ui/player`](../../apps/ui/player/README.md).
 
 ```sh
-./build/affrescoui test examples/player/lisp/index.scenarios.json
+./build/affrescoui test examples/player/lisp/index.scenario.lisp
 ```
 
-- **The apps** are the examples of `apps.json` (`apps.lisp`), each a card a thumb opens; on a tablet they show in columns.
+- **The apps** are the examples of `apps.lisp`, each a card a thumb opens; on a tablet they show in columns.
   Forge isn't among them: it works on folders and programs, which a phone doesn't give.
 - **Joining** says what to press on the computer, then offers the camera where the program has one, a pasted link, and
   the computer joined before.

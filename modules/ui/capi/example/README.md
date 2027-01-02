@@ -1,7 +1,7 @@
 # embed: AffrescoUI inside a host's OpenGL
 
 A host application with its own GLFW window, OpenGL 4.1 context and scene (a turning quad) that embeds a screen,
-`embed.screen.json`, through the C API (`affresco/affresco.h`, mode `AFR_MODE_EMBEDDED`):
+`embed.screen.lisp`, through the C API (`affresco/affresco.h`, mode `AFR_MODE_EMBEDDED`):
 
 - by default the screen is drawn over the scene each frame (`afr_screen_frame`), and the host forwards its input;
 - with `--texture` it is rendered into a texture (`afr_screen_render_texture`) that the quad shows as it turns.

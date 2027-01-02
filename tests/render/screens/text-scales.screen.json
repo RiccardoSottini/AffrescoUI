@@ -1,5 +1,4 @@
 {
-	"$schema": "../../../schema/affrescoui-screen.schema.json",
 	"format": "affrescoui-screen",
 	"version": 2,
 	"note": "Text at display scales, for the rendering check: the same frame at 1, 1.25, 1.5, 1.75 and 2 (text-scales.json) shows how sharp text is at each. Body text and small sizes with letters whose stems blur first (Pinned, Crash, Waffle, illicit), bold and italic, code, icons, Arabic, Devanagari and accented Latin, light on dark and dark on light, a turned and a scaled label, and an input for a caret and a selection. 640 by 400 so every quarter scale gives whole pixels.",

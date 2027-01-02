@@ -1,5 +1,4 @@
-{:$schema "../../../schema/affrescoui-screen.schema.json"
- :note "Flow's records: every board's issues, the projects and the inbox, with the queries that show a board's lanes. Their first records are in seed/, all invented."
+{:note "Flow's records: every board's issues, the projects and the inbox, with the queries that show a board's lanes. Their first records are in seed/, all invented."
  :models {:issues {:version 1
                    :title "Issues"
                    :note "Every board's issues: its status is the column it is in, its order its place there"

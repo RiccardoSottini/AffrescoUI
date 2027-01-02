@@ -188,23 +188,22 @@ TEST_CASE("file changes: a commit's impact counts the live state it altered, and
 	CHECK(impactOf({{"op", "remove"}, {"path", "/state/count"}})["state"] == 1);
 }
 
-TEST_CASE("file changes: an example's changes are in the files that hold them, in both of its notations") {
+TEST_CASE("file changes: an example's changes are in the files that hold them") {
 	const fs::path examples = AFFRESCOUI_EXAMPLES_DIRECTORY;
-	for(const char* notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		Screen screen = Screen::fromApp(examples / "sign-in" / notation, {}, Screen::History::InMemory);
-		std::ifstream file(examples / "sign-in" / "json" / "locales" / "en.json");
-		const json strings = json::parse(file)["strings"]["en"];
-		REQUIRE_FALSE(strings.empty());
-		const std::string key = strings.items().begin().key();
-		const json patch = {{{"op", "replace"}, {"path", "/strings/en/" + key}, {"value", "Changed"}}};
-		const affresco::RevisionResult result = screen.versions().submit({{"author", "studio"}, {"patch", patch}});
-		CAPTURE(result.error);
-		json changes = screen.fileChanges({{"to", "HEAD"}});
-		// A shared add-on written as a program adds the row of what the program builds, the same as before
-		std::erase_if(changes["files"].get_ref<json::array_t&>(),
-		              [](const json& row) { return row.value("built", false); });
-		REQUIRE(fileCount(changes) == 1);
-		CHECK(changes["files"][0]["file"] == std::string("locales/en.") + notation);
-	}
+	Screen screen = Screen::fromApp(examples / "sign-in" / "lisp", {}, Screen::History::InMemory);
+	const json strings = json::parse(screen.documentJson())["strings"]["en"];
+	REQUIRE_FALSE(strings.empty());
+	std::string key; // one of its own: the add-ons' are in their files
+	for(const auto& [name, text] : strings.items())
+		if(!name.starts_with("assistant.")) key = name;
+	REQUIRE_FALSE(key.empty());
+	const json patch = {{{"op", "replace"}, {"path", "/strings/en/" + key}, {"value", "Changed"}}};
+	const affresco::RevisionResult result = screen.versions().submit({{"author", "studio"}, {"patch", patch}});
+	CAPTURE(result.error);
+	json changes = screen.fileChanges({{"to", "HEAD"}});
+	// A shared add-on written as a program adds the row of what the program builds, the same as before
+	std::erase_if(changes["files"].get_ref<json::array_t&>(),
+	              [](const json& row) { return row.value("built", false); });
+	REQUIRE(fileCount(changes) == 1);
+	CHECK(changes["files"][0]["file"] == "locales/en.lisp");
 }

@@ -6,14 +6,14 @@ template: a Lisp program that the stock host runs, with no C++ of its own.
 
 ```sh
 ./build/affrescoui_launcher examples/calamaio/lisp
-./build/affrescoui test examples/calamaio/lisp/calamaio.scenarios.json --out out/calamaio
+./build/affrescoui test examples/calamaio/lisp/calamaio.scenario.lisp --out out/calamaio
 ```
 
 | File | What it is |
 |---|---|
 | `calamaio.screen.lisp` | The entry: the files it includes, and `defscreen main`, the frame as an outline of views |
 | `calamaio.policy.lisp` | Its approval rules' example revisions (`affrescoui policy test`) |
-| `calamaio.scenarios.json` | Its scenarios (`affrescoui test`) |
+| `calamaio.scenario.lisp` | Its scenarios (`affrescoui test`) |
 | `locales/en.lisp`, `es.lisp`, `fr.lisp` | Every text it shows, in English, Spanish and French; the variable `appearance.language` chooses |
 | `look.lisp` | The themes: the faces as colours, the syntax colours, the kit's tokens for the menus |
 | `settings.lisp` | The variables (`fill-column`, `kill-ring-max`...): what `C-h v` describes and Customize sets |

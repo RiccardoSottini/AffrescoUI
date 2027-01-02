@@ -1,5 +1,4 @@
-{:$schema "../../../schema/affrescoui-screen.schema.json"
- :format affrescoui-screen
+{:format affrescoui-screen
  :version 2
  :note "C++ (and C, Objective-C): include it to colour and edit C-like code in an editor ({ \"language\": \"cpp\" })."
  :languages {:cpp {:title "C++"

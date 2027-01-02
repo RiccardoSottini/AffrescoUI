@@ -1,5 +1,4 @@
-{:$schema "../../../schema/affrescoui-app.schema.json"
- :format affrescoui-app
+{:format affrescoui-app
  :version 1
  :id orrery
  :name "Orrery"

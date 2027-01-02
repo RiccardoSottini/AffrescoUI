@@ -69,19 +69,18 @@ void writeWhole(const fs::path& file, const std::string& text) {
 struct FoundApp {
 	std::string root = {};  ///< The root's name.
 	fs::path top = {};      ///< `<root>/<folder>`.
-	std::string sub = {};   ///< Where its manifest is in it: "", "json" or "lisp".
-	fs::path manifest = {}; ///< Its app.json or app.lisp.
+	std::string sub = {};   ///< Where its manifest is in it: "" or "lisp".
+	fs::path manifest = {}; ///< Its app.lisp.
 	std::string id = {};    ///< The id its manifest gives.
 };
 
-/// The app a folder of a root holds: its own app.json or app.lisp, else a json or a lisp folder's (an example
-/// written in both notations, or a copy of one).
+/// The app a folder of a root holds: its own app.lisp, else its lisp folder's (an example, or a copy of one).
 /// @param root The root's name.
 /// @param top The folder.
 /// @return It, or std::nullopt if the folder holds none whose manifest reads.
 std::optional<FoundApp> appIn(const std::string& root, const fs::path& top) {
-	static const std::array<std::pair<std::string_view, std::string_view>, 4> places = {
-	    {{"", "app.json"}, {"", "app.lisp"}, {"json", "app.json"}, {"lisp", "app.lisp"}}};
+	static const std::array<std::pair<std::string_view, std::string_view>, 2> places = {
+	    {{"", "app.lisp"}, {"lisp", "app.lisp"}}};
 	for(const auto& [sub, name] : places) {
 		const fs::path manifest = (sub.empty() ? top : top / sub) / name;
 		std::error_code error;
@@ -131,8 +130,7 @@ std::string treeOf(const FoundApp& app) {
 	}
 }
 
-/// The copy of a package's base app the granted roots hold: the one whose document is exactly its base, else
-/// one in the package's notation, else the first.
+/// The copy of a package's base app the granted roots hold: the one whose document is exactly its base, else the first.
 /// @param grant The grant.
 /// @param package The package.
 /// @return It, or std::nullopt if no root holds the app.
@@ -140,9 +138,6 @@ std::optional<FoundApp> baseCopy(const PackagesGrant& grant, const format::Packa
 	const std::vector<FoundApp> found = appsWithId(grant, package.base.app);
 	for(const FoundApp& app : found)
 		if(treeOf(app) == package.base.tree) return app;
-	const std::string extension = package.base.notation == "lisp" ? ".lisp" : ".json";
-	for(const FoundApp& app : found)
-		if(app.manifest.extension() == extension) return app;
 	if(found.empty()) return std::nullopt;
 	return found.front();
 }
@@ -203,40 +198,23 @@ format::Package packageOf(const PackagesGrant& grant, const json& with, std::str
 	}
 }
 
-/// Gives a new app's manifest its name, and a JSON entry's window its title, as the Launcher's copies have:
-/// every other byte of a program's app.lisp as it was. Its id stays the package's app's, so the package applies.
-/// @param manifest Its app.json or app.lisp.
+/// Gives a new app's manifest its name, as the Launcher's copies have, every other byte as it was. Its id stays the
+/// package's app's, so the package applies.
+/// @param manifest Its app.lisp.
 /// @param name The name.
 /// @throws PackagesFailure If it can't be read or written.
 void giveName(const fs::path& manifest, const std::string& name) {
 	const std::optional<std::string> text = readSmall(manifest, format::maxAppManifestBytes);
 	if(!text) throw PackagesFailure("failed", "the new app's manifest can't be read");
-	format::AppManifest app;
 	try {
-		app = format::parseApp(notation::readDocument(*text, manifest));
-		if(manifest.extension() == ".lisp") {
-			const std::array<std::string, 1> keyword = {"name"};
-			writeWhole(manifest, lisp::withKeyword(*text, keyword, lisp::keywordValueText(name)).value_or(*text));
-		} else {
-			json value = json::parse(*text);
-			value["name"] = name;
-			writeWhole(manifest, value.dump(1, '\t') + "\n");
-		}
+		static_cast<void>(format::parseApp(notation::readDocument(*text, manifest)));
+		const std::array<std::string, 1> keyword = {"name"};
+		writeWhole(manifest, lisp::withKeyword(*text, keyword, lisp::keywordValueText(name)).value_or(*text));
 	} catch(const PackagesFailure&) {
 		throw;
 	} catch(const std::exception& error) {
 		throw PackagesFailure("failed", std::string("the new app's manifest: ") + error.what());
 	}
-	const fs::path entry = manifest.parent_path() / app.entry;
-	if(entry.extension() != ".json" || !format::insideApp(app.entry)) return;
-	const std::optional<std::string> screen = readSmall(entry, format::maxPackageBytes);
-	if(!screen) return;
-	json document = json::parse(*screen, nullptr, false);
-	if(!document.is_object() || !document.contains("window") || !document["window"].is_object() ||
-	   !document["window"].value("title", json()).is_string())
-		return;
-	document["window"]["title"] = name;
-	writeWhole(entry, document.dump(1, '\t') + "\n");
 }
 
 /// Removes a folder it made when an install doesn't finish.
@@ -339,7 +317,7 @@ FoundApp exportedApp(const PackagesGrant& grant, const json& with) {
 	std::error_code error;
 	std::optional<FoundApp> app; // a folder that is a link is no app of the root's, as the roots' listing has it
 	if(!fs::is_symlink(root / folder, error)) app = appIn(rootName, root / folder);
-	if(!app) throw PackagesFailure("notFound", rootName + ":" + folder + " isn't an app: it has no app.json");
+	if(!app) throw PackagesFailure("notFound", rootName + ":" + folder + " isn't an app: it has no app.lisp");
 	return *std::move(app);
 }
 
@@ -397,11 +375,11 @@ namespace {
 /// @param base The copy of its base app, for a package of changes.
 /// @param target The new folder.
 /// @param stop Asks the work to stop.
-/// @return Where its manifest is in it: "", "json" or "lisp".
+/// @return Where its manifest is in it: "" or "lisp".
 std::string placeFiles(const format::Package& package, const std::optional<FoundApp>& base, const fs::path& target,
                        const std::stop_token& stop) {
 	if(!base) {
-		const std::string sub = package.base.notation == "lisp" ? "lisp" : "json";
+		const std::string sub = "lisp";
 		try {
 			format::installAppFiles(package, target / sub);
 		} catch(const std::exception& error) {
@@ -516,8 +494,7 @@ json installVersion(const PackagesGrant& grant, const json& with, const std::sto
 	// what goes in is what inspecting it showed, or nothing (the folder made is removed)
 	if(const std::string problem = Screen::appFilesProblem(text, folder); !problem.empty())
 		throw PackagesFailure("refused", problem);
-	std::error_code error;
-	const fs::path manifest = fs::exists(folder / "app.json", error) ? folder / "app.json" : folder / "app.lisp";
+	const fs::path manifest = folder / "app.lisp";
 	giveName(manifest, name);
 	if(stop.stop_requested()) throw PackagesFailure("failed", "stopped");
 	// A whole app with nothing on top of its own files is those files: there is nothing to propose

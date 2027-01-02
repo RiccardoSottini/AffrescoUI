@@ -62,7 +62,7 @@ constexpr auto stepTable = std::to_array<KeyReference>({
 	 "token never reaches the document or the state: the `auth` variable shows `{state, account, expires}`, and "
 	 "`error` in `onError` is `{code, message}`. To a server (a connection with a `contract`) it takes the `code` or "
 	 "the "
-	 "`token` the person typed: `{ \"signIn\": \"osteria\", \"code\": \"{{state.code}}\" }`. A control step",
+	 "`token` the person typed: `{ \"signIn\": \"shop\", \"code\": \"{{state.code}}\" }`. A control step",
 	 "outsideSteps"},
     {"signOut", "", R"(`{ "signOut": "api" }`: forgets the sign-in and its kept token; a control step)",
 	 "outsideSteps"},

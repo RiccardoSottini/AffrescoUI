@@ -55,7 +55,7 @@
           :icons {:file "../../shared/fonts/Lucide.ttf" :size 15}
           :bigIcons {:file "../../shared/fonts/Lucide.ttf" :size 22}
           :heroIcons {:file "../../shared/fonts/Lucide.ttf" :size 44}}
-  :persist [state.theme state.locale state.notation]
+  :persist [state.theme state.locale]
   :permissions {:allow [studio]
                 :ask [agent]
                 :reviewers [studio]

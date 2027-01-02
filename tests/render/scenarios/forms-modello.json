@@ -28,22 +28,6 @@
 				{ "wait": 2000 },
 				{ "expect": { "image": "full" } }
 			]
-		},
-		{
-			"name": "forms-modello-json",
-			"screen": "json/index.screen.json",
-			"note": "the JSON notation: the same compact form and its Add menu, then the four areas again",
-			"steps": [
-				{ "resize": [720, 800] },
-				{ "expect": { "image": "compact" } },
-				{ "move": [360, 400] },
-				{ "key": "shift+a" },
-				{ "wait": 50 },
-				{ "expect": { "image": "add-menu" } },
-				{ "key": "escape" },
-				{ "resize": [1440, 900] },
-				{ "expect": { "image": "full" } }
-			]
 		}
 	]
 }

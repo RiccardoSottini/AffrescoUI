@@ -1,6 +1,6 @@
 # Copies what the player opens into a folder: the player's own screen and each app its list names
-# (examples/player/lisp/apps.lisp), in Lisp, with their pictures, the files they share, and the licences. The checks, the
-# notes and the other notation stay out. `index.txt` names every file, after a line that changes when any of them does:
+# (examples/player/lisp/apps.lisp), in Lisp, with their pictures, the files they share, and the licences. The checks and
+# the notes stay out. `index.txt` names every file, after a line that changes when any of them does:
 # Android's program unpacks them by it.
 #
 #   cmake -DROOT=<the repository> -DOUT=<the folder> -P PackageExamples.cmake
@@ -24,7 +24,7 @@ set(files)
 set(stamp)
 foreach(folder ${folders})
 	file(GLOB_RECURSE found RELATIVE ${examples} ${examples}/${folder}/*)
-	list(FILTER found EXCLUDE REGEX "(^|/)\\.|\\.scenarios\\.json$|\\.scenario\\.lisp$|\\.policy\\.(json|lisp)$|\\.(md|py)$")
+	list(FILTER found EXCLUDE REGEX "(^|/)\\.|\\.scenarios\\.json$|\\.scenario\\.lisp$|\\.policy\\.lisp$|\\.(md|py)$")
 	list(APPEND files ${found})
 endforeach()
 list(SORT files)

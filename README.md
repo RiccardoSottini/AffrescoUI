@@ -6,7 +6,7 @@
 
 ### Any application, defined in one format and rendered natively.<br/>Its users reshape it live, just by asking an AI.
 
-[![Defined in Lisp, a Clojure dialect · JSON](https://img.shields.io/badge/defined%20in-Lisp%20%28a%20Clojure%20dialect%29%20%C2%B7%20JSON-D97706)](LISP.md)
+[![Defined in Lisp, a Clojure dialect](https://img.shields.io/badge/defined%20in-Lisp%20%28a%20Clojure%20dialect%29-D97706)](LISP.md)
 [![C++23](https://img.shields.io/badge/C%2B%2B-23-00599C?logo=cplusplus&logoColor=white)](#use-it-in-your-app)
 [![OpenGL 4.1 · ES 3.0](https://img.shields.io/badge/OpenGL-4.1%20%C2%B7%20ES%203.0-5586A4?logo=opengl&logoColor=white)](#architecture)
 [![Platforms](https://img.shields.io/badge/platforms-macOS%20%C2%B7%20Linux%20%C2%B7%20Windows%20%C2%B7%20Web-475569)](#quick-start)
@@ -32,8 +32,7 @@ app is made from a name and a description, a home app gets a small change, and t
 AffrescoUI is a native UI engine for applications that keep changing while they run. An app is a program in
 [AffrescoUI Lisp](LISP.md), a sandboxed dialect of **Clojure**, made of named definitions for its window, views,
 state, behaviour, commands, keys, settings and text. The engine builds them into one document and draws it with C++
-and OpenGL, with no browser engine or web view. If you write Clojure, you can already read and write these apps. Lisp
-is the standard, but the document can also be written directly in JSON, and all the examples but one ship both.
+and OpenGL, with no browser engine or web view. If you write Clojure, you can already read and write these apps.
 
 People and AI agents can change a running app. Each change is checked against the app's permissions and previewed
 when it needs approval. It then applies in place within milliseconds, with no rebuild or restart, and you keep your
@@ -63,10 +62,9 @@ is apps as complex as the professional tools people use every day, built and cha
 
 Thirteen example apps live in [`examples/`](examples/README.md). They aren't part of the library and have no native
 code of their own: file access, the terminal and all the drawing come from the library. Each is a Lisp program
-(`examples/<app>/lisp/`) with the same app in JSON beside it (`examples/<app>/json/`), and you choose which one opens
-in the Launcher's Settings. In Lisp, their text is in English, Spanish and French (Sign in: English, Italian and
-right-to-left Arabic). Calamaio, the text editor you can [reprogram from inside](#changed-from-inside-while-it-runs),
-is Lisp only.
+(`examples/<app>/lisp/`), with its text in English, Spanish and French (Sign in: English, Italian and right-to-left
+Arabic). One of them, Calamaio, is a text editor you can
+[reprogram from inside](#changed-from-inside-while-it-runs).
 
 Every app has the AI **assistant** in its bottom-right corner. Ask it for a change in plain words, or **Point** at the
 part to change first, then review the proposal.
@@ -243,7 +241,7 @@ AffrescoUI draws what it's told to. An app is a folder of documents (plus any na
 the library registers), and the engine knows nothing else about it. There are three layers, each built only on the
 one below. **Apps** are folders of screen documents, data and assets, with nothing compiled for them. **Themes**
 (`modules/ui/themes`) hold the kits of components (toolbars, menus, docks, dialogs) and each theme's design tokens, as
-JSON built into the library. The **engine**, every other module, holds only mechanisms. When a document uses a
+files built into the library. The **engine**, every other module, holds only mechanisms. When a document uses a
 component or token it doesn't define, the engine looks it up in the installed kits and themes, without knowing any of
 them by name, and a document's own components win over the kits'.
 
@@ -261,7 +259,7 @@ flowchart TB
     format["<b>Screen format</b> · modules/shared/document + modules/ui/view<br/>checks the document · runs it · reconciles in place"]
     lisp["<b>Lisp language</b> · modules/shared/lisp<br/>builds a program's tree · runs its functions"]
     render["<b>Renderer</b> · modules/ui/render<br/>layout · shaped text · input · accessibility · OpenGL"]
-    themes["<b>Kits and themes</b> · modules/ui/themes<br/>components · design tokens · JSON"]
+    themes["<b>Kits and themes</b> · modules/ui/themes<br/>components · design tokens"]
 
     agent --> mcp
     mcp --> channel
@@ -291,8 +289,7 @@ flowchart TB
 - **Native.** A from-scratch C++23 engine on OpenGL 4.1 core or ES 3.0 (WebGL2 in the browser). A change updates only
   what reads it and redraws only what changed, text is sharp at every display scale, an idle window sleeps, and a full
   frame takes 0.40 ms ([BENCHMARKS.md](BENCHMARKS.md)).
-- **One document.** A program builds a screen document ([SCREEN_FORMAT.md](SCREEN_FORMAT.md), with a
-  [JSON Schema](schema/affrescoui-screen.schema.json)) of layout, components, themes, state, bindings, events, timers,
+- **One document.** A program builds a screen document ([SCREEN_FORMAT.md](SCREEN_FORMAT.md)) of layout, components, themes, state, bindings, events, timers,
   services and permissions. Behaviour that usually needs code (wiring a button to a list, validating a form,
   filtering, drag and drop, shortcuts, navigation, calls to services) is declared, so an agent changes it as safely as
   a colour.
@@ -312,8 +309,8 @@ modules/shared/core/     the interfaces between modules: Executor, Channel, Vers
 modules/ui/render/       windows, panels, layout, shaped text, input, accessibility; OpenGL 4.1 core or ES 3.0
 modules/shared/document/ a built document with no window: rules, checker, {{expressions}}, state, data, commands, programs
 modules/ui/view/         the nodes of a screen and the runtime that reconciles them in place
-modules/ui/themes/       the kits' components and the themes' design tokens, as JSON built into the library
-modules/shared/notation/ documents read and written in JSON or in the Lisp notation
+modules/ui/themes/       the kits' components and the themes' design tokens, built into the library
+modules/shared/notation/ a document's Lisp notation: read, written and formatted
 modules/shared/lisp/     the Lisp language, a Clojure dialect: reader, interpreter, programs built purely into a document
 modules/shared/data/     an app's records in SQLite, kept apart from its document: models and migrations
 modules/ui/audio/        sound: voices of files, streams and generators, mixed to the system's output
@@ -331,7 +328,7 @@ modules/ui/capi/         the C API, affresco/affresco.h
 modules/shared/mcp/      the MCP server for AI agents
 apps/server/             the document server: shared, persistent documents over WebSocket
 apps/ui/launcher/        the stock host, affrescoui_launcher: it opens an app's folder and asks for what the app uses
-examples/                the apps in lisp/ and json/ folders (Calamaio only in Lisp), the Launcher, the assistant add-on
+examples/                the apps, the Launcher, the assistant add-on
 catalogue/               the apps' versions and features the Launcher's Catalogue lists and installs
 web/                     the WebAssembly build
 ```
@@ -383,12 +380,11 @@ program's functions run when a button is pressed, a key is typed or a bound valu
 Every definition and rule is in [LISP.md](LISP.md), and the language itself in [`modules/shared/lisp`](modules/shared/lisp/README.md),
 [RFC 0005](rfcs/0005-lisp-language.md) and [RFC 0006](rfcs/0006-clojure-dialect.md).
 
-### Lisp or JSON: the same app
+### What a program builds
 
-The document a program builds can also be written directly in JSON, which suits data and tools. An example's two
-versions are one app: their first frames match pixel for pixel, they pass the same scenarios, and they share one
-history, the same diffs and the same permissions. In tests of the same changes made both ways, an AI agent edited Lisp
-as accurately as JSON, at about the same cost ([BENCHMARKS.md](BENCHMARKS.md)).
+The engine keeps the document a program builds as JSON. That is what the history stores and what a tool or an agent
+reads; `affrescoui run --print` prints it. People write Lisp: apps can no longer be written in JSON, and one from
+before becomes Lisp with one command ([deprecated/README.md](deprecated/README.md)).
 
 <table>
 <tr><th>Lisp: the program you write</th><th>JSON: the document it builds</th></tr>
@@ -459,7 +455,7 @@ other programs change the screen live:
 
 int main() {
 	affresco::Application app;
-	affresco::Screen screen = affresco::Screen::fromFile("app.screen.json");
+	affresco::Screen screen = affresco::Screen::fromFile("app.screen.lisp");
 	screen.createWindow(app);
 
 	screen.onAction("save", [&](affresco::Panel&) { /* native code, if needed */ });
@@ -505,7 +501,7 @@ From C or another language, the C API (`affresco/affresco.h`) loads, drives and 
 - **Engine:** HarfBuzz shaping and FreeType glyphs with fallbacks, right-to-left text, colour emoji, display scales
   from 100% to 400% with text hinted sharp below 2×, damage redraws, the platform's accessibility API (VoiceOver,
   Narrator, Orca), headless windows for tests, vector PDF export.
-- **Tooling:** the `affrescoui` CLI (run, check, test, render, fmt, convert between JSON and Lisp, migrate, import from
+- **Tooling:** the `affrescoui` CLI (run, check, test, render, fmt, import from
   A2UI and Adaptive Cards, export, pack and install, a REPL), scenarios with golden images, a C API with a
   Python binding, a WebAssembly build.
 
@@ -549,7 +545,7 @@ timeline
     2017 : Started at 16 : nested panels, anchors, signal → slot events
     2018 : A text area that can't draw text : the project stalls
     2020 : Restarted : new layout engine, stalled again
-    2026 : Revived with Claude Code : C++23 · OpenGL 4.1 core · real text : live screens in Lisp and JSON · version control · MCP
+    2026 : Revived with Claude Code : C++23 · OpenGL 4.1 core · real text : live screens in Lisp · version control · MCP
 ```
 
 ## License

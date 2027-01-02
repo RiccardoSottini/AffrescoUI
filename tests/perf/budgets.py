@@ -170,7 +170,7 @@ def token_values(encoding):
 
     edits = [value for name, value in found.items() if "/edit/" in name]
     # Every command line of the apps tokens.py lists the commands of, for their median
-    documents = dict(tokens.screens(ROOT))
+    documents = dict(tokens.screens(ROOT, tokens.default_cli()))
     lines = [count(mcp.command_line(command)) for app in tokens.COMMAND_APPS if app in documents
              for command in tokens.commands_answer(documents[app])["commands"]]
     picks = [(value, f"{name.split('/')[1]} {name.split('/')[3]}") for name, value in found.items()

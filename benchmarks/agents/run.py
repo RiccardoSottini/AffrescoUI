@@ -355,7 +355,7 @@ def changed_nodes(mcp, task, before, after):
 
 def missing_nodes(mcp, task, after):
     """The addresses the task says the change must make that it didn't: where the request says how it is written (a
-    program's definition, or a JSON action), so that a change written the other way doesn't count."""
+    program's definition, or an action), so that a change written the other way doesn't count."""
     missing = []
     for address in task.get("present", []):
         try:

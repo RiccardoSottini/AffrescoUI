@@ -1,0 +1,4 @@
+{
+	"strings": { "default": "en", "en": { "title": "To read" } },
+	"components": { "bookRow": { "params": { "title": "" }, "node": { "id": "bookTitle", "type": "label", "text": "{{title}}" } } }
+}

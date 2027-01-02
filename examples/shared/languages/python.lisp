@@ -1,5 +1,4 @@
-{:$schema "../../../schema/affrescoui-screen.schema.json"
- :format affrescoui-screen
+{:format affrescoui-screen
  :version 2
  :note "Python: include it to colour and edit Python in an editor ({ \"language\": \"python\" })."
  :languages {:python {:title "Python"

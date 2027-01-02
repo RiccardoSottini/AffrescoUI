@@ -58,10 +58,10 @@ private:
 [[nodiscard]] Notation notationOf(const std::filesystem::path& file);
 
 /// The file of a document that is found by its name (an app's `app`, a feature's `feature`), in a folder:
-/// `<name>.lisp`, or `<name>.json` where that one isn't there.
+/// `<name>.lisp`, or `<name>.json` where only that one is there, so that the refusal names it.
 /// @param folder The folder.
 /// @param name The document's name, without its extension.
-/// @return The file; `<name>.json` if neither is there, so that the problem names what was looked for.
+/// @return The file; `<name>.lisp` if neither is there, so that the problem names what was looked for.
 [[nodiscard]] std::filesystem::path namedDocument(const std::filesystem::path& folder, std::string_view name);
 
 /// The notation of a map whose file isn't known, as a package that someone gave: Lisp when it starts with a comment
@@ -96,22 +96,44 @@ private:
 /// maxLispBytes.
 [[nodiscard]] json read(std::string_view text, Notation notation);
 
-/// Reads a document file's text in the notation its name says (notationOf()). The one function every reader
-/// of documents on disk goes through (a screen, its includes, an app's entry and parts, the command-line tool), so
-/// that each can be written in either notation.
+/// Lets documents written in JSON be read, for the whole process: a screen, an app, a feature, a policy. Nobody writes
+/// one any more, so readDocument() refuses them, and a program that opens apps never calls this. Two do: the converter of
+/// `deprecated/`, with which this goes, and the tests that hand the engine a built document as a file.
+/// @param allowed Whether they are read.
+void readJsonDocuments(bool allowed) noexcept;
+
+/// Whether documents written in JSON are read (readJsonDocuments()).
+/// @return Whether they are; not unless a program asked.
+[[nodiscard]] bool readsJsonDocuments() noexcept;
+
+/// Refuses a document written in JSON, naming what writes it in Lisp, unless they are read (readJsonDocuments()).
+/// @param file The document's file.
+/// @throws DocumentError If it isn't a `.lisp` file.
+void refuseJson(const std::filesystem::path& file);
+
+/// Reads a document file's text: Lisp, by its name. The one function every reader of documents on disk goes through
+/// (a screen, its includes, an app's entry and parts, the command-line tool). A file of data goes through readData().
 /// @param text The file's text.
 /// @param file The file.
-/// @return The value: JSON is read by parseUntrusted(), exactly as before.
-/// @throws json::parse_error If JSON text isn't JSON.
-/// @throws DocumentError As read() throws it; a NotationError names the file.
+/// @return The value.
+/// @throws json::parse_error If JSON text isn't JSON, where documents written in it are read.
+/// @throws DocumentError As refuseJson() and read() throw it; a NotationError names the file.
 [[nodiscard]] json readDocument(std::string_view text, const std::filesystem::path& file);
 
-/// A document file's text as JSON, for the readers that take JSON text (Screen::fromString(), which also
-/// recognises other formats in JSON files): JSON text as it is, Lisp text as the JSON of the tree it spells.
+/// Reads a file of data: records, a catalogue's index, a signed package. It may be JSON or Lisp, as its name says.
 /// @param text The file's text.
-/// @param file The file, for its notation.
+/// @param file The file.
+/// @return The value.
+/// @throws json::parse_error If JSON text isn't JSON.
+/// @throws DocumentError As read() throws it; a NotationError names the file.
+[[nodiscard]] json readData(std::string_view text, const std::filesystem::path& file);
+
+/// A screen file's text as JSON, for the readers that take a built document's text (Screen::fromString()). A JSON file
+/// of another format (A2UI, an Adaptive Card) is given as it is; a screen of ours written in JSON is refused.
+/// @param text The file's text.
+/// @param file The file.
 /// @return The JSON text.
-/// @throws DocumentError If Lisp text isn't a value (a NotationError, naming the file).
+/// @throws DocumentError As refuseJson() throws it, or if Lisp text isn't a value (a NotationError, naming the file).
 [[nodiscard]] std::string jsonText(std::string_view text, const std::filesystem::path& file);
 
 /// Writes a value in a notation.

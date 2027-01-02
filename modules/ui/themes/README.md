@@ -108,10 +108,10 @@ render check's `lens-kit` scenarios (`tests/render/scenarios/lens-kit.json`).
 
 **Add a component to a kit.** Add it to the kit's file under `components/` (or a new file, listed in
 `CMakeLists.txt`), give it `:runsActions` if it runs actions its parameters name, rebuild, and add a scenario to the
-render check. `affrescoui schema` is not needed: components aren't part of the schema.
+render check. `affrescoui reference` is not needed: components aren't in its tables.
 
 **Add a theme's tokens.** Add a file under `tokens/`, listed in `CMakeLists.txt`, its names in a namespace of their
-own (`brand.accent`), and run `affrescoui schema --doc SCREEN_FORMAT.md`: its tokens table lists them.
+own (`brand.accent`), and run `affrescoui reference SCREEN_FORMAT.md`: its tokens table lists them.
 
 Tests: `tests/unit/themes.cpp` (the library, the lookup, and the kits built from their files as embedded), `themes_kit.cpp`, `themes_dock.cpp`,
 `themes_panels.cpp`, `themes_chat.cpp`, `overlays.cpp`, `quickpick.cpp`, `form_inputs.cpp`.

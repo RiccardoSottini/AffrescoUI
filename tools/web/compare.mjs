@@ -6,7 +6,7 @@
  *
  *   NODE_PATH=<folder>/node_modules node tools/web/compare.mjs [build-web/site] [--cli=build/affrescoui]
  *       [--out=build-web/compare] [--size=1280x800] [--scale=1] [--scheme=light|dark] [--browser=chromium]
- *       [--only=flow,index] [--notation=lisp] [--open]
+ *       [--only=flow,index] [--open]
  *
  * A pixel counts as different once a channel is off by more than `levelTolerance`; a page passes with at most
  * `shareTolerance` of its pixels different, or with what `expected` says. The three pictures of each app and what differs
@@ -55,7 +55,6 @@ const shareTolerance = 0.005;
 const expected = {
 	index: 0.015, // the Launcher has no "Join a running app", no copies and no keys a browser takes, and two texts say so
 	forge: 0.012, // its menu bar is in the window and its keys are Ctrl's, as on Windows and Linux; on a Mac they're the Mac's
-	"forge-json": 0.012,
 };
 
 /** How few colours a page that drew nothing has. */
@@ -206,9 +205,9 @@ async function compared(kind, address, apps) {
 }
 
 mkdirSync(out, {recursive: true});
-const only = option("only", "").split(",").filter(Boolean), notation = option("notation", "");
+const only = option("only", "").split(",").filter(Boolean);
 const apps = readdirSync(site).filter((file) => file.endsWith(".html")).map(appOf)
-	.filter(({name, folder}) => folder && (only.length === 0 || only.includes(name)) && (!notation || folder.endsWith(`/${notation}`)));
+	.filter(({name, folder}) => folder && (only.length === 0 || only.includes(name)));
 if (apps.length === 0) throw new Error(`no app's page in ${site}`);
 if (!process.argv.includes("--open")) for (const app of apps) app.drawn = desktop(app);
 

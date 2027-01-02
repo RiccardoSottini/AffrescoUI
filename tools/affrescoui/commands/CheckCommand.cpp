@@ -1,6 +1,6 @@
 /// @file
 /// `affrescoui check`: a screen against the schema, the format's rules and the checker, then built in a headless
-/// window (no display, no OpenGL) as a host shows it; an app's folder or app.json, its manifest and the capabilities
+/// window (no display, no OpenGL) as a host shows it; an app's folder or app.lisp, its manifest and the capabilities
 /// its screen uses too.
 
 #include "Cli.hpp"
@@ -21,18 +21,25 @@
 
 namespace affresco::cli {
 
-/// The screen format's JSON Schema, built into the tool (schema/affrescoui-screen.schema.json; generated).
-/// @return Its text.
-std::string_view embeddedSchema();
-
 namespace {
 
 /// One problem the check found.
 struct Problem {
-	std::string source;  ///< "json" (or "lisp", the file's notation), "schema", "format" or "checker".
+	std::string source;  ///< "lisp" (it can't be read), "schema", "format" or "checker".
 	std::string place;   ///< Where, if it is known apart from the message.
 	std::string message; ///< What.
 };
+
+/// The checker of a document's shape: every key and value the registries know, the example apps' types included.
+/// @return It.
+Schema& documentSchema() {
+	static Schema schema = [] {
+		Screen screen = Screen::fromString(R"({"format": "affrescoui-screen", "version": 2, "root": {}})");
+		registerApplicationTypes(screen);
+		return Schema(screen.schema());
+	}();
+	return schema;
+}
 
 /// Builds a loaded screen as a host shows it, in a headless window: loading alone doesn't apply the nodes'
 /// properties, so what only building rejects (a property a node's type doesn't have, a layout property on the root) is
@@ -144,11 +151,10 @@ std::vector<Problem> problemsOf(const std::filesystem::path& path) {
 		return problems;
 	}
 
-	Schema schema(json::parse(embeddedSchema()));
 	// A program that includes its other files builds only with them, and they are included parts, which the schema
-	// doesn't check in JSON either: it is judged as loaded, by the format's rules and the checker
+	// doesn't check: it is judged as loaded, by the format's rules and the checker
 	if(whole)
-		for(SchemaProblem& problem : schema.check(document))
+		for(SchemaProblem& problem : documentSchema().check(document))
 			problems.push_back({"schema", std::move(problem.place), std::move(problem.problem)});
 	const auto loaded = load(lisp::jsonText(text, path), path.parent_path(), problems);
 
@@ -185,10 +191,10 @@ std::vector<Problem> clientProblems(const std::filesystem::path& folder, const f
 	return problems;
 }
 
-/// Checks an app (SCREEN_FORMAT.md, "Apps: app.json"): its manifest, its entry screen against the schema, the
+/// Checks an app (SCREEN_FORMAT.md, "Apps: app.lisp"): its manifest, its entry screen against the schema, the
 /// app loaded as the host loads it (themes, models and seeds merged in, nothing kept on disk), the checker, and every
 /// capability the screen uses that the manifest doesn't declare.
-/// @param manifest The app.json file.
+/// @param manifest The app.lisp file.
 /// @return What it found.
 std::vector<Problem> appProblems(const std::filesystem::path& manifest) {
 	std::vector<Problem> problems;
@@ -202,13 +208,12 @@ std::vector<Problem> appProblems(const std::filesystem::path& manifest) {
 	if(!app.clients.empty()) return clientProblems(manifest.parent_path(), app);
 	const std::filesystem::path entry = manifest.parent_path() / app.entry;
 	try {
-		Schema schema(json::parse(embeddedSchema()));
 		json screen = lisp::readDocument(readFile(entry), entry);
 		// A program that includes its other files builds only with them: it is judged as loaded, as an include is
 		const bool whole = !lisp::hasProgram(screen) || !screen.contains("include");
 		if(lisp::hasProgram(screen) && whole) screen = lisp::buildDocument(screen);
 		if(whole)
-			for(SchemaProblem& problem : schema.check(screen))
+			for(SchemaProblem& problem : documentSchema().check(screen))
 				problems.push_back({"schema", app.entry + ": " + problem.place, std::move(problem.problem)});
 	} catch(const std::exception& error) {
 		problems.push_back({"json", app.entry, error.what()});
@@ -225,7 +230,7 @@ std::vector<Problem> appProblems(const std::filesystem::path& manifest) {
 		fontlessText(document, problems);
 		for(const std::string& key : format::undeclaredCapabilities(app, document))
 			problems.push_back({"capabilities", app.entry,
-			                    "the screen uses " + key + ", which app.json doesn't declare: it is never granted"});
+			                    "the screen uses " + key + ", which app.lisp doesn't declare: it is never granted"});
 		built(std::move(screen), problems);
 	} catch(const DocumentError& error) {
 		setLogSink({});

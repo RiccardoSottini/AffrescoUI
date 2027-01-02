@@ -9,7 +9,7 @@ and holds each group of files to its count; measures their size.
     python3 tools/notation/lisp_idioms.py --write            # writes today's counts into the idioms files
     python3 tools/notation/lisp_idioms.py --self-test        # the counter's own tests
 
-A code file is a .lisp file that `lisp_examples.is_program_file` accepts, outside `locales/` and `seed/`. The counter
+A code file is a .lisp file that `is_program_file` accepts, outside `locales/` and `seed/`. The counter
 reads each one as forms, so comments and strings never count. A place that must stay is marked by a comment on the
 line before, `; style: keep, <reason>`, and isn't counted. Rules that hold only in a function don't count inside a
 `~form` or a `defcomputed`, which are bindings.
@@ -32,8 +32,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import lisp_examples  # noqa: E402  pylint: disable=wrong-import-position  # beside this file
-from _common import EXAMPLES, ROOT  # noqa: E402  pylint: disable=wrong-import-position
+from _common import EXAMPLES, ROOT  # noqa: E402  pylint: disable=wrong-import-position  # beside this file
 
 IDIOMS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "idioms")
 DATA_FOLDERS = ("locales", "seed")
@@ -350,6 +349,15 @@ def count_text(text, place):
     return found, kept
 
 
+def is_program_file(path):
+    """Whether a .lisp file of examples/ is code: it starts with a comment or a form, where data starts with a map. A
+    scenarios file is data, with its notes as comments."""
+    if path.endswith(".scenario.lisp"):
+        return False
+    with open(os.path.join(EXAMPLES, path), encoding="utf-8") as file:
+        return file.read().lstrip()[:1] in (";", "(")
+
+
 def code_files(folder):
     """The code files under a folder of examples/ (`x/*`: its own files only), as paths from examples/."""
     own = folder.endswith("/*")
@@ -359,7 +367,7 @@ def code_files(folder):
         folders[:] = [] if own else sorted(name for name in folders if name not in DATA_FOLDERS)
         for name in names:
             path = os.path.relpath(os.path.join(place, name), EXAMPLES)
-            if name.endswith(".lisp") and lisp_examples.is_program_file(path):
+            if name.endswith(".lisp") and is_program_file(path):
                 found.append(path)
     return sorted(found)
 
@@ -610,19 +618,19 @@ LOCK_CASES = [
 def lock_failures():
     """The lock's own tests, on an examples/ folder of one file made for each (group_failures above)."""
     global EXAMPLES  # pylint: disable=global-statement  # pointed at the made folder, then restored
-    failures, saved = [], (EXAMPLES, lisp_examples.EXAMPLES)
+    failures, saved = [], EXAMPLES
     try:
         for text, group, expected in LOCK_CASES:
             with tempfile.TemporaryDirectory() as folder:
                 os.makedirs(os.path.join(folder, "app", "lisp"))
                 with open(os.path.join(folder, "app", "lisp", "a.lisp"), "w", encoding="utf-8") as file:
                     file.write(";;; a.lisp --- a test\n\n" + text + "\n")
-                EXAMPLES = lisp_examples.EXAMPLES = folder
+                EXAMPLES = folder
                 found = group_failures("app", {"folders": ["app/lisp"], **group})
                 if len(found) != expected:
                     failures.append(f"the lock: {len(found)} failures, {expected} expected, for {text!r} and {group}")
     finally:
-        EXAMPLES, lisp_examples.EXAMPLES = saved
+        EXAMPLES = saved
     if not group_failures("app", {"folders": ["no-such-folder/lisp"], "allowed": {}}):
         failures.append("the lock: a folder that isn't there passes")
     return failures

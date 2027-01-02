@@ -1,6 +1,6 @@
 /// @file
 /// Fuzzes migrate and migratePatch (format/Migrate.hpp): a version 1 file is untrusted input, read by the
-/// loader and by `affrescoui migrate`.
+/// loader and by `affrescoui_convert migrate`.
 ///
 /// Any text is refused with json::parse_error or DocumentError, or migrates without another error; a second migration
 /// changes nothing, and a document it changed declares the current version.

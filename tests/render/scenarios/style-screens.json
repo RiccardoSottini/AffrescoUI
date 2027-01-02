@@ -1,5 +1,4 @@
 {
-	"$schema": "../../../schema/affrescoui-scenarios.schema.json",
 	"format": "affrescoui-scenarios",
 	"version": 2,
 	"note": "Backdrop and elevation on screens made for the check: a translucent sidebar, blurs of 8, 20 and 36 and a turned pane over stripes and text; elevation 0 to 24 side by side.",

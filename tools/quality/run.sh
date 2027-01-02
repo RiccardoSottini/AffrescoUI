@@ -15,7 +15,7 @@
 #                                     reports from the parts in DIR instead of running clang-tidy (CI's long checks)
 #   tools/quality/run.sh all [BASE]   gate, coverage and report
 #   tools/quality/run.sh test         the unit tests of these tools (test_quality.py)
-#   tools/quality/run.sh generalism   the generalism gate (generalism.py): apps are JSON, the engine mechanisms; needs
+#   tools/quality/run.sh generalism   the generalism gate (generalism.py): apps are Lisp, the engine mechanisms; needs
 #                                     neither LLVM nor a build
 #   tools/quality/run.sh directions [BASE]
 #                                     which module may reach which (directions.py); needs neither either. BASE: the

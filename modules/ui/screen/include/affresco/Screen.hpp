@@ -190,7 +190,7 @@ public:
 	[[nodiscard]] static Screen fromFile(const std::filesystem::path& path);
 
 	/// Loads a screen file, with its data in a folder of the caller's choice. The entry screen of an app (an
-	/// app.json beside it names it: appOf()) is loaded as the app, with fromApp(), as the host opens it.
+	/// app.lisp beside it names it: appOf()) is loaded as the app, with fromApp(), as the host opens it.
 	/// @param path The file; relative font and "include" paths are resolved from its directory.
 	/// @param dataDirectory Where "<file name>.history/" and "<file name>.state.json" are kept.
 	/// @param history Whether the history is kept there or in memory only; the "persist" state is kept there either
@@ -207,11 +207,11 @@ public:
 	/// @throws ScreenError If the manifest can't be read, or it has no such client.
 	[[nodiscard]] static std::filesystem::path clientOf(const std::filesystem::path& location, const std::string& name);
 
-	/// Loads an app (SCREEN_FORMAT.md, "Apps: app.json"): a folder with an app.json, or that file. Its entry
+	/// Loads an app (SCREEN_FORMAT.md, "Apps: app.lisp"): a folder with an app.lisp, or that file. Its entry
 	/// screen is read with the app's own kits and themes and its data models merged in (the screen's own entries win),
 	/// each seed file given to its model, and its data kept in appDataDirectory() (moved there, the first time, from
 	/// where fromFile() kept the entry screen's).
-	/// @param location The app's folder, or its app.json.
+	/// @param location The app's folder, or its app.lisp.
 	/// @param dataDirectory The data folder: the app's own is made in it. Empty to keep nothing on disk, as
 	/// fromString() does (a check).
 	/// @param history Whether the history is kept there or in memory only.
@@ -221,10 +221,10 @@ public:
 	[[nodiscard]] static Screen fromApp(const std::filesystem::path& location,
 	                                    const std::filesystem::path& dataDirectory, History history = History::OnDisk);
 
-	/// The app a screen file is the entry of: the app.json in its folder, if that names it as its entry.
+	/// The app a screen file is the entry of: the app.lisp in its folder, if that names it as its entry.
 	/// @param screenFile The screen file.
-	/// @return The app.json, or an empty path if there is none or it names another entry.
-	/// @throws ScreenError If the app.json beside it can't be read or isn't valid.
+	/// @return The app.lisp, or an empty path if there is none or it names another entry.
+	/// @throws ScreenError If the app.lisp beside it can't be read or isn't valid.
 	[[nodiscard]] static std::filesystem::path appOf(const std::filesystem::path& screenFile);
 
 	/// The folder an app keeps the person's data in: its history, "persist" state, records and usage.
@@ -266,7 +266,8 @@ public:
 	/// @return It, or nullptr for a screen loaded otherwise.
 	[[nodiscard]] const format::AppManifest* app() const noexcept;
 
-	/// Loads a screen from JSON text.
+	/// Loads a screen from a built document's JSON text, as a program builds it and `affrescoui run --print` prints
+	/// it: what a server sends, a binding holds or a test makes. Apps are written in Lisp: fromFile() and fromApp().
 	/// @param content The document.
 	/// @param baseDirectory Where relative paths (fonts, "include") are resolved from.
 	/// @return The screen, not yet built.

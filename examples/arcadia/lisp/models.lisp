@@ -1,5 +1,4 @@
-{:$schema "../../../schema/affrescoui-screen.schema.json"
- :note "Arcadia's records: the games (owned or only in the store), the friends, the library's news, the activity and the chat messages. Their first records are in seed/, all invented. Times are milliseconds, measured from state.today; `ago` is in days."
+{:note "Arcadia's records: the games (owned or only in the store), the friends, the library's news, the activity and the chat messages. Their first records are in seed/, all invented. Times are milliseconds, measured from state.today; `ago` is in days."
  :models {:games {:fields {:title (string :required true :maxLength 100)
                            :genre (string)
                            :developer (string)

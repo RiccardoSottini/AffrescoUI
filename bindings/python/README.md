@@ -22,7 +22,7 @@ pip install --no-build-isolation ./bindings/python
 ```python
 from affrescoui import Screen
 
-with Screen.from_file("app.screen.json", native_actions=["save"]) as screen:  # headless; mode="window" shows it
+with Screen.from_file("app.screen.lisp", native_actions=["save"]) as screen:  # headless; mode="window" shows it
     @screen.on_action("save")
     def save(sender):                                       # "onClick": "save" with no document action of that name
         print("save from", sender)

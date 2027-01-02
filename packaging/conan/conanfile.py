@@ -21,7 +21,7 @@ class AffrescoUIConan(ConanFile):
     """The AffrescoUI static libraries and their CMake package."""
 
     name = "affrescoui"
-    description = "GUI library whose UIs are JSON screen documents that people and AI agents change live"
+    description = "GUI library whose UIs are Lisp programs that people and AI agents change live"
     license = "Apache-2.0"
     url = "https://github.com/RiccardoSottini/AffrescoUI"
     homepage = "https://github.com/RiccardoSottini/AffrescoUI"

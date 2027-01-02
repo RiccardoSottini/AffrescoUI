@@ -23,7 +23,7 @@ void replaceAll(std::string& text, const std::string& from, const std::string& t
 }
 
 /// The namespace of a program's entry file, without its last name. @param program A document's `program`.
-/// @return `osteria.server`, or "".
+/// @return `shop.server`, or "".
 std::string rootOf(const json& program) {
 	for(const auto& [file, definitions] : program.items()) {
 		if(!file.ends_with(".lisp") || !definitions.is_object() || definitions.empty()) continue;

@@ -4,26 +4,27 @@ The home of AffrescoUI's apps: every example as a card to open with a click, the
 create a new one, and the settings. It is a screen document like the others, with no C++ of its own: `affrescoui_launcher`
 opens it when it is started without a file.
 
-**JSON or Lisp:** it has real behaviour (listing, creating, duplicating and deleting apps, the assistant's settings), so it is also written as a Lisp program (RFC 0005), by hand beside its JSON, as every example is. It opens every example from the folder of the notation its Settings choose, but one with a single folder (Calamaio, `notation` in `apps.json`), and makes a person's app from one the same way. A copy of a `lisp/` folder holding a program is retitled and renamed by a keyword edit of its program's text (`setFormKeyword`), every other character as it was.
+It is a Lisp program (RFC 0005), as every example is. A copy of an example is retitled and renamed by a keyword edit of its program's text (`setFormKeyword`), every other character as it was.
 
 ```sh
 ./build/affrescoui_launcher                      # the Launcher; your apps go to ~/AffrescoUI
 ./build/affrescoui_launcher --apps /some/folder  # another apps folder
-./build/affrescoui test examples/launcher/json/index.scenarios.json
+./build/affrescoui test examples/launcher/lisp/index.scenario.lisp
 ```
 
 ## What it shows
 
 - **Apps:** a welcome for a newcomer (the mark, what the apps are, New app) while they have no app of their own; then
-  every app as a grid of cards, the person's own first, then the examples of [`apps.json`](json/apps.json) (cover,
+  every app as a grid of cards, the person's own first, then the examples of [`apps.lisp`](lisp/apps.lisp) (cover,
   name, a tagline in the person's language). Each card is tagged **Yours** or with its example's category
-  (Productivity, Creative, Developer, Home & leisure, Forms: `categories` and `category` in `apps.json`), and the
+  (Productivity, Creative, Developer, Home & leisure, Forms: `categories` and `category` in `apps.lisp`), and the
   categories, with **Your apps** once there are some, filter the grid. A search field, and Enter or a click to open
   one. A host-run example can also start a new app.
-- **My apps:** each folder of the apps folder that holds an `index.screen.json` (or a `json/` folder with one, or a `lisp/`
-  folder with an `app.lisp`: a copy of an example, or of a program), named by its window's title (a program's `:name`), the last
-  changed first (an app just made or duplicated is at the top at once, before the folder is read again): open,
-  duplicate, show in its folder, and delete after a confirm dialog (Delete on a focused row asks too).
+- **My apps:** each folder of the apps folder that holds an `app.lisp` (or a `lisp/` folder with one: a copy of an
+  example), named by its `:name`, the last changed first (an app just made or duplicated is at the top at once, before
+  the folder is read again): open, duplicate, show in its folder, and delete after a confirm dialog (Delete on a focused
+  row asks too). An app from before, written in JSON, is listed too: opening it names the command that writes it in
+  Lisp.
 - **Share:** each My apps row has an Export button: a dialog with the version's name, description and author, what
   the file holds (your changes to the app it was made on, or the whole app), and what is never included (records,
   history, permissions given, keys and tokens, where your files are); Save asks where (`<id>.affresco.json`), and the
@@ -44,17 +45,15 @@ opens it when it is started without a file.
   no double curly braces, which the new app's file would read as an expression; a folder of that name holding
   something else is said to be there, and kept),
   a starting point (a blank app, [`starters/blank`](lisp/starters/blank/index.screen.lisp), or a copy of a host-run
-  example's `json/` or `lisp/` folder, as Settings choose, every one shown at once, without its C++, except those `apps.json` marks `"starter": false`), an optional description and features from other apps, which become the first request
+  example's `lisp/` folder, every one shown at once, without its C++, except those `apps.lisp` marks `:starter false`), an optional description and features from other apps, which become the first request
   to the new app's assistant (`--ask`). The app opens at once.
-- **Settings:** theme and language (kept with `persist`), whether the examples open from their `json` or their `lisp`
-  folder, and which one a new app is copied from (also kept; Calamaio, which `apps.json` marks `"notation": "lisp"`,
-  has only its `lisp` folder and always opens from it), the apps folder, how changes are reviewed, the
+- **Settings:** theme and language (kept with `persist`), the apps folder, how changes are reviewed, the
   keyboard shortcuts, and the container `settingsIntelligence` for the intelligence settings. **Reviewing changes**
   chooses how every app's assistant shows a change: **Simple**, in words with a preview, or **Advanced**, with its code
   and its diff. The host keeps the choice, not this screen (`assistant.view` reads it when the Settings show,
   `assistant.saveView` keeps it, from the person's own press only); a host without these calls has no such card, and a
   refusal puts the kept choice back and says why.
-- English, Spanish and French ([`locales/`](json/locales)), light and dark, the keyboard
+- English, Spanish and French ([`locales/`](lisp/locales)), light and dark, the keyboard
   throughout (Cmd+1, Cmd+2, Cmd+N, Cmd+, and Cmd+F).
 - **On a phone**, or in a window under 800 pixels wide, its form `compact` shows one page at a time over a bar of the
   pages: the apps as cards one under the other, your apps with their actions in a sheet, a new app, and the settings,
@@ -69,7 +68,7 @@ opens it when it is started without a file.
 
 - **What the host grants** (`grantLauncher` in [`host.cpp`](../../apps/ui/launcher/host.cpp)), and only when it opens the Launcher:
   the examples folder, read-only (the service `examples`); the apps folder (`apps`, which may copy from `examples`);
-  and the app-programs grant `affresco` (the service `launch`), which opens an app (a `.screen.json` or an app's folder)
+  and the app-programs grant `affresco` (the service `launch`), which opens an app (a `.screen.lisp` or an app's folder)
   inside one of those two folders (with `--ask TEXT`) as a window of the Launcher's own process (the call's result
   `{handled: true}`), with the host's `--data` and a socket folder of its own (`<socket folder>/<root>-<app>`), so
   several apps run at once, each with its own grants, data and sockets; an app open already comes to the front. The screen names roots and programs, never a path.
@@ -86,18 +85,18 @@ opens it when it is started without a file.
   `examples/`. The names of the examples' folders are kept: an app's state and history in the data folder are named
   after its folder.
 - **Without the grants** (the rendering check, `affrescoui test`, a screenshot run), the services are refused: the
-  examples come from `apps.json`, My apps says the folder isn't available, and scenarios play the folder's answer with
+  examples come from `apps.lisp`, My apps says the folder isn't available, and scenarios play the folder's answer with
   the action `launcher.show`, the host's kept view with `launcher.reviewing` (`{view}`), the service's with `launcher.export` and `launcher.review` (the summary in the event), and the catalogue's with
   `launcher.catalogue` (its rows) and `launcher.reviewListed` (an entry's summary and where it was listed).
 
 | File | What it is |
 |---|---|
-| `index.screen.json` | The screen document |
-| `compact.json` | Its phone form |
+| `index.screen.lisp`, and the files it names | The screen |
+| `compact.lisp` | Its phone form |
 | `locales/` | Its text, one file per language |
-| `apps.json` | The examples: id, name, tagline, category, folder, program, cover; `notation` for one with a single folder, `starter: false` for one a new app isn't copied from; and `categories`, in the order the Apps page shows them |
+| `apps.lisp` | The examples: id, name, tagline, category, folder, program, cover; `:starter false` for one a new app isn't copied from; and `categories`, in the order the Apps page shows them |
 | `covers/` | The examples' pictures, 480 pixels wide (from `.github/media/`) |
-| `starters/blank/` (`blank.screen.json` for an app in JSON) | A new blank app, with the assistant open; its changes wait for the person's review |
-| `index.scenarios.json` | Its scenarios; its pictures are in `tests/render/scenarios/launcher.json` |
+| `starters/blank/` | A new blank app, with the assistant open; its changes wait for the person's review |
+| `index.scenario.lisp` | Its scenarios; its pictures are in `tests/render/scenarios/launcher.json` |
 
 Its fonts are in [`../shared/fonts`](../shared/fonts/README.md).

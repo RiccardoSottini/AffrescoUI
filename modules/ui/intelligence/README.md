@@ -8,7 +8,7 @@ these are hidden for now, `"shown": false`). Target: `affrescoui::intelligence` 
 `affrescoui::affrescoui`: the screen, `net` for the APIs, `services` to run a command line).
 
 It is a service a host offers, gated like the others. An app that asks the agents declares the `assistant` capability
-in its `app.json` (`affrescoui check` says when one is missing), and the stock host attaches its agent only once the
+in its `app.lisp` (`affrescoui check` says when one is missing), and the stock host attaches its agent only once the
 person allowed it, for that app (`apps/ui/launcher`). An agent connected over MCP needs no grant: the person started it.
 
 ## What it is configured with

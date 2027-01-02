@@ -389,11 +389,7 @@ A limit ends the run with an error naming the file, line, column and definition,
 | `affrescoui repl` | Tries the language |
 | `affrescoui run <app> --nrepl [PORT]` | Runs an app an nREPL client evaluates in, once you pair it |
 | `affrescoui check <entry>` | Checks an app; `--truth` lists conditions to look at |
-| `affrescoui lisp-binding '{{a && !b}}'` | Writes an expression as its Lisp form: `~(and a (not b))`; `--prove` checks the meaning |
 | `affrescoui strings report <entry>` | Text outside the locales |
-| `tools/notation/lisp_program.py` | Drafts a data file as a program |
-| `tools/notation/lisp_metrics.py <app>` | Measures an app's Lisp: longest definition, deepest line, timing |
 | `tools/notation/lisp_rename.py <app>` | Renames an app's camelCase functions, values and views to kebab-case, every use with them; `--dry-run` lists them |
 | `tools/notation/lisp_idioms.py --check` | The idiom check: no example writes an old spelling ([style.md](modules/shared/lisp/reference/style.md)), each kept place has its reason and is counted in `tools/notation/idioms/<app>.json`; `--kept` lists them, `--measure` gives each app's size |
 | `tools/notation/lisp_tree.py --save DIR`, `--compare DIR` | The tree each example builds, saved and compared after a change: identical, or only bindings' and definitions' text, and no more `lisp(` calls |
-| `ctest -R lisp_parity` | Each example's Lisp version draws its first frame as its JSON version does |

@@ -2,17 +2,15 @@
 """Runs every command of the affrescoui tool on every template (ctest "cli"), and checks what each one must do:
 
 - check:  every template passes (exit 0), in text and with --json; what only building rejects is reported;
-- fmt:    a template formatted once passes fmt --check, and reads back as the same JSON, keys in the same order;
-- ids:    every template has an id on every node (ids --check);
-- strings: literal text moves to a language file, and a screen that requires that is held to it;
-- run, repl: a Lisp program's tree is printed, a repl answers, and fmt and convert refuse a program;
-- convert: a template in the Lisp notation is canonical (fmt --check) and converts back to the same JSON, keys in
-          the same order; a Lisp file that isn't a value exits with 1, naming its line;
+- strings: a screen that requires its text in a language file is held to it;
+- run, repl, fmt: a Lisp program's tree is printed, a repl answers, and fmt lays out data and refuses a program; a Lisp
+          file that isn't a value exits with 1, naming its line;
 - render: the first frame is pixel for pixel what the rendering check's runner draws for the same scenario;
 - test:   every template's scenarios pass, in text and with --json; a failing expectation and a malformed file exit
           with 1;
 - export and import: a change set goes into a screen's history on disk once, and comes back out of it;
-- the exit codes of a file that isn't JSON (1), a wrong command line (2) and a file that can't be read (3);
+- the exit codes of a file written in JSON, which names its converter (1), a wrong command line (2) and a file that can't
+  be read (3);
 - a text too long for the schema's patterns is reported, not matched (std::regex could overflow the stack);
 - policy test sets a file's roles, and refuses one that isn't text;
 - policy test judges command runs without running them: allow, ask, person or deny, and why;
@@ -57,8 +55,9 @@ CALL_TIMEOUT = 60
 # How long playing a template's scenarios, or starting the runner for a first frame, may take: many steps, or a
 # window and its shaders, on a slow machine (a sanitizer build, software OpenGL under Xvfb).
 PLAY_TIMEOUT = 300
-sys.path.insert(0, os.path.join(ROOT, "tools", "media"))
+sys.path[:0] = [os.path.join(ROOT, "tools", "media"), os.path.join(ROOT, "tools", "notation")]
 import pngfile  # noqa: E402 (tools/media/: reads the PNGs the tool and the runner write)
+from lisp_data import lisp  # noqa: E402 (tools/notation/: writes the screens the checks make)
 
 os.environ.setdefault("AFFRESCOUI_HIDDEN", "1")  # its programs never show a window (CONTRIBUTING.md); =0 shows them
 
@@ -67,13 +66,6 @@ def template_files(pattern):
     """The templates' files that match the pattern, from each one's folder (examples/templates.lisp), by name."""
     files = [path for folder in TEMPLATE_FOLDERS for path in glob.glob(os.path.join(folder, pattern))]
     return sorted(files, key=os.path.basename)
-
-
-def scenario_files():
-    """The templates' scenarios files, by name: <name>.scenario.lisp, or <name>.scenarios.json where that isn't there."""
-    lisp = template_files("*.scenario.lisp")
-    twins = {path.replace(".scenario.lisp", ".scenarios.json") for path in lisp}
-    return lisp + [path for path in template_files("*.scenarios.json") if path not in twins]
 
 
 def render_scenarios():
@@ -128,35 +120,18 @@ class Checker:
         else:
             self.failures.append(failure)
 
+    def write(self, name, value):
+        """Writes `value` as Lisp data, or a text as it is, to the file `name` in the scratch folder; returns its
+        path."""
+        path = os.path.join(self.scratch, name)
+        Path(path).write_text(value if isinstance(value, str) else lisp(value) + "\n", encoding="utf-8")
+        return path
+
     def check(self, path):
         """`check` passes a screen, and its JSON report has no problems."""
         self.run("check", path)
         report = json.loads(self.run("check", path, "--json"))
         self.expect(report["ok"] and report["problems"] == [], f"check --json {path}: {report}")
-
-    def format(self, name, path):
-        """`fmt` formats a copy of a screen (named `name` in the scratch folder), and `fmt --check` passes it after;
-        so do `ids` and `ids --check`."""
-        copy = os.path.join(self.scratch, name + ".screen.json")
-        shutil.copyfile(path, copy)
-        self.run("fmt", copy)
-        self.run("fmt", "--check", copy)
-        with open(path, encoding="utf-8") as before, open(copy, encoding="utf-8") as after:
-            same = json.load(before, object_pairs_hook=list) == json.load(after, object_pairs_hook=list)
-        self.expect(same, f"fmt {name}: the formatted file reads as different JSON")
-        self.run("ids", copy)
-        self.run("ids", "--check", copy)
-        self.convert(name, path)
-
-    def convert(self, name, path):
-        """The template in the Lisp notation, canonical, and back to the same JSON."""
-        lisp, back = (os.path.join(self.scratch, name + suffix) for suffix in (".screen.lisp", ".back.json"))
-        self.run("convert", path, "--to", "lisp", "-o", lisp)
-        self.run("fmt", "--check", lisp)
-        self.run("convert", lisp, "-o", back)
-        with open(path, encoding="utf-8") as before, open(back, encoding="utf-8") as after:
-            same = json.load(before, object_pairs_hook=list) == json.load(after, object_pairs_hook=list)
-        self.expect(same, f"convert {name}: the Lisp file converts back to different JSON")
 
     def render(self, screens, scenario, path):
         """The first frame of a scenario whose first step expects it, against the runner's capture of it."""
@@ -203,15 +178,13 @@ class Checker:
 
     def test_locale(self):
         """`test --locale` plays a screen in that language, as on a computer set to it (a scenario had no way to)."""
-        screen = os.path.join(self.scratch, "locale.screen.json")
-        with open(screen, "w", encoding="utf-8") as file:
-            json.dump({"format": "affrescoui-screen", "version": 2, "window": {"width": 200, "height": 100},
-                       "strings": {"default": "en", "en": {"hello": "Hello"}, "es": {"hello": "Hola"}},
-                       "root": {"id": "root", "children": [{"type": "label", "id": "greeting",
-                                                            "text": "{{t('hello')}}"}]}}, file)
+        self.write("locale.screen.lisp",
+                   {"format": "affrescoui-screen", "version": 2, "window": {"width": 200, "height": 100},
+                    "strings": {"default": "en", "en": {"hello": "Hello"}, "es": {"hello": "Hola"}},
+                    "root": {"id": "root", "children": [{"type": "label", "id": "greeting", "text": "{{t('hello')}}"}]}})
         scenarios = os.path.join(self.scratch, "locale.scenarios.json")
         with open(scenarios, "w", encoding="utf-8") as file:
-            json.dump({"format": "affrescoui-scenarios", "version": 2, "screen": "locale.screen.json", "scenarios": [
+            json.dump({"format": "affrescoui-scenarios", "version": 2, "screen": "locale.screen.lisp", "scenarios": [
                 {"name": "spanish", "steps": [{"expect": {"node": "#greeting", "text": "Hola"}}]}]}, file)
         self.run("test", scenarios, "--locale", "es")
         self.run("test", scenarios, expect=1)
@@ -238,11 +211,11 @@ class Checker:
         listener.bind(address)
         listener.listen(4)
         listener.setblocking(False)
-        path = os.path.join(self.scratch, "channels.screen.json")
-        with open(path, "w", encoding="utf-8") as file:
-            json.dump({"format": "affrescoui-screen", "version": 2, "channels": {"host": {"socket": address}},
-                       "actions": {"host:open": [{"send": "host", "data": {"type": "setMode", "mode": "acceptEdits"}}]},
-                       "root": {"id": "root", "color": "#203040"}}, file)
+        path = self.write(
+            "channels.screen.lisp",
+            {"format": "affrescoui-screen", "version": 2, "channels": {"host": {"socket": address}},
+             "actions": {"host:open": [{"send": "host", "data": {"type": "setMode", "mode": "acceptEdits"}}]},
+             "root": {"id": "root", "color": "#203040"}})
         self.run("render", path, "-o", os.path.join(self.scratch, "channels.png"))
         try:
             listener.accept()
@@ -252,13 +225,12 @@ class Checker:
         listener.close()
 
     def render_app_folder(self):
-        """An app's folder renders as its entry screen does (render read the folder as a file, and said its JSON was
+        """An app's folder renders as its entry screen does (render read the folder as a file, and said it was
         broken)."""
-        folder = os.path.join(EXAMPLES, "flow", "json")
         by_folder = os.path.join(self.scratch, "folder.png")
         by_entry = os.path.join(self.scratch, "entry.png")
-        self.run("render", folder, "-o", by_folder)
-        self.run("render", os.path.join(folder, "index.screen.json"), "-o", by_entry)
+        self.run("render", KANBAN, "-o", by_folder)
+        self.run("render", os.path.join(KANBAN, KANBAN_SCREEN), "-o", by_entry)
         self.expect(pngfile.read(by_folder)[:3] == pngfile.read(by_entry)[:3],
                     "render: an app's folder draws another picture than its entry screen")
 
@@ -273,9 +245,7 @@ class Checker:
         screen = {"format": "affrescoui-screen", "version": 2, "window": {"width": 400, "height": 200},
                   "root": {"id": "root", "color": "#ffffff"},
                   "forms": {"narrow": {"when": "{{window.width <= 300}}", "node": narrow}}}
-        path = os.path.join(self.scratch, "narrow.screen.json")
-        with open(path, "w") as file:
-            json.dump(screen, file)
+        path = self.write("narrow.screen.lisp", screen)
         out = os.path.join(self.scratch, "narrow.png")
         self.run("render", path, "--size", "250x200", "-o", out)
         width, _, pixels, _ = pngfile.read(out)
@@ -286,28 +256,25 @@ class Checker:
     def check_part(self):
         """A part, a file without a root, is sent to the screen that includes it (check reported every name it uses
         as unknown, and its missing root twice)."""
-        found = self.run("check", os.path.join(EXAMPLES, "modello", "json", "parts", "viewport.json"), expect=1)
+        found = self.run("check", os.path.join(EXAMPLES, "launcher", "lisp", "apps.lisp"), expect=1)
         self.expect("a part is checked with the screen that includes it" in found and "unknown" not in found,
                     f"check: a part alone: {found}")
 
     def fontless_text(self):
         """A screen whose text has no font is a problem check names (it drew nothing, and check said nothing)."""
-        path = os.path.join(self.scratch, "fontless.screen.json")
         screen = {"format": "affrescoui-screen", "version": 2, "window": {"width": 200, "height": 100},
                   "root": {"id": "root", "children": [{"type": "label", "id": "hello", "text": "Hello"}]}}
-        with open(path, "w", encoding="utf-8") as file:
-            json.dump(screen, file)
-        found = self.run("check", path, expect=1)
+        found = self.run("check", self.write("fontless.screen.lisp", screen), expect=1)
         self.expect('no "default" font' in found, f"check: text without a font: {found}")
 
     def insert_without_text(self):
         """An editor whose "insert" has no "text": render draws it and inserts nothing (the code editor this replaced
         read the missing key through a const operator[], which is undefined behaviour and aborted a debug build)."""
-        path = os.path.join(self.scratch, "insert.screen.json")
-        with open(path, "w", encoding="utf-8") as file:
-            json.dump({"format": "affrescoui-screen", "version": 2, "window": {"width": 200, "height": 100},
-                       "root": {"id": "root", "children": [{"type": "editor", "id": "code", "width": 200, "height": 100,
-                                                            "insert": {"before": 1}}]}}, file)
+        path = self.write(
+            "insert.screen.lisp",
+            {"format": "affrescoui-screen", "version": 2, "window": {"width": 200, "height": 100},
+             "root": {"id": "root", "children": [{"type": "editor", "id": "code", "width": 200, "height": 100,
+                                                  "insert": {"before": 1}}]}})
         self.run("render", path, "-o", os.path.join(self.scratch, "insert.png"))
 
     def policy_roles(self):
@@ -317,10 +284,8 @@ class Checker:
                 "revision": {"author": "agent/claude-code",
                              "set": {"/program/index.screen.lisp/main/:window/:title": "Designed"}}}
         for role, expect in [("design", 0), (7, 1)]:
-            path = os.path.join(self.scratch, "roles.policy.json")
-            with open(path, "w", encoding="utf-8") as file:
-                json.dump({"screen": os.path.join(KANBAN, KANBAN_SCREEN),
-                           "roles": {"agent/claude-code": role}, "cases": [case]}, file)
+            path = self.write("roles.policy.lisp", {"screen": os.path.join(KANBAN, KANBAN_SCREEN),
+                                                    "roles": {"agent/claude-code": role}, "cases": [case]})
             self.run("policy", "test", path, expect=expect)
 
     def policy_runs(self):
@@ -335,8 +300,7 @@ class Checker:
                               "note": {"title": "Note", "do": [{"set": "state.count", "to": 1}]},
                               "save": {"title": "Save", "do": [{"saveFile": "{{state}}", "name": "a.json"}]}},
                   "root": {"type": "label", "text": "{{state.count}}"}}
-        with open(os.path.join(self.scratch, "runs.screen.json"), "w", encoding="utf-8") as file:
-            json.dump(screen, file)
+        self.write("runs.screen.lisp", screen)
         run = lambda command, **arguments: {"author": "agent/claude", "command": command, "arguments": arguments}
         cases = [{"name": "bump", "run": run("bump", by=2), "expect": "allow"},
                  {"name": "reset", "run": run("reset"), "expect": "deny", "reason": "*(reset)"},
@@ -344,40 +308,28 @@ class Checker:
                  {"name": "save", "run": run("save"), "expect": "deny", "reason": "only the person may run"},
                  {"name": "wrong", "run": run("bump", by="x"), "expect": "deny", "reason": "by"},
                  {"name": "none", "run": run("bmup"), "expect": "deny", "reason": "no command 'bmup'"}]
-        path = os.path.join(self.scratch, "runs.policy.json")
         for extra, expect in [({}, 0), ({"name": "fails", "run": run("note"), "expect": "allow"}, 1),
                               ({"name": "both", "run": run("note"), "revision": {}, "expect": "ask"}, 1)]:
-            with open(path, "w", encoding="utf-8") as file:
-                json.dump({"screen": "runs.screen.json", "cases": cases + ([extra] if extra else [])}, file)
+            path = self.write("runs.policy.lisp",
+                              {"screen": "runs.screen.lisp", "cases": cases + ([extra] if extra else [])})
             out = self.run("policy", "test", path, "--json", expect=expect)
             if expect == 0:
                 self.expect(all(c["passed"] for c in json.loads(out)["cases"]), f"policy runs: {out}")
 
     def lisp_documents(self):
-        """A lisp/ folder's own files work as its JSON ones do: its app.lisp, a policy, and a feature's manifest,
-        which gives the same answer in either notation."""
-        lisp = os.path.join(EXAMPLES, "flow", "lisp")
-        self.run("check", lisp)
-        self.run("check", os.path.join(lisp, "app.lisp"))
-        self.run("policy", "test", os.path.join(lisp, "index.policy.lisp"))
+        """An app's own files beside its screen: its app.lisp, its folder, a policy, and a feature's manifest."""
+        self.run("check", KANBAN)
+        self.run("check", os.path.join(KANBAN, "app.lisp"))
+        self.run("policy", "test", os.path.join(KANBAN, "index.policy.lisp"))
         forge = os.path.join(EXAMPLES, "forge", "lisp")
-        written = os.path.join(EXAMPLES, "forge", "json")
-        as_lisp = self.run("check", "--compose", os.path.join(forge, "index.screen.lisp"),
-                           os.path.join(forge, "features", "word-count"), expect=1)
-        as_json = self.run("check", "--compose", os.path.join(written, "index.screen.json"),
-                           os.path.join(written, "features", "word-count"), expect=1)
-        self.expect(as_lisp == as_json, f"compose: the notations differ:\n{as_lisp}\n{as_json}")
+        found = self.run("check", "--compose", os.path.join(forge, "index.screen.lisp"),
+                         os.path.join(forge, "features", "word-count"), expect=1)
+        self.expect("wordCount" in found, f"compose: a feature already there: {found}")
 
     def lisp_language(self):
-        """`run` prints what a program builds and shows nothing, `repl` answers, `fmt` keeps comments, and the tools that
-        treat files as data refuse a program, naming what needs running."""
-        def write(name, text):
-            """Writes `text` to the file `name` in the scratch folder; returns its path."""
-            path = os.path.join(self.scratch, name)
-            Path(path).write_text(text, encoding="utf-8")
-            return path
-
-        program = write("rooms.lisp", '; the rooms\n(defn card [id] `(label :id ~id))\n'
+        """`run` prints what a program builds and shows nothing, `repl` answers, `fmt` keeps comments and
+        refuses a program."""
+        program = self.write("rooms.lisp", '; the rooms\n(defn card [id] `(label :id ~id))\n'
                                       '(defscreen main (column ~@(map card ["a"])))\n(defkey "mod+k" nothing)\n')
         built = json.loads(self.run("run", program))
         self.expect(built["root"]["children"] == [{"type": "label", "id": "a"}] and built["keys"] == {"mod+k": "nothing"},
@@ -388,29 +340,20 @@ class Checker:
         self.expect(app["window"]["title"].startswith("Flow") and "program" in app, "run --print: an app's document")
         for given in (os.path.join(KANBAN, "app.lisp"), os.path.join(KANBAN, "index.screen.lisp")):
             self.expect(json.loads(self.run("run", "--print", given)) == app, f"run --print: {given} as its app")
-        # lisp-binding writes an item's member as the keyword that looks it up, and a constant key as it is
-        written = self.run("lisp-binding", "{{sort(state.xs, it.d, 'desc')}}", "{{map(state.xs, it.name)}}",
-                           "{{sort(state.xs, 'd')}}").splitlines()
-        self.expect(written == ["~(sort-by :d > state.xs)", "~(map :name state.xs)", '~(sort-by (fn [it] "d") state.xs)'],
-                    f"lisp-binding: {written}")
-        template = write("template.lisp", '(label :text ~(str "a" 1))\n')
+        template = self.write("template.lisp", '(label :text ~(str "a" 1))\n')
         self.expect(json.loads(self.run("run", "--print", template)) == {"type": "label", "text": "a1"},
                     "run --print: a template's tree")
-        refused = self.launch([self.tool, "convert", program], capture_output=True, text=True, encoding="utf-8")
-        self.expect(refused.returncode == 1 and '"card"' in refused.stderr + refused.stdout,
-                    f"convert: a program names what needs running: {refused.stderr}{refused.stdout}")
-        self.run("convert", template, expect=1)
         self.run("fmt", program, expect=1)
         self.run("fmt", "--check", program, expect=1)
-        self.run("run", "--print", write("mistake.lisp", "(defscreen main (not x))\n"), expect=1)
+        self.run("run", "--print", self.write("mistake.lisp", "(defscreen main (not x))\n"), expect=1)
         self.run("run", "--print", os.path.join(self.scratch, "nowhere.lisp"), expect=3)
-        self.run("run", "--print", write("a.json", "{}"), expect=2)
-        self.run("check", write("fine.screen.lisp", '(defcommand go "Go." :title "Go" [] nil)\n(defkey "mod+g" go)\n'
+        self.run("run", "--print", self.write("a.json", "{}"), expect=2)
+        self.run("check", self.write("fine.screen.lisp", '(defcommand go "Go." :title "Go" [] nil)\n(defkey "mod+g" go)\n'
                                                     '(defscreen main (panel#a))\n'))
-        self.run("check", write("bad.screen.lisp", '(defscreen main :nonsense 1 (panel#a))\n'), expect=1)
-        self.run("check", write("loops.screen.lisp", '(def x (loop [] (recur)))\n(defscreen main (label :text ~x))\n'),
+        self.run("check", self.write("bad.screen.lisp", '(defscreen main :nonsense 1 (panel#a))\n'), expect=1)
+        self.run("check", self.write("loops.screen.lisp", '(def x (loop [] (recur)))\n(defscreen main (label :text ~x))\n'),
                  expect=1)
-        commented = write("commented.lisp", "; top\n(row#a ; the row\n  (label) ; one\n  )\n")
+        commented = self.write("commented.lisp", "; top\n(row#a ; the row\n  (label) ; one\n  )\n")
         before = Path(commented).read_text(encoding="utf-8")
         self.run("fmt", commented)
         self.run("fmt", "--check", commented)
@@ -420,70 +363,24 @@ class Checker:
         self.expect(session.returncode == 0 and "3" in session.stdout and "is not defined" in session.stdout
                     and "4" in session.stdout, f"repl: {session.stdout}{session.stderr}")
 
-    def strings_split(self):
-        """Languages leave every file of a screen for one file each; a file left with nothing else goes, what it set
-        reaches the screen, and two files that disagree stop it before it writes anything."""
-        folder = os.path.join(self.scratch, "split")
-        os.makedirs(folder)
-        def write(name, value):
-            """Writes `value` as JSON to the file `name` in the folder."""
-            with open(os.path.join(folder, name), "w", encoding="utf-8") as file:
-                json.dump(value, file, indent="\t")
-        shutil.copy(FONT, folder)  # its text draws, so check has nothing to say of it
-        write("index.screen.json", {"format": "affrescoui-screen", "version": 2, "include": ["texts.json", "part.json"],
-                                    "fonts": {"default": {"file": os.path.basename(FONT), "size": 14}},
-                                    "root": {"id": "a", "type": "label", "text": "{{t('a')}}"}})
-        write("texts.json", {"note": "text", "strings": {"default": "es", "en": {"a": "A"}, "es": {"a": "B"}}})
-        write("part.json", {"components": {"c": {"node": {"id": "c"}}}, "strings": {"en": {"b": "C"}, "es": {"b": "D"}}})
-        path = os.path.join(folder, "index.screen.json")
-        self.run("strings", "split", path)
-        self.expect(os.path.exists(os.path.join(folder, "texts.json")), "strings split: wrote without --write")
-        write("wrong.json", {"strings": {"en": {"a": "other"}}})
-        with open(path, encoding="utf-8") as file:
-            screen = json.load(file)
-        before = dict(screen)
-        screen["include"] = ["texts.json", "part.json", "wrong.json"]
-        write("index.screen.json", screen)
-        self.run("strings", "split", path, "--write", expect=1)
-        self.expect(not os.path.exists(os.path.join(folder, "locales")), "strings split: wrote despite a conflict")
-        write("index.screen.json", before)
-        self.run("strings", "split", path, "--write")
-        with open(path, encoding="utf-8") as file:
-            screen = json.load(file)
-        self.expect(screen["include"] == ["locales/en.json", "locales/es.json", "part.json"],
-                    f"strings split: include is {screen['include']}")
-        self.expect(screen["strings"] == {"default": "es"}, f"strings split: the screen's strings are {screen.get('strings')}")
-        self.expect(not os.path.exists(os.path.join(folder, "texts.json")), "strings split: an emptied file stayed")
-        with open(os.path.join(folder, "part.json"), encoding="utf-8") as file:
-            self.expect(json.load(file) == {"components": {"c": {"node": {"id": "c"}}}}, "strings split: a part's other content")
-        with open(os.path.join(folder, "locales", "es.json"), encoding="utf-8") as file:
-            self.expect(json.load(file)["strings"]["es"] == {"a": "B", "b": "D"}, "strings split: a language's file")
-        self.run("check", path)
-
     def strings(self):
-        """Literal text moves to a language file and the screen's text doesn't change; a screen that requires it fails
-        check until it has; a text with quotes and braces survives as a message; the file's layout stays."""
-        folder = os.path.join(self.scratch, "strings")
-        os.makedirs(folder)
-        path = os.path.join(folder, "index.screen.json")
-        shutil.copy(FONT, folder)  # its text draws, so check has nothing to say of it
-        with open(path, "w", encoding="utf-8") as file:
-            file.write('''{
-  "format": "affrescoui-screen", "version": 2,
-  "state": { "name": "" },
-  "fonts": { "default": { "file": "JetBrainsMono-Regular.ttf", "size": 14 } },
-  "strings": { "default": "en", "required": true, "keep": ["Brand"] },
-  "components": { "note": { "params": { "words": "", "tag": "" },
-    "node": { "id": "noteLabel", "type": "label", "text": "{{words}}", "tooltip": "{{t(tag)}}" } } },
-  "actions": { "go": { "title": "Don't {go}", "category": "Brand", "do": [] } },
-  "root": { "id": "root", "children": [
-    { "id": "saved", "type": "label", "text": "Saved {{state.name}}" },
-    { "id": "plus", "type": "label", "text": "+" },
-    { "id": "code", "type": "editor", "text": "not text a person translates" },
-    { "id": "hello", "type": "label", "text": "Hello", "hover": { "text": "Hi" } },
-    { "id": "use", "use": "note", "with": { "words": "Note", "tag": "key" } }
-  ] } }
-''')
+        """A screen that requires its text in a language file fails check while a text is written in it; `strings
+        report` lists those texts, and `strings check` passes the screen once there is none."""
+        os.makedirs(os.path.join(self.scratch, "strings"))
+        shutil.copy(FONT, os.path.join(self.scratch, "strings"))  # its text draws: check has nothing to say of it
+        label = lambda name, text, **more: {"id": name, "type": "label", "text": text, **more}
+        note = label("noteLabel", "{{words}}", tooltip="{{t(tag)}}")
+        screen = {"format": "affrescoui-screen", "version": 2, "state": {"name": ""},
+                  "fonts": {"default": {"file": os.path.basename(FONT), "size": 14}},
+                  "strings": {"default": "en", "required": True, "keep": ["Brand"], "en": {"key": "Key"}},
+                  "components": {"note": {"params": {"words": "", "tag": ""}, "node": note}},
+                  "actions": {"go": {"title": "Don't {go}", "category": "Brand", "do": []}},
+                  "root": {"id": "root", "children": [
+                      label("saved", "Saved {{state.name}}"), label("plus", "+"),
+                      {"id": "code", "type": "editor", "text": "not text a person translates"},
+                      label("hello", "Hello", hover={"text": "Hi"}),
+                      {"id": "use", "use": "note", "with": {"words": "Note", "tag": "key"}}]}}
+        path = self.write(os.path.join("strings", "index.screen.lisp"), screen)
         self.run("check", path, expect=1)
         report = json.loads(self.run("strings", "report", path, "--json"))
         found = {literal["at"]: literal for literal in report["literals"]}
@@ -491,44 +388,24 @@ class Checker:
                                       "/root/children/3/text", "/root/children/4/with/words"],
                     f"strings report: found {sorted(found)}")
         self.expect(found["/root/children/0/text"]["built"], "strings report: text around an expression")
-        self.run("strings", "extract", path)  # lists, and writes nothing
-        self.expect(not os.path.exists(os.path.join(folder, "locales")), "strings extract: wrote without --write")
-        self.run("strings", "extract", path, "--write")
-        with open(os.path.join(folder, "locales", "en.json"), encoding="utf-8") as file:
-            messages = json.load(file)["strings"]["en"]
-        self.expect(messages == {"action.go.title": "Don't '{'go'}'", "hello.text": "Hello", "hello.hover.text": "Hi",
-                                 "use.words": "Note"}, f"strings extract: wrote {messages}")
-        with open(path, encoding="utf-8") as file:
-            written = file.read()
-        self.expect('  "format": "affrescoui-screen", "version": 2,\n  "include": ["locales/en.json"],\n  "state"' in written
-                    and '{ "id": "plus", "type": "label", "text": "+" },\n' in written,
-                    "strings extract: the file's layout changed")
         problems = json.loads(self.run("check", path, "--json", expect=1))["problems"]
-        self.expect([problem["source"] for problem in problems] == ["strings"], f"check: {problems}")  # the text left
-        with open(path, encoding="utf-8") as file:
-            fixed = file.read().replace("Saved {{state.name}}", "{{state.name}}")
-        with open(path, "w", encoding="utf-8") as file:
-            file.write(fixed)
+        self.expect({problem["source"] for problem in problems} == {"strings"}, f"check: {problems}")
+        screen["actions"]["go"]["title"] = "Brand"
+        screen["root"]["children"] = [label("saved", "{{state.name}}"), label("plus", "+")]
+        path = self.write(os.path.join("strings", "index.screen.lisp"), screen)
         self.run("check", path)
-        self.run("strings", "check", path, expect=0)
-        report = json.loads(self.run("strings", "report", os.path.join(KANBAN), "--json"))  # an app's folder, its entry
+        self.run("strings", "check", path)
+        report = json.loads(self.run("strings", "report", KANBAN, "--json"))  # an app's folder, its entry
         self.expect(report["file"].endswith(KANBAN_SCREEN), f"strings report: read {report['file']}")
-        lisp = os.path.join(folder, "index.screen.lisp")
-        self.run("convert", path, "-o", lisp)
-        self.run("strings", "extract", lisp, expect=1)  # Lisp files are generated
 
     def sources(self):
-        """`source`: where a node is written, in either notation (a JSON node's own text, a Lisp node's definition
-        and the line of its file), as getSource gives it with --json; a node that isn't there, and no node."""
-        written = os.path.join(EXAMPLES, "flow", "json", "index.screen.json")
-        program = os.path.join(EXAMPLES, "flow", "lisp", "index.screen.lisp")
-        as_json = json.loads(self.run("source", written, "#cardTitle", "--json"))
-        self.expect(as_json["node"] == "#cardTitle" and as_json["notation"] == "json"
-                    and '"id": "cardTitle"' in as_json["text"], f"source: a JSON node: {as_json}")
+        """`source`: where a node is written (the definition that builds it and the line of its file), as getSource gives
+        it with --json; a node that isn't there, and no node."""
+        program = os.path.join(KANBAN, KANBAN_SCREEN)
         as_lisp = json.loads(self.run("source", program, "#cardTitle", "--json"))
         self.expect(as_lisp["address"] == "/program/columns.lisp/card-title" and as_lisp["kind"] == "defview"
                     and "label#cardTitle" in as_lisp["text"], f"source: a Lisp node: {as_lisp}")
-        with open(os.path.join(EXAMPLES, "flow", "lisp", "columns.lisp"), encoding="utf-8") as file:
+        with open(os.path.join(KANBAN, "columns.lisp"), encoding="utf-8") as file:
             line = next(n for n, text in enumerate(file, 1) if "(label#cardTitle" in text)
         heading = self.run("source", program, "#cardTitle").split("\n", 1)[0]
         self.expect(heading == f"/program/columns.lisp/card-title  columns.lisp:{line}  (defview)",
@@ -547,9 +424,8 @@ class Checker:
         with open(os.path.join(self.scratch, "outside.lisp"), "w", encoding="utf-8") as file:
             file.write(view + "\n")
         for name, key in (("up", "../outside.lisp"), ("zero", "/dev/zero")):
-            path = os.path.join(folder, name + ".screen.json")
-            with open(path, "w", encoding="utf-8") as file:
-                json.dump({"format": "affrescoui-screen", "version": 2, "program": {key: {"main": view}}}, file)
+            path = self.write(os.path.join("source", name + ".screen.lisp"),
+                              {"format": "affrescoui-screen", "version": 2, "program": {key: {"main": view}}})
             try:
                 result = subprocess.run([self.tool, "source", path, "#x"], capture_output=True, text=True,
                                         encoding="utf-8", timeout=CALL_TIMEOUT)
@@ -562,10 +438,8 @@ class Checker:
     def long_pattern_input(self):
         """A colour expression of 30,000 characters: the schema's patterns aren't run on it (libstdc++'s std::regex
         overflowed the stack on it), so check reports it as too long to check instead of crashing."""
-        path = os.path.join(self.scratch, "long.screen.json")
-        with open(path, "w", encoding="utf-8") as file:
-            json.dump({"format": "affrescoui-screen", "version": 2,
-                       "root": {"id": "root", "color": "{{1" + " " * 30000 + "}}"}}, file)
+        path = self.write("long.screen.lisp", {"format": "affrescoui-screen", "version": 2,
+                                               "root": {"id": "root", "color": "{{1" + " " * 30000 + "}}"}})
         report = json.loads(self.run("check", path, "--json", expect=1))
         self.expect(any(problem["source"] == "schema" and "too long to check" in problem["message"]
                         for problem in report["problems"]), f"check: a long expression: {report}")
@@ -575,12 +449,11 @@ class Checker:
         an app's files that aren't the base it describes (a definition hidden in them alone) write nothing."""
         app = os.path.join(self.scratch, "packed")
         os.makedirs(app)
-        with open(os.path.join(app, "app.json"), "w", encoding="utf-8") as file:
-            json.dump({"format": "affrescoui-app", "version": 1, "id": "packed", "name": "Packed",
-                       "release": "1.0.0", "entry": "index.screen.json"}, file)
-        with open(os.path.join(app, "index.screen.json"), "w", encoding="utf-8") as file:
-            json.dump({"format": "affrescoui-screen", "version": 2, "state": {"title": "Packed"},
-                       "root": {"type": "label", "id": "title", "text": "{{state.title}}"}}, file)
+        self.write(os.path.join("packed", "app.lisp"),
+                   {"format": "affrescoui-app", "version": 1, "id": "packed", "name": "Packed", "release": "1.0.0",
+                    "entry": "index.screen.lisp"})
+        self.write(os.path.join("packed", "index.screen.lisp"),
+                   '(ns packed)\n(defstate title "Packed")\n(defscreen main (label#title :text ~state.title))\n')
         data = os.path.join(self.scratch, "packed-data")
         packed = os.path.join(self.scratch, "packed.affresco.json")
         self.run("pack", app, "-o", packed, "--whole", "--name", "Packed", "--data", data)
@@ -606,10 +479,8 @@ class Checker:
                         f"{args[0]}: a package's text reached the terminal as a control: {result.stdout!r}")
 
         def hide(value):
-            """Adds a program to the app's screen in the package's base, which its other files don't have."""
-            screen = json.loads(value["base"]["files"]["index.screen.json"]["text"])
-            screen["program"] = {"app.lisp": {"hidden": "(defn hidden [] 1)"}}
-            value["base"]["files"]["index.screen.json"]["text"] = json.dumps(screen)
+            """Adds a definition to the app's screen in the package's base, which its other files don't have."""
+            value["base"]["files"]["index.screen.lisp"]["text"] += "(defn hidden [] 1)\n"
 
         hidden = variant("hidden.affresco.json", hide)
         self.expect("aren't the base it describes" in self.run("inspect", hidden, "--data", data, expect=1),
@@ -637,20 +508,16 @@ def parse_arguments(args):
 
 
 def check_templates(checker, headless):
-    """Checks, formats, renders and tests every template, and round-trips a history. Returns the screens."""
+    """Checks, renders and tests every template, and round-trips a history. Returns the screens."""
     templates = template_files("*.screen.lisp")
     for path in templates:
-        checker.check(path)  # a program: fmt lays out data only
-        twin = path.replace(os.sep + "lisp" + os.sep, os.sep + "json" + os.sep).replace(".screen.lisp", ".screen.json")
-        if os.path.exists(twin):  # its version in JSON
-            checker.check(twin)
-            checker.format(os.path.basename(os.path.dirname(os.path.dirname(path))), twin)
+        checker.check(path)
     for screens, scenario in [] if headless else render_scenarios():
         path = os.path.normpath(os.path.join(screens, scenario["screen"]))
         # The templates' first frames: scenarios that expect a picture before any step, on a shipped template
         if "image" in scenario["steps"][0].get("expect", {}) and os.path.dirname(path) in TEMPLATE_FOLDERS:
             checker.render(screens, scenario, path)
-    for path in scenario_files():
+    for path in template_files("*.scenario.lisp"):
         checker.test(path)
     checker.history(os.path.join(KANBAN, KANBAN_SCREEN))
     return templates
@@ -667,19 +534,18 @@ def main():
         checker.run("render", templates[0], expect=2)                  # no -o
         checker.run("nonsense", expect=2)
         checker.run("check", os.path.join(scratch, "missing.json"), expect=3)
-        broken = os.path.join(scratch, "broken.json")
-        with open(broken, "w", encoding="utf-8") as file:
-            file.write('{ "version": 2, ')
-        checker.run("fmt", broken, expect=1)
-        checker.expect(json.loads(checker.run("check", broken, "--json", expect=1))["problems"][0]["source"] == "json",
-                       "check: a file that isn't JSON")
+        written = os.path.join(scratch, "written.screen.json")
+        Path(written).write_text('{ "version": 2, "root": {} }', encoding="utf-8")
+        checker.run("fmt", written, expect=1)
+        problems = json.loads(checker.run("check", written, "--json", expect=1))["problems"]
+        checker.expect("affrescoui_convert" in problems[0]["message"], f"check: a screen written in JSON: {problems}")
         broken_lisp = os.path.join(scratch, "broken.screen.lisp")
         with open(broken_lisp, "w", encoding="utf-8") as file:
             file.write('{:version 2\n :root (row #a')
         problems = json.loads(checker.run("check", broken_lisp, "--json", expect=1))["problems"]
         checker.expect(problems[0]["source"] == "lisp" and "line 2, column 15" in problems[0]["message"],
                        f"check: a Lisp file that isn't a value: {problems}")
-        checker.run("convert", broken_lisp, expect=1)
+        checker.run("fmt", broken_lisp, expect=1)
         # What only building rejects: a property the node's type doesn't have, inside a program the schema can't see
         unbuilt = os.path.join(scratch, "unbuilt.screen.lisp")
         with open(unbuilt, "w", encoding="utf-8") as file:
@@ -687,11 +553,9 @@ def main():
         problems = json.loads(checker.run("check", unbuilt, "--json", expect=1))["problems"]
         checker.expect(any(problem["source"] == "format" and "root.children[0].gap" in problem["message"]
                            for problem in problems), f"check: a property building rejects: {problems}")
-        checker.run("convert", broken, "--to", "yaml", expect=2)
         checker.long_pattern_input()
         checker.packages()
         checker.strings()
-        checker.strings_split()
         checker.policy_roles()
         checker.policy_runs()
         checker.lisp_documents()

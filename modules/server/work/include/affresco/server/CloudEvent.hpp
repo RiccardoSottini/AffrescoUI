@@ -20,8 +20,8 @@ struct CloudEvent {
 	static constexpr std::size_t maxAttributeBytes = 1024;           ///< The longest of its attributes.
 
 	std::string id;            ///< The journal's entry that left it: `4813`, and `4813.1` for the second one it left.
-	std::string source;        ///< The server: `https://osteria.example`.
-	std::string type;          ///< The topic, under the server's name backwards: `example.osteria.orderPlaced`.
+	std::string source;        ///< The server: `https://shop.example`.
+	std::string type;          ///< The topic, under the server's name backwards: `example.shop.orderPlaced`.
 	std::string time{};        ///< When, in UTC: `2027-01-15T19:31:04Z`.
 	std::string subject{};     ///< The record it is about, or "".
 	std::string dataschema{};  ///< Where the topic's fields are described, or "".

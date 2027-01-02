@@ -2,10 +2,11 @@
 /// Unit tests for features (rfcs/0004-features.md): manifests, composition, and installing, enabling,
 /// disabling and removing a feature by revision, each step undoable.
 ///
-/// The packages are Forge's worked examples (examples/forge/json/features/word-count and todo-tree); the app is a small
+/// The packages are Forge's worked examples (examples/forge/lisp/features/word-count and todo-tree); the app is a small
 /// screen with the same contribution points and exports as Forge.
 
 #include "Composition.hpp"
+#include "Examples.hpp"
 #include "FeatureManifest.hpp"
 
 #include <affresco/format/Rules.hpp>
@@ -22,13 +23,9 @@ using affresco::RevisionStatus;
 namespace {
 
 /// One of Forge's feature packages.
-/// @param folder Its folder under examples/forge/json/features, e.g. "word-count".
+/// @param folder Its folder under examples/forge/lisp/features, e.g. "word-count".
 /// @return Its manifest.
-json package(const std::string& folder) {
-	std::ifstream file(std::string(AFFRESCOUI_EXAMPLES_DIRECTORY) + "/forge/json/features/" + folder + "/feature.json");
-	REQUIRE(file);
-	return json::parse(file);
-}
+json package(const std::string& folder) { return affresco::test::examplePackage("forge", folder); }
 
 /// An app with Forge's contribution points (a status bar, a side bar), its exports, a View menu and a key.
 /// @return The document, with no feature installed.

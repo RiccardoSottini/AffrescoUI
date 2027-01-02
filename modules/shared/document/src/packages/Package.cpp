@@ -238,7 +238,7 @@ void checkFiles(const json& files, const std::string& app) {
 		static_cast<void>(bytesOf(file, place, maxPackageFileBytes));
 	}
 	const std::string_view manifestName = files.contains("app.json") ? "app.json" : "app.lisp";
-	if(!files.contains(manifestName)) refuse("base.files", "no app.json or app.lisp: the app's manifest is missing");
+	if(!files.contains(manifestName)) refuse("base.files", "no app.lisp: the app's manifest is missing");
 	const std::string place = "base.files." + std::string(manifestName);
 	const std::string text = bytesOf(files[manifestName], place, maxAppManifestBytes);
 	AppManifest manifest;

@@ -179,10 +179,9 @@ struct TemplateNotation {
 	std::filesystem::path programEdits{}; ///< The same for its program (tests/perf/edits/program); empty if none.
 };
 
-/// Every template of examples/templates.lisp, in each notation it is written in: its listed folder, and the twin
-/// beside it ("json" beside "lisp", and the other way round) where there is one.
+/// Every template of examples/templates.lisp, in its listed folder.
 /// @param examples The examples folder; the canonical edits are in tests/perf/edits beside it.
-/// @return They, by name, then notation.
+/// @return They, by name.
 [[nodiscard]] inline std::vector<TemplateNotation> templateNotations(const std::filesystem::path& examples) {
 	const std::filesystem::path editsFolder = examples.parent_path() / "tests" / "perf" / "edits";
 	std::vector<TemplateNotation> found;
@@ -193,10 +192,7 @@ struct TemplateNotation {
 		};
 		const std::filesystem::path edits = existing(editsFolder / (name + ".json"));
 		const std::filesystem::path programEdits = existing(editsFolder / "program" / (name + ".json"));
-		for(const char* notation : {"json", "lisp"}) {
-			const std::filesystem::path folder = listed.parent_path() / notation;
-			if(std::filesystem::is_directory(folder)) found.push_back({name, notation, folder, edits, programEdits});
-		}
+		found.push_back({name, "lisp", listed, edits, programEdits});
 	}
 	return found;
 }
@@ -205,11 +201,8 @@ struct TemplateNotation {
 /// @param folder The template's folder in one notation.
 /// @return The screen, not yet built.
 [[nodiscard]] inline Screen loadTemplate(const std::filesystem::path& folder) {
-	if(std::filesystem::exists(folder / "app.json") || std::filesystem::exists(folder / "app.lisp"))
-		return Screen::fromApp(folder, {}, Screen::History::InMemory);
-	const std::filesystem::path json = folder / "index.screen.json";
-	return Screen::fromFile(std::filesystem::exists(json) ? json : folder / "index.screen.lisp", {},
-	                        Screen::History::InMemory);
+	if(std::filesystem::exists(folder / "app.lisp")) return Screen::fromApp(folder, {}, Screen::History::InMemory);
+	return Screen::fromFile(folder / "index.screen.lisp", {}, Screen::History::InMemory);
 }
 
 /// One change run on a screen, the same on both runs of a pair.

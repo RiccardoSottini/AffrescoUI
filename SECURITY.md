@@ -534,7 +534,7 @@ embeds, an absolute path is used as it is. The stock host (the Launcher and ever
 confine them (`Screen::confineChannels()`): a socket is a relative path with no `..`, inside the host's own socket
 folder (`--socket`) once links are followed, or it is refused and the screen's `<name>:closed` runs with why. Each app
 the Launcher opens has a folder of its own, so a screen reaches its own `studio.sock` and `agent.sock` only, never
-the Launcher's nor another app's, though they all run in the Launcher's process; and an app's channels connect only if its `app.json` declares the `channels`
+the Launcher's nor another app's, though they all run in the Launcher's process; and an app's channels connect only if its `app.lisp` declares the `channels`
 capability and the person allowed it (`Screen::allowChannels()`). A screen on its own host's `studio.sock` is a
 reviewer of its own screen, as a channel there always is: it can't accept what only the person accepts (above), and
 "Known gaps" says what a per-run secret would add (G-27). Every message that arrives
@@ -659,7 +659,7 @@ however it got there: directly, through `apply`, a value in a variable, a macro'
   must name a declared service and a method revisions may use, and one that writes or runs is reviewed by the person, as is a change of the
   definition that holds it or of a macro. So an agent's function gets what a JSON revision gets, no more: a computed name, the step taken as
   a value, `apply`, or another name than the one written out are control steps, and an agent's code passing `invoke` to a person's function
-  doesn't make the person's code name it. Arguments are another author's data, as an action's `with` is in JSON.
+  doesn't make the person's code name it. Arguments are another author's data, as an action's `with` is in the document.
 - **A value read for the screen has no way to cause effects.** `~form` and `lisp()` can only read: any step refuses, whoever wrote it.
   Definitions' values are worked out at the build, so reading changes nothing in the program either.
 - **No data is evaluated.** The language has no `eval` and no way to find a global from a value. A value given to a step is taken as it is: text
@@ -692,7 +692,7 @@ app's own file shipped of a feature it never installed, which is the app's own c
 
 **The loop: evaluating from inside the app** (`tests/unit/lisp_loop.cpp`). The step `evaluate` is what makes an app extensible from inside, and it is what the person may do and nobody else:
 
-- **Only on the person's own press,** checked at the step, whoever's code or JSON holds it: never a timer, a `watch`, a handler that fires by itself, a key pressed for the screen, even from a binding of their own key, or an agent's reply. An author who isn't the person or the file can't reach it at all, and
+- **Only on the person's own press,** checked at the step, whoever's code holds it: never a timer, a `watch`, a handler that fires by itself, a key pressed for the screen, even from a binding of their own key, or an agent's reply. An author who isn't the person or the file can't reach it at all, and
   no revision may add it. While a proposal is previewed it is refused.
 - **Only what they typed has their authority** (RFC 0005, decision 5). Text in a buffer can be anyone's, and can hide past the visible screen: a revision on `/state` writes it, a key's `edit` or `press` step types it, a paste brings what any code's `copy` put on the clipboard, undo brings it back, and a person's own command copies it on. So nothing marks what a stranger writes, as a mark can be lost: `format::TypedText` records what is known, the bytes of a bound value that came from the person's own keystrokes, delivered to the widget itself (`Panel::takeTyped()`, `Window::routingOwnPress()`). Any other change is seen as a difference when the value is next looked at, what it changed stops being theirs, and the two sides stay separate runs, so an agent can't make a form by taking characters out. A form that isn't, whole, one run has **none** of their authority: its definitions go through `propose` in the name `plugin:evaluated`, and text holding anything else doesn't run. The record isn't kept across runs of the app, and a secret field is never recorded. Input from the desktop itself (an accessibility tool, another program sending keystrokes, the C API) counts as the person's, as it does for every other step.
 - **Unless the person says yes, in a question the host draws** (`"confirm": true`; `tests/unit/lisp_confirm.cpp`). For a text they didn't type, `Window::confirm()` asks them: a question the window draws itself, last, above everything a screen draws (overlays, the inspection layer and the full-screen hint included), with the whole text, its lines numbered and wrapped so nothing is past an edge or out of reach, and two buttons. No document has a way to it: it isn't in the screen's tree, so no id, `press` step, revision or overlay reaches it; while it is shown every key, click, wheel turn and drop goes to it and none to the screen. Only the person's own press answers it (`routingOwnPress()`): a click begun and ended on a button, or Enter or Escape pressed and let go while it is shown, so the key that brought it up can't answer it; and a yes only from a press begun once it has been shown half a second, so a press already on its way when it comes up (a double click's second click on where Run as Me then is, Enter typed on after the evaluating key) can't say yes to a text not read. A yes runs **exactly the text it showed**, as if they had typed it, **once**: a buffer changed meanwhile changes nothing, and nothing runs if the program changed while it was shown (what the text calls could mean something else), if a proposal is being previewed, or if a question is shown already. A text holding a character that doesn't show as itself (a control character, a bidirectional or zero-width format character, a line separator, a variation selector, a letter that draws as a space, invalid UTF-8) isn't asked about: nothing runs. Text a commit on `main` first wrote stays its author's, confirmed or not (VERSION_CONTROL.md, "Programs"). **What it doesn't tell:** the person reads what runs, but not what a name in it means beyond what they see (a function the text calls is the program's, under the authority rules above); names that look alike, in different scripts, look alike there too; and screen readers don't see the question yet (the window's accessibility tree is the screen's).
@@ -1232,8 +1232,8 @@ code no more authority than a revision:
   approval given before is refused. A state key the person has is kept. Records aren't touched: models change only
   the description.
 - **Files.** `install --new` writes a kind `app` package's files only into a folder that doesn't exist yet (not even
-  as a link), refusing an absolute path or one that leaves it, and two files the disk takes as one (`app.json` and
-  `APP.json` on a disk that ignores case), and leaves nothing behind if a file can't be written. The files must then
+  as a link), refusing an absolute path or one that leaves it, and two files the disk takes as one (`app.lisp` and
+  `APP.lisp` on a disk that ignores case), and leaves nothing behind if a file can't be written. The files must then
   open, where they were written, as the base the package describes (its `base.tree`): the summary is worked out from
   the document, so files that hold anything else (a definition only they have) aren't what the person reviewed, and
   are removed with their folder.
@@ -1295,7 +1295,7 @@ the host makes it the author `agent` whatever name the client gives. It only pas
 it has no tool to approve, or to write files, and reads only the format guide and scenarios files: `run_scenarios`
 reads only files named `*.scenario.lisp` or `*.scenarios.json`, and runs the `affrescoui` tool (`test --json`) as a list of arguments,
 with a timeout of 300 s. `get_contributions` (`contributions`, 60 s) and `check_composition` and `install_feature`
-(`check --compose`, 300 s) run the same tool the same way on a `*.screen.json` file and the feature file the agent
+(`check --compose`, 300 s) run the same tool the same way on a `*.screen.lisp` file (or a built document, `*.screen.json`) and the feature file the agent
 names, which the tool reads as `check` does. Every file a tool names must be inside the repository, the working
 folder or a `--root` folder once its links are resolved. It runs no other program but `--launch`, a program and the
 `--launch-arg` arguments on its own command line, as an argument vector. It refuses a socket folder that isn't the

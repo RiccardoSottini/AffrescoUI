@@ -1,5 +1,4 @@
 {
-	"$schema": "../../../schema/affrescoui-scenarios.schema.json",
 	"format": "affrescoui-scenarios",
 	"version": 2,
 	"scenarios": [

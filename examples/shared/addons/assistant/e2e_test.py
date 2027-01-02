@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The assistant add-on end to end: the stock host, the MCP server as the agent, and a page where a timer stands in
-for the person (e2e.screen.json).
+for the person (e2e.screen.lisp).
 
 The page asks before any agent is connected and is told no one is there (offline). Then the agent, through the MCP
 server, waits for the person's request, proposes a change and replies; the person accepts the proposal card and the
@@ -18,7 +18,7 @@ os.environ.setdefault("AFFRESCOUI_HIDDEN", "1")  # its programs never show a win
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(HERE))))
-SCREEN = os.path.join(HERE, "e2e.screen.json")
+SCREEN = os.path.join(HERE, "e2e.screen.lisp")
 
 sys.path.insert(0, os.path.join(ROOT, "tests", "e2e"))
 from mcp_harness import fail, launch  # noqa: E402  pylint: disable=wrong-import-position

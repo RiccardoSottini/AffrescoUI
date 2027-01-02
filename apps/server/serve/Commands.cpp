@@ -175,7 +175,7 @@ json givenIn(const std::string& file) {
 	if(!in) throw std::runtime_error("can't read " + file);
 	std::ostringstream text;
 	text << in.rdbuf();
-	json given = notation::readDocument(text.str(), file);
+	json given = notation::readData(text.str(), file);
 	if(!given.is_object()) throw std::runtime_error(file + ": it is a map of models to lists of records");
 	return given;
 }

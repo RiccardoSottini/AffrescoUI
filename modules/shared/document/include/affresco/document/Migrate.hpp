@@ -61,8 +61,8 @@ struct Rewrite {
 ///
 /// A document of version 2 (or one without a "version" that has nothing to rewrite) is left as it is; doing it twice
 /// changes nothing the second time. Ids, key order and every other value are kept. A signed document's signature no
-/// longer matches afterwards: readers migrate those after checking the signature, and `affrescoui migrate` leaves
-/// their files as they are.
+/// longer matches afterwards: readers migrate those after checking the signature, and `affrescoui_convert migrate`
+/// leaves their files as they are.
 /// @param document The document; DocumentKind::Other is left alone.
 /// @return What changed, in document order; empty if nothing did.
 [[nodiscard]] std::vector<Rewrite> migrate(json& document);

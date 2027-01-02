@@ -1,5 +1,4 @@
 {
-	"$schema": "../../../schema/affrescoui-screen.schema.json",
 	"format": "affrescoui-screen",
 	"version": 2,
 	"note": "The calendar lens over a small collection, for the rendering check: March 2026 from Monday with today marked, four items on one day (three and how many more), a date and time, and two items with no date under the month. The scenario drags an item to another day, which runs onSet keeping its time, goes to the next month and back, and switches to the dark theme.",

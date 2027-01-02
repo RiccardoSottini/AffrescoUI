@@ -23,7 +23,7 @@ The host listens for peers on local sockets (in `/tmp/affrescoui-<uid>` on macOS
 
 ## Other apps
 
-An app is a folder under `examples/` with an `index.screen.json`, and any of them opens the same way, with no C++:
+An app is a folder under `examples/` with an `index.screen.lisp`, and any of them opens the same way, with no C++:
 
 ```sh
 ./build/affrescoui_launcher examples/flow/lisp/index.screen.lisp

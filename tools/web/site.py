@@ -3,9 +3,8 @@
 
     python3 tools/web/site.py --build build-web --site build-web/site
 
-The front page is the Launcher; each app it lists (examples/launcher/lisp/apps.lisp) has a page of its own for each
-notation it is written in (flow.html, flow-json.html), and its files are a package of their own, so a page loads only what
-its app uses. What a page loads has its content's hash in its name: it can be kept for good, and a new build never mixes
+The front page is the Launcher; each app it lists (examples/launcher/lisp/apps.lisp) has a page of its own
+(flow.html), and its files are a package of their own, so a page loads only what its app uses. What a page loads has its content's hash in its name: it can be kept for good, and a new build never mixes
 with an old one. Each such file has a copy compressed with gzip and one with Brotli beside it, for servers that send them.
 """
 import argparse
@@ -27,7 +26,7 @@ PROGRAM = "affrescoui_launcher"
 HOME = "launcher"
 
 # What an app's folder holds beside the app: its tests, how it is made and what is said about it
-LEFT_OUT = re.compile(r"(\.scenarios\.json|\.scenario\.lisp|/e2e\.screen\.(json|lisp)|\.policy\.(json|lisp)|\.(md|py|c|cc|cpp|h|hpp|cmake)|/CMakeLists\.txt)$")
+LEFT_OUT = re.compile(r"(\.scenarios?\.(json|lisp)|/e2e\.screen\.lisp|\.policy\.lisp|\.(md|py|c|cc|cpp|h|hpp|cmake)|/CMakeLists\.txt)$")
 APP_NAME = re.compile(r"[a-z][a-z0-9-]{0,63}")
 
 
@@ -39,19 +38,18 @@ def files_of(folder):
             and not any(part.startswith(".") for part in path.relative_to(folder).parts)]
 
 
-def shared_files(files, notation):
+def shared_files(files):
     """The shared files (add-ons, components, languages) an app's files name, and those these name in turn. An add-on is
-    taken whole, with its locales; of a file written in both notations only the app's ("json" or "lisp") is, unless the
-    app itself names the other. The fonts are in the program, which every page loads."""
+    taken whole, with its locales. The fonts are in the program, which every page loads."""
     taken, looking = set(), list(files)
     while looking:
         path = looking.pop()
-        if path.suffix not in (".json", ".lisp"):
+        if path.suffix != ".lisp":
             continue
         text = path.read_text(encoding="utf-8")
         named = [SHARED / name for name in re.findall(r"shared/([\w./-]+)", text)]
         if path.is_relative_to(SHARED):  # a name may have no quotes in Lisp
-            named += [(path.parent / name).resolve() for name in re.findall(r"(?<![\w./-])([\w./-]+\.(?:json|lisp))\b", text)]
+            named += [(path.parent / name).resolve() for name in re.findall(r"(?<![\w./-])([\w./-]+\.lisp)\b", text)]
         for name in named:
             if not name.is_relative_to(SHARED) or name.is_relative_to(SHARED / "fonts") or name == SHARED:
                 continue
@@ -59,9 +57,7 @@ def shared_files(files, notation):
             folder = SHARED / "addons" / parts[1] if parts[0] == "addons" and len(parts) > 1 else name
             wanted = files_of(folder) if folder.is_dir() else [folder] if folder.is_file() else []
             for file in wanted:
-                twin = file.suffix in (".json", ".lisp") and file.suffix[1:] != notation and \
-                    file.with_suffix("." + notation).is_file()
-                if file not in taken and (not twin or (file == name and not path.is_relative_to(SHARED))):
+                if file not in taken:
                     taken.add(file)
                     looking.append(file)
     return sorted(taken)
@@ -71,7 +67,7 @@ def package(folder):
     """An app's files as one file: the length of the list, the list as JSON, then the files (web/site.js unpacks it)."""
     own = files_of(EXAMPLES / folder) + files_of((EXAMPLES / folder).parent / "assets")
     listed, contents = [], []
-    for path in own + shared_files(own, pathlib.Path(folder).name):
+    for path in own + shared_files(own):
         data = path.read_bytes()
         listed.append([path.relative_to(EXAMPLES).as_posix(), len(data)])
         contents.append(data)
@@ -89,27 +85,21 @@ def entries(text):
 
 
 def apps():
-    """The site's apps: page name, folder, notation, name and description; the Launcher first."""
+    """The site's apps: page name, folder, name and description; the Launcher first."""
     listed = entries((EXAMPLES / HOME / "lisp" / "apps.lisp").read_text(encoding="utf-8"))
-    pages = [(HOME, HOME + "/json", "AffrescoUI", "Apps drawn by one engine, on the desktop and in this page.")]
+    pages = [(HOME, HOME + "/lisp", "AffrescoUI", "Apps drawn by one engine, on the desktop and in this page.")]
     for app in listed:
         if not APP_NAME.fullmatch(app["id"]) or not APP_NAME.fullmatch(app["folder"]):
             sys.exit(f"tools/web/site.py: {app['id']} ({app['folder']}) isn't a name a page can have")
-        for notation, suffix in (("lisp", ""), ("json", "-json")):
-            if (EXAMPLES / app["folder"] / notation).is_dir():
-                pages.append((app["id"] + suffix, f"{app['folder']}/{notation}", app["name"], app["tagline"]))
+        pages.append((app["id"], f"{app['folder']}/lisp", app["name"], app["tagline"]))
     return pages
 
 
 def servers(folder):
-    """The servers an app declares (its app.json, or :network in its app.lisp), for its page's policy."""
-    manifest = EXAMPLES / folder / "app.json"
-    if manifest.is_file():
-        origins = json.loads(manifest.read_text(encoding="utf-8")).get("capabilities", {}).get("network", {})
-    else:
-        text = (EXAMPLES / folder / "app.lisp").read_text(encoding="utf-8")
-        network = re.search(r":network\s*\{(.*?)\}", text, re.DOTALL)
-        origins = re.findall(r'"((?:https|wss?|http)://[^"/\s]+)"', network.group(1)) if network else []
+    """The servers an app declares (:network in its app.lisp), for its page's policy."""
+    text = (EXAMPLES / folder / "app.lisp").read_text(encoding="utf-8")
+    network = re.search(r":network\s*\{(.*?)\}", text, re.DOTALL)
+    origins = re.findall(r'"((?:https|wss?|http)://[^"/\s]+)"', network.group(1)) if network else []
     allowed = []
     for origin in origins:
         if not re.fullmatch(r"(https|wss|http|ws)://(\*\.)?[A-Za-z0-9.-]+(:\d+)?", origin):

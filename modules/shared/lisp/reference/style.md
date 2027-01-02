@@ -7,7 +7,7 @@ to write a program that way, and how to change one without changing what it does
 
 ## What a rewrite may not change
 
-- **The pixels.** Every frame of the rendering check and of `lisp_parity` stays identical.
+- **The pixels.** Every frame of the rendering check stays identical.
 - **The tree.** The document the app builds (`affrescoui run --print examples/<app>/lisp`) stays the same, but for
   a binding's text where a form now lowers to another, equal expression (`lisp_tree.py --compare`, below). No binding
   may become a call of a function (`{{lisp(...)}}`) where it was an expression.
@@ -15,7 +15,6 @@ to write a program that way, and how to change one without changing what it does
   arguments by parameter name, and agents, scenarios and the agent benchmark name definitions. A function, a value or
   a view in camelCase is renamed only by `tools/notation/lisp_rename.py` ("Names", below), never by hand.
 - **The order of definitions.** It is the order of the sections they fill (commands, menus, keys, the palette).
-- **The JSON version.** Each example keeps its `json/` folder beside its program, untouched.
 
 ## The old spelling, and the dialect's
 
@@ -313,7 +312,7 @@ python3 tools/notation/lisp_idioms.py --count flow                      # what i
 python3 tools/notation/lisp_rename.py flow --dry-run                    # camelCase functions, values and views
 python3 tools/notation/lisp_idioms.py --measure                         # files, lines, bytes, tokens per app
 ./build/affrescoui check examples/flow/lisp/index.screen.lisp           # and every file changed
-ctest --test-dir build -R "scenarios/flow/|lisp_parity|cli_lisp_idioms|cli_lisp_examples"
+ctest --test-dir build -R "scenarios/flow/|cli_lisp_idioms"
 python3 tests/render/check.py                                           # every frame identical
 ```
 

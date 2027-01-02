@@ -20,8 +20,8 @@ constexpr auto commonTable = std::to_array<KeyReference>({
     {"type", "", "{types}, or a type the application registers.", "node"},
     {"id", R"json({"type": "string", "description": "Addresses the node: #id in edits, nodes.id, anchors, focus"})json",
 	 "A name to address the node (`#id` in edits, `nodes.id`, anchors, `focus`). Every node should have one, and no "
-	 "two nodes the same (the checker reports a duplicate). `affrescoui ids` gives readable ones to a file's nodes "
-	 "(`label-blocked`, `panel-top-bar`), and a node a revision adds without one gets one in the commit. A `use` keeps "
+	 "two nodes the same (the checker reports a duplicate). A readable one says what the node is "
+	 "(`label-blocked`, `panel-top-bar`); a node a revision adds without one gets one in the commit. A `use` keeps "
 	 "its own id over its component's.",
 	 "node"},
     {"style", R"json({"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]})json",

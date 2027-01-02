@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// What the person lets an app use (SCREEN_FORMAT.md, "Apps: app.json"): nothing until they allow it, asked in a
+/// What the person lets an app use (SCREEN_FORMAT.md, "Apps: app.lisp"): nothing until they allow it, asked in a
 /// window of its own the first time, remembered for that app only in `<data folder>/apps/<id>/grants.json`, and
 /// applied to the app's screen from its manifest, so a revision of the screen never widens it.
 
@@ -58,7 +58,7 @@ public:
 	/// @param application The application; outlives this.
 	/// @param app The app.
 	/// @param asked The capabilities to ask about: those not decided yet.
-	/// @param prompt The prompt screen (examples/shared/host/permissions.screen.json, or .lisp: hostScreenFile()).
+	/// @param prompt The prompt screen (examples/shared/host/permissions.screen.lisp: hostScreenFile()).
 	/// @param answered Called once, never from the window's own callbacks (from a task posted to the application, or
 	/// from Application::onWindowClosed once the window closed): it may destroy this.
 	/// @throws std::exception If the prompt screen can't be read, or its window opened.

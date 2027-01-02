@@ -20,7 +20,7 @@ namespace affresco::conform {
 
 /// What a NetworkWay is handed.
 struct NetworkWayOptions {
-	std::string address{};                       ///< `https://osteria.example`: its origin, already allowed.
+	std::string address{};                       ///< `https://shop.example`: its origin, already allowed.
 	std::map<std::string, std::string> tokens{}; ///< Whom it speaks for, and the token or session that says so.
 	std::set<std::string> has{};                 ///< What is already so, of what a file needs.
 	std::chrono::milliseconds patience{10'000};  ///< The longest wait for an answer or an event.

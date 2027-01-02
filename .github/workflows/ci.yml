@@ -123,16 +123,14 @@ jobs:
         run: >
           xvfb-run -a -s "-screen 0 1920x1080x24 -noreset"
           build/affrescoui test --out "$RUNNER_TEMP/scenario-frames"
-          examples/{code-editor,flow,haven,launcher,sign-in,streak,tempo}/json/*.scenarios.json examples/{code-editor,flow,haven,streak,tempo}/lisp/*.scenarios.json
+          examples/{code-editor,flow,haven,launcher,sign-in,streak,tempo}/lisp/*.scenario.lisp
           tests/render/screens/*.scenarios.json
       - name: Every application's first frame # tests/smoke/first_frames.py: each screen in tools/media/gallery.json loads, checks and draws
         run: xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" python3 tests/smoke/first_frames.py
       - name: Every application opens # tests/smoke/open_apps.py: each program and screen as its README starts it, 5 s
         run: xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" python3 tests/smoke/open_apps.py
-      - name: The policy tests # affrescoui policy test: each *.policy.json's and *.policy.lisp's example revisions get the expected decision
-        run: build/affrescoui policy test $(git ls-files '*.policy.json' '*.policy.lisp')
-      - name: Every file is format version 2 # affrescoui migrate --check: SCREEN_FORMAT.md, "Migrating from version 1"
-        run: git ls-files -z '*.json' ':!:tests/migrate/v1/**' | xargs -0 build/affrescoui migrate --check
+      - name: The policy tests # affrescoui policy test: each *.policy.lisp's example revisions get the expected decision
+        run: build/affrescoui policy test $(git ls-files '*.policy.lisp')
       - name: Rendering check
         run: xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" .github/workflows/render-check.sh "$CAPI_SHARED"
       - name: Upload the frames # the differing ones and their diffs, or all recorded ones (visual-change)

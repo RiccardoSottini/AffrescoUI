@@ -1,11 +1,11 @@
 {
 	"format": "affrescoui-scenarios",
 	"version": 2,
-	"screens": "../../../examples/launcher/json",
+	"screens": "../../../examples/launcher/lisp",
 	"scenarios": [
 		{
 			"name": "launcher",
-			"screen": "index.screen.json",
+			"screen": "index.screen.lisp",
 			"note": "The Launcher with nothing granted: the apps grid, a search, My apps empty then with two apps, the delete confirmation, the export dialog, the review of a file and of one refused, the create form and its error, the settings in dark and in French, and a small window",
 			"steps": [
 				{ "expect": { "image": "first-frame" } },
@@ -76,7 +76,7 @@
 		},
 		{
 			"name": "launcher-reviewing",
-			"screen": "index.screen.json",
+			"screen": "index.screen.lisp",
 			"note": "The Settings once the host answers with how changes are reviewed: the card in the simple view, then the advanced one",
 			"steps": [
 				{ "key": "mod+comma" },
@@ -90,7 +90,7 @@
 		},
 		{
 			"name": "launcher-catalogue",
-			"screen": "index.screen.json",
+			"screen": "index.screen.lisp",
 			"note": "The Catalogue page once the service answers with a catalogue, and the review of one of its versions, with where it was listed",
 			"steps": [
 				{ "action": "launcher.catalogue", "event": { "name": "affrescoui", "updated": "2026-11-17", "signed": true, "entries": [{ "id": "flow-by-priority", "kind": "package", "title": "Flow, by priority", "description": "Flow with every list ordered by priority.", "release": "1.0.0", "base": "flow", "installed": false}, { "id": "slideSorter", "kind": "feature", "title": "Slide sorter", "description": "Thumbnails of an ordered list of pages.", "release": "1.0.0", "base": "", "installed": false}]} },

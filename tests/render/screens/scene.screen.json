@@ -1,5 +1,4 @@
 {
-	"$schema": "../../../schema/affrescoui-screen.schema.json",
 	"format": "affrescoui-screen",
 	"version": 2,
 	"note": "The scene node, for the rendering check: primitives with PBR materials under a sun, a point and a spot light, on a grid with axes; the view kept in state. The scenario clicks the ball (outlined), snaps to the top view in orthographic, then shows the scene in wireframe.",

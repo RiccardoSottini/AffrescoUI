@@ -41,12 +41,9 @@
 			"modules/shared/vcs/src/CompositionProofRevision.hpp": "proves a composition as the library does",
 			"modules/shared/document/src/composition/CompositionProof.hpp": "its commands print what the checker and the expressions know",
 			"modules/shared/document/src/composition/ContributionPoints.hpp": "its commands print what the checker and the expressions know",
-			"modules/shared/document/src/expression/ExpressionMachine.hpp": "its commands print what the checker and the expressions know",
-			"modules/shared/document/src/expression/ExpressionParser.hpp": "its commands print what the checker and the expressions know",
 			"modules/shared/document/src/features/FeatureCatalog.hpp": "its commands print what the checker and the expressions know",
 			"modules/shared/document/src/features/FeatureManifest.hpp": "its commands print what the checker and the expressions know",
 			"modules/shared/document/src/features/FeatureSignatures.hpp": "its commands print what the checker and the expressions know",
-			"modules/shared/document/src/functions/ExpressionFunctions.hpp": "its commands print what the checker and the expressions know",
 			"modules/ui/screen/src/Png.cpp": "writes pictures with the library's own PNG writer",
 			"modules/ui/screen/src/Png.hpp": "writes pictures with the library's own PNG writer"
 		},

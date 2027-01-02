@@ -1,15 +1,15 @@
 # Intelligence settings
 
 The settings of the provider of intelligence that every app's assistant uses (the assistant add-on in
-`../assistant`), as one JSON file to `include` (or `settings.lisp`, the same in Lisp): a list of providers, the chosen
+`../assistant`), as one Lisp file to `:require`: a list of providers, the chosen
 one's form (its server and base URL for a local LLM, its key, a searchable model picker), *Save and use* and *Test
 connection*. The AffrescoUI
 Launcher shows it in its Settings:
 
-```json
-"include": ["../shared/addons/intelligence/settings.json"],
+```clojure
+(:require "../../shared/addons/intelligence/settings.lisp")
 ...
-{ "id": "settingsIntelligence", "fill": true, "children": [{ "use": "intelligenceSettings" }] }
+(node#settingsPage :use intelligenceSettings)
 ```
 
 It holds no code: it calls the host's `intelligence.*` natives (`Intelligence.hpp` in `modules/ui/intelligence`), which
@@ -79,7 +79,6 @@ perhaps empty), `testing`, `keyShown`, and `voice` (`native`, `system`, `baseUrl
 
 ## Tests
 
-The rendering check draws it through `tests/render/screens/intelligence-settings.screen.json` (its scenarios in
-`tests/render/scenarios/intelligence.json`), and its Lisp version through `intelligence-settings.screen.lisp`
-(`tests/render/lisp/intelligence.json`), compared with the same pictures. `tests/unit/intelligence*.cpp` test the
+The rendering check draws it through `tests/render/screens/intelligence-settings.screen.lisp` (its scenarios in
+`tests/render/scenarios/intelligence.json`). `tests/unit/intelligence*.cpp` test the
 natives, the providers' requests and the agent with a fake network and an in-memory keychain.

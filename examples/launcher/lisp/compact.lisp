@@ -41,8 +41,6 @@
 
 (defn set-locale "Writes in a language, or the system's." [id] (set "state.locale" id))
 
-(defn set-notation "Opens the examples from their Lisp or their JSON." [id] (set "state.notation" id))
-
 (defn set-review-view "Shows less or more of a change, in every app's assistant." [id]
   (set "state.reviewView" id)
   (save-review-view))
@@ -162,7 +160,7 @@
      :cursor hand
      :label ~(t "mine.openLabel" {:name app.name})
      :focused {:borderColor @c.accent :borderWidth 2}
-     :onClick ~(handler open-app app)
+     :onClick ~(handler open-mine app.id app.name "")
      :onContextMenu ~(handler open-menu app.id app.name)
      (label#touchInitial :text ~(upper-case (slice app.name 0 1))
        :font initial
@@ -275,11 +273,6 @@
                         {:id en :title "English"}
                         {:id es :title "Español"}
                         {:id fr :title "Français"}]}))
-     (column#settingsNotation :style block
-       (node#notationLabel :style sectionTitle :text ~(t "settings.notation"))
-       (node#notationChoice :use phoneSegments
-         :with {:value ~state.notation :run set-notation :items [{:id lisp :title "Lisp"} {:id json :title "JSON"}]})
-       (label#notationText :style blockText :height 66 :text ~(t "settings.notationText")))
      (column#settingsReviewing :when ~(and (not= state.reviewView "") (not window.browser)) :style block
        (node#reviewingLabel :style sectionTitle :text ~(t "settings.reviewing"))
        (node#reviewingChoice :use phoneSegments

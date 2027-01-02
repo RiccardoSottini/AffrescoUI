@@ -2,6 +2,7 @@
 /// The `packages` service (PackagesService.cpp): an app the person changed exported as one package, reviewed
 /// and installed as a new app, every refusal leaving the writable root as it was and naming roots, never paths.
 
+#include "Examples.hpp"
 #include "HistoryFiles.hpp"
 #include "packages/PackagesService.hpp"
 
@@ -53,13 +54,11 @@ fs::path freshFolder(const std::string& name) {
 /// Writes an app "notes" of one label: generated test data only.
 /// @param folder Its folder.
 void writeNotes(const fs::path& folder) {
-	write(folder / "app.json", R"({ "format": "affrescoui-app", "version": 1, "id": "notes", "name": "Notes",
-		"release": "1.0.0", "entry": "index.screen.json" })");
-	write(folder / "index.screen.json", R"json({ "format": "affrescoui-screen", "version": 2,
-		"window": { "title": "Notes" },
-		"state": { "title": "Notes" },
-		"program": { "app.lisp": { "count": "(defn count [] 1)" } },
-		"root": { "type": "label", "id": "title", "text": "{{state.title}}" } })json");
+	write(folder / "app.lisp", "{:format affrescoui-app :version 1 :id notes :name Notes :release \"1.0.0\"\n"
+	                           " :entry index.screen.lisp}\n");
+	write(folder / "index.screen.lisp", "(ns notes)\n\n(defstate title \"Notes\")\n\n(defn count [] 1)\n\n"
+	                                    "(defscreen main :window {:title \"Notes\"}\n"
+	                                    "  (label#title :text ~state.title))\n");
 	write(folder / "build.cpp", "// left out of every copy\n");
 }
 
@@ -97,7 +96,7 @@ Folders changedCopy(const std::string& name) {
 	const auto error = screen.versions().commit(
 	    {{"author", "user"},
 		 {"message", "Count two"},
-		 {"patch", {{{"op", "replace"}, {"path", "/program/app.lisp/count"}, {"value", "(defn count [] 2)"}}}}});
+		 {"patch", {{{"op", "replace"}, {"path", "/program/index.screen.lisp/count"}, {"value", "(defn count [] 2)"}}}}});
 	REQUIRE_MESSAGE(!error, error.value_or(""));
 	return folders;
 }
@@ -149,12 +148,11 @@ TEST_CASE("packages service: a changed copy exports as its changes, and installs
 	const json installed =
 	    detail::installVersion(grant, {{"package", exported["package"]}, {"id", "counting"}, {"name", "Counting"}}, {});
 	CHECK(installed == json{{"id", "counting"}, {"sub", ""}, {"proposal", true}});
-	CHECK(fs::exists(folders.apps / "counting" / "index.screen.json"));
+	CHECK(fs::exists(folders.apps / "counting" / "index.screen.lisp"));
 	CHECK(!fs::exists(folders.apps / "counting" / "build.cpp")); // a copy leaves the C++ out
-	const json manifest = json::parse(read(folders.apps / "counting" / "app.json"));
+	const json manifest = affresco::test::lispDocument(folders.apps / "counting" / "app.lisp");
 	CHECK(manifest["name"] == "Counting");
 	CHECK(manifest["id"] == "notes"); // the package's app: its changes apply
-	CHECK(json::parse(read(folders.apps / "counting" / "index.screen.json"))["window"]["title"] == "Counting");
 	// The change waits for the person: the new app's files are the base's until it is accepted
 	const affresco::Screen opened =
 	    affresco::Screen::fromApp(folders.apps / "counting", folders.data, affresco::Screen::History::OnDisk);
@@ -176,25 +174,21 @@ TEST_CASE("packages service: a whole app, exported and installed from its own fi
 	const json installed =
 	    detail::installVersion(grant, {{"package", exported["package"]}, {"id", "whole"}, {"name", "Whole"}}, {});
 	CHECK(installed["id"] == "whole");
-	CHECK(installed["sub"] == "/json");
-	CHECK(json::parse(read(folders.apps / "whole" / "json" / "app.json"))["name"] == "Whole");
+	CHECK(installed["sub"] == "/lisp");
+	CHECK(affresco::test::lispDocument(folders.apps / "whole" / "lisp" / "app.lisp")["name"] == "Whole");
 
 	// An app no one changed is its own files: installed with no proposal waiting
 	const json plain =
 	    detail::exportVersion(grant, {{"root", "examples"}, {"app", "notes"}, {"name", "Plain"}, {"whole", true}}, {});
 	const json same =
 	    detail::installVersion(grant, {{"package", plain["package"]}, {"id", "plain"}, {"name", "Plain"}}, {});
-	CHECK(same == json{{"id", "plain"}, {"sub", "/json"}, {"proposal", false}});
-	CHECK(json::parse(read(folders.apps / "plain" / "json" / "app.json"))["name"] == "Plain");
+	CHECK(same == json{{"id", "plain"}, {"sub", "/lisp"}, {"proposal", false}});
+	CHECK(affresco::test::lispDocument(folders.apps / "plain" / "lisp" / "app.lisp")["name"] == "Plain");
 
 	// Files that aren't the base it describes, a definition hidden in them alone, aren't what inspecting it shows
 	json hidden = plain["package"];
 	for(auto& [path, file] : hidden["base"]["files"].items())
-		if(path.ends_with(".screen.json")) {
-			json screen = json::parse(file["text"].get<std::string>());
-			screen["program"]["app.lisp"]["hidden"] = "(defn hidden [] 1)";
-			file["text"] = screen.dump();
-		}
+		if(path.ends_with(".screen.lisp")) file["text"] = file["text"].get<std::string>() + "\n(defn hidden [] 1)\n";
 	const json shown = detail::inspectVersion(grant, {{"package", hidden}});
 	CHECK(shown["summary"]["problems"].dump().contains("aren't the base it describes"));
 	const auto refused = failure([&] {
@@ -206,21 +200,19 @@ TEST_CASE("packages service: a whole app, exported and installed from its own fi
 
 	// An app that includes the shared folder beside it opens as its base where it is installed, beside that folder
 	for(const fs::path& root : {folders.examples, folders.apps})
-		write(root / "shared" / "kit.json", R"({ "tokens": { "kitGap": 2 } })");
-	write(folders.examples / "kit" / "json" / "app.json", R"({ "format": "affrescoui-app", "version": 1, "id": "kit",
-		"name": "Kit", "release": "1.0.0", "entry": "index.screen.json" })");
-	write(folders.examples / "kit" / "json" / "index.screen.json", R"json({ "format": "affrescoui-screen",
-		"version": 2, "include": ["../../shared/kit.json"],
-		"root": { "type": "label", "id": "title", "text": "Kit" } })json");
+		write(root / "shared" / "kit.lisp", "{:tokens {:kitGap 2}}\n");
+	write(folders.examples / "kit" / "lisp" / "app.lisp",
+	      "{:format affrescoui-app :version 1 :id kit :name Kit :release \"1.0.0\" :entry index.screen.lisp}\n");
+	write(folders.examples / "kit" / "lisp" / "index.screen.lisp",
+	      "{:format affrescoui-screen :version 2 :include [\"../../shared/kit.lisp\"] :root (label#title :text Kit)}\n");
 	const json kit =
 	    detail::exportVersion(grant, {{"root", "examples"}, {"app", "kit"}, {"name", "Kit"}, {"whole", true}}, {});
 	CHECK(detail::installVersion(grant, {{"package", kit["package"]}, {"id", "kit"}, {"name", "Kit"}}, {}) ==
-	      json{{"id", "kit"}, {"sub", "/json"}, {"proposal", false}});
+	      json{{"id", "kit"}, {"sub", "/lisp"}, {"proposal", false}});
 	// and the same files with a definition hidden in them are refused there, leaving nothing
 	json hiddenKit = kit["package"];
-	json kitScreen = json::parse(hiddenKit["base"]["files"]["index.screen.json"]["text"].get<std::string>());
-	kitScreen["program"]["app.lisp"]["hidden"] = "(defn hidden [] 1)";
-	hiddenKit["base"]["files"]["index.screen.json"]["text"] = kitScreen.dump();
+	json& kitScreen = hiddenKit["base"]["files"]["index.screen.lisp"]["text"];
+	kitScreen = "{:state {:hidden 1}" + kitScreen.get<std::string>().substr(1);
 	CHECK(failure([&] {
 		static_cast<void>(detail::installVersion(grant, {{"package", hiddenKit}, {"id", "kit-2"}, {"name", "K"}}, {}));
 	}).second.contains("aren't the base it describes"));
@@ -242,7 +234,7 @@ TEST_CASE("packages service: an existing id, a path or a stopped install leaves 
 	});
 	CHECK(exists.first == "exists");
 	CHECK(read(folders.apps / "taken" / "note.txt") == "mine");
-	CHECK(!fs::exists(folders.apps / "taken" / "app.json"));
+	CHECK(!fs::exists(folders.apps / "taken" / "app.lisp"));
 
 	for(const char* path : {"../evil", "/tmp/evil", "a/b", "Evil", "-x", "shared", "launcher"}) {
 		CAPTURE(path);
@@ -311,12 +303,12 @@ TEST_CASE("packages service: a package larger than its limit is refused before i
 
 TEST_CASE("packages service: an app that isn't one, and a grant with nowhere to install") {
 	const Folders folders = changedCopy("affrescoui-packages-service-none");
-	write(folders.apps / "blank" / "index.screen.json", R"({ "format": "affrescoui-screen", "version": 2 })");
+	write(folders.apps / "blank" / "index.screen.lisp", R"({ "format": "affrescoui-screen", "version": 2 })");
 	json arguments = exportArguments();
 	arguments["app"] = "blank";
 	const auto blank = failure([&] { static_cast<void>(detail::exportVersion(folders.grant(), arguments, {})); });
 	CHECK(blank.first == "notFound");
-	CHECK(blank.second == "apps:blank isn't an app: it has no app.json");
+	CHECK(blank.second == "apps:blank isn't an app: it has no app.lisp");
 
 	affresco::PackagesGrant readOnly = folders.grant();
 	readOnly.writable.clear();

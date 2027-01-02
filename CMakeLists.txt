@@ -20,6 +20,7 @@ option(AFFRESCOUI_BUILD_FUZZERS "Build the libFuzzer targets (tests/fuzz); needs
 option(AFFRESCOUI_TEST_DEVICES "For a check with a browser, never a release: AFFRESCOUI_DEVICES_TEST opens \"Open on another device\"" OFF)
 option(AFFRESCOUI_BUILD_BENCHMARKS "Build the benchmarks (tests/perf)" OFF)
 option(AFFRESCOUI_BUILD_TOOLS "Build the affrescoui command-line tool (tools/affrescoui)" ${PROJECT_IS_TOP_LEVEL})
+option(AFFRESCOUI_BUILD_DEPRECATED "Build the converter of apps written in JSON (deprecated/); needs the tools" OFF)
 option(AFFRESCOUI_BUILD_CAPI "Build the C API (modules/ui/capi) and its test (tests/capi)" ${PROJECT_IS_TOP_LEVEL})
 option(AFFRESCOUI_BUILD_CAPI_SHARED "Also build the C API as one shared library, libaffresco (bindings/python loads it)" OFF)
 if(AFFRESCOUI_BUILD_TESTS)
@@ -332,35 +333,22 @@ if(AFFRESCOUI_BUILD_TESTS AND AFFRESCOUI_BOTH_SIDES) # today's tests use all of 
 	if(Python3_FOUND)
 		add_test(NAME mcp COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/mcp/test_affrescoui_mcp.py)
 		set_tests_properties(mcp PROPERTIES ENVIRONMENT "AFFRESCOUI_PROGRAM=$<TARGET_FILE:affrescoui_cli>")
-		# tests/perf/tokens.py reads a screen's includes as the host merges them
-		# examples/shared/languages/ is what tools/notation/lisp_examples.py writes from its JSON; every app's lisp/ is
-		# written by hand
-		add_test(NAME cli_lisp_examples COMMAND Python3::Interpreter
-			${CMAKE_CURRENT_SOURCE_DIR}/tools/notation/lisp_examples.py --check --cli $<TARGET_FILE:affrescoui_cli>)
 		# The examples' Lisp code writes no old spelling: each place kept has its reason and is counted in its app's
 		# tools/notation/idioms/ file, and every example's code has one (the counter's own tests and the lock's first)
 		add_test(NAME cli_lisp_idioms COMMAND Python3::Interpreter
 			${CMAKE_CURRENT_SOURCE_DIR}/tools/notation/lisp_idioms.py --check --self-test)
+		# tests/perf/tokens.py reads a screen's includes as the host merges them
 		add_test(NAME perf_tokens COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/perf/test_tokens.py)
 		add_test(NAME perf_harness COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/perf/test_harness.py)
-		# The end-to-end tests of the apps written both as JSON and as a Lisp program: each version has its own
-		# (<name> for the JSON, <name>_lisp for the program)
-		foreach(notation json lisp)
-			set(suffix "")
-			if(notation STREQUAL "lisp")
-				set(suffix _lisp)
-			endif()
-			# The game launcher example, end to end: host, MCP server, a proposal, an approval, a picture
-			add_test(NAME mcp_game_launcher${suffix} COMMAND Python3::Interpreter
-				${CMAKE_CURRENT_SOURCE_DIR}/examples/arcadia/${notation}/e2e_test.py ${CMAKE_BINARY_DIR})
-			# Sinopia's slide sorter installed into Tempera by an agent, reviewed, docked and undone
-			# (examples/tempera/<notation>/sorter)
-			add_test(NAME tempera_sorter_e2e${suffix} COMMAND Python3::Interpreter
-				${CMAKE_CURRENT_SOURCE_DIR}/examples/tempera/${notation}/sorter/e2e_test.py ${CMAKE_BINARY_DIR})
-			# Orrery end to end on affrescoui_launcher: MCP server, a revision, an approval, a picture (examples/orrery)
-			add_test(NAME mcp_orrery${suffix} COMMAND Python3::Interpreter
-				${CMAKE_CURRENT_SOURCE_DIR}/examples/orrery/${notation}/e2e_test.py ${CMAKE_BINARY_DIR})
-		endforeach()
+		# The game launcher example, end to end: host, MCP server, a proposal, an approval, a picture
+		add_test(NAME mcp_game_launcher COMMAND Python3::Interpreter
+			${CMAKE_CURRENT_SOURCE_DIR}/examples/arcadia/lisp/e2e_test.py ${CMAKE_BINARY_DIR})
+		# Sinopia's slide sorter installed into Tempera by an agent, reviewed, docked and undone
+		add_test(NAME tempera_sorter_e2e COMMAND Python3::Interpreter
+			${CMAKE_CURRENT_SOURCE_DIR}/examples/tempera/lisp/sorter/e2e_test.py ${CMAKE_BINARY_DIR})
+		# Orrery end to end on affrescoui_launcher: MCP server, a revision, an approval, a picture (examples/orrery)
+		add_test(NAME mcp_orrery COMMAND Python3::Interpreter
+			${CMAKE_CURRENT_SOURCE_DIR}/examples/orrery/lisp/e2e_test.py ${CMAKE_BINARY_DIR})
 		# The assistant add-on end to end: a request from inside the app, the agent's proposal, accepted and rejected
 		add_test(NAME assistant_e2e COMMAND Python3::Interpreter
 			${CMAKE_CURRENT_SOURCE_DIR}/examples/shared/addons/assistant/e2e_test.py ${CMAKE_BINARY_DIR})
@@ -379,6 +367,10 @@ if(AFFRESCOUI_BUILD_TOOLS)
 		target_compile_definitions(affrescoui_unit_tests PRIVATE AFFRESCOUI_CLI="$<TARGET_FILE:affrescoui_cli>")
 		add_dependencies(affrescoui_unit_tests affrescoui_cli)
 	endif()
+endif()
+
+if(AFFRESCOUI_BUILD_DEPRECATED)
+	add_subdirectory(deprecated) # what brings an app written in JSON over to Lisp
 endif()
 
 if(AFFRESCOUI_BUILD_FUZZERS OR AFFRESCOUI_COMPILE_FUZZ_SOURCES)

@@ -10,7 +10,7 @@
 namespace affresco::notation {
 
 /// The plain words of the reader's forms. Empty until the package that adds them fills it, as
-/// std::to_array<std::string_view>({...}), the form tools/notation/lisp_program.py reads; Words.hpp's isLanguageWord()
+/// std::to_array<std::string_view>({...}), the form the converter's drafts read; Words.hpp's isLanguageWord()
 /// reads it too.
 inline constexpr std::array<std::string_view, 0> readerWords{};
 

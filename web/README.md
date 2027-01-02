@@ -4,7 +4,7 @@ A static site that runs AffrescoUI compiled to WebAssembly with Emscripten, draw
 OpenGL ES 3.0 backend). It has these pages:
 
 - `index.html`: the Launcher, the same screen as on a desktop, filling the page;
-- `<app>.html`: an app the Launcher lists, from its Lisp version, and `<app>-json.html` from its JSON one;
+- `<app>.html`: an app the Launcher lists;
 - `device.html`: an app that runs on a computer, opened on a phone ("On your phone", below).
 
 The files here are the site's sources; `tools/web/build.sh` builds the programs and writes the site.
@@ -25,7 +25,7 @@ The build is Release. It makes `affrescoui_launcher` for the browser, and the co
 left out, and counted: Node has no OpenGL):
 
 ```sh
-node build-web/affrescoui.js test examples/flow/lisp/index.scenarios.json
+node build-web/affrescoui.js test examples/flow/lisp/index.scenario.lisp
 ```
 
 ## Checking

@@ -350,7 +350,7 @@
 
 ;;; Files
 
-; style: keep, named in examples/sinopia/lisp/index.scenarios.json
+; style: keep, named in examples/sinopia/lisp/index.scenario.lisp
 (defn fileStatus "Says what the last save, open or export did, on the File tab." [text]
   (set "state.fileStatus" text))
 

@@ -34,8 +34,8 @@ enum class State : std::uint8_t {
 [[nodiscard]] std::string_view nameOf(State state) noexcept;
 
 /// The address of a server's live binding.
-/// @param server The server's address: `https://osteria.example`.
-/// @return `wss://osteria.example/live`; `ws://` for `http://`.
+/// @param server The server's address: `https://shop.example`.
+/// @return `wss://shop.example/live`; `ws://` for `http://`.
 [[nodiscard]] std::string liveAddress(std::string_view server);
 
 /// What a connection is made with.

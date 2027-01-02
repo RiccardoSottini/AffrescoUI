@@ -111,7 +111,7 @@ int readArgument(Options& options, std::string_view arg, const char* value) {
 std::optional<Options> parseArguments(int argc, const char* const* argv, std::ostream& errors) {
 	Options options;
 	const auto wrong = [&errors] {
-		errors << "usage: affrescoui_launcher [file.screen.json] [--socket DIR] [--data DIR] "
+		errors << "usage: affrescoui_launcher [file.screen.lisp] [--socket DIR] [--data DIR] "
 		          "[--mode default|acceptEdits|plan] [--auto-accept] [--plugin changes.json] [--usage] "
 		          "[--folder DIR] [--allow NAME[=PROGRAM ARG...]] [--ask TEXT] [--apps DIR] [--grant KEY] "
 		          "[--nrepl [PORT]] [--catalogue DIR [--trust-unsigned-catalogue]] [--device-site DIR] "

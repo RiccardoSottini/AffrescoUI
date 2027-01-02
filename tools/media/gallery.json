@@ -7,19 +7,19 @@
 		}
 	},
 	"apps": [
-		{ "app": "Launcher", "screen": "launcher/json/index.screen.json", "scenarios": "launcher/json/index.scenarios.json", "scene": "my-apps", "output": "launcher", "runner": "render" },
-		{ "app": "Flow", "screen": "flow/lisp/index.screen.lisp", "scenarios": "flow/lisp/index.scenarios.json", "scene": "a-card-mid-drag", "output": "kanban", "runner": "render" },
-		{ "app": "Haven", "screen": "haven/lisp/index.screen.lisp", "scenarios": "haven/lisp/index.scenarios.json", "scene": "energy-by-device", "output": "smart-home", "runner": "render" },
-		{ "app": "Tempo", "screen": "tempo/lisp/index.screen.lisp", "scenarios": "tempo/lisp/index.scenarios.json", "scene": "now-playing-visualiser-and-lyrics", "output": "music-player", "runner": "render" },
-		{ "app": "Streak", "screen": "streak/lisp/index.screen.lisp", "scenarios": "streak/lisp/index.scenarios.json", "scene": "a-row-selects-its-habit", "output": "habit-tracker", "runner": "render" },
-		{ "app": "Sign in", "screen": "sign-in/json/index.screen.json", "scenarios": "sign-in/json/index.scenarios.json", "scene": "password-strength", "output": "sign-in", "runner": "render", "size": [1280, 960] },
-		{ "app": "Quaderno", "screen": "code-editor/lisp/index.screen.lisp", "scenarios": "code-editor/lisp/index.scenarios.json", "scene": "a-problem-opens-its-file", "output": "code-editor", "runner": "render" },
-		{ "app": "Calamaio", "screen": "calamaio/lisp/calamaio.screen.lisp", "scenarios": "calamaio/lisp/calamaio.scenarios.json", "scene": "listings", "output": "calamaio", "runner": "render" },
-		{ "app": "Forge", "screen": "forge/json/index.screen.json", "scenarios": "forge/json/scm.scenarios.json", "scene": "forge-scm-diff-and-terminal", "output": "forge", "runner": "render", "size": [1280, 810] },
-		{ "app": "Arcadia", "screen": "arcadia/lisp/index.screen.lisp", "scenarios": "arcadia/lisp/index.scenarios.json", "scene": "game-page", "output": "arcadia", "runner": "render" },
-		{ "app": "Tempera", "screen": "tempera/lisp/index.screen.lisp", "scenarios": "tempera/lisp/index.scenarios.json", "scene": "tempera-a-filter-previewing", "output": "tempera", "runner": "render" },
-		{ "app": "Sinopia", "screen": "sinopia/lisp/index.screen.lisp", "scenarios": "sinopia/lisp/index.scenarios.json", "scene": "sinopia-load-the-sample", "output": "sinopia", "runner": "render", "settle": 400 },
-		{ "app": "Modello", "screen": "modello/lisp/index.screen.lisp", "scenarios": "modello/lisp/index.scenarios.json", "scene": "modello-assistant-open", "output": "modello", "runner": "render" },
-		{ "app": "Orrery", "screen": "orrery/lisp/index.screen.lisp", "scenarios": "orrery/lisp/index.scenarios.json", "scene": "an-eclipse-seen-from-the-ground", "output": "orrery", "runner": "render" }
+		{ "app": "Launcher", "screen": "launcher/lisp/index.screen.lisp", "scenarios": "launcher/lisp/index.scenario.lisp", "scene": "my-apps", "output": "launcher", "runner": "render" },
+		{ "app": "Flow", "screen": "flow/lisp/index.screen.lisp", "scenarios": "flow/lisp/index.scenario.lisp", "scene": "a-card-mid-drag", "output": "kanban", "runner": "render" },
+		{ "app": "Haven", "screen": "haven/lisp/index.screen.lisp", "scenarios": "haven/lisp/index.scenario.lisp", "scene": "energy-by-device", "output": "smart-home", "runner": "render" },
+		{ "app": "Tempo", "screen": "tempo/lisp/index.screen.lisp", "scenarios": "tempo/lisp/index.scenario.lisp", "scene": "now-playing-visualiser-and-lyrics", "output": "music-player", "runner": "render" },
+		{ "app": "Streak", "screen": "streak/lisp/index.screen.lisp", "scenarios": "streak/lisp/index.scenario.lisp", "scene": "a-row-selects-its-habit", "output": "habit-tracker", "runner": "render" },
+		{ "app": "Sign in", "screen": "sign-in/lisp/index.screen.lisp", "scenarios": "sign-in/lisp/index.scenario.lisp", "scene": "password-strength", "output": "sign-in", "runner": "render", "size": [1280, 960] },
+		{ "app": "Quaderno", "screen": "code-editor/lisp/index.screen.lisp", "scenarios": "code-editor/lisp/index.scenario.lisp", "scene": "a-problem-opens-its-file", "output": "code-editor", "runner": "render" },
+		{ "app": "Calamaio", "screen": "calamaio/lisp/calamaio.screen.lisp", "scenarios": "calamaio/lisp/calamaio.scenario.lisp", "scene": "listings", "output": "calamaio", "runner": "render" },
+		{ "app": "Forge", "screen": "forge/lisp/index.screen.lisp", "scenarios": "forge/lisp/scm.scenario.lisp", "scene": "forge-scm-diff-and-terminal", "output": "forge", "runner": "render", "size": [1280, 810] },
+		{ "app": "Arcadia", "screen": "arcadia/lisp/index.screen.lisp", "scenarios": "arcadia/lisp/index.scenario.lisp", "scene": "game-page", "output": "arcadia", "runner": "render" },
+		{ "app": "Tempera", "screen": "tempera/lisp/index.screen.lisp", "scenarios": "tempera/lisp/index.scenario.lisp", "scene": "tempera-a-filter-previewing", "output": "tempera", "runner": "render" },
+		{ "app": "Sinopia", "screen": "sinopia/lisp/index.screen.lisp", "scenarios": "sinopia/lisp/index.scenario.lisp", "scene": "sinopia-load-the-sample", "output": "sinopia", "runner": "render", "settle": 400 },
+		{ "app": "Modello", "screen": "modello/lisp/index.screen.lisp", "scenarios": "modello/lisp/index.scenario.lisp", "scene": "modello-assistant-open", "output": "modello", "runner": "render" },
+		{ "app": "Orrery", "screen": "orrery/lisp/index.screen.lisp", "scenarios": "orrery/lisp/index.scenario.lisp", "scene": "an-eclipse-seen-from-the-ground", "output": "orrery", "runner": "render" }
 	]
 }

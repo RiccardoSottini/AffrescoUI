@@ -486,20 +486,14 @@ TEST_CASE("intelligence picks: with a pick, the agent revises the picked definit
 
 TEST_CASE("intelligence picks: the first message's bytes on the examples, without and with a pick") {
 	struct Case {
-		std::string example;  ///< The example's folder under examples/.
-		std::string notation; ///< "lisp" or "json".
-		std::string file;     ///< Its entry screen.
-		std::string node;     ///< The node pointed at.
+		std::string example; ///< The example's folder under examples/.
+		std::string node;    ///< The node pointed at.
 	};
 	const std::vector<Case> cases = {
-	    {"flow", "lisp", "index.screen.lisp", "#cardTitle"},
-	    {"flow", "lisp", "index.screen.lisp", "#columnName"},
-	    {"flow", "json", "index.screen.json", "#cardTitle"},
-	    {"flow", "json", "index.screen.json", "#columnName"},
-	    {"sign-in", "lisp", "index.screen.lisp", "#signIn"},
-	    {"sign-in", "json", "index.screen.json", "#signIn"},
-	    {"code-editor", "lisp", "index.screen.lisp", "#statusBar"},
-	    {"code-editor", "json", "index.screen.json", "#statusBar"},
+	    {"flow", "#cardTitle"},
+	    {"flow", "#columnName"},
+	    {"sign-in", "#signIn"},
+	    {"code-editor", "#statusBar"},
 	};
 	std::ostringstream table;
 	table << "| Example | Node | Its source | Without a pick | With a pick |\n|---|---|---|---|---|\n";
@@ -508,12 +502,11 @@ TEST_CASE("intelligence picks: the first message's bytes on the examples, withou
 		CAPTURE(item.node);
 		const Folder screens;
 		const std::filesystem::path path =
-		    std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / item.example / item.notation / item.file;
+		    std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / item.example / "lisp" / "index.screen.lisp";
 		affresco::Screen screen = affresco::Screen::fromFile(path, screens.path, affresco::Screen::History::InMemory);
 		const json document = screen.versions().document();
 		json pick = {{"node", item.node}, {"exact", true}};
-		std::string address = item.node;
-		if(item.notation == "lisp") address = definitionOf(document, item.node);
+		const std::string address = definitionOf(document, item.node);
 		REQUIRE_FALSE(address.empty());
 		pick["source"] = {{"address", address}};
 		Bench without(document);
@@ -524,7 +517,7 @@ TEST_CASE("intelligence picks: the first message's bytes on the examples, withou
 		with.ask("Change this", json::array({pick}));
 		CHECK(with.first().size() < without.first().size());
 		CHECK_FALSE(has(with.first(), "could not be read"));
-		table << "| " << item.example << " (" << item.notation << ") | `" << item.node << "` | `" << address << "` | "
+		table << "| " << item.example << " | `" << item.node << "` | `" << address << "` | "
 		      << without.first().size() << " | " << with.first().size() << " |\n";
 	}
 	MESSAGE("\n" << table.str());

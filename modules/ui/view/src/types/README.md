@@ -17,7 +17,7 @@ Types from the other folders (`controls`, `creative`) register through `register
 
 1. A file with a `register<Name>Type(TypeRegistry&)` that adds the type, its properties and its apply function.
 2. A call in `registerBuiltInTypes()`, at the place the catalog should list it.
-3. Its keys in `reference/ReferenceNodeTypes.cpp`, then `affrescoui schema` for the schema and SCREEN_FORMAT.md's
+3. Its keys in `reference/ReferenceNodeTypes.cpp`, then `affrescoui reference` for SCREEN_FORMAT.md's
    tables. `tests/unit/reference.cpp` fails while the registry and the reference differ.
 
 An apply function gets the values the runtime evaluated, by name, and the place to name in an error. A widget's

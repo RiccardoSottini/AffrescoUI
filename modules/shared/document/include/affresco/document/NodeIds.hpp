@@ -5,7 +5,7 @@
 ///
 /// Every node has a stable id (SCREEN_FORMAT.md, "Every type"), so that agents, edits, rules and diffs address it by
 /// name ("#label-blocked/text") instead of by position ("/root/children/0/children/3/text"). Templates get theirs from
-/// `affrescoui ids`; a node a revision adds without one gets one in the commit (DocumentRules::nameNodes).
+/// `affrescoui_convert ids`; a node a revision adds without one gets one in the commit (DocumentRules::nameNodes).
 
 #include "affresco/core/Json.hpp"
 

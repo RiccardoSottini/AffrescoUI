@@ -38,7 +38,7 @@
   (saveFile {:format "modello-scene" :version 1 :scene state.scene :added state.added}
             :name "scene.json" :title (t "file.saveTitle") :onDone saved :onError not-saved))
 
-; style: keep, named in examples/modello/lisp/index.scenarios.json
+; style: keep, named in examples/modello/lisp/index.scenario.lisp
 (defn sceneOpened "A file opened: it replaces the scene if it is a Modello scene, and says so either way." []
   (if computed.openedIsScene
     (do (when (not= state.mode :object) (set "state.mode" :object))

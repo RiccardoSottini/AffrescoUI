@@ -5,7 +5,7 @@
 	"scenarios": [
 		{
 			"name": "devices",
-			"screen": "devices.screen.json",
+			"screen": "devices.screen.lisp",
 			"note": "The host's panel \"Open on another device\", the action devices.show standing in for the host: a code and its link, the devices with what each shows, an offer to go on here, and the panel at its smallest, Undo still in reach.",
 			"steps": [
 				{"expect": {"node": "#devicesCode", "exists": false}},

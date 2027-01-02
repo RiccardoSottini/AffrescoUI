@@ -1,7 +1,7 @@
 ;;; settings.lisp --- The intelligence settings, to include: which provider of intelligence (Claude Code, GitHub
 ;;; Copilot, or a local LLM on this computer: Ollama, LM Studio or llama.cpp) and which model every app's assistant uses
 ;;;
-;;; Put { "use": "intelligenceSettings" } in a container (the AffrescoUI Launcher's settingsIntelligence). It calls
+;;; Put (node :use intelligenceSettings) in a container (the AffrescoUI Launcher's settingsIntelligence). It calls
 ;;; the host's intelligence.* natives (modules/ui/intelligence/include/affresco/intelligence/Intelligence.hpp), which
 ;;; only the Launcher's host registers; without them it shows stand-in data and can't save. The API key field isn't
 ;;; bound to the state: what is typed goes to the host's memory (intelligence.stageKey), then to the system's keychain

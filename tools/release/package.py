@@ -3,7 +3,7 @@
 
     affrescoui-<version>-<platform>/
         affrescoui, affrescoui_launcher                        (.exe on Windows)
-        assets/<folder>/, assets/shared/                   every app's folder (an examples/ folder with an app.json)
+        assets/<folder>/, assets/shared/                   every app's folder (an examples/ folder with a lisp/app.lisp)
                                                            and their fonts, as in examples/ without sources (the
                                                            programs look here when the source tree they were built
                                                            from isn't there), and SCREEN_FORMAT.md for the host's agent
@@ -30,7 +30,7 @@ NOTICES = ("LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md")
 README = """AffrescoUI {version} for {platform}
 
   ./affrescoui_launcher                 the Launcher (assets/launcher): every app, opened with a click, and new ones
-  ./affrescoui_launcher <screen.json>   one template, e.g. assets/flow/lisp/index.screen.lisp (the Kanban board)
+  ./affrescoui_launcher <screen.lisp>   one template, e.g. assets/flow/lisp/index.screen.lisp (the Kanban board)
   ./affrescoui help                 the command-line tool: check, render, fmt, ids, run, export, import
 
 To connect an AI agent to a running app, its client starts ./affrescoui mcp, e.g.
@@ -51,13 +51,12 @@ def program(build, name, windows):
 
 
 def copy_assets(assets):
-    """Every example's folder (an app in its json/ and lisp/, or only lisp/ for Calamaio: each opens in the stock host) and
-    examples/shared, as the programs find them in examples/, without the C++ sources and the tests' scripts."""
+    """Every example's folder (an app in its lisp/: each opens in the stock host) and examples/shared, as the programs
+    find them in examples/, without the C++ sources and the tests' scripts."""
     examples = os.path.join(ROOT, "examples")
     folders = sorted(each for each in os.listdir(examples)
-                     if os.path.isfile(os.path.join(examples, each, "json", "app.json"))
-                     or os.path.isfile(os.path.join(examples, each, "lisp", "app.lisp")))
-    for each in folders + ["shared"]:  # each with its json/ and lisp/ folders
+                     if os.path.isfile(os.path.join(examples, each, "lisp", "app.lisp")))
+    for each in folders + ["shared"]:
         shutil.copytree(os.path.join(examples, each), os.path.join(assets, each),
                         ignore=shutil.ignore_patterns("*.cpp", "*.hpp", "*.py"))
     # The host's own agent reads the format guide by topic (modules/ui/intelligence, ScreenQueries.hpp)

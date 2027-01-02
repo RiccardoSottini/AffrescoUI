@@ -163,7 +163,7 @@ RunOptions runOptions(std::span<const std::string_view> args) {
 	return options;
 }
 
-/// The app a file opens as: an app's folder, its app.json or app.lisp, or the entry screen its manifest names,
+/// The app a file opens as: an app's folder, its app.lisp, or the entry screen its manifest names,
 /// in either notation (a program's entry names its other files with an `include` form only an app's loader reads).
 /// @param file The file, or a folder.
 /// @return The app's folder, or nothing for a screen of its own.

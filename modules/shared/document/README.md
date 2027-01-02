@@ -24,7 +24,7 @@ screens links `affrescoui::format`, which is this module and [`view`](../../ui/v
 | `Locale.hpp` | `systemLocale()`: the locale the computer's user chose, for `Runtime::setLocale` |
 | `Features.hpp` | `Features` (RFC 0004): the publishers the host trusts (`trustPublisher`), its signed catalogues (`addCatalog`), what they offer (`catalog`), and the revisions that install and upgrade a feature (`installRevision`, `upgradeRevision`) |
 | `Adapters.hpp` | Other formats (SCREEN_FORMAT.md): `detect`, `fromA2ui` (A2UI 0.8), `fromAdaptiveCard` (Adaptive Cards 1.6) and `convertForeign`, pure functions that give a screen document, its warnings and A2UI's later updates as revisions (`src/adapters/`) |
-| `App.hpp`, `Package.hpp`, `PackageFiles.hpp`, `PackageInstall.hpp` | Apps' manifests (`app.json`) and the capabilities a screen uses; a shared version of an app in one file: its format, writing and installing one |
+| `App.hpp`, `Package.hpp`, `PackageFiles.hpp`, `PackageInstall.hpp` | Apps' manifests (`app.lisp`) and the capabilities a screen uses; a shared version of an app in one file: its format, writing and installing one |
 | `Evaluate.hpp` | `evaluateExpression`: a value of the format evaluated with some variables and nothing else |
 | `Literals.hpp`, `Migrate.hpp` | The texts a document writes, for translations; a version 1 document brought to version 2 |
 
@@ -54,7 +54,7 @@ here never asks for the derived one.
 | `src/rules/` | limits, node ids, behaviour lines, service rules and migrations |
 | `src/checker/` | shapes, state types, and the node, value and type checks |
 | `src/adapters/` | other UI formats (A2UI, Adaptive Cards) read into screens, and a feature's needs bound to an app |
-| `src/app/` | apps' manifests (app.json) and the capabilities a screen uses |
+| `src/app/` | apps' manifests (app.lisp) and the capabilities a screen uses |
 | `src/assistant/` | what the person sends the app's agents ("ask"), their replies, and the records of drawings they carry |
 | `src/audio/` | the "audio" section and the operations of its step |
 | `src/calls/` | asynchronous and service calls |

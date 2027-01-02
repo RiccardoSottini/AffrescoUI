@@ -2,10 +2,10 @@
 
 Sinopia is a presentation editor. This matrix lists what a daily user of such an editor
 expects, and how far Sinopia goes: **done** (works as expected), **partial** (there, with less) or **missing**.
-*Start* is Sinopia as a C++ app; *Now* is Sinopia as a folder of JSON that the stock host runs,
+*Start* is Sinopia as a C++ app; *Now* is Sinopia as a folder of Lisp that the stock host runs,
 with its slide show, presenter view, audience window and files on library capabilities (the `windows` section,
-`saveFile`, `openFile`, `export`, snapshots). Evidence names a scenario of [`index.scenarios.json`](lisp/index.scenarios.json) or
-[`design.scenarios.json`](lisp/design.scenarios.json) or [`effects.scenarios.json`](lisp/effects.scenarios.json) (without its `sinopia-` prefix), or a frame of `tests/render/scenarios/sinopia.json`, that shows it.
+`saveFile`, `openFile`, `export`, snapshots). Evidence names a scenario of [`index.scenario.lisp`](lisp/index.scenario.lisp) or
+[`design.scenario.lisp`](lisp/design.scenario.lisp) or [`effects.scenario.lisp`](lisp/effects.scenario.lisp) (without its `sinopia-` prefix), or a frame of `tests/render/scenarios/sinopia.json`, that shows it.
 
 | Area | Feature | Start | Now | Evidence |
 |---|---|---|---|---|

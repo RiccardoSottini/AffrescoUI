@@ -3,9 +3,13 @@
 
 #include "affresco/documents/DocumentServer.hpp"
 
+#include <affresco/lisp/Document.hpp>
+#include <affresco/notation/Notation.hpp>
+
 #include <algorithm>
 #include <cstdint>
 #include <fstream>
+#include <iterator>
 #include <stdexcept>
 #include <string_view>
 #include <system_error>
@@ -132,20 +136,24 @@ std::vector<std::string> DocumentServer::documents() const {
 void DocumentServer::loadDocuments() {
 	const std::filesystem::path directory = folder_ / "documents";
 	std::filesystem::create_directories(directory);
-	for(const auto& entry : std::filesystem::directory_iterator(directory)) {
-		const std::string file = entry.path().filename().string();
-		if(!entry.is_regular_file() || !file.ends_with(".screen.json")) continue;
-		const std::string name = file.substr(0, file.size() - std::string_view(".screen.json").size());
-		if(!validDocumentName(name) || documents_.size() >= maxDocuments) continue;
-		load(name, entry.path(), folder_ / "history" / name);
-	}
+	for(const std::string_view ending : {".screen.lisp", ".screen.json"}) // the Lisp one of two
+		for(const auto& entry : std::filesystem::directory_iterator(directory)) {
+			const std::string file = entry.path().filename().string();
+			if(!entry.is_regular_file() || !file.ends_with(ending)) continue;
+			const std::string name = file.substr(0, file.size() - ending.size());
+			if(!validDocumentName(name) || documents_.contains(name) || documents_.size() >= maxDocuments) continue;
+			load(name, entry.path(), folder_ / "history" / name);
+		}
 }
 
 DocumentServer::Document& DocumentServer::load(const std::string& key, const std::filesystem::path& file,
                                                const std::filesystem::path& history) {
 	std::ifstream input(file);
 	if(!input) throw std::runtime_error("can't read " + file.string());
-	json content = json::parse(input);
+	const std::string text{std::istreambuf_iterator<char>(input), {}};
+	// What the server keeps itself is JSON, as a history is; what a person puts there is Lisp
+	json content = notation::notationOf(file) == notation::Notation::Lisp ? lisp::readDocument(text, file)
+	                                                                      : json::parse(text);
 	auto document = std::make_unique<Document>(rules_, people_);
 	document->repository = std::make_unique<vcs::Repository>(document->rules, std::move(content));
 	const vcs::Repository::OpenedHistory opened = document->repository->openHistory(history);

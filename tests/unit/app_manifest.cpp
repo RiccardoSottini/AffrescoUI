@@ -1,5 +1,5 @@
 /// @file
-/// Apps (SCREEN_FORMAT.md, "Apps: app.json"): a manifest is read whole and every bad part refused, the
+/// Apps (SCREEN_FORMAT.md, "Apps: app.lisp"): a manifest is read whole and every bad part refused, the
 /// capabilities a screen uses are found and set against the ones declared, and Screen::fromApp() reads an app's folder
 /// with its themes, models and JSON and CSV seeds merged in, keeps its data by its id (the old files moved there once),
 /// and refuses a file outside the folder.
@@ -353,7 +353,7 @@ TEST_CASE("app manifest: fromApp refuses what isn't an app, a bad part, and a fi
 	writeApp(app);
 	CHECK(refused().empty());
 	std::filesystem::remove(app / "app.json");
-	CHECK(refused().contains("app.json"));
+	CHECK(refused().contains("app.lisp"));
 	writeApp(app);
 	write(app / "theme.json", R"({ "tokens": {}, "actions": { "run": [] } })");
 	CHECK(refused().contains("\"actions\""));

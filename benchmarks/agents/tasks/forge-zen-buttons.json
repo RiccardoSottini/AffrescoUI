@@ -1,7 +1,7 @@
 {
 	"id": "forge-zen-buttons",
 	"level": "forge",
-	"screen": "examples/forge/json/index.screen.json",
+	"screen": "examples/forge/lisp/index.screen.lisp",
 	"request": "In Forge, add a Zen Mode button with the id title-zen to the title bar, next to Toggle Panel, and one with the id panel-zen to the panel's header, next to its close button; both toggle Zen Mode.",
 	"scenarios": [
 		{
@@ -45,29 +45,9 @@
 	"reference": [
 		{
 			"message": "Zen Mode buttons",
-			"add": {
-				"#title-bar/children/9": {
-					"use": "forgeTitleButton",
-					"id": "title-zen",
-					"with": {
-						"icon": "maximize",
-						"tip": "Toggle Zen Mode"
-					},
-					"onClick": {
-						"run": "toggleZen"
-					}
-				},
-				"#panel-head/children/5": {
-					"use": "forgeTitleButton",
-					"id": "panel-zen",
-					"with": {
-						"icon": "maximize",
-						"tip": "Toggle Zen Mode"
-					},
-					"onClick": {
-						"run": "toggleZen"
-					}
-				}
+			"set": {
+				"/program/features~1shell~1views.lisp/components.forgeTitleBar": ";;; The title bar\n\n(defcomponent forgeTitleBar \"The title bar: the menus, Back and Forward, the command centre, and the layout's buttons.\"\n  {}\n  `(row#title-bar :role banner\n     :label ~(t \"title-bar.label\")\n     :width \"100%\"\n     :height 38\n     :color @color.titleBar\n     :alignItems center\n     (node#menu-bar :when ~(not window.nativeMenuBar)\n       :use menuBar\n       :width 330\n       :with {:open state.menuBar\n              :menus ~[{:name \"file\" :title (t \"menu.file\") :items menus.file}\n                       {:name \"view\" :title (t \"menu.view\") :items menus.view}\n                       {:name \"go\" :title (t \"menu.go\") :items menus.go}\n                       {:name \"preferences\" :title (t \"menu.preferences\") :items menus.preferences}\n                       {:name \"help\" :title (t \"menu.help\") :items menus.help}]})\n     (node#title-left :grow 1)\n     (node#title-back :use forgeTitleButton\n       :with {:icon arrow-left :tip ~(t \"title-back.tip\") :on ~(> (count state.nav.back) 0)}\n       :onClick navigateBack)\n     (node#title-forward :use forgeTitleButton\n       :with {:icon arrow-right :tip ~(t \"title-forward.tip\") :on ~(> (count state.nav.forward) 0)}\n       :onClick navigateForward)\n     (node#title-centre-gap :width 4)\n     ~(command-centre)\n     (node#title-right :grow 1)\n     (node#title-sidebar :use forgeTitleButton\n       :with {:icon panel-left :tip ~(t \"title-sidebar.tip\") :on ~state.layout.sidebar}\n       :onClick toggleSidebar)\n     (node#title-panel :use forgeTitleButton\n       :with {:icon panel-bottom :tip ~(t \"title-panel.tip\") :on ~state.layout.panel}\n       :onClick togglePanel)\n     (node#title-zen :use forgeTitleButton :with {:icon maximize :tip \"Toggle Zen Mode\"} :onClick toggleZen)\n     (node#title-secondary :use forgeTitleButton\n       :with {:icon panel-right :tip ~(t \"title-secondary.tip\") :on ~state.layout.secondary}\n       :onClick toggleSecondarySidebar)\n     (node#title-end :width 8)))",
+				"/program/features~1panels~1views.lisp/panel-head": "(defview panel-head \"The panel's head: its tabs, then its buttons: a new terminal, clear, maximize and hide.\" []\n  `(row#panel-head :when ~(not= form \"compact\") :width \"100%\" :height 32 :alignItems center\n     ~(panel-tabs)\n     (node#panel-gap :grow 1)\n     (node#panel-new-terminal :use forgeTitleButton\n       :when ~(= state.panelTab :terminal)\n       :with {:icon plus :tip ~(t \"panel-new-terminal.tip\")}\n       :onClick terminalNew)\n     (node#panel-clear-output :use forgeTitleButton\n       :when ~(= state.panelTab :output)\n       :with {:icon list-x :tip ~(t \"panel-clear-output.tip\")}\n       :onClick clearOutput)\n     (node#panel-maximize :use forgeTitleButton\n       :with {:icon ~(if state.layout.panelMax \"chevron-down\" \"chevron-up\")\n              :tip ~(if state.layout.panelMax (t \"panel-maximize.restore\") (t \"panel-maximize.tip\"))}\n       :onClick toggleMaximizedPanel)\n     (node#panel-zen :use forgeTitleButton :with {:icon maximize :tip \"Toggle Zen Mode\"} :onClick toggleZen)\n     (node#panel-close :use forgeTitleButton :with {:icon x :tip ~(t \"panel-close.tip\")} :onClick togglePanel)\n     (node#panel-end :width 8)))"
 			}
 		}
 	]

@@ -194,7 +194,7 @@ class OutlineMaps(Case):
 
     def test_every_template_maps_within_its_size_and_loses_nothing(self):
         tokens = load_tokens()
-        for name, document in tokens.screens(mcp.ROOT):
+        for name, document in tokens.screens(mcp.ROOT, mcp.program()):
             text = mcp.outline_map(document)
             self.assertLessEqual(len(text), mcp.OUTLINE_MAP, name)
             self.assertEqual(expanded(document, text), tree_part(document, mcp.outline(document)), name)
@@ -408,12 +408,12 @@ sys.exit({int(bool(report.get("failed")))})
             "FAILED broken: could not start: no such file"]))
 
     def test_its_own_scenarios_play_on_a_lisp_files_screen(self):
-        """The Lisp file is read by `affrescoui convert`, and the agent's scenarios play on the screen it names."""
+        """The Lisp file is read by `affrescoui run --print`, and the agent's scenarios play on the screen it names."""
         cli = os.path.join(self.folder, "affrescoui")
         with open(cli, "w", encoding="utf-8") as file:
             file.write(f"""#!/usr/bin/env python3
 import json, shutil, sys
-if sys.argv[1] == "convert":
+if sys.argv[1:3] == ["run", "--print"]:
     print(json.dumps({{"screen": "board.screen.lisp", "read": sys.argv[2:]}}))
 else:
     shutil.copy([word for word in sys.argv if word.endswith("own.scenarios.json")][0],
@@ -1359,15 +1359,13 @@ class SourceReplies(Case):
             self.assertEqual(server.host.asked, asked)
             self.assertEqual(text, mcp.source_reply(source, self.DOCUMENT, depth))
 
-    def test_every_json_pick_splices_back_whole(self):
+    def test_every_written_nodes_pick_splices_back_whole(self):
         tokens = load_tokens()
         with open(os.path.join(mcp.ROOT, "tests", "perf", "picks.json"), encoding="utf-8") as file:
-            entries = [entry for entry in json.load(file)["picks"] if entry["screen"].endswith(".json")]
+            entries = json.load(file)["picks"]
         self.assertGreater(len(entries), 10)
         for entry in entries:
-            path = os.path.join(mcp.ROOT, entry["screen"])
-            with open(path, encoding="utf-8") as screen:
-                document = tokens.with_includes(json.load(screen), os.path.dirname(path))
+            document = tokens.app_document(os.path.dirname(os.path.join(mcp.ROOT, entry["screen"])), mcp.program())
             pointer, node = mcp.locate(document, entry["at"])
             source = {"node": entry["at"], "pointer": pointer, "notation": "json", "text": json.dumps(node, indent="\t")}
             for depth in (0, 2):

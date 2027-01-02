@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Checks every screen the site shows: each recipe in website/recipes passes `affrescoui check`, in Lisp and in JSON,
-each scenarios file there passes `affrescoui test`, every recipe in JSON has its Lisp beside it, and no page writes a whole screen inline instead of including a checked recipe.
+"""Checks every screen the site shows: each recipe in website/recipes passes `affrescoui check`, each scenarios
+file there passes `affrescoui test`, and no page writes a whole screen inline instead of including a checked recipe.
 
 Usage: check_snippets.py --cli PATH
 """
@@ -15,7 +15,7 @@ from pathlib import Path
 WEBSITE = Path(__file__).resolve().parent.parent
 RECIPES = WEBSITE / "recipes"
 INCLUDE = re.compile(r'--8<--\s+"([^"]+)"')
-BLOCK = re.compile(r"^```json[^\n]*\n(.*?)^```", re.M | re.S)
+BLOCK = re.compile(r"^```clojure[^\n]*\n(.*?)^```", re.M | re.S)
 TIMEOUT = 60
 
 
@@ -49,15 +49,6 @@ def check_scenarios(cli, path):
         [f"{path.name}: affrescoui test exited with {run.returncode}"]
 
 
-def lisp_of(path):
-    """The Lisp file beside a recipe or a scenarios file in JSON.
-
-    @param path  the JSON file
-    @return the Lisp file, there or not
-    """
-    return path.with_name(path.name.removesuffix(".json").replace(".scenarios", ".scenario") + ".lisp")
-
-
 def check_pages():
     """Checks the pages' snippets: every included recipe exists, and no page has a whole screen inline.
 
@@ -70,7 +61,7 @@ def check_pages():
             if not (WEBSITE / name).is_file() and not (WEBSITE.parent / name).is_file():
                 problems.append(f"{page.relative_to(WEBSITE)}: includes {name}, which doesn't exist")
         for block in BLOCK.findall(text):
-            if '"affrescoui-screen"' in block and "--8<--" not in block:
+            if "(defscreen " in block and "--8<--" not in block:
                 problems.append(f"{page.relative_to(WEBSITE)}: a whole screen inline; make it a recipe and "
                                 "include it, so it is checked")
     return problems
@@ -82,10 +73,9 @@ def main():
     parser.add_argument("--cli", required=True)
     args = parser.parse_args()
 
-    screens = sorted([*RECIPES.glob("*.screen.lisp"), *RECIPES.glob("*.screen.json")])
-    scenarios = sorted([*RECIPES.glob("*.scenario.lisp"), *RECIPES.glob("*.scenarios.json")])
-    problems = [f"{path.name}: has no Lisp beside it" for path in sorted(RECIPES.rglob("*.json"))
-                if not lisp_of(path).is_file()]
+    screens = sorted(RECIPES.glob("*.screen.lisp"))
+    scenarios = sorted(RECIPES.glob("*.scenario.lisp"))
+    problems = []
     for path in screens:
         problems += check_screen(args.cli, path)
     for path in scenarios:

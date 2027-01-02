@@ -61,7 +61,7 @@ using AssetBytesOf = std::function<std::shared_ptr<const std::string>(std::strin
 /// models, its seed files and its assets (a folder's files, recursively). Files under the `shared` folder beside the
 /// app (or beside an example's two notations) are left out: every apps folder has them. No link is followed out of
 /// the folder.
-/// @param manifestPath The app's app.json or app.lisp.
+/// @param manifestPath The app's app.lisp.
 /// @return `{path: {"text"} | {"data": base64}}`, each path relative to the app's folder.
 /// @throws DocumentError "AffrescoUI package: <path>: <problem>" for a file outside the folder (and not shared), one
 /// that can't be read, one over maxPackageFileBytes, or more than maxPackageFiles.

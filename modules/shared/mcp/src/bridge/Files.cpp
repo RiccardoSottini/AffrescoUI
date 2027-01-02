@@ -255,8 +255,8 @@ Answer runScenarios(Workbench& bench, const Request& call) {
 		        .failed = true};
 	json shipped = json::object();
 	if(arguments.contains("scenarios")) { // the file's screen, which the agent's own are played on
-		const ToolRun read = run(bench, call, {"convert", file->string(), "--to", "json"}, std::chrono::seconds(60));
-		if(read.status != 0) return toolFailure(read, "convert");
+		const ToolRun read = run(bench, call, {"run", "--print", file->string()}, std::chrono::seconds(60));
+		if(read.status != 0) return toolFailure(read, "run");
 		shipped = parseUntrusted(read.output);
 	}
 	const auto [document, shown] = checkedDocument(bench, arguments);

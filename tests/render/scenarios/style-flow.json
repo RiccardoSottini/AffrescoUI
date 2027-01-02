@@ -1,5 +1,4 @@
 {
-	"$schema": "../../../schema/affrescoui-scenarios.schema.json",
 	"format": "affrescoui-scenarios",
 	"version": 2,
 	"note": "Backdrop, elevation and momentum on Flow, applied by revision (the example's files don't change): the filter menu made translucent over the cards behind it, then the cards raised to elevation 8 with gentle momentum: a carry, a drop's spring, a flick, and back to flat.",

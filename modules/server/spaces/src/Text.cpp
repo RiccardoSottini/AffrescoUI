@@ -52,7 +52,7 @@ void expectBounded(const Files& files, const Limits& limits) {
 }
 
 /// What a file is called without its last name. @param ns Its `ns` form's text, whatever stands above it.
-/// @param file It. @return `osteria.spaces.kitchen` for `(ns osteria.spaces.kitchen.prep)`; "" if it has no such name.
+/// @param file It. @return `shop.spaces.kitchen` for `(ns shop.spaces.kitchen.prep)`; "" if it has no such name.
 std::string placeIn(const std::string& ns, const std::string& file) {
 	const std::vector<server::Form> forms = server::formsOfFile(ns, file);
 	if(forms.empty()) return "";

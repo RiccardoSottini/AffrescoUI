@@ -29,7 +29,7 @@ The spelling rules are in SCREEN_FORMAT.md, "The Lisp notation".
 
 | Header | Offers |
 |---|---|
-| `Notation.hpp` | `Notation` (`Json`, `Lisp`); `notationOf(file)` (`.lisp` is Lisp, anything else JSON), `notationNamed`, `nameOf`; `read(text, notation)`, `write(value, notation)`, `format(text)` (canonical, comments kept); `readDocument(text, file)` and `jsonText(text, file)`, the one way documents on disk are read; `NotationError` (a `DocumentError` with `line()`, `column()` and `message()`); `maxLispBytes` |
+| `Notation.hpp` | `Notation` (`Json`, `Lisp`); `notationOf(file)` (`.lisp` is Lisp, anything else JSON), `notationNamed`, `nameOf`; `read(text, notation)`, `write(value, notation)`, `format(text)` (canonical, comments kept); `readDocument(text, file)` and `jsonText(text, file)`, the one way documents on disk are read, which refuses one written in JSON (`readJsonDocuments` lets it through, for what converts it); `readData(text, file)`, for data in either; `NotationError` (a `DocumentError` with `line()`, `column()` and `message()`); `maxLispBytes` |
 | `Lexer.hpp` | The tokens of Lisp text (`Lexer`, `Token`, `TokenKind`), shared with the language (`modules/shared/lisp`), so the two read every word, string and number the same |
 | `Words.hpp` | What the reader, the writer and the language agree on: `isPlainWord`, `isLanguageWord` (the words the language runs, which the writer doesn't write as a node's head), `untypedHead` |
 
@@ -42,10 +42,9 @@ The spelling rules are in SCREEN_FORMAT.md, "The Lisp notation".
 - **Canonical.** `write` depends only on the value: the same value always gives the same text, so `write(read(t))` is
   stable, and `affrescoui fmt` has one layout to give a Lisp file. `format` (what `fmt` runs) keeps comments and `#_`
   discarded forms where they were; a comment between a key and its value moves to the end of the value's line. A
-  container holding a comment goes over several lines. Comments are dropped only when a file is converted to JSON,
-  which has none; a `note` key keeps its text.
+  container holding a comment goes over several lines. A `note` key keeps its text.
 - **JSON is untouched.** `read(text, Json)` is `parseUntrusted(text)`: the same parser, the same errors, the same
-  limits. `readDocument` and `jsonText` give JSON files to it as they are.
+  limits. `readData` gives a JSON file to it as it is.
 - **Version control never sees Lisp.** History, commits, patches, blame and permissions are JSON (RFC 6902). A peer's
   text in the Lisp notation becomes JSON before anything else reads it (channel's `convert` message).
 - **Bounded.** A Lisp text is at most `maxLispBytes` (64 MiB) and nests at most `maxNesting` (256) levels, counted as
@@ -89,8 +88,8 @@ CMakeLists.txt      the affrescoui_notation target
 app's entry and parts with it, the automation module its scenarios' screens, the command-line tool what it checks.
 A reader that takes JSON text (`Screen::fromString`) gets `notation::jsonText(text, file)`.
 
-**Convert a file.** `affrescoui convert board.screen.json` prints it in the Lisp notation; `--to json` and `-o FILE`
-choose the other way and a file.
+**Print what a file holds.** `affrescoui run --print board.screen.lisp` prints the document it builds, or any data
+file's value, as JSON.
 
 **Let a peer read and write Lisp.** The `convert` message (SCREEN_FORMAT.md, "Peers and the live protocol"):
 `{"type": "convert", "notation": "lisp", "value": ...}` answers the value's `text`, and with `text` instead, its

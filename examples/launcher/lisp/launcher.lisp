@@ -150,8 +150,9 @@
 
 ;; Each read is numbered (mineRun): one started later makes an earlier one, still reading, stop, so two never fill
 ;; the list together. The apps are read one after another (an fs service runs 16 calls at once): each folder's screen's
-;; modified time and name, the last changed first. A folder holds its screen, or a json folder (a copy of an example),
-;; or a lisp folder (a copy of an example written as a program); a folder with none of the three is left out.
+;; modified time and name, the last changed first. A folder holds its program, or a lisp folder (a copy of an example), or
+;; an app written in JSON, as apps were before: it is listed, and opening it says how it is brought over. A folder with
+;; none of them is left out.
 
 (defn refresh-mine "Reads the apps folder again; a page of a browser has none." []
   (when-not window.browser
@@ -184,9 +185,12 @@
 
 (defn file? "Whether a service's stat found a file." [result] (and (true? (:exists result)) (= (:kind result) :file)))
 
-;; Where an app's files are in its folder (its sub): "" for one JSON screen, "/json" or "/lisp" for a copy of an example,
-;; and for a new blank app its program itself.
+;; Where an app's files are in its folder (its sub): "/lisp" for a copy of an example, and for a new blank app its program
+;; itself. An app written in JSON has "" (one screen) or "/json" (a copy of an example).
 (def bare-program "An app that is one program, with no app.lisp: the file, in its folder." "/index.screen.lisp")
+
+(defn written-in-json? "Whether an app is written in JSON, which has to be converted before it opens." [sub]
+  (contains? #{"" "/json"} sub))
 
 (defn named-in "The file that says an app's name, in its folder." [sub]
   (case sub
@@ -280,16 +284,16 @@
 ;; The host takes the person's own press alone, and only the apps of the site it is a page of.
 (defn open-page "In a page of a browser, goes to an example's own page: in a new tab with Ctrl, or Cmd, held." [app tab]
   (call "page.open"
-        :with {:app (:id app) :notation (or (:notation app) state.notation) :tab tab}
+        :with {:app (:id app) :tab tab}
         :onError page-refused))
 
 (defn page-refused "The app's page didn't open: a note says why." [error] (toast error true))
 
-(defn open-example "Opens an example in a window of its own, in its notation, through the host's program." [app]
+(defn open-example "Opens an example in a window of its own, through the host's program." [app]
   (invoke "launch.run"
           :with {:arguments (if (= (:program app) :host)
                               ["affrescoui_launcher"
-                               (str "examples:" (:folder app) "/" (or (:notation app) state.notation))]
+                               (str "examples:" (:folder app) "/lisp")]
                               [(:program app)])}
           :onDone [example-opened app]
           :onError [example-not-opened app]))
@@ -300,14 +304,19 @@
   (toast (t "toast.openFailed" {:name (:name app) :why (:message error)}) true))
 
 ;; Its screen, or its lisp folder; ask, when it isn't empty, is what the assistant is asked once it opens.
-(defn open-mine "Opens one of the person's apps in a window of its own." [id name ask]
+(defn open-mine "Opens one of the person's apps in a window of its own; one written in JSON is converted first." [id name ask]
   (let [sub (sub-of id)
         entry (if (= sub "/lisp") sub (named-in sub))]
-    (invoke "launch.run"
-            :with {:arguments (concat ["affrescoui_launcher" (str "apps:" id entry)]
-                                      (if (not= ask "") ["--ask" ask] []))}
-            :onDone [mine-opened name]
-            :onError [mine-not-opened name])))
+    (if (written-in-json? sub)
+      (say-convert id sub name)
+      (invoke "launch.run"
+              :with {:arguments (concat ["affrescoui_launcher" (str "apps:" id entry)]
+                                        (if (not= ask "") ["--ask" ask] []))}
+              :onDone [mine-opened name]
+              :onError [mine-not-opened name]))))
+
+(defn say-convert "Says that an app is written in JSON, and the command that writes it in Lisp." [id sub name]
+  (toast (t "toast.writtenInJson" {:name name :folder (str id sub)}) true))
 
 (defn mine-opened "Says the app is opening." [name] (toast (t "toast.opening" {:name name}) false))
 
@@ -334,11 +343,14 @@
 ;;; Duplicating an app
 
 (defn duplicate-mine "A copy of an app, in the first free folder of <id>-copy, <id>-copy-2..." [id name]
-  (let [taken (into #{} computed.myIds)]
-    (copy-mine id name (->> (range 50)
-                           (map #(if (zero? %) (str id "-copy") (str id "-copy-" (inc %))))
-                           (remove taken)
-                           first))))
+  (let [taken (into #{} computed.myIds)
+        sub (sub-of id)]
+    (if (written-in-json? sub)
+      (say-convert id sub name)
+      (copy-mine id name (->> (range 50)
+                              (map #(if (zero? %) (str id "-copy") (str id "-copy-" (inc %))))
+                              (remove taken)
+                              first)))))
 
 (defn copy-mine "Copies an app's folder." [id name to]
   (invoke "apps.copy" :with {:path id :to to} :onDone [folder-copied id name to] :onError show-error))
@@ -366,8 +378,7 @@
 ;;; Naming a copy
 
 ;; Each takes id, sub, title, ask, and then: what happens once the copy is named (:copied or :createShared, named()).
-;; A JSON app's window title and its app.json are set as text, so its files keep their layout; a program's through its
-;; keywords, every other character as it was.
+;; A program's title, id and name are set through its keywords: every other character stays as it was.
 
 (defn retitle "Sets the copy's window title, then its id and name." [id sub title ask then]
   (if (= sub "/lisp")
@@ -382,26 +393,6 @@
 
 (defn screen-read "Writes the screen back with its new title." [id sub title ask then result]
   (invoke "apps.write" :with {:path (str id (named-in sub)) :text (retitled sub (:text result) title)}
-          :onDone [screen-written id sub title ask then] :onError [failed-to-create id]))
-
-(defn screen-written "Goes on to the app's id and name." [id sub title ask then]
-  (if (= sub bare-program)
-    (named id sub title ask then)
-    (reidentify id sub title ask then)))
-
-(defn reidentify "Gives a copy's app.json (a starter has none) the new app's id and name, so it keeps its data apart."
-  [id sub title ask then]
-  (invoke "apps.read" :with {:path (str id sub "/app.json")} 
-          :onDone [manifest-read id sub title ask then] :onError [named id sub title ask then]))
-
-(defn reidentified "An app.json's text with its id and name replaced, as text." [text id title]
-  (let [manifest (or (parseJson text) {})]
-    (-> text
-        (str/replace (str "\"id\": " (json (:id manifest))) (str "\"id\": " (json id)))
-        (str/replace (str "\"name\": " (json (:name manifest))) (str "\"name\": " (json title))))))
-
-(defn manifest-read "Writes the app.json back with its new id and name." [id sub title ask then result]
-  (invoke "apps.write" :with {:path (str id sub "/app.json") :text (reidentified (:text result) id title)}
           :onDone [named id sub title ask then] :onError [failed-to-create id]))
 
 (defn named "The copy is named: what was to happen next does, a copy listed or a new app's shared files brought."
@@ -440,7 +431,7 @@
 (defn entry-written "Goes on to the app.lisp's id and name." [id title ask then]
   (reidentify-program id title ask then))
 
-(defn reidentify-program "Gives the copy's app.lisp the new app's :id and :name, as reidentify does an app.json."
+(defn reidentify-program "Gives the copy's app.lisp the new app's :id and :name, so it keeps its data apart."
   [id title ask then]
   (invoke "apps.read" :with {:path (str id "/lisp/app.lisp")} 
           :onDone [program-manifest-named id title ask then] :onError [failed-to-create id]))
@@ -477,13 +468,12 @@
   (set "state.create.error" "")
   (if (or (not= computed.createError "") state.create.busy)
     (focus "#createName")
-    (let [{:keys [folder notation]} (find #(= (:id %) state.create.from) state.examples)
+    (let [{:keys [folder]} (find #(= (:id %) state.create.from) state.examples)
           title (str/trim state.create.name)]
       (set "state.create.busy" true)
       (if (= state.create.from :blank)
         (create-blank computed.slug title computed.askText)
-        (create-copy computed.slug title computed.askText (or folder "")
-                    (if (= (or notation state.notation) :lisp) "/lisp" "/json"))))))
+        (create-copy computed.slug title computed.askText (or folder "") "/lisp")))))
 
 (defn create-blank "A folder, and the blank starter in it." [id title ask]
   (invoke "apps.mkdir" :with {:path id} :onDone [blank-folder-made id title ask] :onError [folder-not-made id]))
@@ -497,20 +487,14 @@
   [id title ask error]
   (if (data-kept? error) (failed-to-create id error) (copy-blank id title ask)))
 
-(defn copy-blank "Copies the blank starter into the new folder: the program, or the JSON screen if Settings say so."
-  [id title ask]
-  (if (= state.notation :lisp)
-    (invoke "apps.copy" :with {:from "examples" :path "launcher/lisp/starters/blank" :to id :merge true}
-            :onDone [blank-copied id bare-program title ask] :onError [failed-to-create id])
-    (invoke "apps.copy"
-            :with {:from "examples" :path "launcher/json/starters/blank.screen.json" :to (str id "/index.screen.json")}
-            :onDone [blank-copied id "" title ask] :onError [failed-to-create id])))
+(defn copy-blank "Copies the blank starter into the new folder." [id title ask]
+  (invoke "apps.copy" :with {:from "examples" :path "launcher/lisp/starters/blank" :to id :merge true}
+          :onDone [blank-copied id bare-program title ask] :onError [failed-to-create id]))
 
 (defn blank-copied "The blank app is named, then the shared files brought." [id sub title ask]
   (retitle id sub title ask :createShared))
 
-;; A copy of an example's folder in the notation Settings choose, or the one its entry pins (sub: '/json' or
-;; '/lisp'), and its assets, without its C++: its paths lead to the shared folder from there.
+;; A copy of an example's folder (sub: '/lisp') and its assets, without its C++: its paths lead to the shared folder from there.
 (defn create-copy "A folder, and a copy of an example in it." [id title ask folder sub]
   (invoke "apps.mkdir" :with {:path id} :onDone [copy-folder-made id title ask folder sub] :onError [folder-not-made id]))
 

@@ -181,21 +181,18 @@ revision, and in one proposal, which is judged whole when it merges.
 - At most 64 data rules, each with at most 64 paths of at most 256 bytes.
 
 ### Policy tests
-A `*.policy.json` file beside a screen holds example revisions, their authors and what they should get:
+A `*.policy.lisp` file beside a screen holds example revisions, their authors and what they should get:
 
-```json
-{
-  "screen": "index.screen.json",
-  "roles": { "agent/claude-code": "design" },
-  "cases": [
-    { "name": "the agent recolours a card", "revision": { "author": "agent", "set": { "#card1/color": "#1e293b" } },
-      "expect": "allow" },
-    { "name": "21 new panels", "revision": { "author": "agent", "add": { "...": {} } }, "expect": "deny",
-      "reason": "over the budget" },
-    { "name": "the agent moves a card", "run": { "author": "agent/claude-code", "command": "moveCard",
-      "arguments": { "card": "c1", "to": "done" } }, "expect": "allow" }
-  ]
-}
+```lisp
+{:screen index.screen.lisp
+ :roles {"agent/claude-code" design}
+ :cases [{:name "the agent recolours a card"
+          :revision {:author agent :set {"#card1/color" "#1e293b"}}
+          :expect allow}
+         {:name "21 new panels" :revision {:author agent :add {"..." {}}} :expect deny :reason "over the budget"}
+         {:name "the agent moves a card"
+          :run {:author "agent/claude-code" :command moveCard :arguments {:card c1 :to done}}
+          :expect allow}]}
 ```
 
 `affrescoui policy test <files> [--json]` judges each revision against the screen as it is (nothing is applied) and
@@ -203,7 +200,7 @@ compares `allow`, `ask` or `deny`, and a part of the reason if given. A case has
 run names its `author`, a `command` and its `arguments`, which are checked as a peer's would be, and is judged by the
 screen's `permissions.run` (Running commands) without running; it expects `allow`, `ask`, `person` or `deny`, and an
 unknown command or wrong arguments are a `deny` that says why. Exit codes are those of `affrescoui test`: 0 all
-passed, 1 a case failed or a file is malformed. CI runs every `*.policy.json` in the repository, and each template has
+passed, 1 a case failed or a file is malformed. CI runs every `*.policy.lisp` in the repository, and each template has
 one. The MCP server explains a denial with the rule that matched.
 
 ### Roles
@@ -423,7 +420,7 @@ gets it back as `evidence`:
 - `before` and `after` are the screen drawn on `main` and as accepting would leave it, off screen; `region` is the
   smallest rectangle (in those pictures' pixels) holding every pixel that differs, `[0, 0, 0, 0]` when none does.
 - `behaviour` is the proposal's lines of behaviour change (as in "Review policies").
-- `scenarios` are the results of the screen's scenarios (`<name>.scenarios.json` beside the screen) played on the
+- `scenarios` are the results of the screen's scenarios (`<name>.scenario.lisp` beside the screen) played on the
   proposal's document, headless: those that need no pictures. The host decides whether to play any.
 - `texts` lists each text the proposal changes, added or removes, by node, for a diff view that shows them side by
   side.
@@ -532,8 +529,7 @@ limited is refused, so a list is never silently shorter than the change. What a 
 file and no committed document holds, is listed as one more row, `live state`: the operations its commits made there,
 as they were submitted, oldest first (`VersionControl::stateOperations()`).
 
-**The window.** `affrescoui_launcher` shows it in a window of its own (`examples/shared/host/changes.screen.json`, or its Lisp program
-`changes.screen.lisp` for an app opened from its Lisp version, both read from the host's assets; `apps/ui/launcher/ChangesWindow.cpp`), opened by a screen's `{"call": "changes.open", "with": {"proposal": id}}`, as the assistant's
+**The window.** `affrescoui_launcher` shows it in a window of its own (`examples/shared/host/changes.screen.lisp`, read from the host's assets; `apps/ui/launcher/ChangesWindow.cpp`), opened by a screen's `{"call": "changes.open", "with": {"proposal": id}}`, as the assistant's
 cards do, or `{"commit": id}` (a commit on main, by its full id, as the assistant's review history does), or
 `{"proposal": id, "head": id}` (a closed proposal, shown read-only with how it ended and why), or by
 Ctrl+Shift+D (Cmd+Shift+D on macOS). Asked again, it comes to the front; a change it doesn't know leaves the one shown
@@ -1011,7 +1007,7 @@ A change set can carry what it was made for, the template it was made on, and ho
 ```json
 { "format": "affrescoui-changes", "version": 2, "name": "blocked column", "revisions": [ ... ],
   "request": "Add a Blocked column before Done",
-  "template": { "name": "flow/index.screen.json", "commit": "35331cd…", "tree": "9f1c…" },
+  "template": { "name": "flow/index.screen.lisp", "commit": "35331cd…", "tree": "9f1c…" },
   "proof": { "scenarios": [ { "name": "blocked", "steps": [ { "expect": "...", "equals": "Blocked" } ] } ] } }
 ```
 
@@ -1033,8 +1029,7 @@ when it changes.
 
 ## Sharing a version: packages
 A person's version of an app (the Kanban board with their Blocked column, a program with a definition they wrote) is
-written to one file, a **package** (`.affresco.json`, `"format": "affrescoui-package"`,
-[schema](schema/affrescoui-package.schema.json)). It holds the version and the release it grew from, and nothing about
+written to one file, a **package** (`.affresco.json`, `"format": "affrescoui-package"`). It holds the version and the release it grew from, and nothing about
 the person:
 
 ```json

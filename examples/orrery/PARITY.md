@@ -1,7 +1,8 @@
 # Orrery: parity
 
 Orrery has a 3D view of space and a sky chart from the ground. This file lists what those kinds of app
-do, and how far Orrery has come, one round at a time. Everything is in `index.screen.json` and the sky from the ground in `sky.json`, which it includes: no code of its own.
+do, and how far Orrery has come, one round at a time. Everything is in its `lisp/` folder, the sky from the ground in `sky.lisp`: no C++ of its own. The rounds' sizes are
+those of the JSON version it had then.
 
 Status: **done**, **part** (there, but less than the model) or **missing**. The data is invented: a toy solar
 system of six bodies on circular orbits in one plane.
@@ -74,6 +75,6 @@ system of six bodies on circular orbits in one plane.
 | 14 | Fixes from the round 11 critique still open: grid labels, the eclipse finder's start, length and kind per row, larger names from above, moon labels clear of their planet | 28 / 1 / 0 | 30,342 + 7,146 for `sky.json` |
 | 15 | Fixes from the round 14 critique: F after G keeps following, the grid's altitude labels, the Time menu in the native menu bar, a default rate that shows day and night, seconds on the clock, a real-time icon, a twilight and a brighter ground by day, the selection ringed in the sky | 28 / 1 / 0 | 30,455 + 7,213 for `sky.json` |
 | 16 | The assistant add-on (one include line, in Orrery's colours) | 28 / 1 / 0 | 30,588 + 7,213 for `sky.json` |
-| 17 | A look of its own (teal on slate green, the HUD as cards, sand and teal orbits, new sky colours); every control audited: the timeline's L locks a kind of event, Enter adds a note, the 3D view keeps left to right; `controls.scenarios.json` | 28 / 1 / 0 | 31,205 + 7,210 for `sky.json` |
+| 17 | A look of its own (teal on slate green, the HUD as cards, sand and teal orbits, new sky colours); every control audited: the timeline's L locks a kind of event, Enter adds a note, the 3D view keeps left to right; `controls.scenario.lisp` | 28 / 1 / 0 | 31,205 + 7,210 for `sky.json` |
 | 18 | The strip becomes the tour of the saved views (four views preset, played one after another), a night mode, a search over the bodies and events, going to a date, the observer's latitude; locales in Spanish and French | 31 / 1 / 0 | |
 | 19 | A compact form for a phone or a narrow window: one view at a time, the bodies, places and events in a panel | 31 / 1 / 0 | |

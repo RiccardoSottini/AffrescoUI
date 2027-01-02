@@ -5,6 +5,7 @@
 /// prepare puts it back, unmeasured.
 
 #include "Bench.hpp"
+#include "ProgramEdits.hpp"
 
 #include <affresco/lisp/Document.hpp>
 
@@ -421,13 +422,11 @@ std::vector<Workload> trackingRevisionWorkloads(Context& context) {
 		    return json{
 		        {"author", "bench"}, {"message", "Set one state key"}, {"set", {{"/state/benchRevision", run}}}};
 	    }));
-	for(const int cards : cardCounts) // the JSON twin: the program builds its logo, which "#logo" can't change
+	const auto document = std::make_shared<const json>(appDocument(context.templateFolder("kanban")));
+	for(const int cards : cardCounts)
 		workloads.push_back(revisionWorkload(context, std::format("revision/one-label/{}", cards),
-		                                     context.examples() / "flow" / "json", cards, [](int run) {
-			                                     return json{{"author", "bench"},
-												             {"message", "Rename the logo"},
-												             {"set", {{"#logo/text", "Flow " + std::to_string(run)}}}};
-		                                     }));
+		                                     context.templateFolder("kanban"), cards,
+		                                     [document](int run) { return renameLogo(*document, run); }));
 	return workloads;
 }
 

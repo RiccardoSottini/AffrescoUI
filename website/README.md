@@ -9,7 +9,7 @@ each time the site is built, so nothing is copied by hand.
 | `pages/` | The pages written by hand (not `docs/`, which the repository ignores) |
 | `recipes/` | The cookbook's screens and scenarios, each checked by the build; pages include them, never copy them |
 | `tools/check_snippets.py` | Checks every recipe (`affrescoui check`), plays every scenarios file (`affrescoui test`), and fails on a page that shows a screen inline instead of including a recipe |
-| `tools/generate.py` | Stages the site in `build/docs`: the pages, the repository documents it includes (`SCREEN_FORMAT.md`, `LISP.md`, `VERSION_CONTROL.md`, `SECURITY.md`, the CLI's README), the catalog from `affrescoui schema`, the MCP tools from the server's tool list, the JSON Schemas, and the C++ API reference |
+| `tools/generate.py` | Stages the site in `build/docs`: the pages, the repository documents it includes (`SCREEN_FORMAT.md`, `LISP.md`, `VERSION_CONTROL.md`, `SECURITY.md`, the CLI's README), the catalog from `affrescoui reference --json`, the MCP tools from the server's tool list, and the C++ API reference |
 | `requirements.in` / `requirements.txt` | MkDocs and its plugins; `requirements.txt` pins every package by version and hash |
 | `build.sh` | The whole build |
 
@@ -41,9 +41,6 @@ at `affrescoui render`, and include it in a page:
 --8<-- "recipes/<name>.screen.lisp"
 ```
 ````
-
-The recipes from before are in JSON too, and a page shows both in tabs. The build fails for a recipe in JSON with no
-Lisp beside it.
 
 ## Updating the pinned packages
 

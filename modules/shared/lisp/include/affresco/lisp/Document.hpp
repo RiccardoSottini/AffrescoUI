@@ -94,18 +94,19 @@ void checkProgramShape(const json& section);
 /// @throws LispError If it can't be read, a form names no definition, or a name is taken.
 [[nodiscard]] json sourceDocument(std::string_view text, const std::string& file, std::string_view declaration = "");
 
-/// Reads a document's file in whatever it is written in: a JSON file as parseUntrusted() reads it; a program
+/// Reads a document's file: a program
 /// (isProgram()) as sourceDocument() gives it; a data file with `~` as buildText() builds it; any other data file as
-/// the notation's reader reads it. The one function a loader of documents on disk goes through.
+/// the notation's reader reads it. The one function a loader of documents on disk goes through. A JSON
+/// file is refused, with the command that writes it in Lisp, unless notation::readJsonDocuments() lets it through.
 /// @param text The file's text.
 /// @param file The file.
 /// @param name What a program calls this file; "" for its file name.
 /// @return The value.
-/// @throws json::parse_error If JSON text isn't JSON.
-/// @throws DocumentError If it can't be read: a NotationError or a LispError names the place.
+/// @throws json::parse_error If JSON text that is let through isn't JSON.
+/// @throws DocumentError If it can't be read: a NotationError or a LispError names the place; or it is JSON.
 [[nodiscard]] json readDocument(std::string_view text, const std::filesystem::path& file, const std::string& name = "");
 
-/// readDocument() as JSON text, for the readers that take JSON text (Screen::fromString()): JSON text as it is.
+/// readDocument() as JSON text, for the readers that take a built document (Screen::fromString()).
 /// @param text The file's text.
 /// @param file The file.
 /// @return The JSON text.

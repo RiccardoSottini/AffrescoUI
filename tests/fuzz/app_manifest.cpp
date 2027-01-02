@@ -1,5 +1,5 @@
 /// @file
-/// Fuzzes parseApp (format/App.hpp): an app's manifest is untrusted input (SCREEN_FORMAT.md, "Apps: app.json").
+/// Fuzzes parseApp (format/App.hpp): an app's manifest is untrusted input (SCREEN_FORMAT.md, "Apps: app.lisp").
 ///
 /// Any text is refused with json::parse_error or DocumentError, or is a manifest whose id is its own appId(), whose
 /// every path is inside the app's folder, and whose capabilities each have a key and a reason. The same JSON read as a

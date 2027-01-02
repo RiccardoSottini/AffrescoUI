@@ -1,5 +1,4 @@
 {
-	"$schema": "../../../schema/affrescoui-screen.schema.json",
 	"format": "affrescoui-screen",
 	"version": 2,
 	"note": "The gallery lens over a small collection, for the rendering check: covers filled to their tiles, the title and person under each, and an item without an image. The scenario switches to the dark theme.",

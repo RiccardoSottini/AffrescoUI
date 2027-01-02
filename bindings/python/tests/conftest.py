@@ -26,7 +26,15 @@ DOCUMENT = {
         {"id": "broken", "anchors": {"left": 0, "top": 60}, "width": 80, "height": 30, "onClick": [
             {"call": "broken", "onError": [{"set": "state.failed", "to": True}]}]},
     ]},
-}
+}  # a screen as a program builds it, which a host makes in memory
+
+PROGRAM = """;;; test.screen.lisp --- The screen the files' test opens
+
+(defscreen main "A page with one button."
+  :window {:title "Python" :width 200 :height 120}
+  (node#root
+    (node#go :anchors {:left 0 :top 0} :color "#204080" :width 80 :height 30 :onClick hostAction)))
+"""
 
 
 @pytest.fixture

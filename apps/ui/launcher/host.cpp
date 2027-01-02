@@ -1,5 +1,5 @@
 /// @file
-/// affrescoui_launcher: runs an app, a folder of files with an app.json, and lets other programs change it
+/// affrescoui_launcher: runs an app, a folder of files with an app.lisp, and lets other programs change it
 /// while it runs.
 //
 //   affrescoui_launcher [APP] [--socket DIR] [--data DIR] [--mode default|acceptEdits|plan] [--auto-accept]
@@ -8,10 +8,10 @@
 //   affrescoui_launcher --permissions APP
 //   affrescoui_launcher --join LINK
 //
-// APP is an app's folder, its app.json, or a screen file (SCREEN_FORMAT.md, "Apps: app.json"): a screen that is the
+// APP is an app's folder, its app.lisp, or a screen file (SCREEN_FORMAT.md, "Apps: app.lisp"): a screen that is the
 // entry of the app in its folder opens that app; any other is opened bare, and its manifest declares what it uses.
 // The app's history, state and data are kept by its id in --data DIR (default $AFFRESCOUI_DATA_DIR, else
-// ~/.affrescoui): <DIR>/apps/<id>. It may use nothing its app.json declares (connections' origins, folders,
+// ~/.affrescoui): <DIR>/apps/<id>. It may use nothing its app.lisp declares (connections' origins, folders,
 // programs, sound) until the person allows it: the host asks in a window of its own the first time, for this app only,
 // and remembers the answer (<DIR>/apps/<id>/grants.json); --permissions APP forgets it. --grant KEY allows one for
 // this run ("network:https://api.example.com", "folder:workspace:write", "program:git", "audio"); a screenshot asks
@@ -195,7 +195,7 @@ bool declares(const affresco::format::AppManifest& app, std::string_view key) {
 void checkDeclared(const Opened& opened, const Options& options) {
 	const affresco::format::AppManifest& app = opened.manifest;
 	for(const std::string& key : opened.undeclared)
-		std::cerr << "affrescoui_launcher: " << app.id << " uses " << key << ", which its app.json doesn't declare: it "
+		std::cerr << "affrescoui_launcher: " << app.id << " uses " << key << ", which its app.lisp doesn't declare: it "
 		          << "isn't allowed\n";
 	for(const std::string& key : options.grants)
 		if(!declares(app, key))
@@ -316,7 +316,7 @@ public:
 		if(asked.empty() || environmentHas("AFFRESCOUI_SCREENSHOT")) // never asked in a screenshot
 			return start(place, opened, options, allowedBy(opened.manifest, decisions, options.grants));
 		const std::filesystem::path prompt =
-		    host::hostScreenFile(assetsDirectory() / "shared" / "host", "permissions", opened.entry);
+		    host::hostScreenFile(assetsDirectory() / "shared" / "host", "permissions");
 		const auto answered = [this, place, opened, options, file, decisions](Decisions answer) mutable {
 			prompts_.erase(place); // its window goes
 			auto openAnswered = [this, place, opened, options, file, decisions, answer]() mutable {
@@ -349,7 +349,7 @@ public:
 		if(waiting != joined_.end() && link.empty()) return (*waiting)->show();
 		const std::filesystem::path assets = assetsDirectory() / "shared";
 		joined_.push_back(std::make_unique<host::Joined>(
-		    application_, host::hostScreenFile(assets / "host", "join", {}), assets / "fonts", link));
+		    application_, host::hostScreenFile(assets / "host", "join"), assets / "fonts", link));
 	}
 #endif
 

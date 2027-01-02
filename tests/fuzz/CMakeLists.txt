@@ -32,7 +32,7 @@ function(affrescoui_fuzzer name)
 	# The template the targets load (jsonTemplate() in Fuzz.hpp), and the checkout, for the fonts: not from __FILE__,
 	# which a compiler cache (CCACHE_BASEDIR in CI) makes relative to the build
 	target_compile_definitions(affrescoui_fuzz_${name} PRIVATE
-		AFFRESCOUI_FUZZ_TEMPLATE="${PROJECT_SOURCE_DIR}/examples/sign-in/json/index.screen.json"
+		AFFRESCOUI_FUZZ_TEMPLATE="${CMAKE_CURRENT_SOURCE_DIR}/template.screen.json"
 		AFFRESCOUI_FUZZ_CHECKOUT="${PROJECT_SOURCE_DIR}")
 endfunction()
 
@@ -89,14 +89,12 @@ target_include_directories(affrescoui_fuzz_device_sync PRIVATE ${PROJECT_SOURCE_
 affrescoui_fuzzer(style affrescoui)
 target_include_directories(affrescoui_fuzz_style PRIVATE ${PROJECT_SOURCE_DIR}/modules/ui/render/src) # Headless.hpp
 # What the affrescoui tool reads (tools/affrescoui): its own sources, linked only into the fuzzer (the tool's target
-# compiles them otherwise), and the schema it builds in
-affrescoui_fuzzer(cli affrescoui::format)
+# compiles them otherwise)
+affrescoui_fuzzer(cli affrescoui::format affrescoui::vcs)
 if(AFFRESCOUI_BUILD_FUZZERS)
 	target_sources(affrescoui_fuzz_cli PRIVATE ${PROJECT_SOURCE_DIR}/tools/affrescoui/JsonText.cpp
 		${PROJECT_SOURCE_DIR}/tools/affrescoui/Schema.cpp)
 endif()
-target_compile_definitions(affrescoui_fuzz_cli PRIVATE
-	AFFRESCOUI_FUZZ_SCHEMA="${PROJECT_SOURCE_DIR}/schema/affrescoui-screen.schema.json")
 affrescoui_fuzzer(actions affrescoui::format affrescoui::vcs) # Expression.hpp
 # The replies peers send to the screen's own requests ("ask" steps)
 affrescoui_fuzzer(ask_reply affrescoui::format affrescoui::vcs)
@@ -146,7 +144,7 @@ affrescoui_fuzzer(lsp affrescoui::services)
 target_include_directories(affrescoui_fuzz_lsp PRIVATE ${PROJECT_SOURCE_DIR}/modules/ui/services/src) # LspProtocol.hpp
 # Feature packages and catalogues (RFC 0004): FeatureManifest.hpp, FeatureCatalog.hpp and FeatureSignatures.hpp
 affrescoui_fuzzer(feature_manifest affrescoui::format)
-# Apps' manifests (app.json, format/App.hpp), and the capabilities a screen uses
+# Apps' manifests (app.lisp, format/App.hpp), and the capabilities a screen uses
 affrescoui_fuzzer(app_manifest affrescoui::format)
 affrescoui_fuzzer(package affrescoui) # a version of an app as one file, and installing it (Screen::proposePackage)
 affrescoui_fuzzer(catalog_index affrescoui::format)

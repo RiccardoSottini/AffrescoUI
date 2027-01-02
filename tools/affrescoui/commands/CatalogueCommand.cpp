@@ -58,22 +58,20 @@ struct Problems {
 	void add(const std::string& entry, const std::string& problem) { lines.push_back(entry + ": " + problem); }
 };
 
-/// An app of the examples' folder, in one notation.
+/// An app of the examples' folder.
 struct ExampleApp {
 	fs::path folder = {}; ///< Its folder ("examples/flow/lisp").
 	std::string release;  ///< Its manifest's release, or "".
 };
 
-/// Finds the app of an id in the examples' folder, in a notation; an app with only a Lisp folder has its manifest
-/// there.
+/// Finds the app of an id in the examples' folder: its manifest is in its lisp folder.
 /// @param examples The examples' folder.
 /// @param id The app's id.
-/// @param notation "json" or "lisp"; empty is "json", as packages from before programs say it.
 /// @return It, or std::nullopt if no app there has that id.
-std::optional<ExampleApp> exampleApp(const fs::path& examples, const std::string& id, const std::string& notation) {
+std::optional<ExampleApp> exampleApp(const fs::path& examples, const std::string& id) {
 	std::error_code error;
 	for(const fs::directory_entry& entry : fs::directory_iterator(examples, error)) {
-		const fs::path folder = entry.path() / (notation.empty() ? "json" : notation);
+		const fs::path folder = entry.path() / "lisp";
 		const fs::path manifest = notation::namedDocument(folder, "app");
 		if(!fs::is_regular_file(manifest, error)) continue;
 		try {
@@ -112,11 +110,10 @@ std::vector<std::string> privateTexts(std::initializer_list<fs::path> folders) {
 /// @param problems Gets one line per scenario that fails.
 void playProof(const json& scenarios, const json& document, const fs::path& app, const std::string& entry,
                Problems& problems) {
-	const fs::path screen =
-	    app / (fs::is_regular_file(app / "index.screen.lisp") ? "index.screen.lisp" : "index.screen.json");
+	constexpr const char* screen = "index.screen.lisp";
 	const json file = {{"format", "affrescoui-scenarios"},
 	                   {"version", 2},
-	                   {"screen", screen.filename().string()},
+	                   {"screen", screen},
 	                   {"scenarios", scenarios}};
 	automation::Options options;
 	options.pictures = false; // a proof checks behaviour; pictures are the rendering check's
@@ -262,10 +259,13 @@ void checkPackage(const PackageCheck& check) {
 	std::string text;
 	if(!fetchedPackage(check, package, text)) return;
 	checkPackageTexts(check, package);
-	const std::optional<ExampleApp> app = exampleApp(check.examples, package.base.app, package.base.notation);
+	if(package.base.notation != "lisp") {
+		check.add("it was made from an app written in JSON: make it again from the app in Lisp");
+		return;
+	}
+	const std::optional<ExampleApp> app = exampleApp(check.examples, package.base.app);
 	if(!app) {
-		check.add("its base app " + package.base.app + " isn't in the examples' folder, in the notation " +
-		          package.base.notation);
+		check.add("its base app " + package.base.app + " isn't in the examples' folder");
 		return;
 	}
 	json summary;
@@ -311,7 +311,7 @@ void checkFeature(const format::CatalogIndex& index, const std::string& name, co
 	else try {
 			const json file = {{"format", "affrescoui-scenarios"},
 			                   {"version", 2},
-			                   {"screen", "index.screen.json"},
+			                   {"screen", "index.screen.lisp"},
 			                   {"scenarios", scenarios}};
 			static_cast<void>(automation::ScenarioFile::parse(file.dump(), index.folder / "feature.scenarios.json"));
 		} catch(const std::exception& failure) {
@@ -365,7 +365,7 @@ Exit catalogueCommand(std::span<const std::string_view> args) {
 		const std::string text = readFile(file);
 		json index;
 		try {
-			index = notation::readDocument(text, file);
+			index = notation::readData(text, file);
 		} catch(const notation::NotationError& error) {
 			throw FileProblem(error.what()); // which names the file
 		} catch(const std::exception& error) {

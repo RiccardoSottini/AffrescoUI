@@ -78,8 +78,8 @@ Exit importForeign(std::span<const std::string_view> args) {
 	if(const auto size = arguments.value("--size")) readSize(*size, options);
 	const adapters::Converted converted = convert(arguments.value("--from").value_or(""), source, options);
 	std::filesystem::path out = arguments.value("-o").value_or("");
-	if(out.empty()) out = std::filesystem::path(source).replace_extension(".screen.json");
-	writeJson(out, converted.screen);
+	if(out.empty()) out = std::filesystem::path(source).replace_extension(".screen.lisp");
+	writeDocument(out, converted.screen, "");
 	for(const std::string& warning : converted.warnings) std::cout << "warning: " << warning << '\n';
 	if(const auto revisions = arguments.value("--revisions"))
 		writeJson(*revisions, json(converted.revisions));

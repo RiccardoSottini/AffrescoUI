@@ -89,27 +89,30 @@ std::string readFile(const std::filesystem::path& path) {
 }
 
 json appDocument(const std::filesystem::path& folder) {
-	if(!std::filesystem::exists(folder / "app.json") && !std::filesystem::exists(folder / "app.lisp")) {
-		// its index.screen.json, or one named after its folder
-		const std::filesystem::path index = folder / "index.screen.json";
-		return json::parse(
-		    readFile(std::filesystem::exists(index) ? index : folder / (folder.filename().string() + ".screen.json")));
-	}
 	return json::parse(Screen::fromApp(folder, {}, Screen::History::InMemory).documentJson()); // nothing kept
 }
 
-std::filesystem::path jsonNotation(const std::filesystem::path& folder) {
-	const std::filesystem::path json = folder.parent_path() / "json";
-	return folder.filename() == "lisp" && std::filesystem::exists(json) ? json : folder;
-}
-
-json screenDocument(const std::filesystem::path& file) {
-	const std::filesystem::path app = Screen::appOf(file);
-	const Screen screen = app.empty() ? Screen::fromString(readFile(file), file.parent_path())
-	                                  : Screen::fromApp(app, {}, Screen::History::InMemory);
+json builtDocument(const std::filesystem::path& folder) {
+	const Screen screen = Screen::fromApp(folder, {}, Screen::History::InMemory);
 	json document = json::parse(screen.documentJson());
 	document["state"] = json::parse(screen.stateJson());
+	document.erase("program");
 	return document;
+}
+
+void changeDefinition(json& document, const std::string& from, const std::string& to) {
+	std::string* only = nullptr;
+	for(json& definitions : document.at("program"))
+		for(json& definition : definitions) {
+			auto& text = definition.get_ref<std::string&>();
+			if(!text.contains(from)) continue;
+			if(only != nullptr) throw std::logic_error("two definitions hold " + from);
+			only = &text;
+		}
+	if(only == nullptr) throw std::logic_error("no definition holds " + from);
+	only->replace(only->find(from), from.size(), to);
+	document.erase("root"); // what the program built before: it is built again
+	document.erase("forms");
 }
 
 json screenDocument(const json& document, const std::filesystem::path& directory) {

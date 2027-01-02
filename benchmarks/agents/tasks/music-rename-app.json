@@ -1,7 +1,7 @@
 {
 	"id": "music-rename-app",
 	"level": "edit",
-	"screen": "examples/tempo/json/index.screen.json",
+	"screen": "examples/tempo/lisp/index.screen.lisp",
 	"request": "Rename the app from Tempo to Cadence (the name at the top of the sidebar).",
 	"scenarios": [
 		{
@@ -25,7 +25,7 @@
 		{
 			"message": "Tempo is now Cadence",
 			"set": {
-				"#logo/text": "Cadence"
+				"/program/sidebar.lisp/sidebar": ";;; The sidebar\n\n(defview sidebar \"The sidebar, hidden in the mini player.\" []\n  `(node#sidebar :when ~(not state.mini)\n     :dir auto\n     :anchors {:left 0 :top 0 :bottom ~(if settings.window.statusBar 112 84)}\n     :width 248\n     :color @sidebar\n     :role navigation\n     :label ~(t \"menu.label\")\n     (label#logo :text \"Cadence\" :font brand :textColor @text :anchors {:left 28 :top 28} :fitText true)\n     (node#label-an-affresco-ui :style caption :text ~(t \"app.tagline\") :anchors {:left 28 :top 62})\n     ~@(history-buttons)\n     ~@(look-buttons)\n     (stack#menu\n       :anchors {:left 12 :right 12 :top 96}\n       :height 264\n       :gap 2\n       :role tablist\n       :arrows vertical\n       :label ~(t \"menu.label\")\n       ~(repeat [item state.menu] (page-tab item)))\n     (node#label-playlists :style caption :text ~(t \"playlists.caption\") :anchors {:left 28 :top 372})\n     (node#newPlaylist :style control\n       :icon plus\n       :width 28\n       :height 28\n       :radius 10\n       :color @sidebar\n       :anchors {:right 16 :top 364}\n       :label ~(t \"playlist.create\")\n       :tooltip ~(t \"playlist.create\")\n       :onClick ~(handler newPlaylist false))\n     (stack#playlists\n       :anchors {:left 12 :right 12 :top 394 :bottom 12}\n       :gap 4\n       :scroll vertical\n       :role list\n       :label ~(t \"playlists.label\")\n       ~(repeat [playlist data.playlists] (playlist-row playlist)))))"
 			}
 		}
 	]

@@ -36,7 +36,8 @@ json builtKits(std::span<const EmbeddedFile> files) {
 	for(const EmbeddedFile& file : files) {
 		const std::string_view text(reinterpret_cast<const char*>(file.bytes.data()), file.bytes.size());
 		const std::string path(file.path);
-		const json document = lisp::readDocument(text, path, path);
+		// kits.json is what the build made of the Lisp files
+		const json document = path.ends_with(".json") ? parseUntrusted(text) : lisp::readDocument(text, path, path);
 		if(!document.is_object()) throw DocumentError(path + ": expected an object");
 		if(const auto found = document.find("program"); found != document.end()) program.update(*found);
 		else add(kits, document, path);

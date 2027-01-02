@@ -248,16 +248,15 @@ private:
 	json none_ = json::object();                        ///< No tokens.
 };
 
-/// Flow's columns of cards, in its JSON or its Lisp notation.
+/// Flow's columns of cards.
 constexpr std::string_view flowColumns = "/root/children/2/children/0/children/3/children/0";
 
 /// Flow, loaded.
-/// @param notation "json" or "lisp".
 /// @param folder Where it keeps its files.
 /// @return The screen.
-affresco::Screen flow(const std::string& notation, const std::filesystem::path& folder) {
+affresco::Screen flow(const std::filesystem::path& folder) {
 	const std::filesystem::path path =
-	    std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "flow" / notation / ("index.screen." + notation);
+	    std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "flow" / "lisp" / "index.screen.lisp";
 	return affresco::Screen::fromFile(path, folder, affresco::Screen::History::InMemory);
 }
 
@@ -855,79 +854,69 @@ TEST_CASE("lenses: Morph flies the items that have an identity, and only those")
 	CHECK(lensed.window->morph().statistics().exits >= exits + 3U);
 }
 
-TEST_CASE("lenses: Flow's cards, in JSON and in Lisp, seen through a lens the same way, and flying") {
-	std::vector<std::size_t> rows;
-	for(const std::string notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		const Folder folder;
-		Lensed lensed(flow(notation, folder.path));
-		lensed.showRoot();
-		const LensLibrary library; // after the screen, which installs the stock one
-		const std::string document = lensed.screen.documentJson();
-		const std::size_t cards = lensed.panels("cardTitle").size();
-		REQUIRE(cards > 0u);
-		lensed.window->morph().setEnabled(true);
-		const std::uint64_t movers = lensed.window->morph().statistics().movers;
-		REQUIRE(lensed.screen.setLens(flowColumns, "lens.list"));
-		lensed.settle();
-		lensed.finish();
-		CHECK(lensed.window->morph().statistics().movers > movers);
-		CHECK(lensed.panels("cardTitle").empty());
-		rows.push_back(lensed.panels("lensRow").size());
-		CHECK(rows.back() >= cards);
-		CHECK(lensed.screen.documentJson() == document);
-		CHECK(lensed.errors.empty());
-		CHECK(lensed.screen.setLens(flowColumns, ""));
-		lensed.settle();
-		CHECK(lensed.panels("cardTitle").size() == cards);
-	}
-	REQUIRE(rows.size() == 2u);
-	CHECK(rows[0] == rows[1]);
+TEST_CASE("lenses: Flow's cards seen through a lens, and flying") {
+	const Folder folder;
+	Lensed lensed(flow(folder.path));
+	lensed.showRoot();
+	const LensLibrary library; // after the screen, which installs the stock one
+	const std::string document = lensed.screen.documentJson();
+	const std::size_t cards = lensed.panels("cardTitle").size();
+	REQUIRE(cards > 0u);
+	lensed.window->morph().setEnabled(true);
+	const std::uint64_t movers = lensed.window->morph().statistics().movers;
+	REQUIRE(lensed.screen.setLens(flowColumns, "lens.list"));
+	lensed.settle();
+	lensed.finish();
+	CHECK(lensed.window->morph().statistics().movers > movers);
+	CHECK(lensed.panels("cardTitle").empty());
+	CHECK(lensed.panels("lensRow").size() >= cards);
+	CHECK(lensed.screen.documentJson() == document);
+	CHECK(lensed.errors.empty());
+	CHECK(lensed.screen.setLens(flowColumns, ""));
+	lensed.settle();
+	CHECK(lensed.panels("cardTitle").size() == cards);
 }
 
 TEST_CASE("lenses: the kit's lenses show the collections the screen finds, and fly their items") {
-	for(const std::string notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		const Folder folder;
-		Lensed lensed(flow(notation, folder.path));
-		lensed.showRoot();
-		const std::string document = lensed.screen.documentJson();
-		const std::vector<affresco::format::Collection> found = lensed.screen.collections();
-		const auto columns = std::ranges::find(found, std::string(flowColumns), &affresco::format::Collection::address);
-		REQUIRE(columns != found.end()); // the address the chooser gives is the layer's
-		REQUIRE(columns->panel);
-		lensed.window->morph().setEnabled(true);
-		for(const char* lens : {"lens.board", "lens.table", "lens.calendar", "lens.gallery"}) {
-			CAPTURE(lens);
-			const std::uint64_t movers = lensed.window->morph().statistics().movers;
-			const bool fits = lensed.screen.setLens(flowColumns, lens);
-			if(std::string_view(lens) != "lens.calendar" && std::string_view(lens) != "lens.gallery") REQUIRE(fits);
-			if(!fits) continue; // Flow's cards have no date and no image
-			lensed.settle();
-			lensed.finish();
-			CHECK(lensed.errors.empty());
-			CHECK(lensed.panels("cardTitle").empty());
-			if(std::string_view(lens) == "lens.board") CHECK(lensed.window->morph().statistics().movers > movers);
-			// The chooser opens again over the lens: it is told as the collection written, never as its own repeats
-			const std::vector<affresco::format::Collection> now = lensed.screen.collections();
-			const auto shown = std::ranges::find(now, std::string(flowColumns), &affresco::format::Collection::address);
-			REQUIRE(shown != now.end());
-			REQUIRE(shown->panel);
-			CHECK(shown->items.size() == columns->items.size());
-			CHECK(shown->shape.roles == columns->shape.roles);
-			CHECK(shown->shape.group.has_value() == columns->shape.group.has_value());
-			CHECK(std::ranges::none_of(now, [](const affresco::format::Collection& one) {
-				return one.address.starts_with(std::string(flowColumns) + "/");
-			}));
-			const std::optional<affresco::format::Collection> at = lensed.screen.collectionAt(*shown->panel);
-			REQUIRE(at);
-			CHECK(at->address == flowColumns);
-		}
-		CHECK(lensed.screen.setLens(flowColumns, ""));
+	const Folder folder;
+	Lensed lensed(flow(folder.path));
+	lensed.showRoot();
+	const std::string document = lensed.screen.documentJson();
+	const std::vector<affresco::format::Collection> found = lensed.screen.collections();
+	const auto columns = std::ranges::find(found, std::string(flowColumns), &affresco::format::Collection::address);
+	REQUIRE(columns != found.end()); // the address the chooser gives is the layer's
+	REQUIRE(columns->panel);
+	lensed.window->morph().setEnabled(true);
+	for(const char* lens : {"lens.board", "lens.table", "lens.calendar", "lens.gallery"}) {
+		CAPTURE(lens);
+		const std::uint64_t movers = lensed.window->morph().statistics().movers;
+		const bool fits = lensed.screen.setLens(flowColumns, lens);
+		if(std::string_view(lens) != "lens.calendar" && std::string_view(lens) != "lens.gallery") REQUIRE(fits);
+		if(!fits) continue; // Flow's cards have no date and no image
 		lensed.settle();
-		CHECK(lensed.screen.documentJson() == document);
+		lensed.finish();
 		CHECK(lensed.errors.empty());
+		CHECK(lensed.panels("cardTitle").empty());
+		if(std::string_view(lens) == "lens.board") CHECK(lensed.window->morph().statistics().movers > movers);
+		// The chooser opens again over the lens: it is told as the collection written, never as its own repeats
+		const std::vector<affresco::format::Collection> now = lensed.screen.collections();
+		const auto shown = std::ranges::find(now, std::string(flowColumns), &affresco::format::Collection::address);
+		REQUIRE(shown != now.end());
+		REQUIRE(shown->panel);
+		CHECK(shown->items.size() == columns->items.size());
+		CHECK(shown->shape.roles == columns->shape.roles);
+		CHECK(shown->shape.group.has_value() == columns->shape.group.has_value());
+		CHECK(std::ranges::none_of(now, [](const affresco::format::Collection& one) {
+			return one.address.starts_with(std::string(flowColumns) + "/");
+		}));
+		const std::optional<affresco::format::Collection> at = lensed.screen.collectionAt(*shown->panel);
+		REQUIRE(at);
+		CHECK(at->address == flowColumns);
 	}
+	CHECK(lensed.screen.setLens(flowColumns, ""));
+	lensed.settle();
+	CHECK(lensed.screen.documentJson() == document);
+	CHECK(lensed.errors.empty());
 }
 
 TEST_CASE("lenses: what agents read of a collection gives each name at most 256 bytes, whole characters") {
@@ -959,7 +948,7 @@ TEST_CASE("lenses: what agents read of a collection gives each name at most 256 
 TEST_CASE("lenses: what agents read of a collection seen through a lens names the lens, and only that") {
 	const Folder folder;
 	affresco::test::MemoryChannel agent; // outlives the screen
-	Lensed lensed(flow("json", folder.path));
+	Lensed lensed(flow(folder.path));
 	lensed.showRoot();
 	lensed.screen.connect(agent, "agent");
 	int asked = 0;

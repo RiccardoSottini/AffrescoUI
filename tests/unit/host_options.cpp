@@ -16,7 +16,7 @@ namespace {
 
 /// The usage the Launcher prints for an argument it doesn't know.
 constexpr const char* usage =
-    "usage: affrescoui_launcher [file.screen.json] [--socket DIR] [--data DIR] [--mode default|acceptEdits|plan] "
+    "usage: affrescoui_launcher [file.screen.lisp] [--socket DIR] [--data DIR] [--mode default|acceptEdits|plan] "
     "[--auto-accept] [--plugin changes.json] [--usage] [--folder DIR] [--allow NAME[=PROGRAM ARG...]] [--ask TEXT] "
     "[--apps DIR] [--grant KEY] [--nrepl [PORT]] [--catalogue DIR [--trust-unsigned-catalogue]] "
     "[--device-site DIR] [--client NAME]\n"

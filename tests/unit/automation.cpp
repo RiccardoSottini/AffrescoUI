@@ -171,27 +171,6 @@ TEST_CASE("automation: a screen's scenarios, and a folder's, are the Lisp ones w
 	CHECK(automation::scenariosIn(folder.path() / "none").empty());
 }
 
-TEST_CASE("automation: every scenarios file written in Lisp says what its JSON twin says") {
-	std::size_t twins = 0;
-	for(const auto& entry : std::filesystem::recursive_directory_iterator(AFFRESCOUI_EXAMPLES_DIRECTORY)) {
-		const std::string file = entry.path().string();
-		constexpr std::string_view ending = ".scenario.lisp";
-		if(!file.ends_with(ending)) continue;
-		const std::string twin = file.substr(0, file.size() - ending.size()) + ".scenarios.json";
-		if(!std::filesystem::exists(twin)) continue;
-		++twins;
-		const automation::ScenarioFile lisp = automation::ScenarioFile::load(entry.path());
-		const automation::ScenarioFile json = automation::ScenarioFile::load(twin);
-		INFO(file);
-		REQUIRE(lisp.scenarios.size() == json.scenarios.size());
-		for(std::size_t i = 0; i < lisp.scenarios.size(); ++i) {
-			INFO(lisp.scenarios[i].name);
-			CHECK(sameScenario(lisp.scenarios[i], json.scenarios[i]));
-		}
-	}
-	CHECK(twins > 0);
-}
-
 TEST_CASE("automation: a scenarios file that is wrong says where") {
 	CHECK(errorOf(oneStep(R"({"clik": "#a"})")).starts_with("AffrescoUI scenarios: place.scenarios.json: "
 	                                                        "scenarios[0].steps[0]: unknown step"));
@@ -612,7 +591,7 @@ TEST_CASE("automation: the sign-in template writes its keys as the platform does
 #endif
 	const json scenarios = {
 	    {"version", 2},
-	    {"screen", "index.screen.json"},
+	    {"screen", "index.screen.lisp"},
 	    {"scenarios",
 	     {{{"name", "theme-key"},
 	       {"steps",
@@ -634,7 +613,7 @@ TEST_CASE("automation: the sign-in template writes its keys as the platform does
 	options.pictures = false;
 	const automation::Report report = automation::run(
 	    automation::ScenarioFile::parse(scenarios.dump(), std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) /
-	                                                          "sign-in" / "json" / "keys.scenarios.json"),
+	                                                          "sign-in" / "lisp" / "keys.scenarios.json"),
 	    options);
 	INFO(report.text());
 	REQUIRE(report.scenarios.size() == 2);

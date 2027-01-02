@@ -12,7 +12,7 @@ import pytest
 import affrescoui
 from affrescoui import AffrescoError, Screen
 
-from conftest import DOCUMENT
+from conftest import DOCUMENT, PROGRAM
 
 
 def test_version():
@@ -146,8 +146,8 @@ def test_pictures(screen, tmp_path):
 
 def test_files_and_errors(tmp_path, sockets):
     """Screens load from files at a scale; bad documents and options raise; a closed screen refuses calls."""
-    path = tmp_path / "test.screen.json"
-    path.write_text(json.dumps(DOCUMENT))
+    path = tmp_path / "test.screen.lisp"
+    path.write_text(PROGRAM)
     with Screen.from_file(path, scale=2, history_in_memory=1, socket_directory=sockets,
                           native_actions=["hostAction"]) as screen:
         width, height, _ = screen.render_rgba()

@@ -243,6 +243,18 @@ Repository::OpenedHistory Repository::openHistory(const std::filesystem::path& d
 	return opened;
 }
 
+std::optional<json> Repository::beginningOf(const std::filesystem::path& directory) {
+	std::error_code error;
+	if(!std::filesystem::is_directory(directory, error)) return std::nullopt; // opening a store would make it
+	detail::HistoryStore store(directory);
+	if(!store.exists()) return std::nullopt;
+	const Refs refs = readRefs(store);
+	store.readPacks(refs.packs);
+	const std::string head = refs.main;
+	const std::unordered_map<std::string, Commit> objects = readCommits(store, {head});
+	return *objects.at(firstParents(objects, head).front()).snapshot;
+}
+
 bool Repository::loadHistory(detail::HistoryStore& store) {
 	loading_ = &store; // asset bytes are read from it while it loads
 	struct Loaded {

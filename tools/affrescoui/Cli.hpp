@@ -35,7 +35,7 @@ public:
 	using std::runtime_error::runtime_error;
 };
 
-/// A file a command can't work on as it is (it isn't JSON): the tool prints the message and exits with
+/// A file a command can't work on as it is (it isn't written right): the tool prints the message and exits with
 /// Problems.
 class FileProblem : public std::runtime_error {
 public:
@@ -119,7 +119,7 @@ struct Command {
 /// @return How it ended.
 Exit runScreen(std::span<const std::string_view> args);
 
-/// `check`: the schema, the format's rules and the checker.
+/// `check`: the document's shape, the format's rules and the checker.
 /// @param args The arguments.
 /// @return How it ended.
 Exit checkScreen(std::span<const std::string_view> args);
@@ -146,7 +146,7 @@ Exit testScreen(std::span<const std::string_view> args);
 /// @return How it ended.
 Exit policyCommand(std::span<const std::string_view> args);
 
-/// `strings`: a screen's visible text: what is still written in place, and moving it to language files.
+/// `strings`: a screen's visible text: what is still written in place, and what the language files miss.
 /// @param args The arguments.
 /// @return How it ended.
 Exit stringsCommand(std::span<const std::string_view> args);
@@ -214,15 +214,10 @@ Exit checkPage(std::span<const std::string_view> args);
 /// @return How it ended.
 Exit renderScreen(std::span<const std::string_view> args);
 
-/// `fmt`: writes a file the way AffrescoUI files are written.
+/// `fmt`: lays out a file of Lisp data.
 /// @param args The arguments.
 /// @return How it ended.
 Exit formatScreen(std::span<const std::string_view> args);
-
-/// `convert`: writes a file in the other notation, JSON or Lisp (commands/ConvertCommand.cpp).
-/// @param args The arguments.
-/// @return How it ended.
-Exit convertFile(std::span<const std::string_view> args);
 
 /// What `affrescoui run` does for a Lisp file it doesn't show: prints the tree it builds, for a program (which
 /// has no window before the language is connected to apps) or with `--print`.
@@ -236,17 +231,6 @@ std::optional<Exit> runLisp(const std::filesystem::path& file, bool print);
 /// @param args Nothing.
 /// @return Success.
 Exit lispRepl(std::span<const std::string_view> args);
-
-/// `affrescoui lisp-binding`: writes an expression's text as the Lisp form a program writes for it; with
-/// `--prove`, translates every such text in some JSON files, builds each back and compares the parsed trees.
-/// @param args The texts, or `--prove` (and `--verbose`) and files or folders.
-/// @return Success, or Problems if one can't be translated or proven.
-Exit lispBinding(std::span<const std::string_view> args);
-
-/// `ids`: gives readable ids to the nodes of a file that have none.
-/// @param args The arguments.
-/// @return How it ended.
-Exit nameScreenNodes(std::span<const std::string_view> args);
 
 /// `export`: a change set from a screen's history on disk.
 /// @param args The arguments.
@@ -264,15 +248,10 @@ Exit importChanges(std::span<const std::string_view> args);
 /// @return How it ended.
 Exit importFile(std::span<const std::string_view> args);
 
-/// `migrate`: rewrites version 1 files as version 2, keeping everything else as written.
+/// `reference`: SCREEN_FORMAT.md's tables, generated from the registries.
 /// @param args The arguments.
 /// @return How it ended.
-Exit migrateFiles(std::span<const std::string_view> args);
-
-/// `schema`: the format's JSON Schema and SCREEN_FORMAT.md's tables, generated from the registries.
-/// @param args The arguments.
-/// @return How it ended.
-Exit generateSchema(std::span<const std::string_view> args);
+Exit generateReference(std::span<const std::string_view> args);
 
 /// `sign`: signs a feature's manifest, a catalogue's index or a package, or makes a signing key.
 /// @param args The arguments.

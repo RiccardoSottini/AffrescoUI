@@ -310,7 +310,7 @@ private:
 			lexer_.fail(item.offset, "the key \"" + written + "\" twice: a key has one value");
 	}
 
-	/// Whether a word is one of another place: `osteria/menu`, two plain words with a slash between.
+	/// Whether a word is one of another place: `shop/menu`, two plain words with a slash between.
 	/// @param text The word.
 	/// @return true if it is.
 	[[nodiscard]] static bool isWordOf(std::string_view text) {

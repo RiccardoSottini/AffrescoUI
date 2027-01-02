@@ -182,7 +182,7 @@ constexpr auto sectionTable = std::to_array<KeyReference>({
 		"with": {"type": "object"}, "pull": {"type": "array"}, "note": {}},
 		"additionalProperties": false}})json",
 	 "`name → { \"from\", \"where\", \"sort\", \"limit\" }`: records read as `data.<name>`. A server's query is "
-	 "`{ \"from\": \"osteria/menu\", \"with\": {\"course\": \"{{state.course}}\"}, \"pull\": [\"name\", \"price\"] }`: "
+	 "`{ \"from\": \"shop/menu\", \"with\": {\"course\": \"{{state.course}}\"}, \"pull\": [\"name\", \"price\"] }`: "
 	 "kept up "
 	 "to date by its connection; `with` are its arguments (one that is needed and null makes it wait), `pull` the part "
 	 "of the answer wanted.",
@@ -192,7 +192,7 @@ constexpr auto sectionTable = std::to_array<KeyReference>({
 		"additionalProperties": {"type": "object", "required": ["from", "run"], "properties": {
 		"from": {"type": "string"}, "run": {"type": "string"}, "with": {"type": "object"}, "note": {}},
 		"additionalProperties": false}})json",
-	 "`{\"ready\": {\"from\": \"osteria/lineReady\", \"run\": \"dishIsReady\", \"with\": {\"dish\": "
+	 "`{\"ready\": {\"from\": \"shop/lineReady\", \"run\": \"dishIsReady\", \"with\": {\"dish\": "
 	 "\"{{event.dish}}\"}}}`: a "
 	 "server's topic runs one of the screen's own commands; `event` is what the server says.",
 	 "sections"},
@@ -278,7 +278,7 @@ constexpr auto sectionTable = std::to_array<KeyReference>({
 	 "OAuth 2 provider (`flow` `browser` or `device`, `signInUrl` or `deviceUrl`, `tokenUrl`, `clientId`, `scopes`), "
 	 "a string names another connection's; the `signIn` step signs in, the host adds the token, and `auth.<name>` is "
 	 "`{state, account, expires, error}`, never a token. A server written with AffrescoUI (RFC 0009) is `{\"server\": "
-	 "\"https://osteria.example\", \"contract\": \"guest.contract.lisp\"}`: one live connection, whose queries, "
+	 "\"https://shop.example\", \"contract\": \"guest.contract.lisp\"}`: one live connection, whose queries, "
 	 "commands and "
 	 "topics are the contract's; `connection.<name>` is `{state, signedOut, viewer, waiting, error, refusal, refused, "
 	 "undo, may}`, with `state` `live`, `behind` or `offline`. A capability: revisions use its operations, never add "
@@ -299,7 +299,7 @@ constexpr auto sectionTable = std::to_array<KeyReference>({
 	 "at once is two. A capability: revisions can't change it.",
 	 "capabilities"},
     {"include", R"json({"anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]})json",
-	 "`[\"parts/sidebar.json\", ...]`: files merged in at load, section by section (this file's entries win; `menus` "
+	 "`[\"parts/sidebar.lisp\", ...]`: files merged in at load, section by section (this file's entries win; `menus` "
 	 "menu by menu, so several files add to one menu; `persist` lists join).",
 	 "sections"},
     {"permissions", R"json({"type": "object", "additionalProperties": false,

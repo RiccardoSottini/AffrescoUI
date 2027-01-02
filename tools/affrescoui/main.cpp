@@ -26,9 +26,9 @@ namespace affresco::cli {
 
 namespace {
 
-/// The commands that show, check and test a screen, and translate its expressions.
+/// The commands that show, check and test a screen.
 /// @return Them, in the order help lists them.
-constexpr std::array<Command, 8> screenCommands() {
+constexpr std::array<Command, 7> screenCommands() {
 	return {{
 	    {"run",
 		 "<file> [--print] [--socket DIR] [--data DIR] [--mode default|acceptEdits|plan] [--plugin changes.json]... "
@@ -39,14 +39,10 @@ constexpr std::array<Command, 8> screenCommands() {
 		 "--client chooses among the clients of an app with a server, and --server is where that server is",
 		 runScreen},
 	    {"repl", "", "Read Lisp forms and print their values", lispRepl},
-	    {"lisp-binding", "<text>... | --prove <file or folder>... [--verbose] | --batch",
-		 "Write a value's text with {{...}} as the Lisp form a program writes for it; --prove translates every such "
-		 "text in JSON files, builds it back and compares the parsed trees; --batch reads a JSON list of texts",
-		 lispBinding},
 	    {"check",
 		 "<file> [--json] | --compose <screen> <feature> [--adapter FILE] [--base COMMIT] [--scenarios FILE|none] "
 		 "[--document FILE] [--revision out.json] [--json] | --html <file>",
-		 "Check a screen or an app (its folder or app.json): the schema, the format's rules and the checker; --compose "
+		 "Check a screen or an app (its folder or app.lisp): its shape, the format's rules and the checker; --compose "
 		 "proves a feature from another app fits it; --html lists the parts a web page shows with something lost, or "
 		 "only draws",
 		 checkScreen},
@@ -141,32 +137,25 @@ constexpr std::array<Command, 0> siteCommands() { return {}; }
 constexpr std::array<Command, 0> serverCommands() { return {}; }
 #endif
 
-/// The commands that rewrite a screen's files, and move its history and format in and out.
+/// The commands that work on a screen's files, and move its history and format in and out.
 /// @return Them, in the order help lists them.
-constexpr std::array<Command, 7> fileCommands() {
+constexpr std::array<Command, 5> fileCommands() {
 	return {{
-	    {"fmt", "<file> [--check]", "Write a file the way AffrescoUI files are written; --check only says if it is",
+	    {"fmt", "<file> [--check]", "Lay out a file of Lisp data; --check only says if it is",
 		 formatScreen},
-	    {"convert", "<file> [--to json|lisp] [-o FILE]",
-		 "Write a file in the other notation (JSON or Lisp, by its name: .lisp is Lisp), the same tree; to the output "
-		 "or a file",
-		 convertFile},
-	    {"strings",
-		 "report <file> [--json] | check <file> [--json] | extract <file> [--write] | split <file> [--write]",
-		 "A screen's visible text: list what is written in place, fail on it, or move it to one language file per "
-		 "language",
+	    {"strings", "report <file> [--json] | check <file> [--json]",
+		 "A screen's visible text: list what is written in place and what the language files miss, or fail on it",
 		 stringsCommand},
-	    {"ids", "<file> [--check]",
-		 "Give readable ids to the nodes that have none; --check only says if some have none", nameScreenNodes},
 	    {"export", "<file> [--from REVISION] [--name NAME] [-o changes.json] [--data DIR]",
 		 "Write the revisions after one, from the screen's history on disk, as a change set", exportChanges},
 	    {"import",
-		 "<file> <changes.json> [--data DIR] | --from a2ui|adaptive-cards <source> [-o out.screen.json] [--font FILE] "
+		 "<file> <changes.json> [--data DIR] | --from a2ui|adaptive-cards <source> [-o out.screen.lisp] [--font FILE] "
 		 "[--title TITLE] [--size WIDTHxHEIGHT] [--revisions FILE]",
 		 "Apply a change set to the screen's history on disk; --from writes a screen from another format", importFile},
-	    {"schema", "[-o schema.json] [--doc SCREEN_FORMAT.md] [--types builtin|examples] [--check]",
-		 "Generate the format's JSON Schema and SCREEN_FORMAT.md's tables; --check only says if they are out of date",
-		 generateSchema},
+	    {"reference", "<SCREEN_FORMAT.md> [--check] | --json",
+		 "Generate the tables of the format's reference in place; --check only says if they are out of date; --json "
+		 "prints what a built document may hold, as a JSON Schema",
+		 generateReference},
 	}};
 }
 
@@ -201,12 +190,10 @@ constexpr std::array<Command, 6> packageCommands() {
 	}};
 }
 
-/// The commands that upgrade old files, find where a node is written and say what collections hold.
+/// The commands that find where a node is written and say what collections hold.
 /// @return Them, in the order help lists them.
-constexpr std::array<Command, 3> upkeepCommands() {
+constexpr std::array<Command, 2> upkeepCommands() {
 	return {{
-	    {"migrate", "<file>... [--check] [--write]",
-		 "Rewrite version 1 files as version 2, listing each rewrite; --check only says which need it", migrateFiles},
 	    {"source", "<file> <#id | pointer | address> [--json]",
 		 "Print where a node is written: for a program the definition that built it, for a JSON document the node; "
 		 "what an agent reads with getSource",

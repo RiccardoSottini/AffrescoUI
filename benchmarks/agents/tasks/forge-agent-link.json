@@ -1,7 +1,7 @@
 {
 	"id": "forge-agent-link",
 	"level": "forge",
-	"screen": "examples/forge/json/index.screen.json",
+	"screen": "examples/forge/lisp/index.screen.lisp",
 	"request": "In Forge, add a button \"Ask the Agent\" (id welcome-agent) to the Welcome page's Start list, and a button with the id panel-agent in the panel's header, both showing the Agent view in the side bar.",
 	"scenarios": [
 		{
@@ -60,31 +60,13 @@
 	"reference": [
 		{
 			"message": "Agent links",
+			"set": {
+				"/program/features~1shell~1views.lisp/welcome-left": "(defview welcome-left \"Start, a button for each way in; then Recent, the files opened in this folder.\" []\n  `(column#welcome-left :width ~(if computed.welcomeStacked computed.welcomeWidth 330) :fitContent height :gap 2\n     ~(welcome-heading \"welcome-start\")\n     (node#welcome-new-file :when ~(not (empty? state.folder.root)) :use forgeWelcomeAction\n       :with {:key welcome-new-file :icon file-plus :command explorerNewFile}\n       :onClick explorerNewFile)\n     (node#welcome-open :use forgeWelcomeAction :with {:key welcome-open :icon folder-open :command openFolder} :onClick openFolder)\n     (node#welcome-clone :use forgeWelcomeAction\n       :with {:key welcome-clone :icon git-branch :command cloneRepository}\n       :onClick cloneRepository)\n     (node#welcome-files :use forgeWelcomeAction :with {:key welcome-files :icon file-search :command quickOpen} :onClick quickOpen)\n     (node#welcome-commands :use forgeWelcomeAction\n       :with {:key welcome-commands :icon command :command showCommands}\n       :onClick showCommands)\n     (node#welcome-agent :use forgeWelcomeAction\n       :with {:key welcome-agent :icon bot :command showAgent}\n       :onClick showAgent)\n     (node#welcome-recent-gap :height 18)\n     (label#welcome-recent :text ~(t \"welcome-recent\") :textColor @color.text :fitText true :height 24)\n     (label#welcome-recent-none :when ~(empty? computed.welcomeRecent)\n       :text ~(t \"welcome-recent-none\")\n       :textColor @color.muted\n       :width \"100%\"\n       :height 36\n       :wrap true)\n     ~(repeat [file computed.welcomeRecent :index fi :key file.id]\n       (welcome-recent-file file fi))))",
+				"/program/features~1panels~1views.lisp/panel-head": "(defview panel-head \"The panel's head: its tabs, then its buttons: a new terminal, clear, maximize and hide.\" []\n  `(row#panel-head :when ~(not= form \"compact\") :width \"100%\" :height 32 :alignItems center\n     ~(panel-tabs)\n     (node#panel-gap :grow 1)\n     (node#panel-new-terminal :use forgeTitleButton\n       :when ~(= state.panelTab :terminal)\n       :with {:icon plus :tip ~(t \"panel-new-terminal.tip\")}\n       :onClick terminalNew)\n     (node#panel-clear-output :use forgeTitleButton\n       :when ~(= state.panelTab :output)\n       :with {:icon list-x :tip ~(t \"panel-clear-output.tip\")}\n       :onClick clearOutput)\n     (node#panel-maximize :use forgeTitleButton\n       :with {:icon ~(if state.layout.panelMax \"chevron-down\" \"chevron-up\")\n              :tip ~(if state.layout.panelMax (t \"panel-maximize.restore\") (t \"panel-maximize.tip\"))}\n       :onClick toggleMaximizedPanel)\n     (node#panel-agent :use forgeTitleButton :with {:icon bot :tip \"Show Agent\"} :onClick showAgent)\n     (node#panel-close :use forgeTitleButton :with {:icon x :tip ~(t \"panel-close.tip\")} :onClick togglePanel)\n     (node#panel-end :width 8)))"
+			},
 			"add": {
-				"#welcome-left/children/6": {
-					"id": "welcome-agent",
-					"use": "forgeWelcomeAction",
-					"with": {
-						"icon": "bot",
-						"text": "Ask the Agent",
-						"tip": "Show the Agent view",
-						"command": "showAgent"
-					},
-					"onClick": {
-						"run": "showAgent"
-					}
-				},
-				"#panel-head/children/5": {
-					"use": "forgeTitleButton",
-					"id": "panel-agent",
-					"with": {
-						"icon": "bot",
-						"tip": "Show Agent"
-					},
-					"onClick": {
-						"run": "showAgent"
-					}
-				}
+				"/strings/en/welcome-agent.label": "Ask the Agent",
+				"/strings/en/welcome-agent.tip": "Show the Agent view"
 			}
 		}
 	]

@@ -111,7 +111,7 @@ public:
 	/// @return `{online, pending, state, error}`; null if there is none.
 	[[nodiscard]] json statusOf(std::string_view name) const;
 	/// Whether a request goes to a server, where it waits for the wire however long that takes.
-	/// @param request What a `request` step names: "osteria.placeOrder".
+	/// @param request What a `request` step names: "shop.placeOrder".
 	/// @return Whether it does.
 	[[nodiscard]] bool waitsFor(std::string_view request) const { return has(request.substr(0, request.find('.'))); }
 

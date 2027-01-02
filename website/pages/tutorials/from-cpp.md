@@ -8,7 +8,7 @@ actions, custom node types, functions, images it computes, and the grants for se
 
 int main() {
 	affresco::Application app;
-	affresco::Screen screen = affresco::Screen::fromFile("app.screen.json");
+	affresco::Screen screen = affresco::Screen::fromFile("app.screen.lisp");
 	screen.createWindow(app);
 
 	screen.onAction("save", [&](affresco::Panel&) { /* native code, if needed */ });

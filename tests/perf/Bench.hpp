@@ -297,12 +297,20 @@ template <class Create> [[nodiscard]] std::vector<Workload> perSize(const std::v
 /// @throws std::runtime_error If it can't be read.
 [[nodiscard]] std::string readFile(const std::filesystem::path& path);
 
-/// A screen file as a history holds it: its "include" files merged in (an app's entry screen also its models
-/// and their seed records), and its state.
-/// @param file The screen file.
+/// An app's document as its program builds it, with its state, its models and their seed records, and without the
+/// program: a history's revisions may change each of its nodes. Nothing but a history is made of it, as its bindings
+/// call the program's functions.
+/// @param folder The app's folder.
 /// @return The document.
-/// @throws std::exception If it can't be read or isn't a valid screen.
-[[nodiscard]] json screenDocument(const std::filesystem::path& file);
+/// @throws std::exception If the app can't be read.
+[[nodiscard]] json builtDocument(const std::filesystem::path& folder);
+
+/// Changes one definition of an app's document, which builds its nodes again when it is loaded.
+/// @param document The document (appDocument()).
+/// @param from A text that one definition alone holds.
+/// @param to What its first occurrence becomes.
+/// @throws std::logic_error If no definition holds it, or several do.
+void changeDefinition(json& document, const std::string& from, const std::string& to);
 
 /// A screen document as a history holds it: its "include" files merged in, and its state.
 /// @param document The document, as read from its file.
@@ -311,19 +319,12 @@ template <class Create> [[nodiscard]] std::vector<Workload> perSize(const std::v
 /// @throws std::exception If it isn't a valid screen or an include can't be read.
 [[nodiscard]] json screenDocument(const json& document, const std::filesystem::path& directory);
 
-/// A template's document as the host reads it: an app's entry screen with its includes, its models and their
-/// seed records (app.json's "data") merged in; without an app.json, its index.screen.json (or the screen named after
-/// the folder) as written.
+/// A template's document as the host reads it: an app's entry screen with its includes, its program and what that
+/// builds, its models and their seed records (app.lisp's "data") merged in.
 /// @param folder The template's folder.
 /// @return The document.
-/// @throws std::exception If the app or the screen can't be read.
+/// @throws std::exception If the app can't be read.
 [[nodiscard]] json appDocument(const std::filesystem::path& folder);
-
-/// A template's folder in JSON: its json/ beside its lisp/, or the folder itself. The canonical edits
-/// (tests/perf/edits) are JSON edits of a JSON document: in a program, the same nodes are its definitions' to change.
-/// @param folder The template's folder.
-/// @return The folder of its JSON notation.
-[[nodiscard]] std::filesystem::path jsonNotation(const std::filesystem::path& folder);
 
 /// The Kanban template with its four columns filled to a number of cards, by copying its own cards in turn.
 /// @param directory The Kanban template's folder.

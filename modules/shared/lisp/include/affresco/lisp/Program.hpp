@@ -60,7 +60,7 @@ struct Entry {
 /// @throws LispError If it can't be read.
 [[nodiscard]] bool isProgram(std::string_view text);
 
-/// What in a text needs running, if anything, for a tool that treats files as data (`affrescoui convert`,
+/// What in a text needs running, if anything, for a tool that treats files as data (`affrescoui check`,
 /// `fmt`).
 /// @param text The text.
 /// @return The first definition's name, or the place of the first `~`; std::nullopt for plain data, and for text that

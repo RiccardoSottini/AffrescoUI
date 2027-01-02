@@ -19,8 +19,8 @@ namespace {
 
 constexpr int maxDataDepth = 32; ///< Of an event's data.
 
-/// A server's name backwards: what its events' types begin with. @param source `https://osteria.example`.
-/// @return `example.osteria`.
+/// A server's name backwards: what its events' types begin with. @param source `https://shop.example`.
+/// @return `example.shop`.
 std::string backwards(const std::string& source) {
 	const std::optional<net::Url> url = net::parseUrl(source);
 	if(!url) return "";

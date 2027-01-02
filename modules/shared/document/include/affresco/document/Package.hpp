@@ -1,7 +1,7 @@
 #pragma once
 
 /// @file
-/// Packages (schema/affrescoui-package.schema.json): a shared version of an app in one file, ending in
+/// Packages (`"format": "affrescoui-package"`): a shared version of an app in one file, ending in
 /// `.affresco.json`. A package of kind `changes` holds a version's source document and what turns it back into the
 /// release it was made from; one of kind `app` also holds that release's files, so that it installs where the app
 /// isn't. A package is untrusted input: it never approves itself, widens a capability or lands without the person's

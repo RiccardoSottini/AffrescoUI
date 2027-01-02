@@ -31,7 +31,7 @@ pip install ./bindings/python            # builds libaffresco with CMake into th
 ```python
 from affrescoui import Screen
 
-with Screen.from_file("app.screen.json", native_actions=["save"]) as screen:  # headless; mode="window" shows it
+with Screen.from_file("app.screen.lisp", native_actions=["save"]) as screen:  # headless; mode="window" shows it
     @screen.on_action("save")
     def save(sender):
         print("save from", sender)
@@ -50,8 +50,8 @@ A screen has `state`, `submit_revision`, `on_action`, `on_event` and `on_call`, 
 
 Programs in any language can also work with AffrescoUI directly:
 
-- **Files**: screens, scenarios and change sets are JSON, checked by `affrescoui check` and `affrescoui test`, with
-  [JSON Schemas](../reference/schemas.md) for editors.
+- **Files**: a screen is a Lisp program, checked by `affrescoui check` and `affrescoui test`; the document it builds
+  (`affrescoui run --print`) and change sets are JSON.
 - **Live**: a program connects to a running app's socket and sends revisions over the live protocol, as the MCP
   server does. The MCP server ([its tools](../reference/mcp.md)) is a Python program using only the standard library.
 - **Channels**: a screen's `channels` talk to programs on local sockets, in both directions.

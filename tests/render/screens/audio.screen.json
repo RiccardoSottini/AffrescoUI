@@ -1,5 +1,4 @@
 {
-	"$schema": "../../../schema/affrescoui-screen.schema.json",
 	"format": "affrescoui-screen",
 	"version": 2,
 	"note": "A player for the rendering check: a tone declared in the audio section, a play and pause button, a progress bar and the time, all from the sound's state at state.song. The runner gives the screen no audio engine, so a press shows the error a host without sound gives; a revision then stands in for a playing sound.",

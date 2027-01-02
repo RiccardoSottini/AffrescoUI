@@ -1,5 +1,4 @@
-{:$schema "../../../schema/affrescoui-screen.schema.json"
- :note "The Launcher's catalog of example apps, included by index.screen.json (as state.examples). Each: id, name, a one-line tagline in English (the screen shows its translation, tagline.<id> in locales/), its folder in examples/, the program that runs it (host: the stock affrescoui_launcher opens <folder>/json or <folder>/lisp, as Settings choose; else the program, which opens its own screen), and a cover in covers/. Its category (one of categories, in the order the Apps page's filters show them) tags its card and files it under a filter; the person's own apps are tagged Yours. Only the apps a host-run program shows can start a new app."
+{:note "The Launcher's catalog of example apps, included by index.screen.lisp (as state.examples). Each: id, name, a one-line tagline in English (the screen shows its translation, tagline.<id> in locales/), its folder in examples/, the program that runs it (host: the stock affrescoui_launcher opens <folder>/lisp; else the program, which opens its own screen), and a cover in covers/. Its category (one of categories, in the order the Apps page's filters show them) tags its card and files it under a filter; the person's own apps are tagged Yours. Only the apps a host-run program shows can start a new app."
  :state {:categories [productivity creative developer leisure forms]
          :examples [{:id flow
                      :name "Flow"
@@ -91,7 +90,6 @@
                      :tagline "A keyboard-first text editor you extend in Lisp"
                      :category developer
                      :folder calamaio
-                     :notation lisp
                      :program host
                      :starter false
                      :cover "../assets/covers/calamaio.jpg"}]}}

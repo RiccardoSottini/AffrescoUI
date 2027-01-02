@@ -99,7 +99,7 @@ Exit signFile(std::span<const std::string_view> args) {
 	if(!keyFile) throw UsageError("sign needs --key KEYFILE (affrescoui sign --new-key KEYFILE makes one)");
 	json document;
 	try {
-		document = notation::readDocument(readFile(file), file);
+		document = notation::readData(readFile(file), file);
 	} catch(const notation::NotationError& error) {
 		throw FileProblem(error.what()); // which names the file
 	} catch(const std::exception& error) {

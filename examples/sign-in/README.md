@@ -1,12 +1,12 @@
 # Sign in
 
-Sign in, create an account, two-step verification, a password reset, provider sign-in with a made-up provider (Example ID), session expiry and an account page, in English, Italian and Arabic, light and dark. The `sign-in` template: a screen document with no C++ of its own, which the stock host runs.
+Sign in, create an account, two-step verification, a password reset, provider sign-in with a made-up provider (Example ID), session expiry and an account page, in English, Italian and Arabic, light and dark. The `sign-in` template: a program with no C++ of its own, which the stock host runs.
 
-**JSON or Lisp:** it has real behaviour (validation of every field, password strength, two-step codes, session expiry), and it stays JSON on purpose: it is the reference JSON app, the template the fuzzers and some version-control tests read (`tests/fuzz`), and one of the templates the benchmarks load (`tests/perf`), so a JSON app keeps being measured and attacked as Lisp apps join. `json/` stays the reference; `lisp/` beside it is the same app written by hand as a program, which the same scenarios check.
+It has real behaviour (validation of every field, password strength, two-step codes, session expiry), so it is one of the templates the benchmarks load (`tests/perf`).
 
 ```sh
-./build/affrescoui_launcher examples/sign-in/json/index.screen.json
-./build/affrescoui test examples/sign-in/json/index.scenarios.json
+./build/affrescoui_launcher examples/sign-in/lisp/index.screen.lisp
+./build/affrescoui test examples/sign-in/lisp/index.scenario.lisp
 ```
 
 ## What it shows
@@ -24,13 +24,13 @@ Sign in, create an account, two-step verification, a password reset, provider si
 - **Net:** a `connections` entry for the fake OAuth 2 provider (no real client id or secret) with the `signIn` and `signOut` steps; scenarios play its answers as the `providerSignedIn` and `providerFailed` actions.
 - **Accessibility:** roles (`button`, `link`, `switch`, `checkbox`, `radiogroup`, `alert`, `status`, `timer`, `heading`, `list`), names from labels, live regions and an announcer for loading and errors, busy and disabled buttons, keyboard use throughout.
 - **Document:** `tokens` with light and dark values, `theme`, `computed`, `stateTypes`, `persist` (theme, language and "remember me" only, never a password).
-- **Policy:** `index.policy.json` shows that agents may change the look and the texts, but not the provider connection, what is persisted, or the sign-in and sign-out steps.
+- **Policy:** `index.policy.lisp` shows that agents may change the look and the texts, but not the provider connection, what is persisted, or the sign-in and sign-out steps.
 
 | File | What it is |
 |---|---|
-| `index.policy.json` | Its approval rules' example revisions (`affrescoui policy test`) |
-| `index.scenarios.json` | Its scenarios (`affrescoui test`; ctest `scenarios` plays them with the rendering check's runner) |
-| `index.screen.json` | The screen document |
+| `index.policy.lisp` | Its approval rules' example revisions (`affrescoui policy test`) |
+| `index.scenario.lisp` | Its scenarios (`affrescoui test`; ctest `scenarios` plays them with the rendering check's runner) |
+| `index.screen.lisp` | The screen |
 
 Its fonts are in [`../shared/fonts`](../shared/fonts/README.md).
 

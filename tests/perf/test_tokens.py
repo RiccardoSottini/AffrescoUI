@@ -96,15 +96,15 @@ class StubMcp:
 class Picks(unittest.TestCase):
     """What tokens.py counts for a pick, and how it shows them."""
 
-    def test_a_lisp_screen_is_counted_on_the_json_document_beside_it(self):
+    def test_an_older_roots_json_version_is_counted_and_an_app_nothing_can_read_is_none(self):
         with tempfile.TemporaryDirectory() as root:
-            for notation in ("lisp", "json"):
-                os.makedirs(os.path.join(root, "examples", "flow", notation))
-            screen = os.path.join(root, "examples", "flow", "json", "index.screen.json")
-            open(screen, "w", encoding="utf-8").close()
-            self.assertEqual(tokens.json_version(root, "examples/flow/lisp/index.screen.lisp"), screen)
-            self.assertEqual(tokens.json_version(root, "examples/flow/json/index.screen.json"), screen)
-            self.assertIsNone(tokens.json_version(root, "examples/calamaio/program/index.screen.lisp"))
+            folder = os.path.join(root, "examples", "flow", "lisp")
+            os.makedirs(folder)
+            self.assertIsNone(tokens.app_document(folder, None))
+            os.makedirs(os.path.join(root, "examples", "flow", "json"))
+            with open(os.path.join(root, "examples", "flow", "json", "index.screen.json"), "w", encoding="utf-8") as screen:
+                json.dump({"root": {"id": "a"}}, screen)
+            self.assertEqual(tokens.app_document(folder, None), {"root": {"id": "a"}})
         self.assertEqual(tokens.pick_name("examples/flow/lisp/index.screen.lisp"), "flow-lisp")
 
     def test_a_pick_reads_its_line_then_the_source_as_get_source_gives_it(self):
@@ -170,15 +170,17 @@ class OutlineMaps(unittest.TestCase):
 
     @staticmethod
     def rows(server):
-        """The rows counts() gives on a root of one screen, with a server of that source."""
+        """The rows counts() gives on an older root of one screen, with a server of that source."""
         with tempfile.TemporaryDirectory() as root:
-            for folder in ("mcp", "examples/assets/screens"):
+            for folder in ("mcp", "examples/board/json"):
                 os.makedirs(os.path.join(root, folder))
             with open(os.path.join(root, "mcp", "affrescoui_mcp.py"), "w", encoding="utf-8") as file:
                 file.write(server)
             with open(os.path.join(root, "SCREEN_FORMAT.md"), "w", encoding="utf-8") as file:
                 file.write("# Format")
-            with open(os.path.join(root, "examples/assets/screens/board.screen.json"), "w", encoding="utf-8") as file:
+            with open(os.path.join(root, "examples/templates.lisp"), "w", encoding="utf-8") as file:
+                file.write('{:board "board/lisp"}\n')
+            with open(os.path.join(root, "examples/board/json/index.screen.json"), "w", encoding="utf-8") as file:
                 json.dump({"root": {"id": "page"}}, file)
             return dict(tokens.counts(root, root, Letters))
 

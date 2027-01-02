@@ -76,7 +76,7 @@ affrescoui_declare_module(ui pages NEEDS screen html net imaging)
 affrescoui_declare_module(ui capi NEEDS screen)
 
 affrescoui_declare_module(server http NEEDS core net)
-affrescoui_declare_module(server documents NEEDS core vcs channel net document)
+affrescoui_declare_module(server documents NEEDS core vcs channel net document lisp notation)
 # affrescoui_server is the program (apps/server)
 affrescoui_declare_module(server server TARGET affrescoui_server_core NEEDS core notation lisp data telemetry)
 affrescoui_declare_module(server contract NEEDS core notation server) # what a server offers one role: derived, compared

@@ -4,6 +4,8 @@
 
 #include "ScreenImpl.hpp"
 
+#include "affresco/notation/Notation.hpp"
+
 #include <deque>
 
 namespace affresco {
@@ -164,7 +166,7 @@ std::string Screen::exportChanges(int fromRevision, std::string_view name) const
 }
 
 format::Package Screen::exportPackage(const format::PackageOptions& options) const {
-	if(!impl_->app) throw DocumentError("AffrescoUI package: the screen isn't an app's (open its folder or app.json)");
+	if(!impl_->app) throw DocumentError("AffrescoUI package: the screen isn't an app's (open its folder or app.lisp)");
 	const format::AppManifest& app = *impl_->app;
 	const std::filesystem::path entry(app.entry);
 	const std::string notation = entry.extension() == ".lisp" ? "lisp" : "json";
@@ -174,9 +176,7 @@ format::Package Screen::exportPackage(const format::PackageOptions& options) con
 		std::filesystem::path folder = impl_->screenFolder;
 		for(auto part = entry.parent_path(); !part.empty() && part != part.parent_path(); part = part.parent_path())
 			folder = folder.parent_path();
-		std::error_code error;
-		const std::filesystem::path manifest =
-		    std::filesystem::exists(folder / "app.json", error) ? folder / "app.json" : folder / "app.lisp";
+		const std::filesystem::path manifest = affresco::notation::namedDocument(folder, "app");
 		files = format::appFiles(manifest);
 	}
 	const vcs::Repository& repository = impl_->repository;

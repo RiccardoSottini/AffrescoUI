@@ -75,7 +75,7 @@ the cases someone thought of; these keep looking for the ones nobody did.
 | `telemetry` | A `traceparent`, a measurement's name, and JSON as the records of telemetry's tables (`modules/shared/telemetry`) | A `traceparent` is written back as it was read; a call read from a record gives the same sentences after another round; a measurement read back is a number, never negative |
 | `migrate` | A version 1 document or patch, to `migrate` and `migratePatch` (`format/Migrate.hpp`), each twice | Refused with `json::parse_error`; otherwise migrated, a changed document declares version 2, and the second migration changes nothing |
 | `feature_manifest` | A feature's manifest (RFC 0004), to `checkManifest` (`format/src/features/FeatureManifest.hpp`), and if it passes, its record composed into the JSON template | Refused with `json::parse_error` or `DocumentError`; a manifest that passes composes into a screen or problems |
-| `app_manifest` | An app's manifest (`app.json`), to `parseApp` (`format/App.hpp`), and the same JSON as a screen to `usedCapabilities` and `undeclaredCapabilities` | Refused with `json::parse_error` or `DocumentError`; a manifest read has an id that is its own `appId`, every path inside the app's folder and a key for every capability; the undeclared capabilities are among the used ones |
+| `app_manifest` | An app's manifest (`app.lisp`), to `parseApp` (`format/App.hpp`), and the same JSON as a screen to `usedCapabilities` and `undeclaredCapabilities` | Refused with `json::parse_error` or `DocumentError`; a manifest read has an id that is its own `appId`, every path inside the app's folder and a key for every capability; the undeclared capabilities are among the used ones |
 | `package` | Any bytes, to `readPackage` and `packageSummary` (`format/PackageFiles.hpp`, `format/Package.hpp`) | Refused with `json::parse_error` or `DocumentError`; a package read writes back with `packageJson` and reads back the same, its delta gives the base its tree names, and its summary finds that base exact |
 | `catalog_index` | A catalogue's index, signed at start-up by a trusted key made then, to `readCatalog` (`format/src/features/FeatureCatalog.hpp`) | An index or a `DocumentError`; releases newest first and once each, keys well formed, URLs inside the folder |
 | `signature` | Any text, to the signature parsers (`format/src/features/FeatureSignatures.hpp`): base64url, public keys, digests, key files, canonical JSON, verifying | Fixed-length parsing gives that length or nothing and writes back as the same text; canonical JSON is its own canonical form; verifying gives the named key or a `DocumentError` |
@@ -147,7 +147,7 @@ of these and what limits them.
 | The git commands a screen asks the git grant to run | The screen, a revision of it | `git_policy` |
 | A history folder on disk | Anyone who can write to it, a crash, a full disk | `history`, `delta` |
 | Feature manifests, catalogue indexes, signatures and key files | A catalogue's publisher, or whoever serves it | `feature_manifest`, `catalog_index`, `signature` |
-| An app's manifest (`app.json`) and the capabilities its screen uses | Whoever made the app's folder | `app_manifest` |
+| An app's manifest (`app.lisp`) and the capabilities its screen uses | Whoever made the app's folder | `app_manifest` |
 | A package: a version of an app as one file | Whoever shared the file | `package` |
 | Features from another app, their adapters and proofs | Another app's author, an agent or a peer | `composition` |
 | The document server's token file | Whoever can write its folder | `token_file` |
@@ -247,7 +247,7 @@ ctest --test-dir build-fuzz/tests/fuzz -R fuzz/regressions --output-on-failure
 |---|---|
 | `json.cpp`, `expression.cpp`, `diff_functions.cpp`, `data_uri.cpp`, `revision.cpp`, `session.cpp`, `commands.cpp`, `delta.cpp`, `text.cpp`, `richtext.cpp`, `actions.cpp`, `path.cpp`, `text_model.cpp`, `terminal.cpp`, `find_pattern.cpp`, `search_glob.cpp`, `path_tree.cpp`, `git_policy.cpp`, `scenarios.cpp`, `png.cpp`, `http_response.cpp`, `sse.cpp`, `mcp.cpp`, `websocket.cpp`, `http_request.cpp`, `api_request.cpp`, `peer_handshake.cpp`, `device_link.cpp`, `frames.cpp`, `url.cpp`, `oauth.cpp`, `history.cpp`, `token_file.cpp`, `git_output.cpp`, `gltf.cpp`, `scene.cpp`, `morph.cpp` and the others named above | The targets |
 | `Fuzz.hpp` | What they share: the input as text, the JSON template, `broken()` |
-| `corpus.py` | Writes the seeds and dictionaries: from the templates (`examples/templates.json`), the examples and the protocol table in `SCREEN_FORMAT.md` and `VERSION_CONTROL.md`, and the operators in `Expression.cpp`. Generated rather than checked in, so they follow the docs |
+| `corpus.py` | Writes the seeds and dictionaries: from the templates (`examples/templates.lisp`), the examples and the protocol table in `SCREEN_FORMAT.md` and `VERSION_CONTROL.md`, and the operators in `Expression.cpp`. Generated rather than checked in, so they follow the docs |
 | `CMakeLists.txt` | The targets, added when `AFFRESCOUI_BUILD_FUZZERS` is on |
 
 To add a target, for a new kind of input: a `<name>.cpp` with `LLVMFuzzerTestOneInput`, one `affrescoui_fuzzer()`

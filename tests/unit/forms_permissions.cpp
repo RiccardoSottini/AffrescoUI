@@ -3,6 +3,7 @@
 /// like root, so a rule on "#id" covers each form's copy of the node, a node locked in a form stays locked, and a
 /// form's nodes count against a budget.
 
+#include "Examples.hpp"
 #include "Helpers.hpp"
 
 #include <affresco/Screen.hpp>
@@ -70,9 +71,7 @@ json formOfPanels(int count) {
 } // namespace
 
 TEST_CASE("forms permissions: Tempo's deny rule on #statusBar covers its forms' status bars") {
-	const affresco::Screen tempo = affresco::Screen::fromFile(std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) /
-	                                                          "tempo/json/index.screen.json");
-	const json document = json::parse(tempo.documentJson());
+	const json document = affresco::test::builtExample("tempo"); // its nodes as a document's, to remove and change
 	REQUIRE(document.contains("forms"));
 	const affresco::format::Rules rules;
 	const affresco::vcs::Repository repository(rules, document);

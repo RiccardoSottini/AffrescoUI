@@ -4,7 +4,7 @@
 /// Intelligence for a host: the natives of a settings screen (the calls under `intelligence`, for example the
 /// AffrescoUI Launcher's Settings, examples/shared/addons/intelligence) and the agent an app's assistant talks to
 /// (ProviderAgent), which answers with the provider the person set up. A host attaches it only to an app the person
-/// allowed the `assistant` capability (SCREEN_FORMAT.md, "Apps: app.json").
+/// allowed the `assistant` capability (SCREEN_FORMAT.md, "Apps: app.lisp").
 
 #include "affresco/intelligence/Agent.hpp"
 #include "affresco/intelligence/Http.hpp"

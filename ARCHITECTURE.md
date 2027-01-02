@@ -1,6 +1,6 @@
 # Architecture
 
-AffrescoUI renders what it is told to. An application is a screen document, written in Lisp (`LISP.md`) or in JSON
+AffrescoUI renders what it is told to. An application is a program in Lisp (`LISP.md`), which builds a screen document
 (`SCREEN_FORMAT.md`), plus whatever native code the application registers; people and agents change the document while
 it runs, and version control (`VERSION_CONTROL.md`) decides which changes land. The library is general: it offers
 building blocks and extension points for large apps such as IDEs and creative tools, and anything only one application
@@ -15,7 +15,7 @@ recipes.
 Three layers, each made only of the one below it:
 
 ```text
-apps     folders of files: screen documents, an app.json, seed data, assets  (examples/, run by the Launcher)
+apps     folders of files: programs in Lisp, an app.lisp, seed data, assets  (examples/, run by the Launcher)
 themes   kits' components and themes' design tokens, in Lisp              (modules/ui/themes)
 engine   mechanisms only: the format, layout, rendering, version control  (every other module)
 ```
@@ -45,7 +45,7 @@ flowchart TB
     data["<b>data</b> · Store<br/>models, records, migrations (SQLite)"]
     vcs["<b>vcs</b> · Repository<br/>commits, proposals, permissions"]
     channel["<b>channel</b> · sockets, processes, Session<br/>peers and the live protocol"]
-    notation["<b>notation</b> · read, write<br/>documents in JSON or Lisp"]
+    notation["<b>notation</b> · read, write<br/>the Lisp notation"]
     render["<b>render</b> · Application, Window, Panel<br/>layout, text, input, OpenGL"]
     core["<b>core</b> · interfaces<br/>Executor · Channel · VersionControl · DocumentRules · ScreenImages · ComponentLibrary · Signal · Json · Log"]
 
@@ -118,7 +118,7 @@ The server side, whose modules never use the interface's:
 it listens on nothing, and `apps/server` joins it to `http`.
 
 Outside the library: `apps/ui/launcher` (the stock host, which opens an app's folder), `apps/server` (the server's program),
-`examples/` (the apps, each a folder with an `app.json` or an `app.lisp`, the Launcher among them), `tools/` (the
+`examples/` (the apps, each a folder with an `app.lisp`, the Launcher among them), `tools/` (the
 `affrescoui` command-line tool, whose `mcp` command is a peer like any other), and `tests/` (`unit`, `render`,
 `fuzz`, `perf`, `package`). The rendering check (`tests/render`) is scenarios whose expectations are pictures.
 

@@ -164,7 +164,7 @@ struct Report {
 /// @return How each went.
 [[nodiscard]] Report run(const ScenarioFile& file, const Options& options);
 
-/// The document of a screen file as the host opens it: an app's entry screen (an app.json beside it names it:
+/// The document of a screen file as the host opens it: an app's entry screen (an app.lisp beside it names it:
 /// Screen::appOf()) with its app's themes, models and seed records merged in (Screen::fromApp(), keeping nothing on
 /// disk); any other screen as written (a file in the Lisp notation as the JSON of its tree). Scenarios play it, and
 /// `affrescoui render` draws it. An app's folder or its manifest is read as its app.

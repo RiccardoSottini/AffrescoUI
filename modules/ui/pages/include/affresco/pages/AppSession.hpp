@@ -21,7 +21,7 @@ namespace affresco::pages {
 
 /// The app a server serves, and what its operator lets it use.
 struct ServedApp {
-	std::filesystem::path folder;     ///< Its folder, or its app.json or app.lisp.
+	std::filesystem::path folder;     ///< Its folder, or its app.lisp.
 	std::vector<std::string> network; ///< The origins its connections may reach ("https://api.example.com").
 };
 

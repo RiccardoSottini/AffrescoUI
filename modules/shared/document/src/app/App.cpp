@@ -1,5 +1,5 @@
 /// @file
-/// Apps' manifests (app.json): read and checked, and the capabilities a screen uses set against them.
+/// Apps' manifests (app.lisp): read and checked, and the capabilities a screen uses set against them.
 
 #include "affresco/document/App.hpp"
 
@@ -331,7 +331,7 @@ void readHeader(const json& manifest, AppManifest& read) {
 	read.release = readRelease(manifest);
 	if(manifest.contains("entry")) read.entry = path(manifest["entry"], "entry");
 	if(!read.entry.ends_with(".json") && !read.entry.ends_with(".lisp")) // either notation
-		fail("entry", "expected a screen file (.json, or .lisp in the Lisp notation)");
+		fail("entry", "expected a screen file (.lisp)");
 	if(manifest.contains("note")) static_cast<void>(text(manifest["note"], "note", 4096, true));
 }
 

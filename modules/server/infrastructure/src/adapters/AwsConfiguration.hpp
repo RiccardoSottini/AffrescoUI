@@ -33,7 +33,7 @@ private:
 	/// Adds something the configuration reads and never changes. @param type Its type. @param name Its name.
 	/// @param body How it is found.
 	void addData(const std::string& type, const std::string& name, json body);
-	/// A name in the account: the app's, then a part. @param part The part. @return `osteria-tickets`.
+	/// A name in the account: the app's, then a part. @param part The part. @return `shop-tickets`.
 	[[nodiscard]] std::string named(const std::string& part) const { return program_.server().name + "-" + part; }
 	/// Reads an attribute of a resource's thing, made here or there already. @param resource The resource.
 	/// @param type Its type. @param attribute The attribute. @return `${aws_sqs_queue.tickets.arn}`.

@@ -84,7 +84,7 @@ void turn(affresco::Application& app, affresco::Window& window) {
 /// The panel's screen file.
 /// @return Its path.
 std::filesystem::path panelFile() {
-	return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "shared" / "host" / "devices.screen.json";
+	return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "shared" / "host" / "devices.screen.lisp";
 }
 
 } // namespace

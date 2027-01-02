@@ -189,8 +189,9 @@ AFR_API afr_status afr_options_init(afr_options* options);
 AFR_API afr_status afr_screen_create_from_file(const char* path, const afr_options* options, afr_screen** screen);
 
 /**
- * Loads a screen from JSON text, its history in memory.
- * @param json The document.
+ * Loads a screen from a built document's JSON text, as `affrescoui run --print` prints it, its history in memory. An
+ * app is written in Lisp, which afr_screen_create_from_file() opens.
+ * @param json The built document.
  * @param length Its length in bytes.
  * @param base_directory Where relative paths in it are resolved (fonts, images), or NULL for the current directory.
  * @param options The options, or NULL for the defaults.

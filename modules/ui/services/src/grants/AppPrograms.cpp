@@ -137,7 +137,7 @@ std::optional<std::string> shapeReveal(const AppPrograms& programs, ProcessRun& 
 	return std::nullopt;
 }
 
-/// Reads an app program's ROOT:PATH: a folder with an app.json or app.lisp, either of those files, or a
+/// Reads an app program's ROOT:PATH: a folder with an app.lisp, that file, or a
 /// .screen.json, inside a granted root.
 /// @param programs The grant.
 /// @param reference The argument, or nullptr if there is none.
@@ -197,9 +197,7 @@ std::optional<std::string> shapeApp(const AppPrograms& programs, ProcessRun& run
 		const std::optional<fs::path> screen =
 		    appScreen(programs, run.arguments.size() > 1 ? &run.arguments[1] : nullptr, app);
 		if(!screen)
-			return name + " needs an app, ROOT:PATH, a folder with an app.json or app.lisp, either of those files, or "
-			              "a .screen.json inside "
-			              "a granted root";
+			return name + " needs an app, ROOT:PATH: a folder with an app.lisp, that file, or a .screen.lisp inside a granted root";
 		arguments.push_back(utf8(*screen));
 		at = 2;
 	}

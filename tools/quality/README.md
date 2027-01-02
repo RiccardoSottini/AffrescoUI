@@ -8,7 +8,7 @@ clean-ups can pick their files.
 |---|---|---|
 | **Gate: clang-tidy** | No finding of [`.clang-tidy`](../../.clang-tidy) in a line the change adds or modifies | `Quality gate` fails |
 | **Gate: function size** | No function the change touches is over 80 lines or complexity 15, unless it was already over and didn't grow | `Quality gate` fails |
-| **Gate: generalism** | Apps are folders of JSON and the engine holds mechanisms: the rules below, with the leftovers in [`generalism-allow.json`](generalism-allow.json) | `Quality gate` fails (its "Generalism gate" step) |
+| **Gate: generalism** | Apps are folders of Lisp and the engine holds mechanisms: the rules below, with the leftovers in [`generalism-allow.json`](generalism-allow.json) | `Quality gate` fails (its "Generalism gate" step) |
 | **Gate: directions** | No include or link crosses the groups of modules, and nobody reaches another module's private files but where [`directions-allow.json`](directions-allow.json) says so | `Quality gate` fails, and so does the `directions` test |
 | **Report: coverage** | Line, function and branch coverage of the unit tests, per module | Job summary, `coverage` artifact |
 | **Floor: coverage** | The line coverage of `core`, `vcs`, `channel`, `format/Rules.cpp` and `format/RulesControl.cpp` stays at or above [`coverage-baseline.json`](coverage-baseline.json) | `Quality report` fails |
@@ -59,7 +59,7 @@ the project's aims) is reported. Thresholds tighten over time, when the maintain
 what changed:
 - no C++ under `examples/`: an app is a folder of JSON that the stock host runs;
 - the stock host (`affrescoui_launcher`) compiles nothing from `examples/`, and `apps/ui/launcher` registers no node type;
-- no app's name (each `examples/*/app.json`'s id and name, but for ordinary words such as "flow") in `modules/` or
+- no app's name (each `examples/*/lisp/app.lisp`'s id and name, but for ordinary words such as "flow") in `modules/` or
   `apps/ui/launcher`, comments included, Markdown aside;
 - no component definition or colour value in `modules/` outside `modules/ui/themes` (the format's reference,
   `modules/ui/view/src/reference/`, aside: its colours are the text of its documentation's examples);

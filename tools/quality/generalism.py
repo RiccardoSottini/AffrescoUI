@@ -4,7 +4,7 @@ Its rules, each a finding per place:
 - sources-in-examples: no C++ under examples/ (an app is JSON the stock host runs);
 - host-sources: the stock host (affrescoui_launcher) compiles nothing from examples/;
 - host-registers-types: apps/ui/launcher registers no node type;
-- app-name: no app's name (an examples/*/app.json's id or name) in modules/ or apps/ui/launcher, Markdown aside;
+- app-name: no app's name (an examples/*/app.lisp's id or name) in modules/ or apps/ui/launcher, Markdown aside;
 - theme-outside-themes: no component definition or colour value in modules/ outside modules/ui/themes (the format's
   reference aside: its colours are the text of its documentation's examples);
 - links-themes: no module but screen links themes (the entry points, outside modules/, may).
@@ -101,15 +101,14 @@ def code_lines(root, path):
 
 
 def app_names(root, paths, ordinary):
-    """The names apps go by, lower case: each app.json's id and name, but for ordinary words."""
+    """The names apps go by, lower case: each app.lisp's :id and :name, but for ordinary words."""
     names = set()
     for path in paths:
-        if path.startswith("examples/") and path.endswith("/app.json"):
-            try:
-                app = json.loads("\n".join(read(root, path)))
-            except ValueError:
-                continue
-            names.update(str(app.get(key, "")).lower() for key in ("id", "name"))
+        if path.startswith("examples/") and path.endswith("/app.lisp"):
+            text = "\n".join(read(root, path))
+            for key in ("id", "name"):
+                found = re.search(r"(?m)^[ {]:" + key + r'\s+(?:"([^"]*)"|([^\s{}]+))', text)
+                names.add((found[1] or found[2]).lower() if found else "")
     return sorted(name for name in names if name and name not in ordinary)
 
 

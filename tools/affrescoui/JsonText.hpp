@@ -2,7 +2,7 @@
 
 /// @file
 /// JSON as written: a tree that keeps key order, the text of every number and string, and the layout choices
-/// a person makes, so that `affrescoui fmt` and `affrescoui ids` change only what they must.
+/// a person makes, so that `affrescoui fmt` and `affrescoui_convert` change only what they must.
 
 #include <string>
 #include <string_view>

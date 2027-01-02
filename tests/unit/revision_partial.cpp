@@ -14,7 +14,6 @@
 #include <cstdlib>
 #include <filesystem>
 #include <memory>
-#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -59,27 +58,27 @@ json largeScreen() {
 			    {{"id", "groups"}, {"type", "row"}, {"y", 80}, {"children", std::move(list)}}})}}}};
 }
 
-/// The Kanban template's JSON twin, its board filled to a number of cards (as tests/perf/screens.cpp does), without
-/// its forms: the window is narrow, and the test is about the root.
-/// @param cards The cards: at least the template's own.
+/// A board: a title, and four columns of one template, each listing its cards with another.
+/// @param cards How many cards.
 /// @return Its document.
-json kanban(int cards) {
-	const std::filesystem::path folder = std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "flow" / "json";
-	json document =
-	    json::parse(affresco::Screen::fromApp(folder, {}, affresco::Screen::History::InMemory).documentJson());
-	document.erase("forms"); // the board, as a wide window shows it: its compact form is another root
-	json& seed = document["models"]["issues"]["seed"];
-	std::vector<json> originals;
-	for(const json& card : seed)
-		if(card["board"] == "launch") originals.push_back(card);
-	if(originals.empty()) throw std::invalid_argument("the Kanban template has no cards to copy");
-	for(std::size_t count = originals.size(); std::cmp_less(count, cards); ++count) {
-		json card = originals[count % originals.size()];
-		card["id"] = card["ref"] = "FLO-P" + std::to_string(count);
-		card["status"] = count % 4;
-		card["order"] = count;
-		seed.push_back(std::move(card));
-	}
+json board(int cards) {
+	json document = json::parse(R"json({ "format": "affrescoui-screen", "version": 2,
+		"state": { "columns": ["Backlog", "To do", "Doing", "Done"], "cards": [] },
+		"root": { "id": "root", "type": "column", "children": [
+			{ "id": "logo", "type": "label", "text": "Flow" },
+			{ "id": "board", "type": "row", "children": [
+				{ "id": "column", "type": "column", "repeat": { "for": "column", "in": "state.columns" }, "children": [
+					{ "id": "columnName", "type": "label", "height": 30, "text": "{{column}}" },
+					{ "id": "card", "type": "label", "text": "{{card.title}}",
+					  "repeat": { "for": "card", "in": "{{filter(state.cards, it.column == column)}}", "key": "{{card.id}}" } }
+				] }
+			] }
+		] } })json");
+	json& columns = document["state"]["columns"];
+	for(int i = 0; i < cards; ++i)
+		document["state"]["cards"].push_back({{"id", i},
+		                                      {"column", columns[static_cast<std::size_t>(i) % columns.size()]},
+		                                      {"title", "Card " + std::to_string(i)}});
 	return document;
 }
 
@@ -154,12 +153,12 @@ struct Built {
 
 } // namespace
 
-TEST_CASE("revision partial: a label's text set in the Kanban template applies that label only") {
+TEST_CASE("revision partial: a label's text set in a board applies that label only") {
 	for(const int cards : {14, 400}) {
 		CAPTURE(cards);
-		Built built(kanban(cards), std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "flow" / "json");
+		Built built(board(cards));
 		REQUIRE(built.errors.empty());
-		// what every revision brings: the version's number and the history, read by a few panels of the template
+		// what every revision brings, whatever it sets
 		const std::size_t review = built.apply({{"set", {{"/state/benchRevision", 1}}}}).nodesEvaluated;
 		CHECK(review < 10U);
 		const auto& one = built.apply({{"set", {{"#logo/text", "Flow 2"}}}});

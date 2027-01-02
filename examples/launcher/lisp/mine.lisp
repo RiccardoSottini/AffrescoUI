@@ -121,7 +121,7 @@
      :label ~(t "mine.openLabel" {:name app.name})
      :hover {:borderColor @c.accent}
      :focused {:borderColor @c.accent :borderWidth 2}
-     :onClick ~(handler open-app app)
+     :onClick ~(handler open-mine app.id app.name "")
      :keys {:delete ~(handler ask-delete app.id app.name)}
      (label#mineInitial :text ~(upper-case (slice app.name 0 1))
        :font initial
@@ -142,7 +142,11 @@
 
 (defview mine-actions "A row's buttons: open, export, duplicate, show in the folder, delete." [app]
   `(row#mineActions :gap 4 :anchors {:right 14 :top 21} :height 34 :width 248 :justify end
-     (node#mineOpen :style primary :text ~(t "mine.open") :width 74 :height 34 :onClick ~(handler open-app app))
+     (node#mineOpen :style primary
+       :text ~(t "mine.open")
+       :width 74
+       :height 34
+       :onClick ~(handler open-mine app.id app.name ""))
      (node#mineExport :style iconButton
        :icon package
        :tooltip ~(t "mine.export")

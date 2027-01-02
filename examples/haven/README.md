@@ -4,12 +4,12 @@ Rooms in a tree by floor, a floor plan, scenes, lights with their colours, clima
 
 ```sh
 ./build/affrescoui_launcher examples/haven/lisp/index.screen.lisp
-./build/affrescoui test examples/haven/lisp/index.scenarios.json
+./build/affrescoui test examples/haven/lisp/index.scenario.lisp
 ```
 
 **Its `lisp/` is a real Lisp program** (RFC 0005; SCREEN_FORMAT.md, "The Lisp language"), as it has real behaviour: scenes over every
 light of a room or every room, device calls that take a while, the alarm's code, a simulated service, automations edited in
-place. `json/` beside it is the same app written in JSON, also by hand: the Launcher's Settings choose which one opens, the same scenarios check both, and `tools/notation/lisp_examples.py` leaves both alone. The screen
+place. The screen
 and its parts say what is shown and keep their keys as data; `lisp/haven.lisp` says what happens: every action is a function
 or a command, and the handlers name them.
 
@@ -25,7 +25,7 @@ or a command, and the handlers name them.
 | `lisp/shell.lisp`, `lisp/settings.lisp`, `lisp/areas.lisp`, `lisp/energy.lisp`, `lisp/history.lisp` | The sidebar and the alarm keypad; the settings pages; the rooms, energy and history pages |
 | `lisp/locales/` | Its text, one file per language: English, Spanish and French |
 | `lisp/index.policy.lisp` | Its approval rules' example revisions (`affrescoui policy test`) |
-| `lisp/index.scenarios.json` | Its scenarios, which stay JSON (`affrescoui test`; ctest `scenarios` plays them with the rendering check's runner) |
+| `lisp/index.scenario.lisp` | Its scenarios (`affrescoui test`; ctest `scenarios` plays them with the rendering check's runner) |
 
 Its fonts are in [`../shared/fonts`](../shared/fonts/README.md).
 

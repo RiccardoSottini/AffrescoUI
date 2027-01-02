@@ -1,0 +1,64 @@
+{
+	"id": "lisp-flow-translucent-menus",
+	"level": "edit",
+	"screen": "examples/flow/lisp/index.screen.lisp",
+	"request": "Make Flow's menus translucent, so the board shows through them blurred: the filter menu (#filterMenu, opened with F) and the command palette (#quickPick, Cmd+Shift+P) should blur what is behind them by 20, under a see-through colour. Change nothing else.",
+	"scenarios": [
+		{
+			"name": "filter-menu",
+			"steps": [
+				{
+					"key": "f"
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#filterMenu",
+						"property": "backdrop",
+						"is": {
+							"blur": 20,
+							"saturation": 1
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "palette",
+			"steps": [
+				{
+					"key": "mod+shift+p"
+				},
+				{
+					"wait": 50
+				},
+				{
+					"expect": {
+						"node": "#quickPick",
+						"property": "backdrop",
+						"is": {
+							"blur": 20,
+							"saturation": 1
+						}
+					}
+				}
+			]
+		}
+	],
+	"unchanged": [
+		"#topBar",
+		"#statusBar",
+		"#card"
+	],
+	"reference": [
+		{
+			"message": "Translucent menus",
+			"set": {
+				"/program/toolbar.lisp/filter-button": "(defview filter-button \"The Filter button, which opens the Filter menu below it.\" []\n  `(node#filterButton :style toolButton\n     :icon list-filter\n     :text ~(if (> (count computed.activeFilters) 0) \"\" (str \" \" (t \"filter.button\")))\n     :label ~(t \"filter.button\")\n     :tooltip ~(t \"hint\" {:label (t \"filter.button\") :key (t \"key.f\")})\n     :isOpen ~state.filterOpen\n     :keys {:enter {:when ~(not context.textInputFocus) :do {:toggle state.filterOpen}}\n            :space {:when ~(not context.textInputFocus) :do {:toggle state.filterOpen}}}\n     :onClick [{:set state.filterProp :to \"\"} {:set state.filterQuery :to \"\"} {:toggle state.filterOpen}]\n     (node#filterMenu :overlay {:placement below :open state.filterOpen :dismiss outside}\n       :y 4\n       :width 220\n       :height ~(+ (* (if (= state.filterProp \"\")\n                          (count computed.filterPropsShown)\n                          (count computed.filterOptionsShown))\n                      30)\n                   48)\n       :radius @radius.card\n       :shadow {:y 6 :blur 16 :color \"#0000002e\"}\n       :borderWidth 1\n       :borderColor @color.border\n       :color \"#ffffffcc\"\n       :backdrop {:blur 20}\n       ~(filter-field)\n       (node#filterFieldLine :anchors {:left 0 :right 0 :top 38} :height 1 :color @color.border)\n       ~(filter-list))))",
+				"/program/overlays.lisp/command-palette": "(defview command-palette \"The palette (Cmd+Shift+P), with the cards after # (Cmd+P).\" []\n  `(node#quickPick :use quickPick\n     :backdrop {:blur 20}\n     :with {:color \"#ffffffcc\"\n            :textColor @color.text\n            :dimColor @color.muted\n            :accent @color.accent\n            :highlight @color.accentSoft\n            :field @color.field\n            :providers [{:items ~(concat computed.palette computed.picks) :placeholder ~(t \"quick.commands\")}\n                        {:prefix \"#\" :items ~computed.picks :placeholder ~(t \"quick.cards\")}]}))"
+			}
+		}
+	]
+}

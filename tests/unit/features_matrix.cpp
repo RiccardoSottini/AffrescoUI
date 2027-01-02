@@ -168,13 +168,12 @@ std::string textOf(const std::filesystem::path& path) {
 	return text.str();
 }
 
-/// Sinopia's slide sorter in one notation, read as `affrescoui check --compose` reads its folder: the
+/// Sinopia's slide sorter, read as `affrescoui check --compose` reads its folder: the
 /// manifest, and the program files it lists in its `provides.program`.
-/// @param notation "json" or "lisp".
 /// @return The manifest.
-json slideSorter(const std::string& notation) {
-	const std::filesystem::path folder = examples() / "sinopia" / notation / "features" / "slide-sorter";
-	const std::filesystem::path file = folder / ("feature." + notation);
+json slideSorter() {
+	const std::filesystem::path folder = examples() / "sinopia" / "lisp" / "features" / "slide-sorter";
+	const std::filesystem::path file = folder / "feature.lisp";
 	json manifest = lisp::readDocument(textOf(file), file);
 	if(manifest.contains("program")) {
 		const json files = manifest["program"]; // a copy: adding "provides" moves the manifest's members
@@ -345,46 +344,11 @@ TEST_CASE("features matrix: a feature written as a program installs into a progr
 
 TEST_CASE("features matrix: a static app refuses a feature that holds code") { programIntoJson(pageListLisp()); }
 
-TEST_CASE("features matrix: Sinopia's slide sorter has two versions, a JSON manifest and a program") {
-	CHECK(slideSorter("json")["release"] == "1.1.0");
-	const json program = slideSorter("lisp");
-	CHECK(program["release"] == "2.1.0");
-	CHECK(program["provides"].contains("program"));
-}
-
-TEST_CASE("features matrix: Sinopia's JSON slide sorter installs into a JSON app") {
-	jsonIntoJson(slideSorter("json"), "slideSorter-page-b", "picked");
-}
-
-TEST_CASE("features matrix: Sinopia's JSON slide sorter installs into a program") {
-	jsonIntoProgram(slideSorter("json"), "slideSorter-page-b");
-}
-
 TEST_CASE("features matrix: Sinopia's slide sorter written as a program installs into a program") {
-	programIntoProgram(slideSorter("lisp"), "slideSorter-page-b", "picked");
+	programIntoProgram(slideSorter(), "slideSorter-page-b", "picked");
 }
 
 TEST_CASE("features matrix: a static app refuses Sinopia's slide sorter written as a program") {
-	programIntoJson(slideSorter("lisp"));
+	programIntoJson(slideSorter());
 }
 
-TEST_CASE("features matrix: the slide sorter's two versions build the same views") {
-	// Same pixels: what the program builds is what the manifest writes, but for how a handler is written
-	App fromJson(jsonHost());
-	static_cast<void>(install(fromJson, slideSorter("json"), "slideSorter-page-b"));
-	App fromProgram(programHost());
-	static_cast<void>(install(fromProgram, slideSorter("lisp"), "slideSorter-page-b"));
-	for(const char* id : {"slideSorter-title", "slideSorter-image-a", "slideSorter-name-c", "slideSorter-duplicate"}) {
-		const affresco::Panel* left = fromJson.runtime->find(id);
-		const affresco::Panel* right = fromProgram.runtime->find(id);
-		REQUIRE(left != nullptr);
-		REQUIRE(right != nullptr);
-		CHECK(left->bounds().right - left->bounds().left == right->bounds().right - right->bounds().left);
-		CHECK(left->bounds().bottom - left->bounds().top == right->bounds().bottom - right->bounds().top);
-	}
-	// Its button duplicates the selected page: the view passes it (a drop, which reorders, is in Tempera's end-to-end
-	// test)
-	fromProgram.click("slideSorter-duplicate");
-	INFO(fromProgram.errors);
-	CHECK(fromProgram.state("duplicated") == "a");
-}

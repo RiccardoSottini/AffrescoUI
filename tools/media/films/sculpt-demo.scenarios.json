@@ -1,10 +1,9 @@
 {
-	"$schema": "../../../schema/affrescoui-scenarios.schema.json",
 	"format": "affrescoui-scenarios",
 	"version": 2,
 	"note": "Films for the Toolbox, made with tools/media/film.py: python3 tools/media/film.py tools/media/films/sculpt-demo.scenarios.json sculpt-demo",
-	"screens": "../../../examples/flow/json",
-	"screen": "index.screen.json",
+	"screens": "../../../examples/flow/lisp",
+	"screen": "index.screen.lisp",
 	"scenarios": [
 		{
 			"name": "sculpt-demo",

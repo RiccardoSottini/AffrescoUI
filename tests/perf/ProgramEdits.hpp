@@ -68,4 +68,18 @@ inline json programRevision(const json& document, const json& edit) {
 	return revision;
 }
 
+/// The Kanban template renamed, as an agent does it: the definition that holds the logo's text, written again.
+/// @param document The template's document (appDocument()).
+/// @param run Which name: another each time.
+/// @return The revision.
+inline json renameLogo(const json& document, int run) {
+	json revision = programRevision(
+	    document, {{"message", "Rename the logo"},
+		           {"change", json::array({{{"definition", "toolbar.lisp/top-bar"},
+			                                {"from", "\"  Flow  \""},
+			                                {"to", "\"  Flow " + std::to_string(run) + "  \""}}})}});
+	revision["author"] = "bench";
+	return revision;
+}
+
 } // namespace affresco::bench

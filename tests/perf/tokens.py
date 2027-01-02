@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Counts the tokens of what agents read and write: per template and for Forge (its features merged in), the minified
-document (the first get_screen read), its outline (get_screen with outline=true) and the canonical edits in
+document its program builds (the first get_screen read), its outline (get_screen with outline=true) and the canonical edits in
 tests/perf/edits (submit_revision's arguments); each desktop kit component's general use in tests/perf/kit.json, as an
 agent writes it; SCREEN_FORMAT.md (get_format_guide); using the app: list_commands for Flow and Forge (the whole list
 and its median line), a run_command answer of three changes and the three tools' definitions; and, with the affrescoui tool built, each pick in picks.json:
@@ -20,7 +20,6 @@ root from before it has a server in Python, mcp/affrescoui_mcp.py), so a change 
 
 import argparse
 import copy
-import glob
 import importlib.util
 import inspect
 import json
@@ -153,44 +152,48 @@ def with_includes(document, folder, depth=0):
     return merged
 
 
-def template_files(root):
-    """The templates' (name, screen file), in name order: from examples/templates.lisp, or, in an older root,
-    templates.json, or the one folder that held them."""
+def templates(root):
+    """The templates' (name, folder), in name order: from examples/templates.lisp, a template a line (its name, then
+    its folder), or, in a root from before it, templates.json."""
     program = os.path.join(root, "examples", "templates.lisp")
-    listing = os.path.join(root, "examples", "templates.json")
-    if not os.path.exists(program) and not os.path.exists(listing):
-        paths = sorted(glob.glob(os.path.join(root, "examples", "assets", "screens", "*" + SUFFIX)))
-        return [(os.path.basename(path)[:-len(SUFFIX)], path) for path in paths]
-    if os.path.exists(program):  # a template a line: its name, then its folder
+    if os.path.exists(program):
         with open(program, encoding="utf-8") as file:
-            templates = dict(re.findall(r"^[ {]:([a-z-]+) \"([a-z/-]+)\"", file.read(), re.MULTILINE))
+            named = dict(re.findall(r"^[ {]:([a-z-]+) \"([a-z/-]+)\"", file.read(), re.MULTILINE))
     else:
-        with open(listing, encoding="utf-8") as file:
-            templates = json.load(file)["templates"]
-    paths = []
-    for name in sorted(templates):  # each folder's index.screen.json, or, in a root from before it, <name>.screen.json
-        folder = os.path.join(root, "examples", templates[name])
-        if os.path.basename(folder) == "lisp":  # a program's folder: its JSON version beside it is what is counted
-            folder = os.path.join(os.path.dirname(folder), "json")
-        index = os.path.join(folder, "index" + SUFFIX)
-        path = index if os.path.exists(index) else os.path.join(folder, name + SUFFIX)
-        if os.path.exists(path):  # an app with only a program (Calamaio) has no JSON to count
-            paths.append((name, path))
-    return paths
+        with open(os.path.join(root, "examples", "templates.json"), encoding="utf-8") as file:
+            named = json.load(file)["templates"]
+    return [(name, os.path.join(root, "examples", named[name])) for name in sorted(named)]
 
 
-def screens(root):
-    """The documents agents read, as the host loads them (its includes merged in), as (name, document): every
-    template, then Forge with its features."""
-    for name, path in template_files(root):
-        with open(path, encoding="utf-8") as screen:
-            yield name, with_includes(json.load(screen), os.path.dirname(path))
-    forge = os.path.join(root, "examples", "forge", "json", "index" + SUFFIX)
-    if not os.path.exists(forge):  # a root from before index.screen.json
-        forge = os.path.join(root, "examples", "forge", "forge" + SUFFIX)
-    if os.path.exists(forge):  # a root from before Forge has none
-        with open(forge, encoding="utf-8") as screen:
-            yield "forge", with_includes(json.load(screen), os.path.dirname(forge))
+def app_document(folder, cli):
+    """The document of an app's folder, as the host loads it: what its program builds (`affrescoui run --print`), the
+    program itself left out, as it is counted with `get_source`; in a root where the app was also written in JSON, that
+    version, its includes merged in. None if neither can be read."""
+    written = os.path.join(os.path.dirname(folder), "json", "index" + SUFFIX)
+    if os.path.exists(written):
+        with open(written, encoding="utf-8") as screen:
+            return with_includes(json.load(screen), os.path.dirname(written))
+    if not cli or not os.path.isdir(folder):
+        return None
+    try:
+        process = subprocess.run([cli, "run", "--print", folder], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                 text=True, encoding="utf-8", timeout=120)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if process.returncode != 0:
+        return None
+    return {key: value for key, value in json.loads(process.stdout).items() if key != "program"}
+
+
+def screens(root, cli):
+    """The documents agents read, as the host loads them, as (name, document): every template, then Forge with its
+    features."""
+    for name, folder in [*templates(root), ("forge", os.path.join(root, "examples", "forge", "lisp"))]:
+        document = app_document(folder, cli)
+        if document is None:
+            print(f"tokens.py: {name} isn't counted: it needs the affrescoui tool (--cli)", file=sys.stderr)
+        else:
+            yield name, document
 
 
 def counts(root, edits, encoding, cli=None, picks=True):
@@ -206,7 +209,7 @@ def counts(root, edits, encoding, cli=None, picks=True):
     yield "tokens/format-guide", tokens(text)
     if hasattr(mcp, "format_guide"):  # what get_format_guide gives without a topic (servers that have topics)
         yield "tokens/format-guide/contents", tokens(mcp.format_guide(text))
-    for name, document in screens(root):
+    for name, document in screens(root, cli):
         yield f"tokens/{name}/document", tokens(mcp.compact(document))
         yield f"tokens/{name}/outline", tokens(mcp.outline(document))
         if "depth" in inspect.signature(mcp.outline).parameters:
@@ -229,7 +232,7 @@ def counts(root, edits, encoding, cli=None, picks=True):
                     continue
                 yield f"tokens/{name}/reread", tokens(mcp.compact({"changes": changes}))
                 break
-    yield from command_counts(mcp, tokens, root)
+    yield from command_counts(mcp, tokens, root, cli)
     # The kit's uses are this checkout's, like the edits
     with open(os.path.join(HERE, "kit.json"), encoding="utf-8") as file:
         for component, use in json.load(file).items():
@@ -262,13 +265,13 @@ class CannedHost:
         return self.answer
 
 
-def command_counts(mcp, tokens, root):
+def command_counts(mcp, tokens, root, cli):
     """Using the app, as (name, tokens): per app of COMMAND_APPS, list_commands' whole answer and its median command
     line; one run_command answer of three changes; and the three tools' definitions together. Nothing for a root from
     before commands."""
     if not hasattr(mcp, "command_list"):
         return
-    documents = dict(screens(root))
+    documents = dict(screens(root, cli))
     for name in COMMAND_APPS:
         if name in documents:
             answer = commands_answer(documents[name])
@@ -288,21 +291,8 @@ def default_cli():
     return path if os.path.exists(path) else None
 
 
-def json_version(root, screen):
-    """The JSON document beside a screen, the one tokens are counted on: the screen itself if it is JSON, else the
-    index.screen.json of the json folder beside a program's lisp folder; None if there is none."""
-    path = os.path.join(root, screen)
-    if path.endswith(SUFFIX):
-        return path
-    folder = os.path.dirname(path)
-    if os.path.basename(folder) != "lisp":
-        return None
-    beside = os.path.join(os.path.dirname(folder), "json", "index" + SUFFIX)
-    return beside if os.path.exists(beside) else None
-
-
 def pick_name(screen):
-    """A pick entry's name in its rows: its example folder and notation ("flow-lisp")."""
+    """A pick entry's name in its rows: its example's folder and the one in it ("flow-lisp")."""
     parts = screen.replace("\\", "/").split("/")
     return f"{parts[-3]}-{parts[-2]}" if len(parts) >= 3 else parts[-1]
 
@@ -363,13 +353,12 @@ def pick_counts(root, mcp, tokens, cli):
     with open(os.path.join(HERE, "picks.json"), encoding="utf-8") as file:
         entries = json.load(file)["picks"]
     for entry in entries:
-        path = json_version(root, entry["screen"])
-        source = node_source(cli, os.path.join(root, entry["screen"]), entry["at"]) if path else None
+        screen = os.path.join(root, entry["screen"])
+        document = app_document(os.path.dirname(screen), cli)
+        source = node_source(cli, screen, entry["at"]) if document is not None else None
         if source is None:
             print(f"tokens.py: no pick counted for {entry['screen']} {entry['at']}", file=sys.stderr)
             continue
-        with open(path, encoding="utf-8") as screen:
-            document = with_includes(json.load(screen), os.path.dirname(path))
         minified = mcp.compact(document)
         outlined = mcp.first_outline(document) if hasattr(mcp, "first_outline") else mcp.outline(document)
         first = outlined if len(minified.encode("utf-8")) > OUTLINED else minified

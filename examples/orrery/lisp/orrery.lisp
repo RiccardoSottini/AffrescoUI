@@ -63,7 +63,7 @@
                       b))
                   state.bodies))))))
 
-; style: keep, named in examples/orrery/lisp/index.scenarios.json
+; style: keep, named in examples/orrery/lisp/index.scenario.lisp
 (defn orbitAround "A link taken away in the graph: the body orbits the Sun again, where it was." []
   (let [to event.to
         place (at to)]
@@ -307,7 +307,7 @@
     (set "state.follow" (:follow place))
     (animate "state.camera.distance" :to state.camera.distance :ms 1)))
 
-; style: keep, named in examples/orrery/lisp/index.scenarios.json
+; style: keep, named in examples/orrery/lisp/index.scenario.lisp
 (defn goToBookmark "Goes back to the place picked in the list." [] (go-to-place event.value))
 
 (defcommand deleteBookmark "Deletes the bookmark picked; the last one left is picked."
@@ -319,7 +319,7 @@
     (set "state.bookmarks" (remove #(= (:id %) state.bookmark) state.bookmarks))
     (set "state.bookmark" (or (some-> state.bookmarks last :id) ""))))
 
-; style: keep, named in examples/orrery/lisp/index.scenarios.json
+; style: keep, named in examples/orrery/lisp/index.scenario.lisp
 (defn goToEclipse "Goes to the eclipse picked in the finder: its planet followed, the sky on what is hidden." []
   (when-some [{:keys [host solar moon time]} (find #(= (:id %) event.value) computed.eclipses)]
     (set "state.eclipse" event.value)
@@ -591,13 +591,13 @@
   []
   (set "state.skyTrack" (if (#{state.skyTrack "earth"} state.selected) "" state.selected)))
 
-; style: keep, named in examples/orrery/lisp/controls.scenarios.json, examples/orrery/lisp/index.scenarios.json
+; style: keep, named in examples/orrery/lisp/controls.scenario.lisp, examples/orrery/lisp/index.scenario.lisp
 (defn skyPress "Holds the sky view where it is, as a drag starts, and stops tracking." []
   (set "state.sky" computed.skyView)
   (set "state.skyTrack" "")
   (set "state.skyGrab" computed.skyView))
 
-; style: keep, named in examples/orrery/lisp/controls.scenarios.json, examples/orrery/lisp/index.scenarios.json
+; style: keep, named in examples/orrery/lisp/controls.scenario.lisp, examples/orrery/lisp/index.scenario.lisp
 (defn skyDrag "Turns the sky view as the pointer drags it." [event]
   (when-some [grab state.skyGrab]
     (let [fov state.sky.fov]
@@ -606,7 +606,7 @@
                   :azimuth (- (:azimuth grab) (/ (* event.dx fov) computed.skyWidth))
                   :altitude (-> event.dy (* fov) (/ computed.skyWidth) (+ (:altitude grab)) (clamp (- 0.3) 1.45)))))))
 
-; style: keep, named in examples/orrery/lisp/index.scenarios.json
+; style: keep, named in examples/orrery/lisp/index.scenario.lisp
 (defn skyScroll "Zooms the sky view as the wheel turns." [event]
   (set "state.sky.fov" (-> event.dy (* 0.06) inc (* state.sky.fov) (clamp 0.09 1.75))))
 

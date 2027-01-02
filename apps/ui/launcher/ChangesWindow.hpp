@@ -29,7 +29,7 @@ public:
 	/// @param app The application.
 	/// @param screen The app's screen; must outlive this.
 	/// @param window The app's window; must outlive this.
-	/// @param file The window's screen file (examples/shared/host/changes.screen.json, or .lisp: hostScreenFile()).
+	/// @param file The window's screen file (examples/shared/host/changes.screen.lisp: hostScreenFile()).
 	/// @param dataDir The data folder, where the person's choice of view is kept; empty for none: the files are shown.
 	ChangesWindow(affresco::Application& app, affresco::Screen& screen, affresco::Window& window,
 	              std::filesystem::path file, std::filesystem::path dataDir);

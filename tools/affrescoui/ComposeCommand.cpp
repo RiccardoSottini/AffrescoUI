@@ -92,7 +92,8 @@ json screenOf(const json& source, const std::filesystem::path& path) {
 std::optional<std::string> documentText(const Arguments& arguments) {
 	const std::optional<std::string> source = arguments.value("--document");
 	if(!source) return std::nullopt;
-	return lisp::jsonText(readFile(*source), *source);
+	const std::string text = readFile(*source);
+	return notation::notationOf(*source) == notation::Notation::Lisp ? lisp::jsonText(text, *source) : text;
 }
 
 /// Reads an untrusted file, in the notation its name says: a manifest or an adapter.
@@ -101,7 +102,7 @@ std::optional<std::string> documentText(const Arguments& arguments) {
 /// @throws FileProblem If it can't be read in that notation.
 json readUntrusted(const std::filesystem::path& path) {
 	try {
-		return notation::readDocument(readFile(path), path);
+		return notation::readData(readFile(path), path); // a listed feature is signed as JSON, and an agent sends one
 	} catch(const std::exception& error) {
 		throw FileProblem(path.string() + ": " + error.what());
 	}

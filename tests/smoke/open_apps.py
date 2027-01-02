@@ -39,8 +39,8 @@ SAVED = re.compile(r"screenshot saved|\b0 failed\b")  # the frame saved, a summa
 
 # Each program as its README starts it: its name, its arguments (paths relative to the repository root) and its kind:
 # WINDOW (draws a frame and exits after the run), SERVICE (no window, still running after the run) or COMMAND (no
-# window, does its work and exits 0). The host also opens every examples/*/*.screen.json and every app, by its
-# app.json (added in programs()).
+# window, does its work and exits 0). The host also opens every examples/*/lisp/*.screen.lisp and every app, by its
+# app.lisp (added in programs()).
 WINDOW, SERVICE, COMMAND = "window", "service", "command"
 PROGRAMS = [
     ("host", "affrescoui_launcher", [], WINDOW),
@@ -64,10 +64,10 @@ def programs(build):
         else:
             print(f"skipped {name}: {executable} isn't built")
     host = os.path.join(build, "affrescoui_launcher")
-    for screen in sorted(glob.glob(os.path.join(ROOT, "examples", "*", "json", "*.screen.json"))):
+    for screen in sorted(glob.glob(os.path.join(ROOT, "examples", "*", "lisp", "*.screen.lisp"))):
         name = "host " + os.path.relpath(screen, os.path.join(ROOT, "examples"))
         found.append((name, host, [os.path.relpath(screen, ROOT)], WINDOW))
-    for app in sorted(glob.glob(os.path.join(ROOT, "examples", "*", "json", "app.json"))):
+    for app in sorted(glob.glob(os.path.join(ROOT, "examples", "*", "lisp", "app.lisp"))):
         name = "host " + os.path.relpath(app, os.path.join(ROOT, "examples"))
         found.append((name, host, [os.path.relpath(app, ROOT)], WINDOW))
     return found
@@ -95,7 +95,7 @@ def stale_history(home, build, screen):
         text = file.read()
     # An older version: the same file, one string changed, so main's head no longer matches the file
     with open(copy, "w", encoding="utf-8") as file:
-        file.write(text.replace('"title"', '"title_"', 1) if '"title"' in text else text + "\n")
+        file.write(text.replace(':title "', ':title "Older ', 1) if ':title "' in text else text + "\n")
     environment = environment_for(home)
     environment["AFFRESCOUI_SCREENSHOT"] = os.path.join(older, "frame.ppm")
     environment["AFFRESCOUI_SCREENSHOT_AFTER"] = "500"
@@ -130,14 +130,14 @@ def run(program, build, way, seconds, keep):
     elsewhere = tempfile.mkdtemp(prefix="elsewhere-")
     problems = []
     try:
-        screen = arguments[0] if arguments and arguments[0].endswith(".screen.json") else None
+        screen = arguments[0] if arguments and arguments[0].endswith(".screen.lisp") else None
         if way in ("older history", "damaged history"):
             stale_history(home, build, screen)
             if way == "damaged history":
                 damaged_history(home)
         cwd = elsewhere if way == "from another folder" else ROOT
         def placed(given):
-            given = [os.path.join(ROOT, a) if a.endswith(".json") else a for a in given]
+            given = [os.path.join(ROOT, a) if a.endswith(".lisp") else a for a in given]
             return [a.replace("{data}", os.path.join(home, "served")) for a in given]
         absolute = placed(arguments)
         if name in FIRST:
@@ -212,9 +212,9 @@ def ways(program):
     own, fresh; the ones that keep a screen's history also with an older one and a damaged one."""
     name, _, arguments, kind = program
     found = ["from the root", "from another folder"]
-    if kind == WINDOW and (not arguments or arguments[0].endswith(".screen.json")):
+    if kind == WINDOW and (not arguments or arguments[0].endswith(".screen.lisp")):
         found.append("default socket")
-    if arguments and arguments[0].endswith(".screen.json"):
+    if arguments and arguments[0].endswith(".screen.lisp"):
         found += ["older history", "damaged history"]
     return found
 

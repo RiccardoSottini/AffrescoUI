@@ -1,9 +1,8 @@
 {
-	"$schema": "../../../schema/affrescoui-screen.schema.json",
 	"format": "affrescoui-screen",
 	"version": 2,
 	"note": "The assistant add-on, for the rendering check: a small page that includes it, and test actions that stand in for what the check's runner has none of (agents, requests and proposals) through the add-on's state.assistant.simulate, so the launcher, the empty, offline and conversation states, a proposal card, the dark theme and right to left can be drawn. It opens in the Advanced view, whose cards show code; test.simple is for the Simple one's, once the page has loaded. The examples ship English, Spanish and French; this page adds the add-on's keys in Arabic to check its right-to-left layout, with a font subset that has their letters (tests/render/fonts/subset.py).",
-	"include": ["../../../examples/shared/addons/assistant/assistant.json"],
+	"include": ["../../../examples/shared/addons/assistant/assistant.lisp"],
 
 	"window": { "title": "Assistant", "width": 800, "height": 700 },
 
@@ -68,8 +67,8 @@
 	"actions": {
 		"test.simple": [{ "set": "state.assistant.view", "to": "simple" }],
 		"test.choose": [{ "run": "assistant.setView", "with": { "view": "advanced" } }],
-		"test.warnings": [{ "set": "state.assistant.simulate", "to": { "online": true, "pending": ["p9"], "proposals": [{
-			"id": "p9", "author": "agent", "message": "Keep one address for each customer", "touches": ["a", "b"],
+		"test.warnings": [{ "set": "state.assistant.simulate", "to": { "online": true, "pending": [9], "proposals": [{
+			"id": 9, "author": "agent", "message": "Keep one address for each customer", "touches": ["a", "b"],
 			"changes": ["remove /models/customers/fields/address2", "set #customerForm/children/4 to {...}"],
 			"behaviour": ["#saveCustomer: a click now runs saveOne"],
 			"impact": { "view": 2, "logic": 1, "model": [{ "collection": "customers", "field": "address2", "change": "removed", "class": "destructive" }],
@@ -90,28 +89,28 @@
 		],
 		"test.offline": [{ "set": "state.assistant.simulate", "to": { "online": false } }],
 		"test.conversation": [
-			{ "set": "state.assistant.simulate", "to": { "online": true, "pending": ["p2"], "working": true } },
-			{ "set": "state.assistant.decided", "to": { "p1": "accepted" } },
+			{ "set": "state.assistant.simulate", "to": { "online": true, "pending": [2], "working": true } },
+			{ "set": "state.assistant.decided", "to": { "1": "accepted" } },
 			{ "set": "state.assistant.messages", "to": [
 				{ "mine": true, "from": "You", "text": "Add a Review column between Doing and Done.", "time": 1773500966000,
 				  "error": false },
 				{ "mine": false, "from": "claude", "text": "Done: it waits for your review.", "time": 1773500970000,
 				  "error": false },
-				{ "kind": "card", "id": "p1", "title": "Add a Review column", "summary": "Changes 2 elements",
+				{ "kind": "card", "id": 1, "title": "Add a Review column", "summary": "Changes 2 elements",
 				  "lines": ["add at /root/children/0/children/2: {\"id\": \"review\", …}", "set /state/columns/2 to \"Review\""],
 				  "time": 1773500970000 },
 				{ "mine": true, "from": "You", "text": "Make the card titles larger too.", "time": 1773500990000,
 				  "error": false },
 				{ "mine": false, "from": "claude", "text": "Here it is.", "time": 1773500995000, "error": false },
-				{ "kind": "card", "id": "p2", "title": "Larger card titles", "summary": "Changes 1 element",
+				{ "kind": "card", "id": 2, "title": "Larger card titles", "summary": "Changes 1 element",
 				  "lines": ["set /styles/cardTitle/size to 17"], "time": 1773500995000 }
 			] }
 		],
-		"test.proposal": [{ "set": "state.assistant.simulate", "to": { "online": true, "pending": ["p3"],
-		                   "proposals": [{ "id": "p3", "message": "Group the cards by owner", "touches": ["a", "b", "c"],
+		"test.proposal": [{ "set": "state.assistant.simulate", "to": { "online": true, "pending": [3],
+		                   "proposals": [{ "id": 3, "message": "Group the cards by owner", "touches": ["a", "b", "c"],
 		                   "changes": ["add at /state/groupBy: \"owner\"", "set /screens/board/children/1/groupBy to \"owner\""] }] } }],
-		"test.waiting": [{ "set": "state.assistant.simulate", "to": { "online": true, "pending": ["p4"],
-		                  "proposals": [{ "id": "p4", "message": "Rename the board to Q4 launch", "touches": ["a"],
+		"test.waiting": [{ "set": "state.assistant.simulate", "to": { "online": true, "pending": [4],
+		                  "proposals": [{ "id": 4, "message": "Rename the board to Q4 launch", "touches": ["a"],
 		                  "changes": ["set /state/board to \"Q4 launch\""] }] } }],
 		"test.history": [
 			{ "note": "Three past conversations beside the one shown (test.conversation's), at fixed times" },
@@ -148,7 +147,7 @@
 				{ "mine": true, "from": "You", "text": "Play this file for the third song.", "time": 1773500966000, "error": false },
 				{ "mine": false, "from": "claude", "text": "I linked it to the song: accept it to hear it.", "time": 1773500970000,
 				  "error": false, "asked": "Play this file for the third song." },
-				{ "kind": "extras", "id": "p5", "time": 1773500970000,
+				{ "kind": "extras", "id": 5, "time": 1773500970000,
 				  "assets": [{ "name": "night-drive.wav", "type": "audio/wav", "size": 5292044, "duration": 30 }],
 				  "run": [{ "update": "playlists", "id": "p1" }] }
 			] }

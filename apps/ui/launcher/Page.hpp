@@ -22,8 +22,7 @@ void pageFailed(const std::string& why);
 /// Tells the page that the person closed its app: it goes back to the Launcher.
 void pageClosed();
 
-/// Gives the Launcher `page.open`, with `app` (an example's id), `notation` ("lisp" or "json") and `tab` (whether in a
-/// new tab): the page goes to that app's own address. The page only knows the apps it was built with, by their names:
+/// Gives the Launcher `page.open`, with `app` (an example's id) and `tab` (whether in a new tab): the page goes to that app's own address. The page only knows the apps it was built with, by their names:
 /// no address or path goes through here. Only the person's own press may call it.
 /// @param screen The Launcher's screen.
 void givePageOpen(affresco::Screen& screen);

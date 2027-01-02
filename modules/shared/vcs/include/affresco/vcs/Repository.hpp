@@ -83,6 +83,13 @@ public:
 	/// revision can't be shown, or if this repository already changed or already has a folder.
 	OpenedHistory openHistory(const std::filesystem::path& directory);
 
+	/// The document a history on disk began with: the screen's file as it was then, its parts merged in. Nothing is
+	/// written or moved.
+	/// @param directory The history's folder.
+	/// @return It, or std::nullopt if no history is there.
+	/// @throws DocumentError If the history is damaged.
+	[[nodiscard]] static std::optional<json> beginningOf(const std::filesystem::path& directory);
+
 	/// @copydoc affresco::VersionControl::setObserver
 	void setObserver(VersionObserver* observer) override { observer_ = observer; }
 

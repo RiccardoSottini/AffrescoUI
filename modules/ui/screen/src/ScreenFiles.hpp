@@ -28,7 +28,8 @@ std::string readAll(std::streambuf& in, std::size_t most = std::numeric_limits<s
 /// The name of a place's data in the data folder: a name the place chose (an app's id, a screen file's name),
 /// bound to the first place that uses it, so that another place with the same name never gets its data or the
 /// person's decisions. The record holds the place, absolute with its links followed; one without a record (new, or
-/// kept before names were bound) is recorded as this place's.
+/// kept before names were bound) is recorded as this place's. A place written in Lisp takes the data it had while it was
+/// written in JSON.
 /// @param recordOf Where a name's record is.
 /// @param name The name the place chose.
 /// @param location The place: an app's folder or a screen file.

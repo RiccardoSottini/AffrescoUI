@@ -3,6 +3,7 @@
 /// catalogue, and a tampered one is refused with the reason. The keys are made when the tests run, the catalogue in a
 /// temporary folder.
 
+#include "Examples.hpp"
 #include "FeatureSignatures.hpp"
 #include "SignedCatalog.hpp"
 
@@ -29,10 +30,10 @@ using affresco::test::write;
 
 namespace {
 
-/// Forge's example catalogue (examples/forge/json/catalog), signed by a key whose private half was discarded.
+/// Forge's example catalogue (examples/forge/lisp/catalog), signed by a key whose private half was discarded.
 /// @return Its folder.
 std::filesystem::path exampleCatalog() {
-	return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "forge" / "json" / "catalog";
+	return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "forge" / "lisp" / "catalog";
 }
 
 /// The example catalogue's publisher, as the rendering check trusts it (tests/render/runner.cpp).
@@ -40,13 +41,7 @@ constexpr std::string_view examplePublisher = "ed25519:wvzomDMyk9aPCGQCvTzNPugq4
 
 /// Forge's word count package, unsigned.
 /// @return Its manifest.
-json wordCount() {
-	std::ifstream file(std::string(AFFRESCOUI_EXAMPLES_DIRECTORY) + "/forge/json/features/word-count/feature.json");
-	REQUIRE(file);
-	json manifest = json::parse(file);
-	manifest.erase("signature");
-	return manifest;
-}
+json wordCount() { return affresco::test::examplePackage("forge", "word-count"); }
 
 /// An app with the status bar and the export word count needs.
 /// @return The document.

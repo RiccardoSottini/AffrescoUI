@@ -185,30 +185,31 @@ json schema(const ViewEngine& engine) {
 	               {"propertyNames", {{"enum", operatorNames()}}}}}};
 	for(const KeyReference& definition : definitions())
 		defs[std::string(definition.name)] = schemaOf(definition.schema);
-	return {
-	    {"$schema", "https://json-schema.org/draft/2020-12/schema"},
-	    {"$id", "https://github.com/RiccardoSottini/AffrescoUI/schema/affrescoui-screen.schema.json"},
-	    {"title", "AffrescoUI Screen Format"},
-	    {"description", "A user interface for the AffrescoUI library. Specification: SCREEN_FORMAT.md. Each format "
-		                "version has its definitions under $defs/v<N>; \"version\" selects one."},
-	    {"type", "object"},
-	    {"required", {"version"}},
-	    {"properties",
-		 {{"version",
-		   {{"enum", {1, 2}}, {"description", "Format version. This library reads: 1 (by migrating it), 2"}}}}},
-	    {"allOf",
-		 {{{"if", {{"properties", {{"version", {{"const", 1}}}}}, {"required", {"version"}}}},
-		   {"then", {{"$ref", "#/$defs/v1/screen"}}}},
-		  {{"if", {{"properties", {{"version", {{"const", 2}}}}}, {"required", {"version"}}}},
-		   {"then", {{"$ref", "#/$defs/v2/screen"}}}}}},
-	    // Version 1 is only read by migrating it (Migrate.hpp): `affrescoui migrate` first, then the schema checks it
-	    {"$defs",
-		 {{"v1",
-		   {{"screen",
-		     {{"description", "Version 1 of the format: read by migrating it to version 2 (`affrescoui migrate`), "
-		                      "which this schema then checks"},
-		      {"type", "object"}}}}},
-		  {"v2", std::move(defs)}}}};
+	return {{"$schema", "https://json-schema.org/draft/2020-12/schema"},
+	        {"$id", "https://github.com/RiccardoSottini/AffrescoUI/schema/affrescoui-screen.schema.json"},
+	        {"title", "AffrescoUI Screen Format"},
+	        {"description", "A user interface for the AffrescoUI library. Specification: SCREEN_FORMAT.md. Each format "
+	                        "version has its definitions under $defs/v<N>; \"version\" selects one."},
+	        {"type", "object"},
+	        {"required", {"version"}},
+	        {"properties",
+	         {{"version",
+	           {{"enum", {1, 2}}, {"description", "Format version. This library reads: 1 (by migrating it), 2"}}}}},
+	        {"allOf",
+	         {{{"if", {{"properties", {{"version", {{"const", 1}}}}}, {"required", {"version"}}}},
+	           {"then", {{"$ref", "#/$defs/v1/screen"}}}},
+	          {{"if", {{"properties", {{"version", {{"const", 2}}}}}, {"required", {"version"}}}},
+	           {"then", {{"$ref", "#/$defs/v2/screen"}}}}}},
+	        // Version 1 is only read by migrating it (Migrate.hpp): `affrescoui_convert migrate` first, then the schema
+	        // checks it
+	        {"$defs",
+	         {{"v1",
+	           {{"screen",
+	             {{"description",
+	               "Version 1 of the format: read by migrating it to version 2 (`affrescoui_convert migrate`), "
+	               "which this schema then checks"},
+	              {"type", "object"}}}}},
+	          {"v2", std::move(defs)}}}};
 }
 
 } // namespace affresco::format

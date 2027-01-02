@@ -21,7 +21,7 @@ namespace {
 /// Forge's folder, beside the templates' folders.
 /// @param context The context.
 /// @return examples/forge.
-std::filesystem::path forgeDirectory(const Context& context) { return context.examples() / "forge" / "json"; }
+std::filesystem::path forgeDirectory(const Context& context) { return context.examples() / "forge" / "lisp"; }
 
 /// Where Forge's services post their results: the workloads pump it until a file they open is read.
 /// @return The executor, which outlives every screen (the Context goes first).
@@ -35,7 +35,7 @@ PumpedExecutor& forgeExecutor() {
 /// @param context The context.
 /// @return The document, as text.
 std::string forgeDocument(const Context& context) {
-	json document = json::parse(readFile(forgeDirectory(context) / "index.screen.json"));
+	json document = appDocument(forgeDirectory(context));
 	document["actions"]["benchType"] = json::parse(R"([{"edit": "type", "in": "#editor", "text": "{{event.text}}"}])");
 	document["actions"]["benchQuery"] = json::parse(
 	    R"([{"set": "state.quickPick.query", "to": "{{event.query}}"}, {"set": "state.quickPick.open", "to": true}])");
@@ -87,7 +87,7 @@ void openFile(const LoadedScreen& loaded, const std::string& path) {
 	static_cast<void>(loaded.window.panelAt({})); // the layout, with the text
 }
 
-/// "forge/open": parsing Forge with its includes, building it, indexing the folder and the first layout.
+/// "forge/open": parsing Forge's document, building it, indexing the folder and the first layout.
 /// @param context The context.
 /// @param text The document.
 /// @return The workload.

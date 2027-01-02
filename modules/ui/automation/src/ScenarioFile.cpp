@@ -627,8 +627,9 @@ ScenarioFile ScenarioFile::parse(std::string_view text, const std::filesystem::p
 		if(!document.contains("version") || (document["version"] != 1 && document["version"] != format::formatVersion))
 			fail("version", "expected 1 or 2");
 		if(!format::migrate(document).empty())
-			log(LogLevel::Info, path.filename().string() + ": version 1, read as version 2 (affrescoui migrate --write "
-			                                                "rewrites the file)");
+			log(LogLevel::Info, path.filename().string() +
+			                        ": version 1, read as version 2 (affrescoui_convert migrate --write "
+			                        "rewrites the file)");
 		return {path, readScenarios(document, path.parent_path())};
 	} catch(const json::exception& error) { // not JSON, or what parseUntrusted didn't turn into a DocumentError
 		throw DocumentError(inFile(path, error.what()));

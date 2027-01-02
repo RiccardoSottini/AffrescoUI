@@ -18,8 +18,8 @@ namespace host {
 
 namespace {
 
-/// Whether a screen file is the entry of the app in its folder (an app.json there that names it), so opening
-/// the file opens the app. A damaged app.json counts, so that opening it says what is wrong.
+/// Whether a screen file is the entry of the app in its folder (an app.lisp there that names it), so opening
+/// the file opens the app. A damaged app.lisp counts, so that opening it says what is wrong.
 /// @param file The file.
 /// @return Whether it is.
 bool isAppEntry(const std::filesystem::path& file) {
@@ -76,14 +76,9 @@ affresco::Screen bareScreen(const std::filesystem::path& file) {
 	return affresco::Screen::fromString(affresco::lisp::jsonText(text, file), file.parent_path());
 }
 
-/// The app the host opens when it is given none: the Launcher, its program, or its JSON version where that is all there
-/// is.
+/// The app the host opens when it is given none: the Launcher.
 /// @return Its folder.
-std::filesystem::path launcherFolder() {
-	const std::filesystem::path launcher = assetsDirectory() / "launcher";
-	std::error_code error;
-	return std::filesystem::is_directory(launcher / "lisp", error) ? launcher / "lisp" : launcher / "json";
-}
+std::filesystem::path launcherFolder() { return assetsDirectory() / "launcher" / "lisp"; }
 
 } // namespace
 

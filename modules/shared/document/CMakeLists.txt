@@ -103,7 +103,7 @@ target_sources(affrescoui_document PRIVATE
 	src/adapters/AdaptiveCards.cpp
 	src/adapters/Layout.cpp)
 target_include_directories(affrescoui_document PRIVATE src/adapters)
-# src/app/: apps' manifests (app.json) and the capabilities a screen uses
+# src/app/: apps' manifests (app.lisp) and the capabilities a screen uses
 target_sources(affrescoui_document PRIVATE
 	src/app/App.cpp)
 # src/assistant/: what the person sends the app's agents ("ask"), their replies, and the records of drawings they carry

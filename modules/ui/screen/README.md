@@ -240,7 +240,7 @@ CMakeLists.txt           the affrescoui target and its sources
 
 ```cpp
 affresco::Application app;
-affresco::Screen screen = affresco::Screen::fromFile("board.screen.json");
+affresco::Screen screen = affresco::Screen::fromFile("board.screen.lisp");
 screen.onCall("now", [](const std::string&) { return std::string("\"12:00\""); }); // returns JSON text
 screen.createWindow(app);
 screen.listen(app, affresco::Screen::defaultSocketDirectory() / "agent.sock", "agent"); // peers may join

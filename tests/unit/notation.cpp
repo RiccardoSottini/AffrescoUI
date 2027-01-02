@@ -3,6 +3,8 @@
 /// order included), is written canonically, reads the edge cases right, and refuses bad text with its line and column
 /// within its limits.
 
+#include "Examples.hpp"
+
 #include <affresco/core/Json.hpp>
 #include <affresco/notation/Notation.hpp>
 
@@ -66,15 +68,26 @@ NotationError errorOf(std::string_view text) {
 
 } // namespace
 
-TEST_CASE("notation: every example file reads back exactly from its Lisp text, which is canonical") {
+TEST_CASE("notation: every example, and every JSON document the tests have, reads back exactly from its Lisp text, "
+          "which is canonical") {
 	int files = 0;
-	for(const auto& entry : std::filesystem::recursive_directory_iterator(AFFRESCOUI_EXAMPLES_DIRECTORY)) {
-		if(entry.path().extension() != ".json") continue;
-		CAPTURE(entry.path().string());
-		roundTrips(affresco::parseUntrusted(textOf(entry.path())));
+	const std::filesystem::path examples = AFFRESCOUI_EXAMPLES_DIRECTORY;
+	for(const auto& entry : std::filesystem::directory_iterator(examples)) {
+		if(!std::filesystem::exists(entry.path() / "lisp" / "app.lisp")) continue;
+		const std::string app = entry.path().filename().string();
+		CAPTURE(app);
+		roundTrips(affresco::test::builtExample(app));
 		++files;
 	}
-	CHECK(files > 100); // the apps that stay JSON, their scenarios, and every app's: one written as a program has no JSON
+	CHECK(files > 10);
+	for(const std::filesystem::path& folder : {examples, examples.parent_path() / "tests" / "render"})
+		for(const auto& entry : std::filesystem::recursive_directory_iterator(folder)) {
+			if(entry.path().extension() != ".json") continue;
+			CAPTURE(entry.path().string());
+			roundTrips(affresco::parseUntrusted(textOf(entry.path())));
+			++files;
+		}
+	CHECK(files > 100);
 }
 
 TEST_CASE("notation: a node is written with its type and id as its head, its children one per line") {

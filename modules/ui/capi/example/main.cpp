@@ -312,7 +312,7 @@ void openScreen(Host& host) {
 	options.gl_loader = reinterpret_cast<afr_gl_loader>(glfwGetProcAddress);
 	static constexpr std::array<const char*, 3> natives{"slower", "faster", nullptr}; // answered below
 	options.native_actions = natives.data();
-	check(afr_screen_create_from_file(AFFRESCOUI_EMBED_DIR "/embed.screen.json", &options, &host.screen),
+	check(afr_screen_create_from_file(AFFRESCOUI_EMBED_DIR "/embed.screen.lisp", &options, &host.screen),
 	      "afr_screen_create_from_file");
 	check(afr_screen_on_action(host.screen, "slower", changeSpeed, &host), "afr_screen_on_action");
 	check(afr_screen_on_action(host.screen, "faster", changeSpeed, &host), "afr_screen_on_action");

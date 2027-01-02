@@ -25,8 +25,8 @@
 
 namespace affresco::documents {
 
-/// Serves the documents of a folder: `documents/<name>.screen.json`, each with its history in
-/// `history/<name>`, and each person's own documents in `people/<person>/`.
+/// Serves the documents of a folder: `documents/<name>.screen.lisp` (or `.screen.json`, a built document), each with its
+/// history in `history/<name>`, and each person's own documents in `people/<person>/`.
 ///
 /// A peer connects with a token, is told the documents (`{"type": "documents"}`), and opens one with
 /// `{"type": "open", "document": "kanban"}` (a name starting with '~', e.g. "~settings", is the person's own, made

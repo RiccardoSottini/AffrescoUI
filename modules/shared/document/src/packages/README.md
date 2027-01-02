@@ -1,7 +1,6 @@
 # packages: shared versions of an app
 
-A package is a version of an app in one file, ending in `.affresco.json`
-([schema/affrescoui-package.schema.json](../../../../../schema/affrescoui-package.schema.json)): the version's source
+A package is a version of an app in one file, ending in `.affresco.json`: the version's source
 document, the release it was made from (its app, name, release, notation and tree) with the JSON Patch that turns the
 version back into it, and the state keys and assets the version adds. A package of kind `changes` is for a person who
 has the app; one of kind `app` also holds the app's files. The format is declared in

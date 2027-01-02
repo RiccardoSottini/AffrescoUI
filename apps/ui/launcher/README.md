@@ -1,13 +1,13 @@
 # The host
 
-`affrescoui_launcher`, the stock host. An app is a folder of files, with an `app.json`
-([SCREEN_FORMAT.md](../../../SCREEN_FORMAT.md), "Apps: app.json"), and the host runs it with nothing compiled for it.
+`affrescoui_launcher`, the stock host. An app is a folder of files, with an `app.lisp`
+([SCREEN_FORMAT.md](../../../SCREEN_FORMAT.md), "Apps: app.lisp"), and the host runs it with nothing compiled for it.
 It opens the app's screen, keeps its history, state and data in `<data folder>/apps/<id>`, and listens for the
 person's client and agents on local sockets. It also opens a bare screen file. With nothing to open, it opens the
 Launcher ([`../../examples/launcher`](../../../examples/launcher/README.md)), which lists the apps and opens them.
 
 ```sh
-./build/affrescoui_launcher [app folder | app.json | screen.json] [--socket DIR] [--data DIR] [--grant KEY ...] [--nrepl [PORT]] [--device-site DIR]
+./build/affrescoui_launcher [app folder | app.lisp | screen.lisp] [--socket DIR] [--data DIR] [--grant KEY ...] [--nrepl [PORT]] [--device-site DIR]
 ./build/affrescoui_launcher --join LINK                                      # an app that runs on another computer
 ./build/affrescoui_launcher --permissions examples/tempo/lisp                # forget what the person allowed Tempo
 AFFRESCOUI_SCREENSHOT=out.ppm ./build/affrescoui_launcher examples/flow/lisp # the first frame, then exit
@@ -116,8 +116,7 @@ phone"). The rules:
   (Escape) ends the code; devices that came stay, and with none the server ends too. While devices are connected or can
   come back, a small mark at the window's right edge leads back to the panel.
 - Only the person's own press opens it, and only their own press in it does anything: no document step, peer, agent, timer
-  or option does. The panel is a window of the host's, from its assets (`devices.screen.json`, or the `.screen.lisp`
-  program), which nobody connects to: no app can open, read or draw over it. The code is in no picture made for a peer
+  or option does. The panel is a window of the host's, from its assets (`devices.screen.lisp`), which nobody connects to: no app can open, read or draw over it. The code is in no picture made for a peer
   and in no log.
 - Nothing about devices is kept on disk: quitting forgets them. The Launcher has no panel, and a hidden
   (`AFFRESCOUI_HIDDEN`) or screenshot run offers none. A build for tests (the CMake option `AFFRESCOUI_TEST_DEVICES`, off
@@ -137,8 +136,7 @@ app's screen (`DeviceHome`), and in the browser build `Mirror.cpp` is the device
 
 This computer can be the other device ([`Joined.cpp`](Joined.cpp)): *Join a running app* in the Launcher (Mod+J), or
 `affrescoui_launcher --join LINK`, opens an app that runs on another computer. The link is the one *Copy link* gives
-there. The Launcher neither asks for it nor sees it: a window of the host's does (`join.screen.json`, or the
-`.screen.lisp` program), which says at once what is wrong with a link (not one of ours, not on a local network, cut short,
+there. The Launcher neither asks for it nor sees it: a window of the host's does (`join.screen.lisp`), which says at once what is wrong with a link (not one of ours, not on a local network, cut short,
 used or older than two minutes), and while the other computer doesn't answer. Only the person's own press joins. Then:
 
 - the app opens in a window of its own, titled "(on another computer)", and follows its computer: it has the app's
@@ -153,10 +151,9 @@ used or older than two minutes), and while the other computer doesn't answer. On
 `Join.cpp` is a link's way to an app that shows, without a window or a network, over the same `MirroredApp` and
 `MirrorLink` as the browser's page; `Joined.cpp` gives it both.
 
-The app may use nothing its `app.json` declares (origins, folders, programs, sound, the microphone, the assistant) until
+The app may use nothing its `app.lisp` declares (origins, folders, programs, sound, the microphone, the assistant) until
 the person allows it. The host asks in a window of its own
-([`../../examples/shared/host`](../../../examples/shared/host/permissions.screen.json), the `.screen.lisp` program for an app opened
-from its Lisp version: `HostScreens.hpp`) the first time, for this app only,
+([`../../examples/shared/host`](../../../examples/shared/host/permissions.screen.lisp): `HostScreens.hpp`) the first time, for this app only,
 and remembers the answer in `<data folder>/apps/<id>/grants.json`. `--grant KEY` (`network:https://api.example.com`,
 `folder:workspace:write`, `program:git`, `audio`, `microphone`, `assistant`) allows one for a single run; a screenshot asks nothing
 and allows only those. A script that starts an app this way gives one for each capability the manifest declares, or

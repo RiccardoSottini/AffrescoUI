@@ -1,5 +1,4 @@
 {
-	"$schema": "../../../schema/affrescoui-scenarios.schema.json",
 	"format": "affrescoui-scenarios",
 	"version": 2,
 	"note": "Sculpt, the one hand tool, on a Lisp screen made for the check: the halo's bar, a drag into another column, and the resize handles of a part whose width the document writes. The check has no host, so what is drawn is the window's side: no gesture lands.",

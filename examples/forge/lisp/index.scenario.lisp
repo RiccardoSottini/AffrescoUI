@@ -1,7 +1,7 @@
 ;;; index.scenario.lisp --- What Forge does, checked headless, with tests/render/forge/folder open.
 {:screen index.screen.lisp
  :scenarios [{:name forge-index-the-folder
-              :note "On load, the open folder is indexed for Go to File: hidden entries and node_modules are skipped (the explorer's tree, folders first and dressed by the icon theme, is checked in explorer.scenarios.json)"
+              :note "On load, the open folder is indexed for Go to File: hidden entries and node_modules are skipped (the explorer's tree, folders first and dressed by the icon theme, is checked in explorer.scenario.lisp)"
               :steps [{:expect {:state folder.files.length :is 2}}
                       {:expect {:state "folder.files[0].id" :is "README.md"}}
                       {:expect {:state "folder.files[1].id" :is "src/main.cpp"}}

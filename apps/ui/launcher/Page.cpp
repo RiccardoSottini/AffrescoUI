@@ -97,8 +97,7 @@ void givePageOpen(affresco::Screen& screen) {
 		if(!screen.personPressing()) throw std::runtime_error("only the person's own click or key opens an app");
 		const json arguments = json::parse(argumentsJson, nullptr, false);
 		if(!arguments.is_object()) throw std::runtime_error("page.open needs the app to open");
-		std::string app = arguments.value("app", std::string());
-		if(arguments.value("notation", std::string("lisp")) == "json") app += "-json"; // its page beside the Lisp one
+		const std::string app = arguments.value("app", std::string());
 		if(affresco_page_open(app.c_str(), arguments.value("tab", false) ? 1 : 0) == 0)
 			throw std::runtime_error("this site has no app " + plainText(app, longestName));
 		return std::string("null");

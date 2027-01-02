@@ -6,9 +6,17 @@
 #include "Lisp.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 
 namespace affresco::notation {
+
+namespace {
+
+/// Whether documents written in JSON are read (readJsonDocuments()).
+std::atomic<bool> jsonIsRead = false; // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
+
+} // namespace
 
 NotationError::NotationError(const std::string& file, std::size_t line, std::size_t column, const std::string& message)
     : DocumentError("AffrescoUI screen: " + (file.empty() ? "" : file + ": ") + "line " + std::to_string(line) +
@@ -32,7 +40,7 @@ std::filesystem::path namedDocument(const std::filesystem::path& folder, std::st
 	const std::filesystem::path written = folder / (std::string(name) + ".json");
 	const std::filesystem::path lisp = folder / (std::string(name) + ".lisp");
 	std::error_code error;
-	return std::filesystem::is_regular_file(lisp, error) ? lisp : written;
+	return !std::filesystem::is_regular_file(lisp, error) && std::filesystem::is_regular_file(written, error) ? written : lisp;
 }
 
 bool isNamedDocument(const std::filesystem::path& file, std::string_view name) {
@@ -47,7 +55,23 @@ json read(std::string_view text, Notation notation) {
 	return notation == Notation::Lisp ? detail::readLisp(text) : parseUntrusted(text);
 }
 
+void readJsonDocuments(bool allowed) noexcept { jsonIsRead = allowed; }
+
+bool readsJsonDocuments() noexcept { return jsonIsRead; }
+
+void refuseJson(const std::filesystem::path& file) {
+	if(notationOf(file) == Notation::Lisp || jsonIsRead) return;
+	throw DocumentError("AffrescoUI screen: " + file.string() +
+	                    " is written in JSON, which AffrescoUI no longer opens: write it in Lisp with "
+	                    "`affrescoui_convert <app folder>` (deprecated/README.md)");
+}
+
 json readDocument(std::string_view text, const std::filesystem::path& file) {
+	refuseJson(file);
+	return readData(text, file);
+}
+
+json readData(std::string_view text, const std::filesystem::path& file) {
 	const Notation notation = notationOf(file);
 	if(notation == Notation::Json) return parseUntrusted(text);
 	try {
@@ -71,8 +95,18 @@ Notation notationIn(std::string_view text) noexcept {
 }
 
 std::string jsonText(std::string_view text, const std::filesystem::path& file) {
-	if(notationOf(file) == Notation::Json) return std::string(text);
-	return readDocument(text, file).dump();
+	if(notationOf(file) == Notation::Lisp) return readDocument(text, file).dump();
+	if(!jsonIsRead) {
+		json document;
+		try {
+			document = parseUntrusted(text);
+			// NOLINTNEXTLINE(bugprone-empty-catch): what isn't JSON, or is too deep, is its reader's to refuse
+		} catch(const std::exception&) {
+		}
+		const json format = document.is_object() ? document.value("format", json()) : json();
+		if(format.is_string() && format.get_ref<const std::string&>().starts_with("affrescoui-")) refuseJson(file);
+	}
+	return std::string(text);
 }
 
 std::string write(const json& value, Notation notation) {

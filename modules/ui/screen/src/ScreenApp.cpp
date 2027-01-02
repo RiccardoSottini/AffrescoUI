@@ -1,5 +1,5 @@
 /// @file
-/// affresco::Screen's apps (SCREEN_FORMAT.md, "Apps: app.json"): an app's folder read through its manifest,
+/// affresco::Screen's apps (SCREEN_FORMAT.md, "Apps: app.lisp"): an app's folder read through its manifest,
 /// its kits, themes, models and seed data merged into its entry screen, and its data kept by its id.
 
 #include "ScreenFiles.hpp"
@@ -43,7 +43,7 @@ constexpr auto queriesKeys = std::to_array<std::string_view>({"$schema", "note",
 /// An app's folder and its manifest.
 struct AppFolder {
 	std::filesystem::path folder; ///< The folder, canonical.
-	format::AppManifest manifest; ///< Its app.json.
+	format::AppManifest manifest; ///< Its app.lisp.
 };
 
 /// Reports a problem with an app's files.
@@ -104,7 +104,7 @@ std::vector<std::filesystem::path> includeRoots(const AppFolder& app) {
 }
 
 /// Reads an app's folder and its manifest.
-/// @param location The folder, or its app.json.
+/// @param location The folder, or its app.lisp.
 /// @return Them.
 /// @throws ScreenError If there is no manifest, or it isn't valid.
 AppFolder readFolder(const std::filesystem::path& location) {
@@ -112,7 +112,7 @@ AppFolder readFolder(const std::filesystem::path& location) {
 	std::error_code error;
 	AppFolder app{std::filesystem::canonical(isManifest ? location.parent_path() : location, error), {}};
 	if(error || !std::filesystem::is_directory(app.folder))
-		fail(location.string(), "not an app: expected its folder, or its app.json");
+		fail(location.string(), "not an app: expected its folder, or its app.lisp");
 	const std::filesystem::path file = notation::namedDocument(app.folder, "app");
 	try {
 		app.manifest = format::parseApp(notation::readDocument(readWhole(file, format::maxAppManifestBytes), file));
@@ -269,7 +269,7 @@ json readSeed(const json& models, const std::string& collection, const std::stri
 	json records;
 	try {
 		records =
-		    relative.ends_with(".csv") ? csvSeed(models, collection, text, place) : notation::readDocument(text, file);
+		    relative.ends_with(".csv") ? csvSeed(models, collection, text, place) : notation::readData(text, file);
 	} catch(const json::parse_error& parse) {
 		fail(place, std::string("invalid JSON: ") + parse.what());
 	} catch(const DocumentError& invalid) {
@@ -366,7 +366,7 @@ Screen Screen::fromApp(const std::filesystem::path& location, const std::filesys
 		               (app.folder / relative).lexically_normal().generic_string());
 	if(migrated)
 		affresco::log(LogLevel::Info, "AffrescoUI screen: written for format version 1, read as version 2 "
-		                              "(`affrescoui migrate --write <files>` rewrites the files)");
+		                              "(`affrescoui_convert migrate --write <files>` rewrites the files)");
 
 	Screen screen(std::make_unique<Impl>(std::move(document), entry.parent_path()));
 	screen.impl_->app = app.manifest;

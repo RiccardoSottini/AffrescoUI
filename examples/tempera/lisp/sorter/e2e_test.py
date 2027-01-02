@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """End-to-end: add Sinopia's slide sorter to Tempera.
 
-Starts Tempera, in its Lisp program with no code of its own (json/sorter/e2e_test.py runs its JSON version), in affrescoui_launcher, connects as a `studio` peer (the person's client) and asks an agent to install the sorter in a
-request. A scripted fake agent (fake_agent.py) reads the contributions through the MCP server, writes the adapter,
+Starts Tempera, a Lisp program with no code of its own, in affrescoui_launcher, connects as a `studio` peer (the
+person's client) and asks an agent to install the sorter in a request. A scripted fake agent (fake_agent.py) reads the contributions through the MCP server, writes the adapter,
 checks the composition and submits the install; the `studio` peer accepts the proposal. Then the live document plays
 the sorter docked and reordering Tempera's layers, the install shows in history and blame, and undoing it removes it.
 
@@ -113,7 +113,7 @@ def main():
     build = os.path.abspath(sys.argv[1])
     with launch("afr-ts-") as session:  # short: socket paths are limited to about 100 bytes
         session.start_host(build, os.path.join(TEMPERA, "index.screen.lisp"),
-                           "--grant", "files", "--grant", "assistant")  # what Tempera's app.json asks, unasked
+                           "--grant", "files", "--grant", "assistant")  # what Tempera's app.lisp asks, unasked
         studio = StudioPeer(os.path.join(session.sockets, "studio.sock"))
         reply = install(build, session.sockets, studio)
         if "slide sorter" not in reply.get("text", ""):

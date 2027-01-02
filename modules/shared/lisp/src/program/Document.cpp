@@ -420,7 +420,7 @@ json readLispDocument(std::string_view text, const std::filesystem::path& file, 
 } // namespace
 
 std::string jsonText(std::string_view text, const std::filesystem::path& file) {
-	if(notation::notationOf(file) != notation::Notation::Lisp) return std::string(text);
+	if(notation::notationOf(file) != notation::Notation::Lisp) return notation::jsonText(text, file);
 	return readDocument(text, file).dump();
 }
 

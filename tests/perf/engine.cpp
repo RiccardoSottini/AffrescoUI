@@ -262,11 +262,7 @@ void commitRenames(vcs::Repository& repository) {
 /// @return The workload.
 std::vector<Workload> commitWorkloads(const Context& context) {
 	const auto rules = std::make_shared<const format::Rules>();
-	const std::filesystem::path folder = context.templateFolder("kanban"); // a JSON app's entry, or a program's
-	const std::filesystem::path entry = std::filesystem::exists(folder / "index.screen.json")
-	                                        ? folder / "index.screen.json"
-	                                        : folder / "index.screen.lisp";
-	const auto document = std::make_shared<const json>(screenDocument(entry));
+	const auto document = std::make_shared<const json>(builtDocument(context.templateFolder("kanban")));
 	const auto repository = std::make_shared<std::unique_ptr<vcs::Repository>>();
 	Workload workload{.name = "commits", .runs = 3, .operations = commitCount};
 	workload.prepare = [rules, document, repository] {

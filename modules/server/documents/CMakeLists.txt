@@ -3,3 +3,4 @@
 affrescoui_module(documents src/DocumentServer.cpp src/TokenFile.cpp src/UserInfoVerifier.cpp)
 target_link_libraries(affrescoui_documents PUBLIC affrescoui::core affrescoui::document affrescoui::vcs
 	affrescoui::channel affrescoui::net)
+target_link_libraries(affrescoui_documents PRIVATE affrescoui::lisp affrescoui::notation)

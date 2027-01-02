@@ -146,7 +146,7 @@ struct Ends {
 	/// @param name Its name.
 	/// @return It.
 	static std::filesystem::path screenFile(const std::string& name) {
-		return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "shared" / "host" / (name + ".screen.json");
+		return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "shared" / "host" / (name + ".screen.lisp");
 	}
 
 	/// Runs the loop until something holds.

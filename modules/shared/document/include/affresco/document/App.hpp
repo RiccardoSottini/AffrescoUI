@@ -1,8 +1,8 @@
 #pragma once
 
 /// @file
-/// Apps (SCREEN_FORMAT.md, "Apps: app.json"): an app is a folder of files that a stock host runs, described by
-/// its `app.json`: its name and icon, the screen it opens, its own kits and themes, the capabilities it asks the person
+/// Apps (SCREEN_FORMAT.md, "Apps: app.lisp"): an app is a folder of files that a stock host runs, described by
+/// its `app.lisp`: its name and icon, the screen it opens, its own kits and themes, the capabilities it asks the person
 /// for, its data models and seed data, and its assets. The manifest is untrusted input: parseApp() checks it whole.
 
 #include "affresco/core/Json.hpp"
@@ -17,7 +17,7 @@
 
 namespace affresco::format {
 
-/// The longest app.json read, in bytes.
+/// The longest app.lisp read, in bytes.
 inline constexpr std::size_t maxAppManifestBytes = std::size_t{256} * 1024;
 
 /// One thing an app asks the person to allow.
@@ -51,7 +51,7 @@ struct AppCapability {
 	[[nodiscard]] bool runsAnyCommand() const;
 };
 
-/// How an app is opened by its address in a browser (SCREEN_FORMAT.md, "Apps: app.json", `web`): read by a server that
+/// How an app is opened by its address in a browser (SCREEN_FORMAT.md, "Apps: app.lisp", `web`): read by a server that
 /// serves it. The host and the desktop ignore it.
 struct AppWeb {
 	/// Which of the three stages of a served page the app has.
@@ -83,7 +83,7 @@ struct AppManifest {
 	std::string description;                               ///< One line about it, or "".
 	std::string icon;                                      ///< Its icon, a file in its folder, or "".
 	std::string release;                                   ///< Its release, three numbers ("1.2.0"), or "".
-	std::string entry = "index.screen.json";               ///< The screen it opens, a file in its folder.
+	std::string entry = "index.screen.lisp";               ///< The screen it opens, a file in its folder.
 	std::vector<std::string> themes;                       ///< Its own kits and themes: files merged into the screen.
 	std::vector<AppCapability> capabilities;               ///< What it asks the person for.
 	std::string models;                                    ///< A file of data models merged into the screen, or "".

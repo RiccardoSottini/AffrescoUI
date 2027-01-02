@@ -66,12 +66,30 @@ void writeRecord(const std::filesystem::path& record, const std::string& place) 
 	                                     " is (" + record.string() + ")");
 }
 
+/// Where a place was while it was written in JSON: a screen's file with that ending, a copied app's `json` folder beside
+/// its `lisp` one. Its data is the same app's, so what was written over in Lisp keeps it.
+/// @param location The place now.
+/// @return recordedText() of the one before, or "" if it has none.
+std::string placeInJson(const std::filesystem::path& location) {
+	std::filesystem::path before = location.has_filename() ? location : location.parent_path(); // "app/lisp/" too
+	if(before.filename() == "lisp") return recordedText(before.parent_path() / "json");
+	if(before.extension() != ".lisp") return {};
+	return recordedText(before.replace_extension(".json"));
+}
+
 } // namespace
 
 std::string boundDataName(const std::function<std::filesystem::path(const std::string&)>& recordOf,
                           const std::string& name, const std::filesystem::path& location) {
 	const std::string place = recordedText(location);
 	const std::string own = name + "~" + sha256::hex(place).substr(0, 12);
+	const std::string before = placeInJson(location);
+	if(!before.empty() && readRecord(recordOf(own)) != place && readRecord(recordOf(name)) != place)
+		for(const std::string& candidate : {name, name + "~" + sha256::hex(before).substr(0, 12)})
+			if(readRecord(recordOf(candidate)) == before) {
+				writeRecord(recordOf(candidate), place);
+				return candidate;
+			}
 	for(const std::string& candidate : {name, own}) {
 		const std::filesystem::path record = recordOf(candidate);
 		const std::optional<std::string> recorded = readRecord(record);

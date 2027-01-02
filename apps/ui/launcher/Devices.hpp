@@ -5,7 +5,7 @@
 /// picture to scan and as a link to paste; the devices connected, with what each shows; and what goes between them and
 /// this computer: going on there or here with what the person is doing, and a part of the app shown alone on a device
 /// (which Sculpt's Cut out offers too). The panel is a window of the host's own
-/// (examples/shared/host/devices.screen.json, or .lisp), opened by the person's own press only, so no document, peer or
+/// (examples/shared/host/devices.screen.lisp), opened by the person's own press only, so no document, peer or
 /// agent can open, read or draw over it. Nothing listens before it opens for the first time, nor once the person stops
 /// sharing or the app closes. How it reaches the network and the running app is in DevicesLink.hpp.
 

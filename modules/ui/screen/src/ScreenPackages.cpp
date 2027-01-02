@@ -7,6 +7,7 @@
 #include "ScreenImpl.hpp"
 #include "affresco/format/PackageFiles.hpp"
 #include "affresco/format/PackageInstall.hpp"
+#include "affresco/notation/Notation.hpp"
 #include "affresco/vcs/Merge.hpp"
 
 #include <optional>
@@ -120,9 +121,7 @@ std::string Screen::appFilesProblem(std::string_view packageJson, const std::fil
 	}
 	try {
 		if(scratch) format::installAppFiles(package, folder);
-		std::error_code error;
-		const std::filesystem::path manifest =
-		    std::filesystem::exists(folder / "app.json", error) ? folder / "app.json" : folder / "app.lisp";
+		const std::filesystem::path manifest = affresco::notation::namedDocument(folder, "app");
 		const Screen screen = fromApp(manifest, {}, History::InMemory);
 		if(screen.inspectPackage(packageJson, json::object())["base"]["exact"] == true) return {};
 	} catch(const std::exception& error) {

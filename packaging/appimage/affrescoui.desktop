@@ -2,7 +2,7 @@
 Type=Application
 Name=AffrescoUI
 GenericName=App launcher
-Comment=Run and change UIs described by JSON screen documents
+Comment=Run and change UIs written in Lisp
 Exec=affrescoui_launcher
 Icon=affrescoui
 Terminal=false

@@ -227,8 +227,8 @@ std::vector<Workload> commandWorkloads(Context& context) {
 	std::vector<Workload> workloads;
 	for(const int cards : boardSizes) std::ranges::move(boardWorkloads(context, cards), std::back_inserter(workloads));
 	std::ranges::move(variantWorkloads(context), std::back_inserter(workloads));
-	const std::filesystem::path forge = context.examples() / "forge" / "json";
-	Screen& screen = context.create(readFile(forge / "index.screen.json"), forge);
+	const std::filesystem::path forge = context.examples() / "forge" / "lisp";
+	Screen& screen = context.create(appDocument(forge).dump(), forge);
 	const auto peer = std::make_shared<Peer>();
 	screen.connect(*peer, "agent");
 	Workload list{.name = "commands/list", .runs = 25};

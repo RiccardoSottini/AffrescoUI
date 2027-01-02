@@ -1,8 +1,8 @@
 #pragma once
 
 /// @file
-/// An app of another computer in a window of this one: the host's window that takes the link (join.screen.json, or
-/// .lisp), the app's window once it arrives, and the mark in it that says where the app runs. Only the host opens one,
+/// An app of another computer in a window of this one: the host's window that takes the link (join.screen.lisp),
+/// the app's window once it arrives, and the mark in it that says where the app runs. Only the host opens one,
 /// from the command line (--join) or from the person's own press in the Launcher.
 
 #include <affresco/affresco.hpp>

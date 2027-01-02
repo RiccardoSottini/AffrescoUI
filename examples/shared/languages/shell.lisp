@@ -1,5 +1,4 @@
-{:$schema "../../../schema/affrescoui-screen.schema.json"
- :format affrescoui-screen
+{:format affrescoui-screen
  :version 2
  :note "Shell scripts (sh, bash, zsh): include it to colour and edit them in an editor ({ \"language\": \"shell\" })."
  :languages {:shell {:title "Shell"

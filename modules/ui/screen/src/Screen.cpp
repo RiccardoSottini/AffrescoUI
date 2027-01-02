@@ -203,7 +203,7 @@ Screen Screen::fromString(std::string_view content, std::filesystem::path baseDi
 	detail::resolveIncludes(document, baseDirectory, migrated, {}, 0, &sources);
 	if(migrated) // one notice for the screen and its parts: they work as they are, in memory
 		affresco::log(LogLevel::Info,
-		              "AffrescoUI screen: written for format version 1, read as version 2 (`affrescoui migrate "
+		              "AffrescoUI screen: written for format version 1, read as version 2 (`affrescoui_convert migrate "
 		              "--write <files>` rewrites the files)");
 	Screen screen(std::make_unique<Impl>(std::move(document), std::move(baseDirectory)));
 	screen.impl_->sources = std::move(sources);

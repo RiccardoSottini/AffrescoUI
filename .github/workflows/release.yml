@@ -128,15 +128,15 @@ jobs:
           cd affrescoui-*/
           for file in LICENSE NOTICE THIRD_PARTY_NOTICES.md README.txt assets/SCREEN_FORMAT.md; do test -s "$file"; done
           ls assets/shared/fonts/*.ttf > /dev/null
-          ls -d assets/*/json/app.json assets/*/lisp/app.lisp
-          test -f assets/launcher/json/app.json
+          ls -d assets/*/lisp/app.lisp
+          test -f assets/launcher/lisp/app.lisp
       - name: The tool runs and checks every app
         shell: bash
         run: |
           cd affrescoui-*/
           ./affrescoui --version
-          for app in assets/*/json/app.json assets/*/lisp/app.lisp; do ./affrescoui check "$(dirname "$app")"; done
-          for screen in assets/*/json/*.screen.json assets/*/lisp/*.screen.lisp; do ./affrescoui check "$screen"; done
+          for app in assets/*/lisp/app.lisp; do ./affrescoui check "$(dirname "$app")"; done
+          for screen in assets/*/lisp/*.screen.lisp; do ./affrescoui check "$screen"; done
       - name: The MCP server starts # affrescoui mcp, which an agent's client starts
         shell: bash
         run: |
@@ -168,7 +168,7 @@ jobs:
           on_display() { if [ "$RUNNER_OS" = Linux ]; then xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" "$@"; else "$@"; fi; }
           cd affrescoui-*/
           mkdir -p frames
-          for app in assets/*/json/app.json assets/*/lisp/app.lisp; do
+          for app in assets/*/lisp/app.lisp; do
             folder="$(dirname "$app")"
             name="$(basename "$(dirname "$folder")")-$(basename "$folder")"
             AFFRESCOUI_SCREENSHOT="frames/$name.ppm" on_display ./affrescoui_launcher "$folder"
@@ -380,8 +380,8 @@ jobs:
           "./dist/AffrescoUI-$VERSION-x86_64.AppImage" --appimage-extract-and-run affrescoui --version
           # It holds what the archive holds: every app's folder and the notices
           (cd appimage && "../dist/AffrescoUI-$VERSION-x86_64.AppImage" --appimage-extract > /dev/null)
-          # Apps live in json/ and lisp/ folders. Two empty listings would compare equal, so ls must fail on no match
-          apps() { (cd "$1" && ls -d */json/app.json */lisp/app.lisp); }
+          # Apps live in lisp/ folders. Two empty listings would compare equal, so ls must fail on no match
+          apps() { (cd "$1" && ls -d */lisp/app.lisp); }
           apps "appimage/archive/affrescoui-$VERSION-linux-x86_64/assets" > appimage/archive-apps.txt
           apps appimage/squashfs-root/usr/bin/assets > appimage/appimage-apps.txt
           diff appimage/archive-apps.txt appimage/appimage-apps.txt

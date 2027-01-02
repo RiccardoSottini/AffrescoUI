@@ -2,7 +2,7 @@
 
 /// @file
 /// Joining an app that runs on another computer: the link the person gives, checked and connected with, and what
-/// became of it, for the host's window "Join a running app" to show (examples/shared/host/join.screen.json, or .lisp).
+/// became of it, for the host's window "Join a running app" to show (examples/shared/host/join.screen.lisp).
 /// No window and no network of its own: Joined.hpp has them, and tests give fakes.
 
 #include "MirroredApp.hpp"

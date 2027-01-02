@@ -16,6 +16,7 @@
 #include "affresco/format/PackageInstall.hpp"
 
 #include <affresco/affresco.hpp>
+#include <affresco/notation/Notation.hpp>
 
 #include <unistd.h>
 
@@ -45,18 +46,19 @@ fs::path appsFolder() { return fs::temp_directory_path() / ("affrescoui-fuzz-pac
 
 /// Writes an app "notes" whose entry is a screen.
 /// @param name The folder's name in appsFolder().
-/// @param screen The entry screen's text.
+/// @param screen The entry screen.
 /// @return The folder.
-fs::path writeApp(const std::string& name, const std::string& screen) {
+fs::path writeApp(const std::string& name, const json& screen) {
 	const fs::path folder = appsFolder() / name;
 	fs::create_directories(folder);
-	std::ofstream(folder / "app.json") << R"({"format": "affrescoui-app", "version": 1, "id": "notes", "name": "Notes",
-		"release": "1.0.0", "entry": "index.screen.json"})";
-	std::ofstream(folder / "index.screen.json") << screen;
+	std::ofstream(folder / "app.lisp") << R"({:format affrescoui-app :version 1 :id notes :name Notes :release "1.0.0"
+		:entry index.screen.lisp})";
+	std::ofstream(folder / "index.screen.lisp")
+	    << affresco::notation::write(screen, affresco::notation::Notation::Lisp);
 	return folder;
 }
 
-/// The two apps "notes" to install on, opened once (LLVMFuzzerInitialize()): a program, then a JSON template.
+/// The two apps "notes" to install on, opened once (LLVMFuzzerInitialize()): a program, then the template, data alone.
 /// @return Them.
 std::vector<affresco::Screen>& apps() {
 	static std::vector<affresco::Screen> opened;
@@ -109,7 +111,7 @@ extern "C" int LLVMFuzzerInitialize(int* /*argc*/, char*** /*argv*/) {
 	screen.erase("include");
 	screen.erase("$schema");
 	screen.erase("fonts"); // named from the repository's folder, not the app's
-	for(const fs::path& folder : {writeApp("program", programScreen), writeApp("template", screen.dump())}) {
+	for(const fs::path& folder : {writeApp("program", json::parse(programScreen)), writeApp("template", screen)}) {
 		try {
 			apps().push_back(affresco::Screen::fromApp(folder, {}, affresco::Screen::History::InMemory));
 		} catch(const affresco::DocumentError& error) {

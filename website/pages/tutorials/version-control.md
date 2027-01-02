@@ -6,17 +6,9 @@ checked, judged by the screen's permission rules, and committed to an append-onl
 
 ## Rules in the screen file
 
-=== "Lisp"
-
-    ```clojure
-    --8<-- "recipes/permissions.screen.lisp"
-    ```
-
-=== "JSON"
-
-    ```json
-    --8<-- "recipes/permissions.screen.json"
-    ```
+```clojure
+--8<-- "recipes/permissions.screen.lisp"
+```
 
 - `allow` lets the person's own client (`studio`) change anything, and an agent change the colours and the `#notes`
   node.
@@ -69,9 +61,9 @@ brings back `main`, the open proposals, the grants and the mode.
 The commits after a point can be exported and applied to another copy of the same screen, as a plugin:
 
 ```sh
-affrescoui export app.screen.json --from 0 --name "task filter" -o task-filter.json
-affrescoui import other/app.screen.json task-filter.json
-affrescoui_launcher app.screen.json --plugin task-filter.json
+affrescoui export app.screen.lisp --from 0 --name "task filter" -o task-filter.json
+affrescoui import other/app.screen.lisp task-filter.json
+affrescoui_launcher app.screen.lisp --plugin task-filter.json
 ```
 
 Importing is all or nothing, checked against the deny rules, recorded as `plugin:<name>`, and applied only once.

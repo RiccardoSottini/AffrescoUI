@@ -42,7 +42,7 @@
 (defn find-in-files-later "Focuses the query field once the view is shown." []
   (focus "#search-query"))
 
-; style: keep, named in examples/forge/lisp/controls.scenarios.json, examples/forge/lisp/search.scenarios.json, tests/render/scenarios/forge.json
+; style: keep, named in examples/forge/lisp/controls.scenario.lisp, examples/forge/lisp/search.scenario.lisp, tests/render/scenarios/forge.json
 (defn runSearch
   "Searches again for the query, after cancelling the search running; nothing without a query or a folder."
   []
@@ -164,7 +164,7 @@
         (filter #(not (contains state.search.collapsed %)) (map :id state.search.result.tree))
         []))
 
-; style: keep, named in examples/forge/lisp/search.scenarios.json
+; style: keep, named in examples/forge/lisp/search.scenario.lisp
 (defn openSearchHit "A row of the results tree, opened: a match at its line, or a file." []
   (when (seq event.id) (open-search-row event)))
 
@@ -264,12 +264,12 @@
 
 ;;; Replace All
 
-; style: keep, named in examples/forge/lisp/search.scenarios.json
+; style: keep, named in examples/forge/lisp/search.scenario.lisp
 (defn askReplace "Asks before replacing, when the search found something." []
   (when (and (some? state.search.result) (true? state.search.result.done) (pos? state.search.result.files))
     (set "state.search.confirm" true)))
 
-; style: keep, named in examples/forge/lisp/search.scenarios.json, examples/forge/lisp/commands.scenarios.json
+; style: keep, named in examples/forge/lisp/search.scenario.lisp, examples/forge/lisp/commands.scenario.lisp
 (defn replaceAll "Replaces every match, one file at a time; open files with unsaved edits are skipped."
   []
   (let [files (map #(subs (:id %) 5) state.search.result.tree)

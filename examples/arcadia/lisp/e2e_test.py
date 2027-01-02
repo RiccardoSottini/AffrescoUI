@@ -17,7 +17,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 SCREEN = os.path.join(HERE, "index.screen.lisp")
-SCENARIOS = [os.path.join(HERE, "index.scenarios.json"), os.path.join(HERE, "controls.scenarios.json")]
+SCENARIOS = [os.path.join(HERE, "index.scenario.lisp"), os.path.join(HERE, "controls.scenario.lisp")]
 
 sys.path.insert(0, os.path.join(ROOT, "tests", "e2e"))
 from mcp_harness import connect, fail, launch, receive  # noqa: E402  pylint: disable=wrong-import-position

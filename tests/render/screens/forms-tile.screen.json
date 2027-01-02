@@ -1,5 +1,4 @@
 {
-	"$schema": "../../../schema/affrescoui-screen.schema.json",
 	"format": "affrescoui-screen",
 	"version": 2,
 	"note": "A derived tile, as the host draws it for the Launcher: the document of forms-tile-source.screen.json, its look kept and its tile form (Screen::tileForm(), derived from its shapes) as the root, at the tile's size. tests/unit/forms_tile.cpp keeps the root equal to what tileForm() derives.",

@@ -28,6 +28,7 @@
 #include <affresco/Screen.hpp>
 #include <affresco/core/Portable.hpp>
 #include <affresco/automation/Scenarios.hpp>
+#include <affresco/notation/Notation.hpp>
 #include <affresco/services/Grants.hpp>
 
 #include <chrono>
@@ -55,7 +56,7 @@ namespace {
 
 namespace automation = affresco::automation;
 
-/// The public key of Forge's example catalogue's publisher (examples/forge/json/catalog, its README). Its
+/// The public key of Forge's example catalogue's publisher (examples/forge/lisp/catalog, its README). Its
 /// private half was discarded once the catalogue was signed, so nothing more can be signed with it.
 constexpr std::string_view examplePublisher = "ed25519:wvzomDMyk9aPCGQCvTzNPugq4saaDmJdO_8LaeLFYQc";
 
@@ -330,10 +331,11 @@ private:
 /// @param argc The argument count. @param argv The arguments (see the usage line at the top).
 /// @return 0 if everything passed, 1 if anything failed, 2 on bad arguments.
 int main(int argc, char** argv) {
+	affresco::notation::readJsonDocuments(true); // tests/render/screens are built documents, written down
 	try {
 		automation::Options options;
 		options.policy = automation::Goldens::RecordMissing;
-		// As the host grants Forge (examples/forge/json/app.json): its scenarios see forge/folder open as the workspace, a
+		// As the host grants Forge (examples/forge/lisp/app.lisp): its scenarios see forge/folder open as the workspace, a
 		// shell, sh and git, its example catalogue, and no file dialog. No language server or debug adapter is granted:
 		// the scenarios mirror their answers.
 		const auto copies = std::make_shared<FolderCopies>();

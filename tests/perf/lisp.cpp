@@ -101,72 +101,56 @@ void addStartWorkload(std::vector<Workload>& workloads) {
 	workloads.push_back(std::move(start));
 }
 
-/// The examples written as programs, each opened by "lisp/open-<app>" (and "lisp/open-<app>-json" beside its
-/// JSON version, where it has one).
+/// The examples, each opened by "lisp/open-<app>".
 constexpr std::array openedApps{"arcadia", "calamaio", "code-editor", "flow",    "forge",  "haven",   "launcher",
                                 "modello", "orrery",   "sign-in",     "sinopia", "streak", "tempera", "tempo"};
 
-/// "lisp/open-<app>" and "lisp/open-<app>-json": opening each example written as a program and as JSON, as a
-/// scenario does each time (read, built, judged, its program loaded, the screen built into a window): what an app
-/// written as a program costs beside its JSON version, once the process has opened it before. An app with no json/
-/// folder (Calamaio) has the first only.
+/// "lisp/open-<app>": opening each example as a scenario does each time (read, built, judged, its program loaded, the
+/// screen built into a window), once the process has opened it before.
 /// @param context The context.
 /// @param workloads Gets them.
 void addOpenWorkloads(Context& context, std::vector<Workload>& workloads) {
-	for(const char* app : openedApps)
-		for(const char* notation : {"lisp", "json"}) {
-			if(!std::filesystem::is_directory(context.examples() / app / notation)) continue;
-			// Shared, so copying a workload's function copies no path, and can't throw
-			const auto folder = std::make_shared<const std::filesystem::path>(context.examples() / app / notation);
-			const auto window = std::make_shared<Window*>(nullptr);
-			Workload open{.name = std::string("lisp/open-") + app + (std::string(notation) == "json" ? "-json" : ""),
-			              .unit = "ms",
-			              .runs = 5};
-			open.prepare = [&context, folder, window] {
-				*window = &context.openWindow(
-				    json::parse(Screen::fromApp(*folder, {}, Screen::History::InMemory).documentJson()));
-			};
-			open.step = [folder, window] {
-				Screen screen = Screen::fromApp(*folder, {}, Screen::History::InMemory);
-				screen.build(**window);
-			};
-			workloads.push_back(std::move(open));
-		}
-}
-
-/// "lisp/open-orrery-sorter" and "lisp/open-orrery-sorter-parts": opening the Lisp Orrery with Sinopia's slide
-/// sorter installed, as the sorter written as a program (its record holds `provides.program`, built when the screen
-/// is) and as the record of its JSON parts the app held before (master's), the rest of the document the same.
-/// @param context The context.
-/// @param workloads Gets them.
-void addFeatureWorkloads(Context& context, std::vector<Workload>& workloads) {
-	const std::filesystem::path folder = context.examples() / "orrery" / "lisp";
-	const json program = Screen::fromApp(folder, {}, Screen::History::InMemory).versions().sourceDocument();
-	if(!program["features"]["slideSorter"]["provides"].contains("program"))
-		throw std::runtime_error("lisp: Orrery's slide sorter is not written as a program");
-	json parts = program;
-	const std::filesystem::path manifest = context.examples() / "sinopia" / "json" / "features" / "slide-sorter";
-	parts["features"]["slideSorter"]["provides"] = json::parse(readFile(manifest / "feature.json"))["provides"];
-	for(const auto& [name, document] : {std::pair{"", program}, std::pair{"-parts", parts}}) {
-		// Shared, so copying a workload's function copies no text, and can't throw
-		const auto source = std::make_shared<const json>(document);
-		const auto text = std::make_shared<const std::string>(document.dump());
-		const auto base = std::make_shared<const std::filesystem::path>(folder);
+	for(const char* app : openedApps) {
+		// Shared, so copying a workload's function copies no path, and can't throw
+		const auto folder = std::make_shared<const std::filesystem::path>(context.examples() / app / "lisp");
 		const auto window = std::make_shared<Window*>(nullptr);
-		Workload open{.name = std::string("lisp/open-orrery-sorter") + name, .unit = "ms", .runs = 5};
-		open.prepare = [&context, source, window] { *window = &context.openWindow(*source); };
-		open.step = [text, base, window] {
-			Screen screen = Screen::fromString(*text, *base);
+		Workload open{.name = std::string("lisp/open-") + app, .unit = "ms", .runs = 5};
+		open.prepare = [&context, folder, window] { *window = &context.openWindow(appDocument(*folder)); };
+		open.step = [folder, window] {
+			Screen screen = Screen::fromApp(*folder, {}, Screen::History::InMemory);
 			screen.build(**window);
 		};
 		workloads.push_back(std::move(open));
 	}
 }
 
+/// "lisp/open-orrery-sorter": opening Orrery with Sinopia's slide sorter installed, written as a program (its record
+/// holds `provides.program`, built when the screen is), from its document.
+/// @param context The context.
+/// @param workloads Gets it.
+void addFeatureWorkloads(Context& context, std::vector<Workload>& workloads) {
+	const std::filesystem::path folder = context.examples() / "orrery" / "lisp";
+	const json program = Screen::fromApp(folder, {}, Screen::History::InMemory).versions().sourceDocument();
+	if(!program["features"]["slideSorter"]["provides"].contains("program"))
+		throw std::runtime_error("lisp: Orrery's slide sorter is not written as a program");
+	// Shared, so copying a workload's function copies no text, and can't throw
+	const auto source = std::make_shared<const json>(program);
+	const auto text = std::make_shared<const std::string>(program.dump());
+	const auto base = std::make_shared<const std::filesystem::path>(folder);
+	const auto window = std::make_shared<Window*>(nullptr);
+	Workload open{.name = "lisp/open-orrery-sorter", .unit = "ms", .runs = 5};
+	open.prepare = [&context, source, window] { *window = &context.openWindow(*source); };
+	open.step = [text, base, window] {
+		Screen screen = Screen::fromString(*text, *base);
+		screen.build(**window);
+	};
+	workloads.push_back(std::move(open));
+}
+
 /// The example whose program is the largest, as the host loads it: its entry screen, with the program files it
 /// includes.
 /// @param context The context.
-/// @return Its folder (with "lisp" and "json" inside), or an empty path if no example is written as a program.
+/// @return Its folder (with "lisp" inside), or an empty path if no example is written as a program.
 std::filesystem::path largestApp(const Context& context) {
 	std::filesystem::path largest;
 	std::size_t size = 0;
@@ -209,28 +193,24 @@ void writtenIds(const LoadedScreen& loaded, const Panel& panel, std::vector<std:
 	for(const auto& child : panel.children()) writtenIds(loaded, *child, ids);
 }
 
-/// "lisp/source-largest" and "lisp/source-largest-json": where each node of the largest example the window
-/// shows is written (Screen::source()), what a pick reads to describe it, once the program's origins are kept (the
-/// first pick after a change builds them: "lisp/origins-largest"). One operation is one node.
+/// "lisp/source-largest": where each node of the largest example the window shows is written (Screen::source()), what
+/// a pick reads to describe it, once the program's origins are kept (the first pick after a change builds them:
+/// "lisp/origins-largest"). One operation is one node.
 /// @param context The context.
-/// @param workloads Gets them.
+/// @param workloads Gets it.
 void addSourceWorkloads(Context& context, std::vector<Workload>& workloads) {
 	const std::filesystem::path app = largestApp(context);
 	if(app.empty()) throw std::runtime_error("lisp: no example is written as a program");
-	for(const char* notation : {"lisp", "json"}) {
-		Screen opened = Screen::fromApp(app / notation, {}, Screen::History::InMemory);
-		const LoadedScreen loaded = context.load(opened.versions().sourceDocument(), app / notation);
-		const auto ids = std::make_shared<std::vector<std::string>>();
-		writtenIds(loaded, loaded.window.root(), *ids);
-		if(ids->empty()) throw std::runtime_error("lisp: the largest example shows no written node");
-		Workload source{.name = std::string("lisp/source-largest") + (std::string(notation) == "json" ? "-json" : ""),
-		                .runs = 15,
-		                .operations = static_cast<int>(ids->size())};
-		source.step = [loaded, ids] {
-			for(const std::string& id : *ids) static_cast<void>(loaded.screen.source("#" + id));
-		};
-		workloads.push_back(std::move(source));
-	}
+	Screen opened = Screen::fromApp(app / "lisp", {}, Screen::History::InMemory);
+	const LoadedScreen loaded = context.load(opened.versions().sourceDocument(), app / "lisp");
+	const auto ids = std::make_shared<std::vector<std::string>>();
+	writtenIds(loaded, loaded.window.root(), *ids);
+	if(ids->empty()) throw std::runtime_error("lisp: the largest example shows no written node");
+	Workload source{.name = "lisp/source-largest", .runs = 15, .operations = static_cast<int>(ids->size())};
+	source.step = [loaded, ids] {
+		for(const std::string& id : *ids) static_cast<void>(loaded.screen.source("#" + id));
+	};
+	workloads.push_back(std::move(source));
 }
 
 /// A program's section built in full, as a document's build does when it has no earlier build to start from:

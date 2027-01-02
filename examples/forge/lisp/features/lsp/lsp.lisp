@@ -112,7 +112,7 @@
 (defn lsp-failed "The server's refusal of a question." [kind request path error]
   (lsp-answer {:kind kind :request request :path path :result nil :error error}))
 
-; style: keep, named in examples/forge/lisp/layout.scenarios.json, examples/forge/lisp/lsp.scenarios.json
+; style: keep, named in examples/forge/lisp/layout.scenario.lisp, examples/forge/lisp/lsp.scenario.lisp
 (defn lspPlay
   "Plays an answer the service gave (`event`: kind, result, path, request, error), as the scenarios do."
   []
@@ -320,7 +320,7 @@
         (lsp-ask "completion" event.line event.column nil nil)
         (set "state.lsp.completion.request" state.lsp.request))))
 
-; style: keep, named in examples/forge/lisp/lsp.scenarios.json
+; style: keep, named in examples/forge/lisp/lsp.scenario.lisp
 (defn lspPopupKey "A key in the completion popup: Up and Down choose, Enter and Tab insert, Escape closes." []
   (when (or (= event.key "escape") (empty? computed.lspCompletions)) (set "state.lsp.completion.open" false))
   (let [index state.lsp.completion.index
@@ -389,7 +389,7 @@
   (set "state.goTo.column" (inc at.column))
   (increment "state.goTo.request" :by 1))
 
-; style: keep, named in examples/forge/lisp/lsp.scenarios.json
+; style: keep, named in examples/forge/lisp/lsp.scenario.lisp
 (defn lspPeekOpen "A row of the peek, opened." []
   (lsp-open-location (get state.lsp.peek.items (number event.id)))
   (set "state.lsp.peek.open" false))
@@ -436,7 +436,7 @@
   :enablement ~(some? computed.activeDoc) []
   (lsp-ask "format" nil nil nil nil))
 
-; style: keep, named in examples/forge/lisp/lsp.scenarios.json
+; style: keep, named in examples/forge/lisp/lsp.scenario.lisp
 (defn lspApply
   "Applies the edits reviewed: in an open file's editor (one undo step, unsaved), else read, changed and written."
   []

@@ -3,7 +3,7 @@
 recipes (for pymdownx.snippets), and the references generated from the repository, so nothing is copied by hand.
 
 Usage: generate.py --cli PATH [--api DIR]
-  --cli  the affrescoui command-line tool, for `affrescoui schema`
+  --cli  the affrescoui command-line tool, for `affrescoui reference --json`
   --api  Doxygen's HTML output, published under api/ (reference/cpp-api.md links to it)
 """
 
@@ -31,11 +31,6 @@ INCLUDED = {
     "VERSION_CONTROL.md": "reference/version-control.md",
     "SECURITY.md": "security.md",
     "tools/affrescoui/README.md": "reference/cli.md",
-    "schema/affrescoui-screen.schema.json": "reference/schemas.md",
-    "schema/affrescoui-scenarios.schema.json": "reference/schemas.md",
-    "schema/affrescoui-app.schema.json": "reference/schemas.md",
-    "schema/affrescoui-feature.schema.json": "reference/schemas.md",
-    "schema/affrescoui-package.schema.json": "reference/schemas.md",
 }
 
 FENCE = re.compile(r"^(```|~~~)")
@@ -193,7 +188,7 @@ def table(properties, defs):
 def catalog(schema):
     """Writes reference/catalog.md: the built-in catalog, from the JSON Schema the tool generates.
 
-    @param schema  the output of `affrescoui schema`
+    @param schema  the output of `affrescoui reference --json`
     """
     defs = schema["$defs"]["v2"]
     screen = defs["screen"]["properties"]
@@ -202,7 +197,7 @@ def catalog(schema):
         "# Catalog",
         "",
         "What the format offers out of the box: the sections of a screen, the properties of a node, the steps and "
-        "the value types. This page is generated from `affrescoui schema` when the site is built, so it matches the "
+        "the value types. This page is generated from `affrescoui reference --json` when the site is built, so it matches the "
         "library it was built from. A running host's catalog (`getCatalog`, MCP tool `get_catalog`) also lists the "
         "custom types, native actions and native functions its application registered.",
         "",
@@ -262,26 +257,6 @@ def mcp_tools():
     write("reference/mcp.md", "\n".join(parts))
 
 
-def schemas():
-    """Writes reference/schemas.md and publishes the JSON Schemas of schema/ next to it."""
-    parts = [
-        "# JSON Schemas",
-        "",
-        "Editors validate and complete screen files with these. A screen names its schema with `\"$schema\"`.",
-        "",
-        "| File | For | Download |",
-        "|---|---|---|",
-    ]
-    for path in sorted((REPO / "schema").glob("*.json")):
-        data = json.loads(path.read_text(encoding="utf-8"))
-        shutil.copyfile(path, DOCS / "reference" / path.name)
-        parts.append(f"| `schema/{path.name}` | {cell(data.get('description', data.get('title', '')))} | "
-                     f"[{path.name}]({path.name}) |")
-    parts += ["", "`affrescoui schema` generates the screen schema from the library; `affrescoui schema --check` "
-              "says whether the file in the repository is out of date.", ""]
-    write("reference/schemas.md", "\n".join(parts))
-
-
 def main():
     """Stages the site into website/build/docs."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -302,9 +277,8 @@ def main():
     include_document("VERSION_CONTROL.md", "reference/version-control.md")
     include_document("SECURITY.md", "security.md")
     include_document("tools/affrescoui/README.md", "reference/cli.md")
-    schema = json.loads(subprocess.run([args.cli, "schema"], check=True, capture_output=True, text=True).stdout)
+    schema = json.loads(subprocess.run([args.cli, "reference", "--json"], check=True, capture_output=True, text=True).stdout)
     catalog(schema)
-    schemas()
     mcp_tools()
     if args.api:
         shutil.copytree(args.api, DOCS / "api")

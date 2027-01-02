@@ -2,7 +2,7 @@
 
 `affrescoui_server` serves documents, or an app over the web, with no window and no GPU:
 
-- [**An app over the web**](#an-app-over-the-web): an app written in Lisp or JSON, opened by a link like a web page.
+- [**An app over the web**](#an-app-over-the-web): an app written in Lisp, opened by a link like a web page.
 - [**A server in Lisp**](#a-server-in-lisp): an app's own server (RFC 0009), with `affrescoui serve` or `affrescoui_serve`.
 - [**Documents**](#documents): screen documents and their history, shared live with the people a token file names.
 
@@ -25,7 +25,7 @@ Nothing is written for the web: the app runs on the server as it runs in a windo
    opens the same session as one of its devices, and shows the app at the first quiet moment, with what the person was
    in the middle of. From then on a press is answered in the browser, and the server keeps what is shared.
 
-`app.json` or `app.lisp` may say how it is served (SCREEN_FORMAT.md, "Apps"); every key has a default:
+`app.lisp` may say how it is served (SCREEN_FORMAT.md, "Apps: app.lisp"); every key has a default:
 
 ```json
 "web": {"render": "auto", "public": false}
@@ -33,7 +33,7 @@ Nothing is written for the web: the app runs on the server as it runs in a windo
 
 | Option | |
 |---|---|
-| `--app DIR` | The app: its folder, or its `app.json` or `app.lisp` |
+| `--app DIR` | The app: its folder, or its `app.lisp` |
 | `--folder DIR` | Where people's records are kept (`people/<hash of the name>/`), and the token file |
 | `--public` | Anybody may open the app, as `"public": true` in its manifest does. Without either, the page asks for an access code: a token of `--add-token`, or whatever `--introspect` or `--userinfo` admits |
 | `--network ORIGIN` | Repeatable: an address the app's connections may reach (`https://api.example.com`). None by default |
@@ -161,7 +161,7 @@ SIGINT or SIGTERM. [`Dockerfile`](Dockerfile) builds a container of it.
 | Path | Holds |
 |---|---|
 | `tokens` | One line per token: `<SHA-256 of the token, hex> <name>`. `--add-token` appends one; deleting the line (and restarting) revokes it |
-| `documents/<name>.screen.json` | The shared documents, as loaded at start (the history holds what changed since) |
+| `documents/<name>.screen.lisp` | The shared documents (or `.screen.json`, a built one), as loaded at start (the history holds what changed since) |
 | `history/<name>/` | Each shared document's history (`Repository::openHistory`) |
 | `people/<person>/<name>.screen.json`, `.history/` | Each person's own documents, made when first opened (e.g. Forge's settings) |
 

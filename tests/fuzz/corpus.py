@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes the seed corpora and dictionaries of the fuzz targets (README.md), from the sources they stand for.
 
-- json:       the templates (examples/templates.json), the JSON examples in the docs, nesting at the limit, settings
+- json:       the documents the engine holds (documents()), the JSON examples in the docs, nesting at the limit, settings
               and colour theme files with comments and trailing commas;
 - expression: every {{...}} and every "$" operator in the templates and in SCREEN_FORMAT.md;
 - revision:   the revisions in the docs, and edits of every kind to the JSON template's nodes and state;
@@ -40,7 +40,7 @@
 - image:      the rendering check's PNG, JPEG and SVG files (binary seeds);
 - data_uri:   the same PNG and JPEG files as data: URIs;
 - path:       every path data of the templates, the rendering check's screens and the charts, with drawing bytes;
-- scenarios:  every scenarios file, the templates' and the rendering check's;
+- scenarios:  the rendering check's scenarios files;
 - png:        small PNG files of every kind the golden-image reader takes (RGB, RGBA, each row filter, stored data);
 - frames:     Content-Length frames and lines, as a service process writes them;
 - device_link: a phone's requests, openings with nothing and with a byte changed, records, page addresses and frames.
@@ -51,7 +51,7 @@
 - bencode, nrepl: an editor's first nREPL messages, then (bencode) the files kept in seeds/bencode/.
 - server: calls to the target's small server, by name and by shape, and a server's document.
 - feature_manifest, catalog_index, signature: Forge's feature manifests and its catalogue (examples/forge).
-- app_manifest: every app's app.json, and the templates as screens whose capabilities are read.
+- app_manifest: every app's app.lisp, and the documents as screens whose capabilities are read.
 - package:    packages made here, of each kind (a version's changes, a whole app), with state and an asset.
 - composition: Sinopia's slide sorter with Tempera's adapters, good and broken, and Tempera's points and exports.
 - url:        an allowlist entry, a line feed, then a URL: remote peers', sign-in's and a document server's;
@@ -96,7 +96,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = ROOT / "examples"
 DOCS = [ROOT / "SCREEN_FORMAT.md", ROOT / "VERSION_CONTROL.md"]
-TEMPLATE = EXAMPLES / "sign-in" / "json" / "index.screen.json"
+TEMPLATE = ROOT / "tests" / "fuzz" / "template.screen.json"  # a whole app's screen, as the engine holds one
 MAX_NESTING = 256  # maxNesting in modules/shared/core/include/affresco/core/Json.hpp
 
 # Values for the fields the protocol table names, and the fields of the messages it lists without them
@@ -108,12 +108,28 @@ MORE_FIELDS = {"revert": ["revision"], "reject": ["proposal", "reason"], "previe
                "revoke": ["rule"]}
 
 
-def templates(pattern):
-    """The templates' files that match the pattern, from each one's folder (examples/templates.json), by name, then
-    by folder: the same order on every run (a set's order changes with the hash seed)."""
-    folders = set(json.loads((EXAMPLES / "templates.json").read_text(encoding="utf-8"))["templates"].values())
-    files = [path for folder in folders for path in (EXAMPLES / folder).glob(pattern)]
-    return sorted(files, key=lambda path: (path.name, str(path.relative_to(EXAMPLES))))
+def templates():
+    """The shipped templates' folders (examples/templates.lisp), by name."""
+    listed = (EXAMPLES / "templates.lisp").read_text(encoding="utf-8")
+    return [EXAMPLES / folder for folder in sorted(set(re.findall(r':[\w-]+ "([\w./-]+)"', listed)))]
+
+
+def documents():
+    """Screens as the engine holds them, (name, document): the fuzz template, the rendering check's, then each
+    shipped template as its program builds it, without the program (the build's CLI, left out without one)."""
+    if not BUILT:
+        paths = [TEMPLATE] + sorted((ROOT / "tests" / "render" / "screens").glob("*.json"))
+        read = ((path.name, json.loads(path.read_text(encoding="utf-8"))) for path in paths)
+        BUILT.extend((name, value) for name, value in read
+                     if isinstance(value, dict) and value.get("format") == "affrescoui-screen")
+        for folder in templates() if CLI else []:
+            run = subprocess.run([str(CLI), "run", "--print", str(folder / "index.screen.lisp")], capture_output=True,
+                                 text=True)
+            if run.returncode == 0:
+                document = json.loads(run.stdout)
+                document.pop("program", None)
+                BUILT.append((folder.parent.name, document))
+    return BUILT
 
 
 def compact(value):
@@ -143,7 +159,7 @@ def walk(value):
 
 def json_seeds():
     """The json target's seeds."""
-    seeds = [path.read_text(encoding="utf-8") for path in templates("*.json")]
+    seeds = [json.dumps(document, indent=1, ensure_ascii=False) for _, document in documents()]
     seeds += [json.dumps(block, indent=1) for block in doc_blocks()]
     seeds.append("[" * MAX_NESTING + "]" * MAX_NESTING)  # the deepest accepted
     seeds.append("[" * (MAX_NESTING + 1) + "]" * (MAX_NESTING + 1))  # one too deep
@@ -164,12 +180,12 @@ def diff_seeds():
 
 def expression_seeds():
     """The expression target's seeds: insides of {{ }} as they are, operators as JSON."""
-    texts = [path.read_text(encoding="utf-8") for path in templates("*.json")]
+    texts = [json.dumps(document, ensure_ascii=False) for _, document in documents()]
     texts.append(DOCS[0].read_text(encoding="utf-8"))
     seeds = {inner.strip() for text in texts for inner in re.findall(r"\{\{(.*?)\}\}", text, re.S)}
     seeds = {seed.replace('\\"', '"') for seed in seeds if seed}
-    for path in templates("*.json"):
-        for value in walk(json.loads(path.read_text(encoding="utf-8"))):
+    for _, document in documents():
+        for value in walk(document):
             if isinstance(value, dict) and len(value) == 1 and next(iter(value)).startswith("$"):
                 seeds.add(compact(value))
     return sorted(seeds)
@@ -467,8 +483,8 @@ def policy_seeds():
 def text_seeds():
     """Every text of the templates and of the rendering check's screens: scripts, emoji, marks, ligatures."""
     seeds = []
-    for path in templates("*.screen.json") + sorted((ROOT / "tests" / "render" / "screens").glob("*.json")):
-        seeds += [value for value in walk(json.loads(path.read_text(encoding="utf-8"))) if isinstance(value, str)]
+    for _, document in documents():
+        seeds += [value for value in walk(document) if isinstance(value, str)]
     return list(dict.fromkeys(seed for seed in seeds if seed.strip() and "{{" not in seed))
 
 
@@ -575,8 +591,7 @@ def portals_seeds():
          {"open": ["#counter"]}, {"undo": 1}],
     ]
     seeds = [compact({"steps": steps}).encode() for steps in scripts]
-    for path in templates("*.screen.json")[:6]:
-        screen = json.loads(path.read_text(encoding="utf-8"))
+    for _, screen in documents()[:6]:
         steps = [{"open": [i]} for i in range(4)] + [{"wait": 16}, {"wrap": 1}, {"delete": 2}, {"undo": 1},
                                                      {"close": 0}]
         seeds.append(compact({"screen": screen, "steps": steps}).encode())
@@ -706,7 +721,7 @@ def layout_seeds():
 
 def cli_seeds():
     """Screen files as written (tabs, blank lines, members on one line), and nodes without ids for `ids` to name."""
-    files = templates("*.json") + sorted((ROOT / "tests" / "render" / "screens").glob("*.json"))
+    files = [TEMPLATE] + sorted((ROOT / "tests" / "render" / "screens").glob("*.json"))
     seeds = [path.read_text(encoding="utf-8") for path in files]
     seeds.append('{\n\t"format": "affrescoui-screen",\n\n\t"version": 2,\n\t"root": { "children": [{ "type": "label", '
                  '"text": "{{state.title}}" }, {\n\t\t"type": "row", "children": [] }] }\n}\n')
@@ -714,10 +729,10 @@ def cli_seeds():
 
 
 def schema_words():
-    """Every property name the screen schema knows, as a key: what screen files are made of."""
-    schema = json.loads((ROOT / "schema" / "affrescoui-screen.schema.json").read_text(encoding="utf-8"))
-    names = {key for value in walk(schema) if isinstance(value, dict) and isinstance(value.get("properties"), dict)
-             for key in value["properties"]}
+    """Every key of the documents and of the docs' examples, as a key: what screens are made of."""
+    trees = [document for _, document in documents()] + doc_blocks()
+    names = {key for tree in trees for value in walk(tree) if isinstance(value, dict)
+             for key in value if re.fullmatch(r"[$a-zA-Z][\w-]{0,31}", key)}
     return [f'"{name}":' for name in sorted(names)]
 
 
@@ -725,8 +740,7 @@ def action_seeds():
     """The actions target's seeds: every action and inline handler of the templates, and steps that spend a whole
     work budget (loops, nested lists, a value that doubles)."""
     seeds = []
-    for path in templates("*.screen.json"):
-        document = json.loads(path.read_text(encoding="utf-8"))
+    for _, document in documents():
         seeds += [compact(steps) for steps in document.get("actions", {}).values()]
         for value in walk(document.get("root", {})):
             if isinstance(value, dict):
@@ -791,9 +805,9 @@ def image_seeds():
 def path_seeds():
     """Path data as the path target reads it: a drawing byte (rule, join, cap, dash, scale), then the data. Every "d"
     of the templates, the rendering check's screens and the charts, and a few that push the limits."""
-    files = templates("*.json") + sorted((ROOT / "tests" / "render" / "screens").glob("*.json"))
-    files.append(EXAMPLES / "shared" / "components" / "charts.json")
-    data = [value["d"] for path in files for value in walk(json.loads(path.read_text(encoding="utf-8")))
+    trees = [document for _, document in documents()]
+    trees.append(lisp_as_json(EXAMPLES / "shared" / "components" / "charts.lisp") or {})
+    data = [value["d"] for tree in trees for value in walk(tree)
             if isinstance(value, dict) and isinstance(value.get("d"), str) and "{{" not in value["d"]]
     data += ["M0 0 L10 0 L5 8 Z", "M0 0h10v10h-10z m2 2 h6 v6 h-6 z", "M10 80 C 30 10, 70 10, 90 80 S 150 150 180 80",
              "M10 80 Q 52.5 10, 95 80 T 180 80", "M20 50 A 30 30 0 1 1 80 50 a30 20 45 0 0-60 0", "M0 0" + " l1 1" * 4000,
@@ -853,8 +867,8 @@ def search_glob_seeds():
 
 
 def scenario_seeds():
-    """Every scenarios file: the templates' own and the rendering check's, as they are."""
-    paths = templates("*.scenarios.json") + sorted((ROOT / "tests" / "render" / "scenarios").glob("*.json"))
+    """Every scenarios file of the rendering check, as it is."""
+    paths = sorted((ROOT / "tests" / "render" / "scenarios").glob("*.json"))
     return [path.read_text(encoding="utf-8") for path in paths]
 
 
@@ -1133,19 +1147,17 @@ def frames_seeds():
 
 def feature_seeds():
     """Forge's feature manifests, and its catalogue's index and manifest copies (examples/forge)."""
-    forge = ROOT / "examples" / "forge" / "json"
-    return [path.read_text(encoding="utf-8") for path in sorted(forge.glob("features/*/feature.json"))
-            + sorted(forge.glob("catalog/**/*.json"))]
+    forge = ROOT / "examples" / "forge" / "lisp"
+    features = [lisp_as_json(path) for path in sorted(forge.glob("features/*/feature.lisp"))]
+    return ([compact(feature) for feature in features if feature]
+            + [path.read_text(encoding="utf-8") for path in sorted(forge.glob("catalog/**/*.json"))])
 
 
 def app_seeds():
-    """Every app's manifest (app.json, and an app.lisp where a program's lisp folder is its only source, read through
-    the build's CLI), and the templates, which read as screens using capabilities."""
-    manifests = sorted(ROOT.glob("examples/*/json/app.json")) + sorted(ROOT.glob("apps/*/app.json"))
-    programs = [lisp_as_json(path) for path in sorted(ROOT.glob("examples/*/lisp/app.lisp"))
-                if not (path.parent.parent / "json").is_dir()]
-    return ([path.read_text(encoding="utf-8") for path in manifests] + [compact(app) for app in programs if app]
-            + [path.read_text(encoding="utf-8") for path in templates("*.screen.json")])
+    """Every app's manifest (app.lisp, read through the build's CLI), and the documents, which read as screens using
+    capabilities."""
+    programs = [lisp_as_json(path) for path in sorted(ROOT.glob("examples/*/lisp/app.lisp"))]
+    return [compact(app) for app in programs if app] + [compact(document) for _, document in documents()]
 
 
 def package_seeds():
@@ -1177,20 +1189,20 @@ def package_seeds():
     app = json.loads(json.dumps(changes))
     app["kind"] = "app"
     app["base"]["files"] = {
-        "app.json": {"text": json.dumps({"format": "affrescoui-app", "version": 1, "id": "notes", "name": "Notes",
-                                         "entry": "index.screen.lisp"})},
+        "app.lisp": {"text": "{:format affrescoui-app :version 1 :id notes :name Notes :entry index.screen.lisp}"},
         "index.screen.lisp": {"text": "(screen)"}, "seed/notes.csv": {"data": "aWQsVGl0bGUK"}}
     return [json.dumps(changes, indent=1), json.dumps(app, indent=1)]
 
 
+BUILT = []  # documents(), read once
 CLI = None  # the affrescoui command, in the build the corpus is written for (main()), to read Lisp files
 
 
 def lisp_as_json(path):
-    """A file in the Lisp notation as the JSON tree it spells (`affrescoui convert`), or None without a built CLI."""
+    """A file in the Lisp notation as the JSON tree it spells (`affrescoui run --print`), or None without a built CLI."""
     if CLI is None:
         return None
-    run = subprocess.run([str(CLI), "convert", str(path), "--to", "json"], capture_output=True, text=True)
+    run = subprocess.run([str(CLI), "run", "--print", str(path)], capture_output=True, text=True)
     return json.loads(run.stdout) if run.returncode == 0 else None
 
 
@@ -1517,9 +1529,9 @@ def ask_reply_seeds():
 
 
 def notation_seeds():
-    """The notation target's seeds: the templates as JSON (the target writes each in the Lisp notation and reads it
+    """The notation target's seeds: the documents as JSON (the target writes each in the Lisp notation and reads it
     back), Lisp texts of every construct, and nesting at the limit."""
-    seeds = [path.read_text(encoding="utf-8") for path in templates("*.json")]
+    seeds = [json.dumps(document, indent=1, ensure_ascii=False) for _, document in documents()]
     seeds += ['; a comment\n(panel#insights :color transparent ; another\n  ; before\n  (node#a) #_ (x :y z)\n  )\n[1, 2]',
               '(panel #insights :color transparent\n  (node #title :style caption :anchors {:left 0 :top 0} '
               ':text "{{t(\'burndown.title\')}}")\n  (column #list :gap 4))\n',
@@ -1582,13 +1594,9 @@ def lisp_seeds():
 
 
 def key_press_seeds():
-    """Chords for the key names (tests/fuzz/key_press.cpp): the templates' "keys", and some written loosely."""
+    """Chords for the key names (tests/fuzz/key_press.cpp): the documents' "keys", and some written loosely."""
     chords = set()
-    for path in sorted((ROOT / "examples").rglob("*.screen.json")):
-        try:
-            screen = json.loads(path.read_text(encoding="utf-8"))
-        except (ValueError, UnicodeDecodeError):
-            continue
+    for _, screen in documents():
         if isinstance(screen, dict) and isinstance(screen.get("keys"), dict):
             chords.update(screen["keys"])
     return sorted(chords) + ["ctrl+x ctrl+s", "Shift + K", "mod+enter", "alt+shift+5", "esc", "ctrl+ +", "f12",
@@ -1599,13 +1607,10 @@ def strings_message_seeds():
     """Translations and parameters (tests/fuzz/strings_message.cpp): each example's locale files as one "strings"
     section, a NUL, and parameters for its messages; then messages of every construct with the formats' arguments."""
     seeds = []
-    for folder in sorted((ROOT / "examples").glob("*/json/locales")):
+    for folder in sorted((ROOT / "examples").glob("*/lisp/locales")):
         section = {"default": "en"}
-        for path in sorted(folder.glob("*.json")):
-            try:
-                strings = json.loads(path.read_text(encoding="utf-8")).get("strings", {})
-            except (ValueError, UnicodeDecodeError, AttributeError):
-                continue
+        for path in sorted(folder.glob("*.lisp")):
+            strings = (lisp_as_json(path) or {}).get("strings", {})
             section.update({tag: table for tag, table in strings.items() if isinstance(table, dict)})
         text = json.dumps(section, ensure_ascii=False)
         names = sorted(set(re.findall(r"\{(\w+)", text)))

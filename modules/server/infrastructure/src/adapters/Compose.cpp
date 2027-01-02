@@ -87,7 +87,7 @@ private:
 			if(c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
 		return name;
 	}
-	/// The folder a volume is mounted at. @param path `/data/osteria.sqlite`. @return `data`; "" for none.
+	/// The folder a volume is mounted at. @param path `/data/shop.sqlite`. @return `data`; "" for none.
 	static std::string volumeOf(const std::string& path) {
 		if(!path.starts_with('/')) return "";
 		const std::size_t end = path.find('/', 1);

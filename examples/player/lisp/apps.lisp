@@ -1,5 +1,4 @@
-{:$schema "../../../schema/affrescoui-screen.schema.json"
- :note "The apps the player opens, included by index.screen.lisp (as state.apps). Each: id (its folder in examples/, and the key of its line in the locales, line.<id>), name, and the icon and colour of its tile. Each has a layout for a phone. The program opens only an app of this list. Forge isn't here: it works on folders and programs, which a phone doesn't give."
+{:note "The apps the player opens, included by index.screen.lisp (as state.apps). Each: id (its folder in examples/, and the key of its line in the locales, line.<id>), name, and the icon and colour of its tile. Each has a layout for a phone. The program opens only an app of this list. Forge isn't here: it works on folders and programs, which a phone doesn't give."
  :state {:apps [{:id flow :name "Flow" :icon kanban-square :color "#0d7f63"}
                 {:id streak :name "Streak" :icon flame :color "#c2561a"}
                 {:id haven :name "Haven" :icon home :color "#2f6fb8"}

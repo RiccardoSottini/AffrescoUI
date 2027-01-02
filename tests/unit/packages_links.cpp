@@ -44,13 +44,11 @@ fs::path freshFolder(const std::string& name) {
 /// @param folder Its folder (its manifest's).
 /// @param id Its id.
 void writeApp(const fs::path& folder, const std::string& id) {
-	write(folder / "app.json", R"({ "format": "affrescoui-app", "version": 1, "id": ")" + id +
-	                               R"(", "name": "Notes", "release": "1.0.0", "entry": "index.screen.json" })");
-	write(folder / "index.screen.json", R"json({ "format": "affrescoui-screen", "version": 2,
-		"window": { "title": "Notes" },
-		"state": { "title": "Notes" },
-		"program": { "app.lisp": { "count": "(defn count [] 1)" } },
-		"root": { "type": "label", "id": "title", "text": "{{state.title}}" } })json");
+	write(folder / "app.lisp", "{:format affrescoui-app :version 1 :id " + id + " :name Notes :release \"1.0.0\"\n"
+	                           " :entry index.screen.lisp}\n");
+	write(folder / "index.screen.lisp", "(ns notes)\n\n(defstate title \"Notes\")\n\n(defn count [] 1)\n\n"
+	                                    "(defscreen main :window {:title \"Notes\"}\n"
+	                                    "  (label#title :text ~state.title))\n");
 }
 
 /// Changes an app by one commit, its window then closed.
@@ -61,7 +59,7 @@ void changeApp(const fs::path& folder, const fs::path& data) {
 	const auto error = screen.versions().commit(
 	    {{"author", "user"},
 		 {"message", "Count two"},
-		 {"patch", {{{"op", "replace"}, {"path", "/program/app.lisp/count"}, {"value", "(defn count [] 2)"}}}}});
+		 {"patch", {{{"op", "replace"}, {"path", "/program/index.screen.lisp/count"}, {"value", "(defn count [] 2)"}}}}});
 	REQUIRE_MESSAGE(!error, error.value_or(""));
 }
 
@@ -125,18 +123,18 @@ TEST_CASE("packages links: a history folder that is a link is not read into an e
 
 TEST_CASE("packages links: a base app's folder that is a link is not copied into an install") {
 	const fs::path top = freshFolder("base");
-	writeApp(top / "examples" / "twin" / "json", "twin"); // as an app cloned into a granted root
+	writeApp(top / "examples" / "twin" / "lisp", "twin"); // as an app cloned into a granted root
 	write(top / "secret" / "key.txt", "not the app's");
 	fs::create_directory_symlink(top / "secret", top / "examples" / "twin" / "assets");
-	writeApp(top / "apps" / "my-twin" / "json", "twin");
-	changeApp(top / "apps" / "my-twin" / "json", top / "data");
+	writeApp(top / "apps" / "my-twin" / "lisp", "twin");
+	changeApp(top / "apps" / "my-twin" / "lisp", top / "data");
 	const affresco::PackagesGrant grant = grantIn(top);
 	const json exported = detail::exportVersion(grant, {{"root", "apps"}, {"app", "my-twin"}, {"name", "Two"}}, {});
 	REQUIRE(exported["package"]["kind"] == "changes");
 	const json installed =
 	    detail::installVersion(grant, {{"package", exported["package"]}, {"id", "copy"}, {"name", "Copy"}}, {});
 	CHECK(installed["id"] == "copy");
-	CHECK(fs::exists(top / "apps" / "copy" / "json" / "app.json"));
+	CHECK(fs::exists(top / "apps" / "copy" / "lisp" / "app.lisp"));
 	CHECK_FALSE(fs::exists(top / "apps" / "copy" / "assets"));
 	CHECK(fs::exists(top / "secret" / "key.txt"));
 }

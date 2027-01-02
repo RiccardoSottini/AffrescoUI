@@ -1,5 +1,5 @@
 ;;; index.scenario.lisp --- The Launcher's behaviour, played headless with nothing granted: its services are refused,
-;;; so the examples come from apps.json and My apps from the launcher.show action, as the apps folder would answer.
+;;; so the examples come from apps.lisp and My apps from the launcher.show action, as the apps folder would answer.
 {:screen index.screen.lisp
  :scenarios [{:name apps-grid
               :steps [{:expect {:state page :is apps}}
@@ -28,7 +28,7 @@
                       {:expect {:state query :is ""}}
                       {:expect {:node "#cardKind" :nth 0 :text "Productivity"}}
                       {:action launcher.show
-                       :event {:mine [{:id reading-list :name "Reading list" :modified 1760000000000}]}}
+                       :event {:mine [{:id reading-list :sub "/lisp" :name "Reading list" :modified 1760000000000}]}}
                       {:expect {:node "#cardKind" :nth 0 :text "Yours"}}
                       {:expect {:node "#cardName" :nth 0 :text "Reading list"}}
                       {:expect {:node "#cardKind" :nth 1 :text "Productivity"}}
@@ -151,15 +151,23 @@
                       {:key escape}
                       {:expect {:state confirmOpen :is false}}
                       {:capture mine}]}
+             {:name an-app-written-in-json
+              :note "An app from before, written in JSON, is listed, and opening it names the command that writes it in Lisp"
+              :steps [{:key "mod+2"}
+                      {:action launcher.show
+                       :event {:mine [{:id budget :sub "" :name "My budget" :modified 1759000000000}
+                                      {:id board :sub "/json" :name "My board" :modified 1758000000000}]}}
+                      {:wait 0}
+                      {:expect {:node "#mineName" :nth 1 :text "My board"}}
+                      {:click "#mineOpen"}
+                      {:wait 0}
+                      {:expect {:state "toasts[0].message" :is "My budget is written in JSON, which AffrescoUI no longer opens. Write it in Lisp with: affrescoui_convert budget"}}]}
              {:name settings
               :steps [{:key "mod+comma"}
                       {:expect {:state page :is settings}}
                       {:expect {:node "#settingsIntelligence" :exists true}}
                       {:click {:role radio :name "Dark"}}
                       {:expect {:state theme :is dark}}
-                      {:expect {:state notation :is lisp}}
-                      {:click {:role radio :name "JSON"}}
-                      {:expect {:state notation :is json}}
                       {:expect {:node "#settingsReviewing" :exists false}}
                       {:action launcher.reviewing :event {:view advanced}}
                       {:wait 0}
@@ -499,7 +507,7 @@
                       {:expect {:node "#computerTitle" :text "My apps"}}
                       {:key "mod+comma"}
                       {:wait 0}
-                      {:expect {:node "#settingsNotation" :exists true}}
+                      {:expect {:node "#settingsList" :exists true}}
                       {:expect {:node "#settingsFolder" :exists false}}
                       {:expect {:node "#settingsIntelligence" :exists false}}
                       {:expect {:node "#settingsKeys" :exists false}}]}]}

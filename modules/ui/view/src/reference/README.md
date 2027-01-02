@@ -16,7 +16,7 @@ tables (`referenceTables()`) and the catalog agents read (`catalog()`).
 | `Catalog.*` | The catalog: types, steps, sections, functions and models |
 
 `tests/unit/reference.cpp` checks that every key the registries have is in the reference and the reference has no
-other, so a new key needs a line here. `affrescoui schema --doc SCREEN_FORMAT.md` writes the tables again, and
+other, so a new key needs a line here. `affrescoui reference SCREEN_FORMAT.md` writes the tables again, and
 `--check` says whether they are out of date.
 
 Tests: `tests/unit/reference.cpp`, `catalog.cpp`, `registries.cpp`.

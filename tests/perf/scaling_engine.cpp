@@ -75,11 +75,10 @@ struct History {
 	}
 };
 
-/// The Kanban template's JSON document as a history holds it, its includes merged in (the template the
-/// Launcher shows is its program, whose nodes the program builds, so a revision can't set them).
+/// The Kanban template's document as its program builds it, whose nodes a revision may set.
 /// @param context The context.
 /// @return The document.
-json kanban(const Context& context) { return screenDocument(context.examples() / "flow/json/index.screen.json"); }
+json kanban(const Context& context) { return builtDocument(context.templateFolder("kanban")); }
 
 /// "scaling/history/commit/<n>": 16 more commits on a history of n, per commit; retainedBytes is what one keeps.
 /// @param context The context.

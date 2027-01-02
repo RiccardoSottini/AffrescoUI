@@ -490,8 +490,8 @@ class GeneralismTest(ScratchRepository):
 
     def setUp(self):
         super().setUp()
-        self.write("examples/atlas/app.json", '{"id": "atlas", "name": "Atlas"}')
-        self.write("examples/notes/app.json", '{"id": "notes", "name": "Notes"}')
+        self.write("examples/atlas/app.lisp", '{:format affrescoui-app\n :id atlas\n :name "Atlas"}')
+        self.write("examples/notes/app.lisp", '{:id notes\n :name "Notes"}')
 
     def test_a_general_tree_has_no_finding(self):
         self.write("modules/ui/view/c.cpp", "// \"#ffffff\" in a comment; atlases, atlas-like and atlas't are other words\n")

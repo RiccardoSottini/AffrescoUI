@@ -18,7 +18,7 @@
 
 namespace affresco::format {
 
-/// A name on a server: `osteria/menu`.
+/// A name on a server: `shop/menu`.
 struct RemoteName {
 	std::string server; ///< The connection.
 	std::string name;   ///< The query or the topic.

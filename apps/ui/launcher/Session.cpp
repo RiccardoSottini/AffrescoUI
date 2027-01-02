@@ -319,7 +319,7 @@ Session::Session(affresco::Application& application, const Opened& opened, const
 		if(!screenshotOnly)
 			changes_ = std::make_unique<ChangesWindow>(
 			    application, screen, *window_,
-			    hostScreenFile(assetsDirectory() / "shared" / "host", "changes", opened.entry), options.dataDir);
+			    hostScreenFile(assetsDirectory() / "shared" / "host", "changes"), options.dataDir);
 #endif
 		if(!screenshotOnly) openTools(screen, opened, options, portalCount);
 		applyPlugins(screen, options.plugins);
@@ -379,7 +379,7 @@ void Session::offerDevices(const Opened& opened, const Options& options) {
 	// Not the Launcher's: it opens apps and holds the settings, which stay on this computer
 	if(options.file.empty() || (hidden && !tested)) return;
 	devices_ = std::make_unique<Devices>(
-	    application_, *window_, hostScreenFile(assetsDirectory() / "shared" / "host", "devices", opened.entry),
+	    application_, *window_, hostScreenFile(assetsDirectory() / "shared" / "host", "devices"),
 	    deviceShareLink(application_, *screen_, deviceSiteOfRun(options.deviceSite), tested), opened.manifest.name);
 #ifdef AFFRESCOUI_TEST_DEVICES
 	if(!tested) return;

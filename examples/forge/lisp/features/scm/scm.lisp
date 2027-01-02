@@ -60,7 +60,7 @@
 (defn scm-git-did-not-run "Says, in the view, that git didn't run." [error]
   (set "state.scm.error" (t "scm.didNotRun" {:error error.message})))
 
-; style: keep, named in examples/forge/lisp/scm.scenarios.json, examples/forge/lisp/commands.scenarios.json
+; style: keep, named in examples/forge/lisp/scm.scenario.lisp, examples/forge/lisp/commands.scenario.lisp
 (defn scmApplyStatus "Plays git's status given in the event (`event.output`), as the scenarios do." []
   (scm-status-read (gitStatus event.output)))
 
@@ -228,7 +228,7 @@
     (when-some [change (find #(= (:id %) path) state.scm.status.changes)]
       (set "state.scm.discard" {:open true :path path :untracked (= change.kind "untracked")}))))
 
-; style: keep, named in examples/forge/lisp/scm.scenarios.json
+; style: keep, named in examples/forge/lisp/scm.scenario.lisp
 (defn scmDiscardConfirmed "Discards the change, once the dialog said yes: its file as the last commit has it, or gone." []
   (set "state.scm.discard.open" false)
   (if state.scm.discard.untracked
@@ -278,7 +278,7 @@
 (defn scm-branches-listed "The branches, listed." [result]
   (when (= result.code 0) (scm-branches-read (gitBranches result.output))))
 
-; style: keep, named in examples/forge/lisp/scm.scenarios.json, examples/forge/lisp/commands.scenarios.json
+; style: keep, named in examples/forge/lisp/scm.scenario.lisp, examples/forge/lisp/commands.scenario.lisp
 (defn scmApplyBranches "Plays git's branch list given in the event, as the scenarios do." []
   (set "state.scm.showBranches" true)
   (scm-branches-read (gitBranches event.output)))
@@ -353,7 +353,7 @@
   (set "state.scm.log" [])
   (when (= result.code 0) (scm-log-read result.output)))
 
-; style: keep, named in examples/forge/lisp/scm.scenarios.json
+; style: keep, named in examples/forge/lisp/scm.scenario.lisp
 (defn scmApplyLog "Plays git's log given in the event, as the scenarios do." []
   (set "state.scm.showHistory" true)
   (scm-log-read event.output))
@@ -392,7 +392,7 @@
               0
               300)))
 
-; style: keep, named in examples/forge/lisp/scm.scenarios.json
+; style: keep, named in examples/forge/lisp/scm.scenario.lisp
 (defn scmPickCommit "A commit chosen in the history: lists the files it changed." []
   (let [hash (or-else event.value state.scm.selectedCommit)]
     (when (and (= (count (or-else hash "")) 40) (not (str/starts-with? hash "-")))
@@ -407,7 +407,7 @@
 (defn scm-commit-files-listed "A commit's files, listed." [hash result]
   (when (= result.code 0) (scm-commit-files-read hash result.output)))
 
-; style: keep, named in examples/forge/lisp/scm.scenarios.json
+; style: keep, named in examples/forge/lisp/scm.scenario.lisp
 (defn scmApplyCommitFiles "Plays a commit's files given in the event, as the scenarios do." []
   (scm-commit-files-read event.hash event.output))
 
@@ -449,7 +449,7 @@
      :original state.scm.commit.before
      :modified (if (= result.code 0) result.output "")}))
 
-; style: keep, named in examples/forge/lisp/scm.scenarios.json
+; style: keep, named in examples/forge/lisp/scm.scenario.lisp
 (defn scmCommitCompare "A file before and after a commit (`event`: hash, path, original, modified), in a diff tab."
   [event]
   (let [page
@@ -488,7 +488,7 @@
 (defn scm-diff-no-file "A file deleted in the folder: compared with nothing." []
   (scm-show-diff))
 
-; style: keep, named in examples/forge/lisp/layout.scenarios.json, examples/forge/lisp/scm.scenarios.json
+; style: keep, named in examples/forge/lisp/layout.scenario.lisp, examples/forge/lisp/scm.scenario.lisp
 (defn scmCompare "Plays a comparison given in the event (`event`: path, original, modified), as the scenarios do." []
   (set "state.scm.compare"
        {:path event.path :original (or-else event.original "") :modified (or-else event.modified "")})

@@ -26,7 +26,7 @@ inline affresco::json templateFolders(const std::filesystem::path& examples) {
 	return affresco::notation::readDocument(text, list);
 }
 
-/// The templates' names ("kanban" for flow/index.screen.json), in name order.
+/// The templates' names ("kanban" for flow/index.screen.lisp), in name order.
 /// @param examples The examples folder.
 /// @return Their names.
 inline std::vector<std::string> templateNames(const std::filesystem::path& examples) {

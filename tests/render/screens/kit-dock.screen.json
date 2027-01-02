@@ -1,5 +1,4 @@
 {
-	"$schema": "../../../schema/affrescoui-screen.schema.json",
 	"format": "affrescoui-screen",
 	"version": 2,
 	"note": "The desktop kit's dock, for the rendering check: an explorer and an outline at the left, properties at the right, a terminal and problems at the bottom around the editor. The scenario drags the outline to the right, moves the terminal to the left from its menu, collapses and maximises areas, resizes the left one from its edge and the keyboard, then switches to the dark theme and to right to left.",
