@@ -53,11 +53,22 @@ struct Written {
 	json it;  ///< Now, or null once deleted.
 };
 
+/// What stands for all that a program read of the server it stands beside, among the models it looked at (Look::model).
+inline constexpr std::string_view outsideModel = "/";
+
 /// What the program may do in a run.
 enum class Doing : std::uint8_t {
 	Reading, ///< A query or a middleware: it changes nothing.
 	Writing, ///< A command.
 	Working  ///< A worker, a job, a workflow or a route: it runs commands.
+};
+
+/// Someone a chain of grants goes through before the viewer. What they may do bounds what the viewer may, even where a
+/// rule asks for a role that was left out on the way, or for an agent.
+struct Holder {
+	std::vector<std::string> roles;                          ///< Their roles.
+	json viewer;                                             ///< They, as rules and code read them.
+	std::map<std::string, std::vector<const Rule*>> letting; ///< See Session::letting.
 };
 
 /// One run of the program, or of part of it, for a viewer.
@@ -87,6 +98,41 @@ struct Session {
 	std::set<std::string> steps;    ///< Working: the steps it came to.
 	std::size_t acts = 0;           ///< Working: what this step ran and left, for their keys.
 	std::string nodeModel;          ///< Whose record a node that was read is.
+	std::shared_ptr<const Standing> standing; ///< The grants the viewer came with, or nullptr without one.
+	bool ended = false;                       ///< They no longer stand: the viewer is nobody here.
+	std::vector<Holder> holders;              ///< Those the last grant came through, the first one first.
+
+	/// Whether the viewer's grants let the run do something. @param what `read`, or a command. @return true if so.
+	[[nodiscard]] bool allows(std::string_view what) const { return !standing || standing->allows(what); }
+	/// Goes on with something else, whose rules are others. @param what `read`, or a command. @return What it did.
+	std::string turnTo(std::string what) {
+		letting.clear();
+		for(Holder& holder : holders) holder.letting.clear();
+		return std::exchange(action, std::move(what));
+	}
+	/// A caller's key as the journal keeps it: whoever was handed a grant has keys of their own, so that naming someone
+	/// else's gets them nothing. @param key The caller's. @return It.
+	[[nodiscard]] std::string ownKey(const std::string& key) const {
+		return key.empty() || holders.empty() ? key : key + " " + viewer.grant;
+	}
+};
+
+/// A run counted against the viewer's grants, given back unless it is kept.
+class Spent {
+public:
+	/// Counts it. @param environment Who keeps the grants. @param run The run. @throws Refused If none is left.
+	Spent(const Environment& environment, const Session& run);
+	~Spent();
+	Spent(const Spent&) = delete;
+	Spent& operator=(const Spent&) = delete;
+	Spent(Spent&&) = delete;
+	Spent& operator=(Spent&&) = delete;
+	/// The run was kept: it counts.
+	void keep() noexcept { grants_ = nullptr; }
+
+private:
+	Grants* grants_ = nullptr; ///< Who counted it, or nullptr.
+	std::string grant_;        ///< The grant.
 };
 
 /// A watched query, shared by the viewers who are given the same answer.
@@ -119,6 +165,11 @@ struct Server::Impl {
 	std::uint64_t lastWatch = 0;                           ///< The number given last.
 	std::map<std::string, std::size_t> watching;           ///< How many watch each query and topic.
 	std::uint64_t lastChange = 0;                          ///< The number of the last thing told (Change::number).
+	/// Roles that records give, by who they are: the version of the records they were read at, and they.
+	std::map<std::string, std::pair<std::uint64_t, std::vector<std::string>>> rolesKnown;
+	std::vector<std::string> rolesElsewhere; ///< What Environment::roles said last.
+	std::int64_t endings = 0; ///< Grants::endings() when the watches were last looked at.
+	std::int64_t nextEnd = 0; ///< When the first grant of a watch ends, in ms since 1970; 0: none does.
 
 	/// Makes a run the current one while it lives, with a budget of its own.
 	class Entered {
@@ -149,6 +200,14 @@ struct Server::Impl {
 	[[nodiscard]] Records& records() const { return storeOf(*program); }
 	/// A run for a viewer. @param viewer Who. @param trace The trace, or "" for a new one. @return It.
 	[[nodiscard]] Session sessionFor(const Viewer& viewer, const std::string& trace) const;
+	/// A run for a viewer, narrowed to what their grants allow at this moment. Every call, watch, event and undo begins
+	/// here, so that nothing a grant holds back depends on when they signed in. @param viewer Who.
+	/// @param trace The trace, or "" for a new one. @return It; Session::ended if they may do nothing.
+	[[nodiscard]] Session begun(const Viewer& viewer, const std::string& trace);
+	/// See Server::rolesOf(). @param viewer Who. @return They.
+	std::vector<std::string> rolesGiven(const Viewer& viewer);
+	/// rolesGiven(), remembered until something is written. @param viewer Who. @return They, until the next call.
+	const std::vector<std::string>& rolesNow(const Viewer& viewer);
 	/// Runs what may refuse or fail, and answers with what came of it. @param run The run. @param what What is running,
 	/// for the span. @param about The definition's sentence. @param body It.
 	/// @return The answer.
@@ -189,6 +248,9 @@ struct Server::Impl {
 	json run(const std::string& function, const std::vector<json>& arguments);
 	/// A value as JSON the program can read. @param value It. @return A view of it.
 	lisp::Value given(json value);
+	/// Reads a query of the server this program stands beside, as the run's viewer. @param name It. @return Its value.
+	/// @throws Refused As that server refuses it.
+	json fromOutside(const std::string& name) const;
 	/// The key of what a piece of work does next: the same each time it is tried, so that it is done once.
 	/// @return It, or "" for work with no key of its own.
 	std::string nextKey();
@@ -203,15 +265,32 @@ struct Server::Impl {
 	/// The rules that let the viewer do what the run does with a model: read it, or what its command says.
 	/// @param model The model. @return They.
 	const std::vector<const Rule*>& rulesFor(const std::string& model);
+	/// Whether the viewer, and everyone their grant came through, may do something: a grant never lets more through
+	/// than whoever gave it had. The rules are asked again for them only where a program tells them apart.
+	/// @param may Asks for whoever the session is at the moment. @return Whether all of them may.
+	bool everyHolder(const std::function<bool()>& may) const;
 	/// The fields of a record the run may read. @param model The model. @param record It, as stored.
 	/// @return Their names (`*`: all), or std::nullopt if it may not read it at all.
 	std::optional<std::set<std::string>> visible(const std::string& model, const json& record);
+	/// visible(), by the rules alone, for whoever the session is at the moment. @param model The model.
+	/// @param record It. @return See visible().
+	std::optional<std::set<std::string>> shownBy(const std::string& model, const json& record);
+	/// Whether a rule lets the session's viewer write a record so. @param model The model. @param was Before, or null.
+	/// @param it After, or null. @param fields The fields written. @param nearest Gets the rule that came closest.
+	/// @return Whether one does.
+	bool letsWrite(const std::string& model, const json& was, const json& it, const std::set<std::string>& fields,
+	               const Rule*& nearest);
 	/// A record with only the fields the run may read, and the other ends of its references. @param model The model.
 	/// @param id The record. @return It, or null.
 	json readable(const std::string& model, const std::string& id);
 	/// The rules as conditions of a store's query. @param model The model.
 	/// @return They; std::nullopt when no record can match.
 	std::optional<json> whereMay(const std::string& model);
+	/// whereMay(), by the rules alone. @param model The model. @return See whereMay().
+	std::optional<json> whereRules(const std::string& model);
+	/// Whether a record is within what the viewer's grants are about. @param model The model. @param record It.
+	/// @return true if so, or without a grant.
+	bool granted(const std::string& model, const json& record);
 	/// Reads the records that rules' paths lead to, at once. @param model The model. @param records The records.
 	void prepare(const std::string& model, const std::vector<json>& records);
 	/// What a condition is worked out on. @param model The record's model. @param it The record. @return It.
@@ -277,7 +356,23 @@ struct Server::Impl {
 	/// @param result The answer now. @return How many were told, and how large the patch is, for the observer.
 	json tellGroup(const std::string& key, Group& group, const Result& result);
 	/// Whether a viewer may hear a topic there is. @param viewer Who. @param topic The topic. @return true if so.
-	[[nodiscard]] bool hears(const Viewer& viewer, const std::string& topic) const;
+	[[nodiscard]] bool hears(const Viewer& viewer, const std::string& topic);
+	/// Joins a watch of a query to those who are given the same answer, read if it is the first. @param request What is
+	/// watched. @param viewer Who. @param watch Gets its group. @param result Gets the answer.
+	void joinGroup(const Request& request, const Viewer& viewer, Watch& watch, Result& result);
+	/// The run a token takes back, if the viewer of the run under way may still do that. @param token It. @return It.
+	/// @throws Refused If not.
+	data::RunNote undoable(const std::string& token);
+	/// Whether a middleware stands before a call. @param middleware It. @param verb What is asked. @param name Of what.
+	/// @return true if so.
+	[[nodiscard]] bool standsBefore(const Middleware& middleware, Verb verb, const std::string& name) const;
+	/// Whether an event of a topic is for a viewer who may hear it, by the topic's `:when`. @param viewer Who.
+	/// @param topic The topic. @param event Its fields. @return true if so.
+	bool isFor(const Viewer& viewer, const std::string& topic, const json& event);
+	/// Whether a grant of a watch may have ended since the watches were last looked at. @return false if surely not.
+	[[nodiscard]] bool grantsMoved() const;
+	/// Ends the watches whose grant has ended. @param roles Whether a record that gives a role may have changed.
+	void endGrants(bool roles);
 	/// Ends the watches of topics that are gone, or not for their viewers now.
 	void endTopics();
 	/// Ends a group's watches. @param key The group. @param why Why.

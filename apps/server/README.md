@@ -104,6 +104,9 @@ An app whose `app.lisp` names a `:server` is served by one process that keeps ev
   `--no-record` turns it off. Watches, the bodies of the program's own routes and the work beside them aren't recorded.
 - **Work:** queues, workflows and the clock's jobs run beside those who ask, on a thread and a store connection of their own
   ([`modules/server/work`](../../modules/server/work/README.md)). What they write reaches whoever watches it.
+- **People's own spaces** ([`modules/server/spaces`](../../modules/server/spaces/README.md)): an app with a folder `spaces/kitchen/` gives the
+  people of that role a small program of their own beside the server's, and `:spaces {:alone [kitchen]}` gives each of them one.
+  They are kept in `<id>.spaces/`, beside the records.
 - **Other systems are called only where the infrastructure says so.** On a laptop, a `defconnection` outside this
   machine is refused until the document provides it, and the server says which as it starts, with the line to add:
   `:connections {:payments {:url "https://sandbox.example"}}` leads it to a sandbox (or, with its own address, to the real

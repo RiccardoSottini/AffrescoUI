@@ -32,7 +32,7 @@ A `token` is whatever the same device would send over HTTP as `Bearer`: its toke
 | `run` (`command`, `key`) | `done`, with `undo` if it can be undone |
 | `undo` (`undo`, `key`) | `done` |
 | `signOut` | The connection ends, and every other of the session |
-| `ask`, `propose`, `decide` | What a package does (`Binding::on`); until one is there, `refused` |
+| `ask`, `propose`, `decide`, `space` | What a package does (`Binding::on`); until one is there, `refused` |
 
 A refusal is `refused`, with the call's `id`, its `kind` and a sentence. `moving` says that the server is stopping: the
 client connects again, with its session and each watch's `since`.

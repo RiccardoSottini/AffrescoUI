@@ -34,6 +34,7 @@ RunNote runAt(const sql::Statement& read) {
 	run.commit = note.value("commit", "");
 	run.trace = note.value("trace", "");
 	run.result = note.value("result", json());
+	run.chain = note.value("chain", json());
 	return run;
 }
 
@@ -151,8 +152,9 @@ std::vector<std::pair<std::string, std::string>> Unit::takeBack(const RunNote& r
 std::uint64_t Unit::commit(RunNote run, const std::vector<Message>& messages) {
 	Store::Impl& impl = UnitAccess::of(store_);
 	const std::int64_t version = keptVersion(impl) + 1;
-	const json note = {{"command", run.command}, {"agent", run.agent},   {"commit", run.commit},
-	                   {"trace", run.trace},     {"result", run.result}, {"messages", messages.size()}};
+	json note = {{"command", run.command}, {"agent", run.agent},   {"commit", run.commit},
+	             {"trace", run.trace},     {"result", run.result}, {"messages", messages.size()}};
+	if(!run.chain.is_null()) note["chain"] = run.chain;
 	const Prepared keep(impl, "INSERT INTO runs(version, time, grp, viewer, key, undo, note) VALUES(?1, ?2, ?3, ?4, "
 	                          "?5, ?6, ?7)");
 	keep->bind(1, version).bind(2, impl.clock()).bind(3, impl.group).bind(4, run.viewer).bind(5, run.key);

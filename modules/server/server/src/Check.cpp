@@ -168,7 +168,8 @@ struct Checks {
 	void worker(const Definition& work) {
 		const Definition* source = builder.named(work.options.value("from", ""));
 		const bool queue = source && source->kind == "defresource" && source->options.value("is", "") == "queue";
-		if(!queue && !(source && source->kind == "deftopic"))
+		if(!queue && !(source && source->kind == "deftopic") &&
+		   (source || !builder.around_.topics.contains(work.options.value("from", ""))))
 			builder.find(work, ":from is a queue's resource or a topic");
 		const auto takes = [&](const Definition& other) {
 			return other.kind == "defworker" && other.name < work.name &&

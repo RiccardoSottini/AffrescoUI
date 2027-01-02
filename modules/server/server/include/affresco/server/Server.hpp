@@ -113,6 +113,10 @@ public:
 	                           std::function<void(const Change&)> told, std::uint64_t& id);
 	/// Ends a watch. @param id Its number.
 	void unwatch(std::uint64_t id);
+	/// Ends the watches of those whose grant has ended, was taken back, or no longer gives a role it gave: they are
+	/// told so (RefusalKind::SignIn). Nothing is told to them after that in any case; this is for the moment it
+	/// happens.
+	void endGrants();
 	/// Ends every watch of a connection: it closed, or its viewer signed out. @param connection The connection.
 	void leave(const std::string& connection);
 	/// Takes back a run whose command has an `:undo`, while it may be. Only who ran it may.
@@ -122,8 +126,8 @@ public:
 	/// Tells the watches of what another process wrote. @param models The models written.
 	void wrote(const std::vector<std::string>& models);
 	/// Tells those who watch a topic, and may hear it, of an event: what delivers a message of the kind `topic` calls.
-	/// @param topic The topic. @param event Its fields.
-	void tell(const std::string& topic, const json& event);
+	/// @param topic The topic. @param event Its fields. @param id The event's id, for the programs beside this one.
+	void tell(const std::string& topic, const json& event, const std::string& id = "");
 
 	/// The records that don't hold, as they are now, what rules say must (`:always`, `:never`). A run is judged on the
 	/// records it writes; a rule that reads others can stop holding of one that nobody wrote.
@@ -137,6 +141,18 @@ public:
 	/// @param viewer The viewer, its roles not read.
 	/// @return They.
 	[[nodiscard]] std::vector<std::string> rolesOf(const Viewer& viewer);
+	/// A viewer as every call sees them at this moment: with the roles their records and their grants leave them.
+	/// @param viewer Who, with the grant they came with. @return They; with no role if what let them in has ended.
+	[[nodiscard]] Viewer asNow(const Viewer& viewer);
+	/// Whether a viewer, their roles as asNow() gives them, is offered a command: the program's, or, by a name such as
+	/// `kitchen/addPrep`, one of a program that stands beside it. @param viewer Who. @param command It. @return true if
+	/// so.
+	[[nodiscard]] bool offers(const Viewer& viewer, const std::string& command);
+	/// Whether somebody may hear a topic, and an event of it is for them. @param viewer Who. @param topic The topic.
+	/// @param event Its fields. @return true if so.
+	[[nodiscard]] bool hears(const Viewer& viewer, const std::string& topic, const json& event);
+	/// Puts programs beside its own (Environment::beside). Before the first call that names one. @param beside They.
+	void stand(std::shared_ptr<Beside> beside);
 	/// The viewer a piece of work runs as (`:as owner`). @param definition The worker, job, workflow or route.
 	/// @return It: that role, and the work's name as its id.
 	[[nodiscard]] static Viewer acting(const Definition& definition);

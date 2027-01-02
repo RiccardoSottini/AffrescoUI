@@ -117,7 +117,7 @@ void Builder::checkRead(const std::string& function, const std::string& path) {
 	std::string name = path.size() > root.size() ? path.substr(root.size() + 1) : "";
 	name.erase(std::min(name.find('.'), name.size()));
 	if(root == "viewer") out_.viewerNames.insert(name.empty() ? "*" : name);
-	if(root == "data" && !out_.queries.contains(name))
+	if(root == "data" && !out_.queries.contains(name) && !around_.queries.contains(name))
 		say(function, "data." + name + ": there is no query \"" + name + "\"", true);
 }
 

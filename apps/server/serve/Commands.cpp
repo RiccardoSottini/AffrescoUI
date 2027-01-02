@@ -324,7 +324,7 @@ int grantCommand(std::span<const std::string_view> args) {
 		const std::shared_ptr<signin::Vault> vault = signin::openVault(where.store);
 		if(line.has("--list")) return list(*vault), 0;
 		if(line.has("--take-back")) {
-			if(vault->takeBack(line.value("--take-back"))) return 0;
+			if(signin::SignIn(vault).takeBack(line.value("--take-back"))) return 0;
 			throw std::runtime_error("nothing was given under that name: --list shows them");
 		}
 		if(line.has("--code") == line.has("--token")) throw WrongLine("say --code or --token, and whom it signs in");

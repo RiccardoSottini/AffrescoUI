@@ -49,4 +49,5 @@ node_modules/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+*.sqlite.key
 .secrets.lisp

@@ -13,10 +13,10 @@ namespace affresco::server {
 namespace {
 
 /// Of `defserver`.
-constexpr std::array serverKeys = {KeySpec{"serve", Shape::Data},       KeySpec{"origins", Shape::Data},
-                                   KeySpec{"signIn", Shape::Data},      KeySpec{"middleware", Shape::Names},
-                                   KeySpec{"limits", Shape::Data},      KeySpec{"ask", Shape::Data},
-                                   KeySpec{"permissions", Shape::Data}, KeySpec{"version", Shape::Data}};
+constexpr std::array serverKeys = {
+    KeySpec{"serve", Shape::Data},       KeySpec{"origins", Shape::Data}, KeySpec{"signIn", Shape::Data},
+    KeySpec{"middleware", Shape::Names}, KeySpec{"limits", Shape::Data},  KeySpec{"ask", Shape::Data},
+    KeySpec{"permissions", Shape::Data}, KeySpec{"version", Shape::Data}, KeySpec{"spaces", Shape::Data}};
 /// Of `defresource`.
 constexpr std::array resourceKeys = {KeySpec{"is", Shape::Name, true}};
 /// Of `defmodel`.

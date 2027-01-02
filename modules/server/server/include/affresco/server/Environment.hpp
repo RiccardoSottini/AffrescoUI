@@ -6,6 +6,8 @@
 
 #include <affresco/core/Json.hpp>
 #include <affresco/server/Answer.hpp>
+#include <affresco/server/Beside.hpp>
+#include <affresco/server/Grants.hpp>
 #include <affresco/server/Records.hpp>
 
 #include <cstddef>
@@ -14,6 +16,7 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace affresco::server {
 
@@ -82,6 +85,12 @@ struct Environment {
 	std::function<std::string()> ids;        ///< A new unguessable text of letters and digits. Required.
 	std::function<std::int64_t()> stopwatch; ///< Real time in microseconds, for limits and spans; none: no time limit.
 	std::shared_ptr<Observer> observer;      ///< Who is told, or none.
+	std::shared_ptr<Grants> grants{};        ///< Who keeps the grants; none: a viewer who names one is let do nothing.
+	std::shared_ptr<Beside> beside{};        ///< The programs that stand beside this one, or none.
+	/// For a program that stands beside a server: answers what it names and doesn't define, as whoever its run is for.
+	std::function<Answer(const Viewer& viewer, const Request& request)> outside{};
+	/// And says which roles somebody has, in place of the program's own `:signIn`.
+	std::function<std::vector<std::string>(const Viewer& viewer)> roles{};
 	bool paced = true; ///< Whether a viewer's runs are counted (Bounds::runsPerMinute); not where time stands still.
 	/// What stands around each Server::call(), or none: it is given the server, the caller, what is asked and what
 	/// answers it, asks that once, and gives its answer: what records calls is one. It must not call the server back.

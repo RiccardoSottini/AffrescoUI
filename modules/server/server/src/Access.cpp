@@ -8,6 +8,13 @@
 
 namespace affresco::server {
 
+namespace {
+
+/// Said of a write that the rules let through and a grant doesn't.
+constexpr std::string_view beyondGrant = "What you were given doesn't reach that far.";
+
+} // namespace
+
 void refuse(RefusalKind kind, std::string message, std::string at) {
 	throw Refused({.kind = kind, .message = std::move(message), .at = std::move(at)});
 }
@@ -34,6 +41,10 @@ void Server::Impl::fetchAll(const std::string& model, const std::vector<std::str
 }
 
 const std::vector<const Rule*>& Server::Impl::rulesFor(const std::string& model) {
+	if(session->action == "read" && !session->allows("read")) {
+		static const std::vector<const Rule*> none;
+		return none;
+	}
 	const auto known = session->letting.find(model);
 	if(known != session->letting.end()) return known->second;
 	std::vector<const Rule*> rules = program->letting(session->viewer.roles, "read", model);
@@ -76,8 +87,51 @@ Facts Server::Impl::factsOf(const std::string& model, const json& it) {
 	return facts;
 }
 
+bool Server::Impl::everyHolder(const std::function<bool()>& may) const {
+	if(!may()) return false;
+	const std::set<std::string>& read = program->viewerNames();
+	if(!read.contains("roles") && !read.contains("agent") && !read.contains("*")) return true; // roles only add rules
+	return std::ranges::all_of(session->holders, [&](Holder& holder) {
+		const auto change = [&] {
+			std::swap(session->viewer.roles, holder.roles);
+			std::swap(session->viewerJson, holder.viewer);
+			std::swap(session->letting, holder.letting);
+		};
+		change();
+		try {
+			const bool so = may();
+			change();
+			return so;
+		} catch(...) {
+			change();
+			throw;
+		}
+	});
+}
+
+bool Server::Impl::granted(const std::string& model, const json& record) {
+	if(!session->standing || record.is_null()) return true;
+	return std::ranges::all_of(session->standing->links, [&](const Link& link) {
+		return !link.when || !link.on.contains(model) || holds(*link.when, factsOf(model, record)).value_or(false);
+	});
+}
+
 std::optional<std::set<std::string>> Server::Impl::visible(const std::string& model, const json& record) {
 	if(session->asSystem) return std::set<std::string>{"*"};
+	std::optional<std::set<std::string>> all;
+	const bool seen = everyHolder([&] {
+		std::optional<std::set<std::string>> fields = shownBy(model, record);
+		if(!fields) return false;
+		if(!all || all->contains("*")) all = std::move(fields);
+		else if(!fields->contains("*"))
+			std::erase_if(*all, [&](const std::string& name) { return !fields->contains(name); });
+		return true;
+	});
+	if(!seen || !granted(model, record)) return std::nullopt;
+	return all;
+}
+
+std::optional<std::set<std::string>> Server::Impl::shownBy(const std::string& model, const json& record) {
 	std::set<std::string> fields;
 	bool any = false;
 	const Facts facts = factsOf(model, record);
@@ -131,6 +185,21 @@ json Server::Impl::readable(const std::string& model, const std::string& id) {
 }
 
 std::optional<json> Server::Impl::whereMay(const std::string& model) {
+	std::optional<json> rules = whereRules(model);
+	if(!rules || !session->standing) return rules;
+	json all = rules->empty() ? json::array() : json::array({std::move(*rules)});
+	for(const Link& link : session->standing->links) {
+		if(!link.when || !link.on.contains(model)) continue;
+		bool fits = true; // as below
+		std::optional<json> where = whereOf(*link.when, session->viewerJson, fits);
+		if(!where) return std::nullopt;
+		if(!where->empty()) all.push_back(std::move(*where));
+	}
+	if(all.empty()) return json::object();
+	return all.size() == 1 ? all.front() : json{{"all", std::move(all)}};
+}
+
+std::optional<json> Server::Impl::whereRules(const std::string& model) {
 	json any = json::array();
 	for(const Rule* rule : rulesFor(model)) {
 		if(!rule->holds) return json::object();
@@ -186,19 +255,30 @@ bool covers(const Rule& rule, const json& it, const std::set<std::string>& field
 
 } // namespace
 
-void Server::Impl::mayWrite(const std::string& model, const json& was, const json& it,
-                            const std::set<std::string>& fields) {
-	const Rule* nearest = nullptr;
+bool Server::Impl::letsWrite(const std::string& model, const json& was, const json& it,
+                             const std::set<std::string>& fields, const Rule*& nearest) {
 	for(const Rule* rule : program->letting(session->viewer.roles, session->action, model)) {
 		nearest = nearest ? nearest : rule;
 		if(!covers(*rule, it, fields)) continue;
 		// The record must be the viewer's to change, and still be so after
 		const bool before = was.is_null() || !rule->holds || holds(*rule->holds, factsOf(model, was)).value_or(false);
 		const bool after = it.is_null() || !rule->holds || holds(*rule->holds, factsOf(model, it)).value_or(false);
-		if(before && after) return noteRule(*rule);
+		if(before && after) {
+			noteRule(*rule);
+			return true;
+		}
 		nearest = rule;
 	}
+	return false;
+}
+
+void Server::Impl::mayWrite(const std::string& model, const json& was, const json& it,
+                            const std::set<std::string>& fields) {
+	const Rule* nearest = nullptr;
+	const bool let = everyHolder([&] { return letsWrite(model, was, it, fields, nearest); });
+	if(let && granted(model, was) && granted(model, it)) return;
 	if(!was.is_null() && !visible(model, was)) refuseMissing("");
+	if(let) refuse(RefusalKind::Rule, std::string(beyondGrant));
 	Refusal refusal{.kind = RefusalKind::Rule, .message = "No rule lets you do this."};
 	if(nearest) {
 		refusal.message = nearest->about;
@@ -243,6 +323,8 @@ void Server::Impl::checkHolds() {
 	}
 	session->facts = json::object();
 	session->asSystem = before;
+	for(const auto& [name, change] : all) // each write was within the grant; what it leads to may have changed since
+		if(!granted(name.first, change.it)) refuse(RefusalKind::Rule, std::string(beyondGrant));
 }
 
 std::vector<Unheld> Server::unheld(const std::set<std::string>& rules) {

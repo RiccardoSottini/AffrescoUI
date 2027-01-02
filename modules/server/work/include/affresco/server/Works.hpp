@@ -41,6 +41,8 @@ struct WorksOptions {
 	/// Server::tell(), and other servers. It throws if it couldn't, and is given the event again later. None: this
 	/// server's own watches are told, and nobody else is.
 	std::function<void(const CloudEvent&)> bus;
+	/// Whom a piece of work runs as; none: the role it names (Server::acting()).
+	std::function<Viewer(const Definition& definition)> acting{};
 	bool workers = true;                           ///< Whether this process delivers messages and runs workflows.
 	bool jobs = true;                              ///< Whether it runs jobs.
 	std::int64_t leaseMs = 60000;                  ///< How long a message is held between two signs of life.

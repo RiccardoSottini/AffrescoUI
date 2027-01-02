@@ -52,6 +52,12 @@ void Builder::collect(const std::function<void()>& step, const Definition* about
 		step();
 	} catch(const ProgramError& error) {
 		findings_.insert(findings_.end(), error.findings().begin(), error.findings().end());
+	} catch(const DocumentError& error) { // a type whose words aren't right: "arguments.text.maxLengt: unknown key"
+		const std::string said = error.what();
+		const std::size_t colon = said.find(": ");
+		const std::string message = said.starts_with("AffrescoUI screen: ") ? said.substr(colon + 2) : said;
+		if(about) find(*about, message);
+		else findings_.push_back({true, message, "", 0, 0, ""});
 	} catch(const json::exception&) { // a value of another kind than its key takes, which no shape says closer
 		const std::string message = "a value here isn't of the kind its key takes";
 		if(about) find(*about, message);
@@ -78,6 +84,7 @@ void Builder::build() {
 		    {{true, "this isn't a server document: its format isn't \"affrescoui-server\"", "", 0, 0, ""}});
 	readFiles();
 	stopIfWrong();
+	addAround();
 	resolveTypes();
 	stopIfWrong();
 	typeModels();
@@ -161,6 +168,15 @@ void Builder::addName(const Form& form, const std::string& name) {
 	    {prefix_ + form.file, name, "def", "(def " + name + " \"" + name + "\")", "", form.line, form.column});
 }
 
+void Builder::addAround() {
+	for(const std::string& name : around_.commands)
+		if(!std::ranges::contains(out_.code.entries(), name, &lisp::Entry::name)) { // its own comes first
+			std::string text = "(def ";
+			text.append(name).append(" \"").append(name).append("\")");
+			out_.code.addEntry({prefix_ + "beside.lisp", name, "def", std::move(text), "", 1, 1});
+		}
+}
+
 void Builder::addFunction(const std::string& definition, const std::string& name, const std::string& parameters,
                           const std::vector<Form>& body) {
 	const Form& first = body.front();
@@ -216,7 +232,12 @@ std::size_t Builder::readKeys(Definition& definition, const Form& form, const st
 	for(const KeySpec& key : word.keys) {
 		const auto pair = std::ranges::find(pairs, key.name, &Pair::name);
 		if(pair != pairs.end()) collect([&] { readKey(definition, key, *pair); }, &definition);
-		else if(key.required) failAt(form, definition.name, "it needs :" + std::string(key.name));
+		else if(key.required && (key.name != "as" || around_.as.empty())) failAt(form, definition.name, "it needs :" + std::string(key.name));
+	}
+	if(!around_.as.empty() && (definition.kind == "defworker" || definition.kind == "defjob")) {
+		if(definition.options.contains("as"))
+			failAt(form, definition.name, "its work runs as its people, so it says no :as: there is nobody else");
+		definition.options["as"] = around_.as;
 	}
 	for(const Pair& pair : pairs) {
 		if(std::ranges::contains(word.keys, pair.name, &KeySpec::name)) continue;

@@ -29,11 +29,11 @@ std::string textOf(const std::vector<Finding>& findings) {
 ProgramError::ProgramError(std::vector<Finding> findings)
     : DocumentError(textOf(findings)), findings_(std::move(findings)) {}
 
-Program::Program(const json& source, std::string commit) : impl_(std::make_unique<Impl>()) {
+Program::Program(const json& source, std::string commit, const Around& around) : impl_(std::make_unique<Impl>()) {
 	registerServerForms();
 	impl_->commit = std::move(commit);
 	if(!source.is_object()) throw ProgramError({{true, "a server document is an object", "", 0, 0, ""}});
-	Builder(*impl_, source).build();
+	Builder(*impl_, source, around).build();
 }
 
 Program::~Program() = default;

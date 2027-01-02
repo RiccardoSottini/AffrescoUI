@@ -25,6 +25,12 @@ bool touches(const std::vector<Look>& looks, const std::map<RecordName, Written>
 } // namespace
 
 void Server::Impl::tellWatches(const std::map<RecordName, Written>* written, const std::vector<std::string>* models) {
+	const auto gives = [&](const std::string& model) { // whether its records say who has a role
+		return std::ranges::any_of(program->roles(), [&](const auto& role) { return role.second.from == model; });
+	};
+	const bool roles = written ? std::ranges::any_of(*written, [&](const auto& one) { return gives(one.first.first); })
+	                           : std::ranges::any_of(*models, gives);
+	if(roles || grantsMoved()) endGrants(roles);
 	std::vector<std::string> keys;
 	for(const auto& [key, group] : groups) {
 		const bool may =
@@ -33,7 +39,8 @@ void Server::Impl::tellWatches(const std::map<RecordName, Written>* written, con
 		    });
 		if(may) keys.push_back(key);
 	}
-	for(const std::string& key : keys) (void)askAgain(key);
+	for(const std::string& key : keys)
+		if(groups.contains(key)) (void)askAgain(key);
 }
 
 void Server::Impl::endGroup(const std::string& key, const Refusal& why) {
@@ -56,7 +63,15 @@ void Server::Impl::endGroup(const std::string& key, const Refusal& why) {
 
 bool Server::Impl::askAgain(const std::string& key) {
 	Group& group = groups.at(key);
-	Session run = sessionFor(group.viewer, "");
+	Session run = begun(group.viewer, "");
+	if(run.ended) // whoever it was asked as is gone: it is asked as one of those who watch still
+		for(const auto& [id, watch] : watches) {
+			if(watch.group != key) continue;
+			run = begun(watch.viewer, "");
+			if(run.ended) continue;
+			group.viewer = watch.viewer;
+			break;
+		}
 	const Entered entered(*this, run);
 	const Answer answer = answered(run, "watch " + group.request.name, "", [&] {
 		Result result;
@@ -106,20 +121,92 @@ void Server::Impl::endTopics() {
 	for(const auto& tell : told) tell(change);
 }
 
-bool Server::Impl::hears(const Viewer& viewer, const std::string& topic) const {
+bool Server::Impl::hears(const Viewer& viewer, const std::string& topic) {
 	const Definition* definition = program->find("deftopic", topic);
-	return definition && viewer.hasOneOf(definition->options["who"].get<std::vector<std::string>>());
+	if(!definition) return false;
+	const Session who = begun(viewer, "");
+	return !who.ended && who.allows("read") &&
+	       who.viewer.hasOneOf(definition->options["who"].get<std::vector<std::string>>());
+}
+
+bool Server::Impl::grantsMoved() const {
+	return environment.grants &&
+	       (environment.grants->endings() != endings || (nextEnd != 0 && nextEnd <= environment.clock()));
+}
+
+void Server::Impl::endGrants(bool roles) {
+	if(!environment.grants) return;
+	endings = environment.grants->endings();
+	nextEnd = 0;
+	std::vector<std::function<void(const Change&)>> told;
+	std::erase_if(watches, [&](const auto& entry) {
+		const Watch& watch = entry.second;
+		if(watch.viewer.grant.empty()) return false;
+		const auto standing = environment.grants->standing(watch.viewer.grant, environment.clock());
+		const auto gives = [&] {
+			const std::vector<std::string>& now = rolesNow(watch.viewer);
+			return std::ranges::all_of(watch.viewer.roles,
+			                           [&](const std::string& role) { return std::ranges::contains(now, role); });
+		};
+		if(standing && standing->fits(*program) && (!roles || gives())) {
+			if(standing->until != 0) nextEnd = nextEnd == 0 ? standing->until : std::min(nextEnd, standing->until);
+			return false;
+		}
+		told.push_back(watch.told);
+		const auto group = groups.find(watch.group);
+		countWatches(group == groups.end() ? watch.topic : group->second.request.name, -1);
+		if(group != groups.end() && --group->second.watches == 0) groups.erase(group);
+		return true;
+	});
+	Change change;
+	change.number = ++lastChange;
+	change.version = records().version();
+	change.ended = Refusal{.kind = RefusalKind::SignIn, .message = "What let you in has ended."};
+	for(const auto& tell : told) tell(change);
+}
+
+void Server::Impl::joinGroup(const Request& request, const Viewer& viewer, Watch& watch, Result& result) {
+	Session& run = *session;
+	json names = json::object(); // viewers alike in all the program reads of them are given the same answer
+	for(const std::string& name : program->viewerNames()) names[name] = run.viewerJson.value(name, json());
+	// It is read whole, or by a server whose program isn't seen here
+	if(names.contains("*") || environment.outside) names = run.viewerJson;
+	std::vector<std::string> roles = run.viewer.roles;
+	std::ranges::sort(roles);
+	json same = {request.name, request.node, request.with, request.pull, roles, names, run.viewer.agent.empty()};
+	if(run.standing) same.push_back(run.standing->narrows());
+	for(const Holder& holder : run.holders) same.push_back(holder.roles);
+	watch.group = same.dump();
+	const auto group = groups.find(watch.group);
+	// A middleware may answer otherwise from one moment to the next, so it is asked each time
+	if(group == groups.end() || !program->middleware().empty()) {
+		Request asked = request;
+		asked.verb = Verb::Watch;
+		result.value = read(asked);
+		if(group == groups.end())
+			groups.emplace(watch.group, Group{viewer, std::move(asked), result.value, std::move(run.looks), 0});
+	} else {
+		result.value = group->second.value;
+	}
+	++groups.at(watch.group).watches;
+	if(request.since == result.version) {
+		result.value = nullptr;
+		result.again = true;
+	}
 }
 
 Answer Server::watch(const Viewer& viewer, const Request& request, const std::string& connection,
                      std::function<void(const Change&)> told, std::uint64_t& id) {
 	Impl& impl = *impl_;
+	if(impl.environment.beside && Beside::names(request.name))
+		return impl.environment.beside->watch(*this, viewer, request, connection, std::move(told), id);
 	const lisp::Interpreter::Transient region(*impl.interpreter);
-	Session run = impl.sessionFor(viewer, request.trace);
+	Session run = impl.begun(viewer, request.trace);
 	run.binding = request.binding;
 	const Impl::Entered entered(impl, run);
 	return impl.answered(run, "watch " + request.name, "", [&] {
 		impl.checkCall(viewer, request);
+		if(!run.allows("read")) refuseMissing("query");
 		const auto held = std::ranges::count_if(
 		    impl.watches, [&](const auto& entry) { return entry.second.connection == connection; });
 		if(static_cast<std::size_t>(held) >= impl.program->bounds().watches)
@@ -131,31 +218,10 @@ Answer Server::watch(const Viewer& viewer, const Request& request, const std::st
 			if(!impl.hears(viewer, request.name)) refuseMissing("query");
 			watch.topic = request.name;
 		} else {
-			json names = json::object(); // viewers alike in all the program reads of them are given the same answer
-			for(const std::string& name : impl.program->viewerNames()) names[name] = run.viewerJson.value(name, json());
-			if(names.contains("*")) names = run.viewerJson; // it is read whole
-			std::vector<std::string> roles = viewer.roles;
-			std::ranges::sort(roles);
-			watch.group =
-			    json{request.name, request.node, request.with, request.pull, roles, names, viewer.agent.empty()}.dump();
-			const auto group = impl.groups.find(watch.group);
-			// A middleware may answer otherwise from one moment to the next, so it is asked each time
-			if(group == impl.groups.end() || !impl.program->middleware().empty()) {
-				Request asked = request;
-				asked.verb = Verb::Watch;
-				result.value = impl.read(asked);
-				if(group == impl.groups.end())
-					impl.groups.emplace(watch.group,
-					                    Group{viewer, std::move(asked), result.value, std::move(run.looks), 0});
-			} else {
-				result.value = group->second.value;
-			}
-			++impl.groups.at(watch.group).watches;
-			if(request.since == result.version) {
-				result.value = nullptr;
-				result.again = true;
-			}
+			impl.joinGroup(request, viewer, watch, result);
 		}
+		if(run.standing && run.standing->until != 0)
+			impl.nextEnd = impl.nextEnd == 0 ? run.standing->until : std::min(impl.nextEnd, run.standing->until);
 		id = ++impl.lastWatch;
 		impl.watches.emplace(id, std::move(watch));
 		impl.countWatches(request.name, 1);
@@ -165,11 +231,21 @@ Answer Server::watch(const Viewer& viewer, const Request& request, const std::st
 
 void Server::unwatch(std::uint64_t id) {
 	const auto found = impl_->watches.find(id);
-	if(found == impl_->watches.end()) return;
+	if(found == impl_->watches.end()) {
+		if(impl_->environment.beside) impl_->environment.beside->unwatch(id);
+		return;
+	}
 	const auto group = impl_->groups.find(found->second.group);
 	impl_->countWatches(group == impl_->groups.end() ? found->second.topic : group->second.request.name, -1);
 	if(group != impl_->groups.end() && --group->second.watches == 0) impl_->groups.erase(group);
 	impl_->watches.erase(found);
+}
+
+void Server::endGrants() {
+	if(!impl_->grantsMoved()) return;
+	const lisp::Interpreter::Transient region(*impl_->interpreter);
+	impl_->endGrants(false);
+	if(impl_->environment.beside) impl_->environment.beside->moved(*this);
 }
 
 void Server::leave(const std::string& connection) {
@@ -177,38 +253,57 @@ void Server::leave(const std::string& connection) {
 	for(const auto& [id, watch] : impl_->watches)
 		if(watch.connection == connection) ids.push_back(id);
 	for(const std::uint64_t id : ids) unwatch(id);
+	if(impl_->environment.beside) impl_->environment.beside->leave(connection);
 }
 
 void Server::wrote(const std::vector<std::string>& models) {
 	const lisp::Interpreter::Transient region(*impl_->interpreter);
+	impl_->rolesKnown.clear(); // what was written may be who has which role
+	impl_->endGrants(true);
 	impl_->tellWatches(nullptr, &models);
+	if(impl_->environment.beside) impl_->environment.beside->moved(*this);
 }
 
-void Server::tell(const std::string& topic, const json& event) {
+void Server::tell(const std::string& topic, const json& event, const std::string& id) {
 	Impl& impl = *impl_;
 	const lisp::Interpreter::Transient region(*impl.interpreter);
-	const Condition* when = impl.program->topicWhen(topic);
+	if(impl.grantsMoved()) impl.endGrants(false);
 	Change change;
 	change.number = ++impl.lastChange;
 	change.version = impl.records().version();
 	change.value = event;
-	for(const auto& [id, watch] : impl.watches) {
-		if(watch.topic != topic) continue;
-		Session run = impl.sessionFor(watch.viewer, "");
-		run.facts = {{"it", event}};
-		const Impl::Entered entered(impl, run);
-		Facts facts;
-		facts.it = &event;
-		facts.viewer = &run.viewerJson;
-		facts.run = [&](const Expression& code) {
-			const json value = impl.run(code.function, {});
-			return !value.is_null() && value != false;
-		};
-		const Answer heard = impl.answered(
-		    run, "tell " + topic, "", [&] { return Result{.value = !when || holds(*when, facts).value_or(false)}; });
-		const auto* result = std::get_if<Result>(&heard);
-		if(result && result->value == true) watch.told(change);
-	}
+	for(const auto& [number, watch] : impl.watches)
+		if(watch.topic == topic && impl.isFor(watch.viewer, topic, event)) watch.told(change);
+	if(impl.environment.beside) impl.environment.beside->told(*this, topic, event, id);
+}
+
+bool Server::Impl::isFor(const Viewer& viewer, const std::string& topic, const json& event) {
+	const Condition* when = program->topicWhen(topic);
+	Session run = begun(viewer, "");
+	run.facts = {{"it", event}};
+	const Entered entered(*this, run);
+	Facts facts;
+	facts.it = &event;
+	facts.run = [&](const Expression& code) {
+		const json value = this->run(code.function, {});
+		return !value.is_null() && value != false;
+	};
+	const auto passes = [&](const json& who) {
+		facts.viewer = &who;
+		return !when || holds(*when, facts).value_or(false);
+	};
+	const Answer heard = answered(run, "tell " + topic, "", [&] {
+		const bool all = passes(run.viewerJson) &&
+		                 std::ranges::all_of(run.holders, [&](const Holder& one) { return passes(one.viewer); });
+		return Result{.value = all};
+	});
+	const auto* result = std::get_if<Result>(&heard);
+	return result && result->value == true;
+}
+
+bool Server::hears(const Viewer& viewer, const std::string& topic, const json& event) {
+	const lisp::Interpreter::Transient region(*impl_->interpreter);
+	return impl_->hears(viewer, topic) && impl_->isFor(viewer, topic, event);
 }
 
 } // namespace affresco::server

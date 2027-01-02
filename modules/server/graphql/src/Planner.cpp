@@ -3,7 +3,7 @@
 
 #include "Planner.hpp"
 
-#include "Moments.hpp"
+#include <affresco/server/Moments.hpp>
 #include "affresco/graphql/Execution.hpp"
 
 #include <algorithm>
@@ -69,7 +69,7 @@ std::optional<json> scalarOf(const Type& type, const json& sent) {
 		return only(sent.is_string());
 	case Holds::Moment: {
 		const std::optional<std::int64_t> moment =
-		    sent.is_string() ? momentOf(sent.get_ref<const std::string&>()) : std::nullopt;
+		    sent.is_string() ? server::momentOf(sent.get_ref<const std::string&>()) : std::nullopt;
 		return moment ? std::optional<json>(*moment) : std::nullopt;
 	}
 	case Holds::Same:
@@ -165,7 +165,7 @@ json Planner::leafOf(const Type& type, const Value& value) {
 	if(value.kind == Value::Kind::Boolean) return value.truth;
 	const bool number = value.kind == Value::Kind::Int || value.kind == Value::Kind::Float;
 	if(number && type.holds != Holds::Id) return numberOf(value.text);
-	if(type.holds == Holds::Moment) return momentOf(value.text).value_or(0);
+	if(type.holds == Holds::Moment) return server::momentOf(value.text).value_or(0);
 	return value.text;
 }
 

@@ -125,6 +125,16 @@ std::string Server::Impl::nextKey() {
 	return session->call->key.empty() ? "" : session->call->key + "." + session->step + std::to_string(++session->acts);
 }
 
+json Server::Impl::fromOutside(const std::string& name) const {
+	session->looks.push_back({.model = std::string(outsideModel), .id = "", .where = json::object()});
+	Request request;
+	request.name = name;
+	request.trace = session->trace;
+	const Answer answer = environment.outside(session->viewer, request);
+	if(const auto* refusal = std::get_if<Refusal>(&answer)) throw Refused(*refusal);
+	return std::get<Result>(answer).value;
+}
+
 namespace {
 
 /// A word that does something. Given the server, the interpreter and its arguments.
@@ -155,8 +165,10 @@ lisp::Value readWord(Server::Impl& server, lisp::Interpreter&, std::span<const l
 	expectStep(run, "data");
 	if(names.empty()) wrong("data is read by a query's name: data.menu");
 	const auto query = server.program->queries().find(names.front());
-	if(query == server.program->queries().end()) wrong("there is no query \"" + names.front() + "\"");
-	const json value = server.ask(query->second, json::object(), nullptr);
+	const bool own = query != server.program->queries().end();
+	if(!own && !server.environment.outside) wrong("there is no query \"" + names.front() + "\"");
+	const json value =
+	    own ? server.ask(query->second, json::object(), nullptr) : server.fromOutside(names.front());
 	names.erase(names.begin());
 	return server.given(valueAt(value, names));
 }
@@ -251,7 +263,9 @@ lisp::Value runWord(Server::Impl& server, lisp::Interpreter& to, std::span<const
 	const auto key = given.named.find("key");
 	if(key != given.named.end() && key->second.kind() == lisp::Kind::String) request.key = key->second.text();
 	else request.key = server.nextKey();
-	const Answer answer = server.runCommand(run.viewer, request);
+	const bool own = !server.environment.outside || server.program->commands().contains(name);
+	const Answer answer =
+	    own ? server.runCommand(run.viewer, request) : server.environment.outside(run.viewer, request);
 	if(const auto* refusal = std::get_if<Refusal>(&answer)) throw Refused(*refusal);
 	return server.given(std::get<Result>(answer).value);
 }

@@ -110,6 +110,15 @@ inline json usualDishes() {
 struct Evening {
 	/// Opens. @param limits What its listener takes. @param dishes What is on the menu.
 	explicit Evening(http::Limits limits = {}, json dishes = usualDishes()) {
+		open(limits, std::move(dishes));
+		code = serving->signIn().give({.way = "code", .id = "table-7", .roles = {"guest"}, .names = {{"table", 7}}});
+		token = serving->signIn().give({.way = "token", .id = "ada"});
+		owner = serving->signIn().give({.way = "token", .id = "leo"});
+	}
+	/// Starts it, or starts it again on what it kept. @param limits What its listener takes.
+	/// @param dishes What is on the menu, the first time.
+	void open(http::Limits limits = {}, json dishes = usualDishes()) {
+		serving.reset();
 		const ServerApp app = readApp(std::string(AFFRESCOUI_EXAMPLES) + "/osteria");
 		Options options;
 		options.infrastructure = laptop(folder.path, *app.program);
@@ -124,9 +133,6 @@ struct Evening {
 		    {"staff", json::array({{{"id", "staff_ada"}, {"person", "ada"}, {"name", "Ada"}, {"role", "kitchen"}},
 			                       {{"id", "staff_leo"}, {"person", "leo"}, {"name", "Leo"}, {"role", "owner"}}})}};
 		serving = std::make_unique<Serving>(app, std::move(options));
-		code = serving->signIn().give({.way = "code", .id = "table-7", .roles = {"guest"}, .names = {{"table", 7}}});
-		token = serving->signIn().give({.way = "token", .id = "ada"});
-		owner = serving->signIn().give({.way = "token", .id = "leo"});
 	}
 	/// Someone at table 7. @return Them, welcomed.
 	std::unique_ptr<Someone> guest() const { return welcomed({{"code", code}}); }

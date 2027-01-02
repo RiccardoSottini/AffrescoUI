@@ -2,7 +2,7 @@
 /// Checks values against types (Checks.hpp).
 
 #include "Checks.hpp"
-#include "Moments.hpp"
+#include <affresco/server/Moments.hpp>
 
 #include <algorithm>
 #include <charconv>
@@ -94,7 +94,7 @@ bool ValueCheck::fits(const Type& type, const Value& value) {
 	case Holds::Id:
 		return kind == Value::Kind::String || kind == Value::Kind::Int;
 	case Holds::Moment:
-		return kind == Value::Kind::String && momentOf(value.text).has_value();
+		return kind == Value::Kind::String && server::momentOf(value.text).has_value();
 	case Holds::Text:
 		return kind == Value::Kind::String;
 	case Holds::Same:

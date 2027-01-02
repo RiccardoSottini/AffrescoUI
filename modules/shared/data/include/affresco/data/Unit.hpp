@@ -26,6 +26,8 @@ struct RunNote {
 	std::string trace{};       ///< The trace it was part of.
 	std::string undo{};        ///< The token that takes it back, or "".
 	json result = nullptr;     ///< What it answered.
+	json chain =
+	    nullptr; ///< The grants it ran under, `[{"grant", "to", "by"}]`, the first one first; null without one.
 	std::int64_t time = 0;     ///< When (set by the store).
 	std::uint64_t version = 0; ///< The store's version after it (set by the store).
 	std::int64_t group = 0;    ///< The group of its writes in the journal, or 0 if it wrote none (set by the store).

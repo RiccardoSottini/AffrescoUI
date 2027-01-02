@@ -26,12 +26,17 @@ inline constexpr std::string_view sessionCookie = "affrescoui_session";
 /// since 1970. @param now The time, as `until`. @return It.
 [[nodiscard]] http::Cookie cookieOf(const std::string& secret, std::int64_t until, std::int64_t now);
 
-/// Adds `POST /sign-in` and `POST /sign-out`.
+/// Adds `POST /sign-in` and `POST /sign-out`, and what somebody who is signed in does with their grant: `POST
+/// /sign-in/grants` hands part of it on, `GET /sign-in/grants` lists what was, and `POST /sign-in/grants/take-back`
+/// takes one back.
 ///
 /// `/sign-in` takes `{"code": ...}` or `{"token": ...}` and answers `{"viewer", "until"}` with the session's cookie;
 /// with
 /// `"device": true`, the session is in the answer instead, as `session`. It answers a page of the server's own, or
 /// something that isn't a page.
+///
+/// `/sign-in/grants` takes a grant as askedFor() reads it, or `{"grant": "(grant ...)"}`, and answers `{"code" or
+/// "token", "place", "until"}`: the secret is shown this once. `take-back` takes `{"place"}`.
 /// @param router Gets them. @param home Where the server is; outlives them. @param signIn Who is who.
 void addRoutes(http::Router& router, server::Home& home, std::shared_ptr<SignIn> signIn);
 

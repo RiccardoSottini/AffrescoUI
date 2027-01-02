@@ -22,6 +22,8 @@ struct Viewer {
 	std::string way;                ///< How it signed in: `code`, `token`, `account`...
 	std::string agent{};            ///< The agent it acts through, or "". An agent reads no private field.
 	json names = json::object();    ///< What its sign-in names, which programs read as `viewer.table`.
+	/// The grant it came with, or "": the server asks what it allows on every call (Grants.hpp). No program reads it.
+	std::string grant{};
 
 	/// Whether it has one of some roles. @param some The roles. @return true if it does.
 	[[nodiscard]] bool hasOneOf(const std::vector<std::string>& some) const;
@@ -71,14 +73,14 @@ enum class Verb : std::uint8_t {
 /// One call. A binding fills it from its message; everything in it but the verb is untrusted.
 struct Request {
 	Verb verb = Verb::Read;             ///< What it does.
-	std::string name;                   ///< The query, command or topic; "" when it names a node.
-	std::string node;                   ///< Read: one record by its id, instead of a query.
+	std::string name{};                 ///< The query, command or topic; "" when it names a node.
+	std::string node{};                 ///< Read: one record by its id, instead of a query.
 	json with = json::object();         ///< The arguments.
 	json pull = nullptr;                ///< Read, Watch: what to take of the answer, narrower than the query's.
-	std::string key;                    ///< Run: the caller's key. The same key gets the first answer again.
-	std::optional<std::uint64_t> since; ///< Watch: the version last seen.
-	std::string trace;                  ///< The trace it is part of, or "".
-	std::string binding;                ///< The way it came (`live`, `http`...), for telemetry; "": from the server.
+	std::string key{};                  ///< Run: the caller's key. The same key gets the first answer again.
+	std::optional<std::uint64_t> since{}; ///< Watch: the version last seen.
+	std::string trace{};                  ///< The trace it is part of, or "".
+	std::string binding{};                ///< The way it came (`live`, `http`...), for telemetry; "": from the server.
 };
 
 /// What a call that wasn't refused is answered.

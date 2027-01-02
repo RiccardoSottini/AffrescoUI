@@ -6,16 +6,25 @@
 #include "affresco/signin/Vault.hpp"
 
 #include <affresco/core/Sha256.hpp>
+#include <affresco/net/Random.hpp>
 
+#include <algorithm>
+#include <array>
 #include <cstddef>
+#include <format>
+#include <fstream>
 #include <mutex>
+#include <stdexcept>
+#include <system_error>
+#include <tuple>
+#include <utility>
+
+#ifndef _WIN32
+#include <fcntl.h>
+#include <unistd.h>
+#endif
 
 namespace affresco::signin {
-
-Kept kept(const std::string& secret) {
-	const std::string hash = sha256::hex(secret);
-	return {.place = hash.substr(0, 16), .hash = hash};
-}
 
 bool sameText(const std::string& one, const std::string& other) noexcept {
 	if(one.size() != other.size()) return false;
@@ -31,8 +40,9 @@ using data::sql::Statement;
 
 /// The tables. `signinEndings` holds one row: how many times something was ended.
 constexpr const char* tables = R"sql(
-CREATE TABLE IF NOT EXISTS signinGrants (place TEXT PRIMARY KEY, hash TEXT NOT NULL, way TEXT NOT NULL, id TEXT NOT NULL,
-	roles TEXT NOT NULL, names TEXT NOT NULL, until INTEGER NOT NULL, note TEXT NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS signinGiven (place TEXT PRIMARY KEY, parent TEXT NOT NULL, record TEXT NOT NULL,
+	signature TEXT NOT NULL, until INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS signinGivenOf ON signinGiven (parent) WHERE parent != '';
 CREATE TABLE IF NOT EXISTS signinSessions (place TEXT PRIMARY KEY, hash TEXT NOT NULL, granted TEXT NOT NULL,
 	until INTEGER NOT NULL, latest INTEGER NOT NULL) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS signinSessionsOf ON signinSessions (granted);
@@ -43,36 +53,80 @@ INSERT OR IGNORE INTO signinEndings VALUES (1, 0);
 /// See openVault().
 class SqliteVault final : public Vault {
 public:
-	/// Opens it. @param file The file.
-	explicit SqliteVault(const std::filesystem::path& file) : database_(file) { database_.run(tables); }
+	/// Opens it. @param file The file. @param key See key().
+	SqliteVault(const std::filesystem::path& file, std::string key) : key_(std::move(key)), database_(file) {
+		database_.run(tables);
+	}
 
+	const std::string& key() const noexcept override { return key_; }
 	void keep(const Grant& grant) override {
 		const std::scoped_lock lock(mutex_);
-		Statement put(database_, "INSERT OR REPLACE INTO signinGrants VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-		put.bind(1, grant.secret.place).bind(2, grant.secret.hash).bind(3, grant.way).bind(4, grant.id);
-		put.bind(5, json(grant.roles).dump()).bind(6, grant.names.dump()).bind(7, grant.until).bind(8, grant.note);
+		Statement put(database_,
+		              "INSERT INTO signinGiven (place, parent, record, signature, until) VALUES (?, ?, ?, ?, ?)");
+		put.bind(1, grant.secret.place).bind(2, grant.parent).bind(3, recordOf(grant).dump());
+		put.bind(4, grant.signature).bind(5, grant.until);
 		put.run();
 	}
 	std::optional<Grant> grant(const std::string& place) override {
 		const std::scoped_lock lock(mutex_);
-		Statement find(database_,
-		               "SELECT place, hash, way, id, roles, names, until, note FROM signinGrants WHERE place = ?");
+		Statement find(database_, "SELECT record, signature FROM signinGiven WHERE place = ?");
 		find.bind(1, place);
-		return find.step() ? std::optional(read(find)) : std::nullopt;
+		return find.step() ? read(find) : std::nullopt;
 	}
 	std::vector<Grant> grants() override {
 		const std::scoped_lock lock(mutex_);
-		Statement find(database_, "SELECT place, hash, way, id, roles, names, until, note FROM signinGrants "
-		                          "ORDER BY way, id LIMIT 10000");
+		Statement find(database_, "SELECT record, signature FROM signinGiven LIMIT 10000");
 		std::vector<Grant> all;
-		while(find.step()) all.push_back(read(find));
+		while(find.step())
+			if(std::optional<Grant> one = read(find)) all.push_back(std::move(*one));
+		std::ranges::sort(all, [](const Grant& one, const Grant& other) {
+			return std::tie(one.way, one.id, one.made) < std::tie(other.way, other.id, other.made);
+		});
 		return all;
+	}
+	std::size_t handedOn(const std::string& place) override {
+		const std::scoped_lock lock(mutex_);
+		Statement count(database_, "SELECT count(*) FROM signinGiven WHERE parent = ? AND parent != ''");
+		count.bind(1, place);
+		return count.step() ? static_cast<std::size_t>(count.integer(0)) : 0;
+	}
+	bool spend(const std::vector<Count>& counts) override {
+		const std::scoped_lock lock(mutex_);
+		data::sql::Transaction whole(database_);
+		for(const Count& count : counts) {
+			Statement one(database_, "UPDATE signinGiven SET used = used + 1 WHERE place = ? AND used < ?");
+			one.bind(1, count.place).bind(2, count.most).run();
+			if(database_.changes() == 0) return false; // the transaction goes back
+		}
+		whole.commit();
+		return true;
+	}
+	void giveBack(const std::vector<Count>& counts) override {
+		const std::scoped_lock lock(mutex_);
+		data::sql::Transaction whole(database_);
+		for(const Count& count : counts) {
+			Statement one(database_, "UPDATE signinGiven SET used = used - 1 WHERE place = ? AND used > 0");
+			one.bind(1, count.place).run();
+		}
+		whole.commit();
+	}
+	std::int64_t used(const std::string& place) override {
+		const std::scoped_lock lock(mutex_);
+		Statement find(database_, "SELECT used FROM signinGiven WHERE place = ?");
+		find.bind(1, place);
+		return find.step() ? find.integer(0) : 0;
 	}
 	bool takeBack(const std::string& place) override {
 		const std::scoped_lock lock(mutex_);
 		data::sql::Transaction whole(database_);
-		remove("DELETE FROM signinSessions WHERE granted = ?", place);
-		const bool there = remove("DELETE FROM signinGrants WHERE place = ?", place);
+		remove(
+		    "WITH RECURSIVE below(place) AS (SELECT ?1 UNION SELECT signinGiven.place FROM signinGiven JOIN below ON "
+		    "signinGiven.parent = below.place) DELETE FROM signinSessions WHERE granted IN (SELECT place FROM below)",
+		    place);
+		const bool there = remove(
+		    "WITH RECURSIVE below(place) AS (SELECT ?1 UNION SELECT signinGiven.place FROM signinGiven JOIN below "
+		    "ON signinGiven.parent = below.place) DELETE FROM signinGiven WHERE place IN (SELECT place FROM below)",
+		    place);
 		count();
 		whole.commit();
 		return there;
@@ -111,23 +165,19 @@ public:
 		data::sql::Transaction whole(database_);
 		Statement sessions(database_, "DELETE FROM signinSessions WHERE until < ?");
 		sessions.bind(1, now).run();
-		Statement grants(database_, "DELETE FROM signinGrants WHERE until > 0 AND until < ?");
+		Statement grants(database_, "DELETE FROM signinGiven WHERE until > 0 AND until < ?"); // ended, so not counted
 		grants.bind(1, now).run();
 		whole.commit();
 	}
 
 private:
-	/// The grant of a row. @param row It. @return The grant.
-	static Grant read(const Statement& row) {
-		Grant grant;
-		grant.secret = {.place = row.text(0), .hash = row.text(1)};
-		grant.way = row.text(2);
-		grant.id = row.text(3);
-		grant.roles = json::parse(row.text(4)).get<std::vector<std::string>>();
-		grant.names = json::parse(row.text(5));
-		grant.until = row.integer(6);
-		grant.note = row.text(7);
-		return grant;
+	/// The grant of a row. @param row It: the record and its signature. @return It, or std::nullopt for what isn't one.
+	static std::optional<Grant> read(const Statement& row) {
+		try {
+			return readRecord(row.text(0), row.text(1));
+		} catch(const DocumentError&) {
+			return std::nullopt;
+		}
 	}
 	/// Deletes rows. @param statement The statement, with one parameter. @param value It. @return Whether some went.
 	bool remove(std::string_view statement, const std::string& value) {
@@ -138,12 +188,78 @@ private:
 	/// Notes that something ended.
 	void count() { database_.run("UPDATE signinEndings SET count = count + 1"); }
 
+	std::string key_;              ///< See key().
 	std::mutex mutex_;             ///< One call at a time.
 	data::sql::Database database_; ///< A connection of its own.
 };
 
+/// A new key: 256 random bits, as hexadecimal digits. @return It.
+std::string newKey() {
+	std::array<std::byte, 32> random{};
+	net::fillRandom(random);
+	std::string key;
+	for(const std::byte byte : random) key += std::format("{:02x}", std::to_integer<unsigned>(byte));
+	return key;
+}
+
+/// Reads a key from its file. @param file The file. @return It. @throws std::runtime_error If it isn't one, or others
+/// may read it.
+std::string keyIn(const std::filesystem::path& file) {
+#ifndef _WIN32
+	constexpr auto others = std::filesystem::perms::group_all | std::filesystem::perms::others_all;
+	if((std::filesystem::status(file).permissions() & others) != std::filesystem::perms::none)
+		throw std::runtime_error(file.string() + " may be read by others: chmod 600 makes it yours only");
+#endif
+	std::ifstream in(file, std::ios::binary);
+	std::string key(64, '\0');
+	in.read(key.data(), static_cast<std::streamsize>(key.size()));
+	const bool digits =
+	    std::ranges::all_of(key, [](char c) { return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'); });
+	if(!in || !digits)
+		throw std::runtime_error(file.string() + " isn't the key it was: every grant must be given again");
+	return key;
+}
+
+/// Writes a new key where there is none, whole or not at all. @param file Its file.
+/// @throws std::runtime_error If it can't be written.
+void makeKey(const std::filesystem::path& file) {
+	const std::string key = newKey();
+	std::filesystem::path beside = file;
+	beside += "." + newKey().substr(0, 8); // a name of its own, of none of the key: two processes may begin at once
+	bool written = false;
+#ifndef _WIN32
+	const int descriptor = ::open(beside.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0600);
+	if(descriptor >= 0) {
+		written = ::write(descriptor, key.data(), key.size()) == static_cast<ssize_t>(key.size());
+		written = ::close(descriptor) == 0 && written;
+	}
+#else
+	std::ofstream out(beside, std::ios::binary);
+	out << key;
+	out.close();
+	written = !out.fail();
+#endif
+	std::error_code error;
+	if(written) std::filesystem::create_hard_link(beside, file, error); // it doesn't replace one that is there
+	if(error && !std::filesystem::exists(file)) std::filesystem::rename(beside, file, error); // where nothing links
+	std::error_code ignored;
+	std::filesystem::remove(beside, ignored);
+	if(!written || (error && !std::filesystem::exists(file)))
+		throw std::runtime_error("can't write " + file.string() + ", which signs who may enter");
+}
+
+/// The key that goes with a file. @param file The vault's file. @return It.
+std::string keyBeside(std::filesystem::path file) {
+	file += ".key";
+	if(!std::filesystem::exists(file)) makeKey(file);
+	return keyIn(file);
+}
+
 } // namespace
 
-std::unique_ptr<Vault> openVault(const std::filesystem::path& file) { return std::make_unique<SqliteVault>(file); }
+std::unique_ptr<Vault> openVault(const std::filesystem::path& file, std::string key) {
+	if(key.empty()) key = file.empty() ? newKey() : keyBeside(file);
+	return std::make_unique<SqliteVault>(file, std::move(key));
+}
 
 } // namespace affresco::signin

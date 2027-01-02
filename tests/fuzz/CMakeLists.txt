@@ -196,6 +196,9 @@ affrescoui_fuzzer(data_models affrescoui::data)
 affrescoui_fuzzer(server affrescoui::server_core)
 target_include_directories(affrescoui_fuzz_server PRIVATE ${PROJECT_SOURCE_DIR}/modules/server/server/src) # Zones.hpp
 affrescoui_fuzzer(live_message affrescoui::live) # what a client of the live binding sends (modules/server/live)
+affrescoui_fuzzer(grant affrescoui::signin) # a grant: its record, what is asked for, and its written form
+affrescoui_fuzzer(space affrescoui::spaces) # the program somebody writes for their own space on a server
+target_include_directories(affrescoui_fuzz_space PRIVATE ${PROJECT_SOURCE_DIR}/modules/server/spaces/src) # Text.hpp
 affrescoui_fuzzer(remote_message affrescoui::remote) # what a server sends its client (modules/shared/remote)
 affrescoui_fuzzer(contract affrescoui::contract) # a contract's file, from a server its reader doesn't know
 affrescoui_fuzzer(graphql affrescoui::graphql) # a GraphQL document and its variables, against a small server

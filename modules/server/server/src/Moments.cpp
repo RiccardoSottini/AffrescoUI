@@ -1,14 +1,14 @@
 /// @file
 /// Writes and reads moments (Moments.hpp).
 
-#include "Moments.hpp"
+#include "affresco/server/Moments.hpp"
 
 #include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdio>
 
-namespace affresco::graphql {
+namespace affresco::server {
 
 namespace {
 
@@ -122,4 +122,4 @@ std::optional<std::int64_t> momentOf(std::string_view text) {
 	return *days * dayMs + *clock - static_cast<std::int64_t>(away) * 60'000 + fine;
 }
 
-} // namespace affresco::graphql
+} // namespace affresco::server

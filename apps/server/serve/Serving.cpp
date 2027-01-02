@@ -92,13 +92,18 @@ Serving::Serving(const ServerApp& app, Options options, std::vector<std::unique_
 	lookForSecrets(*app.program);
 	if(!options.clock) options.clock = server::realEnvironment().clock;
 	watched_ = std::make_shared<server::Watched>(telemetry_);
-	home_ = std::make_unique<server::Home>([&] { return made(app, options.given, options.clock); });
-	home_->everyMoment([this, clock = options.clock](server::Server& /*server*/) { tidyCalls(clock()); });
+	if(!options.signIn.clock) options.signIn.clock = options.clock;
 	signIn_ = std::make_shared<signin::SignIn>(signin::openVault(infrastructure_.store), options.signIn);
+	home_ = std::make_unique<server::Home>([&] { return made(app, options.given, options.clock); });
+	home_->everyMoment([this, clock = options.clock](server::Server& server) {
+		server.endGrants();
+		tidyCalls(clock());
+	});
+	signIn_->whenEnded([this] { (void)home_->post([](server::Server& server) { server.endGrants(); }); });
 	try {
 		const auto routes = std::make_shared<http::Router>();
-		Running running{infrastructure_, app.program, *home_,        *store_, *watched_,
-		                signIn_,         telemetry_,  options.clock, *routes, bindings_};
+		Running running{infrastructure_, app.program,   *home_,  *store_,   *watched_, signIn_,
+		                telemetry_,      options.clock, *routes, bindings_, links_,    app.folder};
 		for(const auto& part : parts_) part->join(running);
 		addRoutes(*app.program, *routes);
 		listener_ = std::make_unique<http::Server>(routes, listenerOf(infrastructure_, options, *app.program, [this] {
@@ -161,6 +166,7 @@ std::unique_ptr<server::Server> Serving::made(const ServerApp& app, const json& 
 	environment.clock = clock;
 	environment.stores.emplace("main", server::openRecords(*store_));
 	environment.observer = watched_;
+	environment.grants = signIn_->grants();
 	watched_->serve(*app.program);
 	if(infrastructure_.recordCalls) environment = recorded(std::move(environment), app.program->commit());
 	auto server = std::make_unique<server::Server>(app.program, std::move(environment));
@@ -230,14 +236,14 @@ bool Serving::stop() {
 
 Serving::~Serving() {
 	listener_.reset(); // no request arrives any more
-	parts_.clear();
-	home_.reset();
 	{
 		const std::scoped_lock lock(mutex_);
 		over_ = true;
 	}
 	ended_.notify_all();
-	if(flusher_.joinable()) flusher_.join();
+	if(flusher_.joinable()) flusher_.join(); // it may tell the home that a session ended
+	parts_.clear();
+	home_.reset();
 }
 
 } // namespace affresco::serving

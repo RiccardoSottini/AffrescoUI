@@ -11,6 +11,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -47,8 +48,10 @@ inline std::shared_ptr<const Program> osteria() {
 
 /// A server in memory with a menu and nothing else.
 struct Room {
-	/// Opens it. @param program The program.
-	explicit Room(std::shared_ptr<const Program> program = osteria()) : server(std::move(program), environment()) {
+	/// Opens it. @param program The program. @param known The grants there are; without them, whoever comes with one
+	/// may do nothing.
+	explicit Room(std::shared_ptr<const Program> program = osteria(), std::shared_ptr<Grants> known = nullptr)
+	    : grants(std::move(known)), server(std::move(program), environment()) {
 		if(!server.program().models().contains("dishes")) return; // another server than the example's
 		give("dishes",
 		     {{"id", "dish_carbonara"}, {"name", "Carbonara"}, {"course", "main"}, {"price", 1400}, {"left", 5}});
@@ -60,6 +63,7 @@ struct Room {
 		Environment made = fixedEnvironment(clock, 7);
 		made.stores.emplace("main", openRecords(store));
 		made.observer = heard;
+		made.grants = grants;
 		return made;
 	}
 	/// Stores a record, past every rule. @param model The model. @param fields It.
@@ -107,6 +111,7 @@ struct Room {
 	std::shared_ptr<std::int64_t> clock = std::make_shared<std::int64_t>(evening); ///< The time.
 	std::shared_ptr<Heard> heard = std::make_shared<Heard>();                      ///< What it said.
 	data::Store store{{}};                                                         ///< Its records.
+	std::shared_ptr<Grants> grants;                                                ///< Who may do what, if it asks.
 	Server server;                                                                 ///< The server.
 };
 
@@ -121,6 +126,12 @@ inline Refusal refused(const Answer& answer) {
 	const auto* result = std::get_if<Result>(&answer);
 	REQUIRE_MESSAGE(!result, (result ? result->value.dump() : ""));
 	return std::get<Refusal>(answer);
+}
+
+/// What is there. @param one It, or nothing, which fails the test. @return It.
+template <typename T> T the(const std::optional<T>& one) {
+	REQUIRE(one.has_value());
+	return one.value_or(T{});
 }
 
 /// Two carbonara. @param count How many. @return The arguments of placeOrder.

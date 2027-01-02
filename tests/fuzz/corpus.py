@@ -1014,6 +1014,34 @@ def nrepl_seeds():
     return list(EDITOR_MESSAGES)
 
 
+def grant_seeds():
+    """A record of each kind of grant, what somebody asks to hand on, and the form a person writes."""
+    hashed = "0123456789abcdef" * 4
+    first = {"hash": hashed, "way": "code", "id": "table-7", "names": {"table": 7}, "until": 1800041400000, "made": 1}
+    handed = first | {"to": "agent/assistant", "by": "table-7", "parent": "fedcba9876543210", "may": ["read", "placeOrder"],
+                      "when": "(<= it.total 6000)", "on": ["orders"], "runs": 10, "roles": ["guest"]}
+    asked = {"to": "agent/assistant", "about": "Tonight.", "may": ["read", "placeOrder"], "when": "(<= it.total 6000)",
+             "roles": ["guest"], "until": 1800041400000, "runs": 10}
+    form = ('(grant "Tonight." :to agent/assistant :roles [guest] :may [read placeOrder]\n'
+            '  :when (and (<= it.total 6000) (= it.table viewer.table)) :until "2027-01-16T03:00:00Z" :runs 10)')
+    return ["\x00" + json.dumps(first), "\x00" + json.dumps(handed), "\x01" + json.dumps(asked), "\x02" + form]
+
+
+def space_seeds():
+    """Programs for a space: a list with its work, one in two files, and words that aren't a space's."""
+    head = "(ns shop.spaces.clerk.list)\n"
+    notes = head + ('(defmodel notes "Notes." :one note :fields {:text (string :maxLength 20)})\n'
+                    '(defquery all "All." :from notes)\n(defquery sums "Counted." [] (count data.today))\n'
+                    '(defcommand note "Notes." :arguments {:text {:type (string :maxLength 20) :description "What."}} :undo {}\n'
+                    '  [text] (insert "notes" :fields {:text text}))\n')
+    work = ('(defworker hears "Hears." :from sold [event] (run note {:text (:what event)}))\n'
+            '(defjob nightly "Sells." :every "5m" [] (run sell {:what "x"}))\n')
+    beyond = ['(defroute r "R." :get "/r" :public true :as clerk [] 1)', '(defrule all "All." :who clerk :may [read] :on all)',
+              '(defworker w "W." :from sold :as owner [e] nil)', '(defrole owner "Me." :from code)',
+              '(defconnection out "Out." :url "https://example.com")', '(defquery b "B." [] data.books)']
+    return [notes + work, notes + "\0" + head.replace("list", "more") + work, *(notes + one for one in beyond)]
+
+
 def server_seeds():
     """Calls to the small server of server.cpp: reads, pulls, a run with a key, an undo, a watch; and a document."""
     calls = [{"name": "list", "with": {"name": "Chair", "least": 1}, "pull": ["name", {"part": ["name"]}]},
@@ -1697,6 +1725,11 @@ def network_words():
                              "Transfer-Encoding", "chunked", "Expect", "100-continue", "Connection", "0\r\n\r\n", "%2F"],
             "server": ["(defquery ", "(defcommand ", "(defrule ", ":who ", ":may ", ":when ", ":always ", ":fields ", ":from ",
                        ":pull ", '"with"', '"name"', '"pull"', "guest"],
+            "space": ["(ns town.spaces.team.", "(defmodel ", "(defquery ", "(defcommand ", "(defworker ", "(defjob ", ":from ",
+                      ":fields {", ":arguments {", ":undo {}", ":may ", ":as ", ":where ", "(insert ", "(update-record ", "(read ",
+                      "(run ", "(reference :to ", "(string :required true", "(:me viewer)", "defmacro", "require", ".."],
+            "grant": ['"to"', '"may"', '"when"', '"until"', '"runs"', '"roles"', '"parent"', '"names"', "(grant ", ":to ", ":may [",
+                      ":when (", "it.total", "viewer.table", "(and ", "(or ", "(not "],
             "contract": [":models ", ":queries ", ":commands ", ":topics ", ":rules ", ":fields ", ":arguments ", ":about ",
                          ":returns ", ":pull ", ":refuses ", ":outside ", ":undo ", "(reference :to ", "(string "],
             "remote_message": ['"type"', '"welcome"', '"result"', '"change"', '"event"', '"done"', '"refused"', '"moving"',
@@ -1862,8 +1895,8 @@ def screen_targets(words):
             ("frames", frames_seeds()), ("peer_handshake", peer_handshake_seeds()),
             ("device_link", device_link_seeds()),
             ("web_request", web_request_seeds()), ("html_view", html_view_seeds()),
-            ("server", server_seeds()), ("contract", contract_seeds()),
-            ("remote_message", remote_message_seeds()),
+            ("server", server_seeds()), ("grant", grant_seeds()), ("space", space_seeds()), ("contract", contract_seeds()),
+                        ("remote_message", remote_message_seeds()),
             ("api_request", api_request_seeds()), ("server_work", server_work_seeds())]],
         ("graphql", graphql_seeds(), GRAPHQL_WORDS),
         ("bencode", bencode_seeds(), EDITOR_WORDS),

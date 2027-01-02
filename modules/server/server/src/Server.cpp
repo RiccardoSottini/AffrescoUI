@@ -78,6 +78,49 @@ Session Server::Impl::sessionFor(const Viewer& viewer, const std::string& trace)
 	return made;
 }
 
+const std::vector<std::string>& Server::Impl::rolesNow(const Viewer& viewer) {
+	constexpr std::size_t most = 10000;
+	if(environment.roles) return rolesElsewhere = environment.roles(viewer); // its records say nothing of them
+	const std::uint64_t version = records().version();
+	if(rolesKnown.size() > most) rolesKnown.clear();
+	auto& [at, roles] = rolesKnown.try_emplace(json{viewer.id, viewer.way, viewer.names}.dump()).first->second;
+	if(at == version + 1) return roles; // kept as one more than the version: 0 is never read
+	std::vector<std::string> now = rolesGiven(viewer);
+	at = version + 1;
+	return roles = std::move(now);
+}
+
+Session Server::Impl::begun(const Viewer& viewer, const std::string& trace) {
+	Session made = sessionFor(viewer, trace);
+	if(viewer.grant.empty()) return made;
+	if(environment.grants) made.standing = environment.grants->standing(viewer.grant, made.now);
+	std::vector<std::string>& roles = made.viewer.roles;
+	const auto end = [&] {
+		made.ended = true;
+		roles.clear();
+		made.viewerJson = made.viewer.toJson();
+		return std::move(made);
+	};
+	if(!made.standing || made.standing->links.empty() || !made.standing->fits(*program)) return end();
+	const std::vector<std::string>& now = rolesNow(viewer);
+	std::erase_if(roles, [&](const std::string& role) { return !std::ranges::contains(now, role); });
+	constexpr std::string_view agent = "agent/";
+	bool first = true;
+	for(const Link& link : made.standing->links) {
+		if(!first) made.holders.push_back({roles, made.viewer.toJson(), {}});
+		// Whoever acts on what was handed on isn't who they act for: they read no private field, and decide nothing
+		if(link.to.starts_with(agent)) made.viewer.agent = link.to.substr(agent.size());
+		else if(!first) made.viewer.agent = link.to;
+		first = false;
+		if(!link.roles.empty())
+			std::erase_if(roles, [&](const std::string& role) { return !std::ranges::contains(link.roles, role); });
+	}
+	if(roles.empty()) return end();
+	made.viewerJson = made.viewer.toJson();
+	if(!made.holders.empty()) made.said["through"] = made.viewer.agent;
+	return made;
+}
+
 namespace {
 
 /// The span of a call, begun. @param environment Whose observer is told: the run takes the trace it gives.
@@ -132,6 +175,7 @@ Answer Server::Impl::answered(Session& run, const std::string& what, const std::
 		answer = std::move(refusal);
 	};
 	try {
+		if(run.ended) refuse(RefusalKind::SignIn, "What let you in has ended.");
 		answer = body();
 	} catch(const Refused& error) {
 		refused(error.refusal(), error);
@@ -233,8 +277,7 @@ void Server::Impl::checkArguments(const std::vector<Argument>& arguments, json& 
 				           named[model].emplace_back(id, at);
 			           });
 	if(named.empty()) return;
-	const std::string action = std::exchange(session->action, "read"); // a viewer names only what it may read
-	session->letting.clear();
+	const std::string action = session->turnTo("read"); // a viewer names only what it may read
 	for(const auto& [model, ids] : named) {
 		std::vector<std::string> all;
 		for(const auto& [id, at] : ids) all.push_back(id);
@@ -244,8 +287,7 @@ void Server::Impl::checkArguments(const std::vector<Argument>& arguments, json& 
 			if(record.is_null() || !visible(model, record)) refuseMissing(at);
 		}
 	}
-	session->action = action;
-	session->letting.clear();
+	(void)session->turnTo(action);
 }
 
 namespace {
@@ -285,15 +327,20 @@ private:
 
 } // namespace
 
+bool Server::Impl::standsBefore(const Middleware& middleware, Verb verb, const std::string& name) const {
+	if(!middleware.verbs.empty() && !middleware.verbs.contains(std::string(nameOf(verb)))) return false;
+	if(!middleware.only.empty() && !middleware.only.contains(name)) return false;
+	if(middleware.roles.empty()) return true;
+	// One that stands before a role stands before whoever was handed something by it, the role left out
+	const std::vector<std::string>& roles =
+	    session->holders.empty() ? session->viewer.roles : session->holders.front().roles;
+	return std::ranges::any_of(roles, [&](const std::string& role) { return middleware.roles.contains(role); });
+}
+
 void Server::Impl::before(Verb verb, const Definition& definition, const std::vector<Argument>& arguments,
                           json& values) {
 	for(const Middleware& middleware : program->middleware()) {
-		if(!middleware.verbs.empty() && !middleware.verbs.contains(std::string(nameOf(verb)))) continue;
-		if(!middleware.only.empty() && !middleware.only.contains(definition.name)) continue;
-		if(!middleware.roles.empty() && std::ranges::none_of(session->viewer.roles, [&](const std::string& role) {
-			   return middleware.roles.contains(role);
-		   }))
-			continue;
+		if(!standsBefore(middleware, verb, definition.name)) continue;
 		Stage stage(environment, *session, middleware);
 		const json call = {{"verb", nameOf(verb)}, {"name", definition.name}, {"arguments", values}};
 		json returned;
@@ -318,23 +365,43 @@ void Server::Impl::before(Verb verb, const Definition& definition, const std::ve
 	}
 }
 
+Spent::Spent(const Environment& environment, const Session& run) {
+	if(!run.standing || !run.standing->counted) return;
+	if(!environment.grants->spend(run.viewer.grant)) refuse(RefusalKind::Rule, "What you were given has no runs left.");
+	grants_ = environment.grants.get();
+	grant_ = run.viewer.grant;
+}
+
+Spent::~Spent() {
+	if(!grants_) return;
+	try {
+		grants_->giveBack(grant_);
+	} catch(const std::exception&) { // it stays counted: fewer runs than were given, never more
+		grants_ = nullptr;
+	}
+}
+
 Answer Server::Impl::runCommand(const Viewer& viewer, const Request& request) {
-	Session run = sessionFor(viewer, request.trace);
+	Session run = begun(viewer, request.trace);
 	run.action = request.name;
 	run.binding = request.binding;
 	const Entered entered(*this, run);
 	const auto found = program->commands().find(request.name);
-	const bool offered = found != program->commands().end() && program->offers(found->second, viewer.roles);
+	const bool offered = found != program->commands().end() && program->offers(found->second, run.viewer.roles) &&
+	                     run.allows(request.name);
 	Answer answer = answered(run, "run " + (offered ? request.name : ""), offered ? found->second.about : "", [&] {
 		checkCall(viewer, request);
 		if(!offered) refuseMissing("command");
 		if(viewer.way != "work") checkPace(viewer);
-		if(const std::optional<data::RunNote> first = records().ran(viewer.id, request.key)) {
+		const std::string key = run.ownKey(request.key);
+		if(const std::optional<data::RunNote> first = records().ran(viewer.id, key)) {
 			if(first->command != request.name)
 				refuse(RefusalKind::Shape, "This key was used for something else.", "key");
 			return Result{.value = first->result, .version = first->version, .undo = first->undo, .again = true};
 		}
+		Spent spent(environment, run);
 		Result done = command(found->second, request);
+		spent.keep();
 		tellWatches(&run.written, nullptr); // it is kept: nothing here can refuse it any more
 		return done;
 	});
@@ -365,14 +432,17 @@ void Server::use(std::shared_ptr<const Program> program) {
 	store.follow(program->storeModels()); // the last thing that can fail
 	impl_->interpreter = std::move(next);
 	impl_->program = std::move(program);
+	impl_->rolesKnown.clear();
+	impl_->endGrants(true); // before anyone is told anything by the new program
 	std::vector<std::string> keys;
 	for(const auto& [key, group] : impl_->groups) keys.push_back(key);
 	for(const std::string& key : keys) (void)impl_->askAgain(key);
 	impl_->endTopics();
+	if(impl_->environment.beside) impl_->environment.beside->moved(*this);
 }
 
 Answer Server::Impl::readQuery(const Viewer& viewer, const Request& request) {
-	Session run = sessionFor(viewer, request.trace);
+	Session run = begun(viewer, request.trace);
 	run.binding = request.binding;
 	const Entered entered(*this, run);
 	const auto query = program->queries().find(request.name);
@@ -383,6 +453,7 @@ Answer Server::Impl::readQuery(const Viewer& viewer, const Request& request) {
 	                                                  : "node"),
 	                known ? query->second.about : "", [&] {
 		                checkCall(viewer, request);
+		                if(!run.allows("read")) refuseMissing(request.node.empty() ? "query" : "node");
 		                Result result;
 		                result.version = records().version();
 		                result.value = read(request);
@@ -392,12 +463,18 @@ Answer Server::Impl::readQuery(const Viewer& viewer, const Request& request) {
 }
 
 Answer Server::call(const Viewer& viewer, const Request& request) {
+	if(impl_->environment.beside && Beside::names(request.name))
+		return impl_->environment.beside->call(*this, viewer, request);
 	const lisp::Interpreter::Transient region(*impl_->interpreter);
 	const auto answer = [&] {
 		return request.verb == Verb::Run ? impl_->runCommand(viewer, request) : impl_->readQuery(viewer, request);
 	};
 	const auto& around = impl_->environment.around;
-	return around ? around(*this, viewer, request, answer) : answer();
+	Answer given = around ? around(*this, viewer, request, answer) : answer();
+	const auto* result = std::get_if<Result>(&given);
+	if(impl_->environment.beside && request.verb == Verb::Run && result && !result->again)
+		impl_->environment.beside->moved(*this);
+	return given;
 }
 
 std::optional<Refusal> Server::checkShape(const std::vector<Argument>& arguments, json& values, const std::string& at) {
@@ -430,17 +507,22 @@ std::optional<Refusal> Server::checkShape(const std::vector<Argument>& arguments
 }
 
 std::vector<std::string> Server::rolesOf(const Viewer& viewer) {
+	const lisp::Interpreter::Transient region(*impl_->interpreter);
+	return impl_->rolesGiven(viewer);
+}
+
+std::vector<std::string> Server::Impl::rolesGiven(const Viewer& viewer) {
+	if(environment.roles) return environment.roles(viewer);
 	std::vector<std::string> roles;
-	const json ways = impl_->program->server().options.value("signIn", json::object());
+	const json ways = program->server().options.value("signIn", json::object());
 	if(viewer.id.empty() || !ways.contains(viewer.way)) return roles;
 	const json gives = ways[viewer.way]["gives"];
-	const lisp::Interpreter::Transient region(*impl_->interpreter);
-	Session run = impl_->sessionFor(viewer, "");
+	Session run = sessionFor(viewer, "");
 	run.asSystem = true; // whose record it is isn't the viewer's to read
-	const Impl::Entered entered(*impl_, run);
+	const Entered entered(*this, run);
 	for(const json& name : gives.is_array() ? gives : json::array({gives})) {
-		const auto role = impl_->program->roles().find(name.get<std::string>());
-		if(role == impl_->program->roles().end()) continue;
+		const auto role = program->roles().find(name.get<std::string>());
+		if(role == program->roles().end()) continue;
 		if(role->second.from == "code") {
 			if(viewer.way == "code") roles.push_back(role->first);
 			continue;
@@ -450,10 +532,23 @@ std::vector<std::string> Server::rolesOf(const Viewer& viewer) {
 		query.from = role->second.from;
 		query.where = role->second.where;
 		query.one = true;
-		if(!impl_->ask(query, json::object(), nullptr).is_null()) roles.push_back(role->first);
+		if(!ask(query, json::object(), nullptr).is_null()) roles.push_back(role->first);
 	}
 	return roles;
 }
+
+Viewer Server::asNow(const Viewer& viewer) {
+	const lisp::Interpreter::Transient region(*impl_->interpreter);
+	return impl_->begun(viewer, "").viewer;
+}
+
+bool Server::offers(const Viewer& viewer, const std::string& command) {
+	if(Beside::names(command)) return impl_->environment.beside && impl_->environment.beside->offers(*this, viewer, command);
+	const auto found = impl_->program->commands().find(command);
+	return found != impl_->program->commands().end() && impl_->program->offers(found->second, viewer.roles);
+}
+
+void Server::stand(std::shared_ptr<Beside> beside) { impl_->environment.beside = std::move(beside); }
 
 Viewer Server::acting(const Definition& definition) {
 	Viewer viewer;
@@ -465,7 +560,7 @@ Viewer Server::acting(const Definition& definition) {
 
 Answer Server::perform(const WorkCall& call, Work& work) {
 	const lisp::Interpreter::Transient region(*impl_->interpreter);
-	Session run = impl_->sessionFor(call.viewer, call.trace);
+	Session run = impl_->begun(call.viewer, call.trace);
 	run.doing = Doing::Working;
 	run.work = &work;
 	run.call = &call;

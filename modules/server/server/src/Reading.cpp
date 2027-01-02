@@ -37,6 +37,17 @@ std::string contentOf(const fs::path& path, const std::string& name) {
 	return text.str();
 }
 
+/// Puts a file's definitions in a document's program. @param program It. @param file The file. @param text Its text.
+void place(json& program, const std::string& file, const std::string& text) {
+	const auto [area, name] = areaAndName(file);
+	json& place = area.empty() ? program[name] : program[area][name];
+	place = json::object();
+	for(const auto& [definition, source] : sourcesOf(text, file)) {
+		if(place.contains(definition)) failFile(file, "\"" + definition + "\" is defined twice");
+		place[definition] = source;
+	}
+}
+
 /// Follows what files require.
 class Reader {
 public:
@@ -64,15 +75,7 @@ public:
 	/// The document's source. @return It.
 	[[nodiscard]] json document() const {
 		json program = json::object();
-		for(const std::string& file : order_) {
-			const auto [area, name] = areaAndName(file);
-			json& place = area.empty() ? program[name] : program[area][name];
-			place = json::object();
-			for(const auto& [definition, text] : sourcesOf(texts_.at(file), file)) {
-				if(place.contains(definition)) failFile(file, "\"" + definition + "\" is defined twice");
-				place[definition] = text;
-			}
-		}
+		for(const std::string& file : order_) place(program, file, texts_.at(file));
 		return {{"format", serverFormat}, {"version", 1}, {"program", std::move(program)}};
 	}
 
@@ -172,6 +175,21 @@ std::filesystem::path entryOf(const std::filesystem::path& given) {
 	const json server = app.is_object() ? app.value("server", json()) : json();
 	if(!server.is_string()) failFile(name, "the app has no :server");
 	return file.parent_path() / server.get<std::string>();
+}
+
+json readTexts(const std::map<std::string, std::string>& texts) {
+	registerServerForms();
+	if(texts.size() > ProgramLimits::files) failFile("", "a server has at most 512 files");
+	json program = json::object();
+	for(const auto& [file, text] : texts) {
+		if(text.size() > ProgramLimits::fileBytes) failFile(file, "a file holds at most 1 MiB");
+		if(!file.ends_with(".lisp")) failFile(file, "a file of a server is a .lisp file");
+		const std::vector<Form> forms = formsOfFile(text, file);
+		if(forms.empty() || !forms.front().text.starts_with("(ns "))
+			failFile(file, "a file of a server starts with its name: (ns app.server.area.file)");
+		place(program, file, text);
+	}
+	return program;
 }
 
 json readServer(const std::filesystem::path& entry) {

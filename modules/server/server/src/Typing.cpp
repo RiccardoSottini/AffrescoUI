@@ -68,13 +68,15 @@ void Builder::resolveTypes() {
 			const auto option = definition.options.find(key.name);
 			if(option == definition.options.end() || (key.shape != Shape::Types && key.shape != Shape::Arguments))
 				continue;
-			collect([&] {
-				for(auto& [name, member] : option->items()) {
-					if(key.shape == Shape::Types) member = resolved(definition, member, 0);
-					else member["type"] = resolved(definition, member["type"], 0);
-				}
-				if(definition.kind != "defmodel") (void)argumentsOf(*option, std::string(key.name));
-			});
+			collect(
+			    [&] {
+				    for(auto& [name, member] : option->items()) {
+					    if(key.shape == Shape::Types) member = resolved(definition, member, 0);
+					    else member["type"] = resolved(definition, member["type"], 0);
+				    }
+				    if(definition.kind != "defmodel") (void)argumentsOf(*option, std::string(key.name));
+			    },
+			    &definition);
 		}
 	}
 	// What a type says of itself that is wrong is said at the definition that uses it
@@ -287,6 +289,22 @@ void Builder::typeSignIn() {
 	}
 }
 
+void Builder::typeSpaces() {
+	const json says = out_.server.options.value("spaces", json::object());
+	if(!says.is_object()) return find(out_.server, ":spaces is a map: {:alone [guest]}");
+	for(const auto& [name, value] : says.items()) {
+		if(name != "alone") {
+			find(out_.server, ":spaces has no \"" + name + "\"");
+			continue;
+		}
+		const json roles = value.is_array() ? value : json::array({value});
+		for(const json& role : roles)
+			if(const Definition* one = role.is_string() ? named(role.get<std::string>()) : nullptr;
+			   !one || one->kind != "defrole")
+				find(out_.server, ":spaces :alone: there is no role " + role.dump());
+	}
+}
+
 void Builder::typeOthers() {
 	for(const Definition& definition : out_.definitions)
 		collect(
@@ -304,6 +322,7 @@ void Builder::typeOthers() {
 	else {
 		collect([&] { typeServer(); }, &out_.server);
 		collect([&] { typeSignIn(); }, &out_.server);
+		collect([&] { typeSpaces(); }, &out_.server);
 	}
 }
 

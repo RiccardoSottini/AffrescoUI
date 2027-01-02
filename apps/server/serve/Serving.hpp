@@ -10,6 +10,7 @@
 #include <affresco/evidence/Recorder.hpp>
 #include <affresco/http/Router.hpp>
 #include <affresco/http/Server.hpp>
+#include <affresco/live/Binding.hpp>
 #include <affresco/server/Home.hpp>
 #include <affresco/server/Program.hpp>
 #include <affresco/server/Watched.hpp>
@@ -21,6 +22,7 @@
 #include <condition_variable>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -41,6 +43,11 @@ struct ServerApp {
 /// @throws std::runtime_error If it has no server, or can't be read.
 [[nodiscard]] ServerApp readApp(const std::filesystem::path& given);
 
+/// What the parts of a server give each other. A part that gives something joins before those that take it.
+struct Links {
+	std::map<std::string, live::Verb> verbs{}; ///< Verbs besides the engine's, for every binding that takes more.
+};
+
 /// What is running, for a part to join. Everything in it outlives the part.
 struct Running {
 	const Infrastructure& infrastructure;           ///< Where it runs.
@@ -54,6 +61,8 @@ struct Running {
 	http::Router& routes;                   ///< Gets the part's routes.
 	/// The bindings that are served, by their names in `:serve`: what `/.well-known/affrescoui` lists.
 	json& bindings;
+	Links& links;                 ///< What the parts give each other.
+	std::filesystem::path folder; ///< The app's folder; empty for one that has none.
 };
 
 /// Something that answers a server's callers, or works for it: a binding, the work engine.
@@ -86,6 +95,13 @@ public:
 /// thread of its own, with a server and a connection to the store of its own, so a call to another system that takes
 /// long holds nobody who asks. @return It.
 [[nodiscard]] std::unique_ptr<Part> work();
+/// People's own programs beside the server's (modules/server/spaces), if the app has a folder `spaces/` or its
+/// `:spaces` says whose people may each have one. Their records are beside the store (spacesFolder()). Joined before
+/// the live binding, which takes `space` with it. @return It.
+[[nodiscard]] std::unique_ptr<Part> spacesBeside();
+/// Where the spaces of a server are kept. @param store The file of its records: `osteria.sqlite`.
+/// @return The folder: `osteria.spaces`; empty for a store in memory.
+[[nodiscard]] std::filesystem::path spacesFolder(const std::filesystem::path& store);
 /// The parts a server has when nobody says which. @return They.
 [[nodiscard]] std::vector<std::unique_ptr<Part>> usualParts();
 
@@ -159,6 +175,7 @@ private:
 	std::unique_ptr<server::Home> home_;       ///< The server.
 	std::shared_ptr<signin::SignIn> signIn_;   ///< Who is who.
 	json bindings_ = json::object();           ///< See Running::bindings.
+	Links links_;                              ///< See Running::links.
 	std::vector<std::unique_ptr<Part>> parts_; ///< What answers it and works for it.
 	std::atomic<bool> stopping_{false};        ///< It takes no more.
 	std::unique_ptr<http::Server> listener_;   ///< The address.

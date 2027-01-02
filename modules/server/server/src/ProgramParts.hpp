@@ -45,8 +45,9 @@ struct Program::Impl {
 /// Fills a Program from its document: Builder reads, Typing gives types, check() finds what else is wrong.
 class Builder {
 public:
-	/// Starts one. @param out What to fill. @param source The document.
-	Builder(Program::Impl& out, const json& source) : out_(out), source_(source) {}
+	/// Starts one. @param out What to fill. @param source The document. @param around See Program's constructor.
+	Builder(Program::Impl& out, const json& source, const Around& around)
+	    : out_(out), source_(source), around_(around) {}
 	/// Fills it. @throws ProgramError With every error found.
 	void build();
 
@@ -100,6 +101,8 @@ private:
 	Expression keep(Definition& definition, const Form& code, const std::string& pointer);
 	/// Gives a name of the server a value in the program: its own name. @param form The definition. @param name It.
 	void addName(const Form& form, const std::string& name);
+	/// Gives the commands it may run of the server beside it their names.
+	void addAround();
 
 	// Typing.cpp: from options to typed definitions
 	/// Puts named types in place, everywhere types are. @param definition For errors. @param type A type, or a name.
@@ -127,6 +130,8 @@ private:
 	void typeServer();
 	/// Reads the ways to sign in, and the roles each gives.
 	void typeSignIn();
+	/// Checks who may have a space of their own (`:spaces`), for the server definition.
+	void typeSpaces();
 
 	// Check.cpp: what else is wrong
 	/// Checks what the definitions name, and warns of what isn't bounded.
@@ -159,6 +164,7 @@ private:
 	friend struct Checks;
 	Program::Impl& out_;            ///< What it fills.
 	const json& source_;            ///< The document.
+	const Around& around_;          ///< What it may name besides.
 	std::vector<Finding> findings_; ///< What was found.
 	std::string prefix_;            ///< The server's folder in the interpreter's names of files: `server/`.
 };

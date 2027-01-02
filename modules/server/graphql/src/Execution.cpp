@@ -5,7 +5,7 @@
 
 #include "Checks.hpp"
 #include "Introspection.hpp"
-#include "Moments.hpp"
+#include <affresco/server/Moments.hpp>
 #include "Planner.hpp"
 #include "affresco/graphql/Validation.hpp"
 
@@ -121,7 +121,7 @@ private:
 			return found == type.values.end() ? strange(step) : json(found->name);
 		}
 		if(type.holds == Holds::Moment)
-			return value.is_number_integer() ? json(momentText(value.get<std::int64_t>())) : strange(step);
+			return value.is_number_integer() ? json(server::momentText(value.get<std::int64_t>())) : strange(step);
 		if(type.holds == Holds::Whole) {
 			const double number = value.is_number() ? value.get<double>() : 0.5;
 			const bool fits = value.is_number_integer() && number >= std::numeric_limits<std::int32_t>::min() &&

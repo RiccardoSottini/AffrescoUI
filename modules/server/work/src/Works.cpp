@@ -110,7 +110,7 @@ void Works::Impl::spread(const data::Message& message) const {
 	try {
 		for(int times = options.faults.deliverTwice ? 2 : 1; times > 0; --times) {
 			if(options.bus) options.bus(eventOf(now, message, options.source));
-			else server.tell(message.name, message.body);
+			else server.tell(message.name, message.body, message.id);
 		}
 	} catch(const std::exception&) { // the bus: it is told again, for as long as it takes
 		data::postpone(*options.store, message, "The bus didn't take it.",

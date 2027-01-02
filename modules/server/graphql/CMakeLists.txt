@@ -8,7 +8,6 @@ affrescoui_module(graphql
 	src/Lexer.cpp
 	src/Library.cpp
 	src/Merging.cpp
-	src/Moments.cpp
 	src/Names.cpp
 	src/Parser.cpp
 	src/Planner.cpp

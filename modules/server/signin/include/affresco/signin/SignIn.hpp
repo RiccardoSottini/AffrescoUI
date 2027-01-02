@@ -6,6 +6,7 @@
 
 #include <affresco/net/AddressRate.hpp>
 #include <affresco/server/Server.hpp>
+#include <affresco/signin/Book.hpp>
 #include <affresco/signin/Vault.hpp>
 
 #include <cstdint>
@@ -44,6 +45,13 @@ struct SignedIn {
 	std::int64_t until = 0; ///< When it ends unless it is used, in ms since 1970.
 };
 
+/// A grant that was handed on.
+struct HandedOn {
+	std::string secret;     ///< What its holder shows, as the first grant of the chain is shown: given once.
+	std::string place;      ///< What it is taken back by.
+	std::int64_t until = 0; ///< When it ends, in ms since 1970; 0: when what it is part of is taken back.
+};
+
 /// Signs people and devices in. Safe to use from any thread, but enter() wants the server, so it is called from a job
 /// of its Home.
 class SignIn {
@@ -55,6 +63,28 @@ public:
 	/// @return The secret, shown once: only its hash is kept.
 	/// @throws std::invalid_argument If the grant says no way there is, or no id.
 	std::string give(Grant grant);
+
+	/// What the server asks on every call (server::Environment::grants): without it, nobody who signs in here may do
+	/// anything. @return It.
+	[[nodiscard]] std::shared_ptr<server::Grants> grants() const noexcept { return book_; }
+
+	/// Hands on part of what a viewer may do. It is never more: a role, a command, a time or a count that they don't
+	/// have is refused, and whatever is asked with it later must pass their own grant as well.
+	/// @param server The server, so from a job of its Home. @param viewer Who gives it: signed in here.
+	/// @param asked What of it, as askedFor() reads it. Untrusted.
+	/// @return It, or the refusal.
+	[[nodiscard]] std::variant<HandedOn, server::Refusal> handOn(server::Server& server, const server::Viewer& viewer,
+	                                                             const json& asked);
+	/// The grants that were handed on from a viewer's own, by them or by whoever got one from them.
+	/// @param viewer Who. @return `[{"place", "to", "by", "about", "roles", "may", "when", "until", "runs", "used"}]`,
+	/// those there are of them; the nearest first.
+	[[nodiscard]] json handedOn(const server::Viewer& viewer);
+	/// Takes a grant back, with all that was handed on from it: whoever holds one is out at once. A viewer may take
+	/// back what came from their own grant, and nothing else. @param viewer Who. @param place Its place.
+	/// @return false if there is no such grant of theirs.
+	bool takeBack(const server::Viewer& viewer, const std::string& place);
+	/// Takes any grant back, for whoever runs the server. @param place Its place. @return false if there is none.
+	bool takeBack(const std::string& place);
 
 	/// Finds out who someone is.
 	/// @param server The server, whose program says which ways there are and which roles they give.
@@ -68,7 +98,7 @@ public:
 	/// Ends the session of a secret, if there is one. @param secret The session.
 	void leaveWith(const std::string& secret);
 	/// Whether a sign-in still stands, and renews its session while it is used.
-	/// @param who It; its `until` follows. @return false if it ended, or its grant did.
+	/// @param who It; its `until` follows. @return false if it ended, or a grant of its chain did.
 	[[nodiscard]] bool stands(SignedIn& who);
 	/// Whether a sign-in still stands with every role it had. A token's roles are what the records say now, a code's
 	/// don't change. @param server The server, so from a job of its Home. @param who It. @return false if not.
@@ -98,7 +128,11 @@ private:
 	/// Renews a session that has used up half its time. @param session It.
 	void renew(Session& session);
 
+	/// Tells those who asked that something ended. See whenEnded().
+	void tellEnded() const;
+
 	std::shared_ptr<Vault> vault_;             ///< Where they are kept.
+	std::shared_ptr<Book> book_;               ///< The chains.
 	Options options_;                          ///< See Options.
 	net::AddressRate failures_;                ///< Failed attempts, by address.
 	std::vector<std::function<void()>> ended_; ///< See whenEnded().

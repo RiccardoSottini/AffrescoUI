@@ -22,6 +22,7 @@ public:
 		options.path = path;
 		options.messageKb = running.program->bounds().bodyKb;
 		binding_.emplace(running.home, running.signIn, std::move(options));
+		for(const auto& [verb, does] : running.links.verbs) binding_->on(verb, does);
 		binding_->add(running.routes);
 		running.bindings["live"] = path;
 	}
@@ -43,6 +44,7 @@ std::unique_ptr<Part> liveBinding() { return std::make_unique<LivePart>(); }
 
 std::vector<std::unique_ptr<Part>> usualParts() {
 	std::vector<std::unique_ptr<Part>> parts;
+	parts.push_back(spacesBeside()); // it has a verb for the bindings
 	parts.push_back(liveBinding());
 	parts.push_back(httpBinding());
 	parts.push_back(work());

@@ -51,7 +51,7 @@ bool Performing::run(const std::string& step) {
 	WorkCall call;
 	call.definition = &about_.definition;
 	call.arguments = argumentsOf(about_.definition, about_.message);
-	call.viewer = Server::acting(about_.definition);
+	call.viewer = about_.options.acting ? about_.options.acting(about_.definition) : Server::acting(about_.definition);
 	call.key = about_.message.id;
 	call.trace = about_.message.trace;
 	if(const auto context = call_ ? call_->context() : std::nullopt) call.trace = telemetry::traceparent(*context);

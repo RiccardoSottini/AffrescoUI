@@ -19,7 +19,7 @@ using server::RefusalKind;
 
 /// Osteria, and who may enter it.
 struct Entrance {
-	Entrance() : signIn(vault, options()) {
+	Entrance() : signIn(vault, options()), room(server::test::osteria(), signIn.grants()) {
 		room.give("staff", {{"id", "s1"}, {"person", "ana"}, {"name", "Ana"}, {"role", "owner"}});
 	}
 	/// Sessions of an hour, by the room's clock. @return They.
@@ -29,7 +29,7 @@ struct Entrance {
 		made.longestMs = 3 * hour;
 		made.attempts = 3;
 		made.attemptsPerSecond = 0.001;
-		made.clock = [clock = room.clock] { return *clock; };
+		made.clock = [this] { return *room.clock; };
 		return made;
 	}
 	/// Shows something. @param way How. @param secret What. @param address From where. @return The answer.
@@ -39,9 +39,9 @@ struct Entrance {
 	}
 
 	static constexpr std::int64_t hour = 3'600'000; ///< In ms.
-	server::test::Room room;                        ///< The server.
 	std::shared_ptr<Vault> vault = openVault({});   ///< Who may enter.
 	SignIn signIn;                                  ///< Who is who.
+	server::test::Room room;                        ///< The server, which asks the sign-in's grants.
 };
 
 } // namespace

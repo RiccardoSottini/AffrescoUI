@@ -3,6 +3,8 @@
 
 #include "affresco/signin/SignIn.hpp"
 
+#include "Secrets.hpp"
+
 #include <affresco/net/Random.hpp>
 
 #include <algorithm>
@@ -22,8 +24,10 @@ using server::RefusalKind;
 
 constexpr std::size_t maxSecretBytes = 512; ///< Longer ones are nobody's.
 
-/// A new secret of about 160 random bits, in letters and digits that can be read out and typed.
-/// @return It.
+} // namespace
+
+Refusal stranger() { return {.kind = RefusalKind::SignIn, .message = "This doesn't sign you in: it may have ended."}; }
+
 std::string newSecret() {
 	static constexpr std::string_view digits = "0123456789abcdefghjkmnpqrstvwxyz";
 	std::array<std::byte, 32> random{};
@@ -33,14 +37,9 @@ std::string newSecret() {
 	return secret;
 }
 
-/// The refusal of whoever isn't let in. It says nothing of what was wrong. @return It.
-Refusal stranger() { return {.kind = RefusalKind::SignIn, .message = "This doesn't sign you in: it may have ended."}; }
-
-} // namespace
-
 SignIn::SignIn(std::shared_ptr<Vault> vault, Options options)
-    : vault_(std::move(vault)), options_(std::move(options)), failures_(options_.attempts, options_.attemptsPerSecond) {
-}
+    : vault_(std::move(vault)), book_(std::make_shared<Book>(vault_)), options_(std::move(options)),
+      failures_(options_.attempts, options_.attemptsPerSecond) {}
 
 std::int64_t SignIn::now() const {
 	if(options_.clock) return options_.clock();
@@ -55,7 +54,7 @@ std::string SignIn::give(Grant grant) {
 	if(!grant.names.is_object()) throw std::invalid_argument("a grant's names are a map");
 	std::string secret = newSecret();
 	grant.secret = kept(secret);
-	vault_->keep(grant);
+	book_->keep(std::move(grant), now());
 	return secret;
 }
 
@@ -63,7 +62,7 @@ std::optional<Grant> SignIn::granted(const std::string& way, const std::string& 
 	const Kept shown = kept(secret);
 	std::optional<Grant> grant = vault_->grant(shown.place);
 	if(!grant || !sameText(grant->secret.hash, shown.hash) || grant->way != way) return std::nullopt;
-	if(grant->until != 0 && grant->until <= now()) return std::nullopt;
+	if(!book_->standing(shown.place, now())) return std::nullopt;
 	return grant;
 }
 
@@ -73,7 +72,8 @@ void SignIn::begin(const Grant& grant, SignedIn& who) {
 	session.secret = kept(who.session);
 	session.grant = grant.secret.place;
 	session.latest = now() + options_.longestMs;
-	if(grant.until != 0) session.latest = std::min(session.latest, grant.until);
+	const auto standing = book_->standing(grant.secret.place, now());
+	if(standing && standing->until != 0) session.latest = std::min(session.latest, standing->until);
 	session.until = std::min(now() + options_.sessionMs, session.latest);
 	vault_->keep(session);
 	who.place = session.secret.place;
@@ -92,7 +92,7 @@ std::optional<Grant> SignIn::resumed(const std::string& secret, SignedIn& who) {
 	std::optional<Session> session = vault_->session(shown.place);
 	if(!session || !sameText(session->secret.hash, shown.hash) || session->until <= now()) return std::nullopt;
 	std::optional<Grant> grant = vault_->grant(session->grant);
-	if(!grant || (grant->until != 0 && grant->until <= now())) return std::nullopt;
+	if(!grant || !book_->standing(session->grant, now())) return std::nullopt;
 	renew(*session);
 	who.place = session->secret.place;
 	who.until = session->until;
@@ -128,11 +128,9 @@ std::variant<SignedIn, Refusal> SignIn::enter(server::Server& server, const Proo
 	who.viewer.id = grant->id;
 	who.viewer.way = grant->way;
 	who.viewer.names = grant->names;
+	who.viewer.grant = who.grant;
 	who.viewer.roles = server.rolesOf(who.viewer);
-	if(!grant->roles.empty())
-		std::erase_if(who.viewer.roles, [&](const std::string& role) {
-			return std::ranges::find(grant->roles, role) == grant->roles.end();
-		});
+	who.viewer = server.asNow(who.viewer);
 	if(who.viewer.roles.empty())
 		return Refusal{.kind = RefusalKind::SignIn, .message = "You are known here, but have no role yet."};
 	if(who.place.empty() && proof.stays) begin(*grant, who); // unless it came with a session
@@ -142,6 +140,10 @@ std::variant<SignedIn, Refusal> SignIn::enter(server::Server& server, const Proo
 void SignIn::leave(const std::string& place) {
 	if(place.empty()) return;
 	vault_->end(place);
+	tellEnded();
+}
+
+void SignIn::tellEnded() const {
 	for(const auto& ended : ended_) ended();
 }
 
@@ -152,8 +154,7 @@ void SignIn::leaveWith(const std::string& secret) {
 }
 
 bool SignIn::stands(SignedIn& who) {
-	const std::optional<Grant> grant = vault_->grant(who.grant);
-	if(!grant || (grant->until != 0 && grant->until <= now())) return false;
+	if(!book_->standing(who.grant, now())) return false;
 	if(who.place.empty()) return true;
 	std::optional<Session> session = vault_->session(who.place);
 	if(!session || session->until <= now()) return false;

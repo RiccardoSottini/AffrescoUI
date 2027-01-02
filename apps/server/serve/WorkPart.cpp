@@ -75,8 +75,9 @@ private:
 		    infrastructure_.entry.url.empty() ? "http://" + infrastructure_.listen : infrastructure_.entry.url;
 		options.bus = [this](const server::CloudEvent& event) {
 			tellWritten(); // a watcher hears of a change before the event it came with
-			if(!serving_.post(
-			       [topic = event.topic(), data = event.data](server::Server& server) { server.tell(topic, data); }))
+			if(!serving_.post([topic = event.topic(), data = event.data, id = event.id](server::Server& server) {
+				   server.tell(topic, data, id);
+			   }))
 				throw std::runtime_error("the server is busy"); // it is told later
 		};
 		options.telemetry = &telemetry_;

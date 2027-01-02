@@ -88,6 +88,8 @@ affrescoui_declare_module(server work TARGET affrescoui_server_work NEEDS server
 affrescoui_declare_module(server evidence NEEDS core server data work notation)
 affrescoui_declare_module(server graphql NEEDS core data http server contract api) # a server program in GraphQL
 affrescoui_declare_module(server signin NEEDS core net data http server) # codes, tokens and sessions
+# People's own programs beside a server's, which run as them and never as more
+affrescoui_declare_module(server spaces NEEDS core data server work)
 affrescoui_declare_module(server live NEEDS core telemetry http server signin) # every verb over one WebSocket
 # where a server runs: its document, what it gives here, and a provider's files
 affrescoui_declare_module(server infrastructure NEEDS core net notation lisp data telemetry server)

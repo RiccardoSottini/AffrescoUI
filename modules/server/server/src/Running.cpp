@@ -148,6 +148,7 @@ void Server::Impl::leave(const std::string& kind, const std::string& name, json 
 std::uint64_t Server::Impl::commit(const data::RunNote& note) {
 	data::RunNote kept = note;
 	kept.agent = session->viewer.agent;
+	if(session->standing) kept.chain = session->standing->chain();
 	kept.commit = program->commit();
 	kept.trace = session->trace;
 	const std::uint64_t version = records().commit(kept, session->messages);
@@ -180,8 +181,7 @@ Result Server::Impl::command(const Command& command, const Request& request) {
 			const std::string id = value.is_object()   ? value.value("id", "")
 			                       : value.is_string() ? value.get<std::string>()
 			                                           : "";
-			session->action = "read"; // what the caller is given is what it may read
-			session->letting.clear();
+			(void)session->turnTo("read"); // what the caller is given is what it may read
 			const json record = fetch(command.returns, id);
 			result.value = shaped(command.returns, {record}, nullptr).front();
 		}
@@ -189,7 +189,7 @@ Result Server::Impl::command(const Command& command, const Request& request) {
 		data::RunNote note;
 		note.command = command.name;
 		note.viewer = session->viewer.id;
-		note.key = request.key;
+		note.key = session->ownKey(request.key);
 		note.undo = result.undo;
 		note.result = result.value;
 		result.version = commit(note);
@@ -205,49 +205,62 @@ Result Server::Impl::command(const Command& command, const Request& request) {
 	}
 }
 
+data::RunNote Server::Impl::undoable(const std::string& token) {
+	Session& run = *session;
+	std::optional<data::RunNote> done = records().runOf(token);
+	if(!done || done->viewer != run.viewer.id || done->agent != run.viewer.agent) refuseMissing("undo");
+	if(!run.holders.empty() && done->chain != run.standing->chain()) refuseMissing("undo"); // another's grant
+	if(!run.allows(done->command)) refuseMissing("undo");
+	const auto found = program->commands().find(done->command);
+	if(found == program->commands().end() || !found->second.undo) refuseMissing("undo");
+	const Command& command = found->second;
+	if(!command.undoWhile) return std::move(*done);
+	run.asSystem = true;
+	const json record = fetch(command.returns, done->result.is_object() ? done->result.value("id", "") : "");
+	if(record.is_null() || !holds(*command.undoWhile, factsOf(command.returns, record)).value_or(false))
+		throw Refused({.kind = RefusalKind::Rule,
+		               .message = "It is too late to take this back: " + command.about,
+		               .at = "undo",
+		               .rule = done->command,
+		               .mustHold = true});
+	run.asSystem = false;
+	return std::move(*done);
+}
+
 Answer Server::undo(const Viewer& viewer, const std::string& token, const std::string& key) {
 	Impl& impl = *impl_;
-	Session run = impl.sessionFor(viewer, "");
+	if(impl.environment.beside && Beside::names(token)) return impl.environment.beside->undo(*this, viewer, token, key);
+	Session run = impl.begun(viewer, "");
 	const Impl::Entered entered(impl, run);
 	std::vector<std::string> models;
 	const Answer answer = impl.answered(run, "undo", "", [&] {
 		if(viewer.id.empty()) refuse(RefusalKind::SignIn, "Sign in first.");
 		impl.checkPace(viewer);
-		if(const std::optional<data::RunNote> first = impl.records().ran(viewer.id, key))
+		const std::string own = run.ownKey(key);
+		if(const std::optional<data::RunNote> first = impl.records().ran(viewer.id, own))
 			return Result{.value = first->result, .version = first->version, .undo = {}, .again = true};
-		const std::optional<data::RunNote> done = impl.records().runOf(token);
-		if(!done || done->viewer != viewer.id || done->agent != viewer.agent) refuseMissing("undo");
-		const auto command = impl.program->commands().find(done->command);
-		if(command == impl.program->commands().end() || !command->second.undo) refuseMissing("undo");
-		if(command->second.undoWhile) {
-			run.asSystem = true;
-			const json record =
-			    impl.fetch(command->second.returns, done->result.is_object() ? done->result.value("id", "") : "");
-			if(record.is_null() ||
-			   !holds(*command->second.undoWhile, impl.factsOf(command->second.returns, record)).value_or(false))
-				throw Refused({.kind = RefusalKind::Rule,
-				               .message = "It is too late to take this back: " + command->second.about,
-				               .at = "undo",
-				               .rule = done->command,
-				               .mustHold = true});
-			run.asSystem = false;
-		}
+		const data::RunNote done = impl.undoable(token);
+		Spent spent(impl.environment, run);
 		impl.records().begin();
 		try {
 			// Every record is as the run left it, and goes back to what held before it: no rule is asked again
-			for(const RecordName& name : stored([&] { return impl.records().takeBack(*done, viewer.id); }))
+			for(const RecordName& name : stored([&] { return impl.records().takeBack(done, viewer.id); }))
 				models.push_back(name.first);
 			data::RunNote note;
-			note.command = "undo " + done->command;
+			note.command = "undo " + done.command;
 			note.viewer = viewer.id;
-			note.key = key;
-			return Result{.value = nullptr, .version = impl.commit(note), .undo = {}, .again = false};
+			note.key = own;
+			Result back{.value = nullptr, .version = impl.commit(note), .undo = {}, .again = false};
+			spent.keep();
+			return back;
 		} catch(...) {
 			impl.records().rollback();
 			throw;
 		}
 	});
-	if(std::holds_alternative<Result>(answer)) impl.tellWatches(nullptr, &models);
+	if(!std::holds_alternative<Result>(answer)) return answer;
+	impl.tellWatches(nullptr, &models);
+	if(impl.environment.beside) impl.environment.beside->moved(*this);
 	return answer;
 }
 

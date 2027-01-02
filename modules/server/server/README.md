@@ -16,6 +16,9 @@ given. Target: `affrescoui::server_core` (uses `core`, `notation`, `lisp`, `data
 | `Answer.hpp` | `Viewer`, `Request`, `Result`, `Refusal` and its kinds: what goes in and comes out, whatever carries it |
 | `Server.hpp` | `Server`: `call`, `watch`, `unwatch`, `leave`, `undo`, `use` (another program in its place), `rolesOf`, `tell`, `wrote`; for the bodies that aren't commands, `perform` with a `Work`; `checkShape` |
 | `Environment.hpp` | `Environment` (stores, clock, ids, stopwatch), `realEnvironment`, `fixedEnvironment`; `Observer` with a `Span` for each call and each stage of it, what happened inside, and a line for each `(log ...)` |
+| `Grants.hpp` | `Grants`: who keeps the grants, asked on every call; `Standing`, a chain of them, and its `Link`s; `readCondition` and `readGrantForm` |
+| `Beside.hpp` | `Beside`: programs that stand beside a server's own (`kitchen/addPrep`); `Around`: what such a program may name of it |
+| `Moments.hpp` | Times as the wire writes them, read and written |
 | `Home.hpp` | `Home`: a server on a thread of its own. Jobs wait in a queue with a bound; what they say leaves on a second thread, so a slow client holds nobody |
 | `Watched.hpp` | `Watched`: the `Observer` that turns calls into telemetry: a trace, measurements by definition, log lines (section 14) |
 | `Records.hpp` | `Records`: what a server asks of a store. `openRecords` makes one of a `data::Store` |
@@ -48,6 +51,10 @@ given. Target: `affrescoui::server_core` (uses `core`, `notation`, `lisp`, `data
   that the program reads (`viewerNames`).
 - **A workflow does everything inside a step** (`src/Host.cpp`): no step in a step, no name twice, each step with a key
   of its own. What delivers messages and runs workflows is `modules/server/work`.
+- **A grant only narrows, and is asked each time.** A viewer with one has the roles that are theirs now, that the grant gives and
+  that every grant before it gives; a call passes every link of the chain or isn't made. It is looked at in one place
+  (`Server::Impl::begun`), which every call, watch, undo and piece of work goes through. A chain that no longer stands ends
+  its watches. Without `Environment::grants`, whoever comes with a grant may do nothing. Each run's note says its chain.
 - **Every run is bounded**: operations, memory, rows, and real time, looked at inside the interpreter.
 - **No failure's reason reaches a caller**: a `failed` answer has a trace to quote, and the reason goes to the
   `Observer`.

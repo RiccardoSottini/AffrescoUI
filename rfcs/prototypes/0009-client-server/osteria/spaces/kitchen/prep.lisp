@@ -25,6 +25,6 @@
   (update-record "prep" :id task :fields {:done true}))
 
 (defworker prepWhenSoldOut "When a dish runs out, tomorrow's list gets a line for it."
-  :from (topic dishSoldOut)
+  :from dishSoldOut
   [event]
   (run addPrep {:what (str "More " (:dish event))}))

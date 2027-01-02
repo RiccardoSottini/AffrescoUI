@@ -1165,7 +1165,12 @@ message can set it.
 
 - **A grant only narrows:** fewer roles, fewer commands, a further `:when`, an end, a count. It can be handed on, only narrower
   still.
-- **It is a signed record that the server checks on every request.** Taking it back takes effect at once.
+- **Its `:when` is in a rule's small form** (section 3.5), with no code, and holds for the models that have its fields. If a change of the
+  program takes such a field away, the grant stops: it would hold nothing back.
+- **It is a signed record that the server checks on every request.** The server signs it with a key of its own, since nobody else ever
+  reads it. Taking it back takes effect at once.
+- **Whoever holds what was handed on isn't who gave it.** They act for them, by their id and their names, as an agent does: they read no
+  private field, take back no run but their own, and decide nothing.
 - **A table's code is a grant:** "guest, table 7, until the kitchen closes".
 - **Every use is recorded with its chain:** the owner, then Ana, then Ana's assistant.
 
@@ -1390,22 +1395,29 @@ The kitchen wants a list of what to get ready before service. Nobody else needs 
   (insert "prep" :fields {:what what}))
 
 (defworker prepWhenSoldOut "When a dish runs out, tomorrow's list gets a line for it."
-  :from (topic dishSoldOut)
+  :from dishSoldOut
   [event]
   (run addPrep {:what (str "More " (:dish event))}))
 ```
 
+- **A folder named as a role gives that role a space.** Its definitions are called by its name: `kitchen/addPrep`. Where the server
+  says so (`:spaces {:alone [kitchen]}`), each of a role's people has one of their own too, which everyone calls `my`.
 - **A space runs as its people, and never as more.** It reads through their rules, it runs only the commands they may run, and
-  it hears only the topics they may hear. So its work names no `:as`: there is nobody else it could run as.
-- **Its records are its own:** in the same store, under the space's name, counted against its own limits (records, runs an
-  hour, a worker's time).
+  it hears only the topics they may hear. So its work names no `:as`: there is nobody else it could run as. What the server
+  doesn't offer them can't even be named.
+- **Its records are its own:** in a database of the space's, beside the server's, so that no name can reach from one into the other.
+  They count against its own limits (records, runs an hour, the server's time).
+- **A command of a space is one transaction on its own records,** so it runs none of the server's commands. Its workers and jobs do.
 - **It can't bind anyone else.** It has no `:may` rule over a shared model, no route and no shared topic. Its rules that must
   hold cover its own models.
-- **It has its own history, and its people undo it.**
+- **It has its own history, and its people undo it.** An agent proposes, and one of its people accepts.
+- **A grant into a space names what it is for:** `:may [kitchen/addPrep]`. One with a `:when` is about the server's records, and opens
+  no space.
 - **The owner can see that a space exists, what it costs and what its program says, and can switch it off.** It runs on their
   server.
 - **The owner can adopt it.** One step turns a space's definitions into an ordinary proposal for the shared server. That is how
-  an app grows from its edges: what one table of cooks made for themselves becomes what every kitchen has.
+  an app grows from its edges: what one table of cooks made for themselves becomes what every kitchen has. The space's work gets
+  an `:as`, a rule lets its people do what it did, and its records stay where they are.
 
 ### 12. Infrastructure: where a server runs, as a document
 
@@ -2426,7 +2438,7 @@ This is stage 0 of section 19, in five parts. Each is a pull request of its own 
 | W3C Trace Context | One trace across the bindings, the queues and other servers |
 | PostgreSQL's wire protocol; the S3 API; AMQP 1.0; Kafka's protocol; the Redis protocol | The first adapters of an infrastructure |
 | OCI images | The container |
-| SHA-256; Ed25519; X25519 and XChaCha20-Poly1305 | Commits; signed decisions and grants; a device's link (RFC 0007) |
+| SHA-256, and HMAC with it; Ed25519; X25519 and XChaCha20-Poly1305 | Commits, and the grants a server signs for itself; signed decisions; a device's link (RFC 0007) |
 
 **What it learns from,** each for one idea: Datomic's pull and GraphQL's selections (asking for a tree); Convex and Zero (queries
 that stay live); Lamdera and pgroll (old and new shapes served together); Cedar's analysis (comparing what two sets of rules allow);

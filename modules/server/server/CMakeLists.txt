@@ -11,8 +11,10 @@ add_library(affrescoui_server_core
 	src/DeepThread.cpp
 	src/Environment.cpp
 	src/Forms.cpp
+	src/Grants.cpp
 	src/Home.cpp
 	src/Host.cpp
+	src/Moments.cpp
 	src/Names.cpp
 	src/Program.cpp
 	src/Reach.cpp

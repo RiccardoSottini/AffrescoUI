@@ -102,6 +102,10 @@ TEST_CASE("warnings are for what is allowed and seldom meant") {
 	      "[dish price] (when (= viewer.roles [\"owner\"]) (set-price dish 0))", "it decides by viewer.roles");
 	finds("/orders/controller.lisp/placeOrder", ":maxItems 40", "", "maxItems");
 	finds("/orders/controller.lisp/order-line", ":maxLength 200", "", "maxLength");
+	finds("/index.server.lisp/osteria", ":permissions", ":spaces {:alone [cook]} :permissions",
+	      "there is no role \"cook\"");
+	finds("/index.server.lisp/osteria", ":permissions", ":spaces {:most 3} :permissions", "has no \"most\"");
+	finds("/orders/controller.lisp/order-line", ":maxLength 200", ":longest 200 :maxLength 200", "longest: unknown key");
 	finds("/index.server.lisp/osteria", "[kitchenHours atATable", "[atATable", "it never runs");
 }
 

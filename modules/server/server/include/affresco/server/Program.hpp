@@ -5,9 +5,11 @@
 /// finds in them (README.md, RFC 0009 sections 2 and 3).
 
 #include <affresco/lisp/Interpreter.hpp>
+#include <affresco/server/Beside.hpp>
 #include <affresco/server/Definition.hpp>
 
 #include <filesystem>
+#include <map>
 #include <memory>
 #include <set>
 #include <string>
@@ -68,6 +70,13 @@ void registerServerForms();
 /// @throws ProgramError If a file can't be read, a required one isn't there, or they require each other in a circle.
 [[nodiscard]] json readServer(const std::filesystem::path& entry);
 
+/// Reads files' texts as the `program` of a server's document holds them, each split into its definitions. What they
+/// require isn't read.
+/// @param texts The texts, by the files' names: `prep.lisp`, `menu/rules.lisp`. Untrusted.
+/// @return The program: Program's constructor says whether it can run.
+/// @throws ProgramError If one is too large or isn't a file of a server.
+[[nodiscard]] json readTexts(const std::map<std::string, std::string>& texts);
+
 /// What a definition's code may do, by every function it reaches and the names written in them. Where a function calls
 /// a word with a name worked out as it runs, and writes none, any name counts.
 struct Effects {
@@ -90,8 +99,9 @@ public:
 	/// Builds one from a document.
 	/// @param source The document: only `format`, `version` and `program` are read (readServer()); the rest is built.
 	/// @param commit The commit it is, for the journal and the traces, or "".
+	/// @param around What it may name that it doesn't define, for a program that stands beside a server.
 	/// @throws ProgramError If a definition is wrong.
-	explicit Program(const json& source, std::string commit = "");
+	explicit Program(const json& source, std::string commit = "", const Around& around = {});
 	~Program();
 	Program(const Program&) = delete;
 	Program& operator=(const Program&) = delete;

@@ -33,6 +33,7 @@ target_include_directories(affrescoui_server_tests PRIVATE $<TARGET_PROPERTY:aff
 	$<TARGET_PROPERTY:affrescoui_net,SOURCE_DIR>/src)
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::signin affrescoui::live) # live_*.cpp, signin.cpp
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui_serving) # live_served.cpp: a server, served
+target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::spaces) # spaces*.cpp
 add_test(NAME server COMMAND affrescoui_server_tests WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
 
 # The command itself, as anyone runs it: serves the example, orders, restarts it (POSIX: it is stopped by a signal)

@@ -57,7 +57,7 @@ struct Unwatch {
 /// Ends the session, on every connection that has it.
 struct SignOut {};
 
-/// A verb that a package adds: `ask`, `propose`, `decide`.
+/// A verb that a package adds: `ask`, `propose`, `decide`, `space`.
 struct Other {
 	std::uint64_t id = 0; ///< The caller's number for it.
 	std::string verb;     ///< The verb.

@@ -3,7 +3,7 @@
 
 #include "Introspection.hpp"
 
-#include "Moments.hpp"
+#include <affresco/server/Moments.hpp>
 
 #include <algorithm>
 #include <array>
@@ -308,7 +308,7 @@ std::string literal(const Schema& schema, const TypeRef& type, const json& value
 		for(const EnumValue& one : of->values)
 			if(value == one.value) return one.name;
 	if(of && of->holds == Holds::Moment && value.is_number_integer())
-		return '"' + momentText(value.get<std::int64_t>()) + '"';
+		return '"' + server::momentText(value.get<std::int64_t>()) + '"';
 	if(value.is_object()) return objectLiteral(schema, of, value);
 	return value.dump(-1, ' ', false, json::error_handler_t::replace);
 }
