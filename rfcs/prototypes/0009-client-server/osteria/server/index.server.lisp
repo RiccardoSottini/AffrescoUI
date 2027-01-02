@@ -29,7 +29,7 @@
   :origins ["https://www.osteria.example"]
   :signIn {:code {:gives guest :note "A table's code, printed on the table: it names the table."}
            :token {:gives [kitchen owner] :note "A device's token, made by the owner."}}
-  :middleware [kitchenHours]
+  :middleware [kitchenHours atATable somethingToPay]
   :limits {:runMs 200 :queryRows 1000 :bodyKb 64 :watches 32 :runsPerMinute 60}
   :ask {:answers assistant :for [guest kitchen owner] :keep "30d"}
   :permissions {:allow [owner]

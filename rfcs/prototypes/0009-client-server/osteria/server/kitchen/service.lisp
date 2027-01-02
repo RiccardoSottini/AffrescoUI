@@ -9,7 +9,8 @@
 (def next-step "What comes after each state of a line."
   {"waiting" "cooking"
    "cooking" "ready"
-   "ready" "served"})
+   "ready" "served"
+   "served" "served"})
 
 (defn call-table "Tells a line's table that its dish is ready to carry." [line]
   (publish lineReady {:table (:table (record "orders" (:order line)))

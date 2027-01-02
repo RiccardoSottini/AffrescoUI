@@ -6,18 +6,18 @@ Host: osteria.example
 HTTP/1.1 200 OK
 Content-Type: application/json
 
-{"server":"osteria","about":"A small restaurant: its menu, its tables, tonight's orders and the day's takings.","protocol":1,"bindings":{"live":"/live","http":"/api","graphql":"/graphql","mcp":"/mcp"},"signIn":["code","token"],"contract":"/api/contract","clients":"/","ask":true,"propose":"signed in"}
+{"name":"osteria","about":"A small restaurant: its menu, its tables, tonight's orders and the day's takings.","bindings":{"live":"/live","http":"/api","graphql":"/graphql","mcp":"/mcp"},"signIn":{"code":{"note":"A table's code, printed on the table: it names the table."},"token":{"note":"A device's token, made by the owner."}},"takes":{"ask":true,"propose":true}}
 
 ----
 
 GET /api/menu?course=main HTTP/1.1
 Host: osteria.example
 Authorization: Bearer <a guest's session>
-If-None-Match: "4811"
+If-None-Match: "4811-5f0c2a91e7d34b68"
 
 HTTP/1.1 200 OK
 Content-Type: application/json
-ETag: "4812"
+ETag: "4812-b18e44c07a2f9d35"
 
 {"value":[{"id":"dish_carbonara","name":"Carbonara","course":"main","price":1400},{"id":"dish_ossobuco","name":"Ossobuco","course":"main","price":2200}],"version":4812}
 
@@ -25,12 +25,12 @@ ETag: "4812"
 
 GET /api/tableOrder?pull=state,total,lines(count,state,dish(name,price)) HTTP/1.1
 Accept: text/event-stream
-Last-Event-ID: 4819
+Last-Event-ID: 4819-9f2c41d0
 
 HTTP/1.1 200 OK
 Content-Type: text/event-stream
 
-id: 4827
+id: 4827-9f2c41d0
 event: change
 data: [{"op":"replace","path":"/lines/0/state","value":"served"}]
 
@@ -52,7 +52,7 @@ Content-Type: application/problem+json
 ----
 
 POST /hooks/payments HTTP/1.1          (a route: the payment provider calls it)
-X-Signature: <made with the provider's key>
+X-Signature: <of the body, made with the provider's key>
 X-Event-Id: evt_8841
 Content-Type: application/json
 

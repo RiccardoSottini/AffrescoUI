@@ -71,12 +71,12 @@ Beyond this machine it needs a proxy that ends TLS ([`deploy`](deploy/README.md)
 
 ```sh
 cmake --build build --target affrescoui_serve            # or the tool, affrescoui, which has the same commands
-./build/affrescoui_serve serve examples/osteria --given menu.lisp      # http://127.0.0.1:7420
+./build/affrescoui_serve serve examples/osteria --given examples/osteria/evening.given.lisp   # http://127.0.0.1:7420
 ./build/affrescoui_serve grant examples/osteria --code table-7 --name table=7   # prints the code, once
 ./build/affrescoui_serve trace examples/osteria order_8c2              # what wrote that record
 ```
 
-An app whose `app.lisp` names a `:server` is served by one process that keeps everything in one SQLite file beside the app
+What a server's program can say is in [SERVER.md](../../SERVER.md). An app whose `app.lisp` names a `:server` is served by one process that keeps everything in one SQLite file beside the app
 (its infrastructure's, or `<server>.sqlite`): its records, who may enter, and a day of telemetry. `--data` names another file.
 `--infrastructure` names one of the infrastructures the app has ([`modules/server/infrastructure`](../../modules/server/infrastructure/README.md)):
 `laptop` unless it says so.

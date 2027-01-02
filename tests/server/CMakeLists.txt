@@ -8,7 +8,8 @@ file(GLOB affrescoui_server_test_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_
 add_executable(affrescoui_server_tests ${affrescoui_server_test_files})
 target_include_directories(affrescoui_server_tests SYSTEM PRIVATE ${doctest_SOURCE_DIR})
 target_compile_definitions(affrescoui_server_tests PRIVATE DOCTEST_CONFIG_USE_STD_HEADERS
-	AFFRESCOUI_EXAMPLES="${PROJECT_SOURCE_DIR}/examples" AFFRESCOUI_RFCS="${PROJECT_SOURCE_DIR}/rfcs")
+	AFFRESCOUI_EXAMPLES="${PROJECT_SOURCE_DIR}/examples" AFFRESCOUI_RFCS="${PROJECT_SOURCE_DIR}/rfcs"
+	AFFRESCOUI_TUTORIAL="${PROJECT_SOURCE_DIR}/website/tutorial/shopping") # tutorial.cpp
 target_compile_options(affrescoui_server_tests PRIVATE ${AFFRESCOUI_WARNINGS})
 set_target_properties(affrescoui_server_tests PROPERTIES CXX_EXTENSIONS OFF
 	RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR})
@@ -35,7 +36,7 @@ target_include_directories(affrescoui_server_tests PRIVATE $<TARGET_PROPERTY:aff
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::signin affrescoui::live) # live_*.cpp, signin.cpp
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::ask affrescoui::agents affrescoui::mcp) # asking.cpp, agents.cpp
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui_serving) # live_served.cpp: a server, served
-target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::document affrescoui::vcs) # console.cpp
+target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::document affrescoui::vcs) # console.cpp, tutorial.cpp
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::spaces)                 # spaces*.cpp
 add_test(NAME server COMMAND affrescoui_server_tests WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
 
@@ -50,6 +51,9 @@ if(Python3_FOUND AND NOT WIN32)
 			$<TARGET_FILE:affrescoui_cli>)
 		# What it recorded while it was served, asked of the example again and of a change to it
 		add_test(NAME evidence_osteria COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/evidence_osteria.py
+			$<TARGET_FILE:affrescoui_cli>)
+		# The website's server tutorial, followed: its files written, its commands run, its answers compared
+		add_test(NAME server_tutorial COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tutorial.py
 			$<TARGET_FILE:affrescoui_cli>)
 	endif()
 endif()

@@ -1,5 +1,5 @@
 {
-	"note": "What an agent sends to change Osteria: the arguments of one call, which is why this file is JSON, as every message on the wire is. What it carries is Lisp. A definition is set by its name, as today, with its Lisp text: in the server, in a client and in an infrastructure alike. A part of a data file is set by its path, with its Lisp text, and a text of a locale by its key. The path's first part says which document (the server, a client, the infrastructure). A change is judged by its effect on the built document, whichever file it was written in. None of it is expressible today.",
+	"note": "What an agent sends to change Osteria: the arguments of one call, which is why this file is JSON, as every message on the wire is. What it carries is Lisp. A definition is set by its name, as today, with its Lisp text: in the server, in a client and in an infrastructure alike. A part of a data file is set by its path, with its Lisp text, and a text of a locale by its key. The path's first part says which document (the server, a client, the infrastructure). A change is judged by its effect on the built document, whichever file it was written in. A running server takes the edits to the server and its clients, and \"refused\" and \"asks\" hold its words unless they say otherwise. It doesn't take those to an infrastructure: its folder is changed as files are, and `affrescoui infrastructure plan` says what the change would do.",
 	"proposed: a new query (the server only)": {
 		"message": "A query for the dishes that are finished",
 		"set": {
@@ -16,7 +16,7 @@
 	"proposed: allergens on dishes, and a filter for guests (the whole app, one revision)": {
 		"message": "Allergens on dishes, and a filter for guests",
 		"set": {
-			"/server/program/menu/models.lisp/dishes": "(defmodel dishes \"What the kitchen cooks: one record per dish on the menu.\"\n  :one dish\n  :version 2\n  :fields {:name (string :required true :maxLength 120)\n           :course (enum :values [starter main dessert drink] :required true)\n           :price (integer :minimum 0 :required true :description \"In cents.\")\n           :allergens (list :of (string) :maxItems 14 :default [])\n           :left (integer :minimum 0 :description \"Portions left tonight; empty when there is no limit.\")\n           :hidden (boolean :default false)\n           :photo (file :in photos)})",
+			"/server/program/menu/models.lisp/dishes": "(defmodel dishes \"What the kitchen cooks: one record per dish on the menu.\"\n  :one dish\n  :version 2\n  :fields {:name (string :required true :maxLength 120)\n           :course (enum :values [starter main dessert drink] :required true)\n           :price (integer :minimum 0 :required true :description \"In cents.\")\n           :allergens (list :of (string) :maxItems 14 :default [])\n           :left (integer :description \"Portions left tonight, never below none; empty when there is no limit.\")\n           :hidden (boolean :default false)\n           :photo (file :in photos)})",
 			"/server/program/menu/controller.lisp/menu": "(defquery menu \"The dishes on the menu, in a course when one is named, without the allergens that are named.\"\n  :arguments {:course {:type (enum :values [starter main dessert drink]) :description \"Only this course.\"}\n              :without {:type (list :of (string) :maxItems 14) :description \"Leave out dishes that contain any of these.\"}}\n  :from dishes\n  :where {:hidden false :course ~course :allergens {:none ~without}}\n  :sort [course name])",
 			"/clients/guest/program/menu.lisp/without": "(defstate without [] \"The allergens this guest leaves out.\" :type (array :items (string)))",
 			"/clients/guest/program/menu.lisp/toggleWithout": "(defn toggleWithout \"Leaves an allergen out, or lets it back in.\" [allergen]\n  (set \"state.without\" (if (some #(= % allergen) state.without)\n                         (remove #(= % allergen) state.without)\n                         (conj state.without allergen))))",
@@ -37,7 +37,7 @@
 			"/clients/guest/strings/it/allergen.soy": "Soia"
 		},
 		"asks": [
-			"The rule menuIsOpen lets a guest read name, course, price and photo. Guests won't see allergens until 'allergens' is added to it, and only the owner's own hand changes a rule."
+			"The rule menuIsOpen lets a guest read only some fields of dishes. They won't see 'allergens' until it is added to that rule."
 		]
 	},
 	"proposed: guests may read a dish's allergens (a rule, by the owner's own hand, onto the proposal above)": {
@@ -51,41 +51,41 @@
 		"set": {
 			"/infrastructure/program/cloud.lisp/workers": "(defprocess workers \"Prints tickets and settles bills.\"\n  :runs [printTicket settleBill]\n  :count [1 6]\n  :grow {:on (waiting tickets) :per 25})"
 		},
-		"evidence": "the plan, for each infrastructure that requires cloud.lisp (aws, gcp, azure): nothing created or destroyed, the workers' ceiling stays 6; the cost on aws: at most 38 EUR a month more, inside its limit of 400"
+		"evidence": "by the design: the plan, for each infrastructure that requires cloud.lisp (aws, gcp, azure): nothing created or destroyed, the workers' ceiling stays 6; the cost on aws: at most 38 EUR a month more, inside its limit of 400"
 	},
 	"refused: an agent changes a rule": {
 		"message": "Let guests see every table",
 		"set": {
 			"/server/program/orders/rules.lisp/ownTable": "(defrule ownTable \"A guest sees every order.\"\n  :who guest :may [read placeOrder cancelLine payBill] :on orders)"
 		},
-		"refused": "agent may not change /rules; and it would widen access: a guest at table 7 could read the order of table 8"
+		"refused": "permission denied: 'agent/assistant' may not change /rules (rule \"agent(/rules)\")"
 	},
 	"refused: a client names what its contract doesn't have": {
 		"message": "Show tonight's takings to guests",
 		"set": {
 			"/clients/guest/data/queries/takings": "{:from osteria/tonight}"
 		},
-		"refused": "osteria/tonight isn't in the guest's contract"
+		"refused": "by the design: osteria/tonight isn't in the guest's contract. Today it is opened as a proposal, and the client that runs it is refused the query"
 	},
 	"refused: a change that breaks clients, with no way back": {
 		"message": "Prices with a currency",
 		"set": {
-			"/server/program/menu/models.lisp/dishes": "(defmodel dishes \"What the kitchen cooks: one record per dish on the menu.\"\n  :one dish\n  :version 2\n  :fields {:name (string :required true :maxLength 120)\n           :course (enum :values [starter main dessert drink] :required true)\n           :price (object :required true\n                          :fields {:amount (integer :minimum 0 :required true\n                                                    :description \"In the currency's smallest unit.\")\n                                   :currency (string :maxLength 3 :required true)})\n           :left (integer :minimum 0)\n           :hidden (boolean :default false)\n           :photo (file :in photos)})"
+			"/server/program/menu/models.lisp/dishes": "(defmodel dishes \"What the kitchen cooks: one record per dish on the menu.\"\n  :one dish\n  :version 2\n  :fields {:name (string :required true :maxLength 120)\n           :course (enum :values [starter main dessert drink] :required true)\n           :price (object :required true\n                          :fields {:amount (integer :minimum 0 :required true\n                                                    :description \"In the currency's smallest unit.\")\n                                   :currency (string :maxLength 3 :required true)})\n           :left (integer :description \"Portions left tonight, never below none; empty when there is no limit.\")\n           :hidden (boolean :default false)\n           :photo (file :in photos)})"
 		},
-		"refused": "dishes.price changes from an integer to an object with no migration: 23 known clients read it (in the guest client: the view menu.lisp/dish-row, and the query 'order' of data.lisp). Say how a price becomes an amount with its currency and back, and old clients keep working"
+		"refused": "Some records don't fit the new models: it can't be accepted as it is. (It is opened, and nobody can accept it. With a migration that says how a price becomes an amount with its currency and back, old clients keep working.)"
 	},
 	"refused: an agent removes a store's copies (the infrastructure)": {
 		"message": "Save money on backups",
 		"set": {
 			"/infrastructure/program/cloud.lisp/limits": "(def limits \"What no change may exceed: a month's cost, the wait before a real delete, the time between copies.\"\n  {:cost {:month 400 :currency EUR}\n   :delete {:after \"7d\"}\n   :backups {:every \"24h\" :keep \"0d\"}})"
 		},
-		"refused": "agent may not change /limits; and an infrastructure never leaves a store with no way back"
+		"refused": "by the design: agent may not change /limits; and an infrastructure never leaves a store with no way back"
 	},
 	"refused: a resource is given a product that can't keep its promise (the infrastructure)": {
 		"message": "A cheaper queue",
 		"set": {
 			"/infrastructure/program/aws.infrastructure.lisp/tickets": "(defresource tickets \"A cheaper queue.\"\n  :is (sqs :fifo false))"
 		},
-		"refused": "agent may not change /resources; and the resource 'tickets' asks for each table's messages in order (orderBy: table), which a queue that isn't first-in-first-out can't promise"
+		"refused": "by the design: agent may not change /resources; and the resource 'tickets' asks for each table's messages in order (orderBy: table), which a queue that isn't first-in-first-out can't promise"
 	}
 }

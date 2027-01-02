@@ -2,8 +2,8 @@
 
 AffrescoUI apps are written in **AffrescoUI Lisp**, a Lisp with its own runtime.
 A program **builds** the screen document the engine draws ([SCREEN_FORMAT.md](SCREEN_FORMAT.md)), and its functions **run**
-when a button is pressed, a key typed or a value bound. JSON is the same document written out directly, for data and for
-tools. This page is the standard in one place; the full reference is
+when a button is pressed, a key typed or a value bound. An app can have a server of its own in the same language
+([Servers](#servers)). This page is the standard in one place; the full reference is
 [SCREEN_FORMAT.md, "The Lisp language"](SCREEN_FORMAT.md#the-lisp-language), and the runtime is
 [`modules/shared/lisp`](modules/shared/lisp/README.md).
 
@@ -206,7 +206,7 @@ window's edge in Sculpt, or by dragging it with Alt held
 ([Portals](SCREEN_FORMAT.md#portals-any-part-in-a-window-of-its-own)). Nothing is written into the program. An app
 offers its own pop-out with the `portal` step, from the person's own click or key only: `(portal "#player")` opens the
 part with that id, `(portal "#card" :item (:id card))` the row of that item, and `(portal-close "#player")` closes it.
-In the JSON notation they are `{"portal": "#player"}`, `{"portal": "#card", "item": "{{card.id}}"}` and
+In the built document they are `{"portal": "#player"}`, `{"portal": "#card", "item": "{{card.id}}"}` and
 `{"portal": "close", "of": "#player"}`:
 
 ```clojure
@@ -267,6 +267,37 @@ of the rule that refused it. `(may? osteria/placeOrder)` says whether the contra
 ```
 
 `examples/osteria/clients` holds two whole clients of one server.
+
+## Servers
+
+A server is a program too, of definitions of its own. It builds no screen: it says what is kept, what can be asked and
+done, and who may. This is a whole area of one, from the tutorial's shopping list:
+
+```lisp
+(defquery toBuy "What is still to buy, oldest first."
+  :from items
+  :where {:bought false}
+  :sort [addedAt])
+
+(defcommand buyItem "Takes something off the list: it was bought."
+  :arguments {:item {:type (reference :to items :required true) :description "What was bought."}}
+  :returns item
+  :undo {}
+  [item]
+  (update-record "items" :id item :fields {:bought true}))
+
+(defrule boughtOnce "Somebody has bought this already."
+  :on items :never (= was.bought true))
+```
+
+| A program with | Is | Its definitions |
+|---|---|---|
+| `defscreen` | A screen | The table above, and [SCREEN_FORMAT.md](SCREEN_FORMAT.md) |
+| `defserver` | A server | `defmodel` `defquery` `defcommand` `defrole` `defrule` `defmiddleware` `defroute` `defconnection` `deftopic` `defworker` `defjob` `defworkflow` `defresource` `defsecret`: [SERVER.md](SERVER.md) |
+| `definfrastructure` | Where a server runs | `defresource` `defprocess` `defentry` `defoutput` `defrule`: [SERVER.md, "Where it runs"](SERVER.md#where-it-runs) |
+
+`defn`, `def` and `defmacro` are the same in all three. `defcommand` is what a person does in a screen, and what anyone may
+ask of a server in a server.
 
 ## Running
 
@@ -343,7 +374,7 @@ of the rule that refused it. `(may? osteria/placeOrder)` says whether the contra
 | A change | `{"set": {"/program/board.lisp/card-view": "(defview card-view ...)"}}` |
 | A keyword edit | `{"set": {"/program/index.screen.lisp/main/:window/:title": "Tasks"}}`: one value inside a form, far cheaper |
 | A new definition | `{"add": {"/program/board.lisp/new-view": "(defview new-view ...)"}}` |
-| Judging | The new source is built, and the rules judge what it builds, as for JSON. A build that fails is refused |
+| Judging | The new source is built, and the rules judge what it builds. A build that fails is refused |
 | Authority | Code runs with the least authority of the authors that led to it; an agent's code stays the agent's |
 | Running commands | Which commands an agent may run: `:run {:allow ["agent(move-card)"] :deny ["*(clear-done)"]}` in `:permissions` |
 
@@ -385,7 +416,8 @@ A limit ends the run with an error naming the file, line, column and definition,
 
 | Command | Does |
 |---|---|
-| `affrescoui run <file.lisp>` | Prints what a program builds |
+| `affrescoui run --print <file.lisp>` | Prints what a program builds |
+| `affrescoui serve <app>` | Runs an app's server ([SERVER.md](SERVER.md#the-commands)) |
 | `affrescoui repl` | Tries the language |
 | `affrescoui run <app> --nrepl [PORT]` | Runs an app an nREPL client evaluates in, once you pair it |
 | `affrescoui check <entry>` | Checks an app; `--truth` lists conditions to look at |

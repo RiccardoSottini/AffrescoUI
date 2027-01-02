@@ -28,14 +28,15 @@ BLOB = GITHUB + "blob/master/"
 INCLUDED = {
     "SCREEN_FORMAT.md": "reference/screen-format.md",
     "LISP.md": "reference/lisp.md",
+    "SERVER.md": "reference/server.md",
     "VERSION_CONTROL.md": "reference/version-control.md",
     "SECURITY.md": "security.md",
     "tools/affrescoui/README.md": "reference/cli.md",
 }
 
 FENCE = re.compile(r"^(```|~~~)")
-LINK = re.compile(r"(!?\[[^\]]*\])\(([^)\s]+)\)")
-CODE_SPAN = re.compile(r"(`+)(?:.|\n)*?\1")
+# A link, whose words may hold code, or else a code span, whose text stays as it is
+LINK_OR_CODE = re.compile(r"(?P<words>!?\[(?:[^\]`]|`[^`]*`)*\])\((?P<target>[^)\s]+)\)|(?P<ticks>`+)(?:.|\n)*?(?P=ticks)")
 
 
 def rewrite_link(target, source, page):
@@ -52,8 +53,9 @@ def rewrite_link(target, source, page):
     if not url.startswith(BLOB):
         return url
     path, _, anchor = url[len(BLOB):].partition("#")
-    if path in INCLUDED:
-        relative = posixpath.relpath(INCLUDED[path], posixpath.dirname(page) or ".")
+    staged = path.removeprefix("website/pages/") if path.startswith("website/pages/") else INCLUDED.get(path)
+    if staged:
+        relative = posixpath.relpath(staged, posixpath.dirname(page) or ".")
         return relative + ("#" + anchor if anchor else "")
     return url
 
@@ -68,17 +70,13 @@ def rewrite_text(text, source, page):
     """
     out, prose, fenced = [], [], False
 
+    def rewritten(found):
+        if not found["target"]:
+            return found[0]
+        return found["words"] + "(" + rewrite_link(found["target"], source, page) + ")"
+
     def flush():
-        chunk = "".join(prose)
-        pieces, last = [], 0
-        for code in CODE_SPAN.finditer(chunk):
-            pieces.append(LINK.sub(lambda m: m.group(1) + "(" + rewrite_link(m.group(2), source, page) + ")",
-                                   chunk[last:code.start()]))
-            pieces.append(code.group(0))
-            last = code.end()
-        pieces.append(LINK.sub(lambda m: m.group(1) + "(" + rewrite_link(m.group(2), source, page) + ")",
-                               chunk[last:]))
-        out.append("".join(pieces))
+        out.append(LINK_OR_CODE.sub(rewritten, "".join(prose)))
         prose.clear()
 
     for line in text.splitlines(keepends=True):
@@ -274,6 +272,7 @@ def main():
 
     include_document("SCREEN_FORMAT.md", "reference/screen-format.md")
     include_document("LISP.md", "reference/lisp.md")
+    include_document("SERVER.md", "reference/server.md")
     include_document("VERSION_CONTROL.md", "reference/version-control.md")
     include_document("SECURITY.md", "security.md")
     include_document("tools/affrescoui/README.md", "reference/cli.md")

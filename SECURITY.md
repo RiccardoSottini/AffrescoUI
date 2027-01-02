@@ -404,8 +404,7 @@ has no TLS code: a proxy or a load balancer, its entry, ends TLS in front of it.
 - **What one address may use** is bounded: connections, requests (an IPv6 network of 64 bits is one address), time for
   a head, a body and the reading of an answer. A reader too slow for what waits for it is cut.
 
-**Known gap:** a handler has no time limit of its own. One that never returns keeps its thread, and once all are kept the
-server answers 503.
+**Known gap:** a handler has no time limit of its own (G-37).
 
 ### An app over the web
 
@@ -449,6 +448,79 @@ that ends TLS.
 
 What it doesn't stop: everybody behind one address shares its limits, so people behind one proxy or office network can
 be told the app is busy; and the app's own logic runs with the engine's limits, not in a process of its own.
+
+### A server in Lisp
+
+`affrescoui serve` runs a server program ([SERVER.md](SERVER.md)) for people it knows nothing about: behind the listener
+above, on the loopback unless told otherwise, and in plain text, so a proxy ends TLS in front of it. Whatever the way in,
+a call goes through the same checks in the same order (`modules/server/server`), and none of the ways has a rule of its
+own.
+
+| Way in | Who may use it | What is checked, and where |
+|---|---|---|
+| Live (`/live`) | Whoever shows a code, a token or a session in the first message | Each message by name and size (`modules/server/live`); who they are, again about once a minute and at once when a session ends |
+| HTTP (`/api`) | The same, by the session's cookie or as `Bearer`; anyone else is refused | Each argument against its type, before the server is asked (`modules/server/api`) |
+| GraphQL (`/graphql`) | The same | The document against bounds and the caller's own schema. Only operations that a reviewer registered are answered, except on a laptop's own server (`modules/server/graphql`) |
+| MCP (`/mcp`) | A bearer token, on every request. The cookie doesn't count here, so no web page can speak for whoever is signed in | The same as a call of that person through an assistant (`modules/server/agents`) |
+| Questions in words | The roles that `:ask :for` names | The model reads as the person who asked, and runs nothing (`modules/server/ask`) |
+| Routes of the program's own | Everybody for `:public true`, else the roles of `:for` | Each declared part against its type, and the signature of `:verify` before anything else is read |
+| Spaces | The people of the role, or the one person, whose space it is | What a space asks of the server is a call of its people's, through the same rules (`modules/server/spaces`) |
+| Grants (`/sign-in/grants`) | Whoever is signed in, for a part of what they may do themselves | Nothing beyond the giver's own rights, and every link again at every call (`modules/server/signin`) |
+| Changes of the app | The roles that `:permissions` names, and their assistants | The permissions, on what the change does; then a person's signature (`modules/server/change`) |
+
+- **Nothing is allowed until a rule says so.** A record, a field, a query or a command that somebody may not see is
+  answered in the words used for one that doesn't exist. What gave the answer goes to the server's own telemetry.
+- **Who somebody is comes from the connection,** never from a message. A role comes from a sign-in or a record.
+- **What must hold is judged on every record written,** before any is kept, for a person, an assistant, a route and a job
+  alike. A command that fails is kept in no part.
+- **Nothing a caller sends is run.** Arguments are data, a pull can only narrow a query, and a GraphQL document is read by a
+  parser with limits. What goes wrong inside is answered with a trace's number and no reason.
+- **Each run is bounded** in time, work and memory, inside the interpreter ("Limits" below).
+
+**Signing in.** A code or a token is 160 random bits, shown once; its SHA-256 is kept, and compared in constant time. A
+session is another such secret: it ends 12 hours after its last use and 30 days after it began, and never outlives what
+let its owner in. A page has it in a cookie that no script can read, and a device keeps it. Failed attempts are limited for
+each address, and the answer doesn't say what was wrong. Signing out, or taking a code back, ends the sessions and their
+connections at once.
+
+**Grants.** A grant hands on a part of what its giver may do: roles, commands, records, a time, a number of runs. What
+somebody may do with one is what every link of its chain allows, asked anew on each call, so it can't widen and it ends
+with the links before it. Its record is signed with HMAC-SHA-256 under a key of the server's own (256 random bits, in
+`<store>.key`, readable by its owner alone), over the record and its parent's signature, and compared in constant time: a
+row that something else wrote into the database lets nobody in. Whoever holds a part of somebody's rights decides no
+change, and reaches no route that acts in another role (`:as`).
+
+**Assistants.** An assistant is the person who signed it in, less the fields marked `:private`, less every decision. There is no
+tool that accepts, signs or grants. What people wrote in the records comes to it under `data`, with a note that says so. A
+model's answer is read as data, within limits, and never evaluated, and the command it suggests goes back to the person,
+with the rules' own warnings beside it.
+
+**Changing a server while it runs.** A revision holds definitions and values. Steps to run, files and the permissions
+themselves are refused in it. A change is judged by what the built program would do, so a function that a rule calls is
+part of that rule. Unless the app's permissions say otherwise, an assistant can't propose a change of the rules, the
+roles, the middleware, the resources, the ways to sign in, the secrets, the connections or the origins. Nobody accepts
+what they wrote and that needs review. A decision is an Ed25519 signature by a key the server knows only the public half
+of, over the server, the proposal, the words and the hash of the review, so what lands is what was shown. A widening of who
+may do what is always said in the review.
+
+**Spaces.** A space is a program that somebody wrote for themselves, on a database of its own. Whatever it reaches of the
+server goes through the calls of its people, with their rules; another space, or a record of somebody else's, isn't in
+it to be named. It is bounded for each hour, its owner can switch it off, and one that fails stops alone.
+
+**Other systems.** A program calls only the connections it declares, and a value fills one segment of a path, one part of a
+query, a header or a place in the body, never the address. Private addresses are refused, as written and as connected to,
+unless the infrastructure allows the host; on a laptop every outside address is refused until the document names it. A secret
+is put into a header as the call is made, and is in no record, error, log or trace. A file of secrets that others can read,
+or that git tracks, is refused, and a server that other machines can reach doesn't start with a secret missing.
+
+**What is kept beside the records.** Calls are recorded for a week, so that a change can be tried on them: without private
+fields, and not at all when a call names one. The rest is what people wrote. `--no-record` turns it off, and the server says
+at each start that it records. Telemetry names definitions and never values; a log line holds what the program put in it, less
+any private field, by its name and at any depth. The database, the recorded calls and the key are files that only the server's user can read.
+
+**What isn't covered.** An undo asks no rule again (G-38). A signed call can be sent twice (G-39). A code is as safe as the paper
+it is printed on (G-40). The files aren't encrypted (G-41). A person who runs the server, or whose key it was told to
+trust, can do anything.
 
 ### Watched folders and terminals
 
@@ -1273,7 +1345,7 @@ each added by a pull request that `affrescoui catalogue check` and a reviewer pa
 
 ### The `affrescoui` tool and the MCP server
 The command-line tool (`tools/affrescoui`) reads screen files people, agents and CI hand it:
-- `check`, `fmt` and `ids` read a file as untrusted text: the JSON nesting limit, a text reader of their own that
+- `check` and `fmt` read a file as untrusted text: the JSON nesting limit, a text reader of their own that
   keeps to the same limit, and schema patterns matched only on texts up to the limit below (the `cli` fuzz target).
   `check` also loads the screen as the library does, `include`s included, and a bare screen's `include` may name any
   plain file (an absolute path too; an app's stay in its folder and the `shared` folder beside it): checking a file
@@ -1344,6 +1416,19 @@ TLS, WebSocket, sign-in (OAuth 2 and OpenID Connect), remote peers, the document
 | Limits | "Limits" below: the `net` module, remote peer and connection rows, and the token file's |
 | Mitigations | TLS 1.2 or later with the certificate and host always verified; only origins the host allowed, plain http and ws to the loopback only; PKCE (S256), `state` and `nonce` compared in constant time; a token never reaches a document, state, history, log or screenshot (`tests/unit/auth.cpp`); the document server and remote peers admit no one without a token; server tokens kept as SHA-256 only. Every parser here is fuzzed (`http_response`, `sse`, `websocket`, `peer_handshake`, `url`, `oauth`, `token_file`) |
 | Known gaps | A token is as safe as the process, and the sign-in listener can be raced (G-01); what waits for the main thread is bounded per connection, not in all (G-05); keys chosen to collide (G-19) |
+
+### A server in Lisp
+
+The server that `affrescoui serve` runs, with what it keeps and whom it calls ("A server in Lisp" above).
+
+| | |
+|---|---|
+| Assets | The records, by the rules that guard them; codes, tokens, sessions, grants and the key that signs them; the secrets of other systems; the program itself, and the decisions on it; the machine's time and disk |
+| Who attacks | Anyone who reaches it, signed in or not; somebody signed in who wants another's records; an assistant misled by what it reads; whoever holds a part of somebody's rights; a person's own space; another system, or whoever answers in its place |
+| Entry points | HTTP requests, live messages, GraphQL documents, MCP messages, questions and a model's answers, signed calls of other systems, a space's program, a proposed change and a decision |
+| Limits | "Limits" below: the rows of the listener and of a server in Lisp |
+| Mitigations | One way for every call, closed until a rule opens it; viewers from the connection only; bounds in the interpreter; secrets kept as hashes, grants signed, decisions signed over what was shown. Every reader is fuzzed (`server`, `live_message`, `api_request`, `graphql`, `agents`, `asking`, `grant`, `space`, `change_message`, `server_work`, `infrastructure`, `contract`), and generated chains of grants are checked never to widen (`tests/server/grants_chains.cpp`) |
+| Known gaps | No time limit for a handler (G-37); an undo past the rules (G-38); a signed call sent again (G-39); secrets that aren't bound to a device (G-40); files in plain text (G-41); a budget that needs a price (G-42) |
 
 ### Features, signatures and the catalogue
 
@@ -1562,6 +1647,19 @@ Input from peers, revisions and change sets is limited so that one message can't
 | A request to the listener (`http::Limits`, defaults) | A path and query of 2 KiB (414), 16 KiB and 96 header lines (431), a body of 64 KiB unless its route says otherwise (413); 10 seconds for the head and 20 for the body (408); 200 requests a connection |
 | Connections and requests of the listener (`http::Limits`, defaults) | 16,384 connections, 64 of each address that isn't the entry's; 40 requests a second after a burst of 200 for each address (429); 256 requests waiting for a handler (503) |
 | A WebSocket or an event stream of the listener (`http::Limits`, defaults) | Messages of 64 KiB, 64 waiting for their handler before the socket isn't read; 4 MiB waiting to be sent; silent for two and a half heartbeats, it ends |
+| One run of a server in Lisp (`:limits` in `defserver`, `server::Bounds`) | 200 ms, 10,000,000 operations, 64 MiB; 1,000 records a query (10,000 whatever it says), 100 when the query has no `:limit`; messages of 64 KiB, 32 levels deep |
+| What one viewer does on a server in Lisp | 60 runs a minute, 32 watches a connection. Reads aren't counted for each viewer: the listener's limits for each address are what bounds them |
+| A live connection (`live::Options`) | 15 seconds to say who it is, 64 calls waiting for an answer |
+| Jobs waiting for a server in Lisp (`server::Home`) | 4,096; more are refused |
+| A GraphQL document (`graphql::Limits`) | 64 KB, 4,000 tokens, 32 levels, 64 definitions; an operation 1,000 fields, 50 aliases, 16 fields of the root, 10 levels; an answer 200,000 values and 4 MB |
+| Conversations of assistants over MCP (`agents::Limits`) | 512, 8 of one sign-in, 30 minutes unused, 8 calls at once |
+| Questions in words (`:ask`) | 6 a minute and 50,000 tokens a day for each viewer unless the app says otherwise, one at a time, 32 waiting; 8 looks; a model's answer of 256 KiB |
+| Failed sign-ins of one address (`signin::Options`) | 10 at once, then one every 5 seconds |
+| A chain of grants (`server::maxGrants`, `signin::GrantLimits`) | 8 long; 100 handed on from one, 8 KiB each |
+| A change of a running server (`change::RevisionLimits`) | 512 places, 1 MiB, a message of 2,000 bytes; clients of 4 MiB in all; 16 keys a person |
+| A space (`spaces::Limits`) | 64 KiB and 32 files of program, 10,000 records of 16 KiB, a database of 64 MiB; 2,000 runs, a minute of the server's time and 60 changes an hour; 1,000 messages waiting; 256 spaces in all |
+| A call to another system (`server::Connections`) | 10 seconds unless its connection says, 2 minutes at most; an answer of 1 MiB, 64 levels deep |
+| Recorded calls (`evidence::Runs`) | 7 days, 10,000 calls, 64 MiB, the oldest going first; 1 MiB one call |
 | A request to an app over the web, and a page's messages | 16 KiB and 96 header lines (431), a body of 8 KiB; a message of 256 KiB (1 MiB where the engine may take the page over); 120 inputs a second after a burst of 600, 2,000 of them and 2 MiB of text waiting |
 | Connections, requests and pages of an app over the web, for each address | 64 connections (1,024 in all), 40 requests a second after a burst of 200, 2 pages made a second after 20, a token tried every 2 seconds after 10 |
 | Sessions of an app over the web | 256 in all, 16 for each address; ended 30 seconds after a page whose script never came, 2 minutes after a visitor's last page closed (10 for someone who signed in), and after half an hour in which nothing was done |
@@ -1667,6 +1765,20 @@ removes the gap from this list.
   first). The browser flow's listener accepts the first answer that carries the right `state`: another program of the
   same user that learns the authorization URL could race it, though PKCE keeps the code useless without the verifier. Tracking: G-01.
 
+- **A handler of the listener has no time limit of its own.** One that never returns keeps its thread, and once all are kept the
+  server answers 503. What a server program runs is bounded inside the interpreter. Tracking: G-37.
+- **An undo asks no rule again.** Whoever ran a command with `:undo` can take it back: the records return to what they
+  were, which the rules allowed then, though a rule might refuse the same change today. It is refused when anybody has changed
+  them since, or when `:while` no longer holds. Give a command `:undo` only where going back is always allowed. Tracking: G-38.
+- **A signed call can be sent again.** A route's `:verify` covers the body alone: no time, and no header. Somebody who saw one
+  such call can repeat it, with another event id too. Make what the route runs bear being done twice, as Osteria's rule about
+  a paid order does, and keep the calls behind TLS. Tracking: G-39.
+- **A code, a token and a session belong to whoever holds them.** None is bound to a device, and a session's secret doesn't
+  change while it lasts. Keep their time short, and take back what was lost: it ends at once. Tracking: G-40.
+- **A server's files aren't encrypted.** Its records, recorded calls, telemetry and history are plain files for the user that runs
+  it, and the key that signs grants is beside them. Encrypt the disk if the machine may be taken. Tracking: G-41.
+- **A model's `:budget` counts nothing without a price.** No infrastructure document gives one yet. What bounds what a model
+  costs is the number of questions and of tokens for each viewer. Tracking: G-42.
 - **Apps the Launcher opens share one process.** Every app opened from the Launcher runs in the Launcher's process
   ("Apps the Launcher opens share its process"): their grants, data, sockets and assistants are kept apart, but not
   their memory, so a memory-safety bug one app can trigger reaches the others and the Launcher's grants, and a crash

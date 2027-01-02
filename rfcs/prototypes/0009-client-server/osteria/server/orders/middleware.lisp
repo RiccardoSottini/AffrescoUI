@@ -16,3 +16,9 @@
   :instead {:query menu :note "The menu can still be read."}
   [call]
   (if (open-now?) call (refuse)))
+
+(defmiddleware atATable "Dishes are ordered from a table, with the table's code."
+  :on [run]
+  :only [placeOrder]
+  [call]
+  (if viewer.table call (refuse)))

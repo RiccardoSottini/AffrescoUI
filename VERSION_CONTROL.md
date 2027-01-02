@@ -379,8 +379,8 @@ approval that completes the policy merges it. The policy is the one `main` has w
 the change as it would merge then, so neither an older policy nor a rebase lowers the bar.
 
 ### Several authors on one proposal
-A document's rules may let others than its author add to an open proposal (`DocumentRules::severalAuthors()`: an app's
-server does, a screen doesn't). An assistant adds a field, and the owner adds the line of the rule that lets guests read
+A document's rules may let others than its author add to an open proposal (`DocumentRules::severalAuthors()`: [an app's
+server](#an-apps-server) does, a screen doesn't). An assistant adds a field, and the owner adds the line of the rule that lets guests read
 it; one decision then lands both, or neither.
 
 - **Each part is judged under its own author's rules,** on the document as it was before that part. A part that a `deny`
@@ -789,6 +789,53 @@ the inverse of its steps (a rename back, the `inverse` expressions, a drop's val
 an inverse, by putting back the records archived before it (those written since that the older model can't hold are
 archived, restorable). A field a revert takes out of a model keeps its values, unread, so a later commit that brings
 it back finds them.
+
+## An app's server
+An app with a server of its own ([SERVER.md](SERVER.md)) is one document: the server's program and its clients', each
+definition at a place of its own (`/server/program/menu/models.lisp/dishes`, `/clients/guest/...`). What is said above
+holds for it: one history, permissions, proposals, merges and reverts. What differs is written here, and the code is
+[`modules/server/change`](modules/server/change/README.md).
+
+```clojure
+:permissions {:allow [owner]
+              :ask ["agent(/queries)" "agent(/commands)" "agent(/models)" "agent(/work)"]
+              :deny ["agent(/rules)" "agent(/middleware)"]
+              :reviewers [owner]}
+```
+
+- **Who is writing** is the connection's to say: a role and an id (`owner/anna`), or `agent/assistant` for whoever's
+  assistant it is. No message can name an author.
+- **A server with no `:permissions` is changed by nobody while it runs.**
+- **A rule is judged by what a change does.** It covers the built program, and a function that a rule calls is part of the
+  rule, in whichever file it is written.
+- **Denied to assistants unless the app names them:** `/rules`, `/roles`, `/middleware`, `/resources`, `/signIn`, `/secrets`,
+  `/connections` and `/origins`. No revision changes the permissions, whoever writes it.
+- **A person's own allowed change** is shown first (`checked`), and lands when they send it again, signed. Anything else
+  waits for a reviewer (`proposed`).
+- **A decision is signed** with the person's own Ed25519 key, over what they were shown: the server, the proposal, the hash
+  of the review, the decision and their words. The server knows public keys only, which
+  `affrescoui key <app> --person <id> --add ed25519:...` gives it. A review that has changed since must be shown again.
+- **Nobody accepts a part that they wrote and that needs review,** an assistant decides nothing, and somebody who holds only
+  a part of another's rights doesn't either.
+
+**What a review says.** Each place with what it was and is; what the change does to the records, to who may do what, and to
+each role's contract; the clients it breaks, by name; the evidence, with the recorded calls that would now be answered
+otherwise; and the workflows under way. Each piece of evidence says how strong it is, and a widening of who may do what is
+always said.
+
+**When it lands.** A call that has begun ends on the program it began with, and the next one is on the new. Watches are
+asked again. The records follow their models' migrations. A client with an older contract goes on where a migration can be
+read backwards, and is refused as `behind` where nothing can answer it.
+
+**Taking it back** is a revert, with the records' values as they were. Values that no longer have a field are set aside and
+come back with it.
+
+**What needs a restart.** `:serve`, `:origins`, `:spaces`, `:bodyKb`, a connection's address and a new connection are read as
+the server starts, and a change of one is refused with that sentence. So is a program that needs a secret which the
+infrastructure doesn't give.
+
+**On disk.** The history is in `<id>.sqlite.changes`, beside the records, and one process writes it. If the app's files have
+changed when it is served again, a new history starts from them and the old one is kept beside it.
 
 ## What keeps it safe
 - **Nobody approves their own change.** Agents aren't reviewers, the MCP server has no accept tool, revisions can't

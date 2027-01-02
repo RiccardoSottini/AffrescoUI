@@ -1,6 +1,6 @@
 /// @file
-/// The schema of a role, derived from the example's server: what it holds, what it keeps to itself, and how it differs
-/// from the one written by hand in the RFC's prototype.
+/// The schema of a role, derived from the example's server: what it holds, what it keeps to itself, and that the RFC's
+/// prototype has the same.
 
 #include "Graph.hpp"
 
@@ -83,31 +83,13 @@ contract::Contract contractWith(contract::Model model) {
 
 } // namespace
 
-TEST_CASE("graphql schema: the guest's, beside the one the RFC's prototype has") {
+TEST_CASE("graphql schema: the guest's is the one that the RFC's prototype has") {
 	const std::set<std::string> derived = membersOf(write(*schemaFor("guest")));
 	const std::set<std::string> prototype = membersOf(
 	    textOf(std::string(AFFRESCOUI_RFCS) + "/prototypes/0009-client-server/osteria/contract/guest.schema.graphql"));
 	REQUIRE(prototype.size() > 50);
-	// What can be refused by itself is null then, and leaves the rest of the answer: the fields of Query, Mutation and
-	// Subscription, the record a command answers with, and a reference, whose record may be one the guest may not see
-	CHECK(beyond(prototype, derived) ==
-	      std::set<std::string>{"CancelLinePayload.order: Order!", "Line.dish: Dish!", "Line.order: Order!",
-	                            "Mutation.cancelLine(input: CancelLineInput!): CancelLinePayload!",
-	                            "Mutation.payBill: PayBillPayload!",
-	                            "Mutation.placeOrder(input: PlaceOrderInput!): PlaceOrderPayload!",
-	                            "PayBillPayload.order: Order!", "PlaceOrderPayload.order: Order!",
-	                            "Query.menu(course: Course): [Dish!]!", "Subscription.menu(course: Course): [Dish!]!",
-	                            "PlaceOrderLine.count: Int"}); // the example's server came to need a count since
-	CHECK(beyond(derived, prototype) ==
-	      std::set<std::string>{
-	          "CancelLinePayload.order: Order", "Line.dish: Dish", "Line.order: Order",
-	          "Mutation.cancelLine(input: CancelLineInput!): CancelLinePayload", "Mutation.payBill: PayBillPayload",
-	          "Mutation.placeOrder(input: PlaceOrderInput!): PlaceOrderPayload", "PayBillPayload.order: Order",
-	          "PlaceOrderPayload.order: Order", "Query.menu(course: Course): [Dish!]",
-	          "Subscription.menu(course: Course): [Dish!]", "PlaceOrderLine.count: Int!",
-	          "Line.price: Int!", // a line has since kept the price it was ordered at
-			  // the token of `undo` has somewhere to go
-	          "Mutation.undo(token: ID!): UndoPayload", "UndoPayload.done: Boolean!", "type UndoPayload {"});
+	CHECK(beyond(prototype, derived).empty());
+	CHECK(beyond(derived, prototype).empty());
 }
 
 TEST_CASE("graphql schema: it says nothing of what a role isn't offered, and is the same text each time") {

@@ -47,7 +47,7 @@ of a prototype's documents and edits, the way `tests/perf/tokens.py` does for th
 
 ## The RFCs
 
-Accepted and built: 0001 to 0005, below, and [0006](0006-clojure-dialect.md). Each RFC says its status at its top.
+Accepted and built: 0001 to 0006. Each RFC says its status at its top, and 0009 what of it is built.
 
 | RFC | Decides |
 |---|---|

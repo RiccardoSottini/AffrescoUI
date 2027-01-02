@@ -1,7 +1,7 @@
 # The AffrescoUI documentation site (website/README.md). build.sh stages the pages and the generated references
 # into build/docs, then runs `mkdocs build --strict`: a broken link or a missing snippet fails the build.
 site_name: AffrescoUI
-site_description: A C++23 / OpenGL GUI library whose interfaces are documents in Lisp or JSON, changed live and reviewed
+site_description: A C++23 / OpenGL GUI library whose interfaces are programs in Lisp, changed live and reviewed
 repo_url: https://github.com/RiccardoSottini/AffrescoUI
 repo_name: AffrescoUI
 edit_uri: ""
@@ -54,7 +54,7 @@ markdown_extensions:
           case: lower
   - pymdownx.highlight
   - pymdownx.superfences
-  - pymdownx.tabbed: # a recipe in Lisp, then in JSON
+  - pymdownx.tabbed:
       alternate_style: true
   - pymdownx.snippets:
       base_path: [build/snippets, ..]  # the recipes, then repository files (examples/...)
@@ -70,6 +70,7 @@ nav:
       - An agent changes a running app: tutorials/agent-review.md
       - Version control and permissions: tutorials/version-control.md
       - Services and connections: tutorials/services-connections.md
+      - A server and its client: tutorials/first-server.md
       - Features as packages: tutorials/features.md
       - Scenarios and the rendering check: tutorials/scenarios.md
       - From C++: tutorials/from-cpp.md
@@ -78,6 +79,7 @@ nav:
   - Reference:
       - reference/index.md
       - AffrescoUI Lisp: reference/lisp.md
+      - Servers in Lisp: reference/server.md
       - Screen format: reference/screen-format.md
       - Catalog: reference/catalog.md
       - Command-line tool: reference/cli.md

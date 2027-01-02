@@ -41,7 +41,7 @@ flowchart TB
     automation["<b>automation</b> · scenarios<br/>a screen's own checks, played headless"]
     screen["<b>screen</b> · affresco::Screen<br/>puts the modules together"]
     format["<b>format</b> · Rules, Checker, Runtime<br/>the screen format"]
-    themes["<b>themes</b> · kits and themes<br/>components and tokens, as JSON"]
+    themes["<b>themes</b> · kits and themes<br/>components and tokens, in Lisp"]
     data["<b>data</b> · Store<br/>models, records, migrations (SQLite)"]
     vcs["<b>vcs</b> · Repository<br/>commits, proposals, permissions"]
     channel["<b>channel</b> · sockets, processes, Session<br/>peers and the live protocol"]
@@ -102,25 +102,36 @@ flowchart TB
 | [`intelligence`](modules/ui/intelligence/README.md) | `affrescoui::intelligence` | The providers an app's assistant asks (APIs, or a command line the person has), configured by JSON, behind the `assistant` capability | | `screen`, `net`, `services`, `speech` |
 | [`capi`](modules/ui/capi/README.md) | `affrescoui::capi` | The C API, `affresco/affresco.h`, for C hosts and other languages (`bindings/python`) | | `screen` |
 
-The server side, whose modules never use the interface's:
+The server side, whose modules never use the interface's. Each binding carries calls to `server` and decides nothing
+itself:
 
 | Module | Target | Role | Uses |
 |---|---|---|---|
-| [`server`](modules/server/server/README.md) | `affrescoui::server_core` | A server in Lisp: its document, its checks and its runtime | `lisp`, `data`, `notation` |
+| [`server`](modules/server/server/README.md) | `affrescoui::server_core` | A server in Lisp: its document, its checks and its runtime | `lisp`, `data`, `notation`, `telemetry` |
 | [`contract`](modules/server/contract/README.md) | `affrescoui::contract` | What a server offers one role: derived from its program, compared, and as OpenAPI | `server`, `notation` |
+| [`live`](modules/server/live/README.md) | `affrescoui::live` | The live binding: every verb over one WebSocket | `server`, `signin`, `http`, `telemetry` |
 | [`api`](modules/server/api/README.md) | `affrescoui::api` | A server program over HTTP: its queries, commands, topics and routes, for the listener | `server`, `http`, `contract`, `telemetry` |
 | [`graphql`](modules/server/graphql/README.md) | `affrescoui::graphql` | A server program in GraphQL: a schema for each role, documents read, checked and answered, registered operations | `server`, `contract`, `api`, `http`, `data` |
+| [`agents`](modules/server/agents/README.md) | `affrescoui::agents` | A server program for assistants, over the Model Context Protocol | `server`, `http`, `contract`, `ask`, `mcp`, `net` |
+| [`signin`](modules/server/signin/README.md) | `affrescoui::signin` | Who is who: codes, tokens, sessions, and grants that hand on a part | `server`, `data`, `http`, `net` |
+| [`work`](modules/server/work/README.md) | `affrescoui::server_work` | Work that waits: queues, workflows, jobs, and the calls to other systems | `server`, `data`, `telemetry`, `net`, `notation` |
+| [`ask`](modules/server/ask/README.md) | `affrescoui::ask` | A server asked in words, answered by a model | `server`, `contract`, `work`, `data`, `telemetry` |
+| [`change`](modules/server/change/README.md) | `affrescoui::change` | A program changed while it runs: proposals, what each would do, signed decisions | `server`, `contract`, `vcs`, `lisp`, `data`, `remote` |
+| [`evidence`](modules/server/evidence/README.md) | `affrescoui::evidence` | How strong the case for a program is: cases, states, recorded calls, work done twice | `server`, `work`, `data`, `notation` |
+| [`spaces`](modules/server/spaces/README.md) | `affrescoui::spaces` | People's own programs beside a server's, which run as them | `server`, `work`, `data` |
+| [`infrastructure`](modules/server/infrastructure/README.md) | `affrescoui::infrastructure` | Where a server runs, as a document: what it gives, a plan, a provider's files | `server`, `lisp`, `notation`, `data`, `telemetry`, `net` |
 | [`conform`](modules/server/conform/README.md) | `affrescoui::conform` | Recorded exchanges with a server, and playing them against one | `core` |
 | [`http`](modules/server/http/README.md) | `affrescoui::http` | The listener: HTTP/1.1, WebSockets and event streams for declared routes | `core`, `net` |
-| [`documents`](modules/server/documents/README.md) | `affrescoui::documents` | The document server: documents and their history on disk, shared live | `format`, `vcs`, `channel`, `net` |
+| [`documents`](modules/server/documents/README.md) | `affrescoui::documents` | The document server: documents and their history on disk, shared live | `document`, `vcs`, `channel`, `net`, `lisp`, `notation` |
 
 [`pages`](modules/ui/pages/README.md) (`affrescoui::pages`) runs an app for each visitor and gives their browser elements;
 it listens on nothing, and `apps/server` joins it to `http`.
 
-Outside the library: `apps/ui/launcher` (the stock host, which opens an app's folder), `apps/server` (the server's program),
+Outside the library: `apps/ui/launcher` (the stock host, which opens an app's folder), `apps/server` (the server's programs: `affrescoui_server`, and `affrescoui_serve`, which has
+no graphics),
 `examples/` (the apps, each a folder with an `app.lisp`, the Launcher among them), `tools/` (the
 `affrescoui` command-line tool, whose `mcp` command is a peer like any other), and `tests/` (`unit`, `render`,
-`fuzz`, `perf`, `package`). The rendering check (`tests/render`) is scenarios whose expectations are pictures.
+`server`, `exchanges`, `fuzz`, `perf`, `package`). The rendering check (`tests/render`) is scenarios whose expectations are pictures.
 
 Rules that hold across the layers:
 - **No public header exposes OpenGL or GLFW.** The panels' OpenGL calls are in `modules/ui/render/src/gl/`; `imaging` and
@@ -198,6 +209,41 @@ sequenceDiagram
 - **Stored as RFC 6902.** Compact edits are normalised to JSON Patch before they are committed, and the history can
   be kept on disk (`vcs`, `openHistory`), verified by hash when it is loaded.
 
+## The path of a server call
+
+A server ([`SERVER.md`](SERVER.md)) is a program too, and it has no window and no document on screen. Whatever carries a
+call, it is the same `Request` from the same kind of `Viewer`, and one function answers it:
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Helvetica, Arial, sans-serif", "fontSize": "14px"}}}%%
+sequenceDiagram
+    participant Caller
+    participant Binding as live, api, graphql, agents
+    participant Home as server::Home
+    participant Server as server::Server
+    participant Store as data::Store
+
+    Caller->>Binding: a message, or a request (the listener's thread)
+    Binding->>Binding: who it is, from the connection; its shape and size
+    Binding->>Home: a job
+    Home->>Server: call(viewer, request) (the server's own thread)
+    Server->>Server: arguments, middleware, the rules that say who may
+    Server->>Server: the command's body, in one unit of writes
+    Server->>Server: the rules that must hold
+    Server->>Store: the records, a note of the run, the messages it left
+    Server-->>Home: the answer, and the watches it changed
+    Home-->>Caller: the answer, then the patches (a second thread)
+```
+
+- **One thread owns a server.** `Home` gives it jobs one at a time and sends what they say from another thread, so a slow
+  client holds nobody. Work that waits has a thread, a `Server` and a store connection of its own.
+- **A run is a function of what it was given.** The program reads no clock and opens no socket: an `Environment` hands it the
+  stores, the time and new ids. So a recorded call can be asked again, and a case plays in memory.
+- **`apps/server/serve` joins the modules.** `Serving` opens the infrastructure, the listener and the home; each binding, the
+  work, the spaces and the changes is a `Part` that adds its routes and its verbs. Another host may join others.
+- **A client is an app.** `modules/shared/remote` keeps one connection to a server, and `document` reads its queries as it reads
+  local ones, so a screen doesn't know where its records live.
+
 ## The path of an event
 
 Input reaches the panels through the window, and the screen's handlers turn it into steps:
@@ -249,6 +295,9 @@ All of it is enforced in one place for revisions, `format::Rules::checkChange`, 
 change, so a new capability is safe once it is checked there. `SECURITY.md` has the threat model, the limits on
 untrusted input, and the known gaps.
 
+A server has boundaries of its own: who may ask and do what is its rules', and which systems it may call is its
+infrastructure's (`SERVER.md`).
+
 ## Registries and extension points
 
 Today an application extends the library at these points:
@@ -258,6 +307,8 @@ Today an application extends the library at these points:
 - **Native behaviour:** `onAction` and `onCall`, and listeners on `onEvent`.
 - **Widgets:** `Panel` subclasses (`paint`, `prepareLayout`, `arrange`, the event hooks); `TextEditor`'s colouring hook.
 - **Transports and backends:** a `Channel`, a `VersionControl` or a `DocumentRules` of your own (`core`).
+- **A server:** a binding or a worker as a `Part` (`apps/server/serve/Serving.hpp`), a store as `server::Records`, a model that
+  answers questions as `ask::Model`, and a provider of infrastructure as an `Adapter` (`modules/server/infrastructure`).
 - **The log:** `setLogSink`.
 
 Inside the library, the format grows by registration: node types (`TypeRegistry`), steps

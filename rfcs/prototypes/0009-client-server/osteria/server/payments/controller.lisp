@@ -25,7 +25,7 @@
   :as owner
   :verify (signature :header "X-Signature" :secret paymentsKey)
   :headers {:event {:name "X-Event-Id" :type (string :required true :maxLength 64)}}
-  :body {:order (string :required true)
+  :body {:order (string :required true :maxLength 64)
          :amount (integer :minimum 0 :required true)}
   [request]
   (run markPaid {:order request.body.order :amount request.body.amount} :key request.headers.event)

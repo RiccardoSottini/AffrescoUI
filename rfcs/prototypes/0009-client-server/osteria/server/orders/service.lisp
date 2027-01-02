@@ -11,14 +11,17 @@
   (:require osteria.server.menu.service))
 
 (defn sum-of-lines "What an order's lines come to, in cents." [order]
-  (reduce + (map #(* (:count %) (:price (record "dishes" (:dish %)))) (:lines order))))
+  (reduce + (map #(* (:count %) (:price %)) (:lines order))))
 
 (defn open-order "The table's open order, or a new one." []
   (or data.tableOrder
       (insert "orders" :fields {:table viewer.table :placedAt (now)})))
 
-(defn add-line "Puts one dish on an order, and takes its portions off tonight's count." [order line]
-  (insert "lines" :fields (assoc line :order (:id order) :placedAt (now)))
+(defn add-line "Puts one dish on an order at tonight's price, and takes its portions off tonight's count." [order line]
+  (insert "lines" :fields (assoc line
+                                 :order (:id order)
+                                 :price (:price (record "dishes" (:dish line)))
+                                 :placedAt (now)))
   (take-portions (:dish line) (:count line)))
 
 (defn refresh-total "Writes an order's total again from its lines, and gives the order back." [order]

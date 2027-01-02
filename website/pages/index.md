@@ -20,6 +20,7 @@ This is a whole app: `affrescoui run website/recipes/counter.screen.lisp` shows 
 |---|---|
 | See it run | [Try it in a minute](tutorials/try-it.md) |
 | Write an app | [A first screen](tutorials/first-screen.md), then [state, expressions and actions](tutorials/state-expressions-actions.md) |
+| Give an app a server of its own | [A server and its client](tutorials/first-server.md) |
 | Learn the language | [AffrescoUI Lisp](reference/lisp.md), an app in one file first |
 | Let an agent change a running app | [An agent changes a running app](tutorials/agent-review.md) and [version control and permissions](tutorials/version-control.md) |
 | Embed it in a program | [From C++](tutorials/from-cpp.md) |

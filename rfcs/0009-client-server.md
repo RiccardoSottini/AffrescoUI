@@ -2,7 +2,7 @@
 
 - **Issue:** none yet
 - **Author:** the maintainer
-- **Status:** under review
+- **Status:** built in part: see "What is built"
 - **Changes:** the format (two new kinds of document, a server and an infrastructure, and Lisp as its only notation); the
   repository's layout (an interface side, a server side and what they share, each module chosen by itself); the live protocol and
   the MCP tools (six verbs, a contract, and an HTTP, a GraphQL and an MCP binding); the security model (viewers, access rules,
@@ -11,9 +11,12 @@
 - **Builds on:** `SCREEN_FORMAT.md`, "Data" (typed models, queries and migrations), RFC 0002 (services and data models),
   RFC 0003 (connections, sign-in, the document server), RFC 0005 and RFC 0006 (the language), RFC 0007 (one app on every device),
   RFC 0008 (an app over the web, which left "functions that run only on the server" to this RFC)
-- **Prototype:** [`prototypes/0009-client-server/`](prototypes/0009-client-server/): Osteria, a small restaurant, written in the
-  proposed syntax: a server with a folder for each area, two clients, the contracts, six infrastructures, a team's own space,
-  the exchanges on the wire and one order's trace. Nothing in it loads today.
+- **Prototype:** [`prototypes/0009-client-server/`](prototypes/0009-client-server/): Osteria, a small restaurant:
+  a server with a folder for each area, two clients, the contracts, six infrastructures, a team's own space, the exchanges on
+  the wire and one order's trace. It began as a sketch. The app that runs is [`examples/osteria`](../examples/osteria), and the
+  prototype's server side is now the same files
+- **Reference:** [`SERVER.md`](../SERVER.md) says what a server can do today, and
+  [a tutorial](../website/pages/tutorials/first-server.md) builds one from nothing
 
 ## The problem
 
@@ -55,6 +58,26 @@ engineers, a client shipped to everyone alike. This RFC has to answer it and kee
 **Out of scope:** several servers each writing their own copy of the same records and merging later; working offline with merges;
 encryption that the server itself can't read; anything below the container (the operating system, the hardware); providing every
 cloud product (this RFC fixes the shape an adapter fills, and names the first ones).
+
+## What is built
+
+| Section | Built | Not built |
+|---|---|---|
+| 2, 3. The server program | All the words of section 3, areas, limits, cases | |
+| 4. The contract | Derived for each role, compared, written as files | A reference page |
+| 5. The wire | The six verbs on the live binding, resuming, `uses` | |
+| 6. The bindings | HTTP with event streams and OpenAPI, GraphQL, MCP | Proposals over HTTP; in GraphQL: pages of a long list, `@deprecated`, WebSocket subscriptions, and a GraphQL server as a client's source |
+| 7. Clients | Queries, commands and topics of a server in a native client, waiting commands, `may?`, the Console for reading | The server handing out its clients; a reshaped client kept on the server; forms in the Console |
+| 8. Asking | `ask`, answered in words, with a command or with a proposal; the ledger of what was asked | |
+| 9. Signing in | Codes, tokens, grants that are handed on and taken back | Accounts, workload identity, keys held by a device |
+| 10. Changing a server | Proposals, parts by several authors, signed decisions, impact, bridges, revert, `live` and `frozen`; access, cases, watching, states, replay, twice and uses as evidence | A running client taking its own revision; choosing what a workflow in flight does; the evidence of scenarios, which is "unknown"; a change of an infrastructure by revision |
+| 11. Spaces | All of it, over the live binding | |
+| 12. Infrastructure | Read and checked, drawn as a map and planned. Served: memory, a laptop, one container. Written as Terraform files: AWS | PostgreSQL, brokers and object stores as running adapters; several processes; Google Cloud and Azure, refused by name; costs; rollouts and objectives, which are checked and not evaluated; drift |
+| 13. Server to server | Topics leave as CloudEvents; one trace across calls | `:server` and `:contract` on a `defconnection` |
+| 14. Telemetry | Traces, measurements, logs, the journal, OTLP, the owner's queries | Objectives measured |
+| 15. Running it | `serve`, `grant`, `key`, `trace`, `contract`, `evidence`, `map`, `infrastructure plan`, `conform` | `check` of a server's program, `replay` as a command of its own |
+| 17. The repository | The three groups, presets, components, Lisp as the only notation, MCP in the engine | |
+| 20. Conformance | `tests/exchanges`, `affrescoui conform` | Levels |
 
 ## The design
 
@@ -205,6 +228,7 @@ osteria/
   is today's app.
 - **A server is a folder for each area, and an area is split into layers:** its models, its controller, its service and its
   rules, each in a file of its own. An area has only the files it needs (section 16).
+- **`defserver` or `definfrastructure` decides what kind of document a program is.** A program with neither is a screen.
 - **Each side has its own words.** A client program that uses a server word (`defrule`, `defroute`), or a server program that
   uses a view word (`defview`, `defscreen`), doesn't build, and the error names the line.
 - **The shared words mean the same on both sides:** `defn`, `def`, `defmacro`, `defcommand`, `defmodel`, `defquery`, the field
@@ -221,7 +245,7 @@ MCP, and a line of every trace.
 **A server is many small definitions, never one large form.** Each thing a server has is a definition of its own. Work that
 would make a body long is plain functions (`defn`), each doing one thing and each with a sentence. A revision names the
 definition it sets, a review shows that definition's sentence, and an agent reads and writes one definition at a time. In
-Osteria the server's longest definition is 13 lines, and the middle one of its 76 is 47 tokens (see "The cost in tokens").
+Osteria the server's longest definition is 13 lines, and the middle one of its 78 is 47 tokens (see "The cost in tokens").
 
 | Word | Builds | Meaning |
 |---|---|---|
@@ -230,7 +254,7 @@ Osteria the server's longest definition is 13 lines, and the middle one of its 7
 | `defsecret` | `secrets.x` | A secret's name. Its value is the infrastructure's to provide |
 | `defmodel` | `models.x` | A kind of record: its fields, its migrations, the other end of its references |
 | `defquery` | `queries.x` | A named, typed read. Always live |
-| `defcommand` | `commands.x` | A named, typed write: one transaction, one journal entry |
+| `defcommand` | `commands.x` | A named, typed write: one transaction, one journal entry. In a screen the same word builds `actions.x` |
 | `defrole` | `roles.x` | Who a viewer is: from how they signed in, or from a record |
 | `defrule` | `rules.x` | Who may (`:may`), or what must hold whoever acts (`:always`, `:never`) |
 | `defroute` | `routes.x` | An HTTP endpoint that isn't a query or a command |
@@ -259,7 +283,7 @@ Osteria the server's longest definition is 13 lines, and the middle one of its 7
   :origins ["https://www.osteria.example"]
   :signIn {:code {:gives guest :note "A table's code, printed on the table: it names the table."}
            :token {:gives [kitchen owner] :note "A device's token, made by the owner."}}
-  :middleware [kitchenHours]
+  :middleware [kitchenHours atATable somethingToPay]
   :limits {:runMs 200 :queryRows 1000 :bodyKb 64 :watches 32 :runsPerMinute 60}
   :ask {:answers assistant :for [guest kitchen owner] :keep "30d"}
   :permissions {:allow [owner]
@@ -271,7 +295,7 @@ Osteria the server's longest definition is 13 lines, and the middle one of its 7
 
 - **`defserver` says only how the server is served and who may change it.** Everything the server has is a definition of its
   own, in the area it belongs to. The file requires the areas, and requiring an area's folder requires every file in it.
-- **`:serve` opens bindings.** Leave one out and the server doesn't speak it.
+- **`:serve` opens bindings.** Leave one out and the server doesn't speak it. One it doesn't speak yet is said as it starts.
 - **`:origins` names the other websites whose pages may call the server from a browser.** None may by default. A call from
   another origin never carries the session's cookie: it signs in with a token, or it reaches a public route.
 - **`:signIn` names the ways in, and the role each gives** (section 9).
@@ -280,7 +304,7 @@ Osteria the server's longest definition is 13 lines, and the middle one of its 7
   in a minute. More is refused with the kind `limit`.
 - **`:ask` says which resource answers words sent to the server,** for which roles, and how long the exchange is kept (section 8).
 - **`:permissions` is today's key, unchanged:** who may change the program, judged by effect. Here an agent's change to a query
-  asks, and an agent never changes a rule or a middleware.
+  asks, and an agent never changes a rule or a middleware. No revision changes the permissions themselves.
 
 ```clojure
 ;;; server/resources.lisp (abridged)
@@ -299,10 +323,11 @@ Osteria the server's longest definition is 13 lines, and the middle one of its 7
 ```
 
 - **A resource is something the server uses and doesn't make.** The word is the one infrastructure tools use. Here the
-  server says what each one is and never which product: `:is` says its kind (a store, a queue, a bus, files, a cache or a
+  server says what each one is and never which product: `:is` says its kind (a store, a queue, a bus, files or a
   model), and the rest is the promise it asks for (`:orderBy table`). Each infrastructure says which product it is there
   (section 12).
-- **A secret is a name.** Its value is the infrastructure's to provide. The server refuses to start and names the missing one.
+- **A secret is a name.** Its value is the infrastructure's to provide. A server that others can reach refuses to start without
+  one, and names it. On a laptop it starts and says which is missing, and what needs it fails.
 
 #### 3.2 Models
 
@@ -313,7 +338,7 @@ Osteria the server's longest definition is 13 lines, and the middle one of its 7
   :fields {:name (string :required true :maxLength 120)
            :course (enum :values [starter main dessert drink] :required true)
            :price (integer :minimum 0 :required true :description "In cents.")
-           :left (integer :minimum 0 :description "Portions left tonight; empty when there is no limit.")
+           :left (integer :description "Portions left tonight, never below none; empty when there is no limit.")
            :hidden (boolean :default false)
            :photo (file :in photos)})
 
@@ -329,6 +354,8 @@ Osteria the server's longest definition is 13 lines, and the middle one of its 7
 
 - **The field types and the migrations are today's** (`SCREEN_FORMAT.md`, "Data"), written the same way. `defmodel` builds a
   member of `models`, as `defstate` builds one of `state`. The same word works in an app with no server.
+- **`left` has no `:minimum`.** A type is checked first, and would refuse an order with its own words. The rule `neverOversell`
+  (section 3.5) says it in a sentence a guest can act on.
 - **New keys:** `:one` (the word for a single record), `:has` (the other end of a reference, so a query can follow it), `:store`
   (which resource keeps it; `main` when it says nothing), and `:private true` on a field (never in a log, a replay or an agent's
   read).
@@ -351,7 +378,7 @@ Osteria the server's longest definition is 13 lines, and the middle one of its 7
   :from orders
   :where {:table ~viewer.table :state open}
   :one true
-  :pull [state total {:lines [count note state {:dish [name price]}]}])
+  :pull [state total {:lines [count price note state {:dish [name price]}]}])
 
 (defquery tonight "Tonight's takings, the orders paid and how many of each dish were sold."
   :for [owner]
@@ -367,7 +394,7 @@ Osteria the server's longest definition is 13 lines, and the middle one of its 7
 ```
 
 - **A query is a shape or a function.** A shape uses today's keys (`:from`, `:where`, `:sort`, `:limit`) and today's
-  comparisons, such as `{:in [waiting cooking]}` and `{:>= ~(today)}`. A function reads other queries, and its body is one call
+  comparisons, such as `{:in [waiting cooking]}` and `{">=" ~(today)}`. A function reads other queries, and its body is one call
   into the area's service, as a command's is (section 3.4). Both are named, typed and described.
 - **New:** `:arguments` (typed and described, as a command's), `:one` (a single record or nothing), `:pull`, `:for`, and one
   comparison, `none` (a list field holds none of these values).
@@ -387,14 +414,15 @@ Osteria the server's longest definition is 13 lines, and the middle one of its 7
 ;;; server/orders/controller.lisp: what can be done, and the type of everything that comes in
 (def order-line "One dish asked for: which one, how many, and a note for the kitchen."
   (object :fields {:dish (reference :to dishes :required true)
-                   :count (integer :minimum 1 :maximum 20)
+                   :count (integer :required true :minimum 1 :maximum 20)
                    :note (string :maxLength 200)}))
 
 (defcommand placeOrder "Adds dishes to the table's open order and sends them to the kitchen."
   :arguments {:lines {:type (list :required true :maxItems 40 :of order-line)
                       :description "The dishes, how many of each, and a note for the kitchen."}}
   :returns order
-  :undo {:while (every? #(= (:state %) "waiting") it.lines)}
+  :undo {:while (every? #(= (:state %) "waiting") it.lines)
+         :note "While the kitchen hasn't started any of its lines."}
   [lines]
   (place-order lines))
 ```
@@ -405,8 +433,11 @@ Osteria the server's longest definition is 13 lines, and the middle one of its 7
   (or data.tableOrder
       (insert "orders" :fields {:table viewer.table :placedAt (now)})))
 
-(defn add-line "Puts one dish on an order, and takes its portions off tonight's count." [order line]
-  (insert "lines" :fields (assoc line :order (:id order) :placedAt (now)))
+(defn add-line "Puts one dish on an order at tonight's price, and takes its portions off tonight's count." [order line]
+  (insert "lines" :fields (assoc line
+                                 :order (:id order)
+                                 :price (:price (record "dishes" (:dish line)))
+                                 :placedAt (now)))
   (take-portions (:dish line) (:count line)))
 
 (defn tell-kitchen "Sends new lines to the kitchen: a ticket to print, and word that an order was placed." [order lines]
@@ -435,10 +466,12 @@ Osteria the server's longest definition is 13 lines, and the middle one of its 7
   the server hands it. The language has no clock, no randomness and no input of its own. So a run can be repeated exactly: to
   preview it, to undo it, to check a changed program against yesterday's requests (section 10), and later to predict it on a
   device before the server answers.
-- **`:undo` says whether the caller may take it back, and until when.** The journal already undoes one event as one step. A
+- **`:undo` says whether the caller may take it back, and until when,** with a `:note` for people. An undo puts the records back
+  as they were, as one step. It asks no rule again, and it is refused when somebody has changed them since. A
   command with no `:undo` has none in its contract either, so a person or an agent knows before running it that it stays done.
 - **An argument is required when its type says so** (`:required true`), as a field is. A query's argument left empty drops its
   condition.
+- **A line keeps the price it was ordered at.** Without it, a price changed at nine would change what the tables already owe.
 - **`add-line` has no `if`.** When a dish has none left, the rule `neverOversell` refuses the whole command.
 
 #### 3.5 Rules
@@ -502,7 +535,7 @@ Osteria the server's longest definition is 13 lines, and the middle one of its 7
   :as owner
   :verify (signature :header "X-Signature" :secret paymentsKey)
   :headers {:event {:name "X-Event-Id" :type (string :required true :maxLength 64)}}
-  :body {:order (string :required true)
+  :body {:order (string :required true :maxLength 64)
          :amount (integer :minimum 0 :required true)}
   [request]
   (run markPaid {:order request.body.order :amount request.body.amount} :key request.headers.event)
@@ -516,7 +549,8 @@ Osteria the server's longest definition is 13 lines, and the middle one of its 7
 - **A public route says who it runs as** (`:as owner`). Its body writes no record: it runs a command, which passes the rules as
   that role.
 - **A route sees only the headers and cookies it declares,** each under a name of its own and with a type, as
-  `request.headers` and `request.cookies`. Every other one is dropped before its body runs. The session's cookie,
+  `request.headers` and `request.cookies`. Every other one is left out before its body runs, and so is a field of
+  the body that it doesn't declare. The session's cookie,
   `Authorization` and what the entry adds are the engine's, and no program reads them.
 - **`run` takes a key inside a program, as it does on the wire.** The provider sends each event at least once. Here the
   event's id is the run's key, so a webhook delivered twice marks the order paid once.
@@ -567,7 +601,7 @@ Osteria the server's longest definition is 13 lines, and the middle one of its 7
   :tries 5
   :as kitchen
   [ticket]
-  (request "printer.print" :with {:ticket ticket}))
+  (request "printer.print" :with {:ticket ticket :key (step-key)}))
 
 (defjob closeDay "At three in the morning, the day is closed."
   :at "03:00"
@@ -594,10 +628,12 @@ Osteria the server's longest definition is 13 lines, and the middle one of its 7
 - **A worker takes one message at a time off a queue.** A message is handed over at least once, so a worker must be safe to run
   twice: each message carries an id, and a command run with that id as its key runs once. After `:tries` failures a message is set
   aside as a record that a person can read and send again.
-- **A job is a worker on a clock.** It fires once per due time, however many processes run.
+- **A job is a worker on a clock.** It fires once per due time, however many processes run. One that was missed while the server
+  was stopped runs once, late.
 - **A workflow is a function whose steps are remembered.** Each step's result is written to the journal before the next begins.
-  After a crash the workflow runs again from the top and every finished step answers from the journal, which works because the
-  language can do nothing a step doesn't record. Each step says how it is taken back, or that it can't be, in a sentence. A
+  After a crash the workflow runs again from the top and every finished step answers from the journal, which works because everything
+  it does is inside a step. `(step-key)` is the same on every try of a step, and the undo of a step has a key of its own. Each
+  step says how it is taken back, or that it can't be, in a sentence. A
   workflow that fails half-way takes its finished steps back in reverse order.
 - **None of them writes a record itself.** Each names the role it runs as (`:as`) and runs commands: `closeDay` runs `endDay`
   as the owner. So a command stays the only way a record changes, and the rules and the journal see a job as they see a person.
@@ -644,6 +680,7 @@ hasn't sat down yet, an argument to tidy before anything reads it.
   is what lets a review prove it (section 10.5).
 - **Its refusal is a rule's refusal:** the kind `rule`, its name, its sentence and what to do instead. A role's contract lists
   it among what can refuse each command it stands before.
+- **Osteria has two more:** `atATable`, since an order needs a table, and `somethingToPay`, since a bill needs an open order.
 - **The order is the list in `defserver`.** Each middleware is given what the one before it returned. One that is defined and
   not listed doesn't run, and `check` says so.
 - **A change to one is reviewed like a change to a rule.** It is replayed against recorded requests, and the review says how
@@ -706,7 +743,7 @@ flowchart LR
                          :arguments {:lines {:type (list :of (object …)) :description "…"}}
                          :returns order
                          :undo "While the kitchen hasn't started any of its lines."
-                         :refuses [kitchenHours neverOversell totalsAddUp paidIsFinal cookedIsCooked]
+                         :refuses [kitchenHours atATable neverOversell totalsAddUp paidIsFinal cookedIsCooked]
                          :outside ["Prints an order's ticket on the kitchen's printer."]}}
  :topics {:lineReady {:about "A dish is ready to carry to its table." :fields {:table (integer) :dish (string)}}}
  :rules {:menuIsOpen "Anyone at a table reads the menu."
@@ -771,15 +808,15 @@ flowchart LR
 **The live binding** carries the verbs as one JSON object per line over a WebSocket, as the live protocol does today.
 
 ```json
-{"type":"hello","protocol":1,"client":"guest","contract":"9f2c41d0","uses":"77aa0c31","device":"phone","locale":"it","code":"<the table's code>"}
-{"type":"welcome","viewer":{"id":"table-7","roles":["guest"],"table":7},"contract":"9f2c41d0","version":4812}
+{"type":"hello","protocol":1,"client":"guest","contract":"9f2c41d0","uses":"7e758a9e5c38c677","device":"phone","locale":"it","code":"<the table's code>"}
+{"type":"welcome","viewer":{"id":"table-7","roles":["guest"],"table":7},"contract":"9f2c41d0","version":4812,"session":"<the session>","until":1800127800000,"wants":["uses"]}
 
 {"type":"watch","id":2,"query":"tableOrder","pull":["state","total",{"lines":["count","state",{"dish":["name","price"]}]}]}
 {"type":"result","id":2,"version":4812,"value":null}
 
 {"type":"run","id":4,"command":"placeOrder","key":"01JG7Q2M4T","with":{"lines":[{"dish":"dish_carbonara","count":2}]}}
 {"type":"done","id":4,"version":4813,"value":{"id":"order_3f1","state":"open","total":2800},"undo":"u_91"}
-{"type":"change","id":2,"version":4813,"patch":[{"op":"replace","path":"","value":{"state":"open","total":2800,"lines":[…]}}]}
+{"type":"change","id":2,"version":4813,"patch":[{"op":"replace","path":"","value":{"id":"order_3f1","state":"open","total":2800,"lines":[…]}}]}
 {"type":"change","id":2,"version":4819,"patch":[{"op":"replace","path":"/lines/0/state","value":"ready"}]}
 
 {"type":"read","id":5,"node":"order_8c2"}
@@ -788,6 +825,28 @@ flowchart LR
 {"type":"ask","id":7,"words":"Can we split the bill by person?","picks":["#total"]}
 {"type":"answer","id":7,"kind":"proposal","proposal":"p_31","message":"Not yet. I have sent the owner a change that would add it, for them to review."}
 ```
+
+**What the live binding adds to the verbs:**
+
+- **`undo`** takes a run back, with the token that `done` gave and a key of its own. **`unwatch`** ends a watch. **`signOut`**
+  ends the session. **`review`** shows a proposal again.
+- **`done` is sent before the changes** that the run brought to the same connection.
+- **`welcome` gives a device its `session`** and until when it holds, so that the code is used once. It says `behind` when the
+  client's contract is an older one.
+- **`uses`** is what the client uses. `hello` names the list by its hash: the first 16 hexadecimal digits of the SHA-256 of the
+  list as JSON, without spaces, with the keys `commands`, `queries` and `topics` in that order and the names sorted. If nobody
+  with one of the viewer's roles has sent it, `welcome` says `"wants": ["uses"]` and the client sends it once:
+  `{"type":"uses","hash":"…","uses":{"commands":[…],"queries":{"menu":["name","price"]},"topics":[…]}}`. A query with no names
+  uses all of its answer. The server works the hash out itself, bounds the list, keeps it for that role until 30 days after it
+  was last named, and answers only if the message has an `id`.
+- **A watch that resumes** is answered with a patch, an empty one when nothing changed, or with a fresh `result`.
+- **Versions start at 0.** A second `hello` on a connection moves it to another contract. `moving` says that the server is
+  stopping, and that the client should connect again.
+- **A record named in an argument that the viewer may not read answers `missing`,** at that argument's place.
+- **A moment is a number,** milliseconds since 1970, here and over HTTP.
+
+[`tests/exchanges`](../tests/exchanges/README.md) has recorded exchanges for all of it, and `affrescoui conform` plays them
+against any server.
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "Helvetica, Arial, sans-serif", "fontSize": "14px"}}}%%
@@ -855,7 +914,7 @@ path, a GraphQL field and an MCP resource. None of them is written.
 | **watch** | `watch` | The same `GET` with `Accept: text/event-stream` | `subscription { … }` | A resource subscription |
 | **run** | `run` | `POST /api/placeOrder` with `Idempotency-Key` | `mutation { placeOrder(input: …) { … } }` | A tool |
 | **ask** | `ask` | `POST /api/ask` | No | A tool, `ask` |
-| **propose, decide** | Yes | `POST /changes`, `POST /changes/{id}/decision` | No | `propose` only: an agent never decides |
+| **propose, decide** | Yes | Not built: `POST /changes`, `POST /changes/{id}/decision` | No | `propose` only: an agent never decides |
 | **Describes itself with** | The contract | `GET /api/openapi.json` | Introspection | The tool and resource lists |
 
 **Finding a server.** `GET /.well-known/affrescoui` answers without a sign-in: the server's name and sentence, its bindings, how
@@ -879,9 +938,12 @@ Content-Type: application/problem+json
 
 - **A query is a `GET` by its name, and a command is a `POST` by its name.** No path is designed by hand. A topic is a `GET`
   of `/api/topics/` and its name, answered as an event stream.
-- **`ETag` is the version,** so `If-None-Match` answers "nothing changed" with no body. An event stream resumes with
-  `Last-Event-ID`, which is the version too.
-- **Refusals are problem details** (RFC 9457), with the same fields as the live binding.
+- **`ETag` is the version and a digest of the answer,** so `If-None-Match` answers "nothing changed" with no body. An event
+  stream resumes with `Last-Event-ID`, which is the version and the program's commit.
+- **Three paths belong to the engine:** `GET /api/nodes/{id}` reads one record, `POST /api/undo/{token}` takes a run back, and
+  `GET /api/contract` gives the caller's contract.
+- **Refusals are problem details** (RFC 9457), with the same fields as the live binding. Their `type` is
+  `/api/rules/neverOversell` for a rule, and `/api/refusals/shape` and its like for the other kinds.
 - **A page of another website is answered only when `:origins` names its origin** (section 3.1), and never with the session's
   cookie.
 
@@ -894,15 +956,15 @@ disagree with the server.
 |---|---|
 | `defmodel dishes … :one dish` | `type Dish implements Node`, with `id: ID!` |
 | A field's type | `string` → `String`, `integer` → `Int`, `number` → `Float`, `boolean` → `Boolean`, `date` → `Date`, `dateTime` → `DateTime`, `enum` → an `enum`, `reference` → the other type, `file` → `File` (a link that ends), `list` → `[T!]`, `object` → a nested type, `map` → `JSON` |
-| `:required true` | `!` |
-| `:has {:lines (many …)}` | A field `lines`; a connection with `first` and `after` when the list can be long |
+| `:required true` | `!`. What a rule can refuse by itself is never `!`: a query's answer, a command's record, a reference. It is `null` then, and the rest of the answer stands |
+| `:has {:lines (many …)}` | A field `lines` |
 | `defquery` | A field of `Query`, and the same field of `Subscription`, since a query is live |
-| `:pull` | The selection a caller may make |
-| `defcommand` | A field of `Mutation`, with one `input` argument when it takes any, and a payload type |
+| `:pull` | The most a caller may select |
+| `defcommand` | A field of `Mutation`, with one `input` argument when it takes any, and a payload type. `undo(token:)` takes a run back |
 | `deftopic` | A field of `Subscription` |
 | A doc string, a `:description` | A description, on every type, field and argument |
 | `defrule … :may`, `:fields` | What exists in this role's schema at all |
-| A bridged rename | The old name kept, marked `@deprecated(reason: "now 'name'")` |
+| A bridged rename | The old name kept. Not built: marking it `@deprecated(reason: "now 'name'")` |
 | A record's id | The global id of `node(id:)` |
 | A part's address in the document | Its schema coordinate (`Dish.price`, `Query.menu(course:)`), the same address reviews and refusals use |
 
@@ -921,13 +983,15 @@ GET /api/tableOrder?pull=state,total,lines(count,state,dish(name,price))
 **The choices that make it safe:**
 
 - **Each role has its own schema.** A guest's introspection shows a guest's contract and nothing else.
-- **Known operations only, once a server is public.** A caller registers its operations and sends their hash. The server runs
-  what it has seen, which closes the attacks by depth and by cost. It also tells the server which fields each caller uses
-  (section 10).
+- **Known operations only, once a server is public.** Those who may review a change register an app's operations, and a caller
+  sends their hash. The server runs what it has seen, which closes the attacks by depth and by cost. It also tells the server
+  which fields each caller uses (section 10).
 - **Every list is bounded and every hop passes the rules.** A selection becomes store queries with the rules inside them, one
   batch per level, never one query per record.
 - **Transports:** `POST /graphql` as the GraphQL over HTTP specification asks, `GET` for a registered operation, and
-  subscriptions as an event stream first, over a WebSocket second.
+  subscriptions as an event stream. An answer with errors beside its data has the status 294.
+- **Not built:** pages of a long list (`first` and `after`), `@deprecated`, subscriptions over a WebSocket, and the other
+  direction, below.
 
 **GraphQL in the other direction.** A client program can use a GraphQL server that isn't AffrescoUI's. Its schema is read once,
 when the client is written, into a contract file. From then on its queries are `data.x` like any other.
@@ -941,11 +1005,12 @@ when the client is written, into a contract file. From then on its queries are `
 
 - **Every server is an MCP server.** Commands are tools, with the doc string as the description and `:arguments` as the input
   schema. A command's hints say whether it only reads, whether it can be undone, and whether it has effects outside the system.
-  Queries are resources, and watching one is a resource subscription.
+  Queries are resources, and watching one is a resource subscription. They are tools too, since many agents read no resource.
 - **An agent signs in like anyone,** and gets a viewer with a role and a grant. It uses the app under the same rules, and its
   grant is narrower than its person's (section 9).
-- **Changing the app is the MCP server of today** (`submit_revision` and the rest), now for a server and an infrastructure too. An
-  agent proposes. It never decides.
+- **Changing the app is one tool, `propose`,** offered to an agent that the permissions let propose. It never decides. The tools
+  of a running screen (`submit_revision` and the rest) stay those of `affrescoui mcp`.
+- **A number that JSON can't hold exactly is an error of the request,** never a value close to it.
 
 #### 6.4 Any other protocol
 
@@ -986,7 +1051,8 @@ selected, a text being typed), keys, menus and styles. It is today's Lisp progra
 - **A view reads `data.menu`, as it reads a local query today.** Where the records live is one word in the query:
   `:from osteria/menu`. Moving records from a device to a server changes that word and no view.
 - **A connection to a server writes its own operations.** `request "osteria.placeOrder"` is RFC 0003's step. The operation comes
-  from the contract, where today it is spelt out by hand.
+  from the contract, where for other servers it is spelt out by hand. `request "osteria.undo"` takes the last run back, and
+  `request "osteria.signIn"` signs in with a code or a token. `:client` names the client when the app has several.
 - **A topic runs one of the client's own commands.** `:topics` names a topic of the server, the command it runs and what the
   command is given from the event. The server never reaches into a client: it says what happened, and the client decides what
   that means on its screen.
@@ -1036,22 +1102,27 @@ flowchart LR
 - **A client of a server may reach RFC 0008's stage 3.** Today an app with `connections` stays at stage 2, because the engine
   would carry a connection's secret into the browser. A connection to a server holds none: the browser keeps a session cookie that
   scripts can't read.
-- **A server hands out its own clients.** `:serve {:clients "/"}` gives each client by name and commit, signed. So an address is
-  enough: the Launcher opens `https://osteria.example`, gets the contract for the viewer's role and the client for their device,
-  and runs it natively.
-- **A person's reshaped client is theirs.** It is the base client plus their own revisions, kept on their device and, signed in,
-  as their own document on the server, so it follows them to their next device.
+- **A server hands out its own clients** (not built). `:serve {:clients "/"}` gives each client by name and commit, signed. So
+  an address is enough: the Launcher opens `https://osteria.example`, gets the contract for the viewer's role and the client for
+  their device, and runs it natively.
+- **A person's reshaped client is theirs.** It is the base client plus their own revisions, kept on their device. Keeping it on
+  the server too, so that it follows them to their next device, isn't built.
 - **A client can be made for one person.** A voice form, a large-type form, one screen that does the single thing they come for:
   an agent writes it from the contract. The three laws make that safe by construction, since a client can only do what its
   person may.
 
-**When the network isn't there.** A watch keeps its last answer and says so (`connection.osteria.state`: `live`, `behind`,
-`offline`). A command sent offline waits in order, with its key, and each is answered when the wire is back. Predicting a command
+**When the network isn't there.** A watch keeps its last answer, and the connection says so. `connection.osteria.state` is
+`behind` until the first answers are in, then `live`, and `offline` when the wire is cut. Beside it a view can read `signedOut`,
+`viewer`, `waiting`, `error`, `refusal`, `refused`, `undo` and `may`. A rule's sentence arrives in the server's one language. A
+command sent offline waits in order, with its key, and each is answered when the wire is back. What waits is forgotten when the
+client is closed. Predicting a command
 on the device before the server answers is a later stage: the same function can run on both sides, since the engine is the same.
 
-**The Console.** Every server has a client nobody wrote: each model as a table that Lenses turn into a board or a calendar, each
-command as a form, the rules as a page of sentences, the messages set aside by a queue, who did what, and the history with its
-Changes window. It is made from the owner's contract, it is an ordinary client program, and it can be reshaped like one.
+**The Console.** Every server has a client nobody wrote for it: each model as a table that Lenses turn into a board or a calendar,
+the rules as a page of sentences, the messages set aside by a queue, who did what, and the proposals waiting. It is made from the
+owner's contract, it is an ordinary client program, and it can be reshaped like one. It is
+[`examples/console`](../examples/console): `affrescoui run examples/console --server ADDRESS`. It reads today: a form for each
+command, and deciding a proposal from it, aren't built.
 
 ### 8. Intelligence as a participant
 
@@ -1081,13 +1152,13 @@ pass by itself.
 
 **What an agent reads, cheapest first:**
 
-1. **The contract of its role.** Osteria's, for a guest, is 959 tokens, against 6,207 for the whole server program (see "The
+1. **The contract of its role.** Osteria's, for a guest, is 947 tokens, against 6,450 for the whole server program (see "The
    cost in tokens").
 2. **`find`:** words in, the names and sentences of the definitions that match out ("where is a price changed?").
 3. **One definition, by its address:** `/server/program/menu/controller.lisp/setPrice`. Definitions are small on purpose: the
    middle one of Osteria's server is 47 tokens.
 4. **What changed since a commit.**
-5. **A trace, as sentences,** when the question is why something was slow, refused or wrong (section 14). One order's is 375
+5. **A trace, as sentences,** when the question is why something was slow, refused or wrong (section 14). One order's is 376
    tokens.
 
 An agent never needs the whole program to change one part of it.
@@ -1127,7 +1198,8 @@ uses the recorded answer and stays exact, the command is marked `:outside`, and 
 
 ### 9. Who is asking: sign-in, viewers and grants
 
-Osteria signs people in by a code and by a token. A third way, an account, is shown beside them here:
+Osteria signs people in by a code and by a token. A third way, an account, is shown beside them here. It isn't built, and a
+server that names it is refused:
 
 ```clojure
 :signIn {:code {:gives guest}
@@ -1143,12 +1215,12 @@ message can set it.
 |---|---|---|
 | `code` | A guest at a table | A grant printed as a code to scan: a role, what it names, and when it ends |
 | `token` | A device of the house | Made by the owner for one device, kept in its keychain |
-| `account` | A person with an account | OpenID Connect with PKCE, as RFC 0003's sign-in |
-| `workload` | Another server | A short-lived token from the infrastructure it runs on (section 13) |
+| `account` | A person with an account | OpenID Connect with PKCE, as RFC 0003's sign-in. Not built |
+| `workload` | Another server | A short-lived token from the infrastructure it runs on (section 13). Not built |
 
-- **In a browser the session is a cookie that scripts can't read.** On a device it is a token bound to a key the device makes
-  for itself and keeps in its keychain. That key is new here: a device's link today makes fresh keys for each connection. Both
-  are short-lived and renewed.
+- **In a browser the session is a cookie that scripts can't read.** On a device it is a token in its keychain. Both last
+  twelve hours from their last use, thirty days at most, and never longer than the grant they came from. Binding a device's
+  token to a key that the device makes for itself isn't built.
 - **Signing out, or a grant ending, ends every watch at once.**
 
 **A grant hands part of what you may do to someone, or to something.**
@@ -1165,12 +1237,12 @@ message can set it.
 
 - **A grant only narrows:** fewer roles, fewer commands, a further `:when`, an end, a count. It can be handed on, only narrower
   still.
-- **Its `:when` is in a rule's small form** (section 3.5), with no code, and holds for the models that have its fields. If a change of the
-  program takes such a field away, the grant stops: it would hold nothing back.
+- **Its `:when` is in a rule's small form** (section 3.5), with no code, and holds for the models that have its fields. If a
+  change of the program takes such a field away, the grant stops: it would hold nothing back.
 - **It is a signed record that the server checks on every request.** The server signs it with a key of its own, since nobody else ever
   reads it. Taking it back takes effect at once.
-- **Whoever holds what was handed on isn't who gave it.** They act for them, by their id and their names, as an agent does: they read no
-  private field, take back no run but their own, and decide nothing.
+- **Whoever holds what was handed on isn't who gave it.** They act for them, by their id and their names, as an agent does: they
+  read no private field, take back no run but their own, and decide nothing.
 - **A table's code is a grant:** "guest, table 7, until the kitchen closes".
 - **Every use is recorded with its chain:** the owner, then Ana, then Ana's assistant.
 
@@ -1283,21 +1355,22 @@ A transforming change to a model already carries a migration, and every step of 
 ```
 
 - **The steps move the records forward,** as today.
-- **The same steps, read backwards, answer a client that still knows version 1.** It asks for `price`, and gets the amount. It
-  sends a `price`, and the store receives that amount in euros. Nobody writes that code: it is the migration's inverse, used a
-  second time.
+- **The same steps, read backwards, answer a client that still knows version 1.** It asks for `price`, and gets the amount.
+  Nobody writes that code: it is the migration's inverse, used a second time. A `price` that it sends as an argument isn't
+  bridged, since a command's arguments are its own.
 - **A bridge lasts while a known client uses it.** Later reviews say so ("bridge `dishes` 1 to 2: 3 clients still on it"), and
   it goes when none does, or when the owner says.
-- **A query, a command or a field that is renamed says its old name** (`:was menu`), and the old name keeps answering in the
-  same way.
+- **A query or a command that is renamed says its old name** (`:was menu`), and the old name keeps answering in the same way. A
+  field is renamed by its model's migration.
 - **A step with no inverse has no bridge.** A dropped field, or a new argument that is required and has no default, is a
   breaking change, and the review names the clients it breaks.
 
 #### 10.4 Clients follow
 
 - **A change to the whole app carries its clients' revisions.** The base clients move at the same commit.
-- **A running client is sent its new contract and its own revision,** and applies them live. No store ships it and nobody
-  installs it, because a client is a document.
+- **A running client is sent its new contract and its own revision.** No store ships it and nobody installs it, because a
+  client is a document. The server sends both today. The native client doesn't act on them yet: it goes on through the
+  bridges until it is opened again.
 - **A person's reshaped client keeps what they changed.** Their own revisions each set a named definition, and they are laid
   again on the new base. When both changed the same definition, theirs is kept and they are shown the difference. Nothing is
   urgent, since the bridge keeps the old shape answered.
@@ -1321,10 +1394,10 @@ A transforming change to a model already carries a migration, and every step of 
 | **Access** | Can anyone read or do more than before? | The rules before and after are compared. Proven when every `:when` is in the small form (section 3.5); sampled over generated viewers and records otherwise |
 | **Cases** | Do the written cases still get their answers? | Each area's `access.cases.lisp`, every case with its viewer. Sampled: it says how many were written |
 | **Watching** | Do the cases test the rules at all? | Each rule is taken out in turn. A rule whose removal changes no case's answer is reported: "no case watches `totalsAddUp` or `cookedIsCooked`" |
-| **States** | Can any sequence of commands, by anyone, reach a state that breaks a rule that must hold? | Every state a record can reach is walked, with every command and every role. Proven when the fields involved are few and small (an order's state, a line's state); bounded otherwise |
-| **Replay** | Does the new program answer yesterday's requests as the old one did? | Recorded runs (arguments, viewer, what was read, the time, the new ids) are run again on the memory infrastructure (section 12.7). Fields marked `:private` are never recorded |
-| **Twice and stopped** | Is every worker safe to run twice, and every workflow safe to stop anywhere? | Each message is handed over twice, each workflow is stopped after each step and started again: the records must end the same. Sampled over the messages tried |
-| **Scenarios** | Does the whole app still do what its scenarios say? | The clients and the server in one process, each actor played (`whole-app.cases.lisp`). Sampled: it says how many |
+| **States** | Can any sequence of commands, by anyone, reach a state that breaks a rule that must hold? | Every state a record can reach is walked, with every command and every role. Proven for a rule that reads only its own record, whose fields are few and small; bounded otherwise |
+| **Replay** | Does the new program answer yesterday's requests as the old one did? | Recorded runs (arguments, viewer, what was read, the time, the new ids) are run again on the memory infrastructure (section 12.7). A review gives the numbers, not the calls. Fields marked `:private` are never recorded |
+| **Twice and stopped** | Is every worker safe to run twice, and every workflow safe to stop anywhere? | Each message is handed over twice, each workflow is stopped after each step and started again: the records, and what other systems were asked, must end the same. Sampled over the messages tried |
+| **Scenarios** | Does the whole app still do what its scenarios say? | The clients and the server in one process, each actor played (`whole-app.cases.lisp`). Sampled: it says how many. Not built: a review says "unknown" |
 | **Uses** | Who would break? | Section 10.2 |
 | **Plan and cost** | What would the infrastructure create, change or destroy, and what would it cost? | Section 12.5 |
 | **Objectives** | Which promises about speed and waiting does it touch? | The objectives whose measurements the changed definitions feed (section 14.4). Unknown until it runs: the rollout measures it |
@@ -1332,7 +1405,8 @@ A transforming change to a model already carries a migration, and every step of 
 - **Evidence costs what the change touches.** Each piece records which definitions it read. A change runs again only what read
   something it changes, and says how much it carried over: "211 of 4,812 requests read `dishes`; the others can't have changed".
 - **A failure travels as one line.** Every generated case comes from a seed, and the memory infrastructure has no real clock and no
-  real network, so the line that failed on the server fails the same way on a laptop.
+  real network, so the line that failed on the server fails the same way on a laptop. A replayed call is named by its number, and needs
+  the file of calls it is in.
 - **The states are a picture too.** The walk gives a diagram of each record's life, derived and never drawn by hand:
 
 ```mermaid
@@ -1359,6 +1433,13 @@ stateDiagram-v2
 - **With several processes, two commits serve for a moment.** That is safe for an additive or a bridged change: a record carries
   its model's version, and a process on the older commit reads a newer record through the same inverse. A breaking change
   waits until every process holds the new program, then all switch.
+
+**What waits for the next start.** The listener and the records it opened stay as they are while the server runs: `:serve`,
+`:origins`, `:spaces`, `:bodyKb`, and a connection that is new or has another address. A change to one of them is refused with
+those words, and made in the files.
+
+**Who may change what.** An author whom the permissions allow is shown what the change does (`checked`), signs that, and it is
+`committed`. An agent is denied the roles and the permissions whatever they say, and no revision changes the permissions.
 
 **An infrastructure says how its server may be changed:**
 
@@ -1441,7 +1522,8 @@ can say what each thing is for. In Osteria none is longer than 11 lines.
 ;;; infrastructure/laptop.infrastructure.lisp
 (definfrastructure laptop "One process on this machine, for writing it and trying it."
   :secrets (file ".secrets.lisp")
-  :connections {:payments {:url "https://sandbox.payments.example.com"}}
+  :connections {:payments {:url "https://sandbox.payments.example.com"}
+                :printer {:private true}}                ; it is on the room's own network
   :changes live
   :limits {:delete {:after "1d"}})
 
@@ -1536,6 +1618,12 @@ can say what each thing is for. In Osteria none is longer than 11 lines.
    :reviewers [owner]})
 ```
 
+**On a laptop and in memory, no other system is called by accident.** A connection is refused until the infrastructure gives it
+another address, written answers, `:private true` for one on the local network, or its real address on purpose. A container and a
+cloud call the real address unless told otherwise.
+
+**No text in an infrastructure may hold `${` or `%{`,** which the provider's tools would read as code.
+
 **Nothing in Osteria's server program differs between the two.** The prototype holds the same server on Google Cloud and on
 Azure as well. The three clouds require one shared file, `cloud.lisp`, for what is the same on all of them: the processes, the
 rollout, the objectives, the limits and who may change them. They differ only in their resources, their entry, their region
@@ -1560,6 +1648,8 @@ and the names of the products.
   says which product it is there. An infrastructure that leaves one of the server's resources out doesn't build, and the error
   names it. One that names a resource the server doesn't use is reported.
 - **`telemetry` is the one resource every server has without declaring it** (section 14).
+- **A queue that is a table gives its messages to one worker,** and can drop a repeat (`:dedupe`) and hold a message back
+  (`:delay`).
 - **Exactly once is never promised,** because no two products mean the same by it. The promise is "at least once", and the
   engine checks that every worker is safe to run twice (section 10.5).
 - **The engine knows which resources each definition reaches:** `placeOrder` reaches `main`, `tickets` and `bus`. That is
@@ -1584,10 +1674,15 @@ product with a protocol of its own gets an adapter of its own, as a kit beside t
 | Processes | An OCI container | ECS, EKS | Cloud Run, GKE | Container Apps, AKS | One process |
 | Entry | HTTP/1.1, WebSocket and event streams behind TLS | A load balancer | Cloud Run, a load balancer | Container Apps' entry | `127.0.0.1` |
 
-The table says which products speak which protocol at the time of writing. It isn't a test result: no adapter exists yet.
+The table says which products speak which protocol at the time of writing. It isn't a test result. The
+adapters that run today are a SQLite file, its tables, a folder, a model at an address, and OTLP. The AWS column's PostgreSQL,
+SQS and S3 are checked, planned and written as files.
 Telemetry reaches a provider's product directly where the product takes OTLP, and through an OpenTelemetry Collector where it
 doesn't.
 
+- **A SQLite file means one process, in one region.** An infrastructure that asks for more is refused.
+- **Telemetry and models go over TLS.** An address such as `http://collector:4318` is refused, and the telemetry stays in the
+  store, which the server says as it starts.
 - **The queue starts as a table in the store,** and the bus as the store's own journal. A small app needs nothing but a store.
   A broker takes their place when the load asks for one, by a change of one definition.
 - **A process learns of other processes' writes by reading the journal.** Every write is a journal entry with its version and
@@ -1618,12 +1713,13 @@ doesn't.
 
 #### 12.5 A change of infrastructure is a revision
 
-An infrastructure is a document, so a change to one is proposed, judged and reviewed. Its evidence:
+An infrastructure is a document, so a change to one is proposed, judged and reviewed. Today it is compared and planned by
+`affrescoui infrastructure plan`, from its files, and a running server takes no revision of it. Its evidence:
 
 | Evidence | Says |
 |---|---|
-| **The plan** | What would be created, changed, replaced and destroyed, from the provider's own planning tool |
-| **The cost** | An estimate a month, against the infrastructure's `:limits :cost` |
+| **The plan** | What would be created, changed, set aside and destroyed. Today it compares two revisions of the document, never what the provider really has |
+| **The cost** | An estimate a month, against the infrastructure's `:limits :cost`. Today it is "unknown" |
 | **Access** | Whether any process, or anyone, gains a right. The same question as section 10.5 |
 | **Promises** | Whether every product still keeps what the server asks of its resource |
 | **Outputs** | Which values others rely on would change: the address a name points to, for one |
@@ -1634,16 +1730,18 @@ An infrastructure is a document, so a change to one is proposed, judged and revi
   granted that one right.
 - **Nothing that holds records is destroyed at once.** A store, a bucket or a queue that a change takes away from its resource is
   set aside for the infrastructure's `:delete :after`, on every path, the provider's own API included. No proposal shortens it
-  for itself.
+  for itself. In the files this is a `removed` block, which needs Terraform 1.7 or OpenTofu.
 - **An agent may propose a change of infrastructure and never decides one.** An infrastructure has `:permissions` like a screen:
   here an agent's change to `/processes` asks, and its changes to `/resources`, `/entries`, `/secrets`, `/limits` and `/rollout`
   are refused. A change is judged by its effect on the built document, so it makes no difference which file it was written in.
 - **A change to a shared file is a change to every infrastructure that requires it,** and the plan says so, one infrastructure
   at a time.
-- **Drift becomes a proposal.** The adapter reads what is really there. A difference from the document is shown as a proposal
-  with two answers: adopt it into the document, or put the infrastructure back.
+- **Drift becomes a proposal** (not built). The adapter reads what is really there. A difference from the document is shown as a
+  proposal with two answers: adopt it into the document, or put the infrastructure back.
 
 #### 12.6 Letting a new program in
+
+Rollouts are checked as they are written today, and nothing runs them yet.
 
 ```clojure
 ;;; infrastructure/rollout.lisp
@@ -1792,6 +1890,8 @@ flowchart TB
   :contract "supplier.contract.lisp")
 ```
 
+A `defconnection` with `:server` and `:contract` isn't built: a server calls another as any other system, by its operations.
+
 - **A topic leaves a server as a CloudEvent,** over HTTP or through whatever resource the bus was given:
 
 ```json
@@ -1805,7 +1905,7 @@ flowchart TB
   attribute CloudEvents keeps for it). What a guest's press caused at the supplier reads as one story (section 14).
 
 - **The journal is the outbox.** A command's events are written in its transaction and sent afterwards, at least once. The
-  event's `id` is the journal entry's, so a receiver drops a repeat.
+  event's `id` is the journal entry's (`4813`, and `4813.1` for the second of one entry), so a receiver drops a repeat.
 - **Work across servers is a workflow.** Each step names how it is taken back (section 3.7), so a failure half-way undoes the
   finished steps in reverse order, on every server they touched.
 - **Servers know each other by workload identity:** a short-lived signed token that the infrastructure hands each process. No key is
@@ -1844,24 +1944,24 @@ flowchart LR
 
 #### 14.1 Traces
 
-One order, as its trace reads (`wire/trace.txt`; the times are invented, since nothing is built):
+One order, as its trace reads (`wire/trace.txt`; the times are an example's):
 
 ```
 trace 7c1e4a52d0f84b6e9a3310c5e2b7f4a1   commit 9f2c41d0   a guest, on the live binding   2027-01-15T19:31:04Z
 
-run placeOrder: Adds dishes to the table's open order and sends them to the kitchen.              done     14.2 ms
+run placeOrder: Adds dishes to the table's open order and sends them to the kitchen.                done     14.2 ms
   middleware kitchenHours: The kitchen takes orders from six in the evening until eleven at night.  passed    0.1 ms
   rule ownTable: A guest sees and changes only the order of their own table.                        may       0.2 ms
-  store main: 3 reads and 4 writes, in one transaction                                                       6.8 ms
+  store main: 3 reads and 4 writes, in one transaction                                                        6.8 ms
   rule neverOversell: A dish is never ordered when none is left.                                    holds     0.1 ms
   rule totalsAddUp: An order's total is the sum of its lines.                                       holds     0.3 ms
   journal: entry 4813                                                                                         1.1 ms
   queue tickets: 1 message                                                                          sent
   topic orderPlaced: A table placed an order.                                                       sent
-  watch tableOrder: 1 watcher told, a patch of 142 bytes                                                     0.4 ms
-  watch kitchenBoard: 1 watcher told, a patch of 96 bytes                                                    0.3 ms
+  watch tableOrder: 1 watcher told, a patch of 142 bytes                                                      0.4 ms
+  watch kitchenBoard: 1 watcher told, a patch of 96 bytes                                                     0.3 ms
 
-worker printTicket: Prints an order's ticket on the kitchen's printer.                             done    212 ms   try 1
+worker printTicket: Prints an order's ticket on the kitchen's printer.                              done    212 ms   try 1
   connection printer.print: Prints one ticket.                                                      200     205 ms
 ```
 
@@ -1892,7 +1992,8 @@ worker printTicket: Prints an order's ticket on the kitchen's printer.          
 |---|---|---|
 | `affrescoui.calls` | Verb, definition, role, binding, outcome; for a refusal, its kind and its rule | How many were asked, done, refused and failed |
 | `affrescoui.call.duration` | Verb, definition | How long they took |
-| `affrescoui.watches` | Query | How many are watching, and how large the patches are |
+| `affrescoui.watches` | Query | How many are watching |
+| `affrescoui.watch.patch` | Query | How large the patches sent to them are |
 | `affrescoui.queue.waiting`, `affrescoui.queue.oldest` | Queue | What waits, and how long the oldest has waited |
 | `affrescoui.worker.tries`, `affrescoui.worker.setAside` | Worker | Tries for each message, and messages given up on |
 | `affrescoui.workflow.steps` | Workflow, step, outcome | Steps done, failed and taken back |
@@ -1904,8 +2005,11 @@ worker printTicket: Prints an order's ticket on the kitchen's printer.          
   built, and `check` prints it.
 - **The names are OpenTelemetry's where it has one** (its conventions for HTTP, databases, messaging and generative AI), and
   `affrescoui.*` where it has none.
-- **They are the words that rules read.** A rollout's rule compares `new` with `old` (section 12.6): the same measurements,
-  split by commit. An objective reads them over a stretch of time (section 14.4).
+- **Over OTLP** each label begins with `affrescoui.`, each point carries the commit, durations are in milliseconds, and
+  `affrescoui.queue.oldest` is in seconds.
+- **They are the words that rules read.** `failed`, `refused` and `done` are shares of the calls that ended, and `calls` is a
+  number. With no name after them they are about the answers given to callers. A rollout's rule compares `new` with `old`
+  (section 12.6): the same measurements, split by commit. An objective reads them over a stretch of time (section 14.4).
 - **What the app is for is counted already.** A command is named for an intention. So "orders placed in an hour" is the count
   of `placeOrder` that was done, and "orders lost because a dish ran out" is its refusals by the rule `neverOversell`. A number
   that needs the records (tonight's takings) is a query, which is live, and a dashboard is a client.
@@ -1932,7 +2036,7 @@ worker printTicket: Prints an order's ticket on the kitchen's printer.          
 - **A line leaves when its run ends.** A command that was refused, or that failed, says so on its lines. So a log never claims
   something happened that was taken back. In a preview or a replay the lines are kept with the run and sent nowhere.
 - **A line holds the fields its author declared, and a reviewer reads them in the program.** A field marked `:private` is
-  dropped. A secret can't be logged: a program holds its name, never its value.
+  dropped, by its name, at any depth. A secret can't be logged: a program holds its name, never its value.
 - **The engine writes lines of its own:** a start, a start that was refused (the missing secret, by name), a resource that
   stopped answering, an answer of the kind `failed` with its place, a message set aside, a step of a rollout, a revision that
   landed. A refusal by a rule isn't a line. It is a count and a span, because a rule that refuses is the app working.
@@ -1958,9 +2062,9 @@ worker printTicket: Prints an order's ticket on the kitchen's printer.          
 - **An objective is a rule over measurements,** in the form a rollout's rules have: a sentence a person reads, and a test.
   `:on server` says it is about the server as it runs, and `:over` how far back it looks.
 - **An infrastructure names the objectives that hold on it** (`:objectives`). A laptop has none.
-- **A broken objective is a topic.** The server publishes `objectiveBroken`, with the rule's name and sentence, to the owner.
-  The owner's client shows it, and a worker can pass it on through a connection: a message, a pager. So an alert needs no
-  system of its own.
+- **A broken objective is a topic** (not built: an objective is checked as it is written, and not measured). The server
+  publishes `objectiveBroken`, with the rule's name and sentence, to the owner. The owner's client shows it, and a worker can
+  pass it on through a connection: a message, a pager. So an alert needs no system of its own.
 - **An agent may act on one, within its grant.** It reads the traces and the measurements as its person, finds the commit, and
   proposes a revert or a change. It never decides (section 8).
 - **A review names the objectives a change touches** (section 10.5), and a rollout measures them before the change reaches
@@ -1969,7 +2073,8 @@ worker printTicket: Prints an order's ticket on the kitchen's printer.          
 #### 14.5 Who may read it, and what never leaves
 
 - **Telemetry is the owner's.** No other role's contract mentions it. Where the resource can be read back (a table, memory),
-  the owner's contract has three more queries: `traces`, `measurements` and `logs`. So the Console shows them, an agent reads
+  the owner's contract has queries of the engine's: `traces`, `measurements` and `logs`, and beside them `records`, `runs`,
+  `decisions`, `proposals`, `asks`, `clients` and `contract`. So the Console shows them, an agent reads
   them over MCP as the owner's, and a watch keeps a chart live. Where telemetry is sent away, it is read in the product that
   received it, and the Console links to it by the trace's id.
 - **A caller is given the id of its own trace, and nothing else.**
@@ -1990,7 +2095,7 @@ worker printTicket: Prints an order's ticket on the kitchen's printer.          
 |---|---|---|
 | A laptop | A table in the store, kept for a day | The Console, and `affrescoui trace` |
 | Memory | Memory | A case, which can expect it |
-| A container | OTLP, to a collector beside it | Whatever the collector feeds |
+| A container | OTLP over TLS, to a collector; or the table | Whatever the collector feeds |
 | A cloud | OTLP, to the provider's product: one trace in ten, kept for thirty days | The provider's own tools |
 
 ```clojure
@@ -2014,26 +2119,20 @@ worker printTicket: Prints an order's ticket on the kitchen's printer.          
 ```sh
 affrescoui serve osteria                       # the laptop infrastructure: one process, one file, 127.0.0.1
 affrescoui serve osteria --infrastructure container
-affrescoui check osteria                       # builds every document and runs every case, on the memory infrastructure
+affrescoui grant osteria --code table-7 --name table=7     # lets a table in
+affrescoui check osteria                       # builds the clients and checks them against their contracts
 affrescoui contract osteria --role guest       # a role's contract; --graphql and --openapi give the other forms
-affrescoui replay osteria --since yesterday    # yesterday's requests against the program as it stands
+affrescoui evidence osteria                    # builds the server's program, plays its cases and walks its states
+affrescoui evidence osteria --runs osteria.calls.sqlite    # and asks the recorded calls of the last days again
 affrescoui trace osteria order_3f1             # every call that wrote a record, each as its sentences
-affrescoui infrastructure plan osteria aws     # the plan, the cost, and the files the provider's tools apply
+affrescoui infrastructure plan osteria aws     # the plan; with --write, the files the provider's tools apply
 affrescoui map osteria aws                     # the infrastructure as a diagram
 affrescoui conform https://osteria.example     # plays the standard's exchanges against any server
 ```
 
-**In a container:**
-
-```yaml
-services:
-  osteria:
-    image: affrescoui-server
-    command: ["serve", "/app", "--infrastructure", "container"]
-    volumes: ["./osteria:/app:ro", "data:/data"]
-    secrets: [paymentsKey]
-    ports: ["7420:7420"]
-```
+**In a container:** `affrescoui infrastructure plan osteria container --write out` writes the Compose file, with the image
+`affrescoui-serve` (`apps/server/serve/Dockerfile`), read-only and with no privileges, each secret as a file, and the port on the
+machine's own loopback for the proxy that holds the certificate.
 
 - **One image serves every app:** the engine with no graphics. The app is a folder mounted into it, or a layer on top of it.
 - **`/healthz` says the process is alive. `/readyz` says the store answers, the program is built and the records are migrated.**
@@ -2060,7 +2159,7 @@ services:
 | Other websites | None may call from a browser | A site of your own at another address must be named | `:origins` |
 | Changes | `live` on the laptop infrastructure, `frozen` on any other | A change elsewhere goes through the rollout | The infrastructure's `:changes` |
 | Destroying | Set aside for seven days | Storage for a week | The infrastructure's `:limits :delete` |
-| Recorded requests | Kept for seven days, without `:private` fields | Storage; they are as sensitive as the records | The infrastructure's `:limits :replay` |
+| Recorded requests | Kept in a file of their own for seven days, 10,000 calls and 64 MiB at most, without `:private` fields | Storage, and about 50 µs a call; they are as sensitive as the records | `affrescoui serve --no-record` |
 
 **How an app grows, without its program changing:**
 
@@ -2151,7 +2250,7 @@ server/
   menu/       models  rules  controller  service  work               access.cases
   orders/     models  rules  controller  service  work  middleware   access.cases
   kitchen/            rules  controller  service  work  connections  access.cases
-  payments/                  controller  service  work  connections  work.cases
+  payments/                  controller  service  work  connections  middleware  access.cases  work.cases
   days/       models         controller  service  work
 ```
 
@@ -2166,7 +2265,7 @@ where a framework leaves it to discipline:
 |---|---|---|
 | The ubiquitous language | Names and sentences. The restaurant's words are the program's, and the same words reach a refusal, the contract, a review and a trace | Every definition has a sentence |
 | A bounded context | An area: a folder and a namespace | |
-| A context map | Which area requires which, and which topics cross | It is derived, and `affrescoui map` draws it |
+| A context map | Which area requires which, and which topics cross | It is derived |
 | An entity | A record of a model, with an id nobody reads into | |
 | A value object | A type with a name (`order-line`) | |
 | An aggregate and its root | A model and what it `:has`: an order and its lines | Only the area that owns it writes it |
@@ -2279,14 +2378,15 @@ flowchart TB
 ```
 
 **The rule:** `shared` reaches neither side. `ui` and `server` never reach each other. A module is in `shared` only when both
-sides use it, and otherwise it lives with the side that does. One check in CI reads the build's own graph and fails on an
-include or a link that crosses.
+sides use it, and otherwise it lives with the side that does. One check in CI reads the
+includes and the CMake files, and the build itself refuses a declared crossing.
 
 | Group | Module | Comes from | What it is |
 |---|---|---|---|
 | shared | `core`, `notation`, `lisp`, `data`, `vcs`, `channel` | The same names today | Interfaces, the language, the store, version control, the protocol between peers |
 | shared | `net` | `net`, without its device links | Requests out, sockets, sign-in, the system's secret store |
-| shared | `document` | Split out of `format` | A built document, run with no window: rules, the checker, expressions, functions, steps |
+| shared | `document` | Split out of `format` | A built document, run with no window: the runtime, rules, the checker, expressions, functions, steps. A step that needs the interface is refused by its name |
+| shared | `remote` | New | A client's side of a server: its connection, its watches, its waiting commands |
 | shared | `telemetry` | New (section 14) | Spans, measurements and log lines |
 | shared | `mcp` | New. It replaces the Python program in `mcp/` | The engine speaks MCP itself: for a client's home and for a server |
 | ui | `render` | The same | Windows, text, layout, drawing |
@@ -2297,8 +2397,10 @@ include or a link that crosses.
 | ui | `themes`, `services`, `html`, `export`, `imaging`, `scene3d`, `audio`, `speech`, `intelligence`, `automation`, `capi` | The same names today | Each chosen by itself |
 | server | `http` | Out of `apps/server` | The listener: HTTP/1.1, WebSocket, event streams |
 | server | `server` | New | The server document: viewers, rules, queries that stay live, commands, the journal's fan-out |
-| server | `live`, `api`, `graphql` | New | A binding each (section 6). MCP is the shared module |
+| server | `live`, `api`, `graphql` | New | A binding each (section 6) |
 | server | `work` | New | Queues, workers, jobs, workflows |
+| server | `contract`, `signin`, `change`, `evidence`, `conform` | New | The contract of each role; who may enter, and grants; a change of a running app; how strong its case is; the exchanges of the standard |
+| server | `ask`, `agents`, `spaces` | New | Questions in words; the MCP binding, on the shared module; spaces |
 | server | `documents` | Out of `apps/server` | RFC 0003's document server |
 | server | `infrastructure`, and `adapters/` | New | The infrastructure document, its plan and its map; one adapter for each family of products |
 
@@ -2339,18 +2441,20 @@ include or a link that crosses.
 |---|---|---|
 | `apps/host` | `apps/ui/launcher` | Nothing |
 | `apps/mobile` | `apps/ui/player` | Nothing |
-| `apps/server` | `apps/server`: its `main`, its container and its deployment files | Its listener, to `modules/server/http`. Its pages, to `modules/ui/pages`. Its document server, to `modules/server/documents` |
+| `apps/server` | `apps/server`: its `main`, its container and its deployment files | Its listener, to `modules/server/http`. Its pages, to `modules/ui/pages`. Its document server, to `modules/server/documents`. `AppServer` stays: it alone joins the pages to the listener |
 | `apps/shared` | `apps/ui/shared` | The one header the server uses (`HostWords.hpp`), to a shared module |
 | `tools/affrescoui` | The same place | Each command registers with the side it belongs to. Two files of the Launcher that it compiles become a module's |
 
-#### 17.4 Two folders leave
+#### 17.4 Two folders left
 
 | Folder | What it is | What takes its place | What must happen first |
 |---|---|---|---|
 | `mcp/` | A Python program, about 5,000 lines with its test, between an agent and a running app. A release ships its wheel | The `mcp` module. `affrescoui mcp` connects an agent to a running app with nothing else to install, and a server offers the same protocol as a binding (section 6.3) | The module answers the same tools. The end-to-end tests that start the Python program, the token counters, the agents' benchmark and the website's list of tools move onto it. Then the folder, its steps in two workflows, its dependency entry and the wheel go, and a release holds four files |
 | `editors/` | A VS Code extension, built in CI and never published, and a clj-kondo configuration | Nothing in this repository. Any editor still has `affrescoui check` and the editor's door (nREPL) | Its workflow, its release job and its dependency entry go with it |
 
-- **The app's own assistant doesn't use `mcp/`,** so it is untouched.
+Both have left, and a release holds four files.
+
+- **The app's own assistant didn't use `mcp/`,** so it is untouched.
 - **What is lost with `editors/`:** hovers, snippets and a preview inside VS Code. The history keeps them.
 
 #### 17.5 Lisp is the only notation
@@ -2373,17 +2477,17 @@ compares, hashes and patches the built document, the wire is JSON, and a record'
 | **Tests of the notation:** the JSON versions of the scenarios, the JSON example screens that have a Lisp twin | | `deprecated/tests/` |
 | **Data:** the built document, the history, the wire, saved state, a record's body, an OpenAPI document | Unchanged | Nowhere |
 
-**Still written in JSON today, and written again in Lisp before anything moves:**
+**What was still written in JSON, and had to be written again in Lisp before anything moved:**
 
 | What | How much | What it needs |
 |---|---|---|
 | Themes and kits | 14 files in the `themes` module, with bindings and steps in them | A Lisp form for a kit |
-| Scenarios | 71 files in the examples. No Lisp reader exists | A reader for scenarios as Lisp data |
-| The catalogue and packages | Signed as JSON bytes | A signed package in Lisp. A signature made over JSON stays valid for that JSON alone |
+| Scenarios | 71 files in the examples, and no reader for Lisp ones | A reader for scenarios as Lisp data |
+| The catalogue and packages | Signed as JSON | A signed package in Lisp. The signature covers the value, so it holds however that is written |
 | What a default reads | The Launcher's and the player's lists of apps, the blank starter, the templates' list | Lisp versions, and a host that opens the Lisp Launcher |
 | The website's recipes | 36 files | To be written again |
 | Tests that hand the engine a JSON document | About 45 example screens and many unit tests | Nothing: they test the built document, which is what they hand it. They stay |
-| The entry points that take a document as JSON text | `Screen::fromString`, the C API | An open question |
+| The entry points that take a document as JSON text | `Screen::fromString`, the C API | Nothing: they take a built document |
 
 ```
 deprecated/
@@ -2395,6 +2499,15 @@ deprecated/
   tests/           what tested the notation
   docs/            the JSON half of the format's reference, and the website's JSON recipes
 ```
+
+**What stayed JSON, once it was done:**
+
+- **A signature covers the document's value in its canonical form,** so a Lisp spelling of the same value keeps it. A
+  catalogue's digests cover the bytes of its files.
+- **`check` keeps its check of shapes,** built from what the modules register. The migration of version 1 documents stays.
+- **Scenarios and seeds may still be JSON.**
+- **The reader of JSON screens** stays behind one switch (`readJsonDocuments`) until `deprecated/` goes. `Screen::fromString` and
+  the C API take a built document, as they always did.
 
 - **Nothing in `deprecated/` is built by default, checked by a required job or shipped in a release.** One preset builds it,
   for whoever still needs the converter.
@@ -2411,7 +2524,7 @@ This is stage 0 of section 19, in five parts. Each is a pull request of its own 
 | **0.2 Folders** | `modules/{shared,ui,server}` and `apps/{ui,server}`. Every module a component with its own switch. The presets, and the check of directions | The same tests; each module built alone |
 | **0.3 A document with no window** | `format` becomes `document` and `view`. A document runs with no window. The listener becomes a module | The `server` preset, configured and built in a container with no graphics packages |
 | **0.4 Lisp only** | Lisp forms for kits, scenarios, packages and starters. Then the JSON notation moves to `deprecated/` | Every example and every scenario, from Lisp alone |
-| **0.5 MCP in the engine** | The `mcp` module and `affrescoui mcp`. Then `mcp/` leaves | Today's end-to-end tests, through the module |
+| **0.5 MCP in the engine** | The `mcp` module and `affrescoui mcp`. Then `mcp/` leaves | Every tool's answer was recorded from the Python program on one running app, and the test replays them |
 
 - **Part 0.2 moves about 1,650 files and changes no code.** It is done when no other branch is open, in one commit, so that a
   file's history can still be followed.
@@ -2469,8 +2582,8 @@ program can exist. Section 17 is that work, and it changes nothing a person sees
 ### 20. Conformance
 
 - **The standard is checked by files, never by reading an implementation.** A conformance file is a recorded exchange: what is
-  sent and what must come back. `wire/order.jsonl` in the prototype is the first. `affrescoui conform` plays them against any
-  server at an address.
+  sent and what must come back. They are in [`tests/exchanges`](../tests/exchanges/README.md): `live/`, `http/`, `mcp/`,
+  `change/` and `contract/`. `affrescoui conform` plays them against any server at an address.
 - **Every refusal has a file:** a document or a message that must be refused, with the refusal expected.
 - **Levels,** so an implementation can say what it is:
 
@@ -2537,43 +2650,55 @@ program can exist. Section 17 is that work, and it changes nothing a person sees
 
 | Agent edit | Today | With this RFC |
 |---|---|---|
-| A first read, before changing a client | No server exists to read. With a backend written elsewhere: its source | 959: the guest's contract. The whole server program is 6,207 |
-| The same contract in other forms | | 675 as a GraphQL schema; 1,625 as OpenAPI, minified |
+| A first read, before changing a client | No server exists to read. With a backend written elsewhere: its source | 947: the guest's contract. The whole server program is 6,450 |
+| The same contract in other forms | | 909 as a GraphQL schema; 2,480 as OpenAPI, minified |
 | Connect a client to shared records, read two lists and hear one topic | 261: Streak's `server.lisp`, each message spelt by hand, four state keys, no rules | 238: `clients/guest/data.lisp` |
 | Add a query to the server | Not expressible | 72 |
 | Change one view of one client, with the function it needs | The same: two definitions are set | 284 |
 | Allergens on dishes, and a filter for guests: the server and the guest client | Not expressible | 1,065 in the assistant's revision, texts in two languages included, and 76 for the rule's line the owner adds |
 | Make the infrastructure's workers grow sooner | Not expressible | 79: the process's whole definition, set by its name |
-| Place an order, on the wire | | 42 to send, 39 for the answer, 60 for the patch to the order's watch |
-| Read why an order was slow | Not expressible | 375: its trace, as sentences |
+| Place an order, on the wire | | 42 to send, 39 for the answer, 81 for the patch to the order's watch |
+| Read why an order was slow | Not expressible | 376: its trace, as sentences |
 
 **Small definitions cost more to read whole, and less to change.** An earlier draft of the prototype had one file for each kind
-of thing and one large form for the server and for each infrastructure. The same app, measured both ways:
+of thing and one large form for the server and for each infrastructure. The app as it is
+now, beside that draft:
 
 | | One file for each kind | A folder for each area, in layers |
 |---|---|---|
-| Definitions in the server | 44 | 76 |
-| The largest of them | 579 tokens, 35 lines (`defserver`) | 262 tokens, 13 lines (`defserver`) |
+| Definitions in the server | 44 | 78 |
+| The largest of them | 579 tokens, 35 lines (`defserver`) | 268 tokens, 13 lines (`defserver`) |
 | The middle one | 56 tokens | 47 tokens |
-| `placeOrder`, as an agent reads it to change what can be ordered | 279 | 96 |
-| The whole server program | 4,383 | 6,207 |
-| One area of it (`orders`) | | 2,036 |
+| `placeOrder`, as an agent reads it to change what can be ordered | 279 | 111 |
+| The whole server program | 4,383 | 6,450 |
+| One area of it (`orders`) | | 2,142 |
 | Definitions in the six infrastructures | 9 | 66 |
 | The largest of them | 438 tokens, 36 lines | 124 tokens, 11 lines |
-| The six infrastructures | 2,553 | 3,455 |
+| The six infrastructures | 2,553 | 3,481 |
 
-The whole program grew by two fifths: more definitions, each with a name and a sentence, and a header on each file. An agent
+The whole program grew by almost a half: more definitions, each with a name and a sentence, a header on each file, and what running
+it showed to be missing. An agent
 doesn't read the whole program. It reads the contract and one definition (section 8), and the definition it is most likely to
-change went from 279 tokens to 96.
+change went from 279 tokens to 111.
 
 Measured with tiktoken's `o200k_base` over the prototype's files as they are written, comments included; edits are minified as
 an agent sends them. It is a stand-in (Claude's tokenizer isn't public), so compare ratios, not totals. The contract, the schema
-and the OpenAPI document are written by hand as the engine would derive them.
+and the OpenAPI document are the engine's own.
 
 ## Performance
 
-**Nothing is built, so nothing is measured.** This section says what the design makes cost follow, and what will be measured
-before any budget is written.
+**Measured on Osteria,** on one laptop (macOS, a Release build, the client in the same process unless it says otherwise), while
+other programs ran. They are first numbers and no budget is set.
+
+| What | Measured |
+|---|---|
+| Reading `menu` | 0.17 ms |
+| Running `placeOrder` | 1.5 ms; 3.8 ms while 1,000 tables watch their order |
+| One order, told to 1,000 watchers on the live binding | The last one after 10 to 22 ms |
+| The HTTP listener | 22,000 to 27,000 requests a second |
+| 10,000 WebSockets that say nothing | 12 MiB |
+| Recording a call for the evidence | About 50 µs |
+| The container's image | 165 MB |
 
 **By design, cost follows what changed:**
 
@@ -2588,15 +2713,14 @@ before any budget is written.
 - **A build holds only its side.** A server links no window library and no font engine, and an interface links no listener
   for the public and no adapter (section 17).
 
-**To be measured,** on Osteria, on one machine, on the memory infrastructure and on the laptop infrastructure, before and after each
-stage:
+**Still to be measured:**
 
 | What | How |
 |---|---|
-| A read and a run, end to end | Through the loopback entry, then over a local socket |
-| A write's fan-out | One write with 1, 100 and 10,000 watchers |
+| A read and a run over a network | From another machine |
+| A write's fan-out | One write with 10,000 watchers |
 | A patch | Its bytes, against the list it stands for |
-| Memory for each connection and each watch | The process's size at 1,000 and 10,000 connections |
+| Memory for each watch | The process's size at 1,000 and 10,000 watches |
 | Deriving a contract; building the server document | On every revision, so it is on the path of a live change |
 | Deciding access (`proven`) | Against the number of rules |
 | Replay | Requests a second, and the share carried over |
@@ -2616,7 +2740,7 @@ costs a home session in the server's memory (RFC 0008's own cost).
 - **Messages on four bindings, from anyone on the network.** Each is bounded before it is read further: size (64 KiB), rate,
   depth, watches on a connection (32), a `:pull`'s depth.
 - **A route's body, headers and cookies:** only the ones it declares, each with its type, the body up to its `:maxKb`. Every
-  other header is dropped before a program runs. An answer's header that holds a line break is refused.
+  other header is left out before a program runs. An answer's header that holds a line break is refused.
 - **GraphQL operations:** registered ones only, once a server is public. Every list is bounded.
 - **Server and infrastructure documents inside revisions:** built and checked as screens are, under the same limits of depth and
   size.
@@ -2634,7 +2758,7 @@ costs a home session in the server's memory (RFC 0008's own cost).
 - **The host grants an infrastructure, and an infrastructure grants a program.** A program's revision can ask for something new (a
   resource). It is given a product only by a revision of the infrastructure, under the infrastructure's own permissions, and the
   provider's rights are applied by the owner's tools, outside the engine. A server refuses to start with a resource that no
-  infrastructure provides, or with a secret missing.
+  infrastructure provides. One that others can reach refuses to start with a secret missing.
 - **A server listens on `127.0.0.1` until an infrastructure says otherwise.**
 - **Outgoing calls go only to declared connections,** under RFC 0003's checks, TLS included. An address on a private network
   (the kitchen's printer) is refused unless the infrastructure allows that one address.
@@ -2645,8 +2769,8 @@ costs a home session in the server's memory (RFC 0008's own cost).
 - **Changes are judged by effect on the built documents, as today,** and code runs with the least authority among its authors.
 - **A change that widens access is always shown as one** (`access.widened`), whoever wrote it, with the verdict of how that was
   established.
-- **By default an agent is denied `/rules`, `/middleware`, `/resources`, `/signIn`, `/secrets`, `/connections` and
-  `/origins`.**
+- **By default an agent is denied `/rules`, `/roles`, `/middleware`, `/resources`, `/signIn`, `/secrets`, `/connections`,
+  `/origins` and the permissions.**
 - **A middleware can refuse and adjust, and never allow.** Who may is decided by the rules alone, so no middleware can widen
   access by being added. Taking one out, or narrowing what it stands before, is shown as a widening.
 - **A build of one side can't do the other's work.** An interface holds no public listener, so no document can open one.
@@ -2684,6 +2808,8 @@ costs a home session in the server's memory (RFC 0008's own cost).
 | A span; a log line held until its run ends | Its call ends. What one call may hold is bounded, and the rest is dropped and counted |
 | An objective's stretch of time | The infrastructure stops naming it |
 
+[SECURITY.md](../SECURITY.md#a-server-in-lisp) says what protects a server today, its limits and its known gaps.
+
 **Further risks:** `ask` spends money, so it has a rate and a budget for each viewer. A server's clients are documents run
 under the engine's own limits, with no reach beyond their connection to that server, and the person sees the address they came
 from. An expensive query is bounded by rows, operations and time.
@@ -2696,8 +2822,7 @@ from. An expensive query is bounded by rows, operations and time.
   `deprecated/` keeps for one version. Every example already has its Lisp version, one of them has no other, and a Lisp app
   changes in nothing. This is a new major version.
 - **Built documents, histories and saved state don't change.** They were never a notation.
-- **A feature or a package signed as JSON keeps its signature** for the JSON it was made over. Installing it into a Lisp app is
-  an open question.
+- **A feature or a package signed as JSON keeps its signature:** it covers the value, whichever way that is written.
 - **The repository's folders move,** so the paths of the modules change for anyone who builds from source. The targets keep
   their names (`affrescoui::render`), except `format`, which becomes `document` and `view`. A program that asked for the
   package with no components gets the interface's modules, as today.
@@ -2711,8 +2836,8 @@ from. An expensive query is bounded by rows, operations and time.
 - **The live protocol and the MCP tools grow by adding.** Messages and tools of today are unchanged.
 - **The public C++ API stays source-compatible.** The engine with no graphics is a new target beside today's.
 - **RFC 0008's server keeps its two modes.** A client of a server that is shown in a browser uses the same sessions.
-- **LISP.md, VERSION_CONTROL.md, SECURITY.md, ARCHITECTURE.md and the catalog change with the stage that changes them.** The
-  schemas and the JSON half of SCREEN_FORMAT.md move to `deprecated/`.
+- **SERVER.md is the reference of a server.** LISP.md, VERSION_CONTROL.md, SECURITY.md, ARCHITECTURE.md and the catalog change
+  with the stage that changes them. The schemas and the JSON half of SCREEN_FORMAT.md move to `deprecated/`.
 
 ## Open questions
 
@@ -2741,9 +2866,8 @@ from. An expensive query is bounded by rows, operations and time.
 19. **Sampling across processes.** How a trace that fails in a worker is kept whole when the process that started it had
     already let it go.
 20. **Resources that exist already** (`:existing true`), and whether one infrastructure may read another's outputs.
-21. **Where the JSON notation ends.** Whether `Screen::fromString` and the C API keep taking a built document as JSON text;
-    whether a feature signed as JSON can be installed into a Lisp app; whether tests that hand the engine a JSON document stay
-    as they are.
+21. **Where the JSON notation ends.** Answered in part: `Screen::fromString` and the C API keep taking a built document as JSON
+    text, and so do the tests that hand the engine one. Open: whether scenarios and seeds stay readable as JSON.
 22. **Whether dropping the JSON notation is an RFC of its own.** It is in this one because stage 0 moves every folder once.
 23. **The names of the groups:** `ui`, `server` and `shared`, or others.
 24. **The editor support.** Whether what is in `editors/` moves to a repository of its own or stops.

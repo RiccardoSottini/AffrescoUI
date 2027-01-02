@@ -6,12 +6,12 @@
 (defquery todaysOrders "Every order placed since the day opened."
   :for [owner]
   :from orders
-  :where {:placedAt {:>= ~(today)}})
+  :where {:placedAt {">=" ~(today)}})
 
 (defquery todaysLines "Every line placed since the day opened."
   :for [owner]
   :from lines
-  :where {:placedAt {:>= ~(today)}})
+  :where {:placedAt {">=" ~(today)}})
 
 (defquery tonight "Tonight's takings, the orders paid and how many of each dish were sold."
   :for [owner]

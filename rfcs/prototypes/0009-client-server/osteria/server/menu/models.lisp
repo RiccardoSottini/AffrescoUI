@@ -8,6 +8,6 @@
   :fields {:name (string :required true :maxLength 120)
            :course (enum :values [starter main dessert drink] :required true)
            :price (integer :minimum 0 :required true :description "In cents.")
-           :left (integer :minimum 0 :description "Portions left tonight; empty when there is no limit.")
+           :left (integer :description "Portions left tonight, never below none; empty when there is no limit.")
            :hidden (boolean :default false)
            :photo (file :in photos)})

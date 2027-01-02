@@ -10,7 +10,7 @@
 
 (def order-line "One dish asked for: which one, how many, and a note for the kitchen."
   (object :fields {:dish (reference :to dishes :required true)
-                   :count (integer :minimum 1 :maximum 20)
+                   :count (integer :required true :minimum 1 :maximum 20)
                    :note (string :maxLength 200)}))
 
 (defquery tableOrder "The open order of the viewer's table, with its lines and each line's dish."
@@ -18,13 +18,14 @@
   :from orders
   :where {:table ~viewer.table :state open}
   :one true
-  :pull [state total {:lines [count note state {:dish [name price]}]}])
+  :pull [state total {:lines [count price note state {:dish [name price]}]}])
 
 (defcommand placeOrder "Adds dishes to the table's open order and sends them to the kitchen."
   :arguments {:lines {:type (list :required true :maxItems 40 :of order-line)
                       :description "The dishes, how many of each, and a note for the kitchen."}}
   :returns order
-  :undo {:while (every? #(= (:state %) "waiting") it.lines)}
+  :undo {:while (every? #(= (:state %) "waiting") it.lines)
+         :note "While the kitchen hasn't started any of its lines."}
   [lines]
   (place-order lines))
 

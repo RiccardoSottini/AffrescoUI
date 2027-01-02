@@ -1,5 +1,5 @@
-The same order as it leaves the server: a span, the measurements it moved and the lines it logged. Written by hand, as
-the engine would send them. Nothing in Osteria's program was written to produce any of it.
+The same order as it leaves the server: a span, the measurements it moved and the lines it logged. Written by hand, in
+the shapes the engine sends. Nothing in Osteria's program was written to produce any of it.
 
 ---- The trace's id arrives with the call, or is made by the server. On the live binding it is a field:
 
@@ -25,13 +25,15 @@ traceparent: 00-7c1e4a52d0f84b6e9a3310c5e2b7f4a1-00f067aa0ba902b7-01
  "status":{"code":1}}
 
 ---- The measurements that this order and the refused one after it moved. Every label is a name from the program or a
----- word from a fixed list, so the number of series is known when the program is built:
+---- word from a fixed list, so the number of series is known when the program is built. In OTLP each label begins with
+---- "affrescoui." and each point carries the program's commit:
 
 affrescoui.calls            {verb="run", definition="placeOrder", role="guest", binding="live", outcome="done"}        +1
 affrescoui.calls            {verb="run", definition="placeOrder", role="guest", binding="live", outcome="refused",
                              kind="rule", rule="neverOversell"}                                                        +1
 affrescoui.call.duration    {verb="run", definition="placeOrder"}                                                      14.2 ms
 affrescoui.watches          {query="tableOrder"}                                                                       1
+affrescoui.watch.patch      {query="tableOrder"}                                                                       142 bytes
 affrescoui.queue.waiting    {queue="tickets"}                                                                          1, then 0
 affrescoui.queue.oldest     {queue="tickets"}                                                                          0 s
 affrescoui.connection.calls {connection="printer", operation="print", outcome="done"}                                  +1

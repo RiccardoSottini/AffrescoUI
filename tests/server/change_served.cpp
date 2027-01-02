@@ -99,12 +99,6 @@ TEST_CASE("changed while served: allergens on dishes, by an assistant and the ow
 	(void)guest->hear("result");
 	const auto agent = open.agent();
 	json asked = edit("proposed: allergens on dishes");
-	json& dishes = asked["revision"]["set"]["/server/program/menu/models.lisp/dishes"]; // `left` as the example has it
-	server::test::Edited edited;
-	dishes = edited
-	             .replace("menu", "models.lisp", "dishes", ":left (",
-	                      ":allergens (list :of (string) :maxItems 14 :default [])\n           :left (")
-	             .text("menu", "models.lisp", "dishes");
 	agent->say(call("propose", 2, asked));
 	const json first = agent->hear("proposed");
 	CHECK(first["author"] == "agent/assistant");
