@@ -32,8 +32,8 @@ inside).
 
 - **A message is one process's at a time**, under a lease that each step renews. Every change of a message says who
   holds it, so a process that lost its lease changes nothing.
-- **The step's key is what makes twice the same as once.** `(step-key)` is the same on every try. Taking a step back
-  has a key of its own.
+- **The step's key is what makes twice the same as once.** `(step-key)` is the same on every try, of a workflow's
+  step and of a worker's message. Taking a step back has a key of its own.
 - **Everything a workflow does is inside a step.** What a program does between two steps would be done again on every
   start, so it is refused: records, commands, requests, and the time of day too.
 - **A call goes where its connection says.** A value fills one segment of a path, one part of a query, a header or a

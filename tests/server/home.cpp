@@ -8,6 +8,7 @@
 #include <affresco/server/Home.hpp>
 
 #include <atomic>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <future>
@@ -92,6 +93,25 @@ TEST_CASE("home: a server that can't be made is said to whoever makes it") {
 } // namespace affresco::server
 
 namespace affresco::serving {
+
+TEST_CASE("serving: calls are recorded beside the records, and a file that can't hold them stops nothing") {
+	CHECK(callsFile("data/osteria.sqlite") == std::filesystem::path("data/osteria.calls.sqlite"));
+	const std::filesystem::path folder =
+	    std::filesystem::temp_directory_path() / ("affresco-serving-" + std::to_string(std::random_device()()));
+	std::filesystem::create_directories(folder);
+	std::ofstream(callsFile(folder / "osteria.sqlite")) << std::string(5000, 'x');
+	Options options;
+	options.infrastructure = laptop(folder, "osteria");
+	options.infrastructure.listen = "127.0.0.1:0";
+	options.lines = false;
+	{
+		Serving serving(readApp(std::string(AFFRESCOUI_EXAMPLES) + "/osteria"), std::move(options));
+		CHECK(serving.port() != 0);
+		CHECK(serving.home().settle(std::chrono::seconds(10)));
+	}
+	std::error_code ignored;
+	std::filesystem::remove_all(folder, ignored);
+}
 
 TEST_CASE("serving: a secret that is missing is named, and one that others may read is refused") {
 	const std::filesystem::path folder =

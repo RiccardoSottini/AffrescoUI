@@ -12,6 +12,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -60,6 +61,13 @@ struct WorkCall {
 	std::string takeBack;                   ///< A workflow's step to take back instead of running it on, or "".
 };
 
+/// A record that doesn't hold what must.
+struct Unheld {
+	std::string rule;  ///< The rule.
+	std::string model; ///< The record's model.
+	std::string id;    ///< The record.
+};
+
 /// A running server. Not thread-safe: one thread calls it, or one at a time.
 class Server {
 public:
@@ -77,6 +85,8 @@ public:
 
 	/// The program it runs. @return It.
 	[[nodiscard]] const Program& program() const noexcept;
+	/// The program it runs, for whoever keeps it longer than the server does. @return It.
+	[[nodiscard]] std::shared_ptr<const Program> running() const noexcept;
 	/// The version of the records now. @return It.
 	[[nodiscard]] std::uint64_t version() const;
 	/// Swaps in another program, at a commit, between two calls. The records follow its models; every watch is asked
@@ -114,6 +124,14 @@ public:
 	/// Tells those who watch a topic, and may hear it, of an event: what delivers a message of the kind `topic` calls.
 	/// @param topic The topic. @param event Its fields.
 	void tell(const std::string& topic, const json& event);
+
+	/// The records that don't hold, as they are now, what rules say must (`:always`, `:never`). A run is judged on the
+	/// records it writes; a rule that reads others can stop holding of one that nobody wrote.
+	/// @param rules The rules' names. One about a write itself (`was`, `(deleted? it)`) or about who asks has no answer
+	/// here: don't name it.
+	/// @return They, in the order of the rules.
+	/// @throws std::runtime_error If a rule's code fails.
+	[[nodiscard]] std::vector<Unheld> unheld(const std::set<std::string>& rules);
 
 	/// The roles a viewer has: those its way of signing in gives, whose record says so where a role needs one.
 	/// @param viewer The viewer, its roles not read.

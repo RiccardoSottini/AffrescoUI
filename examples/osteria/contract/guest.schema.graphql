@@ -34,6 +34,8 @@ type Line implements Node {
   order: Order
   dish: Dish
   count: Int
+  "What one cost when it was ordered, in cents."
+  price: Int!
   note: String
   state: LineState
   placedAt: DateTime!
@@ -71,7 +73,7 @@ type Query {
   ): [Dish!]
   """
   The open order of the viewer's table, with its lines and each line's dish.
-  It gives: id state total lines { id count note state dish { id name price } }.
+  It gives: id state total lines { id count price note state dish { id name price } }.
   """
   tableOrder: Order
   "One record by its id: its own fields, and the ids of what it refers to."

@@ -97,7 +97,7 @@ TEST_CASE("a guest's contract holds what a guest may see, ask, do and hear") {
 	CHECK_FALSE(guest.query("menu")->one);
 	CHECK(guest.query("tableOrder")->one);
 	CHECK(guest.query("tableOrder")->pull ==
-	      json::parse(R"(["state","total",{"lines":["count","note","state",{"dish":["name","price"]}]}])"));
+	      json::parse(R"(["state","total",{"lines":["count","price","note","state",{"dish":["name","price"]}]}])"));
 	CHECK(namesOf(guest.commands) == Names{"cancelLine", "payBill", "placeOrder"});
 	CHECK(namesOf(guest.topics) == Names{"lineReady"});
 }
@@ -107,7 +107,8 @@ TEST_CASE("a command's hints are derived from its code") {
 	const contract::Command& place = *guest.command("placeOrder");
 	CHECK(place.returns == "orders");
 	CHECK(place.undo == "While the kitchen hasn't started any of its lines.");
-	CHECK(place.refuses == Names{"kitchenHours", "neverOversell", "totalsAddUp", "paidIsFinal", "cookedIsCooked"});
+	CHECK(place.refuses ==
+	      Names{"kitchenHours", "atATable", "neverOversell", "totalsAddUp", "paidIsFinal", "cookedIsCooked"});
 	CHECK(place.outside == Names{"Prints an order's ticket on the kitchen's printer."});
 	CHECK_FALSE(place.reads);
 	const contract::Command& cancel = *guest.command("cancelLine");
@@ -115,7 +116,7 @@ TEST_CASE("a command's hints are derived from its code") {
 	CHECK(cancel.refuses == Names{"totalsAddUp", "paidIsFinal", "cookedIsCooked"});
 	CHECK(cancel.outside.empty());
 	const contract::Command& pay = *guest.command("payBill");
-	CHECK(pay.refuses.empty());
+	CHECK(pay.refuses == Names{"somethingToPay"});
 	CHECK(pay.outside == Names{"Charges the card.", "Prints the receipt."});
 	const contract::Contract kitchen = contract::contractOf(*osteria(), "kitchen");
 	CHECK(kitchen.command("markSoldOut")->refuses == Names{"neverOversell"});
@@ -130,7 +131,7 @@ TEST_CASE("the rules are there by name and sentence, a middleware among them") {
 		const auto found = std::ranges::find(guest.rules, name, &std::pair<std::string, std::string>::first);
 		return found == guest.rules.end() ? std::string() : found->second;
 	};
-	CHECK(guest.rules.size() == 9);
+	CHECK(guest.rules.size() == 11);
 	CHECK(sentence("menuIsOpen") == "Anyone at a table reads the menu.");
 	CHECK(sentence("neverOversell") == "A dish is never ordered when none is left.");
 	CHECK(sentence("kitchenHours") == "The kitchen takes orders from six in the evening until eleven at night.");

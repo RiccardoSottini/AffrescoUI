@@ -4,7 +4,7 @@
  :version 1
  :server osteria
  :role kitchen
- :commit a10c8ee8
+ :commit d0ed4a91
  :models {:dishes {:one dish
                    :about "What the kitchen cooks: one record per dish on the menu."
                    :fields {:name (string :required true)
@@ -18,6 +18,7 @@
                   :fields {:order (reference :to orders :required true)
                            :dish (reference :to dishes :required true)
                            :count (integer)
+                           :price (integer :required true :description "What one cost when it was ordered, in cents.")
                            :note (string)
                            :state (enum :values [waiting cooking ready served])
                            :placedAt (dateTime :required true)}}

@@ -15,9 +15,12 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <map>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <sstream>
+#include <string_view>
 #include <system_error>
 #include <utility>
 
@@ -116,6 +119,17 @@ bool holds(const json& given, const json& some) {
 	});
 }
 
+/// What makes two calls the same to whoever is called. @param call A call. @return Its `Idempotency-Key`, or "".
+std::string keyOf(const OutgoingCall& call) {
+	constexpr std::string_view wanted = "idempotency-key";
+	for(const auto& [name, value] : call.headers)
+		if(std::ranges::equal(name, wanted, [](char one, char other) {
+			   return (one >= 'A' && one <= 'Z' ? static_cast<char>(one - 'A' + 'a') : one) == other;
+		   }))
+			return value;
+	return "";
+}
+
 /// Whether a file's value is an answer. @param one It. @return true if it has an operation and an answer's status.
 bool isAnswer(const json& one) {
 	if(!one.is_object() || !one.contains("operation") || !one["operation"].is_string()) return false;
@@ -168,8 +182,21 @@ Reply Answers::answer(const OutgoingCall& call) {
 	const std::size_t nth = ++counts_[name];
 	calls_.push_back(call);
 	for(const Written& one : written_[name])
-		if((one.nth == 0 || one.nth == nth) && holds(call.with, one.when)) return one.reply;
+		if((one.nth == 0 || one.nth == nth) && holds(call.with, one.when)) {
+			if(call.method != "GET" && one.reply.status < 400) did_[name].push_back(keyOf(call));
+			return one.reply;
+		}
 	throw CallFailed("No answer is written down for this call to " + name + ".", false);
+}
+
+std::map<std::string, std::size_t> Answers::effects() const {
+	std::map<std::string, std::size_t> times;
+	for(const auto& [name, keys] : did_) {
+		const std::set<std::string> apart(keys.begin(), keys.end());
+		const auto without = static_cast<std::size_t>(std::ranges::count(keys, ""));
+		times[name] = apart.size() - (without > 0 ? 1 : 0) + without;
+	}
+	return times;
 }
 
 } // namespace affresco::server

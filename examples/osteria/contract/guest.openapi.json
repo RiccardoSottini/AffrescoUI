@@ -3,7 +3,7 @@
   "info": {
     "title": "Osteria, for the role guest",
     "summary": "What the server offers this role over HTTP. Derived from its contract, never edited.",
-    "version": "a10c8ee8"
+    "version": "d0ed4a91"
   },
   "security": [
     {
@@ -129,13 +129,18 @@
                               "items": {
                                 "type": "object",
                                 "required": [
-                                  "id"
+                                  "id",
+                                  "price"
                                 ],
                                 "properties": {
                                   "id": {
                                     "type": "string"
                                   },
                                   "count": {
+                                    "type": "integer"
+                                  },
+                                  "price": {
+                                    "description": "What one cost when it was ordered, in cents.",
                                     "type": "integer"
                                   },
                                   "note": {
@@ -755,6 +760,7 @@
           "id",
           "order",
           "dish",
+          "price",
           "placedAt"
         ],
         "properties": {
@@ -770,6 +776,10 @@
             "type": "string"
           },
           "count": {
+            "type": "integer"
+          },
+          "price": {
+            "description": "What one cost when it was ordered, in cents.",
             "type": "integer"
           },
           "note": {

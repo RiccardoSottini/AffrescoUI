@@ -5,6 +5,7 @@
 #include "Reading.hpp"
 
 #include <affresco/lisp/Program.hpp>
+#include <affresco/notation/Notation.hpp>
 
 #include <algorithm>
 #include <fstream>
@@ -161,6 +162,16 @@ std::vector<std::pair<std::string, std::string>> sourcesOf(const std::string& te
 		throw ProgramError({{true, error.message(), file, error.line() + lines, error.column(), error.definition()}});
 	}
 	return sources;
+}
+
+std::filesystem::path entryOf(const std::filesystem::path& given) {
+	if(given.filename().string().ends_with(".server.lisp")) return given;
+	const fs::path file = fs::is_directory(given) ? notation::namedDocument(given, "app") : given;
+	const std::string name = file.generic_string();
+	const json app = notation::readDocument(contentOf(file, name), file);
+	const json server = app.is_object() ? app.value("server", json()) : json();
+	if(!server.is_string()) failFile(name, "the app has no :server");
+	return file.parent_path() / server.get<std::string>();
 }
 
 json readServer(const std::filesystem::path& entry) {

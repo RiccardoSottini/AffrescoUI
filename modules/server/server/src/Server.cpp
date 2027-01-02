@@ -188,6 +188,7 @@ void Server::Impl::checkCall(const Viewer& viewer, const Request& request) const
 }
 
 void Server::Impl::checkPace(const Viewer& viewer) {
+	if(!environment.paced) return;
 	constexpr std::int64_t minute = 60000;
 	const std::int64_t now = environment.clock();
 	const auto old = [&](std::deque<std::int64_t>& runs) {
@@ -354,6 +355,8 @@ Server::~Server() = default;
 
 const Program& Server::program() const noexcept { return *impl_->program; }
 
+std::shared_ptr<const Program> Server::running() const noexcept { return impl_->program; }
+
 std::uint64_t Server::version() const { return impl_->records().version(); }
 
 void Server::use(std::shared_ptr<const Program> program) {
@@ -368,26 +371,33 @@ void Server::use(std::shared_ptr<const Program> program) {
 	impl_->endTopics();
 }
 
+Answer Server::Impl::readQuery(const Viewer& viewer, const Request& request) {
+	Session run = sessionFor(viewer, request.trace);
+	run.binding = request.binding;
+	const Entered entered(*this, run);
+	const auto query = program->queries().find(request.name);
+	const bool known = query != program->queries().end();
+	return answered(run,
+	                "read " + (known                  ? request.name
+	                           : request.node.empty() ? ""
+	                                                  : "node"),
+	                known ? query->second.about : "", [&] {
+		                checkCall(viewer, request);
+		                Result result;
+		                result.version = records().version();
+		                result.value = read(request);
+		                result.model = run.nodeModel;
+		                return result;
+	                });
+}
+
 Answer Server::call(const Viewer& viewer, const Request& request) {
 	const lisp::Interpreter::Transient region(*impl_->interpreter);
-	if(request.verb == Verb::Run) return impl_->runCommand(viewer, request);
-	Session run = impl_->sessionFor(viewer, request.trace);
-	run.binding = request.binding;
-	const Impl::Entered entered(*impl_, run);
-	const auto query = impl_->program->queries().find(request.name);
-	const bool known = query != impl_->program->queries().end();
-	return impl_->answered(run,
-	                       "read " + (known                  ? request.name
-	                                  : request.node.empty() ? ""
-	                                                         : "node"),
-	                       known ? query->second.about : "", [&] {
-		                       impl_->checkCall(viewer, request);
-		                       Result result;
-		                       result.version = impl_->records().version();
-		                       result.value = impl_->read(request);
-		                       result.model = run.nodeModel;
-		                       return result;
-	                       });
+	const auto answer = [&] {
+		return request.verb == Verb::Run ? impl_->runCommand(viewer, request) : impl_->readQuery(viewer, request);
+	};
+	const auto& around = impl_->environment.around;
+	return around ? around(*this, viewer, request, answer) : answer();
 }
 
 std::optional<Refusal> Server::checkShape(const std::vector<Argument>& arguments, json& values, const std::string& at) {

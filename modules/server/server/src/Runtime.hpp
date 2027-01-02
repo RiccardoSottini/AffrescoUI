@@ -178,6 +178,8 @@ struct Server::Impl {
 	/// Runs a command: what call() does, and `(run ...)` in a piece of work. @param viewer Who. @param request What.
 	/// @return The answer.
 	Answer runCommand(const Viewer& viewer, const Request& request);
+	/// Reads a query or a node: what call() does. @param viewer Who. @param request What. @return The answer.
+	Answer readQuery(const Viewer& viewer, const Request& request);
 
 	// Host.cpp
 	/// Gives an interpreter the server's words. @param to The interpreter.
@@ -220,6 +222,9 @@ struct Server::Impl {
 	void mayWrite(const std::string& model, const json& was, const json& it, const std::set<std::string>& fields);
 	/// Checks what must hold of everything the run wrote. @throws Refused With the rule that doesn't.
 	void checkHolds();
+	/// Whether a record holds what a rule says must. @param rule The rule. @param model The record's model.
+	/// @param was Before the run, or null. @param it Now, or null once deleted. @return false if it doesn't.
+	bool heldBy(const Rule& rule, const std::string& model, const json& was, const json& it);
 	/// Adds the other ends of a record's references, for code. @param model The model. @param record The record.
 	void addRelations(const std::string& model, json& record);
 

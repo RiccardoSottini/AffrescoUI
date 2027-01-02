@@ -8,7 +8,6 @@
 #include <affresco/contract/OpenApi.hpp>
 #include <affresco/core/Sha256.hpp>
 #include <affresco/graphql/Schema.hpp>
-#include <affresco/notation/Notation.hpp>
 #include <affresco/server/Program.hpp>
 
 #include <algorithm>
@@ -31,20 +30,17 @@ constexpr std::string_view graphqlEnding = ".schema.graphql"; ///< What its Grap
 /// Every ending of a role's files.
 constexpr std::array<std::string_view, 3> endings = {contractEnding, openApiEnding, graphqlEnding};
 
-/// The server of an app. @param given The app's folder, its `app.lisp`, or the server's own entry file.
-/// @return The entry file.
+/// The server of an app. @param given As for server::entryOf(). @return The entry file.
 /// @throws FileProblem If the app says it has none.
-std::filesystem::path serverOf(const std::filesystem::path& given) {
-	if(given.filename().string().ends_with(".server.lisp")) return given;
-	const std::filesystem::path file =
-	    std::filesystem::is_directory(given) ? notation::namedDocument(given, "app") : given;
-	const json app = notation::readDocument(readFile(file), file);
-	const json server = app.is_object() ? app.value("server", json()) : json();
-	if(!server.is_string()) throw FileProblem(file.string() + ": the app has no :server");
-	return file.parent_path() / server.get<std::string>();
+std::filesystem::path entryOf(const std::filesystem::path& given) {
+	try {
+		return server::entryOf(given);
+	} catch(const DocumentError& error) {
+		throw FileProblem(error.what());
+	}
 }
 
-/// The folder an app's contracts are kept in. @param given As for serverOf(). @param server The server's entry file.
+/// The folder an app's contracts are kept in. @param given As for entryOf(). @param server The server's entry file.
 /// @return It: `contract`, in the app's folder.
 std::filesystem::path folderOf(const std::filesystem::path& given, const std::filesystem::path& server) {
 	if(std::filesystem::is_directory(given)) return given / "contract";
@@ -191,7 +187,7 @@ Exit contractCommand(std::span<const std::string_view> args) {
 	const Arguments arguments(args, valued, flags);
 	const Asked asked = askedBy(arguments);
 	const std::filesystem::path given = arguments.file();
-	const std::filesystem::path entry = serverOf(given);
+	const std::filesystem::path entry = entryOf(given);
 	const server::Program program = programOf(entry);
 	if(asked.role && !program.roles().contains(*asked.role))
 		(void)contract::contractOf(program, *asked.role); // says which there are

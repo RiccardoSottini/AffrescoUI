@@ -317,4 +317,9 @@ Exit printShapes(std::span<const std::string_view> args);
 /// @return How it ended, once the client closed stdin.
 Exit serveMcp(std::span<const std::string_view> args);
 
+/// `evidence`: how strong the case for an app's server is, or for a change to it (commands/EvidenceCommand.cpp).
+/// @param args The arguments.
+/// @return How it ended: Problems if a piece is broken.
+Exit evidenceCommand(std::span<const std::string_view> args);
+
 } // namespace affresco::cli

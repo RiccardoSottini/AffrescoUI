@@ -18,7 +18,7 @@ namespace {
 /// Every access case of the example. @return Them.
 std::vector<Case> everyCase() {
 	std::vector<Case> all;
-	for(const char* area : {"menu", "orders", "kitchen"})
+	for(const char* area : {"menu", "orders", "kitchen", "payments"})
 		for(Case& one : readCases(std::string(AFFRESCOUI_EXAMPLES) + "/osteria/server/" + area + "/access.cases.lisp"))
 			all.push_back(std::move(one));
 	return all;
@@ -28,7 +28,7 @@ std::vector<Case> everyCase() {
 
 TEST_CASE("the example's access cases hold") {
 	const std::vector<Case> cases = everyCase();
-	CHECK(cases.size() == 9);
+	CHECK(cases.size() == 14);
 	for(const Case& one : cases) {
 		const CaseOutcome outcome = play(osteria(), one);
 		CHECK_MESSAGE(outcome.holds, one.file << ": " << one.name << ": " << outcome.why);

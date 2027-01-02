@@ -18,7 +18,7 @@
   :from orders
   :where {:table ~viewer.table :state open}
   :one true
-  :pull [state total {:lines [count note state {:dish [name price]}]}])
+  :pull [state total {:lines [count price note state {:dish [name price]}]}])
 
 (defcommand placeOrder "Adds dishes to the table's open order and sends them to the kitchen."
   :arguments {:lines {:type (list :required true :maxItems 40 :of order-line)

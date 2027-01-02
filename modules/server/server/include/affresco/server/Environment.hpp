@@ -5,6 +5,7 @@
 /// (RFC 0009 sections 3.4, 12.7 and 14). A run is a function of these and its request.
 
 #include <affresco/core/Json.hpp>
+#include <affresco/server/Answer.hpp>
 #include <affresco/server/Records.hpp>
 
 #include <cstddef>
@@ -15,6 +16,8 @@
 #include <string>
 
 namespace affresco::server {
+
+class Server;
 
 /// Something the server did, for telemetry: a call, or a stage of one.
 struct Span {
@@ -79,6 +82,12 @@ struct Environment {
 	std::function<std::string()> ids;        ///< A new unguessable text of letters and digits. Required.
 	std::function<std::int64_t()> stopwatch; ///< Real time in microseconds, for limits and spans; none: no time limit.
 	std::shared_ptr<Observer> observer;      ///< Who is told, or none.
+	bool paced = true; ///< Whether a viewer's runs are counted (Bounds::runsPerMinute); not where time stands still.
+	/// What stands around each Server::call(), or none: it is given the server, the caller, what is asked and what
+	/// answers it, asks that once, and gives its answer: what records calls is one. It must not call the server back.
+	std::function<Answer(const Server& server, const Viewer& viewer, const Request& request,
+	                     const std::function<Answer()>& answer)>
+	    around{};
 };
 
 /// The real clock, unguessable ids and a real stopwatch.

@@ -82,6 +82,8 @@ public:
 		rename(all, names);
 		return all;
 	}
+	/// How often each operation of a connection did something elsewhere. @return Answers::effects().
+	[[nodiscard]] std::map<std::string, std::size_t> effects() const { return answers_->effects(); }
 	/// What ran. @return The names.
 	[[nodiscard]] const std::set<std::string>& ran() const { return works_.ran(); }
 
@@ -159,6 +161,23 @@ private:
 	Works works_;                                                    ///< Its work.
 };
 
+/// What was done elsewhere more or less often than it should. @param calm How often it should be. @param rough How
+/// often it was. @return The first, in a sentence, or "".
+std::string moreOften(const std::map<std::string, std::size_t>& calm, const std::map<std::string, std::size_t>& rough) {
+	const auto times = [](const std::map<std::string, std::size_t>& of, const std::string& name) {
+		const auto found = of.find(name);
+		return found == of.end() ? std::size_t{0} : found->second;
+	};
+	std::set<std::string> names;
+	for(const auto* some : {&calm, &rough})
+		for(const auto& [name, count] : *some) names.insert(name);
+	for(const std::string& name : names)
+		if(times(calm, name) != times(rough, name))
+			return name + " is done " + std::to_string(times(rough, name)) + " times, not " +
+			       std::to_string(times(calm, name)) + ": send (step-key) as its Idempotency-Key";
+	return "";
+}
+
 } // namespace
 
 CaseOutcome playWork(const std::shared_ptr<const Program>& program, const Case& played, const WorkGround& ground) {
@@ -189,6 +208,7 @@ Evidence twiceAndStopped(const std::shared_ptr<const Program>& program, const st
 		why = rough.play(played);
 		++evidence.tried;
 		ran.insert(calm.ran().begin(), calm.ran().end());
+		if(why.empty()) why = moreOften(calm.effects(), rough.effects());
 		if(why.empty() && calm.ended() == rough.ended()) continue;
 		evidence.verdict = "broken";
 		evidence.line = "\"" + played.name + "\" ends otherwise when its work is handed over twice and stopped" +

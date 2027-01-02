@@ -23,6 +23,7 @@
   :fields {:order (reference :to orders :required true)
            :dish (reference :to dishes :required true)
            :count (integer :minimum 1 :maximum 20 :default 1)
+           :price (integer :minimum 0 :required true :description "What one cost when it was ordered, in cents.")
            :note (string :maxLength 200)
            :state (enum :values [waiting cooking ready served] :default waiting)
            :placedAt (dateTime :required true)})

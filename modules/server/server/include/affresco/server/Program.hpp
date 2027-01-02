@@ -56,6 +56,10 @@ private:
 /// @throws std::logic_error If another module gave a server's document one of these words.
 void registerServerForms();
 
+/// Finds the server of an app. @param given The app's folder, its `app.lisp`, or the server's own entry file.
+/// @return The entry file, which may not be there. @throws ProgramError If the app can't be read, or has no `:server`.
+[[nodiscard]] std::filesystem::path entryOf(const std::filesystem::path& given);
+
 /// Reads a server from its entry file (`index.server.lisp`) and what it requires: an area's folder brings every `.lisp`
 /// file in it but its cases.
 /// @param entry The entry file.

@@ -81,10 +81,11 @@ constexpr std::array<Command, 5> siteCommands() {
 		 writeSite},
 	    {"serve",
 		 "<app> [--infrastructure laptop] [--data FILE] [--listen ADDRESS:PORT] [--allow-remote] [--url URL] "
-		 "[--given FILE] [--answers FILE]... [--connection NAME=URL]... [--private-host HOST]...",
+		 "[--given FILE] [--answers FILE]... [--connection NAME=URL]... [--private-host HOST]... "
+		 "[--no-record]",
 		 "Run an app's server on this machine until it is told to stop: its records in one file beside the app, at "
 		 "127.0.0.1:7420; --given: the records a new store begins with; --answers: what other systems answer, so "
-		 "that no call leaves the process",
+		 "that no call leaves the process; --no-record: calls aren't kept for affrescoui evidence --runs",
 		 serveServer},
 	    {"grant",
 		 "<app> --code ID | --token ID [--name NAME=VALUE]... [--role ROLE]... [--hours N] [--note TEXT] | --list | "
@@ -198,6 +199,21 @@ constexpr std::array<Command, 3> upkeepCommands() {
 	}};
 }
 
+/// The command that judges an app's server.
+/// @return It.
+constexpr std::array<Command, 1> evidenceCommands() {
+	return {{
+	    {"evidence",
+		 "<app> [--before APP] [--earlier FILE] [--runs FILE] [--only NAME,...] [--seconds N] [--calls N] [--seed N] "
+		 "[--again LINE] [--json]",
+		 "Print how strong the case for an app's server is, or for a change to it (--before): its cases, whether they "
+		 "watch its rules, the states its commands reach, recorded calls, and work done twice; --again runs one "
+		 "failure "
+		 "once more; --earlier takes what --json printed for the app before",
+		 evidenceCommand},
+	}};
+}
+
 /// Lists joined into one, in order.
 /// @param parts The lists.
 /// @return Their rows.
@@ -223,7 +239,7 @@ constexpr std::array<Command, 1> agentCommands() {
 
 std::span<const Command> commands() {
 	static constexpr auto list = joined(screenCommands(), agentCommands(), siteCommands(), serverCommands(),
-	                                    fileCommands(), packageCommands(), upkeepCommands());
+	                                    fileCommands(), packageCommands(), upkeepCommands(), evidenceCommands());
 	return list;
 }
 

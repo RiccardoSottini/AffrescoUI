@@ -12,4 +12,4 @@
   :tries 5
   :as kitchen
   [ticket]
-  (request "printer.print" :with {:ticket ticket}))
+  (request "printer.print" :with {:ticket ticket :key (step-key)}))

@@ -78,11 +78,13 @@ affrescoui_declare_module(server http NEEDS core net)
 affrescoui_declare_module(server documents NEEDS core vcs channel net document)
 # affrescoui_server is the program (apps/server)
 affrescoui_declare_module(server server TARGET affrescoui_server_core NEEDS core notation lisp data telemetry)
-# a server's work that waits: queues, jobs, workflows, calls to other systems
 affrescoui_declare_module(server contract NEEDS core notation server) # what a server offers one role: derived, compared
 affrescoui_declare_module(server conform NEEDS core)                  # recorded exchanges, played against a server
 affrescoui_declare_module(server api NEEDS core http server contract telemetry) # a server program over HTTP
+# a server's work that waits: queues, jobs, workflows, calls to other systems
 affrescoui_declare_module(server work TARGET affrescoui_server_work NEEDS server data telemetry net notation)
+# What a review is shown of a server program: its cases, its states, recorded calls, its work done twice
+affrescoui_declare_module(server evidence NEEDS core server data work notation)
 affrescoui_declare_module(server graphql NEEDS core data http server contract api) # a server program in GraphQL
 affrescoui_declare_module(server signin NEEDS core net data http server) # codes, tokens and sessions
 affrescoui_declare_module(server live NEEDS core telemetry http server signin) # every verb over one WebSocket

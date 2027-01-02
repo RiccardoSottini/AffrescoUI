@@ -42,6 +42,9 @@ public:
 	[[nodiscard]] Reply answer(const OutgoingCall& call);
 	/// The calls answered so far, in order. @return They.
 	[[nodiscard]] const std::vector<OutgoingCall>& calls() const noexcept { return calls_; }
+	/// How often each operation did something elsewhere: calls that aren't a GET and were answered below 400, those
+	/// that carry the same `Idempotency-Key` counted once, as whoever is called does. @return By `payments.charge`.
+	[[nodiscard]] std::map<std::string, std::size_t> effects() const;
 	/// How often each operation was called. @return By `payments.charge`.
 	[[nodiscard]] const std::map<std::string, std::size_t>& counts() const noexcept { return counts_; }
 
@@ -54,6 +57,7 @@ private:
 	};
 	std::map<std::string, std::vector<Written>> written_; ///< By `payments.charge`.
 	std::vector<OutgoingCall> calls_;                     ///< See calls().
+	std::map<std::string, std::vector<std::string>> did_; ///< See effects(): the keys, "" for a call with none.
 	std::map<std::string, std::size_t> counts_;           ///< See counts().
 };
 

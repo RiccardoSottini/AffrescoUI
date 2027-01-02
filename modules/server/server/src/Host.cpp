@@ -308,10 +308,15 @@ lisp::Value requestWord(Server::Impl& server, lisp::Interpreter& to, std::span<c
 	    server.session->work->request(name, with == given.named.end() ? json::object() : to.toTree(with->second)));
 }
 
-/// `(step-key)`: the same each time a step is tried. @param server The server. @param to The program. @return Its
-/// value.
+/// `(step-key)`: the same each time a step, or a worker's message, is tried. @param server The server. @param to The
+/// program. @return Its value.
 lisp::Value stepKeyWord(Server::Impl& server, lisp::Interpreter& to, std::span<const lisp::Value>) {
-	if(!server.session->work || server.session->step.empty()) wrong("(step-key) is for a workflow's step");
+	const WorkCall* const call = server.session->call;
+	if(!server.session->work || !call) wrong("(step-key) is for a worker, or a workflow's step");
+	if(server.session->step.empty()) {
+		if(call->definition->kind != "defworker") wrong("(step-key) is for a worker, or a workflow's step");
+		return to.makeString(call->key);
+	}
 	return to.makeString(server.session->work->stepKey(server.session->step));
 }
 

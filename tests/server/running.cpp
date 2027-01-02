@@ -121,7 +121,7 @@ TEST_CASE("a worker requests, and never writes") {
 	(void)done(room.server.perform(call, work));
 	REQUIRE(work.asked.size() == 1);
 	CHECK(work.asked[0].first == "printer.print");
-	CHECK(work.asked[0].second == json{{"ticket", {{"table", 7}}}});
+	CHECK(work.asked[0].second == json{{"ticket", {{"table", 7}}}, {"key", "m1"}});
 	work.fails = "printer.print";
 	CHECK(refused(room.server.perform(call, work)).kind == RefusalKind::Failed);
 	Work nothing;

@@ -7,6 +7,7 @@
 #include "Infrastructure.hpp"
 
 #include <affresco/data/Store.hpp>
+#include <affresco/evidence/Recorder.hpp>
 #include <affresco/http/Router.hpp>
 #include <affresco/http/Server.hpp>
 #include <affresco/server/Home.hpp>
@@ -132,6 +133,13 @@ private:
 	/// @param clock Options::clock. @return It.
 	std::unique_ptr<server::Server> made(const ServerApp& app, const json& given,
 	                                     const std::function<std::int64_t()>& clock);
+	/// Records what is asked of the server (Infrastructure::recordCalls). Without a file to keep it in, it says so, and
+	/// the server serves all the same. @param environment What the server is handed. @param commit The program's.
+	/// @return It, watched.
+	server::Environment recorded(server::Environment environment, const std::string& commit);
+	/// Forgets, once a minute, the recorded calls past their time, and says if some couldn't be kept: from a job.
+	/// @param now The time, in ms since 1970.
+	void tidyCalls(std::int64_t now);
 	/// Looks for the value of each secret the program names (Infrastructure::everySecret). @param program The program.
 	/// @throws std::runtime_error If one is missing and none may be. It holds the name.
 	void lookForSecrets(const server::Program& program);
@@ -144,6 +152,10 @@ private:
 	telemetry::Telemetry telemetry_;           ///< What it says of itself.
 	std::shared_ptr<server::Watched> watched_; ///< Its calls, watched: the home's thread only.
 	std::unique_ptr<data::Store> store_;       ///< Its records: the home's thread only.
+	std::unique_ptr<evidence::Runs> calls_;    ///< Its recorded calls, or none: the home's thread only.
+	std::unique_ptr<evidence::Recorder> recorder_; ///< What records them, or none: the home's thread only.
+	std::int64_t callsTidied_ = 0;                 ///< When tidyCalls() last did: the home's thread only.
+	std::size_t callsFailed_ = 0;                  ///< How many calls it has said weren't kept: the home's thread only.
 	std::unique_ptr<server::Home> home_;       ///< The server.
 	std::shared_ptr<signin::SignIn> signIn_;   ///< Who is who.
 	json bindings_ = json::object();           ///< See Running::bindings.

@@ -208,6 +208,19 @@ void Server::Impl::mayWrite(const std::string& model, const json& was, const jso
 	throw Refused(std::move(refusal));
 }
 
+bool Server::Impl::heldBy(const Rule& rule, const std::string& model, const json& was, const json& it) {
+	const bool gone = it.is_null();
+	if(!rule.holds || (gone && rule.says == Rule::Kind::Always)) return true;
+	const json& now = gone ? was : it;
+	session->deleted = gone;
+	session->facts = {{"it", now}, {"was", was}};
+	Facts facts = factsOf(model, now);
+	facts.was = &was;
+	const std::optional<bool> said = holds(*rule.holds, facts);
+	session->deleted = false;
+	return said && *said == (rule.says == Rule::Kind::Always);
+}
+
 void Server::Impl::checkHolds() {
 	const bool before = std::exchange(session->asSystem, true);
 	const std::map<RecordName, Written> all = session->written; // rules read records, and never write them
@@ -218,16 +231,7 @@ void Server::Impl::checkHolds() {
 			if(change.was.is_null() && change.it.is_null()) continue; // made and deleted in one run
 			if(!rule.models.empty() && !std::ranges::contains(rule.models, name.first)) continue;
 			looked = true;
-			const bool gone = change.it.is_null();
-			if(gone && rule.says == Rule::Kind::Always) continue;
-			const json& it = gone ? change.was : change.it;
-			session->deleted = gone;
-			session->facts = {{"it", it}, {"was", change.was}};
-			Facts facts = factsOf(name.first, it);
-			facts.was = &change.was;
-			const std::optional<bool> said = holds(*rule.holds, facts);
-			session->deleted = false;
-			if(said && *said == (rule.says == Rule::Kind::Always)) continue;
+			if(heldBy(rule, name.first, change.was, change.it)) continue;
 			throw Refused({.kind = RefusalKind::Rule,
 			               .message = rule.about,
 			               .at = name.second, // the record: Running.cpp says where the request names it
@@ -239,6 +243,27 @@ void Server::Impl::checkHolds() {
 	}
 	session->facts = json::object();
 	session->asSystem = before;
+}
+
+std::vector<Unheld> Server::unheld(const std::set<std::string>& rules) {
+	const lisp::Interpreter::Transient region(*impl_->interpreter);
+	Session run = impl_->sessionFor({}, "unheld");
+	run.asSystem = true;
+	const Impl::Entered entered(*impl_, run);
+	std::vector<Unheld> found;
+	std::map<std::string, std::vector<json>> records;
+	for(const Rule& rule : impl_->program->rules()) {
+		if(rule.says == Rule::Kind::May || !rules.contains(rule.name)) continue;
+		for(const auto& [model, definition] : impl_->program->models()) {
+			if(!rule.models.empty() && !std::ranges::contains(rule.models, model)) continue;
+			const auto [read, first] = records.try_emplace(model);
+			if(first) read->second = impl_->records().query({{"from", model}, {"limit", data::Limits::queryResults}});
+			for(const json& record : read->second)
+				if(!impl_->heldBy(rule, model, nullptr, record))
+					found.push_back({rule.name, model, record["id"].get<std::string>()});
+		}
+	}
+	return found;
 }
 
 } // namespace affresco::server

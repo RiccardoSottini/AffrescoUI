@@ -5,7 +5,8 @@
  :at "2027-01-15T19:30:00Z"
  :given {:dishes [{:id "dish_carbonara" :name "Carbonara" :course main :price 1400}]
          :orders [{:id "order_1" :table 7 :total 1400 :placedAt "2027-01-15T19:00:00Z"}]
-         :lines [{:id "line_1" :order "order_1" :dish "dish_carbonara" :count 1 :placedAt "2027-01-15T19:00:00Z"}]}
+         :lines [{:id "line_1" :order "order_1" :dish "dish_carbonara" :count 1 :price 1400
+                  :placedAt "2027-01-15T19:00:00Z"}]}
  :cases [{:name "the kitchen moves a line forward"
           :run {:viewer {:role kitchen} :command moveLine :with {:line "line_1"}}
           :expect allowed}]}

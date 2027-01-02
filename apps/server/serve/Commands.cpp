@@ -7,6 +7,7 @@
 #include "TelemetryFile.hpp"
 
 #include <affresco/data/Unit.hpp>
+#include <affresco/evidence/Recorder.hpp>
 #include <affresco/notation/Notation.hpp>
 #include <affresco/server/Exchanges.hpp>
 #include <affresco/telemetry/Trace.hpp>
@@ -112,6 +113,7 @@ Infrastructure infrastructureOf(const Line& line, const ServerApp& app) {
 	if(line.has("--listen")) made.listen = line.value("--listen");
 	made.allowRemote = line.has("--allow-remote");
 	made.entry.url = line.value("--url");
+	made.recordCalls = !line.has("--no-record");
 	made.openGraphql = !made.allowRemote && made.entry.url.empty(); // strangers may reach it: registered ones only
 	for(const std::string& one : line.all("--connection")) {
 		const std::size_t equals = one.find('=');
@@ -133,6 +135,16 @@ void sayWhomItCalls(const ServerApp& app, const Infrastructure& infrastructure) 
 		std::cerr << "note: " << connection->name << " is really called, at " << connection->options.value("url", "")
 		          << ": --connection " << connection->name << "=URL leads it to a sandbox, --answers FILE to a file\n";
 	}
+}
+
+/// Says that calls are kept, for how long, and how not to. @param infrastructure Where the server runs.
+void sayWhatIsKept(const Infrastructure& infrastructure) {
+	if(!infrastructure.recordCalls) return;
+	constexpr std::int64_t day = 86'400'000;
+	std::cerr << "note: calls are recorded in " << callsFile(infrastructure.store).string() << " for "
+	          << evidence::Runs::Keep{}.ms / day
+	          << " days, without what is :private, to try a change on them (affrescoui evidence --runs): --no-record "
+	             "turns it off\n";
 }
 
 /// Reads the records a store begins with. @param file A map of models to lists of records. @return It.
@@ -250,6 +262,7 @@ std::string_view usage() noexcept {
 	return "  serve <app> [--infrastructure laptop] [--data FILE] [--listen ADDRESS:PORT] [--allow-remote] [--url "
 	       "URL]\n"
 	       "              [--given FILE] [--answers FILE]... [--connection NAME=URL]... [--private-host HOST]...\n"
+	       "              [--no-record]\n"
 	       "  grant <app> --code ID | --token ID [--name NAME=VALUE]... [--role ROLE]... [--hours N] [--note TEXT]\n"
 	       "  grant <app> --list | --take-back PLACE\n"
 	       "  trace <app> <record or trace>\n";
@@ -260,13 +273,14 @@ int serveCommand(std::span<const std::string_view> args) {
 		const Line line(args,
 		                {"--infrastructure", "--data", "--listen", "--url", "--given", "--answers", "--connection",
 		                 "--private-host"},
-		                {"--allow-remote"});
+		                {"--allow-remote", "--no-record"});
 		const ServerApp app = readApp(line.plain(0, "which app"));
 		line.atMost(1);
 		Options options;
 		options.infrastructure = infrastructureOf(line, app);
 		if(line.has("--answers")) options.infrastructure.exchange = answersIn(line.all("--answers"));
 		sayWhomItCalls(app, options.infrastructure);
+		sayWhatIsKept(options.infrastructure);
 		options.given = givenIn(line.value("--given"));
 		blockSignals();
 		Serving serving(app, std::move(options));

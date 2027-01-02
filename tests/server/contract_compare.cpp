@@ -65,7 +65,7 @@ TEST_CASE("less than before, or more asked, is breaking") {
 	      "may now be missing");
 	check(after("/queries/tableOrder", gone), Change::Breaking, "queries.tableOrder", "gone");
 	check(after("/queries/tableOrder/pull",
-	            json::parse(R"(["state",{"lines":["count","note","state",{"dish":["name","price"]}]}])")),
+	            json::parse(R"(["state",{"lines":["count","price","note","state",{"dish":["name","price"]}]}])")),
 	      Change::Breaking, "queries.tableOrder.pull.total", "no longer given");
 	check(after("/queries/menu/arguments/table", {{"type", "integer"}, {"required", true}}), Change::Breaking,
 	      "queries.menu.arguments.table", "must be given");
@@ -74,7 +74,7 @@ TEST_CASE("less than before, or more asked, is breaking") {
 	check(after("/commands/placeOrder/arguments/lines/maxItems", 10), Change::Breaking,
 	      "commands.placeOrder.arguments.lines", "less is taken");
 	check(after("/commands/placeOrder/undo", gone), Change::Breaking, "commands.placeOrder.undo", "taken back");
-	check(after("/commands/payBill/refuses", json::array({"paidIsFinal"})), Change::Breaking,
+	check(after("/commands/payBill/refuses", json::array({"somethingToPay", "paidIsFinal"})), Change::Breaking,
 	      "commands.payBill.refuses", "paidIsFinal");
 	check(after("/topics/lineReady/fields/table", gone), Change::Breaking, "topics.lineReady.fields.table", "gone");
 	check(after("/ask", gone), Change::Breaking, "ask", "in words");
@@ -98,7 +98,7 @@ TEST_CASE("a migration that reads backwards bridges the field it changes") {
 	open.replace(open.find("price"), 5, "cost");
 	rule = open;
 	std::string pull = document["program"]["orders"]["controller.lisp"]["tableOrder"].get<std::string>();
-	pull.replace(pull.find("price"), 5, "cost");
+	pull.replace(pull.rfind("price"), 5, "cost"); // the dish's, not what the line cost
 	document["program"]["orders"]["controller.lisp"]["tableOrder"] = pull;
 	const server::Program now(document, "c2");
 	const std::vector<Bridge> bridges = bridgesOf(*osteria(), now);

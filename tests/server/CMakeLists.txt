@@ -21,6 +21,9 @@ target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::graphql) # gra
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::conform) # conform.cpp: tests/exchanges
 target_compile_definitions(affrescoui_server_tests PRIVATE AFFRESCOUI_EXCHANGES="${PROJECT_SOURCE_DIR}/tests/exchanges")
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::server_work) # work_*.cpp
+# evidence*.cpp: what a review is shown, and the private headers of the ground its walks run on
+target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::evidence)
+target_include_directories(affrescoui_server_tests PRIVATE $<TARGET_PROPERTY:affrescoui_evidence,SOURCE_DIR>/src)
 # http_*.cpp: the listener, its private headers, and net's sockets for the tests' own client
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::http affrescoui::net)
 target_include_directories(affrescoui_server_tests PRIVATE $<TARGET_PROPERTY:affrescoui_http,SOURCE_DIR>/src
@@ -37,6 +40,9 @@ if(Python3_FOUND AND NOT WIN32)
 	add_dependencies(affrescoui_server_tests affrescoui_serve)
 	if(AFFRESCOUI_BUILD_TOOLS) # every conformance file, against the address of a server that the command serves
 		add_test(NAME conform_osteria COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/conform_osteria.py
+			$<TARGET_FILE:affrescoui_cli>)
+		# What it recorded while it was served, asked of the example again and of a change to it
+		add_test(NAME evidence_osteria COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/evidence_osteria.py
 			$<TARGET_FILE:affrescoui_cli>)
 	endif()
 endif()

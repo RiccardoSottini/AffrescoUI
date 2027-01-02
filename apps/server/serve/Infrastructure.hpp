@@ -33,6 +33,7 @@ struct Infrastructure {
 	std::set<std::string> privateHosts{}; ///< The hosts on a private network that may be called: `printer.local`.
 	server::Exchange exchange{};          ///< What sends the calls to other systems; empty: the network.
 	bool openGraphql = false; ///< Whether a GraphQL operation nobody registered is answered (`:graphql {:open true}`).
+	bool recordCalls = true;  ///< Whether calls are recorded, to be asked of a change to the program (callsFile()).
 	bool everySecret = true; ///< Whether it refuses to start while one is missing; if not, it says which and starts.
 };
 
@@ -42,5 +43,10 @@ struct Infrastructure {
 /// @param app The app's folder. @param id The app's id, which the file is named by. @return They.
 /// @throws std::runtime_error If the secrets can't be read, or others may read them.
 [[nodiscard]] Infrastructure laptop(const std::filesystem::path& app, const std::string& id);
+
+/// Where a server's calls are recorded (evidence::Runs), for as long and as many as evidence::Runs::Keep says: a file
+/// of their own, so that they can be handed over without the records, or deleted.
+/// @param store The file of the records: `osteria.sqlite`. @return It: `osteria.calls.sqlite`.
+[[nodiscard]] std::filesystem::path callsFile(const std::filesystem::path& store);
 
 } // namespace affresco::serving

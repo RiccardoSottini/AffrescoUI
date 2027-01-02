@@ -11,7 +11,7 @@ given. Target: `affrescoui::server_core` (uses `core`, `notation`, `lisp`, `data
 
 | Header | Offers |
 |---|---|
-| `Program.hpp` | `readServer` (an entry file and what it requires, as a document), `Program` (the document checked and built: models, queries, commands, roles, rules, middleware, limits; which rules let whom do what, `letting` and `offers`; what it warned of), `ProgramError` with its `Finding`s |
+| `Program.hpp` | `entryOf` (an app's server), `readServer` (an entry file and what it requires, as a document), `Program` (the document checked and built: models, queries, commands, roles, rules, middleware, limits; which rules let whom do what, `letting` and `offers`; what it warned of), `ProgramError` with its `Finding`s |
 | `Definition.hpp` | What a definition says once read: `Model`, `Query`, `Command`, `Role`, `Rule`, `Middleware`, `Argument`, `Condition` (a rule's condition as a tree of comparisons), `Bounds` (the server's limits) |
 | `Answer.hpp` | `Viewer`, `Request`, `Result`, `Refusal` and its kinds: what goes in and comes out, whatever carries it |
 | `Server.hpp` | `Server`: `call`, `watch`, `unwatch`, `leave`, `undo`, `use` (another program in its place), `rolesOf`, `tell`, `wrote`; for the bodies that aren't commands, `perform` with a `Work`; `checkShape` |

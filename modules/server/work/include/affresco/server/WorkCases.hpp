@@ -40,7 +40,8 @@ struct Evidence {
 
 /// Tries whether every worker is safe to run twice, and every workflow to stop anywhere: each case is played as it
 /// should go, then with every message handed over twice and every workflow stopped after each step, both before and
-/// after the step is kept. The records must end the same.
+/// after the step is kept. The records must end the same, and nothing may be done elsewhere more often
+/// (Answers::effects()).
 /// @param program The server. @param cases The cases. @param answers The files of its connections' answers.
 /// @return What it found.
 /// @throws ProgramError As playWork().

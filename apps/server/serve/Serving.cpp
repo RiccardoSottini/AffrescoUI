@@ -75,6 +75,12 @@ json secretsIn(const std::filesystem::path& file) {
 
 } // namespace
 
+std::filesystem::path callsFile(const std::filesystem::path& store) {
+	if(store.empty()) return {};
+	std::filesystem::path file = store;
+	return file.replace_extension(".calls.sqlite");
+}
+
 Infrastructure laptop(const std::filesystem::path& app, const std::string& id) {
 	Infrastructure made;
 	made.store = app / (id + ".sqlite");
@@ -116,6 +122,7 @@ Serving::Serving(const ServerApp& app, Options options, std::vector<std::unique_
 	if(!options.clock) options.clock = server::realEnvironment().clock;
 	watched_ = std::make_shared<server::Watched>(telemetry_);
 	home_ = std::make_unique<server::Home>([&] { return made(app, options.given, options.clock); });
+	home_->everyMoment([this, clock = options.clock](server::Server& /*server*/) { tidyCalls(clock()); });
 	signIn_ = std::make_shared<signin::SignIn>(signin::openVault(infrastructure_.store), options.signIn);
 	try {
 		const auto routes = std::make_shared<http::Router>();
@@ -134,6 +141,33 @@ Serving::Serving(const ServerApp& app, Options options, std::vector<std::unique_
 	flusher_ = std::thread([this] { flushing(); });
 	telemetry_.say(telemetry::Level::info, "The server started.",
 	               {{"at", url()}, {"infrastructure", infrastructure_.name}}, app.program->commit());
+}
+
+server::Environment Serving::recorded(server::Environment environment, const std::string& commit) {
+	try {
+		calls_ = std::make_unique<evidence::Runs>(callsFile(infrastructure_.store));
+	} catch(const std::exception&) { // the file may be another's, or damaged: the calls matter more
+		telemetry_.say(telemetry::Level::warn, "Calls aren't recorded: their file can't be opened.",
+		               {{"file", callsFile(infrastructure_.store).string()}}, commit);
+		return environment;
+	}
+	recorder_ = std::make_unique<evidence::Recorder>(*calls_);
+	return recorder_->around(std::move(environment));
+}
+
+void Serving::tidyCalls(std::int64_t now) {
+	constexpr std::int64_t minute = 60'000;
+	if(!recorder_ || (now >= callsTidied_ && now - callsTidied_ < minute)) return;
+	callsTidied_ = now;
+	std::size_t failed = recorder_->failed();
+	try {
+		calls_->tidy(now);
+	} catch(const std::exception&) {
+		++failed;
+	}
+	if(failed > callsFailed_)
+		telemetry_.say(telemetry::Level::warn, "Some calls couldn't be recorded.", {{"calls", failed - callsFailed_}});
+	callsFailed_ = recorder_->failed();
 }
 
 void Serving::lookForSecrets(const server::Program& program) {
@@ -157,6 +191,7 @@ std::unique_ptr<server::Server> Serving::made(const ServerApp& app, const json& 
 	environment.stores.emplace("main", server::openRecords(*store_));
 	environment.observer = watched_;
 	watched_->serve(*app.program);
+	if(infrastructure_.recordCalls) environment = recorded(std::move(environment), app.program->commit());
 	auto server = std::make_unique<server::Server>(app.program, std::move(environment));
 	if(!given.is_object()) return server;
 	for(const auto& [model, records] : given.items())

@@ -94,6 +94,11 @@ An app whose `app.lisp` names a `:server` is served by one process that keeps ev
   missing one is said by its name as it starts.
 - **Stopping** (SIGTERM, SIGINT): it is no longer ready, its clients are told to connect elsewhere, the runs under way end, and
   what is known of them is written.
+- **Calls are recorded,** so that a change can be tried on them: `affrescoui evidence <changed app> --before <app> --runs osteria.calls.sqlite`
+  asks each one again and says which are answered otherwise. They are in `<id>.calls.sqlite`, beside the records, for a week, 10,000 of
+  them and 64 MiB at most, the oldest going first. A model's `:private` fields are left out, and a call that names one isn't
+  kept at all; the rest is what people wrote, so the file is as private as the records. The server says so as it starts, and
+  `--no-record` turns it off. Watches, the bodies of the program's own routes and the work beside them aren't recorded.
 - **Work:** queues, workflows and the clock's jobs run beside those who ask, on a thread and a store connection of their own
   ([`modules/server/work`](../../modules/server/work/README.md)). What they write reaches whoever watches it.
 - **Other systems are really called,** each at its connection's `:url`, and the server says so as it starts:
@@ -105,7 +110,7 @@ An app whose `app.lisp` names a `:server` is served by one process that keeps ev
   runs, with its defaults (its document isn't read: a sandbox it names is given with `--connection`), and a program isn't changed while it is served.
 
 The code is in [`serve`](serve): `Serving` joins the parts, and a `Part` is what a binding or a worker implements to join
-them. `tests/server/serve_osteria.py` does most of the above, and `tests/server/conform_osteria.py` plays the standard's
+them. `tests/server/serve_osteria.py` does most of the above, `tests/server/evidence_osteria.py` tries a change on recorded calls, and `tests/server/conform_osteria.py` plays the standard's
 recorded exchanges (`tests/exchanges`) against it.
 
 ## Documents

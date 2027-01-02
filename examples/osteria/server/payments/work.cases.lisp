@@ -5,7 +5,7 @@
  :at "2027-01-15T21:00:00Z"
  :given {:dishes [{:id "dish_carbonara" :name "Carbonara" :course main :price 1400}]
          :orders [{:id "order_3f1" :table 7 :state open :total 2800 :placedAt "2027-01-15T19:31:00Z"}]
-         :lines [{:id "line_1" :order "order_3f1" :dish "dish_carbonara" :count 2 :state served
+         :lines [{:id "line_1" :order "order_3f1" :dish "dish_carbonara" :count 2 :price 1400 :state served
                   :placedAt "2027-01-15T19:31:00Z"}]}
  :cases [{:name "a bill is charged once, though its message arrives twice"
           :run {:viewer {:role guest :table 7} :command payBill}

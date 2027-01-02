@@ -19,7 +19,8 @@ target_sources(affrescoui_cli PRIVATE commands/CheckCommand.cpp commands/FormatC
 	commands/HistoryCommands.cpp commands/TestCommand.cpp commands/PolicyCommand.cpp commands/SchemaCommand.cpp
 	commands/SignCommand.cpp commands/ImportCommand.cpp commands/MigrateCommand.cpp
 	commands/ConvertCommand.cpp commands/StringsCommand.cpp commands/StringsReport.cpp commands/LispCommands.cpp
-	commands/LispBindingCommand.cpp commands/SourceCommand.cpp commands/Shapes.cpp commands/ContractCommand.cpp)
+	commands/LispBindingCommand.cpp commands/SourceCommand.cpp commands/Shapes.cpp commands/ContractCommand.cpp
+	commands/EvidenceCommand.cpp)
 if(NOT EMSCRIPTEN AND NOT AFFRESCOUI_PHONE) # an app as pages for any web server, which is a computer's
 	target_sources(affrescoui_cli PRIVATE commands/SiteCommand.cpp commands/ConformCommand.cpp commands/ServeCommands.cpp)
 	target_link_libraries(affrescoui_cli PRIVATE affrescoui::pages affrescoui::conform affrescoui::net
@@ -49,6 +50,7 @@ set_target_properties(affrescoui_cli PROPERTIES OUTPUT_NAME affrescoui CXX_EXTEN
 target_link_libraries(affrescoui_cli PRIVATE affrescoui::automation affrescoui::html affrescoui::lisp) # and through it, the whole library
 # What an app's server offers: its contract, and as a GraphQL schema (ContractCommand.cpp)
 target_link_libraries(affrescoui_cli PRIVATE affrescoui::contract affrescoui::graphql)
+target_link_libraries(affrescoui_cli PRIVATE affrescoui::evidence) # the case for an app's server (EvidenceCommand.cpp)
 # SocketDir.hpp (the socket folder's checks) and Lenses.hpp are shared with affrescoui_launcher; Png.hpp and
 # FeatureSignatures.hpp are the library's
 target_include_directories(affrescoui_cli PRIVATE ${PROJECT_SOURCE_DIR}/examples/shared ${PROJECT_SOURCE_DIR}/apps/ui/shared ${PROJECT_SOURCE_DIR}/apps/ui/launcher ${PROJECT_SOURCE_DIR}/modules/ui/screen/src

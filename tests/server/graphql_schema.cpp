@@ -105,7 +105,8 @@ TEST_CASE("graphql schema: the guest's, beside the one the RFC's prototype has")
 	          "Mutation.placeOrder(input: PlaceOrderInput!): PlaceOrderPayload", "PayBillPayload.order: Order",
 	          "PlaceOrderPayload.order: Order", "Query.menu(course: Course): [Dish!]",
 	          "Subscription.menu(course: Course): [Dish!]", "PlaceOrderLine.count: Int!",
-	          // the token of `undo` has somewhere to go
+	          "Line.price: Int!", // a line has since kept the price it was ordered at
+			  // the token of `undo` has somewhere to go
 	          "Mutation.undo(token: ID!): UndoPayload", "UndoPayload.done: Boolean!", "type UndoPayload {"});
 }
 

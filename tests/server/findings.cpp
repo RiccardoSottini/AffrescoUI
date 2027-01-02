@@ -102,7 +102,7 @@ TEST_CASE("warnings are for what is allowed and seldom meant") {
 	      "[dish price] (when (= viewer.roles [\"owner\"]) (set-price dish 0))", "it decides by viewer.roles");
 	finds("/orders/controller.lisp/placeOrder", ":maxItems 40", "", "maxItems");
 	finds("/orders/controller.lisp/order-line", ":maxLength 200", "", "maxLength");
-	finds("/index.server.lisp/osteria", "[kitchenHours]", "[]", "it never runs");
+	finds("/index.server.lisp/osteria", "[kitchenHours atATable", "[atATable", "it never runs");
 }
 
 TEST_CASE("files are read from the entry, and a circle of them is refused") {

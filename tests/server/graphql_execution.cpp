@@ -237,9 +237,10 @@ TEST_CASE("graphql execution: the store is asked once for each level, however ma
 		for(int i = from; i < to; ++i) {
 			const std::string order = "o" + std::to_string(i);
 			room.give("orders", {{"id", order}, {"table", i + 1}, {"placedAt", server::test::evening}});
-			room.give(
-			    "lines",
-			    {{"order", order}, {"dish", i % 2 == 0 ? "d" : "dish_tiramisu"}, {"placedAt", server::test::evening}});
+			room.give("lines", {{"order", order},
+			                    {"dish", i % 2 == 0 ? "d" : "dish_tiramisu"},
+			                    {"price", 700},
+			                    {"placedAt", server::test::evening}});
 		}
 	};
 	more(0, 2);
@@ -292,6 +293,7 @@ TEST_CASE("graphql execution: an answer that would be too large is refused") {
 	for(int i = 0; i < 600; ++i)
 		room.give("lines", {{"order", "o"},
 		                    {"dish", "dish_carbonara"},
+		                    {"price", 1400},
 		                    {"note", std::string(200, 'x')},
 		                    {"placedAt", server::test::evening}});
 	const auto asked = [&](int times) {
