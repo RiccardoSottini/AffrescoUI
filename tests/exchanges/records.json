@@ -1,0 +1,7 @@
+{
+  "dishes": [
+    {"id": "dish_carbonara", "name": "Carbonara", "course": "main", "price": 1400, "left": 5},
+    {"id": "dish_tiramisu", "name": "Tiramisu", "course": "dessert", "price": 700, "left": 0},
+    {"id": "dish_secret", "name": "Tomorrow's special", "course": "main", "price": 1, "hidden": true}
+  ]
+}

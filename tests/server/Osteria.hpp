@@ -49,6 +49,7 @@ inline std::shared_ptr<const Program> osteria() {
 struct Room {
 	/// Opens it. @param program The program.
 	explicit Room(std::shared_ptr<const Program> program = osteria()) : server(std::move(program), environment()) {
+		if(!server.program().models().contains("dishes")) return; // another server than the example's
 		give("dishes",
 		     {{"id", "dish_carbonara"}, {"name", "Carbonara"}, {"course", "main"}, {"price", 1400}, {"left", 5}});
 		give("dishes", {{"id", "dish_tiramisu"}, {"name", "Tiramisu"}, {"course", "dessert"}, {"price", 700}});

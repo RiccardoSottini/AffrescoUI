@@ -1,0 +1,13 @@
+{"note":"Refused: an argument that is missing, of the wrong type, or that there isn't; a body that isn't JSON's; no key."}
+{"from":"guest","method":"GET","path":"/api/menu?curse=main"}
+{"from":"server","status":422,"headers":{"content-type":"application/problem+json"},"body":{"type":"/api/refusals/shape","title":"<why>","kind":"shape","at":"curse"}}
+{"from":"guest","method":"GET","path":"/api/menu?course=breakfast"}
+{"from":"server","status":422,"body":{"kind":"shape","at":"course"}}
+{"from":"guest","method":"GET","path":"/api/menu?pull=price("}
+{"from":"server","status":422,"body":{"kind":"shape","at":"pull"}}
+{"from":"guest","method":"POST","path":"/api/placeOrder","headers":{"idempotency-key":"<new key>"},"body":{"lines":[{"dish":"dish_carbonara"}]}}
+{"from":"server","status":422,"body":{"kind":"shape","at":"lines[0].count"}}
+{"from":"guest","method":"POST","path":"/api/placeOrder","headers":{"idempotency-key":"<new key>"},"body":[]}
+{"from":"server","status":422,"body":{"kind":"shape"}}
+{"from":"guest","method":"POST","path":"/api/placeOrder","body":{"lines":[{"dish":"dish_carbonara","count":1}]}}
+{"from":"server","status":422,"body":{"kind":"shape","at":"Idempotency-Key"}}

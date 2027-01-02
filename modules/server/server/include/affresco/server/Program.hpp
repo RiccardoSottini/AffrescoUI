@@ -9,6 +9,7 @@
 
 #include <filesystem>
 #include <memory>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -62,6 +63,21 @@ void registerServerForms();
 /// text}}}}`, the definitions of a file in the order written. A definition's address is a JSON Pointer into it.
 /// @throws ProgramError If a file can't be read, a required one isn't there, or they require each other in a circle.
 [[nodiscard]] json readServer(const std::filesystem::path& entry);
+
+/// What a definition's code may do, by every function it reaches and the names written in them. Where a function calls
+/// a word with a name worked out as it runs, and writes none, any name counts.
+struct Effects {
+	std::set<std::string> writes;     ///< The models it may insert into, update or delete from.
+	std::set<std::string> queues;     ///< The resources it may enqueue to.
+	std::set<std::string> topics;     ///< The topics it may publish.
+	std::set<std::string> workflows;  ///< The workflows it may start.
+	std::set<std::string> operations; ///< The operations of connections it may call: `payments.charge`.
+
+	/// Whether it changes nothing and tells nobody. @return true if so.
+	[[nodiscard]] bool none() const noexcept {
+		return writes.empty() && queues.empty() && topics.empty() && workflows.empty() && operations.empty();
+	}
+};
 
 /// A server's checked definitions, and the code ready to run. Immutable: a changed program is another Program, which
 /// Server::use() puts in its place between two runs.
@@ -142,6 +158,15 @@ public:
 	/// Whether a role is offered a command. @param command The command. @param roles The roles.
 	/// @return true if one of them is.
 	[[nodiscard]] bool offers(const Command& command, const std::vector<std::string>& roles) const;
+	/// What a definition's body may do. The commands it runs count as its own.
+	/// @param definition A definition with a body.
+	/// @return It.
+	[[nodiscard]] Effects effects(const Definition& definition) const;
+	/// What a definition reaches outside the server, as sentences: those of the workers its messages go to and of the
+	/// steps of the workflows it starts, where they call a connection.
+	/// @param definition A definition with a body: a command.
+	/// @return The sentences, each once.
+	[[nodiscard]] std::vector<std::string> outside(const Definition& definition) const;
 	/// The `viewer` names the program reads, `id` among them if it does, and `*` if it takes the viewer whole: viewers
 	/// alike in these and in their roles see the same. @return Them.
 	[[nodiscard]] const std::set<std::string>& viewerNames() const noexcept;

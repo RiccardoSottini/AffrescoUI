@@ -1,0 +1,5 @@
+{"note":"Refused: too large or too deep, as it would be the next time too. 413."}
+{"from":"guest","method":"POST","path":"/api/placeOrder","headers":{"idempotency-key":"<new key>"},"body":{"lines":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}}
+{"from":"server","status":413,"headers":{"content-type":"application/problem+json"},"body":{"type":"/api/refusals/limit","kind":"limit"}}
+{"from":"guest","method":"POST","path":"/api/placeOrder","headers":{"idempotency-key":"kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"},"body":{"lines":[]}}
+{"from":"server","status":413,"headers":{"content-type":"application/problem+json"},"body":{"type":"/api/refusals/limit","kind":"limit"}}

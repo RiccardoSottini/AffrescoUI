@@ -15,6 +15,10 @@ set_target_properties(affrescoui_server_tests PROPERTIES CXX_EXTENSIONS OFF
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::server_core) # a server on the example's program
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::telemetry) # telemetry_*.cpp
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::data) # telemetry_table.cpp: a table in a real store
+target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::contract) # contract_*.cpp
+target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::api) # api_*.cpp
+target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::conform) # conform.cpp: tests/exchanges
+target_compile_definitions(affrescoui_server_tests PRIVATE AFFRESCOUI_EXCHANGES="${PROJECT_SOURCE_DIR}/tests/exchanges")
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::server_work) # work_*.cpp
 # http_*.cpp: the listener, its private headers, and net's sockets for the tests' own client
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::http affrescoui::net)

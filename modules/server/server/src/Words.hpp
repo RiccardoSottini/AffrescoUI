@@ -25,7 +25,7 @@ enum class Shape : std::uint8_t {
 	Arguments, ///< A map of names to `{:type ... :description ...}`, or to types.
 	Code,      ///< Code, kept as its text.
 	Template,  ///< Data where `~code` is worked out when it is used.
-	Undo       ///< `{:while code}`.
+	Undo       ///< `{:while code :note text}`.
 };
 
 /// A key a definition may have.

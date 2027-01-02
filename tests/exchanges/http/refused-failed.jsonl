@@ -1,0 +1,4 @@
+{"note":"Refused: the server's own fault. It says nothing of what went wrong."}
+{"needs":"a server that wasn't given the secret paymentsKey"}
+{"from":"nobody","method":"POST","path":"/hooks/payments","headers":{"x-event-id":"<new event>","x-signature":"none"},"body":{"order":"none","amount":1}}
+{"from":"server","status":500,"headers":{"content-type":"application/problem+json"},"body":{"type":"/api/refusals/failed","title":"<why>","kind":"failed"}}

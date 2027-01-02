@@ -297,9 +297,13 @@ void Builder::readCode(Definition& definition, const KeySpec& key, const Pair& p
 		const std::vector<Pair> members = membersOf(pair.value, definition.name);
 		definition.options[name] = json::object();
 		if(members.empty()) return;
-		if(members.size() != 1 || members.front().name != "while")
-			failAt(pair.value, definition.name, ":undo takes {} or {:while condition}");
-		code = members.front().value;
+		const auto condition = std::ranges::find(members, "while", &Pair::name);
+		const auto note = std::ranges::find(members, "note", &Pair::name);
+		const bool noted = note != members.end();
+		if(condition == members.end() || members.size() != (noted ? 2U : 1U) || (noted && !textOf(note->value)))
+			failAt(pair.value, definition.name, ":undo takes {} or {:while condition :note \"until when, in words\"}");
+		if(noted) definition.options[name]["note"] = *textOf(note->value);
+		code = condition->value;
 		pointer += "/while";
 		definition.options[name]["while"] = {{"lisp", code.text}};
 	} else {

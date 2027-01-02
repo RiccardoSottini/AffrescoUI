@@ -1028,6 +1028,21 @@ def server_seeds():
             json.dumps({"format": "affrescoui-server", "version": 1, "program": program})]
 
 
+def contract_seeds():
+    """The example's contracts (examples/osteria/contract), as the server derives them."""
+    folder = ROOT / "examples" / "osteria" / "contract"
+    return [path.read_text(encoding="utf-8") for path in sorted(folder.glob("*.contract.lisp"))]
+
+
+def api_request_seeds():
+    """A query's address, a path's part, a header, a cookie and an event's id, each on a line; then a body."""
+    return ["\n".join(parts) for parts in (
+        ("text=main&count=3&open=true", "evt_1", "2", "yes", "4812-c1", '{"text":"a","count":1,"lines":[{"count":2}]}'),
+        ("state,total,lines(count,dish(name,price))", "", "", "", "4812", ""),
+        ("pull=text,lines(count)&price=1.5", "a", "1", "", "", "text=Ada&count=2&more=1"),
+        ("lines=%5B%7B%22count%22%3A1%7D%5D&day=2027-01-15", "a", "x", "no", "x", '{"lines":[{"count":1,"more":2}]}'))]
+
+
 def server_work_seeds():
     """What other systems send a server: an event, answers of a few statuses, and texts that try to leave a path."""
     event = {"specversion": "1.0", "id": "4813.1", "source": "https://a.example", "type": "example.a.orderPlaced",
@@ -1637,6 +1652,12 @@ def network_words():
                             "User-Agent", "/device.html", "/link", "http://", "192.168.", "#", "Android", "Mobile"],
             "http_request": ["GET ", "POST ", " HTTP/1.1", "\r\n", "\r\n\r\n", ": ", "Host", "Content-Length",
                              "Transfer-Encoding", "chunked", "Expect", "100-continue", "Connection", "0\r\n\r\n", "%2F"],
+            "server": ["(defquery ", "(defcommand ", "(defrule ", ":who ", ":may ", ":when ", ":always ", ":fields ", ":from ",
+                       ":pull ", '"with"', '"name"', '"pull"', "guest"],
+            "contract": [":models ", ":queries ", ":commands ", ":topics ", ":rules ", ":fields ", ":arguments ", ":about ",
+                         ":returns ", ":pull ", ":refuses ", ":outside ", ":undo ", "(reference :to ", "(string "],
+            "api_request": ["pull=", "text=", "count=", "lines=", "&", "=", "(", ")", ",", "%5B", "%7D", "\n", "true",
+                            '{"', '":', '"count"', '"lines"', "-c1"],
             "websocket": ["\x81", "\x01", "\x80", "\x88", "\x89", "\x8a", "\x7e", "\x7f", "\x03\xe8"],
             "url": ["https://", "http://", "wss://", "ws://", "\n", "localhost", "127.0.0.1", "[::1]", ":443", ":0",
                     "*.", "/", "?", "#", "%2e", "%2F", "@", ".."],
@@ -1791,7 +1812,8 @@ def screen_targets(words):
             ("frames", frames_seeds()), ("peer_handshake", peer_handshake_seeds()),
             ("device_link", device_link_seeds()),
             ("web_request", web_request_seeds()), ("html_view", html_view_seeds()),
-            ("server", server_seeds()), ("server_work", server_work_seeds())]],
+            ("server", server_seeds()), ("contract", contract_seeds()),
+            ("api_request", api_request_seeds()), ("server_work", server_work_seeds())]],
         ("bencode", bencode_seeds(), EDITOR_WORDS),
         ("nrepl", nrepl_seeds(), EDITOR_WORDS + ["9:load-file", "11:completions", "4:info", "5:close", "9:interrupt"]),
     ]

@@ -166,6 +166,17 @@ Exit renderPage(std::span<const std::string_view> args);
 /// @return Success once they are written.
 Exit writeSite(std::span<const std::string_view> args);
 
+/// `conform`: plays the standard's exchanges against a server at an address (commands/ConformCommand.cpp).
+/// @param args The arguments.
+/// @return How it ended: Success if every file played was kept, and one was.
+Exit conformCommand(std::span<const std::string_view> args);
+
+/// `contract`: what an app's server offers a role, printed, written beside the app or checked
+/// (commands/ContractCommand.cpp).
+/// @param args Its arguments.
+/// @return Success; Problems if the server is wrong, or `--check` found a file that isn't current.
+Exit contractCommand(std::span<const std::string_view> args);
+
 /// `check --html`: the parts of a screen, or of an app, that a web page shows simplified or only draws, a line each with
 /// its address. They are what a page costs, not problems of the app.
 /// @param args Its arguments.

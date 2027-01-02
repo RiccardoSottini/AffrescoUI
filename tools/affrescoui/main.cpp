@@ -70,21 +70,37 @@ constexpr std::array<Command, 8> screenCommands() {
 }
 
 #ifdef AFFRESCOUI_CLI_SITE
-/// The command that writes an app as web pages, where the web server is built (not for a browser itself).
-/// @return It.
-constexpr std::array<Command, 1> siteCommands() {
+/// The commands of what a computer serves and a browser doesn't: an app as web pages, and a server's conformance.
+/// @return Them, in the order help lists them.
+constexpr std::array<Command, 2> siteCommands() {
 	return {{
 	    {"site", "<app> -o FOLDER [--network ORIGIN]",
 		 "Write an app's first view as pages for any web server, one for each of its languages, with no script; "
 		 "--network lets its connections reach an address while they are made",
 		 writeSite},
+	    {"conform", "<address> [file | folder]... [--tokens FILE] [--has \"NEED; NEED\"]",
+		 "Play the standard's recorded exchanges against a server: what is sent, and what must come back; --tokens is "
+		 "a "
+		 "JSON file with a token for each role, and --has says what is already so on that server",
+		 conformCommand},
 	}};
 }
 #else
-/// No command: the web server isn't built for this platform.
+/// No command: what they need isn't built for this platform.
 /// @return None.
 constexpr std::array<Command, 0> siteCommands() { return {}; }
 #endif
+
+/// The commands of an app's server.
+/// @return Them, in the order help lists them.
+constexpr std::array<Command, 1> serverCommands() {
+	return {{
+	    {"contract", "<app> --role ROLE [--openapi [--minified]] | <app> [--role ROLE] --write [--openapi] | --check",
+		 "Print what an app's server offers a role: its contract, or with --openapi its HTTP binding for other tools; "
+		 "--write keeps every role's in the app's contract folder, and --check says if those are out of date",
+		 contractCommand},
+	}};
+}
 
 /// The commands that rewrite a screen's files, and move its history and format in and out.
 /// @return Them, in the order help lists them.
@@ -187,7 +203,8 @@ constexpr std::array<Command, 1> agentCommands() {
 } // namespace
 
 std::span<const Command> commands() {
-	static constexpr auto list = joined(screenCommands(), agentCommands(), siteCommands(), fileCommands(), packageCommands(), upkeepCommands());
+	static constexpr auto list = joined(screenCommands(), agentCommands(), siteCommands(), serverCommands(),
+	                                    fileCommands(), packageCommands(), upkeepCommands());
 	return list;
 }
 

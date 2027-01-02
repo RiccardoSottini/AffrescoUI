@@ -1,0 +1,850 @@
+{
+  "openapi": "3.2.0",
+  "info": {
+    "title": "Osteria, for the role guest",
+    "summary": "What the server offers this role over HTTP. Derived from its contract, never edited.",
+    "version": "a10c8ee8"
+  },
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "paths": {
+    "/api/menu": {
+      "get": {
+        "operationId": "menu",
+        "summary": "The dishes on the menu, in a course when one is named.",
+        "parameters": [
+          {
+            "name": "course",
+            "in": "query",
+            "description": "Only this course.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "starter",
+                "main",
+                "dessert",
+                "drink"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Pull"
+          },
+          {
+            "$ref": "#/components/parameters/Known"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer, and the version of the records it is true at. Ask for text/event-stream to be told when it changes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "value",
+                    "version"
+                  ],
+                  "properties": {
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Dish"
+                      }
+                    },
+                    "version": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              },
+              "text/event-stream": {
+                "itemSchema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "304": {
+            "description": "Nothing has changed since the version in If-None-Match."
+          }
+        }
+      }
+    },
+    "/api/tableOrder": {
+      "get": {
+        "operationId": "tableOrder",
+        "summary": "The open order of the viewer's table, with its lines and each line's dish.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Pull"
+          },
+          {
+            "$ref": "#/components/parameters/Known"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The answer, and the version of the records it is true at. Ask for text/event-stream to be told when it changes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "value",
+                    "version"
+                  ],
+                  "properties": {
+                    "value": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "id"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "state": {
+                              "type": "string",
+                              "enum": [
+                                "open",
+                                "paid",
+                                "cancelled"
+                              ]
+                            },
+                            "total": {
+                              "description": "In cents.",
+                              "type": "integer"
+                            },
+                            "lines": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "id"
+                                ],
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "count": {
+                                    "type": "integer"
+                                  },
+                                  "note": {
+                                    "type": "string"
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "waiting",
+                                      "cooking",
+                                      "ready",
+                                      "served"
+                                    ]
+                                  },
+                                  "dish": {
+                                    "oneOf": [
+                                      {
+                                        "type": "object",
+                                        "required": [
+                                          "id",
+                                          "name",
+                                          "price"
+                                        ],
+                                        "properties": {
+                                          "id": {
+                                            "type": "string"
+                                          },
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "price": {
+                                            "description": "In cents.",
+                                            "type": "integer"
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "version": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              },
+              "text/event-stream": {
+                "itemSchema": {
+                  "$ref": "#/components/schemas/Change"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          },
+          "304": {
+            "description": "Nothing has changed since the version in If-None-Match."
+          }
+        }
+      }
+    },
+    "/api/cancelLine": {
+      "post": {
+        "operationId": "cancelLine",
+        "summary": "Takes a line off an order, while the kitchen hasn't started it.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "line"
+                ],
+                "properties": {
+                  "line": {
+                    "description": "The line to take off.",
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "It is done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "value",
+                    "version"
+                  ],
+                  "properties": {
+                    "value": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/Order"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "version": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/payBill": {
+      "post": {
+        "operationId": "payBill",
+        "summary": "Pays the table's open order by card.",
+        "description": "Outside the server: Charges the card. Outside the server: Prints the receipt.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "It is done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "value",
+                    "version"
+                  ],
+                  "properties": {
+                    "value": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/Order"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "version": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/placeOrder": {
+      "post": {
+        "operationId": "placeOrder",
+        "summary": "Adds dishes to the table's open order and sends them to the kitchen.",
+        "description": "It can be taken back. While the kitchen hasn't started any of its lines. Outside the server: Prints an order's ticket on the kitchen's printer.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "lines"
+                ],
+                "properties": {
+                  "lines": {
+                    "description": "The dishes, how many of each, and a note for the kitchen.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "dish",
+                        "count"
+                      ],
+                      "properties": {
+                        "dish": {
+                          "description": "An id, of dishes.",
+                          "type": "string"
+                        },
+                        "count": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        },
+                        "note": {
+                          "type": "string",
+                          "maxLength": 200
+                        }
+                      }
+                    },
+                    "maxItems": 40
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "It is done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "value",
+                    "version"
+                  ],
+                  "properties": {
+                    "value": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/Order"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "version": {
+                      "type": "integer"
+                    },
+                    "undo": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/topics/lineReady": {
+      "get": {
+        "operationId": "lineReady",
+        "summary": "A dish is ready to carry to its table.",
+        "responses": {
+          "200": {
+            "description": "A stream of events, one each time it happens, for as long as the caller listens.",
+            "content": {
+              "text/event-stream": {
+                "itemSchema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "event": {
+                      "const": "lineReady"
+                    },
+                    "data": {
+                      "type": "string",
+                      "contentMediaType": "application/json",
+                      "contentSchema": {
+                        "type": "object",
+                        "properties": {
+                          "table": {
+                            "type": "integer"
+                          },
+                          "dish": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/nodes/{id}": {
+      "get": {
+        "operationId": "node",
+        "summary": "One record by its id.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Pull"
+          },
+          {
+            "$ref": "#/components/parameters/Known"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The record, and the version it is true at.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "value",
+                    "version"
+                  ],
+                  "properties": {
+                    "value": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Dish"
+                        },
+                        {
+                          "$ref": "#/components/schemas/Line"
+                        },
+                        {
+                          "$ref": "#/components/schemas/Order"
+                        }
+                      ]
+                    },
+                    "version": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/undo/{token}": {
+      "post": {
+        "operationId": "undo",
+        "summary": "Takes back what a command did, while it may be.",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Key"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "It is taken back.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "value",
+                    "version"
+                  ],
+                  "properties": {
+                    "value": {
+                      "type": "null"
+                    },
+                    "version": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    },
+    "/api/ask": {
+      "post": {
+        "operationId": "ask",
+        "summary": "Says what you want, in words. It is answered with words, a command to confirm, or a proposal.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "words"
+                ],
+                "properties": {
+                  "words": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "picks": {
+                    "type": "array",
+                    "maxItems": 4,
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "message"
+                  ],
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "words",
+                        "command",
+                        "proposal"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "command": {
+                      "type": "object"
+                    },
+                    "proposal": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Refused"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "parameters": {
+      "Key": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "description": "Chosen by the caller: the same key again gets the first answer, and runs nothing.",
+        "schema": {
+          "type": "string"
+        },
+        "required": true
+      },
+      "Pull": {
+        "name": "pull",
+        "in": "query",
+        "description": "The part of the answer wanted, as names: state,total,lines(count,dish(name)).",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "Known": {
+        "name": "If-None-Match",
+        "in": "header",
+        "description": "The ETag of the answer the caller has.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "responses": {
+      "Refused": {
+        "description": "A refusal, in words: its kind, the rule's own sentence, and the place in what was sent.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "type",
+                "title",
+                "kind"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "kind": {
+                  "enum": [
+                    "shape",
+                    "signIn",
+                    "rule",
+                    "missing",
+                    "limit",
+                    "behind",
+                    "failed"
+                  ]
+                },
+                "rule": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "string"
+                },
+                "instead": {
+                  "type": "object",
+                  "description": "What can be done instead: a query, or a command."
+                },
+                "trace": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Dish": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "course",
+          "price"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "course": {
+            "type": "string",
+            "enum": [
+              "starter",
+              "main",
+              "dessert",
+              "drink"
+            ]
+          },
+          "price": {
+            "description": "In cents.",
+            "type": "integer"
+          },
+          "photo": {
+            "type": "string"
+          }
+        },
+        "description": "What the kitchen cooks: one record per dish on the menu."
+      },
+      "Line": {
+        "type": "object",
+        "required": [
+          "id",
+          "order",
+          "dish",
+          "placedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "order": {
+            "description": "An id, of orders.",
+            "type": "string"
+          },
+          "dish": {
+            "description": "An id, of dishes.",
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "note": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "cooking",
+              "ready",
+              "served"
+            ]
+          },
+          "placedAt": {
+            "description": "In milliseconds since 1970, UTC.",
+            "type": "integer"
+          }
+        },
+        "description": "One dish on one order, and how far the kitchen is with it."
+      },
+      "Order": {
+        "type": "object",
+        "required": [
+          "id",
+          "table",
+          "placedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "table": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "paid",
+              "cancelled"
+            ]
+          },
+          "placedAt": {
+            "description": "In milliseconds since 1970, UTC.",
+            "type": "integer"
+          },
+          "total": {
+            "description": "In cents.",
+            "type": "integer"
+          }
+        },
+        "description": "A table's order for one sitting."
+      },
+      "Change": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The version."
+          },
+          "event": {
+            "enum": [
+              "result",
+              "change",
+              "refused"
+            ]
+          },
+          "data": {
+            "type": "string",
+            "contentMediaType": "application/json",
+            "description": "The whole value; or a JSON Patch of it; or why it ended."
+          }
+        }
+      }
+    }
+  }
+}

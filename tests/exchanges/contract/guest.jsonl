@@ -1,0 +1,9 @@
+{"note":"A role's contract, and its OpenAPI document, are given to whoever has the role, and to nobody else."}
+{"from":"nobody","method":"GET","path":"/api/contract"}
+{"from":"server","status":401,"body":{"kind":"signIn"}}
+{"from":"guest","method":"GET","path":"/api/contract"}
+{"from":"server","status":200,"headers":{"content-type":"application/json"},"body":{"format":"affrescoui-contract","version":1,"server":"osteria","role":"guest","queries":{"menu":{"about":"The dishes on the menu, in a course when one is named."}},"commands":{"placeOrder":{"about":"<what placing an order does>"}},"topics":{"lineReady":{"about":"A dish is ready to carry to its table."}}}}
+{"from":"guest","method":"GET","path":"/api/contract?role=owner"}
+{"from":"server","status":404,"body":{"kind":"missing","at":"role"}}
+{"from":"guest","method":"GET","path":"/api/openapi.json"}
+{"from":"server","status":200,"body":{"openapi":"3.2.0","paths":{"/api/menu":{"get":{"operationId":"menu"}},"/api/placeOrder":{"post":{"summary":"<what placing an order does>"}},"/api/topics/lineReady":{"get":{"operationId":"lineReady"}}}}}

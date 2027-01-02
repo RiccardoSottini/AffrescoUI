@@ -24,7 +24,8 @@
   :arguments {:lines {:type (list :required true :maxItems 40 :of order-line)
                       :description "The dishes, how many of each, and a note for the kitchen."}}
   :returns order
-  :undo {:while (every? #(= (:state %) "waiting") it.lines)}
+  :undo {:while (every? #(= (:state %) "waiting") it.lines)
+         :note "While the kitchen hasn't started any of its lines."}
   [lines]
   (place-order lines))
 

@@ -233,4 +233,39 @@ private:
 /// @return 64 lowercase hex digits.
 [[nodiscard]] inline std::string hex(std::string_view data) { return Hasher().update(data).hex(); }
 
+/// Signs bytes with a key that both ends know (HMAC-SHA-256, RFC 2104), as hex.
+/// @param key The key, of any length.
+/// @param data The bytes.
+/// @return 64 lowercase hex digits.
+[[nodiscard]] inline std::string keyedHex(std::string_view key, std::string_view data) {
+	std::array<char, 64> inner{};
+	if(key.size() > inner.size()) {
+		const auto shorter = digest(key);
+		std::ranges::transform(shorter, inner.begin(), [](std::uint8_t byte) { return static_cast<char>(byte); });
+	} else {
+		std::ranges::copy(key, inner.begin());
+	}
+	std::array<char, 64> outer = inner;
+	for(char& byte : inner) byte = static_cast<char>(byte ^ 0x36);
+	for(char& byte : outer) byte = static_cast<char>(byte ^ 0x5c);
+	const auto within = Hasher().update({inner.data(), inner.size()}).update(data).digest();
+	std::array<char, 32> bytes{};
+	std::ranges::transform(within, bytes.begin(), [](std::uint8_t byte) { return static_cast<char>(byte); });
+	return Hasher().update({outer.data(), outer.size()}).update({bytes.data(), bytes.size()}).hex();
+}
+
+/// Compares a secret with what somebody says it is, in a time that depends on their lengths and never on where they
+/// differ.
+/// @param secret The secret.
+/// @param said What they say.
+/// @return Whether they are the same.
+[[nodiscard]] inline bool sameSecret(std::string_view secret, std::string_view said) noexcept {
+	if(secret.size() != said.size()) return false;
+	unsigned differs = 0;
+	for(std::size_t i = 0; i < secret.size(); ++i)
+		differs |= static_cast<unsigned>(static_cast<unsigned char>(secret[i])) ^
+		           static_cast<unsigned>(static_cast<unsigned char>(said[i]));
+	return differs == 0;
+}
+
 } // namespace affresco::sha256

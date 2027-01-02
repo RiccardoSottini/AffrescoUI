@@ -1,0 +1,39 @@
+# Exchanges: the conformance files of a server
+
+Each `.jsonl` file is a recorded exchange with a server that runs the example `examples/osteria`: what is sent, and what
+must come back (RFC 0009, section 20). There is a file for every kind of refusal (`http/refused-*.jsonl`).
+
+```sh
+affrescoui conform https://osteria.example --tokens tokens.json --has "the records; an hour when the kitchen takes orders"
+```
+
+`tokens.json` says who has which token: `{"guest": "...", "kitchen": "..."}`. The command prints `kept`, `broken` with the
+line and what differed, or `skipped` with what is missing, and exits with 0 if nothing was broken and something was kept.
+
+## A line
+
+A line is one JSON object.
+
+| Line | Says |
+|---|---|
+| `{"note": "..."}` | Something for people. The first is what the file is about |
+| `{"needs": "..."}` | What must be so from here on, and no message brings about. Without it the file is skipped |
+| `{"from": "guest", "method": "GET", "path": "/api/menu", "headers": {}, "body": {}}` | A request over HTTP, as the role; `nobody` isn't signed in. `"stream": "order"` names the event stream it asks for; `"times": 61` sends it that often |
+| `{"from": "server", "status": 200, "headers": {}, "body": {}}` | The answer to the last request |
+| `{"from": "server", "stream": "order", "event": "change", "id": "...", "data": []}` | The next event of a stream |
+| `{"from": ..., "type": ...}` | A message of the live binding, as in the RFC's `wire/order.jsonl`. No player here yet: the file is skipped |
+
+- **An answer may say more than is written,** in any object, since the standard grows by adding. A list has exactly what is
+  written.
+- **A text `<name>` is anything the first time,** and the same from then on. In what is sent, it is what the server said
+  there. `<new key>`, or any name that begins with `new`, is a value nobody has used.
+
+## What files need
+
+| Need | How |
+|---|---|
+| `the records` | The dishes of `records.json`, and an order at the guest's table that isn't paid, or none |
+| `an hour when the kitchen takes orders` | From six in the evening until eleven at night, in Rome |
+| `an hour when the kitchen takes no orders` | Any other |
+| `another program, in which a guest may not hear lineReady` | It is swapped in while the file is played |
+| `a server that wasn't given the secret paymentsKey` | |

@@ -12,6 +12,7 @@ add_library(affrescoui_server_core
 	src/Forms.cpp
 	src/Host.cpp
 	src/Program.cpp
+	src/Reach.cpp
 	src/Reading.cpp
 	src/Records.cpp
 	src/Running.cpp

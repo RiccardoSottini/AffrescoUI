@@ -1,0 +1,10 @@
+{"note":"A query is a GET by its name: typed arguments, a part of the answer, and an answer that isn't sent twice."}
+{"needs":"the records"}
+{"from":"guest","method":"GET","path":"/api/menu?course=main"}
+{"from":"server","status":200,"headers":{"content-type":"application/json","etag":"<the answer's tag>"},"body":{"value":[{"id":"dish_carbonara","name":"Carbonara","course":"main","price":1400}],"version":"<the version>"}}
+{"from":"guest","method":"GET","path":"/api/menu?course=main","headers":{"if-none-match":"<the answer's tag>"}}
+{"from":"server","status":304}
+{"from":"guest","method":"GET","path":"/api/menu?course=main&pull=price"}
+{"from":"server","status":200,"body":{"value":[{"id":"dish_carbonara","price":1400}],"version":"<the version>"}}
+{"from":"guest","method":"GET","path":"/api/nodes/dish_carbonara?pull=name"}
+{"from":"server","status":200,"body":{"value":{"id":"dish_carbonara","name":"Carbonara"}}}

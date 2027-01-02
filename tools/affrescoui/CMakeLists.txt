@@ -19,10 +19,11 @@ target_sources(affrescoui_cli PRIVATE commands/CheckCommand.cpp commands/FormatC
 	commands/HistoryCommands.cpp commands/TestCommand.cpp commands/PolicyCommand.cpp commands/SchemaCommand.cpp
 	commands/SignCommand.cpp commands/ImportCommand.cpp commands/MigrateCommand.cpp
 	commands/ConvertCommand.cpp commands/StringsCommand.cpp commands/StringsReport.cpp commands/LispCommands.cpp
-	commands/LispBindingCommand.cpp commands/SourceCommand.cpp commands/Shapes.cpp)
+	commands/LispBindingCommand.cpp commands/SourceCommand.cpp commands/Shapes.cpp commands/ContractCommand.cpp)
 if(NOT EMSCRIPTEN AND NOT AFFRESCOUI_PHONE) # an app as pages for any web server, which is a computer's
-	target_sources(affrescoui_cli PRIVATE commands/SiteCommand.cpp)
-	target_link_libraries(affrescoui_cli PRIVATE affrescoui::pages)
+	target_sources(affrescoui_cli PRIVATE commands/SiteCommand.cpp commands/ConformCommand.cpp)
+	target_link_libraries(affrescoui_cli PRIVATE affrescoui::pages affrescoui::conform affrescoui::net)
+	target_compile_definitions(affrescoui_cli PRIVATE AFFRESCOUI_EXCHANGES="${PROJECT_SOURCE_DIR}/tests/exchanges")
 	target_include_directories(affrescoui_cli PRIVATE ${PROJECT_SOURCE_DIR}/apps/server) # MainLoop.hpp
 	target_compile_definitions(affrescoui_cli PRIVATE AFFRESCOUI_CLI_SITE)
 endif()
@@ -45,6 +46,7 @@ target_include_directories(affrescoui_cli PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}) #
 set_target_properties(affrescoui_cli PROPERTIES OUTPUT_NAME affrescoui CXX_EXTENSIONS OFF
 	RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR})
 target_link_libraries(affrescoui_cli PRIVATE affrescoui::automation affrescoui::html affrescoui::lisp) # and through it, the whole library
+target_link_libraries(affrescoui_cli PRIVATE affrescoui::contract) # what an app's server offers (ContractCommand.cpp)
 # SocketDir.hpp (the socket folder's checks) and Lenses.hpp are shared with affrescoui_launcher; Png.hpp and
 # FeatureSignatures.hpp are the library's
 target_include_directories(affrescoui_cli PRIVATE ${PROJECT_SOURCE_DIR}/examples/shared ${PROJECT_SOURCE_DIR}/apps/ui/shared ${PROJECT_SOURCE_DIR}/apps/ui/launcher ${PROJECT_SOURCE_DIR}/modules/ui/screen/src
@@ -79,6 +81,9 @@ if(AFFRESCOUI_BUILD_TESTS)
 	# The schema and SCREEN_FORMAT.md's tables are generated from the registries: fails if they are out of date
 	add_test(NAME cli-reference COMMAND affrescoui_cli schema -o schema/affrescoui-screen.schema.json --types examples
 		--doc SCREEN_FORMAT.md --check WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+	# Osteria's contracts are derived from its server: fails if they are out of date
+	add_test(NAME cli-contract COMMAND affrescoui_cli contract examples/osteria --role guest --check
+		WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
 	# Sinopia's slide sorter into Tempera (examples/tempera/<notation>/sorter): proven with its adapter, playing Tempera's
 	# scenarios; not proven without one, nor with the broken one. In each version of the two apps: <name> for the JSON,
 	# <name>_lisp for the Lisp programs

@@ -153,8 +153,11 @@ void Server::Impl::checkPace(const Viewer& viewer) {
 	if(paces.size() > 10000) std::erase_if(paces, [&](auto& entry) { return old(entry.second); });
 	std::deque<std::int64_t>& runs = paces[viewer.id];
 	(void)old(runs);
-	if(runs.size() >= program->bounds().runsPerMinute)
-		refuse(RefusalKind::Limit, "Too many in a minute: wait a little.");
+	if(runs.size() >= program->bounds().runsPerMinute) {
+		Refusal refusal{.kind = RefusalKind::Limit, .message = "Too many in a minute: wait a little."};
+		refusal.later = true;
+		throw Refused(std::move(refusal));
+	}
 	runs.push_back(now);
 }
 

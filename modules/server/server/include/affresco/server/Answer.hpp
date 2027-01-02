@@ -52,6 +52,7 @@ struct Refusal {
 	bool mustHold = false;                  ///< The rule says what must hold (409 over HTTP), not who may (403).
 	json instead = nullptr;                 ///< What to do instead, or null.
 	std::string trace{};                    ///< Failed: the trace a person can quote.
+	bool later = false;                     ///< Limit: it may do the same later (429 over HTTP), not with less (413).
 
 	/// It as the wire writes it, without `type` and `id`. @return `{"kind", "message", "at", ...}`.
 	[[nodiscard]] json toJson() const;

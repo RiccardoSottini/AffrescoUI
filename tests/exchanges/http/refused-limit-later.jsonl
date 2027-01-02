@@ -1,0 +1,3 @@
+{"note":"Refused: too often. The same is answered later. 429."}
+{"from":"guest","method":"POST","path":"/api/cancelLine","headers":{"idempotency-key":"<new key>"},"body":{"line":"line_none"},"times":61}
+{"from":"server","status":429,"headers":{"content-type":"application/problem+json"},"body":{"type":"/api/refusals/limit","kind":"limit"}}

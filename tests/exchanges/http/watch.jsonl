@@ -1,0 +1,16 @@
+{"note":"A query asked for as an event stream gives its answer, then what changes in it, as a JSON Patch."}
+{"needs":"the records"}
+{"needs":"an hour when the kitchen takes orders"}
+{"from":"guest","method":"GET","path":"/api/tableOrder?pull=state,total","headers":{"accept":"text/event-stream"},"stream":"order"}
+{"from":"server","status":200,"headers":{"content-type":"text/event-stream"}}
+{"from":"server","stream":"order","event":"result","data":"<the order before>"}
+{"from":"guest","method":"POST","path":"/api/placeOrder","headers":{"idempotency-key":"<new key>"},"body":{"lines":[{"dish":"dish_carbonara","count":1}]}}
+{"from":"server","status":200,"body":{"value":{"total":"<the total>"},"undo":"<the undo>"}}
+{"from":"server","stream":"order","event":"change","id":"<where it is>","data":"<the patch>"}
+{"note":"A stream that comes back says where it was, and is told what comes next."}
+{"from":"guest","method":"GET","path":"/api/tableOrder?pull=state,total","headers":{"accept":"text/event-stream","last-event-id":"<where it is>"},"stream":"again"}
+{"from":"server","status":200}
+{"from":"guest","method":"POST","path":"/api/undo/<the undo>","headers":{"idempotency-key":"<new key 2>"}}
+{"from":"server","status":200}
+{"from":"server","stream":"again","event":"change","data":"<the second patch>"}
+{"from":"server","stream":"order","event":"change","data":"<the second patch>"}
