@@ -4,6 +4,7 @@
 /// What a server is given where it runs (RFC 0009 sections 12 and 15): the store's file, the address, the entry, the
 /// secrets, where telemetry goes. It is worked out from the app's infrastructure (modules/server/infrastructure).
 
+#include <affresco/ask/Asking.hpp>
 #include <affresco/http/Server.hpp>
 #include <affresco/infrastructure/Provided.hpp>
 #include <affresco/server/Connections.hpp>
@@ -39,10 +40,14 @@ struct Infrastructure {
 	std::map<std::string, std::filesystem::path> recorded{}; ///< The connections a file of answers stands in for.
 	std::map<std::string, std::string> refused{}; ///< The connections nothing calls from here, and why (Provided).
 	std::set<std::string> privateHosts{}; ///< The hosts on a private network that may be called: `printer.local`.
+	std::shared_ptr<ask::Model> model{};  ///< Who answers what people ask (`:ask :answers`); null: nobody does here.
+	std::string modelUrl{}; ///< Else, where a model answers over HTTP: modelOf() reaches it; "" for nowhere.
+	std::optional<ask::Price> modelPrice{}; ///< What it costs, for the resource's `:budget`.
 	server::Exchange exchange{}; ///< What answers every call to another system, none leaving; empty: connectionsOf().
+	bool frozen = false;         ///< The app changes only through the infrastructure's rollout (`:changes frozen`).
 	/// Whether a GraphQL operation nobody registered is answered: only where nobody else can reach the server.
 	bool openGraphql = false;
-	bool recordCalls = true;  ///< Whether calls are recorded, to be asked of a change to the program (callsFile()).
+	bool recordCalls = true; ///< Whether calls are recorded, to be asked of a change to the program (callsFile()).
 	bool everySecret = true; ///< Whether it refuses to start while one is missing; if not, it says which and starts.
 	std::vector<std::string> notes{}; ///< What the infrastructure asks for and doesn't get here, said as it starts.
 	/// All an infrastructure gives, for the parts: its connections, models, files and faults. Never null once made by
@@ -62,6 +67,11 @@ struct Infrastructure {
 /// @param folder Where its files are. @param program The server. @return What it gives.
 /// @throws std::runtime_error If the secrets can't be read, or others may read them.
 [[nodiscard]] Infrastructure laptop(const std::filesystem::path& folder, const server::Program& program);
+
+/// Who answers what people ask, reached the way every other system is (connectionsOf()): with answers read from files,
+/// nothing leaves for it either. @param infrastructure Where the server runs. @param program The server.
+/// @return It, or nullptr where nobody answers.
+[[nodiscard]] std::shared_ptr<ask::Model> modelOf(const Infrastructure& infrastructure, const server::Program& program);
 
 /// What calls other systems from an infrastructure: the network, but for the connections a file of answers stands in
 /// for, and those it refuses. @param infrastructure Where the server runs. @param program The server.

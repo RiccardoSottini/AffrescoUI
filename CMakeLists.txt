@@ -115,8 +115,9 @@ if("net" IN_LIST AFFRESCOUI_BUILT_MODULES AND NOT EMSCRIPTEN AND NOT AFFRESCOUI_
 	include(cmake/AffrescoUINetwork.cmake)
 endif()
 
-# Monocypher: the Ed25519 signatures of features and catalogues (RFC 0004, decision D12), and the devices' links
-if("net" IN_LIST AFFRESCOUI_BUILT_MODULES OR "document" IN_LIST AFFRESCOUI_BUILT_MODULES)
+# Monocypher: the Ed25519 signatures of features and catalogues (RFC 0004, decision D12), the devices' links, and
+# the decisions on a server's changes (RFC 0009)
+if("net" IN_LIST AFFRESCOUI_BUILT_MODULES OR "document" IN_LIST AFFRESCOUI_BUILT_MODULES OR "change" IN_LIST AFFRESCOUI_BUILT_MODULES)
 	include(cmake/AffrescoUISignatures.cmake)
 endif()
 # SQLite: the record store of the data module (screens' "models" and their records)

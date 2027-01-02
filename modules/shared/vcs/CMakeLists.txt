@@ -17,6 +17,7 @@ affrescoui_module(vcs
 	# review: proposals, the three-way merge and repairing change sets
 	src/review/RepositoryReview.cpp
 	src/review/RepositoryProposals.cpp
+	src/review/RepositoryParts.cpp
 	src/review/Merge.cpp
 	src/review/ChangeSetRepair.cpp
 	# permissions: permission rules, data policies and roles

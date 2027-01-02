@@ -28,7 +28,10 @@ through `core`'s `Network`, so a test gives it a wire made of texts. `modules/sh
 - **`state()`** is `Live` when every answer is as of now; `Behind` while it connects or catches up; `Offline` when the
   server can't be reached. A question asked for the first time on a live wire doesn't make it `Behind`.
 - **What it uses.** A hello says the hash of `Uses`. A server that hasn't seen it says `"wants": ["uses"]` in its
-  welcome, and is sent the list. One that doesn't know the word is sent nothing more.
+  welcome, and is sent the list: `{"type": "uses", "hash", "uses": {"commands", "queries", "topics"}}`, which needs no
+  answer. The hash is the first 16 hexadecimal digits of the SHA-256 of the list as JSON, with no spaces, those three keys in
+  that order and every name sorted; a server works it out again (`Uses::fromJson`). A server that doesn't know the word is
+  sent nothing more.
 
 ## Invariants
 

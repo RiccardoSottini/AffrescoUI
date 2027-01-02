@@ -37,6 +37,7 @@ public:
 
 	/// Compares. @param before The old one. @param after The new one. @return What differs.
 	Comparison compared(const Contract& before, const Contract& after) {
+		before_ = &before;
 		each(before.models, after.models, "models", "model",
 		     [&](const Model& old, const Model& now, const std::string& at) { models(old, now, at); });
 		each(before.queries, after.queries, "queries", "query",
@@ -59,6 +60,7 @@ private:
 	/// Notes less than before, which a bridge may still answer. @param at The place. @param why The reason.
 	void breaks(const std::string& at, std::string why) {
 		for(const Bridge& bridge : bridges_) {
+			if(!bridge.to.empty()) continue;
 			if(at != bridge.at && !at.starts_with(bridge.at + ".")) continue;
 			found_.push_back({Change::Bridged, at, std::move(why) + " " + bridge.how});
 			return;
@@ -73,6 +75,18 @@ private:
 		for(const Kind& old : before) {
 			const auto now = std::ranges::find(after, old.name, &Kind::name);
 			const std::string place = at + "." + old.name;
+			if(now == after.end()) {
+				const auto bridge = std::ranges::find_if(
+				    bridges_, [&](const Bridge& one) { return one.at == place && !one.to.empty(); });
+				const auto renamed =
+				    bridge == bridges_.end() ? after.end() : std::ranges::find(after, bridge->to, &Kind::name);
+				if(renamed != after.end()) {
+					found_.push_back(
+					    {Change::Bridged, place, "\"" + old.name + "\" is now \"" + bridge->to + "\". " + bridge->how});
+					inside(old, *renamed, at + "." + bridge->to);
+					continue;
+				}
+			}
 			if(now == after.end()) breaks(place, "The " + word + " \"" + old.name + "\" is gone.");
 			else inside(old, *now, place);
 		}
@@ -201,18 +215,23 @@ private:
 			if(!std::ranges::contains(now, rule)) adds(at + ".refuses", "\"" + rule + "\" no longer refuses it.");
 	}
 	/// Compares pulls. @param old The old. @param now The new; null: a record's own fields. @param at Their place.
-	void pulls(const json& old, const json& now, const std::string& at) {
+	/// @param model The old model of the records, or nullptr.
+	void pulls(const json& old, const json& now, const std::string& at, const Model* model) {
 		if(!old.is_array() || !now.is_array()) return;
 		for(const json& part : old) {
-			if(part.is_string() && !std::ranges::contains(now, part))
-				breaks(at + "." + part.get<std::string>(), "\"" + part.get<std::string>() + "\" is no longer given.");
+			if(part.is_string() && !std::ranges::contains(now, part)) ungiven(part.get<std::string>(), at, model);
 			if(!part.is_object()) continue;
 			for(const auto& [name, inner] : part.items()) {
 				const json* further = through(now, name);
-				if(further) pulls(inner, *further, at + "." + name);
-				else breaks(at + "." + name, "\"" + name + "\" is no longer given.");
+				const std::string place = std::string(at).append(".").append(name);
+				if(further) pulls(inner, *further, place, model ? behind(*model, name) : nullptr);
+				else breaks(place, "\"" + name + "\" is no longer given.");
 			}
 		}
+		pullsMore(old, now, at);
+	}
+	/// Notes what a pull gives that it didn't. @param old The old. @param now The new. @param at Their place.
+	void pullsMore(const json& old, const json& now, const std::string& at) {
 		for(const json& part : now) {
 			if(part.is_string() && !std::ranges::contains(old, part))
 				adds(at + "." + part.get<std::string>(), "\"" + part.get<std::string>() + "\" is now given.");
@@ -220,6 +239,32 @@ private:
 			for(const auto& [name, inner] : part.items())
 				if(!through(old, name)) adds(at + "." + name, "\"" + name + "\" is now given.");
 		}
+	}
+	/// Notes a field a query gave, which a bridge of its model may still answer. @param name The field. @param at The
+	/// query's place. @param model The old model, or nullptr.
+	void ungiven(const std::string& name, const std::string& at, const Model* model) {
+		const std::string why = "\"" + name + "\" is no longer given.";
+		const std::string field =
+		    model ? std::string("models.").append(model->name).append(".fields.").append(name) : "";
+		for(const Bridge& bridge : bridges_)
+			if(bridge.to.empty() && bridge.at == field)
+				return found_.push_back({Change::Bridged, std::string(at).append(".").append(name),
+				                         std::string(why).append(" ").append(bridge.how)});
+		breaks(at + "." + name, why);
+	}
+	/// The model of the old contract by either of its names. @param name `dishes` or `dish`. @return It, or nullptr.
+	const Model* oldModel(const std::string& name) const {
+		if(!before_) return nullptr;
+		const auto found = std::ranges::find_if(
+		    before_->models, [&](const Model& model) { return model.name == name || model.one == name; });
+		return found == before_->models.end() ? nullptr : &*found;
+	}
+	/// The records a name leads to from a model's. @param model The model. @param name The name. @return Their model.
+	const Model* behind(const Model& model, const std::string& name) const {
+		if(const auto to = std::ranges::find(model.has, name, &Relation::name); to != model.has.end())
+			return oldModel(to->model);
+		const auto field = std::ranges::find(model.fields, name, &Field::name);
+		return field == model.fields.end() ? nullptr : oldModel(field->type.value("to", ""));
 	}
 	/// What a pull takes beyond a name. @param pull The pull. @param name The name. @return It, or nullptr.
 	static const json* through(const json& pull, const std::string& name) {
@@ -233,7 +278,7 @@ private:
 		if(old.returns != now.returns || old.one != now.one) breaks(at + ".returns", "It answers with something else.");
 		else if(old.pull.is_null() != now.pull.is_null())
 			breaks(at + ".pull", "It gives its records in another shape.");
-		else pulls(old.pull, now.pull, at + ".pull");
+		else pulls(old.pull, now.pull, at + ".pull", oldModel(old.returns));
 		refusals(old.refuses, now.refuses, at);
 	}
 	/// Compares commands. @param old The old. @param now The new. @param at Their place.
@@ -252,6 +297,7 @@ private:
 		refusals(old.refuses, now.refuses, at);
 	}
 
+	const Contract* before_ = nullptr;   ///< The old contract, while it is compared.
 	const std::vector<Bridge>& bridges_; ///< What still answers the old shapes.
 	std::vector<Difference> found_;      ///< What differs.
 };
@@ -291,6 +337,15 @@ Comparison compare(const Contract& before, const Contract& after, const std::vec
 
 std::vector<Bridge> bridgesOf(const server::Program& before, const server::Program& after) {
 	std::vector<Bridge> bridges;
+	const auto renamed = [&](const auto& all, const char* group) {
+		for(const auto& [name, one] : all)
+			if(const auto was = one.options.find("was"); was != one.options.end())
+				for(const json& old : *was)
+					bridges.push_back(
+					    {std::string(group) + "." + old.get<std::string>(), "The old name is still answered.", name});
+	};
+	renamed(after.queries(), "queries");
+	renamed(after.commands(), "commands");
 	for(const auto& [name, now] : after.models()) {
 		const auto old = before.models().find(name);
 		if(old == before.models().end()) continue;

@@ -20,15 +20,13 @@ namespace {
 using Shared = std::shared_ptr<const Binding>; ///< The binding, held by each of its routes.
 using server::RefusalKind;
 
-/// Whether a viewer is offered a query or a command. @param found The programs' of that kind. @param name Its name.
+/// Whether a viewer is offered a query or a command. @param found It, or nullptr if there is none of its name.
 /// @param program The program. @param viewer Who. @return It, or nullptr: then the server says why in its own words,
 /// the same for what isn't there and what isn't for them.
-template <class Definitions>
-auto offered(const Definitions& found, const std::string& name, const server::Program& program,
-             const server::Viewer& viewer) {
-	const auto one = found.find(name);
-	const bool is = one != found.end() && !viewer.id.empty() && program.offers(one->second, viewer.roles);
-	return is ? &one->second : nullptr;
+template <class Kind>
+const Kind* offered(const Kind* found, const server::Program& program, const server::Viewer& viewer) {
+	const bool is = found && !viewer.id.empty() && program.offers(*found, viewer.roles);
+	return is ? found : nullptr;
 }
 
 /// Answers `GET /api/<query>`. @param binding The binding. @param call The request. @return The answer.
@@ -38,7 +36,7 @@ http::Answer query(const Binding& binding, const http::Call& call) {
 	const auto& caller = std::get<Caller>(who);
 	const std::string& name = call.parameters.at("name");
 	const auto read = [&](const server::Program& program) -> Read<server::Request> {
-		if(const server::Query* query = offered(program.queries(), name, program, caller.viewer))
+		if(const server::Query* query = offered(program.query(name), program, caller.viewer))
 			return readQuery(call, name, query->arguments);
 		server::Request bare;
 		bare.name = name;
@@ -99,7 +97,7 @@ http::Answer command(const Binding& binding, const http::Call& call) {
 		    {.kind = RefusalKind::Missing, .message = "This server isn't asked in words.", .at = "command"});
 	const Read<server::Request> request = readRun(call, name);
 	return done(binding, binding.ask([&](server::Server& server) -> server::Answer {
-		if(!offered(server.program().commands(), name, server.program(), caller.viewer)) {
+		if(!offered(server.program().command(name), server.program(), caller.viewer)) {
 			server::Request bare;
 			bare.verb = server::Verb::Run;
 			bare.name = name;

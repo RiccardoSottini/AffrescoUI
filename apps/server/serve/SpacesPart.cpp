@@ -43,6 +43,8 @@ public:
 		options_.ids = real.ids;
 		options_.stopwatch = real.stopwatch;
 		options_.grants = running.signIn->grants();
+		const auto propose = running.links.verbs.find("propose"); // the changes join before this
+		if(propose != running.links.verbs.end()) propose_ = propose->second;
 	}
 
 	/// Whether the app has any, or may. @return true if so.
@@ -79,13 +81,24 @@ public:
 		if(spaces_->turn() && !stopping_) wake(); // in turns with whoever asks
 		sayProblems(server);
 	}
-	/// Takes what somebody asks about spaces themselves: `{"type": "space", "do": "list"}`.
-	/// @param viewer Who. @param asked What. @param reply Answers it.
-	void take(const server::Viewer& viewer, const live::Other& asked, const live::Reply& reply) {
+	/// Takes what somebody asks about spaces themselves: `{"type": "space", "do": "list"}`. What a space made goes to
+	/// the changes of the server as their proposal of it, which is judged, reviewed and decided like any other, never
+	/// by the space. @param server The server. @param viewer Who. @param asked What. @param reply Answers it.
+	void take(server::Server& server, const server::Viewer& viewer, const live::Other& asked,
+	          const live::Reply& reply) {
 		const server::Answer answer = spaces_
 		                                  ? spaces_->ask(viewer, asked.message)
 		                                  : server::Answer(server::Refusal{.kind = server::RefusalKind::Missing,
 		                                                                   .message = "This server has no spaces."});
+		const auto* const made = std::get_if<server::Result>(&answer);
+		if(made && asked.message.value("do", json()) == "adopt" && propose_) {
+			json message = made->value; // what to propose, and why
+			for(const char* key : {"wait", "saw", "signature"})
+				if(const auto said = asked.message.find(key); said != asked.message.end()) message[key] = *said;
+			propose_(server, viewer, live::Other{.id = asked.id, .verb = "propose", .message = std::move(message)},
+			         reply);
+			return;
+		}
 		reply(json::parse(live::answerText(asked.id, server::Verb::Read, answer)));
 	}
 	/// Begins no more work.
@@ -111,6 +124,7 @@ private:
 
 	server::Home& home_;                     ///< The server's thread.
 	telemetry::Telemetry& telemetry_;        ///< Where to say things.
+	live::Verb propose_;                     ///< Takes a proposal of a change of the server; empty: nobody does.
 	spaces::Options options_;                ///< What the spaces are handed.
 	std::shared_ptr<spaces::Spaces> spaces_; ///< They, once open: the home's thread only.
 	std::vector<std::string> said_;          ///< The problems last said: the home's thread only.
@@ -142,9 +156,9 @@ public:
 			if(const auto still = there.lock()) still->turn(server);
 		});
 		running.links.verbs["space"] =
-		    [there = std::weak_ptr(beside_)](server::Server& /*server*/, const server::Viewer& viewer,
+		    [there = std::weak_ptr(beside_)](server::Server& server, const server::Viewer& viewer,
 			                                 const live::Other& asked, const live::Reply& reply) {
-			    if(const auto still = there.lock()) still->take(viewer, asked, reply);
+			    if(const auto still = there.lock()) still->take(server, viewer, asked, reply);
 		    };
 	}
 	void stopping() override {

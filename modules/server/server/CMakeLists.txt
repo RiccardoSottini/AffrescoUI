@@ -16,6 +16,8 @@ add_library(affrescoui_server_core
 	src/Host.cpp
 	src/Moments.cpp
 	src/Names.cpp
+	src/Older.cpp
+	src/Own.cpp
 	src/Program.cpp
 	src/Reach.cpp
 	src/Reading.cpp

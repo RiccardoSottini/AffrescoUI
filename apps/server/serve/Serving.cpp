@@ -4,6 +4,7 @@
 #include "Serving.hpp"
 
 #include "Collector.hpp"
+#include "Parts.hpp"
 #include "TelemetryFile.hpp"
 
 #include <affresco/core/Sha256.hpp>
@@ -25,15 +26,6 @@ namespace {
 
 constexpr std::chrono::seconds flushEvery{2}; ///< How often telemetry is written.
 
-/// Reads a small file. @param file It. @return Its text. @throws std::runtime_error If it can't be read.
-std::string textOf(const std::filesystem::path& file) {
-	const std::ifstream in(file, std::ios::binary);
-	if(!in) throw std::runtime_error("can't read " + file.string());
-	std::ostringstream text;
-	text << in.rdbuf();
-	return text.str();
-}
-
 /// How the listener listens. @param infrastructure Where it runs. @param options How it is served.
 /// @param program The program. @param ready See http::ServerOptions::ready. @return It.
 http::ServerOptions listenerOf(const Infrastructure& infrastructure, const Options& options,
@@ -52,7 +44,34 @@ http::ServerOptions listenerOf(const Infrastructure& infrastructure, const Optio
 	return made;
 }
 
+/// Checks that a program can take another's place while the server runs: what was read as it started is the same.
+/// @param was The program that runs. @param next The other. @throws std::runtime_error If it isn't, naming it.
+void checkLasting(const server::Program& was, const server::Program& next) {
+	const auto refuse = [](const std::string& what) {
+		throw std::runtime_error("a server changes " + what + " when it starts again, not while it runs");
+	};
+	const auto says = [](const server::Program& of, const char* key) { return of.server().options.value(key, json()); };
+	for(const char* key : {"serve", "origins", "spaces"}) // read as the server starts
+		if(says(next, key) != says(was, key)) refuse(std::string("its :") + key);
+	if(next.bounds().bodyKb != was.bounds().bodyKb) refuse("its :bodyKb");
+	// The infrastructure said where each leads here, a sandbox or nowhere, and said nothing of another
+	for(const server::Definition* connection : next.all("defconnection")) {
+		const server::Definition* const before = was.find("defconnection", connection->name);
+		if(!before) refuse("its connections, as with the new " + connection->name + ",");
+		else if(connection->options.value("url", json()) != before->options.value("url", json()))
+			refuse("the :url of its connection " + connection->name);
+	}
+}
+
 } // namespace
+
+std::string textOf(const std::filesystem::path& file) {
+	const std::ifstream in(file, std::ios::binary);
+	if(!in) throw std::runtime_error("can't read " + file.string());
+	std::ostringstream text;
+	text << in.rdbuf();
+	return text.str();
+}
 
 std::filesystem::path callsFile(const std::filesystem::path& store) {
 	if(store.empty()) return {};
@@ -74,13 +93,14 @@ ServerApp readApp(const std::filesystem::path& given) {
 		return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_';
 	});
 	if(!plain) throw std::runtime_error(file.string() + ": the app's :id is letters, digits, - and _");
+	read.clients = readClients(app, read.folder);
 	read.program = std::make_shared<const server::Program>(source, sha256::hex(source["program"].dump()).substr(0, 8));
 	return read;
 }
 
 Serving::Serving(const ServerApp& app, Options options, std::vector<std::unique_ptr<Part>> parts)
     : infrastructure_(std::move(options.infrastructure)), telemetry_({.sample = infrastructure_.sample}),
-      parts_(std::move(parts)) {
+      program_(app.program), parts_(std::move(parts)) {
 	if(options.lines) telemetry_.add(std::make_shared<telemetry::LineSink>());
 	telemetry_.add(std::make_shared<telemetry::TableSink>(
 	    openTelemetry(infrastructure_.store),
@@ -102,8 +122,22 @@ Serving::Serving(const ServerApp& app, Options options, std::vector<std::unique_
 	signIn_->whenEnded([this] { (void)home_->post([](server::Server& server) { server.endGrants(); }); });
 	try {
 		const auto routes = std::make_shared<http::Router>();
-		Running running{infrastructure_, app.program,   *home_,  *store_,   *watched_, signIn_,
-		                telemetry_,      options.clock, *routes, bindings_, links_,    app.folder};
+		Running running{infrastructure_,
+		                app.program,
+		                *home_,
+		                *store_,
+		                *watched_,
+		                signIn_,
+		                telemetry_,
+		                options.clock,
+		                *routes,
+		                bindings_,
+		                [this](server::Server& server, const std::shared_ptr<const server::Program>& program) {
+			                change(server, program);
+		                },
+		                links_,
+		                app.folder};
+		addOwnQueries(running);
 		for(const auto& part : parts_) part->join(running);
 		addRoutes(*app.program, *routes);
 		listener_ = std::make_unique<http::Server>(routes, listenerOf(infrastructure_, options, *app.program, [this] {
@@ -117,6 +151,35 @@ Serving::Serving(const ServerApp& app, Options options, std::vector<std::unique_
 	flusher_ = std::thread([this] { flushing(); });
 	telemetry_.say(telemetry::Level::info, "The server started.",
 	               {{"at", url()}, {"infrastructure", infrastructure_.name}}, app.program->commit());
+}
+
+// The routes are made first: a program that can't be served changes nothing. What works beside the home is put off, so
+// that no record is written by the old program once they follow the new one
+void Serving::change(server::Server& server, const std::shared_ptr<const server::Program>& program) {
+	constexpr std::chrono::seconds most{5};
+	checkLasting(*program_, *program);
+	lookForSecrets(*program);
+	const auto routes = std::make_shared<http::Router>();
+	for(const auto& part : parts_) part->routes(program, *routes);
+	addRoutes(*program, *routes);
+	const auto resume = [&](const std::shared_ptr<const server::Program>& now) {
+		for(const auto& part : parts_) part->resume(now);
+	};
+	try {
+		for(const auto& part : parts_)
+			if(!part->pause(most))
+				throw std::runtime_error("work that touches the records is under way: try again soon");
+		server.use(program);
+	} catch(...) {
+		resume(program_);
+		throw;
+	}
+	program_ = program;
+	watched_->serve(*program);
+	server.wrote({std::string(server::ownLook)});
+	if(listener_) listener_->setRoutes(routes);
+	resume(program);
+	telemetry_.say(telemetry::Level::info, "The server runs another program.", json::object(), program->commit());
 }
 
 server::Environment Serving::recorded(server::Environment environment, const std::string& commit) {
@@ -166,6 +229,12 @@ std::unique_ptr<server::Server> Serving::made(const ServerApp& app, const json& 
 	environment.clock = clock;
 	environment.stores.emplace("main", server::openRecords(*store_));
 	environment.observer = watched_;
+	environment.own = [this](const std::string& name, const json& arguments,
+	                         const server::Viewer& viewer) -> std::optional<json> {
+		const auto own = links_.own.find(name);
+		if(own == links_.own.end()) return std::nullopt;
+		return own->second(*program_, arguments, viewer);
+	};
 	environment.grants = signIn_->grants();
 	watched_->serve(*app.program);
 	if(infrastructure_.recordCalls) environment = recorded(std::move(environment), app.program->commit());
@@ -194,7 +263,9 @@ void Serving::addRoutes(const server::Program& program, http::Router& routes) {
 	                    {"about", program.server().about},
 	                    {"bindings", bindings_},
 	                    {"signIn", ways},
-	                    {"takes", {{"ask", false}, {"propose", false}}}};
+	                    {"takes",
+	                     {{"ask", links_.verbs.contains("ask")},
+	                      {"propose", links_.verbs.contains("propose") && !infrastructure_.frozen}}}};
 	const std::string body = known.dump(-1, ' ', false, json::error_handler_t::replace);
 	http::Answer answer = http::textAnswer(200, "application/json", body);
 	answer.cache = "public, max-age=60";
@@ -208,6 +279,7 @@ void Serving::flushing() {
 		(void)ended_.wait_for(lock, flushEvery, [this] { return over_; });
 		lock.unlock();
 		telemetry_.flush();
+		(void)home_->post([](server::Server& server) { server.wrote({std::string(server::ownLook)}); });
 		if(++turns % 300 == 0) signIn_->tidy();
 		lock.lock();
 	}
@@ -241,9 +313,10 @@ Serving::~Serving() {
 		over_ = true;
 	}
 	ended_.notify_all();
-	if(flusher_.joinable()) flusher_.join(); // it may tell the home that a session ended
+	if(flusher_.joinable()) flusher_.join(); // it asks the home
 	parts_.clear();
 	home_.reset();
+	telemetry_.flush(); // what the last calls said
 }
 
 } // namespace affresco::serving

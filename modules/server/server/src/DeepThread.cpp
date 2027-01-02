@@ -1,7 +1,7 @@
 /// @file
 /// Threads with a large stack (DeepThread.hpp).
 
-#include "DeepThread.hpp"
+#include <affresco/server/DeepThread.hpp>
 
 #include <cstddef>
 #include <stdexcept>

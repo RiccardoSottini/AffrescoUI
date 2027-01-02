@@ -40,6 +40,7 @@ TEST_CASE("serving: the app's laptop and its container are what their documents 
 	CHECK(laptop.connections.at("payments") == "https://sandbox.payments.example.com");
 	CHECK(laptop.privateHosts == std::set<std::string>{"printer.local"});
 	CHECK(laptop.openGraphql);
+	CHECK_FALSE(laptop.frozen);
 
 	const Infrastructure container = infrastructureOf(app, "container", "all");
 	CHECK(container.store == "/data/osteria.sqlite");
@@ -78,6 +79,22 @@ TEST_CASE("serving: a connection the laptop doesn't provide is refused by name, 
 
 	usual.exchange = [](const server::OutgoingCall&) { return server::Reply{.status = 200, .body = "{}"}; };
 	CHECK(charge(usual) == "it was answered"); // what answers every call here, such as --answers
+}
+
+TEST_CASE("serving: a model is reached the way other systems are, so nothing leaves where answers are read") {
+	const ServerApp app = osteria();
+	Infrastructure given = laptop(std::filesystem::path(AFFRESCOUI_EXAMPLES) / "nowhere", *app.program);
+	CHECK(modelOf(given, *app.program) == nullptr); // a laptop that names none
+	given.modelUrl = "http://127.0.0.1:1";
+	std::vector<std::string> sent;
+	given.exchange = [&sent](const server::OutgoingCall& call) {
+		sent.push_back(call.url);
+		return server::Reply{.status = 200, .body = R"({"choices":[{"message":{"content":"Carbonara."}}]})"};
+	};
+	const auto model = modelOf(given, *app.program);
+	REQUIRE(model);
+	CHECK(model->answer({.said = {}}).text == "Carbonara.");
+	CHECK(sent == std::vector<std::string>{"http://127.0.0.1:1/v1/chat/completions"});
 }
 
 TEST_CASE("serving: what can't be served from here is refused by name") {

@@ -92,6 +92,9 @@ struct ProposalInfo {
 	json leftOut = json::array();
 	/// What it would undo, when it is an undo waiting for review (VERSION_CONTROL.md, "History"), or null.
 	json undo = nullptr;
+	/// Its parts, when several authors wrote it (DocumentRules::severalAuthors()): `[{"author", "message", "touches",
+	/// "decision": "allow" | "ask", "reason"}]`, oldest first, each judged under its own author's rules. Else empty.
+	json parts = json::array();
 };
 
 /// A proposal closed without being merged, as the history keeps it for a while (VersionControl::closedProposals()):

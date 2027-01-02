@@ -1,5 +1,5 @@
 /// @file
-/// `affrescoui serve`, `grant` and `trace`: a server written in Lisp, run and looked into (apps/server/serve).
+/// `affrescoui serve`, `grant`, `key` and `trace`: a server written in Lisp, run and looked into (apps/server/serve).
 
 #include "Cli.hpp"
 #include "Commands.hpp"
@@ -16,6 +16,8 @@ Exit ended(int code) { return code == 0 ? Exit::Success : code == 2 ? Exit::Usag
 Exit serveServer(std::span<const std::string_view> args) { return ended(serving::serveCommand(args)); }
 
 Exit grantEntry(std::span<const std::string_view> args) { return ended(serving::grantCommand(args)); }
+
+Exit keyEntry(std::span<const std::string_view> args) { return ended(serving::keyCommand(args)); }
 
 Exit printTrace(std::span<const std::string_view> args) { return ended(serving::traceCommand(args)); }
 

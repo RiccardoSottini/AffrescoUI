@@ -26,6 +26,8 @@ struct NetworkWayOptions {
 	std::chrono::milliseconds patience{10'000};  ///< The longest wait for an answer or an event.
 	std::chrono::milliseconds quiet{1'000};      ///< How long a stream may say nothing before it is taken as open:
 	                                             ///< a client isn't told that one has begun.
+	/// Signs a decision (Way::sign()); empty: nobody's key is here.
+	std::function<std::optional<std::string>(const std::string& who, const json& decision)> sign{};
 };
 
 /// Asks a server at an address. Used on the thread that runs the network's handlers.
@@ -54,6 +56,10 @@ public:
 	void say(const std::string& who, const json& message) override;
 	/// Waits for the next message on somebody's connection. @param who They. @return It, or std::nullopt.
 	std::optional<json> hear(const std::string& who) override;
+	/// Signs a decision, if it was handed what does. @param who Who. @param decision It. @return The signature.
+	std::optional<std::string> sign(const std::string& who, const json& decision) override {
+		return options_.sign ? options_.sign(who, decision) : std::nullopt;
+	}
 
 private:
 	/// A request under way.

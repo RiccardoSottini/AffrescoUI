@@ -254,22 +254,26 @@ std::optional<std::int64_t> Works::next() const {
 	return next;
 }
 
-std::vector<Flight> Works::inFlight(const Program& program) const {
+std::vector<Flight> inFlight(data::Store& store, const Program& program) {
 	std::vector<Flight> flights;
 	for(const data::Message& message :
-	    data::waiting(*impl_->options.store, std::numeric_limits<std::int64_t>::max(), data::Limits::queryResults)) {
+	    data::waiting(store, std::numeric_limits<std::int64_t>::max(), data::Limits::queryResults)) {
 		if(message.kind != "workflow") continue;
 		Flight flight{.id = message.id, .workflow = message.name, .finished = {}, .back = message.back};
 		const Definition* definition = program.find("defworkflow", message.name);
 		const std::vector<std::string> steps = definition ? program.steps(*definition) : std::vector<std::string>{};
 		flight.goesOn = definition != nullptr;
-		for(const data::FinishedStep& step : data::stepsOf(*impl_->options.store, message.id)) {
+		for(const data::FinishedStep& step : data::stepsOf(store, message.id)) {
 			flight.finished.push_back(step.name);
 			flight.goesOn = flight.goesOn && std::ranges::contains(steps, step.name);
 		}
 		flights.push_back(std::move(flight));
 	}
 	return flights;
+}
+
+std::vector<Flight> Works::inFlight(const Program& program) const {
+	return server::inFlight(*impl_->options.store, program);
 }
 
 bool Works::sendAgain(std::int64_t sequence) {

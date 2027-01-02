@@ -16,24 +16,27 @@ target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::server_core) #
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::telemetry) # telemetry_*.cpp
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::data) # telemetry_table.cpp: a table in a real store
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::contract) # contract_*.cpp
+target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::change) # change_*.cpp
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::api) # api_*.cpp
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::graphql) # graphql_*.cpp
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::conform) # conform.cpp: tests/exchanges
 target_compile_definitions(affrescoui_server_tests PRIVATE AFFRESCOUI_EXCHANGES="${PROJECT_SOURCE_DIR}/tests/exchanges")
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::server_work) # work_*.cpp
-target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::infrastructure) # infrastructure_*.cpp
-target_include_directories(affrescoui_server_tests PRIVATE
-	$<TARGET_PROPERTY:affrescoui_infrastructure,SOURCE_DIR>/src) # GitIndex.hpp
 # evidence*.cpp: what a review is shown, and the private headers of the ground its walks run on
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::evidence)
 target_include_directories(affrescoui_server_tests PRIVATE $<TARGET_PROPERTY:affrescoui_evidence,SOURCE_DIR>/src)
+target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::infrastructure) # infrastructure_*.cpp
+target_include_directories(affrescoui_server_tests PRIVATE
+	$<TARGET_PROPERTY:affrescoui_infrastructure,SOURCE_DIR>/src) # GitIndex.hpp
 # http_*.cpp: the listener, its private headers, and net's sockets for the tests' own client
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::http affrescoui::net)
 target_include_directories(affrescoui_server_tests PRIVATE $<TARGET_PROPERTY:affrescoui_http,SOURCE_DIR>/src
 	$<TARGET_PROPERTY:affrescoui_net,SOURCE_DIR>/src)
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::signin affrescoui::live) # live_*.cpp, signin.cpp
+target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::ask affrescoui::agents affrescoui::mcp) # asking.cpp, agents.cpp
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui_serving) # live_served.cpp: a server, served
-target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::spaces) # spaces*.cpp
+target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::document affrescoui::vcs) # console.cpp
+target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::spaces)                 # spaces*.cpp
 add_test(NAME server COMMAND affrescoui_server_tests WORKING_DIRECTORY ${PROJECT_BINARY_DIR})
 
 # The command itself, as anyone runs it: serves the example, orders, restarts it (POSIX: it is stopped by a signal)

@@ -1,6 +1,6 @@
 {
 	"note": "What the generalism gate (generalism.py) still allows, each place with its reason: leftovers that a later change moves out, never a new exception. A place is a path prefix, or \"path prefix: text\" for the findings there whose text has it. An entry that matches nothing fails the gate: remove it.",
-	"ordinaryWords": ["flow", "streak", "tempo", "sign in", "sign-in", "launcher", "player", "affrescoui"],
+	"ordinaryWords": ["console", "flow", "streak", "tempo", "sign in", "sign-in", "launcher", "player", "affrescoui"],
 	"allowed": {
 		"sources-in-examples": {
 		},

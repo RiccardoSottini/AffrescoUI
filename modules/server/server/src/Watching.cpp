@@ -72,6 +72,7 @@ bool Server::Impl::askAgain(const std::string& key) {
 			group.viewer = watch.viewer;
 			break;
 		}
+	run.knows = group.request.knows;
 	const Entered entered(*this, run);
 	const Answer answer = answered(run, "watch " + group.request.name, "", [&] {
 		Result result;
@@ -173,7 +174,14 @@ void Server::Impl::joinGroup(const Request& request, const Viewer& viewer, Watch
 	if(names.contains("*") || environment.outside) names = run.viewerJson;
 	std::vector<std::string> roles = run.viewer.roles;
 	std::ranges::sort(roles);
-	json same = {request.name, request.node, request.with, request.pull, roles, names, run.viewer.agent.empty()};
+	json same = {request.name,
+	             request.node,
+	             request.with,
+	             request.pull,
+	             roles,
+	             names,
+	             run.viewer.agent.empty(),
+	             request.knows ? json(*request.knows) : json()}; // what a caller holds decides what it is given
 	if(run.standing) same.push_back(run.standing->narrows());
 	for(const Holder& holder : run.holders) same.push_back(holder.roles);
 	watch.group = same.dump();
@@ -203,6 +211,7 @@ Answer Server::watch(const Viewer& viewer, const Request& request, const std::st
 	const lisp::Interpreter::Transient region(*impl.interpreter);
 	Session run = impl.begun(viewer, request.trace);
 	run.binding = request.binding;
+	run.knows = request.knows;
 	const Impl::Entered entered(impl, run);
 	return impl.answered(run, "watch " + request.name, "", [&] {
 		impl.checkCall(viewer, request);

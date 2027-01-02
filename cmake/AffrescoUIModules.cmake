@@ -84,6 +84,7 @@ affrescoui_declare_module(server conform NEEDS core)                  # recorded
 affrescoui_declare_module(server api NEEDS core http server contract telemetry) # a server program over HTTP
 # a server's work that waits: queues, jobs, workflows, calls to other systems
 affrescoui_declare_module(server work TARGET affrescoui_server_work NEEDS server data telemetry net notation)
+affrescoui_declare_module(server change NEEDS core remote lisp data vcs server contract) # a program changed while it runs
 # What a review is shown of a server program: its cases, its states, recorded calls, its work done twice
 affrescoui_declare_module(server evidence NEEDS core server data work notation)
 affrescoui_declare_module(server graphql NEEDS core data http server contract api) # a server program in GraphQL
@@ -91,6 +92,8 @@ affrescoui_declare_module(server signin NEEDS core net data http server) # codes
 # People's own programs beside a server's, which run as them and never as more
 affrescoui_declare_module(server spaces NEEDS core data server work)
 affrescoui_declare_module(server live NEEDS core telemetry http server signin) # every verb over one WebSocket
+affrescoui_declare_module(server ask NEEDS core data telemetry server contract work) # asked in words, answered by a model
+affrescoui_declare_module(server agents NEEDS core net mcp http server contract ask) # a server program for agents, over MCP
 # where a server runs: its document, what it gives here, and a provider's files
 affrescoui_declare_module(server infrastructure NEEDS core net notation lisp data telemetry server)
 
@@ -122,7 +125,8 @@ if(EMSCRIPTEN) # a browser has no threads, which the audio module's events and s
 	list(REMOVE_ITEM AFFRESCOUI_BUILT_MODULES audio)
 endif()
 if(EMSCRIPTEN OR IOS OR ANDROID) # a browser tab and a phone serve nobody
-	list(REMOVE_ITEM AFFRESCOUI_BUILT_MODULES pages http documents server contract conform api graphql work evidence signin live infrastructure)
+	list(REMOVE_ITEM AFFRESCOUI_BUILT_MODULES pages http documents server contract conform api graphql work evidence change
+		signin live ask agents infrastructure)
 endif()
 
 # ... and what they need: from the last module to the first, since each is declared after those it needs
@@ -184,7 +188,8 @@ if(NOT AFFRESCOUI_WHOLE_INTERFACE)
 endif()
 # The server program, and today's tests and fuzz targets, use both sides: AFFRESCOUI_BOTH_SIDES
 set(AFFRESCOUI_BOTH_SIDES ${AFFRESCOUI_WHOLE_INTERFACE})
-foreach(name pages http documents server contract conform api graphql work evidence signin live infrastructure)
+foreach(name pages http documents server contract conform api graphql work evidence change
+		signin live ask agents infrastructure)
 	if(NOT name IN_LIST AFFRESCOUI_BUILT_MODULES)
 		set(AFFRESCOUI_BOTH_SIDES OFF)
 	endif()

@@ -13,6 +13,7 @@
 
 #include <functional>
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -20,22 +21,24 @@ namespace affresco::server {
 
 /// What a Program holds.
 struct Program::Impl {
-	json document;                                        ///< See document().
-	std::string commit;                                   ///< See commit().
-	std::vector<Finding> warnings;                        ///< See warnings().
-	Definition server;                                    ///< See server().
-	Bounds bounds;                                        ///< See bounds().
-	std::vector<Definition> definitions;                  ///< Every one, in the order of the files.
-	std::map<std::string, Model, std::less<>> models;     ///< See models().
-	json storeModels = json::object();                    ///< See storeModels().
-	data::Models dataModels;                              ///< The same, read.
-	std::map<std::string, Query, std::less<>> queries;    ///< See queries().
-	std::map<std::string, Command, std::less<>> commands; ///< See commands().
-	std::map<std::string, Role, std::less<>> roles;       ///< See roles().
-	std::vector<Rule> rules;                              ///< See rules().
-	std::vector<Middleware> middleware;                   ///< See middleware().
-	std::set<std::string> viewerNames;                    ///< See viewerNames().
-	std::map<std::string, json> types;                    ///< The named types, resolved.
+	json document;                                              ///< See document().
+	std::string commit;                                         ///< See commit().
+	std::vector<Finding> warnings;                              ///< See warnings().
+	Definition server;                                          ///< See server().
+	Bounds bounds;                                              ///< See bounds().
+	std::vector<Definition> definitions;                        ///< Every one, in the order of the files.
+	std::map<std::string, Model, std::less<>> models;           ///< See models().
+	json storeModels = json::object();                          ///< See storeModels().
+	data::Models dataModels;                                    ///< The same, read.
+	std::map<std::string, Query, std::less<>> queries;          ///< See queries().
+	std::map<std::string, Command, std::less<>> commands;       ///< See commands().
+	std::shared_ptr<const std::map<std::string, int>> versions; ///< See versions().
+	std::map<std::string, Role, std::less<>> roles;             ///< See roles().
+	std::vector<std::string> keepers;                           ///< See keepers().
+	std::vector<Rule> rules;                                    ///< See rules().
+	std::vector<Middleware> middleware;                         ///< See middleware().
+	std::set<std::string> viewerNames;                          ///< See viewerNames().
+	std::map<std::string, json> types;                          ///< The named types, resolved.
 	std::map<std::string, std::map<std::string, Condition>>
 	    conditions;     ///< Rules' and commands' conditions, by definition and key.
 	lisp::Program code; ///< What the interpreter loads.
@@ -79,6 +82,9 @@ private:
 	/// Reads a definition's parameters and body. @param definition It. @param items What it holds. @param from Where
 	/// they start. @param word Its word.
 	void readBody(Definition& definition, const std::vector<Form>& items, std::size_t from, const WordSpec& word);
+	/// Checks that a value is of its key's shape. @param key The key. @param value It. @param form It, written.
+	/// @param definition For errors.
+	static void checkShape(const KeySpec& key, const json& value, const Form& form, const std::string& definition);
 	/// Reads a key's value into the definition's options. @param definition It. @param key The key. @param pair The
 	/// pair.
 	void readKey(Definition& definition, const KeySpec& key, const Pair& pair);
@@ -89,6 +95,17 @@ private:
 	void readOperations(Definition& definition, const std::vector<Form>& items, std::size_t from);
 	/// Reads a plain `def` that names a type. @param items Its parts. @return Whether it does.
 	bool readType(const std::vector<Form>& items);
+	/// Reads the members of `:migrations`, `:fields` or `:arguments`. @param shape Which. @param form They.
+	/// @param definition For errors. @return They.
+	static json typesOf(Shape shape, const Form& form, const std::string& definition);
+	/// Reads a value that a migration works out. @param value It. @param definition For errors. @return A constant as
+	/// it is; code as `{{(:amount value)}}`.
+	static json workedOut(const Form& value, const std::string& definition);
+	/// Reads one step of a migration. @param written It. @param definition For errors. @return It.
+	static json migrationStep(const Form& written, const std::string& definition);
+	/// Reads a model's migrations: what `:with` and `:inverse` work out is kept as code, `{{(:amount value)}}`.
+	/// @param form They. @param definition For errors. @return They, as a store reads them.
+	static json migrationsIn(const Form& form, const std::string& definition);
 	/// Reads a map of types or of arguments. @param definition For errors. @param form The map. @param arguments
 	/// Whether a member may be `{:type ... :description ...}`. @return It as data.
 	static json readTypes(const std::string& definition, const Form& form, bool arguments);
@@ -169,6 +186,8 @@ private:
 	std::string prefix_;            ///< The server's folder in the interpreter's names of files: `server/`.
 };
 
+/// Finds who may change a program (Program::keepers()). @param built The program, built. @return The roles.
+[[nodiscard]] std::vector<std::string> keepersOf(const Program::Impl& built);
 /// Reads a map of arguments or types. @param arguments It, resolved. @param where Its place, for errors. @return They.
 [[nodiscard]] std::vector<Argument> argumentsOf(const json& arguments, const std::string& where);
 

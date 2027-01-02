@@ -102,6 +102,15 @@ An app whose `app.lisp` names a `:server` is served by one process that keeps ev
   them and 64 MiB at most, the oldest going first. A model's `:private` fields are left out, and a call that names one isn't
   kept at all; the rest is what people wrote, so the file is as private as the records. The server says so as it starts, and
   `--no-record` turns it off. Watches, the bodies of the program's own routes and the work beside them aren't recorded.
+- **Changed while it is served** ([`modules/server/change`](../../modules/server/change/README.md)): over the live
+  binding, whoever the app's `:permissions` name proposes a change, sees what it does, and signs a decision on it.
+  - The versions are in `<id>.sqlite.changes`. Served again, the app is what they say, until its files change: then a new
+    history starts from the files, and the old one is kept beside it.
+  - `affrescoui_serve key examples/osteria --person leo --add ed25519:...` says whose key signs, `--take-back` that it no
+    longer does, and `--list` which there are. The key itself never leaves its owner's device.
+  - `grant --token leo --agent assistant` makes a token for leo's assistant: it proposes, and never decides.
+  - `:serve`, `:origins`, `:bodyKb` and where each connection leads are read as the server starts: a change of one, or a new
+    connection, is refused, and says so. So is a program that needs a secret the infrastructure must give and doesn't.
 - **Work:** queues, workflows and the clock's jobs run beside those who ask, on a thread and a store connection of their own
   ([`modules/server/work`](../../modules/server/work/README.md)). What they write reaches whoever watches it.
 - **People's own spaces** ([`modules/server/spaces`](../../modules/server/spaces/README.md)): an app with a folder `spaces/kitchen/` gives the
@@ -116,8 +125,8 @@ An app whose `app.lisp` names a `:server` is served by one process that keeps ev
 - **For a try:** `--connection payments=https://sandbox.example` and `--private-host printer.local` say the same on the
   command line, and `--answers` (repeatable) reads what every system would answer from a file like
   `examples/osteria/infrastructure/cases/printer.answers.lisp`: then no call leaves the process.
-- **Not there yet:** a binding of `:serve` other than `live`, `http` and `graphql` is said as it starts, an infrastructure with a
-  database, a queue or files this build can't use is refused by name, and a program isn't changed while it is served.
+- **Not there yet:** a binding of `:serve` that this server doesn't speak is said as it starts, an infrastructure with a
+  database, a queue or files this build can't use is refused by name.
 
 **In a container.** [`serve/Dockerfile`](serve/Dockerfile) makes the image, with no graphics in it. The file that runs it is written from the
 app's infrastructure:

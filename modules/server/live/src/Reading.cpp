@@ -138,7 +138,7 @@ Call call(Members& members, const std::string& type, std::uint64_t id) {
 
 /// Whether a verb is one that a package may add. @param type The message's type. @return true if so.
 bool isAdded(const std::string& type) {
-	static constexpr std::array<std::string_view, 4> added = {"ask", "propose", "decide", "space"};
+	static constexpr std::array<std::string_view, 5> added = {"ask", "propose", "review", "decide", "space"};
 	return std::ranges::find(added, type) != added.end();
 }
 
@@ -147,6 +147,11 @@ bool isAdded(const std::string& type) {
 Incoming read(const std::string& type, std::optional<std::uint64_t> id, Members& members) {
 	if(type == "hello") return hello(members);
 	if(type == "signOut") return SignOut{};
+	if(type == "uses") {
+		Used used{.id = id, .hash = members.text("hash", true), .uses = members.take("uses")};
+		members.end();
+		return used;
+	}
 	if(!id) throw Unreadable("\"id\" is the number you give it.", "id");
 	if(type == "read" || type == "watch" || type == "run") return call(members, type, *id);
 	if(type == "undo") {

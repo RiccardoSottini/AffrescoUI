@@ -70,7 +70,7 @@ constexpr std::array<Command, 7> screenCommands() {
 /// The commands of what a computer serves and a browser doesn't: an app as web pages, an app's server, and
 /// a server's conformance.
 /// @return Them, in the order help lists them.
-constexpr std::array<Command, 5> siteCommands() {
+constexpr std::array<Command, 6> siteCommands() {
 	return {{
 	    {"site", "<app> -o FOLDER [--network ORIGIN]",
 		 "Write an app's first view as pages for any web server, one for each of its languages, with no script; "
@@ -85,11 +85,13 @@ constexpr std::array<Command, 5> siteCommands() {
 		 "that no call leaves the process; --no-record: calls aren't kept for affrescoui evidence --runs",
 		 serveServer},
 	    {"grant",
-		 "<app> --code ID | --token ID [--name NAME=VALUE]... [--role ROLE]... [--hours N] [--note TEXT] | --list | "
-		 "--take-back PLACE [--data FILE]",
+		 "<app> --code ID | --token ID [--name NAME=VALUE]... [--role ROLE]... [--hours N] [--note TEXT] "
+		 "[--agent NAME] | --list | --take-back PLACE [--data FILE]",
 		 "Let someone enter an app's server: prints their code or token, once; --list says who may, --take-back ends "
-		 "it",
+		 "it; --agent: the token is an assistant's, who proposes for them and decides nothing",
 		 grantEntry},
+	    {"key", "<app> --person ID --add KEY | --person ID --take-back KEY | --list [--data FILE]",
+		 "Say with which public key a person signs what they decide of an app that changes while it runs", keyEntry},
 	    {"trace", "<app> <record | trace> [--data FILE]",
 		 "Tell what an app's server did that wrote a record: each call, the rules it met and who was told", printTrace},
 	    {"conform", "<address> [file | folder]... [--tokens FILE] [--has \"NEED; NEED\"]",

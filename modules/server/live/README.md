@@ -24,6 +24,7 @@ A `token` is whatever the same device would send over HTTP as `Bearer`: its toke
 
 | A client sends | It is answered |
 |---|---|
+| `hello` again, with only a `contract` | `welcome`: from here on it is answered as that contract says. Until then a connection keeps the one it came with, whatever changes ([`modules/server/change`](../change/README.md)); `behind` says that the one it named is too old, or unknown |
 | `hello` | `welcome`: who the viewer is, the contract's commit, the version. A device is given its `session` and `until`; a page never is, since a script could read it: it signs in with `POST /sign-in` |
 | `read` (`query` or `node`) | `result` |
 | `watch` (`query` or `node`) | `result`, then a `change` with a JSON Patch each time. With `since`, a `change` with an empty patch if nothing changed, else a fresh `result` |
@@ -32,7 +33,8 @@ A `token` is whatever the same device would send over HTTP as `Bearer`: its toke
 | `run` (`command`, `key`) | `done`, with `undo` if it can be undone |
 | `undo` (`undo`, `key`) | `done` |
 | `signOut` | The connection ends, and every other of the session |
-| `ask`, `propose`, `decide`, `space` | What a package does (`Binding::on`); until one is there, `refused` |
+| `uses` (`hash`, `uses`) | Nothing, or `done` if it has an `id`: the list of what the client uses, whose hash its `hello` named. It is sent when `welcome` says `"wants": ["uses"]`, which is when nobody with that role has sent it yet |
+| `ask`, `propose`, `review`, `decide`, `space` | What a package does (`Binding::on`); until one is there, `refused` |
 
 A refusal is `refused`, with the call's `id`, its `kind` and a sentence. `moving` says that the server is stopping: the
 client connects again, with its session and each watch's `since`.

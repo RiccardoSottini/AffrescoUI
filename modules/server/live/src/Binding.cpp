@@ -97,6 +97,22 @@ void Binding::add(http::Router& router) {
 	            }});
 }
 
+void Binding::tell(
+    const std::function<std::optional<json>(const server::Viewer& viewer, const std::string& client)>& written) {
+	for(const auto& [key, one] : hub_->connections) {
+		if(!one->who || one->closed) continue;
+		if(const std::optional<json> message = written(one->who->viewer, one->client))
+			hub_->home.say(
+			    [socket = one->socket, text = message->dump(-1, ' ', false, json::error_handler_t::replace)] {
+				    (void)socket->send(text);
+			    });
+	}
+}
+
+void Binding::look() {
+	(void)hub_->home.post([hub = hub_](server::Server& server) { hub->checkAll(server); });
+}
+
 void Binding::moving() {
 	(void)hub_->home.post([hub = hub_](server::Server&) {
 		for(const auto& [key, one] : hub->connections)

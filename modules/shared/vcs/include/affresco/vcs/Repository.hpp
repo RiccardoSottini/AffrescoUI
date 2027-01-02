@@ -252,6 +252,10 @@ public:
 	[[nodiscard]] std::optional<int> previewing() const override { return previewing_; }
 	/// @copydoc affresco::VersionControl::documentAt(std::string_view) const
 	[[nodiscard]] std::optional<json> documentAt(std::string_view revision) const override;
+	/// The document of a commit as it was written, where documentAt() gives what is judged of it.
+	/// @param revision The commit's name.
+	/// @return It, or std::nullopt if the commit isn't on main or can't be rebuilt.
+	[[nodiscard]] std::optional<json> sourceAt(std::string_view revision) const;
 	/// @copydoc affresco::VersionControl::previewCommit
 	bool previewCommit(std::string_view revision) override;
 	/// @copydoc affresco::VersionControl::previewedCommit
@@ -445,6 +449,7 @@ private:
 		json leftOut = json::array();
 		bool personOnly = false; ///< Opened for only the person to accept (MergeRequest::personOnly).
 		json undo; ///< Its commit's undo mark (Commit::undo), when it is an undo waiting for review; else null.
+		json parts = json::array(); ///< Its authors' parts, if it has several (ProposalInfo::parts).
 	};
 
 	/// Asset bytes a revision brings, kept in blobs_ only while it is checked: unless keep() is called, they
@@ -994,9 +999,34 @@ private:
 	/// Builds a proposal's branch again on main's head, with one more commit, and describes it.
 	/// @param proposal The proposal.
 	/// @param revision The new commit's revision (its message and "run").
+	/// @param author Who adds it: the proposal's author, unless the document rules let others (severalAuthors()).
 	/// @param changes Its operations, as changesOf() gave them.
 	/// @throws DocumentError If its commits no longer apply, or a deny rule refuses them.
-	void extend(Proposal& proposal, const json& revision, json changes);
+	void extend(Proposal& proposal, const json& revision, const std::string& author, json changes);
+	/// Judges each commit of a branch under its own author's rules, on the document as it was before it
+	/// (RepositoryParts.cpp).
+	/// @param commits The branch's commits, oldest first.
+	/// @return Proposal::parts.
+	/// @throws DocumentError If one doesn't apply to main, or a deny rule refuses it.
+	[[nodiscard]] json partsOf(const std::vector<Commit>& commits) const;
+	/// Works out a loaded proposal's parts (Proposal::parts), which the history doesn't keep.
+	/// @param proposal The proposal.
+	void describeParts(Proposal& proposal) const;
+	/// Whether several authors wrote a branch. @param commits Its commits. @return true if so.
+	[[nodiscard]] static bool shared(const std::vector<Commit>& commits);
+	/// Why somebody may not accept a proposal because of who wrote it. @param proposal The proposal.
+	/// @param reviewer Who. @return The reason, or std::nullopt.
+	[[nodiscard]] std::optional<std::string> checkOthers(const Proposal& proposal, const std::string& reviewer) const;
+	/// Why a reviewer may not accept a proposal of several authors: they wrote a part that asks for review, or every
+	/// part; or main moved since the parts were judged.
+	/// @param proposal The proposal.
+	/// @param reviewer The reviewer.
+	/// @return The reason, or std::nullopt.
+	[[nodiscard]] std::optional<std::string> checkParts(const Proposal& proposal, const std::string& reviewer) const;
+	/// How many reviewers approved, those the document rules count as one counted once.
+	/// @param approvals The reviewers.
+	/// @return The count.
+	[[nodiscard]] std::size_t countedApprovals(const std::vector<std::string>& approvals) const;
 	/// The "don't ask again" rules a proposal offers: one per part it touches, for its author's channel, unless
 	/// an "ask" rule matched or a part is broader than one node or area.
 	/// @param author The proposal's author.

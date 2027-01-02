@@ -176,6 +176,11 @@ Exit serveServer(std::span<const std::string_view> args);
 /// @return Success once it is kept, listed or taken back.
 Exit grantEntry(std::span<const std::string_view> args);
 
+/// `key`: the public keys people sign what they decide with.
+/// @param args Its arguments.
+/// @return Success once it is kept, listed or taken back.
+Exit keyEntry(std::span<const std::string_view> args);
+
 /// `trace`: what a server did that wrote a record.
 /// @param args Its arguments.
 /// @return Success once it is printed.

@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <optional>
 #include <set>
@@ -70,6 +71,16 @@ struct Condition {
 	[[nodiscard]] bool small() const noexcept;
 };
 
+/// Works a condition out on values that are given, with no record: how two versions of a rule are compared.
+/// @param condition It.
+/// @param valueOf The value of an operand that isn't a constant.
+/// @param run Whether a part that isn't in the small form holds.
+/// @param deleted Whether the command took the record out.
+/// @return Whether it holds, or std::nullopt when it can't be said (`<` with nothing on one side).
+[[nodiscard]] std::optional<bool> holdsWith(const Condition& condition,
+                                            const std::function<const json&(const Operand& operand)>& valueOf,
+                                            const std::function<bool(const Expression& code)>& run, bool deleted);
+
 /// What every definition has.
 struct Definition {
 	std::string kind;                    ///< Its word: `defquery`.
@@ -118,6 +129,7 @@ struct PullBeyond;
 struct Pull {
 	std::vector<std::string> fields; ///< Fields of the record itself.
 	std::vector<PullBeyond> through; ///< References and relations, and what to take beyond each.
+	std::vector<std::string> said{}; ///< A caller's pull: `fields` by the names it said, which may be older ones.
 };
 /// What to take beyond a reference or a relation. A type of its own: a pair would have to know Pull whole.
 struct PullBeyond {
@@ -135,6 +147,7 @@ struct Query : Definition {
 	std::optional<std::size_t> limit; ///< Its own limit.
 	bool one = false;                 ///< A single record or nothing, not a list.
 	std::optional<Pull> pull;         ///< What to take of each record; nothing: its fields.
+	bool own = false; ///< Not the program's: every server's, for whoever keeps it (Program::ownQueries()).
 };
 
 /// A named, typed write: one transaction, one journal entry.

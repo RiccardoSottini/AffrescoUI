@@ -7,6 +7,8 @@
 #include <affresco/core/Json.hpp>
 
 #include <cstdint>
+#include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -24,6 +26,11 @@ struct Viewer {
 	json names = json::object();    ///< What its sign-in names, which programs read as `viewer.table`.
 	/// The grant it came with, or "": the server asks what it allows on every call (Grants.hpp). No program reads it.
 	std::string grant{};
+	/// Whether that grant lets them read less than their roles do: it has a `:when`, or doesn't say `read`. What no
+	/// rule narrows, such as the program's text or who ran what, isn't for them (Server::asNow() says it).
+	bool part = false;
+	/// Whether it lets them do all that their roles do: no `:may`, `:when` or `:runs` (Server::asNow() says it).
+	bool whole = true;
 
 	/// Whether it has one of some roles. @param some The roles. @return true if it does.
 	[[nodiscard]] bool hasOneOf(const std::vector<std::string>& some) const;
@@ -80,6 +87,9 @@ struct Request {
 	std::string key{};                  ///< Run: the caller's key. The same key gets the first answer again.
 	std::optional<std::uint64_t> since{}; ///< Watch: the version last seen.
 	std::string trace{};                  ///< The trace it is part of, or "".
+	/// The versions of the models in the contract the caller holds, where its bridges are asked for: a model that has
+	/// moved on since is given as it was. None: as they are.
+	std::shared_ptr<const std::map<std::string, int>> knows{};
 	std::string binding{};                ///< The way it came (`live`, `http`...), for telemetry; "": from the server.
 };
 

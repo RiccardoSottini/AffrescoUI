@@ -194,6 +194,8 @@ affrescoui_fuzzer(data_models affrescoui::data)
 affrescoui_fuzzer(server affrescoui::server_core)
 target_include_directories(affrescoui_fuzz_server PRIVATE ${PROJECT_SOURCE_DIR}/modules/server/server/src) # Zones.hpp
 affrescoui_fuzzer(live_message affrescoui::live) # what a client of the live binding sends (modules/server/live)
+affrescoui_fuzzer(asking affrescoui::ask) # what a caller asks and what a model says (modules/server/ask)
+affrescoui_fuzzer(agents affrescoui::agents) # what an agent sends over MCP (modules/server/agents)
 affrescoui_fuzzer(grant affrescoui::signin) # a grant: its record, what is asked for, and its written form
 affrescoui_fuzzer(space affrescoui::spaces) # the program somebody writes for their own space on a server
 target_include_directories(affrescoui_fuzz_space PRIVATE ${PROJECT_SOURCE_DIR}/modules/server/spaces/src) # Text.hpp
@@ -203,6 +205,9 @@ affrescoui_fuzzer(graphql affrescoui::graphql) # a GraphQL document and its vari
 target_include_directories(affrescoui_fuzz_graphql PRIVATE ${PROJECT_SOURCE_DIR}/modules/server/graphql/src) # Wire.hpp
 if(TARGET affrescoui_api)
 	affrescoui_fuzzer(api_request affrescoui::api) # a query, a command and a route's call, read
+endif()
+if(TARGET affrescoui_change)
+	affrescoui_fuzzer(change_message affrescoui::change) # what is proposed and decided of a running app
 endif()
 # What other systems send a server: events, answers, and values that go into its calls (modules/server/work)
 affrescoui_fuzzer(server_work affrescoui::server_work affrescoui::net)

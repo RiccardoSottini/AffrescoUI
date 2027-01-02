@@ -104,6 +104,11 @@ Session Server::Impl::begun(const Viewer& viewer, const std::string& trace) {
 	if(!made.standing || made.standing->links.empty() || !made.standing->fits(*program)) return end();
 	const std::vector<std::string>& now = rolesNow(viewer);
 	std::erase_if(roles, [&](const std::string& role) { return !std::ranges::contains(now, role); });
+	const std::vector<Link>& links = made.standing->links;
+	const bool narrowed = std::ranges::any_of(links, [](const Link& link) { return link.when.has_value(); });
+	made.viewer.part = narrowed || !made.standing->allows("read");
+	made.viewer.whole = !narrowed && !made.standing->counted &&
+	                    std::ranges::none_of(links, [](const Link& link) { return link.may.has_value(); });
 	constexpr std::string_view agent = "agent/";
 	bool first = true;
 	for(const Link& link : made.standing->links) {
@@ -381,15 +386,17 @@ Spent::~Spent() {
 	}
 }
 
-Answer Server::Impl::runCommand(const Viewer& viewer, const Request& request) {
+Answer Server::Impl::runCommand(const Viewer& viewer, const Request& asked) {
+	const Command* const now = program->command(asked.name);
+	Request request = asked;
+	if(now) request.name = now->name; // it may be the name it had before
 	Session run = begun(viewer, request.trace);
 	run.action = request.name;
 	run.binding = request.binding;
+	run.knows = request.knows;
 	const Entered entered(*this, run);
-	const auto found = program->commands().find(request.name);
-	const bool offered = found != program->commands().end() && program->offers(found->second, run.viewer.roles) &&
-	                     run.allows(request.name);
-	Answer answer = answered(run, "run " + (offered ? request.name : ""), offered ? found->second.about : "", [&] {
+	const bool offered = now && program->offers(*now, run.viewer.roles) && run.allows(now->name);
+	Answer answer = answered(run, "run " + (offered ? request.name : ""), offered ? now->about : "", [&] {
 		checkCall(viewer, request);
 		if(!offered) refuseMissing("command");
 		if(viewer.way != "work") checkPace(viewer);
@@ -400,7 +407,7 @@ Answer Server::Impl::runCommand(const Viewer& viewer, const Request& request) {
 			return Result{.value = first->result, .version = first->version, .undo = first->undo, .again = true};
 		}
 		Spent spent(environment, run);
-		Result done = command(found->second, request);
+		Result done = command(*now, request);
 		spent.keep();
 		tellWatches(&run.written, nullptr); // it is kept: nothing here can refuse it any more
 		return done;
@@ -431,6 +438,7 @@ void Server::use(std::shared_ptr<const Program> program) {
 	std::unique_ptr<lisp::Interpreter> next = impl_->loaded(*program);
 	store.follow(program->storeModels()); // the last thing that can fail
 	impl_->interpreter = std::move(next);
+	impl_->olders.clear();
 	impl_->program = std::move(program);
 	impl_->rolesKnown.clear();
 	impl_->endGrants(true); // before anyone is told anything by the new program
@@ -444,14 +452,14 @@ void Server::use(std::shared_ptr<const Program> program) {
 Answer Server::Impl::readQuery(const Viewer& viewer, const Request& request) {
 	Session run = begun(viewer, request.trace);
 	run.binding = request.binding;
+	run.knows = request.knows;
 	const Entered entered(*this, run);
-	const auto query = program->queries().find(request.name);
-	const bool known = query != program->queries().end();
+	const Query* const known = program->query(request.name);
 	return answered(run,
-	                "read " + (known                  ? request.name
+	                "read " + (known                  ? known->name
 	                           : request.node.empty() ? ""
 	                                                  : "node"),
-	                known ? query->second.about : "", [&] {
+	                known ? known->about : "", [&] {
 		                checkCall(viewer, request);
 		                if(!run.allows("read")) refuseMissing(request.node.empty() ? "query" : "node");
 		                Result result;

@@ -89,7 +89,8 @@ chat with the connected agents.
 
 [Osteria](osteria/README.md), a small restaurant, is a server and its clients: a guest's phone and the kitchen's board on
 the same records, each following the other. It needs its server running, so it isn't in the gallery: its page says how
-to try it.
+to try it. [The Console](console/README.md) is for whoever keeps a server, this one or any other: its records, who ran
+what, the changes that wait, and what its people ask for.
 
 The technical demos:
 

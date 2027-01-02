@@ -15,6 +15,7 @@
 #include <affresco/telemetry/Trace.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <charconv>
 #include <chrono>
 #include <csignal>
@@ -180,12 +181,15 @@ json givenIn(const std::string& file) {
 	return given;
 }
 
-/// Reads what other systems answer here, in place of them. @param files The files. @return What answers their calls:
-/// only the thread of the work calls it.
-server::Exchange answersIn(const std::vector<std::string>& files) {
+/// Reads what other systems answer here, in place of them, and what a model answers. @param files The files: one with a
+/// `:resource` is a model's. @param made Gets what answers: only the thread of the work calls the systems'.
+void readAnswers(const std::vector<std::string>& files, Infrastructure& made) {
 	const auto answers = std::make_shared<server::Answers>();
-	for(const std::string& file : files) answers->read(file);
-	return [answers](const server::OutgoingCall& call) { return answers->answer(call); };
+	for(const std::string& file : files) {
+		if(server::readData(file).contains("resource")) made.model = ask::writtenAnswers(file);
+		else answers->read(file);
+	}
+	made.exchange = [answers](const server::OutgoingCall& call) { return answers->answer(call); };
 }
 
 /// Waits until the process is told to stop: SIGINT or SIGTERM, blocked in every thread, or, on Windows, Ctrl+C.
@@ -229,6 +233,14 @@ signin::Grant grantIn(const Line& line) {
 	grant.id = line.value("--" + grant.way);
 	grant.roles = line.all("--role");
 	grant.note = line.value("--note");
+	if(line.has("--agent")) {
+		const std::string agent = line.value("--agent");
+		const bool plain = std::ranges::all_of(
+		    agent, [](char c) { return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '-' || c == '_'; });
+		if(grant.way != "token") throw WrongLine("--agent goes with --token");
+		if(agent.empty() || agent.size() > 50 || !plain) throw WrongLine("--agent takes a short, plain name");
+		grant.to = "agent/" + agent;
+	}
 	for(const std::string& name : line.all("--name")) {
 		const std::size_t equals = name.find('=');
 		if(equals == 0 || equals == std::string::npos) throw WrongLine("--name takes NAME=VALUE");
@@ -253,6 +265,7 @@ signin::Grant grantIn(const Line& line) {
 void list(signin::Vault& vault) {
 	for(const signin::Grant& grant : vault.grants()) {
 		std::cout << grant.secret.place << "  " << grant.way << "  " << grant.id;
+		if(!grant.to.empty()) std::cout << "  to " << grant.to;
 		if(!grant.names.empty()) std::cout << "  " << grant.names.dump();
 		if(grant.until != 0)
 			std::cout << (grant.until <= timeNow()
@@ -284,7 +297,10 @@ std::string_view usage() noexcept {
 	       "              [--allow-remote] [--url URL] [--given FILE] [--answers FILE]... [--connection NAME=URL]...\n"
 	       "              [--private-host HOST]... [--no-record]\n"
 	       "  grant <app> --code ID | --token ID [--name NAME=VALUE]... [--role ROLE]... [--hours N] [--note TEXT]\n"
+	       "              [--agent NAME]\n"
 	       "  grant <app> --list | --take-back PLACE\n"
+	       "  key <app> --person ID --add KEY | --take-back KEY\n"
+	       "  key <app> --list\n"
 	       "  trace <app> <record or trace>\n";
 }
 
@@ -294,16 +310,18 @@ int serveCommand(std::span<const std::string_view> args) {
 		                {"--infrastructure", "--process", "--data", "--listen", "--url", "--given", "--answers",
 		                 "--connection", "--private-host"},
 		                {"--allow-remote", "--no-record"});
-		const ServerApp app = readApp(line.plain(0, "which app"));
+		ServerApp app = readApp(line.plain(0, "which app"));
 		line.atMost(1);
 		Options options;
 		options.infrastructure = whereFor(line, app);
-		if(line.has("--answers")) options.infrastructure.exchange = answersIn(line.all("--answers"));
+		if(line.has("--answers")) readAnswers(line.all("--answers"), options.infrastructure);
 		sayWhomItCalls(app, options.infrastructure);
 		sayWhatIsKept(options.infrastructure);
 		options.given = givenIn(line.value("--given"));
 		blockSignals();
-		Serving serving(app, std::move(options));
+		std::vector<std::unique_ptr<Part>> parts = usualParts();
+		parts.insert(parts.begin(), changing(app, options.infrastructure)); // it says what the others begin with
+		Serving serving(app, std::move(options), std::move(parts));
 		for(const server::Finding& warning : app.program->warnings())
 			std::cerr << "warning: " << warning.text() << '\n';
 		std::cerr << "serving " << app.program->server().name << " at " << serving.url() << '\n';
@@ -315,8 +333,8 @@ int serveCommand(std::span<const std::string_view> args) {
 int grantCommand(std::span<const std::string_view> args) {
 	return answered([&] {
 		const Line line(args,
-		                {"--code", "--token", "--name", "--role", "--hours", "--note", "--take-back", "--data",
-		                 "--infrastructure", "--process"},
+		                {"--code", "--token", "--name", "--role", "--hours", "--note", "--agent", "--take-back",
+		                 "--data", "--infrastructure", "--process"},
 		                {"--list"});
 		const ServerApp app = readApp(line.plain(0, "which app"));
 		line.atMost(1);
@@ -330,6 +348,30 @@ int grantCommand(std::span<const std::string_view> args) {
 		if(line.has("--code") == line.has("--token")) throw WrongLine("say --code or --token, and whom it signs in");
 		signin::SignIn signIn(vault);
 		std::cout << signIn.give(grantIn(line)) << '\n'; // shown once: only its hash is kept
+		return 0;
+	});
+}
+
+int keyCommand(std::span<const std::string_view> args) {
+	return answered([&] {
+		const Line line(args, {"--person", "--add", "--take-back", "--data", "--infrastructure", "--process"},
+		                {"--list"});
+		const ServerApp app = readApp(line.plain(0, "which app"));
+		line.atMost(1);
+		const Infrastructure where = whereFor(line, app);
+		if(line.has("--list")) {
+			const json keys = keysOf(where);
+			for(const auto& [person, theirs] : keys.items())
+				for(const json& key : theirs) std::cout << person << "  " << key.get<std::string>() << '\n';
+			return 0;
+		}
+		if(!line.has("--person") || line.has("--add") == line.has("--take-back"))
+			throw WrongLine("say --person, and --add or --take-back with a public key");
+		if(line.has("--take-back")) {
+			if(takeKeyBack(where, line.value("--person"), line.value("--take-back"))) return 0;
+			throw std::runtime_error("they have no such key: --list shows them");
+		}
+		if(const auto why = giveKey(where, line.value("--person"), line.value("--add"))) throw std::runtime_error(*why);
 		return 0;
 	});
 }

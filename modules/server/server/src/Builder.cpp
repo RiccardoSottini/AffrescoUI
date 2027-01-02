@@ -283,16 +283,14 @@ void Builder::readDefinition(const Form& form, const std::vector<Form>& items, c
 void Builder::readKey(Definition& definition, const KeySpec& key, const Pair& pair) {
 	const std::string name(key.name);
 	json& value = definition.options[name];
-	const auto expect = [&](bool right, const char* what) {
-		if(!right) failAt(pair.value, definition.name, ":" + name + " is " + what);
-	};
 	switch(key.shape) {
 	case Shape::Code:
 	case Shape::Undo:
 		return readCode(definition, key, pair);
+	case Shape::Migrations:
 	case Shape::Types:
 	case Shape::Arguments:
-		value = readTypes(definition.name, pair.value, key.shape == Shape::Arguments);
+		value = typesOf(key.shape, pair.value, definition.name);
 		return;
 	case Shape::Template:
 		value = dataOf(pair.value, definition.name, [&](const Form& code, const std::string& pointer) {
@@ -302,11 +300,18 @@ void Builder::readKey(Definition& definition, const KeySpec& key, const Pair& pa
 	default:
 		value = dataOf(pair.value, definition.name);
 	}
+	if(key.shape == Shape::Names && value.is_string()) value = json::array({value});
+	checkShape(key, value, pair.value, definition.name);
+}
+
+void Builder::checkShape(const KeySpec& key, const json& value, const Form& form, const std::string& definition) {
+	const auto expect = [&](bool right, const char* what) {
+		if(!right) failAt(form, definition, ":" + std::string(key.name) + " is " + what);
+	};
 	if(key.shape == Shape::Name || key.shape == Shape::Text) expect(value.is_string(), "one name or text");
 	if(key.shape == Shape::Flag) expect(value.is_boolean(), "true or false");
 	if(key.shape == Shape::Count) expect(value.is_number_integer() && value >= 0, "a whole number");
 	if(key.shape != Shape::Names) return;
-	if(value.is_string()) value = json::array({value});
 	expect(value.is_array() && std::ranges::all_of(value, [](const json& one) { return one.is_string(); }),
 	       "a name or a list of names");
 }
@@ -333,6 +338,56 @@ void Builder::readCode(Definition& definition, const KeySpec& key, const Pair& p
 	}
 	out_.conditions[definition.name][name] =
 	    conditionOf(code, [&](const Form& part) { return keep(definition, part, pointer); });
+}
+
+json Builder::typesOf(Shape shape, const Form& form, const std::string& definition) {
+	return shape == Shape::Migrations ? migrationsIn(form, definition)
+	                                  : readTypes(definition, form, shape == Shape::Arguments);
+}
+
+json Builder::workedOut(const Form& value, const std::string& definition) {
+	const std::string text = value.starts('~') ? value.text.substr(1) : value.text;
+	const bool code = std::string_view("~([{").contains(value.text.empty() ? ' ' : value.text.front());
+	const bool constant = !code && (!value.isWord() || text == "true" || text == "false" || text == "nil");
+	return constant ? dataOf(value, definition) : json("{{" + text + "}}");
+}
+
+json Builder::migrationStep(const Form& written, const std::string& definition) {
+	json step = json::object();
+	const std::vector<Pair> members = membersOf(written, definition);
+	const auto says = [&](const char* name) { return std::ranges::contains(members, name, &Pair::name); };
+	for(const Pair& member : members) {
+		json& value = step[member.name];
+		if(member.name != "with" && member.name != "inverse") {
+			value = dataOf(member.value, definition);
+		} else if(!says(member.name == "with" ? "split" : "merge")) {
+			value = workedOut(member.value, definition);
+		} else { // a value for each of the fields
+			if(!member.value.starts('[')) failAt(member.value, definition, ":" + member.name + " is a list here");
+			value = json::array();
+			for(const Form& one : inside(member.value)) value.push_back(workedOut(one, definition));
+		}
+	}
+	return step;
+}
+
+json Builder::migrationsIn(const Form& form, const std::string& definition) {
+	if(!form.starts('[')) failAt(form, definition, ":migrations is a list: [{:from 1 :to 2 :steps [...]}]");
+	json migrations = json::array();
+	for(const Form& one : inside(form)) {
+		json migration = json::object();
+		for(const Pair& member : membersOf(one, definition)) {
+			if(member.name != "steps") {
+				migration[member.name] = dataOf(member.value, definition);
+				continue;
+			}
+			if(!member.value.starts('[')) failAt(member.value, definition, ":steps is a list");
+			migration["steps"] = json::array();
+			for(const Form& step : inside(member.value)) migration["steps"].push_back(migrationStep(step, definition));
+		}
+		migrations.push_back(std::move(migration));
+	}
+	return migrations;
 }
 
 json Builder::readTypes(const std::string& definition, const Form& form, bool arguments) {

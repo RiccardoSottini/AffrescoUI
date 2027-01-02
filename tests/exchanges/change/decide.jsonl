@@ -1,0 +1,26 @@
+{"note":"The change of a running app, decided: a person signs what they were shown, everybody is told, and it is taken back the same way."}
+{"needs":"the records"}
+{"from":"assistant","type":"hello","protocol":1,"client":"assistant"}
+{"from":"server","type":"welcome","contract":"<the program>"}
+{"from":"assistant","type":"propose","id":1,"message":"Guests see how many courses there are","revision":{"set":{"/server/program/menu/controller.lisp/courses":"(defquery courses \"How many courses there are.\" :for [guest] [] 4)"}}}
+{"from":"server","type":"proposed","id":1,"proposal":"<the proposal>","impact":{"contract":{"kind":"additive"}},"saw":"<what was shown>"}
+{"from":"guest","type":"hello","protocol":1,"client":"guest"}
+{"from":"server","type":"welcome","contract":"<the program>"}
+{"from":"guest","type":"read","id":1,"query":"courses"}
+{"from":"server","type":"refused","id":1,"kind":"missing"}
+{"from":"owner","type":"hello","protocol":1,"client":"console"}
+{"from":"server","type":"welcome","contract":"<the program>"}
+{"from":"owner","type":"review","id":1,"proposal":"<the proposal>"}
+{"from":"server","type":"proposed","id":1,"saw":"<what was shown>"}
+{"from":"owner","type":"decide","id":2,"proposal":"<the proposal>","decision":"accept","saw":"<what was shown>","words":"Good","signature":{"signed":{"proposal":"<the proposal>","decision":"accept","saw":"<what was shown>","words":"Good"}}}
+{"from":"server","type":"committed","id":2,"proposal":"<the proposal>","commit":"<the next program>"}
+{"from":"server","to":"guest","type":"contract","role":"guest","kind":"additive","commit":"<the next program>"}
+{"from":"guest","type":"read","id":2,"query":"courses"}
+{"from":"server","type":"result","id":2,"value":4}
+{"from":"owner","type":"propose","id":3,"revert":"<the next program>"}
+{"from":"server","type":"checked","id":3,"message":"<why back>","saw":"<what it takes back>"}
+{"from":"owner","type":"propose","id":4,"revert":"<the next program>","saw":"<what it takes back>","signature":{"signed":{"proposal":"","decision":"commit","saw":"<what it takes back>","words":"<why back>"}}}
+{"from":"server","type":"committed","id":4}
+{"from":"server","to":"guest","type":"contract","role":"guest","kind":"breaking"}
+{"from":"guest","type":"read","id":3,"query":"courses"}
+{"from":"server","type":"refused","id":3,"kind":"missing"}

@@ -73,6 +73,8 @@ private:
 	                                 const std::string& trace) const {
 		const server::Definition* definition = server.program().find("defroute", name_);
 		if(!definition) return missing(); // the program has changed since the request came
+		// One that acts as a role is no part of somebody's rights: a grant's :may names commands, never a route
+		if(definition->options.contains("as") && !viewer.grant.empty() && !server.asNow(viewer).whole) return missing();
 		server::WorkCall call;
 		call.definition = definition;
 		call.arguments.assign(definition->parameters.empty() ? 0 : 1, request);

@@ -904,7 +904,7 @@ RevisionResult Repository::submitRevision(const json& revision, bool alwaysRevie
 			proposal.base = proposal.head = main_.back();
 			proposal.leftOut = opening.leftOut;
 			proposal.personOnly = opening.personOnly;
-			extend(proposal, revision, changes);
+			extend(proposal, revision, author, changes);
 			++nextProposal_;
 			proposals_.push_back(std::move(proposal));
 			staged.keep();

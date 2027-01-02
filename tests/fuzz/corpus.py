@@ -1093,7 +1093,8 @@ def remote_message_seeds():
                                      "returns": {"type": "list", "of": "dish"}, "pull": ["name", "price"]}},
                 "commands": {"place": {"arguments": {"lines": {"type": "list", "of": line}}, "returns": "dish"}},
                 "topics": {"ready": {"fields": {"dish": {"type": "string"}}}}}
-    return [*said, json.dumps({"type": "change", "id": 1, "version": 2, "patch": patch}), json.dumps(contract)]
+    return [*said, json.dumps({"type": "change", "id": 1, "version": 2, "patch": patch}), json.dumps(contract),
+            json.dumps({"commands": ["place"], "queries": {"menu": ["lines.dish.name", "price"]}, "topics": ["ready"]})]
 
 
 def graphql_seeds():
@@ -1126,6 +1127,28 @@ def api_request_seeds():
         ("state,total,lines(count,dish(name,price))", "", "", "", "4812", ""),
         ("pull=text,lines(count)&price=1.5", "a", "1", "", "", "text=Ada&count=2&more=1"),
         ("lines=%5B%7B%22count%22%3A1%7D%5D&day=2027-01-15", "a", "x", "no", "x", '{"lines":[{"count":1,"more":2}]}'))]
+
+
+def change_message_seeds():
+    """Messages of a guest, an owner and their assistant about a small app, each on a line behind its sender's letter."""
+    at = "/server/program/rooms.lisp/"
+    free = '(defquery free "The rooms, dearest last." :from rooms :sort [price])'
+    model = ('(defmodel rooms "The rooms." :one room :version 2 :fields {:name (string) :price (string)} :migrations '
+             '[{:from 1 :to 2 :steps [{:convert price :with (str value) :inverse (int value)}]}])')
+    signed = {"saw": "sha256:" + "0" * 64, "signature": "ed25519:" + "0" * 128}
+    def propose(change, **more):
+        return {"type": "propose", "id": 1, "message": "Why", "revision": change, **more}
+    def decide(what, **more):
+        return {"type": "decide", "id": 2, "proposal": "p_1", "decision": what, **signed, **more}
+    return ["\n".join(who + json.dumps(message) for who, message in lines) for lines in (
+        [("a", propose({"set": {at + "free": free}})), ("o", {"type": "review", "id": 3, "proposal": "p_1"}),
+         ("o", decide("accept")), ("o", decide("sendBack", words="Not yet"))],
+        [("a", propose({"set": {at + "seen": None}})), ("g", propose({"remove": [at + "seen"]}))],
+        [("a", propose({"set": {at + "rooms": model, "/clients/guest/program/rooms.lisp/title": None}})),
+         ("o", propose({"set": {at + "seen": '(defrule seen "All." :who guest :may [read] :on rooms)'}}, onto="p_1")),
+         ("a", decide("accept"))],
+        [("o", propose({"set": {"/clients/guest/data/n": 1}})), ("o", {"type": "propose", "id": 4, "revert": "HEAD"}),
+         ("o", propose({"run": []}))])]
 
 
 def server_work_seeds():
@@ -1742,6 +1765,9 @@ def network_words():
                                '"wants"', '"undo"', '"models"', '"queries"', '"commands"', '"arguments"', '"returns"'],
             "api_request": ["pull=", "text=", "count=", "lines=", "&", "=", "(", ")", ",", "%5B", "%7D", "\n", "true",
                             '{"', '":', '"count"', '"lines"', "-c1"],
+            "change_message": ['"type"', '"propose"', '"decide"', '"review"', '"revision"', '"set"', '"remove"', '"onto"',
+                               '"revert"', '"saw"', '"signature"', '"decision"', '"accept"', '"proposal"', '"p_1"',
+                               "/server/program/", "/clients/guest/", "rooms.lisp/", "(defrule ", "(defquery ", "null"],
             "websocket": ["\x81", "\x01", "\x80", "\x88", "\x89", "\x8a", "\x7e", "\x7f", "\x03\xe8"],
             "url": ["https://", "http://", "wss://", "ws://", "\n", "localhost", "127.0.0.1", "[::1]", ":443", ":0",
                     "*.", "/", "?", "#", "%2e", "%2F", "@", ".."],
@@ -1900,9 +1926,11 @@ def screen_targets(words):
             ("frames", frames_seeds()), ("peer_handshake", peer_handshake_seeds()),
             ("device_link", device_link_seeds()),
             ("web_request", web_request_seeds()), ("html_view", html_view_seeds()),
-            ("server", server_seeds()), ("grant", grant_seeds()), ("space", space_seeds()), ("contract", contract_seeds()),
-                        ("remote_message", remote_message_seeds()),
-            ("api_request", api_request_seeds()), ("server_work", server_work_seeds())]],
+            ("server", server_seeds()), ("grant", grant_seeds()), ("space", space_seeds()),
+            ("contract", contract_seeds()),
+            ("api_request", api_request_seeds()), ("change_message", change_message_seeds()),
+            ("remote_message", remote_message_seeds()),
+            ("server_work", server_work_seeds())]],
         ("graphql", graphql_seeds(), GRAPHQL_WORDS),
         ("bencode", bencode_seeds(), EDITOR_WORDS),
         ("nrepl", nrepl_seeds(), EDITOR_WORDS + ["9:load-file", "11:completions", "4:info", "5:close", "9:interrupt"]),

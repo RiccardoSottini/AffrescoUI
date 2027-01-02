@@ -60,6 +60,10 @@ struct Flight {
 	bool goesOn = true; ///< Whether a program still has the workflow and every finished step, by their names.
 };
 
+/// The workflows in a store that haven't ended, as a review of another program shows them. @param store The store.
+/// @param program That program. @return They, oldest first.
+[[nodiscard]] std::vector<Flight> inFlight(data::Store& store, const Program& program);
+
 /// Delivers what waits, on the thread that owns the server.
 ///
 /// A worker's calls to other systems are waited for, so a server that also answers people runs its work on a thread

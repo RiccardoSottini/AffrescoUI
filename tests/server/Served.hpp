@@ -7,6 +7,7 @@
 #include "Serving.hpp"
 #include "http_client.hpp"
 
+#include <affresco/ask/Model.hpp>
 #include <affresco/server/Exchanges.hpp>
 
 #include <atomic>
@@ -108,8 +109,11 @@ inline json usualDishes() {
 
 /// Osteria, open for the evening on a free port.
 struct Evening {
-	/// Opens. @param limits What its listener takes. @param dishes What is on the menu.
-	explicit Evening(http::Limits limits = {}, json dishes = usualDishes()) {
+	/// Opens. @param limits What its listener takes. @param dishes What is on the menu. @param changed Whether it is
+	/// changed while it runs. @param answers Who answers what people ask in words, or nobody.
+	explicit Evening(http::Limits limits = {}, json dishes = usualDishes(), bool changed = false,
+	                 std::shared_ptr<ask::Model> answers = nullptr)
+	    : changes(changed), model(std::move(answers)) {
 		open(limits, std::move(dishes));
 		code = serving->signIn().give({.way = "code", .id = "table-7", .roles = {"guest"}, .names = {{"table", 7}}});
 		token = serving->signIn().give({.way = "token", .id = "ada"});
@@ -119,12 +123,13 @@ struct Evening {
 	/// @param dishes What is on the menu, the first time.
 	void open(http::Limits limits = {}, json dishes = usualDishes()) {
 		serving.reset();
-		const ServerApp app = readApp(std::string(AFFRESCOUI_EXAMPLES) + "/osteria");
+		ServerApp app = readApp(std::string(AFFRESCOUI_EXAMPLES) + "/osteria");
 		Options options;
 		options.infrastructure = laptop(folder.path, *app.program);
 		options.infrastructure.listen = "127.0.0.1:0";
 		options.infrastructure.secret = [](const std::string&) { return std::optional<std::string>("a key"); };
 		options.infrastructure.exchange = [this](const server::OutgoingCall& call) { return elsewhere.answer(call); };
+		options.infrastructure.model = model;
 		options.lines = false;
 		options.limits = limits;
 		options.clock = [this] { return clock.load(); };
@@ -132,7 +137,10 @@ struct Evening {
 		    {"dishes", std::move(dishes)},
 		    {"staff", json::array({{{"id", "staff_ada"}, {"person", "ada"}, {"name", "Ada"}, {"role", "kitchen"}},
 			                       {{"id", "staff_leo"}, {"person", "leo"}, {"name", "Leo"}, {"role", "owner"}}})}};
-		serving = std::make_unique<Serving>(app, std::move(options));
+		infrastructure = options.infrastructure;
+		std::vector<std::unique_ptr<Part>> parts = usualParts();
+		if(changes) parts.insert(parts.begin(), changing(app, options.infrastructure));
+		serving = std::make_unique<Serving>(app, std::move(options), std::move(parts));
 	}
 	/// Someone at table 7. @return Them, welcomed.
 	std::unique_ptr<Someone> guest() const { return welcomed({{"code", code}}); }
@@ -152,9 +160,12 @@ struct Evening {
 		return made;
 	}
 
+	bool changes = false;                                   ///< Whether it is changed while it runs.
+	std::shared_ptr<ask::Model> model;                      ///< Who answers what people ask in words, or null.
 	Folder folder;                                          ///< Where its file is.
 	std::atomic<std::int64_t> clock{server::test::evening}; ///< The time.
 	Elsewhere elsewhere;                                    ///< The other systems.
+	Infrastructure infrastructure;                          ///< Where it runs.
 	std::unique_ptr<Serving> serving;                       ///< The server.
 	std::string code;                                       ///< Table 7's.
 	std::string token;                                      ///< Ada's, in the kitchen.

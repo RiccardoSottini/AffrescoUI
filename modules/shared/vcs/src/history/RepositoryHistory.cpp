@@ -305,7 +305,6 @@ bool Repository::loadHistory(detail::HistoryStore& store) {
 		const json rebuilt = reading(store.objectFile(tip.id), [&] { return rebuild(objects, tip); });
 		expectBlobs(store, rebuilt, store.objectFile(tip.id));
 	}
-
 	// All read and checked: put it in place, and back if the observer can't show it
 	json builtTree;
 	const json& shown = judged(document, builtTree);
@@ -324,6 +323,7 @@ bool Repository::loadHistory(detail::HistoryStore& store) {
 		knownAuthors_ = {}; // another history: its ids were checked, its deltas only as far as the head's snapshot
 	};
 	exchange();
+	std::ranges::for_each(proposals_, [this](Proposal& proposal) { describeParts(proposal); });
 	if(upgraded != document_) upgradeHead(std::move(upgraded));
 	try {
 		documentChanged();

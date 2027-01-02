@@ -26,7 +26,7 @@ struct Hello {
 	int protocol = 0;       ///< The version it speaks.
 	std::string client{};   ///< The client of the app: `guest`.
 	std::string contract{}; ///< The commit of the contract it was made for, or "".
-	std::string uses{};     ///< The hash of the operations it uses, or "".
+	std::string uses{};     ///< The hash of the list of what it uses, or "".
 	std::string device{};   ///< `phone`, `tablet`, `desktop`..., as it says.
 	std::string locale{};   ///< The person's language, as it says.
 	std::string code{};     ///< Signs in with a code, or "".
@@ -57,7 +57,14 @@ struct Unwatch {
 /// Ends the session, on every connection that has it.
 struct SignOut {};
 
-/// A verb that a package adds: `ask`, `propose`, `decide`, `space`.
+/// The list of what a client uses, whose hash its hello named: a `welcome` that wants it is why it is sent.
+struct Used {
+	std::optional<std::uint64_t> id; ///< The caller's number, if it wants an answer.
+	std::string hash;                ///< Its hash, as the caller says.
+	json uses;                       ///< It, unread: remote::Uses::fromJson().
+};
+
+/// A verb that a package adds: `ask`, `propose`, `review`, `decide`, `space`.
 struct Other {
 	std::uint64_t id = 0; ///< The caller's number for it.
 	std::string verb;     ///< The verb.
@@ -71,7 +78,7 @@ struct Fault {
 };
 
 /// A caller's message, read.
-using Incoming = std::variant<Hello, Call, Undo, Unwatch, SignOut, Other, Fault>;
+using Incoming = std::variant<Hello, Call, Undo, Unwatch, SignOut, Used, Other, Fault>;
 
 /// Reads a caller's message. What it holds is data: nothing in it is evaluated.
 /// @param text The message, from anyone.
@@ -85,6 +92,8 @@ struct Welcome {
 	std::uint64_t version = 0;              ///< The version of the records now.
 	std::string session{};                  ///< A device: the session to come back with, or "".
 	std::int64_t until = 0;                 ///< With `session`: when it ends unless it is used, in ms since 1970.
+	bool behind = false;                    ///< The contract it came with is too old: it takes the one it is given.
+	bool wantsUses = false;                 ///< The list whose hash it named isn't known here: it sends it.
 };
 
 /// Writes a welcome. @param welcome It. @return The message.

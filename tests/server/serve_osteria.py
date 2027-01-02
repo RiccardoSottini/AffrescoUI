@@ -19,6 +19,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -109,6 +110,25 @@ class Serving:
         return out
 
 
+def agent(port: int, token: str) -> None:
+    """An agent begins a session of the Model Context Protocol, and calls a tool as whoever gave it a token."""
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/json, text/event-stream",
+               "Content-Type": "application/json"}
+
+    def say(number: int, method: str, params: dict) -> dict:
+        body = {"jsonrpc": "2.0", "id": number, "method": method, "params": params}
+        request = urllib.request.Request(f"http://127.0.0.1:{port}/mcp", json.dumps(body).encode(), headers)
+        with urllib.request.urlopen(request, timeout=PATIENCE) as answer:
+            headers.setdefault("Mcp-Session-Id", answer.headers["Mcp-Session-Id"] or "")
+            return json.load(answer)["result"]
+
+    say(1, "initialize", {"protocolVersion": "2025-11-25", "capabilities": {}, "clientInfo": {"name": "a", "version": "1"}})
+    tools = {tool["name"] for tool in say(2, "tools/list", {})["tools"]}
+    assert "propose" in tools and "decide" not in tools, tools
+    found = say(3, "tools/call", {"name": "find", "arguments": {"words": "what the kitchen has to cook"}})
+    assert found["structuredContent"]["data"], found
+
+
 def command(program: str, *args: str) -> str:
     """Runs a command, and gives what it printed."""
     return subprocess.run([program, *args], check=True, capture_output=True, text=True, timeout=PATIENCE).stdout.strip()
@@ -120,7 +140,8 @@ def order(program: str, app: Path, folder: Path) -> None:
     given.write_text(GIVEN, encoding="utf-8")
     cases = app / "infrastructure" / "cases"
     serving = Serving(program, app, "--given", str(given), "--answers", str(cases / "payments.answers.lisp"),
-                      "--answers", str(cases / "printer.answers.lisp"))
+                      "--answers", str(cases / "printer.answers.lisp"),
+                      "--answers", str(cases / "assistant.answers.lisp"))
     try:
         assert serving.get("/healthz")[0] == 200
         assert serving.get("/readyz")[0] == 200
@@ -138,6 +159,12 @@ def order(program: str, app: Path, folder: Path) -> None:
         guest.say(type="run", id=2, command="placeOrder", key="k1", **{"with": {"lines": [
             {"dish": "dish_carbonara", "count": 2}]}})
         done = guest.until("done")
+        asking = Live(serving.port)
+        asking.say(type="hello", protocol=1, client="guest", code=code)
+        asking.until("welcome")
+        asking.say(type="ask", id=1, words="Is the carbonara ready?")
+        assert asking.until("answer")["message"] == "It is cooking."
+        agent(serving.port, command(program, "grant", str(app), "--token", "ada", "--agent", "assistant"))
         assert done["value"]["total"] == 2800, done
         change = guest.until("change")
         assert change["version"] == done["version"], change

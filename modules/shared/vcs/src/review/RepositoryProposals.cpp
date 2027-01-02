@@ -107,6 +107,8 @@ json Repository::replay(Proposal& proposal, std::vector<Commit> commits) {
 	int number = mainHead().number;
 	std::vector<std::string> touches;
 	json run = json::array();
+	const bool several = shared(commits);
+	std::vector<Commit> stored; // the commits move away: what the parts are judged from
 	for(Commit& c : commits) {
 		if(c.run.is_array()) run.insert(run.end(), c.run.begin(), c.run.end());
 		Prepared next = prepare(c.patch, document, state);
@@ -117,7 +119,9 @@ json Repository::replay(Proposal& proposal, std::vector<Commit> commits) {
 		patch.insert(patch.end(), c.patch.begin(), c.patch.end());
 		c.parents = {parent};
 		c.number = ++number;
-		parent = store(std::move(c), next.document, &document).id;
+		const Commit& kept = store(std::move(c), next.document, &document);
+		parent = kept.id;
+		if(several) stored.push_back(kept);
 		document = std::move(next.document);
 	}
 
@@ -126,7 +130,9 @@ json Repository::replay(Proposal& proposal, std::vector<Commit> commits) {
 	           after = detail::view(judged(document, builtTree), state);
 	if(run.size() > 1000) fail("revision.run", "a proposal runs at most 1,000 steps");
 	if(!run.empty()) rules_.checkRun(after, run); // on the document it will run on
-	const Verdict verdict = evaluate(before, after, proposal.author, true, run);
+	proposal.parts = several ? partsOf(stored) : json::array(); // each under its own author's rules
+	const Verdict verdict = several ? Verdict{Verdict::Kind::Ask, "it holds the parts of several authors", true}
+	                                : evaluate(before, after, proposal.author, true, run);
 	if(verdict.kind == Verdict::Kind::Deny) fail("revision", verdict.reason);
 
 	proposal.base = main_.back();
@@ -147,12 +153,12 @@ json Repository::replay(Proposal& proposal, std::vector<Commit> commits) {
 }
 
 // Rebased on main's head, with the new commit last; what was approved before no longer is
-void Repository::extend(Proposal& proposal, const json& revision, json changes) {
+void Repository::extend(Proposal& proposal, const json& revision, const std::string& author, json changes) {
 	if(!proposal.undo.is_null())
 		fail("revision.proposal", "proposal #" + std::to_string(proposal.id) + " is an undo: it takes no more commits");
 	std::vector<Commit> commits = branchOf(proposal);
 	Commit added;
-	added.author = added.committer = proposal.author;
+	added.author = added.committer = author;
 	added.message = detail::messageOf(revision);
 	added.time = detail::utcNow();
 	added.patch = std::move(changes);
@@ -185,13 +191,13 @@ RevisionResult Repository::push(const json& revision, const std::string& author,
 	const int id = expect::integer(revision["proposal"], "revision.proposal");
 	Proposal* proposal = findProposal(id);
 	if(!proposal) fail("revision.proposal", "no open proposal " + std::to_string(id));
-	if(proposal->author != author)
+	if(proposal->author != author && !rules_.severalAuthors())
 		fail("revision.proposal",
 		     "proposal #" + std::to_string(id) + " is by '" + proposal->author + "': only its author may push to it");
 	checkParent(revision);
 
 	Proposal updated = *proposal;
-	extend(updated, revision, changes);
+	extend(updated, revision, author, changes);
 	*proposal = std::move(updated);
 	saveHistory();
 	if(previewing_ == id) endPreview(); // what was shown is out of date
@@ -217,6 +223,7 @@ std::vector<ProposalInfo> Repository::proposals() const {
 		info.impact = p.impact;
 		info.leftOut = p.leftOut;
 		info.undo = p.undo;
+		info.parts = p.parts;
 	}
 	return result;
 }
@@ -239,8 +246,7 @@ std::optional<std::string> Repository::accept(int proposal, const Approval& appr
 	// Refused approvals leave the proposal open
 	if(std::optional<std::string> refused = checkApproval(*open, approval)) return refused;
 	if(const std::string missing = approve(*open, approval.reviewer); !missing.empty()) {
-		open->reason =
-		    "approved by " + std::to_string(detail::countedApprovals(open->approvals)) + ", waiting for " + missing;
+		open->reason = "approved by " + std::to_string(countedApprovals(open->approvals)) + ", waiting for " + missing;
 		saveHistory();
 		proposalsChanged();
 		return std::nullopt;
@@ -263,9 +269,12 @@ std::optional<std::string> Repository::accept(int proposal, const Approval& appr
 				     "no longer applies on " + describe(mainHead()) + " (" + why + "): ask its author for a new one");
 			}
 		}();
-		if(const Verdict verdict = evaluate(next.before, next.after, taken.author, false);
-		   verdict.kind == Verdict::Kind::Deny)
+		if(!taken.parts.empty()) {
+			(void)partsOf(branchOf(taken)); // refused if a deny rule covers a part now
+		} else if(const Verdict verdict = evaluate(next.before, next.after, taken.author, false);
+		          verdict.kind == Verdict::Kind::Deny) {
 			fail("revision", verdict.reason);
+		}
 		if(!taken.run.empty()) rules_.checkRun(next.after, taken.run); // main may have moved: on what it runs on now
 
 		Commit merge;
@@ -370,7 +379,8 @@ std::optional<std::string> Repository::resolveLeftOut(int proposal, std::string_
 		                                : json{{"op", "set"}, {"path", where}, {"value", value}};
 		Proposal updated = *open;
 		try {
-			extend(updated, {{"author", open->author}, {"message", "Take theirs at " + where}}, json::array({op}));
+			extend(updated, {{"author", open->author}, {"message", "Take theirs at " + where}}, open->author,
+			       json::array({op}));
 		} catch(const DocumentError& error) {
 			return error.what();
 		}
@@ -442,6 +452,17 @@ std::optional<json> Repository::documentAt(std::string_view revision) const {
 		return shown;
 	} catch(const DocumentError& error) {
 		affresco::log(LogLevel::Warning, "AffrescoUI history: can't show " + describe(*commit) + ": " + error.what());
+		return std::nullopt;
+	}
+}
+
+std::optional<json> Repository::sourceAt(std::string_view revision) const {
+	const Commit* commit = findOnMain(revision);
+	if(!commit) return std::nullopt;
+	try {
+		json storage;
+		return documentAt(*commit, storage);
+	} catch(const DocumentError&) {
 		return std::nullopt;
 	}
 }

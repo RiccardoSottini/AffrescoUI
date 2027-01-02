@@ -103,6 +103,7 @@ TEST_CASE("serving: calls are recorded beside the records, and a file that can't
 	const ServerApp app = readApp(std::string(AFFRESCOUI_EXAMPLES) + "/osteria");
 	Options options;
 	options.infrastructure = laptop(folder, *app.program);
+	options.infrastructure.store = folder / "osteria.sqlite";
 	options.infrastructure.listen = "127.0.0.1:0";
 	options.lines = false;
 	{

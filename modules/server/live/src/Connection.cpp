@@ -56,6 +56,7 @@ void Hub::take(server::Server& server, const std::shared_ptr<Connection>& from, 
 		from->watches.erase(watched);
 		return;
 	}
+	if(const auto* used = std::get_if<Used>(&message)) return use(from, *used);
 	if(const auto* other = std::get_if<Other>(&message)) {
 		const auto verb = verbs.find(other->verb);
 		if(verb == verbs.end()) return send(from, refusedText(other->id, unknown(other->verb)));
@@ -68,7 +69,11 @@ void Hub::take(server::Server& server, const std::shared_ptr<Connection>& from, 
 
 void Hub::greet(server::Server& server, const std::shared_ptr<Connection>& from, const Hello& hello) {
 	const auto refuse = [&](const Refusal& refusal) { send(from, refusedText(std::nullopt, refusal)); };
-	if(from->who) return refuse({.kind = RefusalKind::Shape, .message = "You have said hello already."});
+	if(from->who) { // it has taken another contract, and says so
+		if(!hello.contract.empty() && hello.code.empty() && hello.token.empty() && hello.session.empty())
+			return welcome(server, from, hello);
+		return refuse({.kind = RefusalKind::Shape, .message = "You have said hello already."});
+	}
 	if(hello.protocol != protocol)
 		return refuse({.kind = RefusalKind::Behind, .message = "This server speaks protocol 1.", .at = "protocol"});
 	signin::Proof proof{.way = "session", .secret = from->cookie, .stays = !from->page};
@@ -79,13 +84,37 @@ void Hub::greet(server::Server& server, const std::shared_ptr<Connection>& from,
 	auto entered = signIn->enter(server, proof, from->address);
 	if(const auto* refusal = std::get_if<Refusal>(&entered)) return refuse(*refusal);
 	from->who = std::get<signin::SignedIn>(std::move(entered));
-	Welcome welcome;
-	welcome.viewer = &from->who->viewer;
-	welcome.contract = options.contract ? options.contract(server, from->who->viewer) : server.program().commit();
-	welcome.version = server.version();
-	welcome.session = std::exchange(from->who->session, {});
-	welcome.until = from->who->until;
-	send(from, welcomeText(welcome));
+	from->client = hello.client;
+	welcome(server, from, hello);
+}
+
+void Hub::welcome(server::Server& server, const std::shared_ptr<Connection>& from, const Hello& hello) {
+	if(!from->who) return;
+	const std::string& contract = hello.contract;
+	Welcome said;
+	said.viewer = &from->who->viewer;
+	said.contract = options.contract ? options.contract(server, from->who->viewer) : server.program().commit();
+	from->knows = server.program().versions();
+	if(!contract.empty() && contract != said.contract) {
+		const auto older = options.versions ? options.versions(contract) : nullptr;
+		if(older) from->knows = older;
+		said.behind = !older;
+	}
+	said.version = server.version();
+	said.session = std::exchange(from->who->session, {});
+	said.until = from->who->until;
+	said.wantsUses =
+	    !hello.uses.empty() && options.knowsUses && !options.knowsUses(from->who->viewer, from->client, hello.uses);
+	send(from, welcomeText(said));
+}
+
+// Without a number nobody waits for an answer, and a refusal without one would end the connection
+void Hub::use(const std::shared_ptr<Connection>& from, const Used& used) {
+	if(!from->who) return;
+	const auto why = options.takesUses ? options.takesUses(from->who->viewer, from->client, used.hash, used.uses)
+	                                   : std::optional<Refusal>(unknown("uses"));
+	if(!used.id) return;
+	send(from, why ? refusedText(used.id, *why) : json({{"type", "done"}, {"id", *used.id}}).dump());
 }
 
 void Hub::call(server::Server& server, const std::shared_ptr<Connection>& from, const Call& call) {
@@ -93,6 +122,7 @@ void Hub::call(server::Server& server, const std::shared_ptr<Connection>& from, 
 	if(call.request.verb == server::Verb::Watch) return watch(server, from, call);
 	server::Request request = call.request;
 	request.binding = "live";
+	request.knows = from->knows;
 	send(from, answerText(call.id, request.verb, server.call(from->who->viewer, request)));
 }
 
@@ -109,6 +139,7 @@ void Hub::watch(server::Server& server, const std::shared_ptr<Connection>& from,
 		                                        .at = call.topic ? "topic" : "query"}));
 	server::Request request = call.request;
 	request.binding = "live";
+	request.knows = from->knows;
 	std::uint64_t number = 0;
 	const server::Answer answer = server.watch(
 	    from->who->viewer, request, from->key,

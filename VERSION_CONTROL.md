@@ -378,6 +378,18 @@ approvals (it changes behaviour), one from an owner of #board (human/anna)") and
 approval that completes the policy merges it. The policy is the one `main` has when the approval arrives, judged on
 the change as it would merge then, so neither an older policy nor a rebase lowers the bar.
 
+### Several authors on one proposal
+A document's rules may let others than its author add to an open proposal (`DocumentRules::severalAuthors()`: an app's
+server does, a screen doesn't). An assistant adds a field, and the owner adds the line of the rule that lets guests read
+it; one decision then lands both, or neither.
+
+- **Each part is judged under its own author's rules,** on the document as it was before that part. A part that a `deny`
+  rule refuses is refused, whoever else is on the proposal.
+- **The proposal says them apart** (`parts`: `[{"author", "message", "touches", "decision", "reason"}]`).
+- **Nobody accepts a part that they wrote and that asks for review.** Somebody who wrote a part that their rules allow may
+  accept the others'.
+- When `main` moves, the parts are judged again before anything is accepted.
+
 ### Rebasing
 When `main` moves on (a commit, an accepted proposal, an import), every open proposal rebases itself onto the new
 head with a **three-way merge**: of the document it was built on, `main`'s document now, and its own. Objects merge key

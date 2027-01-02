@@ -3,7 +3,7 @@
 
 #include "affresco/server/Home.hpp"
 
-#include "DeepThread.hpp"
+#include <affresco/server/DeepThread.hpp>
 
 #include <atomic>
 #include <future>

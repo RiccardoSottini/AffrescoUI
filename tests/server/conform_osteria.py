@@ -23,7 +23,8 @@ from serve_osteria import HOURS, PATIENCE, ROOT, Serving, command
 
 EXCHANGES = ROOT / "tests" / "exchanges"
 # another program, swapped in while the file is played: tests/server/conform.cpp plays it in memory
-UNREACHABLE = {"refused-behind.jsonl"}
+# somebody's own key signs, which no command holds: it plays that one over a socket
+UNREACHABLE = {"refused-behind.jsonl", "decide.jsonl"}
 
 GIVEN_SECRET = "a server that was given the secret paymentsKey"
 
@@ -60,7 +61,8 @@ def play(program: str, folder: Path, name: str, hours: str, has: list[str], secr
         secrets.write_text('{:paymentsKey "a key"}\n', encoding="utf-8")
     given = folder / name / "given.lisp"
     records = json.loads((EXCHANGES / "records.json").read_text(encoding="utf-8"))
-    records["staff"] = [{"id": "staff_ada", "person": "ada", "name": "Ada", "role": "kitchen"}]
+    records["staff"] = [{"id": "staff_ada", "person": "ada", "name": "Ada", "role": "kitchen"},
+                        {"id": "staff_leo", "person": "leo", "name": "Leo", "role": "owner"}]
     given.write_text(lisp(records), encoding="utf-8")
     answers = ROOT / "examples" / "osteria" / "infrastructure" / "cases"
     serving = Serving(program, app, "--given", str(given), "--answers", str(answers / "payments.answers.lisp"),
@@ -69,7 +71,10 @@ def play(program: str, folder: Path, name: str, hours: str, has: list[str], secr
         code = command(program, "grant", str(app), "--code", "table-7", "--role", "guest", "--name", "table=7")
         tokens = folder / name / "tokens.json"
         tokens.write_text(json.dumps({"guest": session(serving.port, code),
-                                      "kitchen": command(program, "grant", str(app), "--token", "ada")}),
+                                      "kitchen": command(program, "grant", str(app), "--token", "ada"),
+                                      "owner": command(program, "grant", str(app), "--token", "leo"),
+                                      "assistant": command(program, "grant", str(app), "--token", "leo", "--agent",
+                                                           "assistant")}),
                           encoding="utf-8")
         done = subprocess.run([program, "conform", f"http://127.0.0.1:{serving.port}", str(EXCHANGES),
                                "--tokens", str(tokens), "--has", "; ".join(["the records", *has])],

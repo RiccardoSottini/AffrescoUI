@@ -35,6 +35,7 @@ struct Difference {
 struct Bridge {
 	std::string at;  ///< The old place: `models.dishes.fields.price`.
 	std::string how; ///< What answers it, in a sentence.
+	std::string to{}; ///< What has its place now, by its name: `dishes` for a query that was `menu`; else "".
 };
 
 /// Two contracts, compared.
@@ -52,7 +53,8 @@ struct Comparison {
 [[nodiscard]] Comparison compare(const Contract& before, const Contract& after,
                                  const std::vector<Bridge>& bridges = {});
 
-/// The bridges the models' migrations make: a field whose every step from the old version to the new has an inverse
+/// The bridges a server has: a query or a command that says its old name (`:was`), and what the models' migrations
+/// make: a field whose every step from the old version to the new has an inverse
 /// answers a client that knows the old one.
 /// @param before The server before. @param after The server after.
 /// @return They.

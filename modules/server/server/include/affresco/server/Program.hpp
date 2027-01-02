@@ -138,6 +138,20 @@ public:
 	[[nodiscard]] const std::map<std::string, Query, std::less<>>& queries() const noexcept;
 	/// The commands, by name. @return Them.
 	[[nodiscard]] const std::map<std::string, Command, std::less<>>& commands() const noexcept;
+	/// The queries every server answers those who keep it (keepers()), whatever its program says: its records, who ran
+	/// what, its traces, the changes that wait... One the program has of the same name takes its place.
+	/// @return They, by name.
+	[[nodiscard]] static const std::map<std::string, Query, std::less<>>& ownQueries();
+	/// The roles its `:permissions` name: who may change it, or review its changes. `agent` isn't one: an agent reads
+	/// as whom it acts for. @return Them.
+	[[nodiscard]] std::vector<std::string> keepers() const;
+	/// A query by its name, or by one it had before (`:was`), or one of ownQueries().
+	/// @param name The name. @return It, or nullptr.
+	[[nodiscard]] const Query* query(std::string_view name) const;
+	/// A command by its name, or by one it had before. @param name The name. @return It, or nullptr.
+	[[nodiscard]] const Command* command(std::string_view name) const;
+	/// The versions of the models: what a contract of this program stands for (Request::knows). @return They, by name.
+	[[nodiscard]] const std::shared_ptr<const std::map<std::string, int>>& versions() const noexcept;
 	/// The roles, by name. @return Them.
 	[[nodiscard]] const std::map<std::string, Role, std::less<>>& roles() const noexcept;
 	/// The rules, in the order of the files. @return Them.

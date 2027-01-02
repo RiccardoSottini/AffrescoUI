@@ -15,6 +15,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -77,6 +78,9 @@ public:
 	virtual void queued() {}
 };
 
+/// What a watch of Program::ownQueries() looks at: Server::wrote({ownLook}) asks them again.
+inline constexpr std::string_view ownLook = "affrescoui.own";
+
 /// What a server is handed.
 struct Environment {
 	/// Its stores, by the name of their resource (`main`). Every model's `:store` must be here.
@@ -85,6 +89,10 @@ struct Environment {
 	std::function<std::string()> ids;        ///< A new unguessable text of letters and digits. Required.
 	std::function<std::int64_t()> stopwatch; ///< Real time in microseconds, for limits and spans; none: no time limit.
 	std::shared_ptr<Observer> observer;      ///< Who is told, or none.
+	/// Answers one of Program::ownQueries() but `records`, which the server reads itself: its name, its checked
+	/// arguments, and who asks, who keeps the program. It gives nothing for what isn't kept here, which is refused by
+	/// name; none: all of them.
+	std::function<std::optional<json>(const std::string& name, const json& arguments, const Viewer& viewer)> own{};
 	std::shared_ptr<Grants> grants{};        ///< Who keeps the grants; none: a viewer who names one is let do nothing.
 	std::shared_ptr<Beside> beside{};        ///< The programs that stand beside this one, or none.
 	/// For a program that stands beside a server: answers what it names and doesn't define, as whoever its run is for.

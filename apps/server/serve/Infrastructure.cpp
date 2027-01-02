@@ -9,6 +9,7 @@
 #include <affresco/net/Url.hpp>
 #include <affresco/server/Exchanges.hpp>
 
+#include <optional>
 #include <stdexcept>
 #include <utility>
 
@@ -41,6 +42,25 @@ void addConnections(const infrastructure::Provided& given, const server::Program
 	}
 }
 
+/// Who answers what people ask, as an infrastructure provides them. @param given The infrastructure. @param program The
+/// server. @param made Gets them, or a note that says what is missing.
+/// @throws DocumentError If a file of answers can't be read.
+void addModel(const infrastructure::Provided& given, const server::Program& program, Infrastructure& made) {
+	const std::optional<ask::Terms> terms = ask::termsOf(program);
+	if(!terms) return;
+	const auto found = given.models.find(terms->resource);
+	if(found == given.models.end()) return;
+	const infrastructure::Answering& says = found->second;
+	if(says.isRecorded && !says.answers.empty()) {
+		made.model = ask::writtenAnswers(says.answers.string());
+	} else if(!says.url.empty()) {
+		made.modelUrl = says.url;
+	} else {
+		made.notes.push_back("Nobody answers what people ask: the resource \"" + terms->resource +
+		                     R"(" gives no address. (model :url "http://127.0.0.1:11434") names one on this machine.)");
+	}
+}
+
 /// What a server is given, of what an infrastructure provides. @param given It. @param program The server. @return It.
 /// @throws std::runtime_error If nothing can be served from it.
 Infrastructure served(infrastructure::Provided given, const server::Program& program) {
@@ -70,8 +90,10 @@ Infrastructure served(infrastructure::Provided given, const server::Program& pro
 			                     given.telemetry.address + " is neither.");
 	}
 	addConnections(given, program, made);
+	addModel(given, program, made);
 	made.secret = given.secret;
 	made.everySecret = given.allowRemote;
+	made.frozen = !given.isLive;
 	made.openGraphql = !given.allowRemote && !entry.behindProxy && made.entry.url.empty();
 	made.provided = std::make_shared<const infrastructure::Provided>(std::move(given));
 	return made;
@@ -88,6 +110,16 @@ Infrastructure laptop(const std::filesystem::path& folder, const server::Program
 	const infrastructure::Infrastructure usual(infrastructure::usualInfrastructure("laptop", program), program);
 	return served(infrastructure::provide(usual, program, {.app = folder, .file = {}, .data = {}, .process = ""}),
 	              program);
+}
+
+std::shared_ptr<ask::Model> modelOf(const Infrastructure& infrastructure, const server::Program& program) {
+	if(infrastructure.model || infrastructure.modelUrl.empty()) return infrastructure.model;
+	Infrastructure reached = infrastructure; // whoever wrote the address may name one of their own network
+	reached.privateHosts.insert(net::parseUrl(infrastructure.modelUrl).value_or(net::Url{}).host);
+	return ask::modelOverHttp({.url = infrastructure.modelUrl, .name = {}, .key = {}, .isPrivate = true},
+	                          [connections = connectionsOf(reached, program)](const server::OutgoingCall& call) {
+		                          return connections->send(call);
+	                          });
 }
 
 std::shared_ptr<const server::Connections> connectionsOf(const Infrastructure& infrastructure,

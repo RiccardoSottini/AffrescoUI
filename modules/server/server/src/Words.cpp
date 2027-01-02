@@ -20,10 +20,10 @@ constexpr std::array serverKeys = {
 /// Of `defresource`.
 constexpr std::array resourceKeys = {KeySpec{"is", Shape::Name, true}};
 /// Of `defmodel`.
-constexpr std::array modelKeys = {KeySpec{"fields", Shape::Types, true}, KeySpec{"one", Shape::Name},
-                                  KeySpec{"version", Shape::Count},      KeySpec{"has", Shape::Data},
-                                  KeySpec{"store", Shape::Name},         KeySpec{"seed", Shape::Data},
-                                  KeySpec{"migrations", Shape::Data}};
+constexpr std::array modelKeys = {KeySpec{"fields", Shape::Types, true},   KeySpec{"one", Shape::Name},
+                                  KeySpec{"version", Shape::Count},        KeySpec{"has", Shape::Data},
+                                  KeySpec{"store", Shape::Name},           KeySpec{"seed", Shape::Data},
+                                  KeySpec{"migrations", Shape::Migrations}};
 /// Of `defquery`.
 constexpr std::array queryKeys = {KeySpec{"arguments", Shape::Arguments},
                                   KeySpec{"for", Shape::Names},
@@ -32,10 +32,11 @@ constexpr std::array queryKeys = {KeySpec{"arguments", Shape::Arguments},
                                   KeySpec{"sort", Shape::Data},
                                   KeySpec{"limit", Shape::Count},
                                   KeySpec{"one", Shape::Flag},
-                                  KeySpec{"pull", Shape::Data}};
+                                  KeySpec{"pull", Shape::Data},
+                                  KeySpec{"was", Shape::Names}};
 /// Of `defcommand`.
 constexpr std::array commandKeys = {KeySpec{"arguments", Shape::Arguments}, KeySpec{"returns", Shape::Name},
-                                    KeySpec{"undo", Shape::Undo}};
+                                    KeySpec{"undo", Shape::Undo}, KeySpec{"was", Shape::Names}};
 /// Of `defrole`.
 constexpr std::array roleKeys = {KeySpec{"from", Shape::Name, true}, KeySpec{"where", Shape::Template}};
 /// Of `defrule`.

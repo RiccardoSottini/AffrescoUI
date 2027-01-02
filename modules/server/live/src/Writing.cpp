@@ -32,6 +32,8 @@ std::string welcomeText(const Welcome& welcome) {
 		message["session"] = welcome.session;
 		message["until"] = welcome.until;
 	}
+	if(welcome.behind) message["behind"] = true;
+	if(welcome.wantsUses) message["wants"] = json::array({"uses"});
 	return line(message);
 }
 

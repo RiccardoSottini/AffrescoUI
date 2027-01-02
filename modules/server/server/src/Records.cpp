@@ -3,6 +3,8 @@
 
 #include "affresco/server/Records.hpp"
 
+#include "Older.hpp"
+
 namespace affresco::server {
 
 namespace {
@@ -11,7 +13,7 @@ namespace {
 class StoreRecords final : public Records {
 public:
 	/// Wraps a store. @param store The store.
-	explicit StoreRecords(data::Store& store) : store_(store) {}
+	explicit StoreRecords(data::Store& store) : store_(store) { store_.setEvaluator(migrationCode()); }
 
 	void follow(const json& models) override {
 		if(!store_.differs(models)) return;

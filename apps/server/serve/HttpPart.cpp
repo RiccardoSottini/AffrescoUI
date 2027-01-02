@@ -3,6 +3,7 @@
 /// the server's home and its sign-in.
 
 #include "Parts.hpp"
+#include "Standing.hpp"
 
 #include <affresco/api/Api.hpp>
 #include <affresco/graphql/Graphql.hpp>
@@ -10,8 +11,7 @@
 #include <affresco/signin/Routes.hpp>
 
 #include <cstdint>
-#include <map>
-#include <mutex>
+#include <memory>
 #include <optional>
 #include <utility>
 #include <variant>
@@ -21,76 +21,77 @@ namespace affresco::serving {
 
 namespace {
 
-/// The event streams that end with who asked for them: their session, their token, or the role it gave.
-class Streams {
-public:
-	/// Holds none yet. @param signIn Who is who.
-	explicit Streams(std::shared_ptr<signin::SignIn> signIn) : signIn_(std::move(signIn)) {}
+/// What a request asks for, as a contract names it. @param call The request. @return `queries.menu`, or "".
+std::string itemOf(const http::Call& call) {
+	const auto name = call.parameters.find("name");
+	if(name == call.parameters.end()) return "";
+	return (call.method == "POST" ? "commands." : "queries.") + name->second;
+}
 
-	/// Someone signed in, who may ask for a stream next. @param who Them. @return Their name for begin().
-	static std::string nameOf(const signin::SignedIn& who) {
-		return json({{"id", who.viewer.id},
-		             {"way", who.viewer.way},
-		             {"roles", who.viewer.roles},
-		             {"grant", who.grant},
-		             {"place", who.place}})
-		    .dump(-1, ' ', false, json::error_handler_t::replace);
-	}
-	/// A stream begins. @param name What nameOf() said of whoever asked. @param end Ends it.
-	/// @return What to call once it has ended.
-	std::function<void()> begin(const std::string& name, std::function<void()> end) {
-		const json said = json::parse(name);
-		Stream stream{.end = std::move(end)};
-		stream.who.viewer.id = said["id"];
-		stream.who.viewer.way = said["way"];
-		stream.who.viewer.roles = said["roles"].get<std::vector<std::string>>();
-		stream.who.grant = said["grant"];
-		stream.who.place = said["place"];
-		const std::scoped_lock lock(mutex_);
-		const std::uint64_t number = ++last_;
-		streams_.emplace(number, std::move(stream));
-		return [this, number] {
-			const std::scoped_lock held(mutex_);
-			streams_.erase(number);
+/// See httpBinding().
+class HttpPart final : public Part {
+public:
+	void join(Running& running) override {
+		const auto streams = std::make_shared<Standing>(running.signIn);
+		server::Home& home = running.home;
+		running.signIn->whenEnded([&home, streams] {
+			(void)home.post(
+			    [streams](server::Server& server) { streams->look(server); }); // or tend() does, in a second
+		});
+		home.everyMoment([streams](server::Server& server) { streams->tend(server); });
+		options_ = [&home, streams, signIn = running.signIn, secret = running.infrastructure.secret,
+		            links = &running.links] {
+			api::ApiOptions options;
+			options.ask = [&home](std::function<server::Answer(server::Server&)> question) {
+				return home.ask(std::move(question));
+			};
+			options.post = [&home](std::function<void(server::Server&)> job) { return home.post(std::move(job)); };
+			options.signIn = [&home, signIn, links](const http::Call& call) {
+				return callerOf(home, *signIn, *links, call);
+			};
+			options.sessionCookie = std::string(signin::sessionCookie);
+			options.streaming = [streams](const std::string& name, std::function<void()> end) {
+				return streams->begin(name, std::move(end));
+			};
+			options.secret = secret;
+			options.takesAsks = links->verbs.contains("ask");
+			return options;
 		};
+		openGraphql_ = running.infrastructure.openGraphql;
+		clock_ = running.clock;
+		if(!pathOf(*running.program, "graphql").empty())
+			operations_ = graphql::openLedger(running.infrastructure.store);
+		look_ = [&home, streams] { (void)home.post([streams](server::Server& server) { streams->look(server); }); };
+		routes(running.program, running.routes);
+		if(const std::string path = pathOf(*running.program, "http"); !path.empty()) running.bindings["http"] = path;
+		if(const std::string path = pathOf(*running.program, "graphql"); !path.empty())
+			running.bindings["graphql"] = path;
 	}
-	/// Ends those whose sign-in no longer stands: from a job of the home. @param server The server.
-	void look(server::Server& server) {
-		std::vector<std::function<void()>> over;
-		{
-			const std::scoped_lock lock(mutex_);
-			for(auto& [number, stream] : streams_)
-				if(!signIn_->stands(server, stream.who)) over.push_back(stream.end);
+	void routes(const std::shared_ptr<const server::Program>& program, http::Router& routes) override {
+		if(!options_) return;
+		if(!pathOf(*program, "graphql").empty()) {
+			graphql::GraphqlOptions asked{
+			    .api = options_(), .ledger = operations_, .open = openGraphql_, .clock = clock_};
+			graphql::addGraphql(routes, program, std::move(asked));
 		}
-		for(const auto& end : over) end(); // it may call what begin() returned
+		if(!pathOf(*program, "http").empty() || !program->all("defroute").empty())
+			api::addApi(routes, program, options_());
 	}
-	/// Looks when a session ended somewhere, and every minute. Called each second or so. @param server The server.
-	void tend(server::Server& server) {
-		constexpr int minute = 60;
-		const std::int64_t endings = signIn_->endings();
-		if(endings == endings_ && ++turns_ < minute) return;
-		endings_ = endings;
-		turns_ = 0;
-		look(server);
+	void resume(const std::shared_ptr<const server::Program>& /*program*/) override {
+		if(look_) look_(); // whoever lost a role hears no more
 	}
 
 private:
-	/// One.
-	struct Stream {
-		signin::SignedIn who{};    ///< Who asked for it.
-		std::function<void()> end; ///< Ends it.
-	};
-	std::shared_ptr<signin::SignIn> signIn_;  ///< See the constructor.
-	std::mutex mutex_;                        ///< Guards the next two.
-	std::map<std::uint64_t, Stream> streams_; ///< Those under way.
-	std::uint64_t last_ = 0;                  ///< The last one's number.
-	std::int64_t endings_ = 0;                ///< See tend(): the home's thread only.
-	int turns_ = 0;                           ///< Since the last look: the home's thread only.
+	std::function<api::ApiOptions()> options_;    ///< What each program's binding is handed, once joined.
+	std::shared_ptr<graphql::Ledger> operations_; ///< The GraphQL operations registered, from one program to the next.
+	bool openGraphql_ = false;                    ///< Whether a GraphQL operation nobody registered is answered.
+	std::function<std::int64_t()> clock_;         ///< The time.
+	std::function<void()> look_;                  ///< Ends the streams of those whose sign-in no longer stands.
 };
 
-/// Finds out who sent a request. @param home Where the server is. @param signIn Who is who. @param call The request.
-/// @return Them; nobody if it shows nothing.
-std::variant<api::Caller, server::Refusal> callerOf(server::Home& home, signin::SignIn& signIn,
+} // namespace
+
+std::variant<api::Caller, server::Refusal> callerOf(server::Home& home, signin::SignIn& signIn, const Links& links,
                                                     const http::Call& call) {
 	const signin::Proof proof = signin::proofOf(call);
 	if(proof.secret.empty()) return api::Caller{};
@@ -99,55 +100,13 @@ std::variant<api::Caller, server::Refusal> callerOf(server::Home& home, signin::
 		auto entered = signIn.enter(server, proof, call.client.address);
 		if(auto* refusal = std::get_if<server::Refusal>(&entered)) return std::move(*refusal);
 		const auto& who = std::get<signin::SignedIn>(entered);
-		caller = {.viewer = who.viewer, .session = Streams::nameOf(who)};
+		caller = {.viewer = who.viewer, .session = Standing::nameOf(who)};
+		if(const std::string item = itemOf(call); links.used && !item.empty()) links.used(who.viewer, item);
 		return server::Result{};
 	});
 	if(const auto* refusal = std::get_if<server::Refusal>(&answer)) return *refusal;
 	return caller;
 }
-
-/// See httpBinding().
-class HttpPart final : public Part {
-public:
-	void join(Running& running) override {
-		const std::string path = pathOf(*running.program, "http");
-		const std::string graph = pathOf(*running.program, "graphql");
-		const bool routes = !path.empty() || !running.program->all("defroute").empty();
-		if(!routes && graph.empty()) return;
-		const auto streams = std::make_shared<Streams>(running.signIn);
-		server::Home& home = running.home;
-		running.signIn->whenEnded([&home, streams] {
-			(void)home.post(
-			    [streams](server::Server& server) { streams->look(server); }); // or tend() does, in a second
-		});
-		home.everyMoment([streams](server::Server& server) { streams->tend(server); });
-		api::ApiOptions options;
-		options.ask = [&home](std::function<server::Answer(server::Server&)> question) {
-			return home.ask(std::move(question));
-		};
-		options.post = [&home](std::function<void(server::Server&)> job) { return home.post(std::move(job)); };
-		options.signIn = [&home, signIn = running.signIn](const http::Call& call) {
-			return callerOf(home, *signIn, call);
-		};
-		options.sessionCookie = std::string(signin::sessionCookie);
-		options.streaming = [streams](const std::string& name, std::function<void()> end) {
-			return streams->begin(name, std::move(end));
-		};
-		options.secret = running.infrastructure.secret;
-		if(!graph.empty()) {
-			graphql::GraphqlOptions asked{.api = options, .open = running.infrastructure.openGraphql};
-			asked.ledger = graphql::openLedger(running.infrastructure.store);
-			asked.clock = running.clock;
-			graphql::addGraphql(running.routes, running.program, std::move(asked));
-			running.bindings["graphql"] = graph;
-		}
-		if(!routes) return;
-		api::addApi(running.routes, running.program, std::move(options));
-		if(!path.empty()) running.bindings["http"] = path;
-	}
-};
-
-} // namespace
 
 std::unique_ptr<Part> httpBinding() { return std::make_unique<HttpPart>(); }
 

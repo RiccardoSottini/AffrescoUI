@@ -94,7 +94,7 @@ def main() -> int:
         calls = app / "osteria.calls.sqlite"
         kept = b"".join(file.read_bytes() for file in app.glob("osteria.calls.sqlite*"))
         assert b"placeOrder" in kept and PRIVATE.encode() not in kept, "what is recorded"
-        records = b"".join(file.read_bytes() for file in app.glob("osteria.sqlite*"))
+        records = b"".join(file.read_bytes() for file in app.glob("osteria.sqlite*") if file.is_file())
         assert PRIVATE.encode() in records, "the example keeps no private name now"
 
         code, said = evidence(program, app, "--runs", str(calls), "--only", "replay")

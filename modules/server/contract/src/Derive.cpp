@@ -37,6 +37,10 @@ public:
 			if(!reading(name).empty()) made.models.push_back(derived(model));
 		for(const auto& [name, query] : program_.queries())
 			if(program_.offers(query, {role_})) made.queries.push_back(derived(query));
+		for(const auto& [name, query] : server::Program::ownQueries())
+			if(!program_.queries().contains(name) && program_.offers(query, {role_}))
+				made.queries.push_back(derived(query));
+		std::ranges::sort(made.queries, {}, &Query::name);
 		for(const auto& [name, command] : program_.commands())
 			if(program_.offers(command, {role_})) made.commands.push_back(derived(command));
 		for(const server::Definition* topic : program_.all("deftopic")) {

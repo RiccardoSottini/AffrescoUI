@@ -56,6 +56,8 @@ struct Promises {
 	void operator()(const Unwatch& /*unwatch*/) const {}
 	/// Nothing: it says nothing more.
 	void operator()(const SignOut& /*signOut*/) const {}
+	/// What names a list is bounded. @param used It.
+	void operator()(const Used& used) const { bounded(used.hash); }
 	/// A verb's name is bounded, and its message is an object. @param other It.
 	void operator()(const Other& other) const {
 		bounded(other.verb);

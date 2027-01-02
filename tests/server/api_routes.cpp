@@ -3,6 +3,8 @@
 /// section 3.6).
 
 #include "ApiHarness.hpp"
+#include "Changed.hpp"
+#include "Lent.hpp"
 
 #include <affresco/api/Routes.hpp>
 #include <affresco/core/Sha256.hpp>
@@ -113,6 +115,40 @@ TEST_CASE("api: a route that isn't public is for its roles") {
 	CHECK(*api.get("table-7", "/mine").body == "table-7");
 	CHECK(api.get("table-7", "/mine").type == "text/plain; charset=utf-8");
 	CHECK(api.get("owner", "/mine").status == 404);
+}
+
+TEST_CASE("api: a route that acts as a role isn't reached with a part of somebody's rights") {
+	Edited edited;
+	edited.put("menu", "controller.lisp", "cheaper",
+	           "(defroute cheaper \"It acts as the owner.\" :post \"/cheaper\" :for guest :as owner [request]\n"
+	           "  (run setPrice {:dish \"dish_carbonara\" :price 1} :key \"k\")\n  {:status 204})");
+	Lent lent(edited.program());
+	const Viewer seat = lent.table(7);
+	Viewer who;
+	http::Router router;
+	api::ApiOptions given;
+	given.ask = [&](const std::function<Answer(Server&)>& question) { return question(lent.room.server); };
+	given.post = [&](const std::function<void(Server&)>& job) {
+		job(lent.room.server);
+		return true;
+	};
+	given.signIn = [&](const http::Call&) { return api::Caller{.viewer = who, .session = "s"}; };
+	addApi(router, lent.room.server.running(), std::move(given));
+	const http::Gate gate{http::ServerOptions{}, 7420};
+	const auto post = [&](const Viewer& viewer) {
+		who = viewer;
+		http::Request request;
+		request.method = "POST";
+		request.path = "/cheaper";
+		request.host = "127.0.0.1:7420";
+		http::Router::Match match = router.match(request.method, request.path);
+		REQUIRE(match.route);
+		return match.route->handler(gate.callOf(request, match, {.address = "127.0.0.1", .secure = false})).status;
+	};
+	CHECK(post(lent.handed(seat, {{"to", "agent/reader"}, {"may", {"read"}}})) == 404);
+	CHECK(post(lent.handed(seat, {{"to", "agent/cheap"}, {"when", "(<= it.total 3000)"}})) == 404);
+	CHECK(post(lent.handed(seat, {{"to", "agent/once"}, {"runs", 1}})) == 404);
+	CHECK(post(seat) == 204);
 }
 
 TEST_CASE("api: a route takes a form or JSON, and its answer is checked") {

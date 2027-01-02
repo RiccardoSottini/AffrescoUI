@@ -11,7 +11,7 @@ given. Target: `affrescoui::server_core` (uses `core`, `notation`, `lisp`, `data
 
 | Header | Offers |
 |---|---|
-| `Program.hpp` | `entryOf` (an app's server), `readServer` (an entry file and what it requires, as a document), `Program` (the document checked and built: models, queries, commands, roles, rules, middleware, limits; which rules let whom do what, `letting` and `offers`; what it warned of), `ProgramError` with its `Finding`s |
+| `Program.hpp` | `entryOf` (an app's server), `readServer` (an entry file and what it requires, as a document), `Program` (the document checked and built: models, queries, commands, roles, rules, middleware, limits; which rules let whom do what, `letting` and `offers`; who `keepers` are, and the `ownQueries` every server answers them; what it warned of), `ProgramError` with its `Finding`s |
 | `Definition.hpp` | What a definition says once read: `Model`, `Query`, `Command`, `Role`, `Rule`, `Middleware`, `Argument`, `Condition` (a rule's condition as a tree of comparisons), `Bounds` (the server's limits) |
 | `Answer.hpp` | `Viewer`, `Request`, `Result`, `Refusal` and its kinds: what goes in and comes out, whatever carries it |
 | `Server.hpp` | `Server`: `call`, `watch`, `unwatch`, `leave`, `undo`, `use` (another program in its place), `rolesOf`, `tell`, `wrote`; for the bodies that aren't commands, `perform` with a `Work`; `checkShape` |
@@ -64,6 +64,9 @@ given. Target: `affrescoui::server_core` (uses `core`, `notation`, `lisp`, `data
 - A def-form or a key of one: the table in `src/Words.cpp`, whose words `registerServerForms` also puts in the
   language's table of def-forms, for what reads or edits a server's files; what it means, `src/Typing.cpp`; what `check` says of it,
   `src/Check.cpp`.
+- A query every server answers whoever keeps it (`runs`, `traces`): `src/Own.cpp` declares it; `records` is read here,
+  and the rest by whoever serves the program (`Environment::own`, `apps/server/serve/OwnQueries.cpp`). A program's own
+  query of the same name takes its place, and no other role's contract mentions them.
 - A word for programs (`today`, `log`): `src/HostWords.hpp` names it, `src/Host.cpp` does it.
 - A new store: implement `Records`.
 

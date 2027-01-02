@@ -84,7 +84,7 @@ json capabilities(const Server::Impl& offered) {
 /// @return The result.
 json handshake(const Server::Impl& offered, const json& params) {
 	const std::string asked = textAt(params, "protocolVersion");
-	const bool known = std::ranges::find(protocols, asked) != protocols.end();
+	const bool known = speaks(asked);
 	const std::scoped_lock lock(offered.mutex);
 	json result = {{"protocolVersion", known ? std::string_view(asked) : protocols.front()},
 	               {"capabilities", capabilities(offered)},
@@ -209,14 +209,22 @@ void subscribe(Session::State& state, const json& params, bool follow) {
 		const std::scoped_lock lock(state.server->mutex);
 		static_cast<void>(resourceAt(*state.server, uri));
 	}
-	const std::scoped_lock lock(state.mutex);
-	if(!follow) {
-		state.subscriptions.erase(uri);
-		return;
+	{
+		const std::scoped_lock lock(state.mutex);
+		if(follow == state.subscriptions.contains(uri)) return;
+		if(follow && state.subscriptions.size() >= maxSubscriptions)
+			throw ProtocolError(ErrorCode::InvalidRequest, "too many resources followed");
+		if(follow) state.subscriptions.insert(uri);
+		else state.subscriptions.erase(uri);
 	}
-	if(state.subscriptions.size() >= maxSubscriptions && !state.subscriptions.contains(uri))
-		throw ProtocolError(ErrorCode::InvalidRequest, "too many resources followed");
-	state.subscriptions.insert(uri);
+	if(!state.events.follows) return;
+	try {
+		state.events.follows(uri, follow);
+	} catch(...) {
+		const std::scoped_lock lock(state.mutex);
+		state.subscriptions.erase(uri);
+		throw;
+	}
 }
 
 /// Starts a call.
@@ -318,6 +326,8 @@ json idOf(const json& message) {
 }
 
 } // namespace
+
+bool speaks(std::string_view version) noexcept { return std::ranges::find(protocols, version) != protocols.end(); }
 
 /* Session::State */
 

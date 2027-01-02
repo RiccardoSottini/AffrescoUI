@@ -95,6 +95,8 @@ bool Repository::rebase(Proposal& proposal) {
 			if(exact) {
 				rebased.reviewedHeads.push_back(proposal.head);
 				describeUndoProposal(rebased);
+			} else if(!proposal.parts.empty()) { // as one commit, it would no longer say who wrote what
+				expect::fail("proposal", "it holds the parts of several authors, and main moved under them");
 			} else squash(rebased = proposal, merged.merged);
 		} catch(const DocumentError& failure) {
 			merged.conflicts.push_back({{"path", "/"},
@@ -187,10 +189,15 @@ std::vector<std::string> Repository::personNeeds(const Proposal& proposal, const
 	return lines;
 }
 
+std::optional<std::string> Repository::checkOthers(const Proposal& proposal, const std::string& reviewer) const {
+	if(!proposal.parts.empty()) return checkParts(proposal, reviewer);
+	if(!rules_.sameAuthor(reviewer, proposal.author)) return std::nullopt;
+	return "AffrescoUI screen: permission denied: '" + reviewer + "' may not accept its own proposal";
+}
+
 std::optional<std::string> Repository::checkApproval(const Proposal& proposal, const Approval& approval) const {
 	const std::string name = "AffrescoUI screen: proposal #" + std::to_string(proposal.id);
-	if(detail::channelOf(approval.reviewer) == detail::channelOf(proposal.author))
-		return "AffrescoUI screen: permission denied: '" + approval.reviewer + "' may not accept its own proposal";
+	if(std::optional<std::string> refused = checkOthers(proposal, approval.reviewer)) return refused;
 	// What brings content in or makes something happen is the person's to accept, judged on main as it is now
 	if(detail::channelOf(approval.reviewer) != personChannel) {
 		std::vector<std::string> person = proposal.person;
@@ -252,7 +259,7 @@ std::pair<std::string, std::string> Repository::reviewNeeds(const json& before, 
 		required = static_cast<std::size_t>(policy.behaviourApprovals);
 
 	std::string asks = std::to_string(required) + (required == 1 ? " approval" : " approvals");
-	const std::size_t counted = detail::countedApprovals(approvals);
+	const std::size_t counted = countedApprovals(approvals);
 	std::string missing;
 	if(counted < required) {
 		const std::size_t more = required - counted;

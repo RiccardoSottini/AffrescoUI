@@ -49,7 +49,8 @@ since the two would not be kept whole or not at all: its work does.
   proposes; a person accepts.
 - **The owner sees** that it is there, what its program says and what it costs, never what it holds, and **switches it off**.
 - **The owner adopts it**: `adopt` answers with the revision that would give the server the same definitions, its work
-  with `:as`, and a rule for its people. It is proposed and reviewed as any other. Its records stay where they are.
+  with `:as`, and a rule for its people. A served app whose changes are kept proposes it at once, in the
+  owner's name, and it is judged, reviewed and decided as any other. Its records stay where they are.
 - **It can't stop the server.** One that no longer fits another program of the server's stops, says why, and waits for its people.
 
 ## Where things are

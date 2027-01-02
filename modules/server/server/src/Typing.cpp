@@ -129,6 +129,9 @@ void Builder::typeModels() {
 		return;
 	}
 	for(auto& [name, model] : out_.models) model.fields = out_.dataModels.at(name);
+	std::map<std::string, int> versions;
+	for(const auto& [name, model] : out_.models) versions.emplace(name, model.fields.version);
+	out_.versions = std::make_shared<const std::map<std::string, int>>(std::move(versions));
 	for(const auto& [name, model] : out_.models)
 		for(const Relation& relation : model.has) {
 			const auto other = out_.dataModels.find(relation.model);

@@ -104,6 +104,15 @@ json narrowed(const json& value, const json& pull) {
 
 } // namespace
 
+const Older* Server::Impl::olderOf(const std::string& model) {
+	if(!session->knows) return nullptr;
+	const auto known = session->knows->find(model);
+	const auto now = program->models().find(model);
+	if(known == session->knows->end() || now == program->models().end() || known->second >= now->second.fields.version)
+		return nullptr;
+	return &olders.try_emplace({model, known->second}, now->second.fields, known->second).first->second;
+}
+
 json Server::Impl::ask(const Query& query, const json& arguments, const Pull* pull) {
 	if(++session->depth > maxQueryDepth) refuse(RefusalKind::Failed, "The query \"" + query.name + "\" reads itself.");
 	json value;
@@ -156,6 +165,7 @@ public:
 	Shaping(Server::Impl& server, const std::string& model, const std::vector<json>& found, const Pull* pull)
 	    : server_(server), kind_(server.program->models().at(model)), found_(found), made(found.size()),
 	      seen_(found.size()) {
+		const Older* const older = server.olderOf(model);
 		for(std::size_t i = 0; i < found.size(); ++i) {
 			if(found[i].is_null()) continue;
 			std::optional<std::set<std::string>> fields = server.visible(model, found[i]);
@@ -165,6 +175,7 @@ public:
 			for(const std::string& name : pull ? pull->fields : kind_.fields.order)
 				if(const auto value = found[i].find(name); value != found[i].end() && may(i, name))
 					made[i][name] = *value;
+			if(older) made[i] = asOlder(*older, std::move(made[i]), pull);
 		}
 	}
 
@@ -176,6 +187,16 @@ public:
 	}
 
 private:
+	/// A record as a caller with an older contract knows it. @param older The way back. @param record What the viewer
+	/// may see of it. @param pull What to take, or nullptr. @return It.
+	json asOlder(const Older& older, json record, const Pull* pull) const {
+		json was = older.of(std::move(record), server_.evaluate);
+		if(!pull || pull->said.empty()) return was; // what the program gives, not what the caller chose
+		json taken = {{"id", was["id"]}};
+		for(const std::string& name : pull->said)
+			if(const auto value = was.find(name); value != was.end()) taken[name] = *value;
+		return taken;
+	}
 	/// Whether the viewer may see a field. @param i The record. @param name The field. @return Whether it may.
 	bool may(std::size_t i, const std::string& name) const {
 		if(!server_.session->viewer.agent.empty() && kind_.privateFields.contains(name)) return false;
@@ -277,6 +298,20 @@ bool everGiven(const Session& run, const std::vector<const Rule*>& rules, const 
 
 } // namespace
 
+void Server::Impl::take(Pull& pull, const Model& model, const std::string& name, const Pull* within,
+                        const std::string& place) {
+	const Older* const older = olderOf(model.name);
+	const std::optional<std::set<std::string>> needs = older ? older->needs(name) : std::set<std::string>{name};
+	if(!needs) refuse(RefusalKind::Behind, "The server has changed: nothing gives this any more.", place);
+	for(const std::string& field : *needs) {
+		const bool known = model.fields.fields.contains(field) || data::isSystemField(field);
+		const bool offered = !within || std::ranges::contains(within->fields, field);
+		if(!known || !offered || !everGiven(*session, rulesFor(model.name), model, field)) refuseMissing(place);
+		if(!std::ranges::contains(pull.fields, field)) pull.fields.push_back(field);
+	}
+	pull.said.push_back(name);
+}
+
 Pull Server::Impl::pulled(const Model& model, const json& value, const Pull* within, const std::string& at) {
 	if(!value.is_array() || value.size() > data::Limits::fields)
 		refuse(RefusalKind::Shape, "What to take is a list of names.", at);
@@ -286,11 +321,7 @@ Pull Server::Impl::pulled(const Model& model, const json& value, const Pull* wit
 		const std::string place = at + "[" + std::to_string(i) + "]";
 		if(value[i].is_string()) {
 			const auto name = value[i].get<std::string>();
-			if(name == "id") continue; // always there
-			const bool known = model.fields.fields.contains(name) || data::isSystemField(name);
-			const bool offered = !within || std::ranges::contains(within->fields, name);
-			if(!known || !offered || !everGiven(*session, rulesFor(model.name), model, name)) refuseMissing(place);
-			pull.fields.push_back(name);
+			if(name != "id") take(pull, model, name, within, place); // the id is always there
 			continue;
 		}
 		if(!value[i].is_object())
@@ -331,13 +362,16 @@ json Server::Impl::node(const std::string& id, const json& pull) {
 
 json Server::Impl::read(const Request& request) {
 	if(!request.node.empty()) return node(request.node, request.pull);
-	const auto found = program->queries().find(request.name);
-	if(found == program->queries().end() || !program->offers(found->second, session->viewer.roles))
-		refuseMissing("query");
-	const Query& query = found->second;
+	const Query* const found = program->query(request.name);
+	if(!found || !program->offers(*found, session->viewer.roles)) refuseMissing("query");
+	const Query& query = *found;
 	json arguments = request.with;
 	checkArguments(query.arguments, arguments);
 	before(request.verb, query, query.arguments, arguments);
+	if(query.own) {
+		json value = own(query, arguments);
+		return request.pull.is_null() ? value : narrowed(std::move(value), request.pull);
+	}
 	if(request.pull.is_null()) return ask(query, arguments, nullptr);
 	if(query.from.empty()) return narrowed(ask(query, arguments, nullptr), request.pull);
 	const Pull pull =

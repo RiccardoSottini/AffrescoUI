@@ -4,15 +4,18 @@
 #include "ApiHarness.hpp"
 #include "Served.hpp"
 
+#include <affresco/change/Keys.hpp>
 #include <affresco/conform/NetworkWay.hpp>
 #include <affresco/conform/Player.hpp>
 #include <affresco/core/Executor.hpp>
 #include <affresco/net/Client.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <chrono>
 #include <condition_variable>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -42,6 +45,12 @@ std::vector<std::filesystem::path> files() {
 		if(entry.path().extension() == ".jsonl") found.push_back(entry.path());
 	std::ranges::sort(found);
 	return found;
+}
+
+/// Whether a file is played on the live binding, or an agent's: over a socket. @param path It. @return true if so.
+bool overLive(const std::filesystem::path& path) {
+	const std::string folder = path.parent_path().filename().string();
+	return folder == "live" || folder == "change" || folder == "mcp";
 }
 
 /// Gives the example's server the records the files need. @param room The server.
@@ -167,7 +176,7 @@ std::string faultOf(const std::string& text) {
 TEST_CASE("conform: every file is kept by the example's server") {
 	std::set<std::string> kinds;
 	for(const std::filesystem::path& path : files()) {
-		if(path.parent_path().filename() == "live") continue; // over a socket, below
+		if(overLive(path)) continue; // over a socket, below
 		const conform::Exchange exchange = conform::readExchange(path.filename().string(), textOf(path));
 		CHECK_FALSE(exchange.about.empty());
 		InMemory way;
@@ -196,7 +205,7 @@ TEST_CASE("conform: over the network, what is so there is kept, and the rest is 
 	REQUIRE_FALSE(client.allow(address).has_value());
 	std::set<std::string> skipped;
 	for(const std::filesystem::path& path : files()) {
-		if(path.parent_path().filename() == "live") continue; // nothing answers there
+		if(overLive(path)) continue; // nothing answers there
 		const conform::Exchange exchange = conform::readExchange(path.filename().string(), textOf(path));
 		conform::NetworkWay way(client, [&](std::chrono::milliseconds most) { tasks.turn(most); },
 		                        {.address = address,
@@ -216,7 +225,20 @@ TEST_CASE("conform: over the network, what is so there is kept, and the rest is 
 
 TEST_CASE("conform: the example, served whole, keeps every file that its address can be asked for") {
 	const json records = json::parse(textOf(std::filesystem::path(AFFRESCOUI_EXCHANGES) / "records.json"));
-	serving::test::Evening osteria({}, records["dishes"]);
+	serving::test::Evening osteria({}, records["dishes"], true);
+	const change::SigningKey key(std::array<std::uint8_t, 32>{7});
+	REQUIRE_FALSE(serving::giveKey(osteria.infrastructure, "leo", key.key()));
+	const std::string assistant =
+	    osteria.serving->signIn().give({.way = "token", .id = "leo", .to = "agent/assistant"});
+	const auto sign = [&key](const std::string& who, const json& decision) -> std::optional<std::string> {
+		if(who != "owner") return std::nullopt;
+		return key.sign({.server = "osteria",
+		                 .proposal = decision["proposal"],
+		                 .decision = decision["decision"],
+		                 .saw = decision["saw"],
+		                 .words = decision["words"],
+		                 .by = "leo"});
+	};
 	const std::string device = osteria.device();
 	Tasks tasks;
 	net::Client client(tasks);
@@ -229,11 +251,15 @@ TEST_CASE("conform: the example, served whole, keeps every file that its address
 		if(exchange.name.contains("later")) osteria.clock += 60'000; // a whole minute's calls are its own
 		conform::NetworkWay way(client, [&](std::chrono::milliseconds most) { tasks.turn(most); },
 		                        {.address = "http://" + address,
-		                         .tokens = {{"guest", device}, {"kitchen", osteria.token}},
+		                         .tokens = {{"guest", device},
+		                                    {"kitchen", osteria.token},
+		                                    {"owner", osteria.owner},
+		                                    {"assistant", assistant}},
 		                         .has = {"the records", "an hour when the kitchen takes orders",
 		                                 "a server that was given the secret paymentsKey"},
 		                         .patience = std::chrono::seconds(20),
-		                         .quiet = std::chrono::milliseconds(300)});
+		                         .quiet = std::chrono::milliseconds(300),
+		                         .sign = sign});
 		conform::Names values([&, count = 0] mutable { return path.string() + std::to_string(++count); });
 		const conform::Played played = conform::play(exchange, way, std::move(values));
 		CHECK_MESSAGE(played.how != conform::Played::How::Broken,

@@ -30,6 +30,9 @@ struct Connection {
 	std::atomic<bool> closed{false};      ///< Its socket has closed.
 
 	std::optional<signin::SignedIn> who;            ///< Who it speaks for, once signed in.
+	/// The versions of the models in the contract it holds: it is answered as that says until it takes another.
+	std::shared_ptr<const std::map<std::string, int>> knows;
+	std::string client;                             ///< The client of the app it says it is: `guest`.
 	std::map<std::uint64_t, std::uint64_t> watches; ///< Its watches: its number, and the server's.
 };
 
@@ -61,6 +64,11 @@ private:
 	void send(const std::shared_ptr<Connection>& to, std::string text, bool first = true);
 	/// Signs a connection in. @param server The server. @param from It. @param hello What it says.
 	void greet(server::Server& server, const std::shared_ptr<Connection>& from, const Hello& hello);
+	/// Takes the contract a connection says it holds, and welcomes it. @param server The server. @param from It.
+	/// @param hello What it said: the contract it holds, or "", and the list of what it uses.
+	void welcome(server::Server& server, const std::shared_ptr<Connection>& from, const Hello& hello);
+	/// Takes the list of what a connection's client uses. @param from It. @param used The list.
+	void use(const std::shared_ptr<Connection>& from, const Used& used);
 	/// Does a call. @param server The server. @param from Whose. @param call It.
 	void call(server::Server& server, const std::shared_ptr<Connection>& from, const Call& call);
 	/// Begins a watch. @param server The server. @param from Whose. @param call It.

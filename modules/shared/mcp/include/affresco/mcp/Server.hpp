@@ -186,6 +186,11 @@ struct ServerOptions {
 	std::function<void(std::function<void()>)> runner = {};
 };
 
+/// Tells whether a version of the protocol is spoken here: a client over HTTP names the one it settled on.
+/// @param version The version, e.g. "2025-11-25".
+/// @return Whether it is.
+[[nodiscard]] bool speaks(std::string_view version) noexcept;
+
 class Session;
 
 /// What a server offers, shared by its sessions. Everything may be called from any thread.
@@ -242,6 +247,9 @@ public:
 	struct Events {
 		std::function<void(const json& params)> initialize = {}; ///< The client introduced itself (its params).
 		std::function<void()> ready = {};                        ///< The client is ready for notifications.
+		/// The client begins to follow a resource (true) or stops (false), each once for an address. It may refuse a
+		/// beginning by throwing. Not called when the session closes.
+		std::function<void(const std::string& uri, bool follow)> follows = {};
 	};
 
 	/// Opens a session.

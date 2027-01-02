@@ -1,14 +1,16 @@
 /// @file
 /// Fuzzes what a server sends to a client (modules/shared/remote): the text of one WebSocket message of the live
-/// binding, and a contract's file, from a server the client doesn't know.
+/// binding, and a contract's file, from a server the client doesn't know; and the list of uses a client sends back.
 ///
 /// Reading a message throws nothing. A patch fits whole or leaves the answer as it was. A contract is refused with
-/// DocumentError only, and what is read of it answers every question a screen asks.
+/// DocumentError only, and what is read of it answers every question a screen asks. So is a list of uses, which reads
+/// back as it was written.
 
 #include "Fuzz.hpp"
 
 #include <affresco/remote/Contract.hpp>
 #include <affresco/remote/Messages.hpp>
+#include <affresco/remote/Uses.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -28,6 +30,18 @@ json order() {
 	return {{"id", "order_1"},
 	        {"total", 2800},
 	        {"lines", json::array({{{"id", "line_1"}, {"count", 2}}, {{"id", "line_2"}, {"count", 1}}})}};
+}
+
+/// Reads a list of uses, as a server is sent it. @param text The input.
+void uses(std::string_view text) {
+	const json list = affresco::fuzz::untrusted(text);
+	if(list.is_discarded()) return;
+	try {
+		const Uses read = Uses::fromJson(list);
+		if(Uses::fromJson(read.toJson()).hash() != read.hash()) broken("a list reads back as it was written");
+	} catch(const affresco::DocumentError&) {
+		return; // refused
+	}
 }
 
 /// Tries a change on an answer. @param patch The change.
@@ -71,5 +85,6 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 	if(const auto* const welcome = std::get_if<Welcome>(&read); welcome != nullptr && !welcome->viewer.is_object())
 		broken("a welcome says who is speaking");
 	contract(text);
+	uses(text);
 	return 0;
 }

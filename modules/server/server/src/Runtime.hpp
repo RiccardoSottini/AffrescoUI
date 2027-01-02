@@ -6,6 +6,7 @@
 /// Running.cpp, watches in Watching.cpp and the program's words in Host.cpp.
 
 #include "Conditions.hpp"
+#include "Older.hpp"
 
 #include "affresco/server/Server.hpp"
 
@@ -14,6 +15,7 @@
 #include <deque>
 #include <exception>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <span>
@@ -73,15 +75,16 @@ struct Holder {
 
 /// One run of the program, or of part of it, for a viewer.
 struct Session {
-	Viewer viewer;                      ///< Who asks.
-	json viewerJson;                    ///< It, as rules and code read it.
-	std::string action = "read";        ///< `read`, or the command.
-	Doing doing = Doing::Reading;       ///< What it may do.
-	std::string trace;                  ///< The trace.
-	std::string binding;                ///< The way the call came, or "".
-	json said = json::object();         ///< What its span says besides.
-	std::set<std::string> noted;        ///< The rules said to have let it, once each.
-	std::int64_t now = 0;               ///< The time, the same for the whole run.
+	Viewer viewer;                                             ///< Who asks.
+	json viewerJson;                                           ///< It, as rules and code read it.
+	std::string action = "read";                               ///< `read`, or the command.
+	Doing doing = Doing::Reading;                              ///< What it may do.
+	std::string trace;                                         ///< The trace.
+	std::string binding;                                       ///< The way the call came, or "".
+	std::shared_ptr<const std::map<std::string, int>> knows{}; ///< See Request::knows.
+	json said = json::object();                                ///< What its span says besides.
+	std::set<std::string> noted;                               ///< The rules said to have let it, once each.
+	std::int64_t now = 0;                                      ///< The time, the same for the whole run.
 	bool asSystem = false;              ///< What must hold is worked out: the rules of who may don't apply.
 	std::map<RecordName, json> records; ///< Records read, as stored; null: there is none.
 	std::map<std::string, std::vector<const Rule*>> letting; ///< The rules that apply, by model.
@@ -171,6 +174,14 @@ struct Server::Impl {
 	std::int64_t endings = 0; ///< Grants::endings() when the watches were last looked at.
 	std::int64_t nextEnd = 0; ///< When the first grant of a watch ends, in ms since 1970; 0: none does.
 
+	data::Evaluator evaluate = migrationCode();          ///< Runs the migrations' code, for olderOf().
+	std::map<std::pair<std::string, int>, Older> olders; ///< The ways back found so far, by model and version.
+
+	// Asking.cpp
+	/// The way back to a model as the caller knows it. @param model The model. @return It, or nullptr if the caller
+	/// knows it as it is.
+	const Older* olderOf(const std::string& model);
+
 	/// Makes a run the current one while it lives, with a budget of its own.
 	class Entered {
 	public:
@@ -234,9 +245,9 @@ struct Server::Impl {
 	/// @throws Refused If one refuses.
 	void before(Verb verb, const Definition& definition, const std::vector<Argument>& arguments, json& values);
 
-	/// Runs a command: what call() does, and `(run ...)` in a piece of work. @param viewer Who. @param request What.
+	/// Runs a command: what call() does, and `(run ...)` in a piece of work. @param viewer Who. @param asked What.
 	/// @return The answer.
-	Answer runCommand(const Viewer& viewer, const Request& request);
+	Answer runCommand(const Viewer& viewer, const Request& asked);
 	/// Reads a query or a node: what call() does. @param viewer Who. @param request What. @return The answer.
 	Answer readQuery(const Viewer& viewer, const Request& request);
 
@@ -317,6 +328,10 @@ struct Server::Impl {
 	/// Takes what a pull says of records the run has read. @param model Their model. @param found They, as stored.
 	/// @param pull What to take, or nullptr for all their fields. @return Each one's, null where it may not be seen.
 	std::vector<json> shaped(const std::string& model, const std::vector<json>& found, const Pull* pull);
+	/// Adds a field to what a call takes, by the name the caller knows it by.
+	/// @param pull What it takes so far. @param model The records' model. @param name The name. @param within What the
+	/// query offers, or nullptr. @param place Where it is said. @throws Stop If it isn't given.
+	void take(Pull& pull, const Model& model, const std::string& name, const Pull* within, const std::string& place);
 	/// Reads what a caller takes of an answer. @param model The model. @param value What it wrote.
 	/// @param within The query's own pull, or nullptr. @param at The place. @return It.
 	/// @throws Refused Missing, for what no rule gives the viewer.
@@ -325,6 +340,10 @@ struct Server::Impl {
 	/// @param value What to take there. @param within What the query gives. @param at Its place. @return It.
 	Pull pulledThrough(const Model& model, const std::string& name, const json& value, const Pull* within,
 	                   const std::string& at);
+	// Own.cpp
+	/// Answers one of Program::ownQueries(). @param query It. @param arguments Its arguments. @return Its value.
+	json own(const Query& query, const json& arguments);
+	// Asking.cpp
 	/// Reads one record by its id. @param id It. @param pull What the caller takes, or null. @return It.
 	json node(const std::string& id, const json& pull);
 	/// Reads or watches. @param request What. @return The value.

@@ -32,6 +32,8 @@ struct Facts {
 	std::function<const json*(std::string& model, const std::string& field, const std::string& id)> refer{};
 	/// Runs a part that isn't in the small form.
 	std::function<bool(const Expression& code)> run{};
+	/// Gives an operand's value in place of the records above; none: they do.
+	std::function<const json&(const Operand& operand)> given{};
 };
 
 /// Works a condition out. @param condition It. @param facts On what.

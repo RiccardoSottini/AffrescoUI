@@ -39,10 +39,17 @@ Condition negated(Condition part) {
 	return joined(Op::Not, std::move(parts));
 }
 
+/// Whether a word is a value of its own, not a name. @param form It. @return true if so.
+bool isConstant(const Form& form) {
+	const std::string& text = form.text;
+	const bool negative = text.size() > 1 && text[0] == '-' && text[1] >= '0' && text[1] <= '9';
+	return !form.isWord() || negative || text == "nil" || text == "true" || text == "false";
+}
+
 /// Reads one side of a comparison. @param form Its source. @return It, or std::nullopt if it is code.
 std::optional<Operand> operandOf(const Form& form) {
 	Operand operand;
-	if(!form.isWord() || form.text == "nil" || form.text == "true" || form.text == "false") {
+	if(isConstant(form)) {
 		const char first = form.text.front();
 		if(first == ':') { // a keyword is the text of its name
 			operand.value = form.text.substr(1);
@@ -151,6 +158,7 @@ namespace {
 const json& valueOf(const Operand& operand, const Facts& facts) {
 	static const json none;
 	if(operand.from == Operand::From::Value) return operand.value;
+	if(facts.given) return facts.given(operand);
 	if(operand.from == Operand::From::Viewer) return facts.viewer ? valueAt(*facts.viewer, operand.path) : none;
 	const json* at = operand.from == Operand::From::It ? facts.it : facts.was;
 	std::string model = facts.model;
@@ -222,6 +230,15 @@ std::optional<bool> holds(const Condition& condition, const Facts& facts) {
 	default:
 		return compared(condition.op, valueOf(condition.left, facts), valueOf(condition.right, facts));
 	}
+}
+
+std::optional<bool> holdsWith(const Condition& condition, const std::function<const json&(const Operand&)>& valueOf,
+                              const std::function<bool(const Expression&)>& run, bool deleted) {
+	Facts facts;
+	facts.given = valueOf;
+	facts.run = run;
+	facts.deleted = deleted;
+	return holds(condition, facts);
 }
 
 namespace {

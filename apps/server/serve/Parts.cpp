@@ -21,10 +21,20 @@ public:
 		live::Options options;
 		options.path = path;
 		options.messageKb = running.program->bounds().bodyKb;
+		options.versions = running.links.versions;
+		options.knowsUses = running.links.knowsUses;
+		options.takesUses = running.links.takesUses;
 		binding_.emplace(running.home, running.signIn, std::move(options));
 		for(const auto& [verb, does] : running.links.verbs) binding_->on(verb, does);
 		binding_->add(running.routes);
+		running.links.tell = [this](const Written& written) { binding_->tell(written); };
 		running.bindings["live"] = path;
+	}
+	void routes(const std::shared_ptr<const server::Program>& /*program*/, http::Router& routes) override {
+		if(binding_) binding_->add(routes);
+	}
+	void resume(const std::shared_ptr<const server::Program>& /*program*/) override {
+		if(binding_) binding_->look();
 	}
 	void stopping() override {
 		if(binding_) binding_->moving();
@@ -45,8 +55,10 @@ std::unique_ptr<Part> liveBinding() { return std::make_unique<LivePart>(); }
 std::vector<std::unique_ptr<Part>> usualParts() {
 	std::vector<std::unique_ptr<Part>> parts;
 	parts.push_back(spacesBeside()); // it has a verb for the bindings
+	parts.push_back(asking());
 	parts.push_back(liveBinding());
 	parts.push_back(httpBinding());
+	parts.push_back(agentsBinding());
 	parts.push_back(work());
 	return parts;
 }

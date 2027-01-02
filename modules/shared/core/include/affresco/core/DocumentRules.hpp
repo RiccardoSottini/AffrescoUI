@@ -88,6 +88,20 @@ public:
 	/// @return The node's JSON Pointer, or std::nullopt.
 	[[nodiscard]] virtual std::optional<std::string> findNode(const json& document, std::string_view id) const = 0;
 
+	/// Whether an open proposal may be added to by others than its author (a revision's "proposal"): each author's
+	/// part is then judged under its own author's rules, and nobody accepts a part they wrote. Only for a document that
+	/// gives what it holds no authority of its author's. The default: a proposal has one author.
+	/// @return true if so.
+	[[nodiscard]] virtual bool severalAuthors() const { return false; }
+	/// Whether two authors count as one when a change is approved: neither may accept what the other wrote. The
+	/// default: those of one channel ("agent" and "agent/claude-code").
+	/// @param one An author.
+	/// @param other Another.
+	/// @return true if so.
+	[[nodiscard]] virtual bool sameAuthor(std::string_view one, std::string_view other) const {
+		return one.substr(0, one.find('/')) == other.substr(0, other.find('/'));
+	}
+
 	/// Reads a document's permission rules.
 	/// @param document The document.
 	/// @return The rules; parts that are locked for everyone are among the deny rules.

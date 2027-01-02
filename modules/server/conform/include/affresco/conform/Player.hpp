@@ -68,6 +68,10 @@ public:
 	virtual void say(const std::string& who, const json& message);
 	/// Waits for the next message on somebody's connection. @param who They. @return It, or std::nullopt if none comes.
 	virtual std::optional<json> hear(const std::string& who);
+	/// Signs a decision on a change with somebody's own key. @param who They. @param decision `{"proposal", "decision",
+	/// "saw", "words"}`. @return The signature; std::nullopt if there is no key of theirs, and then the file is
+	/// skipped.
+	virtual std::optional<std::string> sign(const std::string& who, const json& decision);
 };
 
 /// How a file went.

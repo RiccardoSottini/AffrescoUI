@@ -114,7 +114,14 @@ private:
 		if(from != "server") {
 			if(from != "nobody" && !way_.speaksFor(from)) return skipped(line, "nobody is signed in as " + from);
 			speaker_ = from;
-			way_.say(from, names_.filled(message));
+			message = names_.filled(message);
+			if(const auto signature = message.find("signature");
+			   signature != message.end() && signature->is_object() && signature->contains("signed")) {
+				const std::optional<std::string> made = way_.sign(from, (*signature)["signed"]);
+				if(!made) return skipped(line, "nothing signs for " + from);
+				*signature = *made;
+			}
+			way_.say(from, message);
 			return std::nullopt;
 		}
 		const std::optional<json> heard = way_.hear(to);
@@ -137,6 +144,8 @@ void Way::say(const std::string& who, const json& /*message*/) {
 }
 
 std::optional<json> Way::hear(const std::string& /*who*/) { return std::nullopt; }
+
+std::optional<std::string> Way::sign(const std::string& /*who*/, const json& /*decision*/) { return std::nullopt; }
 
 Played play(const Exchange& exchange, Way& way, Names names) {
 	Player player(way, std::move(names));

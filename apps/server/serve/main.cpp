@@ -17,6 +17,7 @@ int main(int argc, char** argv) {
 	const std::span<const std::string_view> rest = std::span(args).subspan(args.empty() ? 0 : 1);
 	if(!args.empty() && args[0] == "serve") return affresco::serving::serveCommand(rest);
 	if(!args.empty() && args[0] == "grant") return affresco::serving::grantCommand(rest);
+	if(!args.empty() && args[0] == "key") return affresco::serving::keyCommand(rest);
 	if(!args.empty() && args[0] == "trace") return affresco::serving::traceCommand(rest);
 	std::cerr << "usage: affrescoui_serve COMMAND\n" << affresco::serving::usage();
 	return 2;

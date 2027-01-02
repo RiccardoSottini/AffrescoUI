@@ -85,7 +85,7 @@ public:
 		const auto who = way_->whoSent(call);
 		if(const auto* refusal = std::get_if<server::Refusal>(&who)) return refusedAnswer(*refusal);
 		const server::Viewer& viewer = std::get<api::Caller>(who).viewer;
-		if(!viewer.agent.empty() || !viewer.hasOneOf(reviewers_))
+		if(!viewer.agent.empty() || !viewer.whole || !viewer.hasOneOf(reviewers_))
 			return refusedAnswer({.kind = RefusalKind::Rule,
 			                      .message = "Operations are registered by those who review this server.",
 			                      .at = "",
