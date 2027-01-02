@@ -27,7 +27,7 @@ def version(clang_tidy):
 
 
 def module_of(path):
-    """The part of the repository a file belongs to: "format" for modules/ui/format/..., else its top folder."""
+    """The part of the repository a file belongs to: "view" for modules/ui/view/..., else its top folder."""
     parts = path.split("/")
     return parts[2] if parts[0] == "modules" and len(parts) > 3 else parts[0]
 

@@ -11,6 +11,7 @@
 #include "Mirror.hpp"
 #include "OwnState.hpp"
 #include "Picks.hpp"
+#include "affresco/core/Utf8.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -36,7 +37,7 @@ bool meetsAny(std::string_view place, const std::vector<std::string>& places) {
 /// @param most The most bytes.
 /// @return Its beginning, its line breaks and other controls as spaces.
 std::string oneLine(std::string text, std::size_t most) {
-	text = format::cutToCharacter(std::move(text), most);
+	text = cutToCharacter(std::move(text), most);
 	for(char& character : text)
 		if(static_cast<unsigned char>(character) < 0x20U || character == '\x7F') character = ' ';
 	return text;

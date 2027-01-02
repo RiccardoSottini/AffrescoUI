@@ -4,7 +4,7 @@
 #include "commands/ScreenCommands.hpp"
 #include "Png.hpp"
 #include "ScreenImpl.hpp"
-#include "checker/CheckerShapes.hpp" // modules/ui/format/src: the checker's "did you mean"
+#include "checker/CheckerShapes.hpp" // modules/ui/view/src: the checker's "did you mean"
 #include "pictures/ProposalEvidence.hpp"
 
 #include "affresco/core/Assets.hpp"

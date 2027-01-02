@@ -258,7 +258,7 @@ flowchart TB
     mcp["<b>MCP server</b> · modules/shared/mcp/<br/>connects AI agents, both ways"]
     channel["<b>Channel</b> · modules/shared/channel, modules/shared/net<br/>local sockets · processes · WebSocket · one session per peer"]
     vcs["<b>Version control</b> · modules/shared/vcs<br/>allow / ask / deny · proposals · commits · history"]
-    format["<b>Screen format</b> · modules/ui/format<br/>checks the document · evaluates it · reconciles in place"]
+    format["<b>Screen format</b> · modules/shared/document + modules/ui/view<br/>checks the document · runs it · reconciles in place"]
     lisp["<b>Lisp language</b> · modules/shared/lisp<br/>builds a program's tree · runs its functions"]
     render["<b>Renderer</b> · modules/ui/render<br/>layout · shaped text · input · accessibility · OpenGL"]
     themes["<b>Kits and themes</b> · modules/ui/themes<br/>components · design tokens · JSON"]
@@ -310,7 +310,8 @@ flowchart TB
 ```
 modules/shared/core/     the interfaces between modules: Executor, Channel, VersionControl, Services, Network
 modules/ui/render/       windows, panels, layout, shaped text, input, accessibility; OpenGL 4.1 core or ES 3.0
-modules/ui/format/       the screen format: rules, checker, {{expressions}}, the runtime that reconciles in place
+modules/shared/document/ a built document with no window: rules, checker, {{expressions}}, state, data, commands, programs
+modules/ui/view/         the nodes of a screen and the runtime that reconciles them in place
 modules/ui/themes/       the kits' components and the themes' design tokens, as JSON built into the library
 modules/shared/notation/ documents read and written in JSON or in the Lisp notation
 modules/shared/lisp/     the Lisp language, a Clojure dialect: reader, interpreter, programs built purely into a document

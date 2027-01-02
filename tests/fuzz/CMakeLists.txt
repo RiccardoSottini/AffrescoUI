@@ -24,7 +24,7 @@ function(affrescoui_fuzzer name)
 	target_link_libraries(affrescoui_fuzz_${name} PRIVATE ${ARGN} affrescoui_fuzz_themes nlohmann_json::nlohmann_json)
 	if(affrescoui::format IN_LIST ARGN)
 		target_include_directories(affrescoui_fuzz_${name} PRIVATE
-			$<TARGET_PROPERTY:affrescoui_format,INCLUDE_DIRECTORIES>)
+			$<TARGET_PROPERTY:affrescoui_view,INCLUDE_DIRECTORIES>)
 	endif()
 	target_compile_features(affrescoui_fuzz_${name} PRIVATE cxx_std_23)
 	set_target_properties(affrescoui_fuzz_${name} PROPERTIES CXX_EXTENSIONS OFF)
@@ -53,7 +53,7 @@ affrescoui_fuzzer(delta affrescoui::vcs)
 affrescoui_fuzzer(merge affrescoui::vcs) # the three-way merge of documents (vcs/Merge.hpp)
 affrescoui_fuzzer(policy affrescoui::format affrescoui::vcs)
 affrescoui_fuzzer(text affrescoui::render)
-target_include_directories(affrescoui_fuzz_text PRIVATE ${PROJECT_SOURCE_DIR}/modules/ui/render/src) # detail/Utf8.hpp
+target_include_directories(affrescoui_fuzz_text PRIVATE ${PROJECT_SOURCE_DIR}/modules/ui/render/src) # PaintRecorder.hpp
 affrescoui_fuzzer(richtext affrescoui::render)
 affrescoui_fuzzer(layout affrescoui)
 target_include_directories(affrescoui_fuzz_layout PRIVATE ${PROJECT_SOURCE_DIR}/modules/ui/render/src) # Headless.hpp
@@ -175,7 +175,7 @@ affrescoui_fuzzer(language_grammar affrescoui::format) # Language.hpp
 affrescoui_fuzzer(language_tokenizer affrescoui::format) # LanguageTokenizer.hpp
 # Modello imports glTF files (examples/modello)
 affrescoui_fuzzer(gltf affrescoui::scene3d)
-# The scene node's scene, animations and placed models (modules/ui/format, creative/SceneType.cpp)
+# The scene node's scene, animations and placed models (modules/ui/view, creative/SceneType.cpp)
 affrescoui_fuzzer(scene affrescoui::scene3d)
 # The image editor's inputs (examples/tempera): ICC profiles and project files
 affrescoui_fuzzer(icc affrescoui::imaging)
@@ -207,10 +207,10 @@ affrescoui_fuzzer(server_work affrescoui::server_work affrescoui::net)
 affrescoui_fuzzer(data_refresh affrescoui::data) # refresh() against a full read, over writes the bytes choose
 affrescoui_fuzzer(telemetry affrescoui::telemetry) # a traceparent, a measurement's name and the records of its tables
 affrescoui_fuzzer(key_press affrescoui::format)
-target_include_directories(affrescoui_fuzz_key_press PRIVATE ${PROJECT_SOURCE_DIR}/modules/ui/format/src/events) # Shortcuts.hpp
+target_include_directories(affrescoui_fuzz_key_press PRIVATE ${PROJECT_SOURCE_DIR}/modules/ui/view/src/events ${PROJECT_SOURCE_DIR}/modules/shared/document/src/events) # Shortcuts.hpp
 affrescoui_fuzzer(strings_message affrescoui::format) # translations and the locale's formats, as revisions give them
-target_include_directories(affrescoui_fuzz_strings_message PRIVATE ${PROJECT_SOURCE_DIR}/modules/ui/format/src/locale
-                           ${PROJECT_SOURCE_DIR}/modules/ui/format/src/expression) # Strings.hpp, Value.hpp
+target_include_directories(affrescoui_fuzz_strings_message PRIVATE ${PROJECT_SOURCE_DIR}/modules/shared/document/src/locale
+                           ${PROJECT_SOURCE_DIR}/modules/shared/document/src/expression) # Strings.hpp, Value.hpp
 affrescoui_fuzzer(picks affrescoui::intelligence) # what the person pointed at, as the in-process agent reads it
 target_include_directories(affrescoui_fuzz_picks PRIVATE ${PROJECT_SOURCE_DIR}/modules/ui/intelligence/src) # Picks.hpp
 affrescoui_fuzzer(provider_answer affrescoui::intelligence) # what a provider answers (Providers.hpp, Answers.hpp)

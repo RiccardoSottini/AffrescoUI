@@ -41,7 +41,7 @@ set(AFFRESCOUI_PACKAGE_DIR ${CMAKE_INSTALL_LIBDIR}/cmake/AffrescoUI)
 
 # The libraries built here for a module (HarfBuzz as one static library, the regular expressions, tree-sitter), installed
 # as ours: "<module it is exported with>:<its name>". FreeType installs its own package, found by AffrescoUIConfig.cmake.
-# render and services both use regex, so it is a part of its own
+# render, services and document use regex, so it is a part of its own
 set(AFFRESCOUI_PACKAGE_LIBRARIES regex:regex render:harfbuzz export:harfbuzz_subset services:syntax)
 
 set(AFFRESCOUI_PACKAGE_PARTS core regex ${AFFRESCOUI_BUILT_MODULES})
@@ -67,7 +67,7 @@ foreach(part IN LISTS AFFRESCOUI_PACKAGE_PARTS)
 				list(APPEND needs ${optional})
 			endif()
 		endforeach()
-		if(part MATCHES "^(render|services)$")
+		if(part MATCHES "^(render|services|document)$")
 			list(APPEND needs regex)
 		endif()
 	endif()
@@ -76,6 +76,10 @@ foreach(part IN LISTS AFFRESCOUI_PACKAGE_PARTS)
 			list(APPEND targets affrescoui_${CMAKE_MATCH_1})
 		endif()
 	endforeach()
+	if(part STREQUAL "view") # affrescoui::format, which links it and document, with no files of its own
+		set_target_properties(affrescoui_format PROPERTIES EXPORT_NAME format)
+		list(APPEND targets affrescoui_format)
+	endif()
 	if(part STREQUAL "render" AND TARGET affrescoui_accesskit) # cmake/AffrescoUIAccessibility.cmake installs its files
 		list(APPEND targets affrescoui_accesskit)
 	endif()

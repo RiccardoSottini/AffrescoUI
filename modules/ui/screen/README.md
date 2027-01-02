@@ -62,7 +62,7 @@ network's), version `protocolVersion` in `src/devices/Messages.hpp`.
   with `DeviceHome::undo()` (the host's panel) or `{"undoData": "devices"}`.
 - **The app's own work is done once.** `every`, `onLoad` and `watch` run on both sides, so a device sends only what its
   person caused, their input and what follows from it (`after`, a call's callbacks, a reply), and puts back what the app
-  wrote to a shared place by itself (`format::Mirror`, `modules/ui/format/README.md`).
+  wrote to a shared place by itself (`format::Mirror`, `modules/ui/view/README.md`).
 - **The device is treated as anyone's program** (`src/devices/HomeMessages.cpp`). It can say hello, fetch a file it was
   offered, write shared places (checked against `stateTypes`) and records (through their models), propose a change of the
   app and ask the assistant. A change of the app is authored `device`, goes through the home's permissions, and is
@@ -186,7 +186,7 @@ destroying the Screen waits for the functions running). Plus the peers: `connect
 (`modules/shared/net/README.md`), and `listenEditor(executor)` for an nREPL client on 127.0.0.1, each connection paired by the
 person's yes in the window's question and evaluating as the person (`src/ScreenEditor.cpp`; SECURITY.md, "Editors
 (nREPL)"). `registerType` goes through the
-runtime's type registry (`modules/ui/format/README.md`).
+runtime's type registry (`modules/ui/view/README.md`).
 
 ## Files
 

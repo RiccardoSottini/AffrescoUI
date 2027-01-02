@@ -22,7 +22,7 @@ engine   mechanisms only: the format, layout, rendering, version control  (every
 
 The engine knows no kit, theme or app: a document's `"use"` of a component it doesn't define, or its `@kit.surface`,
 is looked up in the `ComponentLibrary` a program installs (`core`), which `modules/ui/themes` fills from its Lisp files.
-`format` never links `themes`; `screen` (the composition root) and the other entry points (the command-line tool, the
+Neither `document` nor `view` links `themes`; `screen` (the composition root) and the other entry points (the command-line tool, the
 server, the C API through `screen`, the tests) install it. A kit or a theme is more Lisp in `modules/ui/themes`, never C++
 in the engine, and an app's own components win over the kits'.
 
@@ -79,7 +79,8 @@ flowchart TB
 |---|---|---|---|---|
 | [`core`](modules/shared/core/README.md) | `affrescoui::core` | The interfaces between modules (headers only) | | |
 | [`render`](modules/ui/render/README.md) | `affrescoui::render` | Windows, the panel tree, layout, text, input, OpenGL | `Executor` (`Application`) | |
-| [`format`](modules/ui/format/README.md) | `affrescoui::format` | The screen format: validation, the checker, expressions, the runtime | `DocumentRules` (`Rules`), `VersionObserver` (the runtime) | `VersionControl`, `render`, `data`, `lisp`, `services`, `audio`, `export`, `imaging`, `scene3d` |
+| [`document`](modules/shared/document/README.md) | `affrescoui::document` | A built document with no window: validation, the checker, expressions and functions, sections, features, manifests, and running it: state, data, commands, steps, programs | `DocumentRules` (`Rules`), `VersionObserver` (the runtime) | `VersionControl`, `data`, `lisp`, `notation` |
+| [`view`](modules/ui/view/README.md) | `affrescoui::view`; `affrescoui::format` is both | The nodes of a screen, their types, properties and events, and the runtime that builds a document in a window | | `document`, `VersionControl`, `render`, `data`, `lisp`, `services`, `audio`, `export`, `imaging`, `scene3d` |
 | [`themes`](modules/ui/themes/README.md) | `affrescoui::themes` | The kits' components and the themes' design tokens, as Lisp files built in | `ComponentLibrary` | |
 | [`notation`](modules/shared/notation/README.md) | `affrescoui::notation` | The notations documents are written in: JSON, and Lisp (S-expressions spelling the same tree); reading and writing either | | |
 | [`lisp`](modules/shared/lisp/README.md) | `affrescoui::lisp` | The Lisp language: reader, compiler, machine, its own functions, programs split into definitions and built purely into a tree, documents holding them; its one way out is the primitives a host registers | | `notation` |
@@ -139,8 +140,8 @@ An app is four layers (SCREEN_FORMAT.md, "Data: models and records"): the **view
 **logic** (actions, `computed`, `queries`, the short-lived state) are the document; the **model** (`models`:
 collections, typed fields, a version) is the document too, changed with a migration when the records must change; the
 **data** (the records) is a store of its own (`data::Store`, SQLite, one file per app), changed by write steps,
-never by a revision. The runtime keeps the store in step with the document as versions land (`format/src/data/`,
-`DataLayer`): a version whose models the records don't fit is refused and rolled back, like one that can't be built.
+never by a revision. The runtime keeps the store in step with the document as versions land
+(`modules/shared/document/src/data/`, `DataLayer`): a version whose models the records don't fit is refused and rolled back, like one that can't be built.
 `format::Rules` classifies every change by the layers it touches (`impact`: view, logic, model, data), requires a
 migration for a transforming model change, and dry-runs it on a copy of the store; a proposal carries its impact.
 
@@ -260,7 +261,7 @@ Today an application extends the library at these points:
 
 Inside the library, the format grows by registration: node types (`TypeRegistry`), steps
 (`StepRegistry`) and document sections (`SectionRegistry`) register from their own files, so a new widget, step
-group or section is a new file (`modules/ui/format/README.md` has the recipes). The runtime itself is a composition
+group or section is a new file (`modules/ui/view/README.md` has the recipes). The runtime itself is a composition
 root, `format::Engine`, with eight subsystems: document context, builder, reconciler, properties, events, steps,
 scheduler and catalog. The catalog agents read is built from the registries.
 
@@ -277,11 +278,11 @@ its pixels, with a full frame as the fallback. Every capture of the rendering ch
 be the same.
 
 Expressions are lowered once into typed nodes and run on small values that read the state in place
-(`modules/ui/format/README.md`). Each version of a document is compiled once into nodes whose properties are typed slots
+(`modules/ui/view/README.md`). Each version of a document is compiled once into nodes whose properties are typed slots
 with compiled bindings: an update evaluates only the dynamic values, and leaves alone a panel whose values,
 compiled node and theme are those it applied last.
 
-An update costs what it touches (`modules/ui/format/README.md`, "Cost follows the change"). Every value a panel
+An update costs what it touches (`modules/ui/view/README.md`, "Cost follows the change"). Every value a panel
 shows, every list of children, computed value, query, `watch` and scope variable is a reader that records the places
 of the state it read; an index keeps the readers by place. A step records the places it wrote, and the update after
 the event looks them up and runs only their readers, in the order of the panels: a computed value whose new value is

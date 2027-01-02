@@ -9,7 +9,7 @@ agnostic: the language holds no app feature. Target: `affrescoui::lisp` (uses `c
 
 **What runs it:** a document holding a program: loading and every revision on it build it, purely (`Document.hpp`, and
 VERSION_CONTROL.md, "Programs"), and `format::Programs` runs its functions in the app, from handlers and bindings, with every way out
-checked by author (`modules/ui/format/src/programs/`; SECURITY.md, "The Lisp language"; SCREEN_FORMAT.md, "Running"). The command line
+checked by author (`modules/shared/document/src/programs/`; SECURITY.md, "The Lisp language"; SCREEN_FORMAT.md, "Running"). The command line
 (`affrescoui run`, `affrescoui repl`) and this module's own API run the rest.
 
 ```lisp
@@ -361,7 +361,7 @@ author)` the same for what is evaluated.
   every author whose code has run since the outermost call began, those that returned too, since what such code returned (a function, a
   name) is in what runs now. `leastAuthority(rank)` picks the lowest of the stack by the host's ranking.
 
-**`format::Programs` is the host in an app** (`modules/ui/format/src/programs/`): the rules are in SECURITY.md, "The Lisp language". For the next
+**`format::Programs` is the host in an app** (`modules/shared/document/src/programs/`): the rules are in SECURITY.md, "The Lisp language". For the next
 stages:
 
 - **Hooks and advice** (`ProgramExtensions.cpp`). `Interpreter::extensions()` lists them. Advice wraps the function's global (`wrapGlobal`), so it applies however the function is called; the wrapper stands for it (`parametersOf`, `definitionNameOf`). A hook, `:before` and

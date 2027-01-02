@@ -13,6 +13,7 @@
 #include "affresco/render/Panel.hpp"
 #include "affresco/render/Sketch.hpp"
 #include "affresco/render/Touch.hpp"
+#include "affresco/core/Loop.hpp"
 #include "affresco/core/Signal.hpp"
 
 #include <cstdint>
@@ -302,9 +303,9 @@ struct CloseRequest {
 /// module's platform layer and renderer; a headless window (for tests and automation) has neither, and does
 /// everything but draw. Sizes are in window units; on HiDPI screens the framebuffer has more pixels. Its timers,
 /// tooltip delay and double clicks read its clock(). Main thread only.
-class Window {
+class Window : public Loop {
 public:
-	~Window();
+	~Window() override;
 
 	Window(const Window&) = delete;
 	Window& operator=(const Window&) = delete;
@@ -350,7 +351,7 @@ public:
 	void setMinSize(int minWidth, int minHeight);
 
 	/// The clock its timers, tooltip delay and double clicks read, and the animations of what is built into it.
-	[[nodiscard]] const Clock& clock() const noexcept { return *clock_; }
+	[[nodiscard]] const Clock& clock() const noexcept override { return *clock_; }
 
 	/// Whether the window is shown.
 	[[nodiscard]] bool isVisible() const;
@@ -996,7 +997,7 @@ public:
 	///
 	/// Lets event handlers rebuild parts of the UI, even the panel whose handler is running.
 	/// @param task The work to run; it may defer more.
-	void defer(std::function<void()> task);
+	void defer(std::function<void()> task) override;
 	/// Runs the deferred tasks now, and those they defer, as the end of an event does: for example before something
 	/// replaces what the window shows, so that the tasks run on what deferred them.
 	void runDeferredTasks() { runDeferred(); }
@@ -1005,10 +1006,10 @@ public:
 	/// @param delayMs Milliseconds from now.
 	/// @param task The work to run; it may set more timers.
 	/// @return An id for cancelTimer().
-	std::uint64_t setTimer(double delayMs, std::function<void()> task);
+	std::uint64_t setTimer(double delayMs, std::function<void()> task) override;
 	/// Cancels a timer that hasn't run yet, even one due in the frame whose timers are running.
 	/// @param id From setTimer(); unknown ids are ignored.
-	void cancelTimer(std::uint64_t id);
+	void cancelTimer(std::uint64_t id) override;
 	/// How long until the next timer is due.
 	/// @return Seconds (0 if one is due now), or std::nullopt if none is set.
 	[[nodiscard]] std::optional<double> secondsToNextTimer() const;

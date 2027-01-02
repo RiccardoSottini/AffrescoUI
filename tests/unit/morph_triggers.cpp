@@ -1,5 +1,5 @@
 /// @file
-/// When the format asks the window's Morph to capture (modules/ui/format/src/updates/UpdateFrame.cpp): once per change,
+/// When the format asks the window's Morph to capture (modules/ui/view/src/updates/UpdateFrame.cpp): once per change,
 /// with the strongest cause, and never where a morph would be wrong (the first build, a picture's preview flips,
 /// verify mode's full pass). Counted with UpdateStatistics::morphCaptures, on headless windows.
 

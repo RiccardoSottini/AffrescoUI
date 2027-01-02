@@ -12,7 +12,8 @@ OUTPUT_DIRECTORY       = build/api-reference
 # The public headers of every module (each module's README.md says what is in them)
 INPUT                  = modules/shared/core/include \
                          modules/ui/render/include \
-                         modules/ui/format/include \
+                         modules/ui/view/include \
+                         modules/shared/document/include \
                          modules/shared/vcs/include \
                          modules/shared/channel/include \
                          modules/ui/screen/include \
@@ -22,7 +23,8 @@ RECURSIVE              = YES
 STRIP_FROM_PATH        = modules
 STRIP_FROM_INC_PATH    = modules/shared/core/include \
                          modules/ui/render/include \
-                         modules/ui/format/include \
+                         modules/ui/view/include \
+                         modules/shared/document/include \
                          modules/shared/vcs/include \
                          modules/shared/channel/include \
                          modules/ui/screen/include \
@@ -50,7 +52,8 @@ ENABLE_PREPROCESSING   = YES
 SEARCH_INCLUDES        = YES
 INCLUDE_PATH           = modules/shared/core/include \
                          modules/ui/render/include \
-                         modules/ui/format/include \
+                         modules/ui/view/include \
+                         modules/shared/document/include \
                          modules/shared/vcs/include \
                          modules/shared/channel/include \
                          modules/ui/screen/include

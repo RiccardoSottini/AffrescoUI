@@ -54,6 +54,7 @@ affrescoui_declare_module(shared channel NEEDS core notation)
 affrescoui_declare_module(shared net NEEDS core)
 affrescoui_declare_module(shared telemetry NEEDS core)
 affrescoui_declare_module(shared mcp NEEDS core channel)
+affrescoui_declare_module(shared document NEEDS core data lisp notation) # a built document, with no window
 
 affrescoui_declare_module(ui audio NEEDS core)
 affrescoui_declare_module(ui render NEEDS core)
@@ -63,9 +64,10 @@ affrescoui_declare_module(ui scene3d NEEDS core render)
 affrescoui_declare_module(ui imaging NEEDS core render)
 affrescoui_declare_module(ui services NEEDS core)
 affrescoui_declare_module(ui themes NEEDS core lisp)
-affrescoui_declare_module(ui format NEEDS core render data lisp notation services export scene3d imaging OPTIONAL audio)
+# view also makes affrescoui::format, which links it and document: what an application that shows screens names
+affrescoui_declare_module(ui view NEEDS core document render services lisp notation export scene3d imaging OPTIONAL audio)
 affrescoui_declare_module(ui speech NEEDS core net OPTIONAL audio)
-affrescoui_declare_module(ui screen TARGET affrescoui NEEDS core render format vcs channel net services data themes notation lisp
+affrescoui_declare_module(ui screen TARGET affrescoui NEEDS core render document view vcs channel net services data themes notation lisp
 	OPTIONAL audio)
 affrescoui_declare_module(ui automation NEEDS screen)
 affrescoui_declare_module(ui intelligence NEEDS screen speech mcp)
@@ -73,7 +75,7 @@ affrescoui_declare_module(ui pages NEEDS screen html net imaging)
 affrescoui_declare_module(ui capi NEEDS screen)
 
 affrescoui_declare_module(server http NEEDS core net)
-affrescoui_declare_module(server documents NEEDS core vcs channel net CROSSES format)
+affrescoui_declare_module(server documents NEEDS core vcs channel net document)
 # affrescoui_server is the program (apps/server)
 affrescoui_declare_module(server server TARGET affrescoui_server_core NEEDS core notation lisp data telemetry)
 # a server's work that waits: queues, jobs, workflows, calls to other systems

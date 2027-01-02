@@ -32,6 +32,8 @@ MADE = re.compile(r"\b(?:affrescoui_module\((\w+)|add_library\((affrescoui\w*)\s
 FOLDER = re.compile(r"TARGET_PROPERTY:(affrescoui\w*),SOURCE_DIR>/src([\w./-]*)")
 PRIVATE = re.compile(r"modules/((?:shared|ui|server)/[\w-]+)/src([\w./-]*)")
 PROPERTY = re.compile(r"TARGET_PROPERTY:affrescoui_([a-z0-9_]+),INCLUDE_DIRECTORIES")
+# The document's engine is one library in two halves: view adds the window's work to document's, and shares its private files
+HALVES = {("ui/view", "shared/document")}
 
 
 class Tree:
@@ -110,7 +112,12 @@ def private_files(tree, folder, itself):
     code = cmake_code(folder)
     named = {(module, below.strip("/")) for module, below in PRIVATE.findall(code)}
     named |= {(tree.owner(target), below.strip("/")) for target, below in FOLDER.findall(code)}
-    named |= {(tree.owner(f"affrescoui_{target}"), "") for target in PROPERTY.findall(code)}
+    todo = PROPERTY.findall(code)  # another module's include path, and those it takes in its turn
+    for target in todo:
+        other = tree.owner(f"affrescoui_{target}")
+        named.add((other, ""))
+        if other:
+            todo += [more for more in PROPERTY.findall(cmake_code(tree.modules[other])) if more not in todo]
     reached = {(module, below) for module, below in named if below.endswith(SOURCES)}  # compiled here
     folders = named - reached
     own = {path.relative_to(folder).as_posix() for path in tree.files(folder)}
@@ -143,6 +150,8 @@ def check(root, allow, crossings=None):
     places = [(f"modules/{module}", module) for module in tree.modules] + [(program, None) for program in PROGRAMS]
     for place, module in places:
         for other, below in sorted(private_files(tree, tree.root / place, module)):
+            if (module, other) in HALVES:
+                continue
             entry = (place, f"modules/{other}/src/{below}")
             if entry[1] in allow.get(place, {}):
                 used.add(entry)

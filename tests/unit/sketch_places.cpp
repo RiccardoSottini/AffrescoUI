@@ -46,15 +46,17 @@ namespace {
 /// The engine of a runtime, which its header keeps to the runtime's own files: what Places reads.
 /// @param runtime The runtime.
 /// @return Its engine.
-affresco::format::Engine& engineOf(const affresco::format::Runtime& runtime);
+affresco::format::ViewEngine& engineOf(const affresco::format::Runtime& runtime);
 
 /// Reaches Runtime::engine(): an explicit instantiation may name a private member, and its friend calls it.
 /// @tparam Member The member function.
-template <affresco::format::Engine& (affresco::format::Runtime::*Member)() const noexcept> struct EngineAccess {
+template <affresco::format::ViewEngine& (affresco::format::Runtime::*Member)() const noexcept> struct EngineAccess {
 	/// The engine of a runtime.
 	/// @param runtime The runtime.
 	/// @return Its engine.
-	friend affresco::format::Engine& engineOf(const affresco::format::Runtime& runtime) { return (runtime.*Member)(); }
+	friend affresco::format::ViewEngine& engineOf(const affresco::format::Runtime& runtime) {
+		return (runtime.*Member)();
+	}
 };
 template struct EngineAccess<&affresco::format::Runtime::engine>;
 
@@ -160,7 +162,7 @@ struct Built {
 
 	/// The engine.
 	/// @return It.
-	[[nodiscard]] affresco::format::Engine& engine() const { return engineOf(runtime); }
+	[[nodiscard]] affresco::format::ViewEngine& engine() const { return engineOf(runtime); }
 };
 
 /// A region written as `[x, y, width, height]`.
@@ -212,7 +214,7 @@ affresco::Grid::Cell cellUnder(const affresco::Grid& grid, affresco::Vec2 point)
 /// @param places Its places.
 /// @param notation "json" or "lisp".
 /// @return true if every one matches.
-bool landsAsWritten(affresco::format::Engine& engine, const json& one, const json& places,
+bool landsAsWritten(affresco::format::ViewEngine& engine, const json& one, const json& places,
                     const std::string& notation) {
 	if(places.empty() || !matches(one["place"], places[0], notation)) return false;
 	if(one.contains("second") && (places.size() < 2U || !matches(one["second"], places[1], notation))) return false;
@@ -357,7 +359,7 @@ TEST_CASE("places: every region of the fixtures lands where places.json says, in
 
 TEST_CASE("places: the parts a region covers, none inside another, the most covered first") {
 	const Built built(fixtures() / "column.screen.json");
-	affresco::format::Engine& engine = built.engine();
+	affresco::format::ViewEngine& engine = built.engine();
 	CHECK(nodesOf(affresco::format::partsUnder(engine, {10.0f, 10.0f, 140.0f, 80.0f})) ==
 	      json::array({"#name", "#email"})); // the phone label's top only
 	CHECK(nodesOf(affresco::format::partsUnder(engine, {0.0f, 0.0f, 400.0f, 300.0f})).size() == 1U);
@@ -374,7 +376,7 @@ TEST_CASE("places: the parts a region covers, none inside another, the most cove
 
 TEST_CASE("places: an arrow starts at a part and ends at another mark or at a place") {
 	Built built(fixtures() / "column.screen.json");
-	affresco::format::Engine& engine = built.engine();
+	affresco::format::ViewEngine& engine = built.engine();
 	const json tail = affresco::format::arrowTail(engine, {40.0f, 28.0f});
 	CHECK(tail.value("node", json()) == "#name");
 	CHECK(affresco::format::arrowTail(engine, {60.0f, 180.0f}).value("relation", json()) == "end");
@@ -414,7 +416,7 @@ TEST_CASE("places: an arrow starts at a part and ends at another mark or at a pl
 
 TEST_CASE("places: a mark under way says what it resolved to: the part it strikes, starts from or covers") {
 	const Built built(fixtures() / "column.screen.json");
-	affresco::format::Engine& engine = built.engine();
+	affresco::format::ViewEngine& engine = built.engine();
 	const auto mark = [](affresco::MarkShape shape, affresco::Rect bounds, affresco::Vec2 from = {},
 	                     affresco::Vec2 to = {}) {
 		affresco::Mark made;
@@ -452,7 +454,7 @@ TEST_CASE("places: a region on the largest example screen, and how long it takes
 	                                                     data.path(), affresco::Screen::History::InMemory);
 	screen.build(*window);
 	window->render();
-	affresco::format::Engine& engine = engineOf(runtimeOf(screen));
+	affresco::format::ViewEngine& engine = engineOf(runtimeOf(screen));
 	const Rect region{600.0f, 300.0f, 700.0f, 360.0f}; // over the editor
 	std::vector<double> times;
 	json places;

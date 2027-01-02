@@ -6,7 +6,7 @@
 #include "affresco/render/TextArea.hpp"
 #include "affresco/render/TextEditor.hpp"
 #include "affresco/render/Window.hpp"
-#include "detail/Utf8.hpp"
+#include "affresco/core/Utf8.hpp"
 #include "window/Toolboxing.hpp"
 
 #include <algorithm>

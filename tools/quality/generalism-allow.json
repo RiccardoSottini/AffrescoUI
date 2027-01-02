@@ -7,7 +7,7 @@
 		"host-sources": {
 		},
 		"theme-outside-themes": {
-			"modules/ui/format/src/adapters/Layout.cpp": "the palette of the screens the adapters convert, to become a token set in modules/ui/themes"
+			"modules/shared/document/src/adapters/Layout.cpp": "the palette of the screens the adapters convert, to become a token set in modules/ui/themes"
 		}
 	}
 }

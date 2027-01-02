@@ -27,7 +27,7 @@ CODE = CPP + (".json", ".txt", ".cmake", ".in", ".py")
 COLOUR = re.compile(r'"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?"')
 COMPONENTS = re.compile(r'"components"\s*:\s*\{|\{\s*"components"\s*,\s*\{')
 THEMES = re.compile(r"affrescoui(?:::|_)themes\b")
-REFERENCE = "modules/ui/format/src/reference/"  # the format's documentation: its examples' text, never a theme
+REFERENCE = "modules/ui/view/src/reference/"  # the format's documentation: its examples' text, never a theme
 
 
 def tracked(root):

@@ -5,7 +5,7 @@
 
 #include <affresco/html/Assets.hpp>
 
-#include "detail/Utf8.hpp" // the render module's own
+#include "affresco/core/Utf8.hpp" // the render module's own
 
 #include <algorithm>
 #include <array>

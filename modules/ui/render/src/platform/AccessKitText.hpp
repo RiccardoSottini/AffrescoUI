@@ -4,7 +4,7 @@
 /// Text as AccessKit takes it (platform/AccessKitTree.cpp), apart from AccessKit's header so the unit tests
 /// reach it: AccessKit reads C strings of UTF-8, and a text run's character lengths must add up to its value.
 
-#include "detail/Utf8.hpp"
+#include "affresco/core/Utf8.hpp"
 
 #include <cstdint>
 #include <string>

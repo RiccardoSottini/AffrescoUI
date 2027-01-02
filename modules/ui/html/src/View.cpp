@@ -20,7 +20,7 @@
 
 #include <nlohmann/json.hpp>
 
-#include "detail/Utf8.hpp"
+#include "affresco/core/Utf8.hpp"
 #include "window/Toolboxing.hpp"
 
 #include "Css.hpp"

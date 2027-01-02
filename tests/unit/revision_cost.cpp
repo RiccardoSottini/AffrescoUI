@@ -1,12 +1,12 @@
 /// @file
 /// Unit tests for what a revision costs: the version control says what it changed (DocumentChange), and the
-/// runtime does each thing once, and only for what was touched (modules/ui/format/src/runtime/EngineVersions.cpp,
+/// runtime does each thing once, and only for what was touched (modules/shared/document/src/runtime/EngineVersions.cpp,
 /// CompiledCache::carryOver()). Counted exactly, never timed.
 
-#include "CompiledNode.hpp" // modules/ui/format/src/nodes
+#include "CompiledNode.hpp" // modules/shared/document/src/nodes
 #include "Headless.hpp"
 #include "LispApp.hpp"
-#include "ProgramRules.hpp" // modules/ui/format/src/rules
+#include "ProgramRules.hpp" // modules/shared/document/src/rules
 
 #include <affresco/format/Rules.hpp>
 #include <affresco/format/Runtime.hpp>

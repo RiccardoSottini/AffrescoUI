@@ -7,7 +7,7 @@
 #include "Headless.hpp" // the render module's ManualClock
 #include "Internal.hpp"
 #include "Pictures.hpp"
-#include "detail/Utf8.hpp"
+#include "affresco/core/Utf8.hpp"
 
 #include <affresco/Screen.hpp>
 #include <affresco/render/Window.hpp>

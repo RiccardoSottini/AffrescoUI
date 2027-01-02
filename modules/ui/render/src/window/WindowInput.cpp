@@ -11,7 +11,7 @@
 
 #include "paint/GeometryCache.hpp"
 #include "paint/RetainedGeometry.hpp"
-#include "detail/Utf8.hpp"
+#include "affresco/core/Utf8.hpp"
 #include "platform/Platform.hpp"
 
 #include <algorithm>

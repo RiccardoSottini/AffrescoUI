@@ -86,8 +86,9 @@ The main files, not all of them: each file's `@file` comment, its first lines, s
   finds the files with a glob (`CONFIGURE_DEPENDS`), so the next build compiles a new one. Parallel changes that add
   test files don't touch a shared file.
 - A new expression is one more row in the table in `expressions.cpp`: the value, and its result or the error text.
-- Tests pin behaviour through the public headers. Private ones are fine when a module's logic lives there:
-  `modules/ui/format/src` and its sub-folders are on the include path for `Expression.hpp`. Don't make a header public for a test.
+- Tests pin behaviour through the public headers. Private ones are fine when a module's logic lives there: the
+  sub-folders of `modules/shared/document/src` and `modules/ui/view/src` are on the include path (`Expression.hpp`). Don't make
+  a header public for a test.
 - Tests don't need a display or a network, so they run anywhere, CI included. Use a headless window for anything
   that happens on a window; only the files in `window/` need OpenGL. A test that needs files makes them in a temporary folder of its own and removes it
   (`history.cpp`, `sockets.cpp`, `peers.cpp`, `screen.cpp`); `protocol.cpp` reads `SCREEN_FORMAT.md`, `text.cpp`,

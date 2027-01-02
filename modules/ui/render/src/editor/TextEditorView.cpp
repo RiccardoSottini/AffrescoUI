@@ -5,7 +5,7 @@
 #include "affresco/render/TextEditor.hpp"
 
 #include "editor/TextEditorRows.hpp"
-#include "detail/Utf8.hpp"
+#include "affresco/core/Utf8.hpp"
 
 #include <algorithm>
 #include <cmath>

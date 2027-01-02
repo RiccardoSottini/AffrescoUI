@@ -96,7 +96,7 @@ render check's `lens-kit` scenarios (`tests/render/scenarios/lens-kit.json`).
 
 - **Only what a document may write.** The components use no service, connection or native call: they are reviewed as
   a document's own would be, and a component that runs actions its parameters name says which (`runsActions`), so the
-  control scan holds its uses to that (`modules/ui/format/src/rules/RulesControl.cpp`).
+  control scan holds its uses to that (`modules/shared/document/src/rules/RulesControl.cpp`).
 - **One name, one definition.** Two files defining one component or token is an error when the library is first read
   (the unit tests read it).
 - **Pictures.** The components' pictures are in the render check's golden images, so a change to one is a visual

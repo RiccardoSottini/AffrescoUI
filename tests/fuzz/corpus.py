@@ -1583,9 +1583,9 @@ JSON_TOKENS = ["{", "}", "[", "]", ",", ":", "true", "false", "null", "\\u0000",
 def expression_words():
     """The function registry's rows (ExpressionFunctions*.cpp), their aliases, and the operators the lowering knows,
     as calls and as $operators, with the expressions' punctuation and roots."""
-    registry = "".join(path.read_text() for path in sorted((ROOT / "modules/ui/format/src/functions").glob("ExpressionFunctions*.cpp")))
+    registry = "".join(path.read_text() for path in sorted((ROOT / "modules/shared/document/src/functions").glob("ExpressionFunctions*.cpp")))
     operators = set(re.findall(r'\.(?:name|alias) = "(\w+)"', registry))
-    operators |= set(re.findall(r'"\$(\w+)"', (ROOT / "modules/ui/format/src/expression/ExpressionLower.cpp").read_text()))
+    operators |= set(re.findall(r'"\$(\w+)"', (ROOT / "modules/shared/document/src/expression/ExpressionLower.cpp").read_text()))
     operators = sorted(operators)
     expression = [f"{name}(" for name in operators] + [f"${name}" for name in operators]
     return expression + ["{{", "}}", "state.", "event.", "window.", "computed.", "nodes.", "&&", "||", "??", "==", "!=",
@@ -1593,8 +1593,8 @@ def expression_words():
 
 
 def step_words():
-    """The steps and the keys they read, from the step groups' registrations (modules/ui/format/src/**/*Steps.cpp)."""
-    groups = "".join(path.read_text() for path in sorted((ROOT / "modules/ui/format/src").rglob("*Steps.cpp")))
+    """The steps and the keys they read, from the built-in steps' words (modules/shared/document/src/steps/StepWords.cpp)."""
+    groups = (ROOT / "modules/shared/document/src/steps/StepWords.cpp").read_text()
     return sorted(set(re.findall(r'\{"(\w+)", \{', groups)) | set(re.findall(r'"(\w+)"', "".join(
         re.findall(r'\{"\w+", \{([^}]*)\}', groups)))) | {"do", "with", "run", "state.", "to", "value"})
 

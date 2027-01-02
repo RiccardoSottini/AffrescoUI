@@ -52,7 +52,7 @@ target_link_libraries(affrescoui_cli PRIVATE affrescoui::contract affrescoui::gr
 # SocketDir.hpp (the socket folder's checks) and Lenses.hpp are shared with affrescoui_launcher; Png.hpp and
 # FeatureSignatures.hpp are the library's
 target_include_directories(affrescoui_cli PRIVATE ${PROJECT_SOURCE_DIR}/examples/shared ${PROJECT_SOURCE_DIR}/apps/ui/shared ${PROJECT_SOURCE_DIR}/apps/ui/launcher ${PROJECT_SOURCE_DIR}/modules/ui/screen/src
-	$<TARGET_PROPERTY:affrescoui_format,INCLUDE_DIRECTORIES> ${PROJECT_SOURCE_DIR}/modules/shared/vcs/src)
+	$<TARGET_PROPERTY:affrescoui_document,INCLUDE_DIRECTORIES> ${PROJECT_SOURCE_DIR}/modules/shared/vcs/src)
 target_include_directories(affrescoui_cli SYSTEM PRIVATE $<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES>)
 target_compile_options(affrescoui_cli PRIVATE ${AFFRESCOUI_WARNINGS})
 target_compile_definitions(affrescoui_cli PRIVATE AFFRESCOUI_VERSION="${PROJECT_VERSION}")

@@ -19,7 +19,7 @@ if(NOT AFFRESCOUI_AUDIO)
 endif()
 add_executable(affrescoui_unit_tests ${affrescoui_unit_test_files} ${PROJECT_SOURCE_DIR}/modules/ui/screen/src/Png.cpp)
 # Expression.hpp, Utf8.hpp, Sha256.hpp, Lines.hpp, Png.hpp and automation's Internal.hpp and PngReader.hpp stay private
-target_include_directories(affrescoui_unit_tests PRIVATE $<TARGET_PROPERTY:affrescoui_format,INCLUDE_DIRECTORIES>
+target_include_directories(affrescoui_unit_tests PRIVATE $<TARGET_PROPERTY:affrescoui_view,INCLUDE_DIRECTORIES>
 	${PROJECT_SOURCE_DIR}/modules/ui/render/src ${PROJECT_SOURCE_DIR}/modules/shared/vcs/src
 	${PROJECT_SOURCE_DIR}/modules/shared/channel/src ${PROJECT_SOURCE_DIR}/modules/ui/screen/src
 	${PROJECT_SOURCE_DIR}/modules/ui/automation/src ${PROJECT_SOURCE_DIR}/modules/shared/net/src

@@ -334,9 +334,9 @@ class CoverageTest(unittest.TestCase):
     def test_the_floor_fails_a_module_or_file_below_it(self):
         result = {"modules": {"vcs": {"figures": {"lines": {"percent": 90.0}}},
                               "core": {"figures": {"lines": {"percent": 84.99}}}},
-                  "files": {"modules/ui/format/src/Rules.cpp": {"lines": {"percent": 80.0}}}}
+                  "files": {"modules/ui/view/src/Rules.cpp": {"lines": {"percent": 80.0}}}}
         baseline = {"modules": {"vcs": {"lines": 85}, "core": {"lines": 85}, "channel": {"lines": 85}},
-                    "files": {"modules/ui/format/src/Rules.cpp": {"lines": 80}}}
+                    "files": {"modules/ui/view/src/Rules.cpp": {"lines": 80}}}
         # core is below; channel isn't measured at all, so it has lost its coverage; the rest are at or above
         self.assertEqual(coverage.below_floor(result, baseline),
                          [("core", "lines", 84.99, 85), ("channel", "lines", 0.0, 85)])
@@ -494,21 +494,21 @@ class GeneralismTest(ScratchRepository):
         self.write("examples/notes/app.json", '{"id": "notes", "name": "Notes"}')
 
     def test_a_general_tree_has_no_finding(self):
-        self.write("modules/ui/format/c.cpp", "// \"#ffffff\" in a comment; atlases, atlas-like and atlas't are other words\n")
+        self.write("modules/ui/view/c.cpp", "// \"#ffffff\" in a comment; atlases, atlas-like and atlas't are other words\n")
         self.write("modules/ui/themes/components/k.json", '{"components": {"card": {"node": {}}}}')
         self.write("modules/ui/screen/CMakeLists.txt", "target_link_libraries(s PUBLIC affrescoui::themes)\n")
-        self.write("modules/ui/format/notes.cpp", "int notes = 0; // an ordinary word\n")
-        self.write("modules/ui/format/README.md", "Atlas uses this module.\n")
-        self.write("modules/ui/format/src/reference/Reference.cpp", "R\"({\"color\": \"#336699\"})\" // an example\n")
+        self.write("modules/ui/view/notes.cpp", "int notes = 0; // an ordinary word\n")
+        self.write("modules/ui/view/README.md", "Atlas uses this module.\n")
+        self.write("modules/ui/view/src/reference/Reference.cpp", "R\"({\"color\": \"#336699\"})\" // an example\n")
         self.assertEqual(self.findings(), ([], []))
 
     def test_each_rule_finds_its_place(self):
         self.write("examples/atlas/Atlas.cpp", "")
         self.write("CMakeLists.txt", "target_sources(affrescoui_launcher PRIVATE examples/atlas/Atlas.cpp)\n")
         self.write("apps/ui/launcher/host.cpp", "types.registerType(\"map\", make);\n")
-        self.write("modules/ui/format/d.cpp", "if(app == \"atlas\") {}\nconst char* c = \"#ff0000\";\n"
+        self.write("modules/ui/view/d.cpp", "if(app == \"atlas\") {}\nconst char* c = \"#ff0000\";\n"
                                            "/* a block\n * \"#00ff00\" in it\n */\n*p = \"#0000ff\";\n")
-        self.write("modules/ui/format/e.json", '{"components": {"card": {"node": {}}}}')
+        self.write("modules/ui/view/e.json", '{"components": {"card": {"node": {}}}}')
         self.write("modules/shared/net/CMakeLists.txt", "target_link_libraries(n PRIVATE affrescoui_themes)\n")
         self.assertEqual(self.findings()[0], ["app-name", "host-registers-types", "host-sources", "links-themes",
                                               "sources-in-examples", "theme-outside-themes", "theme-outside-themes",

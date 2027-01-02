@@ -3,7 +3,7 @@
 
 #include "affresco/render/TextEditor.hpp"
 
-#include "detail/Utf8.hpp"
+#include "affresco/core/Utf8.hpp"
 
 #include <algorithm>
 #include <optional>

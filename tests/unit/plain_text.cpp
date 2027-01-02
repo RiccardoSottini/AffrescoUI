@@ -11,7 +11,7 @@
 #include <affresco/core/Json.hpp>
 #include <affresco/render/Font.hpp>
 
-#include "detail/Utf8.hpp"
+#include "affresco/core/Utf8.hpp"
 #include "font/FontInspector.hpp"
 #include "font/LookupSpans.hpp"
 #include "Templates.hpp"

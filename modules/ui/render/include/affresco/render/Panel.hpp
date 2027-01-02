@@ -3,6 +3,7 @@
 /// @file
 /// Panel: a rectangle in the UI tree, with layout, input events and drawing.
 
+#include "affresco/core/Sender.hpp"
 #include "affresco/render/Backdrop.hpp"
 #include "affresco/render/Color.hpp"
 #include "affresco/render/Events.hpp"
@@ -120,12 +121,12 @@ struct AccessibleState {
 ///
 /// Setters only mark the window dirty: layout runs once, before the next frame. Subclasses draw in paint(), react in
 /// the event hooks, size themselves in prepareLayout() and place their children in arrange().
-class Panel {
+class Panel : public Sender {
 public:
 	/// An empty panel: no size, anchored nowhere, the default colour.
 	Panel();
 	/// Destroys the subtree and clears the window's focus, hover and capture if they point here.
-	virtual ~Panel();
+	~Panel() override;
 
 	Panel(const Panel&) = delete;
 	Panel& operator=(const Panel&) = delete;
@@ -203,6 +204,7 @@ public:
 	void setId(std::string id);
 	/// The id; empty if none was set.
 	[[nodiscard]] const std::string& id() const noexcept { return id_; }
+	[[nodiscard]] std::string senderId() const override { return id_; }
 
 	/// Finds a panel by id, depth first.
 	/// @param id The id.

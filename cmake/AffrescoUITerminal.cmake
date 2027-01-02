@@ -1,4 +1,4 @@
-# The VT terminal emulator of the format's `terminal` node (modules/ui/format/src/terminal), included by the root
+# The VT terminal emulator of the format's `terminal` node (modules/ui/view/src/terminal), included by the root
 # CMakeLists.txt: libvterm, downloaded as a release archive pinned by its hash, its sources compiled into the format
 # module (its own Makefile isn't run). Its generated tables (src/encoding/*.inc, src/fullwidth.inc) ship in the archive.
 set(AFFRESCOUI_VTERM_VERSION 0.3.3)
@@ -108,7 +108,7 @@ affrescoui_fix_vterm(state.c [=[
     if(state->pos.col >= state->cols) state->pos.col = state->cols - 1;]=])
 
 # The fixed copies, in the build folder, are compiled instead (they include the originals' headers:
-# modules/ui/format/CMakeLists.txt), each written only when it changes, so that it isn't compiled again each time
+# modules/ui/view/CMakeLists.txt), each written only when it changes, so that it isn't compiled again each time
 foreach(name parser.c state.c)
 	get_property(source GLOBAL PROPERTY AFFRESCOUI_VTERM_FIXED_${name})
 	set(fixed ${CMAKE_BINARY_DIR}/affrescoui-vterm/${name})

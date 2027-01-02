@@ -125,7 +125,7 @@ header exposes OpenGL, GLFW, SDL, FreeType, HarfBuzz or stb_image. Target: `affr
   `takeChild(index)` takes one out (the window drops its focus, hover and capture pointers into it), each moving only
   the later siblings; `reorderChildren(first, order)` puts the children from `first` on in a new order with one change
   of the tree, keeping every panel with its focus, hover and capture. A keyed list uses them to insert, remove or
-  reorder rows without building the others again (`modules/ui/format/README.md`, "Cost follows the change").
+  reorder rows without building the others again (`modules/ui/view/README.md`, "Cost follows the change").
 - **A frame draws only what changed.** Each panel keeps what it drew (`src/paint/RetainedGeometry.hpp`: its clipped quads
   and the batch steps between them, recorded by `PaintRecorder`, the Painter panels draw with). Before a frame,
   `GeometryCache` visits only the panels whose drawing changed (`invalidatePaint()`, or `invalidate()`) and those a

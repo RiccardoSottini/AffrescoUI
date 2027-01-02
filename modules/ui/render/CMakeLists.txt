@@ -54,7 +54,6 @@ affrescoui_module(render
 	src/image/Bitmap.cpp
 	src/image/DataUri.cpp
 	src/image/ImageCache.cpp
-	src/image/Color.cpp
 	src/image/ColorSpaces.cpp
 	# spatial/: the spatial index and snapping of canvases
 	src/spatial/SpatialIndex.cpp
@@ -153,7 +152,7 @@ target_sources(affrescoui_render PRIVATE src/physics/Carry.cpp)
 target_sources(affrescoui_render PRIVATE src/panel/LayoutVerify.cpp src/panel/Panel.cpp src/panel/PanelLayout.cpp
 	src/panel/ScrollBar.cpp src/panel/Stack.cpp src/panel/Drawer.cpp)
 # The small widgets: labels, fields, controls, dates, tabs, splits, images and paths
-target_sources(affrescoui_render PRIVATE src/widgets/Calendar.cpp src/widgets/Carousel.cpp src/widgets/CivilDate.cpp
+target_sources(affrescoui_render PRIVATE src/widgets/Calendar.cpp src/widgets/Carousel.cpp
 	src/widgets/CodeInput.cpp src/widgets/Controls.cpp src/widgets/ImageView.cpp src/widgets/Label.cpp
 	src/widgets/PathView.cpp src/widgets/Split.cpp src/widgets/Tabs.cpp src/widgets/TextArea.cpp)
 # The virtualised rows: lists, trees and tables

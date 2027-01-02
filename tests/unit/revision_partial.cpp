@@ -1,7 +1,7 @@
 /// @file
 /// Unit tests for a revision of the nodes: only the lists of children it changed are reconciled, and only the
-/// nodes it changed are applied again (modules/ui/format/src/runtime/EngineVersions.cpp, CompiledCache::carryOver()).
-/// Every screen runs in verify mode, so each partial update is compared with a full pass.
+/// nodes it changed are applied again (modules/shared/document/src/runtime/EngineVersions.cpp,
+/// CompiledCache::carryOver()). Every screen runs in verify mode, so each partial update is compared with a full pass.
 
 #include "Headless.hpp"
 #include "Helpers.hpp"

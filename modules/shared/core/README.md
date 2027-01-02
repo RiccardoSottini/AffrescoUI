@@ -14,6 +14,9 @@ match text (render, services) link privately.
 | Header | Offers |
 |---|---|
 | `Signal.hpp` | `Signal<Args...>` and `Connection`: any number of slots on one event source, in connection order |
+| `Loop.hpp` | `Loop`: a clock, deferred tasks and timers, where a document's later work runs (a `render` `Window` is one); `TaskLoop`, one a program without a window turns (`turn`, `secondsToNext`) |
+| `Sender.hpp` | `Sender`: what an event or an action comes from; a `render` `Panel` is one |
+| `Clock.hpp`, `CivilDate.hpp`, `Color.hpp`, `Utf8.hpp` | A clock and `SteadyClock`; days and dates; an RGBA colour and its hex form; UTF-8, forgiving of broken bytes |
 | `DataModel.hpp` | `DataModel` (rows the application owns: `size`, `row`, and `onChange` with a `ModelChange` range) and `ListModel`, one kept in memory |
 | `Executor.hpp` | `Executor::post`: run a task on the main thread, from any thread |
 | `CallProgress.hpp` | `CallProgress`: what a slow native call on a worker thread reads (`cancelled`) and reports (`progress`, `partial`); thread-safe |
@@ -83,14 +86,19 @@ goes first.
 - **The log:** `setLogSink` sends the library's messages to the application's log.
 - **Kits and themes:** implement `ComponentLibrary` and install it to give documents other components and tokens
   than `modules/ui/themes`' (or none: then a document has only its own).
-- **Registries:** those for node types, steps and document sections live in `format` (`modules/ui/format/README.md`),
-  not here.
+- **A document with no window:** give `format::DocumentRuntime` (`modules/shared/document`) a `Loop`: a `Window` is one, and
+  `TaskLoop` one your program turns.
+- **Registries:** those for steps and document sections live in `document` (`modules/shared/document/README.md`), those for
+  node types in `view` (`modules/ui/view/README.md`), not here.
 
 ## Files
 
 ```
 include/affresco/core/
   Channel.hpp         the Channel interface and the message size limit
+  CivilDate.hpp       days and civil dates
+  Clock.hpp           Clock and SteadyClock
+  Color.hpp           an RGBA colour
   Commands.hpp        commands as tools for peers: RunControl, CommandService, runs and their records
   DataModel.hpp       DataModel, ModelChange and ListModel: rows a document shows
   DocumentRules.hpp   what version control needs to know about a document format
@@ -100,10 +108,12 @@ include/affresco/core/
   Json.hpp            json, DocumentError, parseUntrusted, toText, expect::
   Identity.hpp        Identity: sign-in for the format, and Provider
   Log.hpp             levels, the sink, log()
+  Loop.hpp            Loop and TaskLoop: timers and deferred tasks
   Network.hpp         the Network interface the net module implements
   Portable.hpp        environment and time calls, portable
   ProgramConsole.hpp  the ProgramConsole interface the format module implements
   Speech.hpp          the Recogniser interface the speech module implements
+  Sender.hpp          what an event or an action comes from
   Services.hpp        the Services interface the services module implements
   TextPattern.hpp     plain, whole-word and PCRE2 patterns, bounded
   TextDiff.hpp        line and sequence diffs, bounded
@@ -111,6 +121,7 @@ include/affresco/core/
   SecretStore.hpp     SecretStore and MemorySecretStore
   Sha256.hpp          SHA-256
   Signal.hpp          Signal and Connection
+  Utf8.hpp            UTF-8 decoding and encoding
   VersionControl.hpp  VersionControl, VersionObserver and their value types
 src/TextPattern.cpp   TextPattern over PCRE2 (built into affrescoui::regex)
 CMakeLists.txt        the affrescoui_core INTERFACE target

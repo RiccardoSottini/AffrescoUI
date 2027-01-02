@@ -3,7 +3,7 @@
 
 #include "affresco/render/TextModel.hpp"
 
-#include "detail/Utf8.hpp"
+#include "affresco/core/Utf8.hpp"
 #include "text/PieceTree.hpp"
 
 #include <algorithm>

@@ -33,7 +33,7 @@ body:
       multiple: true
       options:
         - Rendering, layout or text (modules/ui/render)
-        - Screen format runtime (modules/ui/format)
+        - Screen format runtime (modules/shared/document, modules/ui/view)
         - Version control (modules/shared/vcs)
         - Channels and the live protocol (modules/shared/channel)
         - The examples, templates or the Launcher

@@ -1,7 +1,7 @@
 /// @file
-/// Fuzzes Sculpt's planners (modules/ui/format/src/sculpt/SculptEdits.hpp, SculptProgram.hpp): the gestures of the
-/// input, planned against a vcs::Repository holding a small JSON screen, then one holding the same screen as a program,
-/// or against a program the input writes itself, and each plan that edits committed as the person's gesture.
+/// Fuzzes Sculpt's planners (modules/shared/document/src/sculpt/SculptEdits.hpp, SculptProgram.hpp): the gestures of
+/// the input, planned against a vcs::Repository holding a small JSON screen, then one holding the same screen as a
+/// program, or against a program the input writes itself, and each plan that edits committed as the person's gesture.
 ///
 /// The input: `{"program"?: "<Lisp text>", "gestures": [{"kind", "address"?, "addresses"?, "to"?, "into"?, "box"?,
 /// "width"?, "height"?}, ...]}`, at most 8 gestures; `kind` is move, remove, tuck, untuck, place or resize, and `box`

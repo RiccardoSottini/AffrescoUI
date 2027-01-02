@@ -536,7 +536,7 @@
       "url": "https://github.com/unicode-org/cldr-json",
       "files": [
         {
-          "path": "modules/ui/format/src/locale/LocaleData.cpp",
+          "path": "modules/shared/document/src/locale/LocaleData.cpp",
           "sha256": "07d5e1d888f318eb6efbdd3958e6e9551294fc44515ecb015518fa54bea79a31"
         }
       ],

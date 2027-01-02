@@ -9,7 +9,7 @@
 #include <affresco/channel/Limits.hpp>
 #include <affresco/channel/Session.hpp>
 #include <affresco/core/Executor.hpp>
-#include <affresco/format/Rules.hpp>
+#include <affresco/document/Rules.hpp>
 #include <affresco/net/RemotePeers.hpp>
 #include <affresco/vcs/Leases.hpp>
 #include <affresco/vcs/Presence.hpp>

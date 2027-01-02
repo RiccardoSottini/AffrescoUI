@@ -4,7 +4,7 @@
 #include "affresco/render/TableView.hpp"
 #include "affresco/render/Font.hpp"
 #include "affresco/render/Painter.hpp"
-#include "detail/Utf8.hpp"
+#include "affresco/core/Utf8.hpp"
 
 #include <algorithm>
 #include <cmath>

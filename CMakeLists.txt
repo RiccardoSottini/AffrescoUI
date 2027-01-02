@@ -115,7 +115,7 @@ if("net" IN_LIST AFFRESCOUI_BUILT_MODULES AND NOT EMSCRIPTEN AND NOT AFFRESCOUI_
 endif()
 
 # Monocypher: the Ed25519 signatures of features and catalogues (RFC 0004, decision D12), and the devices' links
-if("net" IN_LIST AFFRESCOUI_BUILT_MODULES OR "format" IN_LIST AFFRESCOUI_BUILT_MODULES)
+if("net" IN_LIST AFFRESCOUI_BUILT_MODULES OR "document" IN_LIST AFFRESCOUI_BUILT_MODULES)
 	include(cmake/AffrescoUISignatures.cmake)
 endif()
 # SQLite: the record store of the data module (screens' "models" and their records)
@@ -123,7 +123,7 @@ if("data" IN_LIST AFFRESCOUI_BUILT_MODULES)
 	include(cmake/AffrescoUISqlite.cmake)
 endif()
 # libvterm: the VT terminal emulator of the format's `terminal` node
-if("format" IN_LIST AFFRESCOUI_BUILT_MODULES)
+if("view" IN_LIST AFFRESCOUI_BUILT_MODULES)
 	include(cmake/AffrescoUITerminal.cmake)
 endif()
 
@@ -143,8 +143,9 @@ else()
 		-Wnon-virtual-dtor -Woverloaded-virtual)
 endif()
 
-# PCRE2 and affresco::TextPattern: the regular expressions of the editor's find and the search service
-if("render" IN_LIST AFFRESCOUI_BUILT_MODULES OR "services" IN_LIST AFFRESCOUI_BUILT_MODULES)
+# PCRE2 and affresco::TextPattern: the regular expressions of the editor's find, the search service and documents
+if("render" IN_LIST AFFRESCOUI_BUILT_MODULES OR "services" IN_LIST AFFRESCOUI_BUILT_MODULES
+		OR "document" IN_LIST AFFRESCOUI_BUILT_MODULES)
 	include(cmake/AffrescoUIRegex.cmake)
 endif()
 
@@ -174,7 +175,9 @@ endif()
 #   data     records: typed models, SQLite, queries, the journal, migrations         core
 #   render   rendering engine: windows, panels, text, OpenGL                         core
 #   html     a window as the elements of a web page: read, kept up to date, written    core, render
-#   format   JSON screen format: rules, expressions, building panels, actions        core, render, data, lisp
+#   document a built document with no window: rules, the checker, expressions, features core, data, lisp, notation
+#   view     the nodes of a screen: types, properties, layout, events, the runtime    document, render, services
+#   format   both of them, for an application that shows screens                      document, view
 #   telemetry  what a server says about itself: spans, measurements, log lines       core   (modules/shared)
 #   server   a server in Lisp: its document, its checks and its runtime               core, lisp, data   (modules/server)
 #   themes   kits' components and themes' tokens, as Lisp files built in            core, lisp
@@ -315,6 +318,7 @@ if(AFFRESCOUI_BUILD_TESTS AND AFFRESCOUI_BOTH_SIDES) # today's tests use all of 
 	add_subdirectory(tests/render) # the rendering check
 	add_subdirectory(tests/toolbox) # the Toolbox sweep: every tool in every example app
 	add_subdirectory(tests/unit)   # the unit tests and the window tests
+	add_subdirectory(tests/document) # the document on its own, with nothing that draws
 	add_subdirectory(tests/conformance) # the language against the Clojure test suite, and the everyday probes
 	target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui::imaging) # tests/unit/imaging_*.cpp
 	if(AFFRESCOUI_BUILD_CAPI)
@@ -400,7 +404,7 @@ if(AFFRESCOUI_BUILD_BENCHMARKS)
 		tests/perf/sketch.cpp)
 	# Expression.hpp and render's Headless.hpp (a frame drawn without presenting it) stay private
 	target_include_directories(affrescoui_bench PRIVATE examples/shared apps/ui/shared
-		$<TARGET_PROPERTY:affrescoui_format,INCLUDE_DIRECTORIES> modules/ui/render/src)
+		$<TARGET_PROPERTY:affrescoui_view,INCLUDE_DIRECTORIES> modules/ui/render/src)
 	target_include_directories(affrescoui_bench SYSTEM PRIVATE $<TARGET_PROPERTY:glfw,INTERFACE_INCLUDE_DIRECTORIES>)
 	target_include_directories(affrescoui_bench SYSTEM PRIVATE ${AFFRESCOUI_GLAD_INCLUDE_DIRS}) # style.cpp's timer query
 	target_sources(affrescoui_bench PRIVATE tests/perf/net.cpp) # its WebSocketFrames.hpp is in modules/shared/net/src

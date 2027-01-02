@@ -6,7 +6,7 @@
     "channel": { "lines": 90 }
   },
   "files": {
-    "modules/ui/format/src/rules/Rules.cpp": { "lines": 90 },
-    "modules/ui/format/src/rules/RulesControl.cpp": { "lines": 90 }
+    "modules/shared/document/src/rules/Rules.cpp": { "lines": 90 },
+    "modules/shared/document/src/rules/RulesControl.cpp": { "lines": 90 }
   }
 }

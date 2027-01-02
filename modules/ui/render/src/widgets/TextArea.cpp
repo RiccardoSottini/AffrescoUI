@@ -6,7 +6,7 @@
 #include "affresco/render/Painter.hpp"
 #include "affresco/render/Window.hpp"
 
-#include "detail/Utf8.hpp"
+#include "affresco/core/Utf8.hpp"
 #include "window/AccessibleText.hpp"
 
 #include <algorithm>

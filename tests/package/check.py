@@ -41,7 +41,7 @@ EXPECTED = [
     "share/doc/AffrescoUI/NOTICE",
     "share/doc/AffrescoUI/LICENSE",
 ]
-LIBRARIES = ["affrescoui", "affrescoui_render", "affrescoui_format", "affrescoui_vcs", "affrescoui_channel"]
+LIBRARIES = ["affrescoui", "affrescoui_render", "affrescoui_document", "affrescoui_view", "affrescoui_vcs", "affrescoui_channel"]
 
 
 def run(command, expect_success=True):
