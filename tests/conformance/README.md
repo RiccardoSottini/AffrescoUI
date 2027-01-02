@@ -1,10 +1,10 @@
 # The conformance run
 
-The language (`modules/lisp`) measured against the
+The language (`modules/shared/lisp`) measured against the
 [cross-dialect Clojure test suite](https://github.com/jank-lang/clojure-test-suite) (MPL-2.0): one test file per
 function of `clojure.core` and `clojure.string`, written to run on every Clojure. The score is in
-`modules/lisp/CONFORMANCE.md`, written by `run.py`; what differs on purpose is in
-`modules/lisp/reference/differences.md`.
+`modules/shared/lisp/CONFORMANCE.md`, written by `run.py`; what differs on purpose is in
+`modules/shared/lisp/reference/differences.md`.
 
 The suite is fetched to run, at one commit and by its SHA-256, and never copied here: no file of it is in this
 repository, a commit or a fixture.
@@ -39,7 +39,7 @@ python3 tests/conformance/run.py --report out/report.jsonl         # every file'
 ```
 
 `run.py` finds the runner and the suite where a build in `build/` puts them; `--runner` and `--suite` (the suite's
-`test` folder) say otherwise. `--update` rewrites `expected.json` and `modules/lisp/CONFORMANCE.md`, the same bytes
+`test` folder) say otherwise. `--update` rewrites `expected.json` and `modules/shared/lisp/CONFORMANCE.md`, the same bytes
 from one run to the next; commit both with the change that raised them. The whole run takes about a second.
 
 One file alone, to look at it:

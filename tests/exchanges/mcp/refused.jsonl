@@ -1,0 +1,19 @@
+{"note":"Refused: nobody is signed in, the session is somebody else's, or the message isn't one."}
+{"from":"nobody","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream"},"body":{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"conform","version":"1"}}}}
+{"from":"server","status":401,"headers":{"www-authenticate":"Bearer"}}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream"},"body":{"jsonrpc":"2.0","id":2,"method":"ping"}}
+{"from":"server","status":400}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream"},"body":{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"conform","version":"1"}}}}
+{"from":"server","status":200,"headers":{"mcp-session-id":"<the session>","content-type":"application/json"},"body":{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","serverInfo":{"name":"osteria"}}}}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream","mcp-session-id":"<the session>"},"body":{"jsonrpc":"2.0","method":"notifications/initialized"}}
+{"from":"server","status":202}
+{"from":"kitchen","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream","mcp-session-id":"<the session>"},"body":{"jsonrpc":"2.0","id":2,"method":"ping"}}
+{"from":"server","status":404}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream","mcp-session-id":"<the session>"},"body":[{"jsonrpc":"2.0","id":2,"method":"ping"}]}
+{"from":"server","status":400}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream","mcp-session-id":"<the session>","mcp-protocol-version":"1999-01-01"},"body":{"jsonrpc":"2.0","id":2,"method":"ping"}}
+{"from":"server","status":400}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"mcp-session-id":"<the session>","accept":"application/json"},"body":{"jsonrpc":"2.0","id":2,"method":"ping"}}
+{"from":"server","status":406}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream","mcp-session-id":"<the session>"},"body":{"jsonrpc":"2.0","id":2,"method":"ping"}}
+{"from":"server","status":200,"body":{"id":2,"result":{}}}

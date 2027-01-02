@@ -176,7 +176,7 @@ TEST_CASE("forms tile: a written tile form is the document's own") {
 	CHECK(!affresco::format::writtenTile(json::array()));
 }
 
-TEST_CASE("forms tile: three examples' tiles, from their shapes, the same in both notations") {
+TEST_CASE("forms tile: three examples' tiles, from their shapes") {
 	const std::filesystem::path examples = AFFRESCOUI_EXAMPLES_DIRECTORY;
 	struct Expected {
 		const char* app = "";   ///< The example's folder.
@@ -188,8 +188,7 @@ TEST_CASE("forms tile: three examples' tiles, from their shapes, the same in bot
 		// Tempo's current playlist, by index; Streak's habits are records reached through computed indexes and Flow
 		// selects nothing at first: their tiles hold the name alone, until they write a tile form
 		CAPTURE(std::string(expected.app));
-		const json tile = tileOf(examples / expected.app / "json");
-		CHECK(tileOf(examples / expected.app / "lisp") == tile);
+		const json tile = tileOf(examples / expected.app / "lisp");
 		REQUIRE(childOf(tile, "tileTitle"));
 		CHECK((*childOf(tile, "tileTitle"))["text"] == std::string(expected.title));
 		const json* item = childOf(tile, "tileItem");

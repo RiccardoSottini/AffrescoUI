@@ -5,6 +5,7 @@
 /// on a program's source. Each upgrade runs on a JSON feature and on a feature written as a program, from catalogues
 /// and keys made in temporary folders.
 
+#include "Examples.hpp"
 #include "FeatureUpgrade.hpp"
 #include "SignedCatalog.hpp"
 #include "features/FeaturesService.hpp"
@@ -51,10 +52,7 @@ struct Variant {
 /// Forge's word count package, unsigned, with a style nothing uses (a part a release can remove).
 /// @return Its manifest.
 json jsonFeature() {
-	std::ifstream file(std::string(AFFRESCOUI_EXAMPLES_DIRECTORY) + "/forge/json/features/word-count/feature.json");
-	REQUIRE(file);
-	json manifest = json::parse(file);
-	manifest.erase("signature");
+	json manifest = affresco::test::examplePackage("forge", "word-count");
 	manifest["provides"]["styles"] = {{"wordCount-badge", {{"color", "#ffffff"}}}};
 	return manifest;
 }

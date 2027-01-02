@@ -193,7 +193,7 @@
 (defn features-refresh-failed "Says why the catalogue isn't there." [error]
   (set "state.features.error" (t "features.unavailable" {:error error.message})))
 
-; style: keep, named in examples/forge/lisp/agent.scenarios.json
+; style: keep, named in examples/forge/lisp/agent.scenario.lisp
 (defn featuresApplyCatalog "Plays a catalogue given in the event, as the scenarios do." []
   (features-store event.features))
 

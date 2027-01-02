@@ -1,5 +1,4 @@
 {
-	"$schema": "../../../schema/affrescoui-screen.schema.json",
 	"format": "affrescoui-screen",
 	"version": 2,
 	"note": "The node key \"filter\", for the rendering check: one search field narrows a column of cards (a repeat, its parent filtered), a list and a tree to the items whose title, description or tags hold its text, ignoring case. The scenario types a text and an accented one, then clears it with a button's step, which Morph animates.",

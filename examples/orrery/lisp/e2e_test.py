@@ -26,26 +26,24 @@ SCREEN = os.path.join(HERE, "index.screen.lisp")
 ADAPTER = os.path.join(HERE, "orrery-sorter.adapter.lisp")
 FEATURE = os.path.join(ROOT, "examples", "sinopia", "lisp", "features", "slide-sorter")
 SCENARIOS = [os.path.join(HERE, name) for name in
-             ("index.scenarios.json", "controls.scenarios.json", "tour-strip.scenarios.json")]
+             ("index.scenario.lisp", "controls.scenario.lisp", "tour-strip.scenario.lisp")]
 
-sys.path.insert(0, os.path.join(ROOT, "tests", "e2e"))
+sys.path[:0] = [os.path.join(ROOT, "tests", "e2e"), os.path.join(ROOT, "tools", "notation")]
+from lisp_data import lisp  # noqa: E402  pylint: disable=wrong-import-position
 from mcp_harness import connect, fail, launch, receive  # noqa: E402  pylint: disable=wrong-import-position
 
 
 def read_lisp(build, path):
-    """A file in the Lisp notation as the JSON tree it spells (`affrescoui convert`)."""
-    run = subprocess.run([os.path.join(build, "affrescoui"), "convert", path, "--to", "json"], capture_output=True,
-                         text=True, check=True)
+    """A file in Lisp as the tree it spells (`affrescoui run --print`)."""
+    run = subprocess.run([os.path.join(build, "affrescoui"), "run", "--print", path], capture_output=True, text=True,
+                         check=True)
     return json.loads(run.stdout)
 
 
-def write_lisp(build, document, path):
-    """Writes a document in the Lisp notation (`affrescoui convert`), through a JSON file beside it."""
-    spelled = path + ".json"
-    with open(spelled, "w", encoding="utf-8") as f:
-        json.dump(document, f, indent="\t")
-    subprocess.run([os.path.join(build, "affrescoui"), "convert", spelled, "--to", "lisp", "-o", path], check=True)
-    os.remove(spelled)
+def write_lisp(document, path):
+    """Writes a value as Lisp data."""
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(lisp(document) + "\n")
 
 
 def copy_without_strip(build, work):
@@ -63,14 +61,13 @@ def copy_without_strip(build, work):
 
 def starts_with_odd_bodies(build, work):
     """Opens Orrery for one frame with bodies whose id or parent isn't text (the screen takes them; a colour that
-    isn't one the screen refuses itself), and exits non-zero with a reason if it doesn't start. The bodies are the
-    JSON version's, with two made odd, in a data file the entry includes: a document's state replaces a defstate's."""
-    with open(os.path.join(ROOT, "examples", "orrery", "json", "index.screen.json"), encoding="utf-8") as f:
-        bodies = json.load(f)["state"]["bodies"]
+    isn't one the screen refuses itself), and exits non-zero with a reason if it doesn't start. The bodies are its
+    own, with two made odd, in a data file the entry includes: a document's state replaces a defstate's."""
+    bodies = read_lisp(build, SCREEN)["state"]["bodies"]
     bodies[3]["parent"] = 3
     bodies[4]["id"] = 4
     folder = os.path.join(work, "orrery", "lisp")
-    write_lisp(build, {"state": {"bodies": bodies}}, os.path.join(folder, "odd-bodies.lisp"))
+    write_lisp({"state": {"bodies": bodies}}, os.path.join(folder, "odd-bodies.lisp"))
     with open(os.path.join(folder, "index.screen.lisp"), encoding="utf-8") as f:
         entry = f.read()
     screen = os.path.join(folder, "odd.screen.lisp")

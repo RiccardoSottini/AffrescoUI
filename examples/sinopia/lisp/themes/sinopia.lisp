@@ -1,5 +1,4 @@
-{:$schema "../../../../schema/affrescoui-screen.schema.json"
- :note "Sinopia's own theme: a sea-green accent on soft green-grey chrome, light and dark. The command bar, the ribbon's cards, the slide rail and the status bar read only these colours and styles."
+{:note "Sinopia's own theme: a sea-green accent on soft green-grey chrome, light and dark. The command bar, the ribbon's cards, the slide rail and the status bar read only these colours and styles."
  :colors {:brand {:light "#0e7c6b" :dark "#3cc2aa"}
           :brandLine {:light "#0e7c6b" :dark "#52cdb7"}
           :brandHover {:light "#0b6a5b" :dark "#62d6c1"}

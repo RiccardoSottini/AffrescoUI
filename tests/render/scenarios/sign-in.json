@@ -1,11 +1,11 @@
 {
 	"format": "affrescoui-scenarios",
 	"version": 2,
-	"screens": "../../../examples/sign-in/json",
+	"screens": "../../../examples/sign-in/lisp",
 	"scenarios": [
 		{
 			"name": "sign-in",
-			"screen": "index.screen.json",
+			"screen": "index.screen.lisp",
 			"steps": [
 				{
 					"expect": {
@@ -179,7 +179,7 @@
 		},
 		{
 			"name": "sign-in-other-ways",
-			"screen": "index.screen.json",
+			"screen": "index.screen.lisp",
 			"steps": [
 				{
 					"click": "#passkey"
@@ -228,7 +228,7 @@
 		},
 		{
 			"name": "sign-in-two-step",
-			"screen": "index.screen.json",
+			"screen": "index.screen.lisp",
 			"steps": [
 				{
 					"click": "#email"
@@ -365,7 +365,7 @@
 		},
 		{
 			"name": "sign-in-security",
-			"screen": "index.screen.json",
+			"screen": "index.screen.lisp",
 			"steps": [
 				{
 					"click": "#email"
@@ -568,7 +568,7 @@
 		},
 		{
 			"name": "sign-in-account",
-			"screen": "index.screen.json",
+			"screen": "index.screen.lisp",
 			"steps": [
 				{
 					"click": "#email"
@@ -758,7 +758,7 @@
 		},
 		{
 			"name": "sign-in-assistant",
-			"screen": "index.screen.json",
+			"screen": "index.screen.lisp",
 			"steps": [
 				{
 					"revision": {
@@ -769,6 +769,7 @@
 								"working": false,
 								"proposals": [],
 								"models": null,
+								"history": null,
 								"runs": null
 							}
 						}
@@ -806,11 +807,12 @@
 							"/state/assistant/simulate": {
 								"online": true,
 								"pending": [
-									"p1"
+									1
 								],
 								"working": false,
 								"proposals": [],
 								"models": null,
+								"history": null,
 								"runs": null
 							},
 							"/state/assistant/messages": [
@@ -830,7 +832,7 @@
 								},
 								{
 									"kind": "card",
-									"id": "p1",
+									"id": 1,
 									"title": "A larger sign-in button",
 									"summary": "Changes 1 element",
 									"lines": [
@@ -874,7 +876,7 @@
 		},
 		{
 			"name": "sign-in-goodbye",
-			"screen": "index.screen.json",
+			"screen": "index.screen.lisp",
 			"steps": [
 				{
 					"click": "#email"

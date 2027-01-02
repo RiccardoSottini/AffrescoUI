@@ -1,25 +1,52 @@
 # AffrescoUI Screen Format
 
-A JSON format for describing a user interface that AffrescoUI builds and shows at runtime: **what is on screen**, plus the
-app's **state, bindings and behaviour**, so a whole app can live in the file. Application code can add more (native
-functions, custom types), and the catalog tells agents what it added.
+What a user interface that AffrescoUI builds and shows at runtime is made of: **what is on screen**, plus the app's
+**state, bindings and behaviour**, so a whole app can live in its files. Application code can add more (native functions,
+custom types), and the catalog tells agents what it added.
+
+An app is **written in Lisp**, as a program ([LISP.md](LISP.md), and "The Lisp language" below) that builds a
+**document**. This page is the reference of that document: its sections, its nodes, their properties and the steps that
+run. The document is what a running app holds, what its history and its revisions change and what a peer reads, and there
+it is JSON, so this page writes it as JSON. Each key is the same word in Lisp: `"textColor": "#ffffff"` is
+`:textColor "#ffffff"`, and `"{{state.count}}"` is `~state.count`.
 
 Screens are **live**: the UI follows the state, and **revisions** (compact edits or JSON Patch) can change the document,
 layout and behaviour while the app runs. A revision can come from the app itself or from a program connected over a
 channel, for example an AI agent through the MCP server.
 
-**Current version: 2.** Every file declares `"version"`. The schema keeps each version's definition separately
-(`$defs/v2`; `$defs/v1` only says to migrate) and the loader checks the version first. A file of version 1 still
-loads: it is migrated in memory, with one notice ("Migrating from version 1").
+**Current version: 2.** A built document says its `"version"`, which a program doesn't write, and the loader checks it
+first. A document of version 1 still loads: it is migrated in memory, with one notice ("Migrating from version 1").
 
-- File extension: `.screen.json`, or `.screen.lisp` for the same document in the Lisp notation ("The Lisp
-  notation"). JSON Schema (editor completion and validation):
-  [`schema/affrescoui-screen.schema.json`](schema/affrescoui-screen.schema.json), referenced with `"$schema"`.
-- Try any file without writing code: `./build/affrescoui_launcher path/to/file.screen.json`
+- File extension: `.screen.lisp`. `affrescoui check` checks a file, `affrescoui run --print` prints what it builds.
+- Try any file without writing code: `./build/affrescoui_launcher path/to/file.screen.lisp`
+- A screen or an app written in JSON, as they could be before, is no longer read: `affrescoui_convert <app folder>`
+  writes it in Lisp, with its history and its data kept ([deprecated/README.md](deprecated/README.md)).
+
+```lisp
+;;; hello.screen.lisp --- A label that counts its clicks
+
+(defstate clicks 0)
+
+(defscreen main
+  :window {:title "Hello" :width 600 :height 400}
+  :fonts {:default {:file "Roboto-Regular.ttf" :size 16}}
+  :colors {:accent "#6366f1"}
+  (node :color "#f8fafc"
+    (label :text ~(str "Clicked " state.clicks " times")
+      :anchors {:left 24 :top 24}
+      :width 200
+      :height 44
+      :align center
+      :color @accent
+      :textColor "#ffffff"
+      :cursor hand
+      :onClick {:increment state.clicks})))
+```
+
+builds the document
 
 ```json
 {
-	"$schema": "../schema/affrescoui-screen.schema.json",
 	"format": "affrescoui-screen",
 	"version": 2,
 	"window": { "title": "Hello", "width": 600, "height": 400 },
@@ -79,7 +106,8 @@ Every part of the format follows these, and so should every extension:
 | `program` | `file → { definition → text }`: a program, each top-level form its exact text with its comments, addressed `/program/<file>/<definition>`. It builds the sections it defines (see The Lisp language). |
 | `stateTypes` | `key → type`: what each state key holds, written as JSON Schema (see Typed state). |
 | `models` | `collection → { "version", "fields", "seed", "migrations" }`: the records' models (see Data). |
-| `queries` | `name → { "from", "where", "sort", "limit" }`: records read as `data.<name>`. |
+| `queries` | `name → { "from", "where", "sort", "limit" }`: records read as `data.<name>`. A server's query is `{ "from": "shop/menu", "with": {"course": "{{state.course}}"}, "pull": ["name", "price"] }`: kept up to date by its connection; `with` are its arguments (one that is needed and null makes it wait), `pull` the part of the answer wanted. |
+| `topics` | `{"ready": {"from": "shop/lineReady", "run": "dishIsReady", "with": {"dish": "{{event.dish}}"}}}`: a server's topic runs one of the screen's own commands; `event` is what the server says. |
 | `computed` | `name → expression`: values derived from the state, read as `computed.name` (see Values). |
 | `watch` | `"state.path" → handler`: runs after an update in which that value changed (`event.value`, `event.previous`). |
 | `actions` | `name → steps`, run by handlers, `run` steps, shortcuts and channels; or a command `{ "title", "category", "icon", "enablement", "description", "do" }`, listed by the `commands` variable (see Commands and keybindings). |
@@ -88,7 +116,7 @@ Every part of the format follows these, and so should every extension:
 | `menus` | `menu → { key → { "run" or "submenu", "group", "order", "when", "title", "icon" } }`, listed by the `menus` variable (see Menus and settings). |
 | `settings` | `"editor.fontSize" → { "type", "default", "title", "description", "minimum", ... }`: the user's settings, stored in `state.settings` (see Menus and settings). |
 | `onLoad` | A handler run once after the first update. |
-| `include` | `["parts/sidebar.json", ...]`: files merged in at load, section by section (this file's entries win; `menus` menu by menu, so several files add to one menu; `persist` lists join). |
+| `include` | `["parts/sidebar.lisp", ...]`: files merged in at load, section by section (this file's entries win; `menus` menu by menu, so several files add to one menu; `persist` lists join). |
 <!-- end generated -->
 
 ### Capabilities and features
@@ -100,7 +128,7 @@ The sections the host grants and revisions can't widen, and the installed featur
 |---|---|
 | `channels` | Programs the screen talks to (see Channels). A capability: revisions can't change it. |
 | `services` | `{"files": {"provider": "fs", "root": "workspace"}}`: services that `invoke` and `subscribe` steps talk to, read by the application's providers (`jsonrpc`, `process`, `fs`); their status is the `services` variable. A capability: revisions can't change it. |
-| `connections` | `{"api": {"url": "https://api.example.com/v1", "operations": {"getProject": {"path": "/projects/{id}"}}}}`: servers that `request` and `subscribe` steps talk to, each request built from its declared operation (method, `path` with `{name}` segments from `with`, `query`, `body`, `headers`, `effect`, `stream`, `result`, `timeout`, `mock`); a `ws://`/`wss://` connection has `messages` and runs the actions `name:open`, `name:<type>`, `name:error`, `name:closed`. The host allows the origins (`network.allow`). `connections.<name>` is `{online, pending, state, error}`. `auth` signs its requests in: an object declares an OAuth 2 provider (`flow` `browser` or `device`, `signInUrl` or `deviceUrl`, `tokenUrl`, `clientId`, `scopes`), a string names another connection's; the `signIn` step signs in, the host adds the token, and `auth.<name>` is `{state, account, expires, error}`, never a token. A capability: revisions use its operations, never add them. |
+| `connections` | `{"api": {"url": "https://api.example.com/v1", "operations": {"getProject": {"path": "/projects/{id}"}}}}`: servers that `request` and `subscribe` steps talk to, each request built from its declared operation (method, `path` with `{name}` segments from `with`, `query`, `body`, `headers`, `effect`, `stream`, `result`, `timeout`, `mock`); a `ws://`/`wss://` connection has `messages` and runs the actions `name:open`, `name:<type>`, `name:error`, `name:closed`. The host allows the origins (`network.allow`). `connections.<name>` is `{online, pending, state, error}`. `auth` signs its requests in: an object declares an OAuth 2 provider (`flow` `browser` or `device`, `signInUrl` or `deviceUrl`, `tokenUrl`, `clientId`, `scopes`), a string names another connection's; the `signIn` step signs in, the host adds the token, and `auth.<name>` is `{state, account, expires, error}`, never a token. A server written with AffrescoUI (RFC 0009) is `{"server": "https://shop.example", "contract": "guest.contract.lisp"}`: one live connection, whose queries, commands and topics are the contract's; `connection.<name>` is `{state, signedOut, viewer, waiting, error, refusal, refused, undo, outdated, may}`, with `state` `live`, `behind` or `offline`; `outdated` is `{message, parts}` once the server has changed so that part of this screen no longer fits. A capability: revisions use its operations, never add them. |
 | `persist` | `["state.habits", ...]`: state paths kept on disk across restarts. A capability: revisions can't change it. |
 | `devices` | `{"own": ["state.filter"], "shared": ["state.board"]}`: which state places every device the app is open on shares. Without it the records and the `persist` places are shared, and every other place is each device's own. `numbered` lists the models whose records the app numbers by their ids (`FLO-21`): one made on two devices at once is two. A capability: revisions can't change it. |
 | `permissions` | Who may change the running screen (see [Version control](VERSION_CONTROL.md)). Revisions can't change it. |
@@ -141,7 +169,7 @@ parent, later siblings on top of earlier ones.
 | Key | Meaning |
 |---|---|
 | `type` | `panel` (default), `label`, `textarea`, `editor`, `diff`, `stack`, `row`, `column`, `grid`, `toggle`, `checkbox`, `slider`, `image`, `surface`, `raster`, `split`, `tabs`, `list`, `tree`, `table`, `path`, `colorPicker`, `gradient`, `curves`, `canvas`, `graph`, `timeline`, `calendar`, `codeInput`, `carousel`, `scene`, `terminal`, `outlet`, or a type the application registers. |
-| `id` | A name to address the node (`#id` in edits, `nodes.id`, anchors, `focus`). Every node should have one, and no two nodes the same (the checker reports a duplicate). `affrescoui ids` gives readable ones to a file's nodes (`label-blocked`, `panel-top-bar`), and a node a revision adds without one gets one in the commit. A `use` keeps its own id over its component's. |
+| `id` | A name to address the node (`#id` in edits, `nodes.id`, anchors, `focus`). Every node should have one, and no two nodes the same (the checker reports a duplicate). A readable one says what the node is (`label-blocked`, `panel-top-bar`); a node a revision adds without one gets one in the commit. A `use` keeps its own id over its component's. |
 | `style` | Style name or list of names; may be computed: `"{{on ? 'chipOn' : 'chip'}}"`. |
 | `children` | Array of nodes. |
 | `x`, `y` | Position inside the parent (used when the matching edge isn't anchored). |
@@ -829,7 +857,7 @@ then not feed that parameter from the state or other computed values, as for the
 
 ### Built-in components
 These need no definition (a screen's own component of the same name wins). They are the kits AffrescoUI ships
-(`modules/themes`), defined in JSON exactly as a screen's own components are and offered to every screen; a program
+(`modules/ui/themes`), defined in JSON exactly as a screen's own components are and offered to every screen; a program
 can offer others instead. They are written in the format, take their colours and sizes as parameters whose defaults are the kit's tokens (see The kit's tokens), and
 keep their open state where `open` says (a state path):
 - `menu` (below its parent), `submenu` (to its right) and `contextMenu` (where `x`, `y` say): `items` of
@@ -1462,7 +1490,7 @@ Native functions, services and servers, sign-in, files, terminals, peers, the ag
 | `request` | `{ "request": "api.getProject", "with": {"id": "{{state.id}}"}, "into": "state.project", "loading": "state.busy" }`: an operation (or a WebSocket message) of a declared connection, built from its declaration; the keys of `invoke`, with `error` as `{code, message, status, body}`. In a preview only a read without a `mock` reaches the server: the others answer with their mock, or fail with `preview` |
 | `subscribe` | `{ "subscribe": "build.output", "append": "state.log", "keep": 500, "id": "build" }`: a stream of a declared service or connection until `cancel` or its node goes; `do` runs once per event, with it as `event` |
 | `respond` | `{ "respond": "{{state.answer}}" }` or `{ "respond": null, "error": "no" }`: answers the service request that ran the action `service:method` (its `request`); a control step |
-| `signIn` | `{ "signIn": "api", "onDone": [...], "onError": [...] }`: signs in to the provider a connection's `auth` declares (OAuth 2: the browser with PKCE, or a device code), then its requests carry the token. The token never reaches the document or the state: the `auth` variable shows `{state, account, expires}`, and `error` in `onError` is `{code, message}`. A control step |
+| `signIn` | `{ "signIn": "api", "onDone": [...], "onError": [...] }`: signs in to the provider a connection's `auth` declares (OAuth 2: the browser with PKCE, or a device code), then its requests carry the token. The token never reaches the document or the state: the `auth` variable shows `{state, account, expires}`, and `error` in `onError` is `{code, message}`. To a server (a connection with a `contract`) it takes the `code` or the `token` the person typed: `{ "signIn": "shop", "code": "{{state.code}}" }`. A control step |
 | `signOut` | `{ "signOut": "api" }`: forgets the sign-in and its kept token; a control step |
 | `chooseFolder` | `{ "chooseFolder": "workspace", "onDone": [...] }`: after the event, the person chooses the folder a root names in the OS's dialog (if the host lets them); its services start again on it. `result` is `{name}` (never where it is), `error` `{code, message}`, a cancel runs nothing. A control step |
 | `saveFile` | `{ "saveFile": "{{state.deck}}", "name": "{{state.deck.title}}.json", "onDone": [...] }`: after the event, writes the value as a JSON file (at most 16 MB) where the person chooses in the OS's save dialog. `result` is `{name, bytes}` (never where it is), `error` `{code, message}`, a cancel runs nothing. A control step |
@@ -1658,7 +1686,7 @@ item, that item's title and progress. The Launcher receives a picture, never the
 `/forms/mini/node/...`), reviewed like any other: an agent asked for "a mini player" proposes a `forms` entry that
 reuses the full form's ids for the same parts. A revision that removes the form shown by choice gives the choice back
 to the size. Agents' outlines list the forms (name, `when`, and the one the window shows), and `render_screen` lays the
-app out at a `width`, which picks the form a window that wide shows ([mcp/README.md](mcp/README.md)). An app without
+app out at a `width`, which picks the form a window that wide shows ([modules/shared/mcp](modules/shared/mcp/README.md)). An app without
 `forms` is drawn and runs exactly as before: nothing of them is evaluated.
 
 ## Shapes: what a collection holds
@@ -1728,8 +1756,9 @@ built document, and `affrescoui shapes` also names the definition and line that 
 | app>` prints every collection, `--json` the same as data for an agent:
 
 ```
-$ affrescoui shapes examples/flow/json
+$ affrescoui shapes examples/flow/lisp
 /root/children/2/children/0/children/3/children/0  12 records  records of issues  by ref
+  written in /program/compact.lisp/compact-board  compact.lisp:8
   roles: amount=points date=due description=notes person=who priority=priority start=start tags=labels title=title
   group: c (Backlog, In progress, In review, Done)
   fields: c:integer at:integer ref:text priority:integer due:date points:number start:date tag:enum title:text ...
@@ -1840,16 +1869,16 @@ chooser or chooses a lens: only the person's own keys and clicks do.
 **What agents read.** The app as written: `get_screen`, `get_source`, the history, diffs and the pictures agents ask
 for show no lens. getDocument's `collections` lists each collection's address, count, kind, fields, roles and group,
 `"written": true` for a list written out one by one, and adds the lens the person sees it through, so an agent's outline notes `· seen as Calendar by due` and knows why the
-person speaks of days ([mcp/README.md](mcp/README.md)). `lensItems`, `lensSet` and the marks `lensOf` and `lensItem`
+person speaks of days ([modules/shared/mcp](modules/shared/mcp/README.md)). `lensItems`, `lensSet` and the marks `lensOf` and `lensItem`
 belong to the lenses: the checker refuses them in a document, a feature or a revision, in either notation, and in
 what a program builds.
 
-**Writing a lens.** A lens is a kit component named `lens.<name>` in `modules/themes/lenses/`, drawn with the ordinary
+**Writing a lens.** A lens is a kit component named `lens.<name>` in `modules/ui/themes/lenses/`, drawn with the ordinary
 node types and the kit's tokens, so it follows each app's theme. Every lens takes the same parameters: `items` (the
 records, each with its `__identity`), `map` (role to field), `group` (`{field, labels, values}` or null), `onSet` (the
 one action it may run, with `{item, field, value}`, declared in `runsActions`), `name` (where it keeps its own view
 state) and `labels` (its texts). It changes a record only through `onSet`, and repeats each record's node with
-`__identity` as its key, so a switch can follow it. The contract in full is in `modules/themes/README.md`, "Lenses".
+`__identity` as its key, so a switch can follow it. The contract in full is in `modules/ui/themes/README.md`, "Lenses".
 
 ## Portals: any part, in a window of its own
 
@@ -1919,7 +1948,7 @@ and says so in its log. The checker refuses a literal address that names no part
 for show no portal, and nothing an agent reads says one is open. No protocol message, MCP tool or document step opens
 one, except an app's own `portal` step from the person's press. Asked to keep a part at hand ("put the player on my
 desktop"), an agent says to use Cut out, or proposes a pop-out button with a `portal` step
-([mcp/README.md](mcp/README.md)). An app without portals is drawn and runs exactly as before: nothing of them runs.
+([modules/shared/mcp](modules/shared/mcp/README.md)). An app without portals is drawn and runs exactly as before: nothing of them runs.
 
 ## Devices: the same app on a phone
 
@@ -2236,7 +2265,7 @@ of those children, each by its name, and choosing one runs the child's click.
 ```
 
 **What agents read.** A gesture's revision is an ordinary one: in the history, diffs and blame, by the person, with its
-message. `tucked` is a plain key, in the outline and in `get_screen` ([mcp/README.md](mcp/README.md)).
+message. `tucked` is a plain key, in the outline and in `get_screen` ([modules/shared/mcp](modules/shared/mcp/README.md)).
 
 ### Style: backdrop, elevation and momentum by hand
 
@@ -2585,23 +2614,23 @@ Each message of type `T` runs the action `name:T` with the message as `event`; `
 `name:error` (a `send` while disconnected) run when that happens. `reconnect` (or `true`: 2 s) tries again after a
 disconnect. `name:closed` runs once per closing: when an open channel closes, or its first try fails, and not again
 for each retry that fails after.
-In an app (`app.json`) the stock host lets channels connect only with the `channels` capability, and only to a socket
+In an app (`app.lisp`) the stock host lets channels connect only with the `channels` capability, and only to a socket
 in its own socket folder: a relative path with no `..` (`studio.sock`, its own host). Any other is refused, and
 `name:closed` runs once with why (SECURITY.md, "Channels a screen declares").
-A `"socket"` that starts with `ws://` or `wss://` is a remote peer instead (a `PeerServer`, `modules/net/README.md`):
+A `"socket"` that starts with `ws://` or `wss://` is a remote peer instead (a `PeerServer`, `modules/shared/net/README.md`):
 `wss://` anywhere, `ws://` on the loopback only. The token is never in the file: the program that shows the screen
 gives it (`Screen::connectChannel()`), and
 without one, the server refuses the connection and `name:closed` runs. In a browser this is the only kind of channel.
 
 `"persist": ["state.habits"]` keeps those state values in `~/.affrescoui/<file name>.state.json` (on Windows,
 `%APPDATA%\affrescoui\<file name>.state.json`), loaded at start and written when they change. A folder's
-`index.screen.json` is named after its folder (`flow/index.screen.json` keeps `flow.state.json`). A screen opened from
+`index.screen.lisp` is named after its folder (`flow/index.screen.lisp` keeps `flow.state.json`). A screen opened from
 a file keeps its version-control history in the same folder, in `<file name>.history/` (VERSION_CONTROL.md,
 "History on disk"), and its records in `<file name>.data.sqlite` (Data: models and records). `AFFRESCOUI_DATA_DIR`
 (or the host's `--data`) puts them all
 in another folder.
 
-`"services"` reach the folders and programs the host grants ([`modules/services/README.md`](modules/services/README.md)
+`"services"` reach the folders and programs the host grants ([`modules/ui/services/README.md`](modules/ui/services/README.md)
 has each provider's methods): `{"apps": {"provider": "fs", "root": "apps", "copyFrom": ["examples"]}}` reads,
 writes, lists and copies under the folder `apps`, and copies from the folder `examples` too
 (`{"invoke": "apps.copy", "with": {"from": "examples", "path": "flow", "to": "board", "exclude": ["*.cpp"]}}`, with
@@ -2710,34 +2739,79 @@ it puts the archived records back and archives what was written since that the o
 
 `get_models` (the MCP server) gives each collection's model and count, never a record. Limits: SECURITY.md, "Limits".
 
-## Apps: app.json
+## Servers: a client of one
 
-An app is a folder of files that a stock host runs, with nothing compiled for it: screens, its own kits and themes,
-data models and seed data, assets. `app.json` in the folder says what it is
-([schema/affrescoui-app.schema.json](schema/affrescoui-app.schema.json)); `affrescoui_launcher <folder>` (or
-`<folder>/app.json`) opens it, and `affrescoui check app.json` checks it with its entry screen. The entry screen
-given on its own (to the host, `check`, `render`, `test`, `Screen::fromFile()`) is the app too, with its models and
-seed data; another screen in the folder is read as written. The manifest can be spelled in the Lisp notation as
-`app.lisp` instead, and so can a feature's manifest (`feature.lisp`), a policy test and an adapter: only a folder
-without `app.json` reads `app.lisp`. A generated example:
+A screen can be a client of a server written with AffrescoUI: the records and the rules live there, and the screen reads
+and asks. The server's **contract**, a file made from its program for one role (`affrescoui contract`), says which queries,
+commands and topics there are, so the screen writes none of them out.
+
 ```json
 {
-  "$schema": "../../schema/affrescoui-app.schema.json",
-  "format": "affrescoui-app", "version": 1,
-  "id": "reading-list", "name": "Reading list", "description": "Books to read, and notes on the ones read.",
-  "icon": "assets/icon.png", "release": "1.2.0",
-  "entry": "index.screen.json",
-  "themes": ["themes/paper.json"],
-  "capabilities": {
-    "network": { "https://api.example.com": "Looks books up by their ISBN." },
-    "folders": { "workspace": { "access": "read", "why": "Imports a list you exported." } }
+  "connections": { "osteria": { "server": "https://osteria.example", "contract": "guest.contract.lisp" } },
+  "queries": {
+    "menu": { "from": "osteria/menu", "with": { "course": "{{state.course}}" } },
+    "order": { "from": "osteria/tableOrder", "pull": ["state", "total", { "lines": ["count", { "dish": ["name"] }] }] }
   },
-  "data": {
-    "models": "models.json",
-    "seed": { "books": "seed/books.csv", "shelves": "seed/shelves.json" }
-  },
-  "assets": ["assets"]
+  "topics": { "ready": { "from": "osteria/lineReady", "run": "dishIsReady", "with": { "dish": "{{event.dish}}" } } }
 }
+```
+
+- **Records.** `data.menu` is read as a local query is. It is `[]` (or null, for one record) until the first answer, then
+  it follows every change: only what changed is sent and drawn again. A query whose needed argument is null isn't asked.
+- **Commands.** `{ "request": "osteria.placeOrder", "with": {...} }` runs one. Its `onDone` has the `result`, its `onError`
+  the `error`: `{code, message}`, the message being the sentence of the rule that refused. An argument that is null is left
+  out. `{ "request": "osteria.undo" }` takes back the last command that says it can be.
+- **Topics.** When the server says that something happened, a command of the screen's own runs. What it means here is
+  the screen's to say.
+- **The connection** is one WebSocket, `connection.<name>` in expressions:
+
+  | Field | What it says |
+  |---|---|
+  | `state` | `live`; `behind` while it connects or catches up; `offline` when the server can't be reached. The last answers stay |
+  | `signedOut` | It needs a code or a token before it goes on |
+  | `viewer` | Who the server says this is: `{id, roles, ...}` |
+  | `waiting` | How many commands wait for an answer. Those given offline wait in order, in memory, and each is done once |
+  | `error` | Why the server refused the connection: `{kind, message}`, or null |
+  | `refusal` | What it refused last of a command: `{command, kind, message, rule}`, or null |
+  | `refused` | The queries it refused, by name |
+  | `undo` | The last command that can be taken back, or null |
+  | `outdated` | The server has changed, and something this screen asks no longer fits: `{message, parts}`, sentences for people, or null. What still fits goes on by itself |
+  | `may` | `{command: true}`: what the contract offers the viewer's role. In Lisp, `(may? osteria/placeOrder)` |
+
+- **Signing in.** `{ "signIn": "osteria", "code": "{{state.code}}" }`, or `"token"`; `signOut` ends it. The host keeps the
+  session with the system's secrets: neither the document nor the state sees it.
+- **Checked before it runs.** `affrescoui check` compares the screen with the contract, and names a query, a field, an
+  argument, a topic or a command the server doesn't offer.
+- **The server may change meanwhile.** The screen compares the new contract with its own, by what it asks. If all of it
+  fits, it goes on with the new one: the same answers stay until the next ones come. If something doesn't fit, `outdated`
+  says what. The server goes on answering as before for as long as it can; once it can't, the query that doesn't fit is
+  empty, with its sentence in `refused`, and the command isn't sent: its `onError` has the code `behind`, and `may` is false.
+  Everything else goes on.
+- What a server sends is data: a text with `{{` in it is a text. A `contract` file is the app's own, or in the folder of
+  the app that has this one as a client. The host must allow the server's address, as any connection's.
+
+## Apps: app.lisp
+
+An app is a folder of files that a stock host runs, with nothing compiled for it: screens, its own kits and themes,
+data models and seed data, assets. `app.lisp` in the folder says what it is, as data, never run;
+`affrescoui_launcher <folder>` (or `<folder>/app.lisp`) opens it, and `affrescoui check <folder>` checks it with its
+entry screen. The entry screen given on its own (to the host, `check`, `render`, `test`, `Screen::fromFile()`) is the app
+too, with its models and seed data; another screen in the folder is read as written. An example:
+```lisp
+;;; app.lisp --- What the app is, and what it asks the person for
+{:format affrescoui-app
+ :version 1
+ :id reading-list
+ :name "Reading list"
+ :description "Books to read, and notes on the ones read."
+ :icon "assets/icon.png"
+ :release "1.2.0"
+ :entry index.screen.lisp
+ :themes ["themes/paper.lisp"]
+ :capabilities {:network {"https://api.example.com" "Looks books up by their ISBN."}
+                :folders {:workspace {:access read :why "Imports a list you exported."}}}
+ :data {:models models.lisp :seed {:books "seed/books.csv" :shelves "seed/shelves.lisp"}}
+ :assets [assets]}
 ```
 - **`id`**: lower-case letters, digits and `-`. The person's data is kept by it, in `<data folder>/apps/<id>/`: the
   history, the `persist` state (`state.json`), the records (`data.sqlite`) and the usage. Data an earlier version
@@ -2751,18 +2825,23 @@ without `app.json` reads `app.lisp`. A generated example:
 - **`release`** (optional): the app's release, three numbers as a feature's (`"1.2.0"`, compared as semver's). A
   shared version of the app names the release it was made from; an app without one is known by its files alone. A
   malformed one refuses the app (`AffrescoUI app: release: expected three numbers such as 1.0.0`).
-- **`entry`** (default `index.screen.json`): the screen it opens, a `.json` file or a `.lisp` one (its includes, themes,
-  models and seed data may be written in the Lisp notation too: "The Lisp notation"). Every path in the manifest is relative, inside the
+- **`entry`** (default `index.screen.lisp`): the screen it opens. Every path in the manifest is relative, inside the
   folder (no `..`, no link leading out), and is refused otherwise. The entry screen's `include`s, and theirs, are
   files in the folder or in the `shared` folder beside it (where the apps of a folder keep the kits they share, as a
-  release lays them out; a folder, not a link), once links are resolved. An app in a folder named `json` or `lisp`, one
-  notation of an example (`sign-in/json/`, `sign-in/lisp/`), may also use the `shared` folder beside that example.
+  release lays them out; a folder, not a link), once links are resolved. An app in a folder named `lisp` inside its own
+  (`sign-in/lisp/`, as the examples are) may also use the `shared` folder beside that one.
 - **`themes`**: files of `components`, `styles`, `tokens`, `colors` and `fonts`, merged into the entry screen after
   its own `include` files, so the screen's own entries win. A theme can't hold actions or nodes.
 - **`data.models`**: a file of `models` and `queries`, merged the same way. **`data.seed`**: a collection's first
   records (its model's `seed`, so written once, when the store creates the collection, and migrated like stored
-  records): a list of records in JSON or the Lisp notation, or a CSV file whose header names the fields (cells convert to the field's type; an
+  records): a list of records, as Lisp data or JSON, or a CSV file whose header names the fields (cells convert to the field's type; an
   `id` column gives the ids; a row that doesn't fit refuses the app). A model with a `seed` of its own takes no file.
+- **`data.queries`**: a file of `connections`, `queries` and `topics`, merged the same way: what a client reads from its
+  server ("Servers").
+- **`server`**, **`clients`** and **`infrastructure`**: an app with a server of its own names the server's program, its
+  clients and where it can run. A client is `{"entry", "for", "note"}`: a screen in a folder that is an app itself, and the
+  roles it is for; or `{"from": "contract"}`, made from what the role is offered. `affrescoui run <folder> --client <name>`
+  and `affrescoui_launcher <folder> --client <name>` open one; without a name, the first that somebody wrote.
 - **`capabilities`**: what the app asks the person for, each with why. `network`: origins its `connections` reach
   (`"https://*.example.com"` for the subdomains; http and ws reach only the computer's own addresses). `folders`: the
   root names its `services` use, `read` or `write`; the person picks the folder. `programs`: what its `process`
@@ -2776,10 +2855,9 @@ without `app.json` reads `app.lisp`. A generated example:
   forgets it; `--grant <key>` allows one for a single run, and a screenshot asks nothing). A capability the screen
   uses that the manifest doesn't declare is never granted, and `affrescoui check` reports it; since a revision can't
   change these sections (Live screens, "Revisions"), it never widens what the app may reach. A screen opened alone
-  (a `.screen.json`) is an app named after it that declares what it uses.
-- **`assets`**: its other files and folders, shipped with it. An app in a folder named `json` or `lisp` may also read
-  images and sounds in the `assets` folder beside it, which an example's two notations have in common, and `icon` and
-  `assets` may name them (`../assets/covers`).
+  (a `.screen.lisp`) is an app named after it that declares what it uses.
+- **`assets`**: its other files and folders, shipped with it. An app in a folder named `lisp` may also read
+  images and sounds in the `assets` folder beside it, and `icon` and `assets` may name them (`../assets/covers`).
 - **`web`**: how `affrescoui_server --app` serves it by a link ([apps/server](apps/server/README.md)); a host ignores
   it. `render`: `"static"` (one page, the same for everyone), `"server"` (live from the server; the browser downloads
   nothing of the engine), `"client"` (live once the engine has loaded in the browser) or `"auto"`, the default (from the
@@ -2790,8 +2868,7 @@ Limits: the manifest at most 256 KiB, a name 100 characters, a reason 300, 64 en
 theme, models or seed file 16 MiB.
 
 ## Packages
-A version of an app travels as one file, a package (`*.affresco.json`, `"format": "affrescoui-package"`,
-[schema](schema/affrescoui-package.schema.json)): its source document, the release it was made from (`base`: the app's
+A version of an app travels as one file, a package (`*.affresco.json`, `"format": "affrescoui-package"`): its source document, the release it was made from (`base`: the app's
 id, name and release, the notation, the tree, and the JSON Patch that turns the document back into it), the state keys
 and assets it adds, and, for `"kind": "app"`, the app's files. It holds no records, state, history or paths. `affrescoui
 pack` writes one, `affrescoui inspect` reads one; see [Version control](VERSION_CONTROL.md), "Sharing a version:
@@ -3184,7 +3261,7 @@ person, `listening`, `finishing` while the last words are awaited), `level` (how
 
 Which engine recognises speech is the host's choice (`Screen::setSpeech`); without one, `reason` is `none`. The stock
 host uses the system's own recogniser on macOS, only where it recognises on the device, or a speech-to-text server the
-person runs on their own computer, set in the Launcher's Settings (`modules/speech/README.md`). No audio leaves the
+person runs on their own computer, set in the Launcher's Settings (`modules/ui/speech/README.md`). No audio leaves the
 computer, is written to disk or reaches the document: only the words do.
 
 ### Assets
@@ -3248,26 +3325,25 @@ native functions the application registered. Agents read it instead of guessing.
 
 ## Scenarios
 
-A screen can ship its own checks: `<name>.scenarios.json` next to it, scripted input and expectations that
+A screen can ship its own checks: `<name>.scenario.lisp` next to it, scripted input and expectations that
 `affrescoui test` (and the MCP tool `run_scenarios`) plays, so a person or an agent proves a change with the screen's
-own scenarios. Schema: [`schema/affrescoui-scenarios.schema.json`](schema/affrescoui-scenarios.schema.json).
+own scenarios. The file is data, never run:
 
-```json
-{
-	"format": "affrescoui-scenarios",
-	"version": 2,
-	"screen": "index.screen.json",
-	"scenarios": [
-		{ "name": "add-a-card", "steps": [
-			{ "click": "#newCard" },
-			{ "type": "Write tests" },
-			{ "key": "enter" },
-			{ "expect": { "state": "columns[0].cards.length", "is": 5 } },
-			{ "expect": { "node": "#cardTitle", "nth": 4, "text": "Write tests" } }
-		] }
-	]
-}
+```lisp
+;;; index.scenario.lisp --- What the board does, played by affrescoui test
+
+{:screen index.screen.lisp
+ :scenarios [{:name add-a-card
+              :steps [{:click "#newCard"}
+                      {:type "Write tests"}
+                      {:key enter}
+                      {:expect {:state "columns[0].cards.length" :is 5}}
+                      {:expect {:node "#cardTitle" :nth 4 :text "Write tests"}}]}]}
 ```
+
+An agent that sends its own scenarios may write them as JSON, as it does its revisions: the same words, in a file named
+`<name>.scenarios.json`, with `"format": "affrescoui-scenarios"` and `"version": 2`, which a Lisp file leaves out. Where a
+folder holds both, the Lisp one is played. The tables below spell the steps so: `{ "click": "#id" }` is `{:click "#id"}`.
 
 Each scenario starts from the screen as loaded (no saved history or state) and plays alone: its channels find no host,
 and the clock moves only when a step waits, so it plays the same way on any machine. It runs headless; only a picture
@@ -3327,7 +3403,7 @@ A feature written for one app can be installed into another. Its manifest declar
 app it is installed into, instead of naming that app's state and actions, and the host declares what it offers: its
 `exports` (each with a `kind` and, for a list, an `item` type) and its `points` (a slot, `dock`, `panel`, `menu` or
 `toolbar`, and the exports it hands to a feature placed there). `affrescoui contributions <screen>` prints both,
-with the installable parts the app ships in `features/*/feature.json`.
+with the installable parts the app ships in `features/*/feature.lisp`.
 
 ```json
 "needs": {
@@ -3426,7 +3502,7 @@ the folder so). Sinopia's slide sorter (`examples/sinopia/lisp/features/slide-so
 ## Other formats
 
 A screen file may instead hold a document in one of two other formats; the screen loader detects it and converts it
-when it loads, and `affrescoui import --from a2ui|adaptive-cards <source> [-o out.screen.json] [--font FILE]
+when it loads, and `affrescoui import --from a2ui|adaptive-cards <source> [-o out.screen.lisp] [--font FILE]
 [--title TITLE] [--size WIDTHxHEIGHT] [--revisions FILE]` writes the screen it converts to, to read or edit. Each
 adapter follows one recorded version of its format:
 
@@ -3459,11 +3535,9 @@ text.
 
 ## The Lisp notation
 
-Any file the screen loader reads (a screen, its `include`s, an app's entry, themes, models and seed data) may be written in the
-**Lisp notation** instead of JSON: S-expressions that spell **the same JSON tree**, without the quotes around keys
-and words, and with a node's type and id at its head. A file is in the Lisp notation when its name ends in `.lisp`
-(`board.screen.lisp`, `parts/drawer.lisp`); the two notations mix freely, a JSON screen including a Lisp file and the
-other way round.
+What a file holds that isn't code (a manifest, a theme, models, seed data, a template in a program) is written in the
+**Lisp notation**: S-expressions that spell **the same tree** as the document's JSON, without the quotes around keys
+and words, and with a node's type and id at its head.
 
 ```lisp
 ; Flow's insights panel: a comment runs to the end of the line
@@ -3481,7 +3555,7 @@ is exactly
 ```
 
 **It is never evaluated.** The Lisp notation is data, not code: there are no functions, macros, quoting or `eval`,
-and a list is never called. Expressions stay `{{...}}` strings, as in JSON. The language that runs Lisp is another thing ("The
+and a list is never called. Expressions are `{{...}}` strings, as in the document. The language that runs Lisp is another thing ("The
 Lisp language"): a file that is a program is run to build its tree, and a word the language runs isn't a node's type in a file of
 this notation either: `(not x)` is an error saying how to write it.
 
@@ -3491,6 +3565,7 @@ this notation either: `(not x)` is an error saying how to write it.
 | any other object | `{:key value ...}`; a key that isn't a plain word is a string: `{"ctrl+f" find}` |
 | an array | `[a b c]` |
 | a string that is a plain word and doesn't start with a capital | the word: `transparent`, `@color.accent`, `state.items` |
+| `"server/query"`, two such words with a slash | read as the word `osteria/menu`, and written in quotes |
 | any other string | in quotes, with JSON's escapes: `"Cut"`, `"Hello, world"`, `"{{state.count + 1}}"`, `"12px"`, `"true"` |
 | a number, `true`, `false`, `null` | `4`, `-2.5`, `1e-3`, `true`, `false`, `nil` |
 
@@ -3498,8 +3573,8 @@ this notation either: `(not x)` is an error saying how to write it.
   than `node` or a word the language runs ("The Lisp language"); otherwise the head is `node` and the type, if any, is a
   key where it is (`(node#title :type label ...)` for `{"id": "title", "type": "label"}`). `#id` right after the head
   (`panel#x`) is its `id`, when that is the next key and a plain word; otherwise `:id "..."`, where it is. `(panel #x)`
-  and `(panel #"a b")` still read. Every other key is `:key value`, in the order of the object, so converting never
-  reorders keys: a commit made from either spelling has the same hash.
+  and `(panel #"a b")` still read. Every other key is `:key value`, in the order of the object, so writing a
+  tree out and reading it back never reorders keys.
 - **Children** are written after the properties, one per line: they are the node's `children` list when it is its
   last key and isn't empty. `:children [...]` is written for an empty list or one that isn't the last key.
 - **Plain words** start with a letter, `_`, `@` or `$`, and go on with letters, digits, `_`, `.`, `@`, `$` and `-`
@@ -3508,7 +3583,7 @@ this notation either: `(not x)` is an error saying how to write it.
 - **Keys** that aren't plain words are strings in a map, `{"#root/color" red}`, and `:"a b"` in a node, where a bare
   string is a child. `{:"a b" 1}` still reads.
 - **Comments** start with `;` (outside a string) and run to the end of the line, and `#_` discards the next form
-  (`#_x` with no space is still the id `_x`). Neither is part of the tree, so converting a file to JSON drops them; a
+  (`#_x` with no space is still the id `_x`). Neither is part of the tree, so the document doesn't hold them; a
   `note` key keeps text that must stay. Commas are spaces.
 - **A key appears once** in an object or a node; properties come before the children. A mistake names its place:
   `AffrescoUI screen: board.lisp: line 3, column 8: expected ')' to close the node opened at line 1, column 1`.
@@ -3517,9 +3592,9 @@ this notation either: `(not x)` is an error saying how to write it.
 
 The printer is canonical: a tree always gives the same text (a list, an object or a node on one line when it fits in
 120 columns, else one member a line, a map's and a list's aligned one column past the bracket and a node's two spaces
-in), and reading it back gives the tree. `affrescoui convert board.screen.json` writes it (`--to json` the other way,
-`-o FILE` to a file), `affrescoui fmt` lays out a `.lisp` file canonically and keeps its comments, and
-`affrescoui check` checks a `.lisp` file against the same schema, as the tree it spells.
+in), and reading it back gives the tree. `affrescoui run --print <file>` prints the tree a file spells as JSON,
+`affrescoui fmt` lays out a `.lisp` file canonically and keeps its comments, and
+`affrescoui check` checks the tree it spells.
 
 **Version control stays JSON.** The history, commits, patches, blame and permissions never see Lisp: a peer reads and
 writes it through the protocol's `convert` message ("Peers and the live protocol"), and the MCP server's `get_screen`
@@ -3532,7 +3607,7 @@ converted to JSON before it is submitted:
 
 ## The Lisp language
 
-Besides the notation, `.lisp` text can be a **program**, in a language with a runtime (RFC 0005, `modules/lisp/README.md`):
+Besides the notation, `.lisp` text can be a **program**, in a language with a runtime (RFC 0005, `modules/shared/lisp/README.md`):
 a sandboxed subset of Clojure, with its own definitions for what an app holds. A screen, an include or an app's entry that is a program loads, builds and shows what it
 builds; its definitions are versioned (below), and handlers and bindings call its functions ("Running", below).
 `affrescoui run` prints what a program builds, and `affrescoui repl` tries the language.
@@ -3570,7 +3645,7 @@ builds
 | `(defkey "chord" "doc"? what)` | `keys.chord` |
 | `(defcustom name value "doc"? :key value ...)` | `settings.name`, and the global `name` |
 | `(defview name "doc"? [params] body...)` | Nothing callable later: a function the build calls, whose templates hold bindings ("Views", below) |
-| `(defcomponent name "doc"? {:param default ...} :runsActions items? body...)` | `components.name`: `note` from the docstring, `params`, `runsActions` (a parameter's name, or `true`: "Components"), and the node its body gives, each parameter a name of the running app |
+| `(defcomponent name "doc"? {:param default ...} :runsActions items? body...)` | `components.name` (a name may have a dot: `lens.board`): `note` from the docstring, `params` (data; a `~form` in a default is a binding: `:width ~window.width`), `runsActions` (a parameter's name, or `true`: "Components"), and the node its body gives, each parameter a name of the running app |
 | `(defstate name value "doc"? :type schema)` | `state.name`, and `stateTypes.name` with `:type`; as Emacs's `defvar`, a value the document gives the key (a revision on `/state/name`) wins |
 | `(defcomputed name "doc"? form)` | `computed.name`: the form as a binding, as `~form` is |
 | `(defstyle name "doc"? node)`, `(defmenu name "doc"? items)` | `styles.name`, `menus.name`: templates |
@@ -3584,7 +3659,7 @@ builds
 
 - **A program** is a file with several top-level forms, or one that is a definition. Each form is a definition with a name, a name
   twice is an error naming both places, and a definition may use one below it. A section's members come in the order of their
-  definitions, as a JSON file's in the order written (overlays are drawn in that order, the `keybindings` variable lists the
+  definitions, in the order written (overlays are drawn in that order, the `keybindings` variable lists the
   screen's keys so, and a command shows its first key): files in the order an app's includes merge, then each file's.
 - **A data file is a template**, read as if backquoted, and builds to exactly the tree the notation gives, whether an app loads it
   or `affrescoui run` does. Words stay data, and
@@ -3597,9 +3672,9 @@ builds
   maps, docstrings on every definition, Clojure's functions (`map filter reduce find first rest cons conj assoc dissoc get get-in
   merge keys vals count str range apply partition group-by`...), `str/` for `clojure.string`, `format`, and the reader's `#(...)`,
   `#?(...)`, `#_` and `^metadata`. What differs does so on purpose, each with what to write instead
-  (`modules/lisp/reference/differences.md`): nothing changes a value, nothing is lazy, a map's keys are text (a keyword and a
+  (`modules/shared/lisp/reference/differences.md`): nothing changes a value, nothing is lazy, a map's keys are text (a keyword and a
   string of the same text are one value), there are no characters (`\a` reads as `"a"`), no regular expressions and no
-  metadata. How much of Clojure's own test suite it passes is measured in `modules/lisp/CONFORMANCE.md`.
+  metadata. How much of Clojure's own test suite it passes is measured in `modules/shared/lisp/CONFORMANCE.md`.
   `nil`, booleans, numbers, strings, vectors and maps are JSON's (`1/2` reads as `0.5`, `12N` as `12`).
   A whole number that is a double (`13.0`) stays one, and is an index or a count wherever an integer is (`(get v 1.0)`), and `str`
   shows it `13`, as an expression's text does.
@@ -3608,8 +3683,7 @@ builds
 - **Limits** (for running, 10 million operations, 64 MiB allocated, 20,000 nested calls, a budget of its own for macros) end anything that
   would run away, with an error naming the file, line, column and definition, never a value.
 
-`affrescoui convert` refuses a program, naming the first definition that needs running, since a program can't be converted to
-JSON and back; `affrescoui fmt` refuses one for now.
+`affrescoui fmt` refuses a program for now.
 
 ### Running
 
@@ -3749,7 +3823,7 @@ An app's `lisp/` folder can be a program to read, not the JSON tree in parenthes
 model ([examples/flow/lisp/](examples/flow/lisp/)), its first frame the same as its `json/` folder's, pixel for pixel
 (`ctest -R lisp_parity`). These are the rules its files follow, for anyone writing an app this way; how to write each
 form in the dialect, and when not to, is
-[modules/lisp/reference/style.md](modules/lisp/reference/style.md):
+[modules/shared/lisp/reference/style.md](modules/shared/lisp/reference/style.md):
 
 - **Every `.lisp` file is a program, but data.** A file starts with a `;;;` header that says what it is, then named definitions,
   each with a docstring, grouped under `;;;` sections. Data stays data, as well-formatted Lisp literals: the manifest
@@ -3781,19 +3855,14 @@ form in the dialect, and when not to, is
   descriptions. The examples speak English, Spanish and French (sign-in keeps its English, Italian and Arabic); English is the
   default, and a setting chooses (`:strings {:default en :locale ~settings.appearance.language}`). A product name stays as written,
   in `:keep`. `affrescoui strings report` counts what is left, the program's text included.
-- **Ids stay as the JSON version's**: scenarios, permissions (`#statusBar`) and agents address nodes by them.
+- **Ids stay**: scenarios, permissions (`#statusBar`) and agents address nodes by them.
 
-The tools: `affrescoui lisp-binding '{{state.n > 1}}'` writes an expression as its form (`~(> state.n 1)`), and `--prove <folders>`
-shows that it does for every text there (each translated, built back and parsed again: the same tree);
-`tools/notation/lisp_program.py` drafts a data file as a program (sections as definitions, views cut out of long trees, repeats,
-every `{{...}}` a form), `--bindings` and `--handlers` rewrite a program's texts and step maps in place, and
-`tools/notation/lisp_metrics.py` measures a folder: the longest definition, the deepest line, the texts left, the first frame and the
-scenarios beside the JSON version's. `tools/notation/lisp_idioms.py --check` holds every example's code to the dialect's
+The tools: `tools/notation/lisp_idioms.py --check` holds every example's code to the dialect's
 style: no old spelling, each place kept with its reason and counted in the app's `tools/notation/idioms/<app>.json`
 (`--kept` lists them, `--measure` gives each app's size); `tools/notation/lisp_tree.py --save DIR` and `--compare DIR`
 show that a change to an app's code leaves the tree it builds the same, but for a binding's or a definition's text, and
-calls no more Lisp functions from its bindings. Opening a program costs about what opening its JSON version does once the process has read
-it before: each file's document and each entry's form are kept for the process by their exact text (and file, name and place),
+calls no more Lisp functions from its bindings. Opening a program costs about what opening the document it builds does once the
+process has read it before: each file's document and each entry's form are kept for the process by their exact text (and file, name and place),
 since reading them is pure, and an interpreter that runs a program compiles its functions, not its views (`tests/perf`,
 `lisp/open-<app>`).
 
@@ -3903,22 +3972,18 @@ Version 1 grew by additions; version 2 keeps one form of each thing it wrote two
 | A feature's `"requires": { "format": 1 }` | `"format": 2` |
 | `"version": 1` | `"version": 2` |
 
-The same rewrites apply to every file that holds screen content: screens and their include parts, scenario files,
-change sets (and the patches of their revisions), feature packages and catalogue indexes.
+The same rewrites apply to everything that holds screen content: documents, scenario files, change sets (and the patches
+of their revisions), feature packages and catalogue indexes. `affrescoui_convert migrate` rewrites the files
+([deprecated/README.md](deprecated/README.md)).
 
-- `affrescoui migrate <file>... [--write]` lists each rewrite, `file: place: what`, and with `--write` writes it. It
-  changes only the keys and values above, so ids, key order and spacing stay as written, and
-  running it twice changes nothing. `affrescoui migrate --check <file>...` only says which files need it and exits
-  with 1 if any does: CI runs it over every JSON file of the repository.
-- The loader reads a version 1 file as version 2, in memory, and logs one notice for the screen and its include parts;
-  nothing is written. A version 1 change set or scenario file is migrated the same way when it is read.
+- The loader reads a document of version 1 as version 2, in memory, and logs one notice; nothing is written. A version 1 change set or scenario file is migrated the same way when it is read.
 - A revision written for version 2 that uses a removed key or function is refused with a hint naming the new one:
   `unknown property 'from' for this type ('from' was removed in version 2: use 'justify')`, `unknown function 'len'
   ('len' was removed in version 2: use 'length')`.
 - A history on disk is never rewritten. When its head was written for version 1, the screen opens with one commit on
   top, by `format`, "format version 2", that holds the migration; older commits stay as they were recorded, and
   restoring one of them brings back version 1 content, which the checker then refuses with the hints above.
-- A signed file (a feature package, a catalogue index) is left as version 1 by `affrescoui migrate`, since rewriting
+- A signed file (a feature package, a catalogue index) is left as version 1, since rewriting
   it would break its signature: readers check the signature, then migrate it in memory. Sign it again after migrating.
 
 ## Errors
@@ -3965,7 +4030,7 @@ A check visits each part of the document once (a repeat is not expanded), so it 
 
 ```cpp
 affresco::Application app;
-affresco::Screen screen = affresco::Screen::fromFile("index.screen.json");
+affresco::Screen screen = affresco::Screen::fromFile("index.screen.lisp");
 screen.registerType("chart", [] { return std::make_unique<MyChart>(); }); // a custom type, before createWindow
 // A custom type has the properties of the built-in type it derives from, plus its own, given here with their handler.
 // Registered under the name of a built-in type, it replaces that type.
@@ -4012,7 +4077,7 @@ window gives none. `screen.setImage(name, image)` then shows it in an `image` no
 second window that mirrors a panel shows such an image and is given a new one when the panel changes. A document
 does the same without the host: a node's `snapshot` draws it into a named image whenever it changes.
 
-**From C and Python.** `affresco/affresco.h` (`modules/capi`) is the same in C, for hosts in other languages: create a
+**From C and Python.** `affresco/affresco.h` (`modules/ui/capi`) is the same in C, for hosts in other languages: create a
 screen from a file or a string (`afr_options.native_actions` lists the actions the host will answer, so the document's
 check knows them), read and set its state, answer its actions and calls, and show it in a window, headless or
 embedded. `bindings/python` wraps it: `Screen.from_file(...)`, `screen.state["count"] = 3`, `@screen.on_action("save")`,

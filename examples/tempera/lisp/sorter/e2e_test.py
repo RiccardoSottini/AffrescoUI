@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """End-to-end: add Sinopia's slide sorter to Tempera.
 
-Starts Tempera, in its Lisp program with no code of its own (json/sorter/e2e_test.py runs its JSON version), in affrescoui_launcher, connects as a `studio` peer (the person's client) and asks an agent to install the sorter in a
-request. A scripted fake agent (fake_agent.py) reads the contributions through the MCP server, writes the adapter,
+Starts Tempera, a Lisp program with no code of its own, in affrescoui_launcher, connects as a `studio` peer (the
+person's client) and asks an agent to install the sorter in a request. A scripted fake agent (fake_agent.py) reads the contributions through the MCP server, writes the adapter,
 checks the composition and submits the install; the `studio` peer accepts the proposal. Then the live document plays
 the sorter docked and reordering Tempera's layers, the install shows in history and blame, and undoing it removes it.
 
@@ -19,7 +19,7 @@ TEMPERA = os.path.dirname(HERE)
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(TEMPERA)))
 
 sys.path.insert(0, os.path.join(ROOT, "tests", "e2e"))
-from mcp_harness import connect, fail, launch, receive  # noqa: E402  pylint: disable=wrong-import-position
+from mcp_harness import StudioPeer, fail, launch  # noqa: E402  pylint: disable=wrong-import-position
 
 LIVE_SCENARIOS = {"format": "affrescoui-scenarios", "version": 2, "screens": TEMPERA, "screen": "index.screen.lisp",
                   "scenarios": [{"name": "tempera-sorter-live", "steps": [
@@ -27,33 +27,6 @@ LIVE_SCENARIOS = {"format": "affrescoui-scenarios", "version": 2, "screens": TEM
                       {"expect": {"node": "#slideSorter-title", "text": "Pages (3)"}},
                       {"drag": "#slideSorter-page-7", "to": "#slideSorter-page-5"},
                       {"expect": {"state": "doc.layers[1].name", "is": "Hills"}}]}]}
-
-
-class StudioPeer:
-    """A `studio` peer's connection to the host: one JSON object per line."""
-
-    def __init__(self, path):
-        """Connects to the host's studio socket, waiting for the host to open it; reads wait two minutes at most."""
-        self.socket, self.stream = connect(path, read_timeout=120)
-        self.next_id = 0
-
-    def send(self, message):
-        """Sends one message."""
-        self.stream.write((json.dumps(message) + "\n").encode())
-        self.stream.flush()
-
-    def until(self, wanted):
-        """Reads messages until one that wanted() accepts, and returns it."""
-        while True:
-            message = receive(self.stream)
-            if wanted(message):
-                return message
-
-    def ask(self, message):
-        """Sends a message with an id and returns the host's answer to it."""
-        self.next_id += 1
-        self.send({**message, "id": f"s{self.next_id}"})
-        return self.until(lambda answer: answer.get("id") == f"s{self.next_id}")
 
 
 def install(build, sockets, studio):
@@ -113,7 +86,7 @@ def main():
     build = os.path.abspath(sys.argv[1])
     with launch("afr-ts-") as session:  # short: socket paths are limited to about 100 bytes
         session.start_host(build, os.path.join(TEMPERA, "index.screen.lisp"),
-                           "--grant", "files", "--grant", "assistant")  # what Tempera's app.json asks, unasked
+                           "--grant", "files", "--grant", "assistant")  # what Tempera's app.lisp asks, unasked
         studio = StudioPeer(os.path.join(session.sockets, "studio.sock"))
         reply = install(build, session.sockets, studio)
         if "slide sorter" not in reply.get("text", ""):

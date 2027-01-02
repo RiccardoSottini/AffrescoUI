@@ -1,7 +1,7 @@
 {
 	"id": "habit-uncheck-all",
 	"level": "feature",
-	"screen": "examples/streak/json/index.screen.json",
+	"screen": "examples/streak/lisp/index.screen.lisp",
 	"request": "Add a \"Pick all\" link with the id pickAll to the day header (#dayHeader), above the habit names, that picks every habit the list shows (state.picked holds their ids).",
 	"scenarios": [
 		{
@@ -47,30 +47,10 @@
 		{
 			"message": "Pick all",
 			"set": {
-				"/actions/pickAll": {
-					"title": "Pick every habit",
-					"category": "Habits",
-					"do": [
-						{
-							"set": "state.picked",
-							"to": "{{map(computed.order, data.ordered[it].id)}}"
-						}
-					]
-				}
+				"/program/list.lisp/list-pane": "(defview list-pane \"The list: the days' header, the habits, the empty message, and the app bar.\" []\n  `(node#listPane :anchors {:left 0 :top 0 :bottom 0}\n     :width ~computed.listWidth\n     :visible ~(or computed.wide (= state.page :list))\n     :color @c.bg\n     (node#dayHeader :anchors {:left 0 :right 0 :top 56} :height 44 :color @c.bg\n       ~(row-day-header)\n       (label#pickAll :text \"Pick all\" :fitText true :cursor hand :anchors {:left 16 :top 14} :onClick pickAll))\n     (column#habitList :anchors {:left 0 :right 0 :top 100 :bottom 0}\n       :gap 4\n       :scroll vertical\n       :arrows vertical\n       :role list\n       :label ~(t \"app\")\n       ~(repeat [h computed.order :key (get-in data.ordered [h :id])]\n         (habit-row h)))\n     ~(empty-list)\n     ~(app-bar)))"
 			},
 			"add": {
-				"#dayHeader/children/-": {
-					"id": "pickAll",
-					"type": "label",
-					"text": "Pick all",
-					"fitText": true,
-					"cursor": "hand",
-					"anchors": {
-						"left": 16,
-						"top": 14
-					},
-					"onClick": "pickAll"
-				}
+				"/program/habits.lisp/pickAll": "(defcommand pickAll \"Picks every habit the list shows.\" :title \"Pick every habit\" :category \"Habits\" []\n  (set \"state.picked\" (map (fn [h] (get-in data.ordered [h :id])) computed.order)))"
 			}
 		}
 	]

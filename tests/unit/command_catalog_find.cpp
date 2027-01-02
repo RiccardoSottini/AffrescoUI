@@ -76,10 +76,10 @@ struct DataFolder {
 } // namespace
 
 TEST_CASE("format: a command found by its name is the list's entry, for every command of a large app") {
-	const std::filesystem::path folder = std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "forge" / "json";
+	const std::filesystem::path folder = std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "forge" / "lisp";
 	const DataFolder data; // the app's data goes there, never beside the example
 	affresco::Screen screen =
-	    affresco::Screen::fromFile(folder / "index.screen.json", data.path, affresco::Screen::History::InMemory);
+	    affresco::Screen::fromFile(folder / "index.screen.lisp", data.path, affresco::Screen::History::InMemory);
 	const App app(screen.versions().document(), folder);
 	CHECK(compareEachCommand(app.runtime) > 100);
 	CHECK_FALSE(app.runtime.command("no such command").has_value());

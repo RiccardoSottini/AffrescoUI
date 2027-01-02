@@ -1,5 +1,5 @@
 /// @file
-/// Unit tests of the editor server's bencode (modules/net/src/nrepl/Bencode.hpp): every type, round trips,
+/// Unit tests of the editor server's bencode (modules/shared/net/src/nrepl/Bencode.hpp): every type, round trips,
 /// each malformed input, and values that arrive a byte at a time.
 
 #include "nrepl/Bencode.hpp"

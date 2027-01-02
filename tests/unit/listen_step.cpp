@@ -385,8 +385,8 @@ TEST_CASE("listen: only the person's own press turns the microphone on") {
 }
 
 TEST_CASE("listen: an agent's change can't bring a listen step nor a way to run one") {
+	affresco::test::MemoryChannel agent; // before the screen that hears it, so it outlives it
 	Speaking person;
-	affresco::test::MemoryChannel agent;
 	person.screen.connect(agent, "agent");
 	const auto answer = [&](const char* path, const char* value) {
 		agent.sent.clear();

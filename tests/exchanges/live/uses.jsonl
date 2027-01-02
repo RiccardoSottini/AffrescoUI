@@ -1,0 +1,9 @@
+{"note":"The live binding: a hello names the list of what the client uses by its hash, and the list itself is sent once, when a welcome wants it. A list is kept under its own hash, or not at all."}
+{"from":"guest","type":"hello","protocol":1,"client":"guest","uses":"b8f4c64ece06d13b"}
+{"from":"server","type":"welcome","viewer":{"id":"<the guest>"}}
+{"from":"guest","type":"uses","id":1,"hash":"b8f4c64ece06d13b","uses":{"commands":[],"queries":{"menu":["name","price"]},"topics":[]}}
+{"from":"server","type":"done","id":1}
+{"from":"guest","type":"uses","id":2,"hash":"0000000000000000","uses":{"commands":[],"queries":{"menu":["name","price"]},"topics":[]}}
+{"from":"server","type":"refused","id":2,"kind":"shape","at":"uses"}
+{"from":"guest","type":"uses","id":3,"hash":"b8f4c64ece06d13b","uses":{"items":["queries.menu"]}}
+{"from":"server","type":"refused","id":3,"kind":"shape","at":"uses"}

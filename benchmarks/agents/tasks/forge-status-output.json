@@ -1,7 +1,7 @@
 {
 	"id": "forge-status-output",
 	"level": "forge",
-	"screen": "examples/forge/json/index.screen.json",
+	"screen": "examples/forge/lisp/index.screen.lisp",
 	"request": "In Forge, add an \"Output\" item (id status-output) to the status bar that opens the panel on its Output tab.",
 	"scenarios": [
 		{
@@ -47,26 +47,8 @@
 	"reference": [
 		{
 			"message": "Output in the status bar",
-			"add": {
-				"#status-bar/children/5": {
-					"use": "forgeStatusItem",
-					"id": "status-output",
-					"with": {
-						"icon": "terminal",
-						"text": "Output",
-						"tip": "Show Output"
-					},
-					"onClick": [
-						{
-							"set": "state.layout.panel",
-							"to": true
-						},
-						{
-							"set": "state.panelTab",
-							"to": "output"
-						}
-					]
-				}
+			"set": {
+				"/program/features~1shell~1views.lisp/components.forgeStatusBar": "(defcomponent forgeStatusBar\n  \"The status bar: the server, the branch, the problems; the active file's place, indentation, line endings, language.\"\n  {}\n  `(row#status-bar :role status\n     :label ~(t \"status-bar.label\")\n     :point statusBar.right\n     :width \"100%\"\n     :height 28\n     :color @color.statusBar\n     :alignItems center\n     :gap 2\n     (node#status-start :width 6)\n     ~(status-remote)\n     (node#status-branch :use forgeStatusItem\n       :when ~(not (empty? state.scm.status.branch.head))\n       :with {:icon git-branch :text ~computed.scmBranchText :tip ~(t \"status-branch.tip\")}\n       :onClick scmBranches)\n     (node#status-sync :use forgeStatusItem\n       :when ~(not (empty? state.scm.status.branch.head))\n       :with {:icon refresh-cw :tip ~(t \"status-sync.tip\")}\n       :onClick scmRefresh)\n     ~(status-problems)\n     (node#status-output :use forgeStatusItem :with {:icon terminal :text \"Output\" :tip \"Show Output\"} :onClick [{:set state.layout.panel :to true} {:set state.panelTab :to output}])\n     (node#status-gap :grow 1)\n     ~(status-position)\n     ~(status-indent)\n     ~(status-encoding)\n     (node#status-eol :use forgeStatusItem\n       :when ~(and computed.activeDoc (= computed.activeDoc.kind \"file\"))\n       :with {:text ~(or-else computed.activeDoc.eol \"LF\") :tip ~(t \"status-eol.tip\")}\n       :onClick changeEndOfLine)\n     (node#status-language-status :use forgeStatusItem\n       :when ~(and computed.activeDoc (= computed.activeDoc.kind \"file\"))\n       :with {:icon braces :tip ~(t \"status-language-status.tip\")}\n       :onClick showOutput)\n     ~(status-language)\n     (node#status-notifications :use forgeStatusItem\n       :with {:icon ~(if (> (count state.notifications) 0) \"bell-dot\" \"bell\") :tip ~(t \"status-notifications.tip\")}\n       :onClick showNotifications)\n     (node#status-end :width 6)))"
 			}
 		}
 	]

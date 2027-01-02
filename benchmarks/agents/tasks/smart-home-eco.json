@@ -1,7 +1,7 @@
 {
 	"id": "smart-home-eco",
 	"level": "feature",
-	"screen": "examples/haven/json/index.screen.json",
+	"screen": "examples/haven/lisp/index.screen.lisp",
 	"request": "Add an \"Eco\" button with the id ecoMode to the Climate card that lowers the target temperature of the room shown by 2 degrees.",
 	"scenarios": [
 		{
@@ -48,28 +48,10 @@
 		{
 			"message": "Eco button",
 			"set": {
-				"/actions/eco": {
-					"title": "Eco: 2 degrees lower",
-					"category": "Climate",
-					"do": [
-						{
-							"set": "state.rooms[state.room].target",
-							"to": "{{computed.room.target - 2}}"
-						}
-					]
-				}
+				"/program/home.lisp/climate-card": ";;; The end side: the climate, the blinds and the devices\n\n(defview climate-card \"The climate: the dial of the target, the steps that change it, and the heating modes.\" []\n  `(node#climateCard :when ~computed.cardShown.climate\n     :anchors {:right 24 :top 116}\n     :x \"52%\"\n     :width \"45%\"\n     :height ~(if computed.compact 228 300)\n     :style card\n     :role group\n     :label ~(t \"climate.label\")\n     (node#label-climate :style cardTitle\n       :icon thermometer\n       :text ~computed.cardTitle.climate\n       :cursor hand\n       :focusable true\n       :role button\n       :tooltip ~(t \"info.open\")\n       :onClick ~(handler open-info \"climate\" 0))\n     (node#label-now-room-temp :when ~(not state.editing)\n       :style caption\n       :text ~(t \"climate.now\" {:temp computed.room.temp :humidity computed.room.humidity})\n       :anchors {:right 24 :top 24})\n     (node#dial :use thermoDial :with {:p \"\" :small ~computed.compact} :anchors {:left 0 :right 0 :top 44})\n     ~(target-steps)\n     (node#ecoMode :style round :text \"Eco\" :anchors {:right 32 :top 110} :onClick eco)\n     (row#modes :when ~state.cards.climate.modes\n       :anchors {:left 0 :right 0 :bottom 16}\n       :justify center\n       :height 44\n       :gap 12\n       :role toolbar\n       :arrows horizontal\n       ~(repeat [mode state.modes]\n         (mode-button mode)))\n     ~(edit-frame \"editClimate\" \"climate\" 'computed.cardTitle.climate {:top 0 :bottom 0})))"
 			},
 			"add": {
-				"#climateCard/children/-": {
-					"id": "ecoMode",
-					"style": "round",
-					"text": "Eco",
-					"anchors": {
-						"right": 32,
-						"top": 110
-					},
-					"onClick": "eco"
-				}
+				"/program/haven.lisp/eco": "(defcommand eco \"Lowers the target of the room shown by 2 degrees.\" :title \"Eco: 2 degrees lower\" :category \"Climate\" []\n  (set (room-path state.room \"target\") (- computed.room.target 2)))"
 			}
 		}
 	]

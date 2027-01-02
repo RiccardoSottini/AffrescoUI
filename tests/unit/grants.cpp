@@ -3,7 +3,7 @@
 /// by spec, a root the person chooses, which the services that use it wait for and then start on, and git that runs no
 /// hook a repository plants (skipped where git isn't installed).
 
-#include "process/Process.hpp" // modules/services/src
+#include "process/Process.hpp" // modules/ui/services/src
 
 #include "HistoryFiles.hpp"
 

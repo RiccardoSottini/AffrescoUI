@@ -18,13 +18,13 @@ Register the MCP server with Claude Code, on the same folder, and start Claude C
 in the session:
 
 ```sh
-claude mcp add affrescoui -- python3 /path/to/AffrescoUI/mcp/affrescoui_mcp.py --socket out/s
+claude mcp add affrescoui -- /path/to/AffrescoUI/build/affrescoui mcp --socket out/s
 claude --dangerously-load-development-channels server:affrescoui
 ```
 
 Channels are a research preview of Claude Code. Without them, or with another MCP client, tell the agent to wait for
-requests from the app: it loops on the `wait_for_request` tool. The server needs only the Python standard library.
-Details: [`mcp/README.md`](https://github.com/RiccardoSottini/AffrescoUI/blob/master/mcp/README.md).
+requests from the app: it loops on the `wait_for_request` tool.
+Details: [connecting an agent](https://github.com/RiccardoSottini/AffrescoUI/blob/master/modules/shared/mcp/README.md#connecting-an-agent).
 
 ## Ask for a change
 

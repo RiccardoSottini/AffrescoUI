@@ -1,4 +1,4 @@
-"""The C API (modules/capi/include/affresco/affresco.h) as ctypes declarations, and the library that provides it.
+"""The C API (modules/ui/capi/include/affresco/affresco.h) as ctypes declarations, and the library that provides it.
 
 The library is looked for, in order: the path in the environment variable AFFRESCOUI_LIBRARY; the package's own folder,
 where a wheel puts it; the system's library path (ctypes.util.find_library).

@@ -3,11 +3,13 @@
 /// catalogue, and a tampered one is refused with the reason. The keys are made when the tests run, the catalogue in a
 /// temporary folder.
 
+#include "Examples.hpp"
 #include "FeatureSignatures.hpp"
 #include "SignedCatalog.hpp"
 
 #include <affresco/format/Features.hpp>
 #include <affresco/format/Rules.hpp>
+#include <affresco/notation/Notation.hpp>
 #include <affresco/vcs/Repository.hpp>
 
 #include <doctest/doctest.h>
@@ -28,10 +30,10 @@ using affresco::test::write;
 
 namespace {
 
-/// Forge's example catalogue (examples/forge/json/catalog), signed by a key whose private half was discarded.
+/// Forge's example catalogue (examples/forge/lisp/catalog), signed by a key whose private half was discarded.
 /// @return Its folder.
 std::filesystem::path exampleCatalog() {
-	return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "forge" / "json" / "catalog";
+	return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "forge" / "lisp" / "catalog";
 }
 
 /// The example catalogue's publisher, as the rendering check trusts it (tests/render/runner.cpp).
@@ -39,13 +41,7 @@ constexpr std::string_view examplePublisher = "ed25519:wvzomDMyk9aPCGQCvTzNPugq4
 
 /// Forge's word count package, unsigned.
 /// @return Its manifest.
-json wordCount() {
-	std::ifstream file(std::string(AFFRESCOUI_EXAMPLES_DIRECTORY) + "/forge/json/features/word-count/feature.json");
-	REQUIRE(file);
-	json manifest = json::parse(file);
-	manifest.erase("signature");
-	return manifest;
-}
+json wordCount() { return affresco::test::examplePackage("forge", "word-count"); }
 
 /// An app with the status bar and the export word count needs.
 /// @return The document.
@@ -246,6 +242,29 @@ TEST_CASE("catalog: Forge's example catalogue verifies with its public key, and 
 	    repository.submit(features.installRevision(repository.document(), "wordCount", "", "features"));
 	REQUIRE_MESSAGE(installed.status == RevisionStatus::Applied, installed.error);
 	CHECK(repository.document()["features"]["wordCount"]["source"] == "catalog:forge-examples");
+}
+
+TEST_CASE("catalog: an index and a feature in Lisp keep the signatures of what they say, and only of that") {
+	namespace notation = affresco::notation;
+	Catalog catalog;
+	const SigningKey publisher = SigningKey::generate();
+	const auto file = catalog.publish(publisher);
+	std::ifstream in(file, std::ios::binary);
+	const json index = json::parse(in);
+	const std::filesystem::path lisp = catalog.folder / "index.lisp";
+	const std::string text = notation::write(index, notation::Notation::Lisp);
+	std::ofstream(lisp, std::ios::binary) << ";;; index.lisp --- A test's catalogue\n\n" << text;
+	affresco::format::Features features;
+	const auto add = [&] { (void)features.addCatalog(lisp); };
+	CHECK(refusal(add).find("which isn't a trusted publisher") != std::string::npos);
+	features.trustPublisher(publisher.publisher());
+	CHECK(features.addCatalog(lisp) == index["name"].get<std::string>());
+	json changed = index;
+	changed["name"] = "another";
+	std::ofstream(lisp, std::ios::binary) << notation::write(changed, notation::Notation::Lisp);
+	affresco::format::Features strict;
+	strict.trustPublisher(publisher.publisher());
+	CHECK(refusal([&] { (void)strict.addCatalog(lisp); }).find("signature") != std::string::npos);
 }
 
 TEST_CASE("catalog: a tampered copy of Forge's example catalogue is refused") {

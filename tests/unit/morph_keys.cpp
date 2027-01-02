@@ -343,16 +343,13 @@ TEST_CASE("morph keys: rows of one key share it, an author id keys as evaluated,
 	CHECK(keys[3] != keys[4]);
 }
 
-TEST_CASE("morph keys: Flow's board, in JSON and in Lisp, keeps its keys within each notation") {
-	for(const char* notation : {"json", "lisp"}) {
-		INFO(notation);
-		const std::filesystem::path app = std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "flow" / notation;
-		const Built built(affresco::Screen::fromApp(app, {}, affresco::Screen::History::InMemory));
-		const Keys whole = allKeys(built.root());
-		CHECK(std::ranges::count(whole, 0U) * 2 < std::ranges::ssize(whole)); // keyed: all the panels the board built
-		const Built again(affresco::Screen::fromApp(app, {}, affresco::Screen::History::InMemory));
-		CHECK(allKeys(again.root()) == whole);
-	}
+TEST_CASE("morph keys: Flow's board, built twice, keeps its keys") {
+	const std::filesystem::path app = std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "flow" / "lisp";
+	const Built built(affresco::Screen::fromApp(app, {}, affresco::Screen::History::InMemory));
+	const Keys whole = allKeys(built.root());
+	CHECK(std::ranges::count(whole, 0U) * 2 < std::ranges::ssize(whole)); // keyed: all the panels the board built
+	const Built again(affresco::Screen::fromApp(app, {}, affresco::Screen::History::InMemory));
+	CHECK(allKeys(again.root()) == whole);
 }
 
 namespace {

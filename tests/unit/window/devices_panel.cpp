@@ -1,9 +1,9 @@
 /// @file
-/// The host's "Open on another device" (apps/host/Devices.hpp) over an app's window: the person's chord opens the panel
-/// and nothing else does, closing it ends the code and frees its window while devices stay, and the mark over the app
-/// leads back to it.
+/// The host's "Open on another device" (apps/ui/launcher/Devices.hpp) over an app's window: the person's chord opens
+/// the panel and nothing else does, closing it ends the code and frees its window while devices stay, and the mark over
+/// the app leads back to it.
 
-#include "../../../apps/host/Devices.hpp"
+#include "../../../apps/ui/launcher/Devices.hpp"
 
 #include <affresco/affresco.hpp>
 
@@ -84,7 +84,7 @@ void turn(affresco::Application& app, affresco::Window& window) {
 /// The panel's screen file.
 /// @return Its path.
 std::filesystem::path panelFile() {
-	return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "shared" / "host" / "devices.screen.json";
+	return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "shared" / "host" / "devices.screen.lisp";
 }
 
 } // namespace

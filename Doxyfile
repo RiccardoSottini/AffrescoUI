@@ -10,23 +10,25 @@ PROJECT_BRIEF          = "Native UIs that people and AI agents change live, unde
 OUTPUT_DIRECTORY       = build/api-reference
 
 # The public headers of every module (each module's README.md says what is in them)
-INPUT                  = modules/core/include \
-                         modules/render/include \
-                         modules/format/include \
-                         modules/vcs/include \
-                         modules/channel/include \
-                         modules/screen/include \
-                         modules/automation/include
+INPUT                  = modules/shared/core/include \
+                         modules/ui/render/include \
+                         modules/ui/view/include \
+                         modules/shared/document/include \
+                         modules/shared/vcs/include \
+                         modules/shared/channel/include \
+                         modules/ui/screen/include \
+                         modules/ui/automation/include
 FILE_PATTERNS          = *.hpp
 RECURSIVE              = YES
 STRIP_FROM_PATH        = modules
-STRIP_FROM_INC_PATH    = modules/core/include \
-                         modules/render/include \
-                         modules/format/include \
-                         modules/vcs/include \
-                         modules/channel/include \
-                         modules/screen/include \
-                         modules/automation/include
+STRIP_FROM_INC_PATH    = modules/shared/core/include \
+                         modules/ui/render/include \
+                         modules/ui/view/include \
+                         modules/shared/document/include \
+                         modules/shared/vcs/include \
+                         modules/shared/channel/include \
+                         modules/ui/screen/include \
+                         modules/ui/automation/include
 # Implementation details stay out of the reference
 EXCLUDE_SYMBOLS        = detail detail::*
 
@@ -48,12 +50,13 @@ QUIET                  = YES
 # The headers use C++23; the preprocessor sees them as the compiler does
 ENABLE_PREPROCESSING   = YES
 SEARCH_INCLUDES        = YES
-INCLUDE_PATH           = modules/core/include \
-                         modules/render/include \
-                         modules/format/include \
-                         modules/vcs/include \
-                         modules/channel/include \
-                         modules/screen/include
+INCLUDE_PATH           = modules/shared/core/include \
+                         modules/ui/render/include \
+                         modules/ui/view/include \
+                         modules/shared/document/include \
+                         modules/shared/vcs/include \
+                         modules/shared/channel/include \
+                         modules/ui/screen/include
 
 # HTML only, with no external tools
 GENERATE_HTML          = YES

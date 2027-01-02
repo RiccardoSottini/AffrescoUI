@@ -1,0 +1,13 @@
+{"note":"Refused: nobody is signed in. What is asked isn't looked at, so nobody learns what the server has."}
+{"from":"nobody","method":"GET","path":"/api/menu?curse=main"}
+{"from":"server","status":401,"headers":{"content-type":"application/problem+json","www-authenticate":"Bearer"},"body":{"type":"/api/refusals/signIn","title":"<why>","kind":"signIn"}}
+{"from":"nobody","method":"GET","path":"/api/tonight"}
+{"from":"server","status":401,"body":{"title":"<why>"}}
+{"from":"nobody","method":"POST","path":"/api/placeOrder","body":{}}
+{"from":"server","status":401,"body":{"title":"<why>"}}
+{"from":"nobody","method":"GET","path":"/api/topics/lineReady"}
+{"from":"server","status":401,"body":{"title":"<why>"}}
+{"note":"A route that is signed isn't answered without its signature."}
+{"needs":"a server that was given the secret paymentsKey"}
+{"from":"nobody","method":"POST","path":"/hooks/payments","headers":{"x-event-id":"<new event>"},"body":{"order":"none","amount":1}}
+{"from":"server","status":401,"body":{"kind":"signIn"}}

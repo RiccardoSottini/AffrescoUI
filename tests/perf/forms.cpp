@@ -31,32 +31,29 @@ constexpr int narrow = 360;
 /// The window's height throughout.
 constexpr int tall = 800;
 
-/// The music player's folder, in JSON.
+/// The music player's folder.
 /// @param context The context.
 /// @return It.
-std::filesystem::path tempoFolder(const Context& context) { return context.examples() / "tempo" / "json"; }
+std::filesystem::path tempoFolder(const Context& context) { return context.examples() / "tempo" / "lisp"; }
 
-/// Takes the forms out of a document: its "forms" section, and every file it includes for one.
-/// @param document The document, its includes not yet read.
-/// @param folder Where its includes are found.
+/// Takes the forms out of a document: what its program built of them, and the definitions that say them.
+/// @param document The document (appDocument()).
 /// @return Whether one of the forms taken out was a `mini`.
-bool takeFormsOut(json& document, const std::filesystem::path& folder) {
-	bool mini = document.contains("forms") && document["forms"].contains("mini");
+bool takeFormsOut(json& document) {
+	const bool mini = document.contains("forms") && document["forms"].contains("mini");
 	document.erase("forms");
-	if(!document.contains("include")) return mini;
-	json kept = json::array();
-	for(const json& include : document["include"]) {
-		const json included = json::parse(readFile(folder / include.get<std::string>()));
-		if(!included.contains("forms")) kept.push_back(include);
-		else mini = mini || included["forms"].contains("mini");
+	for(json& definitions : document.at("program")) {
+		std::vector<std::string> forms;
+		for(const auto& [name, text] : definitions.items())
+			if(text.get_ref<const std::string&>().contains("(defform ")) forms.push_back(name);
+		for(const std::string& name : forms) definitions.erase(name);
 	}
-	document["include"] = std::move(kept);
 	return mini;
 }
 
 /// The music player's document as the host reads it, narrowable to 320, with an action that sets the elapsed time;
 /// with its forms (its own, and a `mini` for 380 wide and under that is its whole root again if it has none), or
-/// without any (no "forms" section, and none of the files it includes for one).
+/// without any.
 /// @param context The context.
 /// @param withForms Whether it keeps forms.
 /// @return The document.
@@ -65,7 +62,7 @@ json tempoDocument(const Context& context, bool withForms) {
 	document["window"]["minWidth"] = 320;
 	document["actions"]["formsElapsed"] = json::parse(R"([{"set": "state.elapsed", "to": "{{event.elapsed}}"}])");
 	json bare = document;
-	const bool mini = takeFormsOut(bare, tempoFolder(context));
+	const bool mini = takeFormsOut(bare);
 	if(!withForms) return bare;
 	if(!mini) document["forms"]["mini"] = {{"when", "{{window.width <= 380}}"}, {"node", document["root"]}};
 	return document;

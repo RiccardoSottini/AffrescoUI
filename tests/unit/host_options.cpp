@@ -1,8 +1,8 @@
 /// @file
-/// The Launcher's command line (apps/host/HostOptions.cpp): every option it takes, read into its place, and
+/// The Launcher's command line (apps/ui/launcher/HostOptions.cpp): every option it takes, read into its place, and
 /// every argument it doesn't know refused with the usage.
 
-#include "../../apps/host/HostOptions.hpp"
+#include "../../apps/ui/launcher/HostOptions.hpp"
 
 #include <doctest/doctest.h>
 
@@ -16,10 +16,10 @@ namespace {
 
 /// The usage the Launcher prints for an argument it doesn't know.
 constexpr const char* usage =
-    "usage: affrescoui_launcher [file.screen.json] [--socket DIR] [--data DIR] [--mode default|acceptEdits|plan] "
+    "usage: affrescoui_launcher [file.screen.lisp] [--socket DIR] [--data DIR] [--mode default|acceptEdits|plan] "
     "[--auto-accept] [--plugin changes.json] [--usage] [--folder DIR] [--allow NAME[=PROGRAM ARG...]] [--ask TEXT] "
     "[--apps DIR] [--grant KEY] [--nrepl [PORT]] [--catalogue DIR [--trust-unsigned-catalogue]] "
-    "[--device-site DIR]\n"
+    "[--device-site DIR] [--client NAME]\n"
     "       affrescoui_launcher --permissions APP\n"
     "       affrescoui_launcher --join LINK\n";
 

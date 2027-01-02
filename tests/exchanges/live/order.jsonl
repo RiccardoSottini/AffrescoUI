@@ -1,0 +1,20 @@
+{"note":"The live binding: a guest watches the table's order, places one, and is told of it; the same key again does it once; then takes it back."}
+{"needs":"the records"}
+{"needs":"an hour when the kitchen takes orders"}
+{"from":"guest","type":"hello","protocol":1,"client":"guest"}
+{"from":"server","type":"welcome","viewer":{"id":"<the guest>","roles":["guest"],"table":"<the table>"},"contract":"<the contract>","version":"<the version before>"}
+{"from":"guest","type":"read","id":1,"query":"menu","with":{"course":"main"}}
+{"from":"server","type":"result","id":1,"version":"<the version before>","value":[{"id":"dish_carbonara","name":"Carbonara","course":"main","price":1400}]}
+{"from":"guest","type":"watch","id":2,"query":"tableOrder","pull":["state","total"]}
+{"from":"server","type":"result","id":2,"value":"<the order before>"}
+{"from":"guest","type":"run","id":3,"command":"placeOrder","key":"<new key>","with":{"lines":[{"dish":"dish_carbonara","count":1}]}}
+{"from":"server","type":"done","id":3,"version":"<the version>","value":{"id":"<the order>","state":"open","total":"<the total>"},"undo":"<the undo>"}
+{"from":"server","type":"change","id":2,"version":"<the version>","patch":"<the patch>"}
+{"from":"guest","type":"run","id":4,"command":"placeOrder","key":"<new key>","with":{"lines":[{"dish":"dish_carbonara","count":1}]}}
+{"from":"server","type":"done","id":4,"version":"<the version>","value":{"id":"<the order>","total":"<the total>"},"undo":"<the undo>"}
+{"from":"guest","type":"undo","id":5,"undo":"<the undo>","key":"<new key 2>"}
+{"from":"server","type":"done","id":5,"version":"<the version after>"}
+{"from":"server","type":"change","id":2,"version":"<the version after>","patch":"<the patch back>"}
+{"from":"guest","type":"unwatch","id":2}
+{"from":"guest","type":"read","id":6,"query":"tableOrder","pull":["state","total"]}
+{"from":"server","type":"result","id":6,"value":"<the order before>"}

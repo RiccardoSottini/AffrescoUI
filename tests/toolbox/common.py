@@ -22,7 +22,7 @@ from pathlib import Path
 KEYS = {"Use": "v", "Ask": "a", "Sculpt": "s", "Lens": "l", "Forms": "f", "Draw": "d", "Style": "p"}
 # The person's name in the history: the author of a gesture's revision
 PERSON = "user"
-# The most parts a tool points at in one app and notation: past it, the rest are named in the report as left out
+# The most parts a tool points at in one app: past it, the rest are named in the report as left out
 MAX_TARGETS = 24
 
 
@@ -55,10 +55,9 @@ class Target:
 
 @dataclass
 class App:
-    """One app in one notation, as the sweep plays it."""
+    """One app, as the sweep plays it."""
 
     name: str  # its folder in examples/
-    notation: str  # "json" or "lisp"
     screen: Path  # its entry screen
     document: dict  # the tree it builds (`affrescoui run --print`)
     collections: list  # what `affrescoui shapes --json` lists
@@ -67,11 +66,6 @@ class App:
     under_strip: int = 0  # parts shown under the strip where it opens: left out too
     load_errors: list = field(default_factory=list)  # errors logged as it loads, before any tool: not a tool's
     opener: str = "mod+t"  # the chord that opens the strip there ("mod+shift+t" where the app takes Mod+T)
-
-    @property
-    def label(self):
-        """Its name and notation, as the report shows them: "flow/json"."""
-        return f"{self.name}/{self.notation}"
 
     def actions(self):
         """The names of the document's actions."""

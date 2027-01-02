@@ -1,7 +1,7 @@
 /// @file
 /// Unit tests of host::FirstUse: what an app in a page of a browser may be asked about, and when.
 
-#include "../../apps/host/FirstUse.hpp"
+#include "../../apps/ui/launcher/FirstUse.hpp"
 
 #include <doctest/doctest.h>
 

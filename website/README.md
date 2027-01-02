@@ -8,8 +8,9 @@ each time the site is built, so nothing is copied by hand.
 |---|---|
 | `pages/` | The pages written by hand (not `docs/`, which the repository ignores) |
 | `recipes/` | The cookbook's screens and scenarios, each checked by the build; pages include them, never copy them |
+| `tutorial/shopping/` | The app of [the server's tutorial](pages/tutorials/first-server.md), whose files the page includes. `tests/server/tutorial.py` follows the page, and `tests/server/tutorial.cpp` runs its client |
 | `tools/check_snippets.py` | Checks every recipe (`affrescoui check`), plays every scenarios file (`affrescoui test`), and fails on a page that shows a screen inline instead of including a recipe |
-| `tools/generate.py` | Stages the site in `build/docs`: the pages, the repository documents it includes (`SCREEN_FORMAT.md`, `LISP.md`, `VERSION_CONTROL.md`, `SECURITY.md`, the CLI's README), the catalog from `affrescoui schema`, the MCP tools from the server's tool list, the JSON Schemas, and the C++ API reference |
+| `tools/generate.py` | Stages the site in `build/docs`: the pages, the repository documents it includes (`SCREEN_FORMAT.md`, `LISP.md`, `SERVER.md`, `VERSION_CONTROL.md`, `SECURITY.md`, the CLI's README), the catalog from `affrescoui reference --json`, the MCP tools from the server's tool list, and the C++ API reference |
 | `requirements.in` / `requirements.txt` | MkDocs and its plugins; `requirements.txt` pins every package by version and hash |
 | `build.sh` | The whole build |
 
@@ -33,12 +34,12 @@ those of the last build).
 
 ## Adding a recipe
 
-Write `recipes/<name>.screen.json` with `"$schema": "../../schema/affrescoui-screen.schema.json"` and fonts from
-`../../examples/shared/fonts/`, check it with `affrescoui check`, look at `affrescoui render`, and include it in a page:
+Write `recipes/<name>.screen.lisp` with fonts from `../../examples/shared/fonts/`, check it with `affrescoui check`, look
+at `affrescoui render`, and include it in a page:
 
 ````md
-```json
---8<-- "recipes/<name>.screen.json"
+```clojure
+--8<-- "recipes/<name>.screen.lisp"
 ```
 ````
 

@@ -1,15 +1,15 @@
 /// @file
-/// Unit tests of the document server (apps/server) and of what it is made of: the hashed token file,
+/// Unit tests of the document server (modules/server/documents) and of what it is made of: the hashed token file,
 /// leases (vcs::Leases, vcs::LeasedRules) and presence (vcs::Presence); and an end-to-end test over real WebSockets
 /// with two people and a reviewer, a lease, a proposal, and the history kept across a restart.
 
-#include "DocumentServer.hpp"
 #include "HistoryFiles.hpp"
 #include "MockIdentity.hpp"
 #include "NetServer.hpp"
-#include "TokenFile.hpp"
-#include "UserInfoVerifier.hpp"
 
+#include <affresco/documents/DocumentServer.hpp>
+#include <affresco/documents/TokenFile.hpp>
+#include <affresco/documents/UserInfoVerifier.hpp>
 #include <affresco/format/Rules.hpp>
 #include <affresco/net/RemotePeers.hpp>
 #include <affresco/vcs/Leases.hpp>
@@ -105,16 +105,16 @@ struct Team {
 	Team() {
 		std::filesystem::create_directories(folder.path() / "documents");
 		std::ofstream(folder.path() / "documents" / "team.screen.json") << teamScreen().dump();
-		ada = server::TokenFile::add(folder.path() / "tokens", "ada");
-		bo = server::TokenFile::add(folder.path() / "tokens", "bo");
-		rev = server::TokenFile::add(folder.path() / "tokens", "rev");
+		ada = documents::TokenFile::add(folder.path() / "tokens", "ada");
+		bo = documents::TokenFile::add(folder.path() / "tokens", "bo");
+		rev = documents::TokenFile::add(folder.path() / "tokens", "rev");
 	}
 	/// Starts a server on it.
 	/// @param executor The main thread.
 	/// @return The server.
-	[[nodiscard]] std::unique_ptr<server::DocumentServer> start(Executor& executor) const {
-		return std::make_unique<server::DocumentServer>(
-		    executor, folder.path(), std::make_shared<server::TokenFile>(folder.path() / "tokens"), "127.0.0.1:0");
+	[[nodiscard]] std::unique_ptr<documents::DocumentServer> start(Executor& executor) const {
+		return std::make_unique<documents::DocumentServer>(
+		    executor, folder.path(), std::make_shared<documents::TokenFile>(folder.path() / "tokens"), "127.0.0.1:0");
 	}
 };
 
@@ -155,16 +155,16 @@ private:
 TEST_CASE("document server: the token file keeps hashes, and checks tokens against them") {
 	const test::TemporaryFolder folder;
 	const std::filesystem::path file = folder.path() / "tokens";
-	const std::string first = server::TokenFile::add(file, "ada");
-	const std::string second = server::TokenFile::add(file, "ada");
-	const std::string third = server::TokenFile::add(file, "bo");
+	const std::string first = documents::TokenFile::add(file, "ada");
+	const std::string second = documents::TokenFile::add(file, "ada");
+	const std::string third = documents::TokenFile::add(file, "bo");
 	CHECK(first.size() == 64);
 	CHECK(first != second);
 	const std::string written = test::readText(file);
 	CHECK(!written.contains(first)); // only the hash is kept
 	CHECK(!written.contains(third));
 
-	server::TokenFile tokens(file);
+	documents::TokenFile tokens(file);
 	CHECK(tokens.verify(first) == "ada");
 	CHECK(tokens.verify(second) == "ada");
 	CHECK(tokens.verify(third) == "bo");
@@ -173,10 +173,10 @@ TEST_CASE("document server: the token file keeps hashes, and checks tokens again
 	CHECK(!tokens.verify(sha256::hex(first))); // the hash isn't the token
 	CHECK(tokens.people() == std::vector<std::string>{"ada", "bo"});
 
-	CHECK_THROWS_AS(static_cast<void>(server::TokenFile::add(file, "../ada")), std::runtime_error);
-	CHECK_THROWS_AS(static_cast<void>(server::TokenFile::add(file, "")), std::runtime_error);
+	CHECK_THROWS_AS(static_cast<void>(documents::TokenFile::add(file, "../ada")), std::runtime_error);
+	CHECK_THROWS_AS(static_cast<void>(documents::TokenFile::add(file, "")), std::runtime_error);
 	test::writeText(folder.path() / "bad", "not-a-hash ada\n");
-	CHECK_THROWS_AS(server::TokenFile(folder.path() / "bad"), std::runtime_error);
+	CHECK_THROWS_AS(documents::TokenFile(folder.path() / "bad"), std::runtime_error);
 }
 
 #ifndef _WIN32
@@ -184,7 +184,7 @@ TEST_CASE("document server: the token file is private from the start; one others
 	namespace fs = std::filesystem;
 	const test::TemporaryFolder folder;
 	const fs::path tokens = folder.path() / "tokens";
-	static_cast<void>(server::TokenFile::add(tokens, "ada"));
+	static_cast<void>(documents::TokenFile::add(tokens, "ada"));
 	CHECK((fs::status(tokens).permissions() & fs::perms::mask) == (fs::perms::owner_read | fs::perms::owner_write));
 	std::string hash;
 	std::ifstream(tokens) >> hash;
@@ -195,7 +195,7 @@ TEST_CASE("document server: the token file is private from the start; one others
 	std::string warned;
 	{
 		const CapturedErrors errors;
-		CHECK(server::TokenFile(tokens).people() == std::vector<std::string>{"ada"}); // still read
+		CHECK(documents::TokenFile(tokens).people() == std::vector<std::string>{"ada"}); // still read
 		warned = errors.text();
 	}
 	CHECK(std::ranges::count(warned, '\n') == 1);
@@ -207,7 +207,7 @@ TEST_CASE("document server: the token file is private from the start; one others
 	fs::permissions(people, everyone);
 	{
 		const CapturedErrors errors;
-		const server::UserInfoVerifier verifier("http://127.0.0.1:9/userinfo", people);
+		const documents::UserInfoVerifier verifier("http://127.0.0.1:9/userinfo", people);
 		CHECK(verifier.people() == std::vector<std::string>{"ada"});
 		warned = errors.text();
 	}
@@ -216,7 +216,7 @@ TEST_CASE("document server: the token file is private from the start; one others
 
 	fs::permissions(people, fs::perms::owner_read | fs::perms::owner_write);
 	const CapturedErrors errors;
-	static_cast<void>(server::UserInfoVerifier("http://127.0.0.1:9/userinfo", people));
+	static_cast<void>(documents::UserInfoVerifier("http://127.0.0.1:9/userinfo", people));
 	CHECK(errors.text().empty()); // the owner's alone: nothing to say
 }
 #endif
@@ -405,7 +405,7 @@ TEST_CASE("document server: an author that isn't a name makes no folder, in the 
 	test::ThreadExecutor executor;
 	for(const std::string author : {"../escape", "../../escape", "ada/../../escape"}) {
 		CAPTURE(author);
-		const auto server = std::make_unique<server::DocumentServer>(
+		const auto server = std::make_unique<documents::DocumentServer>(
 		    executor, team.folder.path(), std::make_shared<NamingVerifier>(author),
 		    [] { return std::vector<std::string>{"ada"}; }, "127.0.0.1:0");
 		Client client(executor, server->port(), "any-token");
@@ -425,37 +425,37 @@ TEST_CASE("document server: an introspected token gets in only if issued to the 
 
 	// Introspected (RFC 7662): only a token issued to the server's own client gets in. With userinfo alone, a token
 	// any app of the provider got for ada did
-	const server::IntrospectionClient ours{identity.clientId(), test::MockIdentity::introspectionSecret()};
-	server::UserInfoVerifier introspected(identity.origin() + "/introspect", folder.path() / "people", {}, ours);
+	const documents::IntrospectionClient ours{identity.clientId(), test::MockIdentity::introspectionSecret()};
+	documents::UserInfoVerifier introspected(identity.origin() + "/introspect", folder.path() / "people", {}, ours);
 	CHECK(introspected.verify(access) == "ada");
 	CHECK_FALSE(introspected.verify("access-" + std::string(32, '0')).has_value()); // inactive
-	server::UserInfoVerifier otherClient(identity.origin() + "/introspect", folder.path() / "people", {},
-	                                     server::IntrospectionClient{"another-app", ours.secret});
+	documents::UserInfoVerifier otherClient(identity.origin() + "/introspect", folder.path() / "people", {},
+	                                     documents::IntrospectionClient{"another-app", ours.secret});
 	CHECK_FALSE(otherClient.verify(access).has_value()); // issued to another client
-	server::UserInfoVerifier wrongSecret(identity.origin() + "/introspect", folder.path() / "people", {},
-	                                     server::IntrospectionClient{ours.id, "wrong"});
+	documents::UserInfoVerifier wrongSecret(identity.origin() + "/introspect", folder.path() / "people", {},
+	                                     documents::IntrospectionClient{ours.id, "wrong"});
 	CHECK_FALSE(wrongSecret.verify(access).has_value());
 
 	// The client file is one line, readable by its owner only
 	const std::filesystem::path clientFile = folder.path() / "client";
 	std::ofstream(clientFile) << "server-app " << ours.secret << "\n";
 	std::filesystem::permissions(clientFile, std::filesystem::perms::owner_read | std::filesystem::perms::owner_write);
-	CHECK(server::readIntrospectionClient(clientFile).id == "server-app");
-	CHECK(server::readIntrospectionClient(clientFile).secret == ours.secret);
+	CHECK(documents::readIntrospectionClient(clientFile).id == "server-app");
+	CHECK(documents::readIntrospectionClient(clientFile).secret == ours.secret);
 #ifndef _WIN32
 	std::filesystem::permissions(clientFile, std::filesystem::perms::group_read, std::filesystem::perm_options::add);
-	CHECK_THROWS(static_cast<void>(server::readIntrospectionClient(clientFile)));
+	CHECK_THROWS(static_cast<void>(documents::readIntrospectionClient(clientFile)));
 #endif
 	std::ofstream(folder.path() / "oneWord") << "server-app\n";
 	std::filesystem::permissions(folder.path() / "oneWord", std::filesystem::perms::owner_read);
-	CHECK_THROWS(static_cast<void>(server::readIntrospectionClient(folder.path() / "oneWord")));
+	CHECK_THROWS(static_cast<void>(documents::readIntrospectionClient(folder.path() / "oneWord")));
 }
 
 TEST_CASE("document server: an OAuth access token is checked at userinfo, for the people listed only") {
 	test::MockIdentity identity;
 	const test::TemporaryFolder folder;
 	std::ofstream(folder.path() / "people") << "# subject name\n" << test::MockIdentity::subject() << " ada\n";
-	server::UserInfoVerifier verifier(identity.origin() + "/userinfo", folder.path() / "people");
+	documents::UserInfoVerifier verifier(identity.origin() + "/userinfo", folder.path() / "people");
 	CHECK(verifier.people() == std::vector<std::string>{"ada"});
 
 	const std::string access = identity.signIn(); // generated by the provider, per test
@@ -469,21 +469,21 @@ TEST_CASE("document server: an OAuth access token is checked at userinfo, for th
 
 	// A subject the people file doesn't list is refused, though the provider knows it
 	std::ofstream(folder.path() / "nobody") << "subject-someone-else ada\n";
-	server::UserInfoVerifier strict(identity.origin() + "/userinfo", folder.path() / "nobody");
+	documents::UserInfoVerifier strict(identity.origin() + "/userinfo", folder.path() / "nobody");
 	CHECK_FALSE(strict.verify(access).has_value());
 
 	// Malformed people files and endpoints are refused at the start
 	std::ofstream(folder.path() / "bad") << "only-a-subject\n";
-	CHECK_THROWS(server::UserInfoVerifier(identity.origin() + "/userinfo", folder.path() / "bad"));
-	CHECK_THROWS(server::UserInfoVerifier("http://example.com/userinfo", folder.path() / "people"));
-	CHECK_THROWS(server::UserInfoVerifier("not a url", folder.path() / "people"));
+	CHECK_THROWS(documents::UserInfoVerifier(identity.origin() + "/userinfo", folder.path() / "bad"));
+	CHECK_THROWS(documents::UserInfoVerifier("http://example.com/userinfo", folder.path() / "people"));
+	CHECK_THROWS(documents::UserInfoVerifier("not a url", folder.path() / "people"));
 
 	// Chained after the token file, both kinds of token connect
 	const Team team;
-	const auto tokens = std::make_shared<server::TokenFile>(team.folder.path() / "tokens");
+	const auto tokens = std::make_shared<documents::TokenFile>(team.folder.path() / "tokens");
 	const auto userinfo =
-	    std::make_shared<server::UserInfoVerifier>(identity.origin() + "/userinfo", folder.path() / "people");
-	server::ChainVerifier chain({tokens, userinfo});
+	    std::make_shared<documents::UserInfoVerifier>(identity.origin() + "/userinfo", folder.path() / "people");
+	documents::ChainVerifier chain({tokens, userinfo});
 	CHECK(chain.verify(team.bo) == "bo");
 	CHECK(chain.verify(access) == "ada");
 	CHECK_FALSE(chain.verify("neither").has_value());
@@ -504,7 +504,7 @@ TEST_CASE("document server: a remembered token isn't kept waiting while the prov
 	});
 	const test::TemporaryFolder folder;
 	std::ofstream(folder.path() / "people") << "subject-fast ada\nsubject-slow bo\n";
-	server::UserInfoVerifier verifier(provider.origin() + "/userinfo", folder.path() / "people");
+	documents::UserInfoVerifier verifier(provider.origin() + "/userinfo", folder.path() / "people");
 	REQUIRE(verifier.verify("fast") == "ada"); // now remembered
 
 	std::mutex mutex;
@@ -525,13 +525,13 @@ TEST_CASE("document server: one person opens at most maxPersonalDocuments of the
 	test::ThreadExecutor executor;
 	auto server = team.start(executor);
 	std::vector<std::unique_ptr<Client>> clients;
-	for(std::size_t index = 0; index <= server::DocumentServer::maxPersonalDocuments; ++index) {
+	for(std::size_t index = 0; index <= documents::DocumentServer::maxPersonalDocuments; ++index) {
 		INFO("document ", index);
 		clients.push_back(std::make_unique<Client>(executor, server->port(), team.ada));
 		clients.back()->send({{"type", "open"}, {"id", 1}, {"document", "~notes" + std::to_string(index)}});
 		REQUIRE(executor.runUntil(
 		    [&] { return clients.back()->find("hello") != nullptr || clients.back()->find("error", 1) != nullptr; }));
-		CHECK((clients.back()->find("hello") != nullptr) == (index < server::DocumentServer::maxPersonalDocuments));
+		CHECK((clients.back()->find("hello") != nullptr) == (index < documents::DocumentServer::maxPersonalDocuments));
 		executor.runFor(210ms); // within the server's five new connections a second from one address
 	}
 	Client bo(executor, server->port(), team.bo); // another person still gets theirs

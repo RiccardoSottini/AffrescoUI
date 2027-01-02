@@ -176,9 +176,10 @@ void report(const std::filesystem::path& file, const std::vector<CaseResult>& re
 	else std::cout << file.string() << ": " << results.size() - failed << " passed, " << failed << " failed\n";
 }
 
-} // namespace
-
-Exit policyCommand(std::span<const std::string_view> args) {
+/// `policy test`: plays `*.policy.json` files' example revisions against their screens' permissions.
+/// @param args The arguments.
+/// @return How it ended.
+Exit runPolicy(std::span<const std::string_view> args) {
 	static constexpr std::array<std::string_view, 1> flags = {"--json"};
 	if(args.empty() || args[0] != "test") throw UsageError("expected \"test\"");
 	const Arguments arguments(args.subspan(1), {}, flags);
@@ -190,6 +191,13 @@ Exit policyCommand(std::span<const std::string_view> args) {
 		report(file, results, arguments.flag("--json"));
 	}
 	return passed ? Exit::Success : Exit::Problems;
+}
+
+} // namespace
+
+Command policyCommand() {
+	return {"policy", "test <policy-file>... [--json]",
+	        "Play policy files' example revisions and report the decisions that aren't the expected ones", runPolicy};
 }
 
 } // namespace affresco::cli

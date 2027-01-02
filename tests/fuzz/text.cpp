@@ -9,7 +9,7 @@
 
 #include "Fuzz.hpp"
 
-#include "detail/Utf8.hpp"
+#include "affresco/core/Utf8.hpp"
 #include "paint/PaintRecorder.hpp"
 #include "paint/RetainedGeometry.hpp"
 

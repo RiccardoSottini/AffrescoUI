@@ -1,5 +1,5 @@
 /// @file
-/// The collections' lines of the outline (modules/intelligence/src/ScreenQueries.cpp): every case of
+/// The collections' lines of the outline (modules/shared/mcp/src/bridge/ScreenQueries.cpp): every case of
 /// tests/intelligence/collections.json, which the MCP server's test runs too, gives the same text here; names from
 /// the app's data stay on their line, cut; malformed collections are skipped and at most 64 read.
 

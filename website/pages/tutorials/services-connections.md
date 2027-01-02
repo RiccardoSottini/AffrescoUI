@@ -7,12 +7,12 @@ revision can use them, never add or widen them.
 
 `services` names local services that `invoke` and `subscribe` steps talk to. The host grants what they may reach:
 
-```json
---8<-- "recipes/service-invoke.screen.json"
+```clojure
+--8<-- "recipes/service-invoke.screen.lisp"
 ```
 
 - `files` uses the `fs` provider on the folder the host granted as `workspace` (`screen.services().addRoot("workspace",
-  path)` in C++; for an app, its `app.json` declares the folder and `affrescoui_launcher` asks the person the first
+  path)` in C++; for an app, its `app.lisp` declares the folder and `affrescoui_launcher` asks the person the first
   time). A declaration outside the grants is refused.
 - `invoke` names the service and its method. `into` receives the result, `loading` is true while it runs, `timeout`
   bounds it, and `onError` runs with `error`.
@@ -23,8 +23,8 @@ revision can use them, never add or widen them.
 
 `connections` declares the servers that `request` and `subscribe` steps talk to, one operation at a time:
 
-```json
---8<-- "recipes/connection-request.screen.json"
+```clojure
+--8<-- "recipes/connection-request.screen.lisp"
 ```
 
 - Each request is built from its declared operation: method, `path` with `{name}` segments from `with`, `query`,

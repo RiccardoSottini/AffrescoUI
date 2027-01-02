@@ -1,6 +1,6 @@
 /// @file
 /// `affrescoui repl`, and what `affrescoui run` does for a Lisp file it is asked to print or that is a program
-/// (modules/lisp, RFC 0005): nothing here opens a window or reaches outside the program.
+/// (modules/shared/lisp, RFC 0005): nothing here opens a window or reaches outside the program.
 
 #include "Cli.hpp"
 #include "JsonText.hpp"
@@ -61,6 +61,11 @@ std::optional<Exit> runLisp(const std::filesystem::path& file, bool print) {
 	}
 }
 
+namespace {
+
+/// `affrescoui repl`: reads forms and prints their values; nothing here reaches outside the program.
+/// @param args Nothing.
+/// @return Success.
 Exit lispRepl(std::span<const std::string_view> args) {
 	const Arguments arguments(args, {}, {});
 	if(!arguments.positional().empty()) throw UsageError("repl takes nothing");
@@ -90,5 +95,9 @@ Exit lispRepl(std::span<const std::string_view> args) {
 	std::cout << '\n';
 	return Exit::Success;
 }
+
+} // namespace
+
+Command replCommand() { return {"repl", "", "Read Lisp forms and print their values", lispRepl}; }
 
 } // namespace affresco::cli

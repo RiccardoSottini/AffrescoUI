@@ -15,8 +15,11 @@
 #                                     reports from the parts in DIR instead of running clang-tidy (CI's long checks)
 #   tools/quality/run.sh all [BASE]   gate, coverage and report
 #   tools/quality/run.sh test         the unit tests of these tools (test_quality.py)
-#   tools/quality/run.sh generalism   the generalism gate (generalism.py): apps are JSON, the engine mechanisms; needs
+#   tools/quality/run.sh generalism   the generalism gate (generalism.py): apps are Lisp, the engine mechanisms; needs
 #                                     neither LLVM nor a build
+#   tools/quality/run.sh directions [BASE]
+#                                     which module may reach which (directions.py); needs neither either. BASE: the
+#                                     commit whose list of exceptions may not grow
 #
 # Environment:
 #   LLVM_BIN       the folder with clang++, llvm-profdata and llvm-cov (found if unset: Xcode's on macOS, the newest
@@ -101,6 +104,7 @@ gate() {
 	if [ -z "$base" ]; then
 		base=$(git -C "$root" merge-base origin/master HEAD) || return $?
 	fi
+	python3 "$here/directions.py" --root "$root" --base "$base" || return $?
 	"$build/venv/bin/python" "$here/quality.py" gate --base "$base" --build "$build" --clang-tidy "$clang_tidy" \
 		--jobs "$jobs" || return $?
 }
@@ -143,11 +147,14 @@ report() {
 
 command="${1:-}"
 case "$command" in
-gate | coverage | report | all | test | generalism) ;;
-*) fail "usage: tools/quality/run.sh gate [BASE] | coverage | report | all | test | generalism" ;;
+gate | coverage | report | all | test | generalism | directions) ;;
+*) fail "usage: tools/quality/run.sh gate [BASE] | coverage | report | all | test | generalism | directions [BASE]" ;;
 esac
 if [ "$command" = generalism ]; then # the standard library only
 	exec python3 "$here/generalism.py" --root "$root"
+fi
+if [ "$command" = directions ]; then # the standard library only, like it
+	exec python3 "$here/directions.py" --root "$root" ${2:+--base "$2"}
 fi
 
 mkdir -p "$build"

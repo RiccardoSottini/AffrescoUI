@@ -5,6 +5,7 @@ the least line coverage some modules and files may have, so CI fails when they d
 """
 
 import os
+from pathlib import Path
 
 from tidy import module_of, relative
 
@@ -27,9 +28,9 @@ def add(totals, summary):
 
 
 def sources(root, module):
-    """A module's .cpp files, relative to root."""
+    """The .cpp files of a module, its folder given relative to root, relative to root too."""
     found = []
-    for folder, _, names in os.walk(os.path.join(root, "modules", module, "src")):
+    for folder, _, names in os.walk(os.path.join(root, module, "src")):
         found += [relative(os.path.join(folder, name), root) for name in names if name.endswith(".cpp")]
     return sorted(found)
 
@@ -39,9 +40,9 @@ def summarize(export, root):
     the linker leaves out the files of a library that nothing calls. So each module also lists which of its .cpp
     files were measured and which weren't, and a module with none is listed too, never silently dropped."""
     files, modules = {}, {}
-    for name in sorted(os.listdir(os.path.join(root, "modules"))):
-        if os.path.isdir(os.path.join(root, "modules", name)):  # not a stray file such as macOS's .DS_Store
-            modules[name] = {"sources": sources(root, name), "measured": [], "figures": {}}
+    for name, module in sorted((path.name, path) for path in Path(root, "modules").glob("*/*")):
+        if module.is_dir():  # not a stray file such as macOS's .DS_Store
+            modules[name] = {"sources": sources(root, module), "measured": [], "figures": {}}
     for entry in export["data"][0]["files"]:
         path = relative(entry["filename"], root)
         if not path or module_of(path) not in modules:

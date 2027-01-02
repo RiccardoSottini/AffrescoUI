@@ -2,7 +2,8 @@
 
 `affrescoui_server` serves documents, or an app over the web, with no window and no GPU:
 
-- [**An app over the web**](#an-app-over-the-web): an app written in Lisp or JSON, opened by a link like a web page.
+- [**An app over the web**](#an-app-over-the-web): an app written in Lisp, opened by a link like a web page.
+- [**A server in Lisp**](#a-server-in-lisp): an app's own server (RFC 0009), with `affrescoui serve` or `affrescoui_serve`.
 - [**Documents**](#documents): screen documents and their history, shared live with the people a token file names.
 
 ## An app over the web
@@ -24,7 +25,7 @@ Nothing is written for the web: the app runs on the server as it runs in a windo
    opens the same session as one of its devices, and shows the app at the first quiet moment, with what the person was
    in the middle of. From then on a press is answered in the browser, and the server keeps what is shared.
 
-`app.json` or `app.lisp` may say how it is served (SCREEN_FORMAT.md, "Apps"); every key has a default:
+`app.lisp` may say how it is served (SCREEN_FORMAT.md, "Apps: app.lisp"); every key has a default:
 
 ```json
 "web": {"render": "auto", "public": false}
@@ -32,7 +33,7 @@ Nothing is written for the web: the app runs on the server as it runs in a windo
 
 | Option | |
 |---|---|
-| `--app DIR` | The app: its folder, or its `app.json` or `app.lisp` |
+| `--app DIR` | The app: its folder, or its `app.lisp` |
 | `--folder DIR` | Where people's records are kept (`people/<hash of the name>/`), and the token file |
 | `--public` | Anybody may open the app, as `"public": true` in its manifest does. Without either, the page asks for an access code: a token of `--add-token`, or whatever `--introspect` or `--userinfo` admits |
 | `--network ORIGIN` | Repeatable: an address the app's connections may reach (`https://api.example.com`). None by default |
@@ -57,19 +58,132 @@ A `"render": "static"` one is made once in each language, for wide displays and 
 A page of someone who signed in, or of an app that has records or a connection it may use, is made for that request
 and sent with `Cache-Control: no-store`. Fonts and scripts have names that never mean anything else and are kept for good.
 
-**The files.** `AppServer` answers requests and owns the sessions; `WebListener` and `WebConnection` speak HTTP and
-WebSocket within limits; `AppSession` runs one app for one person; `LivePage` turns its window into messages, and `PageEngine` is the
+**The files.** `AppServer` joins the app's pages to the listener, `modules/server/http`, which speaks HTTP and WebSocket within
+limits and answers `GET /healthz` and `GET /readyz` for whatever watches the server. In `modules/ui/pages`, `AppPages` answers
+requests and owns the sessions; `AppSession` runs one app for one person; `LivePage` turns its window into messages, and `PageEngine` is the
 home of the engine that takes a page over;
 `FirstPage` writes the document; `StillPage` writes pages that need no server (`affrescoui site`).
 
 Beyond this machine it needs a proxy that ends TLS ([`deploy`](deploy/README.md)): give it `--url` too. SECURITY.md,
 "An app over the web", has the limits and what they protect.
 
+## A server in Lisp
+
+```sh
+cmake --build build --target affrescoui_serve            # or the tool, affrescoui, which has the same commands
+./build/affrescoui_serve serve examples/osteria --given examples/osteria/evening.given.lisp   # http://127.0.0.1:7420
+./build/affrescoui_serve grant examples/osteria --code table-7 --name table=7   # prints the code, once
+./build/affrescoui_serve trace examples/osteria order_8c2              # what wrote that record
+```
+
+What a server's program can say is in [SERVER.md](../../SERVER.md). An app whose `app.lisp` names a `:server` is served by one process that keeps everything in one SQLite file beside the app,
+or by several that share a PostgreSQL (below)
+(its infrastructure's, or `<server>.sqlite`): its records, who may enter, and a day of telemetry. `--data` names another file.
+`--infrastructure` names one of the infrastructures the app has ([`modules/server/infrastructure`](../../modules/server/infrastructure/README.md)):
+`laptop` unless it says so.
+
+| Path | |
+|---|---|
+| `/live` | The live binding, where `:serve {:live ...}` says ([`modules/server/live`](../../modules/server/live/README.md)) |
+| `/api`, `/api/openapi.json` | The HTTP binding, where `:serve {:http ...}` says ([`modules/server/api`](../../modules/server/api/README.md)): the contract, every query and command, event streams, and the program's own routes |
+| `/graphql`, `/graphql/schema` | The GraphQL binding, where `:serve {:graphql ...}` says ([`modules/server/graphql`](../../modules/server/graphql/README.md)). An operation nobody registered is answered on this computer only: not with `--allow-remote` or `--url` |
+| `/sign-in`, `/sign-out` | A page's sign-in, for its cookie; with `"device": true`, a session that a device sends as `Bearer` |
+| `/.well-known/affrescoui` | The app's name, the bindings it is served with and the ways to sign in |
+| `/livez` (and `/healthz`), `/readyz` | Whether the process is alive, and whether it takes requests: its store answers, and it isn't stopping |
+
+- **To begin with:** `--given` is a map of models to lists of records, `{:dishes [{:id "dish_1" :name "Carbonara"}]}`, put in a
+  store that has none of them.
+- **Secrets** (`defsecret`) are in `.secrets.lisp` beside the app, a map of names to texts that only its owner may read. A
+  missing one is said by its name as it starts, and a server that other machines reach doesn't start without it.
+- **What an app's folder can't decide:** its infrastructure leads to the app's own folder, links followed, and listens to this
+  computer. `--outside FOLDER` (repeatable) lets it lead to one more folder, `--allow-remote` lets it listen to other
+  machines, and a server that would need either says so and stops. `grant`, `key` and `trace` take `--outside` too. With an
+  app somebody gave you, type them only for a reason of your own.
+- **Telemetry** is kept for `:keep`, and within a size: of each table, 100,000 records and 32 MiB of what went well, as much
+  of what was refused, and as much of what failed. It goes to the infrastructure's collector as well, when it is reached
+  over https or is on this machine.
+- **Stopping** (SIGTERM, SIGINT): it is no longer ready, its clients are told to connect elsewhere, the runs under way end, and
+  what is known of them is written.
+- **Calls are recorded,** so that a change can be tried on them: `affrescoui evidence <changed app> --before <app> --runs osteria.calls.sqlite`
+  asks each one again and says which are answered otherwise. They are in `<id>.calls.sqlite`, beside the records, for a week, 10,000 of
+  them and 64 MiB at most, the oldest going first. A model's `:private` fields are left out, and a call that names one isn't
+  kept at all; the rest is what people wrote, so the file is as private as the records. The server says so as it starts, and
+  `--no-record` turns it off. Watches, the bodies of the program's own routes and the work beside them aren't recorded.
+- **Changed while it is served** ([`modules/server/change`](../../modules/server/change/README.md)): over the live
+  binding, whoever the app's `:permissions` name proposes a change, sees what it does, and signs a decision on it.
+  - The versions are in `<id>.sqlite.changes`. Served again, the app is what they say, until its files change: then a new
+    history starts from the files, and the old one is kept beside it.
+  - `affrescoui_serve key examples/osteria --person leo --add ed25519:...` says whose key signs, `--take-back` that it no
+    longer does, and `--list` which there are. The key itself never leaves its owner's device.
+  - `grant --token leo --agent assistant` makes a token for leo's assistant: it proposes, and never decides.
+  - `:serve`, `:origins`, `:bodyKb` and where each connection leads are read as the server starts: a change of one, or a new
+    connection, is refused, and says so. So is a program that needs a secret the infrastructure must give and doesn't.
+- **Work:** queues, workflows and the clock's jobs run beside those who ask, on a thread and a store connection of their own
+  ([`modules/server/work`](../../modules/server/work/README.md)). What they write reaches whoever watches it.
+- **People's own spaces** ([`modules/server/spaces`](../../modules/server/spaces/README.md)): an app with a folder `spaces/kitchen/` gives the
+  people of that role a small program of their own beside the server's, and `:spaces {:alone [kitchen]}` gives each of them one.
+  They are kept in `<id>.spaces/`, beside the records.
+- **Other systems are called only where the infrastructure says so.** On a laptop, a `defconnection` outside this
+  machine is refused until the document provides it, and the server says which as it starts, with the line to add:
+  `:connections {:payments {:url "https://sandbox.example"}}` leads it to a sandbox (or, with its own address, to the real
+  one, on purpose), and `{:printer {:private true}}` allows one on this machine's own network. An infrastructure that
+  other machines reach calls each at its own `:url` unless told otherwise. A call that is refused isn't tried again: the
+  work is set aside, with why.
+- **For a try:** `--connection payments=https://sandbox.example` and `--private-host printer.local` say the same on the
+  command line, and `--answers` (repeatable) reads what every system would answer from a file like
+  `examples/osteria/infrastructure/cases/printer.answers.lisp`: then no call leaves the process.
+- **Several processes** share a store that is a PostgreSQL, in a build with `-DAFFRESCOUI_POSTGRES=ON`
+  ([`modules/server/postgres`](../../modules/server/postgres/README.md)). `--process` names which of the infrastructure's
+  `defprocess`es this one is: it answers the bindings it `:runs`, and does its workers, workflows and jobs. Whatever one writes or
+  publishes, the clients of the others are told, and a message is taken by one of them at a time.
+  - **A new program beside an older one** begins at once when it only adds to the models. One that changes them in a way the
+    older can't read waits, not ready, until the older are gone (a minute at most, then it says which it waited for and
+    stops, for the platform to start it again); from then on the older program doesn't start.
+  - **A process that dies** is known to be gone when its lease ends, `--lease` seconds after its last sign of life (15), and what it
+    was doing is taken up by another. In a SQLite file it is the work's own lease that ends, four times as long.
+  - **What is one process's is refused there**, and the server says so as it starts: a change while it runs (`propose` is answered that
+    a change arrives as a new version), and people's own spaces. Calls aren't recorded, and its telemetry is in memory.
+  - **Who may enter** is signed with the key that the store's `:signing` names, the same for every process. A grant taken back at one
+    ends what was open with it at the others within about a second.
+- **Nothing is lost when a process is killed.** A call that may or may not have been answered is made again, under the same
+  idempotency key: `tests/server/kill_osteria.py` kills servers at every step, and counts.
+- **Objectives** (an infrastructure's `:objectives`) are looked at every two seconds, each process judging the calls it answered
+  and the queues it works for, since it started. One that breaks is a line of the log, and an event of the program's topic
+  `objectiveBroken`, if it has one: `(deftopic objectiveBroken "..." :fields {:rule (string) :says (string)} :who [owner])`. A
+  share or a quantile is judged from a hundred calls on.
+- **Not there yet:** a `:rollout`'s steps are checked and not followed, a binding of `:serve` that this server doesn't speak is said as
+  it starts, and an infrastructure with a database, a queue or files this build can't use is refused by name.
+
+**In a container.** [`serve/Dockerfile`](serve/Dockerfile) makes the image, with no graphics in it. The file that runs it is written from the
+app's infrastructure:
+
+```sh
+docker build -f apps/server/serve/Dockerfile -t affrescoui-serve .
+affrescoui infrastructure plan examples/osteria container --write out      # out/compose.yaml
+mkdir out/secrets && printf %s "$KEY" > out/secrets/paymentsKey            # one file for each secret
+APP_FOLDER="$PWD/examples/osteria" APP_URL=https://osteria.example.com docker compose -f out/compose.yaml up -d
+```
+
+The command in the file holds `--outside /data --outside /run/secrets --allow-remote`: the folders and the network are the
+container's own. To let somebody in, say them again:
+
+```sh
+docker compose -f out/compose.yaml exec all affrescoui_serve grant /app --infrastructure container \
+  --outside /data --outside /run/secrets --code table-7 --name table=7
+```
+
+The container's user is 10001: on Linux the secrets' files have to be readable by it. The port is published on the machine's
+loopback, for the proxy that holds the certificate ([`deploy`](deploy/README.md)).
+
+The code is in [`serve`](serve): `Serving` joins the parts, and a `Part` is what a binding or a worker implements to join
+them. `tests/server/serve_osteria.py` does most of the above, `tests/server/evidence_osteria.py` tries a change on recorded calls, and `tests/server/conform_osteria.py` plays the standard's
+recorded exchanges (`tests/exchanges`) against it.
+
 ## Documents
 
 `affrescoui_server --folder` keeps screen documents and their history on disk and shares them, live, with the people its
 token file names. Every person connects over WebSocket with a token, opens a document and speaks
-the live protocol on it (the same one a host's peers speak, `modules/channel`), with the document's permissions
+the live protocol on it (the same one a host's peers speak, `modules/shared/channel`), with the document's permissions
 (SCREEN_FORMAT.md, "permissions"), plus presence (who is where) and leases (a part of the document one person holds
 for a while).
 
@@ -90,7 +204,7 @@ SIGINT or SIGTERM. [`Dockerfile`](Dockerfile) builds a container of it.
 | Path | Holds |
 |---|---|
 | `tokens` | One line per token: `<SHA-256 of the token, hex> <name>`. `--add-token` appends one; deleting the line (and restarting) revokes it |
-| `documents/<name>.screen.json` | The shared documents, as loaded at start (the history holds what changed since) |
+| `documents/<name>.screen.lisp` | The shared documents (or `.screen.json`, a built one), as loaded at start (the history holds what changed since) |
 | `history/<name>/` | Each shared document's history (`Repository::openHistory`) |
 | `people/<person>/<name>.screen.json`, `.history/` | Each person's own documents, made when first opened (e.g. Forge's settings) |
 

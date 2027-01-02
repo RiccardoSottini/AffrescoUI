@@ -1,0 +1,34 @@
+{
+	"id": "lisp-flow-heavier-cards",
+	"level": "edit",
+	"screen": "examples/flow/lisp/index.screen.lisp",
+	"request": "Make Flow's cards (#card) feel heavier when dragged: carried with momentum, on a gentle spring. Change nothing else.",
+	"scenarios": [
+		{
+			"name": "heavier",
+			"steps": [
+				{
+					"expect": {
+						"node": "#card",
+						"property": "momentum",
+						"is": "gentle"
+					}
+				}
+			]
+		}
+	],
+	"unchanged": [
+		"#topBar",
+		"#statusBar",
+		"#filterMenu",
+		"/tokens"
+	],
+	"reference": [
+		{
+			"message": "Heavier cards",
+			"set": {
+				"/program/columns.lisp/card-view": "(defview card-view\n  \"A card on the board: its id, title and chips; it is dragged to another column, and right-clicked for its menu.\"\n  [column c row]\n  `(node#card :let {:card ~(get column.cards row.at)}\n     :when ~(contains computed.visibleRefs card.ref)\n     :anchors {:left 0 :right 0}\n     :height ~(if (> (count card.title) computed.titleLine) 96 82)\n     :radius @radius.card\n     :color ~(if (contains state.marked card.ref) \"@color.accentSoft\" \"@color.card\")\n     :borderWidth 1\n     :borderColor ~(if (or (= state.selected card.ref)\n                           (contains state.marked card.ref))\n                       \"@color.accent\"\n                       \"@color.border\")\n     :shadow {:y 1 :blur 2 :color \"#0000000f\"}\n     :hover {:borderColor ~(if (= state.selected card.ref)\n                               \"@color.accent\"\n                               \"@color.muted\")}\n     :cursor hand\n     :focusable true\n     :role button\n     :label ~(t \"card.label\"\n                {:title card.title\n                 :tag (t (str \"tag.\" card.tag))\n                 :who (or-else (:name (find #(= (:who %) card.who) state.members)) card.who)\n                 :column column.name})\n     :onFocus ~(handler select-card card.ref)\n     :keys {:enter editCard :space togglePeek}\n     :drag {:data {:ref ~card.ref} :momentum true :spring gentle}\n     :dragging {:color @color.column :borderColor @color.border :shadow {:y 0 :blur 0 :color \"#00000000\"}}\n     :onClick ~(handler select-card card.ref)\n     :onDoubleClick [~(handler select-card card.ref) ~(handler openIssue)]\n     :onContextMenu ~(handler open-card-menu card.ref)\n     ~(card-ref)\n     ~(card-owner)\n     ~(card-title)\n     ~(card-chips c)))"
+			}
+		}
+	]
+}

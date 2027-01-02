@@ -9,8 +9,8 @@
 /// a failure, for a person to look at); without, they play headless and draw nothing.
 ///
 /// Each window gets the host's lens chooser, Sculpt, Draw, form chooser, Style and the Toolbox that offers them
-/// (apps/host/Session.cpp, Session::openTools()), with no data folder, so nothing is kept between scenarios. Sculpt
-/// has no portals to cut out into: the automation module gives the window, not the application that would open a
+/// (apps/ui/launcher/Session.cpp, Session::openTools()), with no data folder, so nothing is kept between scenarios.
+/// Sculpt has no portals to cut out into: the automation module gives the window, not the application that would open a
 /// portal's window.
 ///
 /// A line is `{"file", "scenario", "failures": [{"step", "problem"}], "steps", "timeline": [...], "commits": [...],
@@ -340,6 +340,15 @@ std::size_t playAll(const std::vector<std::filesystem::path>& files, std::ofstre
 	return failed;
 }
 
+/// Adds the scenario files an argument names.
+/// @param given A scenarios file, or a folder of them.
+/// @param files The files to play, in order.
+void addScenarios(const std::filesystem::path& given, std::vector<std::filesystem::path>& files) {
+	if(!std::filesystem::is_directory(given)) return files.push_back(given);
+	const std::vector<std::filesystem::path> found = automation::scenariosIn(given);
+	files.insert(files.end(), found.begin(), found.end());
+}
+
 } // namespace
 
 /// Plays the scenario files named by the arguments.
@@ -353,10 +362,10 @@ int main(int argc, char** argv) {
 	for(std::size_t i = 0; i < args.size(); ++i) {
 		if(args[i] == "--out" && i + 1 < args.size()) outPath = args[++i];
 		else if(args[i] == "--pictures" && i + 1 < args.size()) pictures = args[++i];
-		else files.emplace_back(args[i]);
+		else addScenarios(args[i], files);
 	}
 	if(outPath.empty() || files.empty()) {
-		std::cerr << "usage: affrescoui_toolbox_runner --out FILE.jsonl [--pictures DIR] SCENARIOS.json...\n";
+		std::cerr << "usage: affrescoui_toolbox_runner --out FILE.jsonl [--pictures DIR] SCENARIOS|FOLDER...\n";
 		return 2;
 	}
 	// The library's warnings and errors go to the scenario playing; nothing else is printed

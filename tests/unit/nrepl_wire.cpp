@@ -1,5 +1,5 @@
 /// @file
-/// Unit tests of the editor server's wire (modules/net/src/nrepl/EditorConnection.hpp), over real loopback
+/// Unit tests of the editor server's wire (modules/shared/net/src/nrepl/EditorConnection.hpp), over real loopback
 /// TCP with a peer that records what it receives: framing, the limits that close a connection, the connection cap,
 /// a client that never reads, and shutting down with connections open.
 

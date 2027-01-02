@@ -2,6 +2,7 @@
 /// Unit tests for a history in proportion to the changes (VERSION_CONTROL.md): deltas, snapshots, packs, ids
 /// that stay what they were, histories written before deltas, and blame.
 
+#include "Examples.hpp"
 #include "Helpers.hpp"
 #include "HistoryFiles.hpp"
 
@@ -9,8 +10,8 @@
 #include <affresco/format/Rules.hpp>
 #include <affresco/vcs/Repository.hpp>
 
-#include "revisions/Deltas.hpp"     // modules/vcs/src
-#include "history/HistoryStore.hpp" // modules/vcs/src: packObjects
+#include "revisions/Deltas.hpp"     // modules/shared/vcs/src
+#include "history/HistoryStore.hpp" // modules/shared/vcs/src: packObjects
 
 #include <doctest/doctest.h>
 
@@ -553,11 +554,8 @@ TEST_CASE("vcs: reverting a commit undoes what it changed in the live state too"
 }
 
 TEST_CASE("vcs: the revision fuzzer's input that found it: a value copied in the state and moved into the document") {
-	// It was found on the Kanban template, a program now (RFC 0005): a JSON template holds it as well
-	std::ifstream file(std::string(AFFRESCOUI_EXAMPLES_DIRECTORY) + "/sign-in/json/index.screen.json");
-	REQUIRE(file);
-	json screen = json::parse(file);
-	screen.erase("include"); // a Repository does not merge included files; this test needs none
+	// It was found on the Kanban template; what the sign-in example builds holds it as well
+	const json screen = affresco::test::builtExample("sign-in");
 	const affresco::format::Rules rules;
 	Repository repository(rules, screen);
 	const json document = repository.document(), state = repository.state();

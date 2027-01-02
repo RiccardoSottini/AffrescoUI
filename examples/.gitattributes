@@ -1,3 +1,0 @@
-# Written by tools/notation/lisp_examples.py from the JSON beside it: collapsed in a pull request's diff. Every app's
-# lisp/ folder is written by hand and shows in full
-shared/languages/*.lisp linguist-generated=true

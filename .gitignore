@@ -20,6 +20,9 @@ compile_commands.json
 # Screenshots produced by AFFRESCOUI_SCREENSHOT
 *.ppm
 
+# The secrets of a server on one's own machine (infrastructure/laptop.infrastructure.lisp)
+.secrets.lisp
+
 # The port of a host's editor server (--nrepl), written in the app's folder while it runs
 .nrepl-port
 
@@ -36,9 +39,16 @@ __pycache__/
 tests/render/golden/
 tests/render/golden-gles3/
 
-# The VS Code extension's installed devDependencies and its package
+# What npm installs for the browser checks (tools/web)
 node_modules/
-*.vsix
 
 # Coverage profiles a run of an instrumented build leaves where it ran
 *.profraw
+
+# What `affrescoui serve` keeps beside an app: its records, and a laptop's secrets
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.sqlite.changes/
+*.sqlite.key
+.secrets.lisp

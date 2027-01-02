@@ -22,12 +22,13 @@ out="${PERF_OUT:-${RUNNER_TEMP:-/tmp}/perf}"
 base="${RUNNER_TEMP:-/tmp}/perf-base"
 here="$(pwd)"
 
-# Builds the benchmark of a checkout, the same way for base and head: optimised, nothing else built. More options
+# Builds the benchmark of a checkout, the same way for base and head, and the program whose answers to an agent are counted
+# (tokens.py): optimised, nothing else built. More options
 # may follow the checkout: head's warnings are errors, as no other job builds the benchmark (it changes no code).
 build() {
 	cmake -S "$1" -B "$1/build-perf" -G Ninja -DCMAKE_BUILD_TYPE=Release -DAFFRESCOUI_BUILD_BENCHMARKS=ON \
 		-DAFFRESCOUI_BUILD_TESTS=OFF -DAFFRESCOUI_BUILD_EXAMPLES=OFF "${@:2}" || return 1
-	cmake --build "$1/build-perf" --target affrescoui_bench || return 1
+	cmake --build "$1/build-perf" --target affrescoui_bench affrescoui_cli || return 1
 }
 
 # Measures a checkout's build into $out/<side>: instructions (not the frames, which callgrind makes very slow with
@@ -54,8 +55,7 @@ git worktree add --detach "$base" "$base_commit"
 
 build "$here" -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
 measure "$here" head
-python3 tests/perf/tokens.py --out "$out/head/tokens.jsonl"
-python3 tests/perf/tokens.py --root "$base" --out "$out/base/tokens.jsonl"
+python3 tests/perf/tokens.py --no-picks --cli "$here/build-perf/affrescoui" --out "$out/head/tokens.jsonl"
 
 if [ ! -f "$base/tests/perf/bench.cpp" ]; then
 	echo "::notice title=Benchmarks::The base commit has no benchmarks: head's numbers are reported alone"
@@ -63,6 +63,7 @@ elif ! { build "$base" && measure "$base" base; }; then
 	echo "::error title=Benchmarks::The base commit $(git rev-parse --short "$base_commit") can't be built or measured"
 	exit 1
 fi
+python3 tests/perf/tokens.py --no-picks --cli "$base/build-perf/affrescoui" --root "$base" --out "$out/base/tokens.jsonl"
 
 allow=()
 if [ "${PERF_ALLOW:-}" = true ]; then

@@ -1,6 +1,7 @@
 /// @file
-/// Fuzzes the URL parser and the origin allowlist (modules/net/include/affresco/net/Url.hpp): every URL a screen's
-/// connection, a sign-in provider or a remote peer names reaches parseUrl, and the allowlist decides what may be opened.
+/// Fuzzes the URL parser and the origin allowlist (modules/shared/net/include/affresco/net/Url.hpp): every URL a
+/// screen's connection, a sign-in provider or a remote peer names reaches parseUrl, and the allowlist decides what may
+/// be opened.
 ///
 /// The input is cut at its first line feed: before it, an allowlist entry; after it, a URL. A URL that parses has a
 /// known scheme, a lower-case host of the allowed characters, a port and a target starting with '/'; its origin parses

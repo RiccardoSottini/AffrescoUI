@@ -4,6 +4,7 @@
 /// replaced, removed or appended in place, or the query read whole, gives the change it says; LiveQuery tells a
 /// change exactly when its results differ; verify mode catches results that aren't the query's.
 
+#include "../Stores.hpp"
 #include "DataRefresh.hpp"
 #include "Helpers.hpp"
 
@@ -78,7 +79,7 @@ TEST_CASE("data refresh: after every kind of write, refreshed results equal a fu
 }
 
 TEST_CASE("data refresh: nothing written, nothing changes and nothing is read") {
-	Store store;
+	Store store = affresco::places::openStore();
 	fill(store, 3);
 	const json query = {{"from", "items"}};
 	Results results = readNow(store, query);
@@ -90,7 +91,7 @@ TEST_CASE("data refresh: nothing written, nothing changes and nothing is read") 
 }
 
 TEST_CASE("data refresh: a field no query reads replaces the record in place") {
-	Store store;
+	Store store = affresco::places::openStore();
 	fill(store, 4);
 	const json query = {{"from", "items"}, {"where", {{"kind", "a"}}}, {"sort", {"rank"}}};
 	Results results = readNow(store, query);
@@ -104,7 +105,7 @@ TEST_CASE("data refresh: a field no query reads replaces the record in place") {
 }
 
 TEST_CASE("data refresh: a record that stops matching is removed, one that starts is appended") {
-	Store store;
+	Store store = affresco::places::openStore();
 	fill(store, 4);
 	const json query = {{"from", "items"}, {"where", {{"kind", "a"}}}};
 	Results results = readNow(store, query);
@@ -126,7 +127,7 @@ TEST_CASE("data refresh: a record that stops matching is removed, one that start
 }
 
 TEST_CASE("data refresh: a record that neither matched nor matches changes nothing") {
-	Store store;
+	Store store = affresco::places::openStore();
 	fill(store, 4);
 	const json query = {{"from", "items"}, {"where", {{"kind", "b"}}}};
 	Results results = readNow(store, query);
@@ -137,7 +138,7 @@ TEST_CASE("data refresh: a record that neither matched nor matches changes nothi
 }
 
 TEST_CASE("data refresh: what can't be followed record by record is read whole") {
-	Store store;
+	Store store = affresco::places::openStore();
 	fill(store, 6);
 	SUBCASE("a sort key that moves") {
 		const json query = {{"from", "items"}, {"sort", {"rank"}}};
@@ -199,7 +200,7 @@ TEST_CASE("data refresh: what can't be followed record by record is read whole")
 }
 
 TEST_CASE("data refresh: undo and redo bring the records back in place") {
-	Store store;
+	Store store = affresco::places::openStore();
 	fill(store, 3);
 	const json query = {{"from", "items"}};
 	Results results = readNow(store, query);
@@ -214,7 +215,7 @@ TEST_CASE("data refresh: undo and redo bring the records back in place") {
 }
 
 TEST_CASE("data refresh: a malformed query fails as run() does, leaving the results as they were") {
-	Store store;
+	Store store = affresco::places::openStore();
 	fill(store, 2);
 	json results = json::array({1, 2});
 	CHECK_THROWS_AS((void)store.refresh({{"from", "nothing"}}, results, 0, "test"), DataError);
@@ -223,7 +224,7 @@ TEST_CASE("data refresh: a malformed query fails as run() does, leaving the resu
 
 TEST_CASE("data refresh: verify mode reads every refresh whole and refuses results that aren't the query's") {
 	affresco::test::verifyNextRuntimes(true);
-	Store store;
+	Store store = affresco::places::openStore();
 	affresco::test::verifyNextRuntimes(false);
 	fill(store, 3);
 	const json query = {{"from", "items"}};
@@ -240,7 +241,7 @@ TEST_CASE("data refresh: verify mode reads every refresh whole and refuses resul
 }
 
 TEST_CASE("data refresh: a live query tells exactly when its results differ") {
-	Store store;
+	Store store = affresco::places::openStore();
 	fill(store, 3);
 	LiveQuery live(store, {{"from", "items"}, {"where", {{"kind", "a"}}}});
 	int told = 0;

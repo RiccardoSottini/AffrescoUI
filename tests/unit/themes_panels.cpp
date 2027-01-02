@@ -1,5 +1,5 @@
 /// @file
-/// The desktop kit's panels (modules/themes/components/panels.json): an inspector's rows editing an object in
+/// The desktop kit's panels (modules/ui/themes/components/panels.json): an inspector's rows editing an object in
 /// the state, numbers scrubbed by dragging their name, typed and stepped within their range, choices picked from a
 /// list, vectors edited one axis at a time, collapsible groups and disabled rows, each change running its action.
 

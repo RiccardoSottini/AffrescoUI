@@ -1,0 +1,5 @@
+{"note":"Refused: a stream ends when the program changes and no longer has what was watched, and says so last."}
+{"from":"guest","method":"GET","path":"/api/topics/lineReady","stream":"ready"}
+{"from":"server","status":200,"headers":{"content-type":"text/event-stream"}}
+{"needs":"another program, in which a guest may not hear lineReady"}
+{"from":"server","stream":"ready","event":"refused","data":{"type":"/api/refusals/behind","title":"<why>","kind":"behind"}}

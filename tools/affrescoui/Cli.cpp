@@ -2,8 +2,10 @@
 /// What the commands share: arguments, files and the application types (Cli.hpp).
 
 #include "Cli.hpp"
+#include "JsonText.hpp"
 
 #include <affresco/affresco.hpp>
+#include <affresco/notation/Notation.hpp>
 
 #include <algorithm>
 #include <fstream>
@@ -52,6 +54,20 @@ void writeFile(const std::filesystem::path& path, std::string_view content) {
 	std::ofstream file(path, std::ios::binary | std::ios::trunc);
 	if(!file.write(content.data(), static_cast<std::streamsize>(content.size())))
 		throw std::runtime_error("can't write " + path.string());
+}
+
+void writeDocument(const std::filesystem::path& path, const json& document, std::string_view before) {
+	if(notation::notationOf(path) == notation::Notation::Json) {
+		writeFile(path, printText(parseText(document.dump())));
+		return;
+	}
+	std::size_t comment = 0; // where the comment lines and the empty ones after them end
+	while(comment < before.size() && (before[comment] == ';' || before[comment] == '\n')) {
+		const std::size_t end = before.find('\n', comment);
+		comment = end == std::string_view::npos ? before.size() : end + 1;
+	}
+	if(notation::notationIn(before) == notation::Notation::Json) comment = 0;
+	writeFile(path, std::string(before.substr(0, comment)) + notation::write(document, notation::Notation::Lisp));
 }
 
 void registerApplicationTypes([[maybe_unused]] Screen& screen) {

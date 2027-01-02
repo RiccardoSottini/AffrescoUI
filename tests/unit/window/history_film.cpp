@@ -1,5 +1,5 @@
 /// @file
-/// The history film in the host's Changes window (apps/host/ChangesWindow.cpp, VERSION_CONTROL.md, "The history
+/// The history film in the host's Changes window (apps/ui/launcher/ChangesWindow.cpp, VERSION_CONTROL.md, "The history
 /// film"): its strip lists where the film is and pages main's history, a scrub is bounded and the same scrub twice
 /// changes nothing, the arrow keys step one commit and Escape goes back to now, Play runs on the window's clock to now
 /// and stops, Pause stops where it is, and Restore brings a past version back as the person's change. The list shows
@@ -9,7 +9,7 @@
 ///
 /// Built into affrescoui_window_tests: it draws in hidden windows.
 
-#include "../../../apps/host/ChangesWindow.hpp"
+#include "../../../apps/ui/launcher/ChangesWindow.hpp"
 
 #include "Headless.hpp" // ManualClock, drawFromScratch
 
@@ -38,10 +38,9 @@ constexpr const char* filmScreen = R"json({
 		{ "id": "title", "type": "label", "text": "One", "width": 200, "height": 20 }] } })json";
 
 /// The host's screen file.
-/// @param notation "json" or "lisp".
 /// @return Its path.
-std::filesystem::path changesScreen(const std::string& notation) {
-	return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "shared" / "host" / ("changes.screen." + notation);
+std::filesystem::path changesScreen() {
+	return std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "shared" / "host" / "changes.screen.lisp";
 }
 
 /// A screen's state.
@@ -148,162 +147,150 @@ std::vector<std::uint8_t> pictureOf(affresco::Application& app, Screen& screen, 
 } // namespace
 
 TEST_CASE("history film: the strip hears where the film is, and pages main's history") {
-	for(const std::string notation : {"json", "lisp"}) { // the window in either notation
-		CAPTURE(notation);
-		affresco::Application app({nullptr, true});
-		Screen screen = Screen::fromString(filmScreen, {});
-		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
-		const std::vector<std::string> ids = commitFive(screen);
-		Screen& own = openChanges(window, changes);
+	affresco::Application app({nullptr, true});
+	Screen screen = Screen::fromString(filmScreen, {});
+	affresco::Window& window = screen.createWindow(app);
+	const host::ChangesWindow changes(app, screen, window, changesScreen(), {});
+	const std::vector<std::string> ids = commitFive(screen);
+	Screen& own = openChanges(window, changes);
 
-		const json film = stateOf(own)["list"]["film"];
-		CHECK(film["total"] == 6);
-		CHECK(film["active"] == false); // now: the thumb at the right end
-		CHECK(film["at"] == 5);
-		CHECK(film["playing"] == false);
-		CHECK(film["commit"]["id"] == ids.back());
-		CHECK(stateOf(own)["filmValue"] == 5);
+	const json film = stateOf(own)["list"]["film"];
+	CHECK(film["total"] == 6);
+	CHECK(film["active"] == false); // now: the thumb at the right end
+	CHECK(film["at"] == 5);
+	CHECK(film["playing"] == false);
+	CHECK(film["commit"]["id"] == ids.back());
+	CHECK(stateOf(own)["filmValue"] == 5);
 
-		own.runAction("changes.historyPage", window.root(), json{{"from", 2}, {"limit", 3}}.dump());
-		json page = stateOf(own)["historyPage"];
-		CHECK(page["total"] == 6);
-		CHECK(page["from"] == 2);
-		REQUIRE(page["commits"].size() == 3);
-		CHECK(page["commits"][0]["id"] == ids[2]); // oldest first
-		CHECK(page["commits"][0]["message"] == "Step 3");
-		CHECK(page["commits"][0]["author"] == "studio");
-		CHECK_FALSE(page["commits"][0]["when"].get<std::string>().empty());
-		CHECK(page["commits"][2]["id"] == ids[4]);
+	own.runAction("changes.historyPage", window.root(), json{{"from", 2}, {"limit", 3}}.dump());
+	json page = stateOf(own)["historyPage"];
+	CHECK(page["total"] == 6);
+	CHECK(page["from"] == 2);
+	REQUIRE(page["commits"].size() == 3);
+	CHECK(page["commits"][0]["id"] == ids[2]); // oldest first
+	CHECK(page["commits"][0]["message"] == "Step 3");
+	CHECK(page["commits"][0]["author"] == "studio");
+	CHECK_FALSE(page["commits"][0]["when"].get<std::string>().empty());
+	CHECK(page["commits"][2]["id"] == ids[4]);
 
-		own.runAction("changes.historyPage", window.root(), json{{"from", 99}, {"limit", 0}}.dump());
-		page = stateOf(own)["historyPage"];
-		CHECK(page["from"] == 6); // bounded: past the end, nothing
-		CHECK(page["commits"].empty());
-		CHECK_FALSE(screen.previewedCommit()); // reading the history shows nothing
-	}
+	own.runAction("changes.historyPage", window.root(), json{{"from", 99}, {"limit", 0}}.dump());
+	page = stateOf(own)["historyPage"];
+	CHECK(page["from"] == 6); // bounded: past the end, nothing
+	CHECK(page["commits"].empty());
+	CHECK_FALSE(screen.previewedCommit()); // reading the history shows nothing
 }
 
 TEST_CASE("history film: a scrub is bounded, the same scrub twice changes nothing, and nothing is committed") {
-	for(const std::string notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		affresco::Application app({nullptr, true});
-		Screen screen = Screen::fromString(filmScreen, {});
-		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
-		const std::vector<std::string> ids = commitFive(screen);
-		Screen& own = openChanges(window, changes);
+	affresco::Application app({nullptr, true});
+	Screen screen = Screen::fromString(filmScreen, {});
+	affresco::Window& window = screen.createWindow(app);
+	const host::ChangesWindow changes(app, screen, window, changesScreen(), {});
+	const std::vector<std::string> ids = commitFive(screen);
+	Screen& own = openChanges(window, changes);
 
-		json answer = scrubTo(own, window, 1.25);
-		CHECK(answer["active"] == true);
-		CHECK(answer["at"] == 1);
-		CHECK(answer["t"].get<double>() == doctest::Approx(0.25));
-		CHECK(answer["commit"]["id"] == ids[1]);   // the nearest to the thumb
-		CHECK(screen.previewedCommit() == ids[2]); // the step from the second commit to the third, held
-		CHECK(stateOf(own)["filmValue"].get<double>() == doctest::Approx(1.25));
-		CHECK(scrubTo(own, window, 1.25) == answer);
-		CHECK(screen.previewedCommit() == ids[2]);
+	json answer = scrubTo(own, window, 1.25);
+	CHECK(answer["active"] == true);
+	CHECK(answer["at"] == 1);
+	CHECK(answer["t"].get<double>() == doctest::Approx(0.25));
+	CHECK(answer["commit"]["id"] == ids[1]);   // the nearest to the thumb
+	CHECK(screen.previewedCommit() == ids[2]); // the step from the second commit to the third, held
+	CHECK(stateOf(own)["filmValue"].get<double>() == doctest::Approx(1.25));
+	CHECK(scrubTo(own, window, 1.25) == answer);
+	CHECK(screen.previewedCommit() == ids[2]);
 
-		answer = scrubTo(own, window, 99.0); // past now: now, shown settled
-		CHECK(answer["at"] == 5);
-		CHECK(answer["t"] == 0);
-		CHECK(screen.previewedCommit() == ids[5]);
-		answer = scrubTo(own, window, -3.0); // before the oldest: the oldest, shown settled
-		CHECK(answer["at"] == 0);
-		CHECK(answer["t"] == 0);
-		CHECK(screen.previewedCommit() == ids[0]);
+	answer = scrubTo(own, window, 99.0); // past now: now, shown settled
+	CHECK(answer["at"] == 5);
+	CHECK(answer["t"] == 0);
+	CHECK(screen.previewedCommit() == ids[5]);
+	answer = scrubTo(own, window, -3.0); // before the oldest: the oldest, shown settled
+	CHECK(answer["at"] == 0);
+	CHECK(answer["t"] == 0);
+	CHECK(screen.previewedCommit() == ids[0]);
 
-		scrubTo(own, window, 2.0); // the list shows the commit the film shows
-		CHECK(stateOf(own)["view"]["commit"] == ids[2]);
-		scrubTo(own, window, 3.75); // dragged between two: the half-second refresh shows the nearest to the thumb
-		CHECK(stateOf(own)["view"]["commit"] == ids[2]);
-		filmOf(own, window);
-		CHECK(stateOf(own)["view"]["commit"] == ids[4]);
-		answer = scrubTo(own, window, -3.0);
+	scrubTo(own, window, 2.0); // the list shows the commit the film shows
+	CHECK(stateOf(own)["view"]["commit"] == ids[2]);
+	scrubTo(own, window, 3.75); // dragged between two: the half-second refresh shows the nearest to the thumb
+	CHECK(stateOf(own)["view"]["commit"] == ids[2]);
+	filmOf(own, window);
+	CHECK(stateOf(own)["view"]["commit"] == ids[4]);
+	answer = scrubTo(own, window, -3.0);
 
-		CHECK(screen.versions().log().size() == 6); // a film never commits
-		CHECK(screen.versions().head().id == ids[5]);
-		CHECK(filmOf(own, window)["active"] == true); // the half-second refresh keeps it
+	CHECK(screen.versions().log().size() == 6); // a film never commits
+	CHECK(screen.versions().head().id == ids[5]);
+	CHECK(filmOf(own, window)["active"] == true); // the half-second refresh keeps it
 
-		own.runAction("changes.backToNow", window.root());
-		CHECK_FALSE(screen.previewedCommit());
-		const json film = filmOf(own, window);
-		CHECK(film["active"] == false);
-		CHECK(film["at"] == 5);
-		CHECK(stateOf(own)["filmValue"] == 5);
-	}
+	own.runAction("changes.backToNow", window.root());
+	CHECK_FALSE(screen.previewedCommit());
+	const json film = filmOf(own, window);
+	CHECK(film["active"] == false);
+	CHECK(film["at"] == 5);
+	CHECK(stateOf(own)["filmValue"] == 5);
 }
 
 TEST_CASE("history film: a change the app asks for while the film stands stays shown, until the film moves") {
-	for(const std::string notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		affresco::Application app({nullptr, true});
-		json document = json::parse(filmScreen);
-		// A past version only shows: the app asks from the person's own input, here F5 for the fifth commit
-		document["actions"]["review"] =
-		    json::array({{{"call", "changes.open"}, {"with", {{"commit", "{{history[4].id}}"}}}}});
-		document["keys"] = {{"f5", "review"}};
-		Screen screen = Screen::fromString(document.dump(), {});
-		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
-		const std::vector<std::string> ids = commitFive(screen);
-		Screen& own = openChanges(window, changes);
+	affresco::Application app({nullptr, true});
+	json document = json::parse(filmScreen);
+	// A past version only shows: the app asks from the person's own input, here F5 for the fifth commit
+	document["actions"]["review"] =
+	    json::array({{{"call", "changes.open"}, {"with", {{"commit", "{{history[4].id}}"}}}}});
+	document["keys"] = {{"f5", "review"}};
+	Screen screen = Screen::fromString(document.dump(), {});
+	affresco::Window& window = screen.createWindow(app);
+	const host::ChangesWindow changes(app, screen, window, changesScreen(), {});
+	const std::vector<std::string> ids = commitFive(screen);
+	Screen& own = openChanges(window, changes);
 
-		scrubTo(own, window, 1.0);
-		REQUIRE(stateOf(own)["view"]["commit"] == ids[1]);
-		affresco::KeyEvent press;
-		press.key = affresco::Key::F5;
-		press.action = affresco::Action::Press;
-		window.routeKey(press);
-		filmOf(own, window);
-		CHECK(stateOf(own)["view"]["commit"] == ids[4]);
-		filmOf(own, window); // the half-second refresh, again: the film hasn't moved
-		CHECK(stateOf(own)["view"]["commit"] == ids[4]);
+	scrubTo(own, window, 1.0);
+	REQUIRE(stateOf(own)["view"]["commit"] == ids[1]);
+	affresco::KeyEvent press;
+	press.key = affresco::Key::F5;
+	press.action = affresco::Action::Press;
+	window.routeKey(press);
+	filmOf(own, window);
+	CHECK(stateOf(own)["view"]["commit"] == ids[4]);
+	filmOf(own, window); // the half-second refresh, again: the film hasn't moved
+	CHECK(stateOf(own)["view"]["commit"] == ids[4]);
 
-		scrubTo(own, window, 2.0); // the film moves: the list follows it again
-		CHECK(stateOf(own)["view"]["commit"] == ids[2]);
-		own.runAction("changes.backToNow", window.root());
-	}
+	scrubTo(own, window, 2.0); // the film moves: the list follows it again
+	CHECK(stateOf(own)["view"]["commit"] == ids[2]);
+	own.runAction("changes.backToNow", window.root());
 }
 
 TEST_CASE("history film: the arrow keys step one commit, and Escape goes back to now") {
-	for(const std::string notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		affresco::Application app({nullptr, true});
-		Screen screen = Screen::fromString(filmScreen, {});
-		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
-		const std::vector<std::string> ids = commitFive(screen);
-		Screen& own = openChanges(window, changes);
-		layOut(own);
-		REQUIRE(own.find("changesFilmSlider") != nullptr);
+	affresco::Application app({nullptr, true});
+	Screen screen = Screen::fromString(filmScreen, {});
+	affresco::Window& window = screen.createWindow(app);
+	const host::ChangesWindow changes(app, screen, window, changesScreen(), {});
+	const std::vector<std::string> ids = commitFive(screen);
+	Screen& own = openChanges(window, changes);
+	layOut(own);
+	REQUIRE(own.find("changesFilmSlider") != nullptr);
 
-		pressOnSlider(own, affresco::Key::Right); // at now, nothing after
-		CHECK_FALSE(screen.previewedCommit());
-		pressOnSlider(own, affresco::Key::Left);
-		json film = stateOf(own)["list"]["film"];
-		CHECK(film["at"] == 4);
-		CHECK(film["t"] == 0);
-		pressOnSlider(own, affresco::Key::Left);
-		pressOnSlider(own, affresco::Key::Left);
-		film = stateOf(own)["list"]["film"];
-		CHECK(film["at"] == 2);
-		CHECK(film["t"] == 0);
-		CHECK(film["commit"]["id"] == ids[2]);
-		pressOnSlider(own, affresco::Key::Right);
-		CHECK(stateOf(own)["list"]["film"]["at"] == 3);
+	pressOnSlider(own, affresco::Key::Right); // at now, nothing after
+	CHECK_FALSE(screen.previewedCommit());
+	pressOnSlider(own, affresco::Key::Left);
+	json film = stateOf(own)["list"]["film"];
+	CHECK(film["at"] == 4);
+	CHECK(film["t"] == 0);
+	pressOnSlider(own, affresco::Key::Left);
+	pressOnSlider(own, affresco::Key::Left);
+	film = stateOf(own)["list"]["film"];
+	CHECK(film["at"] == 2);
+	CHECK(film["t"] == 0);
+	CHECK(film["commit"]["id"] == ids[2]);
+	pressOnSlider(own, affresco::Key::Right);
+	CHECK(stateOf(own)["list"]["film"]["at"] == 3);
 
-		scrubTo(own, window, 1.5); // between two commits: a key goes to the next whole one
-		pressOnSlider(own, affresco::Key::Right);
-		CHECK(stateOf(own)["list"]["film"]["at"] == 2);
-		scrubTo(own, window, 1.5);
-		pressOnSlider(own, affresco::Key::Left);
-		CHECK(stateOf(own)["list"]["film"]["at"] == 1);
+	scrubTo(own, window, 1.5); // between two commits: a key goes to the next whole one
+	pressOnSlider(own, affresco::Key::Right);
+	CHECK(stateOf(own)["list"]["film"]["at"] == 2);
+	scrubTo(own, window, 1.5);
+	pressOnSlider(own, affresco::Key::Left);
+	CHECK(stateOf(own)["list"]["film"]["at"] == 1);
 
-		pressOnSlider(own, affresco::Key::Escape);
-		CHECK_FALSE(screen.previewedCommit());
-		CHECK(stateOf(own)["list"]["film"]["active"] == false);
-	}
+	pressOnSlider(own, affresco::Key::Escape);
+	CHECK_FALSE(screen.previewedCommit());
+	CHECK(stateOf(own)["list"]["film"]["active"] == false);
 }
 
 TEST_CASE("history film: Play runs to now on the window's clock and stops; Pause stops where it is") {
@@ -311,7 +298,7 @@ TEST_CASE("history film: Play runs to now on the window's clock and stops; Pause
 	affresco::Application app({&clock, true});
 	Screen screen = Screen::fromString(filmScreen, {});
 	affresco::Window& window = screen.createWindow(app);
-	const host::ChangesWindow changes(app, screen, window, changesScreen("lisp"), {});
+	const host::ChangesWindow changes(app, screen, window, changesScreen(), {});
 	const std::vector<std::string> ids = commitFive(screen);
 	Screen& own = openChanges(window, changes);
 	const affresco::MorphTiming timing = window.morph().timing();
@@ -354,38 +341,35 @@ TEST_CASE("history film: Play runs to now on the window's clock and stops; Pause
 }
 
 TEST_CASE("history film: Restore brings the version shown back, as the person's change; now can't be restored") {
-	for(const std::string notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		affresco::Application app({nullptr, true});
-		Screen screen = Screen::fromString(filmScreen, {});
-		affresco::Window& window = screen.createWindow(app);
-		const host::ChangesWindow changes(app, screen, window, changesScreen(notation), {});
-		const std::vector<std::string> ids = commitFive(screen);
-		Screen& own = openChanges(window, changes);
+	affresco::Application app({nullptr, true});
+	Screen screen = Screen::fromString(filmScreen, {});
+	affresco::Window& window = screen.createWindow(app);
+	const host::ChangesWindow changes(app, screen, window, changesScreen(), {});
+	const std::vector<std::string> ids = commitFive(screen);
+	Screen& own = openChanges(window, changes);
 
-		scrubTo(own, window, 99.0); // now, shown: nothing to restore
-		own.runAction("changes.restoreShown", window.root());
-		CHECK(stateOf(own)["message"] == "this is the version shown now");
-		CHECK(screen.versions().log().size() == 6);
+	scrubTo(own, window, 99.0); // now, shown: nothing to restore
+	own.runAction("changes.restoreShown", window.root());
+	CHECK(stateOf(own)["message"] == "this is the version shown now");
+	CHECK(screen.versions().log().size() == 6);
 
-		scrubTo(own, window, 1.0);
-		REQUIRE(stateOf(own)["list"]["film"]["commit"]["id"] == ids[1]);
-		own.runAction("changes.restoreShown", window.root());
-		CHECK_FALSE(screen.previewedCommit()); // the film ends, on now
-		REQUIRE(screen.versions().log().size() == 7);
-		CHECK(screen.versions().head().author == affresco::vcs::Repository::personChannel);
-		const json document = json::parse(screen.documentJson());
-		CHECK(document["root"]["children"][1]["text"] == "Step 2");
-		CHECK(document["root"]["children"][0]["width"] == 80);
-		CHECK(stateOf(own)["list"]["film"]["total"] == 7);
-	}
+	scrubTo(own, window, 1.0);
+	REQUIRE(stateOf(own)["list"]["film"]["commit"]["id"] == ids[1]);
+	own.runAction("changes.restoreShown", window.root());
+	CHECK_FALSE(screen.previewedCommit()); // the film ends, on now
+	REQUIRE(screen.versions().log().size() == 7);
+	CHECK(screen.versions().head().author == affresco::vcs::Repository::personChannel);
+	const json document = json::parse(screen.documentJson());
+	CHECK(document["root"]["children"][1]["text"] == "Step 2");
+	CHECK(document["root"]["children"][0]["width"] == 80);
+	CHECK(stateOf(own)["list"]["film"]["total"] == 7);
 }
 
 TEST_CASE("history film: a scrub shows the step's commit, settled, as the app that commit built; now is now again") {
 	affresco::Application app({nullptr, true});
 	Screen screen = Screen::fromString(filmScreen, {});
 	affresco::Window& window = screen.createWindow(app);
-	const host::ChangesWindow changes(app, screen, window, changesScreen("json"), {});
+	const host::ChangesWindow changes(app, screen, window, changesScreen(), {});
 	const std::vector<std::string> ids = commitFive(screen);
 	Screen& own = openChanges(window, changes);
 	const std::vector<std::uint8_t> now = affresco::detail::drawFromScratch(window, 1.0f);
@@ -411,7 +395,7 @@ TEST_CASE("history film: a step is a morph held at its progress; once the film e
 	Screen screen = Screen::fromString(filmScreen, {});
 	affresco::Window& window = screen.createWindow(app);
 	window.morph().setEnabled(true);
-	const host::ChangesWindow changes(app, screen, window, changesScreen("json"), {});
+	const host::ChangesWindow changes(app, screen, window, changesScreen(), {});
 	commitFive(screen);
 	Screen& own = openChanges(window, changes);
 	window.render();
@@ -462,7 +446,7 @@ TEST_CASE("history film: a held step drawn at its start is the commit before, an
 	Screen screen = Screen::fromString(filmScreen, {});
 	affresco::Window& window = screen.createWindow(app);
 	window.morph().setEnabled(true);
-	const host::ChangesWindow changes(app, screen, window, changesScreen("json"), {});
+	const host::ChangesWindow changes(app, screen, window, changesScreen(), {});
 	const std::vector<std::string> ids = commitFive(screen);
 	Screen& own = openChanges(window, changes);
 	window.render();

@@ -1,5 +1,5 @@
 /// @file
-/// The built-in chat components (modules/themes/components/chat.json): the composer's keys, the launcher's name
+/// The built-in chat components (modules/ui/themes/components/chat.json): the composer's keys, the launcher's name
 /// and badge, the proposal card's buttons, and the bubble's and the typing indicator's names.
 
 #include "Headless.hpp"

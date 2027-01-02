@@ -4,7 +4,7 @@ A static site that runs AffrescoUI compiled to WebAssembly with Emscripten, draw
 OpenGL ES 3.0 backend). It has these pages:
 
 - `index.html`: the Launcher, the same screen as on a desktop, filling the page;
-- `<app>.html`: an app the Launcher lists, from its Lisp version, and `<app>-json.html` from its JSON one;
+- `<app>.html`: an app the Launcher lists;
 - `device.html`: an app that runs on a computer, opened on a phone ("On your phone", below).
 
 The files here are the site's sources; `tools/web/build.sh` builds the programs and writes the site.
@@ -25,7 +25,7 @@ The build is Release. It makes `affrescoui_launcher` for the browser, and the co
 left out, and counted: Node has no OpenGL):
 
 ```sh
-node build-web/affrescoui.js test examples/flow/lisp/index.scenarios.json
+node build-web/affrescoui.js test examples/flow/lisp/index.scenario.lisp
 ```
 
 ## Checking
@@ -49,7 +49,7 @@ python3 tools/web/serve.py          # http://localhost:8000/
 
 ## The pages
 
-`tools/web/site.py` writes the site: the Launcher's list of apps (`examples/launcher/json/apps.json`) is the site's, and
+`tools/web/site.py` writes the site: the Launcher's list of apps (`examples/launcher/lisp/apps.lisp`) is the site's, and
 each page is `template.html` with one app's names in it. `site.js` starts the app.
 
 - **An app fills its page.** Loading, and what went wrong, show over the app's place: a browser without WebGL 2, a file
@@ -57,7 +57,7 @@ each page is `template.html` with one app's names in it. `site.js` starts the ap
 - **An app has an address of its own.** The Launcher opens an app by going to its page, so back, forward, reload, a
   bookmark and a new tab (Ctrl or Cmd with the press) do what they do everywhere. An app that closes
   its window goes back to the Launcher. The program asks for a page by an app's name only (`page.open`,
-  `apps/host/Page.cpp`), and the page takes only the names the build wrote in it: no address, no scheme, no other site.
+  `apps/ui/launcher/Page.cpp`), and the page takes only the names the build wrote in it: no address, no scheme, no other site.
 - **A page loads its own app only.** The program and the fonts are in files every page shares; the app's files and
   the shared add-ons they name are one package, `apps/<app>.<hash>.pack`. The program is compiled while it arrives.
 - **What an app saves stays in this browser**, in an IndexedDB database under the app's own name, which the program mounts
@@ -97,7 +97,7 @@ Sizes, in bytes, with emsdk 6.0.10 (`tools/web/build.sh` prints them for every p
 
 ## On your phone
 
-*Open on another device* in the desktop host ([`../apps/host/README.md`](../apps/host/README.md)) shows a code that opens
+*Open on another device* in the desktop host ([`../apps/ui/launcher/README.md`](../apps/ui/launcher/README.md)) shows a code that opens
 `device.html` in the phone's browser. The computer itself gives out this folder, on the local network, while the person
 shares an app. Build it once with `tools/web/build.sh`: a host run from this source tree finds `build-web/site`. Elsewhere,
 put it in a folder `device-site` beside the program, or name it with `--device-site DIR`. The page needs only these files:
@@ -106,7 +106,7 @@ put it in a folder `device-site` beside the program, or name it with `--device-s
 and `.data`), `affrescoui-mark.svg`, `favicon.svg`, `apple-touch-icon.png`; and the `.gz` copies of the program's files,
 which the computer sends in their place: a third of the size.
 
-The page starts the launcher with `--mirror` (`apps/host/Mirror.cpp`): it connects to the computer that gave it out, gets
+The page starts the launcher with `--mirror` (`apps/ui/launcher/Mirror.cpp`): it connects to the computer that gave it out, gets
 the app from it and draws it in a canvas that fills what the person sees of the page. A phone's own size picks the app's
 form. The Toolbox is off there in this version: its tools need a keyboard or a pointer that hovers.
 
@@ -167,7 +167,7 @@ and names no program, app or server; and the ending `?view=html` ("The pages"), 
 ## Remote peers
 
 A browser tab can't open local sockets, so a screen in a tab reaches a host only through a remote-peer server
-(`affresco::net::PeerServer`, `modules/net/README.md`), such as the document server. A screen whose `"channels"` entry
+(`affresco::net::PeerServer`, `modules/shared/net/README.md`), such as the document server. A screen whose `"channels"` entry
 has a `ws://` or `wss://` address (SCREEN_FORMAT.md, "Channels and persistence") connects to it, natively through the
 net module's client and in a tab through the browser's WebSocket:
 

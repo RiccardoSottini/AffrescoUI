@@ -1,5 +1,5 @@
 /// @file
-/// Unit tests for the language's text functions under Clojure's names (modules/lisp/reference/strings.md):
+/// Unit tests for the language's text functions under Clojure's names (modules/shared/lisp/reference/strings.md):
 /// `clojure.string` through its three spellings, `format`, errors as values (`ex-info`, `ex-message`, `ex-data`) and
 /// the `parse-` functions; and that a long text goes through `split`, `replace` and `join` in time linear in it,
 /// within the budget or with the budget's error.

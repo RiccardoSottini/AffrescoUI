@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "../../modules/automation/src/PngReader.hpp" // by its path: clang-tidy reads this file without its include folders
+#include "../../modules/ui/automation/src/PngReader.hpp" // by its path: clang-tidy reads this file without its include folders
 
 #include <algorithm>
 #include <array>

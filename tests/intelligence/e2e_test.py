@@ -31,8 +31,10 @@ os.environ.setdefault("AFFRESCOUI_HIDDEN", "1")  # its programs never show a win
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-SCREEN = os.path.join(ROOT, "tests", "render", "screens", "assistant.screen.json")
+SCREEN = os.path.join(ROOT, "tests", "render", "screens", "assistant-lisp.screen.lisp")
 REQUEST = "Rename the page to Launch plan"
+REVISION = {"message": "Rename the page", "set": {  # what the fake server answers: the page's title, in the program
+    "/program/assistant-lisp.screen.lisp/page-title": '(defn page-title "The page\'s title." [] "Launch plan")'}}
 
 
 class Provider(http.server.BaseHTTPRequestHandler):
@@ -61,13 +63,12 @@ class Provider(http.server.BaseHTTPRequestHandler):
                 self.answer(400, {"error": {"message": "registry.ollama.ai/library/tiny:1b does not support tools"}})
                 return
             said = {"reply": "Renamed it: it waits for your review.",
-                    "revision": {"message": "Rename the page", "set": {"#pageTitle/text": "Launch plan"}}}
+                    "revision": REVISION}
             text = "Sure! Here is the change:\n```json\n" + json.dumps(said, indent=2) + "\n```\nAnything {else}?"
             self.answer(200, {"choices": [{"message": {"role": "assistant", "content": text}, "finish_reason": "stop"}]})
             return
         if len(Provider.seen) == 1:
-            call = {"name": "submit_revision",
-                    "arguments": json.dumps({"message": "Rename the page", "set": {"#pageTitle/text": "Launch plan"}})}
+            call = {"name": "submit_revision", "arguments": json.dumps(REVISION)}
             message = {"role": "assistant", "content": None,
                        "tool_calls": [{"id": "call_1", "type": "function", "function": call}]}
             finish = "tool_calls"

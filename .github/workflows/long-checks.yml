@@ -1,6 +1,6 @@
 # What is too long for every pull request (.github/workflows/README.md), only when asked: from "Run workflow", on any
 # branch, and on a v* tag for the fuzzing. Nothing runs on a schedule.
-# - Every fuzz target for 15 minutes, starting from the corpus earlier runs grew, which this run keeps for the next
+# - Every fuzz target for 10 minutes, starting from the corpus earlier runs grew, which this run keeps for the next
 #   one and for pull requests with the full-ci label (ci.yml's Fuzz reads it, never writes it). An input that crashes,
 #   leaks, hangs or runs out of memory fails the job; it is uploaded as the "fuzz-found" artifact, under its target's
 #   name, and tests/fuzz/README.md says how to replay it.
@@ -16,7 +16,7 @@ on:
     inputs:
       seconds:
         description: Seconds to run each fuzz target
-        default: "900"
+        default: "600"
 
 permissions:
   contents: read
@@ -27,14 +27,14 @@ concurrency:
 
 jobs:
   fuzz:
-    name: Fuzz (15 minutes a target)
+    name: Fuzz (10 minutes a target)
     runs-on: ubuntu-24.04
-    timeout-minutes: 330 # 82 targets for 15 minutes each, four at a time, take about 5 hours 10, with the build before
+    timeout-minutes: 330 # 100 targets for 10 minutes each, four at a time, take 4 hours 10, with the build before
     env:
       CC: clang-18
       CXX: clang++-18
       ASAN_SYMBOLIZER_PATH: /usr/lib/llvm-18/bin/llvm-symbolizer
-      FUZZ_SECONDS: ${{ inputs.seconds || '900' }}
+      FUZZ_SECONDS: ${{ inputs.seconds || '600' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

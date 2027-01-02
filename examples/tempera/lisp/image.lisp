@@ -1,6 +1,6 @@
 ;;; image.lisp --- the image Tempera edits, and what its tools do on the canvas
 ;;;
-;;; The pixels live in the library's image doc (modules/imaging): the raster node shows it, the image step changes it
+;;; The pixels live in the library's image doc (modules/ui/imaging): the raster node shows it, the image step changes it
 ;;; (tempera.lisp), and after each change the library puts its snapshot in state.doc. Each tool is a gesture of the
 ;;; pointer on the canvas.
 

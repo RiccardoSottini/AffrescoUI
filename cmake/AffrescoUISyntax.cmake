@@ -1,7 +1,7 @@
-# The syntax service's parser (modules/services/src/syntax/), included by the root CMakeLists.txt: tree-sitter and
+# The syntax service's parser (modules/ui/services/src/syntax/), included by the root CMakeLists.txt: tree-sitter and
 # seven grammars, each downloaded as the archive of a tagged commit pinned by its hash and compiled into one small static
 # library (their own build files aren't run). The grammars ship their generated parser.c, so no generator runs either.
-# Their highlight queries, and ours for folds and brackets (modules/services/syntax/queries), are embedded in the
+# Their highlight queries, and ours for folds and brackets (modules/ui/services/syntax/queries), are embedded in the
 # library as string literals (SyntaxQueries.inc in the build folder).
 set(AFFRESCOUI_TREE_SITTER_VERSION 0.26.13)
 
@@ -64,7 +64,7 @@ set_source_files_properties(${ts_typescript_SOURCE_DIR}/typescript/src/scanner.c
 
 # The queries, as raw string literals (a name, then its files): upstream's highlights (composed as each grammar's tree-sitter.json does), and
 # ours for folds and brackets
-set(affrescoui_syntax_own ${CMAKE_CURRENT_SOURCE_DIR}/modules/services/syntax/queries)
+set(affrescoui_syntax_own ${CMAKE_CURRENT_SOURCE_DIR}/modules/ui/services/syntax/queries)
 set(affrescoui_syntax_queries
 	"c_highlights|${ts_c_SOURCE_DIR}/queries/highlights.scm"
 	"cpp_highlights|${ts_c_SOURCE_DIR}/queries/highlights.scm|${ts_cpp_SOURCE_DIR}/queries/highlights.scm"

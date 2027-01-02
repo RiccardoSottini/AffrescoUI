@@ -265,12 +265,20 @@ TEST_CASE("lisp_console: names and what is known of one") {
 	if(!found) return;
 	const affresco::ConsoleName& tool = *found;
 	CHECK(tool.kind == "defn");
+	CHECK(tool.use == affresco::ConsoleUse::Call);
 	CHECK(tool.doc == "A tool.");
 	CHECK(tool.file == "tools.lisp");
 	CHECK(tool.line >= 1);
 	CHECK(tool.arguments == std::vector<std::string>{"[a b]"});
 	const std::optional<affresco::ConsoleName> command = app.runtime->console().describe("run-fresh");
-	CHECK((command && command->kind == "defcommand"));
+	CHECK((command && command->kind == "defcommand" && command->use == affresco::ConsoleUse::Call));
+	const std::optional<affresco::ConsoleName> builtin = app.runtime->console().describe("map");
+	CHECK((builtin && builtin->use == affresco::ConsoleUse::Call));
+	REQUIRE_FALSE(app.evaluate(R"lisp((defmacro twice [x] `(+ ~x ~x)) (def limit 3))lisp").error.has_value());
+	const std::optional<affresco::ConsoleName> macro = app.runtime->console().describe("twice");
+	CHECK((macro && macro->use == affresco::ConsoleUse::Expand));
+	const std::optional<affresco::ConsoleName> value = app.runtime->console().describe("limit");
+	CHECK((value && value->use == affresco::ConsoleUse::Read));
 	CHECK_FALSE(app.runtime->console().describe("no-such-name").has_value());
 	// A revision's text is in no file: no line
 	REQUIRE_FALSE(app.evaluate(R"lisp((defn tool "Changed." [a b] (- a b)))lisp").error.has_value());

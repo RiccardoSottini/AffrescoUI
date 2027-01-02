@@ -4,6 +4,7 @@
 /// the Launcher itself on temporary folders: an app created blank and from an example, listed, duplicated and deleted,
 /// and one exported to a file and installed from it through the packages service.
 
+#include "Examples.hpp"
 #include "Helpers.hpp"
 #include "HistoryFiles.hpp" // TemporaryFolder
 
@@ -162,7 +163,7 @@ TEST_CASE(
 	CHECK_FALSE(fs::exists(source / "new.txt"));
 }
 
-TEST_CASE("launcher: an example's json and lisp folders have a socket each, so both can be open") {
+TEST_CASE("launcher: an example's folder has a socket of its own, named after all of its path") {
 	const TemporaryFolder folder;
 	const fs::path examples = folder.path() / "examples";
 	writeFile(folder.path() / "bin" /
@@ -174,8 +175,8 @@ TEST_CASE("launcher: an example's json and lisp folders have a socket each, so b
 #endif
 	                                           )),
 	          "");
-	writeFile(examples / "flow" / "json" / "app.json", "{}");
-	writeFile(examples / "flow" / "lisp" / "app.json", "{}");
+	writeFile(examples / "flow" / "lisp" / "app.lisp", "{}");
+	writeFile(examples / "streak" / "lisp" / "app.lisp", "{}");
 	services::AppPrograms grant;
 	grant.folder = folder.path() / "bin";
 	grant.programs = {{"affrescoui_launcher", true, true}};
@@ -183,10 +184,10 @@ TEST_CASE("launcher: an example's json and lisp folders have a socket each, so b
 	grant.dataDirectory = folder.path() / "data";
 	grant.socketDirectory = folder.path() / "sockets";
 	const services::ProcessShaper shape = services::appProgramsShaper(grant);
-	for(const std::string notation : {"json", "lisp"}) {
-		services::ProcessRun run{{"affrescoui_launcher", "examples:flow/" + notation}, {}, "/bin/false"};
+	for(const std::string app : {"flow", "streak"}) {
+		services::ProcessRun run{{"affrescoui_launcher", "examples:" + app + "/lisp"}, {}, "/bin/false"};
 		REQUIRE_FALSE(shape(run));
-		CHECK(run.arguments.back() == (folder.path() / "sockets" / ("examples-flow-" + notation)).string());
+		CHECK(run.arguments.back() == (folder.path() / "sockets" / ("examples-" + app + "-lisp")).string());
 	}
 }
 
@@ -206,36 +207,22 @@ TEST_CASE("launcher: every app its list names opens from its folder, a program a
 	grant.dataDirectory = folder.path() / "data";
 	grant.socketDirectory = folder.path() / "sockets";
 	const services::ProcessShaper shape = services::appProgramsShaper(grant);
-	std::ifstream file(examples / "launcher" / "json" / "apps.json", std::ios::binary);
-	const affresco::json apps = affresco::json::parse(file);
+	const affresco::json apps = affresco::test::lispDocument(examples / "launcher" / "lisp" / "apps.lisp");
 	std::vector<std::string> opened;
 	for(const affresco::json& app : apps["state"]["examples"]) {
 		if(app.value("program", "") != "host") continue;
-		// Each opens in the notation Settings choose, json or lisp, unless its entry pins the only one it has
-		const std::vector<std::string> notations = app.contains("notation")
-		                                               ? std::vector<std::string>{app["notation"].get<std::string>()}
-		                                               : std::vector<std::string>{"json", "lisp"};
-		for(const std::string& notation : notations) {
-			const std::string name = app["folder"].get<std::string>() + "/" + notation;
-			services::ProcessRun run{{"affrescoui_launcher", "examples:" + name}, {}, "/bin/false"};
-			CAPTURE(name);
-			CHECK_FALSE(shape(run));
-			CHECK(run.arguments.front() == fs::path(examples / name).make_preferred().string());
-			opened.push_back(name);
-		}
+		const std::string name = app["folder"].get<std::string>() + "/lisp";
+		services::ProcessRun run{{"affrescoui_launcher", "examples:" + name}, {}, "/bin/false"};
+		CAPTURE(name);
+		CHECK_FALSE(shape(run));
+		CHECK(run.arguments.front() == fs::path(examples / name).make_preferred().string());
+		opened.push_back(name);
 	}
-	// The apps written as programs open from either folder; Calamaio, Lisp only, from its lisp folder whatever the
-	// setting says
-	CHECK(std::ranges::find(opened, "flow/json") != opened.end());
+	CHECK(opened.size() >= 12);
 	CHECK(std::ranges::find(opened, "flow/lisp") != opened.end());
-	CHECK(std::ranges::find(opened, "streak/json") != opened.end());
 	CHECK(std::ranges::find(opened, "calamaio/lisp") != opened.end());
-	CHECK(std::ranges::find(opened, "calamaio/json") == opened.end());
 	for(const affresco::json& app : apps["state"]["examples"]) {
-		// A pin for exactly the apps with no json folder, so none opens a folder that isn't there
 		CAPTURE(app["folder"].get<std::string>());
-		const bool pinned = app.value("notation", "json") == "lisp";
-		CHECK(fs::exists(examples / app["folder"].get<std::string>() / "json") != pinned);
 		CHECK(fs::exists(examples / app["folder"].get<std::string>() / "lisp"));
 	}
 }
@@ -519,6 +506,48 @@ TEST_CASE("launcher: a detached run the host leaves to its program, as a folder 
 }
 #endif
 
+TEST_CASE("launcher: a blank app is a program, named, listed, duplicated and opened where it is") {
+	const TemporaryFolder folder;
+	const fs::path apps = folder.path() / "AffrescoUI", examples = AFFRESCOUI_EXAMPLES_DIRECTORY;
+	fs::create_directories(apps);
+	const auto grant = [&](affresco::Screen& screen) {
+		screen.services().addRoot("examples", examples, true);
+		screen.services().addRoot("apps", apps);
+	};
+	const json scenarios = json::parse(R"json([{ "name": "create", "steps": [
+		{ "key": "mod+n" },
+		{ "click": "#createName" },
+		{ "type": "The \"garden\" planner" },
+		{ "key": "enter" },
+		{ "wait": 10 },
+		{ "expect": { "state": "create.error", "is": "" } },
+		{ "expect": { "state": "mine[0].id", "is": "the-garden-planner" } },
+		{ "expect": { "state": "mine[0].sub", "is": "/index.screen.lisp" } },
+		{ "action": "launcher.refresh" },
+		{ "wait": 10 },
+		{ "expect": { "state": "mine.length", "is": 1 } },
+		{ "expect": { "state": "mine[0].name", "is": "The \"garden\" planner" } },
+		{ "click": { "role": "button", "name": "Duplicate The \"garden\" planner" } },
+		{ "wait": 10 },
+		{ "expect": { "state": "mine.length", "is": 2 } }
+	] }])json");
+	const automation::Report report = play(scenarios, examples / "launcher" / "lisp" / "index.screen.lisp", "", grant);
+	INFO(report.text());
+	CHECK(report.failed() == 0);
+	const fs::path made = apps / "the-garden-planner" / "index.screen.lisp";
+	const std::string program = readFile(made);
+	CHECK(program.contains(R"(:title "The \"garden\" planner")"));
+	CHECK(readFile(apps / "the-garden-planner-copy" / "index.screen.lisp").contains("planner (copy)"));
+	CHECK(fs::exists(apps / "shared" / "addons" / "assistant" / "assistant.lisp"));
+	// The new app opens where it is: its includes and fonts are found in the shared folder beside it
+	const json opened = json::parse(R"json([{ "name": "open", "steps": [
+		{ "expect": { "node": "#welcomeTitle", "text": "The \"garden\" planner" } }
+	] }])json");
+	const automation::Report built = play(opened, made, "", nullptr);
+	INFO(built.text());
+	CHECK(built.failed() == 0);
+}
+
 TEST_CASE("launcher: an app is created blank and from an example, listed, duplicated and deleted") {
 	const TemporaryFolder folder;
 	const fs::path apps = folder.path() / "AffrescoUI", examples = AFFRESCOUI_EXAMPLES_DIRECTORY;
@@ -559,25 +588,26 @@ TEST_CASE("launcher: an app is created blank and from an example, listed, duplic
 		{ "wait": 10 },
 		{ "expect": { "state": "mine.length", "is": 2 } }
 	] }])json");
-	const automation::Report report = play(scenarios, examples / "launcher" / "json" / "index.screen.json", "", grant);
+	const automation::Report report = play(scenarios, examples / "launcher" / "lisp" / "index.screen.lisp", "", grant);
 	INFO(report.text());
 	CHECK(report.failed() == 0);
-	const std::string blank = readFile(apps / "garden-planner" / "index.screen.json");
-	CHECK(blank.contains("\"title\": \"Garden planner\""));
+	const std::string blank = readFile(apps / "garden-planner" / "index.screen.lisp");
+	CHECK(blank.contains(":title \"Garden planner\""));
 	CHECK_FALSE(blank.contains("\"New app\""));
-	CHECK(readFile(apps / "garden-planner-copy" / "index.screen.json").contains("Garden planner (copy)"));
+	CHECK(readFile(apps / "garden-planner-copy" / "index.screen.lisp").contains("Garden planner (copy)"));
 	CHECK_FALSE(fs::exists(apps / "team-board")); // deleted
 	CHECK(fs::exists(apps / "shared" / "fonts" / "Roboto-Regular.ttf"));
-	CHECK(fs::exists(apps / "shared" / "addons" / "assistant" / "assistant.json"));
+	CHECK(fs::exists(apps / "shared" / "addons" / "assistant" / "assistant.lisp"));
 	CHECK_FALSE(fs::exists(apps / "shared" / "CodeEditor.cpp"));
 	CHECK_FALSE(fs::exists(apps / "shared" / "Assets.hpp"));
 	// The new app loads where it is: its includes and fonts are found in the shared folder beside it
-	CHECK_NOTHROW((void)affresco::Screen::fromString(blank, apps / "garden-planner"));
+	CHECK_NOTHROW((void)affresco::Screen::fromFile(apps / "garden-planner" / "index.screen.lisp",
+	                                               folder.path() / "data", affresco::Screen::History::InMemory));
 	// ...and builds in a window, where the properties are checked (a root with "dir" failed only there)
 	const json opened = json::parse(R"json([{ "name": "open", "steps": [
 		{ "expect": { "node": "#welcomeTitle", "text": "Garden planner" } }
 	] }])json");
-	const automation::Report built = play(opened, apps / "garden-planner" / "index.screen.json", "", nullptr);
+	const automation::Report built = play(opened, apps / "garden-planner" / "index.screen.lisp", "", nullptr);
 	INFO(built.text());
 	CHECK(built.failed() == 0);
 }
@@ -589,11 +619,11 @@ TEST_CASE("launcher: a new app of an old one's name starts with none of its data
 	fs::create_directories(apps);
 	// What apps of these names left, their folders deleted in Finder: a bare screen's and an app's, and another's
 	const auto record = [](const fs::path& place) { return fs::weakly_canonical(place).string() + "\n"; };
-	writeFile(data / "garden-planner.location", record(apps / "garden-planner" / "index.screen.json"));
+	writeFile(data / "garden-planner.location", record(apps / "garden-planner" / "index.screen.lisp"));
 	writeFile(data / "garden-planner.state.json", R"({"/assistant": "the old chat"})");
-	writeFile(data / "apps" / "flow~0123456789ab" / "location", record(apps / "team-board" / "json"));
+	writeFile(data / "apps" / "flow~0123456789ab" / "location", record(apps / "team-board" / "lisp"));
 	writeFile(data / "apps" / "flow~0123456789ab" / "state.json", R"({"/assistant": "the old chat"})");
-	writeFile(data / "apps" / "flow" / "location", record(examples / "flow" / "json"));
+	writeFile(data / "apps" / "flow" / "location", record(examples / "flow" / "lisp"));
 	const auto grant = [&](affresco::Screen& screen) {
 		screen.services().addRoot("examples", examples, true);
 		screen.services().addRoot("apps", apps);
@@ -618,29 +648,23 @@ TEST_CASE("launcher: a new app of an old one's name starts with none of its data
 		{ "wait": 10 },
 		{ "expect": { "state": "mine.length", "is": 2 } }
 	] }])json");
-	for(const char* notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		fs::remove_all(apps / "garden-planner");
-		fs::remove_all(apps / "team-board");
-		const fs::path launcher = examples / "launcher" / notation / (std::string("index.screen.") + notation);
-		const automation::Report report = play(scenarios, launcher, "", grant);
-		INFO(report.text());
-		CHECK(report.failed() == 0);
-		CHECK(fs::exists(apps / "garden-planner"));
-		CHECK_FALSE(fs::exists(data / "garden-planner.state.json"));
-		CHECK_FALSE(fs::exists(data / "apps" / "flow~0123456789ab"));
-		CHECK(fs::exists(data / "apps" / "flow" / "location")); // the example's own stays
-	}
+	const automation::Report report =
+	    play(scenarios, examples / "launcher" / "lisp" / "index.screen.lisp", "", grant);
+	INFO(report.text());
+	CHECK(report.failed() == 0);
+	CHECK(fs::exists(apps / "garden-planner"));
+	CHECK_FALSE(fs::exists(data / "garden-planner.state.json"));
+	CHECK_FALSE(fs::exists(data / "apps" / "flow~0123456789ab"));
+	CHECK(fs::exists(data / "apps" / "flow" / "location")); // the example's own stays
 	int aside = 0; // each kept beside, renamed
 	for(const auto& entry : fs::directory_iterator(data))
 		aside += entry.path().filename().string().starts_with("garden-planner.state.json.replaced-") ? 1 : 0;
 	for(const auto& entry : fs::directory_iterator(data / "apps"))
 		aside += entry.path().filename().string().starts_with("flow~0123456789ab.replaced-") ? 1 : 0;
-	CHECK(aside == 2);
+	CHECK(aside == 2); // the screen's and the app's
 }
 
-TEST_CASE("launcher: with Lisp chosen in Settings, an app is created from an example written as a program, listed, "
-          "duplicated and opened") {
+TEST_CASE("launcher: an app is created from an example, listed, duplicated and opened") {
 	const TemporaryFolder folder;
 	const fs::path apps = folder.path() / "AffrescoUI", examples = AFFRESCOUI_EXAMPLES_DIRECTORY;
 	fs::create_directories(apps);
@@ -649,9 +673,6 @@ TEST_CASE("launcher: with Lisp chosen in Settings, an app is created from an exa
 		screen.services().addRoot("apps", apps);
 	};
 	const json scenarios = json::parse(R"json([{ "name": "create", "steps": [
-		{ "key": "mod+comma" },
-		{ "click": { "role": "radio", "name": "Lisp" } },
-		{ "key": "mod+1" },
 		{ "key": "mod+n" },
 		{ "click": "#createName" },
 		{ "type": "Team board" },
@@ -676,7 +697,7 @@ TEST_CASE("launcher: with Lisp chosen in Settings, an app is created from an exa
 		{ "expect": { "state": "mine.length", "is": 3 } },
 		{ "expect": { "state": "mineError", "is": "" } }
 	] }])json");
-	const automation::Report report = play(scenarios, examples / "launcher" / "json" / "index.screen.json", "", grant);
+	const automation::Report report = play(scenarios, examples / "launcher" / "lisp" / "index.screen.lisp", "", grant);
 	INFO(report.text());
 	CHECK(report.failed() == 0);
 	// The copies are the programs' lisp folders: titled and named by a keyword edit, every other character as it was
@@ -707,11 +728,9 @@ TEST_CASE("launcher: with Lisp chosen in Settings, an app is created from an exa
 	CHECK(habitsOpened.failed() == 0);
 }
 
-TEST_CASE("launcher: with Lisp chosen, every example that starts an app makes one from its lisp folder that opens, "
-          "titled") {
+TEST_CASE("launcher: every example that starts an app makes one that opens, titled") {
 	const fs::path examples = AFFRESCOUI_EXAMPLES_DIRECTORY;
-	std::ifstream file(examples / "launcher" / "json" / "apps.json", std::ios::binary);
-	const json list = json::parse(file);
+	const json list = affresco::test::lispDocument(examples / "launcher" / "lisp" / "apps.lisp");
 	int made = 0;
 	for(const json& app : list["state"]["examples"]) {
 		if(!app.value("starter", true)) continue;
@@ -725,8 +744,7 @@ TEST_CASE("launcher: with Lisp chosen, every example that starts an app makes on
 		};
 		const std::string name = "Made from " + app["name"].get<std::string>();
 		CAPTURE(name);
-		const json steps = {json{{"revision", {{"message", "lisp"}, {"set", {{"/state/notation", "lisp"}}}}}},
-		                    json{{"key", "mod+n"}}, json{{"click", "#createName"}}, json{{"type", name}},
+		const json steps = {json{{"key", "mod+n"}}, json{{"click", "#createName"}}, json{{"type", name}},
 		                    // its tile may be scrolled out of sight: chosen as a click on it chooses it
 		                    json{{"revision", {{"message", "from"}, {"set", {{"/state/create/from", app["id"]}}}}}},
 		                    json{{"key", "mod+enter"}}, json{{"wait", 10}},
@@ -735,14 +753,13 @@ TEST_CASE("launcher: with Lisp chosen, every example that starts an app makes on
 		                    json{{"expect", {{"state", "mine[0].name"}, {"is", name}}}}};
 		const json scenarios = json::array({{{"name", "create"}, {"steps", steps}}});
 		const automation::Report report =
-		    play(scenarios, examples / "launcher" / "json" / "index.screen.json", "", grant);
+		    play(scenarios, examples / "launcher" / "lisp" / "index.screen.lisp", "", grant);
 		INFO(report.text());
 		CHECK(report.failed() == 0);
-		// The copy is a lisp folder, with no json one, that opens as an app with its new window title
+		// The copy is a lisp folder that opens as an app with its new window title
 		std::string id = name;
 		std::ranges::transform(id, id.begin(),
 		                       [](char c) { return c == ' ' ? '-' : static_cast<char>(std::tolower(c)); });
-		CHECK_FALSE(fs::exists(apps / id / "json"));
 		REQUIRE(fs::exists(apps / id / "lisp" / "app.lisp"));
 		const affresco::Screen copy =
 		    affresco::Screen::fromApp(apps / id / "lisp", {}, affresco::Screen::History::InMemory);
@@ -752,68 +769,66 @@ TEST_CASE("launcher: with Lisp chosen, every example that starts an app makes on
 		++made;
 	}
 	CHECK(made >= 11); // the programs (Flow, Streak, Quaderno, Haven, Tempo, Arcadia, Orrery, Tempera, Sinopia,
-	                   // Modello) and Sign in, whose lisp folder is generated
+	                   // Modello) and Sign in
 }
 
-TEST_CASE("launcher: an app is exported to a file, reviewed and installed from it as a new app, in both notations") {
-	for(const std::string notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		const TemporaryFolder folder;
-		const fs::path apps = folder.path() / "AffrescoUI", examples = AFFRESCOUI_EXAMPLES_DIRECTORY;
-		writeFile(apps / "pocket-notes" / "app.json", R"({ "format": "affrescoui-app", "version": 1,
-			"id": "pocket-notes", "name": "Pocket notes", "release": "1.0.0", "entry": "index.screen.json" })");
-		writeFile(apps / "pocket-notes" / "index.screen.json", R"({ "format": "affrescoui-screen", "version": 2,
-			"window": { "title": "Pocket notes" }, "root": { "type": "label", "id": "title", "text": "Notes" } })");
-		const auto grant = [&](affresco::Screen& screen) {
-			screen.services().addRoot("examples", examples, true);
-			screen.services().addRoot("apps", apps);
-			affresco::PackagesGrant packages;
-			packages.roots = {{"examples", examples}, {"apps", apps}};
-			packages.writable = "apps";
-			packages.dataDirectory = folder.path() / "data";
-			screen.services().add(affresco::makePackagesProvider(std::move(packages)));
-			screen.allowFileDialogs(true);
-		};
-		const json scenarios = json::parse(R"json([{ "name": "share", "steps": [
-			{ "key": "mod+2" },
-			{ "wait": 10 },
-			{ "expect": { "state": "mine[0].id", "is": "pocket-notes" } },
-			{ "click": { "role": "button", "name": "Export Pocket notes to share" } },
-			{ "wait": 10 },
-			{ "expect": { "state": "exporting.open", "is": true } },
-			{ "expect": { "state": "exporting.summary.kind", "is": "app" } },
-			{ "expect": { "node": "#exportLine", "text": "The whole app: its files and pictures" } },
-			{ "click": "#exportDescription" },
-			{ "type": "Short notes." },
-			{ "choose": "pocket.affresco.json" },
-			{ "click": { "role": "button", "name": "Save…" } },
-			{ "wait": 10 },
-			{ "expect": { "state": "exporting.open", "is": false } },
-			{ "expect": { "state": "toasts[0].message", "is": "Saved pocket.affresco.json." } },
-			{ "click": { "role": "button", "name": "Install from a file" } },
-			{ "wait": 10 },
-			{ "expect": { "state": "page", "is": "install" } },
-			{ "expect": { "state": "install.summary.kind", "is": "app" } },
-			{ "expect": { "node": "#installAbout", "text": "Release 1.0.0 · Short notes." } },
-			{ "click": "#installButton" },
-			{ "wait": 10 },
-			{ "expect": { "node": "#installNameHint", "text": "You have an app with that name already." } },
-			{ "click": "#installName" },
-			{ "type": " two" },
-			{ "click": "#installButton" },
-			{ "wait": 10 },
-			{ "expect": { "state": "page", "is": "mine" } },
-			{ "expect": { "state": "mine[0].id", "is": "pocket-notes-two" } },
-			{ "expect": { "state": "mine[0].sub", "is": "/json" } }
-		] }])json");
-		const automation::Report report =
-		    play(scenarios, examples / "launcher" / notation / ("index.screen." + notation), "", grant);
-		INFO(report.text());
-		CHECK(report.failed() == 0);
-		const json manifest = json::parse(readFile(apps / "pocket-notes-two" / "json" / "app.json"), nullptr, false);
-		CHECK(manifest.value("name", "") == "Pocket notes two");
-		CHECK(readFile(apps / "pocket-notes" / "index.screen.json").contains("Pocket notes")); // the original as it was
-	}
+TEST_CASE("launcher: an app is exported to a file, reviewed and installed from it as a new app") {
+	const TemporaryFolder folder;
+	const fs::path apps = folder.path() / "AffrescoUI", examples = AFFRESCOUI_EXAMPLES_DIRECTORY;
+	writeFile(apps / "pocket-notes" / "lisp" / "app.lisp",
+	          R"({:format affrescoui-app :version 1 :id "pocket-notes" :name "Pocket notes" :release "1.0.0"
+	:entry index.screen.lisp})");
+	writeFile(apps / "pocket-notes" / "lisp" / "index.screen.lisp",
+	          R"((defscreen main :window {:title "Pocket notes"} (label#title :text "Notes")))");
+	const auto grant = [&](affresco::Screen& screen) {
+		screen.services().addRoot("examples", examples, true);
+		screen.services().addRoot("apps", apps);
+		affresco::PackagesGrant packages;
+		packages.roots = {{"examples", examples}, {"apps", apps}};
+		packages.writable = "apps";
+		packages.dataDirectory = folder.path() / "data";
+		screen.services().add(affresco::makePackagesProvider(std::move(packages)));
+		screen.allowFileDialogs(true);
+	};
+	const json scenarios = json::parse(R"json([{ "name": "share", "steps": [
+		{ "key": "mod+2" },
+		{ "wait": 10 },
+		{ "expect": { "state": "mine[0].id", "is": "pocket-notes" } },
+		{ "click": { "role": "button", "name": "Export Pocket notes to share" } },
+		{ "wait": 10 },
+		{ "expect": { "state": "exporting.open", "is": true } },
+		{ "expect": { "state": "exporting.summary.kind", "is": "app" } },
+		{ "expect": { "node": "#exportLine", "text": "The whole app: its files and pictures" } },
+		{ "click": "#exportDescription" },
+		{ "type": "Short notes." },
+		{ "choose": "pocket.affresco.json" },
+		{ "click": { "role": "button", "name": "Save…" } },
+		{ "wait": 10 },
+		{ "expect": { "state": "exporting.open", "is": false } },
+		{ "expect": { "state": "toasts[0].message", "is": "Saved pocket.affresco.json." } },
+		{ "click": { "role": "button", "name": "Install from a file" } },
+		{ "wait": 10 },
+		{ "expect": { "state": "page", "is": "install" } },
+		{ "expect": { "state": "install.summary.kind", "is": "app" } },
+		{ "expect": { "node": "#installAbout", "text": "Release 1.0.0 · Short notes." } },
+		{ "click": "#installButton" },
+		{ "wait": 10 },
+		{ "expect": { "node": "#installNameHint", "text": "You have an app with that name already." } },
+		{ "click": "#installName" },
+		{ "type": " two" },
+		{ "click": "#installButton" },
+		{ "wait": 10 },
+		{ "expect": { "state": "page", "is": "mine" } },
+		{ "expect": { "state": "mine[0].id", "is": "pocket-notes-two" } },
+		{ "expect": { "state": "mine[0].sub", "is": "/lisp" } }
+	] }])json");
+	const automation::Report report =
+	    play(scenarios, examples / "launcher" / "lisp" / "index.screen.lisp", "", grant);
+	INFO(report.text());
+	CHECK(report.failed() == 0);
+	const json manifest = affresco::test::lispDocument(apps / "pocket-notes-two" / "lisp" / "app.lisp");
+	CHECK(manifest.value("name", "") == "Pocket notes two");
+	CHECK(readFile(apps / "pocket-notes" / "lisp" / "index.screen.lisp").contains("Pocket notes")); // the original as it was
 }
 
 TEST_CASE("launcher attack: a file the service refuses, into a folder that holds something, makes nothing") {
@@ -838,14 +853,11 @@ TEST_CASE("launcher attack: a file the service refuses, into a folder that holds
 	                    json{{"wait", 10}},
 	                    json{{"expect", {{"state", "page"}, {"is", "install"}}}},
 	                    json{{"expect", {{"state", "install.busy"}, {"is", false}}}}};
-	for(const std::string notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		const automation::Report report =
-		    play(json::array({{{"name", "install"}, {"steps", steps}}}),
-			     examples / "launcher" / notation / ("index.screen." + notation), "", grant);
-		INFO(report.text());
-		CHECK(report.failed() == 0);
-	}
+	const automation::Report report =
+	    play(json::array({{{"name", "install"}, {"steps", steps}}}),
+		     examples / "launcher" / "lisp" / "index.screen.lisp", "", grant);
+	INFO(report.text());
+	CHECK(report.failed() == 0);
 	CHECK(readFile(apps / "kept" / "note.txt") == "mine");
 	CHECK_FALSE(fs::exists(apps / "kept" / "app.json"));
 	CHECK(std::distance(fs::directory_iterator(apps), fs::directory_iterator()) == 1);
@@ -879,7 +891,7 @@ TEST_CASE("launcher attack: duplicating an app whose entry leaves its folder wri
 			{ "wait": 10 }
 		] }])json");
 		const automation::Report report =
-		    play(scenarios, examples / "launcher" / "json" / "index.screen.json", "", grant);
+		    play(scenarios, examples / "launcher" / "lisp" / "index.screen.lisp", "", grant);
 		INFO(report.text());
 		CHECK(readFile(apps / "victim" / "lisp" / "index.screen.lisp") == victim);
 		// The copy is made, and titled where its own entry would be
@@ -902,14 +914,13 @@ TEST_CASE("launcher attack: a new app's name can't write code into the program i
 	const json steps = {json{{"key", "mod+n"}},
 	                    json{{"click", "#createName"}},
 	                    json{{"type", name}},
-	                    json{{"revision", {{"message", "lisp"}, {"set", {{"/state/notation", "lisp"}}}}}},
 	                    json{{"revision", {{"message", "from"}, {"set", {{"/state/create/from", "flow"}}}}}},
 	                    json{{"key", "mod+enter"}},
 	                    json{{"wait", 10}},
 	                    json{{"expect", {{"state", "create.error"}, {"is", ""}}}},
 	                    json{{"expect", {{"state", "mine[0].name"}, {"is", name}}}}};
 	const automation::Report report = play(json::array({{{"name", "create"}, {"steps", steps}}}),
-	                                       examples / "launcher" / "json" / "index.screen.json", "", grant);
+	                                       examples / "launcher" / "lisp" / "index.screen.lisp", "", grant);
 	INFO(report.text());
 	CHECK(report.failed() == 0);
 	int copies = 0;

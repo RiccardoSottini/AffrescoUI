@@ -1,10 +1,10 @@
 /// @file
-/// "Join a running app" (apps/host/Join.hpp) without a network: a link that isn't one is told at once, the app that
-/// comes shows and stays in step, each way of losing it is told apart, and the window's screen, in both notations and
-/// every language, says so. The other computer is a home in this process (DevicePair.hpp).
+/// "Join a running app" (apps/ui/launcher/Join.hpp) without a network: a link that isn't one is told at once, the app
+/// that comes shows and stays in step, each way of losing it is told apart, and the window's screen
+/// and every language, says so. The other computer is a home in this process (DevicePair.hpp).
 
-#include "../../apps/host/HostScreens.hpp"
-#include "../../apps/host/Join.hpp"
+#include "../../apps/ui/launcher/HostScreens.hpp"
+#include "../../apps/ui/launcher/Join.hpp"
 #include "DevicePair.hpp"
 #include "Headless.hpp"
 
@@ -131,12 +131,11 @@ struct Panel {
 
 	/// Opens it.
 	/// @param join What it shows.
-	/// @param notation "json" or "lisp".
 	/// @param language Its language.
-	Panel(Join& join, const std::string& notation, const std::string& language = "en")
+	explicit Panel(Join& join, const std::string& language = "en")
 	    : window(createHeadlessWindow(460, 320, clock)),
 	      screen(host::readHostScreen(std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "shared" / "host" /
-		                              ("join.screen." + notation))) {
+		                              "join.screen.lisp")) {
 		screen.setLocale(language);
 		host::giveJoinCalls(screen, join, [this] { ++closed; });
 		screen.build(*window);
@@ -274,73 +273,65 @@ TEST_CASE("join: neither the link nor the ticket is in what the window is told")
 	CHECK(told == R"({"state":"open","why":""})");
 }
 
-TEST_CASE("join: the window takes a pasted link, forgets it once used, and says what is wrong, in both notations") {
-	for(const std::string notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		Joining fake;
-		Panel panel(fake.join, notation);
-		CHECK(panel.text("joinMessage") == "Join only an app of yours, on a network you trust.");
-		panel.clock.advance(10.0);
-		panel.window->render();
-		CHECK(panel.window->focusedPanel() == panel.screen.find("joinLink")); // ready to paste into
+TEST_CASE("join: the window takes a pasted link, forgets it once used, and says what is wrong") {
+	Joining fake;
+	Panel panel(fake.join);
+	CHECK(panel.text("joinMessage") == "Join only an app of yours, on a network you trust.");
+	panel.clock.advance(10.0);
+	panel.window->render();
+	CHECK(panel.window->focusedPanel() == panel.screen.find("joinLink")); // ready to paste into
 
-		panel.type("hello");
-		panel.press(affresco::Key::Enter);
-		CHECK(panel.text("joinMessage").find("isn't a link to a running app") != std::string::npos);
-		CHECK(fake.asked.empty());
+	panel.type("hello");
+	panel.press(affresco::Key::Enter);
+	CHECK(panel.text("joinMessage").find("isn't a link to a running app") != std::string::npos);
+	CHECK(fake.asked.empty());
 
-		for(std::size_t left = std::string("hello").size(); left > 0; --left) panel.press(affresco::Key::Backspace);
-		panel.type(copied);
-		CHECK(panel.screen.stateJson().find(secret) != std::string::npos);
-		panel.press(affresco::Key::Enter);
-		CHECK(fake.asked == std::vector<std::string>{copied});
-		CHECK(panel.text("joinMessage") == "Connecting\u2026");
-		CHECK(panel.screen.stateJson().find(secret) == std::string::npos);
-		fake.close(false);
-		panel.push(fake.join);
-		CHECK(panel.text("joinMessage").find("doesn't answer") != std::string::npos);
+	for(std::size_t left = std::string("hello").size(); left > 0; --left) panel.press(affresco::Key::Backspace);
+	panel.type(copied);
+	CHECK(panel.screen.stateJson().find(secret) != std::string::npos);
+	panel.press(affresco::Key::Enter);
+	CHECK(fake.asked == std::vector<std::string>{copied});
+	CHECK(panel.text("joinMessage") == "Connecting\u2026");
+	CHECK(panel.screen.stateJson().find(secret) == std::string::npos);
+	fake.close(false);
+	panel.push(fake.join);
+	CHECK(panel.text("joinMessage").find("doesn't answer") != std::string::npos);
 
-		panel.press(affresco::Key::Escape);
-		CHECK(panel.closed == 1);
-	}
+	panel.press(affresco::Key::Escape);
+	CHECK(panel.closed == 1);
 }
 
 TEST_CASE("join: only the person's own press joins, whatever a step, an action or a timer calls") {
-	for(const std::string notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		Joining fake;
-		Panel panel(fake.join, notation);
-		panel.type(copied);
-		std::string told;
-		static_cast<void>(panel.screen.onError([&](const std::string& error) { told += error; }));
-		// The field's own steps, run without a key
-		panel.screen.runAction(notation == "json" ? "join" : "join-app", panel.window->root());
-		CHECK(told.find("only the person's own click or key") != std::string::npos);
-		panel.clock.advance(60'000.0);
-		panel.window->render();
-		CHECK(fake.asked.empty());
-		CHECK((fake.join.state() == JoinState::Idle));
-	}
+	Joining fake;
+	Panel panel(fake.join);
+	panel.type(copied);
+	std::string told;
+	static_cast<void>(panel.screen.onError([&](const std::string& error) { told += error; }));
+	// The field's own steps, run without a key
+	panel.screen.runAction("join-app", panel.window->root());
+	CHECK(told.find("only the person's own click or key") != std::string::npos);
+	panel.clock.advance(60'000.0);
+	panel.window->render();
+	CHECK(fake.asked.empty());
+	CHECK((fake.join.state() == JoinState::Idle));
 }
 
-TEST_CASE("join: every state has its sentence in every language, in both notations") {
+TEST_CASE("join: every state has its sentence in every language") {
 	const std::vector<std::string> states{"idle", "empty",   "notALink", "notPrivate", "noCode", "connecting",
 	                                      "away", "expired", "failed",   "open",       "lost",   "ended"};
-	for(const std::string notation : {"json", "lisp"})
-		for(const std::string language : {"en", "es", "fr"}) {
-			CAPTURE(notation);
-			CAPTURE(language);
-			Joining fake;
-			Panel panel(fake.join, notation, language);
-			for(const std::string& state : states) {
-				CAPTURE(state);
-				panel.screen.runAction("join.show", panel.window->root(),
-				                       json{{"view", {{"state", state}, {"why", "REASON"}}}}.dump());
-				panel.window->render();
-				const std::string text = panel.text("joinMessage");
-				CHECK(text.find("join.") == std::string::npos);
-				CHECK(text.size() > 5);
-				CHECK((state != "failed" || text.contains("REASON")));
-			}
+	for(const std::string language : {"en", "es", "fr"}) {
+		CAPTURE(language);
+		Joining fake;
+		Panel panel(fake.join, language);
+		for(const std::string& state : states) {
+			CAPTURE(state);
+			panel.screen.runAction("join.show", panel.window->root(),
+			                       json{{"view", {{"state", state}, {"why", "REASON"}}}}.dump());
+			panel.window->render();
+			const std::string text = panel.text("joinMessage");
+			CHECK(text.find("join.") == std::string::npos);
+			CHECK(text.size() > 5);
+			CHECK((state != "failed" || text.contains("REASON")));
 		}
+	}
 }

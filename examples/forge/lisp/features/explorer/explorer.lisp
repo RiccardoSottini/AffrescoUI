@@ -96,7 +96,7 @@
                        state.explorerTree.listed)
                (if (empty? folder) [] [folder]))))
 
-; style: keep, named in examples/forge/lisp/controls.scenarios.json
+; style: keep, named in examples/forge/lisp/controls.scenario.lisp
 (defn explorerExpand "A folder opened or closed (`event.expanded`): remembered, and listed the first time it opens."
   []
   (set "state.explorer.expanded"
@@ -163,7 +163,7 @@
         :y 0
         :clipboard state.explorerEdit.clipboard}))
 
-; style: keep, named in examples/forge/lisp/explorer.scenarios.json
+; style: keep, named in examples/forge/lisp/explorer.scenario.lisp
 (defn explorerSubmitName "The name typed, made a path in the folder chosen." []
   (set "state.explorerEdit.naming" false)
   (explorer-make state.explorerEdit
@@ -249,7 +249,7 @@
               :menu false
               :confirm true)))
 
-; style: keep, named in examples/forge/lisp/explorer.scenarios.json
+; style: keep, named in examples/forge/lisp/explorer.scenario.lisp
 (defn explorerDeleteConfirmed "Deletes the entry, once the dialog said yes." []
   (set "state.explorerEdit.confirm" false)
   (invoke "files.delete"
@@ -289,7 +289,7 @@
 (defn explorer-paste-failed "Says why the copy couldn't be pasted." [error]
   (notify "error" (t "notify.cannotPaste" {:error error.message})))
 
-; style: keep, named in examples/forge/lisp/explorer.scenarios.json
+; style: keep, named in examples/forge/lisp/explorer.scenario.lisp
 (defn explorerDrop
   "Entries dropped (`event`: data.ids, id): moved into the folder dropped on, or the one holding the file."
   []

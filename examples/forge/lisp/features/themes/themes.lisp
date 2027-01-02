@@ -86,7 +86,7 @@
 (defn import-theme-failed "Says why no theme was read." [error]
   (notify "info" (t "notify.themeNotImported" {:error error.message})))
 
-; style: keep, named in examples/forge/lisp/workbench.scenarios.json
+; style: keep, named in examples/forge/lisp/workbench.scenario.lisp
 (defn readTheme "The colour theme read into state.imported, added as a theme." []
   (read-theme-of state.imported state.importedFile))
 

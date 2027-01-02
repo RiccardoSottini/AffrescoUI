@@ -1,0 +1,21 @@
+{"note":"The live binding between two people: the kitchen sees a new line, moves it forward, and the table that ordered it is called."}
+{"needs":"the records"}
+{"needs":"an hour when the kitchen takes orders"}
+{"from":"guest","type":"hello","protocol":1,"client":"guest"}
+{"from":"server","type":"welcome","viewer":{"roles":["guest"],"table":"<the table>"}}
+{"from":"guest","type":"watch","id":1,"topic":"lineReady"}
+{"from":"kitchen","type":"hello","protocol":1,"client":"kitchen"}
+{"from":"server","type":"welcome","viewer":{"roles":["kitchen"]}}
+{"from":"kitchen","type":"watch","id":1,"query":"kitchenBoard","pull":["count","state",{"dish":["name"]}]}
+{"from":"server","type":"result","id":1,"value":"<the board before>"}
+{"from":"guest","type":"run","id":2,"command":"placeOrder","key":"<new key>","with":{"lines":[{"dish":"dish_carbonara","count":1}]}}
+{"from":"server","type":"done","id":2,"version":"<the version>"}
+{"from":"server","to":"kitchen","type":"change","id":1,"version":"<the version>","patch":[{"op":"add","path":"<where it goes>","value":{"id":"<the line>","count":1,"state":"waiting","dish":{"name":"Carbonara"}}}]}
+{"from":"kitchen","type":"run","id":2,"command":"moveLine","key":"<new key 2>","with":{"line":"<the line>"}}
+{"from":"server","type":"done","id":2,"value":{"id":"<the line>","state":"cooking"}}
+{"from":"server","type":"change","id":1,"patch":[{"op":"replace","path":"<where its state is>","value":"cooking"}]}
+{"from":"kitchen","type":"run","id":3,"command":"moveLine","key":"<new key 3>","with":{"line":"<the line>"}}
+{"from":"server","type":"done","id":3,"value":{"state":"ready"}}
+{"from":"server","to":"guest","type":"event","id":1,"topic":"lineReady","value":{"table":"<the table>","dish":"Carbonara"}}
+{"from":"guest","type":"run","id":3,"command":"cancelLine","key":"<new key 4>","with":{"line":"<the line>"}}
+{"from":"server","type":"refused","id":3,"kind":"rule","rule":"cookedIsCooked","message":"<why>"}

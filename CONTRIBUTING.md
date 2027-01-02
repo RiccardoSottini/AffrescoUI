@@ -13,6 +13,31 @@ python3 tests/render/check.py          # every template and scenario, pixel for 
 python3 tests/smoke/open_apps.py       # every app opens, every way
 ```
 
+**A part of it.** `cmake --preset ui` and `cmake --preset server` configure one side with the shared modules (into
+`build-ui` and `build-server`), and `-DAFFRESCOUI_MODULES="render;audio"` names modules. The modules are in three groups,
+`modules/shared`, `modules/ui` and `modules/server`. Neither side may use the other, and `shared` may use neither: the
+`directions` test (`tools/quality/directions.py`) fails on an include or a link that does.
+
+## Servers in Lisp
+
+The server modules need no window, and neither do their tests:
+
+```sh
+cmake --build build --target affrescoui_server_tests affrescoui_cli affrescoui_serve
+./build/affrescoui_server_tests                                    # the modules, on Osteria and small programs
+ctest --test-dir build -R "serve_osteria|conform_osteria|evidence_osteria|server_tutorial"   # the real programs
+```
+
+- **A rule, a query or a command of an example** comes with cases beside it (`*.cases.lisp`).
+  `./build/affrescoui evidence examples/osteria` plays them, and names each rule whose loss no case would notice.
+- **What a role is offered** is written in `contract/`. After a change of a server's program, run
+  `./build/affrescoui contract examples/osteria --write`, and commit what it changes.
+- **What the bindings say on the wire** is recorded in `tests/exchanges`, which anyone's server can be held to
+  (`affrescoui conform <address>`). A change of a message changes its file there.
+- **What a stranger sends** is fuzzed (`tests/fuzz/README.md`): a new message, file or form gets a target or joins one.
+- **The tutorial and SERVER.md** are followed by the test `server_tutorial`: the page's commands are run, its answers
+  compared, and the code that SERVER.md quotes must be the example's.
+
 ## Tests run without windows on screen
 
 `AFFRESCOUI_HIDDEN=1` (any value but empty or `0`) opens every window of an AffrescoUI program hidden: it never comes
@@ -33,7 +58,7 @@ A program run by hand (`./build/affrescoui_launcher`) shows its windows unless t
 `AFFRESCOUI_VERIFY_UPDATES=1` checks every partial update against a full one: after each update that ran only the
 readers of what changed, a full pass over the same panels must give the same values, or the screen reports the first
 node and property that differ. It makes every update cost a full one, so it is for tests. When you change
-`modules/format/src/updates/` (or what records reads or marks places), run the unit tests and the scenarios with it:
+`modules/ui/view/src/updates/` or `modules/shared/document/src/updates/` (or what records reads or marks places), run the unit tests and the scenarios with it:
 
 ```sh
 AFFRESCOUI_VERIFY_UPDATES=1 ctest --test-dir build -j 4 --timeout 900

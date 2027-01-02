@@ -22,6 +22,8 @@
 #include <filesystem>
 #include <format>
 #include <iostream>
+#include <optional>
+#include <string>
 #include <system_error>
 #include <utility>
 
@@ -45,18 +47,24 @@ public:
 	QuietLog& operator=(QuietLog&&) = delete;
 };
 
-/// Loads a screen as the library does, and gives its document as version control keeps it: the "include"s in
-/// place and, for a program, its source (VersionControl::sourceDocument()), which a proof and its scenarios play on.
+/// Loads a screen as the host does, an app's entry screen with the app's themes and models, and gives its document as
+/// version control keeps it: the "include"s in place and, for a program, its source (VersionControl::sourceDocument()),
+/// which a proof and its scenarios play on.
 /// @param path The screen file: its folder holds what it includes.
-/// @param text Its text, or another document to load in its place (the live one, with --document).
+/// @param document Another document's text to load in its place (the live one, with --document), or nothing.
 /// @return The document.
 /// @throws FileProblem If it doesn't load.
 /// @throws UsageError If it is what a program built, read back as a document: an older client's --document.
-json loadDocument(const std::filesystem::path& path, const std::string& text) {
+json loadDocument(const std::filesystem::path& path, const std::optional<std::string>& document) {
 	const QuietLog quiet;
 	json source;
 	try {
-		source = Screen::fromString(text, path.parent_path()).versions().sourceDocument();
+		const std::filesystem::path manifest = document ? std::filesystem::path{} : Screen::appOf(path);
+		Screen screen =
+		    manifest.empty()
+		        ? Screen::fromString(document ? *document : lisp::jsonText(readFile(path), path), path.parent_path())
+		        : Screen::fromApp(manifest, {}, Screen::History::InMemory);
+		source = screen.versions().sourceDocument();
 	} catch(const DocumentError& error) {
 		throw FileProblem(path.string() + ": " + error.what());
 	}
@@ -77,14 +85,15 @@ json screenOf(const json& source, const std::filesystem::path& path) {
 	}
 }
 
-/// The text of the document to load, as JSON: what `--document` names, or the screen's own file.
+/// The text of the document to load in place of the screen's own file, as JSON: what `--document` names.
 /// @param arguments The command's arguments.
-/// @param screen The screen's file.
-/// @return Its text.
+/// @return Its text, or nothing without `--document`.
 /// @throws FileProblem If it can't be read.
-std::string documentText(const Arguments& arguments, const std::filesystem::path& screen) {
-	const std::filesystem::path source = arguments.value("--document").value_or(screen.string());
-	return lisp::jsonText(readFile(source), source);
+std::optional<std::string> documentText(const Arguments& arguments) {
+	const std::optional<std::string> source = arguments.value("--document");
+	if(!source) return std::nullopt;
+	const std::string text = readFile(*source);
+	return notation::notationOf(*source) == notation::Notation::Lisp ? lisp::jsonText(text, *source) : text;
 }
 
 /// Reads an untrusted file, in the notation its name says: a manifest or an adapter.
@@ -93,7 +102,7 @@ std::string documentText(const Arguments& arguments, const std::filesystem::path
 /// @throws FileProblem If it can't be read in that notation.
 json readUntrusted(const std::filesystem::path& path) {
 	try {
-		return notation::readDocument(readFile(path), path);
+		return notation::readData(readFile(path), path); // a listed feature is signed as JSON, and an agent sends one
 	} catch(const std::exception& error) {
 		throw FileProblem(path.string() + ": " + error.what());
 	}
@@ -274,21 +283,14 @@ format::ScenarioRunner runnerFor(const std::filesystem::path& screen, const std:
 	};
 }
 
-/// The host's scenarios file: --scenarios, "none", or `<name>.scenarios.json` beside the screen.
+/// The host's scenarios file: --scenarios, "none", or the one beside the screen (automation::scenariosBeside()).
 /// @param arguments The command line.
 /// @param screen The host's screen file.
 /// @return The file, or empty for none.
 std::filesystem::path hostScenariosOf(const Arguments& arguments, const std::filesystem::path& screen) {
 	if(const std::optional<std::string> given = arguments.value("--scenarios"))
 		return *given == "none" ? std::filesystem::path() : std::filesystem::path(*given);
-	std::string name = screen.filename().string();
-	if(const std::size_t at = name.find(".screen.json"); at != std::string::npos)
-		name.replace(at, 12, ".scenarios.json");
-	else if(const std::size_t lisp = name.find(".screen.lisp"); lisp != std::string::npos)
-		name.replace(lisp, 12, ".scenarios.json");
-	const std::filesystem::path beside = screen.parent_path() / name;
-	return name != screen.filename().string() && std::filesystem::is_regular_file(beside) ? beside
-	                                                                                      : std::filesystem::path();
+	return automation::scenariosBeside(screen).value_or(std::filesystem::path());
 }
 
 /// An app's name for a composition: "app:<its folder>", or the example's for a "json" or "lisp" folder, which is
@@ -306,18 +308,26 @@ std::string sourceOf(const std::filesystem::path& feature) {
 	return appNameOf(std::filesystem::absolute(feature).parent_path().parent_path().parent_path());
 }
 
-} // namespace
-
+/// `contributions`: a screen's contribution points, typed exports and installable parts, compactly.
+/// @param args The arguments.
+/// @return How it ended.
 Exit listContributions(std::span<const std::string_view> args) {
 	static constexpr std::array<std::string_view, 1> valued = {"--document"};
 	static constexpr std::array<std::string_view, 1> flags = {"--json"};
 	const Arguments arguments(args, valued, flags);
 	const std::filesystem::path file = arguments.file();
 	const json contributions =
-	    format::contributionsOf(screenOf(loadDocument(file, documentText(arguments, file)), file), partsOf(file));
+	    format::contributionsOf(screenOf(loadDocument(file, documentText(arguments)), file), partsOf(file));
 	if(arguments.flag("--json")) std::cout << contributions.dump() << '\n';
 	else std::cout << format::contributionsText(contributions);
 	return Exit::Success;
+}
+
+} // namespace
+
+Command contributionsCommand() {
+	return {"contributions", "<file> [--json] [--document FILE]",
+	        "List a screen's contribution points, typed exports and installable parts, compactly", listContributions};
 }
 
 Exit checkComposition(std::span<const std::string_view> args, const std::function<void(Screen&)>& prepare) {
@@ -331,7 +341,7 @@ Exit checkComposition(std::span<const std::string_view> args, const std::functio
 	ReadFeature read = readFeature(feature);
 
 	format::ProofInputs inputs;
-	inputs.host = loadDocument(screen, documentText(arguments, screen));
+	inputs.host = loadDocument(screen, documentText(arguments));
 	inputs.manifest = std::move(read.manifest);
 	if(const std::optional<std::string> adapter = arguments.value("--adapter"))
 		inputs.adapter = readUntrusted(*adapter);

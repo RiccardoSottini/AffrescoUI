@@ -2,7 +2,7 @@
 # release archive is pinned by its hash like the other dependencies and built from source as one static library,
 # affrescoui_regex, with its 8-bit, Unicode matcher only: no JIT (a regular expression from a peer is interpreted with
 # match limits, never compiled to machine code), no POSIX wrapper, no grep or test programs. The library also holds
-# affresco::TextPattern (modules/core/include/affresco/core/TextPattern.hpp), the one wrapper render and services use.
+# affresco::TextPattern (modules/shared/core/include/affresco/core/TextPattern.hpp), the one wrapper render and services use.
 set(AFFRESCOUI_PCRE2_VERSION 10.49)
 FetchContent_Declare(pcre2
 	URL https://github.com/PCRE2Project/pcre2/releases/download/pcre2-${AFFRESCOUI_PCRE2_VERSION}/pcre2-${AFFRESCOUI_PCRE2_VERSION}.tar.bz2
@@ -22,7 +22,7 @@ foreach(source auto_possess chkdint compile compile_cgroup compile_class config 
 	list(APPEND AFFRESCOUI_PCRE2_SOURCES ${pcre2_SOURCE_DIR}/src/pcre2_${source}.c)
 endforeach()
 
-add_library(affrescoui_regex STATIC ${AFFRESCOUI_PCRE2_SOURCES} modules/core/src/TextPattern.cpp)
+add_library(affrescoui_regex STATIC ${AFFRESCOUI_PCRE2_SOURCES} modules/shared/core/src/TextPattern.cpp)
 add_library(affrescoui::regex ALIAS affrescoui_regex)
 target_include_directories(affrescoui_regex PRIVATE ${AFFRESCOUI_PCRE2_GENERATED} ${pcre2_SOURCE_DIR}/src)
 target_link_libraries(affrescoui_regex PUBLIC affrescoui_core)
@@ -33,7 +33,7 @@ set_target_properties(affrescoui_regex PROPERTIES C_STANDARD 99 CXX_EXTENSIONS O
 # and C++ options apart (both got /W4, and with warnings as errors PCRE2 failed), so there they are set file by file.
 if(MSVC)
 	set_source_files_properties(${AFFRESCOUI_PCRE2_SOURCES} PROPERTIES COMPILE_OPTIONS /w)
-	set_source_files_properties(modules/core/src/TextPattern.cpp PROPERTIES COMPILE_OPTIONS "${AFFRESCOUI_WARNINGS}")
+	set_source_files_properties(modules/shared/core/src/TextPattern.cpp PROPERTIES COMPILE_OPTIONS "${AFFRESCOUI_WARNINGS}")
 else()
 	target_compile_options(affrescoui_regex PRIVATE $<$<COMPILE_LANGUAGE:C>:-w> $<$<COMPILE_LANGUAGE:CXX>:${AFFRESCOUI_WARNINGS}>)
 endif()

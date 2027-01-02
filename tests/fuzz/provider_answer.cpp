@@ -1,5 +1,5 @@
 /// @file
-/// Fuzzes what a model's provider answers, as the in-process agent reads it (modules/intelligence): the input's
+/// Fuzzes what a model's provider answers, as the in-process agent reads it (modules/ui/intelligence): the input's
 /// first line is the key that was sent, the rest the body, read by parseTurn() for both kinds of API, parseModels()
 /// for every kind, describeFailure() and refusesTools() as a failed request's body and message, and firstObject() as
 /// the text of a model given no tools.

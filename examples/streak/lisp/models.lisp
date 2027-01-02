@@ -1,5 +1,4 @@
-{:$schema "../../../schema/affrescoui-screen.schema.json"
- :note "Streak's records: the habits, and the query that shows them in the person's order. The first ones are in seed/, all invented."
+{:note "Streak's records: the habits, and the query that shows them in the person's order. The first ones are in seed/, all invented."
  :models {:habits {:version 1
                    :title "Habits"
                    :note "Each habit and its history: entries holds a character a day from \"from\" (y, s or -), or a number a day separated by spaces for a measurable habit; notes holds a note by day."

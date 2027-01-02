@@ -209,7 +209,7 @@ TEST_CASE("packages: a whole app's files are checked: inside its folder, text or
 	CHECK(with([](json& v) {
 		      v["base"]["files"]["seed/tasks.csv"] = {{"data", "not base64!"}};
 	      }).contains("base.files.seed/tasks.csv.data: not base64"));
-	CHECK(with([](json& v) { v["base"]["files"].erase("app.json"); }).contains("no app.json or app.lisp"));
+	CHECK(with([](json& v) { v["base"]["files"].erase("app.json"); }).contains("no app.lisp"));
 	CHECK(
 	    with([](json& v) {
 		    v["base"]["files"]["app.json"]["text"] =

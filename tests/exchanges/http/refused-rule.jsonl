@@ -1,0 +1,5 @@
+{"note":"Refused: a rule that must always hold. It names the rule in its own sentence, the place, and what can be done instead."}
+{"needs":"the records"}
+{"needs":"an hour when the kitchen takes orders"}
+{"from":"guest","method":"POST","path":"/api/placeOrder","headers":{"idempotency-key":"<new key>"},"body":{"lines":[{"dish":"dish_tiramisu","count":1}]}}
+{"from":"server","status":409,"headers":{"content-type":"application/problem+json"},"body":{"type":"/api/rules/neverOversell","title":"A dish is never ordered when none is left.","kind":"rule","rule":"neverOversell","at":"lines[0].dish","instead":{"query":"menu","note":"The menu, to choose something else."}}}

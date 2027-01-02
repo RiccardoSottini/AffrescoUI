@@ -9,7 +9,7 @@
 #include <affresco/format/Rules.hpp>
 #include <affresco/vcs/Repository.hpp>
 
-#include "Sha256.hpp" // modules/vcs/src
+#include "Sha256.hpp" // modules/shared/vcs/src
 
 #include <doctest/doctest.h>
 

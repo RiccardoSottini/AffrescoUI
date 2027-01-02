@@ -4,11 +4,11 @@ Playlists, a library of 3,000 songs in a table, albums and artists in grids, sea
 
 ```sh
 ./build/affrescoui_launcher examples/tempo/lisp/index.screen.lisp --socket out/s
-./build/affrescoui test examples/tempo/lisp/index.scenarios.json
+./build/affrescoui test examples/tempo/lisp/index.scenario.lisp
 ```
 
 **Its `lisp/` is a real Lisp program** (RFC 0005; SCREEN_FORMAT.md, "The Lisp language"), as it has real behaviour: playback and the
-queue, shuffle, crossfade, playlists whose songs move the liked songs and the queue with them, back and forward. `json/` beside it is the same app written in JSON, also by hand: the Launcher's Settings choose which one opens, the same scenarios check both, and `tools/notation/lisp_examples.py` leaves both alone. The screen and its pages
+queue, shuffle, crossfade, playlists whose songs move the liked songs and the queue with them, back and forward. The screen and its pages
 say what is shown and keep their keys and what the state watches as data; `lisp/tempo.lisp` says what happens: every action
 is a function or a command, and the handlers name them. A song is a `list:track` key, read and made by three functions
 (`key-of`, `list-of`, `track-of`) where each expression used to split it again.
@@ -23,7 +23,7 @@ is a function or a command, and the handlers name them. A song is a `list:track`
 | `lisp/pages.lisp` | The pages (albums, artists, a collection, search, now playing, sound), included by the screen |
 | `lisp/locales/` | The text, one file per language: English, Spanish and French |
 | `lisp/index.policy.lisp` | Its approval rules' example revisions (`affrescoui policy test`) |
-| `lisp/index.scenarios.json` | Its scenarios, which stay JSON (`affrescoui test`; ctest `scenarios` plays them with the rendering check's runner) |
+| `lisp/index.scenario.lisp` | Its scenarios (`affrescoui test`; ctest `scenarios` plays them with the rendering check's runner) |
 
 Its fonts are in [`../shared/fonts`](../shared/fonts/README.md).
 
@@ -42,8 +42,8 @@ Its fonts are in [`../shared/fonts`](../shared/fonts/README.md).
 - **Settings** that persist (`settings` with a schema): language and crossfade; the theme, the equaliser and the volume persist too.
 - **Themes and locales:** light and dark tokens; English, Spanish and French string tables.
 - **Accessibility:** roles and names, live regions, the menu as a tab list with arrow keys, sliders and lists with the keyboard.
-- **On a phone** (or in a window as narrow or as low as one) Tempo is one page at a time (the `phone` form): your mixes, the library, the search or the sound in the bar at the bottom, and the song playing in a bar over it. Touched, that bar fills the screen with the cover, the transport, and what comes up or the lyrics. A song's … button, or a long press, opens its menu as a sheet. Held sideways, the places move to a rail on the left. What needs a mouse or a keyboard stays with the wide window: dragging the queue into another order (a song's menu plays it next instead), the mini player and the keys (`phone.lisp`, `phone.json`).
-- **Layouts** from 320 × 640 to full screen, and a mini player. Narrowed, the window changes form: up to 700 pixels wide the sidebar folds into a rail of icons (`compact`), up to 380 it is a mini player (`mini`); `tile` is what the Launcher shows (`forms.json`, `forms.lisp`).
+- **On a phone** (or in a window as narrow or as low as one) Tempo is one page at a time (the `phone` form): your mixes, the library, the search or the sound in the bar at the bottom, and the song playing in a bar over it. Touched, that bar fills the screen with the cover, the transport, and what comes up or the lyrics. A song's … button, or a long press, opens its menu as a sheet. Held sideways, the places move to a rail on the left. What needs a mouse or a keyboard stays with the wide window: dragging the queue into another order (a song's menu plays it next instead), the mini player and the keys (`phone.lisp`).
+- **Layouts** from 320 × 640 to full screen, and a mini player. Narrowed, the window changes form: up to 700 pixels wide the sidebar folds into a rail of icons (`compact`), up to 380 it is a mini player (`mini`); `tile` is what the Launcher shows (`forms.lisp`).
 
 ## How it holds together
 

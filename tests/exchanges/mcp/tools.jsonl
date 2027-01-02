@@ -1,0 +1,22 @@
+{"note":"An agent begins a session, reads and orders as whoever signed it in, and has no tool to decide."}
+{"needs":"the records"}
+{"needs":"an hour when the kitchen takes orders"}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream"},"body":{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"conform","version":"1"}}}}
+{"from":"server","status":200,"headers":{"mcp-session-id":"<the session>","content-type":"application/json"},"body":{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","serverInfo":{"name":"osteria"}}}}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream","mcp-session-id":"<the session>"},"body":{"jsonrpc":"2.0","method":"notifications/initialized"}}
+{"from":"server","status":202}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream","mcp-session-id":"<the session>"},"body":{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"menu","arguments":{"course":"dessert"}}}}
+{"from":"server","status":200,"body":{"id":2,"result":{"structuredContent":{"note":"<what data is>","version":"<the version>"}}}}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream","mcp-session-id":"<the session>"},"body":{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"placeOrder","arguments":{"lines":[{"dish":"dish_carbonara","count":1}]}}}}
+{"from":"server","status":200,"body":{"id":3,"result":{"structuredContent":{"data":{"id":"<the order>","state":"open"},"undo":"<the undo>"}}}}
+{"note":"The same message again is the same run."}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream","mcp-session-id":"<the session>"},"body":{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"placeOrder","arguments":{"lines":[{"dish":"dish_carbonara","count":1}]}}}}
+{"from":"server","status":200,"body":{"id":3,"result":{"structuredContent":{"data":{"id":"<the order>"}}}}}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream","mcp-session-id":"<the session>"},"body":{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"setPrice","arguments":{"dish":"dish_carbonara","price":1}}}}
+{"from":"server","status":200,"body":{"id":5,"error":{"code":-32602}}}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream","mcp-session-id":"<the session>"},"body":{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"decide","arguments":{"proposal":"p_1","decision":"accept"}}}}
+{"from":"server","status":200,"body":{"id":6,"error":{"code":-32602}}}
+{"from":"guest","method":"DELETE","path":"/mcp","headers":{"mcp-session-id":"<the session>"}}
+{"from":"server","status":204}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream","mcp-session-id":"<the session>"},"body":{"jsonrpc":"2.0","id":7,"method":"ping"}}
+{"from":"server","status":404}

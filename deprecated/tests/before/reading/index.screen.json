@@ -1,0 +1,17 @@
+{
+	"$schema": "../../../schema/affrescoui-screen.schema.json",
+	"format": "affrescoui-screen",
+	"version": 2,
+	"note": "An app of one file, as the Launcher's blank starter left it, with a part of its own.",
+	"include": ["parts.json"],
+	"window": { "title": "Reading list", "width": 480, "height": 320 },
+	"state": { "books": [{ "id": "b1", "title": "The Leopard", "read": false }] },
+	"persist": ["state.books"],
+	"root": {
+		"id": "root",
+		"children": [
+			{ "id": "heading", "type": "label", "text": "{{t('title')}}" },
+			{ "id": "row", "repeat": { "for": "book", "in": "state.books", "key": "{{book.id}}" }, "use": "bookRow", "with": { "title": "{{book.title}}" } }
+		]
+	}
+}

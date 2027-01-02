@@ -5,6 +5,7 @@
 /// meet the same expectations, and an app that expects none has none. Every other collection has a well-formed shape.
 
 #include "Headless.hpp"
+#include "Templates.hpp"
 
 #include <affresco/affresco.hpp>
 #include <affresco/format/Shapes.hpp>
@@ -41,13 +42,11 @@ std::string readText(const std::filesystem::path& path) {
 }
 
 /// A folder of an example, loaded as the host opens it: an app whole, else its index screen.
-/// @param folder E.g. examples/flow/json.
+/// @param folder E.g. examples/flow/lisp.
 /// @return The screen, not built.
 affresco::Screen loaded(const std::filesystem::path& folder) {
-	if(std::filesystem::exists(folder / "app.json") || std::filesystem::exists(folder / "app.lisp"))
+	if(std::filesystem::exists(folder / "app.lisp"))
 		return affresco::Screen::fromApp(folder, {}, affresco::Screen::History::InMemory);
-	if(std::filesystem::exists(folder / "index.screen.json"))
-		return affresco::Screen::fromString(readText(folder / "index.screen.json"), folder);
 	const std::filesystem::path program = folder / "index.screen.lisp";
 	return affresco::Screen::fromString(affresco::lisp::jsonText(readText(program), program), folder);
 }
@@ -177,7 +176,7 @@ void checkWellFormed(const Collection& collection) {
 
 } // namespace
 
-TEST_CASE("shapes examples: every app's collections, in both notations, as shapes-expected.json says") {
+TEST_CASE("shapes examples: every app's collections, as shapes-expected.json says") {
 	const std::filesystem::path examples = AFFRESCOUI_EXAMPLES_DIRECTORY;
 	const json expected =
 	    json::parse(readText(examples.parent_path() / "tests" / "unit" / "data" / "shapes-expected.json"));
@@ -186,12 +185,12 @@ TEST_CASE("shapes examples: every app's collections, in both notations, as shape
 	// Every example folder with an app, and every template, has its expectations
 	std::vector<std::string> names;
 	for(const auto& entry : std::filesystem::directory_iterator(examples))
-		if(std::filesystem::exists(entry.path() / "json") || std::filesystem::exists(entry.path() / "lisp"))
+		if(std::filesystem::exists(entry.path() / "lisp"))
 			names.push_back(entry.path().filename().string());
 	std::ranges::sort(names);
 	REQUIRE(names.size() == apps.size());
-	const json templates = json::parse(readText(examples / "templates.json")); // held: the loop reads its members
-	for(const auto& [name, folder] : templates.at("templates").items()) {
+	const json templates = templateFolders(examples); // held: the loop reads its members
+	for(const auto& [name, folder] : templates.items()) {
 		INFO(name);
 		CHECK(apps.contains(folder.get<std::string>().substr(0, folder.get<std::string>().find('/'))));
 	}
@@ -199,34 +198,32 @@ TEST_CASE("shapes examples: every app's collections, in both notations, as shape
 	for(const std::string& name : names) {
 		REQUIRE(apps.contains(name));
 		const json& app = apps.at(name);
-		for(const std::string notation : {"json", "lisp"}) {
-			const std::filesystem::path folder = examples / name / notation;
-			if(!std::filesystem::exists(folder)) continue;
-			INFO(name, "/", notation);
-			const std::vector<Collection> collections = collectionsOf(folder, app.value("state", json::object()));
-			CHECK(collections.empty() == app.at("collections").empty());
-			for(const Collection& collection : collections) checkWellFormed(collection);
-			for(const json& wanted : app.at("collections")) {
-				INFO(wanted.dump());
-				const auto found = std::ranges::find_if(collections, [&](const Collection& one) {
-					return kindName(one.shape.kind) == wanted.at("kind").get<std::string>() &&
-					       hasFields(one.shape, wanted.at("fields"));
-				});
-				INFO("the collections:", described(collections));
-				REQUIRE(found != collections.end());
-				const Shape& shape = found->shape;
-				CHECK(shape.identity == wanted.value("identity", ""));
-				CHECK(shape.record == wanted.value("record", ""));
-				CHECK(rolesOf(shape) == wanted.at("roles").get<std::map<std::string, std::string>>());
-				CHECK(json(shape.fromView) == wanted.value("fromView", json::array()));
-				if(wanted.contains("count")) CHECK(shape.count == wanted["count"].get<std::size_t>());
-				if(const auto group = wanted.find("group"); group != wanted.end()) {
-					REQUIRE(shape.group);
-					const affresco::format::ShapeGroup by = shape.group.value_or(affresco::format::ShapeGroup{});
-					CHECK(by.field == group->at("field").get<std::string>());
-					CHECK(json(by.labels) == group->at("labels"));
-				} else CHECK_FALSE(shape.group);
-			}
+		const std::filesystem::path folder = examples / name / "lisp";
+		if(!std::filesystem::exists(folder)) continue;
+		INFO(name);
+		const std::vector<Collection> collections = collectionsOf(folder, app.value("state", json::object()));
+		CHECK(collections.empty() == app.at("collections").empty());
+		for(const Collection& collection : collections) checkWellFormed(collection);
+		for(const json& wanted : app.at("collections")) {
+			INFO(wanted.dump());
+			const auto found = std::ranges::find_if(collections, [&](const Collection& one) {
+				return kindName(one.shape.kind) == wanted.at("kind").get<std::string>() &&
+				       hasFields(one.shape, wanted.at("fields"));
+			});
+			INFO("the collections:", described(collections));
+			REQUIRE(found != collections.end());
+			const Shape& shape = found->shape;
+			CHECK(shape.identity == wanted.value("identity", ""));
+			CHECK(shape.record == wanted.value("record", ""));
+			CHECK(rolesOf(shape) == wanted.at("roles").get<std::map<std::string, std::string>>());
+			CHECK(json(shape.fromView) == wanted.value("fromView", json::array()));
+			if(wanted.contains("count")) CHECK(shape.count == wanted["count"].get<std::size_t>());
+			if(const auto group = wanted.find("group"); group != wanted.end()) {
+				REQUIRE(shape.group);
+				const affresco::format::ShapeGroup by = shape.group.value_or(affresco::format::ShapeGroup{});
+				CHECK(by.field == group->at("field").get<std::string>());
+				CHECK(json(by.labels) == group->at("labels"));
+			} else CHECK_FALSE(shape.group);
 		}
 	}
 }

@@ -11,11 +11,16 @@
 #include "Language.hpp"
 #include "LanguageTokenizer.hpp"
 
+#include <affresco/notation/Notation.hpp>
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -27,18 +32,25 @@ using affresco::format::LanguageState;
 using affresco::format::LanguageTokenizer;
 using affresco::format::TokenizedLine;
 
+/// Reads a data file written in Lisp.
+/// @param path The file.
+/// @return Its value.
+affresco::json readLisp(const std::filesystem::path& path) {
+	std::ifstream file(path, std::ios::binary);
+	const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+	return affresco::notation::read(text, affresco::notation::Notation::Lisp);
+}
+
 /// The shipped languages, read once.
 /// @return Them.
 const std::vector<std::shared_ptr<const Language>>& shipped() {
 	static const std::vector<std::shared_ptr<const Language>> languages = [] {
-		// The template is examples/<app>/json/index.screen.json: examples/ is three folders up
-		const std::filesystem::path examples =
-		    std::filesystem::path(AFFRESCOUI_FUZZ_TEMPLATE).parent_path().parent_path().parent_path();
-		const std::filesystem::path folder = examples / "shared" / "languages";
+		const std::filesystem::path folder =
+		    std::filesystem::path(AFFRESCOUI_FUZZ_CHECKOUT) / "examples" / "shared" / "languages";
 		std::vector<std::shared_ptr<const Language>> read;
-		for(const char* file : {"cpp.json", "javascript.json", "typescript.json", "python.json", "json.json",
-		                        "cmake.json", "markdown.json", "shell.json"}) {
-			const auto catalog = LanguageCatalog::read(affresco::fuzz::readJsonFile(folder / file)["languages"]);
+		for(const char* file : {"cpp.lisp", "javascript.lisp", "typescript.lisp", "python.lisp", "json.lisp",
+		                        "cmake.lisp", "markdown.lisp", "shell.lisp"}) {
+			const auto catalog = LanguageCatalog::read(readLisp(folder / file)["languages"]);
 			for(const auto& [name, language] : catalog->languages()) read.push_back(language);
 		}
 		return read;

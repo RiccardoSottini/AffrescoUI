@@ -3,9 +3,9 @@
 Its rules, each a finding per place:
 - sources-in-examples: no C++ under examples/ (an app is JSON the stock host runs);
 - host-sources: the stock host (affrescoui_launcher) compiles nothing from examples/;
-- host-registers-types: apps/host registers no node type;
-- app-name: no app's name (an examples/*/app.json's id or name) in modules/ or apps/host, Markdown aside;
-- theme-outside-themes: no component definition or colour value in modules/ outside modules/themes (the format's
+- host-registers-types: apps/ui/launcher registers no node type;
+- app-name: no app's name (an examples/*/app.lisp's id or name) in modules/ or apps/ui/launcher, Markdown aside;
+- theme-outside-themes: no component definition or colour value in modules/ outside modules/ui/themes (the format's
   reference aside: its colours are the text of its documentation's examples);
 - links-themes: no module but screen links themes (the entry points, outside modules/, may).
 
@@ -27,7 +27,7 @@ CODE = CPP + (".json", ".txt", ".cmake", ".in", ".py")
 COLOUR = re.compile(r'"#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?"')
 COMPONENTS = re.compile(r'"components"\s*:\s*\{|\{\s*"components"\s*,\s*\{')
 THEMES = re.compile(r"affrescoui(?:::|_)themes\b")
-REFERENCE = "modules/format/src/reference/"  # the format's documentation: its examples' text, never a theme
+REFERENCE = "modules/ui/view/src/reference/"  # the format's documentation: its examples' text, never a theme
 
 
 def tracked(root):
@@ -101,15 +101,14 @@ def code_lines(root, path):
 
 
 def app_names(root, paths, ordinary):
-    """The names apps go by, lower case: each app.json's id and name, but for ordinary words."""
+    """The names apps go by, lower case: each app.lisp's :id and :name, but for ordinary words."""
     names = set()
     for path in paths:
-        if path.startswith("examples/") and path.endswith("/app.json"):
-            try:
-                app = json.loads("\n".join(read(root, path)))
-            except ValueError:
-                continue
-            names.update(str(app.get(key, "")).lower() for key in ("id", "name"))
+        if path.startswith("examples/") and path.endswith("/app.lisp"):
+            text = "\n".join(read(root, path))
+            for key in ("id", "name"):
+                found = re.search(r"(?m)^[ {]:" + key + r'\s+(?:"([^"]*)"|([^\s{}]+))', text)
+                names.add((found[1] or found[2]).lower() if found else "")
     return sorted(name for name in names if name and name not in ordinary)
 
 
@@ -122,7 +121,7 @@ def check_sources(root, paths):
             for number, _, text in code_lines(root, path):
                 if "affrescoui_launcher" in text and "examples/" in text:
                     findings.append(("host-sources", path, number, text.strip()))
-        if path.startswith("apps/host/") and path.endswith(CPP):
+        if path.startswith("apps/ui/launcher/") and path.endswith(CPP):
             for number, line, text in code_lines(root, path):
                 if "registerType" in text:
                     findings.append(("host-registers-types", path, number, line.strip()))
@@ -130,13 +129,13 @@ def check_sources(root, paths):
 
 
 def check_names(root, paths, names):
-    """app-name, in modules/ and apps/host."""
+    """app-name, in modules/ and apps/ui/launcher."""
     if not names:
         return []
-    pattern = re.compile(r"(?<![\w-])(?:" + "|".join(re.escape(name) for name in names) + r")(?![\w-])", re.I)
+    pattern = re.compile(r"(?<![\w-])(?:" + "|".join(re.escape(name) for name in names) + r")(?![\w-]|'t\b)", re.I)  # "haven't" names no app
     findings = []
     for path in paths:
-        if path.startswith(("modules/", "apps/host/")) and path.endswith(CODE):
+        if path.startswith(("modules/", "apps/ui/launcher/")) and path.endswith(CODE):
             for number, line in enumerate(read(root, path), 1):
                 if match := pattern.search(line):
                     findings.append(("app-name", path, number, match.group(0)))
@@ -147,13 +146,13 @@ def check_themes(root, paths):
     """theme-outside-themes and links-themes, in modules/."""
     findings = []
     for path in paths:
-        if not path.startswith("modules/") or path.startswith("modules/themes/"):
+        if not path.startswith("modules/") or path.startswith("modules/ui/themes/"):
             continue
         if path.endswith(CPP) and not path.startswith(REFERENCE):
             findings += theme_in_code(root, path)
         elif path.endswith(".json"):
             findings += theme_in_json(root, path)
-        elif os.path.basename(path) == "CMakeLists.txt" and not path.startswith("modules/screen/"):
+        elif os.path.basename(path) == "CMakeLists.txt" and not path.startswith("modules/ui/screen/"):
             findings += [("links-themes", path, number, line.strip()) for number, line, text in code_lines(root, path)
                          if THEMES.search(text)]
     return findings

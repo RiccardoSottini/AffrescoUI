@@ -1,8 +1,8 @@
 /// @file
-/// `affrescoui test`: plays a screen's scenarios (modules/automation) and reports pass and fail compactly.
+/// `affrescoui test`: plays a screen's scenarios (modules/ui/automation) and reports pass and fail compactly.
 
 #include "Cli.hpp"
-#include "Lenses.hpp" // the host's lens chooser (apps/host)
+#include "Lenses.hpp" // the host's lens chooser (apps/ui/launcher)
 
 #include <affresco/automation/Scenarios.hpp>
 #include <affresco/core/Log.hpp>
@@ -10,8 +10,11 @@
 
 #include <algorithm>
 #include <array>
+#include <filesystem>
 #include <iostream>
 #include <memory>
+#include <string>
+#include <vector>
 
 namespace affresco::cli {
 
@@ -56,6 +59,25 @@ automation::Options optionsOf(const Arguments& arguments) {
 	return options;
 }
 
+/// The files to play: each given, and for a folder every scenarios file in it (automation::scenariosIn(): the Lisp
+/// one of two that say the same).
+/// @param given The command line's files and folders.
+/// @return The files.
+/// @throws FileProblem If a folder holds none.
+std::vector<std::filesystem::path> filesOf(const std::vector<std::string>& given) {
+	std::vector<std::filesystem::path> files;
+	for(const std::string& name : given) {
+		if(!std::filesystem::is_directory(name)) {
+			files.emplace_back(name);
+			continue;
+		}
+		const std::vector<std::filesystem::path> inside = automation::scenariosIn(name);
+		if(inside.empty()) throw FileProblem(name + ": holds no scenarios (<name>.scenario.lisp)");
+		files.insert(files.end(), inside.begin(), inside.end());
+	}
+	return files;
+}
+
 /// Plays a scenarios file. A run with no OpenGL leaves out the scenarios that draw (as affrescoui_launcher's
 /// scenario check does), names how many in a line, and plays the rest, rather than failing those for want of it.
 /// @param file The scenarios file.
@@ -63,7 +85,7 @@ automation::Options optionsOf(const Arguments& arguments) {
 /// @param json Whether the report is JSON (the line about the scenarios left out is then not written).
 /// @return The report.
 /// @throws DocumentError If the scenarios file is malformed.
-automation::Report playScenarios(const std::string& file, const automation::Options& options, bool json) {
+automation::Report playScenarios(const std::filesystem::path& file, const automation::Options& options, bool json) {
 	const automation::ScenarioFile loaded = automation::ScenarioFile::load(file);
 	if(options.pictures) return automation::run(loaded, options);
 	automation::Options drawless = options;
@@ -81,14 +103,15 @@ automation::Report playScenarios(const std::string& file, const automation::Opti
 	return automation::run(loaded, drawless);
 }
 
-} // namespace
-
+/// `test`: plays a screen's scenarios and reports pass and fail compactly.
+/// @param args The arguments.
+/// @return How it ended.
 Exit testScreen(std::span<const std::string_view> args) {
 	static constexpr std::array<std::string_view, 5> valued = {"--only", "--goldens", "--out", "--document",
 	                                                           "--locale"};
 	static constexpr std::array<std::string_view, 3> flags = {"--json", "--update", "--verbose"};
 	const Arguments arguments(args, valued, flags);
-	if(arguments.positional().empty()) throw UsageError("expected one scenarios file or more");
+	if(arguments.positional().empty()) throw UsageError("expected one scenarios file or more, or a folder");
 	const automation::Options options = optionsOf(arguments);
 
 	// Silences the library's log for the command's time (a channel that finds no host, the checker's warnings: noise
@@ -108,7 +131,7 @@ Exit testScreen(std::span<const std::string_view> args) {
 	} const quiet(!arguments.flag("--verbose"));
 
 	bool passed = true;
-	for(const std::string& file : arguments.positional()) {
+	for(const std::filesystem::path& file : filesOf(arguments.positional())) {
 		automation::Report report;
 		try {
 			report = playScenarios(file, options, arguments.flag("--json"));
@@ -120,6 +143,19 @@ Exit testScreen(std::span<const std::string_view> args) {
 		else std::cout << report.text();
 	}
 	return passed ? Exit::Success : Exit::Problems;
+}
+
+} // namespace
+
+Command testCommand() {
+	return {
+	    "test",
+	    "<name.scenario.lisp | folder>... [--json] [--only NAME] [--goldens DIR] [--update] [--out DIR] [--document "
+	    "FILE] "
+	    "[--locale TAG]",
+	    "Play a screen's scenarios and report what failed (--locale plays them in that language; --json gives each "
+	    "step's time)",
+	    testScreen};
 }
 
 } // namespace affresco::cli

@@ -235,8 +235,9 @@ std::vector<std::string> privateTexts(const std::filesystem::path& data, const s
 	return texts;
 }
 
-} // namespace
-
+/// `pack`: writes a version of an app, from its history, as one package (commands/PackageCommands.cpp).
+/// @param args The arguments.
+/// @return How it ended.
 Exit packVersion(std::span<const std::string_view> args) {
 	static constexpr std::array<std::string_view, 7> valued = {"-o",       "--name", "--release", "--description",
 	                                                           "--author", "--data", "--license"};
@@ -281,6 +282,23 @@ Exit packVersion(std::span<const std::string_view> args) {
 	return Exit::Success;
 }
 
+} // namespace
+
+Command packCommand() {
+	return {
+	    "pack",
+	    "<app> [-o FILE] [--name NAME] [--release X.Y.Z] [--description TEXT] [--author NAME] [--license NAME] "
+	    "[--whole] [--data DIR]",
+	    "Write your version of an app as one package: its changes and the release they grew from, nothing of yours; "
+	    "--whole puts the app's files in too",
+	    packVersion};
+}
+
+namespace {
+
+/// `inspect`: checks a package and says what it holds; with --app, whether it was made from that app exactly.
+/// @param args The arguments.
+/// @return How it ended: Problems if the package is refused.
 Exit inspectPackage(std::span<const std::string_view> args) {
 	static constexpr std::array<std::string_view, 2> valued = {"--app", "--data"};
 	static constexpr std::array<std::string_view, 1> flags = {"--json"};
@@ -306,6 +324,15 @@ Exit inspectPackage(std::span<const std::string_view> args) {
 		printInstallParts(summary);
 	}
 	return summary["problems"].empty() ? Exit::Success : Exit::Problems;
+}
+
+} // namespace
+
+Command inspectCommand() {
+	return {"inspect", "<file> [--json] [--app APP] [--data DIR]",
+	        "Check a package and say everything installing it would do; --app compares it with your copy of that app, "
+	        "and lists what wouldn't merge",
+	        inspectPackage};
 }
 
 namespace {
@@ -339,8 +366,9 @@ std::optional<std::filesystem::path> installTarget(const Arguments& arguments, c
 	return std::filesystem::path(*folder);
 }
 
-} // namespace
-
+/// `install`: proposes a package to the person, on an app or on a new folder written from it; never accepts it.
+/// @param args The arguments.
+/// @return How it ended: Problems if the package is refused.
 Exit installPackage(std::span<const std::string_view> args) {
 	static constexpr std::array<std::string_view, 2> valued = {"--data", "--new"};
 	const Arguments arguments(args, valued, {});
@@ -373,6 +401,20 @@ Exit installPackage(std::span<const std::string_view> args) {
 	return Exit::Success;
 }
 
+} // namespace
+
+Command installCommand() {
+	return {"install", "<app> <file> [--data DIR] | --new <folder> <file> [--data DIR]",
+	        "Propose a package to you on an app, or on a new folder its files are written into; it never accepts: open "
+	        "the app to review it",
+	        installPackage};
+}
+
+namespace {
+
+/// `trust`: adds, takes away or lists the publishers whose signatures the person trusts.
+/// @param args The arguments.
+/// @return How it ended.
 Exit trustPublisher(std::span<const std::string_view> args) {
 	static constexpr std::array<std::string_view, 2> valued = {"--name", "--data"};
 	static constexpr std::array<std::string_view, 2> flags = {"--remove", "--list"};
@@ -405,6 +447,13 @@ Exit trustPublisher(std::span<const std::string_view> args) {
 	}
 	std::cout << said << '\n';
 	return Exit::Success;
+}
+
+} // namespace
+
+Command trustCommand() {
+	return {"trust", "<key> [--name NAME] [--remove] [--data DIR] | --list [--data DIR]",
+	        "Keep the publishers whose signatures you trust, in the data folder's publishers.json", trustPublisher};
 }
 
 } // namespace affresco::cli

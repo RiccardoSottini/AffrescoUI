@@ -5,6 +5,7 @@
 /// check` on a folder with one good entry and one broken. The keys are made when the tests run, every folder in the
 /// temporary folder.
 
+#include "Examples.hpp"
 #include "FeatureCatalog.hpp"
 #include "FeatureSignatures.hpp"
 #include "HistoryFiles.hpp"
@@ -13,6 +14,8 @@
 
 #include <affresco/affresco.hpp>
 #include <affresco/format/Package.hpp>
+#include <affresco/format/PackageFiles.hpp>
+#include <affresco/notation/Notation.hpp>
 
 #include <doctest/doctest.h>
 
@@ -59,16 +62,22 @@ fs::path freshFolder(const std::string& name) {
 	return fs::canonical(root);
 }
 
+/// A feature that is data alone: an example's, released as 1.0.0 here.
+/// @return Its manifest, unsigned.
+json wordCount() {
+	json manifest = affresco::test::examplePackage("forge", "word-count");
+	manifest["release"] = "1.0.0";
+	return manifest;
+}
+
 /// Writes an app "notes" of one label: generated test data only.
 /// @param folder Its folder.
 void writeNotes(const fs::path& folder) {
-	write(folder / "app.json", R"({ "format": "affrescoui-app", "version": 1, "id": "notes", "name": "Notes",
-		"release": "1.0.0", "entry": "index.screen.json" })");
-	write(folder / "index.screen.json", R"json({ "format": "affrescoui-screen", "version": 2,
-		"window": { "title": "Notes" },
-		"state": { "title": "Notes" },
-		"program": { "app.lisp": { "count": "(defn count [] 1)" } },
-		"root": { "type": "label", "id": "title", "text": "{{state.title}}" } })json");
+	write(folder / "app.lisp", "{:format affrescoui-app :version 1 :id notes :name Notes :release \"1.0.0\"\n"
+	                           " :entry index.screen.lisp}\n");
+	write(folder / "index.screen.lisp", "(ns notes)\n\n(defstate title \"Notes\")\n\n(defn count [] 1)\n\n"
+	                                    "(defscreen main :window {:title \"Notes\"}\n"
+	                                    "  (label#title :text ~state.title))\n");
 }
 
 /// The folders of a test: the examples (notes), the person's apps, the host's data and a catalogue.
@@ -132,7 +141,7 @@ Folders withChange(const std::string& name, const json& patch, bool whole, json&
 /// @param package Set to the package.
 /// @return The folders.
 Folders withPackage(const std::string& name, json& package) {
-	return withChange(name, {{{"op", "replace"}, {"path", "/program/app.lisp/count"}, {"value", "(defn count [] 2)"}}},
+	return withChange(name, {{{"op", "replace"}, {"path", "/program/index.screen.lisp/count"}, {"value", "(defn count [] 2)"}}},
 	                  false, package);
 }
 
@@ -191,7 +200,7 @@ int runCheck(const fs::path& folder, const fs::path& examples, std::string& said
 }
 
 /// Lists a package of notes in a catalogue for the check: with a licence and a proof, its base the examples'
-/// notes (`<examples>/notes/json`, as `examples/` holds an app), and an unsigned index.
+/// notes (`<examples>/notes/lisp`, as `examples/` holds an app), and an unsigned index.
 /// @param folders The test's folders.
 /// @param package The package.
 /// @return The examples' folder the check reads.
@@ -201,12 +210,34 @@ fs::path listForCheck(const Folders& folders, json package) {
 	    {"scenarios", {{{"name", "opens"}, {"steps", {{{"expect", {{"state", "title"}, {"is", "Notes"}}}}}}}}}};
 	write(folders.catalogue / "index.json", listPackage(folders.catalogue, package).dump(1, '\t'));
 	const fs::path examples = folders.top / "check-examples";
-	writeNotes(examples / "notes" / "json");
+	writeNotes(examples / "notes" / "lisp");
 	return examples;
 }
 #endif
 
 } // namespace
+
+TEST_CASE("catalogue: a package in Lisp reads as the package, and an index in Lisp is opened before the JSON one") {
+	namespace notation = affresco::notation;
+	json package;
+	const Folders folders = withPackage("affrescoui-catalogue-lisp", package);
+	const SigningKey release = SigningKey::generate();
+	const std::string text =
+	    "; signed by a test's key\n" + notation::write(release.sign(package), notation::Notation::Lisp);
+	const affresco::format::Package read = affresco::format::readPackage(text);
+	CHECK(affresco::format::packageJson(read)["document"] == package["document"]);
+	json changed = release.sign(package);
+	changed["title"] = "Something else";
+	CHECK_THROWS_AS((void)affresco::format::readPackage(notation::write(changed, notation::Notation::Lisp)),
+	                affresco::DocumentError);
+
+	const json index = release.sign(listPackage(folders.catalogue, package));
+	write(folders.catalogue / "index.json", "{}");
+	write(folders.catalogue / "index.lisp", notation::write(index, notation::Notation::Lisp));
+	const json listed = detail::catalogueEntries(folders.grant({release.publisher()}));
+	CHECK(listed["signed"] == true);
+	CHECK(listed["entries"].size() == 1);
+}
 
 TEST_CASE("catalogue: an index with packages lists them, and a listed package is reviewed and installed as a file") {
 	json package;
@@ -235,7 +266,7 @@ TEST_CASE("catalogue: an index with packages lists them, and a listed package is
 	const json installed = detail::installVersion(
 	    grant, {{"catalogue", "notes-two"}, {"release", "1.0.0"}, {"id", "counting"}, {"name", "Counting"}}, {});
 	CHECK(installed["proposal"] == true); // its changes wait for the person, as for a file
-	CHECK(fs::exists(folders.apps / "counting" / "index.screen.json"));
+	CHECK(fs::exists(folders.apps / "counting" / "index.screen.lisp"));
 	CHECK(detail::catalogueEntries(grant)["entries"][0]["installed"] == false); // another id than the entry's
 
 	CHECK(failure([&] {
@@ -309,19 +340,17 @@ TEST_CASE("catalogue: an unsigned index is refused, unless the host was told to 
 
 TEST_CASE("catalogue: a feature is reviewed from the catalogue, and installed only from inside an app") {
 	const fs::path folder = freshFolder("affrescoui-catalogue-feature");
-	const std::string bytes = read(fs::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "sinopia" / "json" / "features" /
-	                               "slide-sorter" / "feature.json");
-	REQUIRE(!bytes.empty());
-	write(folder / "slideSorter" / "1.0.0.json", bytes);
+	const std::string bytes = wordCount().dump(1, '\t');
+	write(folder / "wordCount" / "1.0.0.json", bytes);
 	const json index = {{"format", "affrescoui-catalog"},
 	                    {"version", 2},
 	                    {"name", "test"},
 	                    {"features",
-	                     {{"slideSorter",
-	                       {{"title", "Slide sorter"},
+	                     {{"wordCount",
+	                       {{"title", "Word count"},
 	                        {"releases",
 	                         {{{"release", "1.0.0"},
-	                           {"url", "slideSorter/1.0.0.json"},
+	                           {"url", "wordCount/1.0.0.json"},
 	                           {"digest", affresco::format::digestOf(bytes)},
 	                           {"size", bytes.size()}}}}}}}}};
 	write(folder / "index.json", index.dump(1, '\t'));
@@ -331,12 +360,12 @@ TEST_CASE("catalogue: a feature is reviewed from the catalogue, and installed on
 	const json listed = detail::catalogueEntries(grant);
 	REQUIRE(listed["entries"].size() == 1);
 	CHECK(listed["entries"][0]["kind"] == "feature");
-	const json reviewed = detail::inspectVersion(grant, {{"catalogue", "slideSorter"}});
+	const json reviewed = detail::inspectVersion(grant, {{"catalogue", "wordCount"}});
 	CHECK(reviewed["summary"]["kind"] == "feature");
 	CHECK(reviewed["summary"]["license"] == "Apache-2.0");
 	CHECK(!reviewed["summary"]["definitions"]["added"].empty());
 	CHECK(failure([&] {
-		      (void)detail::installVersion(grant, {{"catalogue", "slideSorter"}, {"id", "s"}, {"name", "S"}}, {});
+		      (void)detail::installVersion(grant, {{"catalogue", "wordCount"}, {"id", "s"}, {"name", "S"}}, {});
 	      }).first != "");
 }
 
@@ -344,12 +373,11 @@ TEST_CASE("catalogue: a feature is reviewed from the catalogue, and installed on
 TEST_CASE("catalogue: the check passes a good entry and names the broken one") {
 	const fs::path folder = freshFolder("affrescoui-catalogue-check") / "catalogue";
 	const fs::path examples = AFFRESCOUI_EXAMPLES_DIRECTORY;
-	const std::string sorter = read(examples / "sinopia" / "json" / "features" / "slide-sorter" / "feature.json");
-	json broken = json::parse(read(examples / "forge" / "json" / "features" / "word-count" / "feature.json"));
-	broken.erase("signature");
+	const std::string good = read(examples.parent_path() / "catalogue" / "slideSorter" / "1.0.0.json");
+	json broken = wordCount();
 	broken.erase("license"); // what the check must name
 	const std::string brokenBytes = broken.dump(1, '\t');
-	write(folder / "slideSorter" / "1.0.0.json", sorter);
+	write(folder / "slideSorter" / "1.0.0.json", good);
 	write(folder / "wordCount" / "1.0.0.json", brokenBytes);
 	const auto release = [](const std::string& url, const std::string& bytes) {
 		return json{{"release", json::parse(bytes).value("release", "1.0.0")},
@@ -362,7 +390,7 @@ TEST_CASE("catalogue: the check passes a good entry and names the broken one") {
 	    {"version", 2},
 	    {"name", "test"},
 	    {"features",
-		 {{"slideSorter", {{"title", "Slide sorter"}, {"releases", {release("slideSorter/1.0.0.json", sorter)}}}},
+		 {{"slideSorter", {{"title", "Slide sorter"}, {"releases", {release("slideSorter/1.0.0.json", good)}}}},
 		  {"wordCount", {{"title", "Word count"}, {"releases", {release("wordCount/1.0.0.json", brokenBytes)}}}}}}};
 	write(folder / "index.json", index.dump(1, '\t'));
 	std::string said;
@@ -396,7 +424,7 @@ TEST_CASE("catalogue: the check refuses a whole app that changes its base app's 
 	json whole;
 	const Folders folders = withChange(
 	    "affrescoui-catalogue-check-permissions",
-	    {{{"op", "replace"}, {"path", "/program/app.lisp/count"}, {"value", "(defn count [] 2)"}}}, true, whole);
+	    {{{"op", "replace"}, {"path", "/program/index.screen.lisp/count"}, {"value", "(defn count [] 2)"}}}, true, whole);
 	REQUIRE(whole["kind"] == "app");
 	// Agents' changes would land unreviewed: the base, rebuilt from the delta, is still the examples' notes
 	whole["document"]["permissions"] = {{"allow", {"agent"}}};

@@ -1,5 +1,5 @@
 /// @file
-/// The Local LLM provider (modules/intelligence, providers.json's "local"): its presets fill the base URL, the
+/// The Local LLM provider (modules/ui/intelligence, providers.json's "local"): its presets fill the base URL, the
 /// models come live from the server (no server and no model are told apart), and a model without tool calling still
 /// works: a server that refuses tools goes on with the JSON answers claude-code gives, and a model that calls none is
 /// taken at its word (its JSON answer read, its text the reply); both are read even inside a code fence, with text

@@ -3,8 +3,9 @@
 /// or carriage return is refused; and Forge types the debug adapter's line into `sh`, never the person's login shell
 /// (which may be fish, csh or cmd.exe, where single quotes don't protect a word).
 
+#include "Examples.hpp"
 #include "Expression.hpp"
-#include "process/Process.hpp" // modules/services/src
+#include "process/Process.hpp" // modules/ui/services/src
 
 #include <affresco/affresco.hpp>
 
@@ -77,9 +78,8 @@ TEST_CASE("shellLine: a word or value with a line break, a carriage return or an
 }
 
 TEST_CASE("shellLine: Forge types the debug adapter's line into the program `sh`, which it declares") {
-	const std::filesystem::path forge = std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "forge" / "json";
-	const json debug = json::parse(std::ifstream(forge / "features" / "debug" / "debug.json"));
-	const json app = json::parse(std::ifstream(forge / "app.json"));
-	CHECK(debug["services"]["debugTerminal"]["process"] == "sh");
+	const std::filesystem::path forge = std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "forge" / "lisp";
+	const json app = affresco::test::lispDocument(forge / "app.lisp");
+	CHECK(affresco::test::builtExample("forge")["services"]["debugTerminal"]["process"] == "sh");
 	CHECK(app["capabilities"]["programs"].contains("sh"));
 }

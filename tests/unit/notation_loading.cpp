@@ -2,6 +2,8 @@
 /// Screens written in the Lisp notation load as the same document as their JSON: a real template converted
 /// whole, and an app whose entry and one include are Lisp while its other files stay JSON.
 
+#include "Examples.hpp"
+
 #include <affresco/affresco.hpp>
 #include <affresco/notation/Notation.hpp>
 
@@ -31,7 +33,7 @@ public:
 		std::filesystem::create_directories(root_);
 		std::filesystem::copy(examples / app, root_ / app, std::filesystem::copy_options::recursive);
 		std::filesystem::copy(examples / "shared", root_ / "shared", std::filesystem::copy_options::recursive);
-		app_ = root_ / app / "json";
+		app_ = root_ / app / "lisp";
 	}
 	Copy(const Copy&) = delete;            ///< One owner of the folder.
 	Copy& operator=(const Copy&) = delete; ///< One owner of the folder.
@@ -41,7 +43,7 @@ public:
 		std::filesystem::remove_all(root_, ignored);
 	}
 
-	/// The app's JSON folder in the copy. @return It.
+	/// The app's folder in the copy. @return It.
 	[[nodiscard]] const std::filesystem::path& app() const noexcept { return app_; }
 	/// A data folder inside the copy, for the screens loaded from files. @return It.
 	[[nodiscard]] std::filesystem::path data() const { return root_ / "data"; }
@@ -51,16 +53,6 @@ private:
 	std::filesystem::path app_;  ///< The app's folder in it.
 };
 
-/// Reads a file.
-/// @param file The file.
-/// @return Its value, in the notation its name says.
-json readFile(const std::filesystem::path& file) {
-	const std::ifstream in(file, std::ios::binary);
-	std::stringstream text;
-	text << in.rdbuf();
-	return affresco::notation::readDocument(text.str(), file);
-}
-
 /// Writes a value to a file, in the Lisp notation.
 /// @param file The file.
 /// @param value The value.
@@ -68,54 +60,40 @@ void writeLisp(const std::filesystem::path& file, const json& value) {
 	std::ofstream(file, std::ios::binary) << affresco::notation::write(value, Notation::Lisp);
 }
 
-/// Loads an app's entry screen as the host does, keeping nothing on disk.
-/// @param folder The app's folder.
-/// @return Its document as loaded (its includes, kits, models and seeds merged in), as JSON text.
-std::string loadedApp(const std::filesystem::path& folder) {
-	return Screen::fromApp(folder, {}, Screen::History::InMemory).documentJson();
-}
-
 } // namespace
 
-TEST_CASE("notation: a template converted to the Lisp notation loads as the same document") {
+TEST_CASE("notation: a built document written in the Lisp notation loads as the same document") {
 	const Copy copy("sign-in");
-	const std::filesystem::path jsonFile = copy.app() / "index.screen.json";
-	const std::filesystem::path lisp = copy.app() / "plain.screen.lisp"; // not the app's entry: a screen on its own
-	writeLisp(lisp, readFile(jsonFile));
-	std::filesystem::copy_file(jsonFile, copy.app() / "plain.screen.json");
-
-	const std::string fromJson =
-	    Screen::fromFile(copy.app() / "plain.screen.json", copy.data(), Screen::History::InMemory).documentJson();
-	CHECK(Screen::fromFile(lisp, copy.data(), Screen::History::InMemory).documentJson() == fromJson);
+	const json built = affresco::test::builtExample("sign-in");
+	std::ofstream(copy.app() / "plain.screen.json") << built.dump();
+	writeLisp(copy.app() / "plain.screen.lisp", built); // not the app's entry: a screen on its own
+	const auto loaded = [&copy](const char* file) {
+		return Screen::fromFile(copy.app() / file, copy.data(), Screen::History::InMemory).documentJson();
+	};
+	CHECK(loaded("plain.screen.lisp") == loaded("plain.screen.json"));
 }
 
-TEST_CASE("notation: an app may mix Lisp and JSON files, and loads as the same document") {
+TEST_CASE("notation: an app's parts written as data load as the document that holds them") {
 	const Copy copy("sign-in");
-	const std::string before = loadedApp(copy.app());
-
-	// The entry in Lisp, naming one include written in Lisp; the other includes, the models and seeds stay JSON
-	json entry = readFile(copy.app() / "index.screen.json");
-	for(json& include : entry["include"])
-		if(include == "locales/en.json") include = "locales/en.lisp";
-	writeLisp(copy.app() / "index.screen.lisp", entry);
-	writeLisp(copy.app() / "locales" / "en.lisp", readFile(copy.app() / "locales" / "en.json"));
-	std::filesystem::remove(copy.app() / "index.screen.json");
-	std::filesystem::remove(copy.app() / "locales" / "en.json");
-	json manifest = readFile(copy.app() / "app.json");
-	manifest["entry"] = "index.screen.lisp";
-	std::ofstream(copy.app() / "app.json") << manifest.dump();
-
-	CHECK(loadedApp(copy.app()) == before);
-	// Opened by its entry's file, as the host opens it
-	CHECK(Screen::fromFile(copy.app() / "index.screen.lisp", copy.data(), Screen::History::InMemory).documentJson() ==
-	      before);
+	const json whole = affresco::test::builtExample("sign-in");
+	json entry = whole;
+	entry.erase("strings");
+	entry["include"] = json::array({"strings.lisp"});
+	writeLisp(copy.app() / "whole.screen.lisp", whole);
+	writeLisp(copy.app() / "strings.lisp", {{"strings", whole["strings"]}});
+	writeLisp(copy.app() / "parts.screen.lisp", entry);
+	const auto loaded = [&copy](const char* file) {
+		return json::parse(Screen::fromFile(copy.app() / file, copy.data(), Screen::History::InMemory).documentJson());
+	};
+	CHECK(loaded("parts.screen.lisp")["strings"] == loaded("whole.screen.lisp")["strings"]);
+	CHECK(loaded("parts.screen.lisp")["root"] == loaded("whole.screen.lisp")["root"]);
 }
 
 TEST_CASE("notation: a mistake in a Lisp include names the file, the line and the column") {
 	const Copy copy("sign-in");
 	const std::filesystem::path broken = copy.app() / "broken.lisp";
 	std::ofstream(broken) << "{:styles {:card {:color red}}\n :tokens {:a 1}";
-	json screen = readFile(copy.app() / "index.screen.json");
+	json screen = affresco::test::builtExample("sign-in");
 	screen["include"] = json::array({"broken.lisp"});
 	writeLisp(copy.app() / "with-include.screen.lisp", screen);
 	try {

@@ -353,7 +353,7 @@
     (restore-one (:id item) (select-keys item backed-up-fields))
     (count-skipped)))
 
-; style: keep, named in examples/streak/lisp/index.scenarios.json
+; style: keep, named in examples/streak/lisp/index.scenario.lisp
 (defn restoreHabits "What the file the person chose holds." []
   (if-not (and (= state.backupFile.format "streak-backup") (vector? state.backupFile.habits))
     (toast (t "toast.badBackup"))

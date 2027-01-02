@@ -2,7 +2,7 @@
 /// The format's registries: node types (TypeRegistry), steps (StepRegistry) and document sections
 /// (SectionRegistry), and what the runtime builds from them: the catalog, and an application's types.
 
-#include "FeatureManifest.hpp"
+#include "ExpressionFunctions.hpp"
 #include "Headless.hpp"
 #include "SectionRegistry.hpp"
 #include "StepRegistry.hpp"
@@ -13,8 +13,10 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <set>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using affresco::json;
@@ -54,6 +56,28 @@ std::string sectionError(const json& document) {
 std::optional<bool> recognisesNothing(const Running& step) {
 	static_cast<void>(step);
 	return std::nullopt;
+}
+
+/// The steps of a registry that something holds of.
+/// @param registry The registry.
+/// @param holds Tells whether it does of one.
+/// @return Their names, in order.
+std::vector<std::string> stepsWhere(const StepRegistry& registry, bool (*holds)(const StepType& step)) {
+	std::vector<std::string> names;
+	for(const StepGroup& group : registry.groups())
+		for(const StepType& step : group.steps)
+			if(holds(step)) names.push_back(step.name);
+	std::ranges::sort(names);
+	return names;
+}
+
+/// Checks a word's sentence: there, and ended.
+/// @param word The word.
+/// @param sentence Its sentence.
+void checkSentence(std::string_view word, std::string_view sentence) {
+	CAPTURE(word);
+	CHECK(sentence.size() > 8);
+	CHECK(sentence.ends_with('.'));
 }
 
 } // namespace
@@ -147,6 +171,79 @@ TEST_CASE("format: the built-in steps register by group, in the order they are t
 	CHECK_FALSE(registry.find("teleport"));
 }
 
+// Written out a second time on purpose: what a step may do is decided where it is registered, and a slip there would
+// let a revision, a visitor or another device run what it never could
+TEST_CASE("format: what each step is allowed, and what it does outside the screen") {
+	using Names = std::vector<std::string>;
+	StepRegistry registry;
+	registerBuiltInSteps(registry);
+	CHECK(stepsWhere(registry, [](const StepType& step) { return step.kind == StepKind::Free; }) ==
+	      Names{"after",     "animate",   "audio",    "camera", "cancel",   "closeWindow", "copy",       "debounce",
+	            "delete",    "dismiss",   "edit",     "emit",   "focus",    "forEach",     "form",       "if",
+	            "increment", "insert",    "lisp",     "log",    "navigate", "note",        "openWindow", "press",
+	            "push",      "redoData",  "remove",   "run",    "runHooks", "scrollTo",    "set",        "stop",
+	            "toggle",    "transform", "undoData", "update", "while"});
+	CHECK(stepsWhere(registry, [](const StepType& step) { return step.kind == StepKind::Review; }) ==
+	      Names{"accept", "allowRun", "denyRun", "endPreview", "evaluate", "preview", "reject", "restore", "revert",
+	            "undo", "undoRun"});
+	CHECK(stepsWhere(registry, [](const StepType& step) { return step.kind == StepKind::None; }).empty());
+	CHECK(stepsWhere(registry, [](const StepType& step) { return step.stays; }) ==
+	      Names{"cancel",   "delete", "dismiss",  "edit",   "focus",     "forEach", "if",     "increment", "insert",
+	            "lisp",     "log",    "navigate", "note",   "press",     "push",    "remove", "run",       "runHooks",
+	            "scrollTo", "set",    "stop",     "toggle", "transform", "update",  "while"});
+	CHECK(stepsWhere(registry, [](const StepType& step) { return step.records; }) ==
+	      Names{"delete", "importCsv", "insert", "redoData", "undoData", "update"});
+	CHECK(stepsWhere(registry, [](const StepType& step) { return step.homeOnly; }) ==
+	      Names{"accept",  "allowRun", "attach",     "chooseFolder", "clearTerminal", "closeTerminal",
+	            "connect", "denyRun",  "endPreview", "evaluate",     "export",        "exportChanges",
+	            "invoke",  "openFile", "portal",     "preview",      "propose",       "reject",
+	            "request", "respond",  "restore",    "revert",       "runInTerminal", "saveFile",
+	            "send",    "signIn",   "signOut",    "subscribe",    "undo",          "undoRun"});
+	CHECK(stepsWhere(registry, [](const StepType& step) { return step.hostOnly; }) ==
+	      Names{"accept", "allowRun", "attach", "clearTerminal", "closeTerminal", "denyRun", "endPreview", "evaluate",
+	            "exportChanges", "preview", "propose", "reject", "restore", "revert", "runInTerminal", "signIn", "undo",
+	            "undoRun"});
+	CHECK(stepsWhere(registry, [](const StepType& step) { return step.codedErrors; }) ==
+	      Names{"attach", "chooseFolder", "delete", "export", "importCsv", "insert", "invoke", "listen", "openFile",
+	            "redoData", "request", "saveFile", "signIn", "subscribe", "undoData", "update"});
+	CHECK(StepType{.name = "new"}.kind == StepKind::Control); // one that says nothing is refused
+}
+
+TEST_CASE("format: a step object is the first step, in the order they are tried, that a key of it names") {
+	REQUIRE(stepIn({{"to", 1}, {"set", "state.n"}}));
+	CHECK(stepIn({{"to", 1}, {"set", "state.n"}})->name == "set");
+	CHECK(stepIn({{"copy", "a"}, {"set", "state.n"}})->name == "set"); // "state" is tried before "other"
+	CHECK(stepIn({{"note", "why"}, {"invoke", "files.read"}})->name == "invoke");
+	CHECK_FALSE(stepIn({{"to", 1}}));
+	CHECK_FALSE(stepIn(json::array({"set"})));
+	CHECK(isControlStep("call"));
+	CHECK_FALSE(isControlStep("teleport"));
+	CHECK(isRecordStep("update"));
+	CHECK_FALSE(isRecordStep("update-record")); // a program's word for it
+}
+
+TEST_CASE("format: every step, function and node type has a sentence and one owner") {
+	StepRegistry steps; // refuses a step registered twice
+	registerBuiltInSteps(steps);
+	for(const StepGroup& group : steps.groups())
+		for(const StepType& step : group.steps) checkSentence(step.name, step.about);
+
+	std::set<std::string_view> functions;
+	for(const detail::Function& function : detail::functions()) {
+		CAPTURE(function.name);
+		CHECK(functions.insert(function.name).second);
+		CHECK_FALSE(function.about.empty());
+	}
+
+	TypeRegistry types;
+	registerBuiltInTypes(types);
+	for(const NodeType* type : types.inOrder()) {
+		CAPTURE(type->name);
+		CHECK_FALSE(type->about.empty());
+	}
+	CHECK_THROWS_AS(registerBuiltInTypes(types), std::logic_error); // one registered twice is refused, not replaced
+}
+
 TEST_CASE("format: a step group needs a runner, and a step is registered once") {
 	StepRegistry registry;
 	registerBuiltInSteps(registry);
@@ -222,8 +319,7 @@ TEST_CASE("format: the catalog is built from the registries, and lists an applic
 	CHECK(catalog["controlSteps"].size() == 36);
 	for(const json& step : catalog["controlSteps"]) { // a feature installed by revision can't contain any of them
 		INFO("a control step features may contain: ", step);
-		CHECK(std::ranges::find(affresco::format::controlSteps, step.get<std::string>()) !=
-		      affresco::format::controlSteps.end());
+		CHECK(affresco::format::isControlStep(step.get<std::string>()));
 	}
 	CHECK(catalog["sections"].front() == "window");
 	CHECK(catalog["sections"].back() == "forms"); // the other roots, after the root

@@ -211,6 +211,19 @@ TEST_CASE("lisp views: a defcomponent says which parameter's items it runs") {
 	          .contains("only option is :runsActions"));
 }
 
+TEST_CASE("lisp views: a defcomponent's default may read the running app, and its name may be grouped by a dot") {
+	const json tree = built(R"lisp(
+(defcomponent lens.strip "A strip as wide as the window." {:items [] :open state.strip :width ~window.width}
+  `(row :width ~width))
+(defscreen main (node :use lens.strip))
+)lisp");
+	const json& strip = tree["components"]["lens.strip"];
+	CHECK(strip["params"] == json{{"items", json::array()}, {"open", "state.strip"}, {"width", "{{window.width}}"}});
+	CHECK(strip["node"]["width"] == "{{width}}");
+	CHECK(tree["root"]["use"] == "lens.strip");
+	CHECK(buildError("(defstate a.b 1)\n(defscreen main (column))").contains("without a dot"));
+}
+
 TEST_CASE("lisp views: defdefaults yields to any other definition, and to the document's own value") {
 	const std::string program = R"lisp(
 (defdefaults addon "An add-on's colours and key." :tokens {:addon.accent "#00f" :addon.text "#000"} :keys {"mod+a" open})

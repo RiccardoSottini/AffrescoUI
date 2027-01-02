@@ -8,12 +8,12 @@ changes (the person's client) and send an agent's to review, which only a `studi
 **Its `lisp/` is a real Lisp program** (RFC 0005; SCREEN_FORMAT.md, "The Lisp language"), because its edits have behaviour: Undo
 and Redo, adding, copying, removing and moving slides, and the selection's order, alignment, spacing and case are
 functions in `lisp/sinopia.lisp`, where a `let` holds what an action had to pass to a second action. The edits that are
-one step, and those that reach outside (open, save, export, the show), stay actions in the parts. `json/` beside it is the same app written in JSON, also by hand: the Launcher's Settings choose which one opens, the same scenarios check both, and `tools/notation/lisp_examples.py` leaves both alone. Its slide sorter, which Orrery
+one step, and those that reach outside (open, save, export, the show), stay actions in the parts. Its slide sorter, which Orrery
 and Tempera install, is [`lisp/features/slide-sorter`](lisp/features/slide-sorter).
 
 ```sh
 ./build/affrescoui_launcher examples/sinopia/lisp/index.screen.lisp --socket out/s   # the workspace, with the sample deck
-./build/affrescoui test examples/sinopia/lisp/index.scenarios.json                   # the scenarios (ctest: scenarios)
+./build/affrescoui test examples/sinopia/lisp/index.scenario.lisp                   # the scenarios (ctest: scenarios)
 ```
 
 ## The workspace
@@ -99,6 +99,4 @@ be a deck before it replaces the one on screen, as a change undo takes back.
 The slide sorter as a part other apps install comes in two forms. [`lisp/features/slide-sorter`](lisp/features/slide-sorter)
 (release 2.0.0) is written as a program: `feature.lisp` is its manifest, and `:program ["sorter.lisp"]` names the file
 that holds its state, commands, functions and views. An app written as a program installs it: Orrery's bodies strip
-and Tempera's layers strip, both Lisp. [`json/features/slide-sorter`](json/features/slide-sorter/feature.json)
-(release 1.0.0) writes the same parts out in JSON; a static app installs that one, as the JSON Orrery and Tempera do.
-The two build the same views.
+and Tempera's layers strip, both Lisp.

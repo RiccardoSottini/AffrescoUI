@@ -1,6 +1,6 @@
 ;;; join.screen.lisp --- the host's own window "Join a running app"
 ;;;
-;;; Takes the link to an app that runs on another computer, and says what became of it (apps/host/Joined.cpp). The link
+;;; Takes the link to an app that runs on another computer, and says what became of it (apps/ui/launcher/Joined.cpp). The link
 ;;; is a secret, so it is asked for here, in a window of the host's that nobody connects to, and never in an app or in
 ;;; the Launcher. It is fed only by the host: the action join.show gets where joining has come to (event.view: state and
 ;;; why), and the natives join.status, join.start and join.close are the host's; join.start answers the person's own

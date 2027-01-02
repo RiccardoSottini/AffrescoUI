@@ -1,5 +1,4 @@
 {
-	"$schema": "../../../schema/affrescoui-screen.schema.json",
 	"format": "affrescoui-screen",
 	"version": 2,
 	"note": "The desktop kit's ribbon, for the rendering check: a document editor's tabs of groups of large and small buttons. The scenario switches tabs, narrows the ribbon until its last groups fold into buttons, runs an item from a folded group's menu, collapses the ribbon to its tabs, then switches to the dark theme and to right to left.",

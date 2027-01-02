@@ -1,18 +1,18 @@
 # Intelligence settings
 
 The settings of the provider of intelligence that every app's assistant uses (the assistant add-on in
-`../assistant`), as one JSON file to `include` (or `settings.lisp`, the same in Lisp): a list of providers, the chosen
+`../assistant`), as one Lisp file to `:require`: a list of providers, the chosen
 one's form (its server and base URL for a local LLM, its key, a searchable model picker), *Save and use* and *Test
 connection*. The AffrescoUI
 Launcher shows it in its Settings:
 
-```json
-"include": ["../shared/addons/intelligence/settings.json"],
+```clojure
+(:require "../../shared/addons/intelligence/settings.lisp")
 ...
-{ "id": "settingsIntelligence", "fill": true, "children": [{ "use": "intelligenceSettings" }] }
+(node#settingsPage :use intelligenceSettings)
 ```
 
-It holds no code: it calls the host's `intelligence.*` natives (`Intelligence.hpp` in `modules/intelligence`), which
+It holds no code: it calls the host's `intelligence.*` natives (`Intelligence.hpp` in `modules/ui/intelligence`), which
 `affrescoui_launcher` registers only for the Launcher (started without a screen file), so no other screen, and no revision,
 can change the provider, its base URL or its key. Without them (any other host, the rendering check) it shows stand-in
 providers, and saving says the settings are changed in the Launcher.
@@ -31,7 +31,7 @@ providers, and saving says the settings are changed in the Launcher.
 
 ## Providers
 
-`modules/intelligence/providers.json` lists them, as data. The settings offer Claude Code (the person's own `claude`
+`modules/ui/intelligence/providers.json` lists them, as data. The settings offer Claude Code (the person's own `claude`
 command line and sign-in, run with no tools), GitHub Copilot (the person's own `copilot` command line, its GitHub
 sign-in from `copilot login` and subscription, run with no tools: the model is given none, not even an MCP server's,
 though the person's own MCP servers, plugins and hooks in `~/.copilot` may still start) and a Local LLM (a model on
@@ -79,7 +79,6 @@ perhaps empty), `testing`, `keyShown`, and `voice` (`native`, `system`, `baseUrl
 
 ## Tests
 
-The rendering check draws it through `tests/render/screens/intelligence-settings.screen.json` (its scenarios in
-`tests/render/scenarios/intelligence.json`), and its Lisp version through `intelligence-settings.screen.lisp`
-(`tests/render/lisp/intelligence.json`), compared with the same pictures. `tests/unit/intelligence*.cpp` test the
+The rendering check draws it through `tests/render/screens/intelligence-settings.screen.lisp` (its scenarios in
+`tests/render/scenarios/intelligence.json`). `tests/unit/intelligence*.cpp` test the
 natives, the providers' requests and the agent with a fake network and an in-memory keychain.

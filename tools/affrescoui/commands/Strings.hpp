@@ -33,6 +33,12 @@ struct App {
 	format::TextVocabulary vocabulary; ///< What says which values a person reads.
 };
 
+/// Reads a screen, or the screen of an app's folder, as the library loads it.
+/// @param given The file or folder.
+/// @return It.
+/// @throws FileProblem If it doesn't load.
+App readApp(const std::filesystem::path& given);
+
 /// The merged document's "strings" section.
 /// @param app The screen.
 /// @return It, or an empty object.

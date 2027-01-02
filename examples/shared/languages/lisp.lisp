@@ -1,5 +1,4 @@
-{:$schema "../../../schema/affrescoui-screen.schema.json"
- :format affrescoui-screen
+{:format affrescoui-screen
  :version 2
  :note "Lisp: include it to colour and edit a screen's Lisp program in an editor ({ \"language\": \"lisp\" }); keywords are coloured as types, the forms that define and decide as keywords."
  :languages {:lisp {:title "Lisp"

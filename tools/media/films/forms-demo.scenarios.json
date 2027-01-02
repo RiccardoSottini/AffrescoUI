@@ -1,10 +1,9 @@
 {
-	"$schema": "../../../schema/affrescoui-scenarios.schema.json",
 	"format": "affrescoui-scenarios",
 	"version": 2,
 	"note": "Films for forms, made with tools/media/film.py: python3 tools/media/film.py tools/media/films/forms-demo.scenarios.json forms-demo",
-	"screens": "../../../examples/tempo/json",
-	"screen": "index.screen.json",
+	"screens": "../../../examples/tempo/lisp",
+	"screen": "index.screen.lisp",
 	"scenarios": [
 		{
 			"name": "forms-demo",

@@ -1,5 +1,5 @@
 {
- "about": "The screen queries, one definition: each case's query run by the MCP server (mcp/affrescoui_mcp) and by the built-in assistant (ScreenQueries.cpp) gives `expect`, one last new line aside.",
+ "about": "The screen queries, one definition: each case's query run by the MCP server (affrescoui mcp) and by the built-in assistant (ScreenQueries.cpp) gives `expect`, one last new line aside.",
  "documents": {
   "tasks": {
    "styles": {

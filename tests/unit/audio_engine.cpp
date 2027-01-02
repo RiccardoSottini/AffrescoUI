@@ -1,5 +1,5 @@
 /// @file
-/// The audio module (modules/audio) on engines the test pulls (Output::Manual) and on the null device: decoding
+/// The audio module (modules/ui/audio) on engines the test pulls (Output::Manual) and on the null device: decoding
 /// WAV made here, the streams and their bounds, the voices' transport and gain, the events, and the limits.
 
 #include "AudioWav.hpp"

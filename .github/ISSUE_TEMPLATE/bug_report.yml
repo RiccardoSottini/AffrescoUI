@@ -30,7 +30,7 @@ body:
     attributes:
       label: The screen file
       description: |
-        If a screen shows it: the smallest `.screen.json` or `.screen.lisp` that does, or the name of the example app.
+        If a screen shows it: the smallest `.screen.lisp` that does, or the name of the example app.
         Remove anything private first. A revision or change set that triggers it helps too.
       render: text
   - type: input

@@ -1,5 +1,4 @@
-{:$schema "../../../schema/affrescoui-screen.schema.json"
- :format affrescoui-screen
+{:format affrescoui-screen
  :version 2
  :note "JSON: include it to colour and edit JSON in an editor ({ \"language\": \"json\" }); keys are coloured as types."
  :languages {:json {:title "JSON"

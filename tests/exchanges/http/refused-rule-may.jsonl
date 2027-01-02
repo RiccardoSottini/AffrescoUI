@@ -1,0 +1,5 @@
+{"note":"Refused: a middleware, or a rule that says who may. 403, where a rule that must hold is 409."}
+{"needs":"the records"}
+{"needs":"an hour when the kitchen takes no orders"}
+{"from":"guest","method":"POST","path":"/api/placeOrder","headers":{"idempotency-key":"<new key>"},"body":{"lines":[{"dish":"dish_carbonara","count":1}]}}
+{"from":"server","status":403,"body":{"type":"/api/rules/kitchenHours","title":"The kitchen takes orders from six in the evening until eleven at night.","kind":"rule","rule":"kitchenHours","instead":{"query":"menu"}}}

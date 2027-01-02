@@ -4,11 +4,10 @@ A desktop text editor: a side bar with open files and folders, tabs, a minimap, 
 
 **Its `lisp/` is a real Lisp program** (RFC 0005; SCREEN_FORMAT.md, "The Lisp language"), because it has behaviour: tabs that open, close
 and ask before losing a change, a console, Settings that apply, and some thirty editing commands that differ only by name.
-`json/` beside it is the same app written in JSON, also by hand: the Launcher's Settings choose which one opens, the same scenarios check both, and `tools/notation/lisp_examples.py` leaves both alone.
 
 ```sh
 ./build/affrescoui_launcher examples/code-editor/lisp/index.screen.lisp
-./build/affrescoui test examples/code-editor/lisp/index.scenarios.json
+./build/affrescoui test examples/code-editor/lisp/index.scenario.lisp
 ```
 
 | File | What it is |
@@ -17,10 +16,10 @@ and ask before losing a change, a console, Settings that apply, and some thirty 
 | `lisp/app.lisp` | The app: its entry and its capabilities |
 | `lisp/index.screen.lisp` | The screen document: the view, the state, the menus, the one-step actions and the text scans (problems, symbols, Find in Files), which run as expressions |
 | `lisp/quaderno.lisp` | The program: files and tabs, the console, the search results and Settings as functions, and the commands; `defedit` makes each of the editor's own edits a command |
-| `lisp/phone.lisp`, `json/parts/phone.json` | The phone form: the code, the strip of keys, the find strip, the panels and the sheets; in JSON, what both forms use is in `json/parts/shared.json` |
+| `lisp/phone.lisp` | The phone form: the code, the strip of keys, the find strip, the panels and the sheets |
 | `lisp/parts/look.lisp` | Its look: the colours in dark and light, the syntax colours, and the kit's tokens mapped to them |
 | `lisp/index.policy.lisp` | Its approval rules' example revisions (`affrescoui policy test`) |
-| `lisp/index.scenarios.json` | Its scenarios, which stay JSON (`affrescoui test`; ctest `scenarios` plays them with the rendering check's runner) |
+| `lisp/index.scenario.lisp` | Its scenarios (`affrescoui test`; ctest `scenarios` plays them with the rendering check's runner) |
 
 Its editor is the library's `editor`, with the languages in [`../shared/languages`](../shared/languages).
 

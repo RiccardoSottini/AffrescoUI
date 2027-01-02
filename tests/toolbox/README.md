@@ -1,6 +1,6 @@
 # The Toolbox sweep
 
-Automation that chooses every tool of the Toolbox (Mod+T, then Mod+letter) in every example app, in both notations,
+Automation that chooses every tool of the Toolbox (Mod+T, then Mod+letter) in every example app,
 points it at the app's parts and checks what each gesture did. It checks behaviour, never pixels.
 
 ```sh
@@ -13,12 +13,12 @@ python3 tests/toolbox/sweep.py --app flow --tool sculpt
 It writes `out/toolbox-sweep/report.md` (an app by tool matrix, then every failed check) and `report.json` (every
 scenario with its outcome and checks). The scenario files it played are in `scenarios/`, and the runner's line for
 each scenario (what the window showed over time, the revisions, the log) is in `lines/`. To replay one by hand, run
-`build/affrescoui_toolbox_runner --out one.jsonl out/toolbox-sweep/scenarios/<app>-<notation>-sweep.json`.
+`build/affrescoui_toolbox_runner --out one.jsonl out/toolbox-sweep/scenarios/<app>-sweep.json`.
 
 ## How it works
 
-- `sweep.py` finds the apps: every folder in `examples/` with a `json/` or `lisp/` folder, starting from the screen
-  `app.json` names (else `index.screen.*`). It reads the built tree (`affrescoui run --print`) and the collections
+- `sweep.py` finds the apps: every folder in `examples/` with a `lisp/` folder, starting from its `index.screen.lisp` (else its
+  only screen). It reads the built tree (`affrescoui run --print`) and the collections
   (`affrescoui shapes --json`), and chooses the parts to point at: every collection, every repeat's first row, and
   one node with an id per type and depth. A first pass points at each one and keeps those the window shows.
 - Each tool module writes its scenarios (SCREEN_FORMAT.md, "Scenarios"). `runner.cpp` plays them headless, with the

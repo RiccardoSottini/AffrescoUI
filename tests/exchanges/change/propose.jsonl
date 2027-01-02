@@ -1,0 +1,16 @@
+{"note":"The change of a running app, proposed: who it is by comes from the connection, what it does is said, and nobody decides what they wrote, nor an assistant anything."}
+{"needs":"the records"}
+{"from":"assistant","type":"hello","protocol":1,"client":"assistant"}
+{"from":"server","type":"welcome","viewer":{"id":"<the owner>","roles":["owner"]},"contract":"<the program>"}
+{"from":"assistant","type":"propose","id":1,"message":"A function for the bill","revision":{"set":{"/server/program/orders/service.lisp/halfOf":"(defn halfOf \"Half of an amount, in cents.\" [cents] (quot cents 2))"}}}
+{"from":"server","type":"proposed","id":1,"proposal":"<the proposal>","author":"<whose assistant it is>","message":"A function for the bill","base":"<the program>","changes":[{"at":"/server/program/orders/service.lisp/halfOf"}],"impact":{"model":[],"access":{"widened":false},"contract":{"kind":"same"}},"evidence":"<the evidence>","saw":"<what was shown>"}
+{"from":"assistant","type":"decide","id":2,"proposal":"<the proposal>","decision":"accept","saw":"<what was shown>","signature":"ed25519:00"}
+{"from":"server","type":"refused","id":2,"kind":"rule","message":"<why an assistant may not>"}
+{"from":"owner","type":"hello","protocol":1,"client":"console"}
+{"from":"server","type":"welcome","viewer":{"id":"<the owner>","roles":["owner"]}}
+{"from":"owner","type":"review","id":1,"proposal":"<the proposal>"}
+{"from":"server","type":"proposed","id":1,"proposal":"<the proposal>","author":"<whose assistant it is>","saw":"<what was shown>"}
+{"from":"owner","type":"decide","id":2,"proposal":"<the proposal>","decision":"accept","saw":"<what was shown>","signature":"ed25519:00"}
+{"from":"server","type":"refused","id":2,"kind":"signIn","message":"<why it must be signed>"}
+{"from":"owner","type":"decide","id":3,"proposal":"<the proposal>","decision":"accept","saw":"sha256:0000000000000000000000000000000000000000000000000000000000000000","signature":"ed25519:00"}
+{"from":"server","type":"refused","id":3,"kind":"behind","message":"<why it must be shown again>"}

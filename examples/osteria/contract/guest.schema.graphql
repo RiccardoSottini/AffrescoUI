@@ -1,0 +1,160 @@
+# What osteria offers the role guest, in GraphQL. Derived from the server's program, never edited.
+
+"A record, which its id names."
+interface Node {
+  id: ID!
+}
+
+"A moment: 2027-01-15T19:30:00Z."
+scalar DateTime @specifiedBy(url: "https://www.rfc-editor.org/rfc/rfc3339")
+
+"A link to a file, which ends."
+scalar File
+
+"What the kitchen cooks: one record per dish on the menu."
+type Dish implements Node {
+  id: ID!
+  name: String!
+  course: Course!
+  "In cents."
+  price: Int!
+  photo: File
+}
+
+enum Course {
+  STARTER
+  MAIN
+  DESSERT
+  DRINK
+}
+
+"One dish on one order, and how far the kitchen is with it."
+type Line implements Node {
+  id: ID!
+  order: Order
+  dish: Dish
+  count: Int
+  "What one cost when it was ordered, in cents."
+  price: Int!
+  note: String
+  state: LineState
+  placedAt: DateTime!
+}
+
+enum LineState {
+  WAITING
+  COOKING
+  READY
+  SERVED
+}
+
+"A table's order for one sitting."
+type Order implements Node {
+  id: ID!
+  table: Int!
+  state: OrderState
+  placedAt: DateTime!
+  "In cents."
+  total: Int
+  lines: [Line!]!
+}
+
+enum OrderState {
+  OPEN
+  PAID
+  CANCELLED
+}
+
+type Query {
+  "The dishes on the menu, in a course when one is named."
+  menu(
+    "Only this course."
+    course: Course
+  ): [Dish!]
+  """
+  The open order of the viewer's table, with its lines and each line's dish.
+  It gives: id state total lines { id count price note state dish { id name price } }.
+  """
+  tableOrder: Order
+  "One record by its id: its own fields, and the ids of what it refers to."
+  node(
+    "Its id."
+    id: ID!
+  ): Node
+}
+
+input CancelLineInput {
+  "The line to take off."
+  line: ID!
+}
+
+type CancelLinePayload {
+  "Its own fields, and the ids of what it refers to."
+  order: Order
+}
+
+type PayBillPayload {
+  "Its own fields, and the ids of what it refers to."
+  order: Order
+}
+
+input PlaceOrderLine {
+  dish: ID!
+  count: Int!
+  note: String
+}
+
+input PlaceOrderInput {
+  "The dishes, how many of each, and a note for the kitchen."
+  lines: [PlaceOrderLine!]!
+}
+
+type PlaceOrderPayload {
+  "Its own fields, and the ids of what it refers to."
+  order: Order
+  "What takes it back. While the kitchen hasn't started any of its lines."
+  undo: ID
+}
+
+type UndoPayload {
+  "It was taken back."
+  done: Boolean!
+}
+
+type Mutation {
+  "Takes a line off an order, while the kitchen hasn't started it."
+  cancelLine(input: CancelLineInput!): CancelLinePayload
+  "Pays the table's open order by card."
+  payBill: PayBillPayload
+  "Adds dishes to the table's open order and sends them to the kitchen."
+  placeOrder(input: PlaceOrderInput!): PlaceOrderPayload
+  "Takes back something done, while that may be."
+  undo(
+    "What the payload of what was done gave as its undo."
+    token: ID!
+  ): UndoPayload
+}
+
+"A dish is ready to carry to its table."
+type LineReady {
+  table: Int
+  dish: String
+}
+
+type Subscription {
+  """
+  The dishes on the menu, in a course when one is named.
+  It is sent again when it changes.
+  """
+  menu(
+    "Only this course."
+    course: Course
+  ): [Dish!]
+  """
+  The open order of the viewer's table, with its lines and each line's dish.
+  It is sent again when it changes.
+  """
+  tableOrder: Order
+  "A dish is ready to carry to its table."
+  lineReady: LineReady!
+}

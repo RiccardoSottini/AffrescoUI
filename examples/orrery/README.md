@@ -6,11 +6,11 @@ program, `lisp/orrery.lisp`, with no C++ of its own: the standard host runs it.
 
 **Its `lisp/` is a real Lisp program** (RFC 0005; SCREEN_FORMAT.md, "The Lisp language"), because it has behaviour: the camera's
 flights (Go to, Centre and Follow share one take-off and one landing), bodies moved in the graph, notes, bookmarks and the
-eclipse finder. The one-step actions (the toggles, the time controls) stay data in the screen. `json/` beside it is the same app written in JSON, also by hand: the Launcher's Settings choose which one opens, the same scenarios check both, and `tools/notation/lisp_examples.py` leaves both alone.
+eclipse finder. The one-step actions (the toggles, the time controls) stay data in the screen.
 
 It was built by an outsider to the library, as a test of the public documentation. They had only `README.md`,
-`SCREEN_FORMAT.md`, `VERSION_CONTROL.md`, the public headers (`modules/*/include/`), the other examples, the
-`affrescoui` tool and `mcp/`. It is an example, not part of the library.
+`SCREEN_FORMAT.md`, `VERSION_CONTROL.md`, the public headers (`modules/*/*/include/`), the other examples, the
+`affrescoui` tool, whose `mcp` command connects an agent. It is an example, not part of the library.
 
 ```
 ./build/affrescoui_launcher examples/orrery/lisp/index.screen.lisp [--socket DIR] [--data DIR]
@@ -32,7 +32,7 @@ can give.
 | Tour strip | Sinopia's slide sorter (`examples/sinopia/lisp/features/slide-sorter`), installed from that app (see below): the Lisp Orrery installs it written as a program (`sorter.lisp`), the JSON one its JSON manifest. Its pages are the saved views, titled "Tour of saved views": four come preset (the whole system, the inner planets, the Earth and Moon, Mars at opposition). Click one to go there, drag to change the tour's order, and the copy button copies the picked view. The play button beside the places (or View, Tour) shows each view for four seconds, one after another. |
 | Search | Cmd+F (View, Find) finds a body, which is selected and flown to, or an event, whose day is shown. `@` and a date such as 2030-06-15, or a day number, goes to that day (Time, Go to a day). |
 | Location | Shift+Up and Shift+Down (View, Go north and Go south) stand 5° further north or south, between 85°S and 85°N; the sky from the ground turns with it. |
-| On a phone | The compact form (`lisp/compact.lisp`, `json/compact.json`): one view has the window, the bodies in 3D or the sky (from the ground, from above, or what orbits what), over a strip with the time and the camera's tools. The bodies, the saved views and the tour, the eclipses and the events open in a panel in reach of a thumb, beside the view when the phone is held sideways; the menus and the render options are sheets. The window narrows to 360 pixels, and changing form keeps the day, the selection and the view. The timeline's lanes and the docked strip are the wide form's. |
+| On a phone | The compact form (`lisp/compact.lisp`): one view has the window, the bodies in 3D or the sky (from the ground, from above, or what orbits what), over a strip with the time and the camera's tools. The bodies, the saved views and the tour, the eclipses and the events open in a panel in reach of a thumb, beside the view when the phone is held sideways; the menus and the render options are sheets. The window narrows to 360 pixels, and changing form keeps the day, the selection and the view. The timeline's lanes and the docked strip are the wide form's. |
 | Night mode | N (View, Night mode) turns everything dim red, to keep the eyes used to the dark: the panels, the 3D scene and its light, the sky, the timeline's clips, the graph's wires and the strip's thumbnails. N again goes back to the theme before. |
 
 The 3D view, the chart's items, the graph's nodes and links and the timeline's tracks are all computed values,
@@ -82,15 +82,15 @@ need gets those names.
 
 ## Checks
 
-- `index.scenarios.json`: the day counter, the next event, play, annotations, reparenting, the camera, the night
+- `index.scenario.lisp`: the day counter, the next event, play, annotations, reparenting, the camera, the night
   mode, the search, the location, and the form for a phone.
-- `controls.scenarios.json`: every control clicked as a person would: the toolbar, the keys, the sky's bar, the
+- `controls.scenario.lisp`: every control clicked as a person would: the toolbar, the keys, the sky's bar, the
   render options, the browser's tabs, the notes and the timeline's M and L.
-- `tour-strip.scenarios.json`: the installed strip. It is in a file of its own because the proof plays
-  `index.scenarios.json` before the strip is installed.
+- `tour-strip.scenario.lisp`: the installed strip. It is in a file of its own because the proof plays
+  `index.scenario.lisp` before the strip is installed.
 
 ```
-./build/affrescoui test examples/orrery/lisp/index.scenarios.json examples/orrery/lisp/controls.scenarios.json examples/orrery/lisp/tour-strip.scenarios.json
+./build/affrescoui test examples/orrery/lisp/index.scenario.lisp examples/orrery/lisp/controls.scenario.lisp examples/orrery/lisp/tour-strip.scenario.lisp
 python3 examples/orrery/lisp/e2e_test.py build    # or: ctest --test-dir build -R mcp_orrery
 ```
 

@@ -1,11 +1,11 @@
-# The windowing system of the render module (modules/render/README.md, "Platforms"), included by CMakeLists.txt:
+# The windowing system of the render module (modules/ui/render/README.md, "Platforms"), included by CMakeLists.txt:
 #
 #   glfw   GLFW 3.4: windows on macOS, Windows and Linux, and the canvas of a browser build (the default)
 #   sdl    SDL 3: iOS and Android, where it is the only one. It builds on a desktop too, where its tests run on SDL's
 #          dummy video driver, with no window and no OpenGL; the desktop's programs stay GLFW's
 #
 # On a phone (AFFRESCOUI_PHONE) the backend is gles3, and what the system doesn't offer an app is left out or reports
-# itself missing, as in a browser: processes, terminals, folder watching, file dialogs, and libcurl (modules/net has the
+# itself missing, as in a browser: processes, terminals, folder watching, file dialogs, and libcurl (modules/shared/net has the
 # devices' link, which uses its own sockets). CMakePresets.json has a preset for each phone system.
 if(IOS OR ANDROID)
 	set(AFFRESCOUI_PHONE ON)
@@ -42,11 +42,11 @@ if(AFFRESCOUI_PHONE)
 		list(REMOVE_ITEM sources src/http/Curl.cpp src/http/Worker.cpp src/websocket/WebSocketClient.cpp
 			src/oauth/OAuthBrowser.cpp)
 		set_property(TARGET ${target} PROPERTY SOURCES ${sources} src/Offline.cpp)
-		target_include_directories(${target} PRIVATE ${PROJECT_SOURCE_DIR}/modules/net/src/Web)
+		target_include_directories(${target} PRIVATE ${PROJECT_SOURCE_DIR}/modules/shared/net/src/Web)
 		target_link_libraries(${target} PRIVATE SDL3::SDL3) # opens web pages in the system's browser
 	endfunction()
 endif()
-if(NOT AFFRESCOUI_PLATFORM STREQUAL "sdl")
+if(NOT AFFRESCOUI_PLATFORM STREQUAL "sdl" OR NOT "render" IN_LIST AFFRESCOUI_BUILT_MODULES)
 	return()
 endif()
 
@@ -54,6 +54,7 @@ endif()
 foreach(needs_glfw BUILD_EXAMPLES BUILD_BENCHMARKS BUILD_CAPI BUILD_CAPI_SHARED INSTALL)
 	set(AFFRESCOUI_${needs_glfw} OFF CACHE BOOL "" FORCE)
 endforeach()
+list(REMOVE_ITEM AFFRESCOUI_BUILT_MODULES capi)
 
 set(AFFRESCOUI_SDL_VERSION 3.4.22)
 block() # SDL's options stay SDL's

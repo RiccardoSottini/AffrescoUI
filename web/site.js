@@ -371,7 +371,7 @@ function siteFailed(why, storage) {
 }
 
 /**
- * What the program calls in the page (apps/host/Page.cpp).
+ * What the program calls in the page (apps/ui/launcher/Page.cpp).
  * @param {SiteStorage} storage The app's.
  * @return {object} Module.site.
  */

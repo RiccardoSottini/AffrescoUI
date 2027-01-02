@@ -3,7 +3,7 @@
 recipes (for pymdownx.snippets), and the references generated from the repository, so nothing is copied by hand.
 
 Usage: generate.py --cli PATH [--api DIR]
-  --cli  the affrescoui command-line tool, for `affrescoui schema`
+  --cli  the affrescoui command-line tool, for `affrescoui reference --json`
   --api  Doxygen's HTML output, published under api/ (reference/cpp-api.md links to it)
 """
 
@@ -13,7 +13,6 @@ import posixpath
 import re
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
@@ -29,19 +28,15 @@ BLOB = GITHUB + "blob/master/"
 INCLUDED = {
     "SCREEN_FORMAT.md": "reference/screen-format.md",
     "LISP.md": "reference/lisp.md",
+    "SERVER.md": "reference/server.md",
     "VERSION_CONTROL.md": "reference/version-control.md",
     "SECURITY.md": "security.md",
     "tools/affrescoui/README.md": "reference/cli.md",
-    "schema/affrescoui-screen.schema.json": "reference/schemas.md",
-    "schema/affrescoui-scenarios.schema.json": "reference/schemas.md",
-    "schema/affrescoui-app.schema.json": "reference/schemas.md",
-    "schema/affrescoui-feature.schema.json": "reference/schemas.md",
-    "schema/affrescoui-package.schema.json": "reference/schemas.md",
 }
 
 FENCE = re.compile(r"^(```|~~~)")
-LINK = re.compile(r"(!?\[[^\]]*\])\(([^)\s]+)\)")
-CODE_SPAN = re.compile(r"(`+)(?:.|\n)*?\1")
+# A link, whose words may hold code, or else a code span, whose text stays as it is
+LINK_OR_CODE = re.compile(r"(?P<words>!?\[(?:[^\]`]|`[^`]*`)*\])\((?P<target>[^)\s]+)\)|(?P<ticks>`+)(?:.|\n)*?(?P=ticks)")
 
 
 def rewrite_link(target, source, page):
@@ -58,8 +53,9 @@ def rewrite_link(target, source, page):
     if not url.startswith(BLOB):
         return url
     path, _, anchor = url[len(BLOB):].partition("#")
-    if path in INCLUDED:
-        relative = posixpath.relpath(INCLUDED[path], posixpath.dirname(page) or ".")
+    staged = path.removeprefix("website/pages/") if path.startswith("website/pages/") else INCLUDED.get(path)
+    if staged:
+        relative = posixpath.relpath(staged, posixpath.dirname(page) or ".")
         return relative + ("#" + anchor if anchor else "")
     return url
 
@@ -74,17 +70,13 @@ def rewrite_text(text, source, page):
     """
     out, prose, fenced = [], [], False
 
+    def rewritten(found):
+        if not found["target"]:
+            return found[0]
+        return found["words"] + "(" + rewrite_link(found["target"], source, page) + ")"
+
     def flush():
-        chunk = "".join(prose)
-        pieces, last = [], 0
-        for code in CODE_SPAN.finditer(chunk):
-            pieces.append(LINK.sub(lambda m: m.group(1) + "(" + rewrite_link(m.group(2), source, page) + ")",
-                                   chunk[last:code.start()]))
-            pieces.append(code.group(0))
-            last = code.end()
-        pieces.append(LINK.sub(lambda m: m.group(1) + "(" + rewrite_link(m.group(2), source, page) + ")",
-                               chunk[last:]))
-        out.append("".join(pieces))
+        out.append(LINK_OR_CODE.sub(rewritten, "".join(prose)))
         prose.clear()
 
     for line in text.splitlines(keepends=True):
@@ -194,7 +186,7 @@ def table(properties, defs):
 def catalog(schema):
     """Writes reference/catalog.md: the built-in catalog, from the JSON Schema the tool generates.
 
-    @param schema  the output of `affrescoui schema`
+    @param schema  the output of `affrescoui reference --json`
     """
     defs = schema["$defs"]["v2"]
     screen = defs["screen"]["properties"]
@@ -203,7 +195,7 @@ def catalog(schema):
         "# Catalog",
         "",
         "What the format offers out of the box: the sections of a screen, the properties of a node, the steps and "
-        "the value types. This page is generated from `affrescoui schema` when the site is built, so it matches the "
+        "the value types. This page is generated from `affrescoui reference --json` when the site is built, so it matches the "
         "library it was built from. A running host's catalog (`getCatalog`, MCP tool `get_catalog`) also lists the "
         "custom types, native actions and native functions its application registered.",
         "",
@@ -240,18 +232,17 @@ def catalog(schema):
 
 
 def mcp_tools():
-    """Writes reference/mcp.md from the MCP server's tool list (TOOLS in mcp/affrescoui_mcp.py)."""
-    sys.path.insert(0, str(REPO / "mcp"))
-    import affrescoui_mcp  # noqa: E402 (the server's module; importing it starts nothing)
-
+    """Writes reference/mcp.md from the list of tools built into `affrescoui mcp` (modules/shared/mcp/tools.json)."""
+    module = "modules/shared/mcp/"
+    tools = json.loads((REPO / module / "tools.json").read_text(encoding="utf-8"))["tools"]
     parts = [
         "# MCP tools",
         "",
-        "The tools [`mcp/affrescoui_mcp.py`](" + BLOB + "mcp/affrescoui_mcp.py) offers an agent, generated from "
-        "its tool list when the site is built. Setup: [`mcp/README.md`](" + BLOB + "mcp/README.md).",
+        "The tools `affrescoui mcp` offers an agent, generated from [its list](" + BLOB + module + "tools.json) when the "
+        "site is built. Setup: [connecting an agent](" + BLOB + module + "README.md#connecting-an-agent).",
         "",
     ]
-    for tool in affrescoui_mcp.TOOLS:
+    for tool in tools:
         parts += [f"## `{tool['name']}`", "", tool["description"], ""]
         properties = tool.get("inputSchema", {}).get("properties", {})
         required = set(tool.get("inputSchema", {}).get("required", []))
@@ -262,27 +253,6 @@ def mcp_tools():
                              f"{cell(schema.get('description', ''))} |")
             parts.append("")
     write("reference/mcp.md", "\n".join(parts))
-
-
-def schemas():
-    """Writes reference/schemas.md and publishes the JSON Schemas of schema/ next to it."""
-    parts = [
-        "# JSON Schemas",
-        "",
-        "Editors validate and complete screen files with these. A screen names its schema with `\"$schema\"`; the "
-        "[VS Code extension](" + BLOB + "editors/vscode/README.md) associates them by file name.",
-        "",
-        "| File | For | Download |",
-        "|---|---|---|",
-    ]
-    for path in sorted((REPO / "schema").glob("*.json")):
-        data = json.loads(path.read_text(encoding="utf-8"))
-        shutil.copyfile(path, DOCS / "reference" / path.name)
-        parts.append(f"| `schema/{path.name}` | {cell(data.get('description', data.get('title', '')))} | "
-                     f"[{path.name}]({path.name}) |")
-    parts += ["", "`affrescoui schema` generates the screen schema from the library; `affrescoui schema --check` "
-              "says whether the file in the repository is out of date.", ""]
-    write("reference/schemas.md", "\n".join(parts))
 
 
 def main():
@@ -302,12 +272,12 @@ def main():
 
     include_document("SCREEN_FORMAT.md", "reference/screen-format.md")
     include_document("LISP.md", "reference/lisp.md")
+    include_document("SERVER.md", "reference/server.md")
     include_document("VERSION_CONTROL.md", "reference/version-control.md")
     include_document("SECURITY.md", "security.md")
     include_document("tools/affrescoui/README.md", "reference/cli.md")
-    schema = json.loads(subprocess.run([args.cli, "schema"], check=True, capture_output=True, text=True).stdout)
+    schema = json.loads(subprocess.run([args.cli, "reference", "--json"], check=True, capture_output=True, text=True).stdout)
     catalog(schema)
-    schemas()
     mcp_tools()
     if args.api:
         shutil.copytree(args.api, DOCS / "api")

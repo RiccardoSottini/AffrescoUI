@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Checks every screen the site shows: each recipe in website/recipes passes `affrescoui check`, each scenarios file
-there passes `affrescoui test`, and no page writes a whole screen inline instead of including a checked recipe.
+"""Checks every screen the site shows: each recipe in website/recipes passes `affrescoui check`, each scenarios
+file there passes `affrescoui test`, and no page writes a whole screen inline instead of including a checked recipe.
 
 Usage: check_snippets.py --cli PATH
 """
@@ -15,7 +15,7 @@ from pathlib import Path
 WEBSITE = Path(__file__).resolve().parent.parent
 RECIPES = WEBSITE / "recipes"
 INCLUDE = re.compile(r'--8<--\s+"([^"]+)"')
-BLOCK = re.compile(r"^```json[^\n]*\n(.*?)^```", re.M | re.S)
+BLOCK = re.compile(r"^```clojure[^\n]*\n(.*?)^```", re.M | re.S)
 TIMEOUT = 60
 
 
@@ -61,7 +61,7 @@ def check_pages():
             if not (WEBSITE / name).is_file() and not (WEBSITE.parent / name).is_file():
                 problems.append(f"{page.relative_to(WEBSITE)}: includes {name}, which doesn't exist")
         for block in BLOCK.findall(text):
-            if '"affrescoui-screen"' in block and "--8<--" not in block:
+            if "(defscreen " in block and "--8<--" not in block:
                 problems.append(f"{page.relative_to(WEBSITE)}: a whole screen inline; make it a recipe and "
                                 "include it, so it is checked")
     return problems
@@ -73,8 +73,8 @@ def main():
     parser.add_argument("--cli", required=True)
     args = parser.parse_args()
 
-    screens = sorted(RECIPES.glob("*.screen.json"))
-    scenarios = sorted(RECIPES.glob("*.scenarios.json"))
+    screens = sorted(RECIPES.glob("*.screen.lisp"))
+    scenarios = sorted(RECIPES.glob("*.scenario.lisp"))
     problems = []
     for path in screens:
         problems += check_screen(args.cli, path)

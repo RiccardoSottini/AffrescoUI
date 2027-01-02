@@ -47,7 +47,7 @@ of a prototype's documents and edits, the way `tests/perf/tokens.py` does for th
 
 ## The RFCs
 
-Accepted and built: 0001 to 0005, below, and [0006](0006-clojure-dialect.md). Each RFC says its status at its top.
+Accepted and built: 0001 to 0006. Each RFC says its status at its top, and 0009 what of it is built.
 
 | RFC | Decides |
 |---|---|
@@ -59,3 +59,4 @@ Accepted and built: 0001 to 0005, below, and [0006](0006-clojure-dialect.md). Ea
 | [0006: The language as a subset of Clojure](0006-clojure-dialect.md) | Which Clojure the language is, how additions are made, and the differences on purpose |
 | [0007: One app on every device](0007-one-app-every-device.md) | Native on phones, HTML and accessibility in browsers, and one running app used on several devices |
 | [0008: Rendered on the server, live in the browser](0008-server-rendering.md) | A page that shows at once, stays live from the server, then runs in the browser; what runs where |
+| [0009: A server in Lisp, its clients, and the standard between them](0009-client-server.md) | A server program beside the client programs, the contract derived between them, six verbs over live, HTTP, GraphQL and MCP, changes to a running server, where it runs as a document, what it says about itself, and a repository with an interface side, a server side and Lisp as its only notation |

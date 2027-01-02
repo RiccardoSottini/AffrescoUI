@@ -1,5 +1,5 @@
 /// @file
-/// The search engine and provider (affresco/services/Search.hpp, modules/services/src/search/): globs and
+/// The search engine and provider (affresco/services/Search.hpp, modules/ui/services/src/search/): globs and
 /// .gitignore rules, a folder searched on several threads within its caps, cancelled, matches replaced, and a screen
 /// that finds through the `search` service then writes a replaced file through `fs`.
 

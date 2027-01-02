@@ -5,7 +5,7 @@ Usage:
     python3 tests/render/check.py [--build DIR] [--backend gl41|gles3] [--only NAME] [--update]
 
 The runner (affrescoui_render_runner, built with the library) plays the scenarios with the automation module
-(modules/automation): each on a hidden window, on a clock that moves only when a step waits. Every
+(modules/ui/automation): each on a hidden window, on a clock that moves only when a step waits. Every
 {"expect": {"image": NAME}} is compared with golden/<scenario>-<NAME>.png, and one that differs is written to
 DIR/render-check/ with a diff image (changed pixels in red). A missing golden image is recorded from this run.
 --update rewrites them all: run it only when a change in the pictures is intended. Only the Python standard library
@@ -14,10 +14,11 @@ is needed.
 --backend names the OpenGL backend DIR was built with (AFFRESCOUI_GL_BACKEND, default gl41; the check reads DIR's
 CMakeCache.txt and refuses a mismatch). Each backend has its own golden images, golden/ for gl41 and golden-gles3/ for
 gles3, both pixel-exact: the two drivers' rasterizers round differently, so a picture is compared only with the
-pictures of its own backend. modules/render/README.md ("Backends") lists what differs between them.
+pictures of its own backend. modules/ui/render/README.md ("Backends") lists what differs between them.
 
-The scenarios are in one file per area (scenarios/kanban.json, ...), read in the order of their file names, so changes
-that add scenarios to different areas don't edit the same file.
+The scenarios are in one file per area (scenarios/kanban.json, ..., or kanban.scenario.lisp, played instead of the JSON
+file of its name), read in the order of their file names, so changes that add scenarios to different areas don't edit
+the same file.
 
 When the runner's windowing system doesn't start (glfwInit has hung on busy machines), the runner starts itself again
 once, and exits with status 75 if it hangs again; the check then runs it once more, and says so.
@@ -76,6 +77,16 @@ def prepare_folders(build, golden):
     return out
 
 
+def scenario_files(folder):
+    """The scenario files of a folder, by name: <name>.scenario.lisp, or <name>.json when only that one is there."""
+    found = {}
+    for name in sorted(os.listdir(folder)):  # "kanban.json" sorts before "kanban.scenario.lisp", which takes its place
+        for ending in (".json", ".scenario.lisp"):
+            if name.endswith(ending):
+                found[name[:-len(ending)]] = os.path.join(folder, name)
+    return [found[name] for name in sorted(found)]
+
+
 def run_runner(command):
     """Runs the runner, once more when its windowing system hung twice (exit status 75); returns its exit status."""
     status = subprocess.run(command).returncode
@@ -95,7 +106,7 @@ def main():
         sys.exit(f"{build} is built for {built_backend(build)}, not {backend}: pass --backend {built_backend(build)}")
     golden = GOLDENS[backend]
     out = prepare_folders(build, golden)
-    files = [os.path.join(SCENARIOS, name) for name in sorted(os.listdir(SCENARIOS)) if name.endswith(".json")]
+    files = scenario_files(SCENARIOS)
     command = [runner, "--goldens", golden, "--out", out] + (["--update"] if update else [])
     command += (["--only", only] if only else []) + files
     sys.exit(run_runner(command))

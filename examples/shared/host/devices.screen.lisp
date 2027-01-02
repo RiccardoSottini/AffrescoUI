@@ -1,7 +1,7 @@
 ;;; devices.screen.lisp --- the host's own panel "Open on another device", in a window of its own
 ;;;
 ;;; The code that opens the app on the person's other device, as a picture and as a link; the devices connected, what
-;;; each shows and offers, and the end of it all (apps/host/Devices.cpp). It is read from the host's assets, opened by
+;;; each shows and offers, and the end of it all (apps/ui/launcher/Devices.cpp). It is read from the host's assets, opened by
 ;;; the person's own press only, and fed only by the host: the action devices.show gets what there is to show
 ;;; (event.view: state, app, address, left, sharing, undo, told and devices), and the natives devices.status, newCode,
 ;;; continue, accept, decline, bringBack, disconnect, undo, stop and close are the host's, so no app can show, read or

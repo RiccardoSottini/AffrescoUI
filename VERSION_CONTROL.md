@@ -181,21 +181,18 @@ revision, and in one proposal, which is judged whole when it merges.
 - At most 64 data rules, each with at most 64 paths of at most 256 bytes.
 
 ### Policy tests
-A `*.policy.json` file beside a screen holds example revisions, their authors and what they should get:
+A `*.policy.lisp` file beside a screen holds example revisions, their authors and what they should get:
 
-```json
-{
-  "screen": "index.screen.json",
-  "roles": { "agent/claude-code": "design" },
-  "cases": [
-    { "name": "the agent recolours a card", "revision": { "author": "agent", "set": { "#card1/color": "#1e293b" } },
-      "expect": "allow" },
-    { "name": "21 new panels", "revision": { "author": "agent", "add": { "...": {} } }, "expect": "deny",
-      "reason": "over the budget" },
-    { "name": "the agent moves a card", "run": { "author": "agent/claude-code", "command": "moveCard",
-      "arguments": { "card": "c1", "to": "done" } }, "expect": "allow" }
-  ]
-}
+```lisp
+{:screen index.screen.lisp
+ :roles {"agent/claude-code" design}
+ :cases [{:name "the agent recolours a card"
+          :revision {:author agent :set {"#card1/color" "#1e293b"}}
+          :expect allow}
+         {:name "21 new panels" :revision {:author agent :add {"..." {}}} :expect deny :reason "over the budget"}
+         {:name "the agent moves a card"
+          :run {:author "agent/claude-code" :command moveCard :arguments {:card c1 :to done}}
+          :expect allow}]}
 ```
 
 `affrescoui policy test <files> [--json]` judges each revision against the screen as it is (nothing is applied) and
@@ -203,7 +200,7 @@ compares `allow`, `ask` or `deny`, and a part of the reason if given. A case has
 run names its `author`, a `command` and its `arguments`, which are checked as a peer's would be, and is judged by the
 screen's `permissions.run` (Running commands) without running; it expects `allow`, `ask`, `person` or `deny`, and an
 unknown command or wrong arguments are a `deny` that says why. Exit codes are those of `affrescoui test`: 0 all
-passed, 1 a case failed or a file is malformed. CI runs every `*.policy.json` in the repository, and each template has
+passed, 1 a case failed or a file is malformed. CI runs every `*.policy.lisp` in the repository, and each template has
 one. The MCP server explains a denial with the rule that matched.
 
 ### Roles
@@ -381,6 +378,18 @@ approvals (it changes behaviour), one from an owner of #board (human/anna)") and
 approval that completes the policy merges it. The policy is the one `main` has when the approval arrives, judged on
 the change as it would merge then, so neither an older policy nor a rebase lowers the bar.
 
+### Several authors on one proposal
+A document's rules may let others than its author add to an open proposal (`DocumentRules::severalAuthors()`: [an app's
+server](#an-apps-server) does, a screen doesn't). An assistant adds a field, and the owner adds the line of the rule that lets guests read
+it; one decision then lands both, or neither.
+
+- **Each part is judged under its own author's rules,** on the document as it was before that part. A part that a `deny`
+  rule refuses is refused, whoever else is on the proposal.
+- **The proposal says them apart** (`parts`: `[{"author", "message", "touches", "decision", "reason"}]`).
+- **Nobody accepts a part that they wrote and that asks for review.** Somebody who wrote a part that their rules allow may
+  accept the others'.
+- When `main` moves, the parts are judged again before anything is accepted.
+
 ### Rebasing
 When `main` moves on (a commit, an accepted proposal, an import), every open proposal rebases itself onto the new
 head with a **three-way merge**: of the document it was built on, `main`'s document now, and its own. Objects merge key
@@ -423,7 +432,7 @@ gets it back as `evidence`:
 - `before` and `after` are the screen drawn on `main` and as accepting would leave it, off screen; `region` is the
   smallest rectangle (in those pictures' pixels) holding every pixel that differs, `[0, 0, 0, 0]` when none does.
 - `behaviour` is the proposal's lines of behaviour change (as in "Review policies").
-- `scenarios` are the results of the screen's scenarios (`<name>.scenarios.json` beside the screen) played on the
+- `scenarios` are the results of the screen's scenarios (`<name>.scenario.lisp` beside the screen) played on the
   proposal's document, headless: those that need no pictures. The host decides whether to play any.
 - `texts` lists each text the proposal changes, added or removes, by node, for a diff view that shows them side by
   side.
@@ -532,8 +541,7 @@ limited is refused, so a list is never silently shorter than the change. What a 
 file and no committed document holds, is listed as one more row, `live state`: the operations its commits made there,
 as they were submitted, oldest first (`VersionControl::stateOperations()`).
 
-**The window.** `affrescoui_launcher` shows it in a window of its own (`examples/shared/host/changes.screen.json`, or its Lisp program
-`changes.screen.lisp` for an app opened from its Lisp version, both read from the host's assets; `apps/host/ChangesWindow.cpp`), opened by a screen's `{"call": "changes.open", "with": {"proposal": id}}`, as the assistant's
+**The window.** `affrescoui_launcher` shows it in a window of its own (`examples/shared/host/changes.screen.lisp`, read from the host's assets; `apps/ui/launcher/ChangesWindow.cpp`), opened by a screen's `{"call": "changes.open", "with": {"proposal": id}}`, as the assistant's
 cards do, or `{"commit": id}` (a commit on main, by its full id, as the assistant's review history does), or
 `{"proposal": id, "head": id}` (a closed proposal, shown read-only with how it ended and why), or by
 Ctrl+Shift+D (Cmd+Shift+D on macOS). Asked again, it comes to the front; a change it doesn't know leaves the one shown
@@ -782,6 +790,54 @@ an inverse, by putting back the records archived before it (those written since 
 archived, restorable). A field a revert takes out of a model keeps its values, unread, so a later commit that brings
 it back finds them.
 
+## An app's server
+An app with a server of its own ([SERVER.md](SERVER.md)) is one document: the server's program and its clients', each
+definition at a place of its own (`/server/program/menu/models.lisp/dishes`, `/clients/guest/...`). What is said above
+holds for it: one history, permissions, proposals, merges and reverts. What differs is written here, and the code is
+[`modules/server/change`](modules/server/change/README.md).
+
+```clojure
+:permissions {:allow [owner]
+              :ask ["agent(/queries)" "agent(/commands)" "agent(/models)" "agent(/work)"]
+              :deny ["agent(/rules)" "agent(/middleware)"]
+              :reviewers [owner]}
+```
+
+- **Who is writing** is the connection's to say: a role and an id (`owner/anna`), or an assistant and whose it is
+  (`agent/assistant of anna`). No message can name an author. Only whoever wrote a proposal, or a reviewer, adds to it.
+- **A server with no `:permissions` is changed by nobody while it runs.**
+- **A rule is judged by what a change does.** It covers the built program, and a function that a rule calls is part of the
+  rule, in whichever file it is written.
+- **Denied to assistants unless the app names them:** `/rules`, `/roles`, `/middleware`, `/resources`, `/signIn`, `/secrets`,
+  `/connections` and `/origins`. No revision changes the permissions, whoever writes it.
+- **A person's own allowed change** is shown first (`checked`), and lands when they send it again, signed. Anything else
+  waits for a reviewer (`proposed`).
+- **A decision is signed** with the person's own Ed25519 key, over what they were shown: the server, the proposal, the hash
+  of the review, the decision and their words. The server knows public keys only, which
+  `affrescoui key <app> --person <id> --add ed25519:...` gives it. A review that has changed since must be shown again.
+- **Nobody accepts a part that they wrote and that needs review,** an assistant decides nothing, and somebody who holds only
+  a part of another's rights doesn't either.
+
+**What a review says.** Each place with what it was and is; what the change does to the records, to who may do what, and to
+each role's contract; the clients it breaks, by name; the evidence, with the recorded calls that would now be answered
+otherwise; and the workflows under way. Each piece of evidence says how strong it is, a widening of who may do what is
+always said, and so is what couldn't be judged. Whoever may not read the program is told only that the change waits, or that it
+can't be made so.
+
+**When it lands.** A call that has begun ends on the program it began with, and the next one is on the new. Watches are
+asked again. The records follow their models' migrations. A client with an older contract goes on where a migration can be
+read backwards, and is refused as `behind` where nothing can answer it.
+
+**Taking it back** is a revert, with the records' values as they were. Values that no longer have a field are set aside and
+come back with it.
+
+**What needs a restart.** `:serve`, `:origins`, `:spaces`, `:bodyKb`, a connection's address and a new connection are read as
+the server starts, and a change of one is refused with that sentence. So is a program that needs a secret which the
+infrastructure doesn't give.
+
+**On disk.** The history is in `<id>.sqlite.changes`, beside the records, and one process writes it. If the app's files have
+changed when it is served again, a new history starts from them and the old one is kept beside it.
+
 ## What keeps it safe
 - **Nobody approves their own change.** Agents aren't reviewers, the MCP server has no accept tool, revisions can't
   create review controls, and a reviewer can't accept a proposal from its own channel.
@@ -793,7 +849,8 @@ it back finds them.
 - **Deny is final.** Deny rules are checked when a revision arrives *and* again when it is merged, against the
   current `main`.
 - **The history can't be rewritten.** `main` only grows, and commit ids chain every commit to its parents.
-- **No flooding:** a channel can have at most 16 open proposals.
+- **No flooding:** a channel can have at most 16 open proposals. On an app's server, somebody who doesn't
+  review has three open at once, their assistants' among them, and sends 30 an hour.
 - **A revision costs in proportion to its size.** Its operations are applied before any rule judges them, so they are
   bounded first: at most 10,000 operations (its compact edits and its JSON Patch together; a proposal with all its
   commits too), at most 100,000 values copied by its `copy` operations in all (a copy of a list into itself doubles
@@ -1011,7 +1068,7 @@ A change set can carry what it was made for, the template it was made on, and ho
 ```json
 { "format": "affrescoui-changes", "version": 2, "name": "blocked column", "revisions": [ ... ],
   "request": "Add a Blocked column before Done",
-  "template": { "name": "flow/index.screen.json", "commit": "35331cd…", "tree": "9f1c…" },
+  "template": { "name": "flow/index.screen.lisp", "commit": "35331cd…", "tree": "9f1c…" },
   "proof": { "scenarios": [ { "name": "blocked", "steps": [ { "expect": "...", "equals": "Blocked" } ] } ] } }
 ```
 
@@ -1033,8 +1090,7 @@ when it changes.
 
 ## Sharing a version: packages
 A person's version of an app (the Kanban board with their Blocked column, a program with a definition they wrote) is
-written to one file, a **package** (`.affresco.json`, `"format": "affrescoui-package"`,
-[schema](schema/affrescoui-package.schema.json)). It holds the version and the release it grew from, and nothing about
+written to one file, a **package** (`.affresco.json`, `"format": "affrescoui-package"`). It holds the version and the release it grew from, and nothing about
 the person:
 
 ```json

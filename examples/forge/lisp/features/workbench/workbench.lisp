@@ -101,7 +101,7 @@
                        (and (str/includes? label "(") (not (#{"if " "if(" "for" "whi" "swi"} (slice label 0 3)))) :function
                        :else nil)}))))
 
-; style: keep, named in examples/forge/lisp/layout.scenarios.json
+; style: keep, named in examples/forge/lisp/layout.scenario.lisp
 (defn outlinePicked "A symbol of the outline, picked: the caret goes to its line." []
   (let [line (number (first (str/split event.value ":" -1)))]
     (when (> line 0) (show-document) (go-to-line line))))

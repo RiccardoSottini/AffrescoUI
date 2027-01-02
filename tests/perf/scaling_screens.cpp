@@ -5,6 +5,7 @@
 
 #include "Bench.hpp"
 #include "Headless.hpp"
+#include "ProgramEdits.hpp"
 
 #include <format>
 #include <memory>
@@ -31,7 +32,7 @@ TextArea* firstTextArea(Panel& panel) {
 /// @param cards n.
 /// @return The screen.
 LoadedScreen loadKanban(Context& context, int cards) {
-	const std::filesystem::path folder = jsonNotation(context.templateFolder("kanban")); // the revisions are JSON's
+	const std::filesystem::path folder = context.templateFolder("kanban");
 	json document = kanbanWithCards(folder, cards);
 	document["actions"]["renameBoard"] = json::parse(R"([{"set": "state.board", "to": "{{event.name}}"}])");
 	return context.load(document, folder);
@@ -145,7 +146,7 @@ std::vector<Workload> buildWorkloads(Context& context, bool large) {
 	});
 }
 
-/// "scaling/revision/<cards>": the same small revision (the logo's text) applied to a growing document: a
+/// "scaling/revision/<cards>": the same small revision (the definition with the logo's text) applied to a growing document: a
 /// commit, then reconciliation and layout.
 /// @param context The context.
 /// @param large The long checks' sizes.
@@ -154,11 +155,10 @@ std::vector<Workload> revisionWorkloads(Context& context, bool large) {
 	return perSize(scalingSizes(16, large), [&context](int cards) {
 		const LoadedScreen loaded = loadKanban(context, cards);
 		const auto next = std::make_shared<int>(0);
+		const auto document = std::make_shared<const json>(appDocument(context.templateFolder("kanban")));
 		Workload workload{.name = scalingName("revision", cards)};
-		workload.step = [loaded, next] {
-			const json revision = {{"author", "bench"},
-			                       {"message", "Rename the logo"},
-			                       {"set", {{"#logo/text", "Flow " + std::to_string((*next)++)}}}};
+		workload.step = [loaded, next, document] {
+			const json revision = renameLogo(*document, (*next)++);
 			std::string error;
 			if(!loaded.screen.applyRevision(revision.dump(), &error)) throw std::runtime_error(error);
 			layOut(loaded.window);

@@ -2,6 +2,7 @@
 /// The data module's store: a bad record never gets in, the journal undoes and redoes, queries select, sort
 /// and count, and live queries tell when their results change; CSV rows import with their failures reported.
 
+#include "../Stores.hpp"
 #include "HistoryFiles.hpp"
 
 #include <affresco/data/Csv.hpp>
@@ -76,7 +77,7 @@ template <typename Call> std::string codeOf(Call call) {
 } // namespace
 
 TEST_CASE("data: a new collection starts with its seed, once") {
-	Store store;
+	Store store = affresco::places::openStore();
 	follow(store);
 	CHECK(store.size("folders") == 2);
 	CHECK(fieldOf(store, "folders", "inbox", "name") == "Inbox");
@@ -85,7 +86,7 @@ TEST_CASE("data: a new collection starts with its seed, once") {
 }
 
 TEST_CASE("data: validation refuses bad records, and nothing gets in") {
-	Store store;
+	Store store = affresco::places::openStore();
 	follow(store);
 	CHECK(codeOf([&] { (void)store.insert("notes", {{"stars", 2}}, "app"); }) == "invalid");                 // required
 	CHECK(codeOf([&] { (void)store.insert("notes", {{"title", 7}}, "app"); }) == "invalid");                 // type
@@ -109,7 +110,7 @@ TEST_CASE("data: validation refuses bad records, and nothing gets in") {
 }
 
 TEST_CASE("data: the journal undoes and redoes, one batch at a time") {
-	Store store;
+	Store store = affresco::places::openStore();
 	follow(store);
 	CHECK_FALSE(store.canUndo());
 	const auto a = store.insert("notes", {{"title", "A"}}, "app");
@@ -142,7 +143,7 @@ TEST_CASE("data: the journal undoes and redoes, one batch at a time") {
 }
 
 TEST_CASE("data: undo takes back only what this store wrote, and nothing another device changed since") {
-	Store store;
+	Store store = Store{{}}; // replicate() is SQLite's
 	follow(store);
 	const std::string a = store.insert("notes", {{"title", "A"}}, "app").id;
 	store.take({{"notes", "x1", json{{"title", "theirs"}}}}, "app");
@@ -174,7 +175,7 @@ TEST_CASE("data: undo takes back only what this store wrote, and nothing another
 }
 
 TEST_CASE("data: what another device wrote is taken back only when it is asked for, its newest first") {
-	Store store;
+	Store store = affresco::places::openStore();
 	follow(store);
 	std::vector<affresco::data::SentRecord> gone;
 	gone.reserve(200);
@@ -202,7 +203,7 @@ TEST_CASE("data: what another device wrote is taken back only when it is asked f
 }
 
 TEST_CASE("data: however much other devices write, what this one wrote stays to be undone") {
-	Store store;
+	Store store = affresco::places::openStore();
 	follow(store);
 	const std::string own = store.insert("notes", {{"title", "own"}}, "app").id;
 	for(std::size_t i = 0; i <= affresco::data::Limits::journalElsewhere / 1000 + 1; ++i) {
@@ -220,7 +221,7 @@ TEST_CASE("data: however much other devices write, what this one wrote stays to 
 }
 
 TEST_CASE("data: what another device wrote comes in any order, all of it or none") {
-	Store store;
+	Store store = affresco::places::openStore();
 	follow(store);
 	store.take(
 	    {{"notes", "n1", json{{"title", "child"}, {"folder", "a-new"}}}, {"folders", "a-new", json{{"name", "New"}}}},
@@ -244,7 +245,7 @@ TEST_CASE("data: what another device wrote comes in any order, all of it or none
 }
 
 TEST_CASE("data: queries filter, sort, page and count") {
-	Store store;
+	Store store = affresco::places::openStore();
 	follow(store);
 	for(int i = 0; i < 20; ++i)
 		(void)store.insert("notes",
@@ -276,7 +277,7 @@ TEST_CASE("data: queries filter, sort, page and count") {
 }
 
 TEST_CASE("data: a live query tells when its results change, and only then") {
-	Store store;
+	Store store = affresco::places::openStore();
 	follow(store);
 	LiveQuery tasks(store, {{"from", "notes"}, {"where", {{"kind", "task"}}}, {"count", true}});
 	int told = 0;
@@ -311,7 +312,7 @@ TEST_CASE("data: the store keeps its records on disk, in WAL mode") {
 }
 
 TEST_CASE("data: CSV rows import into a collection, the failing ones reported") {
-	Store store;
+	Store store = affresco::places::openStore();
 	follow(store);
 	const std::string csv = "Title,Stars,Kind,Tags\n"
 	                        "\"Buy milk, eggs\",2,task,shop;home\n"
@@ -340,7 +341,7 @@ TEST_CASE("data: CSV rows import into a collection, the failing ones reported") 
 }
 
 TEST_CASE("data: a CSV number is read in one notation: decimal, signed with '-' only, and holdable") {
-	Store store;
+	Store store = affresco::places::openStore();
 	follow(store);
 	const std::string csv = "Title,Stars\nwhole,3.0\nexponent,4e0\nplus,+3\nhex,0x3\ntiny,1e-400\nhuge,1e400\n";
 	const affresco::data::CsvImport options{"notes", nullptr, ',', false, "app"};
@@ -413,7 +414,7 @@ TEST_CASE("data: a store's files are readable and writable by their owner only")
 #endif
 
 TEST_CASE("data: a store runs more different queries than it keeps prepared, each as often as asked") {
-	Store store;
+	Store store = affresco::places::openStore();
 	follow(store);
 	for(int i = 0; i < 30; ++i)
 		(void)store.insert("notes", {{"title", "n" + std::to_string(i)}, {"stars", i % 6}}, "app");

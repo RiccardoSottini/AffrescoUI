@@ -13,13 +13,13 @@
 #include "FeatureCatalog.hpp"
 #include "FeatureManifest.hpp"
 #include "FeatureSignatures.hpp"
-#include "JsonText.hpp"
 #include <affresco/affresco.hpp>
 #include <affresco/automation/Scenarios.hpp>
 #include <affresco/core/Log.hpp>
 #include <affresco/core/Portable.hpp>
 #include <affresco/format/Package.hpp>
 #include <affresco/format/PackageFiles.hpp>
+#include <affresco/notation/Notation.hpp>
 
 #include <array>
 #include <cstdlib>
@@ -58,27 +58,25 @@ struct Problems {
 	void add(const std::string& entry, const std::string& problem) { lines.push_back(entry + ": " + problem); }
 };
 
-/// An app of the examples' folder, in one notation.
+/// An app of the examples' folder.
 struct ExampleApp {
 	fs::path folder = {}; ///< Its folder ("examples/flow/lisp").
 	std::string release;  ///< Its manifest's release, or "".
 };
 
-/// Finds the app of an id in the examples' folder, in a notation.
+/// Finds the app of an id in the examples' folder: its manifest is in its lisp folder.
 /// @param examples The examples' folder.
 /// @param id The app's id.
-/// @param notation "json" or "lisp".
 /// @return It, or std::nullopt if no app there has that id.
-std::optional<ExampleApp> exampleApp(const fs::path& examples, const std::string& id, const std::string& notation) {
+std::optional<ExampleApp> exampleApp(const fs::path& examples, const std::string& id) {
 	std::error_code error;
 	for(const fs::directory_entry& entry : fs::directory_iterator(examples, error)) {
-		const fs::path manifest = entry.path() / "json" / "app.json";
+		const fs::path folder = entry.path() / "lisp";
+		const fs::path manifest = notation::namedDocument(folder, "app");
 		if(!fs::is_regular_file(manifest, error)) continue;
 		try {
-			const json app = parseUntrusted(readFile(manifest));
+			const json app = notation::readDocument(readFile(manifest), manifest);
 			if(!app.is_object() || app.value("id", json()) != id) continue;
-			const fs::path folder = entry.path() / (notation.empty() ? "json" : notation);
-			if(!fs::is_directory(folder, error)) return std::nullopt;
 			return ExampleApp{folder, app.value("release", std::string())};
 		} catch(const std::exception&) {
 			continue; // not an app's manifest; the examples' own check reports it
@@ -112,11 +110,10 @@ std::vector<std::string> privateTexts(std::initializer_list<fs::path> folders) {
 /// @param problems Gets one line per scenario that fails.
 void playProof(const json& scenarios, const json& document, const fs::path& app, const std::string& entry,
                Problems& problems) {
-	const fs::path screen =
-	    app / (fs::is_regular_file(app / "index.screen.lisp") ? "index.screen.lisp" : "index.screen.json");
+	constexpr const char* screen = "index.screen.lisp";
 	const json file = {{"format", "affrescoui-scenarios"},
 	                   {"version", 2},
-	                   {"screen", screen.filename().string()},
+	                   {"screen", screen},
 	                   {"scenarios", scenarios}};
 	automation::Options options;
 	options.pictures = false; // a proof checks behaviour; pictures are the rendering check's
@@ -262,10 +259,13 @@ void checkPackage(const PackageCheck& check) {
 	std::string text;
 	if(!fetchedPackage(check, package, text)) return;
 	checkPackageTexts(check, package);
-	const std::optional<ExampleApp> app = exampleApp(check.examples, package.base.app, package.base.notation);
+	if(package.base.notation != "lisp") {
+		check.add("it was made from an app written in JSON: make it again from the app in Lisp");
+		return;
+	}
+	const std::optional<ExampleApp> app = exampleApp(check.examples, package.base.app);
 	if(!app) {
-		check.add("its base app " + package.base.app + " isn't in the examples' folder, in the notation " +
-		          package.base.notation);
+		check.add("its base app " + package.base.app + " isn't in the examples' folder");
 		return;
 	}
 	json summary;
@@ -290,7 +290,7 @@ void checkFeature(const format::CatalogIndex& index, const std::string& name, co
 	try {
 		const std::string text =
 		    format::readListedFile(index, release.url, release.size, release.digest, format::maxManifestBytes, entry);
-		manifest = parseUntrusted(text);
+		manifest = notation::read(text, notation::notationIn(text));
 		expect::object(manifest, "feature");
 		if(manifest.contains("signature")) static_cast<void>(format::verifySignature(manifest, "feature"));
 		format::checkManifest(manifest, "feature"); // which refuses a capability
@@ -311,7 +311,7 @@ void checkFeature(const format::CatalogIndex& index, const std::string& name, co
 	else try {
 			const json file = {{"format", "affrescoui-scenarios"},
 			                   {"version", 2},
-			                   {"screen", "index.screen.json"},
+			                   {"screen", "index.screen.lisp"},
 			                   {"scenarios", scenarios}};
 			static_cast<void>(automation::ScenarioFile::parse(file.dump(), index.folder / "feature.scenarios.json"));
 		} catch(const std::exception& failure) {
@@ -328,7 +328,8 @@ Exit checkCatalogue(const fs::path& folder, const fs::path& examples) {
 	format::CatalogIndex index;
 	try {
 		index = format::readUnsignedCatalog(
-		    format::readBounded(folder / "index.json", format::maxCatalogBytes, "catalog"), fs::canonical(folder));
+		    format::readBounded(notation::namedDocument(folder, "index"), format::maxCatalogBytes, "catalog"),
+		    fs::canonical(folder));
 	} catch(const std::exception& failure) {
 		std::cout << "index: " << failure.what() << '\n';
 		return Exit::Problems;
@@ -350,9 +351,11 @@ Exit checkCatalogue(const fs::path& folder, const fs::path& examples) {
 	return problems.lines.empty() ? Exit::Success : Exit::Problems;
 }
 
-} // namespace
-
-Exit catalogueCommand(std::span<const std::string_view> args) {
+/// `catalogue`: `check` checks a catalogue's folder entry by entry, `refresh` writes its index's digests and
+/// sizes (commands/CatalogueCommand.cpp).
+/// @param args The arguments.
+/// @return How it ended: Problems if an entry has one.
+Exit runCatalogue(std::span<const std::string_view> args) {
 	static constexpr std::array<std::string_view, 1> valued = {"--examples"};
 	const Arguments arguments(args, valued, {});
 	const std::vector<std::string>& positional = arguments.positional();
@@ -360,23 +363,36 @@ Exit catalogueCommand(std::span<const std::string_view> args) {
 		throw UsageError("catalogue check <folder> [--examples DIR] | catalogue refresh <folder>");
 	const fs::path folder = positional[1];
 	if(positional[0] == "refresh") {
+		const fs::path file = notation::namedDocument(folder, "index");
+		const std::string text = readFile(file);
 		json index;
 		try {
-			index = json::parse(readFile(folder / "index.json"));
-		} catch(const json::parse_error& error) {
-			throw FileProblem((folder / "index.json").string() + ": isn't JSON (" + error.what() + ")");
+			index = notation::readData(text, file);
+		} catch(const notation::NotationError& error) {
+			throw FileProblem(error.what()); // which names the file
+		} catch(const std::exception& error) {
+			throw FileProblem(file.string() + ": isn't JSON (" + error.what() + ")");
 		}
-		if(index.contains("signature"))
-			throw FileProblem((folder / "index.json").string() + ": is signed: sign it again to refresh it");
+		if(index.contains("signature")) throw FileProblem(file.string() + ": is signed: sign it again to refresh it");
 		refreshReleases(index, folder);
-		writeFile(folder / "index.json", printText(parseText(index.dump())));
-		std::cerr << (folder / "index.json").string() << ": digests and sizes written\n";
+		writeDocument(file, index, text);
+		std::cerr << file.string() << ": digests and sizes written\n";
 		return Exit::Success;
 	}
 	std::error_code error;
 	const fs::path real = fs::weakly_canonical(fs::absolute(folder), error);
 	const fs::path examples = arguments.value("--examples").value_or((real.parent_path() / "examples").string());
 	return checkCatalogue(folder, examples);
+}
+
+} // namespace
+
+Command catalogueCommand() {
+	return {"catalogue", "check <folder> [--examples DIR] | refresh <folder>",
+	        "Check a catalogue's folder: each entry reads, fits its app in examples/, plays its proof, adds no "
+	        "capability, "
+	        "holds no path or key and has a licence, and the index's digests match; refresh writes them",
+	        runCatalogue};
 }
 
 } // namespace affresco::cli

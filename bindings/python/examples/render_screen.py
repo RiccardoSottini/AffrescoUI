@@ -1,4 +1,4 @@
-"""Renders a screen document to a PNG, headless: python render_screen.py app.screen.json app.png [scale]."""
+"""Renders a screen to a PNG, headless: python render_screen.py app.screen.lisp app.png [scale]."""
 
 from __future__ import annotations
 
@@ -9,9 +9,9 @@ from affrescoui import Screen
 
 
 def main(arguments: list[str]) -> int:
-    """Loads the document, lets its timers run for a moment, and writes the picture.
+    """Loads the screen, lets its timers run for a moment, and writes the picture.
 
-    @param arguments The document's path, the PNG's path, and optionally a whole scale.
+    @param arguments The screen's path, the PNG's path, and optionally a whole scale.
     @return The exit status.
     """
     if len(arguments) not in (2, 3):

@@ -1,5 +1,5 @@
 /// @file
-/// Fuzzes scenarios files (modules/automation): an agent can write one and have it played, so reading it and
+/// Fuzzes scenarios files (modules/ui/automation): an agent can write one and have it played, so reading it and
 /// playing its steps headless on the JSON template must never crash, whatever it asks for.
 ///
 /// The input is a scenarios file. Reading it gives scenarios or throws a DocumentError; playing them gives a report,

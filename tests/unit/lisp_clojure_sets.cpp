@@ -1,5 +1,5 @@
 /// @file
-/// Unit tests for the Lisp language's sets (modules/lisp/reference/sets.md): the literal and its refusals, the
+/// Unit tests for the Lisp language's sets (modules/shared/lisp/reference/sets.md): the literal and its refusals, the
 /// core functions on sets, clojure.set's, a set or a vector called as a function, equality, the order a set keeps, what
 /// a set leaves the language as, and what it costs.
 

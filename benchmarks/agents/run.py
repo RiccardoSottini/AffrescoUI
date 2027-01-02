@@ -10,7 +10,7 @@ screen through the MCP server, then the task's scenarios played on the result an
 
 Per task: a host (`affrescoui run`, mode acceptEdits) on a socket folder of its own, a reviewer on its studio.sock that
 accepts every proposal (the changes rules send to review, e.g. to actions) and allows every run that waits for a
-reviewer's yes, the client connected through mcp/affrescoui_mcp.py, then `affrescoui test --document` on the screen as
+reviewer's yes, the client connected through `affrescoui mcp`, then `affrescoui test --document` on the screen as
 the host has it; for a `use` task (something to do in the app, with its commands), on the starting screen with the runs
 the host logged as ran replayed first, so that their records count too. A task passes when its scenarios pass, every
 node it lists as unchanged is unchanged and, for the oracle, its scenarios failed before (so they test the request); a
@@ -40,14 +40,14 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-MCP = os.path.join(ROOT, "mcp", "affrescoui_mcp.py")
 LEVELS = ("edit", "feature", "forge", "use")
 DENIED = "Bash,Edit,Write,NotebookEdit,Read,Glob,Grep,WebFetch,WebSearch,Task"  # the screen is changed through MCP
 
 
-def load_mcp():
-    """The MCP server's module, imported without running it (for locate and compact)."""
-    spec = importlib.util.spec_from_file_location("affrescoui_mcp", MCP)
+def load_mcp(build):
+    """What `affrescoui mcp` answers, as functions (tests/mcp/program.py): a pick's line, and what is at an address."""
+    os.environ["AFFRESCOUI_PROGRAM"] = os.path.join(build, "affrescoui")
+    spec = importlib.util.spec_from_file_location("affrescoui_mcp", os.path.join(ROOT, "tests", "mcp", "program.py"))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -94,7 +94,7 @@ class Host:
     """`affrescoui run` on a screen, its socket and data folders in a private folder; a reviewer on its studio.sock."""
 
     def __init__(self, affrescoui, screen, folder):
-        self.sockets = os.path.join(folder, "s")
+        self.program, self.sockets = affrescoui, os.path.join(folder, "s")
         os.makedirs(self.sockets, mode=0o700)
         environment = {**os.environ, "AFFRESCOUI_SOCKET_DIR": self.sockets}
         self.process = subprocess.Popen([affrescoui, "run", screen, "--socket", self.sockets, "--data",
@@ -161,10 +161,10 @@ class Host:
 
 
 class McpClient:
-    """mcp/affrescoui_mcp.py on the host's socket folder, spoken to as an MCP client does over stdio."""
+    """`affrescoui mcp` on the host's socket folder, spoken to as an MCP client does over stdio."""
 
-    def __init__(self, sockets):
-        self.process = subprocess.Popen([sys.executable, MCP, "--socket", sockets], stdin=subprocess.PIPE,
+    def __init__(self, program, sockets):
+        self.process = subprocess.Popen([program, "mcp", "--socket", sockets], stdin=subprocess.PIPE,
                                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         self.lines = Lines(self.process.stdout, self.process.stdin)
         self.lines.request({"jsonrpc": "2.0", "method": "initialize",
@@ -190,7 +190,7 @@ class McpClient:
 def run_oracle(task, host, timeout):
     """The oracle: submits the task's reference revisions, or runs its reference commands (a `use` task's
     `{"run": [...]}`), as an agent would, and nothing else."""
-    client = McpClient(host.sockets)
+    client = McpClient(host.program, host.sockets)
     calls = task["reference"]["run"] if isinstance(task["reference"], dict) else task["reference"]
     try:
         for arguments in calls:
@@ -257,8 +257,8 @@ def run_claude(task, host, timeout, model):
     """Claude Code, headless (claude -p), with only the affrescoui MCP server: its counts from its stream's events."""
     config = os.path.join(os.path.dirname(host.sockets), "mcp.json")
     with open(config, "w", encoding="utf-8") as file:
-        json.dump({"mcpServers": {"affrescoui": {"command": sys.executable,
-                                                 "args": [MCP, "--socket", host.sockets]}}}, file)
+        json.dump({"mcpServers": {"affrescoui": {"command": host.program,
+                                                 "args": ["mcp", "--socket", host.sockets]}}}, file)
     command = ["claude", "-p", claude_prompt(task), "--output-format", "stream-json", "--verbose", "--mcp-config",
                config, "--strict-mcp-config", "--allowedTools", "mcp__affrescoui", "--disallowedTools", DENIED]
     if model:
@@ -355,7 +355,7 @@ def changed_nodes(mcp, task, before, after):
 
 def missing_nodes(mcp, task, after):
     """The addresses the task says the change must make that it didn't: where the request says how it is written (a
-    program's definition, or a JSON action), so that a change written the other way doesn't count."""
+    program's definition, or an action), so that a change written the other way doesn't count."""
     missing = []
     for address in task.get("present", []):
         try:
@@ -565,7 +565,7 @@ def main():
         sys.stdout.write(markdown(args.markdown))
         return 0
 
-    mcp, results = load_mcp(), []
+    mcp, results = load_mcp(args.build), []
     for task in load_tasks(args.only):
         results.append(run_task(task, args, mcp))
         verdict = "passed" if results[-1]["success"] else "FAILED"

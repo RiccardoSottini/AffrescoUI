@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes the seed corpora and dictionaries of the fuzz targets (README.md), from the sources they stand for.
 
-- json:       the templates (examples/templates.json), the JSON examples in the docs, nesting at the limit, settings
+- json:       the documents the engine holds (documents()), the JSON examples in the docs, nesting at the limit, settings
               and colour theme files with comments and trailing commas;
 - expression: every {{...}} and every "$" operator in the templates and in SCREEN_FORMAT.md;
 - revision:   the revisions in the docs, and edits of every kind to the JSON template's nodes and state;
@@ -40,16 +40,18 @@
 - image:      the rendering check's PNG, JPEG and SVG files (binary seeds);
 - data_uri:   the same PNG and JPEG files as data: URIs;
 - path:       every path data of the templates, the rendering check's screens and the charts, with drawing bytes;
-- scenarios:  every scenarios file, the templates' and the rendering check's;
+- scenarios:  the rendering check's scenarios files;
 - png:        small PNG files of every kind the golden-image reader takes (RGB, RGBA, each row filter, stored data);
 - frames:     Content-Length frames and lines, as a service process writes them;
 - device_link: a phone's requests, openings with nothing and with a byte changed, records, page addresses and frames.
 - html_view: what a page of elements sends to its app, a line each.
-- web_request: a browser's requests to an app over the web, its languages, sign-in forms and page messages.
+- http_request: requests to the listener, one after another, with bodies by length and in chunks.
+- web_request: what a browser tells an app's pages of itself, its languages, and its page's messages.
 - peer_handshake: a remote peer's upgrade requests, well formed and not, and first "auth" messages.
 - bencode, nrepl: an editor's first nREPL messages, then (bencode) the files kept in seeds/bencode/.
+- server: calls to the target's small server, by name and by shape, and a server's document.
 - feature_manifest, catalog_index, signature: Forge's feature manifests and its catalogue (examples/forge).
-- app_manifest: every app's app.json, and the templates as screens whose capabilities are read.
+- app_manifest: every app's app.lisp, and the documents as screens whose capabilities are read.
 - package:    packages made here, of each kind (a version's changes, a whole app), with state and an asset.
 - composition: Sinopia's slide sorter with Tempera's adapters, good and broken, and Tempera's points and exports.
 - url:        an allowlist entry, a line feed, then a URL: remote peers', sign-in's and a document server's;
@@ -94,8 +96,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 EXAMPLES = ROOT / "examples"
 DOCS = [ROOT / "SCREEN_FORMAT.md", ROOT / "VERSION_CONTROL.md"]
-TEMPLATE = EXAMPLES / "sign-in" / "json" / "index.screen.json"
-MAX_NESTING = 256  # maxNesting in modules/core/include/affresco/core/Json.hpp
+TEMPLATE = ROOT / "tests" / "fuzz" / "template.screen.json"  # a whole app's screen, as the engine holds one
+MAX_NESTING = 256  # maxNesting in modules/shared/core/include/affresco/core/Json.hpp
 
 # Values for the fields the protocol table names, and the fields of the messages it lists without them
 FIELD_VALUES = {"revision": "HEAD~1", "proposal": 1, "head": "", "dontAskAgain": True, "from": 0, "to": "HEAD",
@@ -106,12 +108,28 @@ MORE_FIELDS = {"revert": ["revision"], "reject": ["proposal", "reason"], "previe
                "revoke": ["rule"]}
 
 
-def templates(pattern):
-    """The templates' files that match the pattern, from each one's folder (examples/templates.json), by name, then
-    by folder: the same order on every run (a set's order changes with the hash seed)."""
-    folders = set(json.loads((EXAMPLES / "templates.json").read_text(encoding="utf-8"))["templates"].values())
-    files = [path for folder in folders for path in (EXAMPLES / folder).glob(pattern)]
-    return sorted(files, key=lambda path: (path.name, str(path.relative_to(EXAMPLES))))
+def templates():
+    """The shipped templates' folders (examples/templates.lisp), by name."""
+    listed = (EXAMPLES / "templates.lisp").read_text(encoding="utf-8")
+    return [EXAMPLES / folder for folder in sorted(set(re.findall(r':[\w-]+ "([\w./-]+)"', listed)))]
+
+
+def documents():
+    """Screens as the engine holds them, (name, document): the fuzz template, the rendering check's, then each
+    shipped template as its program builds it, without the program (the build's CLI, left out without one)."""
+    if not BUILT:
+        paths = [TEMPLATE] + sorted((ROOT / "tests" / "render" / "screens").glob("*.json"))
+        read = ((path.name, json.loads(path.read_text(encoding="utf-8"))) for path in paths)
+        BUILT.extend((name, value) for name, value in read
+                     if isinstance(value, dict) and value.get("format") == "affrescoui-screen")
+        for folder in templates() if CLI else []:
+            run = subprocess.run([str(CLI), "run", "--print", str(folder / "index.screen.lisp")], capture_output=True,
+                                 text=True)
+            if run.returncode == 0:
+                document = json.loads(run.stdout)
+                document.pop("program", None)
+                BUILT.append((folder.parent.name, document))
+    return BUILT
 
 
 def compact(value):
@@ -141,7 +159,7 @@ def walk(value):
 
 def json_seeds():
     """The json target's seeds."""
-    seeds = [path.read_text(encoding="utf-8") for path in templates("*.json")]
+    seeds = [json.dumps(document, indent=1, ensure_ascii=False) for _, document in documents()]
     seeds += [json.dumps(block, indent=1) for block in doc_blocks()]
     seeds.append("[" * MAX_NESTING + "]" * MAX_NESTING)  # the deepest accepted
     seeds.append("[" * (MAX_NESTING + 1) + "]" * (MAX_NESTING + 1))  # one too deep
@@ -162,12 +180,12 @@ def diff_seeds():
 
 def expression_seeds():
     """The expression target's seeds: insides of {{ }} as they are, operators as JSON."""
-    texts = [path.read_text(encoding="utf-8") for path in templates("*.json")]
+    texts = [json.dumps(document, ensure_ascii=False) for _, document in documents()]
     texts.append(DOCS[0].read_text(encoding="utf-8"))
     seeds = {inner.strip() for text in texts for inner in re.findall(r"\{\{(.*?)\}\}", text, re.S)}
     seeds = {seed.replace('\\"', '"') for seed in seeds if seed}
-    for path in templates("*.json"):
-        for value in walk(json.loads(path.read_text(encoding="utf-8"))):
+    for _, document in documents():
+        for value in walk(document):
             if isinstance(value, dict) and len(value) == 1 and next(iter(value)).startswith("$"):
                 seeds.add(compact(value))
     return sorted(seeds)
@@ -465,8 +483,8 @@ def policy_seeds():
 def text_seeds():
     """Every text of the templates and of the rendering check's screens: scripts, emoji, marks, ligatures."""
     seeds = []
-    for path in templates("*.screen.json") + sorted((ROOT / "tests" / "render" / "screens").glob("*.json")):
-        seeds += [value for value in walk(json.loads(path.read_text(encoding="utf-8"))) if isinstance(value, str)]
+    for _, document in documents():
+        seeds += [value for value in walk(document) if isinstance(value, str)]
     return list(dict.fromkeys(seed for seed in seeds if seed.strip() and "{{" not in seed))
 
 
@@ -573,8 +591,7 @@ def portals_seeds():
          {"open": ["#counter"]}, {"undo": 1}],
     ]
     seeds = [compact({"steps": steps}).encode() for steps in scripts]
-    for path in templates("*.screen.json")[:6]:
-        screen = json.loads(path.read_text(encoding="utf-8"))
+    for _, screen in documents()[:6]:
         steps = [{"open": [i]} for i in range(4)] + [{"wait": 16}, {"wrap": 1}, {"delete": 2}, {"undo": 1},
                                                      {"close": 0}]
         seeds.append(compact({"screen": screen, "steps": steps}).encode())
@@ -704,7 +721,7 @@ def layout_seeds():
 
 def cli_seeds():
     """Screen files as written (tabs, blank lines, members on one line), and nodes without ids for `ids` to name."""
-    files = templates("*.json") + sorted((ROOT / "tests" / "render" / "screens").glob("*.json"))
+    files = [TEMPLATE] + sorted((ROOT / "tests" / "render" / "screens").glob("*.json"))
     seeds = [path.read_text(encoding="utf-8") for path in files]
     seeds.append('{\n\t"format": "affrescoui-screen",\n\n\t"version": 2,\n\t"root": { "children": [{ "type": "label", '
                  '"text": "{{state.title}}" }, {\n\t\t"type": "row", "children": [] }] }\n}\n')
@@ -712,10 +729,10 @@ def cli_seeds():
 
 
 def schema_words():
-    """Every property name the screen schema knows, as a key: what screen files are made of."""
-    schema = json.loads((ROOT / "schema" / "affrescoui-screen.schema.json").read_text(encoding="utf-8"))
-    names = {key for value in walk(schema) if isinstance(value, dict) and isinstance(value.get("properties"), dict)
-             for key in value["properties"]}
+    """Every key of the documents and of the docs' examples, as a key: what screens are made of."""
+    trees = [document for _, document in documents()] + doc_blocks()
+    names = {key for tree in trees for value in walk(tree) if isinstance(value, dict)
+             for key in value if re.fullmatch(r"[$a-zA-Z][\w-]{0,31}", key)}
     return [f'"{name}":' for name in sorted(names)]
 
 
@@ -723,8 +740,7 @@ def action_seeds():
     """The actions target's seeds: every action and inline handler of the templates, and steps that spend a whole
     work budget (loops, nested lists, a value that doubles)."""
     seeds = []
-    for path in templates("*.screen.json"):
-        document = json.loads(path.read_text(encoding="utf-8"))
+    for _, document in documents():
         seeds += [compact(steps) for steps in document.get("actions", {}).values()]
         for value in walk(document.get("root", {})):
             if isinstance(value, dict):
@@ -789,9 +805,9 @@ def image_seeds():
 def path_seeds():
     """Path data as the path target reads it: a drawing byte (rule, join, cap, dash, scale), then the data. Every "d"
     of the templates, the rendering check's screens and the charts, and a few that push the limits."""
-    files = templates("*.json") + sorted((ROOT / "tests" / "render" / "screens").glob("*.json"))
-    files.append(EXAMPLES / "shared" / "components" / "charts.json")
-    data = [value["d"] for path in files for value in walk(json.loads(path.read_text(encoding="utf-8")))
+    trees = [document for _, document in documents()]
+    trees.append(lisp_as_json(EXAMPLES / "shared" / "components" / "charts.lisp") or {})
+    data = [value["d"] for tree in trees for value in walk(tree)
             if isinstance(value, dict) and isinstance(value.get("d"), str) and "{{" not in value["d"]]
     data += ["M0 0 L10 0 L5 8 Z", "M0 0h10v10h-10z m2 2 h6 v6 h-6 z", "M10 80 C 30 10, 70 10, 90 80 S 150 150 180 80",
              "M10 80 Q 52.5 10, 95 80 T 180 80", "M20 50 A 30 30 0 1 1 80 50 a30 20 45 0 0-60 0", "M0 0" + " l1 1" * 4000,
@@ -851,8 +867,8 @@ def search_glob_seeds():
 
 
 def scenario_seeds():
-    """Every scenarios file: the templates' own and the rendering check's, as they are."""
-    paths = templates("*.scenarios.json") + sorted((ROOT / "tests" / "render" / "scenarios").glob("*.json"))
+    """Every scenarios file of the rendering check, as it is."""
+    paths = sorted((ROOT / "tests" / "render" / "scenarios").glob("*.json"))
     return [path.read_text(encoding="utf-8") for path in paths]
 
 
@@ -910,6 +926,22 @@ def sse_seeds():
             "\x05data: a\rdata: b\r\rretry: 10\n\n", "\x02{\"a\":1}\n{\"b\":2}\r\n\n{\"c\":3}"]
 
 
+def mcp_seeds():
+    """A Model Context Protocol client's lines: the handshake, lists, calls, readings and what a session refuses."""
+    def line(method, params=None, **more):
+        return compact({"jsonrpc": "2.0", "method": method, **({"params": params} if params is not None else {}), **more})
+    hello = line("initialize", {"protocolVersion": "2025-06-18", "clientInfo": {"name": "c"}}, id=1)
+    ready = line("notifications/initialized")
+    called = line("tools/call", {"name": "t", "arguments": {"a": 1}, "_meta": {"progressToken": 1}}, id="x")
+    return [f"{hello}\n{ready}\n{line('tools/list', id=2)}\n{called}",
+            "\n".join(line(method, id=3) for method in ("ping", "resources/list", "resources/templates/list",
+                                                        "prompts/list", "no/such")),
+            "\n".join(line(method, {"uri": uri}, id=4) for method in ("resources/subscribe", "resources/read")
+                      for uri in ("a://r", "a://1/%41.z", "a://none")),
+            line("prompts/get", {"name": "p"}, id=5) + "\n" + line("tools/call", {"name": ["t"]}, id=6),
+            line("notifications/cancelled", {"requestId": "x"}) + "\n[" + hello + "]\n{\n" + compact({"id": 1, "result": 1})]
+
+
 def websocket_seeds():
     """Frames to a client (unmasked, even first byte) and to a server (masked, odd first byte)."""
     hello = b"\x81\x05hello"
@@ -917,6 +949,15 @@ def websocket_seeds():
     fragments = b"\x01\x02he\x89\x01p\x80\x03llo"
     close = b"\x88\x05\x03\xe9bye"
     return [b"\x02" + hello, b"\x03" + masked, b"\x08" + fragments, b"\x04" + close, b"\x02\x81\x7f" + bytes(8)]
+
+
+def http_request_seeds():
+    """Requests to the listener, one after another (the first byte says how long the pieces are)."""
+    get = "GET /a/b?q=1 HTTP/1.1\r\nHost: x\r\nCookie: a=1; b=2\r\nIf-None-Match: \"a\"\r\n\r\n"
+    return ["\x04" + get + get, "\x07POST /a/b HTTP/1.1\r\nHost: x\r\nContent-Length: 5\r\n\r\nhello" + get,
+            "\x02PUT /a/b/c HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n" + get,
+            "\x00PATCH / HTTP/1.1\r\nHost: x\r\nExpect: 100-continue\r\nContent-Length: 1\r\n\r\na",
+            "\x10POST / HTTP/1.1\r\nHost: x\r\nContent-Length: 1\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n"]
 
 
 def peer_handshake_seeds():
@@ -945,18 +986,13 @@ def html_view_seeds():
 
 
 def web_request_seeds():
-    """A browser's requests (first byte 0), languages (1), sign-in forms (2) and a page's messages (3)."""
-    head = "GET / HTTP/1.1\r\nHost: 127.0.0.1:7420\r\nAccept-Language: fr-CA,fr;q=0.9,en;q=0.5\r\n"
+    """What a browser says of itself (first byte 0), its languages (1), and its page's messages (2)."""
     seen = '"width": 390, "height": 844, "scale": 3, "dark": true, "touch": true, "contrast": false}'
-    return ["\x00" + head + "Accept-Encoding: gzip, br\r\nCookie: affresco-7420=" + "a" * 32 + "\r\n\r\n",
-            "\x00" + head + "Connection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\n"
-            "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nOrigin: http://127.0.0.1:7420\r\n\r\n",
-            "\x00POST /sign-in HTTP/1.1\r\nHost: x\r\nContent-Length: 9\r\n"
-            "Content-Type: application/x-www-form-urlencoded\r\n\r\n",
-            "\x01fr-CA,fr;q=0.9,en;q=0.5,*;q=0", "\x02token=a%20b+c&other=1",
-            '\x03h{"session": "' + "a" * 32 + '", "language": "en", "got": 0, "early": 2, ' + seen,
-            '\x03d{' + seen, '\x03i12 {"kind": "press", "id": 4, "x": 5, "y": 5}',
-            '\x03i13 {"kind": "text", "id": 5, "text": "Ada"}', "\x03g7", "\x03l"]
+    return ["\x00gzip, br;q=0, zstd", "\x00?1", "\x00Cross-Site", "\x00localhost:7420",
+            "\x01fr-CA,fr;q=0.9,en;q=0.5,*;q=0",
+            '\x02h{"session": "' + "a" * 32 + '", "language": "en", "got": 0, "early": 2, ' + seen,
+            '\x02d{' + seen, '\x02i12 {"kind": "press", "id": 4, "x": 5, "y": 5}',
+            '\x02i13 {"kind": "text", "id": 5, "text": "Ada"}', "\x02g7", "\x02l"]
 
 
 def device_link_seeds():
@@ -992,6 +1028,142 @@ def nrepl_seeds():
     return list(EDITOR_MESSAGES)
 
 
+def grant_seeds():
+    """A record of each kind of grant, what somebody asks to hand on, and the form a person writes."""
+    hashed = "0123456789abcdef" * 4
+    first = {"hash": hashed, "way": "code", "id": "table-7", "names": {"table": 7}, "until": 1800041400000, "made": 1}
+    handed = first | {"to": "agent/assistant", "by": "table-7", "parent": "fedcba9876543210", "may": ["read", "placeOrder"],
+                      "when": "(<= it.total 6000)", "on": ["orders"], "runs": 10, "roles": ["guest"]}
+    asked = {"to": "agent/assistant", "about": "Tonight.", "may": ["read", "placeOrder"], "when": "(<= it.total 6000)",
+             "roles": ["guest"], "until": 1800041400000, "runs": 10}
+    form = ('(grant "Tonight." :to agent/assistant :roles [guest] :may [read placeOrder]\n'
+            '  :when (and (<= it.total 6000) (= it.table viewer.table)) :until "2027-01-16T03:00:00Z" :runs 10)')
+    return ["\x00" + json.dumps(first), "\x00" + json.dumps(handed), "\x01" + json.dumps(asked), "\x02" + form]
+
+
+def space_seeds():
+    """Programs for a space: a list with its work, one in two files, and words that aren't a space's."""
+    head = "(ns shop.spaces.clerk.list)\n"
+    notes = head + ('(defmodel notes "Notes." :one note :fields {:text (string :maxLength 20)})\n'
+                    '(defquery all "All." :from notes)\n(defquery sums "Counted." [] (count data.today))\n'
+                    '(defcommand note "Notes." :arguments {:text {:type (string :maxLength 20) :description "What."}} :undo {}\n'
+                    '  [text] (insert "notes" :fields {:text text}))\n')
+    work = ('(defworker hears "Hears." :from sold [event] (run note {:text (:what event)}))\n'
+            '(defjob nightly "Sells." :every "5m" [] (run sell {:what "x"}))\n')
+    beyond = ['(defroute r "R." :get "/r" :public true :as clerk [] 1)', '(defrule all "All." :who clerk :may [read] :on all)',
+              '(defworker w "W." :from sold :as owner [e] nil)', '(defrole owner "Me." :from code)',
+              '(defconnection out "Out." :url "https://example.com")', '(defquery b "B." [] data.books)']
+    return [notes + work, notes + "\0" + head.replace("list", "more") + work, *(notes + one for one in beyond)]
+
+
+def server_seeds():
+    """Calls to the small server of server.cpp: reads, pulls, a run with a key, an undo, a watch; and a document."""
+    calls = [{"name": "list", "with": {"name": "Chair", "least": 1}, "pull": ["name", {"part": ["name"]}]},
+             {"name": "list", "pull": ["cost", {"parts": ["name", "count"]}]}, {"name": "all"},
+             {"node": "a", "pull": ["name", "cost"]}, {"node": "c"},
+             {"verb": "run", "name": "change", "with": {"thing": "a", "count": 3}, "key": "k1"},
+             {"verb": "run", "name": "change", "with": {"thing": "c", "count": -1}},
+             {"verb": "watch", "name": "list", "with": {}}, {"verb": "undo", "name": "x", "key": "k2"}]
+    program = {"index.server.lisp": {"s": '(defserver s "A server.")'},
+               "a": {"service.lisp": {"one": '(defn one "One." [] 1)'}}}
+    return [json.dumps(calls), json.dumps(calls[5:8]), *map(json.dumps, calls),
+            json.dumps({"format": "affrescoui-server", "version": 1, "program": program})]
+
+
+def contract_seeds():
+    """The example's contracts (examples/osteria/contract), as the server derives them, and one whose type holds what
+    its kind has no use for."""
+    folder = ROOT / "examples" / "osteria" / "contract"
+    derived = [path.read_text(encoding="utf-8") for path in sorted(folder.glob("*.contract.lisp"))]
+    return [*derived, *(text.replace("(string", "(string :fields detrue", 1) for text in derived[:1])]
+
+
+def remote_message_seeds():
+    """What a server says in the recorded exchanges (tests/exchanges/live), a patch that fits the target's answer, and
+    a small contract."""
+    exchanges = sorted((ROOT / "tests" / "exchanges" / "live").glob("*.jsonl"))
+    said = [line for path in exchanges for line in path.read_text(encoding="utf-8").splitlines()
+            if json.loads(line).get("from") == "server"]
+    patch = [{"op": "replace", "path": "/lines/0/count", "value": 3}, {"op": "remove", "path": "/lines/1"},
+             {"op": "add", "path": "/lines/-", "value": {"id": "line_3"}}]
+    dish = {"one": "dish", "fields": {"name": {"type": "string", "required": True}, "price": {"type": "integer"}}}
+    line = {"type": "object", "fields": {"dish": {"type": "reference", "to": "dishes", "required": True},
+                                         "count": {"type": "integer", "minimum": 1}}}
+    contract = {"format": "affrescoui-contract", "version": 1, "server": "s", "role": "guest", "commit": "a",
+                "models": {"dishes": dish},
+                "queries": {"menu": {"arguments": {"course": {"type": "string"}},
+                                     "returns": {"type": "list", "of": "dish"}, "pull": ["name", "price"]}},
+                "commands": {"place": {"arguments": {"lines": {"type": "list", "of": line}}, "returns": "dish"}},
+                "topics": {"ready": {"fields": {"dish": {"type": "string"}}}}}
+    return [*said, json.dumps({"type": "change", "id": 1, "version": 2, "patch": patch}), json.dumps(contract),
+            json.dumps({"type": "contract", "id": 1, "role": "guest", "commit": "a", "contract": contract}),
+            json.dumps({"type": "contract", "role": "guest", "commit": "a", "kind": "breaking"}),
+            json.dumps({"commands": ["place"], "queries": {"menu": ["lines.dish.name", "price"]}, "topics": ["ready"]})]
+
+
+def graphql_seeds():
+    """GraphQL documents for the small server of graphql.cpp, with their variables after a line of dashes; and the
+    example's (rfcs/prototypes), which its schema refuses."""
+    prototype = ROOT / "rfcs" / "prototypes" / "0009-client-server" / "osteria" / "wire" / "order.graphql"
+    documents = [
+        "{ list(name: \"Chair\", least: 1) { id name count kind madeAt part { name count } parts { name } } }",
+        "query Q($name: String, $all: Boolean = true) { list(name: $name) { ...T parts @include(if: $all) { ...T } } all }"
+        "\nfragment T on Thing { id: __typename title: name }\n---\n" + json.dumps({"name": "Leg", "all": False}),
+        "mutation M($thing: ID!, $counts: [ChangeCount!]) { change(input: {thing: $thing, count: 3, counts: $counts}) "
+        "{ thing { id count } undo } }\n---\n"
+        + json.dumps({"thing": "a", "counts": [{"n": 1, "at": "2027-01-02T19:00:00Z"}]}),
+        "mutation { change(input: {thing: \"c\", count: -1}) { thing { id } undo } undo(token: \"x\") { done } }",
+        "subscription { list { name count } }",
+        "{ node(id: \"a\") { __typename id ... on Thing { name part { id } } } c: node(id: \"c\") { id } }",
+        "{ __schema { queryType { name } types { name kind fields { name type { name ofType { name } } args { name } } "
+        "enumValues { name } inputFields { name defaultValue } } directives { name locations } } __type(name: \"Thing\") "
+        "{ description } }",
+        "{ a: list { name } a: list(least: 2) { name } b: nothing @skip(if: true) }",
+        "# a comment\n{ list(name: \"\"\"\n  A block \\\"\"\" text\n\"\"\") { name } }",
+        "{ list(name: \"\\u{1F600}\\uD83D\\uDE00\\n\", least: -1.5e3) { name } }"]
+    return documents + [prototype.read_text(encoding="utf-8")]
+
+
+def api_request_seeds():
+    """A query's address, a path's part, a header, a cookie and an event's id, each on a line; then a body."""
+    return ["\n".join(parts) for parts in (
+        ("text=main&count=3&open=true", "evt_1", "2", "yes", "4812-c1", '{"text":"a","count":1,"lines":[{"count":2}]}'),
+        ("state,total,lines(count,dish(name,price))", "", "", "", "4812", ""),
+        ("pull=text,lines(count)&price=1.5", "a", "1", "", "", "text=Ada&count=2&more=1"),
+        ("lines=%5B%7B%22count%22%3A1%7D%5D&day=2027-01-15", "a", "x", "no", "x", '{"lines":[{"count":1,"more":2}]}'))]
+
+
+def change_message_seeds():
+    """Messages of a guest, an owner and their assistant about a small app, each on a line behind its sender's letter."""
+    at = "/server/program/rooms.lisp/"
+    free = '(defquery free "The rooms, dearest last." :from rooms :sort [price])'
+    model = ('(defmodel rooms "The rooms." :one room :version 2 :fields {:name (string) :price (string)} :migrations '
+             '[{:from 1 :to 2 :steps [{:convert price :with (str value) :inverse (int value)}]}])')
+    signed = {"saw": "sha256:" + "0" * 64, "signature": "ed25519:" + "0" * 128}
+    def propose(change, **more):
+        return {"type": "propose", "id": 1, "message": "Why", "revision": change, **more}
+    def decide(what, **more):
+        return {"type": "decide", "id": 2, "proposal": "p_1", "decision": what, **signed, **more}
+    return ["\n".join(who + json.dumps(message) for who, message in lines) for lines in (
+        [("a", propose({"set": {at + "free": free}})), ("o", {"type": "review", "id": 3, "proposal": "p_1"}),
+         ("o", decide("accept")), ("o", decide("sendBack", words="Not yet"))],
+        [("a", propose({"set": {at + "seen": None}})), ("g", propose({"remove": [at + "seen"]}))],
+        [("a", propose({"set": {at + "rooms": model, "/clients/guest/program/rooms.lisp/title": None}})),
+         ("o", propose({"set": {at + "seen": '(defrule seen "All." :who guest :may [read] :on rooms)'}}, onto="p_1")),
+         ("a", decide("accept"))],
+        [("o", propose({"set": {"/clients/guest/data/n": 1}})), ("o", {"type": "propose", "id": 4, "revert": "HEAD"}),
+         ("o", propose({"run": []}))])]
+
+
+def server_work_seeds():
+    """What other systems send a server: an event, answers of a few statuses, and texts that try to leave a path."""
+    event = {"specversion": "1.0", "id": "4813.1", "source": "https://a.example", "type": "example.a.orderPlaced",
+             "time": "2027-01-15T19:31:04Z", "subject": "order_1", "datacontenttype": "application/json",
+             "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01", "data": {"table": 7}}
+    return ["\x00" + json.dumps(event), "\x00" + '{"id":"charge_1"}', "\x02", "\x04no such page", "\x05{}", "\x06down",
+            "\x07https://b.example/", "\x00../../admin?x=1#y", "\x00..", "\x00%2e%2e/\r\nHost: b.example"]
+
+
 def frames_seeds():
     """Content-Length frames (even first byte) and lines (odd first byte), cut into pieces of a few sizes."""
     body = '{"jsonrpc":"2.0","id":1,"result":{}}'
@@ -1002,19 +1174,17 @@ def frames_seeds():
 
 def feature_seeds():
     """Forge's feature manifests, and its catalogue's index and manifest copies (examples/forge)."""
-    forge = ROOT / "examples" / "forge" / "json"
-    return [path.read_text(encoding="utf-8") for path in sorted(forge.glob("features/*/feature.json"))
-            + sorted(forge.glob("catalog/**/*.json"))]
+    forge = ROOT / "examples" / "forge" / "lisp"
+    features = [lisp_as_json(path) for path in sorted(forge.glob("features/*/feature.lisp"))]
+    return ([compact(feature) for feature in features if feature]
+            + [path.read_text(encoding="utf-8") for path in sorted(forge.glob("catalog/**/*.json"))])
 
 
 def app_seeds():
-    """Every app's manifest (app.json, and an app.lisp where a program's lisp folder is its only source, read through
-    the build's CLI), and the templates, which read as screens using capabilities."""
-    manifests = sorted(ROOT.glob("examples/*/json/app.json")) + sorted(ROOT.glob("apps/*/app.json"))
-    programs = [lisp_as_json(path) for path in sorted(ROOT.glob("examples/*/lisp/app.lisp"))
-                if not (path.parent.parent / "json").is_dir()]
-    return ([path.read_text(encoding="utf-8") for path in manifests] + [compact(app) for app in programs if app]
-            + [path.read_text(encoding="utf-8") for path in templates("*.screen.json")])
+    """Every app's manifest (app.lisp, read through the build's CLI), and the documents, which read as screens using
+    capabilities."""
+    programs = [lisp_as_json(path) for path in sorted(ROOT.glob("examples/*/lisp/app.lisp"))]
+    return [compact(app) for app in programs if app] + [compact(document) for _, document in documents()]
 
 
 def package_seeds():
@@ -1046,20 +1216,20 @@ def package_seeds():
     app = json.loads(json.dumps(changes))
     app["kind"] = "app"
     app["base"]["files"] = {
-        "app.json": {"text": json.dumps({"format": "affrescoui-app", "version": 1, "id": "notes", "name": "Notes",
-                                         "entry": "index.screen.lisp"})},
+        "app.lisp": {"text": "{:format affrescoui-app :version 1 :id notes :name Notes :entry index.screen.lisp}"},
         "index.screen.lisp": {"text": "(screen)"}, "seed/notes.csv": {"data": "aWQsVGl0bGUK"}}
     return [json.dumps(changes, indent=1), json.dumps(app, indent=1)]
 
 
+BUILT = []  # documents(), read once
 CLI = None  # the affrescoui command, in the build the corpus is written for (main()), to read Lisp files
 
 
 def lisp_as_json(path):
-    """A file in the Lisp notation as the JSON tree it spells (`affrescoui convert`), or None without a built CLI."""
+    """A file in the Lisp notation as the JSON tree it spells (`affrescoui run --print`), or None without a built CLI."""
     if CLI is None:
         return None
-    run = subprocess.run([str(CLI), "convert", str(path), "--to", "json"], capture_output=True, text=True)
+    run = subprocess.run([str(CLI), "run", "--print", str(path)], capture_output=True, text=True)
     return json.loads(run.stdout) if run.returncode == 0 else None
 
 
@@ -1107,7 +1277,7 @@ def oauth_seeds():
 
 
 def token_file_seeds():
-    """Token files: a SHA-256 in hex and a name per line (apps/server/TokenFile.hpp)."""
+    """Token files: a SHA-256 in hex and a name per line (modules/server/documents)."""
     line = hashlib.sha256(b"placeholder").hexdigest()
     return [f"# who may connect\n{line} reviewer\n\n{line[::-1]} agent-1\n", f"{line} \n", f"{line.upper()} a b\n",
             "# only a comment", f"{line}\treviewer\r\n"]
@@ -1178,7 +1348,7 @@ def adapters_seeds():
 
 
 def dap_seeds():
-    """Message bodies a debug adapter writes (modules/services/src/dap/DapProtocol.hpp): responses, events and the reverse
+    """Message bodies a debug adapter writes (modules/ui/services/src/dap/DapProtocol.hpp): responses, events and the reverse
     requests, with sources inside and outside the fuzz target's folder (/work)."""
     frame = {"id": 1, "name": "main", "line": 3, "column": 1, "source": {"name": "a.c", "path": "/work/a.c"}}
     return [compact({"seq": 1, "type": "response", "request_seq": 1, "success": True, "command": "stackTrace",
@@ -1194,7 +1364,7 @@ def dap_seeds():
 
 
 def lsp_seeds():
-    """What a language server sends (modules/services/src/lsp/LspProtocol.hpp), each after the byte that picks what it
+    """What a language server sends (modules/ui/services/src/lsp/LspProtocol.hpp), each after the byte that picks what it
     answers in tests/fuzz/lsp.cpp: results with locations inside and outside the fuzz target's folder (/folder)."""
     def place(path, line, character):
         """An LSP location: a file and a four-character range on one line."""
@@ -1252,7 +1422,7 @@ def gltf_model():
 
 
 def gltf_seeds():
-    """glTF files (modules/scene3d/src/gltf/): the small model, broken copies of it, and a .glb holding it."""
+    """glTF files (modules/ui/scene3d/src/gltf/): the small model, broken copies of it, and a .glb holding it."""
     model = gltf_model()
     text = compact(model)
     chunk = text.encode() + b" " * (-len(text) % 4)
@@ -1386,9 +1556,9 @@ def ask_reply_seeds():
 
 
 def notation_seeds():
-    """The notation target's seeds: the templates as JSON (the target writes each in the Lisp notation and reads it
+    """The notation target's seeds: the documents as JSON (the target writes each in the Lisp notation and reads it
     back), Lisp texts of every construct, and nesting at the limit."""
-    seeds = [path.read_text(encoding="utf-8") for path in templates("*.json")]
+    seeds = [json.dumps(document, indent=1, ensure_ascii=False) for _, document in documents()]
     seeds += ['; a comment\n(panel#insights :color transparent ; another\n  ; before\n  (node#a) #_ (x :y z)\n  )\n[1, 2]',
               '(panel #insights :color transparent\n  (node #title :style caption :anchors {:left 0 :top 0} '
               ':text "{{t(\'burndown.title\')}}")\n  (column #list :gap 4))\n',
@@ -1430,19 +1600,19 @@ def lisp_seeds():
               '(defmacro w [] (quote state.x))\n(defmacro v [] [state.y])\n'
               '(defscreen main (n :x ~[(tr 1 2) [(w)]] :y ~{:z (v)} :s ~(str "  " state.n " ")))',
               "`~" * (MAX_NESTING // 2) + "x", "'" * MAX_NESTING + "x",
-              # Text under Clojure's names (modules/lisp/reference/strings.md)
+              # Text under Clojure's names (modules/shared/lisp/reference/strings.md)
               '(str/join "," (str/split (str/replace "a-b--c" "-" "+") "+" -1))\n'
               '(format "%-5s|%05d|%.2f|%x|%%|%.1s" "ab" -4 1.5 255 "\u00e9t\u00e9")\n'
               '(try (throw (ex-info "m" {:a 1})) (catch e [(ex-message e) (ex-data e)]))\n'
               '[(parse-long "-12") (parse-double " .5e2d ") (parse-boolean "true") (str/index-of "abab" "b" 2)\n'
               ' (str/trim-newline "a\\r\\n") (str/capitalize "aBC") (str/blank? nil) (str/split-lines "a\\nb")]',
-              # Clojure's forms (modules/lisp/reference/reader.md)
+              # Clojure's forms (modules/shared/lisp/reference/reader.md)
               '(map #(+ % %2 (count %&)) [1] [2]) (#(%1.a) {:a 1}) [#?(:clj 1 :affresco 2) #?@(:default [3 4])]',
               '^:private (defn f "d" ([a] (f a 1)) ([a b & m] (+ a b))) ^{:k 1} [\\a \\newline \\u0041 12N 1.5M 1/2 0x1F]',
               '(try (throw "x") (catch Exception e (str e)) (finally (repeat 3 "y"))) (let [{:strs [a]} {"a" 1}] a)',
               '{:a 1 #?(:clj :b) 2} (list #_ ^:m #(%) #?(:clj 1) ##Inf #\'v ::k :a/b)',
               "#(" * 40 + "%" + ")" * 40, "^" * MAX_NESTING + "x", "#?(:clj 1) " * 100 + "1",
-              # A file's ns form (modules/lisp/reference/namespaces.md)
+              # A file's ns form (modules/shared/lisp/reference/namespaces.md)
               '; c\n(ns app.parts.board "d" (:require [clojure.string :as s :refer [join]] [app.parts.cell :as c]\n'
               ' ["../x.lisp" :as x] app.y))\n(defn f [a] (s/upper-case (c/g a)))\n(defscreen main (n :t ~(f 1)))',
               '(ns a (:require [clojure.set :refer [union]] (:require clojure.core))) (ns b) (str/join "," [1])',
@@ -1451,13 +1621,9 @@ def lisp_seeds():
 
 
 def key_press_seeds():
-    """Chords for the key names (tests/fuzz/key_press.cpp): the templates' "keys", and some written loosely."""
+    """Chords for the key names (tests/fuzz/key_press.cpp): the documents' "keys", and some written loosely."""
     chords = set()
-    for path in sorted((ROOT / "examples").rglob("*.screen.json")):
-        try:
-            screen = json.loads(path.read_text(encoding="utf-8"))
-        except (ValueError, UnicodeDecodeError):
-            continue
+    for _, screen in documents():
         if isinstance(screen, dict) and isinstance(screen.get("keys"), dict):
             chords.update(screen["keys"])
     return sorted(chords) + ["ctrl+x ctrl+s", "Shift + K", "mod+enter", "alt+shift+5", "esc", "ctrl+ +", "f12",
@@ -1468,13 +1634,10 @@ def strings_message_seeds():
     """Translations and parameters (tests/fuzz/strings_message.cpp): each example's locale files as one "strings"
     section, a NUL, and parameters for its messages; then messages of every construct with the formats' arguments."""
     seeds = []
-    for folder in sorted((ROOT / "examples").glob("*/json/locales")):
+    for folder in sorted((ROOT / "examples").glob("*/lisp/locales")):
         section = {"default": "en"}
-        for path in sorted(folder.glob("*.json")):
-            try:
-                strings = json.loads(path.read_text(encoding="utf-8")).get("strings", {})
-            except (ValueError, UnicodeDecodeError, AttributeError):
-                continue
+        for path in sorted(folder.glob("*.lisp")):
+            strings = (lisp_as_json(path) or {}).get("strings", {})
             section.update({tag: table for tag, table in strings.items() if isinstance(table, dict)})
         text = json.dumps(section, ensure_ascii=False)
         names = sorted(set(re.findall(r"\{(\w+)", text)))
@@ -1500,9 +1663,9 @@ JSON_TOKENS = ["{", "}", "[", "]", ",", ":", "true", "false", "null", "\\u0000",
 def expression_words():
     """The function registry's rows (ExpressionFunctions*.cpp), their aliases, and the operators the lowering knows,
     as calls and as $operators, with the expressions' punctuation and roots."""
-    registry = "".join(path.read_text() for path in sorted((ROOT / "modules/format/src/functions").glob("ExpressionFunctions*.cpp")))
+    registry = "".join(path.read_text() for path in sorted((ROOT / "modules/shared/document/src/functions").glob("ExpressionFunctions*.cpp")))
     operators = set(re.findall(r'\.(?:name|alias) = "(\w+)"', registry))
-    operators |= set(re.findall(r'"\$(\w+)"', (ROOT / "modules/format/src/expression/ExpressionLower.cpp").read_text()))
+    operators |= set(re.findall(r'"\$(\w+)"', (ROOT / "modules/shared/document/src/expression/ExpressionLower.cpp").read_text()))
     operators = sorted(operators)
     expression = [f"{name}(" for name in operators] + [f"${name}" for name in operators]
     return expression + ["{{", "}}", "state.", "event.", "window.", "computed.", "nodes.", "&&", "||", "??", "==", "!=",
@@ -1510,10 +1673,13 @@ def expression_words():
 
 
 def step_words():
-    """The steps and the keys they read, from the step groups' registrations (modules/format/src/**/*Steps.cpp)."""
-    groups = "".join(path.read_text() for path in sorted((ROOT / "modules/format/src").rglob("*Steps.cpp")))
-    return sorted(set(re.findall(r'\{"(\w+)", \{', groups)) | set(re.findall(r'"(\w+)"', "".join(
-        re.findall(r'\{"\w+", \{([^}]*)\}', groups)))) | {"do", "with", "run", "state.", "to", "value"})
+    """The steps and the keys they read, from where each group registers its own (StepRegistry::add)."""
+    folders = (ROOT / "modules/shared/document/src", ROOT / "modules/ui/view/src")
+    sources = [path.read_text(encoding="utf-8") for folder in folders for path in sorted(folder.rglob("*.cpp"))]
+    groups = "".join(source for source in sources if "StepRegistry& registry" in source or "StepGroup" in source)
+    keys = "".join(re.findall(r'\.keys = \{([^}]*)\}', groups))
+    return sorted(set(re.findall(r'\.name = "(\w+)"', groups)) | set(re.findall(r'"(\w+)"', keys))
+                  | {"do", "with", "run", "state.", "to", "value"})
 
 
 def scenario_words():
@@ -1572,6 +1738,7 @@ def network_words():
     """The words of what arrives over the network: HTTP, server-sent events, frames, handshakes, URLs and sign-in."""
     return {"http_response": ["HTTP/1.1 ", "HTTP/2 ", "\r\n", "\r\n\r\n", ": ", "Content-Length", "Retry-After",
                               "Location", "Upgrade", "websocket", "Connection", "Sec-WebSocket-Accept"],
+            "mcp": ['"jsonrpc":"2.0"', '"method":', '"params":', '"id":', "tools/call", "resources/read", "initialize"],
             "sse": ["data:", "data: ", "event:", "id:", "retry:", ":", "\n", "\r\n", "\r", "\n\n"],
             "frames": ["Content-Length: ", "content-length:", "\r\n", "\r\n\r\n", "\n", '"jsonrpc":"2.0"'],
             "peer_handshake": ["GET ", " HTTP/1.1", "\r\n", "\r\n\r\n", ": ", "Upgrade", "websocket", "Connection",
@@ -1580,11 +1747,34 @@ def network_words():
             "html_view": ['{"kind":"', '","id":', ',"x":', ',"y":', ',"text":"', ',"key":"', ',"mods":', ',"number":',
                           ',"start":', ',"end":', "press", "release", "move", "activate", "text", "check", "slide",
                           "scroll", "wheel", "focus", "key", "character", "menu", "resize", "\n"],
-            "web_request": ["GET ", "POST ", " HTTP/1.1", "\r\n", "\r\n\r\n", ": ", "Host", "Origin", "Cookie", "Upgrade",
-                            "Accept-Language", "Content-Length", "If-None-Match", "X-Forwarded-For", "q=0.5", "session",
-                            "display", "kind", "press", "text", "width", "scale"],
+            "server": ["verb", "run", "read", "watch", "undo", "name", "list", "change", "all", "node", "with", "pull", "key",
+                       "thing", "least", "parts", "part", "cost", "hidden", "program", "affrescoui-server", ".lisp",
+                       "(defquery ", "(defcommand ", "(defrule ", ":who ", ":may ", ":when ", ":always ", ":fields ", ":from ",
+                       ":pull ", '"with"', '"name"', '"pull"', "guest"],
+            "server_work": ["specversion", "1.0", "source", "type", "subject", "datacontenttype", "application/json",
+                            "dataschema", "traceparent", "data", "data_base64", "../", "%2e%2e", "//", "?", "#", "@", "\r\n",
+                            "lisp", "id"],
+            "web_request": ["gzip", "br", "?1", "same-origin", "q=0.5", "fr-CA", "session", "display", "kind", "press", "text",
+                            "width", "scale"],
             "device_link": ["GET ", "HEAD ", " HTTP/1.1", "\r\n", "\r\n\r\n", ": ", "Host", "Origin", "Upgrade",
                             "User-Agent", "/device.html", "/link", "http://", "192.168.", "#", "Android", "Mobile"],
+            "http_request": ["GET ", "POST ", " HTTP/1.1", "\r\n", "\r\n\r\n", ": ", "Host", "Content-Length",
+                             "Transfer-Encoding", "chunked", "Expect", "100-continue", "Connection", "0\r\n\r\n", "%2F"],
+            "space": ["(ns town.spaces.team.", "(defmodel ", "(defquery ", "(defcommand ", "(defworker ", "(defjob ", ":from ",
+                      ":fields {", ":arguments {", ":undo {}", ":may ", ":as ", ":where ", "(insert ", "(update-record ", "(read ",
+                      "(run ", "(reference :to ", "(string :required true", "(:me viewer)", "defmacro", "require", ".."],
+            "grant": ['"to"', '"may"', '"when"', '"until"', '"runs"', '"roles"', '"parent"', '"names"', "(grant ", ":to ", ":may [",
+                      ":when (", "it.total", "viewer.table", "(and ", "(or ", "(not "],
+            "contract": [":models ", ":queries ", ":commands ", ":topics ", ":rules ", ":fields ", ":arguments ", ":about ",
+                         ":returns ", ":pull ", ":refuses ", ":outside ", ":undo ", "(reference :to ", "(string "],
+            "remote_message": ['"type"', '"welcome"', '"result"', '"change"', '"event"', '"done"', '"refused"', '"moving"',
+                               '"id"', '"version"', '"value"', '"patch"', '"op"', '"path"', '"/lines/0"', '"viewer"',
+                               '"wants"', '"undo"', '"models"', '"queries"', '"commands"', '"arguments"', '"returns"'],
+            "api_request": ["pull=", "text=", "count=", "lines=", "&", "=", "(", ")", ",", "%5B", "%7D", "\n", "true",
+                            '{"', '":', '"count"', '"lines"', "-c1"],
+            "change_message": ['"type"', '"propose"', '"decide"', '"review"', '"revision"', '"set"', '"remove"', '"onto"',
+                               '"revert"', '"saw"', '"signature"', '"decision"', '"accept"', '"proposal"', '"p_1"',
+                               "/server/program/", "/clients/guest/", "rooms.lisp/", "(defrule ", "(defquery ", "null"],
             "websocket": ["\x81", "\x01", "\x80", "\x88", "\x89", "\x8a", "\x7e", "\x7f", "\x03\xe8"],
             "url": ["https://", "http://", "wss://", "ws://", "\n", "localhost", "127.0.0.1", "[::1]", ":443", ":0",
                     "*.", "/", "?", "#", "%2e", "%2F", "@", ".."],
@@ -1664,6 +1854,10 @@ LISP_WORDS = ["(", ")", "[", "]", "{", "}", "#_", ":", '"', ";", "'", "`", "~", 
 FEATURE_WORDS = ["affrescoui-feature", "affrescoui-catalog", "requires", "provides", "points", "exports", "signature",
                  "publisher", "releases", "release", "digest", "url", "size", "ed25519:", "sha512:", "1.0.0", "^1.0.0"]
 EDITOR_WORDS = ["d", "e", "l", "i", "0:", "2:op", "4:code", "7:session", "2:id", "5:clone", "8:describe", "4:eval"]
+GRAPHQL_WORDS = ["query ", "mutation ", "subscription ", "fragment ", " on ", "...", "@include(if: ", "@skip(if: ", "$", "!",
+                 "{", "}", "[", "]", "true", "false", "null", "\"\"\"", "\\u{", "\n---\n", "__schema", "__type", "__typename",
+                 "Thing", "ID", "Int", "String", "DateTime", "CHAIR", "LEG", "list", "all", "change", "node", "undo", "parts",
+                 "part", "input", "thing", "count", "counts", "name", "least"]
 
 
 def document_targets(words):
@@ -1733,10 +1927,18 @@ def screen_targets(words):
             ("path", path_seeds()), ("text_model", text_model_seeds()), ("terminal", terminal_seeds()),
             ("find_pattern", find_pattern_seeds()), ("search_glob", search_glob_seeds()),
             ("scenarios", scenario_seeds()), ("png", png_seeds()), ("audio", audio_seeds()),
-            ("http_response", http_response_seeds()), ("sse", sse_seeds()), ("websocket", websocket_seeds()),
+            ("http_response", http_response_seeds()), ("sse", sse_seeds()), ("mcp", mcp_seeds()),
+            ("websocket", websocket_seeds()),
+            ("http_request", http_request_seeds()),
             ("frames", frames_seeds()), ("peer_handshake", peer_handshake_seeds()),
             ("device_link", device_link_seeds()),
-            ("web_request", web_request_seeds()), ("html_view", html_view_seeds())]],
+            ("web_request", web_request_seeds()), ("html_view", html_view_seeds()),
+            ("server", server_seeds()), ("grant", grant_seeds()), ("space", space_seeds()),
+            ("contract", contract_seeds()),
+            ("api_request", api_request_seeds()), ("change_message", change_message_seeds()),
+            ("remote_message", remote_message_seeds()),
+            ("server_work", server_work_seeds())]],
+        ("graphql", graphql_seeds(), GRAPHQL_WORDS),
         ("bencode", bencode_seeds(), EDITOR_WORDS),
         ("nrepl", nrepl_seeds(), EDITOR_WORDS + ["9:load-file", "11:completions", "4:info", "5:close", "9:interrupt"]),
     ]

@@ -601,7 +601,7 @@
 (defn ink-width "Takes a width for the pen." [width]
   (set "state.inkWidth" width))
 
-; style: keep, named in examples/sinopia/lisp/index.scenarios.json
+; style: keep, named in examples/sinopia/lisp/index.scenario.lisp
 (defn inkTool "Chooses a pen, the highlighter or the eraser (nil: select), with a colour that suits it." [tool]
   (set "state.inkTool" tool)
   (when (and (= tool :highlighter) (not (contains (map first computed.inkHighlights) state.inkColor)))

@@ -1,10 +1,10 @@
 /// @file
-/// Unit tests for a program file's `(ns name (:require ...))` form (modules/lisp/reference/namespaces.md): each
+/// Unit tests for a program file's `(ns name (:require ...))` form (modules/shared/lisp/reference/namespaces.md): each
 /// clause and its errors, places kept, aliases of one file only, required files loaded once and only from the app's
 /// folder, the form kept from revisions, and the command line's ns.
 
-#include "../../modules/lisp/src/machine/Machine.hpp"
-#include "../../modules/lisp/src/machine/Namespaces.hpp"
+#include "../../modules/shared/lisp/src/machine/Machine.hpp"
+#include "../../modules/shared/lisp/src/machine/Namespaces.hpp"
 #include "HistoryFiles.hpp"
 
 #include <affresco/affresco.hpp>

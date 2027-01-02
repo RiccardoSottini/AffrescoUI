@@ -1,5 +1,5 @@
 /// @file
-/// The copilot provider (modules/intelligence, Copilot.hpp): the person's GitHub Copilot command line runs
+/// The copilot provider (modules/ui/intelligence, Copilot.hpp): the person's GitHub Copilot command line runs
 /// with no tools, only the environment it needs and its input on stdin with no "@" that names a file; its JSON lines
 /// are read whatever they hold; a stand-in `copilot` shows what a run is given; and the agent answers with it.
 

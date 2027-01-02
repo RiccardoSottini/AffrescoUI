@@ -4,6 +4,7 @@
 /// must give each kind of text the colour the editors gave it before (keywords, types, strings, numbers, comments,
 /// headings).
 
+#include "Examples.hpp"
 #include "Helpers.hpp"
 #include "Language.hpp"
 #include "LanguageTokenizer.hpp"
@@ -13,8 +14,6 @@
 #include <doctest/doctest.h>
 
 #include <filesystem>
-#include <fstream>
-#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -32,10 +31,9 @@ namespace {
 /// @param file Its name in examples/shared/languages.
 /// @return Its languages.
 std::shared_ptr<const LanguageCatalog> shipped(const std::string& file) {
-	const std::ifstream in(std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "shared" / "languages" / file);
-	std::stringstream text;
-	text << in.rdbuf();
-	return LanguageCatalog::read(json::parse(text.str())["languages"]);
+	return LanguageCatalog::read(
+	    affresco::test::lispDocument(std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "shared" / "languages" /
+	                                 file)["languages"]);
 }
 
 /// The letter of a scope's colour: k keyword, t type, s string, n number, c comment, h heading, '.' none.
@@ -110,20 +108,20 @@ std::shared_ptr<const LanguageCatalog> one(const char* language) {
 } // namespace
 
 TEST_CASE("languages: found by name, alias in any case, or a file's name or path") {
-	const auto catalog = shipped("cmake.json");
+	const auto catalog = shipped("cmake.lisp");
 	CHECK(catalog->find("cmake"));
 	CHECK(catalog->find("CMake"));
 	CHECK(catalog->find("src/CMakeLists.txt"));
 	CHECK(catalog->find("tools/Find.CMAKE"));
 	CHECK_FALSE(catalog->find("main.cpp"));
 	CHECK_FALSE(catalog->find(""));
-	CHECK(shipped("python.json")->find("app/main.py")->title == "Python");
-	CHECK(shipped("typescript.json")->find("TS"));
+	CHECK(shipped("python.lisp")->find("app/main.py")->title == "Python");
+	CHECK(shipped("typescript.lisp")->find("TS"));
 }
 
 TEST_CASE("languages: every shipped file reads, and includes them all") {
-	for(const char* file : {"cpp.json", "javascript.json", "typescript.json", "python.json", "json.json",
-	                        "cmake.json", "markdown.json", "shell.json"}) {
+	for(const char* file : {"cpp.lisp", "javascript.lisp", "typescript.lisp", "python.lisp", "json.lisp",
+	                        "cmake.lisp", "markdown.lisp", "shell.lisp"}) {
 		INFO(file);
 		CHECK(shipped(file)->languages().size() == 1);
 	}
@@ -184,7 +182,7 @@ TEST_CASE("languages: C++ is coloured as before: directives, keywords, types, st
 	                                        "two */ const double half = 0.5;",
 	                                        "auto raw = R\"x(a)\" b",
 	                                        "c)x\";"};
-	expectStyles(shipped("cpp.json")->find("cpp"), lines,
+	expectStyles(shipped("cpp.lisp")->find("cpp"), lines,
 	             {{0, "#include", 'k'},     {0, "<vector>", 's'},  {1, "int", 't'},     {1, "main", '.'},
 	              {1, "return", 'k'},       {1, "0x1F", 'n'},      {1, "// done", 'c'}, {2, "std", 't'},
 	              {2, "\"a\\\"b\"", 's'},   {2, "Foo", 't'},       {2, "'c'", 's'},     {3, "/* one", 'c'},
@@ -194,14 +192,14 @@ TEST_CASE("languages: C++ is coloured as before: directives, keywords, types, st
 
 TEST_CASE("languages: JSON keys are types, values strings, numbers and keywords") {
 	const std::vector<std::string> lines = {R"({"name": "x", "size": -1.5e3, "on": true, "off": null})"};
-	expectStyles(shipped("json.json")->find("data.json"), lines,
+	expectStyles(shipped("json.lisp")->find("data.json"), lines,
 	             {{0, R"("name")", 't'}, {0, R"("x")", 's'}, {0, "-1.5e3", 'n'}, {0, "true", 'k'}, {0, "null", 'k'}});
 }
 
 TEST_CASE("languages: CMake commands are keywords, options and variables types") {
 	const std::vector<std::string> lines = {"add_library(core STATIC ${SOURCES} \"a b\") # done",
 	                                        "cmake_minimum_required(VERSION 3.20)"};
-	expectStyles(shipped("cmake.json")->find("CMakeLists.txt"), lines,
+	expectStyles(shipped("cmake.lisp")->find("CMakeLists.txt"), lines,
 	             {{0, "add_library", 'k'},
 	              {0, "core", '.'},
 	              {0, "STATIC", 't'},
@@ -215,7 +213,7 @@ TEST_CASE("languages: CMake commands are keywords, options and variables types")
 TEST_CASE("languages: Markdown headings, bullets, code spans and code blocks") {
 	const std::vector<std::string> lines = {"# Title", "- item with `code`", "    indented code", "```", "x = 1", "```",
 	                                        "after"};
-	expectStyles(shipped("markdown.json")->find("README.md"), lines,
+	expectStyles(shipped("markdown.lisp")->find("README.md"), lines,
 	             {{0, "# Title", 'h'},
 	              {1, "-", 'k'},
 	              {1, "item", '.'},
@@ -226,7 +224,7 @@ TEST_CASE("languages: Markdown headings, bullets, code spans and code blocks") {
 }
 
 TEST_CASE("languages: Python, JavaScript, TypeScript and shell") {
-	expectStyles(shipped("python.json")->find("py"),
+	expectStyles(shipped("python.lisp")->find("py"),
 	             {"class Shape(Base):", "    def area(self): return 3.14 # pi", "    doc = \"\"\"one", "two\"\"\" + 'x'"},
 	             {{0, "class", 'k'},
 	              {0, "Shape", 't'},
@@ -236,12 +234,12 @@ TEST_CASE("languages: Python, JavaScript, TypeScript and shell") {
 	              {2, "\"\"\"one", 's'},
 	              {3, "two\"\"\"", 's'},
 	              {3, "'x'", 's'}});
-	expectStyles(shipped("javascript.json")->find("app.js"),
+	expectStyles(shipped("javascript.lisp")->find("app.js"),
 	             {"const total = `sum ${count + 1}`; // done", "await Promise.all(list);"},
 	             {{0, "const", 'k'}, {0, "`sum ", 's'}, {0, "1", 'n'}, {0, "// done", 'c'}, {1, "Promise", 't'}});
-	expectStyles(shipped("typescript.json")->find("view.tsx"), {"interface Size { width: number }"},
+	expectStyles(shipped("typescript.lisp")->find("view.tsx"), {"interface Size { width: number }"},
 	             {{0, "interface", 'k'}, {0, "Size", 't'}, {0, "number", 't'}});
-	expectStyles(shipped("shell.json")->find("build.sh"), {"if [ -n \"$HOME\" ]; then echo $1 'a'; fi # done"},
+	expectStyles(shipped("shell.lisp")->find("build.sh"), {"if [ -n \"$HOME\" ]; then echo $1 'a'; fi # done"},
 	             {{0, "if", 'k'},
 	              {0, "then", 'k'},
 	              {0, "\"", 's'}, // the quote; the variable inside it is a variable

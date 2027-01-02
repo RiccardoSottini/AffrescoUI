@@ -6,13 +6,13 @@ single screen document, with no C++: the stock host runs it.
 
 ```sh
 ./build/affrescoui_launcher examples/arcadia/lisp/index.screen.lisp
-./build/affrescoui test examples/arcadia/lisp/index.scenarios.json --out out/shots
-./build/affrescoui test examples/arcadia/lisp/controls.scenarios.json --out out/controls
+./build/affrescoui test examples/arcadia/lisp/index.scenario.lisp --out out/shots
+./build/affrescoui test examples/arcadia/lisp/controls.scenario.lisp --out out/controls
 python3 examples/arcadia/lisp/e2e_test.py build
 ```
 
 **Its `lisp/` is a real Lisp program** (RFC 0005; SCREEN_FORMAT.md, "The Lisp language"), as it has real behaviour: installs and
-downloads, the cart and the wishlist, the library's filters, codes, backups, friends and chat. `json/` beside it is the same app written in JSON, also by hand: the Launcher's Settings choose which one opens, the same scenarios check both, and `tools/notation/lisp_examples.py` leaves both alone. The screen and its parts say what is
+downloads, the cart and the wishlist, the library's filters, codes, backups, friends and chat. The screen and its parts say what is
 shown and keep their keys, the download timer and the first page as data; `lisp/arcadia.lisp` says what happens: every
 action is a command, as it was written, with its title, category and description, and the handlers name them. Lists that
 hold a game, a swap of two places and a game by its id are one function each (`has`, `toggled`, `swapped`, `game-of`).
@@ -40,13 +40,13 @@ hold a game, a swap of two places and a game by its id are one function each (`h
   Play as wide as the screen; a chat is a page over the list of friends; the menus, Settings and a game's properties are
   sheets. Held sideways, the places move to a rail on the left. It is the same state and the same commands, so a message
   half written is still there when the window changes size. Couch mode, the previews on hover and F12 stay with the wide
-  window; a chip on a running game takes the screenshot (`parts/phone.lisp`, `parts/phone.json`).
-- **Scenarios**: 35 in `index.scenarios.json` and `controls.scenarios.json`, covering each of the above, both themes, the three languages,
+  window; a chip on a running game takes the screenshot (`parts/phone.lisp`).
+- **Scenarios**: 35 in `index.scenario.lisp` and `controls.scenario.lisp`, covering each of the above, both themes, the three languages,
   keyboard-only use and the bugs found while walking the app across sizes, themes and languages.
 
 - **The client's own controls** (`parts/client.lisp`, `parts/hub.lisp`, `parts/rewards.lisp`, `parts/game-panels.lisp`,
   their commands in `arcadia.lisp`): every menu item, bar button and link does
-  something, and `controls.scenarios.json` proves each one. A Settings window (`mod+,`) with Interface, Downloads
+  something, and `controls.scenario.lisp` proves each one. A Settings window (`mod+,`) with Interface, Downloads
   (a download region, a bandwidth limit, a schedule that keeps downloads to 1:00 to 7:00 UTC, downloading while
   playing, clearing the cache), Storage (two drives, usage by game, moving a game between them, uninstall) and Account
   pages; a game's properties with its installed files to browse, its drive, a move to the other drive, and a compatibility

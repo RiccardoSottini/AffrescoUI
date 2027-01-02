@@ -2,12 +2,12 @@
 
 Habits to check day by day, with scores, charts, a calendar and notes, kept as records of a `habits` model (SCREEN_FORMAT.md, "Data: models and records"). The `habit-tracker` template: an app with no C++ of its own, which the stock host runs.
 
-**Its `lisp/` is a real Lisp program** (RFC 0005; SCREEN_FORMAT.md, "The Lisp language"): `json/` beside it is the same app written in JSON, also by hand: the Launcher's Settings choose which one opens, the same scenarios check both, and `tools/notation/lisp_examples.py` leaves both alone. The screen says what is shown; `lisp/habits.lisp` says what happens: its behaviour is in
+**Its `lisp/` is a real Lisp program** (RFC 0005; SCREEN_FORMAT.md, "The Lisp language"). The screen says what is shown; `lisp/habits.lisp` says what happens: its behaviour is in
 functions and commands, which read the running app through paths and change it through steps, and its handlers name them.
 
 ```sh
 ./build/affrescoui_launcher examples/streak/lisp/index.screen.lisp
-./build/affrescoui test examples/streak/lisp/index.scenarios.json
+./build/affrescoui test examples/streak/lisp/index.scenario.lisp
 ```
 
 | File | What it is |
@@ -17,7 +17,7 @@ functions and commands, which read the running app through paths and change it t
 | `lisp/index.screen.lisp` | The screen document: the view, the styles, the state and what it reads |
 | `lisp/habits.lisp` | The program: every function, command and key |
 | `lisp/index.policy.lisp` | Its approval rules' example revisions (`affrescoui policy test`) |
-| `lisp/index.scenarios.json` | Its scenarios, which stay JSON (`affrescoui test`; ctest `scenarios` plays them with the rendering check's runner) |
+| `lisp/index.scenario.lisp` | Its scenarios (`affrescoui test`; ctest `scenarios` plays them with the rendering check's runner) |
 
 Its fonts are in [`../shared/fonts`](../shared/fonts/README.md).
 

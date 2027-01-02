@@ -4,11 +4,11 @@ Boards in the sidebar, an inbox, sprints, projects with their own pages (milesto
 
 ```sh
 ./build/affrescoui_launcher examples/flow/lisp/index.screen.lisp
-./build/affrescoui test examples/flow/lisp/index.scenarios.json
+./build/affrescoui test examples/flow/lisp/index.scenario.lisp
 ```
 
 **Its `lisp/` is a real Lisp program** (RFC 0005; SCREEN_FORMAT.md, "The Lisp language"), as it has real behaviour: undo, moves
-between columns and swimlanes, bulk changes, filters and the inbox, with the same logic used from many places. `json/` beside it is the same app written in JSON, also by hand: the Launcher's Settings choose which one opens, the same scenarios check both, and `tools/notation/lisp_examples.py` leaves both alone. The screen and its parts say
+between columns and swimlanes, bulk changes, filters and the inbox, with the same logic used from many places. The screen and its parts say
 what is shown and keep their keys as data; `lisp/flow.lisp` says what happens: every action is a function or a command, and
 the handlers name them.
 
@@ -25,7 +25,7 @@ the handlers name them.
 | `lisp/list.lisp`, `lisp/sidebar.lisp`, `lisp/views.lisp` | The list view; the sidebar; the insights, swimlanes, the timeline, the settings |
 | `lisp/locales/` | Its text, one file per language: English, Spanish and French |
 | `lisp/index.policy.lisp` | Its approval rules' example revisions (`affrescoui policy test`) |
-| `lisp/index.scenarios.json` | Its scenarios, which stay JSON (`affrescoui test`; ctest `scenarios` plays them with the rendering check's runner) |
+| `lisp/index.scenario.lisp` | Its scenarios (`affrescoui test`; ctest `scenarios` plays them with the rendering check's runner) |
 
 The Launcher lists it first, and the release's checks draw it: `affrescoui_launcher examples/flow/lisp/index.screen.lisp`.
 
@@ -45,7 +45,7 @@ Its fonts are in [`../shared/fonts`](../shared/fonts/README.md).
 - **Accessibility:** roles, names, live regions, toolbars with arrow keys, the focus kept in modal overlays.
 - **Shared editing:** a document-server channel for presence and other people's revisions in the activity feed.
 - **Layouts** from 1040 × 640 (icon-only buttons with names and tooltips) to full screen.
-- **A form for a phone** (`compact*.lisp`, `compact.json`): at 640 pixels wide or less, or on a phone however it is held,
+- **A form for a phone** (`compact*.lisp`): at 640 pixels wide or less, or on a phone however it is held,
   one thing at a time. The board shows a column under a tab per column; a bar at the bottom holds the board, the list, a new
   issue, the inbox and the search. A card opens as a page; its … button, a long press or a right-click opens a sheet that moves it,
   so no drag is needed. Targets are at least 44 units high, and what a notch, the home bar or the keyboard covers stays

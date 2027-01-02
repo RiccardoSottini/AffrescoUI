@@ -1,0 +1,52 @@
+The same order as it leaves the server: a span, the measurements it moved and the lines it logged. Written by hand, in
+the shapes the engine sends. Nothing in Osteria's program was written to produce any of it.
+
+---- The trace's id arrives with the call, or is made by the server. On the live binding it is a field:
+
+{"type":"run","id":4,"command":"placeOrder","key":"01JG7Q2M4T","trace":"00-7c1e4a52d0f84b6e9a3310c5e2b7f4a1-00f067aa0ba902b7-01","with":{"lines":[{"dish":"dish_carbonara","count":2}]}}
+
+---- Over HTTP it is the standard header, and the same header goes out with a call to another of the owner's servers:
+
+traceparent: 00-7c1e4a52d0f84b6e9a3310c5e2b7f4a1-00f067aa0ba902b7-01
+
+---- One span, in the shape of OTLP's JSON form (abridged). It holds names from the program and words from fixed lists.
+---- It holds no id of a person, a table or an order, no argument and nothing a guest typed:
+
+{"traceId":"7c1e4a52d0f84b6e9a3310c5e2b7f4a1","spanId":"b7ad6b7169203331","parentSpanId":"00f067aa0ba902b7",
+ "name":"run placeOrder","kind":2,"startTimeUnixNano":"1800041464000000000","endTimeUnixNano":"1800041464014200000",
+ "attributes":[{"key":"affrescoui.verb","value":{"stringValue":"run"}},
+               {"key":"affrescoui.definition","value":{"stringValue":"placeOrder"}},
+               {"key":"affrescoui.about","value":{"stringValue":"Adds dishes to the table's open order and sends them to the kitchen."}},
+               {"key":"affrescoui.role","value":{"stringValue":"guest"}},
+               {"key":"affrescoui.binding","value":{"stringValue":"live"}},
+               {"key":"affrescoui.outcome","value":{"stringValue":"done"}},
+               {"key":"affrescoui.commit","value":{"stringValue":"9f2c41d0"}},
+               {"key":"affrescoui.version","value":{"intValue":"4813"}}],
+ "status":{"code":1}}
+
+---- The measurements that this order and the refused one after it moved. Every label is a name from the program or a
+---- word from a fixed list, so the number of series is known when the program is built. In OTLP each label begins with
+---- "affrescoui." and each point carries the program's commit:
+
+affrescoui.calls            {verb="run", definition="placeOrder", role="guest", binding="live", outcome="done"}        +1
+affrescoui.calls            {verb="run", definition="placeOrder", role="guest", binding="live", outcome="refused",
+                             kind="rule", rule="neverOversell"}                                                        +1
+affrescoui.call.duration    {verb="run", definition="placeOrder"}                                                      14.2 ms
+affrescoui.watches          {query="tableOrder"}                                                                       1
+affrescoui.watch.patch      {query="tableOrder"}                                                                       142 bytes
+affrescoui.queue.waiting    {queue="tickets"}                                                                          1, then 0
+affrescoui.queue.oldest     {queue="tickets"}                                                                          0 s
+affrescoui.connection.calls {connection="printer", operation="print", outcome="done"}                                  +1
+
+---- A line the program wrote, with (log :info "A payment arrived." {:order order :amount amount}), when the order
+---- was paid. A line is a sentence and the fields it declares, and it leaves when its run ends, with the run's outcome:
+
+{"time":"2027-01-15T21:02:11.480Z","level":"info","message":"A payment arrived.","definition":"markPaid","file":"server/payments/service.lisp","outcome":"done","trace":"3b9f0c6e1d2a4f5887a6b5c4d3e2f1a0","commit":"9f2c41d0","fields":{"order":"order_3f1","amount":2800}}
+
+---- A line the engine wrote by itself, later that night:
+
+{"time":"2027-01-15T21:40:03.112Z","level":"warn","message":"A ticket was set aside after 5 tries.","definition":"printTicket","trace":"91d4e7a2c3b5460f8e1a2b3c4d5e6f70","commit":"9f2c41d0","fields":{"queue":"tickets","tries":5}}
+
+---- The journal's entry for the order. It is a record, under the rules, and it is where a trace meets the records:
+
+{"version":4813,"command":"placeOrder","viewer":"table-7","roles":["guest"],"commit":"9f2c41d0","trace":"7c1e4a52d0f84b6e9a3310c5e2b7f4a1","wrote":["order_3f1","line_a41","dish_carbonara"]}

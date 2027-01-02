@@ -2,7 +2,7 @@
 /// The export module's PDF writer: a known page's structure (objects, cross-reference offsets, trailer), its
 /// fonts (subset, embedded, with widths and a ToUnicode map) and its limits.
 
-#include "../../modules/export/src/PdfShapes.hpp" // by its path: utf16Hex is internal
+#include "../../modules/ui/export/src/PdfShapes.hpp" // by its path: utf16Hex is internal
 #include "Headless.hpp"
 
 #include <affresco/export/PdfDocument.hpp>

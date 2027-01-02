@@ -308,12 +308,12 @@
 (defn provider-refused "Example ID could not sign in." [error]
   (fail-provider error.message))
 
-; style: keep, named in examples/sign-in/lisp/index.scenarios.json
+; style: keep, named in examples/sign-in/lisp/index.scenario.lisp
 (defn providerSignedIn "What Example ID answers after a sign-in, as an event: { account, name }. Scenarios play it."
   [event]
   (finish-provider (or-else event.account "") (or-else event.name "")))
 
-; style: keep, named in examples/sign-in/lisp/index.scenarios.json
+; style: keep, named in examples/sign-in/lisp/index.scenario.lisp
 (defn providerFailed "What Example ID answers when the sign-in fails, as an event: { message }. Scenarios play it."
   [event]
   (fail-provider (or-else event.message "")))

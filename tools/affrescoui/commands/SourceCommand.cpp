@@ -100,8 +100,9 @@ void printSource(const json& source, const std::filesystem::path& folder) {
 	if(source.value("cut", false)) std::cout << "[cut at 16 KiB]\n";
 }
 
-} // namespace
-
+/// `source`: where a node is written, as an agent reads it with getSource (commands/SourceCommand.cpp).
+/// @param args The arguments.
+/// @return How it ended: Problems when nothing is at the place asked.
 Exit printNodeSource(std::span<const std::string_view> args) {
 	static constexpr std::array<std::string_view, 1> flags = {"--json"};
 	const Arguments arguments(args, {}, flags);
@@ -126,6 +127,15 @@ Exit printNodeSource(std::span<const std::string_view> args) {
 	if(arguments.flag("--json")) std::cout << source.dump() << '\n';
 	else printSource(source, std::filesystem::is_directory(file) ? file : file.parent_path());
 	return Exit::Success;
+}
+
+} // namespace
+
+Command sourceCommand() {
+	return {"source", "<file> <#id | pointer | address> [--json]",
+	        "Print where a node is written: for a program the definition that built it, for a JSON document the node; "
+	        "what an agent reads with getSource",
+	        printNodeSource};
 }
 
 } // namespace affresco::cli

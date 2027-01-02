@@ -1,0 +1,7 @@
+(ns shop.spaces.clerk.list)
+(defmodel notes "Notes." :one note :fields {:text (string :maxLength 20)})
+(defquery all "All." :from notes)
+(defquery sums "Counted." [] (count data.today))
+(defcommand note "Notes." :arguments {:text {:type (string :ma8Length 20) :description "What."}} :undo {}
+  [text] (%readinsert "notes" :fields {:text textT}))
+(defroute r "R." :get "/r" :public true :as clerk [] 2)

@@ -40,13 +40,24 @@ def load_gallery(path=GALLERY):
         return json.load(file)
 
 
-def find_scene(row):
+def read_scenarios(path, build):
+    """A scenarios file, written in Lisp, as the values it spells (`affrescoui run --print`); None if the tool can't."""
+    tool = os.path.join(build, "affrescoui")
+    if not os.path.exists(tool):
+        return None
+    printed = subprocess.run([tool, "run", "--print", path], capture_output=True, text=True, timeout=RUN_SECONDS,
+                             check=False)
+    return json.loads(printed.stdout) if printed.returncode == 0 else None
+
+
+def find_scene(row, build):
     """The scene's scenario as (screen relative to examples/, steps), or a string saying why it can't be played."""
     path = os.path.join(EXAMPLES, row["scenarios"])
     if not os.path.exists(path):
         return f"{row['scenarios']} is not on this checkout"
-    with open(path, encoding="utf-8") as file:
-        scenarios = json.load(file)
+    scenarios = read_scenarios(path, build)
+    if scenarios is None:
+        return f"{row['scenarios']} can't be read with {os.path.join(build, 'affrescoui')}: build it first"
     screens = os.path.join(os.path.dirname(path), scenarios.get("screens", "."))
     for scenario in scenarios.get("scenarios", []):
         if scenario.get("name") == row["scene"]:
@@ -56,7 +67,7 @@ def find_scene(row):
     return f"no scenario '{row['scene']}' in {row['scenarios']}"
 
 
-def scenarios_of(row, first_frames_only):
+def scenarios_of(row, first_frames_only, build):
     """The scenarios that draw a row's pictures, and each picture's (scenario, capture file, output file) names."""
     start = [{"resize": row["size"]}, {"wait": 0}] if "size" in row else [{"wait": 0}]
     first = f"gallery-{row['output']}"
@@ -64,7 +75,7 @@ def scenarios_of(row, first_frames_only):
     played = [{"name": first, "screen": row["screen"], "steps": start + settle + [{"capture": "first"}]}]
     pictures = [(first, f"{first}-first.png", f"{row['output']}.png")]
     if not first_frames_only:
-        scene = find_scene(row)
+        scene = find_scene(row, build)
         if isinstance(scene, str):
             print(f"note    {row['output']}-scene: skipped, {scene}")
         else:
@@ -75,7 +86,7 @@ def scenarios_of(row, first_frames_only):
     return played, pictures
 
 
-def plan(gallery, only, first_frames_only):
+def plan(gallery, only, first_frames_only, build):
     """Groups the rows by runner: {runner: (scenarios, pictures)}, after printing a note for each row skipped."""
     groups = {}
     for row in gallery["apps"]:
@@ -87,7 +98,7 @@ def plan(gallery, only, first_frames_only):
         elif not runner.get("command"):
             print(f"note    {row['output']}: skipped, the runner '{row['runner']}' has no command: {runner.get('note')}")
         else:
-            played, pictures = scenarios_of(row, first_frames_only)
+            played, pictures = scenarios_of(row, first_frames_only, build)
             group = groups.setdefault(row["runner"], ([], []))
             group[0].extend(played)
             group[1].extend(pictures)
@@ -114,7 +125,7 @@ def run(command, build, scenarios, folder):
 
 def draw(gallery, build, only=(), first_frames_only=False):
     """Draws the rows' pictures into a temporary folder and yields (output name, captured file or None, problems)."""
-    for name, (scenarios, pictures) in plan(gallery, only, first_frames_only).items():
+    for name, (scenarios, pictures) in plan(gallery, only, first_frames_only, build).items():
         with tempfile.TemporaryDirectory(prefix="affrescoui-gallery-") as folder:
             problems = run(gallery["runners"][name]["command"], build, scenarios, folder)
             for scenario, captured, output in pictures:

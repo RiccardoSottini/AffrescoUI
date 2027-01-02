@@ -34,7 +34,7 @@
 
 (defstate featureStatus "")
 
-; style: keep, named in examples/forge/lisp/features.scenarios.json
+; style: keep, named in examples/forge/lisp/features.scenario.lisp
 (defn refreshFeatures "Lists the features of the example catalogue." []
   (invoke "features.catalog" :into "state.featureRows"))
 

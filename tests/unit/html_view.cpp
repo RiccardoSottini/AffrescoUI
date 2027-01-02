@@ -1,6 +1,6 @@
 /// @file
-/// Unit tests for html::PageReader and html::View (modules/html): an app read as a page, kept up to date with changes,
-/// and what a person does in the page reaching the app as in a window. No display.
+/// Unit tests for html::PageReader and html::View (modules/ui/html): an app read as a page, kept up to date with
+/// changes, and what a person does in the page reaching the app as in a window. No display.
 
 #include <affresco/affresco.hpp>
 #include <affresco/html/Document.hpp>

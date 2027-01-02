@@ -1,960 +1,843 @@
 {
-  "$comment": "Every third-party component AffrescoUI downloads, vendors or builds with: its version, where it comes from, its SHA-256 and its SPDX licence. tools/release/sbom.py --check keeps this in step with the CMake files, the vendored files, tools/release/requirements.txt and THIRD_PARTY_NOTICES.md.",
-  "schemaVersion": 1,
-  "dependencies": [
-    {
-      "name": "glad",
-      "version": "0.1.36",
-      "purpose": "generated OpenGL loader",
-      "kind": "vendored",
-      "url": "https://github.com/Dav1dde/glad",
-      "files": [
-        {
-          "path": "external/glad/include/KHR/khrplatform.h",
-          "sha256": "7b1e01aaa7ad8f6fc34b5c7bdf79ebf5189bb09e2c4d2e79fc5d350623d11e83"
-        },
-        {
-          "path": "external/glad/include/glad/glad.h",
-          "sha256": "fb96df7b6113f5e047d7aa24a30c8e28639ae20c0d1cb921248397661fbced9b"
-        },
-        {
-          "path": "external/glad/src/glad.c",
-          "sha256": "04dcf7caf2f9543f8fec77653f9a86583908174c0dbb59b4728d64df06b0e163"
-        },
-        {
-          "path": "external/glad/gles3/include/glad/glad.h",
-          "sha256": "dec68c7ce2d87755f06a1b93ad81fffcde6961eec0530beb43d9e9cd52c92caf"
-        },
-        {
-          "path": "external/glad/gles3/src/glad.c",
-          "sha256": "a45ebef4917b37c8f611273ba28c23f9712b75f836324d506baced99a30ed7e9"
-        }
-      ],
-      "license": "LicenseRef-Public-Domain AND MIT",
-      "licenseNote": "Public domain; `khrplatform.h`: MIT-style Khronos license (in the file)",
-      "usedBy": [
-        "affrescoui::render"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "Roboto",
-      "version": "2.001047",
-      "purpose": "font",
-      "kind": "vendored",
-      "url": "https://github.com/googlefonts/roboto",
-      "files": [
-        {
-          "path": "examples/shared/fonts/Roboto-Regular.ttf",
-          "sha256": "56a45233d29f11b4dfb86d248e921939d115778f87325e7ae8cc108383d6664d"
-        }
-      ],
-      "license": "Apache-2.0",
-      "licenseNote": "Apache License 2.0 (`examples/shared/fonts/LICENSE-Roboto.txt`)",
-      "usedBy": [
-        "the templates",
-        "the release archives"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "JetBrains Mono",
-      "version": "2.305",
-      "purpose": "font",
-      "kind": "vendored",
-      "url": "https://github.com/JetBrains/JetBrainsMono",
-      "files": [
-        {
-          "path": "examples/shared/fonts/JetBrainsMono-Regular.ttf",
-          "sha256": "e6fd0d7e91550b3ed2b735d4312474362c4716edc4fc0577a0f61ed782d5aed1"
-        }
-      ],
-      "license": "OFL-1.1",
-      "licenseNote": "SIL Open Font License 1.1 (`examples/shared/fonts/LICENSE-JetBrainsMono.txt`)",
-      "usedBy": [
-        "the templates",
-        "the release archives"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "Noto Sans Arabic",
-      "version": "subset",
-      "purpose": "font: Arabic text in the Sign-in template",
-      "kind": "vendored",
-      "url": "https://github.com/google/fonts",
-      "files": [
-        {
-          "path": "examples/shared/fonts/NotoSansArabic-Subset.ttf",
-          "sha256": "9259978a61f1c84d5b2f0b140de06038f5c39c9291240e7b9ebacaae91fd48f1"
-        }
-      ],
-      "license": "OFL-1.1",
-      "licenseNote": "SIL Open Font License 1.1 (`examples/shared/fonts/LICENSE-NotoSansArabic.txt`)",
-      "usedBy": [
-        "the templates",
-        "the release archives"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "Lucide",
-      "version": "1.48.0",
-      "purpose": "icon font, `lucide-static`",
-      "kind": "vendored",
-      "url": "https://lucide.dev",
-      "files": [
-        {
-          "path": "examples/shared/fonts/Lucide.ttf",
-          "sha256": "eaf30a2a0d2ec0cfbf7ab69ed6dc6e39b7e5e2f0255c17856dcb0b73a15584bb"
-        }
-      ],
-      "pinnedIn": "CMakeLists.txt",
-      "license": "ISC AND MIT",
-      "licenseNote": "ISC License; the icons derived from Feather: MIT License (`examples/shared/fonts/LICENSE-Lucide.txt`)",
-      "usedBy": [
-        "the templates",
-        "the rendering check",
-        "the release archives"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "GLFW",
-      "version": "3.4",
-      "purpose": "windows and input; changed in one place: on a Mac without a GPU, Apple's software OpenGL instead of no window (`cmake/AffrescoUIGlfwPatch.cmake`)",
-      "kind": "downloaded",
-      "url": "https://github.com/glfw/glfw/releases/download/3.4/glfw-3.4.zip",
-      "sha256": "b5ec004b2712fd08e8861dc271428f048775200a2df719ccf575143ba749a3e9",
-      "pinnedIn": "CMakeLists.txt",
-      "license": "Zlib",
-      "licenseNote": "zlib/libpng license",
-      "usedBy": [
-        "affrescoui::render"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "SDL",
-      "version": "3.4.22",
-      "purpose": "windows and input on iOS and Android only (`cmake/AffrescoUIPlatform.cmake`)",
-      "kind": "downloaded",
-      "url": "https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz",
-      "sha256": "60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427",
-      "pinnedIn": "cmake/AffrescoUIPlatform.cmake",
-      "license": "Zlib",
-      "licenseNote": "zlib license (`LICENSE.txt` in its archive)",
-      "usedBy": [
-        "affrescoui::render",
-        "affrescoui::net"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "stb_image",
-      "version": "2.30",
-      "purpose": "PNG and JPEG decoder",
-      "kind": "downloaded",
-      "url": "https://raw.githubusercontent.com/nothings/stb/013ac3beddff3dbffafd5177e7972067cd2b5083/stb_image.h",
-      "sha256": "594c2fe35d49488b4382dbfaec8f98366defca819d916ac95becf3e75f4200b3",
-      "pinnedIn": "cmake/AffrescoUIImages.cmake",
-      "license": "MIT OR Unlicense",
-      "licenseNote": "Public domain (Unlicense) or MIT, at your choice (end of `stb_image.h`)",
-      "usedBy": [
-        "affrescoui::render"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "stb_image_write",
-      "version": "1.16",
-      "purpose": "PNG and JPEG encoder, and the deflate of image editor project tiles",
-      "kind": "downloaded",
-      "url": "https://raw.githubusercontent.com/nothings/stb/013ac3beddff3dbffafd5177e7972067cd2b5083/stb_image_write.h",
-      "sha256": "cbd5f0ad7a9cf4468affb36354a1d2338034f2c12473cf1a8e32053cb6914a05",
-      "pinnedIn": "modules/imaging/CMakeLists.txt",
-      "license": "MIT OR Unlicense",
-      "licenseNote": "Public domain (Unlicense) or MIT, at your choice (end of `stb_image_write.h`)",
-      "usedBy": [
-        "affrescoui::imaging"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "lcms2",
-      "version": "2.16",
-      "purpose": "Colour management: ICC profiles, display conversion and soft proofing",
-      "kind": "downloaded",
-      "url": "https://github.com/mm2/Little-CMS/releases/download/lcms2.16/lcms2-2.16.tar.gz",
-      "sha256": "d873d34ad8b9b4cea010631f1a6228d2087475e4dc5e763eb81acc23d9d45a51",
-      "pinnedIn": "cmake/AffrescoUIColor.cmake",
-      "license": "MIT",
-      "licenseNote": "Copyright (c) 1998-2023 Marti Maria Saguer; only src/ is built, never the GPL plugins/",
-      "usedBy": [
-        "affrescoui::imaging"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "nlohmann/json",
-      "version": "3.11.3",
-      "purpose": "JSON",
-      "kind": "downloaded",
-      "url": "https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz",
-      "sha256": "d6c65aca6b1ed68e7a182f4757257b107ae403032760ed6ef121c9d55e81757d",
-      "pinnedIn": "CMakeLists.txt",
-      "license": "MIT",
-      "licenseNote": "MIT",
-      "usedBy": [
-        "affrescoui::core"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "FreeType",
-      "version": "2.14.3",
-      "purpose": "glyph rasteriser",
-      "kind": "downloaded",
-      "url": "https://download.savannah.gnu.org/releases/freetype/freetype-2.14.3.tar.xz",
-      "sha256": "36bc4f1cc413335368ee656c42afca65c5a3987e8768cc28cf11ba775e785a5f",
-      "pinnedIn": "cmake/AffrescoUIText.cmake",
-      "license": "FTL",
-      "licenseDeclared": "FTL OR GPL-2.0-or-later",
-      "licenseNote": "The FreeType License (FTL), chosen of FTL or GPLv2 (`docs/FTL.TXT` in its archive)",
-      "usedBy": [
-        "affrescoui::render"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "HarfBuzz",
-      "version": "12.3.2",
-      "purpose": "text shaping",
-      "kind": "downloaded",
-      "url": "https://github.com/harfbuzz/harfbuzz/releases/download/12.3.2/harfbuzz-12.3.2.tar.xz",
-      "sha256": "6f6db164359a2da5a84ef826615b448b33e6306067ad829d85d5b0bf936f1bb8",
-      "pinnedIn": "cmake/AffrescoUIText.cmake",
-      "license": "MIT-Modern-Variant AND MIT",
-      "licenseNote": "\"Old MIT\" (`COPYING` in its archive; `src/ms-use/COPYING`: MIT)",
-      "usedBy": [
-        "affrescoui::render"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "PCRE2",
-      "version": "10.49",
-      "purpose": "regular expressions: the editor's find and the search service",
-      "kind": "downloaded",
-      "url": "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.bz2",
-      "sha256": "53c156e1ba416a20da8e65395daa132da0d80e76910424caca3fcdae7831d384",
-      "pinnedIn": "cmake/AffrescoUIRegex.cmake",
-      "license": "BSD-3-Clause WITH PCRE2-exception",
-      "licenseNote": "BSD 3-Clause, with the PCRE2 exception for binary distribution (`LICENCE.md` in its archive); built statically",
-      "usedBy": [
-        "affrescoui::regex"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "nativefiledialog-extended",
-      "version": "1.4.1",
-      "purpose": "file dialogs",
-      "kind": "downloaded",
-      "url": "https://github.com/btzy/nativefiledialog-extended/archive/refs/tags/v1.4.1.tar.gz",
-      "sha256": "4a01eafa921169f009f3e83bea8e287d9e5d0b94ca9064cf7f0a546652d7c884",
-      "pinnedIn": "cmake/AffrescoUIDialogs.cmake",
-      "license": "Zlib",
-      "licenseNote": "zlib license (`LICENSE` in its archive)",
-      "usedBy": [
-        "affrescoui::render"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "curl",
-      "version": "8.22.0",
-      "purpose": "libcurl, the `net` module's transport",
-      "kind": "downloaded",
-      "url": "https://curl.se/download/curl-8.22.0.tar.xz",
-      "sha256": "f7ef3ae8a22e521f289803fe93543eb64c329b58aa73a9e224dfd915a2a5f4f7",
-      "pinnedIn": "cmake/AffrescoUINetwork.cmake",
-      "license": "curl",
-      "licenseNote": "The curl license, MIT-style (`COPYING` in its archive); built statically on Linux and Windows, the system's libcurl on macOS. Its TLS is the platform's: OpenSSL 3 on Linux (Apache License 2.0, a system package), Schannel on Windows and the system's on macOS (parts of the operating system)",
-      "usedBy": [
-        "affrescoui::net"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "Monocypher",
-      "version": "4.0.2",
-      "purpose": "Ed25519 and SHA-512, the signatures of features and catalogues; X25519, BLAKE2b and XChaCha20-Poly1305, the encrypted link with the person's other devices",
-      "kind": "downloaded",
-      "url": "https://monocypher.org/download/monocypher-4.0.2.tar.gz",
-      "sha256": "38d07179738c0c90677dba3ceb7a7b8496bcfea758ba1a53e803fed30ae0879c",
-      "pinnedIn": "cmake/AffrescoUISignatures.cmake",
-      "license": "BSD-2-Clause OR CC0-1.0",
-      "licenseNote": "BSD 2-Clause or CC0 1.0, at your choice (`LICENCE.md` in its archive), © Loup Vaillant, Michael Savage and Fabio Scotoni; two C files compiled into the format module, and the first of them into the net module",
-      "usedBy": [
-        "affrescoui::format",
-        "affrescoui::net"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "SQLite",
-      "version": "3.54.1",
-      "purpose": "the record store of the data module (screens' models and records)",
-      "kind": "downloaded",
-      "url": "https://www.sqlite.org/2026/sqlite-amalgamation-3540100.zip",
-      "sha256": "0a9c8e34352dad46006aa82836d5383bff9dc6bc9ce5a60553c05aa30e6ad1f9",
-      "pinnedIn": "cmake/AffrescoUISqlite.cmake",
-      "license": "blessing",
-      "licenseReview": "SQLite is in the public domain (its blessing asks nothing): no condition on use or distribution",
-      "licenseNote": "Public domain (the SQLite blessing, at the top of `sqlite3.c`); the amalgamation's sqlite3.c compiled into the data module",
-      "usedBy": [
-        "affrescoui::data"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "libvterm",
-      "version": "0.3.3",
-      "purpose": "terminal emulator, the terminal node",
-      "kind": "downloaded",
-      "url": "https://launchpad.net/libvterm/trunk/v0.3/+download/libvterm-0.3.3.tar.gz",
-      "sha256": "09156f43dd2128bd347cbeebe50d9a571d32c64e0cf18d211197946aff7226e0",
-      "pinnedIn": "cmake/AffrescoUITerminal.cmake",
-      "license": "MIT",
-      "licenseNote": "MIT, Copyright (c) 2008 Paul Evans (`LICENSE` in its archive)",
-      "usedBy": [
-        "affrescoui::format"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "emscripten-glfw",
-      "version": "3.5.1",
-      "purpose": "`contrib.glfw3`, GLFW's API on a canvas: the browser build only",
-      "kind": "toolchain",
-      "url": "https://github.com/pongasoft/emscripten-glfw",
-      "fetchedBy": "cmake/AffrescoUIWeb.cmake (fetched and built by emcc, not pinned by a hash here)",
-      "license": "Apache-2.0",
-      "licenseNote": "Apache License 2.0 (`LICENSE.txt` in its archive)",
-      "usedBy": [
-        "affrescoui::render"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "Emscripten runtime",
-      "version": "emsdk",
-      "purpose": "the browser build only",
-      "kind": "toolchain",
-      "url": "https://github.com/emscripten-core/emscripten",
-      "fetchedBy": "generated by emcc into each program's `.js` and `.wasm`",
-      "license": "MIT",
-      "licenseNote": "MIT or University of Illinois/NCSA, at your choice (`LICENSE` in emsdk's Emscripten)",
-      "usedBy": [
-        "web build"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "doctest",
-      "version": "2.4.12",
-      "purpose": "the unit tests",
-      "kind": "downloaded",
-      "url": "https://github.com/doctest/doctest/archive/refs/tags/v2.4.12.tar.gz",
-      "sha256": "73381c7aa4dee704bd935609668cf41880ea7f19fa0504a200e13b74999c2d70",
-      "pinnedIn": "tests/unit/CMakeLists.txt",
-      "license": "MIT",
-      "licenseNote": "MIT (`LICENSE.txt` in its archive)",
-      "usedBy": [
-        "tests/unit"
-      ],
-      "scope": "test"
-    },
-    {
-      "name": "clojure-test-suite",
-      "version": "a9f32fd7bf0cf3ef04eb62db31a731bc7dcb6dc6",
-      "purpose": "the Lisp conformance test, off by default (-DAFFRESCOUI_CONFORMANCE=ON); its test files are only read",
-      "kind": "downloaded",
-      "url": "https://github.com/jank-lang/clojure-test-suite/archive/a9f32fd7bf0cf3ef04eb62db31a731bc7dcb6dc6.tar.gz",
-      "sha256": "ba2ff3c8ca6d2a1eb3fce134a0ea716d502b85866eece01c3fb1d7e18b93b807",
-      "pinnedIn": "tests/conformance/CMakeLists.txt",
-      "license": "MPL-2.0",
-      "licenseNote": "Mozilla Public License 2.0",
-      "licenseReview": "Weak copyleft on its own files only; its test files are read by a test and are neither changed, built nor shipped",
-      "usedBy": [
-        "tests/conformance"
-      ],
-      "scope": "test"
-    },
-    {
-      "name": "Noto Sans Arabic, Devanagari, SC, JP and KR",
-      "version": "subsets",
-      "purpose": "rendering check only",
-      "kind": "vendored",
-      "url": "https://github.com/google/fonts",
-      "files": [
-        {
-          "path": "tests/render/fonts/NotoSansArabic-Subset.ttf",
-          "sha256": "b99e38e9474a4514cec1b5f8a354b66bd3db45156b1d40a8d321b5ef18d8caf1"
-        },
-        {
-          "path": "tests/render/fonts/NotoSansArabic-Assistant.ttf",
-          "sha256": "ce756db40c2a8fa2bd9488d34f0b4452fff2b72e6d1064ab60533d149121f521"
-        },
-        {
-          "path": "tests/render/fonts/NotoSansDevanagari-Subset.ttf",
-          "sha256": "a0fb2e12fb24539c9e48f874c0d56448f615aee3b1de75fa389484ab89f454c8"
-        },
-        {
-          "path": "tests/render/fonts/NotoSansJP-Subset.ttf",
-          "sha256": "366f9541b5a5b3fbf2537a3be893d5d15328b19d0e73ce83ccd82e52632f411f"
-        },
-        {
-          "path": "tests/render/fonts/NotoSansKR-Subset.ttf",
-          "sha256": "94dbe0c3aac950d03c2d57b50381963bbe88f1c50e85a7fc3fc1603fb06eeeae"
-        },
-        {
-          "path": "tests/render/fonts/NotoSansSC-Subset.ttf",
-          "sha256": "64925e9f080695f59f7fee375d4b44920fb5b41eb331fb6101ebd092d0e67a90"
-        }
-      ],
-      "license": "OFL-1.1",
-      "licenseNote": "SIL Open Font License 1.1 (`tests/render/fonts/LICENSE-NotoSans*.txt`)",
-      "usedBy": [
-        "tests/render"
-      ],
-      "scope": "test"
-    },
-    {
-      "name": "Twemoji Mozilla",
-      "version": "0.7.0, a subset",
-      "purpose": "rendering check only",
-      "kind": "vendored",
-      "url": "https://github.com/mozilla/twemoji-colr",
-      "files": [
-        {
-          "path": "tests/render/fonts/TwemojiMozilla-Subset.ttf",
-          "sha256": "d68c4b2421cb5facb020cef89e64bdbb13424915def68a52ce38752b5ca9bbda"
-        }
-      ],
-      "license": "CC-BY-4.0 AND Apache-2.0",
-      "licenseNote": "Art: CC BY 4.0, © Twitter, Inc. and other contributors; font build: Apache License 2.0 (`tests/render/fonts/LICENSE-TwemojiMozilla.md`)",
-      "usedBy": [
-        "tests/render"
-      ],
-      "scope": "test"
-    },
-    {
-      "name": "build",
-      "version": "1.6.1",
-      "purpose": "builds the MCP package",
-      "kind": "python",
-      "url": "https://pypi.org/project/build/1.6.1/",
-      "sha256": "ecd351a4be9d35a9eaaba244a7687143c9c7d4aea6ac964e7e7ddab20cbcf4e7",
-      "pinnedIn": "tools/release/requirements.txt",
-      "license": "MIT",
-      "licenseNote": "MIT",
-      "usedBy": [
-        "mcp (build)"
-      ],
-      "scope": "build"
-    },
-    {
-      "name": "hatchling",
-      "version": "1.33.0",
-      "purpose": "the MCP package's build backend",
-      "kind": "python",
-      "url": "https://pypi.org/project/hatchling/1.33.0/",
-      "sha256": "415290b84f464d2884303fca8974d38e7b85579069fab02a15db0828fbb1446d",
-      "pinnedIn": "tools/release/requirements.txt",
-      "license": "MIT",
-      "licenseNote": "MIT",
-      "usedBy": [
-        "mcp (build)"
-      ],
-      "scope": "build"
-    },
-    {
-      "name": "packaging",
-      "version": "26.4",
-      "purpose": "used by hatchling",
-      "kind": "python",
-      "url": "https://pypi.org/project/packaging/26.4/",
-      "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
-      "pinnedIn": "tools/release/requirements.txt",
-      "license": "Apache-2.0 OR BSD-2-Clause",
-      "licenseNote": "Apache License 2.0 or BSD 2-Clause",
-      "usedBy": [
-        "mcp (build)"
-      ],
-      "scope": "build"
-    },
-    {
-      "name": "pathspec",
-      "version": "1.1.1",
-      "purpose": "used by hatchling",
-      "kind": "python",
-      "url": "https://pypi.org/project/pathspec/1.1.1/",
-      "sha256": "a00ce642f577bf7f473932318056212bc4f8bfdf53128c78bbd5af0b9b20b189",
-      "pinnedIn": "tools/release/requirements.txt",
-      "license": "MPL-2.0",
-      "licenseNote": "Mozilla Public License 2.0",
-      "licenseReview": "Weak copyleft on its own files only; it runs while the MCP package is built and is neither changed nor shipped in it",
-      "usedBy": [
-        "mcp (build)"
-      ],
-      "scope": "build"
-    },
-    {
-      "name": "pluggy",
-      "version": "1.7.0",
-      "purpose": "used by hatchling",
-      "kind": "python",
-      "url": "https://pypi.org/project/pluggy/1.7.0/",
-      "sha256": "7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec",
-      "pinnedIn": "tools/release/requirements.txt",
-      "license": "MIT",
-      "licenseNote": "MIT",
-      "usedBy": [
-        "mcp (build)"
-      ],
-      "scope": "build"
-    },
-    {
-      "name": "pyproject_hooks",
-      "version": "1.3.3",
-      "purpose": "used by build",
-      "kind": "python",
-      "url": "https://pypi.org/project/pyproject_hooks/1.3.3/",
-      "sha256": "5fc53fdac9f7bd63fbcdc868fb5f90b4784d78a53a3d3388cd738b807441a20b",
-      "pinnedIn": "tools/release/requirements.txt",
-      "license": "MIT",
-      "licenseNote": "MIT",
-      "usedBy": [
-        "mcp (build)"
-      ],
-      "scope": "build"
-    },
-    {
-      "name": "tomlkit",
-      "version": "0.15.3",
-      "purpose": "used by hatchling",
-      "kind": "python",
-      "url": "https://pypi.org/project/tomlkit/0.15.3/",
-      "sha256": "a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1",
-      "pinnedIn": "tools/release/requirements.txt",
-      "license": "MIT",
-      "licenseNote": "MIT",
-      "usedBy": [
-        "mcp (build)"
-      ],
-      "scope": "build"
-    },
-    {
-      "name": "trove_classifiers",
-      "version": "2026.9.21.13",
-      "purpose": "used by hatchling",
-      "kind": "python",
-      "url": "https://pypi.org/project/trove_classifiers/2026.9.21.13/",
-      "sha256": "8b1ff4f9c191b1040b71c37f1e445ab99732911e3cd91de52838453a854d7a17",
-      "pinnedIn": "tools/release/requirements.txt",
-      "license": "Apache-2.0",
-      "licenseNote": "Apache License 2.0",
-      "usedBy": [
-        "mcp (build)"
-      ],
-      "scope": "build"
-    },
-    {
-      "name": "importlib_metadata",
-      "version": "9.0.1",
-      "purpose": "used by build, older Pythons only",
-      "kind": "python",
-      "url": "https://pypi.org/project/importlib_metadata/9.0.1/",
-      "sha256": "bba5600596a7e21f3eef53281cf28d6a5195634d2f2b78ff9501a3272c6eaab0",
-      "pinnedIn": "tools/release/requirements.txt",
-      "license": "Apache-2.0",
-      "licenseNote": "Apache License 2.0",
-      "usedBy": [
-        "mcp (build)"
-      ],
-      "scope": "build"
-    },
-    {
-      "name": "tomli",
-      "version": "2.5.0",
-      "purpose": "used by build and hatchling, older Pythons only",
-      "kind": "python",
-      "url": "https://pypi.org/project/tomli/2.5.0/",
-      "sha256": "32a7b79ac57a2e83670ce329ccf675798bc5a2094783a63676866b70503f2e2b",
-      "pinnedIn": "tools/release/requirements.txt",
-      "license": "MIT",
-      "licenseNote": "MIT",
-      "usedBy": [
-        "mcp (build)"
-      ],
-      "scope": "build"
-    },
-    {
-      "name": "zipp",
-      "version": "4.1.2",
-      "purpose": "used by importlib_metadata, older Pythons only",
-      "kind": "python",
-      "url": "https://pypi.org/project/zipp/4.1.2/",
-      "sha256": "b30cb6cd253122169c47de245ca24a86bac2a5d3802ba15bf7ba6414eb9e144d",
-      "pinnedIn": "tools/release/requirements.txt",
-      "license": "MIT",
-      "licenseNote": "MIT",
-      "usedBy": [
-        "mcp (build)"
-      ],
-      "scope": "build"
-    },
-    {
-      "name": "appimagetool",
-      "version": "1.9.1",
-      "purpose": "packs the AppImage",
-      "kind": "downloaded",
-      "url": "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage",
-      "sha256": "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0",
-      "pinnedIn": ".github/workflows/release.yml",
-      "license": "MIT",
-      "licenseNote": "MIT",
-      "usedBy": [
-        "appimage (build)"
-      ],
-      "scope": "build"
-    },
-    {
-      "name": "type2-runtime",
-      "version": "20251108",
-      "purpose": "the AppImage's start-up runtime, embedded in it",
-      "kind": "downloaded",
-      "url": "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64",
-      "sha256": "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d",
-      "pinnedIn": ".github/workflows/release.yml",
-      "license": "MIT",
-      "licenseNote": "MIT",
-      "usedBy": [
-        "appimage"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "Gradle Wrapper",
-      "version": "9.9.4",
-      "purpose": "starts Gradle, which packs the Android player; Gradle itself is downloaded, its SHA-256 checked",
-      "kind": "vendored",
-      "url": "https://github.com/gradle/gradle",
-      "files": [
-        {
-          "path": "apps/mobile/android/gradle/wrapper/gradle-wrapper.jar",
-          "sha256": "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8"
-        }
-      ],
-      "license": "Apache-2.0",
-      "licenseNote": "Apache License 2.0",
-      "usedBy": [
-        "apps/mobile (build)"
-      ],
-      "scope": "build"
-    },
-    {
-      "name": "Android Gradle plugin",
-      "version": "9.5.3",
-      "purpose": "packs the Android player",
-      "kind": "toolchain",
-      "url": "https://developer.android.com/build",
-      "fetchedBy": "apps/mobile/android/build.gradle.kts (fetched by Gradle, not pinned by a hash here); used to build, not shipped",
-      "license": "Apache-2.0",
-      "licenseNote": "Apache License 2.0",
-      "usedBy": [
-        "apps/mobile (build)"
-      ],
-      "scope": "build"
-    },
-    {
-      "name": "AccessKit C bindings",
-      "version": "0.23.1",
-      "purpose": "the accessibility tree to NSAccessibility, UI Automation and AT-SPI",
-      "kind": "downloaded",
-      "url": "https://github.com/AccessKit/accesskit-c/releases/download/0.23.1/accesskit-c-0.23.1.zip",
-      "sha256": "35b7ca8a6f1e038b5da35e1e9e5a0adaed9bfcf21e1496d29598fbbadcc7043f",
-      "pinnedIn": "cmake/AffrescoUIAccessibility.cmake",
-      "license": "MIT OR Apache-2.0",
-      "licenseNote": "MIT or Apache License 2.0, at your choice (`LICENSE-MIT`, `LICENSE-APACHE` in its archive); parts derived from Chromium: BSD 3-Clause (`LICENSE.chromium`); the Rust crates compiled into the libraries (its `Cargo.lock`) keep their own permissive licenses",
-      "usedBy": [
-        "affrescoui::render"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "Unicode CLDR data",
-      "version": "46.0.0",
-      "purpose": "a subset of ten locales (numbers, dates, plurals, relative times, lists)",
-      "kind": "vendored",
-      "url": "https://github.com/unicode-org/cldr-json",
-      "files": [
-        {
-          "path": "modules/format/src/locale/LocaleData.cpp",
-          "sha256": "07d5e1d888f318eb6efbdd3958e6e9551294fc44515ecb015518fa54bea79a31"
-        }
-      ],
-      "license": "Unicode-3.0",
-      "licenseNote": "Unicode License v3 (`tools/i18n/LICENSE-Unicode.txt`), © Unicode, Inc.; generated by `tools/i18n/` from the `cldr-json` packages",
-      "usedBy": [
-        "affrescoui::format"
-      ],
-      "scope": "runtime",
-      "licenseReview": "The Unicode License v3 is permissive (MIT-like, with a notice to keep); the notice is in tools/i18n/LICENSE-Unicode.txt"
-    },
-    {
-      "name": "tree-sitter",
-      "version": "0.26.13",
-      "purpose": "the syntax service and the editor's highlighting, folds and brackets",
-      "kind": "downloaded",
-      "url": "https://github.com/tree-sitter/tree-sitter/archive/d97971e24500218865c05ed1febdee2acf41bae1.tar.gz",
-      "sha256": "92acd713740a0e053837ed326156fb5317a48a8c86045a92d58092d1b727fc4f",
-      "pinnedIn": "cmake/AffrescoUISyntax.cmake",
-      "license": "MIT",
-      "licenseNote": "MIT (`LICENSE` in its archive), © Max Brunsfeld",
-      "usedBy": [
-        "affrescoui::services"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "tree-sitter-c",
-      "version": "0.24.2",
-      "purpose": "a grammar of the syntax service, with its highlights.scm",
-      "kind": "downloaded",
-      "url": "https://github.com/tree-sitter/tree-sitter-c/archive/b780e47fc780ddc8da13afa35a3f4ed5c157823d.tar.gz",
-      "sha256": "dc3979e40fce678c27273ba8ab93b48b5acd6b91d1dfde6a4451222d366d689f",
-      "pinnedIn": "cmake/AffrescoUISyntax.cmake",
-      "license": "MIT",
-      "licenseNote": "MIT (`LICENSE` in its archive), © Max Brunsfeld",
-      "usedBy": [
-        "affrescoui::services"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "tree-sitter-cpp",
-      "version": "0.23.4",
-      "purpose": "a grammar of the syntax service, with its highlights.scm",
-      "kind": "downloaded",
-      "url": "https://github.com/tree-sitter/tree-sitter-cpp/archive/f41e1a044c8a84ea9fa8577fdd2eab92ec96de02.tar.gz",
-      "sha256": "ad4b9b56602e9b14082637988f0042521006819960ed8c308bc24ded9ceb9331",
-      "pinnedIn": "cmake/AffrescoUISyntax.cmake",
-      "license": "MIT",
-      "licenseNote": "MIT (`LICENSE` in its archive), © Max Brunsfeld",
-      "usedBy": [
-        "affrescoui::services"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "tree-sitter-json",
-      "version": "0.24.8",
-      "purpose": "a grammar of the syntax service, with its highlights.scm",
-      "kind": "downloaded",
-      "url": "https://github.com/tree-sitter/tree-sitter-json/archive/ee35a6ebefcef0c5c416c0d1ccec7370cfca5a24.tar.gz",
-      "sha256": "9e4a7391cc3a9f4b87b382956dd01bc1f99fb1afcdc86b2c152c8a1bd14444d5",
-      "pinnedIn": "cmake/AffrescoUISyntax.cmake",
-      "license": "MIT",
-      "licenseNote": "MIT (`LICENSE` in its archive), © Max Brunsfeld",
-      "usedBy": [
-        "affrescoui::services"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "tree-sitter-python",
-      "version": "0.25.0",
-      "purpose": "a grammar of the syntax service, with its highlights.scm",
-      "kind": "downloaded",
-      "url": "https://github.com/tree-sitter/tree-sitter-python/archive/293fdc02038ee2bf0e2e206711b69c90ac0d413f.tar.gz",
-      "sha256": "b74d8ba6730535354175436208fe1452fd464f235263959ca40b8bf32cb23dc6",
-      "pinnedIn": "cmake/AffrescoUISyntax.cmake",
-      "license": "MIT",
-      "licenseNote": "MIT (`LICENSE` in its archive), © Max Brunsfeld",
-      "usedBy": [
-        "affrescoui::services"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "tree-sitter-javascript",
-      "version": "0.25.0",
-      "purpose": "a grammar of the syntax service, with its highlights.scm",
-      "kind": "downloaded",
-      "url": "https://github.com/tree-sitter/tree-sitter-javascript/archive/44c892e0be055ac465d5eeddae6d3e194424e7de.tar.gz",
-      "sha256": "a13fa28148e41bb939b2c2b8cd73c4b4295273b70cbac55a7a589020f52b9611",
-      "pinnedIn": "cmake/AffrescoUISyntax.cmake",
-      "license": "MIT",
-      "licenseNote": "MIT (`LICENSE` in its archive), © Max Brunsfeld",
-      "usedBy": [
-        "affrescoui::services"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "tree-sitter-typescript",
-      "version": "0.23.2",
-      "purpose": "a grammar of the syntax service, with its highlights.scm",
-      "kind": "downloaded",
-      "url": "https://github.com/tree-sitter/tree-sitter-typescript/archive/f975a621f4e7f532fe322e13c4f79495e0a7b2e7.tar.gz",
-      "sha256": "4de2e82e557810eecb93cb3b31fbb3bd28ba4c91ba9a6c6164bcaa074125b7b5",
-      "pinnedIn": "cmake/AffrescoUISyntax.cmake",
-      "license": "MIT",
-      "licenseNote": "MIT (`LICENSE` in its archive), © Max Brunsfeld",
-      "usedBy": [
-        "affrescoui::services"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "tree-sitter-markdown",
-      "version": "0.5.3",
-      "purpose": "a grammar of the syntax service, with its highlights.scm",
-      "kind": "downloaded",
-      "url": "https://github.com/tree-sitter-grammars/tree-sitter-markdown/archive/f969cd3ae3f9fbd4e43205431d0ae286014c05b5.tar.gz",
-      "sha256": "45ec28324b75ec80788775a6aed26888f55b306981fede9cbe35d7348ae80469",
-      "pinnedIn": "cmake/AffrescoUISyntax.cmake",
-      "license": "MIT",
-      "licenseNote": "MIT (`LICENSE` in its archive), © 2021 Matthias Deiml",
-      "usedBy": [
-        "affrescoui::services"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "cgltf",
-      "version": "1.15",
-      "purpose": "glTF 2.0 parser and validator",
-      "kind": "downloaded",
-      "url": "https://raw.githubusercontent.com/jkuhlmann/cgltf/360db1a95480fe102ae9c69b27c5d101167ff5ba/cgltf.h",
-      "sha256": "e378a21c084bf1f288bb799de827bb26906efb024255f1ecf1705ea13f11c6ec",
-      "pinnedIn": "cmake/AffrescoUIGltf.cmake",
-      "license": "MIT",
-      "licenseNote": "MIT License, © 2018-2021 Johannes Kuhlmann, its JSON parser jsmn © 2010 Serge A. Zaitsev (in `cgltf.h`); one header compiled into the scene3d module",
-      "usedBy": [
-        "affrescoui::scene3d"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "miniaudio",
-      "version": "0.11.25",
-      "purpose": "audio output devices, the WAV, FLAC and MP3 decoders and the data converter",
-      "kind": "downloaded",
-      "url": "https://raw.githubusercontent.com/mackron/miniaudio/9634bedb5b5a2ca38c1ee7108a9358a4e233f14d/miniaudio.h",
-      "sha256": "ac7af4de748b7e26b777f37e01cee313a308a7296a3eb080e2906b320cc55c89",
-      "pinnedIn": "cmake/AffrescoUIAudio.cmake",
-      "license": "Unlicense OR MIT-0",
-      "licenseNote": "Public domain (Unlicense) or MIT No Attribution, at your choice (end of `miniaudio.h`, © 2026 David Reid), its dr_wav, dr_flac and dr_mp3 decoders included; one header compiled into the audio module",
-      "usedBy": [
-        "affrescoui::audio"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "glTF sample: BoxAnimated",
-      "version": "glTF-Sample-Assets",
-      "purpose": "sample model, Modello's samples and the scene3d tests",
-      "kind": "vendored",
-      "url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/BoxAnimated",
-      "files": [
-        {
-          "path": "examples/modello/assets/samples/BoxAnimated/BoxAnimated.glb",
-          "sha256": "ad0d18d9a21df0d7c2bd3890e60ce69d60d39a55d9b82bacea7e77ac9e583839"
-        },
-        {
-          "path": "examples/modello/assets/samples/BoxAnimated/LICENSE.md",
-          "sha256": "61f933788315aa5fea2023ff1c8e4350012f8bf57e9161f23291cbddb7b4d355"
-        },
-        {
-          "path": "examples/modello/assets/samples/BoxAnimated/README.md",
-          "sha256": "52304c247888cc8a0acd4b97a3e779a47f23adf04e8b17871fe2b12868604b25"
-        }
-      ],
-      "license": "CC-BY-4.0",
-      "licenseNote": "CC BY 4.0, © 2017 Cesium (`examples/modello/assets/samples/BoxAnimated/LICENSE.md`)",
-      "usedBy": [
-        "examples/modello",
-        "tests/unit"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "glTF sample: AnimatedCube",
-      "version": "glTF-Sample-Assets",
-      "purpose": "sample model, Modello's samples and the scene3d tests",
-      "kind": "vendored",
-      "url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/AnimatedCube",
-      "files": [
-        {
-          "path": "examples/modello/assets/samples/AnimatedCube/AnimatedCube.gltf",
-          "sha256": "59a3c451a5167b8ac4b59d61d4b94b2b7a215ee827efaed75629677a1217b552"
-        },
-        {
-          "path": "examples/modello/assets/samples/AnimatedCube/AnimatedCube.bin",
-          "sha256": "82de770fc82b48a77a33bb26abd4d7e75620491b36ddf98e8dca69fa73dd798c"
-        },
-        {
-          "path": "examples/modello/assets/samples/AnimatedCube/AnimatedCube_BaseColor.png",
-          "sha256": "0750d5a03c1bebc640571e309f66c6e88efbff2ef4c120619466a7014551bb9a"
-        },
-        {
-          "path": "examples/modello/assets/samples/AnimatedCube/LICENSE.md",
-          "sha256": "9f030687318e81c42dff28604db2df37543e08a0fb5fb98eb24f49f10a5d5595"
-        },
-        {
-          "path": "examples/modello/assets/samples/AnimatedCube/README.md",
-          "sha256": "047307ab57d45cc672771e3ebdb46b98d06efe37d9631ac7e401d36d6cd4e5c2"
-        }
-      ],
-      "license": "CC0-1.0 AND CC-BY-4.0",
-      "licenseNote": "Model: CC0 1.0, © 2017 UX3D; its metadata files: CC BY 4.0 (`examples/modello/assets/samples/AnimatedCube/LICENSE.md`)",
-      "usedBy": [
-        "examples/modello",
-        "tests/unit"
-      ],
-      "scope": "runtime"
-    },
-    {
-      "name": "glTF sample: MetalRoughSpheresNoTextures",
-      "version": "glTF-Sample-Assets",
-      "purpose": "sample model, Modello's samples and the scene3d tests",
-      "kind": "vendored",
-      "url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MetalRoughSpheresNoTextures",
-      "files": [
-        {
-          "path": "examples/modello/assets/samples/MetalRoughSpheresNoTextures/MetalRoughSpheresNoTextures.glb",
-          "sha256": "5e677f260ec0f366967a6e9545de2f3dab2a160e307b9bcb9d050cd2028f63f8"
-        },
-        {
-          "path": "examples/modello/assets/samples/MetalRoughSpheresNoTextures/LICENSE.md",
-          "sha256": "2b02058be2b2195bddc15240698961aa9487e6b43709549112ed08113772a54f"
-        },
-        {
-          "path": "examples/modello/assets/samples/MetalRoughSpheresNoTextures/README.md",
-          "sha256": "098845806e1c120cbbdb7c05c0cf4d78d577a1eb62c8eb375cd1218d211bee79"
-        }
-      ],
-      "license": "CC0-1.0 AND CC-BY-4.0",
-      "licenseNote": "Model: CC0 1.0, © 2019 Public; its metadata files: CC BY 4.0 (`examples/modello/assets/samples/MetalRoughSpheresNoTextures/LICENSE.md`)",
-      "usedBy": [
-        "examples/modello",
-        "tests/unit"
-      ],
-      "scope": "runtime"
-    }
-  ]
+	"$comment":
+	    "Every third-party component AffrescoUI downloads, vendors or builds with: its version, where it comes from, its SHA-256 and its SPDX licence. tools/release/sbom.py --check keeps this in step with the CMake files, the vendored files and THIRD_PARTY_NOTICES.md.",
+	"schemaVersion": 1,
+	"dependencies": [
+		{
+			"name": "glad",
+			"version": "0.1.36",
+			"purpose": "generated OpenGL loader",
+			"kind": "vendored",
+			"url": "https://github.com/Dav1dde/glad",
+			"files": [
+				{
+					"path": "external/glad/include/KHR/khrplatform.h",
+					"sha256": "7b1e01aaa7ad8f6fc34b5c7bdf79ebf5189bb09e2c4d2e79fc5d350623d11e83"
+				},
+				{
+					"path": "external/glad/include/glad/glad.h",
+					"sha256": "fb96df7b6113f5e047d7aa24a30c8e28639ae20c0d1cb921248397661fbced9b"
+				},
+				{
+					"path": "external/glad/src/glad.c",
+					"sha256": "04dcf7caf2f9543f8fec77653f9a86583908174c0dbb59b4728d64df06b0e163"
+				},
+				{
+					"path": "external/glad/gles3/include/glad/glad.h",
+					"sha256": "dec68c7ce2d87755f06a1b93ad81fffcde6961eec0530beb43d9e9cd52c92caf"
+				},
+				{
+					"path": "external/glad/gles3/src/glad.c",
+					"sha256": "a45ebef4917b37c8f611273ba28c23f9712b75f836324d506baced99a30ed7e9"
+				}
+			],
+			"license": "LicenseRef-Public-Domain AND MIT",
+			"licenseNote": "Public domain; `khrplatform.h`: MIT-style Khronos license (in the file)",
+			"usedBy": [
+				"affrescoui::render"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "Roboto",
+			"version": "2.001047",
+			"purpose": "font",
+			"kind": "vendored",
+			"url": "https://github.com/googlefonts/roboto",
+			"files": [
+				{
+					"path": "examples/shared/fonts/Roboto-Regular.ttf",
+					"sha256": "56a45233d29f11b4dfb86d248e921939d115778f87325e7ae8cc108383d6664d"
+				}
+			],
+			"license": "Apache-2.0",
+			"licenseNote": "Apache License 2.0 (`examples/shared/fonts/LICENSE-Roboto.txt`)",
+			"usedBy": [
+				"the templates",
+				"the release archives"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "JetBrains Mono",
+			"version": "2.305",
+			"purpose": "font",
+			"kind": "vendored",
+			"url": "https://github.com/JetBrains/JetBrainsMono",
+			"files": [
+				{
+					"path": "examples/shared/fonts/JetBrainsMono-Regular.ttf",
+					"sha256": "e6fd0d7e91550b3ed2b735d4312474362c4716edc4fc0577a0f61ed782d5aed1"
+				}
+			],
+			"license": "OFL-1.1",
+			"licenseNote": "SIL Open Font License 1.1 (`examples/shared/fonts/LICENSE-JetBrainsMono.txt`)",
+			"usedBy": [
+				"the templates",
+				"the release archives"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "Noto Sans Arabic",
+			"version": "subset",
+			"purpose": "font: Arabic text in the Sign-in template",
+			"kind": "vendored",
+			"url": "https://github.com/google/fonts",
+			"files": [
+				{
+					"path": "examples/shared/fonts/NotoSansArabic-Subset.ttf",
+					"sha256": "9259978a61f1c84d5b2f0b140de06038f5c39c9291240e7b9ebacaae91fd48f1"
+				}
+			],
+			"license": "OFL-1.1",
+			"licenseNote": "SIL Open Font License 1.1 (`examples/shared/fonts/LICENSE-NotoSansArabic.txt`)",
+			"usedBy": [
+				"the templates",
+				"the release archives"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "Lucide",
+			"version": "1.48.0",
+			"purpose": "icon font, `lucide-static`",
+			"kind": "vendored",
+			"url": "https://lucide.dev",
+			"files": [
+				{
+					"path": "examples/shared/fonts/Lucide.ttf",
+					"sha256": "eaf30a2a0d2ec0cfbf7ab69ed6dc6e39b7e5e2f0255c17856dcb0b73a15584bb"
+				}
+			],
+			"pinnedIn": "CMakeLists.txt",
+			"license": "ISC AND MIT",
+			"licenseNote":
+			    "ISC License; the icons derived from Feather: MIT License (`examples/shared/fonts/LICENSE-Lucide.txt`)",
+			"usedBy": [
+				"the templates",
+				"the rendering check",
+				"the release archives"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "GLFW",
+			"version": "3.4",
+			"purpose":
+			    "windows and input; changed in one place: on a Mac without a GPU, Apple's software OpenGL instead of no window (`cmake/AffrescoUIGlfwPatch.cmake`)",
+			"kind": "downloaded",
+			"url": "https://github.com/glfw/glfw/releases/download/3.4/glfw-3.4.zip",
+			"sha256": "b5ec004b2712fd08e8861dc271428f048775200a2df719ccf575143ba749a3e9",
+			"pinnedIn": "CMakeLists.txt",
+			"license": "Zlib",
+			"licenseNote": "zlib/libpng license",
+			"usedBy": [
+				"affrescoui::render"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "SDL",
+			"version": "3.4.22",
+			"purpose": "windows and input on iOS and Android only (`cmake/AffrescoUIPlatform.cmake`)",
+			"kind": "downloaded",
+			"url": "https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz",
+			"sha256": "60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427",
+			"pinnedIn": "cmake/AffrescoUIPlatform.cmake",
+			"license": "Zlib",
+			"licenseNote": "zlib license (`LICENSE.txt` in its archive)",
+			"usedBy": [
+				"affrescoui::render",
+				"affrescoui::net"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "stb_image",
+			"version": "2.30",
+			"purpose": "PNG and JPEG decoder",
+			"kind": "downloaded",
+			"url":
+			    "https://raw.githubusercontent.com/nothings/stb/013ac3beddff3dbffafd5177e7972067cd2b5083/stb_image.h",
+			"sha256": "594c2fe35d49488b4382dbfaec8f98366defca819d916ac95becf3e75f4200b3",
+			"pinnedIn": "cmake/AffrescoUIImages.cmake",
+			"license": "MIT OR Unlicense",
+			"licenseNote": "Public domain (Unlicense) or MIT, at your choice (end of `stb_image.h`)",
+			"usedBy": [
+				"affrescoui::render"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "stb_image_write",
+			"version": "1.16",
+			"purpose": "PNG and JPEG encoder, and the deflate of image editor project tiles",
+			"kind": "downloaded",
+			"url":
+			    "https://raw.githubusercontent.com/nothings/stb/013ac3beddff3dbffafd5177e7972067cd2b5083/stb_image_write.h",
+			"sha256": "cbd5f0ad7a9cf4468affb36354a1d2338034f2c12473cf1a8e32053cb6914a05",
+			"pinnedIn": "modules/ui/imaging/CMakeLists.txt",
+			"license": "MIT OR Unlicense",
+			"licenseNote": "Public domain (Unlicense) or MIT, at your choice (end of `stb_image_write.h`)",
+			"usedBy": [
+				"affrescoui::imaging"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "lcms2",
+			"version": "2.16",
+			"purpose": "Colour management: ICC profiles, display conversion and soft proofing",
+			"kind": "downloaded",
+			"url": "https://github.com/mm2/Little-CMS/releases/download/lcms2.16/lcms2-2.16.tar.gz",
+			"sha256": "d873d34ad8b9b4cea010631f1a6228d2087475e4dc5e763eb81acc23d9d45a51",
+			"pinnedIn": "cmake/AffrescoUIColor.cmake",
+			"license": "MIT",
+			"licenseNote": "Copyright (c) 1998-2023 Marti Maria Saguer; only src/ is built, never the GPL plugins/",
+			"usedBy": [
+				"affrescoui::imaging"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "nlohmann/json",
+			"version": "3.11.3",
+			"purpose": "JSON",
+			"kind": "downloaded",
+			"url": "https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz",
+			"sha256": "d6c65aca6b1ed68e7a182f4757257b107ae403032760ed6ef121c9d55e81757d",
+			"pinnedIn": "CMakeLists.txt",
+			"license": "MIT",
+			"licenseNote": "MIT",
+			"usedBy": [
+				"affrescoui::core"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "FreeType",
+			"version": "2.14.3",
+			"purpose": "glyph rasteriser",
+			"kind": "downloaded",
+			"url": "https://download.savannah.gnu.org/releases/freetype/freetype-2.14.3.tar.xz",
+			"sha256": "36bc4f1cc413335368ee656c42afca65c5a3987e8768cc28cf11ba775e785a5f",
+			"pinnedIn": "cmake/AffrescoUIText.cmake",
+			"license": "FTL",
+			"licenseDeclared": "FTL OR GPL-2.0-or-later",
+			"licenseNote": "The FreeType License (FTL), chosen of FTL or GPLv2 (`docs/FTL.TXT` in its archive)",
+			"usedBy": [
+				"affrescoui::render"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "HarfBuzz",
+			"version": "12.3.2",
+			"purpose": "text shaping",
+			"kind": "downloaded",
+			"url": "https://github.com/harfbuzz/harfbuzz/releases/download/12.3.2/harfbuzz-12.3.2.tar.xz",
+			"sha256": "6f6db164359a2da5a84ef826615b448b33e6306067ad829d85d5b0bf936f1bb8",
+			"pinnedIn": "cmake/AffrescoUIText.cmake",
+			"license": "MIT-Modern-Variant AND MIT",
+			"licenseNote": "\"Old MIT\" (`COPYING` in its archive; `src/ms-use/COPYING`: MIT)",
+			"usedBy": [
+				"affrescoui::render"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "PCRE2",
+			"version": "10.49",
+			"purpose": "regular expressions: the editor's find and the search service",
+			"kind": "downloaded",
+			"url": "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.bz2",
+			"sha256": "53c156e1ba416a20da8e65395daa132da0d80e76910424caca3fcdae7831d384",
+			"pinnedIn": "cmake/AffrescoUIRegex.cmake",
+			"license": "BSD-3-Clause WITH PCRE2-exception",
+			"licenseNote":
+			    "BSD 3-Clause, with the PCRE2 exception for binary distribution (`LICENCE.md` in its archive); built statically",
+			"usedBy": [
+				"affrescoui::regex"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "nativefiledialog-extended",
+			"version": "1.4.1",
+			"purpose": "file dialogs",
+			"kind": "downloaded",
+			"url": "https://github.com/btzy/nativefiledialog-extended/archive/refs/tags/v1.4.1.tar.gz",
+			"sha256": "4a01eafa921169f009f3e83bea8e287d9e5d0b94ca9064cf7f0a546652d7c884",
+			"pinnedIn": "cmake/AffrescoUIDialogs.cmake",
+			"license": "Zlib",
+			"licenseNote": "zlib license (`LICENSE` in its archive)",
+			"usedBy": [
+				"affrescoui::render"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "curl",
+			"version": "8.22.0",
+			"purpose": "libcurl, the `net` module's transport",
+			"kind": "downloaded",
+			"url": "https://curl.se/download/curl-8.22.0.tar.xz",
+			"sha256": "f7ef3ae8a22e521f289803fe93543eb64c329b58aa73a9e224dfd915a2a5f4f7",
+			"pinnedIn": "cmake/AffrescoUINetwork.cmake",
+			"license": "curl",
+			"licenseNote":
+			    "The curl license, MIT-style (`COPYING` in its archive); built statically on Linux and Windows, the system's libcurl on macOS. Its TLS is the platform's: OpenSSL 3 on Linux (Apache License 2.0, a system package), Schannel on Windows and the system's on macOS (parts of the operating system)",
+			"usedBy": [
+				"affrescoui::net"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "Monocypher",
+			"version": "4.0.2",
+			"purpose":
+			    "Ed25519 and SHA-512, the signatures of features and catalogues; X25519, BLAKE2b and XChaCha20-Poly1305, the encrypted link with the person's other devices",
+			"kind": "downloaded",
+			"url": "https://monocypher.org/download/monocypher-4.0.2.tar.gz",
+			"sha256": "38d07179738c0c90677dba3ceb7a7b8496bcfea758ba1a53e803fed30ae0879c",
+			"pinnedIn": "cmake/AffrescoUISignatures.cmake",
+			"license": "BSD-2-Clause OR CC0-1.0",
+			"licenseNote":
+			    "BSD 2-Clause or CC0 1.0, at your choice (`LICENCE.md` in its archive), © Loup Vaillant, Michael Savage and Fabio Scotoni; two C files compiled into the format module, and the first of them into the net module",
+			"usedBy": [
+				"affrescoui::format",
+				"affrescoui::net"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "SQLite",
+			"version": "3.54.1",
+			"purpose": "the record store of the data module (screens' models and records)",
+			"kind": "downloaded",
+			"url": "https://www.sqlite.org/2026/sqlite-amalgamation-3540100.zip",
+			"sha256": "0a9c8e34352dad46006aa82836d5383bff9dc6bc9ce5a60553c05aa30e6ad1f9",
+			"pinnedIn": "cmake/AffrescoUISqlite.cmake",
+			"license": "blessing",
+			"licenseReview":
+			    "SQLite is in the public domain (its blessing asks nothing): no condition on use or distribution",
+			"licenseNote":
+			    "Public domain (the SQLite blessing, at the top of `sqlite3.c`); the amalgamation's sqlite3.c compiled into the data module",
+			"usedBy": [
+				"affrescoui::data"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "libpq",
+			"version": "18.7",
+			"purpose": "PostgreSQL's client library, for a server's records in PostgreSQL",
+			"kind": "downloaded",
+			"url": "https://ftp.postgresql.org/pub/source/v18.7/postgresql-18.7.tar.bz2",
+			"sha256": "441dfae4280cae3e0425e5f876f80559fb0731c140f1aae22b3e5a54d0411bfd",
+			"pinnedIn": "cmake/AffrescoUIPostgres.cmake",
+			"license": "PostgreSQL",
+			"licenseNote":
+			    "The PostgreSQL License, BSD-style (`COPYRIGHT` in its archive); only in a build with `AFFRESCOUI_POSTGRES`, which is off by default: libpq alone is built out of the archive, as a static library, or an installed one is used. Its TLS is OpenSSL 3 (Apache License 2.0, a system package)",
+			"usedBy": [
+				"affrescoui::postgres"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "libvterm",
+			"version": "0.3.3",
+			"purpose": "terminal emulator, the terminal node",
+			"kind": "downloaded",
+			"url": "https://launchpad.net/libvterm/trunk/v0.3/+download/libvterm-0.3.3.tar.gz",
+			"sha256": "09156f43dd2128bd347cbeebe50d9a571d32c64e0cf18d211197946aff7226e0",
+			"pinnedIn": "cmake/AffrescoUITerminal.cmake",
+			"license": "MIT",
+			"licenseNote": "MIT, Copyright (c) 2008 Paul Evans (`LICENSE` in its archive)",
+			"usedBy": [
+				"affrescoui::format"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "emscripten-glfw",
+			"version": "3.5.1",
+			"purpose": "`contrib.glfw3`, GLFW's API on a canvas: the browser build only",
+			"kind": "toolchain",
+			"url": "https://github.com/pongasoft/emscripten-glfw",
+			"fetchedBy": "cmake/AffrescoUIWeb.cmake (fetched and built by emcc, not pinned by a hash here)",
+			"license": "Apache-2.0",
+			"licenseNote": "Apache License 2.0 (`LICENSE.txt` in its archive)",
+			"usedBy": [
+				"affrescoui::render"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "Emscripten runtime",
+			"version": "emsdk",
+			"purpose": "the browser build only",
+			"kind": "toolchain",
+			"url": "https://github.com/emscripten-core/emscripten",
+			"fetchedBy": "generated by emcc into each program's `.js` and `.wasm`",
+			"license": "MIT",
+			"licenseNote": "MIT or University of Illinois/NCSA, at your choice (`LICENSE` in emsdk's Emscripten)",
+			"usedBy": [
+				"web build"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "doctest",
+			"version": "2.4.12",
+			"purpose": "the unit tests",
+			"kind": "downloaded",
+			"url": "https://github.com/doctest/doctest/archive/refs/tags/v2.4.12.tar.gz",
+			"sha256": "73381c7aa4dee704bd935609668cf41880ea7f19fa0504a200e13b74999c2d70",
+			"pinnedIn": "tests/unit/CMakeLists.txt",
+			"license": "MIT",
+			"licenseNote": "MIT (`LICENSE.txt` in its archive)",
+			"usedBy": [
+				"tests/unit"
+			],
+			"scope": "test"
+		},
+		{
+			"name": "clojure-test-suite",
+			"version": "a9f32fd7bf0cf3ef04eb62db31a731bc7dcb6dc6",
+			"purpose":
+			    "the Lisp conformance test, off by default (-DAFFRESCOUI_CONFORMANCE=ON); its test files are only read",
+			"kind": "downloaded",
+			"url":
+			    "https://github.com/jank-lang/clojure-test-suite/archive/a9f32fd7bf0cf3ef04eb62db31a731bc7dcb6dc6.tar.gz",
+			"sha256": "ba2ff3c8ca6d2a1eb3fce134a0ea716d502b85866eece01c3fb1d7e18b93b807",
+			"pinnedIn": "tests/conformance/CMakeLists.txt",
+			"license": "MPL-2.0",
+			"licenseNote": "Mozilla Public License 2.0",
+			"licenseReview":
+			    "Weak copyleft on its own files only; its test files are read by a test and are neither changed, built nor shipped",
+			"usedBy": [
+				"tests/conformance"
+			],
+			"scope": "test"
+		},
+		{
+			"name": "Noto Sans Arabic, Devanagari, SC, JP and KR",
+			"version": "subsets",
+			"purpose": "rendering check only",
+			"kind": "vendored",
+			"url": "https://github.com/google/fonts",
+			"files": [
+				{
+					"path": "tests/render/fonts/NotoSansArabic-Subset.ttf",
+					"sha256": "b99e38e9474a4514cec1b5f8a354b66bd3db45156b1d40a8d321b5ef18d8caf1"
+				},
+				{
+					"path": "tests/render/fonts/NotoSansArabic-Assistant.ttf",
+					"sha256": "ce756db40c2a8fa2bd9488d34f0b4452fff2b72e6d1064ab60533d149121f521"
+				},
+				{
+					"path": "tests/render/fonts/NotoSansDevanagari-Subset.ttf",
+					"sha256": "a0fb2e12fb24539c9e48f874c0d56448f615aee3b1de75fa389484ab89f454c8"
+				},
+				{
+					"path": "tests/render/fonts/NotoSansJP-Subset.ttf",
+					"sha256": "366f9541b5a5b3fbf2537a3be893d5d15328b19d0e73ce83ccd82e52632f411f"
+				},
+				{
+					"path": "tests/render/fonts/NotoSansKR-Subset.ttf",
+					"sha256": "94dbe0c3aac950d03c2d57b50381963bbe88f1c50e85a7fc3fc1603fb06eeeae"
+				},
+				{
+					"path": "tests/render/fonts/NotoSansSC-Subset.ttf",
+					"sha256": "64925e9f080695f59f7fee375d4b44920fb5b41eb331fb6101ebd092d0e67a90"
+				}
+			],
+			"license": "OFL-1.1",
+			"licenseNote": "SIL Open Font License 1.1 (`tests/render/fonts/LICENSE-NotoSans*.txt`)",
+			"usedBy": [
+				"tests/render"
+			],
+			"scope": "test"
+		},
+		{
+			"name": "Twemoji Mozilla",
+			"version": "0.7.0, a subset",
+			"purpose": "rendering check only",
+			"kind": "vendored",
+			"url": "https://github.com/mozilla/twemoji-colr",
+			"files": [
+				{
+					"path": "tests/render/fonts/TwemojiMozilla-Subset.ttf",
+					"sha256": "d68c4b2421cb5facb020cef89e64bdbb13424915def68a52ce38752b5ca9bbda"
+				}
+			],
+			"license": "CC-BY-4.0 AND Apache-2.0",
+			"licenseNote":
+			    "Art: CC BY 4.0, © Twitter, Inc. and other contributors; font build: Apache License 2.0 (`tests/render/fonts/LICENSE-TwemojiMozilla.md`)",
+			"usedBy": [
+				"tests/render"
+			],
+			"scope": "test"
+		},
+		{
+			"name": "appimagetool",
+			"version": "1.9.1",
+			"purpose": "packs the AppImage",
+			"kind": "downloaded",
+			"url": "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage",
+			"sha256": "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0",
+			"pinnedIn": ".github/workflows/release.yml",
+			"license": "MIT",
+			"licenseNote": "MIT",
+			"usedBy": [
+				"appimage (build)"
+			],
+			"scope": "build"
+		},
+		{
+			"name": "type2-runtime",
+			"version": "20251108",
+			"purpose": "the AppImage's start-up runtime, embedded in it",
+			"kind": "downloaded",
+			"url": "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64",
+			"sha256": "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d",
+			"pinnedIn": ".github/workflows/release.yml",
+			"license": "MIT",
+			"licenseNote": "MIT",
+			"usedBy": [
+				"appimage"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "Gradle Wrapper",
+			"version": "9.9.4",
+			"purpose":
+			    "starts Gradle, which packs the Android player; Gradle itself is downloaded, its SHA-256 checked",
+			"kind": "vendored",
+			"url": "https://github.com/gradle/gradle",
+			"files": [
+				{
+					"path": "apps/ui/player/android/gradle/wrapper/gradle-wrapper.jar",
+					"sha256": "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8"
+				}
+			],
+			"license": "Apache-2.0",
+			"licenseNote": "Apache License 2.0",
+			"usedBy": [
+				"apps/ui/player (build)"
+			],
+			"scope": "build"
+		},
+		{
+			"name": "Android Gradle plugin",
+			"version": "9.5.3",
+			"purpose": "packs the Android player",
+			"kind": "toolchain",
+			"url": "https://developer.android.com/build",
+			"fetchedBy":
+			    "apps/ui/player/android/build.gradle.kts (fetched by Gradle, not pinned by a hash here); used to build, not shipped",
+			"license": "Apache-2.0",
+			"licenseNote": "Apache License 2.0",
+			"usedBy": [
+				"apps/ui/player (build)"
+			],
+			"scope": "build"
+		},
+		{
+			"name": "AccessKit C bindings",
+			"version": "0.23.1",
+			"purpose": "the accessibility tree to NSAccessibility, UI Automation and AT-SPI",
+			"kind": "downloaded",
+			"url": "https://github.com/AccessKit/accesskit-c/releases/download/0.23.1/accesskit-c-0.23.1.zip",
+			"sha256": "35b7ca8a6f1e038b5da35e1e9e5a0adaed9bfcf21e1496d29598fbbadcc7043f",
+			"pinnedIn": "cmake/AffrescoUIAccessibility.cmake",
+			"license": "MIT OR Apache-2.0",
+			"licenseNote":
+			    "MIT or Apache License 2.0, at your choice (`LICENSE-MIT`, `LICENSE-APACHE` in its archive); parts derived from Chromium: BSD 3-Clause (`LICENSE.chromium`); the Rust crates compiled into the libraries (its `Cargo.lock`) keep their own permissive licenses",
+			"usedBy": [
+				"affrescoui::render"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "Unicode CLDR data",
+			"version": "46.0.0",
+			"purpose": "a subset of ten locales (numbers, dates, plurals, relative times, lists)",
+			"kind": "vendored",
+			"url": "https://github.com/unicode-org/cldr-json",
+			"files": [
+				{
+					"path": "modules/shared/document/src/locale/LocaleData.cpp",
+					"sha256": "07d5e1d888f318eb6efbdd3958e6e9551294fc44515ecb015518fa54bea79a31"
+				}
+			],
+			"license": "Unicode-3.0",
+			"licenseNote":
+			    "Unicode License v3 (`tools/i18n/LICENSE-Unicode.txt`), © Unicode, Inc.; generated by `tools/i18n/` from the `cldr-json` packages",
+			"usedBy": [
+				"affrescoui::format"
+			],
+			"scope": "runtime",
+			"licenseReview":
+			    "The Unicode License v3 is permissive (MIT-like, with a notice to keep); the notice is in tools/i18n/LICENSE-Unicode.txt"
+		},
+		{
+			"name": "tree-sitter",
+			"version": "0.26.13",
+			"purpose": "the syntax service and the editor's highlighting, folds and brackets",
+			"kind": "downloaded",
+			"url": "https://github.com/tree-sitter/tree-sitter/archive/d97971e24500218865c05ed1febdee2acf41bae1.tar.gz",
+			"sha256": "92acd713740a0e053837ed326156fb5317a48a8c86045a92d58092d1b727fc4f",
+			"pinnedIn": "cmake/AffrescoUISyntax.cmake",
+			"license": "MIT",
+			"licenseNote": "MIT (`LICENSE` in its archive), © Max Brunsfeld",
+			"usedBy": [
+				"affrescoui::services"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "tree-sitter-c",
+			"version": "0.24.2",
+			"purpose": "a grammar of the syntax service, with its highlights.scm",
+			"kind": "downloaded",
+			"url":
+			    "https://github.com/tree-sitter/tree-sitter-c/archive/b780e47fc780ddc8da13afa35a3f4ed5c157823d.tar.gz",
+			"sha256": "dc3979e40fce678c27273ba8ab93b48b5acd6b91d1dfde6a4451222d366d689f",
+			"pinnedIn": "cmake/AffrescoUISyntax.cmake",
+			"license": "MIT",
+			"licenseNote": "MIT (`LICENSE` in its archive), © Max Brunsfeld",
+			"usedBy": [
+				"affrescoui::services"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "tree-sitter-cpp",
+			"version": "0.23.4",
+			"purpose": "a grammar of the syntax service, with its highlights.scm",
+			"kind": "downloaded",
+			"url":
+			    "https://github.com/tree-sitter/tree-sitter-cpp/archive/f41e1a044c8a84ea9fa8577fdd2eab92ec96de02.tar.gz",
+			"sha256": "ad4b9b56602e9b14082637988f0042521006819960ed8c308bc24ded9ceb9331",
+			"pinnedIn": "cmake/AffrescoUISyntax.cmake",
+			"license": "MIT",
+			"licenseNote": "MIT (`LICENSE` in its archive), © Max Brunsfeld",
+			"usedBy": [
+				"affrescoui::services"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "tree-sitter-json",
+			"version": "0.24.8",
+			"purpose": "a grammar of the syntax service, with its highlights.scm",
+			"kind": "downloaded",
+			"url":
+			    "https://github.com/tree-sitter/tree-sitter-json/archive/ee35a6ebefcef0c5c416c0d1ccec7370cfca5a24.tar.gz",
+			"sha256": "9e4a7391cc3a9f4b87b382956dd01bc1f99fb1afcdc86b2c152c8a1bd14444d5",
+			"pinnedIn": "cmake/AffrescoUISyntax.cmake",
+			"license": "MIT",
+			"licenseNote": "MIT (`LICENSE` in its archive), © Max Brunsfeld",
+			"usedBy": [
+				"affrescoui::services"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "tree-sitter-python",
+			"version": "0.25.0",
+			"purpose": "a grammar of the syntax service, with its highlights.scm",
+			"kind": "downloaded",
+			"url":
+			    "https://github.com/tree-sitter/tree-sitter-python/archive/293fdc02038ee2bf0e2e206711b69c90ac0d413f.tar.gz",
+			"sha256": "b74d8ba6730535354175436208fe1452fd464f235263959ca40b8bf32cb23dc6",
+			"pinnedIn": "cmake/AffrescoUISyntax.cmake",
+			"license": "MIT",
+			"licenseNote": "MIT (`LICENSE` in its archive), © Max Brunsfeld",
+			"usedBy": [
+				"affrescoui::services"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "tree-sitter-javascript",
+			"version": "0.25.0",
+			"purpose": "a grammar of the syntax service, with its highlights.scm",
+			"kind": "downloaded",
+			"url":
+			    "https://github.com/tree-sitter/tree-sitter-javascript/archive/44c892e0be055ac465d5eeddae6d3e194424e7de.tar.gz",
+			"sha256": "a13fa28148e41bb939b2c2b8cd73c4b4295273b70cbac55a7a589020f52b9611",
+			"pinnedIn": "cmake/AffrescoUISyntax.cmake",
+			"license": "MIT",
+			"licenseNote": "MIT (`LICENSE` in its archive), © Max Brunsfeld",
+			"usedBy": [
+				"affrescoui::services"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "tree-sitter-typescript",
+			"version": "0.23.2",
+			"purpose": "a grammar of the syntax service, with its highlights.scm",
+			"kind": "downloaded",
+			"url":
+			    "https://github.com/tree-sitter/tree-sitter-typescript/archive/f975a621f4e7f532fe322e13c4f79495e0a7b2e7.tar.gz",
+			"sha256": "4de2e82e557810eecb93cb3b31fbb3bd28ba4c91ba9a6c6164bcaa074125b7b5",
+			"pinnedIn": "cmake/AffrescoUISyntax.cmake",
+			"license": "MIT",
+			"licenseNote": "MIT (`LICENSE` in its archive), © Max Brunsfeld",
+			"usedBy": [
+				"affrescoui::services"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "tree-sitter-markdown",
+			"version": "0.5.3",
+			"purpose": "a grammar of the syntax service, with its highlights.scm",
+			"kind": "downloaded",
+			"url":
+			    "https://github.com/tree-sitter-grammars/tree-sitter-markdown/archive/f969cd3ae3f9fbd4e43205431d0ae286014c05b5.tar.gz",
+			"sha256": "45ec28324b75ec80788775a6aed26888f55b306981fede9cbe35d7348ae80469",
+			"pinnedIn": "cmake/AffrescoUISyntax.cmake",
+			"license": "MIT",
+			"licenseNote": "MIT (`LICENSE` in its archive), © 2021 Matthias Deiml",
+			"usedBy": [
+				"affrescoui::services"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "cgltf",
+			"version": "1.15",
+			"purpose": "glTF 2.0 parser and validator",
+			"kind": "downloaded",
+			"url": "https://raw.githubusercontent.com/jkuhlmann/cgltf/360db1a95480fe102ae9c69b27c5d101167ff5ba/cgltf.h",
+			"sha256": "e378a21c084bf1f288bb799de827bb26906efb024255f1ecf1705ea13f11c6ec",
+			"pinnedIn": "cmake/AffrescoUIGltf.cmake",
+			"license": "MIT",
+			"licenseNote":
+			    "MIT License, © 2018-2021 Johannes Kuhlmann, its JSON parser jsmn © 2010 Serge A. Zaitsev (in `cgltf.h`); one header compiled into the scene3d module",
+			"usedBy": [
+				"affrescoui::scene3d"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "miniaudio",
+			"version": "0.11.25",
+			"purpose": "audio output devices, the WAV, FLAC and MP3 decoders and the data converter",
+			"kind": "downloaded",
+			"url":
+			    "https://raw.githubusercontent.com/mackron/miniaudio/9634bedb5b5a2ca38c1ee7108a9358a4e233f14d/miniaudio.h",
+			"sha256": "ac7af4de748b7e26b777f37e01cee313a308a7296a3eb080e2906b320cc55c89",
+			"pinnedIn": "cmake/AffrescoUIAudio.cmake",
+			"license": "Unlicense OR MIT-0",
+			"licenseNote":
+			    "Public domain (Unlicense) or MIT No Attribution, at your choice (end of `miniaudio.h`, © 2026 David Reid), its dr_wav, dr_flac and dr_mp3 decoders included; one header compiled into the audio module",
+			"usedBy": [
+				"affrescoui::audio"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "glTF sample: BoxAnimated",
+			"version": "glTF-Sample-Assets",
+			"purpose": "sample model, Modello's samples and the scene3d tests",
+			"kind": "vendored",
+			"url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/BoxAnimated",
+			"files": [
+				{
+					"path": "examples/modello/assets/samples/BoxAnimated/BoxAnimated.glb",
+					"sha256": "ad0d18d9a21df0d7c2bd3890e60ce69d60d39a55d9b82bacea7e77ac9e583839"
+				},
+				{
+					"path": "examples/modello/assets/samples/BoxAnimated/LICENSE.md",
+					"sha256": "61f933788315aa5fea2023ff1c8e4350012f8bf57e9161f23291cbddb7b4d355"
+				},
+				{
+					"path": "examples/modello/assets/samples/BoxAnimated/README.md",
+					"sha256": "52304c247888cc8a0acd4b97a3e779a47f23adf04e8b17871fe2b12868604b25"
+				}
+			],
+			"license": "CC-BY-4.0",
+			"licenseNote": "CC BY 4.0, © 2017 Cesium (`examples/modello/assets/samples/BoxAnimated/LICENSE.md`)",
+			"usedBy": [
+				"examples/modello",
+				"tests/unit"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "glTF sample: AnimatedCube",
+			"version": "glTF-Sample-Assets",
+			"purpose": "sample model, Modello's samples and the scene3d tests",
+			"kind": "vendored",
+			"url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/AnimatedCube",
+			"files": [
+				{
+					"path": "examples/modello/assets/samples/AnimatedCube/AnimatedCube.gltf",
+					"sha256": "59a3c451a5167b8ac4b59d61d4b94b2b7a215ee827efaed75629677a1217b552"
+				},
+				{
+					"path": "examples/modello/assets/samples/AnimatedCube/AnimatedCube.bin",
+					"sha256": "82de770fc82b48a77a33bb26abd4d7e75620491b36ddf98e8dca69fa73dd798c"
+				},
+				{
+					"path": "examples/modello/assets/samples/AnimatedCube/AnimatedCube_BaseColor.png",
+					"sha256": "0750d5a03c1bebc640571e309f66c6e88efbff2ef4c120619466a7014551bb9a"
+				},
+				{
+					"path": "examples/modello/assets/samples/AnimatedCube/LICENSE.md",
+					"sha256": "9f030687318e81c42dff28604db2df37543e08a0fb5fb98eb24f49f10a5d5595"
+				},
+				{
+					"path": "examples/modello/assets/samples/AnimatedCube/README.md",
+					"sha256": "047307ab57d45cc672771e3ebdb46b98d06efe37d9631ac7e401d36d6cd4e5c2"
+				}
+			],
+			"license": "CC0-1.0 AND CC-BY-4.0",
+			"licenseNote":
+			    "Model: CC0 1.0, © 2017 UX3D; its metadata files: CC BY 4.0 (`examples/modello/assets/samples/AnimatedCube/LICENSE.md`)",
+			"usedBy": [
+				"examples/modello",
+				"tests/unit"
+			],
+			"scope": "runtime"
+		},
+		{
+			"name": "glTF sample: MetalRoughSpheresNoTextures",
+			"version": "glTF-Sample-Assets",
+			"purpose": "sample model, Modello's samples and the scene3d tests",
+			"kind": "vendored",
+			"url": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/MetalRoughSpheresNoTextures",
+			"files": [
+				{
+					"path":
+					    "examples/modello/assets/samples/MetalRoughSpheresNoTextures/MetalRoughSpheresNoTextures.glb",
+					"sha256": "5e677f260ec0f366967a6e9545de2f3dab2a160e307b9bcb9d050cd2028f63f8"
+				},
+				{
+					"path": "examples/modello/assets/samples/MetalRoughSpheresNoTextures/LICENSE.md",
+					"sha256": "2b02058be2b2195bddc15240698961aa9487e6b43709549112ed08113772a54f"
+				},
+				{
+					"path": "examples/modello/assets/samples/MetalRoughSpheresNoTextures/README.md",
+					"sha256": "098845806e1c120cbbdb7c05c0cf4d78d577a1eb62c8eb375cd1218d211bee79"
+				}
+			],
+			"license": "CC0-1.0 AND CC-BY-4.0",
+			"licenseNote":
+			    "Model: CC0 1.0, © 2019 Public; its metadata files: CC BY 4.0 (`examples/modello/assets/samples/MetalRoughSpheresNoTextures/LICENSE.md`)",
+			"usedBy": [
+				"examples/modello",
+				"tests/unit"
+			],
+			"scope": "runtime"
+		}
+	]
 }

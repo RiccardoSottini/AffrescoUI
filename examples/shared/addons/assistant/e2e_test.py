@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""The assistant add-on end to end: the stock host, the MCP server as the agent, and a page where a timer stands in
-for the person (e2e.screen.json).
+"""The assistant add-on end to end: the stock host, the MCP server as the agent, and a page where a timer asks in
+the person's place (e2e.screen.lisp).
 
 The page asks before any agent is connected and is told no one is there (offline). Then the agent, through the MCP
-server, waits for the person's request, proposes a change and replies; the person accepts the proposal card and the
-change is on main. The agent's second proposal is rejected on its card, and main stays as it was.
+server, waits for the person's request, proposes a change and replies; a reviewer accepts it, the
+proposal's card says so and the change is on main. The agent's second proposal is rejected, and main stays as it was.
+The card's own buttons, which only a person's press may use, are played by tests/render/scenarios/assistant-lisp.json.
 
 Usage: e2e_test.py BUILD_DIR
 """
@@ -18,10 +19,13 @@ os.environ.setdefault("AFFRESCOUI_HIDDEN", "1")  # its programs never show a win
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(HERE))))
-SCREEN = os.path.join(HERE, "e2e.screen.json")
+SCREEN = os.path.join(HERE, "e2e.screen.lisp")
+PROGRAM = "/program/e2e.screen.lisp/"  # where the page's definitions are, which the agent changes
+RENAMED = {PROGRAM + "page-title": '(defn page-title "The page\'s title." [] "Board")'}
+RED = {PROGRAM + "title-colour": '(defn title-colour "The title\'s colour." [] "#cf222e")'}
 
 sys.path.insert(0, os.path.join(ROOT, "tests", "e2e"))
-from mcp_harness import fail, launch  # noqa: E402  pylint: disable=wrong-import-position
+from mcp_harness import StudioPeer, fail, launch  # noqa: E402  pylint: disable=wrong-import-position
 
 
 def text(mcp, name, arguments):
@@ -45,9 +49,10 @@ def until(mcp, what, test, timeout=20.0):
             fail(f"timed out waiting for {what}: {json.dumps(document.get('state'))[:2000]}")
         time.sleep(0.2)
 
-def title(document):
-    """The page title node."""
-    return document["root"]["children"][0]
+
+def written(document, name):
+    """A definition of the page, as it is written."""
+    return document["program"]["e2e.screen.lisp"][name]
 
 
 def request_and_propose(mcp, asked, change, message):
@@ -69,6 +74,15 @@ def request_and_propose(mcp, asked, change, message):
     return proposal
 
 
+def decide(reviewer, decision, proposal):
+    """Accepts or rejects a proposal as the reviewer, at the version of it they read."""
+    review = reviewer.ask({"type": "getDocument"})
+    head = next((p["head"] for p in review.get("proposals", []) if p["id"] == proposal), None)
+    answer = reviewer.ask({"type": decision, "proposal": proposal, "head": head})
+    if answer.get("type") in ("error", "rejected"):
+        fail(answer)
+
+
 def cards(document):
     """The proposal cards in the conversation."""
     return [m for m in document["state"]["assistant"]["messages"] if m.get("kind") == "card"]
@@ -80,7 +94,7 @@ def main():
         sys.exit(__doc__)
     build = os.path.abspath(sys.argv[1])
     with launch("afr-as-") as session:  # short: socket paths are limited to about 100 bytes
-        # The page asks the agents, so the host would ask the person first: they said no before (apps/host's
+        # The page asks the agents, so the host would ask the person first: they said no before (apps/ui/launcher's
         # grants.json), so the host attaches no agent of its own, and this one, over MCP, needs no grant
         os.makedirs(os.path.join(session.data, "apps", "e2e"))
         with open(os.path.join(session.data, "apps", "e2e", "grants.json"), "w", encoding="utf-8") as grants:
@@ -101,25 +115,23 @@ def main():
         if not (offline[1]["error"] and not offline[1]["mine"]):
             fail(offline)
 
-        # 2. The person asks; the agent proposes and replies; the person accepts the card
-        renamed = request_and_propose(mcp, "Rename the page to Board", {"#pageTitle/text": "Board"}, "Rename the page")
-        document = until(mcp, "the accepted card",
-                         lambda d: d["state"]["assistant"]["decided"].get(str(renamed)) == "accepted")
+        # 2. The person asks; the agent proposes and replies; the reviewer accepts
+        reviewer = StudioPeer(os.path.join(session.sockets, "studio.sock"))
+        renamed = request_and_propose(mcp, "Rename the page to Board", RENAMED, "Rename the page")
+        decide(reviewer, "accept", renamed)
+        document = until(mcp, "the accepted change", lambda d: "Board" in written(d, "page-title"))
         card = next(c for c in cards(document) if c["id"] == renamed)
         if not (card["title"] == "Rename the page" and card["lines"]):
             fail(card)
-        if title(document)["text"] != "Board":
-            fail(title(document))
         if "merged" not in text(mcp, "get_events", {}):
             fail("the agent wasn't told of the merge")
 
         # 3. The second proposal is rejected on its card, and main stays as it was
-        recoloured = request_and_propose(mcp, "Make the title red", {"#pageTitle/textColor": "#cf222e"},
-                                         "Red title")
-        document = until(mcp, "the rejected card",
-                         lambda d: d["state"]["assistant"]["decided"].get(str(recoloured)) == "rejected")
-        if title(document)["textColor"] != "#1f2328":
-            fail(title(document))
+        recoloured = request_and_propose(mcp, "Make the title red", RED, "Red title")
+        decide(reviewer, "reject", recoloured)
+        document = until(mcp, "the card of the rejected change", lambda d: any(c["id"] == recoloured for c in cards(d)))
+        if "#1f2328" not in written(document, "title-colour"):
+            fail(written(document, "title-colour"))
         if json.loads(text(mcp, "get_screen", {"full": True})).get("proposals"):
             fail("a proposal is still open")
     print("assistant e2e: offline, accepted and rejected")

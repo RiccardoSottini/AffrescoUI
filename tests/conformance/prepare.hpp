@@ -44,7 +44,7 @@ struct PreparedFile {
 	std::string error;                     ///< Why its text couldn't be split into forms, or "".
 };
 
-/// The reasons an assertion is out of scope (README.md and modules/lisp/reference/differences.md), in order.
+/// The reasons an assertion is out of scope (README.md and modules/shared/lisp/reference/differences.md), in order.
 /// @return Them.
 [[nodiscard]] const std::vector<std::string_view>& outReasons();
 

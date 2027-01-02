@@ -1,0 +1,18 @@
+One order, as its trace reads: what `affrescoui trace` prints. The times are an example's, not measured.
+
+trace 7c1e4a52d0f84b6e9a3310c5e2b7f4a1   commit 9f2c41d0   a guest, on the live binding   2027-01-15T19:31:04Z
+
+run placeOrder: Adds dishes to the table's open order and sends them to the kitchen.                done     14.2 ms
+  middleware kitchenHours: The kitchen takes orders from six in the evening until eleven at night.  passed    0.1 ms
+  rule ownTable: A guest sees and changes only the order of their own table.                        may       0.2 ms
+  store main: 3 reads and 4 writes, in one transaction                                                        6.8 ms
+  rule neverOversell: A dish is never ordered when none is left.                                    holds     0.1 ms
+  rule totalsAddUp: An order's total is the sum of its lines.                                       holds     0.3 ms
+  journal: entry 4813                                                                                         1.1 ms
+  queue tickets: 1 message                                                                          sent
+  topic orderPlaced: A table placed an order.                                                       sent
+  watch tableOrder: 1 watcher told, a patch of 142 bytes                                                      0.4 ms
+  watch kitchenBoard: 1 watcher told, a patch of 96 bytes                                                     0.3 ms
+
+worker printTicket: Prints an order's ticket on the kitchen's printer.                              done    212 ms   try 1
+  connection printer.print: Prints one ticket.                                                      200     205 ms

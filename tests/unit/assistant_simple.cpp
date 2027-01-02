@@ -30,9 +30,9 @@ namespace intelligence = affresco::intelligence;
 
 namespace {
 
-/// The rendering check's screens that include the add-on: its JSON version, then its Lisp one.
+/// The rendering check's screens that include the add-on: one whose own nodes are data, then a program.
 /// @return Their file names, in tests/render/screens.
-std::vector<std::string> bothNotations() { return {"assistant.screen.json", "assistant-lisp.screen.lisp"}; }
+std::vector<std::string> pagesWithIt() { return {"assistant.screen.json", "assistant-lisp.screen.lisp"}; }
 
 /// A screen that includes the add-on in a headless window, with an agent connected, the panel open and the Simple view.
 struct App {
@@ -42,7 +42,7 @@ struct App {
 	affresco::test::MemoryChannel agent; ///< An agent connected in the process; it outlives the screen.
 	/// The folder of its "persist" state, unique to this instance.
 	std::filesystem::path data = affresco::test::uniqueTemporaryPath("affrescoui-assistant-simple");
-	bool lisp = false;                        ///< Whether it is the Lisp version.
+	bool lisp = false;                        ///< Whether its own nodes are a program's.
 	ManualClock clock;                        ///< The window's time.
 	std::unique_ptr<affresco::Window> window; ///< The window.
 	std::unique_ptr<affresco::Screen> screen; ///< The screen.
@@ -147,12 +147,11 @@ struct App {
 	/// @param proposal The proposal.
 	/// @return The node's id.
 	[[nodiscard]] std::string card(int proposal) const {
-		return (lisp ? "assistantCard" : "assistantSimple") + std::to_string(proposal);
+		return "assistantCard" + std::to_string(proposal);
 	}
 
 	/// The id of the simulated proposal's card, which no message brought (test.warnings).
-	/// @return The node's id.
-	[[nodiscard]] const char* warned() const { return lisp ? "assistantWaiting9" : "assistantSimpleWaitingp9"; }
+	static constexpr const char* warned = "assistantWaiting9";
 
 	/// Finds a panel by its accessible label.
 	/// @param in Where to look (it and its descendants), or nullptr.
@@ -249,11 +248,11 @@ constexpr const char* onlyTheyMayAccept = "Only you can accept this: it changes 
 } // namespace
 
 TEST_CASE("assistant simple: a card says every warning of a change in words, and none of its code") {
-	for(const std::string& file : bothNotations()) {
+	for(const std::string& file : pagesWithIt()) {
 		CAPTURE(file);
 		App app(file);
 		app.run("test.warnings");
-		const std::string card = app.words(app.warned());
+		const std::string card = app.words(App::warned);
 		CAPTURE(card);
 		for(const char* line :
 		    {"Keep one address for each customer", "From the assistant", "Waiting", "Changes how 2 parts look",
@@ -270,7 +269,7 @@ TEST_CASE("assistant simple: a card says every warning of a change in words, and
 
 		app.click(app.screen->find("assistantViewButton")); // Advanced: its code, as ever
 		CHECK(app.assistant()["view"] == "advanced");
-		const std::string advanced = app.words(app.lisp ? "assistantWaiting9" : "assistantWaitingp9");
+		const std::string advanced = app.words("assistantWaiting9");
 		CHECK(advanced.contains("address2"));
 		CHECK_FALSE(advanced.contains("Your data"));
 	}
@@ -278,7 +277,7 @@ TEST_CASE("assistant simple: a card says every warning of a change in words, and
 
 TEST_CASE("assistant simple: a change of what is in the app now says so, and never that the data stays as it is") {
 	const std::string program = "/program/assistant-lisp.screen.lisp/";
-	for(const std::string& file : bothNotations()) {
+	for(const std::string& file : pagesWithIt()) {
 		CAPTURE(file);
 		const bool lisp = file.ends_with(".lisp");
 		std::vector<NowCase> cases{
@@ -310,7 +309,7 @@ TEST_CASE("assistant simple: a change of what is in the app now says so, and nev
 			REQUIRE_MESSAGE(proposed.status == affresco::RevisionStatus::Proposed, proposed.error);
 			app.settle();
 			const std::string id = std::to_string(proposed.proposal);
-			const std::string card = app.words((lisp ? "assistantWaiting" : "assistantSimpleWaiting") + id);
+			const std::string card = app.words("assistantWaiting" + id);
 			CAPTURE(card);
 			CHECK(card.contains("Changes what is in the app now, such as the items of a list") == each.changes);
 			CHECK(card.contains("Your data stays as it is") != each.changes);
@@ -320,7 +319,7 @@ TEST_CASE("assistant simple: a change of what is in the app now says so, and nev
 }
 
 TEST_CASE("assistant simple: a decided card keeps what it said of what is in the app; one without it says neither") {
-	for(const std::string& file : bothNotations()) {
+	for(const std::string& file : pagesWithIt()) {
 		CAPTURE(file);
 		App app(file);
 		app.put({{"/state/kept", "Milk"}});
@@ -353,7 +352,7 @@ TEST_CASE("assistant simple: a decided card keeps what it said of what is in the
 }
 
 TEST_CASE("assistant simple: a card keeps what it said once decided, and Undo undoes it") {
-	for(const std::string& file : bothNotations()) {
+	for(const std::string& file : pagesWithIt()) {
 		CAPTURE(file);
 		App app(file);
 		const int proposal = app.converse("Tasks");
@@ -379,7 +378,7 @@ TEST_CASE("assistant simple: a card keeps what it said once decided, and Undo un
 		says("Your data stays as it is");
 
 		const int before = app.screen->revision();
-		app.click(app.screen->find((app.lisp ? "assistantLinkp" : "assistantUndo") + id));
+		app.click(app.screen->find("assistantLinkp" + id));
 		app.settle();
 		CHECK(app.screen->revision() == before + 1);
 		CHECK(app.assistant()["decided"][id] == "undone");
@@ -389,7 +388,7 @@ TEST_CASE("assistant simple: a card keeps what it said once decided, and Undo un
 }
 
 TEST_CASE("assistant simple: in the Advanced view too, a second press of a card's Preview ends it") {
-	for(const std::string& file : bothNotations()) {
+	for(const std::string& file : pagesWithIt()) {
 		CAPTURE(file);
 		App app(file);
 		const int proposal = app.converse("Tasks");
@@ -404,7 +403,7 @@ TEST_CASE("assistant simple: in the Advanced view too, a second press of a card'
 }
 
 TEST_CASE("assistant simple: Undo of a change that later ones were built on says so, and asks the assistant") {
-	for(const std::string& file : bothNotations()) {
+	for(const std::string& file : pagesWithIt()) {
 		CAPTURE(file);
 		App app(file);
 		const int proposal = app.converse("Tasks");
@@ -413,11 +412,11 @@ TEST_CASE("assistant simple: Undo of a change that later ones were built on says
 		for(int second = 0; second < 7; ++second) app.settle();
 		app.commit("Later title");
 		const int before = app.screen->revision();
-		app.click(app.screen->find((app.lisp ? "assistantLinkp" : "assistantUndo") + id));
+		app.click(app.screen->find("assistantLinkp" + id));
 		app.settle();
 		CHECK(app.screen->revision() == before); // nothing is undone by half
 		CHECK(app.words(app.card(proposal))
-		          .contains(app.lisp ? "Later changes were built on this one" : "can't be undone with a click"));
+		          .contains("Later changes were built on this one"));
 		app.click(App::labelled(app.screen->find(app.card(proposal)), "Ask the assistant to undo it"));
 		const json asked = app.requests().back();
 		CHECK(asked["text"].get<std::string>().starts_with("Undo the change \"Tasks\" of "));
@@ -459,7 +458,7 @@ TEST_CASE("assistant simple: the history has no code, and Undo on the changes th
 }
 
 TEST_CASE("assistant simple: Lisp typed in the field is a request, and nothing is evaluated") {
-	for(const std::string& file : bothNotations()) {
+	for(const std::string& file : pagesWithIt()) {
 		CAPTURE(file);
 		App app(file);
 		const int before = app.screen->revision();
@@ -479,7 +478,7 @@ TEST_CASE("assistant simple: Lisp typed in the field is a request, and nothing i
 }
 
 TEST_CASE("assistant simple: a request says which view its answer is read in") {
-	for(const std::string& file : bothNotations()) {
+	for(const std::string& file : pagesWithIt()) {
 		CAPTURE(file);
 		App app(file);
 		app.type("One");
@@ -494,7 +493,7 @@ TEST_CASE("assistant simple: a request says which view its answer is read in") {
 }
 
 TEST_CASE("assistant simple: without a host's call the header's button chooses this app's view, and keeps it") {
-	for(const std::string& file : bothNotations()) {
+	for(const std::string& file : pagesWithIt()) {
 		CAPTURE(file);
 		App app(file);
 		CHECK(app.assistant()["viewShared"] == false);
@@ -511,7 +510,7 @@ TEST_CASE("assistant simple: without a host's call the header's button chooses t
 }
 
 TEST_CASE("assistant simple: where the host keeps the view it is every app's, and only the person's press chooses it") {
-	for(const std::string& file : bothNotations()) {
+	for(const std::string& file : pagesWithIt()) {
 		CAPTURE(file);
 		const agentharness::DataFolder host;
 		const auto kept = [&host](affresco::Screen& screen) { intelligence::registerAssistantView(screen, host.path); };
@@ -524,7 +523,7 @@ TEST_CASE("assistant simple: where the host keeps the view it is every app's, an
 		app.click(app.screen->find("assistantViewButton"));
 		CHECK(app.assistant()["view"] == "advanced");
 		CHECK(intelligence::Settings::load(host.path).view == intelligence::AssistantView::Advanced);
-		for(const std::string& other : bothNotations()) {
+		for(const std::string& other : pagesWithIt()) {
 			const App second(other, kept); // it opened in the Simple view: the host's choice replaces it
 			CHECK(second.assistant()["view"] == "advanced");
 		}

@@ -3,6 +3,8 @@
 /// order included), is written canonically, reads the edge cases right, and refuses bad text with its line and column
 /// within its limits.
 
+#include "Examples.hpp"
+
 #include <affresco/core/Json.hpp>
 #include <affresco/notation/Notation.hpp>
 
@@ -66,15 +68,26 @@ NotationError errorOf(std::string_view text) {
 
 } // namespace
 
-TEST_CASE("notation: every example file reads back exactly from its Lisp text, which is canonical") {
+TEST_CASE("notation: every example, and every JSON document the tests have, reads back exactly from its Lisp text, "
+          "which is canonical") {
 	int files = 0;
-	for(const auto& entry : std::filesystem::recursive_directory_iterator(AFFRESCOUI_EXAMPLES_DIRECTORY)) {
-		if(entry.path().extension() != ".json") continue;
-		CAPTURE(entry.path().string());
-		roundTrips(affresco::parseUntrusted(textOf(entry.path())));
+	const std::filesystem::path examples = AFFRESCOUI_EXAMPLES_DIRECTORY;
+	for(const auto& entry : std::filesystem::directory_iterator(examples)) {
+		if(!std::filesystem::exists(entry.path() / "lisp" / "app.lisp")) continue;
+		const std::string app = entry.path().filename().string();
+		CAPTURE(app);
+		roundTrips(affresco::test::builtExample(app));
 		++files;
 	}
-	CHECK(files > 100); // the apps that stay JSON, their scenarios, and every app's: one written as a program has no JSON
+	CHECK(files > 10);
+	for(const std::filesystem::path& folder : {examples, examples.parent_path() / "tests" / "render"})
+		for(const auto& entry : std::filesystem::recursive_directory_iterator(folder)) {
+			if(entry.path().extension() != ".json") continue;
+			CAPTURE(entry.path().string());
+			roundTrips(affresco::parseUntrusted(textOf(entry.path())));
+			++files;
+		}
+	CHECK(files > 100);
 }
 
 TEST_CASE("notation: a node is written with its type and id as its head, its children one per line") {
@@ -101,7 +114,7 @@ TEST_CASE("notation: a node is written with its type and id as its head, its chi
 	CHECK(fromLisp("(label #a)") == fromLisp("(label#a)"));
 	CHECK(fromLisp("(label #\"a b\")") == fromLisp("(label :id \"a b\")"));
 	CHECK(fromLisp("(node#a :type row)") == json::parse(R"({"id": "a", "type": "row"})"));
-	// A type the language runs is never a head, so that the file means the same to the language (modules/lisp)
+	// A type the language runs is never a head, so that the file means the same to the language (modules/shared/lisp)
 	CHECK(lisp(json::parse(R"({"type": "not", "id": "a", "x": 1})")) == "(node :type not :id a :x 1)\n");
 	CHECK(lisp(json::parse(R"({"id": "a", "type": "range"})")) == "(node#a :type range)\n");
 	roundTrips(json::parse(R"({"type": "map", "children": [{"type": "defn"}]})"));
@@ -119,6 +132,19 @@ TEST_CASE("notation: only what is a node is written with parentheses") {
 	roundTrips(children);
 	CHECK(lisp(json::parse(R"({"type": "row", "children": [{"id": "a"}], "gap": 1})")) ==
 	      "(row :children [(node#a)] :gap 1)\n");
+}
+
+TEST_CASE("notation: a scenario's steps and an event are maps, whatever keys they have") {
+	const json typed = json::parse(R"({"steps": [{"type": "pri"}, {"type": "a", "nth": 1}, {"click": "#menu"}],
+		"event": {"type": "status", "online": true}})");
+	const std::string text = affresco::notation::write(typed, affresco::notation::Notation::Lisp);
+	CHECK(text == "{:steps [{:type pri} {:type a :nth 1} {:click \"#menu\"}] :event {:type status :online true}}\n");
+	CHECK(affresco::notation::read(text, affresco::notation::Notation::Lisp) == typed);
+	CHECK(affresco::notation::format(text) == text);
+	// What a step holds is written as anywhere else
+	const json added = json::parse(R"({"steps": [{"revision": {"add": {"/root/children/-": {"type": "label"}}}}]})");
+	CHECK(affresco::notation::write(added, affresco::notation::Notation::Lisp) ==
+	      "{:steps [{:revision {:add {\"/root/children/-\" (label)}}}]}\n");
 }
 
 TEST_CASE("notation: display text is in quotes, keys that aren't words are strings, and continuation lines align") {
@@ -229,6 +255,11 @@ TEST_CASE("notation: strings are bare words or quoted, and read back the same") 
 		CHECK(lisp(value) == written + "\n");
 		roundTrips(value);
 	}
+	// A word of another place reads as it is, and is written in quotes
+	CHECK(fromLisp("osteria/menu") == "osteria/menu");
+	CHECK(lisp("osteria/menu") == "\"osteria/menu\"\n");
+	CHECK_THROWS(fromLisp("a/b/c"));
+	CHECK_THROWS(fromLisp("a/"));
 	// Keys and ids that aren't plain words are quoted too
 	const json keys = json::parse(R"({"#root/color": 1, "": 2, "true": 3, "a b": 4, "ok": 5})");
 	CHECK(lisp(keys) == "{\"#root/color\" 1 \"\" 2 \"true\" 3 \"a b\" 4 :ok 5}\n");
@@ -382,5 +413,18 @@ TEST_CASE("notation: the notation of a file is its extension, and JSON reads as 
 		CHECK(std::string(error.what()) ==
 		      "AffrescoUI screen: parts/a.lisp: line 2, column 9: expected ')' to close the node opened at line 2, "
 		      "column 3");
+	}
+}
+
+TEST_CASE("notation: a map whose file isn't known says its notation by how it starts") {
+	using affresco::notation::Notation;
+	using affresco::notation::notationIn;
+	for(const char* lisp : {"{:format affrescoui-package}", "  { :a 1}", "; a note\n{:a 1}", "{ ; a note\n:a 1}"}) {
+		CAPTURE(lisp);
+		CHECK(notationIn(lisp) == Notation::Lisp);
+	}
+	for(const char* text : {R"({"format": "x"})", "{}", "", "  ", "[1]", "{", "null"}) {
+		CAPTURE(text);
+		CHECK(notationIn(text) == Notation::Json);
 	}
 }

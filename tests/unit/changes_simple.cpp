@@ -1,9 +1,9 @@
 /// @file
-/// The host's Changes window in words (examples/shared/host/changes.screen.json and .lisp), for a person who reviews
+/// The host's Changes window in words (examples/shared/host/changes.screen.lisp), for a person who reviews
 /// without code: no path, commit id or operation shows, and every warning still does, as a sentence or a count. The
-/// window's screen alone, in a headless window, with the host's answers written out; its two notations say the same.
+/// window's screen alone, in a headless window, with the host's answers written out; in every language.
 
-#include "../../apps/host/HostScreens.hpp"
+#include "../../apps/ui/launcher/HostScreens.hpp"
 
 #include "Headless.hpp"
 #include "HistoryFiles.hpp" // TemporaryFolder
@@ -39,13 +39,12 @@ struct Changes {
 	affresco::Screen screen;                  ///< The screen.
 
 	/// Builds it.
-	/// @param notation "json" or "lisp".
 	/// @param given The host's first answers.
 	/// @param locale The person's language.
-	Changes(const std::string& notation, std::map<std::string, json> given, const std::string& locale = "en")
+	explicit Changes(std::map<std::string, json> given, const std::string& locale = "en")
 	    : answers(std::move(given)), window(createHeadlessWindow(1120, 740, clock)),
 	      screen(host::readHostScreen(std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "shared" / "host" /
-		                              ("changes.screen." + notation))) {
+		                              "changes.screen.lisp")) {
 		screen.setLocale(locale);
 		for(const char* name : {"assistant.view", "changes.list", "changes.load", "changes.source", "changes.undoPlan",
 		                        "changes.undo", "changes.resolve", "changes.accept"})
@@ -238,32 +237,29 @@ std::map<std::string, json> simply(json list, json load) {
 } // namespace
 
 TEST_CASE("changes in words: a proposal shows every warning, and no path, id or operation") {
-	for(const std::string notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		Changes changes(notation, simply(listed(), risky()));
-		CHECK(changes.says("Add a Blocked column"));
-		CHECK(changes.says("Changes how 3 parts look"));
-		CHECK(changes.says("Changes what the app does, in 2 places"));
-		CHECK(changes.says("Brings 1 file into the app: blocked.svg"));
-		CHECK(changes.says("Removes 1 file from the app: old.svg"));
-		CHECK(changes.says("When you accept, it also does this, once: Clear the filter"));
-		CHECK(changes.says("When you accept, it also does something once, without saying what"));
-		CHECK(changes.says(
-		    "Removes or changes data you have: 12 records change, 5 are put away, and you can get them back"));
-		CHECK(changes.says(
-		    "Only you can accept this: it changes the app's files or shows a new one, it does something once "
-		    "when accepted, and it uses something outside the app"));
-		CHECK(
-		    changes.says("It clashes with changes made since, so it can't be accepted yet. Ask the assistant to update "
-			             "it."));
-		CHECK(changes.screen.find("changesAccept") == nullptr); // as with its files
-		CHECK(changes.screen.find("changesReject") != nullptr);
-		CHECK(changes.screen.find("changesPreview") != nullptr);
-		CHECK(changes.screen.find("changesBody") == nullptr);
-		CHECK(changes.mentions({"From helper · Dec 26"}).has_value());
-		const std::optional<std::string> leaked = changes.mentions(codeWords());
-		CHECK_MESSAGE(!leaked, *leaked);
-	}
+	Changes changes(simply(listed(), risky()));
+	CHECK(changes.says("Add a Blocked column"));
+	CHECK(changes.says("Changes how 3 parts look"));
+	CHECK(changes.says("Changes what the app does, in 2 places"));
+	CHECK(changes.says("Brings 1 file into the app: blocked.svg"));
+	CHECK(changes.says("Removes 1 file from the app: old.svg"));
+	CHECK(changes.says("When you accept, it also does this, once: Clear the filter"));
+	CHECK(changes.says("When you accept, it also does something once, without saying what"));
+	CHECK(changes.says(
+	    "Removes or changes data you have: 12 records change, 5 are put away, and you can get them back"));
+	CHECK(changes.says(
+	    "Only you can accept this: it changes the app's files or shows a new one, it does something once "
+	    "when accepted, and it uses something outside the app"));
+	CHECK(
+	    changes.says("It clashes with changes made since, so it can't be accepted yet. Ask the assistant to update "
+		             "it."));
+	CHECK(changes.screen.find("changesAccept") == nullptr); // as with its files
+	CHECK(changes.screen.find("changesReject") != nullptr);
+	CHECK(changes.screen.find("changesPreview") != nullptr);
+	CHECK(changes.screen.find("changesBody") == nullptr);
+	CHECK(changes.mentions({"From helper · Dec 26"}).has_value());
+	const std::optional<std::string> leaked = changes.mentions(codeWords());
+	CHECK_MESSAGE(!leaked, *leaked);
 }
 
 TEST_CASE("changes in words: what happens to the records is said, in the danger colour when some are lost") {
@@ -280,41 +276,36 @@ TEST_CASE("changes in words: what happens to the records is said, in the danger 
 		 "Removes or changes data you have: 3 records change, none is put away"},
 	    {"destructive: 3 records change, 0 archived (restorable); refused: songs: no",
 		 "It doesn't fit the data you have now, so it can't be accepted as it is. Ask the assistant to change it."}};
-	for(const std::string notation : {"json", "lisp"})
-		for(const auto& [effect, sentence] : effects) {
-			CAPTURE(notation);
-			CAPTURE(effect);
-			json change = applied();
-			change["impact"]["data"] = effect;
-			change["impact"]["state"] = 0;
-			change["run"] = json::array();
-			Changes changes(notation, simply(listed(), change));
-			CHECK_MESSAGE(changes.says(sentence), changes.mentions({"data", "records"}).value_or("nothing"));
-		}
+	for(const auto& [effect, sentence] : effects) {
+		CAPTURE(effect);
+		json change = applied();
+		change["impact"]["data"] = effect;
+		change["impact"]["state"] = 0;
+		change["run"] = json::array();
+		Changes changes(simply(listed(), change));
+		CHECK_MESSAGE(changes.says(sentence), changes.mentions({"data", "records"}).value_or("nothing"));
+	}
 }
 
 TEST_CASE("changes in words: the person's data is said to stay only when what is in the app now does too") {
-	for(const std::string notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		json change = applied();
-		const Changes changes(notation, simply(listed(), change));
-		CHECK(changes.says(altersNow));
-		CHECK_FALSE(changes.says(dataStays));
-		CHECK_FALSE(changes.mentions({"what the app does"})); // the logic counts the same item
+	json change = applied();
+	const Changes changes(simply(listed(), change));
+	CHECK(changes.says(altersNow));
+	CHECK_FALSE(changes.says(dataStays));
+	CHECK_FALSE(changes.mentions({"what the app does"})); // the logic counts the same item
 
-		change["impact"].erase("state"); // a host that can't tell: neither is said
-		const Changes unknown(notation, simply(listed(), change));
-		CHECK_FALSE(unknown.says(altersNow));
-		CHECK_FALSE(unknown.says(dataStays));
+	change["impact"].erase("state"); // a host that can't tell: neither is said
+	const Changes unknown(simply(listed(), change));
+	CHECK_FALSE(unknown.says(altersNow));
+	CHECK_FALSE(unknown.says(dataStays));
 
-		change["impact"]["state"] = 0; // nor of a step run once, which could change either, or a commit's, not known
-		for(const json& run : {json(nullptr), json::array({json{{"set", "state.cards"}, {"to", json::array()}}})}) {
-			change["run"] = run;
-			CHECK_FALSE(Changes(notation, simply(listed(), change)).says(dataStays));
-		}
-		change["run"] = json::array();
-		CHECK(Changes(notation, simply(listed(), change)).says(dataStays));
+	change["impact"]["state"] = 0; // nor of a step run once, which could change either, or a commit's, not known
+	for(const json& run : {json(nullptr), json::array({json{{"set", "state.cards"}, {"to", json::array()}}})}) {
+		change["run"] = run;
+		CHECK_FALSE(Changes(simply(listed(), change)).says(dataStays));
 	}
+	change["run"] = json::array();
+	CHECK(Changes(simply(listed(), change)).says(dataStays));
 }
 
 TEST_CASE("changes in words: a waiting proposal that takes an item out of the app says so, in JSON and in a program") {
@@ -354,157 +345,140 @@ TEST_CASE("changes in words: a waiting proposal that takes an item out of the ap
 		const affresco::RevisionResult result = app.versions().submit({{"author", "agent"}, {"patch", one.patch}});
 		CAPTURE(result.error);
 		REQUIRE(result.proposal > 0);
-		for(const std::string notation : {"json", "lisp"}) {
-			CAPTURE(notation);
-			const Changes changes(notation, simply(listed(), app.fileChanges({{"proposal", result.proposal}})));
-			CHECK(changes.says(altersNow) == one.alters);
-			CHECK(changes.says(dataStays) != one.alters);
-		}
+		const Changes changes(simply(listed(), app.fileChanges({{"proposal", result.proposal}})));
+		CHECK(changes.says(altersNow) == one.alters);
+		CHECK(changes.says(dataStays) != one.alters);
 	}
 }
 
 TEST_CASE("changes in words: an undo that meets later changes is chosen in words, and its warnings stay") {
-	for(const std::string notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		std::map<std::string, json> answers = simply(listed(), applied());
-		answers["changes.undoPlan"] = conflictingPlan();
-		Changes changes(notation, answers);
-		CHECK(changes.says("Changes what is in the app now, such as the items of a list"));
-		CHECK(changes.says("Later changes were built on this one. Choose what becomes of them."));
-		CHECK(changes.says("Show who owns a card"));
-		CHECK(changes.says("Colour the cards that are late"));
-		CHECK(changes.says("By you"));
-		CHECK(changes.says("1 later change stays as it is"));
-		CHECK(changes.says("Data changed since stays as it is"));
-		CHECK(changes.says("1 other part of the app may stop working"));
-		CHECK(changes.says("What it ran once when it was accepted is not undone"));
-		CHECK(changes.says("Ask the assistant to undo it"));
-		const std::optional<std::string> leaked = changes.mentions(codeWords());
-		CHECK_MESSAGE(!leaked, *leaked);
-		changes.click("changesUndoDropping");
-		REQUIRE(changes.asked.size() == 1);
-		CHECK(changes.asked[0] == json{{"commit", commitId}, {"drop", "all"}, {"head", "c5"}});
+	std::map<std::string, json> answers = simply(listed(), applied());
+	answers["changes.undoPlan"] = conflictingPlan();
+	Changes changes(answers);
+	CHECK(changes.says("Changes what is in the app now, such as the items of a list"));
+	CHECK(changes.says("Later changes were built on this one. Choose what becomes of them."));
+	CHECK(changes.says("Show who owns a card"));
+	CHECK(changes.says("Colour the cards that are late"));
+	CHECK(changes.says("By you"));
+	CHECK(changes.says("1 later change stays as it is"));
+	CHECK(changes.says("Data changed since stays as it is"));
+	CHECK(changes.says("1 other part of the app may stop working"));
+	CHECK(changes.says("What it ran once when it was accepted is not undone"));
+	CHECK(changes.says("Ask the assistant to undo it"));
+	const std::optional<std::string> leaked = changes.mentions(codeWords());
+	CHECK_MESSAGE(!leaked, *leaked);
+	changes.click("changesUndoDropping");
+	REQUIRE(changes.asked.size() == 1);
+	CHECK(changes.asked[0] == json{{"commit", commitId}, {"drop", "all"}, {"head", "c5"}});
 
-		answers["changes.undoPlan"]["outcome"] = "blocked";
-		answers["changes.undoPlan"]["blocked"] = "revert: /root/children/0 is gone";
-		Changes blocked(notation, answers);
-		CHECK(blocked.says("This change can't be undone on its own."));
-		CHECK(blocked.screen.find("changesAskUndo") != nullptr);
-		CHECK_FALSE(blocked.mentions(codeWords()));
-	}
+	answers["changes.undoPlan"]["outcome"] = "blocked";
+	answers["changes.undoPlan"]["blocked"] = "revert: /root/children/0 is gone";
+	Changes blocked(answers);
+	CHECK(blocked.says("This change can't be undone on its own."));
+	CHECK(blocked.screen.find("changesAskUndo") != nullptr);
+	CHECK_FALSE(blocked.mentions(codeWords()));
 }
 
 TEST_CASE("changes in words: who made a change and an undo's title carry no channel, number or id") {
-	for(const std::string notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		json list = listed();
-		list["history"] = {
-		    {{"number", 5}, {"id", "c5"}, {"author", "user"}, {"message", "Revert \"Restore revision 1 (c0ffee5)\""}},
-		    {{"number", 4}, {"id", "c4"}, {"author", "user"}, {"message", "Restore revision 1 (c0ffee5)"}},
-		    {{"number", 3},
-			 {"id", "c3"},
-			 {"author", "app"},
-			 {"message", R"(Revert "Say "hi"" (with what revision 2 built on it))"}},
-		    {{"number", 2}, {"id", "c2"}, {"author", "agent"}, {"message", "Say \"hi\""}},
-		    {{"number", 1}, {"id", "c1"}, {"author", "plugin:dark"}, {"message", "A dark theme"}},
-		    {{"number", 0}, {"id", "c0"}, {"author", "file"}, {"message", "original"}}};
-		const Changes changes(notation, simply(list, applied()));
-		CHECK(changes.says("Undone: An earlier version, brought back"));
-		CHECK(changes.says("An earlier version, brought back"));
-		CHECK(changes.says("Undone: Say \"hi\""));
-		CHECK(changes.says("Say \"hi\""));
-		CHECK(changes.says("By the app itself"));
-		CHECK(changes.says("From the assistant"));
-		CHECK(changes.says("From dark"));
-		CHECK(changes.says("The app as it first opened"));
-		CHECK(changes.says("Before any change"));
-		const std::optional<std::string> leaked = changes.mentions(codeWords());
-		CHECK_MESSAGE(!leaked, *leaked);
-	}
+	json list = listed();
+	list["history"] = {
+	    {{"number", 5}, {"id", "c5"}, {"author", "user"}, {"message", "Revert \"Restore revision 1 (c0ffee5)\""}},
+	    {{"number", 4}, {"id", "c4"}, {"author", "user"}, {"message", "Restore revision 1 (c0ffee5)"}},
+	    {{"number", 3},
+		 {"id", "c3"},
+		 {"author", "app"},
+		 {"message", R"(Revert "Say "hi"" (with what revision 2 built on it))"}},
+	    {{"number", 2}, {"id", "c2"}, {"author", "agent"}, {"message", "Say \"hi\""}},
+	    {{"number", 1}, {"id", "c1"}, {"author", "plugin:dark"}, {"message", "A dark theme"}},
+	    {{"number", 0}, {"id", "c0"}, {"author", "file"}, {"message", "original"}}};
+	const Changes changes(simply(list, applied()));
+	CHECK(changes.says("Undone: An earlier version, brought back"));
+	CHECK(changes.says("An earlier version, brought back"));
+	CHECK(changes.says("Undone: Say \"hi\""));
+	CHECK(changes.says("Say \"hi\""));
+	CHECK(changes.says("By the app itself"));
+	CHECK(changes.says("From the assistant"));
+	CHECK(changes.says("From dark"));
+	CHECK(changes.says("The app as it first opened"));
+	CHECK(changes.says("Before any change"));
+	const std::optional<std::string> leaked = changes.mentions(codeWords());
+	CHECK_MESSAGE(!leaked, *leaked);
 }
 
 TEST_CASE("changes in words: a part changed on both sides is settled without its path") {
 	const json parts = {{{"path", "/root/children/0/text"}, {"mine", "Late"}, {"theirs", "Overdue"}},
 	                    {{"path", "/program/app.lisp/count"}, {"mine", "(defn count [] 3)"}, {"theirs", "(none)"}}};
-	for(const std::string notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		json change = risky();
-		change["conflicts"] = json::array();
-		Changes changes(notation, simply(listed(parts), change));
-		CHECK(changes.says("Changed on both sides"));
-		CHECK(changes.says("Part 1 of 2"));
-		CHECK(changes.says("Yours: Late. Theirs: Overdue."));
-		CHECK(
-		    changes.says("Its two versions can only be read as code. If you use theirs, preview the change before you "
-			             "accept it."));
-		const std::optional<std::string> leaked = changes.mentions(codeWords());
-		CHECK_MESSAGE(!leaked, *leaked);
-		changes.click("changesUseTheirs0");
-		REQUIRE(changes.asked.size() == 1);
-		CHECK(changes.asked[0] == json{{"proposal", 3}, {"path", "/root/children/0/text"}, {"take", "theirs"}});
-	}
+	json change = risky();
+	change["conflicts"] = json::array();
+	Changes changes(simply(listed(parts), change));
+	CHECK(changes.says("Changed on both sides"));
+	CHECK(changes.says("Part 1 of 2"));
+	CHECK(changes.says("Yours: Late. Theirs: Overdue."));
+	CHECK(
+	    changes.says("Its two versions can only be read as code. If you use theirs, preview the change before you "
+		             "accept it."));
+	const std::optional<std::string> leaked = changes.mentions(codeWords());
+	CHECK_MESSAGE(!leaked, *leaked);
+	changes.click("changesUseTheirs0");
+	REQUIRE(changes.asked.size() == 1);
+	CHECK(changes.asked[0] == json{{"proposal", 3}, {"path", "/root/children/0/text"}, {"take", "theirs"}});
 }
 
 TEST_CASE("changes in words: what went wrong is said in words, and a source asked for shows the change instead") {
-	for(const std::string notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		std::map<std::string, json> answers = simply(listed(), applied());
-		answers["changes.undo"] = {{"error", "revert: permission denied: #board"}};
-		Changes changes(notation, answers);
-		changes.click("changesUndo");
-		CHECK(changes.says("That could not be done, and nothing was changed."));
-		CHECK_FALSE(changes.mentions(codeWords()));
-		changes.answers["changes.undo"] = {{"error", "nothing to undo here"}}; // readable as it is
-		changes.click("changesUndo");
-		CHECK(changes.says("nothing to undo here"));
+	std::map<std::string, json> answers = simply(listed(), applied());
+	answers["changes.undo"] = {{"error", "revert: permission denied: #board"}};
+	Changes changes(answers);
+	changes.click("changesUndo");
+	CHECK(changes.says("That could not be done, and nothing was changed."));
+	CHECK_FALSE(changes.mentions(codeWords()));
+	changes.answers["changes.undo"] = {{"error", "nothing to undo here"}}; // readable as it is
+	changes.click("changesUndo");
+	CHECK(changes.says("nothing to undo here"));
 
-		changes.answers["changes.list"]["source"] = {{"source", "#board"}};
-		changes.answers["changes.list"]["sourceCount"] = 1;
-		changes.answers["changes.source"] = {
-		    {"text", "(defview board"}, {"file", "board.lisp"}, {"address", "/a/b"}, {"notation", "lisp"}};
-		changes.look();
-		CHECK(changes.state()["source"].is_null());
-		CHECK(changes.says("Make the cards larger"));
+	changes.answers["changes.list"]["source"] = {{"source", "#board"}};
+	changes.answers["changes.list"]["sourceCount"] = 1;
+	changes.answers["changes.source"] = {
+	    {"text", "(defview board"}, {"file", "board.lisp"}, {"address", "/a/b"}, {"notation", "lisp"}};
+	changes.look();
+	CHECK(changes.state()["source"].is_null());
+	CHECK(changes.says("Make the cards larger"));
 
-		changes.answers["assistant.view"] = {{"view", "advanced"}}; // the person switched, in the assistant say
-		changes.answers["changes.list"]["sourceCount"] = 2;
-		changes.look();
-		CHECK(changes.screen.find("changesSource") != nullptr);
-		changes.answers["assistant.view"] = {{"view", "simple"}};
-		changes.look();
-		CHECK(changes.screen.find("changesSource") == nullptr);
-		CHECK(changes.says("What it affects"));
-	}
+	changes.answers["assistant.view"] = {{"view", "advanced"}}; // the person switched, in the assistant say
+	changes.answers["changes.list"]["sourceCount"] = 2;
+	changes.look();
+	CHECK(changes.screen.find("changesSource") != nullptr);
+	changes.answers["assistant.view"] = {{"view", "simple"}};
+	changes.look();
+	CHECK(changes.screen.find("changesSource") == nullptr);
+	CHECK(changes.says("What it affects"));
 }
 
 TEST_CASE("changes in words: the lines are seen, and fit the window, one under the other") {
-	for(const std::string notation : {"json", "lisp"})
-		for(const int width : {1120, 760}) { // as it opens, and as narrow as it gets
-			CAPTURE(notation);
-			CAPTURE(width);
-			Changes changes(notation, simply(listed(), risky()));
-			changes.window->setSize(width, 740);
-			changes.window->render();
-			const affresco::Panel* list = changes.screen.find("changesAffected");
-			REQUIRE(list != nullptr);
-			float below = list->bounds().top;
-			for(int line = 0; line < 7; ++line) {
-				CAPTURE(line);
-				const affresco::Panel* row = changes.screen.find("changesAffected" + std::to_string(line));
-				REQUIRE(row != nullptr);
-				CHECK(row->bounds().top >= below);
-				CHECK(row->bounds().right <= list->bounds().right);
-				const affresco::Panel& text = *row->children().back();
-				CHECK(text.bounds().bottom <= row->bounds().bottom);
-				CHECK(text.bounds().right <= row->bounds().right);
-				CHECK(text.bounds().height() >= 14.0f); // a line's height at least: a label of none shows nothing
-				CHECK(text.bounds().width() >= 60.0f);
-				below = row->bounds().bottom;
-			}
+	for(const int width : {1120, 760}) { // as it opens, and as narrow as it gets
+		CAPTURE(width);
+		Changes changes(simply(listed(), risky()));
+		changes.window->setSize(width, 740);
+		changes.window->render();
+		const affresco::Panel* list = changes.screen.find("changesAffected");
+		REQUIRE(list != nullptr);
+		float below = list->bounds().top;
+		for(int line = 0; line < 7; ++line) {
+			CAPTURE(line);
+			const affresco::Panel* row = changes.screen.find("changesAffected" + std::to_string(line));
+			REQUIRE(row != nullptr);
+			CHECK(row->bounds().top >= below);
+			CHECK(row->bounds().right <= list->bounds().right);
+			const affresco::Panel& text = *row->children().back();
+			CHECK(text.bounds().bottom <= row->bounds().bottom);
+			CHECK(text.bounds().right <= row->bounds().right);
+			CHECK(text.bounds().height() >= 14.0f); // a line's height at least: a label of none shows nothing
+			CHECK(text.bounds().width() >= 60.0f);
+			below = row->bounds().bottom;
 		}
+	}
 }
 
-TEST_CASE("changes in words: both notations say the same, in every language, with files or in words") {
+TEST_CASE("changes in words: they are said in every language, with files or in words") {
 	std::map<std::string, json> undo = simply(listed(), applied());
 	undo["changes.undoPlan"] = conflictingPlan();
 	for(const char* language : {"en", "es", "fr"})
@@ -515,8 +489,7 @@ TEST_CASE("changes in words: both notations say the same, in every language, wit
 				CAPTURE(view);
 				std::map<std::string, json> given = answers;
 				given["assistant.view"] = {{"view", view}};
-				const std::vector<std::string> said = Changes("json", given, language).texts();
+				const std::vector<std::string> said = Changes(given, language).texts();
 				CHECK(said.size() > 10);
-				CHECK(said == Changes("lisp", given, language).texts());
 			}
 }

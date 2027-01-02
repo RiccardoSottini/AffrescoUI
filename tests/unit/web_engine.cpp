@@ -24,6 +24,7 @@
 // throws, failing the test
 
 using namespace affresco;
+using namespace affresco::pages;
 using namespace affresco::server;
 using namespace std::chrono_literals;
 using namespace affresco::test::web;

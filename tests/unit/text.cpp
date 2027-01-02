@@ -1,11 +1,11 @@
 /// @file
-/// Unit tests for text beyond Latin-1: UTF-8 decoding (render's src/detail/Utf8.hpp), glyphs rasterised on
+/// Unit tests for text beyond Latin-1: UTF-8 decoding (core's Utf8.hpp), glyphs rasterised on
 /// demand into atlas pages, fallback fonts, and the "fallback" key of a screen's "fonts".
 ///
 /// The fonts are the examples' (AFFRESCOUI_FONTS_DIR): Roboto has Latin, Greek and Cyrillic but no arrows or check
 /// marks, which JetBrains Mono has, so it is the fallback here. Neither has U+2605 (a black star).
 
-#include "detail/Utf8.hpp"
+#include "affresco/core/Utf8.hpp"
 
 #include <affresco/format/Rules.hpp>
 #include <affresco/format/Runtime.hpp>

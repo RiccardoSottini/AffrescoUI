@@ -74,28 +74,11 @@ inline json readJsonFile(const std::filesystem::path& path) {
 	return json::parse(content.str());
 }
 
-/// A JSON template, Sign in (examples/sign-in: Flow, the Kanban board, is a program since RFC 0005), read once:
-/// the document version control is fuzzed with. Its "include" files are merged as a screen file's are when it is read
-/// (a Repository takes a merged document): what the template lacks comes from them, and its own entries win.
+/// The document version control and the engine are fuzzed with (template.screen.json, a whole app's screen as the
+/// engine holds one), read once.
 /// @return The document.
 inline const json& jsonTemplate() {
-	static const json document = [] {
-		const std::filesystem::path path(AFFRESCOUI_FUZZ_TEMPLATE);
-		json screen = readJsonFile(path);
-		for(const json& name : screen.value("include", json::array())) {
-			// Named: a loop over a temporary's items dangles
-			const json part = readJsonFile(path.parent_path() / name.get<std::string>());
-			for(const auto& [key, value] : part.items()) {
-				if(key == "$schema") continue;
-				if(!screen.contains(key)) screen[key] = value;
-				else if(value.is_object() && screen[key].is_object())
-					for(const auto& [entry, definition] : value.items())
-						if(!screen[key].contains(entry)) screen[key][entry] = definition;
-			}
-		}
-		screen.erase("include");
-		return screen;
-	}();
+	static const json document = readJsonFile(AFFRESCOUI_FUZZ_TEMPLATE);
 	return document;
 }
 #endif

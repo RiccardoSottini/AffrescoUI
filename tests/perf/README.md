@@ -124,7 +124,7 @@ model of the processor, another scope): never compare the two.
 | `update/parameter/400` | One of 400 uses of a component gets a new parameter value |
 | `update/lisp-row/25000` | One item of a 25,000-row list written as a program changes: each row's label is a function of its item |
 | `revision/state-only/400` | A revision that sets one state key on the 400-card board: everything a revision does, with no change to the document |
-| `revision/one-label/<cards>` | A revision that renames the logo (`#logo/text`) on the board with 14, 100 or 400 cards. It uses the JSON twin (`examples/flow/json`): in the program the logo is built, so a pick can't change it |
+| `revision/one-label/<cards>` | A revision that renames the logo on the board with 14, 100 or 400 cards: one definition of its program written again, and built again in part. Until apps were written in Lisp alone it set `#logo/text` in the board's JSON version, so a count from before isn't comparable |
 | `layout/400` | Laying out the largest screen, the Kanban template with 400 cards, after a resize |
 | `layout/5000` | The same with 770 cards: 5,066 panels, more than the 5,000 that the layout budget of 4 ms is set for |
 | `layout/5000/change` | On that screen, one card's title changes, then the layout: only what the change moves is laid out again |
@@ -151,8 +151,8 @@ model of the processor, another scope): never compare the two.
 | `lisp/binding`, `lisp/binding-as-expression` | A frame after that event, with 100 labels bound to a program's function and to the same expression, per label: what the language adds to a binding |
 | `lisp/binding-let`, `lisp/binding-let-as-function` | A frame after an event that turns a mode on or off, with 100 labels bound to `(if-let [m state.mode] (str/upper-case m) "none")`, which a binding writes as an expression, and to the same as a program's function, per label: what writing a `let` as an expression saves |
 | `lisp/reload-200` | A change of one definition of a program of 200: the build, the review and the new interpreter |
-| `lisp/open-<app>`, `lisp/open-<app>-json` | Every example written as a program (Arcadia, Calamaio, the code editor, Flow, Forge, Haven, the Launcher, Modello, Orrery, Sign in, Sinopia, Streak, Tempera, Tempo: 27 workloads) opened from its `lisp/` folder (a program) and its `json/` folder (Calamaio has none), read, built, judged, its program loaded and its screen built into a window, as each scenario opens its app again: what an app written as a program costs beside its JSON version (`tools/notation/lisp_metrics.py` times the first frame, in a fresh process) |
-| `lisp/source-largest`, `lisp/source-largest-json` | Where each node with an id that the largest example written as a program shows is written (`Screen::source()`), from its `lisp/` and its `json/` folder, per node: what a pick reads to describe what the person pointed at, once the program's node origins are kept (the first pick after a change builds them, about one build) |
+| `lisp/open-<app>` | Every example (Arcadia, Calamaio, the code editor, Flow, Forge, Haven, the Launcher, Modello, Orrery, Sign in, Sinopia, Streak, Tempera, Tempo: 14 workloads) opened: read, built, judged, its program loaded and its screen built into a window, as each scenario opens its app again |
+| `lisp/source-largest` | Where each node with an id that the largest example shows is written (`Screen::source()`), per node: what a pick reads to describe what the person pointed at, once the program's node origins are kept (the first pick after a change builds them, about one build) |
 | `forge/open` | Forge (`examples/forge`), the demo IDE, parsed with its features, its folder (`tests/render/forge/folder`) granted as its workspace and indexed, and laid out (`forge.cpp`) |
 | `forge/type`, `forge/switch-tab` | In Forge with two files open, a character typed into the first one, or the other tab shown; the update and the layout |
 | `forge/search`, `forge/palette` | Forge's quick open filtered by a file name; its command palette opened, then filtered |
@@ -184,30 +184,30 @@ CI compares base and head the same way, so the gate isn't affected.
 
 ## Tokens
 
-`tokens.py` counts, for each template listed in `examples/templates.json`:
+`tokens.py` counts, for each template listed in `examples/templates.lisp`:
 
-- `document`: the minified document, as the MCP server's first `get_screen` sends it;
+- `document`: the minified document its program builds, as the MCP server's first `get_screen` sends it, the program
+  left out (`affrescoui run --print`);
 - `outline`: `get_screen` with `outline=true`;
 - `edit/<name>`: each canonical edit in `edits/<template>.json`, as an agent writes it for `submit_revision`.
 
 It also counts `SCREEN_FORMAT.md` (`format-guide`), the guide that agents load. And `kit/<component>`: each desktop kit
 component's general use in `kit.json`, as an agent writes it.
 
-And with the `affrescoui` tool built (`build/affrescoui`, or `--cli`), each pick in `picks.json`: a node in each
-example with a screen and a JSON document beside it, in both notations, one deep in the main view and one in a
-component or an overlay. Each is counted three ways, under `<folder>-<notation>/pick/<id>`:
+All of it needs the `affrescoui` tool built (`build/affrescoui`, or `--cli`). So does each pick in `picks.json`: two nodes
+of each example, one deep in the main view and one in a component or an overlay. Each is counted three ways, under
+`<example>-lisp/pick/<id>`:
 
 - the row itself: what an agent reads first for a request that points, the pick's line (the MCP server's `pick_lines`)
   and `get_source`'s reply, the source coming from `affrescoui source --json`;
-- `/first-read`: what it reads first without one, the outline for a document over 32 KiB minified, else the document
-  (for a Lisp program, the JSON document beside it, the same tree);
+- `/first-read`: what it reads first without one, the outline for a document over 32 KiB minified, else the document;
 - `/ratio`: the first over the second.
 
 `--table` prints them as a second table, with the median, smallest and largest ratio. Without the tool there are no
 pick rows, and the error output says so.
 
-The document and the outline come from the MCP server's own functions (`compact`, `outline`), so a change to what the
-server sends shows up here. The counter is tiktoken's `o200k_base`. It stands in for Claude's tokenizer, which isn't
+The document and the outline are what `affrescoui mcp` answers when the counts show it each template
+(`tests/mcp/program.py`), so a change to what an agent is told shows up here. The counter is tiktoken's `o200k_base`. It stands in for Claude's tokenizer, which isn't
 public, so compare ratios, not totals.
 
 The canonical edits are typical agent requests: change a colour, rename a label, add a column or a filter, restyle, add
@@ -261,7 +261,7 @@ The `budgets` group measures what no other workload does:
 
 - `budgets/idle`: one second of the Kanban template's event loop with nothing happening. `processMs` is the CPU time
   of every thread in that second.
-- `budgets/idle-<template>`: the same for each template in `examples/templates.json`. `budgets.py` runs them in a
+- `budgets/idle-<template>`: the same for each template in `examples/templates.lisp`. `budgets.py` runs them in a
   process of their own: a window left open by an earlier workload runs in the same event loop. CI doesn't time idle;
   `tests/unit/window/idle.cpp` holds it as counts instead: in a second of every template with nothing happening, no
   update, no frame, and no wake of the event loop but its own timers' (3 at most) and the quit (`Application::turns()`).

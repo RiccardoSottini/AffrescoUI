@@ -4,7 +4,7 @@
   run.py --check        the test: fails if the runner crashed or hung on a file, if a file that read before no longer
                         reads, or if a file passes fewer assertions than expected.json says; more passes, and says to
                         run --update
-  run.py --update       rewrites expected.json and modules/lisp/CONFORMANCE.md
+  run.py --update       rewrites expected.json and modules/shared/lisp/CONFORMANCE.md
   run.py --report FILE  writes the whole result, one object per file, for a person
 
 Each takes --runner BIN (the program) and --suite DIR (the suite's `test` folder), which default to where a build in
@@ -22,7 +22,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 EXPECTED = HERE / "expected.json"
-CONFORMANCE = ROOT / "modules" / "lisp" / "CONFORMANCE.md"
+CONFORMANCE = ROOT / "modules" / "shared" / "lisp" / "CONFORMANCE.md"
 SHIM = HERE / "shim.lisp"
 RUNNER = ROOT / "build" / "tests" / "conformance" / "affrescoui_conformance"
 SUITE = ROOT / "build" / "_deps" / "clojure_test_suite-src" / "test"

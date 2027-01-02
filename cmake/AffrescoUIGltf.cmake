@@ -1,4 +1,4 @@
-# glTF 2.0 for the scene3d module, included by modules/scene3d/CMakeLists.txt: cgltf 1.15 (MIT) parses and validates
+# glTF 2.0 for the scene3d module, included by modules/ui/scene3d/CMakeLists.txt: cgltf 1.15 (MIT) parses and validates
 # the files. One header, downloaded at a pinned commit and checked by its hash, like the other dependencies; compiled
 # once (src/Cgltf.cpp) without the strict warnings, and never asked to open a file or a URI itself.
 set(AFFRESCOUI_CGLTF_COMMIT 360db1a95480fe102ae9c69b27c5d101167ff5ba) # cgltf 1.15

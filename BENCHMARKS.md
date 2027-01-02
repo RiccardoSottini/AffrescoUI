@@ -210,7 +210,8 @@ When a person points at a node and asks, the agent reads the pick first: the pic
 repeats it is in) and where the node is written (`getSource`). Without a pick it reads what it would to find the node:
 the outline and the format guide's top level. Two nodes per example, in its Lisp and its JSON notation (Calamaio has
 only Lisp, so it is left out), counted with `o200k_base` by `python3 tests/perf/tokens.py --table`. The first read
-without a pick is the JSON notation's for both rows, as an outline is the same either way.
+without a pick is the JSON notation's for both rows, as an outline is the same either way. Apps are written in Lisp
+alone since that run: the `-json` rows are its record, and the counts are now made on what each program builds.
 
 Over the 52 picks the ratio (with a pick over without) has a median of 0.054, at the smallest 0.015 (`#chat-input` in
 Arcadia's JSON) and at the largest 0.312 (`#thumbnails` in Sinopia's JSON). It is a measure, not a target.
@@ -272,13 +273,13 @@ Arcadia's JSON) and at the largest 0.312 (`#thumbnails` in Sinopia's JSON). It i
 
 ## Agents
 
-The agent benchmark (`benchmarks/agents/README.md`): 64 tasks a person might ask of a running screen, at four levels
-(23 edits, 26 features in a template, 5 features in Forge across its files, 10 uses of an app through its commands),
+The agent benchmark (`benchmarks/agents/README.md`): 54 tasks a person might ask of a running screen, at four levels
+(19 edits, 21 features in a template, 5 features in Forge across its files, 9 uses of an app through its commands),
 each given to a client that changes the screen, or runs the app's commands, through the MCP server, then checked by the
 task's scenarios, its unchanged nodes and, where the request says how it is written, the definitions or actions it must
 leave; a `use` task also by its runs, replayed on the starting screen, and by the screen staying as it was. The oracle submits each task's reference revisions: it checks
 the tasks themselves, and CI runs it on every change. A model has been run once, on the tasks that compare Lisp with
-JSON (below), not on the others.
+JSON (below), not on the others. The runs below are from when the examples had JSON versions too, and so more tasks.
 
 | Date | Client | Model | Versions | Machine | Success | Median tokens in / out | Median tool calls |
 |---|---|---|---|---|---:|---:|---:|
@@ -288,23 +289,24 @@ JSON (below), not on the others.
 
 ### Using an app against changing it
 
-The ten `use-` tasks ask for something done in Flow, Streak or Tempo (move a card, give it to someone and make it urgent,
+The nine `use-` tasks ask for something done in Flow, Streak or Tempo (move a card, give it to someone and make it urgent,
 add a card; mark a habit done on a day, with an amount, add a habit; play, queue and like a song), which the apps'
 commands do: the client lists them (`list_commands`) and runs them (`run_command`), under each app's run rules, and the
 screen stays as it was (`"commits": 0`). Two `change-` tasks sound alike but change the screen (`"runs": 0`). The oracle
-passes all twelve (2026-11-16, above): 11 runs, two of them asked and allowed by the benchmark's reviewer. No model
+passed them, and one on Flow's JSON, on 2026-11-16 (above): 11 runs, two of them asked and allowed by the benchmark's
+reviewer. No model
 has been run on them yet.
 
 ### Pointing against describing
 
-The eight `point-` tasks ask for one change to the Kanban template, in its Lisp and its JSON notation, two ways: by
+The four `point-` tasks ask for one change to the Kanban template, two ways: by
 describing where it goes ("Show the titles of the cards on the board in the theme's accent colour.") and by pointing at
 it ("Show card titles like this one in the theme's accent colour.", with the pick of `#cardTitle`). The changes are a
 card's title colour, a column's name in capitals, the Filter button's tooltip (three edits) and a click on the owner in
 a card's side panel that filters the board (a feature). `run.py --point` asks them by pointing; `--markdown` on runs of
 both ways gives one row per task, described → pointed.
 
-The oracle passes all eight both ways (2026-11-15, above): the tasks, their scenarios and the pointed requests agree.
+The oracle passed them both ways, with their four JSON twins (2026-11-15, above): the tasks, their scenarios and the pointed requests agree.
 No model has been run on them yet.
 
 ### Lisp against JSON (RFC 0005, stage 6)
@@ -329,7 +331,5 @@ command, where the JSON task took 12 calls to the Lisp task's 7: one run, so not
 write Lisp as accurately as JSON on these changes; it doesn't say they do better, so Lisp isn't recommended to agents
 over JSON on these numbers. More runs per task, and other models, would.
 
-Since then Calamaio is a program only, so its JSON tasks are gone. The JSON side of each pair is now on an app written
-both ways, not measured with a model yet: `json-streak-body`, `json-streak-command-key` and `json-streak-hook` (paired
-with `lisp-streak-body`, `lisp-streak-command-key` and `lisp-streak-hook`, an `advice`), and `json-flow-title` with
-`lisp-flow-title`, as Flow's palette shows a command's title and Streak's doesn't.
+Since then the examples' JSON versions are gone, and their tasks with them (`deprecated/benchmarks/agents/tasks/`); the
+`lisp-` tasks stay.

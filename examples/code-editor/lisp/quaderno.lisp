@@ -186,7 +186,7 @@
 
 ;;; The console
 
-; style: keep, named in tests/fuzz/CMakeLists.txt, tests/fuzz/corpus.py, mcp/test_affrescoui_mcp.py and more
+; style: keep, named in tests/fuzz/CMakeLists.txt, tests/fuzz/corpus.py, tests/mcp/test_affrescoui_mcp.py and more
 (defn runCommand "Runs what the console's prompt holds." []
   (when-not (str/blank? state.command)
     (push "state.terminal" {:t (str "$ " state.command) :c :prompt})

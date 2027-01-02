@@ -1,0 +1,91 @@
+{
+	"note": "What an agent sends to change Osteria: the arguments of one call, which is why this file is JSON, as every message on the wire is. What it carries is Lisp. A definition is set by its name, as today, with its Lisp text: in the server, in a client and in an infrastructure alike. A part of a data file is set by its path, with its Lisp text, and a text of a locale by its key. The path's first part says which document (the server, a client, the infrastructure). A change is judged by its effect on the built document, whichever file it was written in. A running server takes the edits to the server and its clients, and \"refused\" and \"asks\" hold its words unless they say otherwise. It doesn't take those to an infrastructure: its folder is changed as files are, and `affrescoui infrastructure plan` says what the change would do.",
+	"proposed: a new query (the server only)": {
+		"message": "A query for the dishes that are finished",
+		"set": {
+			"/server/program/menu/controller.lisp/soldOut": "(defquery soldOut \"The dishes that are finished for tonight.\"\n  :for [kitchen owner]\n  :from dishes\n  :where {:left 0}\n  :sort [name])"
+		}
+	},
+	"proposed: the pass shows how long a line has waited (one client only)": {
+		"message": "Minutes waited on each line of the pass",
+		"set": {
+			"/clients/kitchen/program/index.screen.lisp/minutes-since": "(defn minutes-since \"Whole minutes from a time until now.\" [at]\n  (quot (- (now) at) 60000))",
+			"/clients/kitchen/program/index.screen.lisp/line-card": "(defview line-card \"One line: its table, how many, the dish, the guest's note and the minutes it has waited. A touch moves it forward.\" [line]\n  `(node#lineCard :height 72 :radius 10 :padding 12 :color @color.surface\n     :onClick ~(handler advance line.id)\n     (label#cardTable :font title :text ~(str line.order.table))\n     (label#cardDish :anchors {:left 56 :top 10} :text ~(str line.count \" × \" line.dish.name))\n     (label#cardNote :anchors {:left 56 :top 36} :when ~(some? line.note) :text ~line.note :textColor @color.muted)\n     (label#cardAge :anchors {:right 12 :top 10} :text ~(t \"minutes\" {:count (minutes-since line.placedAt)}) :textColor @color.muted)))"
+		}
+	},
+	"proposed: allergens on dishes, and a filter for guests (the whole app, one revision)": {
+		"message": "Allergens on dishes, and a filter for guests",
+		"set": {
+			"/server/program/menu/models.lisp/dishes": "(defmodel dishes \"What the kitchen cooks: one record per dish on the menu.\"\n  :one dish\n  :version 2\n  :fields {:name (string :required true :maxLength 120)\n           :course (enum :values [starter main dessert drink] :required true)\n           :price (integer :minimum 0 :required true :description \"In cents.\")\n           :allergens (list :of (string) :maxItems 14 :default [])\n           :left (integer :description \"Portions left tonight, never below none; empty when there is no limit.\")\n           :hidden (boolean :default false)\n           :photo (file :in photos)})",
+			"/server/program/menu/controller.lisp/menu": "(defquery menu \"The dishes on the menu, in a course when one is named, without the allergens that are named.\"\n  :arguments {:course {:type (enum :values [starter main dessert drink]) :description \"Only this course.\"}\n              :without {:type (list :of (string) :maxItems 14) :description \"Leave out dishes that contain any of these.\"}}\n  :from dishes\n  :where {:hidden false :course ~course :allergens {:none ~without}}\n  :sort [course name])",
+			"/clients/guest/program/menu.lisp/without": "(defstate without [] \"The allergens this guest leaves out.\" :type (array :items (string)))",
+			"/clients/guest/program/menu.lisp/toggleWithout": "(defn toggleWithout \"Leaves an allergen out, or lets it back in.\" [allergen]\n  (set \"state.without\" (if (some #(= % allergen) state.without)\n                         (remove #(= % allergen) state.without)\n                         (conj state.without allergen))))",
+			"/clients/guest/program/menu.lisp/course-bar": "(defview course-bar \"The four courses, and under them the allergens a guest can leave out.\" []\n  `(stack#bars :color @color.surface\n     (row#courses :height 48 :gap 4\n       ~(repeat [c [:starter :main :dessert :drink]]\n          `(label#course :grow 1\n             :text ~(t (str \"course.\" c))\n             :align center\n             :textColor ~(if (= state.course c) \"@color.accent\" \"@color.muted\")\n             :onClick ~(handler showCourse c))))\n     (row#allergens :height 36 :gap 4 :scroll horizontal\n       ~(repeat [a [\"gluten\" \"milk\" \"eggs\" \"nuts\" \"fish\" \"soy\"]]\n          `(label#allergen :padding 8\n             :text ~(t (str \"allergen.\" a))\n             :textColor ~(if (some #(= % a) state.without) \"@color.accent\" \"@color.muted\")\n             :onClick ~(handler toggleWithout a))))))",
+			"/clients/guest/program/menu.lisp/dish-row": "(defview dish-row \"One dish: its picture, its name, what it may contain and its price. A press adds one to the basket.\" [dish]\n  `(row#dish :height 64 :gap 12 :padding 12 :onClick ~(handler addDish dish.id)\n     (image#dishPhoto :width 40 :height 40 :radius 8 :source ~dish.photo)\n     (label#dishName :grow 1 :text ~dish.name)\n     (label#dishAllergens :font small :text ~(join \", \" dish.allergens) :textColor @color.muted)\n     (label#dishPrice :text ~(money dish.price) :textColor @color.muted)))",
+			"/clients/guest/data/queries/menu/with": "{:course ~state.course :without ~state.without}",
+			"/clients/guest/strings/en/allergen.gluten": "Gluten",
+			"/clients/guest/strings/en/allergen.milk": "Milk",
+			"/clients/guest/strings/en/allergen.eggs": "Eggs",
+			"/clients/guest/strings/en/allergen.nuts": "Nuts",
+			"/clients/guest/strings/en/allergen.fish": "Fish",
+			"/clients/guest/strings/en/allergen.soy": "Soy",
+			"/clients/guest/strings/it/allergen.gluten": "Glutine",
+			"/clients/guest/strings/it/allergen.milk": "Latte",
+			"/clients/guest/strings/it/allergen.eggs": "Uova",
+			"/clients/guest/strings/it/allergen.nuts": "Frutta a guscio",
+			"/clients/guest/strings/it/allergen.fish": "Pesce",
+			"/clients/guest/strings/it/allergen.soy": "Soia"
+		},
+		"asks": [
+			"The rule menuIsOpen lets a guest read only some fields of dishes. They won't see 'allergens' until it is added to that rule."
+		]
+	},
+	"proposed: guests may read a dish's allergens (a rule, by the owner's own hand, onto the proposal above)": {
+		"message": "Guests may read a dish's allergens",
+		"set": {
+			"/server/program/menu/rules.lisp/menuIsOpen": "(defrule menuIsOpen \"Anyone at a table reads the menu.\"\n  :who guest :may [read] :on dishes\n  :when (not it.hidden)\n  :fields [name course price photo allergens])"
+		}
+	},
+	"proposed: more workers sooner when tickets wait (the infrastructure)": {
+		"message": "A worker for every 25 tickets waiting, where it was 50",
+		"set": {
+			"/infrastructure/program/cloud.lisp/workers": "(defprocess workers \"Prints tickets and settles bills.\"\n  :runs [printTicket settleBill]\n  :count [1 6]\n  :grow {:on (waiting tickets) :per 25})"
+		},
+		"evidence": "by the design: the plan, for each infrastructure that requires cloud.lisp (aws, gcp, azure): nothing created or destroyed, the workers' ceiling stays 6; the cost on aws: at most 38 EUR a month more, inside its limit of 400"
+	},
+	"refused: an agent changes a rule": {
+		"message": "Let guests see every table",
+		"set": {
+			"/server/program/orders/rules.lisp/ownTable": "(defrule ownTable \"A guest sees every order.\"\n  :who guest :may [read placeOrder cancelLine payBill] :on orders)"
+		},
+		"refused": "permission denied: 'agent/assistant' may not change /rules (rule \"agent(/rules)\")"
+	},
+	"refused: a client names what its contract doesn't have": {
+		"message": "Show tonight's takings to guests",
+		"set": {
+			"/clients/guest/data/queries/takings": "{:from osteria/tonight}"
+		},
+		"refused": "by the design: osteria/tonight isn't in the guest's contract. Today it is opened as a proposal, and the client that runs it is refused the query"
+	},
+	"refused: a change that breaks clients, with no way back": {
+		"message": "Prices with a currency",
+		"set": {
+			"/server/program/menu/models.lisp/dishes": "(defmodel dishes \"What the kitchen cooks: one record per dish on the menu.\"\n  :one dish\n  :version 2\n  :fields {:name (string :required true :maxLength 120)\n           :course (enum :values [starter main dessert drink] :required true)\n           :price (object :required true\n                          :fields {:amount (integer :minimum 0 :required true\n                                                    :description \"In the currency's smallest unit.\")\n                                   :currency (string :maxLength 3 :required true)})\n           :left (integer :description \"Portions left tonight, never below none; empty when there is no limit.\")\n           :hidden (boolean :default false)\n           :photo (file :in photos)})"
+		},
+		"refused": "Some records don't fit the new models: it can't be accepted as it is. (It is opened, and nobody can accept it. With a migration that says how a price becomes an amount with its currency and back, old clients keep working.)"
+	},
+	"refused: an agent removes a store's copies (the infrastructure)": {
+		"message": "Save money on backups",
+		"set": {
+			"/infrastructure/program/cloud.lisp/limits": "(def limits \"What no change may exceed: a month's cost, the wait before a real delete, the time between copies.\"\n  {:cost {:month 400 :currency EUR}\n   :delete {:after \"7d\"}\n   :backups {:every \"24h\" :keep \"0d\"}})"
+		},
+		"refused": "by the design: agent may not change /limits; and an infrastructure never leaves a store with no way back"
+	},
+	"refused: a resource is given a product that can't keep its promise (the infrastructure)": {
+		"message": "A cheaper queue",
+		"set": {
+			"/infrastructure/program/aws.infrastructure.lisp/tickets": "(defresource tickets \"A cheaper queue.\"\n  :is (sqs :fifo false))"
+		},
+		"refused": "by the design: agent may not change /resources; and the resource 'tickets' asks for each table's messages in order (orderBy: table), which a queue that isn't first-in-first-out can't promise"
+	}
+}

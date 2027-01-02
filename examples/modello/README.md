@@ -10,7 +10,7 @@ Modello is a 3D modeller written only as screen documents and a program: no C++ 
 showing objects, putting the selection on the 3D cursor and clearing a transform are functions and commands in
 `lisp/modello.lisp`, where one function changes the selected nodes that a list of steps had to change one path at a time.
 The tools that follow the pointer, the editors and what reaches outside (opening, saving, exporting) stay actions in the
-parts. `json/` beside it is the same app written in JSON, also by hand: the Launcher's Settings choose which one opens, the same scenarios check both, and `tools/notation/lisp_examples.py` leaves both alone.
+parts.
 
 Its layout and keys follow the conventions of desktop 3D modellers, so a daily user of such a modeller finds what they expect where they
 expect it: the top bar with its menus and its own five workspaces (Stage, Shape, Surface, Motion and Shot, each a preset
@@ -31,11 +31,11 @@ and review cover the scene and the workspace alike.
 | `lisp/viewport.lisp`, `lisp/sidebar.lisp` | The 3D viewport, its header, toolbar, navigation gizmo and sidebar |
 | `lisp/bars.lisp`, `lisp/outliner.lisp`, `lisp/properties.lisp`, `lisp/timeline.lisp`, `lisp/dialogs.lisp`, `lisp/widgets.lisp` | The top bar, outliner, properties editor, timeline, status bar, dialogs and the widgets they share |
 | `lisp/shader.lisp` | The shader editor's nodes and materials |
-| `lisp/scenes.lisp` (`json/parts/scenes.json`) | Several scenes: the top bar's picker switches, adds and deletes them |
-| `lisp/editmode.lisp` (`json/parts/editmode.json`) | Edit Mode on editable meshes (vertices, edges, faces; extrude, inset, loop cut, delete, proportional editing) and the modifier stack (mirror, array, subdivision) |
+| `lisp/scenes.lisp` | Several scenes: the top bar's picker switches, adds and deletes them |
+| `lisp/editmode.lisp` | Edit Mode on editable meshes (vertices, edges, faces; extrude, inset, loop cut, delete, proportional editing) and the modifier stack (mirror, array, subdivision) |
 | `lisp/look.lisp` | The colours, dark and light |
-| `lisp/compact.lisp` (`json/parts/compact.json`) | The compact form, for a phone or a window of 900 pixels or less: see below |
-| `lisp/index.scenarios.json` | The scenarios, run headless (they stay JSON) |
+| `lisp/compact.lisp` | The compact form, for a phone or a window of 900 pixels or less: see below |
+| `lisp/index.scenario.lisp` | The scenarios, run headless |
 
 ## On a phone
 
@@ -77,8 +77,8 @@ For glTF import, from the Khronos glTF Sample Assets, each with its licence and 
 
 ## Tests
 
-- `index.scenarios.json`: what the keys do, played headless (`./build/affrescoui test
-  examples/modello/lisp/index.scenarios.json`, and in ctest's `scenarios`).
+- `index.scenario.lisp`: what the keys do, played headless (`./build/affrescoui test
+  examples/modello/lisp/index.scenario.lisp`, and in ctest's `scenarios`).
 - `tests/render/scenarios/modello.json`: its frames in the rendering check.
 - `tests/unit/scene3d*.cpp`: the scene module's maths, scene JSON, glTF loading and limits, picking, gizmos.
 - `tests/perf/modello.cpp` (`affrescoui_perf_modello`, built with `AFFRESCOUI_BUILD_BENCHMARKS`): a 200,000-triangle

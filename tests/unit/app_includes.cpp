@@ -26,9 +26,9 @@ void write(const std::filesystem::path& path, const std::string& text) {
 /// @param folder The app's folder.
 /// @param include The include, as the screen names it.
 void writeApp(const std::filesystem::path& folder, const std::string& include) {
-	write(folder / "app.json", R"({ "format": "affrescoui-app", "version": 1, "id": "parts", "name": "Parts" })");
-	write(folder / "index.screen.json", R"({ "format": "affrescoui-screen", "version": 2, "include": [")" + include +
-	                                        R"("], "root": { "type": "label", "id": "hello", "text": "hello" } })");
+	write(folder / "app.lisp", "{:format affrescoui-app :version 1 :id parts :name Parts}\n");
+	write(folder / "index.screen.lisp", "{:format affrescoui-screen :version 2 :include [\"" + include +
+	                                        "\"] :root (label#hello :text hello)}\n");
 }
 
 /// Why an app doesn't open.
@@ -48,32 +48,32 @@ std::string refusal(const std::filesystem::path& folder) {
 TEST_CASE("app includes: an app includes its own files and the shared folder's, never another file of the person's") {
 	const affresco::test::TemporaryFolder temporary;
 	const std::filesystem::path& root = temporary.path();
-	const std::string part = R"({ "strings": { "en": { "hi": "hi" } } })";
-	write(root / "apps" / "shared" / "kit.json", part);
-	write(root / "apps" / "app" / "own.json", part);
-	write(root / "private.json", part); // another file of the person's
+	const std::string part = "{:strings {:en {:hi hi}}}";
+	write(root / "apps" / "shared" / "kit.lisp", part);
+	write(root / "apps" / "app" / "own.lisp", part);
+	write(root / "private.lisp", part); // another file of the person's
 	const std::filesystem::path app = root / "apps" / "app";
 
-	for(const std::string include : {"own.json", "../shared/kit.json"}) {
+	for(const std::string include : {"own.lisp", "../shared/kit.lisp"}) {
 		writeApp(app, include);
 		CHECK_MESSAGE(refusal(app).empty(), include);
 	}
-	for(const std::string& include : {std::string("../../private.json"), (root / "private.json").generic_string()}) {
+	for(const std::string& include : {std::string("../../private.lisp"), (root / "private.lisp").generic_string()}) {
 		writeApp(app, include);
 		CHECK_MESSAGE(refusal(app).contains("outside the app's folder"), include);
 	}
 	// A link out is followed before it is checked, and a "shared" that is a link isn't the shared folder
-	std::filesystem::create_symlink(root / "private.json", app / "link.json");
-	writeApp(app, "link.json");
+	std::filesystem::create_symlink(root / "private.lisp", app / "link.lisp");
+	writeApp(app, "link.lisp");
 	CHECK(refusal(app).contains("outside the app's folder"));
 	std::filesystem::remove_all(root / "apps" / "shared");
 	std::filesystem::create_directory_symlink(root, root / "apps" / "shared");
-	writeApp(app, "../shared/private.json");
+	writeApp(app, "../shared/private.lisp");
 	CHECK(refusal(app).contains("outside the app's folder"));
 	// An include inside an included file is held to the same folders
 	std::filesystem::remove(root / "apps" / "shared");
-	write(app / "own.json", R"({ "include": ["../../private.json"] })");
-	writeApp(app, "own.json");
+	write(app / "own.lisp", "{:include [\"../../private.lisp\"]}");
+	writeApp(app, "own.lisp");
 	CHECK(refusal(app).contains("outside the app's folder"));
 }
 

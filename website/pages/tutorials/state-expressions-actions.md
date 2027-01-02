@@ -5,8 +5,8 @@ computed from another. Because it is data, an agent can change it as safely as a
 
 ## A to-do list
 
-```json
---8<-- "recipes/todo-list.screen.json"
+```clojure
+--8<-- "recipes/todo-list.screen.lisp"
 ```
 
 - **State** holds the data: `state.draft` (what is typed) and `state.items`.
@@ -15,13 +15,13 @@ computed from another. Because it is data, an agent can change it as safely as a
   list changes.
 - **Actions** are named lists of steps. `onSubmit: "add"` runs `add` when Enter is pressed. Its steps stop early on an
   empty draft (`if`, `stop`), `push` the trimmed text and clear the field.
-- **Expressions** are `{{...}}` in JavaScript-style syntax, with functions such as `trim`, `empty`, `filter`, `map`,
-  `sum`, `sort` and `plural`. Only `state` paths can be changed: steps write `state.items`, never a computed value.
+- **Expressions** are forms after `~`, with functions such as `str/trim`, `empty?`, `filter`, `map`, `sum`, `sort` and
+  `plural`. Only `state` paths can be changed: steps write `state.items`, never a computed value.
 
 ## Computed values and typed state
 
-```json
---8<-- "recipes/slider-computed.screen.json"
+```clojure
+--8<-- "recipes/slider-computed.screen.lisp"
 ```
 
 - `computed.fahrenheit` is recalculated whenever `state.celsius` changes.

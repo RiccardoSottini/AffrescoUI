@@ -1,5 +1,5 @@
 /// @file
-/// The intelligence module (modules/intelligence): the settings file never holds a key and is its
+/// The intelligence module (modules/ui/intelligence): the settings file never holds a key and is its
 /// user's only, the providers' requests and answers have their APIs' shapes, failures say no secret, the screen
 /// queries find what an agent needs, and the settings' natives keep keys in the secret store.
 
@@ -281,6 +281,8 @@ TEST_CASE("intelligence: failures say what happened without a secret") {
 	      std::string::npos);
 	CHECK(intelligence::redact("a token abcdefghijklmnopqrstuvwxyz0123456789 here", "") == "a token [hidden] here");
 	CHECK(intelligence::redact("plain words stay", "") == "plain words stay");
+	CHECK(intelligence::redact("a b", "d").find("a b") == 0); // a key that is a part of what hides it ends too
+	CHECK(intelligence::redact("d", "d").find("hidden") != std::string::npos);
 }
 
 TEST_CASE("intelligence: the screen queries give the outline, a node, a search and the guide by topic") {
@@ -303,9 +305,9 @@ TEST_CASE("intelligence: the screen queries give the outline, a node, a search a
 	CHECK(intelligence::findNodes(document, "label", "", "", json(), 20).find("2 found") == 0);
 
 	const std::string guide = "# Format\nIntro.\n## Revisions\nEdits.\n```\n## not a heading\n```\n### label\nText.\n";
-	CHECK(intelligence::formatGuide(guide).value_or("").find("Topics (pass one as `topic`, or \"all\" for the whole guide): Revisions, "
-	                                             "label.") !=
-	      std::string::npos);
+	CHECK(intelligence::formatGuide(guide).value_or("").find(
+	          "Topics (pass one as `topic`, or \"all\" for the whole guide): Revisions, "
+	          "label.") != std::string::npos);
 	CHECK(intelligence::formatGuide(guide, "revisions")->find("Edits.") != std::string::npos);
 	CHECK_FALSE(intelligence::formatGuide(guide, "nothing").has_value());
 	CHECK(intelligence::readFormatGuide(AFFRESCOUI_EXAMPLES_ASSETS).find("## Live screens") != std::string::npos);

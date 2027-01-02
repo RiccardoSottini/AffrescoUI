@@ -23,19 +23,6 @@ constexpr int cards = 400;
 /// The text the board is filtered by: every card's title holds it, before and after the change.
 constexpr const char* searched = "card";
 
-/// The first node of a tree with an id.
-/// @param node Where to look, itself first.
-/// @param id The id.
-/// @return It, or nullptr.
-json* nodeWithId(json& node, const std::string& id) {
-	if(!node.is_object()) return nullptr;
-	if(node.value("id", "") == id) return &node;
-	if(json* children = node.contains("children") ? &node["children"] : nullptr; children && children->is_array())
-		for(json& child : *children)
-			if(json* found = nodeWithId(child, id)) return found;
-	return nullptr;
-}
-
 /// How many panels of a tree, itself included, have an id.
 /// @param panel The tree.
 /// @param id The id.
@@ -47,21 +34,19 @@ std::size_t countWithId(const Panel& panel, const std::string& id) {
 }
 
 /// The 400-card board's document, every title ending in " card", with an action that retitles one card; filtered,
-/// its card lists say `"filter": "{{state.search}}"`, the search holding a text every title holds.
+/// its card lists say `:filter ~state.benchSearch`, the search holding a text every title holds.
 /// @param context The context.
 /// @param filtered Whether the lists are filtered.
 /// @return The document.
 /// @throws std::logic_error If the template has no card list.
 json boardDocument(const Context& context, bool filtered) {
-	json document = kanbanWithCards(jsonNotation(context.templateFolder("kanban")), cards); // its nodes are written
+	json document = kanbanWithCards(context.templateFolder("kanban"), cards);
 	for(json& card : document["models"]["issues"]["seed"]) card["title"] = card.value("title", std::string()) + " card";
 	document["actions"]["retitle"] =
 	    json::parse(R"([{"update": "issues", "id": "{{event.id}}", "fields": {"title": "{{event.title}}"}}])");
 	if(filtered) {
-		json* list = nodeWithId(document["root"], "cards");
-		if(!list) throw std::logic_error("filter: the Kanban template has no card list");
-		(*list)["filter"] = "{{state.search}}";
-		document["state"]["search"] = searched;
+		changeDefinition(document, "(stack#cards :anchors {:left 6 ", "(stack#cards :filter ~state.benchSearch :anchors {:left 6 ");
+		document["state"]["benchSearch"] = searched;
 	}
 	return document;
 }
@@ -82,7 +67,7 @@ struct Unfiltered {
 /// @return The workload.
 Workload updateWorkload(Context& context, bool filtered, const std::shared_ptr<Unfiltered>& off) {
 	const json document = boardDocument(context, filtered);
-	const LoadedScreen loaded = context.load(document, jsonNotation(context.templateFolder("kanban")));
+	const LoadedScreen loaded = context.load(document, context.templateFolder("kanban"));
 	loaded.window.morph().setEnabled(true);
 	loaded.window.render();
 	const std::string id = document.at("models").at("issues").at("seed").at(0).at("id").get<std::string>();

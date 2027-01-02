@@ -23,12 +23,12 @@ The host listens for peers on local sockets (in `/tmp/affrescoui-<uid>` on macOS
 
 ## Other apps
 
-An app is a folder under `examples/` with an `index.screen.json`, and any of them opens the same way, with no C++:
+An app is a folder under `examples/` with an `index.screen.lisp`, and any of them opens the same way, with no C++:
 
 ```sh
 ./build/affrescoui_launcher examples/flow/lisp/index.screen.lisp
 ./build/affrescoui_launcher examples/haven/lisp/index.screen.lisp
-./build/affrescoui run website/recipes/todo-list.screen.json
+./build/affrescoui run website/recipes/todo-list.screen.lisp
 ```
 
 The examples include `flow` (a Kanban board), `haven` (a smart-home dashboard), `tempo` (a music player), `streak` (a
@@ -41,8 +41,8 @@ image editor, a presentation editor and a 3D modeller. None has a program of its
 The command-line tool checks and draws screens headless, the way CI does:
 
 ```sh
-./build/affrescoui check website/recipes/todo-list.screen.json
-./build/affrescoui render website/recipes/todo-list.screen.json -o todo.png
+./build/affrescoui check website/recipes/todo-list.screen.lisp
+./build/affrescoui render website/recipes/todo-list.screen.lisp -o todo.png
 ```
 
 `render` needs OpenGL: a display, or Xvfb on a server. Next: [a first screen](first-screen.md).

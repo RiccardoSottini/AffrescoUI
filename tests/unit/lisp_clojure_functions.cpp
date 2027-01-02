@@ -1,5 +1,5 @@
 /// @file
-/// Unit tests for the language's everyday functions (modules/lisp/reference/functions.md): the tests on numbers
+/// Unit tests for the language's everyday functions (modules/shared/lisp/reference/functions.md): the tests on numbers
 /// and kinds, the sequence functions, the functions that take functions, the widened `map`, `mapcat`, `sort`,
 /// `sort-by`, `reduce` and `conj`, a keyword equal to the string of its text and a map's key kept as text.
 /// Each name has its usual case, an edge and an error.

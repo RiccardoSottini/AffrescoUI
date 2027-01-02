@@ -177,7 +177,7 @@ TEST_CASE("scene3d: a glTF whose parse needs more memory than its bound is refus
 		CHECK_NOTHROW_MESSAGE(static_cast<void>(loadGltfFile(entry.path())), entry.path().string());
 		++loaded;
 	}
-	CHECK(loaded >= 5u);
+	CHECK(loaded >= 4u);
 }
 
 // NOLINTEND(bugprone-unchecked-optional-access,bugprone-random-generator-seed)

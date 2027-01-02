@@ -1,17 +1,17 @@
 /// @file
 /// Fuzzes what a stranger can send to a device server, and what one can send to a device
-/// (modules/net/src/devices): the first bytes of a connection, the messages of the opening, sealed records and page
-/// addresses.
+/// (modules/shared/net/src/devices): the first bytes of a connection, the messages of the opening, sealed records and
+/// page addresses.
 ///
 /// The first byte picks what is read. The random numbers of an opening are fixed here, so an input gives the same run
 /// each time. A request that is taken names a plain path; nobody without the secret gets through an opening, and no
 /// changed byte does; no record opens but the one that was sealed; a secret has one text.
 
-#include "../../modules/net/src/devices/DeviceAddress.hpp" // by path: clang-tidy reads this without include folders
-#include "../../modules/net/src/devices/DeviceKeys.hpp"
-#include "../../modules/net/src/devices/DeviceProtocol.hpp"
-#include "../../modules/net/src/devices/DeviceSite.hpp"
-#include "../../modules/net/src/websocket/WebSocketFrames.hpp"
+#include "../../modules/shared/net/src/devices/DeviceAddress.hpp" // by path: clang-tidy reads this without include folders
+#include "../../modules/shared/net/src/devices/DeviceKeys.hpp"
+#include "../../modules/shared/net/src/devices/DeviceProtocol.hpp"
+#include "../../modules/shared/net/src/devices/DeviceSite.hpp"
+#include "../../modules/shared/net/src/websocket/WebSocketFrames.hpp"
 #include "Fuzz.hpp"
 
 #include <affresco/net/DeviceLink.hpp>

@@ -88,7 +88,7 @@
 (defn delete-snapshot "Forgets a snapshot: args.index, which." [args]
   (image "deleteSnapshot" :with args))
 
-; style: keep, named in examples/tempera/lisp/index.scenarios.json
+; style: keep, named in examples/tempera/lisp/index.scenario.lisp
 (defn goToHistory "Goes back, or forward, to a step of the history." [args]
   (image "history" :with args))
 
@@ -243,7 +243,7 @@ would."
   (let [chosen (find #(= (:id %) state.fill.contents) computed.fillContents)]
     (fillSelection {:color (or-else (:color chosen) state.doc.foreground)})))
 
-; style: keep, named in examples/tempera/lisp/index.scenarios.json
+; style: keep, named in examples/tempera/lisp/index.scenario.lisp
 (defn setAdjustment "Changes some of the active adjustment layer's values." [args]
   (setLayer {:adjustment (merge computed.adjustment args)}))
 
@@ -267,7 +267,7 @@ would."
 
 ;;; The filters: the dialog only edits state.filter, and these watches preview, apply or cancel it
 
-; style: keep, named in examples/tempera/lisp/index.scenarios.json
+; style: keep, named in examples/tempera/lisp/index.scenario.lisp
 (defn showFilter "Opens a filter's dialog. It only sets the state, so a revision's button may run it." [args]
   (set "state.filter.kind" args.kind)
   (set "state.filter.open" true))
@@ -425,7 +425,7 @@ would."
 (defn setScreenMode "Chooses the screen mode: standard, or full without the panels." [args]
   (set "state.screenMode" args.mode))
 
-; style: keep, named in examples/tempera/lisp/index.scenarios.json
+; style: keep, named in examples/tempera/lisp/index.scenario.lisp
 (defn addGuide "Adds a guide where a ruler was clicked: args.axis vertical or horizontal, args.at in image pixels."
   [args]
   (push (str "state.guides." args.axis) (round args.at)))

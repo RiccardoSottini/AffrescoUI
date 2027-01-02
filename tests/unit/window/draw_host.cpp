@@ -1,14 +1,14 @@
 /// @file
-/// The host's side of drawing to ask (apps/host): the Toolbox offers Draw only while the app has the assistant's draw
-/// action, and choosing it starts the drawing; a drawing's ink shows over the preview of a proposal that answers it,
-/// and is gone when the preview ends (host::Draw); and a gesture Sculpt hands to the assistant carries its parts as the
-/// engine's own picks.
+/// The host's side of drawing to ask (apps/ui/launcher): the Toolbox offers Draw only while the app has the assistant's
+/// draw action, and choosing it starts the drawing; a drawing's ink shows over the preview of a proposal that answers
+/// it, and is gone when the preview ends (host::Draw); and a gesture Sculpt hands to the assistant carries its parts as
+/// the engine's own picks.
 
 #include "Headless.hpp" // drawOffscreen
 #include "Helpers.hpp"  // MemoryChannel
-#include "../../../apps/host/Draw.hpp"
-#include "../../../apps/host/Sculpt.hpp"
-#include "../../../apps/host/Toolbox.hpp"
+#include "../../../apps/ui/launcher/Draw.hpp"
+#include "../../../apps/ui/launcher/Sculpt.hpp"
+#include "../../../apps/ui/launcher/Toolbox.hpp"
 
 #include <affresco/affresco.hpp>
 

@@ -3,9 +3,10 @@
 /// the apps are listed last changed first and once each, its assistant's changes wait for review, a name whose folder
 /// something else holds is refused with a clear reason (and that folder kept), Settings save the provider the form
 /// shows, with no pick first, and keep how every app's assistant shows a change, and the window that asks for a new
-/// app's permissions shows no empty reason for a screen without an app.json; the export dialog and the review of a file
+/// app's permissions shows no empty reason for a screen without an app.lisp; the export dialog and the review of a file
 /// show what the packages service answered.
 
+#include "../../apps/ui/launcher/HostScreens.hpp"
 #include "Headless.hpp"
 #include "HistoryFiles.hpp" // TemporaryFolder
 
@@ -19,7 +20,6 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -55,18 +55,12 @@ bool showsLabelStarting(const affresco::Panel& panel, const std::string& start) 
 	return std::ranges::any_of(panel.children(), [&](const auto& child) { return showsLabelStarting(*child, start); });
 }
 
-/// The Launcher's two versions: its JSON, and its program.
-constexpr std::array<const char*, 2> notations = {"json", "lisp"};
-
 /// Plays scenarios on the Launcher, headless, with a host's grants.
 /// @param scenarios The scenarios (a JSON list).
 /// @param grant Grants what the screen uses, before it is built.
-/// @param notation Which version: "json" or "lisp".
 /// @return The report.
-automation::Report playLauncher(const json& scenarios, const std::function<void(affresco::Screen&)>& grant,
-                                const std::string& notation) {
-	const fs::path screen =
-	    fs::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "launcher" / notation / ("index.screen." + notation);
+automation::Report playLauncher(const json& scenarios, const std::function<void(affresco::Screen&)>& grant) {
+	const fs::path screen = fs::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "launcher" / "lisp" / "index.screen.lisp";
 	const json file = {{"version", 2}, {"screen", screen.filename().string()}, {"scenarios", scenarios}};
 	automation::Options options;
 	options.pictures = false;
@@ -104,129 +98,122 @@ struct LauncherFolders {
 	/// @param title Its window's title.
 	/// @param daysAgo When its screen was last changed.
 	void app(const std::string& id, const std::string& title, int daysAgo) const {
-		const fs::path screen = apps / id / "index.screen.json";
-		writeFile(screen, json({{"format", "affrescoui-screen"},
-		                        {"version", 2},
-		                        {"window", {{"title", title}}},
-		                        {"root", json::object()}})
-		                      .dump());
+		const fs::path screen = apps / id / "index.screen.lisp";
+		writeFile(screen, "(defscreen main :window {:title " + json(title).dump() + "} (node))\n");
 		fs::last_write_time(screen, fs::file_time_type::clock::now() - std::chrono::hours(24 * daysAgo));
 	}
 };
 
+/// Plays a review in an app just made: its assistant proposes another title, and the person accepts the card.
+/// @param folder The app's folder.
+automation::Report reviewTitle(const fs::path& folder) {
+	json change = {{"author", "agent"}, {"message", "A subtitle"}};
+	change["set"]["/program/index.screen.lisp/welcome"] =
+	    R"lisp((defview welcome "The card that says what to do first." []
+  `(node#welcome (label#welcomeTitle :text "Mango, with a subtitle"))))lisp";
+	json steps = json::parse(R"json([
+		{ "wait": 0 },
+		{ "expect": { "node": "#welcomeTitle", "text": "Mango" } },
+		{ "expect": { "node": "#assistantWaiting1", "exists": true } },
+		{ "click": { "role": "button", "name": "Accept" } },
+		{ "wait": 0 },
+		{ "expect": { "node": "#welcomeTitle", "text": "Mango, with a subtitle" } }
+	])json");
+	steps.insert(steps.begin(), json{{"propose", std::move(change)}});
+	json reviewed = {{"version", 2}, {"screen", "index.screen.lisp"}};
+	reviewed["scenarios"] = json::array({json{{"name", "review"}, {"steps", std::move(steps)}}});
+	automation::Options options;
+	options.pictures = false;
+	return automation::run(automation::ScenarioFile::parse(reviewed.dump(), folder / "test.scenarios.json"), options);
+}
+
 } // namespace
 
 TEST_CASE("launcher: the apps are listed last changed first, once each, and an app made goes to the top") {
-	for(const std::string notation : notations) {
-		CAPTURE(notation);
-		const LauncherFolders folders;
-		folders.app("apple-list", "Apple list", 2);
-		folders.app("zebra-notes", "Zebra notes", 1); // after the other by name, changed later
-		const json scenarios = json::parse(R"json([{ "name": "listed", "steps": [
-			{ "wait": 10 },
-			{ "expect": { "state": "mine.length", "is": 2 } },
-			{ "expect": { "state": "mine[0].name", "is": "Zebra notes" } },
-			{ "expect": { "state": "mine[1].name", "is": "Apple list" } },
-			{ "action": "launcher.refresh" },
-			{ "action": "launcher.refresh" },
-			{ "key": "mod+r" },
-			{ "wait": 10 },
-			{ "expect": { "state": "mine.length", "is": 2 } },
-			{ "key": "mod+n" },
-			{ "click": "#createName" },
-			{ "type": "Mango" },
-			{ "key": "enter" },
-			{ "wait": 10 },
-			{ "expect": { "state": "page", "is": "mine" } },
-			{ "expect": { "state": "mine.length", "is": 3 } },
-			{ "expect": { "state": "mine[0].id", "is": "mango" } },
-			{ "expect": { "node": "#mineName", "text": "Mango" } },
-			{ "key": "mod+1" },
-			{ "expect": { "node": "#cardName", "text": "Mango" } },
-			{ "expect": { "node": "#cardKind", "text": "Yours" } }
-		] }])json");
-		const automation::Report report =
-		    playLauncher(scenarios, [&](affresco::Screen& screen) { folders.grant(screen); }, notation);
-		INFO(report.text());
-		CHECK(report.failed() == 0);
+	const LauncherFolders folders;
+	folders.app("apple-list", "Apple list", 2);
+	folders.app("zebra-notes", "Zebra notes", 1); // after the other by name, changed later
+	const json scenarios = json::parse(R"json([{ "name": "listed", "steps": [
+		{ "wait": 10 },
+		{ "expect": { "state": "mine.length", "is": 2 } },
+		{ "expect": { "state": "mine[0].name", "is": "Zebra notes" } },
+		{ "expect": { "state": "mine[1].name", "is": "Apple list" } },
+		{ "action": "launcher.refresh" },
+		{ "action": "launcher.refresh" },
+		{ "key": "mod+r" },
+		{ "wait": 10 },
+		{ "expect": { "state": "mine.length", "is": 2 } },
+		{ "key": "mod+n" },
+		{ "click": "#createName" },
+		{ "type": "Mango" },
+		{ "key": "enter" },
+		{ "wait": 10 },
+		{ "expect": { "state": "page", "is": "mine" } },
+		{ "expect": { "state": "mine.length", "is": 3 } },
+		{ "expect": { "state": "mine[0].id", "is": "mango" } },
+		{ "expect": { "node": "#mineName", "text": "Mango" } },
+		{ "key": "mod+1" },
+		{ "expect": { "node": "#cardName", "text": "Mango" } },
+		{ "expect": { "node": "#cardKind", "text": "Yours" } }
+	] }])json");
+	const automation::Report report = playLauncher(scenarios, [&](affresco::Screen& screen) { folders.grant(screen); });
+	INFO(report.text());
+	CHECK(report.failed() == 0);
 
-		// The new app's assistant proposes: its change waits for the person's review, as a card to accept
-		const fs::path made = folders.apps / "mango" / "index.screen.json";
-		const json reviewed = {{"version", 2},
-		                       {"screen", made.filename().string()},
-		                       {"scenarios", json::parse(R"json([{ "name": "review", "steps": [
-			{ "propose": { "author": "agent", "message": "A subtitle", "set": { "#welcomeTitle/text": "Mango, with a subtitle" } } },
-			{ "wait": 0 },
-			{ "expect": { "node": "#welcomeTitle", "text": "Mango" } },
-			{ "expect": { "node": "#assistantSimpleWaiting1", "exists": true } },
-			{ "click": { "role": "button", "name": "Accept" } },
-			{ "wait": 0 },
-			{ "expect": { "node": "#welcomeTitle", "text": "Mango, with a subtitle" } }
-		] }])json")}};
-		automation::Options options;
-		options.pictures = false;
-		const automation::Report review = automation::run(
-		    automation::ScenarioFile::parse(reviewed.dump(), made.parent_path() / "test.scenarios.json"), options);
-		INFO(review.text());
-		CHECK(review.failed() == 0);
-	}
+	// The new app's assistant proposes: its change waits for the person's review, as a card to accept
+	const automation::Report review = reviewTitle(folders.apps / "mango");
+	INFO(review.text());
+	CHECK(review.failed() == 0);
 }
 
 TEST_CASE("launcher: a name whose folder holds something else is refused, saying so, and the folder is kept") {
-	for(const std::string notation : notations) {
-		CAPTURE(notation);
-		const LauncherFolders folders;
-		writeFile(folders.apps / "notes" / "keep.txt", "mine"); // a folder of the person's, not an app
-		// An apostrophe in the scenarios is written ', as JSON may: the quality gate's lizard would take a raw
-		// string's apostrophes for a character's quotes, and read this test and the ones after it as one
-		const json scenarios = json::parse(R"json([{ "name": "taken", "steps": [
-			{ "wait": 10 },
-			{ "key": "mod+n" },
-			{ "click": "#createName" },
-			{ "type": "Notes" },
-			{ "key": "enter" },
-			{ "wait": 10 },
-			{ "expect": { "state": "page", "is": "create" } },
-			{ "expect": { "state": "create.busy", "is": false } },
-			{ "expect": { "node": "#createProblem", "text": "The app couldn\u0027t be made: a folder named AffrescoUI/notes is there already: choose another name" } },
-			{ "expect": { "state": "mine.length", "is": 0 } }
-		] }])json");
-		const automation::Report report =
-		    playLauncher(scenarios, [&](affresco::Screen& screen) { folders.grant(screen); }, notation);
-		INFO(report.text());
-		CHECK(report.failed() == 0);
-		CHECK(fs::exists(folders.apps / "notes" / "keep.txt"));
-		CHECK_FALSE(fs::exists(folders.apps / "notes" / "index.screen.json"));
-	}
+	const LauncherFolders folders;
+	writeFile(folders.apps / "notes" / "keep.txt", "mine"); // a folder of the person's, not an app
+	// An apostrophe in the scenarios is written ', as JSON may: the quality gate's lizard would take a raw
+	// string's apostrophes for a character's quotes, and read this test and the ones after it as one
+	const json scenarios = json::parse(R"json([{ "name": "taken", "steps": [
+		{ "wait": 10 },
+		{ "key": "mod+n" },
+		{ "click": "#createName" },
+		{ "type": "Notes" },
+		{ "key": "enter" },
+		{ "wait": 10 },
+		{ "expect": { "state": "page", "is": "create" } },
+		{ "expect": { "state": "create.busy", "is": false } },
+		{ "expect": { "node": "#createProblem", "text": "The app couldn\u0027t be made: a folder named AffrescoUI/notes is there already: choose another name" } },
+		{ "expect": { "state": "mine.length", "is": 0 } }
+	] }])json");
+	const automation::Report report = playLauncher(scenarios, [&](affresco::Screen& screen) { folders.grant(screen); });
+	INFO(report.text());
+	CHECK(report.failed() == 0);
+	CHECK(fs::exists(folders.apps / "notes" / "keep.txt"));
+	CHECK_FALSE(fs::exists(folders.apps / "notes" / "index.screen.lisp"));
 }
 
 TEST_CASE("launcher: Settings save the provider the form shows first, with no pick before") {
-	for(const std::string notation : notations) {
-		CAPTURE(notation);
-		const LauncherFolders folders;
-		const fs::path data = folders.folder.path() / "data";
-		const auto grant = [&](affresco::Screen& screen) {
-			folders.grant(screen);
-			affresco::intelligence::CallsOptions options;
-			options.keys = std::make_shared<affresco::MemorySecretStore>();
-			options.claudeInstalled = [] { return true; };
-			affresco::intelligence::registerCalls(screen, data, std::move(options)); // the shipped providers only
-		};
-		const json scenarios = json::parse(R"json([{ "name": "first-save", "steps": [
-			{ "key": "mod+comma" },
-			{ "wait": 10 },
-			{ "expect": { "state": "intelligence.native", "is": true } },
-			{ "expect": { "state": "intelligence.selected", "is": "claude-code" } },
-			{ "action": "intelligence.apply" },
-			{ "wait": 10 },
-			{ "expect": { "state": "intelligence.error", "is": "" } },
-			{ "expect": { "state": "intelligence.data.current.provider", "is": "claude-code" } }
-		] }])json");
-		const automation::Report report = playLauncher(scenarios, grant, notation);
-		INFO(report.text());
-		CHECK(report.failed() == 0);
-		CHECK(fs::exists(affresco::intelligence::Settings::file(data)));
-	}
+	const LauncherFolders folders;
+	const fs::path data = folders.folder.path() / "data";
+	const auto grant = [&](affresco::Screen& screen) {
+		folders.grant(screen);
+		affresco::intelligence::CallsOptions options;
+		options.keys = std::make_shared<affresco::MemorySecretStore>();
+		options.claudeInstalled = [] { return true; };
+		affresco::intelligence::registerCalls(screen, data, std::move(options)); // the shipped providers only
+	};
+	const json scenarios = json::parse(R"json([{ "name": "first-save", "steps": [
+		{ "key": "mod+comma" },
+		{ "wait": 10 },
+		{ "expect": { "state": "intelligence.native", "is": true } },
+		{ "expect": { "state": "intelligence.selected", "is": "claude-code" } },
+		{ "action": "intelligence.apply" },
+		{ "wait": 10 },
+		{ "expect": { "state": "intelligence.error", "is": "" } },
+		{ "expect": { "state": "intelligence.data.current.provider", "is": "claude-code" } }
+	] }])json");
+	const automation::Report report = playLauncher(scenarios, grant);
+	INFO(report.text());
+	CHECK(report.failed() == 0);
+	CHECK(fs::exists(affresco::intelligence::Settings::file(data)));
 }
 
 TEST_CASE("launcher: Settings show and keep how every app's assistant reviews a change, where the host has the calls") {
@@ -253,71 +240,62 @@ TEST_CASE("launcher: Settings show and keep how every app's assistant reviews a 
 	const json absent = json::parse(R"json([{ "name": "absent", "steps": [
 		{ "key": "mod+comma" },
 		{ "wait": 10 },
-		{ "expect": { "node": "#settingsNotation", "exists": true } },
+		{ "expect": { "node": "#settingsList", "exists": true } },
 		{ "expect": { "node": "#settingsReviewing", "exists": false } },
 		{ "expect": { "state": "toasts.length", "is": 0 } }
 	] }])json");
-	for(const std::string notation : notations) {
-		CAPTURE(notation);
-		const TemporaryFolder folder;
-		intelligence::Settings settings;
-		settings.view = intelligence::AssistantView::Advanced;
-		settings.save(folder.path());
-		const auto check = [&](const json& played, const std::function<void(affresco::Screen&)>& grant) {
-			const automation::Report report = playLauncher(played, grant, notation);
-			INFO(report.text());
-			CHECK(report.failed() == 0);
-		};
-		check(scenarios, [&](affresco::Screen& screen) { intelligence::registerAssistantView(screen, folder.path()); });
-		CHECK(intelligence::Settings::load(folder.path()).view == intelligence::AssistantView::Simple);
-		// The host can't keep the choice: the control shows the kept one again, and a note says why
-		check(refused, [](affresco::Screen& screen) {
-			screen.onCall("assistant.view", [](const std::string&) { return std::string(R"({"view": "simple"})"); });
-			screen.onCall("assistant.saveView",
-			              [](const std::string&) -> std::string { throw std::runtime_error("the disk is full"); });
-		});
-		check(absent, nullptr);
-	}
-}
-
-TEST_CASE("launcher: the setting chooses whether an example opens from its json or its lisp folder, lisp by default") {
-	for(const std::string notation : notations) {
-		CAPTURE(notation);
-		LauncherFolders folders;
-		// Only the lisp folder is there, so the grant takes that reference and refuses the JSON one; then, with the
-		// programs missing, opening what it took fails further on
-		folders.examples = folders.folder.path() / "examples";
-		writeFile(folders.examples / "flow" / "lisp" / "app.json", "{}");
-		const json scenarios = json::parse(R"json([
-			{ "name": "json", "steps": [
-				{ "key": "mod+comma" },
-				{ "click": { "role": "radio", "name": "JSON" } },
-				{ "key": "mod+1" },
-				{ "click": { "role": "button", "name": "Open Flow: A Kanban board for a team\u0027s issues" } },
-				{ "wait": 10 },
-				{ "expect": { "state": "toasts[0].message", "is": "Flow couldn\u0027t be opened: affrescoui_launcher needs an app, ROOT:PATH, a folder with an app.json or app.lisp, either of those files, or a .screen.json inside a granted root" } }
-			] },
-			{ "name": "lisp", "steps": [
-				{ "click": { "role": "button", "name": "Open Flow: A Kanban board for a team\u0027s issues" } },
-				{ "wait": 10 },
-				{ "expect": { "state": "toasts[0].message", "is": "Flow couldn\u0027t be opened: affrescoui_launcher isn\u0027t there next to the host" } }
-			] }
-		])json");
-		const automation::Report report =
-		    playLauncher(scenarios, [&](affresco::Screen& screen) { folders.grant(screen); }, notation);
+	const TemporaryFolder folder;
+	intelligence::Settings settings;
+	settings.view = intelligence::AssistantView::Advanced;
+	settings.save(folder.path());
+	const auto check = [&](const json& played, const std::function<void(affresco::Screen&)>& grant) {
+		const automation::Report report = playLauncher(played, grant);
 		INFO(report.text());
 		CHECK(report.failed() == 0);
-	}
+	};
+	check(scenarios, [&](affresco::Screen& screen) { intelligence::registerAssistantView(screen, folder.path()); });
+	CHECK(intelligence::Settings::load(folder.path()).view == intelligence::AssistantView::Simple);
+	// The host can't keep the choice: the control shows the kept one again, and a note says why
+	check(refused, [](affresco::Screen& screen) {
+		screen.onCall("assistant.view", [](const std::string&) { return std::string(R"({"view": "simple"})"); });
+		screen.onCall("assistant.saveView",
+		              [](const std::string&) -> std::string { throw std::runtime_error("the disk is full"); });
+	});
+	check(absent, nullptr);
+}
+
+TEST_CASE("launcher: an example opens from its lisp folder, and an app written in JSON says how to convert it") {
+	LauncherFolders folders;
+	// The grant takes the lisp folder; then, with the programs missing, opening it fails further on
+	folders.examples = folders.folder.path() / "examples";
+	writeFile(folders.examples / "flow" / "lisp" / "app.lisp", "{}");
+	writeFile(folders.apps / "garden" / "index.screen.json", R"json({ "window": { "title": "Garden" } })json");
+	const json scenarios = json::parse(R"json([
+		{ "name": "example", "steps": [
+			{ "wait": 10 },
+			{ "click": { "role": "button", "name": "Open Flow: A Kanban board for a team\u0027s issues" } },
+			{ "wait": 10 },
+			{ "expect": { "state": "toasts[0].message", "is": "Flow couldn\u0027t be opened: affrescoui_launcher isn\u0027t there next to the host" } }
+		] },
+		{ "name": "json", "steps": [
+			{ "key": "mod+2" },
+			{ "wait": 10 },
+			{ "expect": { "node": "#mineName", "text": "Garden" } },
+			{ "click": "#mineOpen" },
+			{ "expect": { "state": "toasts[0].message", "is": "Garden is written in JSON, which AffrescoUI no longer opens. Write it in Lisp with: affrescoui_convert garden" } }
+		] }
+	])json");
+	const automation::Report report = playLauncher(scenarios, [&](affresco::Screen& screen) { folders.grant(screen); });
+	INFO(report.text());
+	CHECK(report.failed() == 0);
 }
 
 TEST_CASE("launcher: a new blank app's permissions show what it asks for, with no empty reason") {
-	// A blank app is a screen without an app.json: the host asks for what it uses, each with no reason
-	const fs::path file = fs::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "shared" / "host" / "permissions.screen.json";
+	// A blank app is a screen without an app.lisp: the host asks for what it uses, each with no reason
+	const fs::path file = fs::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "shared" / "host" / "permissions.screen.lisp";
 	const affresco::detail::ManualClock clock;
 	const auto window = affresco::detail::createHeadlessWindow(640, 480, clock);
-	std::ifstream in(file, std::ios::binary);
-	const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-	affresco::Screen screen = affresco::Screen::fromString(text, file.parent_path());
+	affresco::Screen screen = host::readHostScreen(file);
 	screen.setLocale("en");
 	const json app = {{"name", "Garden planner"},
 	                  {"capabilities",
@@ -370,11 +348,7 @@ TEST_CASE("launcher: the export dialog and the review show the service's answers
 	    json{{"expect", {{"node", "#reviewLine"}, {"exists", false}}}},
 	    json{{"click", "#installCancel"}},
 	    json{{"expect", {{"state", "page"}, {"is", "mine"}}}}};
-	for(const std::string notation : notations) {
-		CAPTURE(notation);
-		const automation::Report report =
-		    playLauncher(json::array({{{"name", "share"}, {"steps", steps}}}), nullptr, notation);
-		INFO(report.text());
-		CHECK(report.failed() == 0);
-	}
+	const automation::Report report = playLauncher(json::array({{{"name", "share"}, {"steps", steps}}}), nullptr);
+	INFO(report.text());
+	CHECK(report.failed() == 0);
 }

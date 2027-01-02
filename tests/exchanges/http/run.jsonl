@@ -1,0 +1,13 @@
+{"note":"A command is a POST by its name. The same key again gets the first answer and runs nothing; a run can be taken back."}
+{"needs":"the records"}
+{"needs":"an hour when the kitchen takes orders"}
+{"from":"guest","method":"POST","path":"/api/placeOrder","headers":{"idempotency-key":"<new key>"},"body":{"lines":[{"dish":"dish_carbonara","count":1}]}}
+{"from":"server","status":200,"headers":{"content-type":"application/json"},"body":{"value":{"id":"<the order>","state":"open","total":"<the total>"},"version":"<the version>","undo":"<the undo>"}}
+{"from":"guest","method":"POST","path":"/api/placeOrder","headers":{"idempotency-key":"<new key>"},"body":{"lines":[{"dish":"dish_carbonara","count":1}]}}
+{"from":"server","status":200,"body":{"value":{"id":"<the order>","total":"<the total>"},"version":"<the version>","undo":"<the undo>"}}
+{"from":"guest","method":"GET","path":"/api/tableOrder?pull=state,total"}
+{"from":"server","status":200,"body":{"value":{"id":"<the order>","state":"open","total":"<the total>"}}}
+{"from":"guest","method":"POST","path":"/api/setPrice","headers":{"idempotency-key":"<new key 2>"},"body":{"dish":"dish_carbonara","price":1}}
+{"from":"server","status":404,"body":{"kind":"missing","at":"command"}}
+{"from":"guest","method":"POST","path":"/api/undo/<the undo>","headers":{"idempotency-key":"<new key 3>"}}
+{"from":"server","status":200,"body":{"version":"<the version after>"}}

@@ -4,7 +4,7 @@
 # tools/release/packaging.py fills in the version and the hash (packaging/README.md). Try it from a local tap:
 # brew install --build-from-source.
 class Affrescoui < Formula
-  desc "GUI library whose UIs are JSON screen documents, with a host, a Launcher and a CLI"
+  desc "GUI library whose UIs are Lisp programs, with a host, a Launcher and a CLI"
   homepage "https://github.com/RiccardoSottini/AffrescoUI"
   url "https://github.com/RiccardoSottini/AffrescoUI/archive/refs/tags/v@VERSION@.tar.gz"
   sha256 "@SOURCE_SHA256@"
@@ -36,7 +36,7 @@ class Affrescoui < Formula
     # The host finds its templates (the Launcher too) and fonts in "assets" next to itself, as in a release archive
     libexec.install "build/affrescoui_launcher"
     # (every app's folder and examples/shared, without the scripts, as tools/release/package.py packs them)
-    apps = Dir["examples/*/{json/app.json,lisp/app.lisp}"].map { |manifest| File.dirname(File.dirname(manifest)) }.uniq
+    apps = Dir["examples/*/lisp/app.lisp"].map { |manifest| File.dirname(File.dirname(manifest)) }.uniq
     (libexec/"assets").install "examples/shared", *apps
     rm Dir[libexec/"assets/**/*.py"]
     bin.write_exec_script libexec/"affrescoui_launcher"

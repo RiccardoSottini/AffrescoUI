@@ -1,13 +1,13 @@
 # affrescoui: the Python binding
 
-A ctypes wrapper over the C API (`modules/capi`, `affresco/affresco.h`): load a screen document, read and change its
+A ctypes wrapper over the C API (`modules/ui/capi`, `affresco/affresco.h`): load a screen document, read and change its
 state, answer its actions and native calls, and drive it headless (scripted input, pictures as RGBA or PNG) or show it
 in a window. Not published; build it from this checkout.
 
 ```sh
 pip install ./bindings/python            # builds libaffresco with CMake (scikit-build-core) into the package
 # or, with a library already built (-DAFFRESCOUI_BUILD_CAPI_SHARED=ON):
-AFFRESCOUI_LIBRARY=build/modules/capi/libaffresco.dylib PYTHONPATH=bindings/python python3 ...
+AFFRESCOUI_LIBRARY=build/modules/ui/capi/libaffresco.dylib PYTHONPATH=bindings/python python3 ...
 ```
 
 `pip install ./bindings/python` fetches its build backend, pinned by version, into an isolated environment. To fetch
@@ -22,7 +22,7 @@ pip install --no-build-isolation ./bindings/python
 ```python
 from affrescoui import Screen
 
-with Screen.from_file("app.screen.json", native_actions=["save"]) as screen:  # headless; mode="window" shows it
+with Screen.from_file("app.screen.lisp", native_actions=["save"]) as screen:  # headless; mode="window" shows it
     @screen.on_action("save")
     def save(sender):                                       # "onClick": "save" with no document action of that name
         print("save from", sender)

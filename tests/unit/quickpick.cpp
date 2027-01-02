@@ -1,5 +1,5 @@
 /// @file
-/// The quick pick (src/ExpressionFunctionsFuzzy.cpp, modules/themes/components/core.json): fuzzy matching with
+/// The quick pick (src/ExpressionFunctionsFuzzy.cpp, modules/ui/themes/components/core.json): fuzzy matching with
 /// its highlight ranges, fuzzySort's order, key and limit, and the quickPick component's providers, recent items, arrow
 /// keys and Enter.
 

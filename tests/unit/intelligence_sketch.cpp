@@ -1,11 +1,11 @@
 /// @file
-/// What the person drew on the app, as the in-process agent reads it (modules/intelligence/src/Picks.hpp): a
+/// What the person drew on the app, as the in-process agent reads it (modules/ui/intelligence/src/Picks.hpp): a
 /// request's drawing kept to its keys and sizes and never its ink, the first message's lines about its marks and the
 /// definition or node that builds its first place, and the rule for it only with a drawing. Driven like
 /// intelligence_agent.cpp, with a stand-in screen and claude-code answering from a list.
 
-#include "../../modules/intelligence/src/AgentPrompts.hpp"
-#include "../../modules/intelligence/src/Picks.hpp"
+#include "../../modules/ui/intelligence/src/AgentPrompts.hpp"
+#include "../../modules/ui/intelligence/src/Picks.hpp"
 
 #include "AgentHarness.hpp"
 

@@ -4,6 +4,7 @@
 /// commit of the live state writes nothing out, one of a node writes out its section only; and a long history stored
 /// so reads back from disk the documents it was given.
 
+#include "Examples.hpp"
 #include "Helpers.hpp"
 #include "HistoryFiles.hpp"
 
@@ -12,10 +13,10 @@
 #include <affresco/format/Rules.hpp>
 #include <affresco/vcs/Repository.hpp>
 
-#include "revisions/Deltas.hpp"     // modules/vcs/src
-#include "revisions/StoreCheck.hpp" // modules/vcs/src
-#include "revisions/TreeHash.hpp"   // modules/vcs/src
-#include "Sha256.hpp"               // modules/vcs/src
+#include "revisions/Deltas.hpp"     // modules/shared/vcs/src
+#include "revisions/StoreCheck.hpp" // modules/shared/vcs/src
+#include "revisions/TreeHash.hpp"   // modules/shared/vcs/src
+#include "Sha256.hpp"               // modules/shared/vcs/src
 
 #include <doctest/doctest.h>
 
@@ -160,18 +161,11 @@ void checkChanges(json document, std::uint32_t seed) {
 	}
 }
 
-/// The document of an example app, as the Launcher opens it (its parts, models and seed records in).
-/// @param folder The app's folder.
-/// @return The document.
-json appDocument(const std::filesystem::path& folder) {
-	return json::parse(affresco::Screen::fromApp(folder, {}, affresco::Screen::History::InMemory).documentJson());
-}
-
 /// The Kanban template with as many cards, as the bench makes it (tests/perf/screens.cpp, kanbanWithCards()).
 /// @param cards How many.
 /// @return The document.
 json kanbanWithCards(std::size_t cards) {
-	json document = appDocument(std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / "flow" / "json");
+	json document = affresco::test::builtExample("flow");
 	json& seed = document["models"]["issues"]["seed"];
 	std::vector<json> originals;
 	for(const json& card : seed)
@@ -239,10 +233,10 @@ void land(Repository& repository, json revision) {
 TEST_CASE("vcs store: the tree and delta by sections are the whole ones, for every example") {
 	std::uint32_t seed = 1;
 	for(const auto& entry : std::filesystem::directory_iterator(AFFRESCOUI_EXAMPLES_DIRECTORY)) {
-		const std::filesystem::path folder = entry.path() / "json";
-		if(!std::filesystem::exists(folder / "app.json")) continue;
-		CAPTURE(folder.string());
-		checkChanges(appDocument(folder), seed++);
+		const std::string app = entry.path().filename().string();
+		if(!std::filesystem::exists(entry.path() / "lisp" / "app.lisp")) continue;
+		CAPTURE(app);
+		checkChanges(affresco::test::builtExample(app), seed++);
 	}
 	CHECK(seed > 5u); // the examples were found
 }

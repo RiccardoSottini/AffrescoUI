@@ -1,0 +1,18 @@
+{"note":"A query is a resource: it is read, and followed as a watch is."}
+{"needs":"the records"}
+{"needs":"an hour when the kitchen takes orders"}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream"},"body":{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"conform","version":"1"}}}}
+{"from":"server","status":200,"headers":{"mcp-session-id":"<the session>","content-type":"application/json"},"body":{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","serverInfo":{"name":"osteria"}}}}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream","mcp-session-id":"<the session>"},"body":{"jsonrpc":"2.0","method":"notifications/initialized"}}
+{"from":"server","status":202}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream","mcp-session-id":"<the session>"},"body":{"jsonrpc":"2.0","id":2,"method":"resources/read","params":{"uri":"app://queries/menu"}}}
+{"from":"server","status":200,"body":{"id":2,"result":{"contents":[{"uri":"app://queries/menu","mimeType":"application/json"}]}}}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream","mcp-session-id":"<the session>"},"body":{"jsonrpc":"2.0","id":3,"method":"resources/read","params":{"uri":"app://queries/nothing"}}}
+{"from":"server","status":200,"body":{"id":3,"error":{"code":-32002}}}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream","mcp-session-id":"<the session>"},"body":{"jsonrpc":"2.0","id":4,"method":"resources/subscribe","params":{"uri":"app://queries/tableOrder"}}}
+{"from":"server","status":200,"body":{"id":4,"result":{}}}
+{"from":"guest","method":"GET","path":"/mcp","stream":"told","headers":{"mcp-session-id":"<the session>"}}
+{"from":"server","status":200}
+{"from":"guest","method":"POST","path":"/mcp","headers":{"accept":"application/json, text/event-stream","mcp-session-id":"<the session>"},"body":{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"placeOrder","arguments":{"lines":[{"dish":"dish_carbonara","count":1}]}}}}
+{"from":"server","status":200,"body":{"id":5}}
+{"from":"server","stream":"told","event":"message","data":{"method":"notifications/resources/updated","params":{"uri":"app://queries/tableOrder"}}}

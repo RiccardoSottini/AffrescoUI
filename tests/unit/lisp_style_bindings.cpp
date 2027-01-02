@@ -1,5 +1,5 @@
 /// @file
-/// Unit tests for the forms of everyday Clojure in a binding (modules/lisp/reference/bindings.md): each is
+/// Unit tests for the forms of everyday Clojure in a binding (modules/shared/lisp/reference/bindings.md): each is
 /// written as an expression, no call to the program in it, and gives what the program's function gives, over states of
 /// several shapes. A set's test of membership is here too, with its rows over values of every kind.
 
@@ -93,6 +93,15 @@ TEST_CASE("Lisp: style bindings: an item's function, written as #( ), is an expr
 
 TEST_CASE("Lisp: style bindings: a keyword as the function is an expression") {
 	checkRows({"(map :ref x.xs)", "(filter :done x.xs)", "(sort-by :order x.xs)"});
+}
+
+TEST_CASE("Lisp: style bindings: a function's name as the function is an expression") {
+	checkRows({"(map count (map :title x.xs))", "(sort-by count (map :ref x.xs))", "(map str (map :ref x.xs))"});
+	const std::string twice = "(defn twice [n] (* 2 n))";
+	CHECK(binding("(map twice state.xs)", twice) == binding("(map #(twice %) state.xs)", twice)); // a program's own
+	// A name a let binds hides the function: no call of it is made up
+	CHECK(binding("(let [twice state.by] (map #(* % twice) state.xs))", twice) ==
+	      binding("(let [by state.by] (map #(* % by) state.xs))"));
 }
 
 TEST_CASE("Lisp: style bindings: the threading macros are expressions") {

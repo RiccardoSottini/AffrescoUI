@@ -17,8 +17,6 @@
 
 (defstate locale system "The language: English, Spanish, French, or the system's." :type {:enum [system en es fr]})
 
-(defstate notation lisp "The notation each example opens in: Lisp, the standard, or JSON." :type {:enum [json lisp]})
-
 (defstate reviewView ""
   "How much of a change every app's assistant shows: simple or advanced, as the host keeps it; empty while it hasn't said."
   :type {:enum ["" simple advanced]})
@@ -56,7 +54,7 @@
 (defstate featureChoices
   [{:id board :from "Flow" :ask "a Kanban board with columns, cards and drag and drop, like Flow's (examples/flow)"}
    {:id palette :from "Flow" :ask "a command palette (Cmd+K) listing the app's actions, like Flow's"}
-   {:id charts :from "Haven" :ask "charts from ../../shared/components/charts.json, like Haven's energy page"}
+   {:id charts :from "Haven" :ask "charts from ../../shared/components/charts.lisp, like Haven's energy page"}
    {:id heatmap :from "Streak" :ask "a year heatmap of daily entries, like Streak's"}
    {:id settings :from "Arcadia" :ask "a settings page with declared settings, like Arcadia's"}
    {:id signIn :from "Sign in" :ask "sign-in and create-account screens with checked fields, like the Sign in app's"}

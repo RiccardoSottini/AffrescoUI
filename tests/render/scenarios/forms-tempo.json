@@ -1,12 +1,12 @@
 {
 	"format": "affrescoui-scenarios",
 	"version": 2,
-	"note": "Tempo narrowed through its forms (the JSON notation): compact at 640 pixels (the sidebar a rail of icons), its albums page, the mini player at 360, and the full window again, the page chosen kept.",
-	"screens": "../../../examples/tempo/json",
+	"note": "Tempo narrowed through its forms: compact at 640 pixels (the sidebar a rail of icons), its albums page, the mini player at 360, and the full window again, the page chosen kept.",
+	"screens": "../../../examples/tempo/lisp",
 	"scenarios": [
 		{
 			"name": "forms-tempo",
-			"screen": "index.screen.json",
+			"screen": "index.screen.lisp",
 			"steps": [
 				{ "resize": [640, 800] },
 				{ "expect": { "image": "compact" } },

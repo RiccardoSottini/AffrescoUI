@@ -1,7 +1,7 @@
 /// @file
 /// Fuzzes what the affrescoui tool reads from a screen file (tools/affrescoui), which people, agents and CI run
-/// on files nobody reviewed: the text reader and printer behind `fmt` and `ids`, the places `ids` writes ids at, and
-/// the schema check behind `check`.
+/// on files nobody reviewed: the text reader and printer behind every command that prints JSON, the places ids are
+/// written at, and the shape check behind `check`.
 ///
 /// Any text either isn't JSON (parseText throws std::runtime_error, which the tool reports) or: printText writes it
 /// as the same JSON value, and formatting that again changes nothing; and the schema check reports problems, never
@@ -12,12 +12,14 @@
 #include "Fuzz.hpp"
 
 #include <affresco/format/NodeIds.hpp>
+#include <affresco/format/Rules.hpp>
+#include <affresco/format/Runtime.hpp>
+#include <affresco/vcs/Repository.hpp>
 
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <fstream>
-#include <sstream>
+#include <filesystem>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -26,15 +28,16 @@ using affresco::json;
 
 namespace {
 
-/// The screen format's schema, read once from AFFRESCOUI_FUZZ_SCHEMA (CMakeLists.txt), as `check` builds it in.
+/// The screen format's schema, built once from the registries, as `check` builds it.
 /// @return The schema, ready to check with.
 affresco::cli::Schema& screenSchema() {
 	static affresco::cli::Schema schema = [] {
-		const std::ifstream file(AFFRESCOUI_FUZZ_SCHEMA);
-		if(!file) affresco::fuzz::broken("the schema " AFFRESCOUI_FUZZ_SCHEMA " can be read");
-		std::stringstream content;
-		content << file.rdbuf();
-		return affresco::cli::Schema(json::parse(content.str()));
+		const affresco::format::Rules rules;
+		affresco::vcs::Repository repository(rules, affresco::fuzz::jsonTemplate());
+		const affresco::format::Runtime runtime(
+		    repository,
+		    std::filesystem::path(AFFRESCOUI_FUZZ_TEMPLATE).parent_path()); // its fonts are named from there
+		return affresco::cli::Schema(runtime.schema());
 	}();
 	return schema;
 }

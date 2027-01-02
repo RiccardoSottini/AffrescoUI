@@ -1,0 +1,8 @@
+{
+	"format": "affrescoui-app",
+	"version": 1,
+	"id": "recipes",
+	"name": "Recipes",
+	"release": "1.0.0",
+	"data": { "models": "models.json", "seed": { "recipes": "recipes.json" } }
+}

@@ -1,36 +1,19 @@
 {
 	"format": "affrescoui-scenarios",
 	"version": 2,
-	"screens": "../../../examples/sign-in/json",
+	"screens": "../../../examples/sign-in/lisp",
 	"scenarios": [
 		{
 			"name": "shapes",
-			"screen": "index.screen.json",
-			"note": "Rounded corners, borders and shadows, added by a revision: in styles, in hover and focused states, with a border colour transition, and clipped by a parent",
+			"screen": "index.screen.lisp",
+			"note": "Rounded corners, borders and shadows, added by a revision of the program: in styles, in hover and focused states, with a border colour transition, and clipped by a parent",
 			"steps": [
 				{ "revision": { "message": "Rounded corners, borders and shadows", "set": {
-					"/styles/card/radius": 16,
-					"/styles/card/shadow": { "y": 12, "blur": 32, "color": "#000000cc" },
-					"/styles/field/radius": 8,
-					"/styles/field/borderWidth": 1,
-					"/styles/field/borderColor": "#cbd5e1",
-					"/styles/field/focused": { "color": "@fieldFocused", "borderColor": "@accent", "borderWidth": 2 },
-					"/styles/primary/radius": 23,
-					"/styles/primary/hover": { "color": "@accentHover", "borderWidth": 3, "borderColor": "#c7d2fe" }
-				}, "add": { "/root/children/-": {
-					"id": "shapes", "x": 20, "y": 70, "width": 180, "height": 500, "color": "#f8fafc",
-					"radius": { "topLeft": 24, "bottomRight": 24 }, "borderWidth": 1, "borderColor": "#94a3b8",
-					"children": [
-						{ "id": "circle", "x": 20, "y": 20, "width": 60, "height": 60, "radius": 30, "color": "#f97316" },
-						{ "id": "ring", "x": 100, "y": 20, "width": 60, "height": 60, "radius": 30, "color": "transparent", "borderWidth": 4, "borderColor": "#0ea5e9" },
-						{ "id": "outlined", "type": "label", "text": "Outlined", "align": "center", "textColor": "#312e81", "x": 20, "y": 100, "width": 140, "height": 44, "radius": 10, "color": "#ffffff", "borderWidth": 2, "borderColor": "#6366f1" },
-						{ "id": "tab", "type": "label", "text": "Top corners", "align": "center", "textColor": "#ffffff", "x": 20, "y": 164, "width": 140, "height": 44, "radius": { "topLeft": 14, "topRight": 14 }, "color": "#6366f1" },
-						{ "id": "lifted", "x": 20, "y": 228, "width": 140, "height": 60, "radius": 12, "color": "#ffffff", "shadow": { "y": 8, "blur": 16, "color": "#0f172a80" } },
-						{ "id": "hard", "x": 20, "y": 308, "width": 140, "height": 44, "color": "#fde68a", "shadow": { "x": 6, "y": 6, "color": "#0f172a" } },
-						{ "id": "hoverCard", "type": "label", "text": "Hover me", "align": "center", "textColor": "#0f172a", "x": 20, "y": 372, "width": 140, "height": 50, "radius": 25, "color": "#ffffff", "borderWidth": 2, "borderColor": "#cbd5e1", "transition": { "borderColor": 120 }, "hover": { "borderColor": "#f97316", "shadow": { "y": 4, "blur": 12, "color": "#f9731699" } } },
-						{ "id": "clipped", "x": 130, "y": 440, "width": 80, "height": 80, "radius": 40, "color": "#22c55e", "borderWidth": 3, "borderColor": "#14532d", "shadow": { "blur": 8, "color": "#14532d" } }
-					]
-				} } } },
+					"/program/look.lisp/styles.card": "(defstyle card \"The card, rounder, with a longer shadow.\"\n  (column :radius 16\n    :color @color.surface\n    :borderWidth 1\n    :borderColor @color.border\n    :shadow {:y 12 :blur 32 :color \"#000000cc\"}\n    :fitContent height\n    :scroll vertical))",
+					"/program/look.lisp/styles.fieldBox": "(defstyle fieldBox \"The box around a checked field.\"\n  {:anchors {:left 0 :right 0 :top 0}\n   :height 44\n   :radius 8\n   :color @color.input\n   :borderWidth 1\n   :borderColor \"#cbd5e1\"\n   :hover {:borderColor @color.muted}})",
+					"/program/look.lisp/styles.primary": "(defstyle primary \"The main button of a form: the accent, full width, its words strong.\"\n  (label :font strong\n    :height 46\n    :anchors {:left 0 :right 10}\n    :align center\n    :radius 23\n    :color @color.accent\n    :textColor @color.accentText\n    :cursor hand\n    :focusable true\n    :role button\n    :shadow {:y 4 :blur 12 :color @color.glow}\n    :hover {:color @color.accentHover :borderWidth 3 :borderColor \"#c7d2fe\"}\n    :pressed {:color @color.accentPressed}\n    :transition {:color 120}))",
+					"/program/index.screen.lisp/main": "(defscreen main \"Sign in's one window: the glows, the screen shown, the bars, the dialogs and the toast.\"\n  :window {:title ~(t \"windowTitle\")\n           :width 960\n           :height 720\n           :minWidth 480\n           :minHeight 640\n           :focusRing {:color @color.accent :width 2 :offset 2}}\n  :strings {:default en :locale ~state.locale :keep [\"EXAM PLEE XAMP LE23\" \"DEMO-1001\" \"Example ID\"]}\n  :fonts {:default {:file \"../../shared/fonts/Roboto-Regular.ttf\" :size 15 :fallback [icons arabic]}\n          :small {:file \"../../shared/fonts/Roboto-Regular.ttf\" :size 13 :fallback [iconsSmall arabicSmall]}\n          :strong {:file \"../../shared/fonts/Roboto-Regular.ttf\" :size 15 :bold true :fallback [icons arabic]}\n          :title {:file \"../../shared/fonts/Roboto-Regular.ttf\" :size 26 :bold true :fallback [arabicTitle]}\n          :heading {:file \"../../shared/fonts/Roboto-Regular.ttf\" :size 19 :bold true :fallback [icons arabicHeading]}\n          :icons {:file \"../../shared/fonts/Lucide.ttf\" :size 18}\n          :iconsSmall {:file \"../../shared/fonts/Lucide.ttf\" :size 13}\n          :logo {:file \"../../shared/fonts/Lucide.ttf\" :size 22}\n          :hero {:file \"../../shared/fonts/Lucide.ttf\" :size 30}\n          :mono {:file \"../../shared/fonts/JetBrainsMono-Regular.ttf\" :size 15}\n          :arabic {:file \"../../shared/fonts/NotoSansArabic-Subset.ttf\" :size 15}\n          :arabicSmall {:file \"../../shared/fonts/NotoSansArabic-Subset.ttf\" :size 13}\n          :arabicTitle {:file \"../../shared/fonts/NotoSansArabic-Subset.ttf\" :size 26}\n          :arabicHeading {:file \"../../shared/fonts/NotoSansArabic-Subset.ttf\" :size 19}}\n  :persist [state.theme state.remember state.locale]\n  :theme ~state.theme\n  (node#panel-root :color ~(if computed.narrow \"@color.surface\" \"@color.background\")\n    ~@(glows)\n    (outlet#screens :dir auto :anchors {:left 0 :right 0 :top 56 :bottom 44})\n    ~(announcer)\n    ~(top-bar)\n    ~(footer)\n    ~(forgot-dialog)\n    ~(passkey-dialog)\n    ~(setup-dialog)\n    ~(change-dialog)\n    ~(delete-dialog)\n    ~(reauth-dialog)\n    ~(shortcuts-dialog)\n    ~(toast)\n    (node#shapes :x 20 :y 70 :width 180 :height 500 :color \"#f8fafc\" :radius {:topLeft 24 :bottomRight 24} :borderWidth 1 :borderColor \"#94a3b8\"\n      (node#circle :x 20 :y 20 :width 60 :height 60 :radius 30 :color \"#f97316\")\n      (node#ring :x 100 :y 20 :width 60 :height 60 :radius 30 :color \"transparent\" :borderWidth 4 :borderColor \"#0ea5e9\")\n      (label#outlined :text \"Outlined\" :align center :textColor \"#312e81\" :x 20 :y 100 :width 140 :height 44 :radius 10 :color \"#ffffff\" :borderWidth 2 :borderColor \"#6366f1\")\n      (label#tab :text \"Top corners\" :align center :textColor \"#ffffff\" :x 20 :y 164 :width 140 :height 44 :radius {:topLeft 14 :topRight 14} :color \"#6366f1\")\n      (node#lifted :x 20 :y 228 :width 140 :height 60 :radius 12 :color \"#ffffff\" :shadow {:y 8 :blur 16 :color \"#0f172a80\"})\n      (node#hard :x 20 :y 308 :width 140 :height 44 :color \"#fde68a\" :shadow {:x 6 :y 6 :color \"#0f172a\"})\n      (label#hoverCard :text \"Hover me\" :align center :textColor \"#0f172a\" :x 20 :y 372 :width 140 :height 50 :radius 25 :color \"#ffffff\" :borderWidth 2 :borderColor \"#cbd5e1\" :transition {:borderColor 120} :hover {:borderColor \"#f97316\" :shadow {:y 4 :blur 12 :color \"#f9731699\"}})\n      (node#clipped :x 130 :y 440 :width 80 :height 80 :radius 40 :color \"#22c55e\" :borderWidth 3 :borderColor \"#14532d\" :shadow {:blur 8 :color \"#14532d\"}))))"
+				} } },
 				{ "expect": { "image": "styled" } },
 				{ "click": "#email" },
 				{ "move": "#signIn" },
@@ -42,24 +25,16 @@
 		},
 		{
 			"name": "shapes-retina",
-			"screen": "index.screen.json",
+			"screen": "index.screen.lisp",
 			"scale": 2,
 			"note": "The anti-aliased edges and blur at two pixels per window unit",
 			"steps": [
 				{ "revision": { "message": "Rounded corners, borders and shadows", "set": {
-					"/styles/card/radius": 16,
-					"/styles/card/shadow": { "y": 12, "blur": 32, "color": "#000000cc" },
-					"/styles/field/radius": 8,
-					"/styles/field/borderWidth": 1,
-					"/styles/field/borderColor": "#cbd5e1"
-				}, "add": { "/root/children/-": {
-					"id": "shapes", "x": 20, "y": 70, "width": 180, "height": 300, "color": "#f8fafc", "radius": 24,
-					"children": [
-						{ "id": "circle", "x": 20, "y": 20, "width": 60, "height": 60, "radius": 30, "color": "#f97316" },
-						{ "id": "ring", "x": 100, "y": 20, "width": 60, "height": 60, "radius": 30, "color": "transparent", "borderWidth": 1.5, "borderColor": "#0ea5e9" },
-						{ "id": "lifted", "x": 20, "y": 110, "width": 140, "height": 60, "radius": { "topLeft": 4, "topRight": 12, "bottomRight": 20, "bottomLeft": 28 }, "color": "#ffffff", "shadow": { "y": 8, "blur": 16, "color": "#0f172a80" } }
-					]
-				} } } },
+					"/program/look.lisp/styles.card": "(defstyle card \"The card, rounder, with a longer shadow.\"\n  (column :radius 16\n    :color @color.surface\n    :borderWidth 1\n    :borderColor @color.border\n    :shadow {:y 12 :blur 32 :color \"#000000cc\"}\n    :fitContent height\n    :scroll vertical))",
+					"/program/look.lisp/styles.fieldBox": "(defstyle fieldBox \"The box around a checked field.\"\n  {:anchors {:left 0 :right 0 :top 0}\n   :height 44\n   :radius 8\n   :color @color.input\n   :borderWidth 1\n   :borderColor \"#cbd5e1\"\n   :hover {:borderColor @color.muted}})",
+					"/program/look.lisp/styles.primary": "(defstyle primary \"The main button of a form: the accent, full width, its words strong.\"\n  (label :font strong\n    :height 46\n    :anchors {:left 0 :right 10}\n    :align center\n    :radius 23\n    :color @color.accent\n    :textColor @color.accentText\n    :cursor hand\n    :focusable true\n    :role button\n    :shadow {:y 4 :blur 12 :color @color.glow}\n    :hover {:color @color.accentHover :borderWidth 3 :borderColor \"#c7d2fe\"}\n    :pressed {:color @color.accentPressed}\n    :transition {:color 120}))",
+					"/program/index.screen.lisp/main": "(defscreen main \"Sign in's one window: the glows, the screen shown, the bars, the dialogs and the toast.\"\n  :window {:title ~(t \"windowTitle\")\n           :width 960\n           :height 720\n           :minWidth 480\n           :minHeight 640\n           :focusRing {:color @color.accent :width 2 :offset 2}}\n  :strings {:default en :locale ~state.locale :keep [\"EXAM PLEE XAMP LE23\" \"DEMO-1001\" \"Example ID\"]}\n  :fonts {:default {:file \"../../shared/fonts/Roboto-Regular.ttf\" :size 15 :fallback [icons arabic]}\n          :small {:file \"../../shared/fonts/Roboto-Regular.ttf\" :size 13 :fallback [iconsSmall arabicSmall]}\n          :strong {:file \"../../shared/fonts/Roboto-Regular.ttf\" :size 15 :bold true :fallback [icons arabic]}\n          :title {:file \"../../shared/fonts/Roboto-Regular.ttf\" :size 26 :bold true :fallback [arabicTitle]}\n          :heading {:file \"../../shared/fonts/Roboto-Regular.ttf\" :size 19 :bold true :fallback [icons arabicHeading]}\n          :icons {:file \"../../shared/fonts/Lucide.ttf\" :size 18}\n          :iconsSmall {:file \"../../shared/fonts/Lucide.ttf\" :size 13}\n          :logo {:file \"../../shared/fonts/Lucide.ttf\" :size 22}\n          :hero {:file \"../../shared/fonts/Lucide.ttf\" :size 30}\n          :mono {:file \"../../shared/fonts/JetBrainsMono-Regular.ttf\" :size 15}\n          :arabic {:file \"../../shared/fonts/NotoSansArabic-Subset.ttf\" :size 15}\n          :arabicSmall {:file \"../../shared/fonts/NotoSansArabic-Subset.ttf\" :size 13}\n          :arabicTitle {:file \"../../shared/fonts/NotoSansArabic-Subset.ttf\" :size 26}\n          :arabicHeading {:file \"../../shared/fonts/NotoSansArabic-Subset.ttf\" :size 19}}\n  :persist [state.theme state.remember state.locale]\n  :theme ~state.theme\n  (node#panel-root :color ~(if computed.narrow \"@color.surface\" \"@color.background\")\n    ~@(glows)\n    (outlet#screens :dir auto :anchors {:left 0 :right 0 :top 56 :bottom 44})\n    ~(announcer)\n    ~(top-bar)\n    ~(footer)\n    ~(forgot-dialog)\n    ~(passkey-dialog)\n    ~(setup-dialog)\n    ~(change-dialog)\n    ~(delete-dialog)\n    ~(reauth-dialog)\n    ~(shortcuts-dialog)\n    ~(toast)\n    (node#shapes :x 20 :y 70 :width 180 :height 300 :color \"#f8fafc\" :radius 24\n      (node#circle :x 20 :y 20 :width 60 :height 60 :radius 30 :color \"#f97316\")\n      (node#ring :x 100 :y 20 :width 60 :height 60 :radius 30 :color \"transparent\" :borderWidth 1.5 :borderColor \"#0ea5e9\")\n      (node#lifted :x 20 :y 110 :width 140 :height 60 :radius {:topLeft 4 :topRight 12 :bottomRight 20 :bottomLeft 28} :color \"#ffffff\" :shadow {:y 8 :blur 16 :color \"#0f172a80\"}))))"
+				} } },
 				{ "expect": { "image": "styled" } }
 			]
 		}

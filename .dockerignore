@@ -15,6 +15,7 @@ CLAUDE.local.md
 .lsp/
 **/.env
 **/.env.*
+**/.secrets.lisp
 **/.nrepl-port
 **/.DS_Store
 
@@ -25,7 +26,6 @@ dist/
 out/
 **/node_modules/
 **/__pycache__/
-**/*.vsix
 
 # The repository's history and its CI
 .git

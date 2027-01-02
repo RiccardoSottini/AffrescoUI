@@ -2,7 +2,7 @@
 /// The repository the git grant runs on (Grants.hpp, checkGitRepository()): its own `.git` folder, and a config
 /// whose keys name no program. A folder that arrives with its `.git` can't make a granted git run its filter.
 
-#include "process/Process.hpp" // modules/services/src
+#include "process/Process.hpp" // modules/ui/services/src
 
 #include <affresco/services/Grants.hpp>
 

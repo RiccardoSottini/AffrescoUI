@@ -125,7 +125,7 @@
   (set "state.tasks.error" (t "tasks.cannotRead" {:reason reason}))
   (notify "error" state.tasks.error))
 
-; style: keep, named in examples/forge/lisp/terminal.scenarios.json
+; style: keep, named in examples/forge/lisp/terminal.scenario.lisp
 (defn tasksApplyFile "Plays a tasks file given in the event (`event.file`), as the scenarios do." []
   (tasks-read-file event.file (or-else event.then "")))
 
@@ -198,7 +198,7 @@
     (and (not= then "") (empty? state.tasks.items)) (notify "info" (t "tasks.none"))
     (not= then "") (do (set "state.quickPick.query" "task ") (set "state.quickPick.open" true))))
 
-; style: keep, named in examples/forge/lisp/terminal.scenarios.json
+; style: keep, named in examples/forge/lisp/terminal.scenario.lisp
 (defn taskRunEvent "A task picked, run." [event]
   (task-start event))
 

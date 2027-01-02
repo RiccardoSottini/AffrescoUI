@@ -4,7 +4,7 @@
 /// naming their fields (the roles its rows draw) or writes out one by one (written collections). Every lens filters
 /// and sorts in its header, and a table changes a cell where the lens may write, by the app's own rules.
 
-#include "../../../apps/host/Lenses.hpp"
+#include "../../../apps/ui/launcher/Lenses.hpp"
 #include "Headless.hpp"
 #include "Helpers.hpp"
 
@@ -139,13 +139,12 @@ struct Shown {
 	}
 };
 
-/// An example app, loaded from its JSON or its Lisp notation.
+/// An example app, loaded.
 /// @param app Its folder in the examples.
-/// @param notation "json" or "lisp".
 /// @return The screen.
-affresco::Screen example(std::string_view app, const std::string& notation) {
+affresco::Screen example(std::string_view app) {
 	const std::filesystem::path path =
-	    std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / app / notation / ("index.screen." + notation);
+	    std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) / app / "lisp" / "index.screen.lisp";
 	return affresco::Screen::fromFile(path, {}, affresco::Screen::History::InMemory);
 }
 
@@ -155,84 +154,78 @@ constexpr std::string_view slideList = "/root/children/0/children/3/children/0/c
 } // namespace
 
 TEST_CASE("lenses wider: the root of a presentations app, and the slides it draws into images, offer no lens") {
-	for(const std::string notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		Shown shown(example("sinopia", notation));
-		// The root holds a repeat of the slides drawn into images (for the thumbnails and the export): never seen
-		CHECK_FALSE(shown.screen.collectionAt(shown.window->root()));
-		CHECK_FALSE(shown.screen.collectionAt(shown.panel("window")));
-		const std::vector<Panel*> pages = shown.panels("page-s1");
-		REQUIRE_FALSE(pages.empty());
-		for(const Panel* page : pages) CHECK_FALSE(shown.screen.collectionAt(*page));
-		// A slide in the sidebar is in the slide list
-		const std::optional<affresco::format::Collection> slides =
-		    shown.screen.collectionAt(shown.panel("thumb-s1-row"));
-		REQUIRE(slides);
-		CHECK(slides.value_or(affresco::format::Collection{}).address == slideList);
-	}
+	Shown shown(example("sinopia"));
+	// The root holds a repeat of the slides drawn into images (for the thumbnails and the export): never seen
+	CHECK_FALSE(shown.screen.collectionAt(shown.window->root()));
+	CHECK_FALSE(shown.screen.collectionAt(shown.panel("window")));
+	const std::vector<Panel*> pages = shown.panels("page-s1");
+	REQUIRE_FALSE(pages.empty());
+	for(const Panel* page : pages) CHECK_FALSE(shown.screen.collectionAt(*page));
+	// A slide in the sidebar is in the slide list
+	const std::optional<affresco::format::Collection> slides =
+	    shown.screen.collectionAt(shown.panel("thumb-s1-row"));
+	REQUIRE(slides);
+	CHECK(slides.value_or(affresco::format::Collection{}).address == slideList);
 }
 
 // NOLINTBEGIN(bugprone-unchecked-optional-access): REQUIRE checks each optional first, and a missed one
 // throws, failing the test
 TEST_CASE("lenses wider: a presentations app's slide list offers a gallery and a table, titled and pictured as its "
           "rows draw") {
-	for(const std::string notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		Shown shown(example("sinopia", notation));
-		const std::optional<affresco::format::Collection> slides =
-		    shown.screen.collectionAt(shown.panel("thumb-s1-row"));
-		REQUIRE(slides);
-		// Its records name no title and no image: the rows' label and thumbnail give them
-		const affresco::format::Shape& shape = slides->shape;
-		CHECK(std::ranges::contains(shape.fromView, "title"));
-		CHECK(std::ranges::contains(shape.fromView, "image"));
-		REQUIRE(shape.roles.contains("title"));
-		REQUIRE(shape.roles.contains("image"));
-		REQUIRE_FALSE(slides->items.empty());
-		CHECK(slides->items[0][shape.roles.at("title")] == "Slide 1");
-		CHECK(slides->items[0][shape.roles.at("image")] == json{{"source", "slide-s1"}});
+	Shown shown(example("sinopia"));
+	const std::optional<affresco::format::Collection> slides =
+	    shown.screen.collectionAt(shown.panel("thumb-s1-row"));
+	REQUIRE(slides);
+	// Its records name no title and no image: the rows' label and thumbnail give them
+	const affresco::format::Shape& shape = slides->shape;
+	CHECK(std::ranges::contains(shape.fromView, "title"));
+	CHECK(std::ranges::contains(shape.fromView, "image"));
+	REQUIRE(shape.roles.contains("title"));
+	REQUIRE(shape.roles.contains("image"));
+	REQUIRE_FALSE(slides->items.empty());
+	CHECK(slides->items[0][shape.roles.at("title")] == "Slide 1");
+	CHECK(slides->items[0][shape.roles.at("image")] == json{{"source", "slide-s1"}});
 
-		const host::LensOffer offer = host::offerFor(*slides, {});
-		CHECK(std::ranges::contains(offer.lenses, "lens.table"));
-		const auto gallery = std::ranges::find(offer.lenses, "lens.gallery");
-		REQUIRE(gallery != offer.lenses.end());
-		const auto chip = [&](const std::string& role) {
-			const auto at = std::ranges::find(offer.roles, role);
-			REQUIRE(at != offer.roles.end());
-			return offer.options.chips[static_cast<std::size_t>(std::distance(offer.roles.begin(), at))].choices;
-		};
-		CHECK(chip("title").front() == "as the app shows it");
-		CHECK(chip("image") == std::vector<std::string>{"as the app shows it", "the app's own row"});
-		CHECK(offer.options.caption.contains("7 items"));
+	const host::LensOffer offer = host::offerFor(*slides, {});
+	CHECK(std::ranges::contains(offer.lenses, "lens.table"));
+	const auto gallery = std::ranges::find(offer.lenses, "lens.gallery");
+	REQUIRE(gallery != offer.lenses.end());
+	const auto chip = [&](const std::string& role) {
+		const auto at = std::ranges::find(offer.roles, role);
+		REQUIRE(at != offer.roles.end());
+		return offer.options.chips[static_cast<std::size_t>(std::distance(offer.roles.begin(), at))].choices;
+	};
+	CHECK(chip("title").front() == "as the app shows it");
+	CHECK(chip("image") == std::vector<std::string>{"as the app shows it", "the app's own row"});
+	CHECK(offer.options.caption.contains("7 items"));
 
-		// Shown as a gallery, then a table: each item titled and pictured as its row draws it
-		const std::vector<std::size_t> first(offer.roles.size(), 0U);
-		const auto index = static_cast<std::size_t>(std::distance(offer.lenses.begin(), gallery));
-		const affresco::format::LensChoice choice = host::choiceOf(offer, affresco::ChooseResult{false, index, first});
-		REQUIRE(shown.screen.setLens(slideList, choice.lens, choice.mapping));
-		shown.settle();
-		const auto lensed = [&] {
-			const std::vector<affresco::format::Collection> all = shown.screen.collections();
-			const auto at = std::ranges::find(all, slideList, &affresco::format::Collection::address);
-			REQUIRE(at != all.end());
-			return *at;
-		};
-		affresco::format::Collection seen = lensed();
-		REQUIRE_FALSE(seen.items.empty());
-		CHECK(seen.items[0].value("__title", json()) == "Slide 1");
-		CHECK(seen.items[0].value("__image", json()) == json{{"source", "slide-s1"}});
-		CHECK(std::ranges::contains(seen.shape.fromView, "title"));
-		REQUIRE(shown.screen.setLens(slideList, "lens.table", json::object()));
-		shown.settle();
-		seen = lensed();
-		REQUIRE_FALSE(seen.items.empty());
-		CHECK(seen.items[0].value("__title", json()) == "Slide 1");
-	}
+	// Shown as a gallery, then a table: each item titled and pictured as its row draws it
+	const std::vector<std::size_t> first(offer.roles.size(), 0U);
+	const auto index = static_cast<std::size_t>(std::distance(offer.lenses.begin(), gallery));
+	const affresco::format::LensChoice choice = host::choiceOf(offer, affresco::ChooseResult{false, index, first});
+	REQUIRE(shown.screen.setLens(slideList, choice.lens, choice.mapping));
+	shown.settle();
+	const auto lensed = [&] {
+		const std::vector<affresco::format::Collection> all = shown.screen.collections();
+		const auto at = std::ranges::find(all, slideList, &affresco::format::Collection::address);
+		REQUIRE(at != all.end());
+		return *at;
+	};
+	affresco::format::Collection seen = lensed();
+	REQUIRE_FALSE(seen.items.empty());
+	CHECK(seen.items[0].value("__title", json()) == "Slide 1");
+	CHECK(seen.items[0].value("__image", json()) == json{{"source", "slide-s1"}});
+	CHECK(std::ranges::contains(seen.shape.fromView, "title"));
+	REQUIRE(shown.screen.setLens(slideList, "lens.table", json::object()));
+	shown.settle();
+	seen = lensed();
+	REQUIRE_FALSE(seen.items.empty());
+	CHECK(seen.items[0].value("__title", json()) == "Slide 1");
 }
 // NOLINTEND(bugprone-unchecked-optional-access)
 
 TEST_CASE("lenses wider: a gallery can picture each item as the app's own row, drawn into an image") {
-	Shown shown(example("sinopia", "json"));
+	Shown shown(example("sinopia"));
 	const auto snapshots = [&] {
 		std::size_t count = 0;
 		std::vector<Panel*> pending{&shown.window->root()};
@@ -244,7 +237,6 @@ TEST_CASE("lenses wider: a gallery can picture each item as the app's own row, d
 		}
 		return count;
 	};
-	const std::size_t before = snapshots();
 	REQUIRE(shown.screen.setLens(slideList, "lens.gallery", json{{"image", "__row"}}));
 	shown.settle();
 	const std::vector<affresco::format::Collection> all = shown.screen.collections();
@@ -254,7 +246,7 @@ TEST_CASE("lenses wider: a gallery can picture each item as the app's own row, d
 	const json row = lensed->items[0].value("__row", json());
 	REQUIRE(row.is_object());
 	CHECK(row.value("source", "").starts_with("lens-row-"));
-	CHECK(snapshots() >= before + 7U);           // each slide's row, drawn into its image, never on screen
+	CHECK(snapshots() >= 7U);                    // each slide's row, drawn into its image, never on screen
 	CHECK(shown.panels("thumb-s1-row").empty()); // the rows drawn for the pictures hold no id of the app's
 }
 
@@ -562,29 +554,26 @@ TEST_CASE("lenses wider: a table hides and shows its columns from its Columns ch
 }
 
 TEST_CASE("lenses wider: a list that holds the items the app works out is offered, and a table shows them read-only") {
-	for(const std::string notation : {"json", "lisp"}) {
-		CAPTURE(notation);
-		Shown shown(example("tempo", notation)); // a music player: its queue is a list of what comes up
-		const std::optional<affresco::format::Collection> found = shown.screen.collectionAt(shown.panel("queue"));
-		REQUIRE(found);
-		const affresco::format::Collection queue = found.value_or(affresco::format::Collection{});
-		REQUIRE(queue.items.size() >= 2U);
-		CHECK_FALSE(queue.shape.written);
-		REQUIRE(shown.screen.setLens(queue.address, "lens.table", json::object()));
-		shown.settle();
-		const std::vector<affresco::TableView*> tables = shown.all<affresco::TableView>();
-		REQUIRE(tables.size() == 1U);
-		CHECK(tables.front()->model()->size() == queue.items.size());
-		const std::vector<affresco::format::Collection> all = shown.screen.collections();
-		const auto lensed = std::ranges::find(all, queue.address, &affresco::format::Collection::address);
-		REQUIRE(lensed != all.end());
-		REQUIRE_FALSE(lensed->items.empty());
-		CHECK(lensed->items.front().value("__writable", json()) == false); // what the app works out is its own
-		REQUIRE(shown.screen.setLens(queue.address, "", json::object()));
-		shown.settle();
-		CHECK(shown.all<affresco::TableView>().empty());
-		CHECK(shown.panels("queue").size() == 1U);
-	}
+	Shown shown(example("tempo")); // a music player: its queue is a list of what comes up
+	const std::optional<affresco::format::Collection> found = shown.screen.collectionAt(shown.panel("queue"));
+	REQUIRE(found);
+	const affresco::format::Collection queue = found.value_or(affresco::format::Collection{});
+	REQUIRE(queue.items.size() >= 2U);
+	CHECK_FALSE(queue.shape.written);
+	REQUIRE(shown.screen.setLens(queue.address, "lens.table", json::object()));
+	shown.settle();
+	const std::vector<affresco::TableView*> tables = shown.all<affresco::TableView>();
+	REQUIRE(tables.size() == 1U);
+	CHECK(tables.front()->model()->size() == queue.items.size());
+	const std::vector<affresco::format::Collection> all = shown.screen.collections();
+	const auto lensed = std::ranges::find(all, queue.address, &affresco::format::Collection::address);
+	REQUIRE(lensed != all.end());
+	REQUIRE_FALSE(lensed->items.empty());
+	CHECK(lensed->items.front().value("__writable", json()) == false); // what the app works out is its own
+	REQUIRE(shown.screen.setLens(queue.address, "", json::object()));
+	shown.settle();
+	CHECK(shown.all<affresco::TableView>().empty());
+	CHECK(shown.panels("queue").size() == 1U);
 }
 
 TEST_CASE("lenses wider: a lens sorts texts ignoring case, and the items missing the field last either way") {

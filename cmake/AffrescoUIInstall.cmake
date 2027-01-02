@@ -6,7 +6,12 @@
 # <prefix>/lib/cmake/AffrescoUI, so an application can write
 #
 #   find_package(AffrescoUI 2.0 CONFIG REQUIRED)
-#   target_link_libraries(app PRIVATE affrescoui::affrescoui)   # or one module: affrescoui::vcs, ...
+#   target_link_libraries(app PRIVATE affrescoui::affrescoui)
+#
+# or, for some of the modules and only what they need,
+#
+#   find_package(AffrescoUI 2.0 CONFIG REQUIRED COMPONENTS vcs)
+#   target_link_libraries(app PRIVATE affrescoui::vcs)
 #
 # The dependencies are installed into the same prefix: the exact nlohmann/json, GLFW and FreeType this build pinned. The public
 # header core/Json.hpp includes nlohmann/json, whose types carry its version in their names (json_abi_v3_11_3), so
@@ -29,33 +34,79 @@ include(CMakePackageConfigHelpers)
 # AffrescoUIConfig.cmake asks for AFFRESCOUI_JSON_VERSION and AFFRESCOUI_GLFW_VERSION, which CMakeLists.txt pins
 set(AFFRESCOUI_PACKAGE_DIR ${CMAKE_INSTALL_LIBDIR}/cmake/AffrescoUI)
 
-# Exported as affrescoui::<module>, the same names as the aliases add_subdirectory users link to
-foreach(module core notation lisp data render export scene3d imaging format themes vcs channel net services speech automation intelligence)
-	set_target_properties(affrescoui_${module} PROPERTIES EXPORT_NAME ${module})
-	install(DIRECTORY modules/${module}/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-endforeach()
-install(DIRECTORY modules/screen/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}) # Screen.hpp, affresco.hpp
+# Each module is a component of the package, with an export file of its own (AffrescoUI_<module>Targets.cmake), so
+# that a program that asks for version control alone is never asked for GLFW. They are exported as affrescoui::<module>,
+# the same names as the aliases add_subdirectory users link to; the screen module's is affrescoui::affrescoui, and the
+# server module's affrescoui::server_core.
 
-# HarfBuzz is built here as one static library (cmake/AffrescoUIText.cmake), so it is installed as one of ours,
-# affrescoui::harfbuzz; FreeType installs its own package, found by AffrescoUIConfig.cmake
-install(TARGETS affrescoui_core affrescoui_notation affrescoui_lisp affrescoui_data affrescoui_render affrescoui_export affrescoui_scene3d affrescoui_imaging affrescoui_format affrescoui_themes affrescoui_vcs affrescoui_channel affrescoui_net affrescoui_services affrescoui_speech affrescoui
-	affrescoui_automation affrescoui_intelligence affrescoui_harfbuzz affrescoui_harfbuzz_subset affrescoui_regex affrescoui_syntax
-	EXPORT AffrescoUITargets
-	ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-	INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-if(TARGET affrescoui_audio) # the audio module (AFFRESCOUI_AUDIO): affrescoui::audio, affresco/audio/
-	set_target_properties(affrescoui_audio PROPERTIES EXPORT_NAME audio)
-	install(DIRECTORY modules/audio/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-	install(TARGETS affrescoui_audio EXPORT AffrescoUITargets ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-		INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+# The libraries built here for a module (HarfBuzz as one static library, the regular expressions, tree-sitter), installed
+# as ours: "<module it is exported with>:<its name>". FreeType installs its own package, found by AffrescoUIConfig.cmake.
+# render, services and document use regex, so it is a part of its own
+set(AFFRESCOUI_PACKAGE_LIBRARIES regex:regex render:harfbuzz export:harfbuzz_subset services:syntax)
+
+set(AFFRESCOUI_PACKAGE_PARTS core regex ${AFFRESCOUI_BUILT_MODULES})
+list(REMOVE_DUPLICATES AFFRESCOUI_PACKAGE_PARTS) # what the package can hold, each part after those it needs
+if("postgres" IN_LIST AFFRESCOUI_PACKAGE_PARTS) # its client library isn't ours to install: only programs here link them
+	list(REMOVE_ITEM AFFRESCOUI_PACKAGE_PARTS postgres infrastructure)
 endif()
-if(TARGET affrescoui_capi) # the C API: affrescoui::capi, affresco/affresco.h
-	set_target_properties(affrescoui_capi PROPERTIES EXPORT_NAME capi)
-	install(DIRECTORY modules/capi/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-	install(TARGETS affrescoui_capi EXPORT AffrescoUITargets ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-		INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+if(NOT TARGET affrescoui_regex)
+	list(REMOVE_ITEM AFFRESCOUI_PACKAGE_PARTS regex)
 endif()
-install(EXPORT AffrescoUITargets NAMESPACE affrescoui:: DESTINATION ${AFFRESCOUI_PACKAGE_DIR})
+set(AFFRESCOUI_PACKAGE_NEEDS) # what each needs, as the lines of AffrescoUIConfig.cmake that say so
+foreach(part IN LISTS AFFRESCOUI_PACKAGE_PARTS)
+	set(targets)
+	set(needs ${AFFRESCOUI_NEEDS_${part}})
+	if(part STREQUAL "regex")
+		set(needs core)
+	else()
+		set(target ${AFFRESCOUI_TARGET_${part}})
+		string(REGEX REPLACE "^affrescoui_" "" exported ${target})
+		set_target_properties(${target} PROPERTIES EXPORT_NAME ${exported})
+		get_target_property(folder ${target} SOURCE_DIR)
+		install(DIRECTORY ${folder}/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+		list(APPEND targets ${target})
+		foreach(optional IN LISTS AFFRESCOUI_USES_${part})
+			if(optional IN_LIST AFFRESCOUI_BUILT_MODULES)
+				list(APPEND needs ${optional})
+			endif()
+		endforeach()
+		if(part MATCHES "^(render|services|document)$")
+			list(APPEND needs regex)
+		endif()
+	endif()
+	foreach(library IN LISTS AFFRESCOUI_PACKAGE_LIBRARIES)
+		if(library MATCHES "^${part}:(.+)$")
+			list(APPEND targets affrescoui_${CMAKE_MATCH_1})
+		endif()
+	endforeach()
+	if(part STREQUAL "view") # affrescoui::format, which links it and document, with no files of its own
+		set_target_properties(affrescoui_format PROPERTIES EXPORT_NAME format)
+		list(APPEND targets affrescoui_format)
+	endif()
+	if(part STREQUAL "render" AND TARGET affrescoui_accesskit) # cmake/AffrescoUIAccessibility.cmake installs its files
+		list(APPEND targets affrescoui_accesskit)
+	endif()
+	install(TARGETS ${targets} EXPORT AffrescoUI_${part}Targets
+		ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+		INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+	install(EXPORT AffrescoUI_${part}Targets NAMESPACE affrescoui:: DESTINATION ${AFFRESCOUI_PACKAGE_DIR})
+	string(APPEND AFFRESCOUI_PACKAGE_NEEDS "set(AffrescoUI_NEEDS_${part} ${needs})\n")
+endforeach()
+string(REPLACE ";" " " AFFRESCOUI_PACKAGE_NEEDS "${AFFRESCOUI_PACKAGE_NEEDS}")
+# What find_package gives when it names no component: the interface's modules and what they need, else the shared ones
+set(AFFRESCOUI_PACKAGE_DEFAULT)
+foreach(group ui shared)
+	foreach(module IN LISTS AFFRESCOUI_BUILT_MODULES)
+		if(AFFRESCOUI_GROUP_${module} STREQUAL group)
+			list(APPEND AFFRESCOUI_PACKAGE_DEFAULT ${module})
+		endif()
+	endforeach()
+	if(AFFRESCOUI_PACKAGE_DEFAULT)
+		break()
+	endif()
+endforeach()
+list(JOIN AFFRESCOUI_PACKAGE_DEFAULT " " AFFRESCOUI_PACKAGE_DEFAULT)
+list(JOIN AFFRESCOUI_PACKAGE_PARTS " " AFFRESCOUI_PACKAGE_PARTS)
 
 configure_package_config_file(${PROJECT_SOURCE_DIR}/cmake/AffrescoUIConfig.cmake.in
 	${PROJECT_BINARY_DIR}/AffrescoUIConfig.cmake INSTALL_DESTINATION ${AFFRESCOUI_PACKAGE_DIR})

@@ -53,6 +53,19 @@ static const char document[] =
     "      { \"call\": \"broken\", \"onError\": [{ \"set\": \"state.failed\", \"to\": true }] } ] }\n"
     "  ] } }\n";
 
+/** The same screen as a file holds it, in Lisp. */
+static const char documentFile[] =
+    "{:format affrescoui-screen :version 2\n"
+    " :window {:title \"C API\" :width 200 :height 120}\n"
+    " :state {:count 1 :result 0 :failed false :items [{:title \"a/b\"}]}\n"
+    " :root (panel#root\n"
+    "         (panel#go :anchors {:left 0 :top 0} :color \"#204080\" :width 80 :height 30 :onClick hostAction)\n"
+    "         (panel#calc :anchors {:left 0 :top 30} :width 80 :height 30\n"
+    "           :onClick [{:emit clicked :data {:n 1}}\n"
+    "                     {:call double :with {:n 21} :into state.result}])\n"
+    "         (panel#broken :anchors {:left 0 :top 60} :width 80 :height 30\n"
+    "           :onClick [{:call broken :onError [{:set state.failed :to true}]}]))}\n";
+
 /** What the callbacks saw. */
 typedef struct Seen {
 	int actions;      /**< Native actions run. */
@@ -274,11 +287,11 @@ static void testPicture(afr_screen* screen, int width, int height) {
  */
 static void testHeadless(const char* folder) {
 	char path[1024];
-	snprintf(path, sizeof path, "%s/test.screen.json", folder);
+	snprintf(path, sizeof path, "%s/test.screen.lisp", folder);
 	FILE* file = fopen(path, "wb");
 	CHECK(file != NULL);
 	if(file == NULL) return;
-	fwrite(document, 1, sizeof document - 1, file);
+	fwrite(documentFile, 1, sizeof documentFile - 1, file);
 	fclose(file);
 
 	afr_options options;

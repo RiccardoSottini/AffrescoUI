@@ -2,10 +2,10 @@
 
 AffrescoUI apps are written in **AffrescoUI Lisp**, a Lisp with its own runtime.
 A program **builds** the screen document the engine draws ([SCREEN_FORMAT.md](SCREEN_FORMAT.md)), and its functions **run**
-when a button is pressed, a key typed or a value bound. JSON is the same document written out directly, for data and for
-tools. This page is the standard in one place; the full reference is
+when a button is pressed, a key typed or a value bound. An app can have a server of its own in the same language
+([Servers](#servers)). This page is the standard in one place; the full reference is
 [SCREEN_FORMAT.md, "The Lisp language"](SCREEN_FORMAT.md#the-lisp-language), and the runtime is
-[`modules/lisp`](modules/lisp/README.md).
+[`modules/shared/lisp`](modules/shared/lisp/README.md).
 
 ## An app in one file
 
@@ -54,7 +54,7 @@ tools. This page is the standard in one place; the full reference is
 With `Roboto-Regular.ttf` beside it (`examples/shared/fonts/` has it), `affrescoui check tasks.lisp` finds no problems
 and `affrescoui run tasks.lisp` prints what it builds: `~task.done` becomes the binding `"{{task.done}}"`, `left` becomes
 `"{{length(filter(state.tasks, !(it.done)))}}"`, and the repeat becomes `"repeat": {"for": "task", "in": "state.tasks", "index": "i"}`.
-It is written in the dialect's own style ([reference/style.md](modules/lisp/reference/style.md)): `:done` as the
+It is written in the dialect's own style ([reference/style.md](modules/shared/lisp/reference/style.md)): `:done` as the
 function that reads a task's member, `when-not` and `str/blank?`, a label `(ns tasks)` as the first form.
 
 ## Definitions
@@ -82,7 +82,7 @@ an error. Each definition is versioned on its own.
 | `(def name "doc" value)` | A constant, worked out at the build | Nothing |
 | `(defmacro name "doc" [params] body)` | A macro, expanded at load | Nothing |
 | `(defhook name "doc")`, `(add-hook h f)`, `(remove-hook h f)`, `(advice f :before/:after/:around g)` | Extension points | Nothing: they run in the app |
-| `(ns app.index (:require app.state "locales/en.lisp" ...))` | The app's other files, in the entry file: code files by their dotted name, data and shared files by their path ([reference/namespaces.md](modules/lisp/reference/namespaces.md)) | `include`, the files in that order. Read from disk with the entry, never by a revision |
+| `(ns app.index (:require app.state "locales/en.lisp" ...))` | The app's other files, in the entry file: code files by their dotted name, data and shared files by their path ([reference/namespaces.md](modules/shared/lisp/reference/namespaces.md)) | `include`, the files in that order. Read from disk with the entry, never by a revision |
 | `(ns app.file)` | A label, the first form of every other code file: `(ns flow.board)` for `board.lisp` | Nothing: its own entry of the program |
 | `(include "file.lisp" ...)` | The files an `ns` would require, by path only: the form before `ns` | `include` |
 
@@ -206,7 +206,7 @@ window's edge in Sculpt, or by dragging it with Alt held
 ([Portals](SCREEN_FORMAT.md#portals-any-part-in-a-window-of-its-own)). Nothing is written into the program. An app
 offers its own pop-out with the `portal` step, from the person's own click or key only: `(portal "#player")` opens the
 part with that id, `(portal "#card" :item (:id card))` the row of that item, and `(portal-close "#player")` closes it.
-In the JSON notation they are `{"portal": "#player"}`, `{"portal": "#card", "item": "{{card.id}}"}` and
+In the built document they are `{"portal": "#player"}`, `{"portal": "#card", "item": "{{card.id}}"}` and
 `{"portal": "close", "of": "#player"}`:
 
 ```clojure
@@ -249,6 +249,56 @@ A form for it is a view of the same state, written for a thumb: a narrow desktop
 A tap is a click, and a long press is a right click or picks up what can be dragged ([Touch](SCREEN_FORMAT.md#touch)).
 `examples/flow/lisp/compact.lisp` is a whole form of this kind.
 
+**A client of a server.** An app can be the client of a server, itself a program
+([Servers](SCREEN_FORMAT.md#servers-a-client-of-one)). Its records are read as local ones are, and what a server offers
+comes from its contract, so nothing of it is written out:
+
+```clojure
+{:connections {:osteria {:server "https://osteria.example" :contract "guest.contract.lisp"}}
+ :queries {:menu {:from osteria/menu :with {:course ~state.course}}}
+ :topics {:ready {:from osteria/lineReady :run dishIsReady :with {:dish ~event.dish}}}}
+```
+
+`(request "osteria.placeOrder" :with {...} :onError say-refused)` runs a command, and `(:message error)` is the sentence
+of the rule that refused it. `(may? osteria/placeOrder)` says whether the contract offers it to whoever has signed in:
+
+```clojure
+(label#send :when ~(may? osteria/placeOrder) :text ~(t "send") :onClick sendOrder)
+```
+
+`examples/osteria/clients` holds two whole clients of one server.
+
+## Servers
+
+A server is a program too, of definitions of its own. It builds no screen: it says what is kept, what can be asked and
+done, and who may. This is a whole area of one, from the tutorial's shopping list:
+
+```lisp
+(defquery toBuy "What is still to buy, oldest first."
+  :from items
+  :where {:bought false}
+  :sort [addedAt])
+
+(defcommand buyItem "Takes something off the list: it was bought."
+  :arguments {:item {:type (reference :to items :required true) :description "What was bought."}}
+  :returns item
+  :undo {}
+  [item]
+  (update-record "items" :id item :fields {:bought true}))
+
+(defrule boughtOnce "Somebody has bought this already."
+  :on items :never (= was.bought true))
+```
+
+| A program with | Is | Its definitions |
+|---|---|---|
+| `defscreen` | A screen | The table above, and [SCREEN_FORMAT.md](SCREEN_FORMAT.md) |
+| `defserver` | A server | `defmodel` `defquery` `defcommand` `defrole` `defrule` `defmiddleware` `defroute` `defconnection` `deftopic` `defworker` `defjob` `defworkflow` `defresource` `defsecret`: [SERVER.md](SERVER.md) |
+| `definfrastructure` | Where a server runs | `defresource` `defprocess` `defentry` `defoutput` `defrule`: [SERVER.md, "Where it runs"](SERVER.md#where-it-runs) |
+
+`defn`, `def` and `defmacro` are the same in all three. `defcommand` is what a person does in a screen, and what anyone may
+ask of a server in a server.
+
 ## Running
 
 | Topic | The rule |
@@ -270,15 +320,15 @@ A tap is a click, and a long press is a right click or picks up what can be drag
 | Values | JSON's (`nil`, booleans, numbers, strings, vectors `[...]`, maps `{...}`), plus symbols, keywords, lists, functions. Nothing changes a value: `assoc`, `conj` give new ones. Nothing is lazy: a sequence function gives a whole vector |
 | Special forms | `quote`, backquote with `~` and `~@`, `if`, `do`, `when`, `cond`, `and`, `or`, `let`, `fn`, `loop`/`recur`, `try`/`catch`/`finally`/`throw` |
 | Functions | Lexical closures, proper tail calls, destructuring `[a b & more :as all]` and `{:keys [a b] :or {a 1}}`, several parameter lists, `(defn f ([a] ...) ([a b] ...))` |
-| Everyday forms | `->` `->>` `as->` `some->` `cond->` `if-let` `when-let` `if-some` `when-some` `if-not` `when-not` `case` `condp` `for` `doseq` `dotimes` `letfn` `doto` `comment` ([reference/forms.md](modules/lisp/reference/forms.md)) |
-| Built-ins | Clojure's names: `map filter reduce find first rest cons conj assoc get get-in merge keys vals count str range apply sort-by partition group-by frequencies update-vals`... ([modules/lisp](modules/lisp/README.md#the-language), [reference/functions.md](modules/lisp/reference/functions.md)) |
-| Text | `str/` (or `string/`, `clojure.string/`): `str/join str/split str/trim str/includes? str/starts-with? str/index-of str/replace str/upper-case str/blank?`..., and `format`, `ex-info`, `ex-message`, `ex-data`, `parse-long`, `parse-double` ([reference/strings.md](modules/lisp/reference/strings.md)) |
-| Reader forms | `#(+ % 1)`, `#?(:affresco a :default b)`, `#_` to drop a form, `^metadata` read and dropped, `\a` as `"a"`, `12N` `1.5M` `1/2` `0x1F` as the nearest JSON number ([reference/reader.md](modules/lisp/reference/reader.md)) |
+| Everyday forms | `->` `->>` `as->` `some->` `cond->` `if-let` `when-let` `if-some` `when-some` `if-not` `when-not` `case` `condp` `for` `doseq` `dotimes` `letfn` `doto` `comment` ([reference/forms.md](modules/shared/lisp/reference/forms.md)) |
+| Built-ins | Clojure's names: `map filter reduce find first rest cons conj assoc get get-in merge keys vals count str range apply sort-by partition group-by frequencies update-vals`... ([modules/shared/lisp](modules/shared/lisp/README.md#the-language), [reference/functions.md](modules/shared/lisp/reference/functions.md)) |
+| Text | `str/` (or `string/`, `clojure.string/`): `str/join str/split str/trim str/includes? str/starts-with? str/index-of str/replace str/upper-case str/blank?`..., and `format`, `ex-info`, `ex-message`, `ex-data`, `parse-long`, `parse-double` ([reference/strings.md](modules/shared/lisp/reference/strings.md)) |
+| Reader forms | `#(+ % 1)`, `#?(:affresco a :default b)`, `#_` to drop a form, `^metadata` read and dropped, `\a` as `"a"`, `12N` `1.5M` `1/2` `0x1F` as the nearest JSON number ([reference/reader.md](modules/shared/lisp/reference/reader.md)) |
 | Macros | `defmacro`, unhygienic; `gensym` for a macro's own names |
 | Outside world | None of its own: no files, network, clock or randomness. A host grants steps, each judged by who wrote the code that runs |
-| Style | Which form to choose, the traps, `ns` and keywords, and the places an old spelling stays ([reference/style.md](modules/lisp/reference/style.md)) |
-| Differences from Clojure | On purpose, each with what to write instead: nothing changes a value, nothing is lazy, no host interop, a map's keys are text (`(= :a "a")`), numbers are JSON's, no characters, regular expressions, metadata or vars ([reference/differences.md](modules/lisp/reference/differences.md)) |
-| Conformance | Measured against Clojure's cross-dialect test suite: at commit `a9f32fd7`, 2,377 assertions pass, 62 fail, 395 raise an error and 1,161 are out of scope; 217 of its 269 files read whole, and 177 of the 267 functions it tests are defined ([CONFORMANCE.md](modules/lisp/CONFORMANCE.md)) |
+| Style | Which form to choose, the traps, `ns` and keywords, and the places an old spelling stays ([reference/style.md](modules/shared/lisp/reference/style.md)) |
+| Differences from Clojure | On purpose, each with what to write instead: nothing changes a value, nothing is lazy, no host interop, a map's keys are text (`(= :a "a")`), numbers are JSON's, no characters, regular expressions, metadata or vars ([reference/differences.md](modules/shared/lisp/reference/differences.md)) |
+| Conformance | Measured against Clojure's cross-dialect test suite: at commit `a9f32fd7`, 2,377 assertions pass, 62 fail, 395 raise an error and 1,161 are out of scope; 217 of its 269 files read whole, and 177 of the 267 functions it tests are defined ([CONFORMANCE.md](modules/shared/lisp/CONFORMANCE.md)) |
 | The build | Pure: the same source always builds the same tree |
 
 ## Text and languages
@@ -312,7 +362,7 @@ A tap is a click, and a long press is a right click or picks up what can be drag
 6. All visible text goes through `(t ...)`.
 7. Ids stay stable: scenarios, permissions and agents address nodes by them.
 8. Every code file starts with its `ns` label, and is written in the dialect's style
-   ([reference/style.md](modules/lisp/reference/style.md)): `#(...)` and keywords as functions, `when-some`, `case`,
+   ([reference/style.md](modules/shared/lisp/reference/style.md)): `#(...)` and keywords as functions, `when-some`, `case`,
    sets for membership, `str/` for text, keywords for fixed choices, kebab-case names for functions, values and views
    (`cards-of`; commands, state and ids keep theirs). `tools/notation/lisp_idioms.py --check` holds every example to it.
 
@@ -324,7 +374,7 @@ A tap is a click, and a long press is a right click or picks up what can be drag
 | A change | `{"set": {"/program/board.lisp/card-view": "(defview card-view ...)"}}` |
 | A keyword edit | `{"set": {"/program/index.screen.lisp/main/:window/:title": "Tasks"}}`: one value inside a form, far cheaper |
 | A new definition | `{"add": {"/program/board.lisp/new-view": "(defview new-view ...)"}}` |
-| Judging | The new source is built, and the rules judge what it builds, as for JSON. A build that fails is refused |
+| Judging | The new source is built, and the rules judge what it builds. A build that fails is refused |
 | Authority | Code runs with the least authority of the authors that led to it; an agent's code stays the agent's |
 | Running commands | Which commands an agent may run: `:run {:allow ["agent(move-card)"] :deny ["*(clear-done)"]}` in `:permissions` |
 
@@ -366,15 +416,12 @@ A limit ends the run with an error naming the file, line, column and definition,
 
 | Command | Does |
 |---|---|
-| `affrescoui run <file.lisp>` | Prints what a program builds |
+| `affrescoui run --print <file.lisp>` | Prints what a program builds |
+| `affrescoui serve <app>` | Runs an app's server ([SERVER.md](SERVER.md#the-commands)) |
 | `affrescoui repl` | Tries the language |
 | `affrescoui run <app> --nrepl [PORT]` | Runs an app an nREPL client evaluates in, once you pair it |
 | `affrescoui check <entry>` | Checks an app; `--truth` lists conditions to look at |
-| `affrescoui lisp-binding '{{a && !b}}'` | Writes an expression as its Lisp form: `~(and a (not b))`; `--prove` checks the meaning |
 | `affrescoui strings report <entry>` | Text outside the locales |
-| `tools/notation/lisp_program.py` | Drafts a data file as a program |
-| `tools/notation/lisp_metrics.py <app>` | Measures an app's Lisp: longest definition, deepest line, timing |
 | `tools/notation/lisp_rename.py <app>` | Renames an app's camelCase functions, values and views to kebab-case, every use with them; `--dry-run` lists them |
-| `tools/notation/lisp_idioms.py --check` | The idiom check: no example writes an old spelling ([style.md](modules/lisp/reference/style.md)), each kept place has its reason and is counted in `tools/notation/idioms/<app>.json`; `--kept` lists them, `--measure` gives each app's size |
+| `tools/notation/lisp_idioms.py --check` | The idiom check: no example writes an old spelling ([style.md](modules/shared/lisp/reference/style.md)), each kept place has its reason and is counted in `tools/notation/idioms/<app>.json`; `--kept` lists them, `--measure` gives each app's size |
 | `tools/notation/lisp_tree.py --save DIR`, `--compare DIR` | The tree each example builds, saved and compared after a change: identical, or only bindings' and definitions' text, and no more `lisp(` calls |
-| `ctest -R lisp_parity` | Each example's Lisp version draws its first frame as its JSON version does |

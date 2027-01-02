@@ -1,0 +1,54 @@
+{
+	"note": "What a module or a program still reaches that it shouldn't, each with its reason (directions.py): the modules that cross the groups, and the private files of other modules. The lists only shrink: make a header public, or move the code, and remove the entry. An entry nothing uses fails the check.",
+	"crosses": {},
+	"private": {
+		"modules/ui/automation": {
+			"modules/ui/render/src/Headless.hpp": "plays a window that no screen shows, on a clock of its own: Headless.hpp isn't public yet",
+			"modules/ui/screen/src/Png.hpp": "writes the pictures it compares with the library's own PNG writer, in a scratch folder",
+			"modules/ui/screen/src/ScratchFolder.hpp": "writes the pictures it compares with the library's own PNG writer, in a scratch folder"
+		},
+		"modules/ui/capi": {
+			"modules/ui/render/src/Headless.hpp": "offers a window that no screen shows: Headless.hpp isn't public yet"
+		},
+		"modules/ui/html": {
+			"modules/ui/render/src/Headless.hpp": "reads a window that isn't drawn: its frames, its text and its tools",
+			"modules/ui/render/src/window/Toolboxing.hpp": "reads a window that isn't drawn: its frames, its text and its tools"
+		},
+		"modules/ui/screen": {
+			"modules/shared/vcs/src/CompositionProofRevision.hpp": "hashes a commit as version control does, and keeps the proof of a composition",
+			"modules/shared/vcs/src/Sha256.hpp": "hashes a commit as version control does, and keeps the proof of a composition",
+			"modules/shared/document/src/checker/CheckerShapes.hpp": "puts the runtime together with the history and the peers; what it needs becomes public",
+			"modules/shared/document/src/checker/StateTypes.hpp": "puts the runtime together with the history and the peers; what it needs becomes public",
+			"modules/shared/document/src/composition/CompositionProof.hpp": "puts the runtime together with the history and the peers; what it needs becomes public",
+			"modules/shared/document/src/expression/MarkedParts.hpp": "puts the runtime together with the history and the peers; what it needs becomes public",
+			"modules/shared/document/src/features/FeatureCatalog.hpp": "puts the runtime together with the history and the peers; what it needs becomes public",
+			"modules/shared/document/src/features/FeatureManifest.hpp": "puts the runtime together with the history and the peers; what it needs becomes public",
+			"modules/shared/document/src/features/FeatureSignatures.hpp": "puts the runtime together with the history and the peers; what it needs becomes public",
+			"modules/shared/document/src/features/FeatureUpgrade.hpp": "puts the runtime together with the history and the peers; what it needs becomes public",
+			"modules/shared/document/src/forms/TileForm.hpp": "puts the runtime together with the history and the peers; what it needs becomes public",
+			"modules/ui/view/src/pick/Picks.hpp": "puts the runtime together with the history and the peers; what it needs becomes public",
+			"modules/shared/document/src/rules/Limits.hpp": "puts the runtime together with the history and the peers; what it needs becomes public",
+			"modules/shared/document/src/runtime/DeviceMarks.hpp": "puts the runtime together with the history and the peers; what it needs becomes public",
+			"modules/shared/document/src/runtime/DeviceWrites.hpp": "puts the runtime together with the history and the peers; what it needs becomes public",
+			"modules/ui/view/src/runtime/Handover.hpp": "puts the runtime together with the history and the peers; what it needs becomes public",
+			"modules/shared/document/src/runtime/Mirror.hpp": "puts the runtime together with the history and the peers; what it needs becomes public",
+			"modules/shared/document/src/runtime/Settings.hpp": "puts the runtime together with the history and the peers; what it needs becomes public",
+			"modules/shared/document/src/sculpt/SculptEdits.hpp": "puts the runtime together with the history and the peers; what it needs becomes public",
+			"modules/shared/document/src/sculpt/SculptStyle.hpp": "puts the runtime together with the history and the peers; what it needs becomes public",
+			"modules/shared/document/src/updates/Reads.hpp": "puts the runtime together with the history and the peers; what it needs becomes public"
+		},
+		"tools/affrescoui": {
+			"modules/shared/vcs/src/CompositionProofRevision.hpp": "proves a composition as the library does",
+			"modules/shared/document/src/composition/CompositionProof.hpp": "its commands print what the checker and the expressions know",
+			"modules/shared/document/src/composition/ContributionPoints.hpp": "its commands print what the checker and the expressions know",
+			"modules/shared/document/src/features/FeatureCatalog.hpp": "its commands print what the checker and the expressions know",
+			"modules/shared/document/src/features/FeatureManifest.hpp": "its commands print what the checker and the expressions know",
+			"modules/shared/document/src/features/FeatureSignatures.hpp": "its commands print what the checker and the expressions know",
+			"modules/ui/screen/src/Png.cpp": "writes pictures with the library's own PNG writer",
+			"modules/ui/screen/src/Png.hpp": "writes pictures with the library's own PNG writer"
+		},
+		"modules/ui/pages": {
+			"modules/ui/imaging/src/io/Stb.hpp": "writes the pictures of a page"
+		}
+	}
+}

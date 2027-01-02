@@ -1,4 +1,4 @@
-;;; settings.lisp --- the Settings page: the look, the notation of the examples, the folder, the review, the AI, the keys
+;;; settings.lisp --- the Settings page: the look, the folder, the review, the AI, the keys
 ;;;
 ;;; The AI provider's card is the shared intelligence add-on's (../../shared/addons/intelligence/settings.lisp): every
 ;;; app's assistant uses what is set there.
@@ -23,7 +23,6 @@
      :gap 16
      :scroll vertical
      ~(appearance-card)
-     ~(notation-card)
      (node#settingsFolder :when ~(not window.browser) :use settingsCard :with {:title ~(t "settings.folder") :icon folder-heart :height 128}
        (label#folderText :wrap true
          :textColor @c.muted
@@ -100,29 +99,6 @@
                       {:id en :title "English" :width 80}
                       {:id es :title "Español" :width 80}
                       {:id fr :title "Français" :width 84}]})))
-
-(defview notation-card "The notation the examples open in: Lisp, the standard, or JSON." []
-  `(node#settingsNotation :use settingsCard :with {:title ~(t "settings.notation") :icon braces :height 158}
-     (label#notationLabel :text ~(t "settings.notationLabel")
-       :textColor @c.muted
-       :anchors {:left 54 :top 58}
-       :width 110
-       :height 32
-       :align "start center")
-     (node#notationChoice :use segmentedControl
-       :anchors {:left 170 :top 58}
-       :with {:name notation
-              :label ~(t "settings.notationLabel")
-              :height 32
-              :color @c.raised
-              :selectedColor @c.surface
-              :highlight @c.hover
-              :items [{:id lisp :title "Lisp" :width 80} {:id json :title "JSON" :width 80}]})
-     (label#notationText :wrap true
-       :textColor @c.muted
-       :text ~(t "settings.notationText")
-       :anchors {:left 54 :right 20 :top 102}
-       :height 44)))
 
 (defview reviewing-card
   "How much of a change every app's assistant shows, in words or with its code: only where the host keeps the choice."

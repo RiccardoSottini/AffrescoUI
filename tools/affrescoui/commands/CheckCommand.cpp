@@ -1,7 +1,7 @@
 /// @file
 /// `affrescoui check`: a screen against the schema, the format's rules and the checker, then built in a headless
-/// window (no display, no OpenGL) as a host shows it; an app's folder or app.json, its manifest and the capabilities
-/// its screen uses too.
+/// window (no display, no OpenGL) as a host shows it; an app's folder or app.lisp, its manifest and the capabilities
+/// its screen uses too; an app with a server, the server's program and each of its clients.
 
 #include "Cli.hpp"
 #include "Schema.hpp"
@@ -14,25 +14,38 @@
 #include <affresco/lisp/Document.hpp>
 #include <affresco/notation/Notation.hpp>
 
+#ifdef AFFRESCOUI_CLI_SITE
+#include "ServerFiles.hpp"
+#endif
+
 #include <algorithm>
 #include <array>
 #include <format>
 #include <iostream>
+#include <iterator>
+#include <utility>
 
 namespace affresco::cli {
-
-/// The screen format's JSON Schema, built into the tool (schema/affrescoui-screen.schema.json; generated).
-/// @return Its text.
-std::string_view embeddedSchema();
 
 namespace {
 
 /// One problem the check found.
 struct Problem {
-	std::string source;  ///< "json" (or "lisp", the file's notation), "schema", "format" or "checker".
+	std::string source;  ///< "lisp" (it can't be read), "schema", "format", "checker" or "server".
 	std::string place;   ///< Where, if it is known apart from the message.
 	std::string message; ///< What.
 };
+
+/// The checker of a document's shape: every key and value the registries know, the example apps' types included.
+/// @return It.
+Schema& documentSchema() {
+	static Schema schema = [] {
+		Screen screen = Screen::fromString(R"({"format": "affrescoui-screen", "version": 2, "root": {}})");
+		registerApplicationTypes(screen);
+		return Schema(screen.schema());
+	}();
+	return schema;
+}
 
 /// Builds a loaded screen as a host shows it, in a headless window: loading alone doesn't apply the nodes'
 /// properties, so what only building rejects (a property a node's type doesn't have, a layout property on the root) is
@@ -144,11 +157,10 @@ std::vector<Problem> problemsOf(const std::filesystem::path& path) {
 		return problems;
 	}
 
-	Schema schema(json::parse(embeddedSchema()));
 	// A program that includes its other files builds only with them, and they are included parts, which the schema
-	// doesn't check in JSON either: it is judged as loaded, by the format's rules and the checker
+	// doesn't check: it is judged as loaded, by the format's rules and the checker
 	if(whole)
-		for(SchemaProblem& problem : schema.check(document))
+		for(SchemaProblem& problem : documentSchema().check(document))
 			problems.push_back({"schema", std::move(problem.place), std::move(problem.problem)});
 	const auto loaded = load(lisp::jsonText(text, path), path.parent_path(), problems);
 
@@ -162,10 +174,49 @@ std::vector<Problem> problemsOf(const std::filesystem::path& path) {
 	return problems;
 }
 
-/// Checks an app (SCREEN_FORMAT.md, "Apps: app.json"): its manifest, its entry screen against the schema, the
+std::vector<Problem> appProblems(const std::filesystem::path& manifest);
+
+/// Checks a server's program: what stops it from running, and what the engine warns about as it starts.
+/// @param entry Its entry file.
+/// @return What was found, each place naming a file from the server's folder, its line and the definition.
+std::vector<Problem> serverProblems([[maybe_unused]] const std::filesystem::path& entry) {
+	std::vector<Problem> problems;
+#ifdef AFFRESCOUI_CLI_SITE
+	for(server::Finding& finding : findingsOf(entry)) {
+		const std::string message = std::exchange(finding.message, "");
+		std::string place = finding.text(); // ends with ": " without its message
+		if(place.ends_with(": ")) place.resize(place.size() - 2);
+		problems.push_back({"server", std::move(place), message});
+	}
+#endif
+	return problems;
+}
+
+/// Checks the written clients of an app that is a server and its clients, each as an app of its own and against its
+/// contract.
+/// @param folder The app's folder. @param app Its manifest.
+/// @return What was found, each place beginning with its client's name.
+std::vector<Problem> clientProblems(const std::filesystem::path& folder, const format::AppManifest& app) {
+	std::vector<Problem> problems;
+	for(const format::AppClient& client : app.clients) {
+		if(client.entry.empty()) continue; // made from its contract
+		const std::string place = "clients." + client.name;
+		try {
+			for(Problem& problem : appProblems(notation::namedDocument(Screen::clientOf(folder, client.name), "app"))) {
+				problem.place = place + (problem.place.empty() ? "" : ": " + problem.place);
+				problems.push_back(std::move(problem));
+			}
+		} catch(const DocumentError& error) {
+			problems.push_back({"format", place, error.what()});
+		}
+	}
+	return problems;
+}
+
+/// Checks an app (SCREEN_FORMAT.md, "Apps: app.lisp"): its manifest, its entry screen against the schema, the
 /// app loaded as the host loads it (themes, models and seeds merged in, nothing kept on disk), the checker, and every
 /// capability the screen uses that the manifest doesn't declare.
-/// @param manifest The app.json file.
+/// @param manifest The app.lisp file.
 /// @return What it found.
 std::vector<Problem> appProblems(const std::filesystem::path& manifest) {
 	std::vector<Problem> problems;
@@ -176,15 +227,18 @@ std::vector<Problem> appProblems(const std::filesystem::path& manifest) {
 		problems.push_back({"format", "", error.what()});
 		return problems;
 	}
+	if(!app.server.empty()) problems = serverProblems(manifest.parent_path() / app.server);
+	if(!app.clients.empty())
+		std::ranges::move(clientProblems(manifest.parent_path(), app), std::back_inserter(problems));
+	if(!app.server.empty() || !app.clients.empty()) return problems; // it has no screen of its own
 	const std::filesystem::path entry = manifest.parent_path() / app.entry;
 	try {
-		Schema schema(json::parse(embeddedSchema()));
 		json screen = lisp::readDocument(readFile(entry), entry);
 		// A program that includes its other files builds only with them: it is judged as loaded, as an include is
 		const bool whole = !lisp::hasProgram(screen) || !screen.contains("include");
 		if(lisp::hasProgram(screen) && whole) screen = lisp::buildDocument(screen);
 		if(whole)
-			for(SchemaProblem& problem : schema.check(screen))
+			for(SchemaProblem& problem : documentSchema().check(screen))
 				problems.push_back({"schema", app.entry + ": " + problem.place, std::move(problem.problem)});
 	} catch(const std::exception& error) {
 		problems.push_back({"json", app.entry, error.what()});
@@ -201,7 +255,7 @@ std::vector<Problem> appProblems(const std::filesystem::path& manifest) {
 		fontlessText(document, problems);
 		for(const std::string& key : format::undeclaredCapabilities(app, document))
 			problems.push_back({"capabilities", app.entry,
-			                    "the screen uses " + key + ", which app.json doesn't declare: it is never granted"});
+			                    "the screen uses " + key + ", which app.lisp doesn't declare: it is never granted"});
 		built(std::move(screen), problems);
 	} catch(const DocumentError& error) {
 		setLogSink({});
@@ -271,6 +325,7 @@ void printTruthNotes(const std::filesystem::path& file, const std::filesystem::p
 /// @param manifest Its app's manifest, or empty.
 /// @return The problems.
 std::vector<Problem> screenProblems(const std::filesystem::path& file, const std::filesystem::path& manifest) {
+	if(file.filename().string().ends_with(".server.lisp")) return serverProblems(file);
 	std::vector<Problem> problems = manifest.empty() ? problemsOf(file) : appProblems(manifest);
 	if(problems.empty() && !std::filesystem::is_directory(file) && !notation::isNamedDocument(file, "app"))
 		for(std::string& problem : requiredStringsProblems(file))
@@ -296,8 +351,9 @@ void printProblems(const std::filesystem::path& file, const std::vector<Problem>
 	if(problems.empty()) std::cout << file.string() << ": no problems\n";
 }
 
-} // namespace
-
+/// `check`: the document's shape, the format's rules and the checker.
+/// @param args The arguments.
+/// @return How it ended.
 Exit checkScreen(std::span<const std::string_view> args) {
 	if(std::ranges::contains(args, std::string_view("--compose")))
 		return checkComposition(args, registerApplicationTypes);
@@ -313,6 +369,20 @@ Exit checkScreen(std::span<const std::string_view> args) {
 	const std::vector<Problem> problems = screenProblems(file, manifest);
 	printProblems(file, problems, arguments.flag("--json"));
 	return problems.empty() ? Exit::Success : Exit::Problems;
+}
+
+} // namespace
+
+Command checkCommand() {
+	return {
+	    "check",
+	    "<file> [--json] | --compose <screen> <feature> [--adapter FILE] [--base COMMIT] [--scenarios FILE|none] "
+	    "[--document FILE] [--revision out.json] [--json] | --html <file>",
+	    "Check a screen or an app (its folder or app.lisp): its shape, the format's rules and the checker, and its "
+	    "server's program if it has one; --compose "
+	    "proves a feature from another app fits it; --html lists the parts a web page shows with something lost, or "
+	    "only draws",
+	    checkScreen};
 }
 
 } // namespace affresco::cli

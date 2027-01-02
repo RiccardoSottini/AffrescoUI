@@ -1,5 +1,4 @@
-{:$schema "../../../schema/affrescoui-screen.schema.json"
- :format affrescoui-screen
+{:format affrescoui-screen
  :version 2
  :note "JavaScript: include it to colour and edit JavaScript in an editor ({ \"language\": \"javascript\" })."
  :languages {:javascript {:title "JavaScript"

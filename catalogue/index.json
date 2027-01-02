@@ -26,8 +26,8 @@
 				{
 					"release": "1.0.0",
 					"url": "flow-by-priority/1.0.0.affresco.json",
-					"digest": "sha512:vUvT1fRicxQb779fQvLz2BSQy1X0Wt86jRG8kroeT4Q2CLXx3aK4Kwz11ZngAjjZPY7BvHaYAsEcgO1HAWXheg",
-					"size": 370352,
+					"digest": "sha512:QLGaFoEEtgPY9H7qrpB4E2mE-_p2fC5ret6E_au8W-3G-mENGGgv_DDn6maaZp19uJ-GZpY6rKe4FzbLtXuwrg",
+					"size": 573188,
 					"base": { "app": "flow" }
 				}
 			]

@@ -357,7 +357,10 @@ checked, and compared in constant time; every answer from the provider is bounde
 in the host's `SignIn` object, and the refresh token in its `SecretStore` (the Keychain, the Credential Manager or the
 Secret Service when the application passes `net::systemSecretStore`; in memory by default). A kept sign-in is bound
 to its provider's whole declaration (flow, endpoints, client, scopes, issuer and the connection's URL its tokens go
-to): a screen that declares it another way signs in again, and so does one kept before this binding. The host adds the
+to): a screen that declares it another way signs in again, and so does one kept before this binding. It is also kept for
+the app as it was opened, the session of a server too: the launcher and `affrescoui run` name it by the app's id and
+the folder it is in (`net::applicationAt`), so another app that says the same id and the same server starts signed out,
+and so does an app that was moved. An app put in the same folder is the same app. The host adds the
 `Authorization` header to each request of a connection that signs in, after the document's headers, which can't
 carry one. What a document sees is `auth.<name>`: a state, an account and an expiry, never a token, so a token
 reaches no document, state, history, log or screenshot (`tests/unit/auth.cpp` signs in through a mock provider and
@@ -383,9 +386,34 @@ operator writes get in, by the name that file gives them; a token that worked is
 minutes (a revoked token keeps working that long at most), a refused one isn't, and each question is bounded in time
 and size. The server never keeps, logs or forwards a token anywhere but to that endpoint.
 
+### The listener
+
+`modules/server/http` reads what anyone who reaches a server sends. It listens on the loopback unless told otherwise, and
+has no TLS code: a proxy or a load balancer, its entry, ends TLS in front of it.
+
+- **A request has one meaning, or none.** Whatever two readers could understand in two ways is refused: two lengths, a
+  length that isn't digits alone, any coding but `chunked`, a chunk's extension, a trailer, a line that ends in a bare
+  line feed, a folded header, a space before a colon, two of a header that must be alone, HTTP/1.0. A request whose
+  body isn't read ends its connection. The reader is fuzzed, whole and in pieces (`http_request`).
+- **Whom it answers.** `Host` must be one of its names, which ends DNS rebinding. A request that changes something, or
+  asks for a WebSocket, is refused from a page of another website unless the server names that website, and then goes on
+  without the session's cookie; one that brings the session must come from a page of the server's own.
+- **Whom it believes.** A forwarded address counts only from the addresses of the entry, as many proxies back as the
+  server was told; anybody else's is ignored. With an address people open (`--url`), the entry is this machine, and with
+  `--allow-remote` the private networks too. `--proxy ADDRESS` names it exactly: name it when others share that network.
+  The limits then count each client, and the connections it keeps open.
+- **What a handler sees** is what its route declares. A program's route can't declare `Authorization`, the session's
+  cookie or a forwarded address. What a handler throws is logged, and its caller gets a plain 500.
+- **What leaves** always carries the security headers, which a handler can't replace; an answer with a line break in a
+  header isn't sent. Cookies are `HttpOnly`, `SameSite=Lax` or `Strict`, and `Secure` behind TLS.
+- **What one address may use** is bounded: connections, requests (an IPv6 network of 64 bits is one address), time for
+  a head, a body and the reading of an answer. A reader too slow for what waits for it is cut.
+
+**Known gap:** a handler has no time limit of its own (G-37).
+
 ### An app over the web
 
-`affrescoui_server --app` (apps/server) runs an app for people it knows nothing about, and treats every byte from a
+`affrescoui_server --app` (apps/server, over `modules/ui/pages` and `modules/server/http`) runs an app for people it knows nothing about, and treats every byte from a
 browser as hostile. It listens on the loopback unless told otherwise, and beyond it is meant to sit behind a proxy
 that ends TLS.
 
@@ -414,7 +442,7 @@ that ends TLS.
   inline script.
 - **What a browser may say.** Requests are read within 16 KiB and 96 headers, bodies within 8 KiB; page messages within
   256 KiB, with known names, and only what `html::decodeInput` takes. An input names an element the session gave its
-  page; any other is ignored. Both readers are fuzzed (`web_request`, `html_view`).
+  page; any other is ignored. The readers are fuzzed (`http_request`, `web_request`, `html_view`).
 - **Other sites.** The WebSocket opens only for the page's own origin, a request must name the server by an address it has
   (which ends DNS rebinding), a request that only reads changes nothing, and the sign-in form is taken from the
   server's own page only. The pages carry a Content-Security-Policy without inline scripts, whose one style element is
@@ -425,6 +453,98 @@ that ends TLS.
 
 What it doesn't stop: everybody behind one address shares its limits, so people behind one proxy or office network can
 be told the app is busy; and the app's own logic runs with the engine's limits, not in a process of its own.
+
+### A server in Lisp
+
+`affrescoui serve` runs a server program ([SERVER.md](SERVER.md)) for people it knows nothing about: behind the listener
+above, on the loopback unless told otherwise, and in plain text, so a proxy ends TLS in front of it. Whatever the way in,
+a call goes through the same checks in the same order (`modules/server/server`), and none of the ways has a rule of its
+own.
+
+| Way in | Who may use it | What is checked, and where |
+|---|---|---|
+| Live (`/live`) | Whoever shows a code, a token or a session in the first message | Each message by name and size (`modules/server/live`); who they are, again about once a minute and at once when a session ends |
+| HTTP (`/api`) | The same, by the session's cookie or as `Bearer`; anyone else is refused | Each argument against its type, before the server is asked (`modules/server/api`) |
+| GraphQL (`/graphql`) | The same | The document against bounds and the caller's own schema. Only operations that a reviewer registered are answered, except on a laptop's own server (`modules/server/graphql`) |
+| MCP (`/mcp`) | A bearer token, on every request. The cookie doesn't count here, so no web page can speak for whoever is signed in | The same as a call of that person through an assistant (`modules/server/agents`) |
+| Questions in words | The roles that `:ask :for` names | The model reads as the person who asked, and runs nothing (`modules/server/ask`) |
+| Routes of the program's own | Everybody for `:public true`, else the roles of `:for` | Each declared part against its type, and the signature of `:verify` before anything else is read |
+| Spaces | The people of the role, or the one person, whose space it is | What a space asks of the server is a call of its people's, through the same rules (`modules/server/spaces`) |
+| Grants (`/sign-in/grants`) | Whoever is signed in, for a part of what they may do themselves | Nothing beyond the giver's own rights, and every link again at every call (`modules/server/signin`) |
+| Changes of the app | The roles that `:permissions` names, and their assistants | The permissions, on what the change does; then a person's signature (`modules/server/change`) |
+
+- **Nothing is allowed until a rule says so.** A record, a field, a query or a command that somebody may not see is
+  answered in the words used for one that doesn't exist. What gave the answer goes to the server's own telemetry.
+- **Who somebody is comes from the connection,** never from a message. A role comes from a sign-in or a record.
+- **What must hold is judged on every record written,** before any is kept, for a person, an assistant, a route and a job
+  alike. A command that fails is kept in no part.
+- **Nothing a caller sends is run.** Arguments are data, a pull can only narrow a query, and a GraphQL document is read by a
+  parser with limits. What goes wrong inside is answered with a trace's number and no reason.
+- **Each run is bounded** in time, work and memory, inside the interpreter ("Limits" below).
+
+**Signing in.** A code or a token is 160 random bits, shown once; its SHA-256 is kept, and compared in constant time. A
+session is another such secret: it ends 12 hours after its last use and 30 days after it began, and never outlives what
+let its owner in. A page has it in a cookie that no script can read, and a device keeps it. Only failed attempts are
+limited for each address, so somebody else's never keep out a person with a valid secret, and the answer doesn't say what
+was wrong. Signing out, or taking a code back, ends the sessions and their
+connections at once.
+
+**Grants.** A grant hands on a part of what its giver may do: roles, commands, records, a time, a number of runs. What
+somebody may do with one is what every link of its chain allows, asked anew on each call, so it can't widen and it ends
+with the links before it. Its record is signed with HMAC-SHA-256 under a key of the server's own (256 random bits, in
+`<store>.key`, readable by its owner alone), over the record and its parent's signature, and compared in constant time: a
+row that something else wrote into the database lets nobody in. Whoever holds a part of somebody's rights decides no
+change, and reaches no route that acts in another role (`:as`).
+
+**Assistants.** An assistant is the person who signed it in, less the fields marked `:private`, less every decision. There is no
+tool that accepts, signs or grants. What people wrote in the records comes to it under `data`, with a note that says so. A
+model's answer is read as data, within limits, and never evaluated, and the command it suggests goes back to the person,
+with the rules' own warnings beside it. A private field is absent from every record that is read for an assistant, by the
+program's own code too, and from its contract. What isn't promised: what code that runs for a person, a route's role or a
+job copies from such a field into another field, an event, a log line or another system. A refusal of `:unique` tells
+that a value is taken.
+
+**Changing a server while it runs.** A revision holds definitions and values. Steps to run, files and the permissions
+themselves are refused in it. A change is judged by what the built program would do, so a function that a rule calls is
+part of that rule. Unless the app's permissions say otherwise, an assistant can't propose a change of the rules, the
+roles, the middleware, the resources, the ways to sign in, the secrets, the connections or the origins. Nobody accepts
+what they wrote and that needs review. A decision is an Ed25519 signature by a key the server knows only the public half
+of, over the server, the proposal, the words and the hash of the review, so what lands is what was shown. A widening of who
+may do what is always said in the review, so is a connection's new address and the secret that goes with it, and what the comparison can't judge (code that runs as another role, a value the
+rules read) is said to be unknown, never that nothing widened. Each person is shown of a change what they may read of the
+app: its text and its records' names go only to those who may read the program. Only its author, or a reviewer, adds to a
+proposal, and an assistant's name says whose it is.
+
+**Spaces.** A space is a program that somebody wrote for themselves, on a database of its own. Whatever it reaches of the
+server goes through the calls of its people, with their rules and no other role of theirs; another space isn't in it to be named. It is bounded for each hour, its owner can switch it off, and one that fails stops alone.
+
+**An app somebody gave you.** Serving an app runs its program inside the limits above, and its files aren't trusted with the
+computer. What its infrastructure names (secrets, records, files, written answers) is in the app's folder, in the folder
+the person gave for its data, or in one they typed with `--outside`, each checked after `..` and links are followed, with
+the links in a folder of secrets and those named like the store's own files. It listens to the loopback unless
+they typed `--allow-remote`. Otherwise it doesn't start, and the refusal names the option. The start says where secrets are
+read from and which systems are called. A server, a client and an infrastructure are read from their own folders: a
+required name is made of plain names, and a link out of the folder is refused. An entry's `:health`, which is written into a
+container's command, is a path of letters, digits, `/`, `-`, `_` and `.`. What an app may still do is call the systems it names:
+read those lines.
+
+**Other systems.** A program calls only the connections it declares, and a value fills one segment of a path, one part of a
+query, a header or a place in the body, never the address. Private addresses are refused, as written and as connected to,
+unless the infrastructure allows the host; on a laptop every outside address is refused until the document names it. A secret
+is put into a header as the call is made, and is in no record, error, log or trace. A file of secrets that others can read,
+or that git tracks, is refused, and a server that other machines can reach doesn't start with a secret missing.
+
+**What is kept beside the records.** Calls are recorded for a week, so that a change can be tried on them: without private
+fields, and not at all when a call names one. The rest is what people wrote. `--no-record` turns it off, and the server says
+at each start that it records. Telemetry names definitions and never values; a log line holds what the program put in it, less
+any private field, by its name and at any depth. Telemetry is bounded by size as well as by time, and what failed, what was
+refused and the rest have each a share of their own, so that many calls of one kind neither fill the disk nor push out the
+others. The database, the recorded calls and the key are files that only the server's user can read, and so are
+the folders of proposed changes and of people's own documents (on POSIX systems).
+
+**What isn't covered.** An undo asks no rule again (G-38). A signed call can be sent twice (G-39). A code is as safe as the paper
+it is printed on (G-40). The files aren't encrypted (G-41). A person who runs the server, or whose key it was told to
+trust, can do anything.
 
 ### Watched folders and terminals
 
@@ -438,7 +558,7 @@ a shell runs only if the host allows a shell as the program. The terminal's outp
 it is bounded: 8 terminals per service, 64 KiB a write and 1 MiB waiting, 16 KiB an event and 4 MiB a second. Escape
 sequences in that text are the terminal widget's to interpret; the provider acts on none of them.
 
-The `terminal` node (`modules/format/src/terminal`, on libvterm) keeps every escape sequence inside itself: a program
+The `terminal` node (`modules/ui/view/src/terminal`, on libvterm) keeps every escape sequence inside itself: a program
 can't set the window title unless the node's `allowTitle` is true (and then only the session's, at most 256 bytes),
 clipboard writes (OSC 52) and the bell are dropped, and its replies to queries go back to the program only. Its
 scrollback is bounded (10,000 lines at most), a screen keeps at most 16 terminals, and `runInTerminal` types at most
@@ -488,7 +608,7 @@ store's files (with its `-wal` and `-shm`) are made readable and writable by the
 ### Apps the Launcher opens share its process
 The Launcher (`affrescoui_launcher` with no app) opens each app in the Launcher's own process, as a window beside its
 own, so that the apps are windows of one program with one icon in the Dock. Until version 2.1 each app was a process of its
-own. The boundaries that matter are kept per app, inside the process: each app is a `host::Session` (apps/host) with
+own. The boundaries that matter are kept per app, inside the process: each app is a `host::Session` (apps/ui/launcher) with
 its own screen and version control, the capabilities the person allowed that app and none another app was given, its
 own data folder (`<data folder>/apps/<id>/`), its own socket folder for its peers and its confined channels (below),
 and its own assistant. The Launcher alone holds the grants to the person's folders, the programs that open apps, the
@@ -510,7 +630,7 @@ embeds, an absolute path is used as it is. The stock host (the Launcher and ever
 confine them (`Screen::confineChannels()`): a socket is a relative path with no `..`, inside the host's own socket
 folder (`--socket`) once links are followed, or it is refused and the screen's `<name>:closed` runs with why. Each app
 the Launcher opens has a folder of its own, so a screen reaches its own `studio.sock` and `agent.sock` only, never
-the Launcher's nor another app's, though they all run in the Launcher's process; and an app's channels connect only if its `app.json` declares the `channels`
+the Launcher's nor another app's, though they all run in the Launcher's process; and an app's channels connect only if its `app.lisp` declares the `channels`
 capability and the person allowed it (`Screen::allowChannels()`). A screen on its own host's `studio.sock` is a
 reviewer of its own screen, as a channel there always is: it can't accept what only the person accepts (above), and
 "Known gaps" says what a per-run secret would add (G-27). Every message that arrives
@@ -566,7 +686,7 @@ reaches the screen.
 
 ### The Lisp language
 
-`modules/lisp` is a programming language in Lisp syntax (RFC 0005). **A `.lisp` file is no longer only data: a program is run.** A
+`modules/shared/lisp` is a programming language in Lisp syntax (RFC 0005). **A `.lisp` file is no longer only data: a program is run.** A
 program a file holds, and a definition a peer's revision brings, are read, compiled and built on the host's thread, before any review;
 and its functions run in the app, from handlers and bindings. A data file with a `~` runs too, at its build, purely. Load
 a `.lisp` file you don't trust as you would any screen file (see "Trusted: the host and what it loads"): it can use the app's granted
@@ -635,7 +755,7 @@ however it got there: directly, through `apply`, a value in a variable, a macro'
   must name a declared service and a method revisions may use, and one that writes or runs is reviewed by the person, as is a change of the
   definition that holds it or of a macro. So an agent's function gets what a JSON revision gets, no more: a computed name, the step taken as
   a value, `apply`, or another name than the one written out are control steps, and an agent's code passing `invoke` to a person's function
-  doesn't make the person's code name it. Arguments are another author's data, as an action's `with` is in JSON.
+  doesn't make the person's code name it. Arguments are another author's data, as an action's `with` is in the document.
 - **A value read for the screen has no way to cause effects.** `~form` and `lisp()` can only read: any step refuses, whoever wrote it.
   Definitions' values are worked out at the build, so reading changes nothing in the program either.
 - **No data is evaluated.** The language has no `eval` and no way to find a global from a value. A value given to a step is taken as it is: text
@@ -668,7 +788,7 @@ app's own file shipped of a feature it never installed, which is the app's own c
 
 **The loop: evaluating from inside the app** (`tests/unit/lisp_loop.cpp`). The step `evaluate` is what makes an app extensible from inside, and it is what the person may do and nobody else:
 
-- **Only on the person's own press,** checked at the step, whoever's code or JSON holds it: never a timer, a `watch`, a handler that fires by itself, a key pressed for the screen, even from a binding of their own key, or an agent's reply. An author who isn't the person or the file can't reach it at all, and
+- **Only on the person's own press,** checked at the step, whoever's code holds it: never a timer, a `watch`, a handler that fires by itself, a key pressed for the screen, even from a binding of their own key, or an agent's reply. An author who isn't the person or the file can't reach it at all, and
   no revision may add it. While a proposal is previewed it is refused.
 - **Only what they typed has their authority** (RFC 0005, decision 5). Text in a buffer can be anyone's, and can hide past the visible screen: a revision on `/state` writes it, a key's `edit` or `press` step types it, a paste brings what any code's `copy` put on the clipboard, undo brings it back, and a person's own command copies it on. So nothing marks what a stranger writes, as a mark can be lost: `format::TypedText` records what is known, the bytes of a bound value that came from the person's own keystrokes, delivered to the widget itself (`Panel::takeTyped()`, `Window::routingOwnPress()`). Any other change is seen as a difference when the value is next looked at, what it changed stops being theirs, and the two sides stay separate runs, so an agent can't make a form by taking characters out. A form that isn't, whole, one run has **none** of their authority: its definitions go through `propose` in the name `plugin:evaluated`, and text holding anything else doesn't run. The record isn't kept across runs of the app, and a secret field is never recorded. Input from the desktop itself (an accessibility tool, another program sending keystrokes, the C API) counts as the person's, as it does for every other step.
 - **Unless the person says yes, in a question the host draws** (`"confirm": true`; `tests/unit/lisp_confirm.cpp`). For a text they didn't type, `Window::confirm()` asks them: a question the window draws itself, last, above everything a screen draws (overlays, the inspection layer and the full-screen hint included), with the whole text, its lines numbered and wrapped so nothing is past an edge or out of reach, and two buttons. No document has a way to it: it isn't in the screen's tree, so no id, `press` step, revision or overlay reaches it; while it is shown every key, click, wheel turn and drop goes to it and none to the screen. Only the person's own press answers it (`routingOwnPress()`): a click begun and ended on a button, or Enter or Escape pressed and let go while it is shown, so the key that brought it up can't answer it; and a yes only from a press begun once it has been shown half a second, so a press already on its way when it comes up (a double click's second click on where Run as Me then is, Enter typed on after the evaluating key) can't say yes to a text not read. A yes runs **exactly the text it showed**, as if they had typed it, **once**: a buffer changed meanwhile changes nothing, and nothing runs if the program changed while it was shown (what the text calls could mean something else), if a proposal is being previewed, or if a question is shown already. A text holding a character that doesn't show as itself (a control character, a bidirectional or zero-width format character, a line separator, a variation selector, a letter that draws as a space, invalid UTF-8) isn't asked about: nothing runs. Text a commit on `main` first wrote stays its author's, confirmed or not (VERSION_CONTROL.md, "Programs"). **What it doesn't tell:** the person reads what runs, but not what a name in it means beyond what they see (a function the text calls is the program's, under the authority rules above); names that look alike, in different scripts, look alike there too; and screen readers don't see the question yet (the window's accessibility tree is the screen's).
@@ -701,7 +821,7 @@ What holds for whatever text it is given:
 
 - **No way out of its own.** The language has no file, process, network, clock, randomness, foreign-function or host-eval primitive. The
   only way out is what a host registers, each call passing through one function that first refuses what isn't pure during a
-  build, then asks the host's gate (`modules/lisp/README.md`, "The way out"). `affrescoui` registers nothing. In an app, the way out is the
+  build, then asks the host's gate (`modules/shared/lisp/README.md`, "The way out"). `affrescoui` registers nothing. In an app, the way out is the
   steps, as above, and what reads.
 - **A build is pure**, so the same source gives the same tree. A macro and a `def` run only then, and when a program loads, purely too.
 - **Limits.** Work, allocation, call depth and macro expansion are bounded, a `try` can't catch a limit running out, and each
@@ -710,7 +830,7 @@ What holds for whatever text it is given:
   recursion (reader, compiler, walks over values, calls through a step or a value, at most 64 deep) stops at a depth. The reader's limits are
   the notation's. Fuzzed: `tests/fuzz/lisp.cpp`, with a gate, and `tests/fuzz/revision.cpp` on a program.
 - **Errors** say names and kinds, never a value; a `throw` nothing catches shows its message only if the form wrote it.
-- **Clojure's reader forms turn into the language's own as they are read** (`modules/lisp/reference/reader.md`), so the compiler,
+- **Clojure's reader forms turn into the language's own as they are read** (`modules/shared/lisp/reference/reader.md`), so the compiler,
   the macros and the rules see only ordinary forms. `#(...)` is an `fn` of at most 20 parameters, never nested; `#?(...)` reads
   every branch and keeps the `:affresco` or `:default` one; `^metadata` is read and dropped, so nothing rides on a value out of
   sight; a character is a one-character string; `12N`, `1.5M`, `1/2` and `0x1F` are JSON numbers, and one wider than 64 bits, or
@@ -1101,7 +1221,7 @@ convenience; what holds is how the run executes:
 ### Editors (nREPL)
 
 `--nrepl` (on `affrescoui_launcher <app>` and `affrescoui run <app>`) lets an nREPL client (CIDER, Calva, Conjure)
-evaluate Lisp in a running app as the person (`Screen::listenEditor()`, `modules/net`; LISP.md, "Connecting an
+evaluate Lisp in a running app as the person (`Screen::listenEditor()`, `modules/shared/net`; LISP.md, "Connecting an
 editor"). That is the authority of the step `evaluate` on text the person typed, so the server is built as the door to
 it:
 
@@ -1208,8 +1328,8 @@ code no more authority than a revision:
   approval given before is refused. A state key the person has is kept. Records aren't touched: models change only
   the description.
 - **Files.** `install --new` writes a kind `app` package's files only into a folder that doesn't exist yet (not even
-  as a link), refusing an absolute path or one that leaves it, and two files the disk takes as one (`app.json` and
-  `APP.json` on a disk that ignores case), and leaves nothing behind if a file can't be written. The files must then
+  as a link), refusing an absolute path or one that leaves it, and two files the disk takes as one (`app.lisp` and
+  `APP.lisp` on a disk that ignores case), and leaves nothing behind if a file can't be written. The files must then
   open, where they were written, as the base the package describes (its `base.tree`): the summary is worked out from
   the document, so files that hold anything else (a definition only they have) aren't what the person reviewed, and
   are removed with their folder.
@@ -1249,7 +1369,7 @@ each added by a pull request that `affrescoui catalogue check` and a reviewer pa
 
 ### The `affrescoui` tool and the MCP server
 The command-line tool (`tools/affrescoui`) reads screen files people, agents and CI hand it:
-- `check`, `fmt` and `ids` read a file as untrusted text: the JSON nesting limit, a text reader of their own that
+- `check` and `fmt` read a file as untrusted text: the JSON nesting limit, a text reader of their own that
   keeps to the same limit, and schema patterns matched only on texts up to the limit below (the `cli` fuzz target).
   `check` also loads the screen as the library does, `include`s included, and a bare screen's `include` may name any
   plain file (an absolute path too; an app's stay in its folder and the `shared` folder beside it): checking a file
@@ -1266,17 +1386,18 @@ The command-line tool (`tools/affrescoui`) reads screen files people, agents and
   `import` or `run --plugin` is trusted like one given to `affrescoui_launcher --plugin`. `import` refuses a history
   another program is writing.
 
-The MCP server (`mcp/affrescoui_mcp.py`) is started by the agent's client and talks to the host over `agent.sock`, so
+The MCP server (`affrescoui mcp`, `modules/shared/mcp`) is started by the agent's client and talks to the host over `agent.sock`, so
 the host makes it the author `agent` whatever name the client gives. It only passes on what the agent asks for:
 it has no tool to approve, or to write files, and reads only the format guide and scenarios files: `run_scenarios`
-reads only files named `*.scenarios.json`, and runs the `affrescoui` tool (`test --json`) as a list of arguments,
+reads only files named `*.scenario.lisp` or `*.scenarios.json`, and runs the `affrescoui` tool (`test --json`) as a list of arguments,
 with a timeout of 300 s. `get_contributions` (`contributions`, 60 s) and `check_composition` and `install_feature`
-(`check --compose`, 300 s) run the same tool the same way on a `*.screen.json` file and the feature file the agent
+(`check --compose`, 300 s) run the same tool the same way on a `*.screen.lisp` file (or a built document, `*.screen.json`) and the feature file the agent
 names, which the tool reads as `check` does. Every file a tool names must be inside the repository, the working
 folder or a `--root` folder once its links are resolved. It runs no other program but `--launch`, a program and the
 `--launch-arg` arguments on its own command line, as an argument vector. It refuses a socket folder that isn't the
 user's own or that other users may enter (`0077` bits set). A message from either side that it can't use gets an error and
-costs only that message, and its log escapes what isn't printable, as the host's does. What it hands the agent (a person's request, the document, events) was written by peers
+costs only that message: each is at most 96 MiB and read no deeper than any untrusted JSON, 64 calls at most run at once,
+and 1,000 pieces of news and 1,000 requests at most wait for an agent that doesn't ask for them. Its log escapes what isn't printable, as the host's does. What it hands the agent (a person's request, the document, events) was written by peers
 and people: an agent should treat it as data, and a request as instructions from the channel it came from (see
 "Requests relayed between peers").
 
@@ -1319,6 +1440,19 @@ TLS, WebSocket, sign-in (OAuth 2 and OpenID Connect), remote peers, the document
 | Limits | "Limits" below: the `net` module, remote peer and connection rows, and the token file's |
 | Mitigations | TLS 1.2 or later with the certificate and host always verified; only origins the host allowed, plain http and ws to the loopback only; PKCE (S256), `state` and `nonce` compared in constant time; a token never reaches a document, state, history, log or screenshot (`tests/unit/auth.cpp`); the document server and remote peers admit no one without a token; server tokens kept as SHA-256 only. Every parser here is fuzzed (`http_response`, `sse`, `websocket`, `peer_handshake`, `url`, `oauth`, `token_file`) |
 | Known gaps | A token is as safe as the process, and the sign-in listener can be raced (G-01); what waits for the main thread is bounded per connection, not in all (G-05); keys chosen to collide (G-19) |
+
+### A server in Lisp
+
+The server that `affrescoui serve` runs, with what it keeps and whom it calls ("A server in Lisp" above).
+
+| | |
+|---|---|
+| Assets | The records, by the rules that guard them; codes, tokens, sessions, grants and the key that signs them; the secrets of other systems; the program itself, and the decisions on it; the machine's time and disk |
+| Who attacks | Whoever wrote the app, when it is somebody else's; anyone who reaches it, signed in or not; somebody signed in who wants another's records; an assistant misled by what it reads; whoever holds a part of somebody's rights; a person's own space; another system, or whoever answers in its place |
+| Entry points | The app's folder: its program, its required files and its infrastructure; HTTP requests, live messages, GraphQL documents, MCP messages, questions and a model's answers, signed calls of other systems, a space's program, a proposed change and a decision |
+| Limits | "Limits" below: the rows of the listener and of a server in Lisp |
+| Mitigations | An app's files stay in its folder and listen to this machine, unless the person who starts it says otherwise; one way for every call, closed until a rule opens it; viewers from the connection only; bounds in the interpreter; secrets kept as hashes, grants signed, decisions signed over what was shown. Every reader is fuzzed (`server`, `live_message`, `api_request`, `graphql`, `agents`, `asking`, `grant`, `space`, `change_message`, `server_work`, `infrastructure`, `contract`), and generated chains of grants are checked never to widen (`tests/server/grants_chains.cpp`) |
+| Known gaps | No time limit for a handler (G-37); an undo past the rules (G-38); a signed call sent again (G-39); secrets that aren't bound to a device (G-40); files in plain text (G-41); a budget that needs a price (G-42) |
 
 ### Features, signatures and the catalogue
 
@@ -1534,6 +1668,23 @@ Input from peers, revisions and change sets is limited so that one message can't
 | Modello's file list and exports | 200 files listed a folder; an export name of 64 characters |
 | A remote peer's upgrade request | 16 KiB and 64 header lines; a larger one is refused with 431 |
 | One message from a remote peer, and what waits to be written to it | 8 MiB a message (a larger one closes it with 1009); 64 MiB queued, or a write stalled for 10 s, closes it |
+| A request to the listener (`http::Limits`, defaults) | A path and query of 2 KiB (414), 16 KiB and 96 header lines (431), a body of 64 KiB unless its route says otherwise (413); 10 seconds for the head and 20 for the body (408); 200 requests a connection |
+| Connections and requests of the listener (`http::Limits`, defaults) | 16,384 connections, 64 of each address that isn't the entry's; 40 requests a second after a burst of 200 for each address (429); 256 requests waiting for a handler (503) |
+| A WebSocket or an event stream of the listener (`http::Limits`, defaults) | Messages of 64 KiB, 64 waiting for their handler before the socket isn't read; 4 MiB waiting to be sent; silent for two and a half heartbeats, it ends |
+| One run of a server in Lisp (`:limits` in `defserver`, `server::Bounds`) | 200 ms, 10,000,000 operations, 64 MiB; 1,000 records a query (10,000 whatever it says), 100 when the query has no `:limit`; messages of 64 KiB, 32 levels deep |
+| What one viewer does on a server in Lisp | 60 runs a minute, 32 watches a connection, 128 different things watched over all connections. Callers take turns: one has 512 jobs waiting at most, and about 2 seconds of the server's time at once, then a quarter of it. A read and a route end at a run's time |
+| A live connection (`live::Options`) | 15 seconds to say who it is, 64 calls waiting for an answer |
+| Jobs waiting for a server in Lisp (`server::Home`) | 4,096; more are refused |
+| A GraphQL document (`graphql::Limits`) | 64 KB, 4,000 tokens, 32 levels, 64 definitions; an operation 1,000 fields, 50 aliases, 16 fields of the root, 10 levels; an answer 200,000 values and 4 MB |
+| Conversations of assistants over MCP (`agents::Limits`) | 512, 16 of one person, 8 of one sign-in, 30 minutes unused, 8 calls at once |
+| Questions in words (`:ask`) | 6 a minute and 50,000 tokens a day for each viewer unless the app says otherwise, one at a time, 32 waiting; 8 looks; a model's answer of 256 KiB |
+| Failed sign-ins of one address (`signin::Options`) | 10 at once, then one every 5 seconds. One code or token has 1,000 sessions |
+| A chain of grants (`server::maxGrants`, `signin::GrantLimits`) | 8 long; 100 handed on from one, 8 KiB each |
+| A change of a running server (`change::RevisionLimits`) | 512 places, 1 MiB, a message of 2,000 bytes; clients of 4 MiB in all; 16 keys a person. Who doesn't review has 3 proposals open and sends 30 an hour, and waits once 10 are open (`change::ProposingLimits`) |
+| A space (`spaces::Limits`) | 64 KiB and 32 files of program, 10,000 records of 16 KiB, a database of 64 MiB; 2,000 runs, a minute of the server's time and 60 changes an hour; 1,000 messages waiting; 256 spaces in all |
+| A call to another system (`server::Connections`) | 10 seconds unless its connection says, 2 minutes at most; an answer of 1 MiB, 64 levels deep |
+| Telemetry beside the records (`telemetry::TableSink`) | `:keep`, a day unless said; of each table 100,000 records and 32 MiB for each of: what failed, what was refused, the rest; the oldest going first. Of one second, 100 calls and 100 lines of each of the three, then one in 20 |
+| Recorded calls (`evidence::Runs`) | 7 days, 10,000 calls, 64 MiB, the oldest going first; 1 MiB one call |
 | A request to an app over the web, and a page's messages | 16 KiB and 96 header lines (431), a body of 8 KiB; a message of 256 KiB (1 MiB where the engine may take the page over); 120 inputs a second after a burst of 600, 2,000 of them and 2 MiB of text waiting |
 | Connections, requests and pages of an app over the web, for each address | 64 connections (1,024 in all), 40 requests a second after a burst of 200, 2 pages made a second after 20, a token tried every 2 seconds after 10 |
 | Sessions of an app over the web | 256 in all, 16 for each address; ended 30 seconds after a page whose script never came, 2 minutes after a visitor's last page closed (10 for someone who signed in), and after half an hour in which nothing was done |
@@ -1571,11 +1722,11 @@ Input from peers, revisions and change sets is limited so that one message can't
 | A lens's written collection (SCREEN_FORMAT.md, "Shapes: what a collection holds") | 3 or more like siblings; found in time linear in the document |
 | The Toolbox's file (`toolbox.json`) | 4,096 bytes; the strip's place as two numbers from 0 to 1 |
 | A drawing (SCREEN_FORMAT.md, "Drawing to ask") | 32 strokes of 4,096 points each (points closer than 1.5 units dropped); 8 marks, 3 places and 4 parts a mark; a record of 8 KiB as JSON and its ink of 4 KiB; a hint of 200 bytes; one drawing a request; a `stroke` scenario step of 512 points; `render`'s `sketch` an id of 64 bytes |
-| An image of `modules/imaging` (`imaging::Limits`) | 32,768 pixels across and down, and a gigapixel; 256 layers and groups, groups 2 deep |
+| An image of `modules/ui/imaging` (`imaging::Limits`) | 32,768 pixels across and down, and a gigapixel; 256 layers and groups, groups 2 deep |
 | Memory of an image's tiles (`imaging::Limits`) | 512 MiB of loaded tiles and mips per image on the CPU (the least recently used go), 256 MiB of resident tiles per view on the GPU |
 | Tempera's undo history (`imaging::Limits`) | 200 steps and 512 MiB of changed tiles; the oldest steps go first |
 | Tempera's filters, feathers, brushes, fills and lassos (`imaging::Limits`) | A radius of 250 pixels, a brush of 5,000, 64 Mi pixels visited by a fill or magic wand, 100,000 points in a lasso |
-| A PNG or JPEG `modules/imaging` reads | 256 MiB, 30,000 pixels across and down and 256 megapixels in all (`imageFilePixels`: a file of half a megabyte can hold a gigapixel of one colour, so only a host raises it), checked from the header before decoding; the pixels are tiled from the decoder's own buffer, never copied |
+| A PNG or JPEG `modules/ui/imaging` reads | 256 MiB, 30,000 pixels across and down and 256 megapixels in all (`imageFilePixels`: a file of half a megabyte can hold a gigapixel of one colour, so only a host raises it), checked from the header before decoding; the pixels are tiled from the decoder's own buffer, never copied |
 | A Tempera project file (`tests/fuzz/tempera_project.cpp`) | 4 GiB, a manifest of 16 MiB under the JSON nesting limit; each tile inflated only to its exact size when first used, a damaged one read as transparent |
 | Editor connections at once (`net::EditorServerOptions::maxConnections`) | 4, paired or not; another is closed at once |
 | nREPL sessions of one editor connection (`maxSessions`) | 16 |
@@ -1626,7 +1777,7 @@ version: a green check on such a pull request says nothing until someone has rea
 
 A release is made only from a tag `v*`, which only the maintainer can push. It builds in a fresh run,
 with no cache, and makes a draft: the archives, `SHA256SUMS` and build-provenance attestations signed through the
-run's identity. The MCP package is a release asset only: nothing is published to PyPI or anywhere but GitHub.
+run's identity. Nothing is published anywhere but GitHub.
 
 ## Known gaps
 
@@ -1639,6 +1790,20 @@ removes the gap from this list.
   first). The browser flow's listener accepts the first answer that carries the right `state`: another program of the
   same user that learns the authorization URL could race it, though PKCE keeps the code useless without the verifier. Tracking: G-01.
 
+- **A handler of the listener has no time limit of its own.** One that never returns keeps its thread, and once all are kept the
+  server answers 503. What a server program runs is bounded inside the interpreter. Tracking: G-37.
+- **An undo asks no rule again.** Whoever ran a command with `:undo` can take it back: the records return to what they
+  were, which the rules allowed then, though a rule might refuse the same change today. It is refused when anybody has changed
+  them since, or when `:while` no longer holds. Give a command `:undo` only where going back is always allowed. Tracking: G-38.
+- **A signed call can be sent again.** A route's `:verify` covers the body alone: no time, and no header. Somebody who saw one
+  such call can repeat it, with another event id too. Make what the route runs bear being done twice, as Osteria's rule about
+  a paid order does, and keep the calls behind TLS. Tracking: G-39.
+- **A code, a token and a session belong to whoever holds them.** None is bound to a device, and a session's secret doesn't
+  change while it lasts. Keep their time short, and take back what was lost: it ends at once. Tracking: G-40.
+- **A server's files aren't encrypted.** Its records, recorded calls, telemetry and history are plain files for the user that runs
+  it, and the key that signs grants is beside them. Encrypt the disk if the machine may be taken. Tracking: G-41.
+- **A model's `:budget` counts nothing without a price.** No infrastructure document gives one yet. What bounds what a model
+  costs is the number of questions and of tokens for each viewer. Tracking: G-42.
 - **Apps the Launcher opens share one process.** Every app opened from the Launcher runs in the Launcher's process
   ("Apps the Launcher opens share its process"): their grants, data, sockets and assistants are kept apart, but not
   their memory, so a memory-safety bug one app can trigger reaches the others and the Launcher's grants, and a crash
@@ -1765,9 +1930,6 @@ removes the gap from this list.
   on each socket file and the peer's user checked through its process. CI builds it and runs its unit tests, but
   that job may fail without failing CI, and its window tests, rendering check and fuzzing don't run there, so it is
   far less tested than macOS and Linux. Tracking: G-22.
-- **The MCP server keeps what waits for the agent without a limit.** The news for `get_events` and the requests not
-  yet answered stay in its memory until the agent reads or answers them. The host's limits slow how fast peers can
-  add to them, not how much piles up over a long session with an agent that never asks. Tracking: G-23.
 
 - **Sound files are decoded by miniaudio's decoders** (dr_wav, dr_flac and dr_mp3, single-header C). A file in an
   allowed folder or a URL the host allows can hold anything, and it is decoded on the audio thread or a stream's

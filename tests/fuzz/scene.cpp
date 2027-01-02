@@ -1,5 +1,5 @@
 /// @file
-/// Fuzzes what a `scene` node reads from a document (modules/scene3d, SceneType.cpp): its scene, its animations
+/// Fuzzes what a `scene` node reads from a document (modules/ui/scene3d, SceneType.cpp): its scene, its animations
 /// and a glTF model placed by name. A scene comes from state an agent or a peer may set, and a model from a file the
 /// document names, so a damaged or hostile one must be refused with an error, never crash or go over its limits.
 ///

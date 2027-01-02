@@ -5,7 +5,7 @@
 	"scenarios": [
 		{
 			"name": "join",
-			"screen": "join.screen.json",
+			"screen": "join.screen.lisp",
 			"note": "The host's window \"Join a running app\", the action join.show standing in for the host: waiting for a link, one refused, one being tried, and an app that can't be opened.",
 			"steps": [
 				{"expect": {"node": "#joinMessage", "text": "Join only an app of yours, on a network you trust."}},

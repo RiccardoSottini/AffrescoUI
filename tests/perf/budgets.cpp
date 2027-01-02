@@ -112,7 +112,7 @@ struct TempFolder {
 /// threads keep running: budgets.py runs each budget in a process of its own).
 /// @param context The context.
 /// @param name The workload's name: "budgets/idle" for the Kanban template, "budgets/idle-<template>" for every one.
-/// @param templateName The template, as examples/templates.json names it.
+/// @param templateName The template, as examples/templates.lisp names it.
 /// @return The workload.
 Workload idleWorkload(Context& context, std::string name, std::string templateName) {
 	const auto loaded = std::make_shared<std::optional<LoadedScreen>>();
@@ -192,9 +192,10 @@ PumpedExecutor& forgeExecutor() {
 /// @param folder The folder.
 /// @return The screen and its window.
 LoadedScreen startForge(Context& context, const std::filesystem::path& folder) {
-	const std::filesystem::path directory = context.examples() / "forge" / "json";
-	const std::string text = readFile(directory / "index.screen.json");
-	Window& window = context.openWindow(json::parse(text));
+	const std::filesystem::path directory = context.examples() / "forge" / "lisp";
+	const json document = appDocument(directory);
+	const std::string text = document.dump();
+	Window& window = context.openWindow(document);
 	Screen& screen = context.create(text, directory);
 	screen.setExecutor(&forgeExecutor());
 	screen.services().allowChosenRoot("workspace");

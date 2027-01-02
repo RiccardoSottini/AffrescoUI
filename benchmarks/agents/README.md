@@ -1,6 +1,6 @@
 # The agent benchmark
 
-How well an AI agent changes a running AffrescoUI screen through the MCP server (`mcp/affrescoui_mcp.py`): each task
+How well an AI agent changes a running AffrescoUI screen through the MCP server (`affrescoui mcp`): each task
 is a request a person might make, given to a client, and checked by scenarios played on the screen the client leaves.
 The results go into the "Agents" section of `BENCHMARKS.md`.
 
@@ -15,16 +15,16 @@ The results go into the "Agents" section of `BENCHMARKS.md`.
 - `use`: something to do in an app, which its commands do (move a card, mark a habit done, play a song), and nothing
   to change in the screen.
 
-The tasks whose ids start with `lisp-` and `json-` compare the two ways of writing an app (RFC 0005, stage 6): the same
-request, on the same app, made of a program's definitions (a keyword edit, a function's body, a `defcommand` and its
-`defkey`, an `add-hook`) or of JSON (an action's title or steps, an action and a key). `--only lisp-,json-` runs them;
-`BENCHMARKS.md`, "Lisp against JSON", has what a model did with them.
+The tasks whose ids start with `lisp-` each ask for one kind of change to a program's definitions: a keyword edit, a
+function's body, a `defcommand` and its `defkey`, an `add-hook`. `--only lisp-` runs them. Their JSON twins went with the
+apps' JSON versions (`deprecated/benchmarks/agents/tasks/`, which nothing runs); `BENCHMARKS.md`, "Lisp against JSON",
+has what a model did with both.
 
 ### The `use-` tasks
 
 The tasks whose ids start with `use-` ask an agent to use an app rather than change it: Flow, Streak and Tempo give
 it typed commands (SCREEN_FORMAT.md, "Commands as tools"), which it lists and runs with the MCP server's
-`list_commands` and `run_command`. Three on each app's Lisp version and one on Flow's JSON: moving a card, giving it
+`list_commands` and `run_command`. Three on each app: moving a card, giving it
 to someone and setting its priority, adding a card; marking a habit done on a day, with an amount, adding a habit;
 playing, queueing and liking a song. Each says `"commits": 0` (the screen stays as it was) and how many runs it takes
 (`"runs"`), and its `reference` is the runs, `{"run": [{"name": …, "arguments": {…}}]}`, which the oracle makes. A run
@@ -39,7 +39,7 @@ fails, as one that changes the screen where a command should run does. `--only u
 The tasks whose ids start with `point-` compare two ways of asking for the same change: describing where it goes, and
 pointing at it (SCREEN_FORMAT.md, "Pointing at a node"). Each is a change to one element of the Kanban template that a
 person would point at: a card's title, a column's name, the toolbar's Filter button and the owner in a card's side
-panel (three edits and a feature), in its Lisp and in its JSON notation. Its `request` says where in plain words, as
+panel (three edits and a feature). Its `request` says where in plain words, as
 someone who can't see ids writes it; its `pointRequest` asks the same with "this", and `point` is what is pointed at.
 One `reference` does it both ways, so the oracle passes them either way.
 
@@ -77,7 +77,7 @@ Each task has:
 | `pointRequest` | with `point`: the same change asked by pointing ("Show card titles like this one in the theme's accent colour.") |
 | `scenarios` | the scenarios (`SCREEN_FORMAT.md`, "Scenarios") that pass once the request is done |
 | `unchanged` | the nodes that the change must leave exactly as they were |
-| `present` | optional: the addresses the change must make (a program's definition, `/program/<file>/<name>`, or a JSON action), when the request says which way it is written |
+| `present` | optional: the addresses the change must make (a program's definition, `/program/<file>/<name>`, or an action), when the request says which way it is written |
 | `commits` | optional: how many revisions the request takes (0 for a `use` task) |
 | `runs` | optional: how many runs of the app's commands the request takes, as the host logs them ran (0 for a change) |
 | `setup` | optional, for a `use` task: scenario steps played before the runs, as the app's own scenarios start (Streak's `pin-seed-day`, so its demo days don't follow the calendar) |
@@ -95,7 +95,7 @@ For each task, `run.py`:
    proposal (the screens send changes to actions to review) and allows each run that waits for a reviewer's yes (a
    command the run rules ask for, never one only the person may allow);
 2. plays the scenarios on the starting screen: for the oracle they must fail, so that they test the request;
-3. gives the request to the client, connected through `mcp/affrescoui_mcp.py --socket <that folder>`; with `--point`, a
+3. gives the request to the client, connected through `affrescoui mcp --socket <that folder>`; with `--point`, a
    task that has a `point` gets its `pointRequest` instead, then the pick's line as a channel event gives it (the MCP
    server's `pick_lines`: the node, its type, the repeats it is in and where it is written, from the host's
    `getSource`), as when the person points and asks;

@@ -295,13 +295,13 @@
 				{ "action": "ask:reply", "event": { "from": "assistant", "text": "I moved it down. It's waiting for you.", "time": 1773501000000, "proposals": [1] } },
 				{ "wait": 300 },
 				{ "expect": { "image": "waiting" } },
-				{ "click": "#assistantPreview1" },
+				{ "click": "#assistantPreviewp1" },
 				{ "wait": 300 },
 				{ "expect": { "image": "previewing" } },
-				{ "click": "#assistantAccept1" },
+				{ "click": "#assistantAcceptp1" },
 				{ "wait": 500 },
 				{ "expect": { "image": "accepted" } },
-				{ "click": "#assistantUndo1" },
+				{ "click": "#assistantLinkp1" },
 				{ "wait": 500 },
 				{ "expect": { "state": "assistant.decided", "is": { "1": "undone" } } }
 			]

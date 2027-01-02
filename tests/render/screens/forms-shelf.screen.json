@@ -1,5 +1,4 @@
 {
-	"$schema": "../../../schema/affrescoui-screen.schema.json",
 	"format": "affrescoui-screen",
 	"version": 2,
 	"note": "Two forms of one screen, for the rendering check: a reading shelf shown in full (a side list of shelves, the books as cards in a row) and, 480 wide or less, as `compact` (one column of the same cards, the shelf's name above). Both forms share the cards' and the title's ids, so Morph matches each across the switch. The title shows the `form` variable.",

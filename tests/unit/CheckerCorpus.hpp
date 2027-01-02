@@ -23,7 +23,7 @@ namespace affresco::test::corpus {
 
 /// A document of the corpus, with the live state it runs with.
 struct Document {
-	std::string name; ///< Where it comes from: "flow/json", "tests/render/screens/lists.screen.json".
+	std::string name; ///< Where it comes from: "flow/lisp", "tests/render/screens/lists.screen.json".
 	json document;    ///< The document as the rules judge it (a program's, built), with the state as its "state".
 };
 
@@ -74,7 +74,7 @@ inline std::vector<Document> sampled(std::vector<Document> documents, std::size_
 	return sample;
 }
 
-/// The corpus: every example in both notations, then every screen file under examples/ and tests/, by name.
+/// The corpus: every example, then every screen document in JSON under examples/ and tests/, by name.
 /// @return The documents.
 inline std::vector<Document> documents() {
 	std::vector<Document> found;
@@ -84,10 +84,9 @@ inline std::vector<Document> documents() {
 		if(entry.is_directory()) apps.push_back(entry.path().filename().string());
 	std::ranges::sort(apps);
 	for(const std::string& app : apps)
-		for(const auto& [notation, file] : {std::pair{"json", "app.json"}, std::pair{"lisp", "app.lisp"}})
-			if(const auto path = root / "examples" / app / notation / file; std::filesystem::exists(path))
-				if(std::optional<json> document = exampleDocument(path))
-					found.push_back({app + "/" + notation, *std::move(document)});
+		if(const auto path = root / "examples" / app / "lisp" / "app.lisp"; std::filesystem::exists(path))
+			if(std::optional<json> document = exampleDocument(path))
+				found.push_back({app + "/lisp", *std::move(document)});
 	std::vector<std::string> screens;
 	for(const char* folder : {"examples", "tests"})
 		for(const auto& entry : std::filesystem::recursive_directory_iterator(root / folder))

@@ -6,7 +6,7 @@ documentation, linked in each section; facts about AffrescoUI are about the code
 
 ## What AffrescoUI is for
 
-A native C++ engine whose whole UI, behaviour included, is a JSON document that people and AI agents change while the
+A native C++ engine whose whole UI, behaviour included, is a document (built by a Lisp program) that people and AI agents change while the
 app runs, under version control and permission rules, aimed at large apps such as IDEs and creative tools. Its
 distinctive parts are the live revisions, the review of an agent's change before it applies, and the history of every
 change. It runs on macOS, Linux and Windows and in the browser (WebAssembly); CI builds and tests it on Linux and

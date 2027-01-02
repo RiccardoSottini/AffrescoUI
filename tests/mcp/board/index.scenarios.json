@@ -1,0 +1,9 @@
+{
+	"format": "affrescoui-scenarios",
+	"version": 2,
+	"screen": "index.screen.lisp",
+	"scenarios": [
+		{ "name": "the-title-is-shown", "steps": [{ "expect": { "node": "#title", "text": "Board" } }] },
+		{ "name": "a-wrong-expectation", "steps": [{ "expect": { "node": "#title", "text": "Bored" } }] }
+	]
+}

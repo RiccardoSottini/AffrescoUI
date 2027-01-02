@@ -5,10 +5,10 @@ project(AffrescoUITestPackage LANGUAGES CXX)
 
 find_package(AffrescoUI CONFIG REQUIRED)
 
-foreach(target affrescoui::affrescoui affrescoui::core affrescoui::data affrescoui::render affrescoui::format affrescoui::themes
+foreach(target affrescoui::affrescoui affrescoui::core affrescoui::data affrescoui::render affrescoui::format affrescoui::document affrescoui::view affrescoui::themes
 	affrescoui::vcs affrescoui::channel affrescoui::net affrescoui::services affrescoui::speech affrescoui::automation
-	affrescoui::harfbuzz affrescoui::regex affrescoui::imaging affrescoui::scene3d affrescoui::export
-	affrescoui::harfbuzz_subset affrescoui::intelligence affrescoui::syntax affrescoui::notation affrescoui::lisp)
+	affrescoui::harfbuzz affrescoui::regex affrescoui::imaging affrescoui::scene3d affrescoui::export affrescoui::html affrescoui::pages
+	affrescoui::harfbuzz_subset affrescoui::intelligence affrescoui::syntax affrescoui::notation affrescoui::lisp affrescoui::mcp)
 	if(NOT TARGET ${target})
 		message(FATAL_ERROR "find_package(AffrescoUI) defined no ${target}")
 	endif()

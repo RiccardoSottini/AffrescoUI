@@ -1,11 +1,11 @@
 /// @file
-/// When the format asks the window's Morph to capture (modules/format/src/updates/UpdateFrame.cpp): once per change,
+/// When the format asks the window's Morph to capture (modules/ui/view/src/updates/UpdateFrame.cpp): once per change,
 /// with the strongest cause, and never where a morph would be wrong (the first build, a picture's preview flips,
 /// verify mode's full pass). Counted with UpdateStatistics::morphCaptures, on headless windows.
 
 #include "Headless.hpp"
 #include "LispApp.hpp"
-#include "pictures/OffscreenImages.hpp" // modules/screen/src
+#include "pictures/OffscreenImages.hpp" // modules/ui/screen/src
 
 #include <affresco/affresco.hpp>
 #include <affresco/format/Rules.hpp>

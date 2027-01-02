@@ -88,7 +88,7 @@
     (debug-apply-configurations {:configurations [] :skipped 0})
     (set "state.debug.error" (t "debug.cannotRead" {:reason error.message}))))
 
-; style: keep, named in examples/forge/lisp/debug.scenarios.json
+; style: keep, named in examples/forge/lisp/debug.scenario.lisp
 (defn debugReadLaunchFile "launch.json's text, read as JSON with comments: its configurations, else why not." [launch]
   (if (some? launch)
     (debug-read-configurations
@@ -175,7 +175,7 @@
   (set "state.debug.error" "")
   (when (>= (number state.debug.selected) (count state.debug.configurations)) (set "state.debug.selected" "0")))
 
-; style: keep, named in examples/forge/lisp/debug.scenarios.json
+; style: keep, named in examples/forge/lisp/debug.scenario.lisp
 (defn debugApplyLaunchFile "Plays a launch.json given in the event, as the scenarios do." [event]
   (debugReadLaunchFile event))
 
@@ -226,7 +226,7 @@
   (debug-print (t "debug.starting" {:name configuration.name}) "console")
   (show-panel "debugConsole"))
 
-; style: keep, named in examples/forge/lisp/debug.scenarios.json, examples/forge/lisp/commands.scenarios.json
+; style: keep, named in examples/forge/lisp/debug.scenario.lisp, examples/forge/lisp/commands.scenario.lisp
 (defn debugApplySession
   "Plays a session's start given in the event (its configuration and capabilities), as the scenarios do."
   []
@@ -375,12 +375,12 @@
       (= command "disconnect") (debug-end "")
       :else (debug-print (str command ": " error.message) "error"))))
 
-; style: keep, named in examples/forge/lisp/debug.scenarios.json, examples/forge/lisp/commands.scenarios.json
+; style: keep, named in examples/forge/lisp/debug.scenario.lisp, examples/forge/lisp/commands.scenario.lisp
 (defn debugApplyResponse "Plays an adapter's answer given in the event (answer, body, context), as the scenarios do."
   []
   (run event.answer :with {:body (or-else event.body {}) :context (or-else event.context {})}))
 
-; style: keep, named in examples/forge/lisp/debug.scenarios.json
+; style: keep, named in examples/forge/lisp/debug.scenario.lisp
 (defn debugApplyRefusal "Plays an adapter's refusal given in the event, as the scenarios do." []
   (debug-refused event.command (or-else event.refused "") (or-else event.context {}) event.error))
 
@@ -411,7 +411,7 @@
     :terminated (debug-end "")
     nil))
 
-; style: keep, named in examples/forge/lisp/debug.scenarios.json, examples/forge/lisp/commands.scenarios.json
+; style: keep, named in examples/forge/lisp/debug.scenario.lisp, examples/forge/lisp/commands.scenario.lisp
 (defn debugApplyEvent "Plays an adapter's event given in the event, as the scenarios do." [event]
   (debug-event event))
 
@@ -1020,7 +1020,7 @@
             state.debug.breakpoints))
   (debug-send-breakpoints (or-else (:path (find #(= (:id %) state.debug.edit.id) state.debug.breakpoints)) "")))
 
-; style: keep, named in examples/forge/lisp/debug.scenarios.json, examples/forge/lisp/commands.scenarios.json
+; style: keep, named in examples/forge/lisp/debug.scenario.lisp, examples/forge/lisp/commands.scenario.lisp
 (defn debugApplyBreakpoint "Plays a breakpoint given in the event, as the scenarios do." []
   (debug-toggle-breakpoint event.path event.line)
   (set "state.debug.breakpoints"
@@ -1147,7 +1147,7 @@
   (push "state.docs" {:id id :label label :kind "debugSource" :text content :dirty false :language ""})
   (showTab id label))
 
-; style: keep, named in examples/forge/lisp/debug.scenarios.json
+; style: keep, named in examples/forge/lisp/debug.scenario.lisp
 (defn debugApplySource "Plays a source given in the event (path, label, content), as the scenarios do." []
   (debug-show-source (str "debug-source:" event.path) event.label event.content))
 

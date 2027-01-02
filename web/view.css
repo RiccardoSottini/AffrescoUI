@@ -1,4 +1,4 @@
-/* An app shown as a page's elements (modules/html/README.md): what every element starts from. Each one's own look comes
+/* An app shown as a page's elements (modules/ui/html/README.md): what every element starts from. Each one's own look comes
    from the engine, as styles of its own. The static file holds this sheet too, so it names nothing outside itself. */
 .affresco-view {
 	position: relative;

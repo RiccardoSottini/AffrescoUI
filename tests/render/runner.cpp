@@ -5,8 +5,9 @@
 /// Usage: affrescoui_render_runner [--goldens DIR] [--out DIR] [--update] [--only NAME] FILE...
 ///
 /// Each file is one area's (scenarios/kanban.json, ...), or a template's own scenarios (an example folder's
-/// `*.scenarios.json`). A picture with no golden image yet is recorded from this run; --update records them all.
-/// Frames that differ are written to --out with a diff (changed pixels in red). Exits with 1 if anything failed.
+/// `*.scenario.lisp` or `*.scenarios.json`); a folder is every scenarios file in it, the Lisp one of two. A picture
+/// with no golden image yet is recorded from this run; --update records them all. Frames that differ are written to
+/// --out with a diff (changed pixels in red). Exits with 1 if anything failed.
 ///
 /// With AFFRESCOUI_NO_OPENGL=1 in the environment (CI's macOS and Windows runners, which have no OpenGL 4.1), the
 /// scenarios that draw (capture, expect image) are left out, each one named; the others play headless.
@@ -16,8 +17,8 @@
 /// starts again in the same process, with the same arguments and environment plus AFFRESCOUI_RUNNER_RESTARTED=1. A
 /// second hang, or a hang on Windows, ends it with exit status 75, which check.py answers by running it once more.
 
-#include "Lenses.hpp"  // the host's lens chooser (apps/host)
-#include "Sculpt.hpp"  // the host's Sculpt (apps/host)
+#include "Lenses.hpp" // the host's lens chooser (apps/ui/launcher)
+#include "Sculpt.hpp" // the host's Sculpt (apps/ui/launcher)
 #include "Style.hpp"   // the host's Style tool, for the scenarios that ask for the host's Toolbox
 #include "Toolbox.hpp" // the host's Toolbox
 #include "surfaces/Surfaces.hpp"
@@ -27,6 +28,7 @@
 #include <affresco/Screen.hpp>
 #include <affresco/core/Portable.hpp>
 #include <affresco/automation/Scenarios.hpp>
+#include <affresco/notation/Notation.hpp>
 #include <affresco/services/Grants.hpp>
 
 #include <chrono>
@@ -54,7 +56,7 @@ namespace {
 
 namespace automation = affresco::automation;
 
-/// The public key of Forge's example catalogue's publisher (examples/forge/json/catalog, its README). Its
+/// The public key of Forge's example catalogue's publisher (examples/forge/lisp/catalog, its README). Its
 /// private half was discarded once the catalogue was signed, so nothing more can be signed with it.
 constexpr std::string_view examplePublisher = "ed25519:wvzomDMyk9aPCGQCvTzNPugq4saaDmJdO_8LaeLFYQc";
 
@@ -247,10 +249,13 @@ bool readArguments(const std::vector<std::string_view>& args, automation::Option
 		else if(args[i] == "--out") options.output = args[++i];
 		else if(args[i] == "--only") options.only.emplace_back(args[++i]);
 		else if(args[i] == "--update") options.policy = automation::Goldens::Update;
+		else if(const std::filesystem::path given = args[i]; std::filesystem::is_directory(given))
+			for(const std::filesystem::path& file : automation::scenariosIn(given)) files.push_back(file.string());
 		else files.emplace_back(args[i]);
 	}
 	if(!files.empty()) return true;
-	std::cerr << "usage: affrescoui_render_runner [--goldens DIR] [--out DIR] [--update] [--only NAME] FILE...\n";
+	std::cerr
+	    << "usage: affrescoui_render_runner [--goldens DIR] [--out DIR] [--update] [--only NAME] FILE|FOLDER...\n";
 	return false;
 }
 
@@ -326,10 +331,11 @@ private:
 /// @param argc The argument count. @param argv The arguments (see the usage line at the top).
 /// @return 0 if everything passed, 1 if anything failed, 2 on bad arguments.
 int main(int argc, char** argv) {
+	affresco::notation::readJsonDocuments(true); // tests/render/screens are built documents, written down
 	try {
 		automation::Options options;
 		options.policy = automation::Goldens::RecordMissing;
-		// As the host grants Forge (examples/forge/json/app.json): its scenarios see forge/folder open as the workspace, a
+		// As the host grants Forge (examples/forge/lisp/app.lisp): its scenarios see forge/folder open as the workspace, a
 		// shell, sh and git, its example catalogue, and no file dialog. No language server or debug adapter is granted:
 		// the scenarios mirror their answers.
 		const auto copies = std::make_shared<FolderCopies>();

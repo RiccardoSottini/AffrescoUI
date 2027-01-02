@@ -10,9 +10,13 @@
 #include <affresco/affresco.hpp>
 #include <affresco/themes/Themes.hpp>
 
-#include <algorithm>
-#include <array>
+#include <cstdio>
+#include <exception>
 #include <iostream>
+#include <set>
+#include <stdexcept>
+#include <string>
+#include <string_view>
 #include <vector>
 
 #ifndef AFFRESCOUI_VERSION
@@ -24,156 +28,39 @@ namespace affresco::cli {
 
 namespace {
 
-/// The commands that show, check and test a screen, and translate its expressions.
-/// @return Them, in the order help lists them.
-constexpr std::array<Command, 8> screenCommands() {
-	return {{
-	    {"run",
-		 "<file> [--print] [--socket DIR] [--data DIR] [--mode default|acceptEdits|plan] [--plugin changes.json]... "
-		 "[--nrepl [PORT]]",
-		 "Show a screen or an app (its folder, its manifest or its entry) and let peers change it, like "
-		 "affrescoui_launcher; a Lisp program of its own, or --print, prints the tree it builds; --nrepl lets an "
-		 "nREPL client evaluate into an app written as a program, on 127.0.0.1, once the person says yes in the app",
-		 runScreen},
-	    {"repl", "", "Read Lisp forms and print their values", lispRepl},
-	    {"lisp-binding", "<text>... | --prove <file or folder>... [--verbose] | --batch",
-		 "Write a value's text with {{...}} as the Lisp form a program writes for it; --prove translates every such "
-		 "text in JSON files, builds it back and compares the parsed trees; --batch reads a JSON list of texts",
-		 lispBinding},
-	    {"check",
-		 "<file> [--json] | --compose <screen> <feature> [--adapter FILE] [--base COMMIT] [--scenarios FILE|none] "
-		 "[--document FILE] [--revision out.json] [--json] | --html <file>",
-		 "Check a screen or an app (its folder or app.json): the schema, the format's rules and the checker; --compose "
-		 "proves a feature from another app fits it; --html lists the parts a web page shows with something lost, or "
-		 "only draws",
-		 checkScreen},
-	    {"contributions", "<file> [--json] [--document FILE]",
-		 "List a screen's contribution points, typed exports and installable parts, compactly", listContributions},
-	    {"test",
-		 "<scenarios.json>... [--json] [--only NAME] [--goldens DIR] [--update] [--out DIR] [--document FILE] "
-		 "[--locale TAG]",
-		 "Play a screen's scenarios and report what failed (--locale plays them in that language; --json gives each "
-		 "step's time)",
-		 testScreen},
-	    {"policy", "test <policy-file>... [--json]",
-		 "Play policy files' example revisions and report the decisions that aren't the expected ones", policyCommand},
-	    {"render", "<file> -o out.png [--scale 1|1.25|1.5|1.75|2] [--size WIDTHxHEIGHT] | --html <file> -o page.html [--size "
-		           "WIDTHxHEIGHT]",
-		 "Draw a screen's first frame offscreen, to a PNG; --html writes it as one web page, its text readable and "
-		 "searchable, with no script",
-		 renderScreen},
-	}};
-}
-
-#ifdef AFFRESCOUI_CLI_SITE
-/// The command that writes an app as web pages, where the web server is built (not for a browser itself).
-/// @return It.
-constexpr std::array<Command, 1> siteCommands() {
-	return {{
-	    {"site", "<app> -o FOLDER [--network ORIGIN]",
-		 "Write an app's first view as pages for any web server, one for each of its languages, with no script; "
-		 "--network lets its connections reach an address while they are made",
-		 writeSite},
-	}};
-}
-#else
-/// No command: the web server isn't built for this platform.
-/// @return None.
-constexpr std::array<Command, 0> siteCommands() { return {}; }
-#endif
-
-/// The commands that rewrite a screen's files, and move its history and format in and out.
-/// @return Them, in the order help lists them.
-constexpr std::array<Command, 7> fileCommands() {
-	return {{
-	    {"fmt", "<file> [--check]", "Write a file the way AffrescoUI files are written; --check only says if it is",
-		 formatScreen},
-	    {"convert", "<file> [--to json|lisp] [-o FILE]",
-		 "Write a file in the other notation (JSON or Lisp, by its name: .lisp is Lisp), the same tree; to the output "
-		 "or a file",
-		 convertFile},
-	    {"strings",
-		 "report <file> [--json] | check <file> [--json] | extract <file> [--write] | split <file> [--write]",
-		 "A screen's visible text: list what is written in place, fail on it, or move it to one language file per "
-		 "language",
-		 stringsCommand},
-	    {"ids", "<file> [--check]",
-		 "Give readable ids to the nodes that have none; --check only says if some have none", nameScreenNodes},
-	    {"export", "<file> [--from REVISION] [--name NAME] [-o changes.json] [--data DIR]",
-		 "Write the revisions after one, from the screen's history on disk, as a change set", exportChanges},
-	    {"import",
-		 "<file> <changes.json> [--data DIR] | --from a2ui|adaptive-cards <source> [-o out.screen.json] [--font FILE] "
-		 "[--title TITLE] [--size WIDTHxHEIGHT] [--revisions FILE]",
-		 "Apply a change set to the screen's history on disk; --from writes a screen from another format", importFile},
-	    {"schema", "[-o schema.json] [--doc SCREEN_FORMAT.md] [--types builtin|examples] [--check]",
-		 "Generate the format's JSON Schema and SCREEN_FORMAT.md's tables; --check only says if they are out of date",
-		 generateSchema},
-	}};
-}
-
-/// The commands of packages, publishers and the catalogue.
-/// @return Them, in the order help lists them.
-constexpr std::array<Command, 6> packageCommands() {
-	return {{
-	    {"pack",
-		 "<app> [-o FILE] [--name NAME] [--release X.Y.Z] [--description TEXT] [--author NAME] [--license NAME] "
-		 "[--whole] [--data DIR]",
-		 "Write your version of an app as one package: its changes and the release they grew from, nothing of yours; "
-		 "--whole puts the app's files in too",
-		 packVersion},
-	    {"inspect", "<file> [--json] [--app APP] [--data DIR]",
-		 "Check a package and say everything installing it would do; --app compares it with your copy of that app, "
-		 "and lists what wouldn't merge",
-		 inspectPackage},
-	    {"install", "<app> <file> [--data DIR] | --new <folder> <file> [--data DIR]",
-		 "Propose a package to you on an app, or on a new folder its files are written into; it never accepts: open "
-		 "the app to review it",
-		 installPackage},
-	    {"trust", "<key> [--name NAME] [--remove] [--data DIR] | --list [--data DIR]",
-		 "Keep the publishers whose signatures you trust, in the data folder's publishers.json", trustPublisher},
-	    {"catalogue", "check <folder> [--examples DIR] | refresh <folder>",
-		 "Check a catalogue's folder: each entry reads, fits its app in examples/, plays its proof, adds no "
-		 "capability, "
-		 "holds no path or key and has a licence, and the index's digests match; refresh writes them",
-		 catalogueCommand},
-	    {"sign", "<file> --key KEYFILE [-o out.json] | --new-key KEYFILE",
-		 "Sign a feature's manifest, a catalogue's index (its digests first) or a package; --new-key makes a key",
-		 signFile},
-	}};
-}
-
-/// The commands that upgrade old files, find where a node is written and say what collections hold.
-/// @return Them, in the order help lists them.
-constexpr std::array<Command, 3> upkeepCommands() {
-	return {{
-	    {"migrate", "<file>... [--check] [--write]",
-		 "Rewrite version 1 files as version 2, listing each rewrite; --check only says which need it", migrateFiles},
-	    {"source", "<file> <#id | pointer | address> [--json]",
-		 "Print where a node is written: for a program the definition that built it, for a JSON document the node; "
-		 "what an agent reads with getSource",
-		 printNodeSource},
-	    {"shapes", "<file | app> [--json] [--time]",
-		 "Print what each collection of a screen holds, as lenses read it: its address, count, kind, roles, group "
-		 "and the data collection its records are in; --time: how long finding them takes",
-		 printShapes},
-	}};
-}
-
-/// Lists joined into one, in order.
-/// @param parts The lists.
-/// @return Their rows.
-template <std::size_t... Sizes> constexpr auto joined(const std::array<Command, Sizes>&... parts) {
-	std::array<Command, (Sizes + ...)> all{};
-	auto at = all.begin();
-	((at = std::ranges::copy(parts, at).out), ...);
+/// Checks the commands: each has a sentence, and a name of its own.
+/// @param all The commands.
+/// @return Them.
+/// @throws std::logic_error If two have one name, or one says nothing of itself.
+std::vector<Command> checked(std::vector<Command> all) {
+	std::set<std::string_view> names;
+	for(const Command& command : all)
+		if(command.summary.empty() || !names.insert(command.name).second)
+			throw std::logic_error("the command '" + std::string(command.name) +
+			                       "' has no sentence, or is there twice");
 	return all;
 }
 
 } // namespace
 
 std::span<const Command> commands() {
-	static constexpr auto list = joined(screenCommands(), siteCommands(), fileCommands(), packageCommands(), upkeepCommands());
-	return list;
+	static const std::vector<Command> all = checked({
+	    runCommand(),           replCommand(),      checkCommand(),
+	    contributionsCommand(), testCommand(),      policyCommand(),
+	    renderCommand(),        mcpCommand(),
+#ifdef AFFRESCOUI_CLI_SITE // what a computer serves and a browser doesn't
+	    siteCommand(),          serveCommand(),     grantCommand(),
+	    keyCommand(),           traceCommand(),     conformCommand(),
+	    contractCommand(),      mapCommand(),       infrastructureCommand(),
+	    evidenceCommand(),
+#endif
+	    fmtCommand(),           stringsCommand(),   exportCommand(),
+	    importCommand(),        referenceCommand(), packCommand(),
+	    inspectCommand(),       installCommand(),   trustCommand(),
+	    catalogueCommand(),     signCommand(),      sourceCommand(),
+	    shapesCommand(),
+	});
+	return all;
 }
 
 } // namespace affresco::cli
@@ -245,7 +132,11 @@ int main(int argc, char** argv) {
 	try {
 		affresco::themes::install(); // the kits' components and tokens, for the commands that check documents
 		return static_cast<int>(runTool(std::vector<std::string_view>(argv + 1, argv + argc)));
-	} catch(...) { // run() reports what commands throw; only running out of memory gets here
+	} catch(const std::exception& error) { // run() reports what commands throw: this is the kits, or no memory left
+		std::fputs(error.what(), stderr);
+		std::fputc('\n', stderr);
+		return static_cast<int>(affresco::cli::Exit::Failure);
+	} catch(...) {
 		return static_cast<int>(affresco::cli::Exit::Failure);
 	}
 }

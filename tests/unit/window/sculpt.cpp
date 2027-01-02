@@ -1,10 +1,10 @@
 /// @file
 /// Window::sculpt(): the halo on the part under the pointer, its grip on its siblings' axis and their outlines; a drag
 /// and its drop line; the eraser; the keys; what ends a gesture or the mode; the note; and the host's sculpting
-/// (apps/host/Sculpt.hpp), which turns a gesture into Screen::sculpt() and tells the person what became of it.
+/// (apps/ui/launcher/Sculpt.hpp), which turns a gesture into Screen::sculpt() and tells the person what became of it.
 
 #include "Headless.hpp"
-#include "../../../apps/host/Sculpt.hpp"
+#include "../../../apps/ui/launcher/Sculpt.hpp"
 #include "window/Sculpting.hpp"
 #include "window/Toolboxing.hpp"
 

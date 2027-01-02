@@ -1,7 +1,7 @@
 {
 	"id": "smart-home-lights-off",
 	"level": "feature",
-	"screen": "examples/haven/json/index.screen.json",
+	"screen": "examples/haven/lisp/index.screen.lisp",
 	"request": "Add an \"All off\" button with the id allLightsOff to the Lights card that switches off every light of the room shown.",
 	"scenarios": [
 		{
@@ -47,30 +47,10 @@
 		{
 			"message": "All lights off",
 			"set": {
-				"/actions/allLightsOff": {
-					"title": "Switch off the room's lights",
-					"category": "Lights",
-					"do": [
-						{
-							"set": "state.rooms[state.room].lights",
-							"to": "{{map(computed.room.lights, merge(it, {'on': false}))}}"
-						}
-					]
-				}
+				"/program/home.lisp/lights-column": ";;; The start side: the room, its lights, the scenes and the alarm\n\n(defview lights-column \"The room's picture, then its lights, the scenes and the alarm, each with its editing frame.\" []\n  `(node#lightsCard :anchors {:top 116 :bottom 16}\n     :x 24\n     :width ~(- (* (- window.width computed.sideWidth) 0.55) 64)\n     :color transparent\n     :scroll vertical\n     ~(room-picture)\n     (label#label-lights :when ~computed.cardShown.lights\n       :font heading\n       :textColor @text\n       :text ~computed.cardTitle.lights\n       :anchors {:left ~(if state.editing 14 4) :top ~(if computed.compact 0 136)}\n       :fitText true)\n     (node#label-click-a-light :when ~(and computed.cardShown.lights (not state.editing))\n       :style caption\n       :text ~(t \"lights.hint\")\n       :anchors {:right 4 :top ~(if computed.compact 4 140)})\n     ~(lights-grid)\n     (label#allLightsOff :text \"All off\" :fitText true :cursor hand :anchors {:right 20 :top 20} :onClick allLightsOff)\n     ~(card-heading \"label-scenes\" 'computed.cardTitle.scenes 'computed.scenesTop 'computed.cardShown.scenes)\n     ~(scene-row)\n     ~(card-heading \"label-security\" 'computed.cardTitle.security 'computed.securityTop 'computed.cardShown.security)\n     (node#alarmTile :use alarmTile\n       :when ~computed.cardShown.security\n       :anchors {:left ~(if state.editing 10 0) :right ~(if state.editing 10 0) :top \"#label-security.bottom + 10\"})\n     ~(edit-frame \"editLights\" \"lights\" 'computed.cardTitle.lights {:top \"#label-lights.top - 6\"\n                                                                    :bottom \"#lights.bottom + 10\"})\n     ~(edit-frame \"editScenes\" \"scenes\" 'computed.cardTitle.scenes {:top \"#label-scenes.top - 6\"\n                                                                    :bottom \"#scenes.bottom + 10\"})\n     ~(edit-frame \"editSecurity\" \"security\" 'computed.cardTitle.security\n                  {:top \"#label-security.top - 6\" :bottom \"#alarmTile.bottom + 10\"})))"
 			},
 			"add": {
-				"#lightsCard/children/-": {
-					"id": "allLightsOff",
-					"type": "label",
-					"text": "All off",
-					"fitText": true,
-					"cursor": "hand",
-					"anchors": {
-						"right": 20,
-						"top": 20
-					},
-					"onClick": "allLightsOff"
-				}
+				"/program/haven.lisp/allLightsOff": "(defcommand allLightsOff \"Switches off every light of the room shown.\" :title \"Switch off the room's lights\" :category \"Lights\" []\n  (set-lights state.room \"on\" false))"
 			}
 		}
 	]

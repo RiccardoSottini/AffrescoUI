@@ -1,9 +1,9 @@
 /// @file
-/// Fuzzes the editor server's bencode reader (modules/net/src/nrepl/Bencode.hpp) with an editor's bytes: what
+/// Fuzzes the editor server's bencode reader (modules/shared/net/src/nrepl/Bencode.hpp) with an editor's bytes: what
 /// decodes encodes back to bytes that decode to the same value, and a reader given the bytes in two pieces reads
 /// what decode() reads from them whole.
 
-#include "../../modules/net/src/nrepl/Bencode.hpp" // by its path: clang-tidy reads this file without its include folders
+#include "../../modules/shared/net/src/nrepl/Bencode.hpp" // by its path: clang-tidy reads this file without its include folders
 
 #include <cstddef>
 #include <cstdint>

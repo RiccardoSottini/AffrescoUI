@@ -24,10 +24,18 @@ const given = (name) => process.argv.includes(`--${name}`);
 const types = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm",
 	".svg": "image/svg+xml", ".png": "image/png", ".json": "application/json"};
 
+/** A value as the Lisp data that spells it: an app's files are Lisp. */
+const lisp = (value) => {
+	if (value === null) return "nil";
+	if (Array.isArray(value)) return `[${value.map(lisp).join(" ")}]`;
+	if (typeof value !== "object") return JSON.stringify(value);
+	return `{${Object.entries(value).map(([key, held]) => `:${key} ${lisp(held)}`).join(" ")}}`;
+};
+
 /** An app of this check's own: a long list, a text that echoes a field, a secret, and a count to raise. */
 const checkedApp = {
-	"check/json/app.json": {format: "affrescoui-app", version: 1, id: "check", name: "Check", entry: "index.screen.json"},
-	"check/json/index.screen.json": {
+	"check/lisp/app.lisp": {format: "affrescoui-app", version: 1, id: "check", name: "Check", entry: "index.screen.lisp"},
+	"check/lisp/index.screen.lisp": {
 		format: "affrescoui-screen", version: 2, window: {title: "Check"},
 		fonts: {default: {file: "../../shared/fonts/Roboto-Regular.ttf", size: 14}},
 		state: {name: "", word: "", count: 0, notes: "one two\nthree",
@@ -50,8 +58,8 @@ const checkedApp = {
 
 /** An app written from right to left, in Arabic. */
 const mirroredApp = {
-	"mirrored/json/app.json": {format: "affrescoui-app", version: 1, id: "mirrored", name: "Mirrored", entry: "index.screen.json"},
-	"mirrored/json/index.screen.json": {
+	"mirrored/lisp/app.lisp": {format: "affrescoui-app", version: 1, id: "mirrored", name: "Mirrored", entry: "index.screen.lisp"},
+	"mirrored/lisp/index.screen.lisp": {
 		format: "affrescoui-screen", version: 2, window: {title: "اختبار"},
 		fonts: {arabic: {file: "../../shared/fonts/NotoSansArabic-Subset.ttf", size: 14},
 			default: {file: "../../shared/fonts/Roboto-Regular.ttf", size: 14, fallback: ["arabic"]}},
@@ -74,7 +82,7 @@ const ownApps = {check: checkedApp, mirrored: mirroredApp};
 
 /** An app's files as one, as tools/web/site.py writes them for a page. */
 function packed(app) {
-	const files = Object.entries(app).map(([path, holds]) => [path, Buffer.from(JSON.stringify(holds))]);
+	const files = Object.entries(app).map(([path, holds]) => [path, Buffer.from(lisp(holds))]);
 	const list = Buffer.from(JSON.stringify(files.map(([path, bytes]) => [path, bytes.length]))), length = Buffer.alloc(4);
 	length.writeUInt32LE(list.length);
 	return Buffer.concat([length, list, ...files.map(([, bytes]) => bytes)]);
@@ -88,7 +96,7 @@ async function served(path) {
 	if (type === "pack") return packed(app);
 	const page = await readFile(join(site, "flow.html"), "utf8");
 	return page.replace(/data-app="[^"]*" data-folder="[^"]*" data-package="[^"]*"/,
-		`data-app="${name}" data-folder="${name}/json" data-package="${name}.pack"`);
+		`data-app="${name}" data-folder="${name}/lisp" data-package="${name}.pack"`);
 }
 
 /** Serves the site on this computer only. */

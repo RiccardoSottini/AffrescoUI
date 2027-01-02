@@ -1,9 +1,8 @@
-;;; intelligence-settings.screen.lisp --- The intelligence settings add-on's Lisp version, for the rendering check
+;;; intelligence-settings.screen.lisp --- The intelligence settings add-on, for the rendering check
 ;;;
-;;; The page of intelligence-settings.screen.json, on the add-on's settings.lisp, compared with the same pictures
-;;; (lisp/intelligence.json). The check's runner has none of the host's intelligence.* natives, so it shows the
-;;; add-on's stand-in providers; test actions stand in for a saved provider, a test's answer and a local server's
-;;; models list, and for a speech-to-text server.
+;;; A page with the add-on's settings.lisp (scenarios/intelligence.json). The check's runner has none of the host's
+;;; intelligence.* natives, so it shows the add-on's stand-in providers; test actions stand in for a saved provider, a
+;;; test's answer and a local server's models list, and for a speech-to-text server.
 
 (include "../../../examples/shared/addons/intelligence/settings.lisp")
 

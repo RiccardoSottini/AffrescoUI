@@ -22,15 +22,15 @@ namespace affresco::bench {
 
 namespace {
 
-/// The music player's folder, in JSON.
+/// The music player's folder.
 /// @param context The context.
 /// @return It.
-std::filesystem::path tempoFolder(const Context& context) { return context.examples() / "tempo" / "json"; }
+std::filesystem::path tempoFolder(const Context& context) { return context.examples() / "tempo" / "lisp"; }
 
-/// The Kanban board's folder, in JSON.
+/// The Kanban board's folder.
 /// @param context The context.
 /// @return It.
-std::filesystem::path flowFolder(const Context& context) { return context.examples() / "flow" / "json"; }
+std::filesystem::path flowFolder(const Context& context) { return context.examples() / "flow" / "lisp"; }
 
 /// A portal open on a part, in a hidden window of its own.
 struct Portal {
@@ -99,7 +99,7 @@ void renameIds(json& node, const std::string& suffix) {
 }
 
 /// The music player's document as the host reads it, with an action that sets the elapsed time (read by the
-/// transport's progress bar and its time); its transport copied once more into the main tree, ids renamed, when
+/// transport's progress bar and its time); its transport copied once more over the main tree, ids renamed, when
 /// @p copy is set: the reader work of the part itself, done in the app's own window.
 /// @param context The context.
 /// @param copy Whether the transport is there twice.
@@ -111,7 +111,7 @@ json tempoDocument(const Context& context, bool copy) {
 	const json::json_pointer at = findNode(document["root"], "player");
 	json part = document["root"][at];
 	renameIds(part, "Copy");
-	document["root"]["children"].push_back(std::move(part));
+	document["overlays"]["playerCopy"] = std::move(part); // the root is the program's
 	return document;
 }
 

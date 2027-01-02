@@ -1,7 +1,7 @@
 """AffrescoUI from Python: load a screen document, read and change its state, answer its actions and native calls,
 and show it in a window or drive it headless, on the C API (affresco/affresco.h) through ctypes.
 
-    with Screen.from_file("app.screen.json") as screen:
+    with Screen.from_file("app.screen.lisp") as screen:
         @screen.on_action("save")
         def save(sender):
             print("saved from", sender)
@@ -212,7 +212,7 @@ class Screen:
     @classmethod
     def from_string(cls, document: str | dict, base_directory: str | Path | None = None, mode: str = "headless",
                     **options: Any) -> Screen:
-        """Loads a screen from JSON text or a dict, its history in memory.
+        """Loads a screen as a program builds it, from JSON text or a dict, its history in memory.
 
         @param document The document.
         @param base_directory Where relative paths in it are resolved, or None for the current directory.

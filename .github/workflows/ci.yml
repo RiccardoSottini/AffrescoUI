@@ -97,7 +97,7 @@ jobs:
       - name: Build
         run: |
           .github/workflows/configure.sh -S . -B build -G Ninja -DCMAKE_COMPILE_WARNING_AS_ERROR=ON "$CAPI_SHARED"
-          cmake --build build
+          cmake --build build -- -k 0 # past an error, so one run shows them all
       - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
         if: success() || failure()
         with:
@@ -119,20 +119,17 @@ jobs:
           dbus-send --session --print-reply --dest=org.a11y.Bus /org/a11y/bus org.freedesktop.DBus.Properties.Set
           string:org.a11y.Status string:IsEnabled variant:boolean:true;
           AFFRESCOUI_ATSPI=1 build/affrescoui_window_tests -tc="accessibility*"'
-      - name: The scenarios # affrescoui test: what each template does (their image steps write to --out), and where the rendering check's screens put each node
+      - name: The scenarios # affrescoui test: what each template does (their image steps write to --out); ctest plays the rendering check's own
         run: >
           xvfb-run -a -s "-screen 0 1920x1080x24 -noreset"
           build/affrescoui test --out "$RUNNER_TEMP/scenario-frames"
-          examples/{code-editor,flow,haven,launcher,sign-in,streak,tempo}/json/*.scenarios.json examples/{code-editor,flow,haven,streak,tempo}/lisp/*.scenarios.json
-          tests/render/screens/*.scenarios.json
+          examples/{code-editor,flow,haven,launcher,sign-in,streak,tempo}/lisp/*.scenario.lisp
       - name: Every application's first frame # tests/smoke/first_frames.py: each screen in tools/media/gallery.json loads, checks and draws
         run: xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" python3 tests/smoke/first_frames.py
       - name: Every application opens # tests/smoke/open_apps.py: each program and screen as its README starts it, 5 s
         run: xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" python3 tests/smoke/open_apps.py
-      - name: The policy tests # affrescoui policy test: each *.policy.json's and *.policy.lisp's example revisions get the expected decision
-        run: build/affrescoui policy test $(git ls-files '*.policy.json' '*.policy.lisp')
-      - name: Every file is format version 2 # affrescoui migrate --check: SCREEN_FORMAT.md, "Migrating from version 1"
-        run: git ls-files -z '*.json' ':!:tests/migrate/v1/**' | xargs -0 build/affrescoui migrate --check
+      - name: The policy tests # affrescoui policy test: each *.policy.lisp's example revisions get the expected decision
+        run: build/affrescoui policy test $(git ls-files '*.policy.lisp')
       - name: Rendering check
         run: xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" .github/workflows/render-check.sh "$CAPI_SHARED"
       - name: Upload the frames # the differing ones and their diffs, or all recorded ones (visual-change)
@@ -149,9 +146,9 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install pytest==9.2.0
-          AFFRESCOUI_LIBRARY="$PWD/build/modules/capi/libaffresco.so" PYTHONPATH=bindings/python \
+          AFFRESCOUI_LIBRARY="$PWD/build/modules/ui/capi/libaffresco.so" PYTHONPATH=bindings/python \
             xvfb-run -a -s "-screen 0 1920x1080x24 -noreset" "$RUNNER_TEMP/venv/bin/python" -m pytest -q bindings/python/tests
-      - name: The embedding demo, both modes # modules/capi/example: a frame of each, written as PPM
+      - name: The embedding demo, both modes # modules/ui/capi/example: a frame of each, written as PPM
         if: success() || failure()
         run: |
           mkdir -p "$RUNNER_TEMP/embed"
@@ -207,7 +204,7 @@ jobs:
       needs.changes.outputs.code == 'true' &&
       (github.event_name != 'push' || github.event.before != '0000000000000000000000000000000000000000')
     runs-on: ubuntu-24.04
-    timeout-minutes: 90 # about 5 minutes, and it grows with the files a change touches (a large change: about 30)
+    timeout-minutes: 300 # about 5 minutes, and it grows with the files a change touches: 1,200 files take hours
     env:
       LLVM_BIN: /usr/lib/llvm-18/bin # the quality gate's clang and clang-tidy, from one release
       QUALITY_JOBS: "4"
@@ -221,7 +218,7 @@ jobs:
           # libatspi2.0-dev: configured as the Linux job is, so the accessibility sources are in compile_commands.json
           packages: clang-18 clang-tidy-18 llvm-18 python3-venv libatspi2.0-dev
           cache: "" # clang-tidy compiles nothing
-      - name: Generalism gate # tools/quality/README.md: apps are folders of JSON, the engine holds mechanisms
+      - name: Generalism gate # tools/quality/README.md: apps are folders of Lisp, the engine holds mechanisms
         run: tools/quality/run.sh generalism
       - name: Quality gate # tools/quality/README.md: the base's rules, on what the change touches
         if: success() || failure()
@@ -248,7 +245,7 @@ jobs:
       - name: Build
         run: |
           .github/workflows/configure.sh -S . -B build -G Ninja -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
-          cmake --build build
+          cmake --build build -- -k 0 # past an error, so one run shows them all
       - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
         if: success() || failure()
         with:
@@ -280,7 +277,7 @@ jobs:
       - name: Build
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_COMPILE_WARNING_AS_ERROR=ON
-          cmake --build build
+          cmake --build build -- -k 0 # past an error, so one run shows all that only MSVC refuses
       - uses: ./.github/actions/keep-cache # now, so a step that fails later doesn't lose the build's work
         if: success() || failure()
         with:
@@ -366,7 +363,7 @@ jobs:
             tests/render/golden/
 
   # Every fuzz target for 60 s, one per core at a time, from the corpus long-checks.yml keeps (tests/fuzz/README.md),
-  # built as long-checks.yml builds them (which fuzzes every target for 15 minutes, on demand and on a v* tag)
+  # built as long-checks.yml builds them (which fuzzes every target for 10 minutes, on demand and on a v* tag)
   fuzz:
     name: Fuzz
     needs: changes
@@ -374,7 +371,7 @@ jobs:
       needs.changes.outputs.code == 'true' &&
       (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'full-ci'))
     runs-on: ubuntu-24.04
-    timeout-minutes: 60 # the build alone takes 20 to 35 minutes, then the 82 targets about 20
+    timeout-minutes: 60 # the build alone takes 20 to 35 minutes, then the 100 targets about 25
     env:
       CC: clang-18
       CXX: clang++-18

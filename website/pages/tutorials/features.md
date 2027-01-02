@@ -7,14 +7,14 @@ permission rules cover them.
 
 ## A feature in a screen
 
-```json
---8<-- "recipes/feature-installed.screen.json"
+```clojure
+--8<-- "recipes/feature-installed.screen.lisp"
 ```
 
-with the status bar, which offers the point `statusBar.right`, in `parts/status-bar.json`:
+with the status bar, which offers the point `statusBar.right`, in `parts/status-bar.lisp`:
 
-```json
---8<-- "recipes/parts/status-bar.json"
+```clojure
+--8<-- "recipes/parts/status-bar.lisp"
 ```
 
 - `exports` publishes `state.text` as `app.editor.text`, the only thing the feature may read from the app.
@@ -26,13 +26,13 @@ with the status bar, which offers the point `statusBar.right`, in `parts/status-
 
 A feature is published as a manifest. This is the word count of the example IDE, whose toggle goes in its View menu:
 
-```json
---8<-- "examples/forge/json/features/word-count/feature.json"
+```clojure
+--8<-- "examples/forge/lisp/features/word-count/feature.lisp"
 ```
 
 ## Installing from a catalogue
 
-A catalogue (`examples/forge/json/catalog/index.json`) lists each feature's releases with a digest and the publisher's
+A catalogue (`examples/forge/lisp/catalog/index.json`) lists each feature's releases with a digest and the publisher's
 key, and is signed. The host decides which publishers and catalogues it trusts (`screen.features().trustPublisher(...)`,
 then `addCatalog(...)`); nothing is trusted until it does. The example catalogue is signed with a throwaway key that
 only the rendering check trusts: the stock host doesn't offer catalogues yet. The `features` service installs and

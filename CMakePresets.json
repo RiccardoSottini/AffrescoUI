@@ -3,6 +3,38 @@
 	"cmakeMinimumRequired": {"major": 3, "minor": 25, "patch": 0},
 	"configurePresets": [
 		{
+			"name": "everything",
+			"displayName": "Everything",
+			"description": "Every module and program: what a configure without a preset builds",
+			"generator": "Ninja",
+			"binaryDir": "${sourceDir}/build",
+			"cacheVariables": {"AFFRESCOUI_MODULES": "everything"}
+		},
+		{
+			"name": "ui",
+			"displayName": "Interface",
+			"description": "What draws, with the shared modules it needs",
+			"inherits": "everything",
+			"binaryDir": "${sourceDir}/build-ui",
+			"cacheVariables": {"AFFRESCOUI_MODULES": "ui"}
+		},
+		{
+			"name": "server",
+			"displayName": "Server",
+			"description": "What serves, with the shared modules: needs no window library and no fonts to configure or build",
+			"inherits": "everything",
+			"binaryDir": "${sourceDir}/build-server",
+			"cacheVariables": {"AFFRESCOUI_MODULES": "server"}
+		},
+		{
+			"name": "deprecated",
+			"displayName": "Everything, with the converter",
+			"description": "Everything, with affrescoui_convert, which writes an app that was written in JSON in Lisp (deprecated/)",
+			"inherits": "everything",
+			"binaryDir": "${sourceDir}/build-deprecated",
+			"cacheVariables": {"AFFRESCOUI_BUILD_DEPRECATED": "ON"}
+		},
+		{
 			"name": "phone",
 			"hidden": true,
 			"description": "What the phone systems share: the library on SDL 3, optimised for size",
@@ -54,6 +86,10 @@
 		}
 	],
 	"buildPresets": [
+		{"name": "everything", "configurePreset": "everything"},
+		{"name": "ui", "configurePreset": "ui"},
+		{"name": "server", "configurePreset": "server"},
+		{"name": "deprecated", "configurePreset": "deprecated"},
 		{"name": "ios", "configurePreset": "ios"},
 		{"name": "ios-simulator", "configurePreset": "ios-simulator"},
 		{"name": "android", "configurePreset": "android"},

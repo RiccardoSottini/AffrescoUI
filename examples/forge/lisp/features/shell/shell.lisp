@@ -142,7 +142,7 @@
        ; style: keep, #(...) can't give a map, and the host's split keeps the empty name after a last slash
        (map (fn [it] {:id it :title (base-name it) :detail (str/join "/" (slice (split it "/") 0 (- 1)))}) files)))
 
-; style: keep, named in examples/forge/lisp/layout.scenarios.json, examples/forge/lisp/workbench.scenarios.json, examples/forge/lisp/controls.scenarios.json and more
+; style: keep, named in examples/forge/lisp/layout.scenario.lisp, examples/forge/lisp/workbench.scenario.lisp, examples/forge/lisp/controls.scenario.lisp and more
 (defn openExplorerItem "An entry of the explorer, opened: a file opens in a tab." []
   (when (and (seq event.id) (not= (:kind (find #(= (:path %) event.id) state.explorerTree.entries)) "folder"))
     (open-path event.id (base-name event.id))))
@@ -257,7 +257,7 @@ and answers it if it asks for a password; the explorer shows the files as they a
   (set "state.walkthrough.keys" true)
   (openKeybindings))
 
-; style: keep, named in examples/forge/lisp/features.scenarios.json, examples/forge/lisp/catalog/todoTree/1.2.0.json
+; style: keep, named in examples/forge/lisp/features.scenario.lisp, examples/forge/lisp/catalog/todoTree/1.2.0.json
 (defn showTab "Shows a tab in the active group, adding it if it isn't there." [id label]
   (forge-record-nav id)
   (when-not (some #(= (:id %) id) (active-tabs))

@@ -1,0 +1,1 @@
+(defoutput bucket "The bucket." photos.name)

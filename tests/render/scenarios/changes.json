@@ -5,7 +5,7 @@
 	"scenarios": [
 		{
 			"name": "changes",
-			"screen": "changes.screen.json",
+			"screen": "changes.screen.lisp",
 			"note": "The host's window on a change, the action changes.show standing in for the host: a proposal, a file's diff, inline, and an applied change.",
 			"steps": [
 				{
@@ -207,7 +207,7 @@
 		},
 		{
 			"name": "changes-source",
-			"screen": "changes.screen.json",
+			"screen": "changes.screen.lisp",
 			"note": "The Source page: the definition that drew a card, its line marked, and the change that last touched it.",
 			"steps": [
 				{
@@ -275,7 +275,7 @@
 		},
 		{
 			"name": "changes-undo-choose",
-			"screen": "changes.screen.json",
+			"screen": "changes.screen.lisp",
 			"note": "Undoing an applied change that two later changes were built on: the host's plan lists them, and the three choices replace the Undo button.",
 			"steps": [
 				{
@@ -472,7 +472,7 @@
 		},
 		{
 			"name": "changes-undo-blocked",
-			"screen": "changes.screen.json",
+			"screen": "changes.screen.lisp",
 			"note": "An applied change that can't be undone: the reason in place of the Undo button, and the request to the assistant.",
 			"steps": [
 				{
@@ -597,7 +597,7 @@
 		},
 		{
 			"name": "changes-simple",
-			"screen": "changes.screen.json",
+			"screen": "changes.screen.lisp",
 			"note": "The window in words (assistant.view is simple): a proposal's effects and its warnings in the place of its files, among them records archived and what only the person may accept.",
 			"steps": [
 				{
@@ -768,7 +768,7 @@
 		},
 		{
 			"name": "changes-simple-undo",
-			"screen": "changes.screen.json",
+			"screen": "changes.screen.lisp",
 			"note": "The window in words: undoing an applied change that two later changes were built on, the choices and the plan's warnings without a path.",
 			"steps": [
 				{
@@ -982,7 +982,7 @@
 		},
 		{
 			"name": "changes-simple-film",
-			"screen": "changes.screen.json",
+			"screen": "changes.screen.lisp",
 			"note": "The window in words: the history film's strip at a past version, whose caption says who made it.",
 			"steps": [
 				{

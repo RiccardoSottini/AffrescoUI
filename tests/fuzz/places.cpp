@@ -15,7 +15,7 @@
 #include "Headless.hpp"
 #include "draw/Places.hpp"
 #include "pick/Picks.hpp"
-#include "runtime/Engine.hpp"
+#include "runtime/ViewEngine.hpp"
 
 #include <affresco/affresco.hpp>
 #include <affresco/format/Rules.hpp>
@@ -43,15 +43,15 @@ namespace {
 /// The engine of a runtime, which its header keeps to the runtime's own files.
 /// @param runtime The runtime.
 /// @return Its engine.
-affresco::format::Engine& engineOf(const affresco::format::Runtime& runtime);
+affresco::format::ViewEngine& engineOf(const affresco::format::Runtime& runtime);
 
 /// Reaches Runtime::engine(): an explicit instantiation may name a private member, and its friend calls it.
 /// @tparam Member The member function.
-template <affresco::format::Engine& (affresco::format::Runtime::*Member)() const noexcept> struct EngineAccess {
+template <affresco::format::ViewEngine& (affresco::format::Runtime::*Member)() const noexcept> struct EngineAccess {
 	/// The engine of a runtime.
 	/// @param runtime The runtime.
 	/// @return Its engine.
-	friend affresco::format::Engine& engineOf(const affresco::format::Runtime& runtime) { return (runtime.*Member)(); }
+	friend affresco::format::ViewEngine& engineOf(const affresco::format::Runtime& runtime) { return (runtime.*Member)(); }
 };
 template struct EngineAccess<&affresco::format::Runtime::engine>;
 
@@ -114,7 +114,7 @@ affresco::json growNode(Bytes& bytes, int depth, int& count) {
 /// @param engine The engine.
 /// @param panel Where to start.
 /// @param nodes Grows.
-void builtNodes(affresco::format::Engine& engine, const affresco::Panel& panel, std::set<std::string>& nodes) {
+void builtNodes(affresco::format::ViewEngine& engine, const affresco::Panel& panel, std::set<std::string>& nodes) {
 	if(engine.reconciler.recordOf(&panel)) {
 		const affresco::json pick = affresco::format::describePick(engine, panel);
 		if(pick.contains("node") && pick["node"].is_string()) nodes.insert(pick["node"].get<std::string>());
@@ -167,7 +167,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 	affresco::format::Runtime runtime(repository, ".");
 	runtime.build(*window);
 	window->render();
-	affresco::format::Engine& engine = engineOf(runtime);
+	affresco::format::ViewEngine& engine = engineOf(runtime);
 	std::set<std::string> nodes;
 	builtNodes(engine, window->root(), nodes);
 

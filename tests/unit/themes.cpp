@@ -1,16 +1,22 @@
 /// @file
-/// The shipped kits and themes (modules/themes) and the lookup the format reads them through (core's
+/// The shipped kits and themes (modules/ui/themes) and the lookup the format reads them through (core's
 /// ComponentLibrary): every component well formed, the tokens' variants, a library swapped in, a document's own
 /// component winning, and "runsActions" declared by any component.
 
 #include "Checker.hpp"
+#include "Kits.hpp"
 #include "Library.hpp"
 
 #include <affresco/affresco.hpp>
 
 #include <doctest/doctest.h>
 
+#include <deque>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
+#include <vector>
 
 using affresco::json;
 
@@ -88,6 +94,32 @@ TEST_CASE("themes: every shipped component has a node, and its runsActions names
 		CHECK(affresco::themes::library().component(name) == &definition);
 	}
 	CHECK(affresco::themes::library().component("noSuchComponent") == nullptr);
+}
+
+TEST_CASE("themes: the library holds what the files in modules/ui/themes build, wherever they were built") {
+	const std::filesystem::path folder = std::filesystem::path(AFFRESCOUI_EXAMPLES_ASSETS) / "../modules/ui/themes";
+	std::deque<std::string> texts; // a deque: what it holds stays where it is as it grows
+	std::vector<affresco::themes::EmbeddedFile> files;
+	for(const char* section : {"components", "tokens", "lenses"}) {
+		for(const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(folder / section)) {
+			if(entry.path().extension() != ".lisp") continue;
+			const std::string& name = texts.emplace_back(section + ("/" + entry.path().filename().string()));
+			std::ifstream file(entry.path(), std::ios::binary);
+			const std::string& text =
+			    texts.emplace_back(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+			files.push_back({name, {reinterpret_cast<const unsigned char*>(text.data()), text.size()}});
+		}
+	}
+	const json kits = affresco::themes::builtKits(files);
+	const affresco::ComponentLibrary& library = affresco::themes::library();
+	CHECK(kits["components"].size() == library.components().size());
+	for(const auto& [name, component] : kits["components"].items()) {
+		CAPTURE(name);
+		REQUIRE(library.component(name) != nullptr);
+		CHECK(*library.component(name) == component);
+	}
+	CHECK(kits["tokens"].size() == library.tokens().size());
+	for(const auto& [name, token] : kits["tokens"].items()) CHECK(library.tokens().value(name, json()) == token);
 }
 
 TEST_CASE("themes: each token has a dark and a light colour, or a size; the base values are the dark ones") {

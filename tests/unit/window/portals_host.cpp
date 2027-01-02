@@ -1,10 +1,10 @@
 /// @file
-/// The host's portals (apps/host/Portals): the part a cut takes, Cut out and Alt-drag opening a portal over it, a
-/// part whose press is the app's never starting one, portals.json written and read back untrusted, the main window
+/// The host's portals (apps/ui/launcher/Portals): the part a cut takes, Cut out and Alt-drag opening a portal over it,
+/// a part whose press is the app's never starting one, portals.json written and read back untrusted, the main window
 /// hidden on close while the app keeps running, "Open the app", the last portal ending the app, and the limits.
 
-#include "../../../apps/host/Portals.hpp"
-#include "../../../apps/host/Sculpt.hpp"
+#include "../../../apps/ui/launcher/Portals.hpp"
+#include "../../../apps/ui/launcher/Sculpt.hpp"
 #include "window/Toolboxing.hpp"
 
 #include <affresco/affresco.hpp>

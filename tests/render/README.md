@@ -23,7 +23,7 @@ whatever the golden image says. The `damage` scenario (`scenarios/damage.json`) 
 scrolls panels through such partial frames.
 
 The scenarios are the format's own (SCREEN_FORMAT.md, "Scenarios"), played by the automation module
-(`modules/automation`): `affrescoui_render_runner` plays the files and prints a line per picture (`same`, `golden` when
+(`modules/ui/automation`): `affrescoui_render_runner` plays the files and prints a line per picture (`same`, `golden` when
 it recorded one, `FAILED`), then `N frames, M failed`; `check.py` gives it the files, the golden images and the output
 folder. Frames don't depend on the machine or on what ran before. The window is hidden and only gets the events the
 steps send, and its clock moves only when a step waits. Pictures are drawn offscreen at the scenario's `scale` (1 by
@@ -32,7 +32,7 @@ default; `kanban-retina` uses 2, the Retina path): 1 to 4 in quarters, so 1.25, 
 (a 640 by 400 window is 800 by 500 at 1.25), and text is rasterised at the same scale. Screens load without a state
 file, and channels find no host.
 
-The templates' own scenarios (`examples/<folder>/*.scenarios.json`, the folders of `examples/templates.json`) check
+The templates' own scenarios (`examples/<folder>/lisp/*.scenario.lisp`, the folders of `examples/templates.lisp`) check
 behaviour, not pictures: ctest `scenarios` plays them headless with the same runner.
 
 ## Scenarios
@@ -82,14 +82,3 @@ python3 tools/media/sharpness.py tests/render/golden/text-scale-125-first-frame.
 **Where a new scenario goes:** in the file of the area it shows (a template's file for a template, `shapes.json` for
 shapes), or in a new `<area>.json` for a new area. Open the pictures its first run records and check that they show
 what you expect. A `wait` moves the clock, so what it animates is at its end when the picture is drawn.
-
-## Lisp parity
-
-`parity.py` (`ctest -R lisp_parity`) draws the entry screen of each example's `json/` and `lisp/` folders offscreen with
-`affrescoui render`, at the same size and with the same default settings, and compares the two pictures byte for byte: an app
-written as a program (SCREEN_FORMAT.md, "Writing an app as a program") must look exactly as its JSON version does. An example in one
-notation only (Calamaio) is skipped. `--only NAME` checks one; `--report` lists them all and fails only on one that can't be drawn.
-
-The host's own windows (`examples/shared/host`) are programs too: `lisp/<name>.json` plays the scenario of
-`scenarios/<name>.json` on the window's `.screen.lisp`, under the same scenario name, so its pictures are compared with the
-same golden images (`ctest -R scenarios/host/lisp`).

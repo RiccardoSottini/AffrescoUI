@@ -1,0 +1,16 @@
+{"note":"Refused: what isn't there. What is there and isn't for whoever asks gets the same words, so that nothing is learnt."}
+{"needs":"the records"}
+{"from":"guest","method":"GET","path":"/api/nothing"}
+{"from":"server","status":404,"headers":{"content-type":"application/problem+json"},"body":{"type":"/api/refusals/missing","title":"<no query>","kind":"missing","at":"query"}}
+{"from":"guest","method":"GET","path":"/api/tonight"}
+{"from":"server","status":404,"body":{"title":"<no query>","kind":"missing","at":"query"}}
+{"from":"guest","method":"GET","path":"/api/nodes/dish_none"}
+{"from":"server","status":404,"body":{"title":"<no record>","kind":"missing"}}
+{"from":"guest","method":"GET","path":"/api/nodes/dish_secret"}
+{"from":"server","status":404,"body":{"title":"<no record>","kind":"missing"}}
+{"from":"guest","method":"GET","path":"/api/menu?pull=left"}
+{"from":"server","status":404,"body":{"kind":"missing","at":"pull[0]"}}
+{"from":"guest","method":"GET","path":"/api/topics/orderPlaced"}
+{"from":"server","status":404,"body":{"title":"<no topic>","kind":"missing"}}
+{"from":"guest","method":"GET","path":"/api/topics/nothing"}
+{"from":"server","status":404,"body":{"title":"<no topic>","kind":"missing"}}

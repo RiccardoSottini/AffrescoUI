@@ -1,5 +1,4 @@
-{:$schema "../../../schema/affrescoui-app.schema.json"
- :format affrescoui-app
+{:format affrescoui-app
  :version 1
  :id launcher
  :name "AffrescoUI"
@@ -13,4 +12,4 @@
                 :assistant "Answers your questions about your apps, with the assistant you set up in Settings."
                 :microphone "Writes what you say in the assistant's field, only while its microphone button is on."
                 :files "Saves a version of an app of yours to share, and opens a version someone gave you."}
- :assets ["../assets/covers" "../assets/affrescoui-icon.png" "../assets/affrescoui-mark.svg"]}
+ :assets ["../assets/covers" "starters" "../assets/affrescoui-icon.png" "../assets/affrescoui-mark.svg"]}
