@@ -89,6 +89,7 @@ struct Result {
 	/// Run: the first answer to this key, given again; nothing ran. Watch: what the caller has from `since` is still
 	/// so.
 	bool again = false;
+	std::string model{}; ///< Read of a node: whose record it is.
 };
 
 /// What a call is answered.

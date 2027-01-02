@@ -8,7 +8,7 @@ file(GLOB affrescoui_server_test_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_
 add_executable(affrescoui_server_tests ${affrescoui_server_test_files})
 target_include_directories(affrescoui_server_tests SYSTEM PRIVATE ${doctest_SOURCE_DIR})
 target_compile_definitions(affrescoui_server_tests PRIVATE DOCTEST_CONFIG_USE_STD_HEADERS
-	AFFRESCOUI_EXAMPLES="${PROJECT_SOURCE_DIR}/examples")
+	AFFRESCOUI_EXAMPLES="${PROJECT_SOURCE_DIR}/examples" AFFRESCOUI_RFCS="${PROJECT_SOURCE_DIR}/rfcs")
 target_compile_options(affrescoui_server_tests PRIVATE ${AFFRESCOUI_WARNINGS})
 set_target_properties(affrescoui_server_tests PROPERTIES CXX_EXTENSIONS OFF
 	RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR})
@@ -17,6 +17,7 @@ target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::telemetry) # t
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::data) # telemetry_table.cpp: a table in a real store
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::contract) # contract_*.cpp
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::api) # api_*.cpp
+target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::graphql) # graphql_*.cpp
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::conform) # conform.cpp: tests/exchanges
 target_compile_definitions(affrescoui_server_tests PRIVATE AFFRESCOUI_EXCHANGES="${PROJECT_SOURCE_DIR}/tests/exchanges")
 target_link_libraries(affrescoui_server_tests PRIVATE affrescoui::server_work) # work_*.cpp

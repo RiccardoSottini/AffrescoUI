@@ -7,6 +7,7 @@
 #include <affresco/contract/Contract.hpp>
 #include <affresco/contract/OpenApi.hpp>
 #include <affresco/core/Sha256.hpp>
+#include <affresco/graphql/Schema.hpp>
 #include <affresco/notation/Notation.hpp>
 #include <affresco/server/Program.hpp>
 
@@ -26,6 +27,9 @@ namespace {
 
 constexpr std::string_view contractEnding = ".contract.lisp"; ///< What a contract's file ends with.
 constexpr std::string_view openApiEnding = ".openapi.json";   ///< What its OpenAPI document ends with.
+constexpr std::string_view graphqlEnding = ".schema.graphql"; ///< What its GraphQL schema ends with.
+/// Every ending of a role's files.
+constexpr std::array<std::string_view, 3> endings = {contractEnding, openApiEnding, graphqlEnding};
 
 /// The server of an app. @param given The app's folder, its `app.lisp`, or the server's own entry file.
 /// @return The entry file.
@@ -71,12 +75,12 @@ public:
 	    : program_(program), folder_(std::move(folder)), path_(std::move(path)) {}
 
 	/// Writes a role's files that say something else than the program does now. @param role The role.
-	/// @param openApi Whether its OpenAPI document is one of them; one that is there already always is.
-	void write(const std::string& role, bool openApi) {
+	/// @param wanted The endings of those to write; what is there already always is.
+	void write(const std::string& role, const std::vector<std::string_view>& wanted) {
 		std::filesystem::create_directories(folder_);
-		for(const std::string_view ending : {contractEnding, openApiEnding}) {
+		for(const std::string_view ending : endings) {
 			const std::filesystem::path file = folder_ / (role + std::string(ending));
-			if(ending == openApiEnding && !openApi && !std::filesystem::exists(file)) continue;
+			if(!std::ranges::contains(wanted, ending) && !std::filesystem::exists(file)) continue;
 			if(current(file, role)) continue;
 			writeFile(file, textOf(contract::contractOf(program_, role), ending));
 			std::cout << "wrote " << file.generic_string() << '\n';
@@ -96,9 +100,9 @@ public:
 		std::ranges::sort(files);
 		for(const std::filesystem::path& file : files) {
 			const std::string name = file.filename().string();
-			const std::string_view ending = name.ends_with(contractEnding)  ? contractEnding
-			                                : name.ends_with(openApiEnding) ? openApiEnding
-			                                                                : std::string_view();
+			std::string_view ending;
+			for(const std::string_view one : endings)
+				if(name.ends_with(one)) ending = one;
 			if(ending.empty()) continue;
 			if(current(file, name.substr(0, name.size() - ending.size()))) continue;
 			std::cout << file.generic_string()
@@ -111,8 +115,9 @@ public:
 private:
 	/// A contract as a file of a kind. @param contract It. @param ending The kind. @return The text.
 	[[nodiscard]] std::string textOf(const contract::Contract& contract, std::string_view ending) const {
-		return ending == contractEnding ? contract::write(contract)
-		                                : contract::writeOpenApi(contract, {.path = path_, .minified = false});
+		if(ending == contractEnding) return contract::write(contract);
+		if(ending == graphqlEnding) return graphql::write(graphql::schemaOf(contract));
+		return contract::writeOpenApi(contract, {.path = path_, .minified = false});
 	}
 	/// Whether a file says what the program does, whatever commit it names: a change that offers a role nothing else
 	/// leaves its files as they are. @param file The file. @param role Whose. @return Whether it does.
@@ -126,6 +131,7 @@ private:
 				now.commit = contract::read(text).commit;
 				return text == textOf(now, contractEnding);
 			}
+			if(file.string().ends_with(graphqlEnding)) return text == textOf(now, graphqlEnding); // it names none
 			now.commit = parseUntrusted(text).at("info").at("version").get<std::string>();
 			return text == textOf(now, openApiEnding);
 		} catch(const std::exception&) { // it isn't one at all
@@ -138,35 +144,64 @@ private:
 	std::string path_;               ///< Where the server serves its HTTP binding.
 };
 
+/// What the command line asks, once it makes sense.
+struct Asked {
+	std::optional<std::string> role{}; ///< Whose contract, or every role's.
+	bool write = false;                ///< Write the files.
+	bool check = false;                ///< Check them.
+	bool openApi = false;              ///< The OpenAPI document, too or instead.
+	bool asGraphql = false;            ///< The GraphQL schema, too or instead.
+};
+
+/// Reads what is asked. @param arguments The command line. @return It.
+/// @throws UsageError If it contradicts itself, or says too little.
+Asked askedBy(const Arguments& arguments) {
+	const Asked asked{.role = arguments.value("--role"),
+	                  .write = arguments.flag("--write"),
+	                  .check = arguments.flag("--check"),
+	                  .openApi = arguments.flag("--openapi"),
+	                  .asGraphql = arguments.flag("--graphql")};
+	if(asked.write && asked.check) throw UsageError("expected --write or --check, not both");
+	if(asked.openApi && asked.asGraphql && !asked.write) throw UsageError("expected --openapi or --graphql, not both");
+	if(!asked.role && !asked.write && !asked.check) throw UsageError("expected --role ROLE, whose contract to print");
+	return asked;
+}
+
+/// Writes or checks an app's files. @param files They. @param program The server. @param asked What is asked.
+/// @return The exit code.
+Exit keep(Files& files, const server::Program& program, const Asked& asked) {
+	std::vector<std::string> roles;
+	if(asked.role) roles.push_back(*asked.role);
+	else if(asked.write)
+		for(const auto& [name, one] : program.roles()) roles.push_back(name);
+	if(asked.check) return files.check(roles) == 0 ? Exit::Success : Exit::Problems;
+	std::vector<std::string_view> wanted = {contractEnding};
+	if(asked.openApi) wanted.push_back(openApiEnding);
+	if(asked.asGraphql) wanted.push_back(graphqlEnding);
+	for(const std::string& name : roles) files.write(name, wanted);
+	return Exit::Success;
+}
+
 } // namespace
 
 Exit contractCommand(std::span<const std::string_view> args) {
 	static constexpr std::array<std::string_view, 1> valued = {"--role"};
-	static constexpr std::array<std::string_view, 4> flags = {"--openapi", "--minified", "--write", "--check"};
+	static constexpr std::array<std::string_view, 5> flags = {"--openapi", "--graphql", "--minified", "--write",
+	                                                          "--check"};
 	const Arguments arguments(args, valued, flags);
-	const std::optional<std::string> role = arguments.value("--role");
-	const bool write = arguments.flag("--write");
-	const bool check = arguments.flag("--check");
-	if(write && check) throw UsageError("expected --write or --check, not both");
-	if(!role && !write && !check) throw UsageError("expected --role ROLE, whose contract to print");
+	const Asked asked = askedBy(arguments);
 	const std::filesystem::path given = arguments.file();
 	const std::filesystem::path entry = serverOf(given);
 	const server::Program program = programOf(entry);
-	if(role && !program.roles().contains(*role)) (void)contract::contractOf(program, *role); // says which there are
+	if(asked.role && !program.roles().contains(*asked.role))
+		(void)contract::contractOf(program, *asked.role); // says which there are
 	const std::string path = program.server().options.value(json::json_pointer("/serve/http"), "/api");
 	Files files(program, folderOf(given, entry), path);
-	if(write || check) {
-		std::vector<std::string> roles;
-		if(role) roles.push_back(*role);
-		else if(write)
-			for(const auto& [name, one] : program.roles()) roles.push_back(name);
-		if(check) return files.check(roles) == 0 ? Exit::Success : Exit::Problems;
-		for(const std::string& name : roles) files.write(name, arguments.flag("--openapi"));
-		return Exit::Success;
-	}
-	const contract::Contract made = contract::contractOf(program, *role);
-	if(arguments.flag("--openapi"))
+	if(asked.write || asked.check) return keep(files, program, asked);
+	const contract::Contract made = contract::contractOf(program, asked.role.value_or(""));
+	if(asked.openApi)
 		std::cout << contract::writeOpenApi(made, {.path = path, .minified = arguments.flag("--minified")});
+	else if(asked.asGraphql) std::cout << graphql::write(graphql::schemaOf(made));
 	else std::cout << contract::write(made);
 	return Exit::Success;
 }

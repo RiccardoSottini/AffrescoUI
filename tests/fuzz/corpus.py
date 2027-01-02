@@ -1034,6 +1034,29 @@ def contract_seeds():
     return [path.read_text(encoding="utf-8") for path in sorted(folder.glob("*.contract.lisp"))]
 
 
+def graphql_seeds():
+    """GraphQL documents for the small server of graphql.cpp, with their variables after a line of dashes; and the
+    example's (rfcs/prototypes), which its schema refuses."""
+    prototype = ROOT / "rfcs" / "prototypes" / "0009-client-server" / "osteria" / "wire" / "order.graphql"
+    documents = [
+        "{ list(name: \"Chair\", least: 1) { id name count kind madeAt part { name count } parts { name } } }",
+        "query Q($name: String, $all: Boolean = true) { list(name: $name) { ...T parts @include(if: $all) { ...T } } all }"
+        "\nfragment T on Thing { id: __typename title: name }\n---\n" + json.dumps({"name": "Leg", "all": False}),
+        "mutation M($thing: ID!, $counts: [ChangeCount!]) { change(input: {thing: $thing, count: 3, counts: $counts}) "
+        "{ thing { id count } undo } }\n---\n"
+        + json.dumps({"thing": "a", "counts": [{"n": 1, "at": "2027-01-02T19:00:00Z"}]}),
+        "mutation { change(input: {thing: \"c\", count: -1}) { thing { id } undo } undo(token: \"x\") { done } }",
+        "subscription { list { name count } }",
+        "{ node(id: \"a\") { __typename id ... on Thing { name part { id } } } c: node(id: \"c\") { id } }",
+        "{ __schema { queryType { name } types { name kind fields { name type { name ofType { name } } args { name } } "
+        "enumValues { name } inputFields { name defaultValue } } directives { name locations } } __type(name: \"Thing\") "
+        "{ description } }",
+        "{ a: list { name } a: list(least: 2) { name } b: nothing @skip(if: true) }",
+        "# a comment\n{ list(name: \"\"\"\n  A block \\\"\"\" text\n\"\"\") { name } }",
+        "{ list(name: \"\\u{1F600}\\uD83D\\uDE00\\n\", least: -1.5e3) { name } }"]
+    return documents + [prototype.read_text(encoding="utf-8")]
+
+
 def api_request_seeds():
     """A query's address, a path's part, a header, a cookie and an event's id, each on a line; then a body."""
     return ["\n".join(parts) for parts in (
@@ -1737,6 +1760,10 @@ LISP_WORDS = ["(", ")", "[", "]", "{", "}", "#_", ":", '"', ";", "'", "`", "~", 
 FEATURE_WORDS = ["affrescoui-feature", "affrescoui-catalog", "requires", "provides", "points", "exports", "signature",
                  "publisher", "releases", "release", "digest", "url", "size", "ed25519:", "sha512:", "1.0.0", "^1.0.0"]
 EDITOR_WORDS = ["d", "e", "l", "i", "0:", "2:op", "4:code", "7:session", "2:id", "5:clone", "8:describe", "4:eval"]
+GRAPHQL_WORDS = ["query ", "mutation ", "subscription ", "fragment ", " on ", "...", "@include(if: ", "@skip(if: ", "$", "!",
+                 "{", "}", "[", "]", "true", "false", "null", "\"\"\"", "\\u{", "\n---\n", "__schema", "__type", "__typename",
+                 "Thing", "ID", "Int", "String", "DateTime", "CHAIR", "LEG", "list", "all", "change", "node", "undo", "parts",
+                 "part", "input", "thing", "count", "counts", "name", "least"]
 
 
 def document_targets(words):
@@ -1814,6 +1841,7 @@ def screen_targets(words):
             ("web_request", web_request_seeds()), ("html_view", html_view_seeds()),
             ("server", server_seeds()), ("contract", contract_seeds()),
             ("api_request", api_request_seeds()), ("server_work", server_work_seeds())]],
+        ("graphql", graphql_seeds(), GRAPHQL_WORDS),
         ("bencode", bencode_seeds(), EDITOR_WORDS),
         ("nrepl", nrepl_seeds(), EDITOR_WORDS + ["9:load-file", "11:completions", "4:info", "5:close", "9:interrupt"]),
     ]

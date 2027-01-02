@@ -79,6 +79,7 @@ Infrastructure laptop(const std::filesystem::path& app, const std::string& id) {
 	Infrastructure made;
 	made.store = app / (id + ".sqlite");
 	made.everySecret = false;
+	made.openGraphql = true;
 	made.secret = [secrets = secretsIn(app / ".secrets.lisp")](const std::string& name) -> std::optional<std::string> {
 		const auto found = secrets.find(name);
 		return found == secrets.end() ? std::nullopt : std::optional(found->get<std::string>());

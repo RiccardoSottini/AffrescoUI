@@ -1,9 +1,12 @@
 /// @file
-/// The HTTP binding of a served program (Serving.hpp): modules/server/api, joined to the server's home and its sign-in.
+/// The bindings of a served program over HTTP (Serving.hpp): modules/server/api and modules/server/graphql, joined to
+/// the server's home and its sign-in.
 
 #include "Parts.hpp"
 
 #include <affresco/api/Api.hpp>
+#include <affresco/graphql/Graphql.hpp>
+#include <affresco/graphql/Operations.hpp>
 #include <affresco/signin/Routes.hpp>
 
 #include <cstdint>
@@ -108,7 +111,9 @@ class HttpPart final : public Part {
 public:
 	void join(Running& running) override {
 		const std::string path = pathOf(*running.program, "http");
-		if(path.empty() && running.program->all("defroute").empty()) return;
+		const std::string graph = pathOf(*running.program, "graphql");
+		const bool routes = !path.empty() || !running.program->all("defroute").empty();
+		if(!routes && graph.empty()) return;
 		const auto streams = std::make_shared<Streams>(running.signIn);
 		server::Home& home = running.home;
 		running.signIn->whenEnded([&home, streams] {
@@ -129,6 +134,14 @@ public:
 			return streams->begin(name, std::move(end));
 		};
 		options.secret = running.infrastructure.secret;
+		if(!graph.empty()) {
+			graphql::GraphqlOptions asked{.api = options, .open = running.infrastructure.openGraphql};
+			asked.ledger = graphql::openLedger(running.infrastructure.store);
+			asked.clock = running.clock;
+			graphql::addGraphql(running.routes, running.program, std::move(asked));
+			running.bindings["graphql"] = graph;
+		}
+		if(!routes) return;
 		api::addApi(running.routes, running.program, std::move(options));
 		if(!path.empty()) running.bindings["http"] = path;
 	}

@@ -86,6 +86,7 @@ struct Session {
 	std::string step;               ///< Working: the step that runs, `charge`, or `charge.undo` as it is taken back.
 	std::set<std::string> steps;    ///< Working: the steps it came to.
 	std::size_t acts = 0;           ///< Working: what this step ran and left, for their keys.
+	std::string nodeModel;          ///< Whose record a node that was read is.
 };
 
 /// A watched query, shared by the viewers who are given the same answer.

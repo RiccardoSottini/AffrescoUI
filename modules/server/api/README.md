@@ -10,6 +10,7 @@ neither. Target: `affrescoui::api`.
 | `Api.hpp` | `addApi`: a program's routes, for an `http::Router`; `ApiOptions`: the server, who is signed in, the secrets |
 | `Reading.hpp` | A request as a call: `readQuery`, `readRun`, `readPull`, `readValue`. No socket and no server |
 | `Writing.hpp` | Results and refusals as answers, and the events of a stream. No socket and no server |
+| `Streams.hpp` | `Relay`, `streamAnswer`: a watch as an event stream, for any binding |
 | `Routes.hpp` | A `defroute`: what it declares, what its body is given, its caller's signature, its answer |
 
 ```cpp

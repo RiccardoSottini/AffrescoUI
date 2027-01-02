@@ -3,7 +3,8 @@
 add_library(affrescoui_serving STATIC EXCLUDE_FROM_ALL Commands.cpp HttpPart.cpp Parts.cpp Serving.cpp TelemetryFile.cpp WorkPart.cpp)
 target_include_directories(affrescoui_serving PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(affrescoui_serving PUBLIC affrescoui::server_core affrescoui::signin affrescoui::live
-	affrescoui::http affrescoui::server_work affrescoui::data affrescoui::telemetry PRIVATE affrescoui::api affrescoui::notation)
+	affrescoui::http affrescoui::server_work affrescoui::data affrescoui::telemetry PRIVATE affrescoui::api
+	affrescoui::graphql affrescoui::notation)
 add_executable(affrescoui_serve main.cpp)
 target_link_libraries(affrescoui_serve PRIVATE affrescoui_serving)
 foreach(target affrescoui_serving affrescoui_serve)

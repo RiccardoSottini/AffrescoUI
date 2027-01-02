@@ -385,6 +385,7 @@ Answer Server::call(const Viewer& viewer, const Request& request) {
 		                       Result result;
 		                       result.version = impl_->records().version();
 		                       result.value = impl_->read(request);
+		                       result.model = run.nodeModel;
 		                       return result;
 	                       });
 }

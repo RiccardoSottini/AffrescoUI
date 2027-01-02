@@ -107,6 +107,7 @@ The server side, whose modules never use the interface's:
 | [`server`](modules/server/server/README.md) | `affrescoui::server_core` | A server in Lisp: its document, its checks and its runtime | `lisp`, `data`, `notation` |
 | [`contract`](modules/server/contract/README.md) | `affrescoui::contract` | What a server offers one role: derived from its program, compared, and as OpenAPI | `server`, `notation` |
 | [`api`](modules/server/api/README.md) | `affrescoui::api` | A server program over HTTP: its queries, commands, topics and routes, for the listener | `server`, `http`, `contract`, `telemetry` |
+| [`graphql`](modules/server/graphql/README.md) | `affrescoui::graphql` | A server program in GraphQL: a schema for each role, documents read, checked and answered, registered operations | `server`, `contract`, `api`, `http`, `data` |
 | [`conform`](modules/server/conform/README.md) | `affrescoui::conform` | Recorded exchanges with a server, and playing them against one | `core` |
 | [`http`](modules/server/http/README.md) | `affrescoui::http` | The listener: HTTP/1.1, WebSockets and event streams for declared routes | `core`, `net` |
 | [`documents`](modules/server/documents/README.md) | `affrescoui::documents` | The document server: documents and their history on disk, shared live | `format`, `vcs`, `channel`, `net` |

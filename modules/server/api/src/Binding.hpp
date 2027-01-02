@@ -3,8 +3,8 @@
 /// @file
 /// What every route of the binding stands on: the program, what the binding was handed, and the way to the server.
 
-#include "Streams.hpp"
 #include "affresco/api/Api.hpp"
+#include "affresco/api/Streams.hpp"
 
 #include <affresco/http/Answer.hpp>
 #include <affresco/server/Server.hpp>

@@ -138,6 +138,7 @@ std::string_view reasonPhrase(int status) noexcept {
 		                                                 {201, "Created"},
 		                                                 {202, "Accepted"},
 		                                                 {204, "No Content"},
+		                                                 {294, "Partial Success"}, // GraphQL over HTTP's own
 		                                                 {301, "Moved Permanently"},
 		                                                 {302, "Found"},
 		                                                 {303, "See Other"},

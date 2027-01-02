@@ -50,6 +50,12 @@ struct ApiRoom {
 	/// Opens it. @param program The program. @param path Where it is served, or "" for what the program says.
 	explicit ApiRoom(const std::shared_ptr<const Program>& program = osteria(), const std::string& path = "")
 	    : room(program) {
+		api::ApiOptions given = handIn();
+		given.path = path;
+		addApi(router, program, std::move(given));
+	}
+	/// What a binding is handed here. @return It.
+	api::ApiOptions handIn() {
 		api::ApiOptions given;
 		given.ask = [this](const std::function<Answer(Server&)>& question) -> Answer {
 			if(busy) return Refusal{.kind = RefusalKind::Limit, .message = "Too much waits here."};
@@ -70,8 +76,7 @@ struct ApiRoom {
 		given.secret = [this](const std::string& name) -> std::optional<std::string> {
 			return name == "paymentsKey" ? secret : std::nullopt;
 		};
-		given.path = path;
-		addApi(router, program, std::move(given));
+		return given;
 	}
 	/// Who a request is from: `Authorization: Bearer table-7`, or the session's cookie. @param call It. @return Them.
 	static std::variant<api::Caller, Refusal> whoIs(const http::Call& call) {

@@ -78,7 +78,8 @@ public:
 
 /// The live binding, if `:serve` names it (`{:live "/live"}`). @return It.
 [[nodiscard]] std::unique_ptr<Part> liveBinding();
-/// The HTTP binding, if `:serve` names it (`{:http "/api"}`), and the program's own routes. @return It.
+/// The HTTP and GraphQL bindings, if `:serve` names them (`{:http "/api" :graphql "/graphql"}`), and the program's own
+/// routes. @return They.
 [[nodiscard]] std::unique_ptr<Part> httpBinding();
 /// The program's work: its workers, workflows and jobs, and its topics told to whoever watches them. It runs on a
 /// thread of its own, with a server and a connection to the store of its own, so a call to another system that takes

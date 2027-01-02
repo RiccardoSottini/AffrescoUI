@@ -83,6 +83,7 @@ An app whose `app.lisp` names a `:server` is served by one process that keeps ev
 |---|---|
 | `/live` | The live binding, where `:serve {:live ...}` says ([`modules/server/live`](../../modules/server/live/README.md)) |
 | `/api`, `/api/openapi.json` | The HTTP binding, where `:serve {:http ...}` says ([`modules/server/api`](../../modules/server/api/README.md)): the contract, every query and command, event streams, and the program's own routes |
+| `/graphql`, `/graphql/schema` | The GraphQL binding, where `:serve {:graphql ...}` says ([`modules/server/graphql`](../../modules/server/graphql/README.md)). An operation nobody registered is answered on this computer only: not with `--allow-remote` or `--url` |
 | `/sign-in`, `/sign-out` | A page's sign-in, for its cookie; with `"device": true`, a session that a device sends as `Bearer` |
 | `/.well-known/affrescoui` | The app's name, the bindings it is served with and the ways to sign in |
 | `/healthz`, `/readyz` | Whether the process is alive, and whether it takes requests |
@@ -100,7 +101,7 @@ An app whose `app.lisp` names a `:server` is served by one process that keeps ev
   refused unless `--private-host printer.local` allows it; work that fails is tried again and then set aside. `--answers` (repeatable) reads
   what they would answer from a file like `examples/osteria/infrastructure/cases/printer.answers.lisp`, and then no
   call leaves the process.
-- **Not there yet:** a binding of `:serve` that is neither `live` nor `http` is said as it starts, only the infrastructure `laptop`
+- **Not there yet:** a binding of `:serve` other than `live`, `http` and `graphql` is said as it starts, only the infrastructure `laptop`
   runs, with its defaults (its document isn't read: a sandbox it names is given with `--connection`), and a program isn't changed while it is served.
 
 The code is in [`serve`](serve): `Serving` joins the parts, and a `Part` is what a binding or a worker implements to join

@@ -322,7 +322,9 @@ json Server::Impl::node(const std::string& id, const json& pull) {
 		Pull taken;
 		if(!pull.is_null()) taken = pulled(model, pull, nullptr, "pull");
 		const std::vector<json> shown = shaped(name, {record}, pull.is_null() ? nullptr : &taken);
-		if(!shown.front().is_null()) return shown.front();
+		if(shown.front().is_null()) continue;
+		session->nodeModel = name;
+		return shown.front();
 	}
 	refuseMissing("node");
 }

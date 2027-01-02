@@ -112,6 +112,7 @@ Infrastructure infrastructureOf(const Line& line, const ServerApp& app) {
 	if(line.has("--listen")) made.listen = line.value("--listen");
 	made.allowRemote = line.has("--allow-remote");
 	made.entry.url = line.value("--url");
+	made.openGraphql = !made.allowRemote && made.entry.url.empty(); // strangers may reach it: registered ones only
 	for(const std::string& one : line.all("--connection")) {
 		const std::size_t equals = one.find('=');
 		const std::string connection = one.substr(0, equals);

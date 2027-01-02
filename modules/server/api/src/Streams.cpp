@@ -1,7 +1,7 @@
 /// @file
 /// Watches as event streams (Streams.hpp).
 
-#include "Streams.hpp"
+#include "affresco/api/Streams.hpp"
 
 #include <affresco/core/Log.hpp>
 

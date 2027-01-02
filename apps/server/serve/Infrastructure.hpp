@@ -32,6 +32,7 @@ struct Infrastructure {
 	std::map<std::string, std::string> connections{}; ///< Where a connection leads here instead: a provider's sandbox.
 	std::set<std::string> privateHosts{}; ///< The hosts on a private network that may be called: `printer.local`.
 	server::Exchange exchange{};          ///< What sends the calls to other systems; empty: the network.
+	bool openGraphql = false; ///< Whether a GraphQL operation nobody registered is answered (`:graphql {:open true}`).
 	bool everySecret = true; ///< Whether it refuses to start while one is missing; if not, it says which and starts.
 };
 

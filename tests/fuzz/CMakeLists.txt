@@ -197,6 +197,8 @@ affrescoui_fuzzer(server affrescoui::server_core)
 target_include_directories(affrescoui_fuzz_server PRIVATE ${PROJECT_SOURCE_DIR}/modules/server/server/src) # Zones.hpp
 affrescoui_fuzzer(live_message affrescoui::live) # what a client of the live binding sends (modules/server/live)
 affrescoui_fuzzer(contract affrescoui::contract) # a contract's file, from a server its reader doesn't know
+affrescoui_fuzzer(graphql affrescoui::graphql) # a GraphQL document and its variables, against a small server
+target_include_directories(affrescoui_fuzz_graphql PRIVATE ${PROJECT_SOURCE_DIR}/modules/server/graphql/src) # Wire.hpp
 if(TARGET affrescoui_api)
 	affrescoui_fuzzer(api_request affrescoui::api) # a query, a command and a route's call, read
 endif()

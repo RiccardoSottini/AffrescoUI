@@ -111,9 +111,12 @@ constexpr std::array<Command, 0> siteCommands() { return {}; }
 /// @return Them, in the order help lists them.
 constexpr std::array<Command, 1> serverCommands() {
 	return {{
-	    {"contract", "<app> --role ROLE [--openapi [--minified]] | <app> [--role ROLE] --write [--openapi] | --check",
-		 "Print what an app's server offers a role: its contract, or with --openapi its HTTP binding for other tools; "
-		 "--write keeps every role's in the app's contract folder, and --check says if those are out of date",
+	    {"contract",
+		 "<app> --role ROLE [--openapi [--minified] | --graphql] | <app> [--role ROLE] --write [--openapi] [--graphql] "
+		 "| --check",
+		 "Print what an app's server offers a role: its contract, or with --openapi or --graphql its bindings for "
+		 "other tools; --write keeps every role's in the app's contract folder, and --check says if those are out of "
+		 "date",
 		 contractCommand},
 	}};
 }

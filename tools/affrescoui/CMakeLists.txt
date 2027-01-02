@@ -47,7 +47,8 @@ target_include_directories(affrescoui_cli PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}) #
 set_target_properties(affrescoui_cli PROPERTIES OUTPUT_NAME affrescoui CXX_EXTENSIONS OFF
 	RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR})
 target_link_libraries(affrescoui_cli PRIVATE affrescoui::automation affrescoui::html affrescoui::lisp) # and through it, the whole library
-target_link_libraries(affrescoui_cli PRIVATE affrescoui::contract) # what an app's server offers (ContractCommand.cpp)
+# What an app's server offers: its contract, and as a GraphQL schema (ContractCommand.cpp)
+target_link_libraries(affrescoui_cli PRIVATE affrescoui::contract affrescoui::graphql)
 # SocketDir.hpp (the socket folder's checks) and Lenses.hpp are shared with affrescoui_launcher; Png.hpp and
 # FeatureSignatures.hpp are the library's
 target_include_directories(affrescoui_cli PRIVATE ${PROJECT_SOURCE_DIR}/examples/shared ${PROJECT_SOURCE_DIR}/apps/ui/shared ${PROJECT_SOURCE_DIR}/apps/ui/launcher ${PROJECT_SOURCE_DIR}/modules/ui/screen/src
