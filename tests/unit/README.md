@@ -92,7 +92,7 @@ The main files, not all of them: each file's `@file` comment, its first lines, s
   that happens on a window; only the files in `window/` need OpenGL. A test that needs files makes them in a temporary folder of its own and removes it
   (`history.cpp`, `sockets.cpp`, `peers.cpp`, `screen.cpp`); `protocol.cpp` reads `SCREEN_FORMAT.md`, `text.cpp`,
   `shaping.cpp` and `fonts.cpp` the fonts in `examples/shared/fonts` and `tests/render/fonts`, and `checker.cpp` the
-  templates (`examples/templates.json`), which must have no findings (all from the checkout). The `ProcessChannel`
+  templates (`examples/templates.lisp`), which must have no findings (all from the checkout). The `ProcessChannel`
   tests start small programs through the system shell (`/bin/sh`, or `cmd.exe` on Windows).
 - Property tests (`vcs_properties.cpp`) draw from `std::mt19937` with a fixed seed and read it with `%`, never
   through a `std::uniform_*_distribution`, whose numbers differ between standard libraries: a seed then gives the

@@ -13,6 +13,7 @@
 #include "FeatureManifest.hpp"
 #include "FeatureSignatures.hpp"
 #include "affresco/format/Package.hpp"
+#include "affresco/notation/Notation.hpp"
 
 #include <algorithm>
 #include <filesystem>
@@ -38,12 +39,13 @@ format::CatalogIndex openCatalogue(const PackagesGrant& grant) {
 	const fs::path folder = fs::canonical(granted.folder, error);
 	if(error) throw PackagesFailure("notFound", "the catalogue isn't there");
 	try {
-		const std::string text = format::readBounded(folder / "index.json", format::maxCatalogBytes, "catalog");
+		const std::string text =
+		    format::readBounded(notation::namedDocument(folder, "index"), format::maxCatalogBytes, "catalog");
 		if(granted.trustUnsigned) return format::readUnsignedCatalog(text, folder);
 		std::vector<format::PublicKey> trusted;
 		for(const std::string& key : granted.trusted)
 			if(const auto parsed = format::parsePublicKey(key)) trusted.push_back(*parsed);
-		if(!parseUntrusted(text).contains("signature"))
+		if(!notation::read(text, notation::notationIn(text)).contains("signature"))
 			throw PackagesFailure("refused", "the catalogue's index is unsigned: only a release signs it");
 		return format::readCatalog(text, folder, trusted);
 	} catch(const PackagesFailure&) {

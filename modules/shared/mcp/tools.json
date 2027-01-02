@@ -380,13 +380,13 @@
 		},
 		{
 			"name": "run_scenarios",
-			"description": "Check your work with the screen's own scenarios (scripted clicks, typing, waits and expectations of state and nodes, played headless): on main as it runs now, or with an open proposal applied (`proposal`, e.g. the one submit_revision just opened). `file` is the scenarios file shipped next to the screen (examples/flow/lisp/index.scenarios.json). Pass `scenarios` (a list of {name, steps}) to play your own instead of the file's, `only` for one by name. Answers in a few lines: the totals, then \"FAILED <scenario>, step <n>: <what>\" per failure. Nothing changes: scenarios play on a copy, without a window. SCREEN_FORMAT.md, \"Scenarios\", lists the steps.",
+			"description": "Check your work with the screen's own scenarios (scripted clicks, typing, waits and expectations of state and nodes, played headless): on main as it runs now, or with an open proposal applied (`proposal`, e.g. the one submit_revision just opened). `file` is the scenarios file shipped next to the screen (examples/flow/lisp/index.scenario.lisp). Pass `scenarios` (a list of {name, steps}) to play your own instead of the file's, `only` for one by name. Answers in a few lines: the totals, then \"FAILED <scenario>, step <n>: <what>\" per failure. Nothing changes: scenarios play on a copy, without a window. SCREEN_FORMAT.md, \"Scenarios\", lists the steps.",
 			"inputSchema": {
 				"type": "object",
 				"properties": {
 					"file": {
 						"type": "string",
-						"description": "A *.scenarios.json file: absolute, or relative to the repository"
+						"description": "A *.scenario.lisp or *.scenarios.json file: absolute, or relative to the repository"
 					},
 					"proposal": {
 						"type": "integer",

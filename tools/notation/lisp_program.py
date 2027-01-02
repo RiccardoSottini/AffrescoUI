@@ -432,10 +432,13 @@ def member_form(draft, writer, section, name, value, types):
 
 
 def component_form(writer, name, value):
-    """A component's `defcomponent`, or a `defpart` when it has more than a note, parameters and a node."""
-    if not (isinstance(value, dict) and set(value) <= {"note", "params", "node"}):
+    """A component's `defcomponent`, or a `defpart` when it has more than a note, parameters, the actions it runs and a
+    node."""
+    if not (isinstance(value, dict) and set(value) <= {"note", "params", "runsActions", "node"}):
         return definition("defpart", name, ":components " + writer.text_of(writer.value({name: value})))
     params = writer.text_of(writer.value(value.get("params", {})))
+    if "runsActions" in value:
+        params += "\n:runsActions " + writer.text_of(writer.value(value["runsActions"]))
     node = writer.text_of(writer.node(value.get("node", {}), list(value.get("params", {})), name, 1))
     body = params + "\n`" + node.replace("\n", "\n ")
     return definition("defcomponent", name, body, value.get("note") or f"The {name} component.")

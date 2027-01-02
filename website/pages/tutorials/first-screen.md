@@ -1,11 +1,19 @@
 # A first screen
 
-A screen can be one JSON file, as here, or a program in [AffrescoUI Lisp](../reference/lisp.md), which builds the same
-document. This one shows a counter and a button:
+A screen is a program in [AffrescoUI Lisp](../reference/lisp.md), or one JSON file, which is the document the program
+builds. This one shows a counter and a button:
 
-```json
---8<-- "recipes/counter.screen.json"
-```
+=== "Lisp"
+
+    ```clojure
+    --8<-- "recipes/counter.screen.lisp"
+    ```
+
+=== "JSON"
+
+    ```json
+    --8<-- "recipes/counter.screen.json"
+    ```
 
 Read it from the top:
 
@@ -43,9 +51,17 @@ an `id` a readable one.
 Positions can be fixed (`x`, `y`, `width`, `height`), anchored to the parent's edges (`anchors`), or left to a `row`,
 `column` or `grid`:
 
-```json
---8<-- "recipes/anchors-layout.screen.json"
-```
+=== "Lisp"
+
+    ```clojure
+    --8<-- "recipes/anchors-layout.screen.lisp"
+    ```
+
+=== "JSON"
+
+    ```json
+    --8<-- "recipes/anchors-layout.screen.json"
+    ```
 
 Next: [state, expressions and actions](state-expressions-actions.md). Every key is in
 [the screen format](../reference/screen-format.md).

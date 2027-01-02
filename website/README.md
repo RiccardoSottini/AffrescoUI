@@ -33,14 +33,17 @@ those of the last build).
 
 ## Adding a recipe
 
-Write `recipes/<name>.screen.json` with `"$schema": "../../schema/affrescoui-screen.schema.json"` and fonts from
-`../../examples/shared/fonts/`, check it with `affrescoui check`, look at `affrescoui render`, and include it in a page:
+Write `recipes/<name>.screen.lisp` with fonts from `../../examples/shared/fonts/`, check it with `affrescoui check`, look
+at `affrescoui render`, and include it in a page:
 
 ````md
-```json
---8<-- "recipes/<name>.screen.json"
+```clojure
+--8<-- "recipes/<name>.screen.lisp"
 ```
 ````
+
+The recipes from before are in JSON too, and a page shows both in tabs. The build fails for a recipe in JSON with no
+Lisp beside it.
 
 ## Updating the pinned packages
 

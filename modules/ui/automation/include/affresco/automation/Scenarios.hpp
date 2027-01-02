@@ -35,7 +35,9 @@ struct Scenario {
 	                               ///< in flight; otherwise Morph is off, as in every hidden window.
 };
 
-/// A scenarios file (`*.scenarios.json`), read and checked: every step known, every key in its place.
+/// A scenarios file, read and checked: every step known, every key in its place. It is written in Lisp
+/// (`<name>.scenario.lisp`) or in JSON (`<name>.scenarios.json`), with the same words: in Lisp it is data, never run,
+/// and needs neither `format` nor `version`.
 struct ScenarioFile {
 	std::filesystem::path path;      ///< Where it was read from.
 	std::vector<Scenario> scenarios; ///< In the file's order.
@@ -43,17 +45,29 @@ struct ScenarioFile {
 	/// Reads and checks a scenarios file.
 	/// @param path The file.
 	/// @return It.
-	/// @throws DocumentError If it can't be read, isn't JSON, or a scenario or step is malformed; the message names the
-	/// place: "AffrescoUI scenarios: index.scenarios.json: scenarios[1].steps[3]: unknown step 'clik'".
+	/// @throws DocumentError If it can't be read, isn't a value in its notation, or a scenario or step is malformed;
+	/// the message names the place: "AffrescoUI scenarios: index.scenario.lisp: scenarios[1].steps[3]: unknown step
+	/// 'clik'".
 	[[nodiscard]] static ScenarioFile load(const std::filesystem::path& path);
 
 	/// Checks a scenarios file given as text.
-	/// @param text The JSON text.
+	/// @param text The text, in the notation the path's name says.
 	/// @param path Where it is: screens are found relative to its folder, and errors name it.
 	/// @return It.
 	/// @throws DocumentError As load().
 	[[nodiscard]] static ScenarioFile parse(std::string_view text, const std::filesystem::path& path);
 };
+
+/// The scenarios a screen ships with: `<name>.scenario.lisp` beside it, else `<name>.scenarios.json`.
+/// @param screen The screen file, `<name>.screen.lisp` or `<name>.screen.json`.
+/// @return The file, or std::nullopt if neither is there.
+[[nodiscard]] std::optional<std::filesystem::path> scenariosBeside(const std::filesystem::path& screen);
+
+/// The scenarios files of a folder (not of the folders in it), by name; of one written in both notations, the
+/// Lisp one.
+/// @param folder The folder.
+/// @return The files; none if it can't be read.
+[[nodiscard]] std::vector<std::filesystem::path> scenariosIn(const std::filesystem::path& folder);
 
 /// What happens to an image expectation without a golden image, or with one.
 enum class Goldens {

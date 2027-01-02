@@ -23,7 +23,7 @@
 
 namespace affresco {
 
-/// A catalogue the `packages` service lists and installs from: a folder with an `index.json` that lists
+/// A catalogue the `packages` service lists and installs from: a folder with an `index.lisp` or `index.json` that lists
 /// packages and features, each file pinned by its digest.
 struct PackagesCatalogue {
 	std::filesystem::path folder = {};     ///< The index's folder, or empty for no catalogue.

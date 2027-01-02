@@ -77,6 +77,7 @@
 #ifdef __EMSCRIPTEN__
 #include <affresco/html/PageView.hpp>
 #endif
+#include <affresco/notation/Notation.hpp>
 #include <affresco/services/Grants.hpp>
 #include <affresco/speech/Speech.hpp>
 
@@ -132,7 +133,7 @@ affresco::PackagesCatalogue launcherCatalogue(const Options& options, const std:
 	const std::filesystem::path folder =
 	    options.catalogue.empty() ? examples.parent_path() / "catalogue" : std::filesystem::absolute(options.catalogue);
 	std::error_code error;
-	if(!std::filesystem::is_regular_file(folder / "index.json", error)) return catalogue;
+	if(!std::filesystem::is_regular_file(affresco::notation::namedDocument(folder, "index"), error)) return catalogue;
 	catalogue.folder = folder;
 	catalogue.trusted = {std::string(key)};
 	return catalogue;

@@ -238,7 +238,7 @@ std::pair<std::string, std::string> definitionAddress(const Value& form) {
 	if(known && known->address == DefAddress::Words) return {head, extensionName(form, head)};
 	if(form.at(1).kind() != Kind::Symbol) failDefinition(form, "", head + " takes a name first");
 	if(known && !known->prefix.empty()) {
-		if(!known->section.empty() && form.at(1).text().contains('.'))
+		if(!known->section.empty() && !known->dotted && form.at(1).text().contains('.'))
 			failDefinition(form, "", head + " takes a name without a dot");
 		return {head, std::string(known->prefix) + "." + std::string(form.at(1).text())};
 	}

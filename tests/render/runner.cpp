@@ -5,8 +5,9 @@
 /// Usage: affrescoui_render_runner [--goldens DIR] [--out DIR] [--update] [--only NAME] FILE...
 ///
 /// Each file is one area's (scenarios/kanban.json, ...), or a template's own scenarios (an example folder's
-/// `*.scenarios.json`). A picture with no golden image yet is recorded from this run; --update records them all.
-/// Frames that differ are written to --out with a diff (changed pixels in red). Exits with 1 if anything failed.
+/// `*.scenario.lisp` or `*.scenarios.json`); a folder is every scenarios file in it, the Lisp one of two. A picture
+/// with no golden image yet is recorded from this run; --update records them all. Frames that differ are written to
+/// --out with a diff (changed pixels in red). Exits with 1 if anything failed.
 ///
 /// With AFFRESCOUI_NO_OPENGL=1 in the environment (CI's macOS and Windows runners, which have no OpenGL 4.1), the
 /// scenarios that draw (capture, expect image) are left out, each one named; the others play headless.
@@ -247,10 +248,13 @@ bool readArguments(const std::vector<std::string_view>& args, automation::Option
 		else if(args[i] == "--out") options.output = args[++i];
 		else if(args[i] == "--only") options.only.emplace_back(args[++i]);
 		else if(args[i] == "--update") options.policy = automation::Goldens::Update;
+		else if(const std::filesystem::path given = args[i]; std::filesystem::is_directory(given))
+			for(const std::filesystem::path& file : automation::scenariosIn(given)) files.push_back(file.string());
 		else files.emplace_back(args[i]);
 	}
 	if(!files.empty()) return true;
-	std::cerr << "usage: affrescoui_render_runner [--goldens DIR] [--out DIR] [--update] [--only NAME] FILE...\n";
+	std::cerr
+	    << "usage: affrescoui_render_runner [--goldens DIR] [--out DIR] [--update] [--only NAME] FILE|FOLDER...\n";
 	return false;
 }
 

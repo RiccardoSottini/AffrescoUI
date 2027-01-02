@@ -76,11 +76,20 @@ affresco::Screen bareScreen(const std::filesystem::path& file) {
 	return affresco::Screen::fromString(affresco::lisp::jsonText(text, file), file.parent_path());
 }
 
+/// The app the host opens when it is given none: the Launcher, its program, or its JSON version where that is all there
+/// is.
+/// @return Its folder.
+std::filesystem::path launcherFolder() {
+	const std::filesystem::path launcher = assetsDirectory() / "launcher";
+	std::error_code error;
+	return std::filesystem::is_directory(launcher / "lisp", error) ? launcher / "lisp" : launcher / "json";
+}
+
 } // namespace
 
 Opened locate(const std::string& given) {
 	namespace fs = std::filesystem;
-	fs::path path = given.empty() ? assetsDirectory() / "launcher" / "json" : fs::path(given);
+	fs::path path = given.empty() ? launcherFolder() : fs::path(given);
 	if(affresco::notation::isNamedDocument(path, "app")) path = path.parent_path();
 	Opened opened;
 	std::error_code error;

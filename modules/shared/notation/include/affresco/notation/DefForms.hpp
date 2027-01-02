@@ -100,6 +100,7 @@ struct DefForm {
 	DocumentKinds documents = DocumentKind::Screen; ///< The kinds of document it goes in.
 	std::string_view section; ///< The section of the document it builds a member of ("state"); "" for none, or several.
 	std::string_view prefix;  ///< What comes before the name in its address, without the dot ("state"); "" for none.
+	bool dotted = false;      ///< Whether its name may have dots, which group it: `(defcomponent lens.board ...)`.
 	DefAddress address = DefAddress::Name;             ///< How its address is read.
 	DefRuns runs = DefRuns::Nothing;                   ///< What it defines that code runs or reads.
 	DefTakes takes = {};                               ///< What it takes after the name.

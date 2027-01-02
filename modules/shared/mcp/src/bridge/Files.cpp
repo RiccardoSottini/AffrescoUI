@@ -248,9 +248,16 @@ Answer runScenarios(Workbench& bench, const Request& call) {
 	const json& arguments = call.arguments();
 	const std::optional<fs::path> file = confined(bench.options, plain(arguments.value("file", json(""))));
 	if(!file) return outside("file");
-	if(!file->filename().string().ends_with(".scenarios.json")) // no other file: the tool's errors would quote it
-		return {.content = "error: file: expected a *.scenarios.json file", .failed = true};
-	const json shipped = readJson(*file);
+	const std::string name = file->filename().string();
+	if(!name.ends_with(".scenario.lisp") && !name.ends_with(".scenarios.json")) // no other file: the tool's errors
+		return {.content = "error: file: expected a *.scenario.lisp or *.scenarios.json file", // would quote it
+		        .failed = true};
+	json shipped = json::object();
+	if(arguments.contains("scenarios")) { // the file's screen, which the agent's own are played on
+		const ToolRun read = run(bench, call, {"convert", file->string(), "--to", "json"}, std::chrono::seconds(60));
+		if(read.status != 0) return toolFailure(read, "convert");
+		shipped = parseUntrusted(read.output);
+	}
 	const auto [document, shown] = checkedDocument(bench, arguments);
 	const Scratch scratch("scenarios");
 	std::vector<std::string> command{"test", "--json", "--document", scratch.write("screen.json", document)};

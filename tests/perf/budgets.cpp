@@ -112,7 +112,7 @@ struct TempFolder {
 /// threads keep running: budgets.py runs each budget in a process of its own).
 /// @param context The context.
 /// @param name The workload's name: "budgets/idle" for the Kanban template, "budgets/idle-<template>" for every one.
-/// @param templateName The template, as examples/templates.json names it.
+/// @param templateName The template, as examples/templates.lisp names it.
 /// @return The workload.
 Workload idleWorkload(Context& context, std::string name, std::string templateName) {
 	const auto loaded = std::make_shared<std::optional<LoadedScreen>>();

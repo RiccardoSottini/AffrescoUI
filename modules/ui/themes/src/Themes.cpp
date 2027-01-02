@@ -1,44 +1,30 @@
 /// @file
-/// The shipped kits and themes (Themes.hpp): the embedded JSON files, read into one ComponentLibrary.
+/// The shipped kits and themes (Themes.hpp): the embedded files, built into one ComponentLibrary.
 
 #include "affresco/themes/Themes.hpp"
 
-#include "Embedded.hpp"
+#include "Kits.hpp"
+
+#include <affresco/core/Json.hpp>
 
 #include <map>
 #include <string>
+#include <string_view>
+#include <utility>
 
 namespace affresco::themes {
 
 namespace {
 
-/// Adds a file's section to the library's, refusing a name another file already defines.
-/// @param into The library's section.
-/// @param file The file's contents.
-/// @param section "components" or "tokens".
-/// @param path The file's path, for errors.
-void merge(json& into, const json& file, const char* section, std::string_view path) {
-	const auto found = file.find(section);
-	if(found == file.end()) return;
-	for(const auto& [name, value] : expect::object(*found, std::string(path) + "." + section).items()) {
-		if(into.contains(name)) throw DocumentError(std::string(path) + ": '" + name + "' is defined twice");
-		into[name] = value;
-	}
-}
-
-/// The library made of the embedded files: "components/*.json" give components, "tokens/*.json" tokens.
+/// The library made of what is embedded: the kits as the build made them, or their files, built here (Kits.hpp).
 class EmbeddedLibrary final : public ComponentLibrary {
 public:
 	/// Reads every embedded file.
 	/// @throws DocumentError If one is malformed or two define one name.
 	EmbeddedLibrary() {
-		for(const EmbeddedFile& file : embeddedFiles()) {
-			const std::string_view text(reinterpret_cast<const char*>(file.bytes.data()), file.bytes.size());
-			const json parsed = parseUntrusted(text);
-			if(!parsed.is_object()) throw DocumentError(std::string(file.path) + ": expected an object");
-			merge(components_, parsed, "components", file.path);
-			merge(tokens_, parsed, "tokens", file.path);
-		}
+		json kits = builtKits(embeddedFiles());
+		components_ = std::move(kits["components"]);
+		tokens_ = std::move(kits["tokens"]);
 		for(const auto& [name, definition] : components_.items()) byName_.emplace(name, &definition);
 		for(const auto& [name, token] : tokens_.items()) {
 			const bool colour = token.contains("dark");

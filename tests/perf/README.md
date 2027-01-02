@@ -184,7 +184,7 @@ CI compares base and head the same way, so the gate isn't affected.
 
 ## Tokens
 
-`tokens.py` counts, for each template listed in `examples/templates.json`:
+`tokens.py` counts, for each template listed in `examples/templates.lisp`:
 
 - `document`: the minified document, as the MCP server's first `get_screen` sends it;
 - `outline`: `get_screen` with `outline=true`;
@@ -261,7 +261,7 @@ The `budgets` group measures what no other workload does:
 
 - `budgets/idle`: one second of the Kanban template's event loop with nothing happening. `processMs` is the CPU time
   of every thread in that second.
-- `budgets/idle-<template>`: the same for each template in `examples/templates.json`. `budgets.py` runs them in a
+- `budgets/idle-<template>`: the same for each template in `examples/templates.lisp`. `budgets.py` runs them in a
   process of their own: a window left open by an earlier workload runs in the same event loop. CI doesn't time idle;
   `tests/unit/window/idle.cpp` holds it as counts instead: in a second of every template with nothing happening, no
   update, no frame, and no wake of the event loop but its own timers' (3 at most) and the quit (`Application::turns()`).

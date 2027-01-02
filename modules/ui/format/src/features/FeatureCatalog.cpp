@@ -9,6 +9,7 @@
 #include "affresco/format/Migrate.hpp"
 #include "affresco/format/Package.hpp"
 #include "affresco/format/PackageFiles.hpp"
+#include "affresco/notation/Notation.hpp"
 
 #include <algorithm>
 #include <fstream>
@@ -317,7 +318,7 @@ bool isTrusted(std::string_view publisher, const std::vector<PublicKey>& trusted
 CatalogIndex readCatalog(std::string_view text, const std::filesystem::path& folder,
                          const std::vector<PublicKey>& trusted) {
 	if(text.size() > maxCatalogBytes) fail("catalog", "is larger than " + std::to_string(maxCatalogBytes) + " bytes");
-	const json index = parseUntrusted(text);
+	const json index = notation::read(text, notation::notationIn(text));
 	expect::object(index, "catalog");
 	// The signature first: nothing an untrusted index says is worth reading
 	std::string signer = verifySignature(index, "catalog");
@@ -327,7 +328,7 @@ CatalogIndex readCatalog(std::string_view text, const std::filesystem::path& fol
 
 CatalogIndex readUnsignedCatalog(std::string_view text, const std::filesystem::path& folder) {
 	if(text.size() > maxCatalogBytes) fail("catalog", "is larger than " + std::to_string(maxCatalogBytes) + " bytes");
-	const json index = parseUntrusted(text);
+	const json index = notation::read(text, notation::notationIn(text));
 	expect::object(index, "catalog");
 	std::string signer = index.contains("signature") ? verifySignature(index, "catalog") : std::string();
 	return readIndex(index, folder, std::move(signer));
@@ -347,7 +348,7 @@ json fetchManifest(const CatalogIndex& index, const std::string& name, const Cat
 	const std::string bytes = readListedFile(index, release.url, release.size, release.digest, maxManifestBytes, place);
 	// A feature's code joins the app's own: from a catalogue, only a trusted publisher's
 	if(release.publisher.empty()) fail(place, "it is unsigned: a feature is installed only from a trusted publisher");
-	json manifest = parseUntrusted(bytes);
+	json manifest = notation::read(bytes, notation::notationIn(bytes));
 	const std::string signer = verifySignature(manifest, place);
 	const auto key = parsePublicKey(signer);
 	const auto expected = parsePublicKey(release.publisher);

@@ -36,19 +36,14 @@ namespace host {
 
 namespace {
 
-/// Lets a proposal's evidence play the screen's scenarios (`<name>.scenarios.json` beside its `.screen.json` or
-/// `.screen.lisp`)
-/// on the proposal: those that draw no picture, headless, on a screen connected to nobody.
+/// Lets a proposal's evidence play the screen's scenarios (affresco::automation::scenariosBeside()) on the proposal:
+/// those that draw no picture, headless, on a screen connected to nobody.
 /// @param screen The screen.
 /// @param file Its file.
 void checkScenariosForEvidence(affresco::Screen& screen, const std::filesystem::path& file) {
-	const std::string name = file.filename().string();
-	if(!name.ends_with(".screen.json") && !name.ends_with(".screen.lisp")) return; // the same length, either notation
-	const std::filesystem::path scenarios =
-	    file.parent_path() /
-	    (name.substr(0, name.size() - std::string_view(".screen.json").size()) + ".scenarios.json");
-	if(!std::filesystem::exists(scenarios)) return;
-	screen.setScenarioCheck([scenarios = scenarios](const std::string& document) {
+	const std::optional<std::filesystem::path> beside = affresco::automation::scenariosBeside(file);
+	if(!beside) return;
+	screen.setScenarioCheck([scenarios = *beside](const std::string& document) {
 		namespace automation = affresco::automation;
 		affresco::json results = affresco::json::array();
 		try {

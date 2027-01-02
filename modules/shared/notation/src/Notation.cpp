@@ -32,8 +32,7 @@ std::filesystem::path namedDocument(const std::filesystem::path& folder, std::st
 	const std::filesystem::path written = folder / (std::string(name) + ".json");
 	const std::filesystem::path lisp = folder / (std::string(name) + ".lisp");
 	std::error_code error;
-	return !std::filesystem::is_regular_file(written, error) && std::filesystem::is_regular_file(lisp, error) ? lisp
-	                                                                                                          : written;
+	return std::filesystem::is_regular_file(lisp, error) ? lisp : written;
 }
 
 bool isNamedDocument(const std::filesystem::path& file, std::string_view name) {
@@ -56,6 +55,19 @@ json readDocument(std::string_view text, const std::filesystem::path& file) {
 	} catch(const NotationError& error) { // the same problem, with the file it is in
 		throw NotationError(file.string(), error.line(), error.column(), error.message());
 	}
+}
+
+Notation notationIn(std::string_view text) noexcept {
+	const auto skipBlanks = [&text] {
+		const std::size_t first = text.find_first_not_of(" \t\r\n");
+		text.remove_prefix(first == std::string_view::npos ? text.size() : first);
+	};
+	skipBlanks();
+	if(text.starts_with(';')) return Notation::Lisp;
+	if(!text.starts_with('{')) return Notation::Json;
+	text.remove_prefix(1);
+	skipBlanks();
+	return text.starts_with(':') || text.starts_with(';') ? Notation::Lisp : Notation::Json;
 }
 
 std::string jsonText(std::string_view text, const std::filesystem::path& file) {

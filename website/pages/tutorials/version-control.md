@@ -6,9 +6,17 @@ checked, judged by the screen's permission rules, and committed to an append-onl
 
 ## Rules in the screen file
 
-```json
---8<-- "recipes/permissions.screen.json"
-```
+=== "Lisp"
+
+    ```clojure
+    --8<-- "recipes/permissions.screen.lisp"
+    ```
+
+=== "JSON"
+
+    ```json
+    --8<-- "recipes/permissions.screen.json"
+    ```
 
 - `allow` lets the person's own client (`studio`) change anything, and an agent change the colours and the `#notes`
   node.

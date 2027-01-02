@@ -1293,7 +1293,7 @@ The command-line tool (`tools/affrescoui`) reads screen files people, agents and
 The MCP server (`affrescoui mcp`, `modules/shared/mcp`) is started by the agent's client and talks to the host over `agent.sock`, so
 the host makes it the author `agent` whatever name the client gives. It only passes on what the agent asks for:
 it has no tool to approve, or to write files, and reads only the format guide and scenarios files: `run_scenarios`
-reads only files named `*.scenarios.json`, and runs the `affrescoui` tool (`test --json`) as a list of arguments,
+reads only files named `*.scenario.lisp` or `*.scenarios.json`, and runs the `affrescoui` tool (`test --json`) as a list of arguments,
 with a timeout of 300 s. `get_contributions` (`contributions`, 60 s) and `check_composition` and `install_feature`
 (`check --compose`, 300 s) run the same tool the same way on a `*.screen.json` file and the feature file the agent
 names, which the tool reads as `check` does. Every file a tool names must be inside the repository, the working

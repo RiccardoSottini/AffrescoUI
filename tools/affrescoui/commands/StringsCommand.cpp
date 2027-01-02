@@ -252,13 +252,13 @@ std::vector<Splice> withoutLanguages(TextValue& tree, const json& section) {
 	return splices;
 }
 
-/// Refuses a file the Lisp notation holds: Lisp files are generated from the JSON ones.
+/// Refuses a Lisp file: what moves literal texts reads JSON, and a program calls t() itself.
 /// @param path The file.
 /// @throws FileProblem If it is one.
 void refuseLisp(const fs::path& path) {
 	if(notation::notationOf(path) == notation::Notation::Lisp)
-		throw FileProblem(path.string() + ": a change starts from the JSON file; the Lisp notation can then be written "
-		                                  "from it with `affrescoui convert`");
+		throw FileProblem(path.string() + ": extract and split write JSON: a program says ~(t \"key\") itself, with a "
+		                                  "file for each language");
 }
 
 /// `strings extract`: moves literal text to the default language's file, each replaced by its key.

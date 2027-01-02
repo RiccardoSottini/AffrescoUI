@@ -1,12 +1,13 @@
 /// @file
-/// ScenarioFile: reads a scenarios file and checks every scenario and step before anything is played, so a
-/// typo is reported with its place instead of half-way through a run.
+/// ScenarioFile: reads a scenarios file, in Lisp or in JSON, and checks every scenario and step before anything is
+/// played, so a typo is reported with its place instead of half-way through a run; and finds the files.
 
 #include "affresco/automation/Scenarios.hpp"
 
 #include "Internal.hpp"
 #include "affresco/core/Log.hpp"
 #include "affresco/format/Migrate.hpp"
+#include "affresco/notation/Notation.hpp"
 
 #include <algorithm>
 #include <array>
@@ -17,8 +18,13 @@
 #include <fstream>
 #include <initializer_list>
 #include <iterator>
+#include <map>
+#include <optional>
 #include <set>
+#include <string>
+#include <string_view>
 #include <system_error>
+#include <vector>
 
 namespace affresco::automation {
 
@@ -609,11 +615,15 @@ std::string inFile(const std::filesystem::path& path, std::string message) {
 
 ScenarioFile ScenarioFile::parse(std::string_view text, const std::filesystem::path& path) {
 	try {
-		json document = parseUntrusted(text);
+		const notation::Notation written = notation::notationOf(path);
+		json document = notation::read(text, written);
 		if(!document.is_object()) fail("", R"(expected an object with "scenarios")");
 		onlyKeys(document, {"$schema", "format", "version", "note", "screen", "screens", "scenarios"}, "");
 		if(document.contains("format") && document["format"] != "affrescoui-scenarios")
 			fail("format", R"(expected "affrescoui-scenarios")");
+		// No Lisp file was ever version 1, and its name says what it is: it needs neither "format" nor "version"
+		if(written == notation::Notation::Lisp && !document.contains("version"))
+			document["version"] = format::formatVersion;
 		if(!document.contains("version") || (document["version"] != 1 && document["version"] != format::formatVersion))
 			fail("version", "expected 1 or 2");
 		if(!format::migrate(document).empty())
@@ -631,6 +641,44 @@ ScenarioFile ScenarioFile::load(const std::filesystem::path& path) {
 	std::ifstream file(path, std::ios::binary);
 	if(!file) throw DocumentError("AffrescoUI scenarios: could not read " + path.string());
 	return parse(detail::readRest(file, path), path);
+}
+
+namespace {
+
+/// How a scenarios file's name ends, in each notation; the Lisp one first, which is preferred.
+constexpr std::array<std::string_view, 2> scenarioEndings = {".scenario.lisp", ".scenarios.json"};
+
+} // namespace
+
+std::optional<std::filesystem::path> scenariosBeside(const std::filesystem::path& screen) {
+	const std::string name = screen.filename().string();
+	for(const std::string_view ending : {".screen.lisp", ".screen.json"}) {
+		if(!name.ends_with(ending)) continue;
+		const std::string stem = name.substr(0, name.size() - ending.size());
+		for(const std::string_view written : scenarioEndings) {
+			std::filesystem::path file = screen.parent_path() / (stem + std::string(written));
+			std::error_code error;
+			if(std::filesystem::is_regular_file(file, error)) return file;
+		}
+	}
+	return std::nullopt;
+}
+
+std::vector<std::filesystem::path> scenariosIn(const std::filesystem::path& folder) {
+	std::map<std::string, std::filesystem::path> found; // by name, without its ending
+	std::error_code error;
+	for(const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(folder, error)) {
+		const std::string name = entry.path().filename().string();
+		for(const std::string_view ending : scenarioEndings) {
+			if(!name.ends_with(ending) || !entry.is_regular_file(error)) continue;
+			std::filesystem::path& file = found[name.substr(0, name.size() - ending.size())];
+			if(file.empty() || ending == scenarioEndings.front()) file = entry.path();
+		}
+	}
+	std::vector<std::filesystem::path> files;
+	files.reserve(found.size());
+	for(const auto& [name, file] : found) files.push_back(file);
+	return files;
 }
 
 std::string detail::readRest(std::istream& file, const std::filesystem::path& path) {

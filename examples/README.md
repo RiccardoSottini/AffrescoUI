@@ -5,7 +5,7 @@ scenarios; `assets/`, the pictures and sounds both read, if it has any; and a sh
 
 ```
 examples/
-├── templates.json      the shipped templates: each one's name and folder (read by the tests, the tools, the web
+├── templates.lisp      the shipped templates: each one's name and folder (read by the tests, the tools, the web
 │                       build and the release archive)
 ├── shared/             addons/, components/, fonts/, host/ (the host's own screens), languages/
 │
@@ -40,8 +40,9 @@ app's `lisp/`: `python3 tools/notation/lisp_tree.py --save DIR` before it and `-
 is the same, but for bindings' and definitions' text), `python3 tools/notation/lisp_idioms.py --check` (no old spelling;
 a place kept is marked `; style: keep, <reason>` and counted in `tools/notation/idioms/<app>.json`),
 `ctest -R "lisp_parity|scenarios"`, and `python3 tests/render/check.py`. In `lisp/`, every document an app loads is a `.lisp`
-file: its screens, what they include, its themes, models and seed data. Scenarios stay JSON, and so does Forge's signed
-catalogue, whose index pins its files' bytes. There is one copy of the assets, in `<app>/assets/`, named `../assets/...`
+file: its screens, what they include, its themes, models and seed data. Its
+scenarios are `<name>.scenario.lisp`, with today's `.scenarios.json` beside them. Forge's signed catalogue stays JSON:
+its index pins its files' bytes. There is one copy of the assets, in `<app>/assets/`, named `../assets/...`
 in both notations. `shared/` keeps a `.lisp` file beside each JSON one it serves. Both versions load as the same
 document (`tests/unit/lisp_examples.cpp`), and each keeps its own data, permissions and history. The Launcher's
 **Settings → Example apps** chooses which one opens; `./build/affrescoui_launcher examples/flow/lisp` opens one directly.
@@ -57,11 +58,11 @@ A template is a screen document with no C++ of its own: any of them runs in the 
 
 ```sh
 ./build/affrescoui_launcher examples/haven/lisp/index.screen.lisp
-./build/affrescoui test examples/haven/lisp/index.scenarios.json
+./build/affrescoui test examples/haven/lisp
 ```
 
 A screen's relative paths (its `include`s, fonts, images) are read from its own folder, so the templates name their
-fonts `../shared/fonts/...`. A new template gets a folder and a line in `templates.json`, which the scenarios test,
+fonts `../shared/fonts/...`. A new template gets a folder and a line in `templates.lisp`, which the scenarios test,
 the tools, the web build and the release archive read (CI's scenarios step names the folders too).
 
 The programs find this folder through `apps/ui/shared/Assets.hpp`: in a build, `examples/` in the source tree; in a release

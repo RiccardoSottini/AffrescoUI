@@ -49,7 +49,7 @@ python3 tools/web/serve.py          # http://localhost:8000/
 
 ## The pages
 
-`tools/web/site.py` writes the site: the Launcher's list of apps (`examples/launcher/json/apps.json`) is the site's, and
+`tools/web/site.py` writes the site: the Launcher's list of apps (`examples/launcher/lisp/apps.lisp`) is the site's, and
 each page is `template.html` with one app's names in it. `site.js` starts the app.
 
 - **An app fills its page.** Loading, and what went wrong, show over the app's place: a browser without WebGL 2, a file

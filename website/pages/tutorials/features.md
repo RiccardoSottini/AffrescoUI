@@ -7,15 +7,31 @@ permission rules cover them.
 
 ## A feature in a screen
 
-```json
---8<-- "recipes/feature-installed.screen.json"
-```
+=== "Lisp"
 
-with the status bar, which offers the point `statusBar.right`, in `parts/status-bar.json`:
+    ```clojure
+    --8<-- "recipes/feature-installed.screen.lisp"
+    ```
 
-```json
---8<-- "recipes/parts/status-bar.json"
-```
+=== "JSON"
+
+    ```json
+    --8<-- "recipes/feature-installed.screen.json"
+    ```
+
+with the status bar, which offers the point `statusBar.right`, in `parts/status-bar.lisp`:
+
+=== "Lisp"
+
+    ```clojure
+    --8<-- "recipes/parts/status-bar.lisp"
+    ```
+
+=== "JSON"
+
+    ```json
+    --8<-- "recipes/parts/status-bar.json"
+    ```
 
 - `exports` publishes `state.text` as `app.editor.text`, the only thing the feature may read from the app.
 - `requires` names the format version, the points and the exports the feature needs; `provides` is what it adds.

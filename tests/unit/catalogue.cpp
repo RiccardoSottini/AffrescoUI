@@ -13,6 +13,8 @@
 
 #include <affresco/affresco.hpp>
 #include <affresco/format/Package.hpp>
+#include <affresco/format/PackageFiles.hpp>
+#include <affresco/notation/Notation.hpp>
 
 #include <doctest/doctest.h>
 
@@ -207,6 +209,28 @@ fs::path listForCheck(const Folders& folders, json package) {
 #endif
 
 } // namespace
+
+TEST_CASE("catalogue: a package in Lisp reads as the package, and an index in Lisp is opened before the JSON one") {
+	namespace notation = affresco::notation;
+	json package;
+	const Folders folders = withPackage("affrescoui-catalogue-lisp", package);
+	const SigningKey release = SigningKey::generate();
+	const std::string text =
+	    "; signed by a test's key\n" + notation::write(release.sign(package), notation::Notation::Lisp);
+	const affresco::format::Package read = affresco::format::readPackage(text);
+	CHECK(affresco::format::packageJson(read)["document"] == package["document"]);
+	json changed = release.sign(package);
+	changed["title"] = "Something else";
+	CHECK_THROWS_AS((void)affresco::format::readPackage(notation::write(changed, notation::Notation::Lisp)),
+	                affresco::DocumentError);
+
+	const json index = release.sign(listPackage(folders.catalogue, package));
+	write(folders.catalogue / "index.json", "{}");
+	write(folders.catalogue / "index.lisp", notation::write(index, notation::Notation::Lisp));
+	const json listed = detail::catalogueEntries(folders.grant({release.publisher()}));
+	CHECK(listed["signed"] == true);
+	CHECK(listed["entries"].size() == 1);
+}
 
 TEST_CASE("catalogue: an index with packages lists them, and a listed package is reviewed and installed as a file") {
 	json package;

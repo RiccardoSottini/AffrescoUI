@@ -5,6 +5,7 @@
 /// meet the same expectations, and an app that expects none has none. Every other collection has a well-formed shape.
 
 #include "Headless.hpp"
+#include "Templates.hpp"
 
 #include <affresco/affresco.hpp>
 #include <affresco/format/Shapes.hpp>
@@ -190,8 +191,8 @@ TEST_CASE("shapes examples: every app's collections, in both notations, as shape
 			names.push_back(entry.path().filename().string());
 	std::ranges::sort(names);
 	REQUIRE(names.size() == apps.size());
-	const json templates = json::parse(readText(examples / "templates.json")); // held: the loop reads its members
-	for(const auto& [name, folder] : templates.at("templates").items()) {
+	const json templates = templateFolders(examples); // held: the loop reads its members
+	for(const auto& [name, folder] : templates.items()) {
 		INFO(name);
 		CHECK(apps.contains(folder.get<std::string>().substr(0, folder.get<std::string>().find('/'))));
 	}

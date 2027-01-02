@@ -16,14 +16,14 @@ Three layers, each made only of the one below it:
 
 ```text
 apps     folders of files: screen documents, an app.json, seed data, assets  (examples/, run by the Launcher)
-themes   kits' components and themes' design tokens, as JSON              (modules/ui/themes)
+themes   kits' components and themes' design tokens, in Lisp              (modules/ui/themes)
 engine   mechanisms only: the format, layout, rendering, version control  (every other module)
 ```
 
 The engine knows no kit, theme or app: a document's `"use"` of a component it doesn't define, or its `@kit.surface`,
-is looked up in the `ComponentLibrary` a program installs (`core`), which `modules/ui/themes` fills from its JSON files.
+is looked up in the `ComponentLibrary` a program installs (`core`), which `modules/ui/themes` fills from its Lisp files.
 `format` never links `themes`; `screen` (the composition root) and the other entry points (the command-line tool, the
-server, the C API through `screen`, the tests) install it. A kit or a theme is more JSON in `modules/ui/themes`, never C++
+server, the C API through `screen`, the tests) install it. A kit or a theme is more Lisp in `modules/ui/themes`, never C++
 in the engine, and an app's own components win over the kits'.
 
 ## The modules
@@ -80,7 +80,7 @@ flowchart TB
 | [`core`](modules/shared/core/README.md) | `affrescoui::core` | The interfaces between modules (headers only) | | |
 | [`render`](modules/ui/render/README.md) | `affrescoui::render` | Windows, the panel tree, layout, text, input, OpenGL | `Executor` (`Application`) | |
 | [`format`](modules/ui/format/README.md) | `affrescoui::format` | The screen format: validation, the checker, expressions, the runtime | `DocumentRules` (`Rules`), `VersionObserver` (the runtime) | `VersionControl`, `render`, `data`, `lisp`, `services`, `audio`, `export`, `imaging`, `scene3d` |
-| [`themes`](modules/ui/themes/README.md) | `affrescoui::themes` | The kits' components and the themes' design tokens, as JSON files built in | `ComponentLibrary` | |
+| [`themes`](modules/ui/themes/README.md) | `affrescoui::themes` | The kits' components and the themes' design tokens, as Lisp files built in | `ComponentLibrary` | |
 | [`notation`](modules/shared/notation/README.md) | `affrescoui::notation` | The notations documents are written in: JSON, and Lisp (S-expressions spelling the same tree); reading and writing either | | |
 | [`lisp`](modules/shared/lisp/README.md) | `affrescoui::lisp` | The Lisp language: reader, compiler, machine, its own functions, programs split into definitions and built purely into a tree, documents holding them; its one way out is the primitives a host registers | | `notation` |
 | [`services`](modules/ui/services/README.md) | `affrescoui::services` | Local programs and folders a screen may use, each granted by the host: files, watches, processes, terminals, JSON-RPC and debug adapters | `Services` (`ServiceRegistry`) | |

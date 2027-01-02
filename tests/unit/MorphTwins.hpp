@@ -179,7 +179,7 @@ struct TemplateNotation {
 	std::filesystem::path programEdits{}; ///< The same for its program (tests/perf/edits/program); empty if none.
 };
 
-/// Every template of examples/templates.json, in each notation it is written in: its listed folder, and the twin
+/// Every template of examples/templates.lisp, in each notation it is written in: its listed folder, and the twin
 /// beside it ("json" beside "lisp", and the other way round) where there is one.
 /// @param examples The examples folder; the canonical edits are in tests/perf/edits beside it.
 /// @return They, by name, then notation.

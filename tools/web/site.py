@@ -3,7 +3,7 @@
 
     python3 tools/web/site.py --build build-web --site build-web/site
 
-The front page is the Launcher; each app it lists (examples/launcher/json/apps.json) has a page of its own for each
+The front page is the Launcher; each app it lists (examples/launcher/lisp/apps.lisp) has a page of its own for each
 notation it is written in (flow.html, flow-json.html), and its files are a package of their own, so a page loads only what
 its app uses. What a page loads has its content's hash in its name: it can be kept for good, and a new build never mixes
 with an old one. Each such file has a copy compressed with gzip and one with Brotli beside it, for servers that send them.
@@ -27,7 +27,7 @@ PROGRAM = "affrescoui_launcher"
 HOME = "launcher"
 
 # What an app's folder holds beside the app: its tests, how it is made and what is said about it
-LEFT_OUT = re.compile(r"(\.scenarios\.json|/e2e\.screen\.(json|lisp)|\.policy\.(json|lisp)|\.(md|py|c|cc|cpp|h|hpp|cmake)|/CMakeLists\.txt)$")
+LEFT_OUT = re.compile(r"(\.scenarios\.json|\.scenario\.lisp|/e2e\.screen\.(json|lisp)|\.policy\.(json|lisp)|\.(md|py|c|cc|cpp|h|hpp|cmake)|/CMakeLists\.txt)$")
 APP_NAME = re.compile(r"[a-z][a-z0-9-]{0,63}")
 
 
@@ -79,9 +79,18 @@ def package(folder):
     return struct.pack("<I", len(head)) + head + b"".join(contents)
 
 
+def entries(text):
+    """The maps of a Lisp data file that start with their :id, one for each app: their words and texts, by key."""
+    found = []
+    for entry in re.split(r"\{(?=:id )", text)[1:]:
+        fields = re.findall(r':([\w-]+) ("(?:[^"\\]|\\.)*"|[\w./-]+)', entry)
+        found.append({key: json.loads(value) if value.startswith('"') else value for key, value in fields})
+    return found
+
+
 def apps():
     """The site's apps: page name, folder, notation, name and description; the Launcher first."""
-    listed = json.loads((EXAMPLES / HOME / "json" / "apps.json").read_text(encoding="utf-8"))["state"]["examples"]
+    listed = entries((EXAMPLES / HOME / "lisp" / "apps.lisp").read_text(encoding="utf-8"))
     pages = [(HOME, HOME + "/json", "AffrescoUI", "Apps drawn by one engine, on the desktop and in this page.")]
     for app in listed:
         if not APP_NAME.fullmatch(app["id"]) or not APP_NAME.fullmatch(app["folder"]):

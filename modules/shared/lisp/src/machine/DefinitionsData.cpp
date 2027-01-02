@@ -155,6 +155,25 @@ Value Machine::sectionData(Definition& definition, const Value& form) {
 	return form.at(at);
 }
 
+namespace {
+
+/// Whether a component's defaults hold a `~form`, which the running app works out (`:width ~window.width`).
+/// @param form The map of defaults, or a value in it; its depth is the reader's to bound.
+/// @return true if one does.
+bool holdsUnquote(const Value& form) {
+	if(form.kind() == Kind::List && headWord(form) == "unquote") return true;
+	if(form.kind() == Kind::Map) {
+		for(std::size_t key = 0; key < form.count(); ++key)
+			if(holdsUnquote(form.valueAt(key))) return true;
+	} else if(form.isSequence()) {
+		for(std::size_t item = 0; item < form.count(); ++item)
+			if(holdsUnquote(form.at(item))) return true;
+	}
+	return false;
+}
+
+} // namespace
+
 Value Machine::componentData(Definition& definition, const Value& form) {
 	const std::size_t at = pastDoc(form, 2);
 	if(at + 1 >= form.count() || form.at(at).kind() != Kind::Map)
@@ -180,7 +199,9 @@ Value Machine::componentData(Definition& definition, const Value& form) {
 		first += 2;
 	}
 	if(first >= form.count()) failDefinition(form, definition.name, "defcomponent needs a body that gives its node");
-	std::vector<Value> body = {heap.string(definition.doc), listOf(*this, "quote", {params}, form.place()),
+	// The defaults are data; where one is a `~form` they are a template, whose plain words are the same data
+	const std::string_view defaults = holdsUnquote(params) ? "backquote" : "quote";
+	std::vector<Value> body = {heap.string(definition.doc), listOf(*this, defaults, {params}, form.place()),
 	                           listOf(*this, "quote", {runsActions}, form.place())};
 	std::vector<Value> forms;
 	for(std::size_t item = first; item < form.count(); ++item) forms.push_back(form.at(item));

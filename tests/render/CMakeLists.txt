@@ -50,10 +50,11 @@ foreach(file IN LISTS affrescoui_lisp_twins)
 	set_tests_properties(scenarios/host/lisp/${name} PROPERTIES FIXTURES_REQUIRED host-${name})
 endforeach()
 
-# The templates' own scenarios (in their folders, examples/templates.json), Forge's, Modello's, Sinopia's and Tempera's: what each one
+# The templates' own scenarios (in their folders, examples/templates.lisp), Forge's, Modello's, Sinopia's and Tempera's: what each one
 # does, checked headless, without a window or golden images; and the rendering check's screens'
-# (screens/*.scenarios.json): where layout, images, icons and partial redraws put each node, held while they get faster.
-# An app written as a Lisp program has its JSON version beside it: its scenarios are played on both
+# (screens/): where layout, images, icons and partial redraws put each node, held while they get faster.
+# An app written as a Lisp program has its JSON version beside it: its scenarios are played on both. A scenarios file is
+# <name>.scenario.lisp, or <name>.scenarios.json where that one isn't there
 affrescoui_template_folders(template_folders)
 list(APPEND template_folders modello/lisp sinopia/lisp tempera/lisp)
 set(scenario_folders)
@@ -64,15 +65,23 @@ foreach(folder IN LISTS template_folders)
 		list(APPEND scenario_folders ${spelled})
 	endif()
 endforeach()
-# The Lisp folders whose JSON twin is played on its own (Forge's is forge_dir, the Launcher's and Sign in's are templates)
-# or by an end-to-end test (Arcadia's and Orrery's): their scenarios are played here too. Forge's Lisp catalogue is the
-# same as its JSON one, so the runner's grants (forge_dir's catalogue, a fresh copy of forge/folder per scenario) serve
-# both, and no folder is written to.
-list(APPEND scenario_folders forge/lisp launcher/lisp sign-in/lisp arcadia/lisp orrery/lisp player/json player/lisp)
+# The Lisp folders whose JSON twin is played on its own (Forge's is forge_dir) or by an end-to-end test
+# (Arcadia's and Orrery's): their scenarios are played here too. Forge's Lisp catalogue is the same as its JSON one, so
+# the runner's grants (forge_dir's catalogue, a fresh copy of forge/folder per scenario) serve both, and no folder is
+# written to.
+list(APPEND scenario_folders forge/lisp arcadia/lisp orrery/lisp player/json player/lisp)
 list(TRANSFORM scenario_folders PREPEND ${PROJECT_SOURCE_DIR}/examples/ OUTPUT_VARIABLE template_globs)
+list(APPEND template_globs ${forge_dir} ${CMAKE_CURRENT_SOURCE_DIR}/screens)
+set(lisp_globs ${template_globs})
+list(TRANSFORM lisp_globs APPEND /*.scenario.lisp)
 list(TRANSFORM template_globs APPEND /*.scenarios.json)
-file(GLOB AFFRESCOUI_TEMPLATE_SCENARIOS CONFIGURE_DEPENDS ${template_globs}
-	${forge_dir}/*.scenarios.json ${CMAKE_CURRENT_SOURCE_DIR}/screens/*.scenarios.json)
+file(GLOB AFFRESCOUI_TEMPLATE_SCENARIOS CONFIGURE_DEPENDS ${template_globs} ${lisp_globs})
+foreach(file IN LISTS AFFRESCOUI_TEMPLATE_SCENARIOS) # the Lisp one of two
+	string(REGEX REPLACE "\\.scenario\\.lisp$" ".scenarios.json" json_twin "${file}")
+	if(NOT json_twin STREQUAL file)
+		list(REMOVE_ITEM AFFRESCOUI_TEMPLATE_SCENARIOS ${json_twin})
+	endif()
+endforeach()
 if(AFFRESCOUI_TEMPLATE_SCENARIOS)
 	# Their captures (pictures they take for the gallery, not compared) go to the build folder
 	file(MAKE_DIRECTORY ${PROJECT_BINARY_DIR}/scenario-captures)
@@ -90,7 +99,7 @@ if(AFFRESCOUI_TEMPLATE_SCENARIOS)
 			cmake_path(GET folder PARENT_PATH folder)
 		endif()
 		cmake_path(GET folder FILENAME folder)
-		string(REGEX REPLACE "\\.scenarios\\.json$" "" name "${file}")
+		string(REGEX REPLACE "\\.scenario(s\\.json|\\.lisp)$" "" name "${file}")
 		cmake_path(GET name FILENAME name)
 		add_test(NAME scenarios/${folder}/${notation}${name} COMMAND affrescoui_render_runner --out
 		         ${PROJECT_BINARY_DIR}/scenario-captures ${file})

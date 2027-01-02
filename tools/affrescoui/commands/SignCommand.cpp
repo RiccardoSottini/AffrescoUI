@@ -3,12 +3,12 @@
 /// keys.
 
 #include "Cli.hpp"
-#include "JsonText.hpp"
 
 #include "FeatureSignatures.hpp"
 
 #include <affresco/affresco.hpp>
 #include <affresco/format/Package.hpp>
+#include <affresco/notation/Notation.hpp>
 
 #include <array>
 #include <cstdio>
@@ -99,8 +99,10 @@ Exit signFile(std::span<const std::string_view> args) {
 	if(!keyFile) throw UsageError("sign needs --key KEYFILE (affrescoui sign --new-key KEYFILE makes one)");
 	json document;
 	try {
-		document = json::parse(readFile(file));
-	} catch(const json::parse_error& error) {
+		document = notation::readDocument(readFile(file), file);
+	} catch(const notation::NotationError& error) {
+		throw FileProblem(error.what()); // which names the file
+	} catch(const std::exception& error) {
 		throw FileProblem(file.string() + ": isn't JSON (" + error.what() + ")");
 	}
 	if(!document.is_object()) throw FileProblem(file.string() + ": isn't a manifest, a catalogue's index or a package");
@@ -115,7 +117,7 @@ Exit signFile(std::span<const std::string_view> args) {
 			throw FileProblem(file.string() + ": isn't a package that can be signed (" + error.what() + ")");
 		}
 	}
-	writeFile(arguments.value("-o").value_or(file.string()), printText(parseText(signedDocument.dump())));
+	writeDocument(arguments.value("-o").value_or(file.string()), signedDocument, readFile(file));
 	std::cerr << file.string() << ": signed by " << key.publisher() << '\n';
 	return Exit::Success;
 }

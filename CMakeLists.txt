@@ -69,7 +69,7 @@ include(FetchContent)
 
 # GLFW: windows, OpenGL context, input. The versions pinned here are also the ones the installed package asks for.
 set(AFFRESCOUI_GLFW_VERSION 3.4)
-include(cmake/AffrescoUITemplates.cmake) # the templates' folders (examples/templates.json)
+include(cmake/AffrescoUITemplates.cmake) # the templates' folders (examples/templates.lisp)
 include(cmake/AffrescoUIWeb.cmake) # the browser build: GLFW's Emscripten port and the browser's network instead
 include(cmake/AffrescoUIPlatform.cmake) # AFFRESCOUI_PLATFORM: glfw, or sdl (always on iOS and Android), with SDL 3
 if("render" IN_LIST AFFRESCOUI_BUILT_MODULES)
@@ -177,7 +177,7 @@ endif()
 #   format   JSON screen format: rules, expressions, building panels, actions        core, render, data, lisp
 #   telemetry  what a server says about itself: spans, measurements, log lines       core   (modules/shared)
 #   server   a server in Lisp: its document, its checks and its runtime               core, lisp, data   (modules/server)
-#   themes   kits' components and themes' tokens, as JSON files built in            core
+#   themes   kits' components and themes' tokens, as Lisp files built in            core, lisp
 #   vcs      version control: commits, branches, permission rules, review, change sets  core
 #   channel  communication: process/stdio channels, the live protocol                core, notation
 #   mcp      the Model Context Protocol: a server of tools and resources, an app's    core, channel

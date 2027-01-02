@@ -6,11 +6,19 @@ Lisp](reference/lisp.md), as a program that builds its document, or in JSON, the
 revision under version control, with permission rules deciding what applies, what waits for review and what is refused.
 The aim is large apps such as IDEs and creative tools.
 
-```json
---8<-- "recipes/counter.screen.json"
-```
+=== "Lisp"
 
-This is a whole app in JSON: `affrescoui run website/recipes/counter.screen.json` shows it, and
+    ```clojure
+    --8<-- "recipes/counter.screen.lisp"
+    ```
+
+=== "JSON"
+
+    ```json
+    --8<-- "recipes/counter.screen.json"
+    ```
+
+This is a whole app: `affrescoui run website/recipes/counter.screen.lisp` shows it, and
 `affrescoui check` checks it without opening a window. Every screen on this site is a file in
 [`website/recipes`](https://github.com/RiccardoSottini/AffrescoUI/tree/master/website/recipes), checked by the build.
 

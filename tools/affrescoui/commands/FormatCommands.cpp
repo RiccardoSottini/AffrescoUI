@@ -85,6 +85,9 @@ Exit formatScreen(std::span<const std::string_view> args) {
 Exit nameScreenNodes(std::span<const std::string_view> args) {
 	const Arguments arguments(args, {}, checkFlag);
 	const std::filesystem::path file = arguments.file();
+	if(notation::notationOf(file) == notation::Notation::Lisp)
+		throw FileProblem(file.string() +
+		                  ": ids writes into JSON: a program names its nodes itself, as (label#total ...)");
 	std::string text = readFile(file);
 	const std::string before = text;
 	TextValue tree = parsed(file, text);

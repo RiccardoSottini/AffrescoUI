@@ -45,7 +45,7 @@ struct LoadedScreen {
 class Context {
 public:
 	/// Sets where the inputs are.
-	/// @param examples The examples, with the templates' folders (examples/templates.json).
+	/// @param examples The examples, with the templates' folders (examples/templates.lisp).
 	/// @param edits The canonical agent edits (tests/perf/edits).
 	Context(std::filesystem::path examples, std::filesystem::path edits);
 

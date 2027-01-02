@@ -54,6 +54,7 @@ target_compile_definitions(affrescoui_unit_tests PRIVATE AFFRESCOUI_PYTHON="${Py
 target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui::documents) # document_server.cpp: the document server
 target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui_app_server) # web_*.cpp: an app served over the web
 target_include_directories(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/modules/ui/imaging/src) # web_request.cpp: io/Stb.hpp
+target_include_directories(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/modules/ui/themes/src) # themes.cpp: Kits.hpp
 # host_options.cpp tests the Launcher's command line (apps/ui/launcher/HostOptions.cpp), which needs no window
 target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/ui/launcher/HostOptions.cpp)
 # host_first_use.cpp tests what a page of a browser asks the person about, and when (apps/ui/launcher/FirstUse.cpp)

@@ -274,21 +274,14 @@ format::ScenarioRunner runnerFor(const std::filesystem::path& screen, const std:
 	};
 }
 
-/// The host's scenarios file: --scenarios, "none", or `<name>.scenarios.json` beside the screen.
+/// The host's scenarios file: --scenarios, "none", or the one beside the screen (automation::scenariosBeside()).
 /// @param arguments The command line.
 /// @param screen The host's screen file.
 /// @return The file, or empty for none.
 std::filesystem::path hostScenariosOf(const Arguments& arguments, const std::filesystem::path& screen) {
 	if(const std::optional<std::string> given = arguments.value("--scenarios"))
 		return *given == "none" ? std::filesystem::path() : std::filesystem::path(*given);
-	std::string name = screen.filename().string();
-	if(const std::size_t at = name.find(".screen.json"); at != std::string::npos)
-		name.replace(at, 12, ".scenarios.json");
-	else if(const std::size_t lisp = name.find(".screen.lisp"); lisp != std::string::npos)
-		name.replace(lisp, 12, ".scenarios.json");
-	const std::filesystem::path beside = screen.parent_path() / name;
-	return name != screen.filename().string() && std::filesystem::is_regular_file(beside) ? beside
-	                                                                                      : std::filesystem::path();
+	return automation::scenariosBeside(screen).value_or(std::filesystem::path());
 }
 
 /// An app's name for a composition: "app:<its folder>", or the example's for a "json" or "lisp" folder, which is

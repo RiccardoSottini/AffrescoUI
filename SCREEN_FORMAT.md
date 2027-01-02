@@ -3248,26 +3248,26 @@ native functions the application registered. Agents read it instead of guessing.
 
 ## Scenarios
 
-A screen can ship its own checks: `<name>.scenarios.json` next to it, scripted input and expectations that
+A screen can ship its own checks: `<name>.scenario.lisp` next to it, scripted input and expectations that
 `affrescoui test` (and the MCP tool `run_scenarios`) plays, so a person or an agent proves a change with the screen's
-own scenarios. Schema: [`schema/affrescoui-scenarios.schema.json`](schema/affrescoui-scenarios.schema.json).
+own scenarios. The file is data, never run:
 
-```json
-{
-	"format": "affrescoui-scenarios",
-	"version": 2,
-	"screen": "index.screen.json",
-	"scenarios": [
-		{ "name": "add-a-card", "steps": [
-			{ "click": "#newCard" },
-			{ "type": "Write tests" },
-			{ "key": "enter" },
-			{ "expect": { "state": "columns[0].cards.length", "is": 5 } },
-			{ "expect": { "node": "#cardTitle", "nth": 4, "text": "Write tests" } }
-		] }
-	]
-}
+```lisp
+;;; index.scenario.lisp --- What the board does, played by affrescoui test
+
+{:screen index.screen.lisp
+ :scenarios [{:name add-a-card
+              :steps [{:click "#newCard"}
+                      {:type "Write tests"}
+                      {:key enter}
+                      {:expect {:state "columns[0].cards.length" :is 5}}
+                      {:expect {:node "#cardTitle" :nth 4 :text "Write tests"}}]}]}
 ```
+
+The same file in JSON is `<name>.scenarios.json`, with the same words, `"format": "affrescoui-scenarios"` and
+`"version": 2`, which a Lisp file leaves out (schema:
+[`schema/affrescoui-scenarios.schema.json`](schema/affrescoui-scenarios.schema.json)). Where a folder holds both, the
+Lisp one is played. The tables below spell the steps in JSON: `{ "click": "#id" }` is `{:click "#id"}`.
 
 Each scenario starts from the screen as loaded (no saved history or state) and plays alone: its channels find no host,
 and the clock moves only when a step waits, so it plays the same way on any machine. It runs headless; only a picture
@@ -3570,7 +3570,7 @@ builds
 | `(defkey "chord" "doc"? what)` | `keys.chord` |
 | `(defcustom name value "doc"? :key value ...)` | `settings.name`, and the global `name` |
 | `(defview name "doc"? [params] body...)` | Nothing callable later: a function the build calls, whose templates hold bindings ("Views", below) |
-| `(defcomponent name "doc"? {:param default ...} :runsActions items? body...)` | `components.name`: `note` from the docstring, `params`, `runsActions` (a parameter's name, or `true`: "Components"), and the node its body gives, each parameter a name of the running app |
+| `(defcomponent name "doc"? {:param default ...} :runsActions items? body...)` | `components.name` (a name may have a dot: `lens.board`): `note` from the docstring, `params` (data; a `~form` in a default is a binding: `:width ~window.width`), `runsActions` (a parameter's name, or `true`: "Components"), and the node its body gives, each parameter a name of the running app |
 | `(defstate name value "doc"? :type schema)` | `state.name`, and `stateTypes.name` with `:type`; as Emacs's `defvar`, a value the document gives the key (a revision on `/state/name`) wins |
 | `(defcomputed name "doc"? form)` | `computed.name`: the form as a binding, as `~form` is |
 | `(defstyle name "doc"? node)`, `(defmenu name "doc"? items)` | `styles.name`, `menus.name`: templates |

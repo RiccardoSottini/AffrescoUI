@@ -432,7 +432,7 @@ Package parsePackage(const json& value) {
 
 Package readPackage(std::string_view text) {
 	if(text.size() > maxPackageBytes) refuse("file", "larger than " + std::to_string(maxPackageBytes >> 20U) + " MiB");
-	return parsePackage(parseUntrusted(text));
+	return parsePackage(notation::read(text, notation::notationIn(text)));
 }
 
 json packageJson(const Package& package) {

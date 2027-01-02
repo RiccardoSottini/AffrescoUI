@@ -54,6 +54,8 @@ markdown_extensions:
           case: lower
   - pymdownx.highlight
   - pymdownx.superfences
+  - pymdownx.tabbed: # a recipe in Lisp, then in JSON
+      alternate_style: true
   - pymdownx.snippets:
       base_path: [build/snippets, ..]  # the recipes, then repository files (examples/...)
       check_paths: true

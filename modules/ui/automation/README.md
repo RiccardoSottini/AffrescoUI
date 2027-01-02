@@ -2,7 +2,7 @@
 
 `automation` plays scenarios: scripted input (click, type, key, drag, scroll, tap, swipe, pinch, wait, revision, action, command) and
 expectations (a state value, a node's existence, text or property, a picture against a golden image) that a screen
-ships next to it as `<name>.scenarios.json` (SCREEN_FORMAT.md, "Scenarios"). Any app, and any agent changing one,
+ships next to it as `<name>.scenario.lisp`, or `<name>.scenarios.json` (SCREEN_FORMAT.md, "Scenarios"). Any app, and any agent changing one,
 proves a change with the screen's own scenarios: `affrescoui test` and the MCP tool `run_scenarios` play them, and the
 rendering check (`tests/render`) is a set of scenarios whose expectations are pictures. Target:
 `affrescoui::automation` (uses `affrescoui::affrescoui`, the whole library).
@@ -11,18 +11,18 @@ rendering check (`tests/render`) is a set of scenarios whose expectations are pi
 
 | Header | Offers |
 |---|---|
-| `Scenarios.hpp` | `ScenarioFile` (`load`, `parse`: read and checked before anything plays), `Scenario`; `Options` (golden images and `Goldens` policy, output folder, another document, only some scenarios, pictures on or off, `prepare` for the application's types); `run`; `Report` (`passed`, `failed`, `text`, `toJson`), `ScenarioResult`, `Failure`, `Picture` |
+| `Scenarios.hpp` | `ScenarioFile` (`load`, `parse`: read, in Lisp or JSON, and checked before anything plays), `scenariosBeside`, `scenariosIn`, `Scenario`; `Options` (golden images and `Goldens` policy, output folder, another document, only some scenarios, pictures on or off, `prepare` for the application's types); `run`; `Report` (`passed`, `failed`, `text`, `toJson`), `ScenarioResult`, `Failure`, `Picture` |
 
 ## Invariants
 
 - **Checked first.** A scenarios file is read whole and every step checked (one kind per step, known keys, keys,
   targets, state paths, properties, names) before anything plays; an error names the file and the place:
-  `AffrescoUI scenarios: index.scenarios.json: scenarios[1].steps[3]: unknown step {"clik":"#card"}`.
+  `AffrescoUI scenarios: index.scenario.lisp: scenarios[1].steps[3]: unknown step {"clik":"#card"}`.
 - **Fresh and alone.** Each scenario loads its screen again: no saved history or `persist` state, channels looking for
   their hosts in a folder with none, even a channel at an absolute path (they show their disconnected state), what
   they post dropped. So a scenario plays the same way on any machine, whatever ran before, and never meets a running
   app.
-- **As the host opens it.** An app's entry screen (the `app.json` beside it names it) plays with the app's themes,
+- **As the host opens it.** An app's entry screen (the `app.lisp` or `app.json` beside it names it) plays with the app's themes,
   models and seed records merged in, as `Screen::fromApp` reads them; its records stay in memory.
 - **Headless unless it draws.** A scenario plays on a headless window (`render/src/Headless.hpp`) unless a step draws
   (`capture`, `expect image`); then on a hidden window with OpenGL, from an `Application` it owns for its time.
@@ -98,9 +98,9 @@ Play a file from C++:
 
 affresco::automation::Options options;
 options.prepare = [](affresco::Screen& screen) { registerMyTypes(screen); };
-const auto report = affresco::automation::run(affresco::automation::ScenarioFile::load("app.scenarios.json"), options);
-std::cout << report.text(); // "app.scenarios.json: 5 passed, 0 failed"
+const auto report = affresco::automation::run(affresco::automation::ScenarioFile::load("app.scenario.lisp"), options);
+std::cout << report.text(); // "app.scenario.lisp: 5 passed, 0 failed"
 ```
 
-From the command line: `affrescoui test app.scenarios.json [--json] [--only NAME] [--goldens DIR] [--update]
+From the command line: `affrescoui test app.scenario.lisp [--json] [--only NAME] [--goldens DIR] [--update]
 [--out DIR] [--document FILE]` (`tools/affrescoui/README.md`).

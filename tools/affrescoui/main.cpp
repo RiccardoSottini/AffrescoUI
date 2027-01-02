@@ -12,6 +12,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdio>
+#include <exception>
 #include <iostream>
 #include <vector>
 
@@ -50,15 +52,17 @@ constexpr std::array<Command, 8> screenCommands() {
 	    {"contributions", "<file> [--json] [--document FILE]",
 		 "List a screen's contribution points, typed exports and installable parts, compactly", listContributions},
 	    {"test",
-		 "<scenarios.json>... [--json] [--only NAME] [--goldens DIR] [--update] [--out DIR] [--document FILE] "
+		 "<name.scenario.lisp | folder>... [--json] [--only NAME] [--goldens DIR] [--update] [--out DIR] [--document "
+		 "FILE] "
 		 "[--locale TAG]",
 		 "Play a screen's scenarios and report what failed (--locale plays them in that language; --json gives each "
 		 "step's time)",
 		 testScreen},
 	    {"policy", "test <policy-file>... [--json]",
 		 "Play policy files' example revisions and report the decisions that aren't the expected ones", policyCommand},
-	    {"render", "<file> -o out.png [--scale 1|1.25|1.5|1.75|2] [--size WIDTHxHEIGHT] | --html <file> -o page.html [--size "
-		           "WIDTHxHEIGHT]",
+	    {"render",
+		 "<file> -o out.png [--scale 1|1.25|1.5|1.75|2] [--size WIDTHxHEIGHT] | --html <file> -o page.html [--size "
+		 "WIDTHxHEIGHT]",
 		 "Draw a screen's first frame offscreen, to a PNG; --html writes it as one web page, its text readable and "
 		 "searchable, with no script",
 		 renderScreen},
@@ -256,7 +260,11 @@ int main(int argc, char** argv) {
 	try {
 		affresco::themes::install(); // the kits' components and tokens, for the commands that check documents
 		return static_cast<int>(runTool(std::vector<std::string_view>(argv + 1, argv + argc)));
-	} catch(...) { // run() reports what commands throw; only running out of memory gets here
+	} catch(const std::exception& error) { // run() reports what commands throw: this is the kits, or no memory left
+		std::fputs(error.what(), stderr);
+		std::fputc('\n', stderr);
+		return static_cast<int>(affresco::cli::Exit::Failure);
+	} catch(...) {
 		return static_cast<int>(affresco::cli::Exit::Failure);
 	}
 }

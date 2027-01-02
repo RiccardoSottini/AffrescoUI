@@ -184,13 +184,40 @@
 
 (defn file? "Whether a service's stat found a file." [result] (and (true? (:exists result)) (= (:kind result) :file)))
 
+;; Where an app's files are in its folder (its sub): "" for one JSON screen, "/json" or "/lisp" for a copy of an example,
+;; and for a new blank app its program itself.
+(def bare-program "An app that is one program, with no app.lisp: the file, in its folder." "/index.screen.lisp")
+
+(defn named-in "The file that says an app's name, in its folder." [sub]
+  (case sub
+    "/lisp" "/lisp/app.lisp"
+    "/index.screen.lisp" bare-program
+    (str sub "/index.screen.json")))
+
+(defn name-in "An app's name in that file: an app.lisp's name, or the title of a screen's window." [sub text]
+  (if (= sub "/lisp") (formKeyword text "name") (window-title sub text)))
+
+(defn window-title "The title of the window, in the text of a program or of a JSON screen." [sub text]
+  (if (= sub bare-program)
+    (formKeyword text ["window" "title"])
+    (some-> text parseJson (get-in [:window :title]))))
+
 (defn load-mine "Reads the i-th app of the read, or ends the read: the last changed first." [i pass]
   (when (current? pass)
     (if (>= i (count state.mineScan))
       (do (set "state.mine" (sort-by #(- (:modified %)) state.mineNext))
           (set "state.mineLoaded" true))
-      (invoke "apps.stat" :with {:path (str (folder-of i) "/index.screen.json")} :onDone [screen-found i pass]
-        :onError [load-mine-copy i pass]))))
+      (invoke "apps.stat" :with {:path (str (folder-of i) bare-program)} :onDone [bare-program-found i pass]
+        :onError [load-mine-screen i pass]))))
+
+(defn bare-program-found "The folder holds its program: it is read; else it may hold a JSON screen." [i pass result]
+  (if (file? result)
+    (read-mine i bare-program (or (:modified result) 0) pass)
+    (load-mine-screen i pass)))
+
+(defn load-mine-screen "Looks for an app that is one JSON screen." [i pass]
+  (invoke "apps.stat" :with {:path (str (folder-of i) "/index.screen.json")} :onDone [screen-found i pass]
+    :onError [load-mine-copy i pass]))
 
 (defn screen-found "The folder holds its screen: it is read; else it may be a copy." [i pass result]
   (if (file? result)
@@ -217,15 +244,13 @@
 
 (defn skip-mine "Goes on to the next app of the read." [i pass] (load-mine (inc i) pass))
 
-(defn read-mine "Reads an app's name: a JSON screen's window title, or a program's name in its app.lisp."
-  [i sub modified pass]
-  (invoke "apps.read" :with {:path (str (folder-of i) sub (if (= sub "/lisp") "/app.lisp" "/index.screen.json"))}
+(defn read-mine "Reads the file that says an app's name." [i sub modified pass]
+  (invoke "apps.read" :with {:path (str (folder-of i) (named-in sub))}
           :onDone [mine-read i sub modified pass] :onError [skip-mine i pass]))
 
 (defn mine-read "An app read joins the list; then the next is read." [i sub modified pass result]
   (when (current? pass)
-    (let [text (:text result)
-          named (if (= sub "/lisp") (formKeyword text "name") (some-> text parseJson (get-in [:window :title])))]
+    (let [named (name-in sub (:text result))]
       (push "state.mineNext" :value {:id (folder-of i) :sub sub :name (or named (folder-of i)) :modified modified}))
     (skip-mine i pass)))
 
@@ -237,7 +262,7 @@
 (defn list-new "Shows an app just made at the top of the list at once, before the folder is read again." [id sub title]
   (set "state.mine" (concat [{:id id :sub sub :name title :modified (now)}] (remove #(= (:id %) id) state.mine))))
 
-(defn sub-of "Where an app's files are in its folder: '', '/json' or '/lisp'." [id]
+(defn sub-of "Where an app's files are in its folder." [id]
   (or (:sub (find #(= (:id %) id) state.mine)) ""))
 
 ;;; Opening an app, showing it, deleting it
@@ -277,7 +302,7 @@
 ;; Its screen, or its lisp folder; ask, when it isn't empty, is what the assistant is asked once it opens.
 (defn open-mine "Opens one of the person's apps in a window of its own." [id name ask]
   (let [sub (sub-of id)
-        entry (if (= sub "/lisp") sub (str sub "/index.screen.json"))]
+        entry (if (= sub "/lisp") sub (named-in sub))]
     (invoke "launch.run"
             :with {:arguments (concat ["affrescoui_launcher" (str "apps:" id entry)]
                                       (if (not= ask "") ["--ask" ask] []))}
@@ -347,20 +372,22 @@
 (defn retitle "Sets the copy's window title, then its id and name." [id sub title ask then]
   (if (= sub "/lisp")
     (retitle-program id title ask then)
-    (invoke "apps.read" :with {:path (str id sub "/index.screen.json")}
+    (invoke "apps.read" :with {:path (str id (named-in sub))}
             :onDone [screen-read id sub title ask then] :onError [failed-to-create id])))
 
-(defn retitled "The screen's text with its window title replaced, as text: nothing else moves." [text title]
-  (if-some [old (some-> text parseJson (get-in [:window :title]))]
+(defn retitled "The screen's text with its window title replaced, as text: nothing else moves." [sub text title]
+  (if-some [old (window-title sub text)]
     (str/replace text (json old) (json title))
     text))
 
 (defn screen-read "Writes the screen back with its new title." [id sub title ask then result]
-  (invoke "apps.write" :with {:path (str id sub "/index.screen.json") :text (retitled (:text result) title)}
+  (invoke "apps.write" :with {:path (str id (named-in sub)) :text (retitled sub (:text result) title)}
           :onDone [screen-written id sub title ask then] :onError [failed-to-create id]))
 
 (defn screen-written "Goes on to the app's id and name." [id sub title ask then]
-  (reidentify id sub title ask then))
+  (if (= sub bare-program)
+    (named id sub title ask then)
+    (reidentify id sub title ask then)))
 
 (defn reidentify "Gives a copy's app.json (a starter has none) the new app's id and name, so it keeps its data apart."
   [id sub title ask then]
@@ -470,13 +497,17 @@
   [id title ask error]
   (if (data-kept? error) (failed-to-create id error) (copy-blank id title ask)))
 
-(defn copy-blank "Copies the blank starter into the new folder." [id title ask]
-  (invoke "apps.copy"
-          :with {:from "examples" :path "launcher/json/starters/blank.screen.json" :to (str id "/index.screen.json")}
-          :onDone [blank-copied id title ask] :onError [failed-to-create id]))
+(defn copy-blank "Copies the blank starter into the new folder: the program, or the JSON screen if Settings say so."
+  [id title ask]
+  (if (= state.notation :lisp)
+    (invoke "apps.copy" :with {:from "examples" :path "launcher/lisp/starters/blank" :to id :merge true}
+            :onDone [blank-copied id bare-program title ask] :onError [failed-to-create id])
+    (invoke "apps.copy"
+            :with {:from "examples" :path "launcher/json/starters/blank.screen.json" :to (str id "/index.screen.json")}
+            :onDone [blank-copied id "" title ask] :onError [failed-to-create id])))
 
-(defn blank-copied "The blank app is named, then the shared files brought." [id title ask]
-  (retitle id "" title ask :createShared))
+(defn blank-copied "The blank app is named, then the shared files brought." [id sub title ask]
+  (retitle id sub title ask :createShared))
 
 ;; A copy of an example's folder in the notation Settings choose, or the one its entry pins (sub: '/json' or
 ;; '/lisp'), and its assets, without its C++: its paths lead to the shared folder from there.

@@ -62,7 +62,7 @@ affrescoui_declare_module(ui html NEEDS render export) # export: the font subset
 affrescoui_declare_module(ui scene3d NEEDS core render)
 affrescoui_declare_module(ui imaging NEEDS core render)
 affrescoui_declare_module(ui services NEEDS core)
-affrescoui_declare_module(ui themes NEEDS core)
+affrescoui_declare_module(ui themes NEEDS core lisp)
 affrescoui_declare_module(ui format NEEDS core render data lisp notation services export scene3d imaging OPTIONAL audio)
 affrescoui_declare_module(ui speech NEEDS core net OPTIONAL audio)
 affrescoui_declare_module(ui screen TARGET affrescoui NEEDS core render format vcs channel net services data themes notation lisp

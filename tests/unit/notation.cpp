@@ -121,6 +121,19 @@ TEST_CASE("notation: only what is a node is written with parentheses") {
 	      "(row :children [(node#a)] :gap 1)\n");
 }
 
+TEST_CASE("notation: a scenario's steps and an event are maps, whatever keys they have") {
+	const json typed = json::parse(R"({"steps": [{"type": "pri"}, {"type": "a", "nth": 1}, {"click": "#menu"}],
+		"event": {"type": "status", "online": true}})");
+	const std::string text = affresco::notation::write(typed, affresco::notation::Notation::Lisp);
+	CHECK(text == "{:steps [{:type pri} {:type a :nth 1} {:click \"#menu\"}] :event {:type status :online true}}\n");
+	CHECK(affresco::notation::read(text, affresco::notation::Notation::Lisp) == typed);
+	CHECK(affresco::notation::format(text) == text);
+	// What a step holds is written as anywhere else
+	const json added = json::parse(R"({"steps": [{"revision": {"add": {"/root/children/-": {"type": "label"}}}}]})");
+	CHECK(affresco::notation::write(added, affresco::notation::Notation::Lisp) ==
+	      "{:steps [{:revision {:add {\"/root/children/-\" (label)}}}]}\n");
+}
+
 TEST_CASE("notation: display text is in quotes, keys that aren't words are strings, and continuation lines align") {
 	CHECK(lisp(json::parse(R"({"title": "Cut", "style": "caption"})")) == "{:title \"Cut\" :style caption}\n");
 	CHECK(lisp(json::parse(R"({"Title": 1})")) == "{:Title 1}\n"); // a key is a name, not text
@@ -382,5 +395,18 @@ TEST_CASE("notation: the notation of a file is its extension, and JSON reads as 
 		CHECK(std::string(error.what()) ==
 		      "AffrescoUI screen: parts/a.lisp: line 2, column 9: expected ')' to close the node opened at line 2, "
 		      "column 3");
+	}
+}
+
+TEST_CASE("notation: a map whose file isn't known says its notation by how it starts") {
+	using affresco::notation::Notation;
+	using affresco::notation::notationIn;
+	for(const char* lisp : {"{:format affrescoui-package}", "  { :a 1}", "; a note\n{:a 1}", "{ ; a note\n:a 1}"}) {
+		CAPTURE(lisp);
+		CHECK(notationIn(lisp) == Notation::Lisp);
+	}
+	for(const char* json : {R"({"format": "x"})", "{}", "", "  ", "[1]", "{", "null"}) {
+		CAPTURE(json);
+		CHECK(notationIn(json) == Notation::Json);
 	}
 }

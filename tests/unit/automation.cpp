@@ -87,6 +87,14 @@ std::string errorOf(std::string_view text) {
 	return "";
 }
 
+/// Whether two scenarios say the same: every field, but the screen's file, which each names in its own notation.
+/// @param a One. @param b The other.
+/// @return true if they do.
+bool sameScenario(const automation::Scenario& a, const automation::Scenario& b) {
+	return a.name == b.name && a.screen.stem() == b.screen.stem() && a.scale == b.scale && a.morph == b.morph &&
+	       a.needsPictures == b.needsPictures && a.steps == b.steps;
+}
+
 /// Reads a key as a step writes it.
 /// @param text The key.
 /// @return It, or Key::Unknown with no modifiers if it isn't one.
@@ -118,6 +126,71 @@ std::string atScale(std::string_view scale) {
 }
 
 } // namespace
+
+TEST_CASE("automation: a scenarios file in Lisp is the same scenarios, checked the same") {
+	const Fixture fixture;
+	const automation::ScenarioFile lisp =
+	    automation::ScenarioFile::parse(R"lisp(;;; counter.scenario.lisp --- the counter
+{:screen counter.screen.json
+ :scenarios [{:name typed
+              :note "What is typed is a map too."
+              :steps [{:type pri} {:click {:role button :name "Add"} :nth 0} {:wait 50}
+                      {:expect {:state count :is 1}}]}]})lisp",
+		                                fixture.folder() / "counter.scenario.lisp");
+	const automation::ScenarioFile json = fixture.scenarios(R"([{"name": "typed", "steps": [
+		{"type": "pri"}, {"click": {"role": "button", "name": "Add"}, "nth": 0}, {"wait": 50},
+		{"expect": {"state": "count", "is": 1}}]}])");
+	REQUIRE(lisp.scenarios.size() == 1);
+	CHECK(sameScenario(lisp.scenarios[0], json.scenarios[0]));
+
+	const auto lispError = [](std::string_view text) {
+		try {
+			static_cast<void>(automation::ScenarioFile::parse(text, "place.scenario.lisp"));
+		} catch(const DocumentError& error) {
+			return std::string(error.what());
+		}
+		return std::string();
+	};
+	CHECK(lispError("{:screen a.screen.lisp :scenarios [{:name a :steps [{:clik \"#a\"}]}]}")
+	          .contains("place.scenario.lisp: scenarios[0].steps[0]: unknown step"));
+	CHECK(lispError("{:screen a.screen.lisp\n :scenarios [}").contains("place.scenario.lisp: line 2, column 14"));
+	CHECK(lispError("{:version 3 :screen a.screen.lisp :scenarios []}").contains("version: expected 1 or 2"));
+}
+
+TEST_CASE("automation: a screen's scenarios, and a folder's, are the Lisp ones where both are there") {
+	const affresco::test::TemporaryFolder folder;
+	for(const char* name : {"a.scenarios.json", "a.scenario.lisp", "b.scenarios.json", "c.scenario.lisp", "d.json"})
+		std::ofstream(folder.path() / name) << "{}";
+	CHECK(automation::scenariosBeside(folder.path() / "a.screen.json") == folder.path() / "a.scenario.lisp");
+	CHECK(automation::scenariosBeside(folder.path() / "b.screen.lisp") == folder.path() / "b.scenarios.json");
+	CHECK_FALSE(automation::scenariosBeside(folder.path() / "d.screen.json"));
+	CHECK_FALSE(automation::scenariosBeside(folder.path() / "a.json"));
+	CHECK(automation::scenariosIn(folder.path()) ==
+	      std::vector<std::filesystem::path>{folder.path() / "a.scenario.lisp", folder.path() / "b.scenarios.json",
+	                                         folder.path() / "c.scenario.lisp"});
+	CHECK(automation::scenariosIn(folder.path() / "none").empty());
+}
+
+TEST_CASE("automation: every scenarios file written in Lisp says what its JSON twin says") {
+	std::size_t twins = 0;
+	for(const auto& entry : std::filesystem::recursive_directory_iterator(AFFRESCOUI_EXAMPLES_DIRECTORY)) {
+		const std::string file = entry.path().string();
+		constexpr std::string_view ending = ".scenario.lisp";
+		if(!file.ends_with(ending)) continue;
+		const std::string twin = file.substr(0, file.size() - ending.size()) + ".scenarios.json";
+		if(!std::filesystem::exists(twin)) continue;
+		++twins;
+		const automation::ScenarioFile lisp = automation::ScenarioFile::load(entry.path());
+		const automation::ScenarioFile json = automation::ScenarioFile::load(twin);
+		INFO(file);
+		REQUIRE(lisp.scenarios.size() == json.scenarios.size());
+		for(std::size_t i = 0; i < lisp.scenarios.size(); ++i) {
+			INFO(lisp.scenarios[i].name);
+			CHECK(sameScenario(lisp.scenarios[i], json.scenarios[i]));
+		}
+	}
+	CHECK(twins > 0);
+}
 
 TEST_CASE("automation: a scenarios file that is wrong says where") {
 	CHECK(errorOf(oneStep(R"({"clik": "#a"})")).starts_with("AffrescoUI scenarios: place.scenarios.json: "

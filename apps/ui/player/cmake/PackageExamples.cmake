@@ -1,19 +1,21 @@
 # Copies what the player opens into a folder: the player's own screen and each app its list names
-# (examples/player/json/apps.json), in Lisp, with their pictures, the files they share, and the licences. The checks, the
+# (examples/player/lisp/apps.lisp), in Lisp, with their pictures, the files they share, and the licences. The checks, the
 # notes and the other notation stay out. `index.txt` names every file, after a line that changes when any of them does:
 # Android's program unpacks them by it.
 #
 #   cmake -DROOT=<the repository> -DOUT=<the folder> -P PackageExamples.cmake
 cmake_minimum_required(VERSION 3.25)
 set(examples ${ROOT}/examples)
-file(READ ${examples}/player/json/apps.json text)
-string(JSON count LENGTH "${text}" state apps)
-math(EXPR last "${count} - 1")
+file(READ ${examples}/player/lisp/apps.lisp text)
+string(REGEX MATCHALL "{:id [a-z0-9-]+" apps "${text}") # each entry starts with its app's id
+if(NOT apps)
+	message(FATAL_ERROR "examples/player/lisp/apps.lisp lists no app")
+endif()
 set(folders player/lisp player/assets shared/addons shared/components shared/fonts shared/languages)
-foreach(index RANGE ${last})
-	string(JSON app GET "${text}" state apps ${index} id)
+foreach(entry IN LISTS apps)
+	string(REPLACE "{:id " "" app "${entry}")
 	if(NOT EXISTS ${examples}/${app}/lisp/app.lisp)
-		message(FATAL_ERROR "examples/player/json/apps.json names ${app}, which has no examples/${app}/lisp/app.lisp")
+		message(FATAL_ERROR "examples/player/lisp/apps.lisp names ${app}, which has no examples/${app}/lisp/app.lisp")
 	endif()
 	list(APPEND folders ${app}/lisp ${app}/assets)
 endforeach()
@@ -22,7 +24,7 @@ set(files)
 set(stamp)
 foreach(folder ${folders})
 	file(GLOB_RECURSE found RELATIVE ${examples} ${examples}/${folder}/*)
-	list(FILTER found EXCLUDE REGEX "(^|/)\\.|\\.scenarios\\.json$|\\.policy\\.(json|lisp)$|\\.(md|py)$")
+	list(FILTER found EXCLUDE REGEX "(^|/)\\.|\\.scenarios\\.json$|\\.scenario\\.lisp$|\\.policy\\.(json|lisp)$|\\.(md|py)$")
 	list(APPEND files ${found})
 endforeach()
 list(SORT files)

@@ -407,6 +407,34 @@ sys.exit({int(bool(report.get("failed")))})
             "FAILED add-a-card, step 5: state columns[0].cards.length is 4, expected 5",
             "FAILED broken: could not start: no such file"]))
 
+    def test_its_own_scenarios_play_on_a_lisp_files_screen(self):
+        """The Lisp file is read by `affrescoui convert`, and the agent's scenarios play on the screen it names."""
+        cli = os.path.join(self.folder, "affrescoui")
+        with open(cli, "w", encoding="utf-8") as file:
+            file.write(f"""#!/usr/bin/env python3
+import json, shutil, sys
+if sys.argv[1] == "convert":
+    print(json.dumps({{"screen": "board.screen.lisp", "read": sys.argv[2:]}}))
+else:
+    shutil.copy([word for word in sys.argv if word.endswith("own.scenarios.json")][0],
+                {os.path.join(self.folder, "own.json")!r})
+    print(json.dumps({{"file": "own", "passed": 1, "failed": 0, "failures": []}}))
+""")
+        os.chmod(cli, 0o755)
+        lisp = os.path.join(self.folder, "index.scenario.lisp")
+        with open(lisp, "w", encoding="utf-8") as file:
+            file.write("{}")
+        server = mcp.Server(roots=[self.folder])
+        server.host = Notation.ScriptedHost({"getDocument": {"type": "document", "document": {}, "revision": 1}})
+        with unittest.mock.patch.dict(os.environ, {"AFFRESCOUI_CLI": cli}):
+            server.start()
+        mine = [{"name": "mine", "steps": []}]
+        text, failed = server.call_tool("run_scenarios", {"file": lisp, "scenarios": mine})
+        self.assertFalse(failed, text)
+        with open(os.path.join(self.folder, "own.json"), encoding="utf-8") as file:
+            own = json.load(file)
+        self.assertEqual((own["screen"], own["scenarios"]), ("board.screen.lisp", mine))
+
     def test_only_a_scenarios_file_is_read(self):
         with tempfile.TemporaryDirectory() as folder:
             server = mcp.Server(roots=[folder])
@@ -414,7 +442,7 @@ sys.exit({int(bool(report.get("failed")))})
             with open(other, "w", encoding="utf-8") as file:
                 json.dump({"token": "not for the agent"}, file)
             self.assertEqual(server.call_tool("run_scenarios", {"file": other}),
-                             ("error: file: expected a *.scenarios.json file", True))
+                             ("error: file: expected a *.scenario.lisp or *.scenarios.json file", True))
 
     def test_only_files_within_reach_are_read(self):
         server = mcp.Server()

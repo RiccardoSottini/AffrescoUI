@@ -1,5 +1,6 @@
 /// @file
-/// The themes' JSON files, built into the library (Embed.cmake writes their bytes at build time).
+/// What the build puts into the library (Embed.cmake writes the bytes): the kits as one document, `kits.json`, which
+/// the build's tool made of the themes' files, or those files where it can't run one (CMakeLists.txt).
 
 #pragma once
 
@@ -10,7 +11,7 @@ namespace affresco::themes {
 
 /// One embedded file.
 struct EmbeddedFile {
-	std::string_view path;                ///< Its path in modules/ui/themes, e.g. "components/core.json".
+	std::string_view path; ///< Its path in modules/ui/themes, e.g. "components/core.lisp"; or "kits.json".
 	std::span<const unsigned char> bytes; ///< Its contents.
 };
 

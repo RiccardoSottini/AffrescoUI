@@ -58,11 +58,17 @@ private:
 [[nodiscard]] Notation notationOf(const std::filesystem::path& file);
 
 /// The file of a document that is found by its name (an app's `app`, a feature's `feature`), in a folder:
-/// `<name>.json`, or `<name>.lisp` when only that one is there.
+/// `<name>.lisp`, or `<name>.json` where that one isn't there.
 /// @param folder The folder.
 /// @param name The document's name, without its extension.
 /// @return The file; `<name>.json` if neither is there, so that the problem names what was looked for.
 [[nodiscard]] std::filesystem::path namedDocument(const std::filesystem::path& folder, std::string_view name);
+
+/// The notation of a map whose file isn't known, as a package that someone gave: Lisp when it starts with a comment
+/// or its first key is a keyword (`{:format`), JSON otherwise.
+/// @param text The text.
+/// @return Its notation; reading it says whether it is a map at all.
+[[nodiscard]] Notation notationIn(std::string_view text) noexcept;
 
 /// Whether a file is a document found by this name, in either notation.
 /// @param file The file.

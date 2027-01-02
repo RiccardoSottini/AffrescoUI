@@ -3,9 +3,17 @@
 A **scenarios file** plays a screen the way a person would, headless, and says what failed. Agents run the same
 scenarios (`run_scenarios`) to prove a change before you review it.
 
-```json
---8<-- "recipes/counter.scenarios.json"
-```
+=== "Lisp"
+
+    ```clojure
+    --8<-- "recipes/counter.scenario.lisp"
+    ```
+
+=== "JSON"
+
+    ```json
+    --8<-- "recipes/counter.scenarios.json"
+    ```
 
 ```sh
 affrescoui test counter.scenarios.json
@@ -26,9 +34,17 @@ counter.scenarios.json: 2 passed, 0 failed
 
 A second example, for the to-do list:
 
-```json
---8<-- "recipes/todo-list.scenarios.json"
-```
+=== "Lisp"
+
+    ```clojure
+    --8<-- "recipes/todo-list.scenario.lisp"
+    ```
+
+=== "JSON"
+
+    ```json
+    --8<-- "recipes/todo-list.scenarios.json"
+    ```
 
 ## The rendering check
 

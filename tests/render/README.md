@@ -32,7 +32,7 @@ default; `kanban-retina` uses 2, the Retina path): 1 to 4 in quarters, so 1.25, 
 (a 640 by 400 window is 800 by 500 at 1.25), and text is rasterised at the same scale. Screens load without a state
 file, and channels find no host.
 
-The templates' own scenarios (`examples/<folder>/*.scenarios.json`, the folders of `examples/templates.json`) check
+The templates' own scenarios (`examples/<folder>/*.scenarios.json`, the folders of `examples/templates.lisp`) check
 behaviour, not pictures: ctest `scenarios` plays them headless with the same runner.
 
 ## Scenarios

@@ -13,13 +13,13 @@
 #include "FeatureCatalog.hpp"
 #include "FeatureManifest.hpp"
 #include "FeatureSignatures.hpp"
-#include "JsonText.hpp"
 #include <affresco/affresco.hpp>
 #include <affresco/automation/Scenarios.hpp>
 #include <affresco/core/Log.hpp>
 #include <affresco/core/Portable.hpp>
 #include <affresco/format/Package.hpp>
 #include <affresco/format/PackageFiles.hpp>
+#include <affresco/notation/Notation.hpp>
 
 #include <array>
 #include <cstdlib>
@@ -64,21 +64,21 @@ struct ExampleApp {
 	std::string release;  ///< Its manifest's release, or "".
 };
 
-/// Finds the app of an id in the examples' folder, in a notation.
+/// Finds the app of an id in the examples' folder, in a notation; an app with only a Lisp folder has its manifest
+/// there.
 /// @param examples The examples' folder.
 /// @param id The app's id.
-/// @param notation "json" or "lisp".
+/// @param notation "json" or "lisp"; empty is "json", as packages from before programs say it.
 /// @return It, or std::nullopt if no app there has that id.
 std::optional<ExampleApp> exampleApp(const fs::path& examples, const std::string& id, const std::string& notation) {
 	std::error_code error;
 	for(const fs::directory_entry& entry : fs::directory_iterator(examples, error)) {
-		const fs::path manifest = entry.path() / "json" / "app.json";
+		const fs::path folder = entry.path() / (notation.empty() ? "json" : notation);
+		const fs::path manifest = notation::namedDocument(folder, "app");
 		if(!fs::is_regular_file(manifest, error)) continue;
 		try {
-			const json app = parseUntrusted(readFile(manifest));
+			const json app = notation::readDocument(readFile(manifest), manifest);
 			if(!app.is_object() || app.value("id", json()) != id) continue;
-			const fs::path folder = entry.path() / (notation.empty() ? "json" : notation);
-			if(!fs::is_directory(folder, error)) return std::nullopt;
 			return ExampleApp{folder, app.value("release", std::string())};
 		} catch(const std::exception&) {
 			continue; // not an app's manifest; the examples' own check reports it
@@ -290,7 +290,7 @@ void checkFeature(const format::CatalogIndex& index, const std::string& name, co
 	try {
 		const std::string text =
 		    format::readListedFile(index, release.url, release.size, release.digest, format::maxManifestBytes, entry);
-		manifest = parseUntrusted(text);
+		manifest = notation::read(text, notation::notationIn(text));
 		expect::object(manifest, "feature");
 		if(manifest.contains("signature")) static_cast<void>(format::verifySignature(manifest, "feature"));
 		format::checkManifest(manifest, "feature"); // which refuses a capability
@@ -328,7 +328,8 @@ Exit checkCatalogue(const fs::path& folder, const fs::path& examples) {
 	format::CatalogIndex index;
 	try {
 		index = format::readUnsignedCatalog(
-		    format::readBounded(folder / "index.json", format::maxCatalogBytes, "catalog"), fs::canonical(folder));
+		    format::readBounded(notation::namedDocument(folder, "index"), format::maxCatalogBytes, "catalog"),
+		    fs::canonical(folder));
 	} catch(const std::exception& failure) {
 		std::cout << "index: " << failure.what() << '\n';
 		return Exit::Problems;
@@ -360,17 +361,20 @@ Exit catalogueCommand(std::span<const std::string_view> args) {
 		throw UsageError("catalogue check <folder> [--examples DIR] | catalogue refresh <folder>");
 	const fs::path folder = positional[1];
 	if(positional[0] == "refresh") {
+		const fs::path file = notation::namedDocument(folder, "index");
+		const std::string text = readFile(file);
 		json index;
 		try {
-			index = json::parse(readFile(folder / "index.json"));
-		} catch(const json::parse_error& error) {
-			throw FileProblem((folder / "index.json").string() + ": isn't JSON (" + error.what() + ")");
+			index = notation::readDocument(text, file);
+		} catch(const notation::NotationError& error) {
+			throw FileProblem(error.what()); // which names the file
+		} catch(const std::exception& error) {
+			throw FileProblem(file.string() + ": isn't JSON (" + error.what() + ")");
 		}
-		if(index.contains("signature"))
-			throw FileProblem((folder / "index.json").string() + ": is signed: sign it again to refresh it");
+		if(index.contains("signature")) throw FileProblem(file.string() + ": is signed: sign it again to refresh it");
 		refreshReleases(index, folder);
-		writeFile(folder / "index.json", printText(parseText(index.dump())));
-		std::cerr << (folder / "index.json").string() << ": digests and sizes written\n";
+		writeDocument(file, index, text);
+		std::cerr << file.string() << ": digests and sizes written\n";
 		return Exit::Success;
 	}
 	std::error_code error;

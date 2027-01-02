@@ -82,7 +82,9 @@ def of_program(path, folder):
 
 def is_program_file(path):
     """Whether a .lisp file of examples/ is code written by hand: it starts with a comment or a form, where a document
-    starts with a map."""
+    starts with a map. A scenarios file is data, with its notes as comments."""
+    if path.endswith(".scenario.lisp"):
+        return False
     with open(os.path.join(EXAMPLES, path), encoding="utf-8") as file:
         return file.read().lstrip()[:1] in (";", "(")
 

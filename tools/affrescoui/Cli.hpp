@@ -89,6 +89,14 @@ private:
 /// @throws std::runtime_error If it can't be written.
 void writeFile(const std::filesystem::path& path, std::string_view content);
 
+/// Writes a document in the notation its file's name says, laid out as `fmt` lays it out; Lisp keeps the comment its
+/// text until now starts with.
+/// @param path The file.
+/// @param document The document.
+/// @param before Its text until now.
+/// @throws std::runtime_error If it can't be written.
+void writeDocument(const std::filesystem::path& path, const json& document, std::string_view before);
+
 /// Registers the application types of the example apps (the Forge template's "code"), when the tool is built
 /// with the examples, and makes other unknown types plain panels, as affrescoui_launcher does.
 /// @param screen The screen.

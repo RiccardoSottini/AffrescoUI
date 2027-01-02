@@ -21,7 +21,8 @@
 
 namespace affresco::format {
 
-/// Reads a package's file: refuses more than maxPackageBytes before it is parsed, then parsePackage().
+/// Reads a package's file, in JSON or in Lisp: refuses more than maxPackageBytes before it is parsed, then
+/// parsePackage().
 /// @param text The file's bytes.
 /// @return The package.
 /// @throws DocumentError "AffrescoUI package: <place>: <problem>" if it isn't one, or is too large.

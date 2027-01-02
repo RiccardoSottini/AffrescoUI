@@ -7,6 +7,9 @@
 /// properties and children are two spaces in. Whether a value fits is found by writing it on one line and stopping as
 /// soon as the line is too long, so each value is tried in at most a line's worth of work, however large it is.
 ///
+/// A scenario's steps (the items of a `steps` list) and an action's `event` are data, never nodes: a step's `type` is
+/// what is typed, so they are written as maps, `{:type "Plan"}`, whatever keys they have.
+///
 /// Comments, when a text has them (format()), are written where they were; a container holding some goes over several
 /// lines, and its closing bracket on a line of its own after a comment.
 
@@ -29,13 +32,30 @@ namespace {
 /// Longest line the writer makes where the values allow it, in bytes.
 constexpr std::size_t lineWidth = 120;
 
-/// Tells whether an object is written as a node: it has a `type`, a `use` or `children`, or is in a list of
-/// children.
+/// Where a value stands, which says how an object there is written.
+enum class Place : unsigned char {
+	Value, ///< Anywhere else: an object with a `type`, a `use` or `children` is a node.
+	Child, ///< In a list of children: an object is a node.
+	Data   ///< A scenario's step or an action's `event`: an object is a map.
+};
+
+/// Tells whether an object is written as a node: it is in a list of children, or has a `type`, a `use` or `children`
+/// and isn't data.
 /// @param value The object.
-/// @param child Whether it is in a list of children.
+/// @param place Where it stands.
 /// @return true if it is.
-bool isNode(const json& value, bool child) {
-	return child || value.contains("type") || value.contains("use") || value.contains("children");
+bool isNode(const json& value, Place place) {
+	if(place != Place::Value) return place == Place::Child;
+	return value.contains("type") || value.contains("use") || value.contains("children");
+}
+
+/// Where a member's value stands, or the items of its list.
+/// @param key The member's key.
+/// @param member Its value.
+/// @return Place::Child for a node's `children`, Place::Data for `steps` and an `event`, else Place::Value.
+Place placeOf(std::string_view key, const json& member) {
+	if(member.is_array() ? key == "steps" : key == "event") return Place::Data;
+	return key == "children" && member.is_array() ? Place::Child : Place::Value;
 }
 
 /// The comments of a member, if it has any.
@@ -75,7 +95,7 @@ public:
 				out_ += comment;
 				out_ += '\n';
 			}
-		write(value, comments ? comments->root.inner.get() : nullptr, false);
+		write(value, comments ? comments->root.inner.get() : nullptr, Place::Value);
 		if(comments) {
 			endMember(&comments->root);
 			for(const std::string& comment : comments->after) {
@@ -91,23 +111,23 @@ private:
 	/// Writes a value: on one line if it fits, else over several.
 	/// @param value The value.
 	/// @param tree The comments inside it, or nullptr.
-	/// @param child Whether it is in a list of children.
-	void write(const json& value, const CommentTree* tree, bool child) {
+	/// @param place Where it stands.
+	void write(const json& value, const CommentTree* tree, Place place) {
 		if(tree) { // comments end lines: never on one line
-			members(value, tree, child);
+			members(value, tree, place);
 			return;
 		}
 		if(trying_ || !value.is_structured() || value.empty()) {
-			members(value, nullptr, child);
+			members(value, nullptr, place);
 			return;
 		}
 		const std::size_t start = beginTrying();
-		members(value, nullptr, child);
+		members(value, nullptr, place);
 		trying_ = false;
 		if(!tooLong_) return;
 		tooLong_ = false;
 		out_.resize(start);
-		members(value, nullptr, child);
+		members(value, nullptr, place);
 	}
 
 	/// Starts writing on one line, to see if it fits.
@@ -133,11 +153,11 @@ private:
 	/// Writes a value's members in the layout chosen (on one line while trying_).
 	/// @param value The value.
 	/// @param tree The comments inside it, or nullptr.
-	/// @param child Whether it is in a list of children.
-	void members(const json& value, const CommentTree* tree, bool child) {
-		if(value.is_object() && isNode(value, child)) node(value, tree);
+	/// @param place Where it stands.
+	void members(const json& value, const CommentTree* tree, Place place) {
+		if(value.is_object() && isNode(value, place)) node(value, tree);
 		else if(value.is_object()) object(value, tree);
-		else if(value.is_array()) list(value, tree, child);
+		else if(value.is_array()) list(value, tree, place);
 		else scalar(value);
 	}
 
@@ -188,8 +208,8 @@ private:
 	/// Writes a list: `[a b c]`.
 	/// @param value The array.
 	/// @param tree The comments inside it, or nullptr.
-	/// @param child Whether its items are a list of children.
-	void list(const json& value, const CommentTree* tree, bool child) {
+	/// @param place Where its items stand.
+	void list(const json& value, const CommentTree* tree, Place place) {
 		const std::size_t indent = column() + 1;
 		append("[");
 		std::size_t index = 0;
@@ -197,7 +217,7 @@ private:
 			if(tooLong_) return;
 			const MemberComments* comments = commentsOf(tree, index);
 			beginMember(comments, indent, index == 0);
-			write(item, innerOf(comments), child);
+			write(item, innerOf(comments), place);
 			endMember(comments);
 			++index;
 		}
@@ -218,7 +238,7 @@ private:
 			if(isPlainWord(key)) append(":");
 			name(key);
 			append(" ");
-			write(member, innerOf(comments), false);
+			write(member, innerOf(comments), placeOf(key, member));
 			endMember(comments);
 			++index;
 		}
@@ -299,7 +319,7 @@ private:
 			if(tooLong_) return;
 			const MemberComments* comments = commentsOf(tree, index);
 			beginMember(comments, indent, false);
-			write(item, innerOf(comments), true);
+			write(item, innerOf(comments), Place::Child);
 			endMember(comments);
 			++index;
 		}
@@ -366,7 +386,7 @@ private:
 		append(":");
 		name(key);
 		append(" ");
-		write(member, tree, key == "children" && member.is_array());
+		write(member, tree, placeOf(key, member));
 	}
 
 	/// Writes a value that holds no others: a string, a number, true, false or nil. A number that isn't finite

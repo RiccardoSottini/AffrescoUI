@@ -7,6 +7,7 @@
 /// random words of them. The fonts are the examples' (AFFRESCOUI_FONTS_DIR) and the rendering check's subsets
 /// (AFFRESCOUI_TEST_FONTS_DIR).
 
+#include <affresco/Screen.hpp>
 #include <affresco/core/Json.hpp>
 #include <affresco/render/Font.hpp>
 
@@ -62,16 +63,14 @@ void collectStrings(const affresco::json& value, std::vector<std::u32string>& li
 	}
 }
 
-/// Every string of the templates, line by line.
+/// Every string of the templates' documents, line by line.
 std::vector<std::u32string> templateText() {
 	std::vector<std::u32string> lines;
-	for(const std::string& name : templateNames(AFFRESCOUI_EXAMPLES_DIRECTORY))
-		for(const auto& entry :
-		    std::filesystem::directory_iterator(templateDirectory(AFFRESCOUI_EXAMPLES_DIRECTORY, name))) {
-			if(entry.path().extension() != ".json") continue;
-			std::ifstream file(entry.path());
-			collectStrings(affresco::json::parse(file), lines);
-		}
+	for(const std::string& name : templateNames(AFFRESCOUI_EXAMPLES_DIRECTORY)) {
+		const affresco::Screen screen = affresco::Screen::fromApp(
+		    templateDirectory(AFFRESCOUI_EXAMPLES_DIRECTORY, name), {}, affresco::Screen::History::InMemory);
+		collectStrings(affresco::json::parse(screen.documentJson()), lines);
+	}
 	return lines;
 }
 

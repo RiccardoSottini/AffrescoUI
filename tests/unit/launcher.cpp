@@ -519,6 +519,48 @@ TEST_CASE("launcher: a detached run the host leaves to its program, as a folder 
 }
 #endif
 
+TEST_CASE("launcher: a blank app is a program, named, listed, duplicated and opened where it is") {
+	const TemporaryFolder folder;
+	const fs::path apps = folder.path() / "AffrescoUI", examples = AFFRESCOUI_EXAMPLES_DIRECTORY;
+	fs::create_directories(apps);
+	const auto grant = [&](affresco::Screen& screen) {
+		screen.services().addRoot("examples", examples, true);
+		screen.services().addRoot("apps", apps);
+	};
+	const json scenarios = json::parse(R"json([{ "name": "create", "steps": [
+		{ "key": "mod+n" },
+		{ "click": "#createName" },
+		{ "type": "The \"garden\" planner" },
+		{ "key": "enter" },
+		{ "wait": 10 },
+		{ "expect": { "state": "create.error", "is": "" } },
+		{ "expect": { "state": "mine[0].id", "is": "the-garden-planner" } },
+		{ "expect": { "state": "mine[0].sub", "is": "/index.screen.lisp" } },
+		{ "action": "launcher.refresh" },
+		{ "wait": 10 },
+		{ "expect": { "state": "mine.length", "is": 1 } },
+		{ "expect": { "state": "mine[0].name", "is": "The \"garden\" planner" } },
+		{ "click": { "role": "button", "name": "Duplicate The \"garden\" planner" } },
+		{ "wait": 10 },
+		{ "expect": { "state": "mine.length", "is": 2 } }
+	] }])json");
+	const automation::Report report = play(scenarios, examples / "launcher" / "lisp" / "index.screen.lisp", "", grant);
+	INFO(report.text());
+	CHECK(report.failed() == 0);
+	const fs::path made = apps / "the-garden-planner" / "index.screen.lisp";
+	const std::string program = readFile(made);
+	CHECK(program.contains(R"(:title "The \"garden\" planner")"));
+	CHECK(readFile(apps / "the-garden-planner-copy" / "index.screen.lisp").contains("planner (copy)"));
+	CHECK(fs::exists(apps / "shared" / "addons" / "assistant" / "assistant.lisp"));
+	// The new app opens where it is: its includes and fonts are found in the shared folder beside it
+	const json opened = json::parse(R"json([{ "name": "open", "steps": [
+		{ "expect": { "node": "#welcomeTitle", "text": "The \"garden\" planner" } }
+	] }])json");
+	const automation::Report built = play(opened, made, "", nullptr);
+	INFO(built.text());
+	CHECK(built.failed() == 0);
+}
+
 TEST_CASE("launcher: an app is created blank and from an example, listed, duplicated and deleted") {
 	const TemporaryFolder folder;
 	const fs::path apps = folder.path() / "AffrescoUI", examples = AFFRESCOUI_EXAMPLES_DIRECTORY;

@@ -25,6 +25,7 @@ import importlib.util
 import inspect
 import json
 import os
+import re
 import statistics
 import subprocess
 import sys
@@ -153,14 +154,19 @@ def with_includes(document, folder, depth=0):
 
 
 def template_files(root):
-    """The templates' (name, screen file), in name order: from examples/templates.json, or, in a root from before it,
-    the one folder that held them."""
+    """The templates' (name, screen file), in name order: from examples/templates.lisp, or, in an older root,
+    templates.json, or the one folder that held them."""
+    program = os.path.join(root, "examples", "templates.lisp")
     listing = os.path.join(root, "examples", "templates.json")
-    if not os.path.exists(listing):
+    if not os.path.exists(program) and not os.path.exists(listing):
         paths = sorted(glob.glob(os.path.join(root, "examples", "assets", "screens", "*" + SUFFIX)))
         return [(os.path.basename(path)[:-len(SUFFIX)], path) for path in paths]
-    with open(listing, encoding="utf-8") as file:
-        templates = json.load(file)["templates"]
+    if os.path.exists(program):  # a template a line: its name, then its folder
+        with open(program, encoding="utf-8") as file:
+            templates = dict(re.findall(r"^[ {]:([a-z-]+) \"([a-z/-]+)\"", file.read(), re.MULTILINE))
+    else:
+        with open(listing, encoding="utf-8") as file:
+            templates = json.load(file)["templates"]
     paths = []
     for name in sorted(templates):  # each folder's index.screen.json, or, in a root from before it, <name>.screen.json
         folder = os.path.join(root, "examples", templates[name])

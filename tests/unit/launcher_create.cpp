@@ -114,6 +114,35 @@ struct LauncherFolders {
 	}
 };
 
+/// Plays a review in an app just made: its assistant proposes another title, and the person accepts the card.
+/// @param folder The app's folder.
+/// @param notation The Launcher's, and so the app's: "json" (a document) or "lisp" (a program).
+automation::Report reviewTitle(const fs::path& folder, const std::string& notation) {
+	json change = {{"author", "agent"}, {"message", "A subtitle"}};
+	if(notation == "lisp") {
+		change["set"]["/program/index.screen.lisp/welcome"] =
+		    R"lisp((defview welcome "The card that says what to do first." []
+  `(node#welcome (label#welcomeTitle :text "Mango, with a subtitle"))))lisp";
+	} else {
+		change["set"]["#welcomeTitle/text"] = "Mango, with a subtitle";
+	}
+	json steps = json::parse(R"json([
+		{ "wait": 0 },
+		{ "expect": { "node": "#welcomeTitle", "text": "Mango" } },
+		{ "expect": { "node": "#assistantSimpleWaiting1", "exists": true } },
+		{ "click": { "role": "button", "name": "Accept" } },
+		{ "wait": 0 },
+		{ "expect": { "node": "#welcomeTitle", "text": "Mango, with a subtitle" } }
+	])json");
+	if(notation == "lisp") steps[2]["expect"]["node"] = "#assistantWaiting1"; // each assistant names its own cards
+	steps.insert(steps.begin(), json{{"propose", std::move(change)}});
+	json reviewed = {{"version", 2}, {"screen", "index.screen." + notation}};
+	reviewed["scenarios"] = json::array({json{{"name", "review"}, {"steps", std::move(steps)}}});
+	automation::Options options;
+	options.pictures = false;
+	return automation::run(automation::ScenarioFile::parse(reviewed.dump(), folder / "test.scenarios.json"), options);
+}
+
 } // namespace
 
 TEST_CASE("launcher: the apps are listed last changed first, once each, and an app made goes to the top") {
@@ -151,22 +180,7 @@ TEST_CASE("launcher: the apps are listed last changed first, once each, and an a
 		CHECK(report.failed() == 0);
 
 		// The new app's assistant proposes: its change waits for the person's review, as a card to accept
-		const fs::path made = folders.apps / "mango" / "index.screen.json";
-		const json reviewed = {{"version", 2},
-		                       {"screen", made.filename().string()},
-		                       {"scenarios", json::parse(R"json([{ "name": "review", "steps": [
-			{ "propose": { "author": "agent", "message": "A subtitle", "set": { "#welcomeTitle/text": "Mango, with a subtitle" } } },
-			{ "wait": 0 },
-			{ "expect": { "node": "#welcomeTitle", "text": "Mango" } },
-			{ "expect": { "node": "#assistantSimpleWaiting1", "exists": true } },
-			{ "click": { "role": "button", "name": "Accept" } },
-			{ "wait": 0 },
-			{ "expect": { "node": "#welcomeTitle", "text": "Mango, with a subtitle" } }
-		] }])json")}};
-		automation::Options options;
-		options.pictures = false;
-		const automation::Report review = automation::run(
-		    automation::ScenarioFile::parse(reviewed.dump(), made.parent_path() / "test.scenarios.json"), options);
+		const automation::Report review = reviewTitle(folders.apps / "mango", notation);
 		INFO(review.text());
 		CHECK(review.failed() == 0);
 	}

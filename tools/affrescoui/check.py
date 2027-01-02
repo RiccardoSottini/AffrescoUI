@@ -33,6 +33,7 @@ Windows runners have no OpenGL 4.1). Only the Python standard library is needed.
 import glob
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -44,8 +45,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 EXAMPLES = os.path.join(ROOT, "examples")
 FONT = os.path.join(EXAMPLES, "shared", "fonts", "JetBrainsMono-Regular.ttf")  # for the screens the checks write
-with open(os.path.join(EXAMPLES, "templates.json"), encoding="utf-8") as templates_file:
-    TEMPLATE_FOLDERS = {os.path.join(EXAMPLES, folder) for folder in json.load(templates_file)["templates"].values()}
+with open(os.path.join(EXAMPLES, "templates.lisp"), encoding="utf-8") as templates_file:  # a template a line
+    TEMPLATE_FOLDERS = {os.path.join(EXAMPLES, folder)
+                        for folder in re.findall(r"^[ {]:[a-z-]+ \"([a-z/-]+)\"", templates_file.read(), re.MULTILINE)}
 KANBAN = os.path.join(EXAMPLES, "flow", "lisp")  # the Kanban template's folder: a program (RFC 0005)
 KANBAN_SCREEN = "index.screen.lisp"  # its entry
 RENDER_SCENARIOS = os.path.join(ROOT, "tests", "render", "scenarios")
@@ -62,9 +64,16 @@ os.environ.setdefault("AFFRESCOUI_HIDDEN", "1")  # its programs never show a win
 
 
 def template_files(pattern):
-    """The templates' files that match the pattern, from each one's folder (examples/templates.json), by name."""
+    """The templates' files that match the pattern, from each one's folder (examples/templates.lisp), by name."""
     files = [path for folder in TEMPLATE_FOLDERS for path in glob.glob(os.path.join(folder, pattern))]
     return sorted(files, key=os.path.basename)
+
+
+def scenario_files():
+    """The templates' scenarios files, by name: <name>.scenario.lisp, or <name>.scenarios.json where that isn't there."""
+    lisp = template_files("*.scenario.lisp")
+    twins = {path.replace(".scenario.lisp", ".scenarios.json") for path in lisp}
+    return lisp + [path for path in template_files("*.scenarios.json") if path not in twins]
 
 
 def render_scenarios():
@@ -637,7 +646,7 @@ def check_templates(checker, headless):
         # The templates' first frames: scenarios that expect a picture before any step, on a shipped template
         if "image" in scenario["steps"][0].get("expect", {}) and os.path.dirname(path) in TEMPLATE_FOLDERS:
             checker.render(screens, scenario, path)
-    for path in template_files("*.scenarios.json"):
+    for path in scenario_files():
         checker.test(path)
     checker.history(os.path.join(KANBAN, KANBAN_SCREEN))
     return templates

@@ -60,6 +60,7 @@ inline constexpr auto languageDefForms = std::to_array<DefForm>({
 	 .sentence = "A component: its parameters, each with a default, and its node.",
 	 .section = "components",
 	 .prefix = "components",
+	 .dotted = true,
 	 .takes = {.value = true, .data = true},
 	 .colour = DefColour::Type},
     {.name = "defstate",

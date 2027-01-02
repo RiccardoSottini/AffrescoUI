@@ -1,4 +1,4 @@
-# Writes the themes' JSON files into a C++ source, as bytes (cmake -P, from CMakeLists.txt at build time):
+# Writes files (the kits, or what they are made of) into a C++ source, as bytes (cmake -P, from CMakeLists.txt at build time):
 #   -DBASE=<folder the paths are relative to> -DOUTPUT=<the .cpp> -DFILES=<path;path;...>
 # Bytes rather than string literals: no length limit per literal and no escaping, on every compiler.
 # The project's policies: a script run with -P has none, and CMake 3 then warns about CMP0053 for file(CONFIGURE),
@@ -15,7 +15,7 @@ foreach(path IN LISTS FILES)
 	math(EXPR index "${index} + 1")
 endforeach()
 file(CONFIGURE OUTPUT "${OUTPUT}.new" @ONLY CONTENT "/// @file
-/// The themes' JSON files, as bytes (made by Embed.cmake at build time: edit the JSON files, not this).
+/// The kits, as bytes (made by Embed.cmake at build time: edit the themes' files, not this).
 
 #include \"Embedded.hpp\"
 

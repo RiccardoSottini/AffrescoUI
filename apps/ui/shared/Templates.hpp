@@ -1,25 +1,29 @@
 #pragma once
 
 /// @file
-/// The shipped templates and their folders, as examples/templates.json lists them.
+/// The shipped templates and their folders, as examples/templates.lisp lists them.
 
 #include <affresco/core/Json.hpp>
+#include <affresco/notation/Notation.hpp>
 
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <stdexcept>
 #include <string>
 #include <vector>
 
 /// The templates' list: each one's name and its folder.
 /// @param examples The examples folder.
-/// @return The "templates" object of templates.json.
+/// @return The map templates.lisp holds.
 /// @throws std::runtime_error If it can't be read.
 inline affresco::json templateFolders(const std::filesystem::path& examples) {
-	std::ifstream file(examples / "templates.json");
-	if(!file) throw std::runtime_error("could not open " + (examples / "templates.json").string());
-	return affresco::json::parse(file).at("templates");
+	const std::filesystem::path list = examples / "templates.lisp";
+	std::ifstream file(list, std::ios::binary);
+	if(!file) throw std::runtime_error("could not open " + list.string());
+	const std::string text((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+	return affresco::notation::readDocument(text, list);
 }
 
 /// The templates' names ("kanban" for flow/index.screen.json), in name order.

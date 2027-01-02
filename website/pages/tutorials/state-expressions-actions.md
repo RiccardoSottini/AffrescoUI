@@ -5,9 +5,17 @@ computed from another. Because it is data, an agent can change it as safely as a
 
 ## A to-do list
 
-```json
---8<-- "recipes/todo-list.screen.json"
-```
+=== "Lisp"
+
+    ```clojure
+    --8<-- "recipes/todo-list.screen.lisp"
+    ```
+
+=== "JSON"
+
+    ```json
+    --8<-- "recipes/todo-list.screen.json"
+    ```
 
 - **State** holds the data: `state.draft` (what is typed) and `state.items`.
 - **`bind`** ties the text area to `state.draft` both ways.
@@ -20,9 +28,17 @@ computed from another. Because it is data, an agent can change it as safely as a
 
 ## Computed values and typed state
 
-```json
---8<-- "recipes/slider-computed.screen.json"
-```
+=== "Lisp"
+
+    ```clojure
+    --8<-- "recipes/slider-computed.screen.lisp"
+    ```
+
+=== "JSON"
+
+    ```json
+    --8<-- "recipes/slider-computed.screen.json"
+    ```
 
 - `computed.fahrenheit` is recalculated whenever `state.celsius` changes.
 - `stateTypes` declares what a state key holds, as JSON Schema. The screen's own state must match, a revision may not
