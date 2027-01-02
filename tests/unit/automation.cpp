@@ -54,9 +54,7 @@ constexpr std::string_view counterScreen = R"json({
 /// A folder with the counter screen in it, and a scenarios file next to it.
 class Fixture {
 public:
-	Fixture() {
-		std::ofstream(folder_.path() / "counter.screen.json") << counterScreen;
-	}
+	Fixture() { std::ofstream(folder_.path() / "counter.screen.json") << counterScreen; }
 
 	/// Reads scenarios written for the counter screen.
 	/// @param scenarios The "scenarios" list, as JSON text.
@@ -137,11 +135,11 @@ TEST_CASE("automation: a scenarios file in Lisp is the same scenarios, checked t
               :steps [{:type pri} {:click {:role button :name "Add"} :nth 0} {:wait 50}
                       {:expect {:state count :is 1}}]}]})lisp",
 		                                fixture.folder() / "counter.scenario.lisp");
-	const automation::ScenarioFile json = fixture.scenarios(R"([{"name": "typed", "steps": [
+	const automation::ScenarioFile written = fixture.scenarios(R"([{"name": "typed", "steps": [
 		{"type": "pri"}, {"click": {"role": "button", "name": "Add"}, "nth": 0}, {"wait": 50},
 		{"expect": {"state": "count", "is": 1}}]}])");
 	REQUIRE(lisp.scenarios.size() == 1);
-	CHECK(sameScenario(lisp.scenarios[0], json.scenarios[0]));
+	CHECK(sameScenario(lisp.scenarios[0], written.scenarios[0]));
 
 	const auto lispError = [](std::string_view text) {
 		try {
@@ -172,17 +170,20 @@ TEST_CASE("automation: a screen's scenarios, and a folder's, are the Lisp ones w
 }
 
 TEST_CASE("automation: a scenarios file that is wrong says where") {
-	CHECK(errorOf(oneStep(R"({"clik": "#a"})")).starts_with("AffrescoUI scenarios: place.scenarios.json: "
-	                                                        "scenarios[0].steps[0]: unknown step"));
+	CHECK(errorOf(oneStep(R"({"clik": "#a"})"))
+	          .starts_with("AffrescoUI scenarios: place.scenarios.json: "
+	                       "scenarios[0].steps[0]: unknown step"));
 	CHECK(errorOf(oneStep(R"({"click": "#a", "type": "x"})")).contains("one step does one thing: 'click' and 'type'"));
-	CHECK(errorOf(oneStep(R"({"click": "a"})")).contains("steps[0].click: expected [x, y] in window units, \"#id\", or"));
+	CHECK(
+	    errorOf(oneStep(R"({"click": "a"})")).contains("steps[0].click: expected [x, y] in window units, \"#id\", or"));
 	CHECK(errorOf(oneStep(R"({"click": {"name": "Save"}})")).contains("steps[0].click.role: expected a role"));
 	CHECK(errorOf(oneStep(R"({"click": {"role": "button", "nme": "Save"}})")).contains("click.nme: unknown key here"));
 	CHECK(errorOf(oneStep(R"({"key": "cmd+nope"})")).contains("steps[0].key: expected a key: enter,"));
 	CHECK(errorOf(oneStep(R"({"wait": -1})")).contains("steps[0].wait: expected milliseconds"));
 	CHECK(errorOf(oneStep(R"({"click": "#a", "colour": 1})")).contains("steps[0].colour: unknown key here"));
 	CHECK(errorOf(oneStep(R"({"expect": {"state": "cards[x]", "is": 1}})")).contains("expect.state: expected a path"));
-	CHECK(errorOf(oneStep(R"({"expect": {"state": "computed.total", "is": 1}})")).contains("computed values aren't read"));
+	CHECK(errorOf(oneStep(R"({"expect": {"state": "computed.total", "is": 1}})"))
+	          .contains("computed values aren't read"));
 	CHECK(errorOf(oneStep(R"({"expect": {"state": "a"}})")).contains("\"state\" needs \"is\""));
 	CHECK(errorOf(oneStep(R"({"expect": {"node": "#a", "property": "colour", "is": 1}})"))
 	          .contains("expect.property: expected one of text, textColor"));
@@ -193,8 +194,10 @@ TEST_CASE("automation: a scenarios file that is wrong says where") {
 	CHECK(errorOf(oneStep(R"({"choose": 3})")).contains("steps[0].choose: expected a file name"));
 	CHECK(errorOf(oneStep(R"({"choose": null})")).empty());
 	CHECK(errorOf(oneStep(R"({"propose": "x"})")).contains("steps[0].propose: expected a revision"));
-	CHECK(errorOf(R"({"version": 2, "screen": "a.json", "scenarios": [{"name": "a", "steps": []}, {"name": "a", "steps": []}]})")
-	          .contains("scenarios[1].name: 'a' is the name of another scenario"));
+	CHECK(
+	    errorOf(
+	        R"({"version": 2, "screen": "a.json", "scenarios": [{"name": "a", "steps": []}, {"name": "a", "steps": []}]})")
+	        .contains("scenarios[1].name: 'a' is the name of another scenario"));
 	CHECK(errorOf(R"({"scenarios": [{"name": "a", "screen": "a.json"}]})").contains("version: expected 1"));
 	CHECK(errorOf(R"({"version": 2, "scenarios": [{"name": "a"}]})").contains("scenarios[0]: no \"screen\""));
 	CHECK(errorOf("{").contains("place.scenarios.json"));
@@ -302,8 +305,8 @@ TEST_CASE("automation: golden images decode to the pixels they were encoded from
 
 	SUBCASE("a stored deflate block") {
 		// zlib header, one final stored block of 3 bytes, then their Adler-32
-		const std::vector<std::uint8_t> stream = {0x78, 0x01, 0x01, 0x03, 0x00, 0xfc, 0xff, 'a', 'b', 'c',
-		                                          0x02, 0x4d, 0x01, 0x27};
+		const std::vector<std::uint8_t> stream = {0x78, 0x01, 0x01, 0x03, 0x00, 0xfc, 0xff,
+		                                          'a',  'b',  'c',  0x02, 0x4d, 0x01, 0x27};
 		const auto out = automation::detail::inflateZlib(stream, 3, error);
 		REQUIRE(out);
 		CHECK(out == std::optional(std::vector<std::uint8_t>{'a', 'b', 'c'}));
@@ -359,12 +362,13 @@ TEST_CASE("automation: a picture whose pixel count wraps 32 bits is refused like
 	std::ranges::copy(sides, bytes.begin() + 16);
 	std::string error;
 	CHECK_FALSE(automation::detail::decodePng(bytes, error));
-	CHECK(error == "an image of 65536 x 65537 pixels, more than " + std::to_string(automation::detail::maxPicturePixels));
+	CHECK(error ==
+	      "an image of 65536 x 65537 pixels, more than " + std::to_string(automation::detail::maxPicturePixels));
 	std::string tooBig;
 	bytes[16] = 0x7f; // a width of about two billion pixels: the same refusal
 	CHECK_FALSE(automation::detail::decodePng(bytes, tooBig));
-	CHECK(tooBig == "an image of 2130771968 x 65537 pixels, more than " +
-	                    std::to_string(automation::detail::maxPicturePixels));
+	CHECK(tooBig ==
+	      "an image of 2130771968 x 65537 pixels, more than " + std::to_string(automation::detail::maxPicturePixels));
 }
 
 TEST_CASE("automation: a file read at its size gives exactly what reading it to the end gives") {
@@ -417,8 +421,8 @@ TEST_CASE("automation: a golden image is never written through a link, nor read 
 	// Over 256 MiB, refused by its size (sparse: nothing is written to the disk)
 	std::ofstream(options.goldens / "a-huge.png").put('x');
 	std::filesystem::resize_file(options.goldens / "a-huge.png", (std::uintmax_t{256} << 20U) + 1);
-	CHECK(check("a-huge").problem == "golden image " + (options.goldens / "a-huge.png").string() +
-	                                     ": it is over 256 MiB");
+	CHECK(check("a-huge").problem ==
+	      "golden image " + (options.goldens / "a-huge.png").string() + ": it is over 256 MiB");
 }
 
 namespace {
@@ -507,7 +511,8 @@ TEST_CASE("automation: scenarios play headless, on a clock that moves only when 
 	const json summary = report.toJson();
 	CHECK(summary["passed"] == 2);
 	CHECK(summary["failures"].size() == 5);
-	CHECK(summary["failures"][0] == json{{"scenario", "fails"}, {"step", 1}, {"problem", "state clicks is 0, expected 5"}});
+	CHECK(summary["failures"][0] ==
+	      json{{"scenario", "fails"}, {"step", 1}, {"problem", "state clicks is 0, expected 5"}});
 }
 
 TEST_CASE("automation: a scenario reads a node's backdrop and momentum, null without one") {
@@ -593,27 +598,27 @@ TEST_CASE("automation: the sign-in template writes its keys as the platform does
 	    {"version", 2},
 	    {"screen", "index.screen.lisp"},
 	    {"scenarios",
-	     {{{"name", "theme-key"},
-	       {"steps",
-	        {{{"expect", {{"node", "#themeToggle"}, {"property", "name"}, {"is", "Switch to dark (" + j + ")"}}}},
-	         {{"click", "#themeToggle"}},
-	         {{"expect", {{"node", "#themeToggle"}, {"property", "name"}, {"is", "Switch to light (" + j + ")"}}}}}}},
-	      {{"name", "shortcut-keys"},
-	       {"steps",
-	        {{{"key", "f1"}},
-	         {{"wait", 50}},
-	         {{"expect", {{"node", "#shortcut-key"}, {"nth", 0}, {"text", h}}}},
-	         {{"expect", {{"node", "#shortcut-key"}, {"nth", 1}, {"text", q}}}},
-	         {{"expect",
-	           {{"node", "#shortcut"},
-	            {"nth", 0},
-	            {"property", "name"},
-	            {"is", "Show or hide the password, " + h}}}}}}}}}};
+		 {{{"name", "theme-key"},
+		   {"steps",
+		    {{{"expect", {{"node", "#themeToggle"}, {"property", "name"}, {"is", "Switch to dark (" + j + ")"}}}},
+		     {{"click", "#themeToggle"}},
+		     {{"expect", {{"node", "#themeToggle"}, {"property", "name"}, {"is", "Switch to light (" + j + ")"}}}}}}},
+		  {{"name", "shortcut-keys"},
+		   {"steps",
+		    {{{"key", "f1"}},
+		     {{"wait", 50}},
+		     {{"expect", {{"node", "#shortcut-key"}, {"nth", 0}, {"text", h}}}},
+		     {{"expect", {{"node", "#shortcut-key"}, {"nth", 1}, {"text", q}}}},
+		     {{"expect",
+		       {{"node", "#shortcut"},
+		        {"nth", 0},
+		        {"property", "name"},
+		        {"is", "Show or hide the password, " + h}}}}}}}}}};
 	automation::Options options;
 	options.pictures = false;
 	const automation::Report report = automation::run(
 	    automation::ScenarioFile::parse(scenarios.dump(), std::filesystem::path(AFFRESCOUI_EXAMPLES_DIRECTORY) /
-	                                                          "sign-in" / "lisp" / "keys.scenarios.json"),
+		                                                      "sign-in" / "lisp" / "keys.scenarios.json"),
 	    options);
 	INFO(report.text());
 	REQUIRE(report.scenarios.size() == 2);
@@ -624,8 +629,8 @@ TEST_CASE("automation: only the scenarios asked for, and on another document") {
 	const Fixture fixture;
 	automation::Options options;
 	options.only = {"second"};
-	options.document = std::string(counterScreen).replace(std::string(counterScreen).find("\"clicks\": 0"), 11,
-	                                                       "\"clicks\": 7");
+	options.document =
+	    std::string(counterScreen).replace(std::string(counterScreen).find("\"clicks\": 0"), 11, "\"clicks\": 7");
 	const automation::Report report = automation::run(fixture.scenarios(R"([
 		{ "name": "first", "steps": [{ "expect": { "state": "clicks", "is": 0 } }] },
 		{ "name": "second", "steps": [{ "expect": { "state": "clicks", "is": 7 } }] }
@@ -729,10 +734,10 @@ TEST_CASE("automation: an app's entry screen plays with its app's models and see
 	const auto played = [&](std::string_view expect) {
 		automation::Options options;
 		options.pictures = false;
-		const automation::Report report = automation::run(
-		    fixture.scenarios(std::string(R"([{ "name": "seeded", "steps": [{ "expect": )") + std::string(expect) +
-		                      " }] }]"),
-		    options);
+		const automation::Report report =
+		    automation::run(fixture.scenarios(std::string(R"([{ "name": "seeded", "steps": [{ "expect": )") +
+			                                  std::string(expect) + " }] }]"),
+			                options);
 		REQUIRE(report.scenarios.size() == 1);
 		for(const automation::Failure& failure : report.scenarios[0].failures) INFO(failure.problem);
 		return report.scenarios[0].passed();

@@ -122,7 +122,8 @@ TEST_CASE("def-forms: a module's form that can't be told from another is refused
 	                     "the def-form \"defstate\" is \"lisp\"'s already, in the same kind of document",
 	                     std::logic_error);
 	CHECK_FALSE(lisp::defForm("defnew"));
-	static constexpr auto silent = std::to_array<lisp::DefForm>({{.name = "defquiet", .owner = "test"}});
+	static constexpr auto silent =
+	    std::to_array<lisp::DefForm>({{.name = "defquiet", .owner = "test", .sentence = {}}});
 	CHECK_THROWS_AS(lisp::registerDefForms(silent), std::logic_error);
 	static constexpr auto moved = std::to_array<lisp::DefForm>(
 	    {{.name = "defstate", .owner = "test", .sentence = "Elsewhere.", .documents = lisp::DocumentKind::Server}});

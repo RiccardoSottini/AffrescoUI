@@ -423,8 +423,8 @@ TEST_CASE("notation: a map whose file isn't known says its notation by how it st
 		CAPTURE(lisp);
 		CHECK(notationIn(lisp) == Notation::Lisp);
 	}
-	for(const char* json : {R"({"format": "x"})", "{}", "", "  ", "[1]", "{", "null"}) {
-		CAPTURE(json);
-		CHECK(notationIn(json) == Notation::Json);
+	for(const char* text : {R"({"format": "x"})", "{}", "", "  ", "[1]", "{", "null"}) {
+		CAPTURE(text);
+		CHECK(notationIn(text) == Notation::Json);
 	}
 }
