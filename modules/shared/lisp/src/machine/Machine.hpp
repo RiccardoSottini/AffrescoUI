@@ -318,6 +318,16 @@ public:
 			exhausted(expanding_ ? "the budget for macro expansion ran out" : "the budget for work ran out");
 		budget_.operations -= count;
 	}
+	/// Sets a test of real time. @param past Whether the run took too long, or none. (Interpreter::setDeadline())
+	void setDeadline(std::function<bool()> past) {
+		past_ = std::move(past);
+		untilLook_ = betweenLooks;
+	}
+	/// Asks whether the run took too long. @throws Problem If so.
+	void lookAtTime() {
+		untilLook_ = betweenLooks;
+		if(past_ && past_()) exhausted("the time for this run ran out");
+	}
 	/// Spends what going through a text costs: what is done per byte, as an operation is about as long as going
 	/// through this many.
 	/// @param bytes Its size.
@@ -546,6 +556,9 @@ private:
 	std::vector<Handler> handlers_;   ///< The `try`s being run.
 	std::size_t nesting_ = 0;         ///< Runs inside runs: macro expansion, and a host's primitive calling back.
 	bool expanding_ = false;          ///< On the macro budget.
+	static constexpr std::uint32_t betweenLooks = 4096; ///< Instructions between two looks at the time.
+	std::uint32_t untilLook_ = betweenLooks;            ///< Instructions to the next look.
+	std::function<bool()> past_;                        ///< See setDeadline().
 	std::size_t macroOperations_ = 0; ///< What macro expansion may still spend.
 	Gate gate_;                       ///< See setGate().
 	const AuthorSet* ran_ = nullptr;  ///< See authorsThatRan().

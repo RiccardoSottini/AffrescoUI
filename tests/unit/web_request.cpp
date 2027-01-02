@@ -1,11 +1,13 @@
 /// @file
-/// Unit tests of what a served app's web server reads from strangers (apps/server): a request's head, a form, a
-/// cookie, the languages a browser asks for, and the messages of a page's script; and of the files it makes.
+/// Unit tests of what an app's pages read from strangers (modules/ui/pages): what a browser says of itself, the
+/// languages it asks for, and the messages of a page's script; and of the files they make. Requests themselves are the
+/// listener's (tests/server/http_reader.cpp).
 
-#include "HttpRequest.hpp"
-#include "PageMessage.hpp"
-#include "WebFiles.hpp"
 #include "io/Stb.hpp"
+
+#include <affresco/pages/PageMessage.hpp>
+#include <affresco/pages/PageRequest.hpp>
+#include <affresco/pages/WebFiles.hpp>
 
 #include <doctest/doctest.h>
 
@@ -18,73 +20,25 @@
 // NOLINTBEGIN(bugprone-unchecked-optional-access): REQUIRE checks each optional first, and a missed one
 // throws, failing the test
 
-using namespace affresco::server;
+using namespace affresco::pages;
 
-namespace {
-
-/// The status a request with some headers is refused with.
-/// @param headers The headers, each line ending with "\r\n".
-/// @param line Its request line.
-/// @return The status; 0 when it may go on.
-int statusOf(const std::string& headers, const std::string& line = "GET / HTTP/1.1") {
-	return parseRequest(line + "\r\n" + headers + "\r\n").status;
-}
-
-} // namespace
-
-TEST_CASE("web request: a browser's request is read") {
-	const HttpRequest request =
-	    parseRequest("GET /a%20b?c=d&e HTTP/1.1\r\nHost: LocalHost:7420\r\n"
-		             "User-Agent: Mozilla Mobile\r\nAccept-Language: fr-CA,fr;q=0.9,en;q=0.8\r\n"
-		             "Accept-Encoding: gzip, deflate, br\r\nCookie: a=1; affresco-7420=xyz\r\n"
-		             "Sec-CH-UA-Mobile: ?1\r\nIf-None-Match: \"abc\"\r\n\r\n");
-	CHECK(request.status == 0);
-	CHECK(request.method == "GET");
-	CHECK(request.path == "/a%20b"); // as it was sent: nothing is decoded, so nothing is decoded twice
-	CHECK(request.query == "c=d&e");
-	CHECK(request.host == "localhost:7420");
-	CHECK(cookieNamed(request.cookies, "affresco-7420") == "xyz");
+TEST_CASE("web request: what a browser says of itself") {
+	PageRequest request;
+	request.read("accept-language", "fr-CA,fr;q=0.9,en;q=0.8");
+	request.read("accept-encoding", "gzip, Deflate;q=0.5, br;q=0, zstd");
+	request.read("user-agent", "Mozilla Mobile");
+	request.read("sec-fetch-site", "Cross-Site");
+	CHECK_FALSE(request.mobile);
+	request.read("sec-ch-ua-mobile", "?1");
+	request.read("x-other", "nothing reads it");
+	CHECK(request.languages == "fr-CA,fr;q=0.9,en;q=0.8");
+	CHECK(request.encodings == std::vector<std::string>{"gzip", "deflate", "zstd"});
+	CHECK(request.agent == "Mozilla Mobile");
+	CHECK(request.site == "cross-site");
 	CHECK(request.mobile == true);
-	CHECK(request.knownTag == "\"abc\"");
-	CHECK(request.encodings == std::vector<std::string>{"gzip", "deflate", "br"});
-	CHECK_FALSE(request.hasOrigin);
-	CHECK_FALSE(request.upgrade);
-	CHECK(request.keepAlive);
-}
-
-TEST_CASE("web request: what could mean two things is refused") {
-	const std::string host = "Host: localhost\r\n";
-	CHECK(statusOf(host) == 0);
-	CHECK(statusOf("") != 0);                                                                // no host
-	CHECK(statusOf(host + host) != 0);                                                       // two
-	CHECK(statusOf(host + "Transfer-Encoding: chunked\r\n", "POST /sign-in HTTP/1.1") != 0); // smuggling
-	CHECK(statusOf(host + "Content-Length: 5\r\nContent-Length: 6\r\n", "POST /sign-in HTTP/1.1") != 0);
-	CHECK(statusOf(host + "Content-Length: +5\r\n", "POST /sign-in HTTP/1.1") != 0);
-	CHECK(statusOf(host + "Content-Length: 99999999\r\n", "POST /sign-in HTTP/1.1") != 0);
-	CHECK(statusOf(host + "Bad Name: x\r\n") != 0);
-	CHECK(statusOf(host + " folded: x\r\n") != 0);
-	CHECK(statusOf(host + std::string("X: a\0b\r\n", 8)) != 0);
-	CHECK(statusOf(host, "DELETE / HTTP/1.1") != 0);
-	CHECK(statusOf(host, "GET http://elsewhere/ HTTP/1.1") != 0);
-	CHECK(statusOf(host, "GET / HTTP/3.0") != 0);
-	CHECK(statusOf(host, "GET /" + std::string(3000, 'a') + " HTTP/1.1") != 0);
-	std::string many = host;
-	for(int i = 0; i < 200; ++i) many += "X-" + std::to_string(i) + ": 1\r\n";
-	CHECK(statusOf(many) != 0);
-}
-
-TEST_CASE("web request: a cookie that is there twice is nobody's") {
-	CHECK(cookieNamed("a=1; b=2", "b") == "2");
-	CHECK(cookieNamed("a=1; b=2; b=3", "b").empty());
-	CHECK(cookieNamed("ab=1", "b").empty());
-	CHECK(cookieNamed("", "b").empty());
-}
-
-TEST_CASE("web request: a form's field is decoded, or isn't one") {
-	CHECK(formField("token=a%2Bb+c&x=1", "token") == "a+b c");
-	CHECK(formField("x=1", "token") == std::nullopt);
-	CHECK(formField("token=%zz", "token") == std::nullopt);
-	CHECK(formField("token=%2", "token") == std::nullopt);
+	CHECK(cookieName("localhost:7420", false) == "affresco-7420");
+	CHECK(cookieName("localhost", false) == "affresco-80");
+	CHECK(cookieName("app.example.com", true) == "__Host-affresco");
 }
 
 TEST_CASE("web request: the language is the first the browser likes that there is") {
@@ -96,16 +50,6 @@ TEST_CASE("web request: the language is the first the browser likes that there i
 	CHECK(languageFor("", offered) == "en");
 	CHECK(languageFor("*", offered) == "en");
 	CHECK(languageFor("fr", {}).empty());
-}
-
-TEST_CASE("web request: every answer says what a browser must not do with it") {
-	const std::string head = answerHead(plainAnswer(404), true);
-	CHECK(head.starts_with("HTTP/1.1 404 "));
-	for(const std::string_view header :
-	    {"X-Content-Type-Options: nosniff", "Referrer-Policy: no-referrer", "X-Frame-Options: DENY",
-	     "Content-Security-Policy: default-src 'none'", "Cache-Control: no-store"})
-		CHECK_MESSAGE(head.contains(header), header);
-	CHECK(head.ends_with("\r\n\r\n"));
 }
 
 TEST_CASE("page message: what a page's script says is read within bounds") {

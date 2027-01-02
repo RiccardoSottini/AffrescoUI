@@ -30,6 +30,11 @@ void expectField(const Model& model, const std::string& field, const std::string
 	if(type == FieldType::Object || type == FieldType::Map) invalid(where, "an object or map field can't be compared");
 }
 
+/// What is said of a comparison there is none of. @param op It. @return The message.
+std::string unknownComparison(const std::string& op) {
+	return "unknown comparison '" + op + "' (==, !=, <, <=, >, >=, in, contains, startsWith)";
+}
+
 /// Reads one comparison of a field.
 /// @param model The collection's model.
 /// @param field The field.
@@ -39,8 +44,11 @@ void expectField(const Model& model, const std::string& field, const std::string
 /// @return The condition.
 Condition conditionOf(const Model& model, const std::string& field, std::string op, json compared,
                       const std::string& place) {
-	if(!std::ranges::contains(conditionOperators(), op))
-		invalid(place, "unknown comparison '" + op + "' (==, !=, <, <=, >, >=, in, contains, startsWith)");
+	if(op == "none") {
+		if(!compared.is_array() || compared.size() > 1000) invalid(place, R"("none" takes a list of at most 1000)");
+		return {field, std::move(op), std::move(compared)};
+	}
+	if(!std::ranges::contains(conditionOperators(), op)) invalid(place, unknownComparison(op));
 	const bool in = op == "in";
 	if(compared.is_structured() && !in) invalid(place, "expected a single value");
 	if(in && (!compared.is_array() || compared.size() > 1000)) invalid(place, R"("in" takes a list of at most 1000)");
@@ -50,46 +58,98 @@ Condition conditionOf(const Model& model, const std::string& field, std::string 
 	return {field, std::move(op), std::move(compared)};
 }
 
-Filter parseFilter(const json& where, const Model& model, const std::string& place, std::size_t& count, int depth);
+/// What reading a filter needs to know besides its place.
+struct Reading {
+	const Models& models;  ///< The models, to follow references.
+	Reach reach;           ///< What conditions may read.
+	std::size_t count = 0; ///< Conditions so far.
 
-/// Reads a filter's "any": groups of filters, one of which must hold.
+	/// How deep filters nest at most. @return It.
+	[[nodiscard]] int depth() const noexcept { return reach == Reach::Own ? 4 : 16; }
+	/// How many conditions there may be. @return It.
+	[[nodiscard]] std::size_t conditions() const noexcept {
+		return reach == Reach::Own ? Limits::conditions : Limits::conditions * 8; // the rules' come on top
+	}
+};
+
+Filter parseFilter(const json& where, const Model& model, const std::string& place, Reading& reading, int depth);
+
+/// Reads a filter's "any" (groups of filters, one of which must hold) or "all".
 /// @param value The list.
 /// @param model The collection's model.
 /// @param place Its place.
-/// @param count Conditions so far.
+/// @param reading What was read so far.
 /// @param depth Filters inside filters so far.
 /// @return The group.
-std::vector<Filter> parseAny(const json& value, const Model& model, const std::string& place, std::size_t& count,
+std::vector<Filter> parseAny(const json& value, const Model& model, const std::string& place, Reading& reading,
                              int depth) {
 	if(!value.is_array() || value.empty()) invalid(place, "expected a list of filters");
 	std::vector<Filter> group;
 	group.reserve(value.size());
 	for(std::size_t i = 0; i < value.size(); ++i)
-		group.push_back(parseFilter(value[i], model, std::format("{}[{}]", place, i), count, depth + 1));
+		group.push_back(parseFilter(value[i], model, std::format("{}[{}]", place, i), reading, depth + 1));
 	return group;
+}
+
+/// A condition's field followed through references, as "order.table" says.
+struct Followed {
+	const Model* model;                                       ///< The model that has the field.
+	std::string field;                                        ///< The field.
+	std::vector<std::pair<std::string, std::string>> through; ///< The references on the way.
+};
+
+/// Follows a condition's field to the model that has it.
+/// @param model The collection's model.
+/// @param field The field, or a path through references.
+/// @param reading What may be read.
+/// @param place Its place.
+/// @return Where it leads.
+Followed follow(const Model& model, const std::string& field, const Reading& reading, const std::string& place) {
+	Followed at{&model, field, {}};
+	if(reading.reach == Reach::Own) return at;
+	for(std::size_t dot = at.field.find('.'); dot != std::string::npos; dot = at.field.find('.')) {
+		const std::string reference = at.field.substr(0, dot);
+		const auto found = at.model->fields.find(reference);
+		if(found == at.model->fields.end() || found->second.type != FieldType::Reference)
+			throw DataError("model", place + ": '" + reference + "' is no reference of '" + at.model->name + "'");
+		if(at.through.size() == 4) invalid(place, "at most 4 references are followed");
+		at.through.emplace_back(reference, found->second.to);
+		at.model = &reading.models.at(found->second.to);
+		at.field.erase(0, dot + 1);
+	}
+	return at;
 }
 
 /// Reads a filter.
 /// @param where The filter: field -> value or {op: value}, and "any": [filters].
 /// @param model The collection's model.
 /// @param place Its place.
-/// @param count Conditions so far.
+/// @param reading What was read so far.
 /// @param depth Filters inside filters so far.
 /// @return The filter.
-Filter parseFilter(const json& where, const Model& model, const std::string& place, std::size_t& count, int depth) {
-	if(depth > 4) invalid(place, R"("any" nests at most 4 deep)");
+Filter parseFilter(const json& where, const Model& model, const std::string& place, Reading& reading, int depth) {
+	if(depth > reading.depth()) invalid(place, std::format(R"("any" nests at most {} deep)", reading.depth()));
 	if(!where.is_object()) invalid(place, R"(expected an object: field -> value, or field -> {"op": value})");
 	Filter filter;
 	for(const auto& [field, value] : where.items()) {
 		if(field == "any") {
-			filter.any.push_back(parseAny(value, model, placeOf(place, "any"), count, depth));
+			filter.any.push_back(parseAny(value, model, placeOf(place, "any"), reading, depth));
 			continue;
 		}
-		expectField(model, field, placeOf(place, field));
+		if(field == "all" && reading.reach == Reach::References) {
+			for(Filter& inner : parseAny(value, model, placeOf(place, "all"), reading, depth))
+				filter.any.push_back({std::move(inner)}); // a group of one: it must hold
+			continue;
+		}
+		const Followed at = follow(model, field, reading, placeOf(place, field));
+		expectField(*at.model, at.field, placeOf(place, field));
 		const json comparisons = value.is_object() && !value.empty() ? value : json{{"==", value}};
 		for(const auto& [op, compared] : comparisons.items()) {
-			if(++count > Limits::conditions) invalid(place, std::format("at most {} conditions", Limits::conditions));
-			filter.all.push_back(conditionOf(model, field, op, compared, placeOf(place, field)));
+			if(++reading.count > reading.conditions())
+				invalid(place, std::format("at most {} conditions", reading.conditions()));
+			if(op == "none" && reading.reach == Reach::Own) invalid(placeOf(place, field), unknownComparison(op));
+			filter.all.push_back(conditionOf(*at.model, at.field, op, compared, placeOf(place, field)));
+			filter.all.back().through = at.through;
 		}
 	}
 	return filter;
@@ -150,7 +210,7 @@ const std::vector<std::string>& conditionOperators() {
 	return ops;
 }
 
-Query parseQuery(const json& query, const Models& models, const std::string& where) {
+Query parseQuery(const json& query, const Models& models, const std::string& where, Reach reach) {
 	static constexpr std::array<std::string_view, 7> keys = {"from",   "where", "sort", "limit",
 	                                                         "offset", "count", "note"};
 	if(!query.is_object()) invalid(where, R"(expected {"from", "where", "sort", "limit", "offset", "count"})");
@@ -163,9 +223,9 @@ Query parseQuery(const json& query, const Models& models, const std::string& whe
 	const auto model = models.find(read.from);
 	if(model == models.end())
 		throw DataError("model", where + ".from: no collection '" + read.from + R"(' in "models")");
-	std::size_t count = 0;
+	Reading reading{models, reach};
 	if(const json filter = query.value("where", json()); !filter.is_null())
-		read.where = parseFilter(filter, model->second, placeOf(where, "where"), count, 0);
+		read.where = parseFilter(filter, model->second, placeOf(where, "where"), reading, 0);
 	if(const json sort = query.value("sort", json()); !sort.is_null())
 		read.sort = parseSort(sort, model->second, placeOf(where, "sort"));
 	read.limit = std::min(countOr(query.value("limit", json()), Limits::queryResults, placeOf(where, "limit")),

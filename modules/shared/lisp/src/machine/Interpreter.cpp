@@ -294,6 +294,8 @@ Interpreter::Transient::~Transient() { machine_.leaveRegion(); }
 
 void Interpreter::setBudget(const Budget& budget) noexcept { machine_->budget() = budget; }
 
+void Interpreter::setDeadline(std::function<bool()> past) { machine_->setDeadline(std::move(past)); }
+
 Budget Interpreter::budget() const noexcept { return machine_->budget(); }
 
 std::size_t Interpreter::objects() const noexcept { return machine_->heap.size(); }

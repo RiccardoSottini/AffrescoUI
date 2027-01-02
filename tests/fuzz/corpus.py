@@ -45,9 +45,11 @@
 - frames:     Content-Length frames and lines, as a service process writes them;
 - device_link: a phone's requests, openings with nothing and with a byte changed, records, page addresses and frames.
 - html_view: what a page of elements sends to its app, a line each.
-- web_request: a browser's requests to an app over the web, its languages, sign-in forms and page messages.
+- http_request: requests to the listener, one after another, with bodies by length and in chunks.
+- web_request: what a browser tells an app's pages of itself, its languages, and its page's messages.
 - peer_handshake: a remote peer's upgrade requests, well formed and not, and first "auth" messages.
 - bencode, nrepl: an editor's first nREPL messages, then (bencode) the files kept in seeds/bencode/.
+- server: calls to the target's small server, by name and by shape, and a server's document.
 - feature_manifest, catalog_index, signature: Forge's feature manifests and its catalogue (examples/forge).
 - app_manifest: every app's app.json, and the templates as screens whose capabilities are read.
 - package:    packages made here, of each kind (a version's changes, a whole app), with state and an asset.
@@ -919,6 +921,15 @@ def websocket_seeds():
     return [b"\x02" + hello, b"\x03" + masked, b"\x08" + fragments, b"\x04" + close, b"\x02\x81\x7f" + bytes(8)]
 
 
+def http_request_seeds():
+    """Requests to the listener, one after another (the first byte says how long the pieces are)."""
+    get = "GET /a/b?q=1 HTTP/1.1\r\nHost: x\r\nCookie: a=1; b=2\r\nIf-None-Match: \"a\"\r\n\r\n"
+    return ["\x04" + get + get, "\x07POST /a/b HTTP/1.1\r\nHost: x\r\nContent-Length: 5\r\n\r\nhello" + get,
+            "\x02PUT /a/b/c HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n3\r\nabc\r\n0\r\n\r\n" + get,
+            "\x00PATCH / HTTP/1.1\r\nHost: x\r\nExpect: 100-continue\r\nContent-Length: 1\r\n\r\na",
+            "\x10POST / HTTP/1.1\r\nHost: x\r\nContent-Length: 1\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n"]
+
+
 def peer_handshake_seeds():
     """Upgrade requests (odd first byte) and first messages (even first byte)."""
     head = ("GET /live HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
@@ -945,18 +956,13 @@ def html_view_seeds():
 
 
 def web_request_seeds():
-    """A browser's requests (first byte 0), languages (1), sign-in forms (2) and a page's messages (3)."""
-    head = "GET / HTTP/1.1\r\nHost: 127.0.0.1:7420\r\nAccept-Language: fr-CA,fr;q=0.9,en;q=0.5\r\n"
+    """What a browser says of itself (first byte 0), its languages (1), and its page's messages (2)."""
     seen = '"width": 390, "height": 844, "scale": 3, "dark": true, "touch": true, "contrast": false}'
-    return ["\x00" + head + "Accept-Encoding: gzip, br\r\nCookie: affresco-7420=" + "a" * 32 + "\r\n\r\n",
-            "\x00" + head + "Connection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\n"
-            "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nOrigin: http://127.0.0.1:7420\r\n\r\n",
-            "\x00POST /sign-in HTTP/1.1\r\nHost: x\r\nContent-Length: 9\r\n"
-            "Content-Type: application/x-www-form-urlencoded\r\n\r\n",
-            "\x01fr-CA,fr;q=0.9,en;q=0.5,*;q=0", "\x02token=a%20b+c&other=1",
-            '\x03h{"session": "' + "a" * 32 + '", "language": "en", "got": 0, "early": 2, ' + seen,
-            '\x03d{' + seen, '\x03i12 {"kind": "press", "id": 4, "x": 5, "y": 5}',
-            '\x03i13 {"kind": "text", "id": 5, "text": "Ada"}', "\x03g7", "\x03l"]
+    return ["\x00gzip, br;q=0, zstd", "\x00?1", "\x00Cross-Site", "\x00localhost:7420",
+            "\x01fr-CA,fr;q=0.9,en;q=0.5,*;q=0",
+            '\x02h{"session": "' + "a" * 32 + '", "language": "en", "got": 0, "early": 2, ' + seen,
+            '\x02d{' + seen, '\x02i12 {"kind": "press", "id": 4, "x": 5, "y": 5}',
+            '\x02i13 {"kind": "text", "id": 5, "text": "Ada"}', "\x02g7", "\x02l"]
 
 
 def device_link_seeds():
@@ -990,6 +996,20 @@ def bencode_seeds():
 def nrepl_seeds():
     """An editor's messages: nREPL's first messages (clone, describe, eval)."""
     return list(EDITOR_MESSAGES)
+
+
+def server_seeds():
+    """Calls to the small server of server.cpp: reads, pulls, a run with a key, an undo, a watch; and a document."""
+    calls = [{"name": "list", "with": {"name": "Chair", "least": 1}, "pull": ["name", {"part": ["name"]}]},
+             {"name": "list", "pull": ["cost", {"parts": ["name", "count"]}]}, {"name": "all"},
+             {"node": "a", "pull": ["name", "cost"]}, {"node": "c"},
+             {"verb": "run", "name": "change", "with": {"thing": "a", "count": 3}, "key": "k1"},
+             {"verb": "run", "name": "change", "with": {"thing": "c", "count": -1}},
+             {"verb": "watch", "name": "list", "with": {}}, {"verb": "undo", "name": "x", "key": "k2"}]
+    program = {"index.server.lisp": {"s": '(defserver s "A server.")'},
+               "a": {"service.lisp": {"one": '(defn one "One." [] 1)'}}}
+    return [json.dumps(calls), json.dumps(calls[5:8]), *map(json.dumps, calls),
+            json.dumps({"format": "affrescoui-server", "version": 1, "program": program})]
 
 
 def frames_seeds():
@@ -1107,7 +1127,7 @@ def oauth_seeds():
 
 
 def token_file_seeds():
-    """Token files: a SHA-256 in hex and a name per line (apps/server/TokenFile.hpp)."""
+    """Token files: a SHA-256 in hex and a name per line (modules/server/documents)."""
     line = hashlib.sha256(b"placeholder").hexdigest()
     return [f"# who may connect\n{line} reviewer\n\n{line[::-1]} agent-1\n", f"{line} \n", f"{line.upper()} a b\n",
             "# only a comment", f"{line}\treviewer\r\n"]
@@ -1580,11 +1600,12 @@ def network_words():
             "html_view": ['{"kind":"', '","id":', ',"x":', ',"y":', ',"text":"', ',"key":"', ',"mods":', ',"number":',
                           ',"start":', ',"end":', "press", "release", "move", "activate", "text", "check", "slide",
                           "scroll", "wheel", "focus", "key", "character", "menu", "resize", "\n"],
-            "web_request": ["GET ", "POST ", " HTTP/1.1", "\r\n", "\r\n\r\n", ": ", "Host", "Origin", "Cookie", "Upgrade",
-                            "Accept-Language", "Content-Length", "If-None-Match", "X-Forwarded-For", "q=0.5", "session",
-                            "display", "kind", "press", "text", "width", "scale"],
+            "web_request": ["gzip", "br", "?1", "same-origin", "q=0.5", "fr-CA", "session", "display", "kind", "press", "text",
+                            "width", "scale"],
             "device_link": ["GET ", "HEAD ", " HTTP/1.1", "\r\n", "\r\n\r\n", ": ", "Host", "Origin", "Upgrade",
                             "User-Agent", "/device.html", "/link", "http://", "192.168.", "#", "Android", "Mobile"],
+            "http_request": ["GET ", "POST ", " HTTP/1.1", "\r\n", "\r\n\r\n", ": ", "Host", "Content-Length",
+                             "Transfer-Encoding", "chunked", "Expect", "100-continue", "Connection", "0\r\n\r\n", "%2F"],
             "websocket": ["\x81", "\x01", "\x80", "\x88", "\x89", "\x8a", "\x7e", "\x7f", "\x03\xe8"],
             "url": ["https://", "http://", "wss://", "ws://", "\n", "localhost", "127.0.0.1", "[::1]", ":443", ":0",
                     "*.", "/", "?", "#", "%2e", "%2F", "@", ".."],
@@ -1734,9 +1755,11 @@ def screen_targets(words):
             ("find_pattern", find_pattern_seeds()), ("search_glob", search_glob_seeds()),
             ("scenarios", scenario_seeds()), ("png", png_seeds()), ("audio", audio_seeds()),
             ("http_response", http_response_seeds()), ("sse", sse_seeds()), ("websocket", websocket_seeds()),
+            ("http_request", http_request_seeds()),
             ("frames", frames_seeds()), ("peer_handshake", peer_handshake_seeds()),
             ("device_link", device_link_seeds()),
-            ("web_request", web_request_seeds()), ("html_view", html_view_seeds())]],
+            ("web_request", web_request_seeds()), ("html_view", html_view_seeds()),
+            ("server", server_seeds())]],
         ("bencode", bencode_seeds(), EDITOR_WORDS),
         ("nrepl", nrepl_seeds(), EDITOR_WORDS + ["9:load-file", "11:completions", "4:info", "5:close", "9:interrupt"]),
     ]

@@ -123,6 +123,10 @@ affrescoui_fuzzer(sse affrescoui::net)
 target_include_directories(affrescoui_fuzz_sse PRIVATE ${PROJECT_SOURCE_DIR}/modules/shared/net/src) # Streams.hpp
 affrescoui_fuzzer(websocket affrescoui::net)
 target_include_directories(affrescoui_fuzz_websocket PRIVATE ${PROJECT_SOURCE_DIR}/modules/shared/net/src) # WebSocketFrames.hpp
+if(TARGET affrescoui_http) # the listener's requests; its WebSockets' frames are the server side of `websocket`
+	affrescoui_fuzzer(http_request affrescoui::http)
+endif()
+target_include_directories(affrescoui_fuzz_websocket PRIVATE ${PROJECT_SOURCE_DIR}/modules/shared/net/src) # WebSocketFrames.hpp
 affrescoui_fuzzer(peer_handshake affrescoui::net)
 target_include_directories(affrescoui_fuzz_peer_handshake PRIVATE ${PROJECT_SOURCE_DIR}/modules/shared/net/src) # PeerHandshake.hpp
 affrescoui_fuzzer(device_link affrescoui::net) # what a stranger sends to a device server, or to a device
@@ -156,16 +160,11 @@ affrescoui_fuzzer(url affrescoui::net)
 affrescoui_fuzzer(oauth affrescoui::net)
 target_include_directories(affrescoui_fuzz_oauth PRIVATE ${PROJECT_SOURCE_DIR}/modules/shared/net/src) # OAuth.hpp
 affrescoui_fuzzer(history affrescoui::format affrescoui::vcs)
-# The apps' readers (apps/server): their own sources, linked only into the fuzzer (the apps' targets
-# compile them otherwise)
-affrescoui_fuzzer(token_file affrescoui::net)
-target_include_directories(affrescoui_fuzz_token_file PRIVATE ${PROJECT_SOURCE_DIR}/apps/server) # TokenFile.hpp
+affrescoui_fuzzer(token_file affrescoui::documents)
+affrescoui_fuzzer(web_request affrescoui affrescoui::html) # what a browser sends to an app's pages (PageRequest.hpp, PageMessage.hpp)
+target_include_directories(affrescoui_fuzz_web_request PRIVATE ${PROJECT_SOURCE_DIR}/modules/ui/pages/include)
 if(AFFRESCOUI_BUILD_FUZZERS)
-	target_sources(affrescoui_fuzz_token_file PRIVATE ${PROJECT_SOURCE_DIR}/apps/server/TokenFile.cpp)
-endif()
-affrescoui_fuzzer(web_request affrescoui affrescoui::html) # what a browser sends to an app over the web (HttpRequest.hpp, PageMessage.hpp)
-if(AFFRESCOUI_BUILD_FUZZERS)
-	target_link_libraries(affrescoui_fuzz_web_request PRIVATE affrescoui_web_server)
+	target_link_libraries(affrescoui_fuzz_web_request PRIVATE affrescoui::pages)
 endif()
 # Other formats (SCREEN_FORMAT.md): the A2UI and Adaptive Cards adapters
 affrescoui_fuzzer(adapters affrescoui::format affrescoui::vcs)
@@ -192,6 +191,9 @@ if(AFFRESCOUI_AUDIO)
 endif()
 # The data layer on untrusted documents: models, migrations, seeds, queries and CSV text (modules/shared/data)
 affrescoui_fuzzer(data_models affrescoui::data)
+# A server's callers: requests against its rules, and its document (modules/server/server)
+affrescoui_fuzzer(server affrescoui::server_core)
+target_include_directories(affrescoui_fuzz_server PRIVATE ${PROJECT_SOURCE_DIR}/modules/server/server/src) # Zones.hpp
 affrescoui_fuzzer(data_refresh affrescoui::data) # refresh() against a full read, over writes the bytes choose
 affrescoui_fuzzer(telemetry affrescoui::telemetry) # a traceparent, a measurement's name and the records of its tables
 affrescoui_fuzzer(key_press affrescoui::format)

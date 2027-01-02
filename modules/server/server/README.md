@@ -1,0 +1,56 @@
+# server: a server's program and its runtime
+
+`server` reads a server written in Lisp (RFC 0009), checks it, and answers its callers: who may read and run what,
+what must always hold, what is written, and who is told. A program is a document of its own (`affrescoui-server`):
+its definitions are kept by area, file and name, so a change is reviewed one definition at a time. It opens no
+socket, draws nothing and reads no clock: whatever carries a call (a live connection, HTTP) hands it a `Viewer` and a
+`Request`, and an `Environment` hands it its stores, the time and new ids, so a run is a function of what it was
+given. Target: `affrescoui::server_core` (uses `core`, `notation`, `lisp` and `data`).
+
+## Public headers (`include/affresco/server/`)
+
+| Header | Offers |
+|---|---|
+| `Program.hpp` | `readServer` (an entry file and what it requires, as a document), `Program` (the document checked and built: models, queries, commands, roles, rules, middleware, limits; which rules let whom do what, `letting` and `offers`; what it warned of), `ProgramError` with its `Finding`s |
+| `Definition.hpp` | What a definition says once read: `Model`, `Query`, `Command`, `Role`, `Rule`, `Middleware`, `Argument`, `Condition` (a rule's condition as a tree of comparisons), `Bounds` (the server's limits) |
+| `Answer.hpp` | `Viewer`, `Request`, `Result`, `Refusal` and its kinds: what goes in and comes out, whatever carries it |
+| `Server.hpp` | `Server`: `call`, `watch`, `unwatch`, `leave`, `undo`, `use` (another program in its place), `rolesOf`, `tell`, `wrote`; for the bodies that aren't commands, `perform` with a `Work`; `checkShape` |
+| `Environment.hpp` | `Environment` (stores, clock, ids, stopwatch), `realEnvironment`, `fixedEnvironment`; `Observer` with a `Span` for each call and a line for each `(log ...)` |
+| `Records.hpp` | `Records`: what a server asks of a store. `openRecords` makes one of a `data::Store` |
+| `Cases.hpp` | `readCases` and `play`: the cases of a server's rules (`access.cases.lisp`), each on a store in memory |
+
+## A call's way through
+
+1. **Who**: a viewer with no id is refused, `signIn`.
+2. **Shape**: the arguments against their types; too large, too deep or too often is `limit`.
+3. **Before**: the middleware, in the order the server lists it.
+4. **May**: the rules with `:may`. What no rule lets through is `missing`, as if it weren't there.
+5. **Run**: a command's body, in one transaction.
+6. **Hold**: the rules with `:always` and `:never`, on every record written, before it is kept.
+7. **Write**: the records, a note of the run (viewer, agent, command, commit, key) and the messages it left, together.
+8. **Tell**: the watches whose answers the write may have changed, with a JSON Patch if it did.
+
+## Invariants
+
+- **Nothing is allowed until a rule says so.** A record, a field, a query or a command the viewer may not see answers
+  exactly as one that isn't there. What gave the answer is told to the `Observer`, never to the caller.
+- **A rule's condition is said once.** Its small form is a tree of comparisons: the runtime judges records by it, and
+  turns it into the store's `where` as well, so a list isn't read whole to be thrown away. Every record found is
+  judged again.
+- **A command is kept whole or not at all**, even if its program goes on after a refusal. The same key of the same
+  viewer gets the first answer again.
+- **Two viewers share a watch only if the program can't tell them apart**: by their roles and by every name of theirs
+  that the program reads (`viewerNames`).
+- **Every run is bounded**: operations, memory, rows, and real time, looked at inside the interpreter.
+- **No failure's reason reaches a caller**: a `failed` answer has a trace to quote, and the reason goes to the
+  `Observer`.
+
+## Where to add things
+
+- A def-form or a key of one: the table in `src/Words.cpp`, whose words `registerServerForms` also puts in the
+  language's table of def-forms, for what reads or edits a server's files; what it means, `src/Typing.cpp`; what `check` says of it,
+  `src/Check.cpp`.
+- A word for programs (`today`, `log`): `src/HostWords.hpp` names it, `src/Host.cpp` does it.
+- A new store: implement `Records`.
+
+Tests: `tests/server/` (`affrescoui_server_tests`), on an example server; `tests/fuzz/server.cpp`.

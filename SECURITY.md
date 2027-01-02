@@ -383,9 +383,33 @@ operator writes get in, by the name that file gives them; a token that worked is
 minutes (a revoked token keeps working that long at most), a refused one isn't, and each question is bounded in time
 and size. The server never keeps, logs or forwards a token anywhere but to that endpoint.
 
+### The listener
+
+`modules/server/http` reads what anyone who reaches a server sends. It listens on the loopback unless told otherwise, and
+has no TLS code: a proxy or a load balancer, its entry, ends TLS in front of it.
+
+- **A request has one meaning, or none.** Whatever two readers could understand in two ways is refused: two lengths, a
+  length that isn't digits alone, any coding but `chunked`, a chunk's extension, a trailer, a line that ends in a bare
+  line feed, a folded header, a space before a colon, two of a header that must be alone, HTTP/1.0. A request whose
+  body isn't read ends its connection. The reader is fuzzed, whole and in pieces (`http_request`).
+- **Whom it answers.** `Host` must be one of its names, which ends DNS rebinding. A request that changes something, or
+  asks for a WebSocket, is refused from a page of another website unless the server names that website, and then goes on
+  without the session's cookie; one that brings the session must come from a page of the server's own.
+- **Whom it believes.** A forwarded address counts only from the addresses of the entry, as many proxies back as the
+  server was told; anybody else's is ignored.
+- **What a handler sees** is what its route declares. A program's route can't declare `Authorization`, the session's
+  cookie or a forwarded address. What a handler throws is logged, and its caller gets a plain 500.
+- **What leaves** always carries the security headers, which a handler can't replace; an answer with a line break in a
+  header isn't sent. Cookies are `HttpOnly`, `SameSite=Lax` or `Strict`, and `Secure` behind TLS.
+- **What one address may use** is bounded: connections, requests (an IPv6 network of 64 bits is one address), time for
+  a head, a body and the reading of an answer. A reader too slow for what waits for it is cut.
+
+**Known gap:** a handler has no time limit of its own. One that never returns keeps its thread, and once all are kept the
+server answers 503.
+
 ### An app over the web
 
-`affrescoui_server --app` (apps/server) runs an app for people it knows nothing about, and treats every byte from a
+`affrescoui_server --app` (apps/server, over `modules/ui/pages` and `modules/server/http`) runs an app for people it knows nothing about, and treats every byte from a
 browser as hostile. It listens on the loopback unless told otherwise, and beyond it is meant to sit behind a proxy
 that ends TLS.
 
@@ -414,7 +438,7 @@ that ends TLS.
   inline script.
 - **What a browser may say.** Requests are read within 16 KiB and 96 headers, bodies within 8 KiB; page messages within
   256 KiB, with known names, and only what `html::decodeInput` takes. An input names an element the session gave its
-  page; any other is ignored. Both readers are fuzzed (`web_request`, `html_view`).
+  page; any other is ignored. The readers are fuzzed (`http_request`, `web_request`, `html_view`).
 - **Other sites.** The WebSocket opens only for the page's own origin, a request must name the server by an address it has
   (which ends DNS rebinding), a request that only reads changes nothing, and the sign-in form is taken from the
   server's own page only. The pages carry a Content-Security-Policy without inline scripts, whose one style element is
@@ -1534,6 +1558,9 @@ Input from peers, revisions and change sets is limited so that one message can't
 | Modello's file list and exports | 200 files listed a folder; an export name of 64 characters |
 | A remote peer's upgrade request | 16 KiB and 64 header lines; a larger one is refused with 431 |
 | One message from a remote peer, and what waits to be written to it | 8 MiB a message (a larger one closes it with 1009); 64 MiB queued, or a write stalled for 10 s, closes it |
+| A request to the listener (`http::Limits`, defaults) | A path and query of 2 KiB (414), 16 KiB and 96 header lines (431), a body of 64 KiB unless its route says otherwise (413); 10 seconds for the head and 20 for the body (408); 200 requests a connection |
+| Connections and requests of the listener (`http::Limits`, defaults) | 16,384 connections, 64 of each address that isn't the entry's; 40 requests a second after a burst of 200 for each address (429); 256 requests waiting for a handler (503) |
+| A WebSocket or an event stream of the listener (`http::Limits`, defaults) | Messages of 64 KiB, 64 waiting for their handler before the socket isn't read; 4 MiB waiting to be sent; silent for two and a half heartbeats, it ends |
 | A request to an app over the web, and a page's messages | 16 KiB and 96 header lines (431), a body of 8 KiB; a message of 256 KiB (1 MiB where the engine may take the page over); 120 inputs a second after a burst of 600, 2,000 of them and 2 MiB of text waiting |
 | Connections, requests and pages of an app over the web, for each address | 64 connections (1,024 in all), 40 requests a second after a burst of 200, 2 pages made a second after 20, a token tried every 2 seconds after 10 |
 | Sessions of an app over the web | 256 in all, 16 for each address; ended 30 seconds after a page whose script never came, 2 minutes after a visitor's last page closed (10 for someone who signed in), and after half an hour in which nothing was done |

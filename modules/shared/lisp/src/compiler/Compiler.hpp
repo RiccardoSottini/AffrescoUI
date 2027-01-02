@@ -162,6 +162,10 @@ private:
 	/// @param name Its name.
 	/// @param place Where it is used.
 	void compileGlobal(std::string_view name, Place place);
+	/// Emits a read of the host's: `state.count`, or a variable of its own.
+	/// @param path What it reads.
+	/// @param place Where it is used.
+	void compileRead(std::string_view path, Place place);
 	/// Compiles a qualified word (Namespaces.hpp): the global it names, whatever the locals are.
 	/// @param form The symbol.
 	/// @return false if it isn't one.

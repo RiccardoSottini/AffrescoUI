@@ -203,9 +203,7 @@ void Compiler::compileSymbol(const Value& form) {
 	if(compilePath(form)) return;
 	if(!called && !context_.library && machine_.isAppVariable(name) &&
 	   !machine_.definition(name)) { // `preview`, a variable of the running app, though a step has that name
-		compileGlobal("%read", form.place());
-		emitConstant(machine_.heap.string(name));
-		emit(Op::Call, 1);
+		compileRead(name, form.place());
 		return;
 	}
 	compileGlobal(name, form.place());
@@ -240,9 +238,7 @@ bool Compiler::compilePath(const Value& form) {
 	if(resolve(*current_, head).kind == Variable::Kind::None) {
 		const Global* global = machine_.findGlobal(name);
 		if(global && global->state != Global::State::Undefined) return false; // a definition of that name
-		compileGlobal("%read", form.place());
-		emitConstant(machine_.heap.string(name));
-		emit(Op::Call, 1);
+		compileRead(name, form.place());
 		return true;
 	}
 	std::vector<std::string_view> keys; // room.name.first: a local's members
@@ -277,6 +273,15 @@ void Compiler::compileGlobal(std::string_view name, Place place) {
 	current_->code->globals.push_back(&global);
 	emit(Op::Global, static_cast<std::uint32_t>(current_->code->globals.size() - 1));
 	if(!context_.library) machine_.noteUse({&global, place, context_.definition});
+}
+
+void Compiler::compileRead(std::string_view path, Place place) {
+	const std::size_t globals = current_->code->globals.size();
+	compileGlobal("%read", place);
+	if(current_->code->globals.size() == globals + 1) // as a call with a text written out: a host's scan can follow it
+		current_->code->named.push_back({static_cast<std::uint32_t>(globals), std::string(path)});
+	emitConstant(machine_.heap.string(path));
+	emit(Op::Call, 1);
 }
 
 void Compiler::compileVector(const Value& form) {

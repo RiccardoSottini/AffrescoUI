@@ -22,6 +22,31 @@ std::string fieldSql(const std::string& field, json& parameters) {
 	return std::format("json_extract(body, ?{})", parameters.size() + 1);
 }
 
+/// What a condition's field is in SQL: the record's own, or that of the record its references lead to, each found by
+/// its id (nothing, NULL, where one is missing).
+/// @param condition The condition.
+/// @param parameters The parameters so far.
+/// @return The SQL.
+std::string conditionValueSql(const Condition& condition, json& parameters) {
+	if(condition.through.empty()) return fieldSql(condition.field, parameters);
+	std::string id;
+	std::string table = "records";
+	for(std::size_t i = 0; i < condition.through.size(); ++i) {
+		parameters.push_back("$." + condition.through[i].first);
+		const std::string next = std::format("json_extract({}.body, ?{})", table, parameters.size() + 1);
+		id = i == 0 ? next : std::format("(SELECT {} FROM records {} WHERE {})", next, table, id);
+		table = std::format("r{}", i + 1);
+		parameters.push_back(condition.through[i].second);
+		id = std::format("{0}.collection = ?{1} AND {0}.id = {2}", table, parameters.size() + 1, id);
+	}
+	std::string value = table + "." + condition.field;
+	if(!isSystemField(condition.field)) {
+		parameters.push_back("$." + condition.field);
+		value = std::format("json_extract({}.body, ?{})", table, parameters.size() + 1);
+	}
+	return std::format("(SELECT {} FROM records {} WHERE {})", value, table, id);
+}
+
 /// Binds a value: appends it to the parameters.
 /// @param value The value.
 /// @param parameters The parameters so far.
@@ -61,12 +86,18 @@ std::string comparisonSql(const std::string& op, const std::string& value, const
 std::string conditionSql(const Condition& condition, const Model& model, json& parameters) {
 	const bool list =
 	    model.fields.contains(condition.field) && model.fields.at(condition.field).type == FieldType::List;
-	if(condition.op == "contains" && list) {
+	if(condition.op == "none") {
+		const std::string items = conditionValueSql(condition, parameters);
+		return "NOT EXISTS (SELECT 1 FROM json_each(" + items +
+		       ") AS item WHERE item.value IN (SELECT value FROM json_each(" + bound(condition.value, parameters) +
+		       ")))";
+	}
+	if(condition.op == "contains" && list && condition.through.empty()) {
 		const std::string path = bound("$." + condition.field, parameters);
 		return "EXISTS (SELECT 1 FROM json_each(body, " + path +
 		       ") WHERE value = " + bound(condition.value, parameters) + ")";
 	}
-	const std::string value = fieldSql(condition.field, parameters);
+	const std::string value = conditionValueSql(condition, parameters);
 	if(condition.value.is_null() && (condition.op == "==" || condition.op == "!="))
 		return value + (condition.op == "==" ? " IS NULL" : " IS NOT NULL");
 	return comparisonSql(condition.op, value, condition.value, parameters);

@@ -9,9 +9,9 @@
 #include "MainLoop.hpp"
 #include "NetServer.hpp"
 #include "Tcp.hpp"
-#include "websocket/WebSocketFrames.hpp"
 
 #include <affresco/core/Json.hpp>
+#include <affresco/net/WebSocketFrames.hpp>
 
 #include <doctest/doctest.h>
 
@@ -35,6 +35,7 @@
 
 namespace affresco::test::web {
 
+using namespace affresco::pages;
 using namespace affresco::server;
 using namespace std::chrono_literals;
 

@@ -49,6 +49,9 @@ struct Store::Impl {
 	std::set<std::string> changed;       ///< Collections changed by the running follow().
 	std::uint64_t changes = 0;           ///< See Store::changes().
 	bool verify = false;                 ///< Verify mode: see Store::refresh().
+	bool units = false;                  ///< The tables of units are there (Unit.cpp).
+	bool holding = false;                ///< A Unit is open: onChange waits until it is kept.
+	std::set<std::string> held;          ///< The collections it wrote.
 
 	/// A write to a record, as Store::refresh() follows it; with no id, the models followed (everything).
 	struct Touch {

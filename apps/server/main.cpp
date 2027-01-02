@@ -9,10 +9,11 @@
 ///   affrescoui_server --folder DIR --add-token NAME
 
 #include "AppServer.hpp"
-#include "DocumentServer.hpp"
 #include "MainLoop.hpp"
-#include "UserInfoVerifier.hpp"
 
+#include <affresco/documents/DocumentServer.hpp>
+#include <affresco/documents/TokenFile.hpp>
+#include <affresco/documents/UserInfoVerifier.hpp>
 #include <affresco/render/Application.hpp>
 #include <affresco/themes/Themes.hpp>
 
@@ -43,7 +44,7 @@ struct Options {
 	std::filesystem::path client;            ///< --client: the server's client id and secret, for --introspect.
 	std::filesystem::path people;            ///< --people: who, by OAuth subject, may connect.
 	affresco::net::PeerServerOptions server; ///< --allow-remote, --origin.
-	affresco::server::ServedApp app;         ///< --app, --network.
+	affresco::pages::ServedApp app;          ///< --app, --network.
 	std::string url;                         ///< --url: the address people open the app at, through a proxy.
 	std::string documents;                   ///< --documents: where the documents are served, beside an app.
 	std::filesystem::path engine;            ///< --engine: the browser build's site, to take the app's pages over.
@@ -111,8 +112,8 @@ std::optional<Options> parse(const std::vector<std::string>& arguments) {
 
 /// Who checks the tokens: the token file, a provider, or both.
 struct Verifiers {
-	std::shared_ptr<affresco::server::TokenFile> tokens{};          ///< The token file; null if there is none.
-	std::shared_ptr<affresco::server::UserInfoVerifier> userinfo{}; ///< The provider; null if there is none.
+	std::shared_ptr<affresco::documents::TokenFile> tokens{};          ///< The token file; null if there is none.
+	std::shared_ptr<affresco::documents::UserInfoVerifier> userinfo{}; ///< The provider; null if there is none.
 };
 
 /// Makes the verifiers the options ask for: the token file (always, unless people sign in with a provider and
@@ -121,7 +122,7 @@ struct Verifiers {
 /// @return Them.
 /// @throws std::runtime_error If a file they need can't be read.
 Verifiers makeVerifiers(const Options& options) {
-	using namespace affresco::server;
+	using namespace affresco::documents;
 	const std::filesystem::path tokenPath = options.folder / "tokens";
 	const bool signsIn = !options.userinfo.empty() || !options.introspect.empty();
 	const auto tokens =
@@ -193,8 +194,8 @@ void serveApp(const Options& options, std::shared_ptr<affresco::net::TokenVerifi
 /// @param options The options.
 /// @return The exit status.
 int serve(const Options& options) {
-	using namespace affresco::server;
-	MainLoop loop;
+	using namespace affresco::documents;
+	affresco::server::MainLoop loop;
 	const bool hasApp = !options.app.folder.empty();
 	// An app that is open to everybody needs nobody to sign in
 	const bool nobody = hasApp && options.documents.empty() && options.people.empty() &&
@@ -240,7 +241,7 @@ int main(int argc, char** argv) {
 		if(!options) return 2;
 		if(!options->addToken.empty()) {
 			std::filesystem::create_directories(options->folder);
-			const std::string token = affresco::server::TokenFile::add(options->folder / "tokens", options->addToken);
+			const std::string token = affresco::documents::TokenFile::add(options->folder / "tokens", options->addToken);
 			std::cout << token << '\n'; // shown once: only its hash is kept
 			return 0;
 		}

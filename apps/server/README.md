@@ -57,8 +57,9 @@ A `"render": "static"` one is made once in each language, for wide displays and 
 A page of someone who signed in, or of an app that has records or a connection it may use, is made for that request
 and sent with `Cache-Control: no-store`. Fonts and scripts have names that never mean anything else and are kept for good.
 
-**The files.** `AppServer` answers requests and owns the sessions; `WebListener` and `WebConnection` speak HTTP and
-WebSocket within limits; `AppSession` runs one app for one person; `LivePage` turns its window into messages, and `PageEngine` is the
+**The files.** `AppServer` joins the app's pages to the listener, `modules/server/http`, which speaks HTTP and WebSocket within
+limits and answers `GET /healthz` and `GET /readyz` for whatever watches the server. In `modules/ui/pages`, `AppPages` answers
+requests and owns the sessions; `AppSession` runs one app for one person; `LivePage` turns its window into messages, and `PageEngine` is the
 home of the engine that takes a page over;
 `FirstPage` writes the document; `StillPage` writes pages that need no server (`affrescoui site`).
 

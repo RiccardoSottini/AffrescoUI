@@ -392,7 +392,8 @@ std::uint64_t Store::changes() const noexcept { return impl_->changes; }
 
 void Store::notify(const std::string& collection) {
 	++impl_->changes;
-	onChange.emit(collection);
+	if(impl_->holding) impl_->held.insert(collection); // a Unit tells once it is kept
+	else onChange.emit(collection);
 }
 
 bool Store::differs(const json& section) const {

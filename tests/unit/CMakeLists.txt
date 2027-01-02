@@ -51,11 +51,8 @@ target_compile_definitions(affrescoui_unit_tests PRIVATE
 # /usr/bin/env, Windows doesn't)
 find_package(Python3 COMPONENTS Interpreter)
 target_compile_definitions(affrescoui_unit_tests PRIVATE AFFRESCOUI_PYTHON="${Python3_EXECUTABLE}")
-# document_server.cpp tests the document server (apps/server), which needs no window
-target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/server/DocumentServer.cpp
-	${PROJECT_SOURCE_DIR}/apps/server/TokenFile.cpp ${PROJECT_SOURCE_DIR}/apps/server/UserInfoVerifier.cpp)
-target_include_directories(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/server)
-target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui_web_server) # web_*.cpp: an app served over the web
+target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui::documents) # document_server.cpp: the document server
+target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui_app_server) # web_*.cpp: an app served over the web
 target_include_directories(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/modules/ui/imaging/src) # web_request.cpp: io/Stb.hpp
 # host_options.cpp tests the Launcher's command line (apps/ui/launcher/HostOptions.cpp), which needs no window
 target_sources(affrescoui_unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/apps/ui/launcher/HostOptions.cpp)

@@ -397,6 +397,8 @@ private:
 	/// @param collection The collection that changed.
 	void notify(const std::string& collection);
 
+	friend struct UnitAccess; ///< Units (Unit.hpp).
+
 	std::unique_ptr<Impl> impl_; ///< See Impl.
 };
 

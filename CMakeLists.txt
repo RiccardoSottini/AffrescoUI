@@ -180,6 +180,7 @@ endif()
 foreach(module core notation lisp data vcs channel net)
 	add_subdirectory(modules/shared/${module})
 endforeach()
+add_subdirectory(modules/server/server) # a server in Lisp: its document, its checks and its runtime (no window)
 foreach(module render export html format themes services speech screen automation intelligence)
 	add_subdirectory(modules/ui/${module})
 endforeach()
@@ -200,7 +201,10 @@ if(AFFRESCOUI_PHONE)
 endif()
 
 if(NOT EMSCRIPTEN AND NOT AFFRESCOUI_PHONE)
-	add_subdirectory(apps/server) # an app served over the web: a library, built where something uses it
+	add_subdirectory(modules/server/http) # the listener: HTTP/1.1, WebSockets and event streams for declared routes
+	add_subdirectory(modules/server/documents) # the document server: documents and their history, shared live
+	add_subdirectory(modules/ui/pages) # an app over the web, as pages: built where something uses it
+	add_subdirectory(apps/server) # its pages joined to the listener: a library, built where something uses it
 endif()
 
 if(AFFRESCOUI_BUILD_EXAMPLES)
@@ -265,12 +269,9 @@ if(AFFRESCOUI_BUILD_EXAMPLES)
 	target_compile_definitions(affrescoui_surfaces PRIVATE
 		AFFRESCOUI_SURFACES_SCREEN="${CMAKE_CURRENT_SOURCE_DIR}/tests/render/surfaces/surfaces.screen.json")
 	# The document server, headless: documents and their history on disk, shared with people (apps/server/README.md);
-	# and an app over the web, whose library is apps/server/CMakeLists.txt's
-	set(AFFRESCOUI_SERVER_SOURCES apps/server/DocumentServer.cpp apps/server/TokenFile.cpp
-	    apps/server/UserInfoVerifier.cpp)
-	add_executable(affrescoui_server apps/server/main.cpp ${AFFRESCOUI_SERVER_SOURCES})
-	target_link_libraries(affrescoui_server PRIVATE affrescoui_web_server affrescoui::format affrescoui::themes affrescoui::vcs
-		affrescoui::channel affrescoui::net)
+	# and an app over the web
+	add_executable(affrescoui_server apps/server/main.cpp)
+	target_link_libraries(affrescoui_server PRIVATE affrescoui_app_server affrescoui::documents affrescoui::themes)
 	target_compile_options(affrescoui_server PRIVATE ${AFFRESCOUI_WARNINGS})
 	# A host's own GLFW and OpenGL app, with a screen over its scene or on a turning quad (modules/ui/capi/example/README.md). Its
 	# scene is OpenGL 4.1 core, with that backend's glad: not built with gles3, whose render module has the other loader

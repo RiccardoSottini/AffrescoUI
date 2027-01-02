@@ -1,0 +1,271 @@
+#pragma once
+
+/// @file
+/// What a running server holds, and one run of its program: the records it read through the rules, what it wrote, and
+/// what it is asked to do. The pipeline is in Server.cpp, the rules in Access.cpp, queries in Asking.cpp, commands in
+/// Running.cpp, watches in Watching.cpp and the program's words in Host.cpp.
+
+#include "Conditions.hpp"
+
+#include "affresco/server/Server.hpp"
+
+#include <affresco/lisp/Interpreter.hpp>
+
+#include <deque>
+#include <exception>
+#include <map>
+#include <optional>
+#include <set>
+#include <span>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace affresco::server {
+
+/// A refusal on its way out of a run, through the interpreter.
+class Refused : public std::exception {
+public:
+	/// Made of one. @param refusal It.
+	explicit Refused(Refusal refusal) : refusal_(std::move(refusal)) {}
+	/// The refusal. @return It.
+	[[nodiscard]] const Refusal& refusal() const noexcept { return refusal_; }
+	/// Its sentence. @return It.
+	[[nodiscard]] const char* what() const noexcept override { return refusal_.message.c_str(); }
+
+private:
+	Refusal refusal_; ///< See refusal().
+};
+
+/// A record by its model and id.
+using RecordName = std::pair<std::string, std::string>;
+
+/// What a read looked at, to tell which writes can change its answer.
+struct Look {
+	std::string model; ///< The model.
+	std::string id;    ///< One record, or "" for those `where` finds.
+	json where{};      ///< The conditions.
+};
+
+/// A record a run wrote.
+struct Written {
+	json was; ///< Before the run, or null.
+	json it;  ///< Now, or null once deleted.
+};
+
+/// What the program may do in a run.
+enum class Doing : std::uint8_t {
+	Reading, ///< A query or a middleware: it changes nothing.
+	Writing, ///< A command.
+	Working  ///< A worker, a job, a workflow or a route: it runs commands.
+};
+
+/// One run of the program, or of part of it, for a viewer.
+struct Session {
+	Viewer viewer;                      ///< Who asks.
+	json viewerJson;                    ///< It, as rules and code read it.
+	std::string action = "read";        ///< `read`, or the command.
+	Doing doing = Doing::Reading;       ///< What it may do.
+	std::string trace;                  ///< The trace.
+	std::int64_t now = 0;               ///< The time, the same for the whole run.
+	bool asSystem = false;              ///< What must hold is worked out: the rules of who may don't apply.
+	std::map<RecordName, json> records; ///< Records read, as stored; null: there is none.
+	std::map<std::string, std::vector<const Rule*>> letting; ///< The rules that apply, by model.
+	std::map<RecordName, Written> written;                   ///< What it wrote.
+	std::vector<data::Message> messages;                     ///< What it published, enqueued and started.
+	std::vector<Look> looks;                                 ///< What it looked at.
+	std::optional<Refusal> refused; ///< Why it can't end well, whatever the program does about it.
+	json facts = json::object();    ///< What `it` and `was` are.
+	bool deleted = false;           ///< `(deleted? it)`.
+	int depth = 0;                  ///< Queries that read queries.
+	Work* work = nullptr;           ///< Working: what it may do besides.
+	const WorkCall* call = nullptr; ///< Working: what runs.
+	std::string step;               ///< Working: the step that runs.
+	std::size_t runs = 0;           ///< Working: the commands it ran, for their keys.
+};
+
+/// A watched query, shared by the viewers who are given the same answer.
+struct Group {
+	Viewer viewer;           ///< One of them.
+	Request request;         ///< What they ask.
+	json value;              ///< The answer now.
+	std::vector<Look> looks; ///< What it looked at.
+	std::size_t watches = 0; ///< How many watch it.
+};
+
+/// One watch.
+struct Watch {
+	std::string connection;                  ///< Whose.
+	std::string group;                       ///< Its group's key, or "" for a topic.
+	std::string topic;                       ///< The topic, or "".
+	Viewer viewer;                           ///< Who.
+	std::function<void(const Change&)> told; ///< Who is told.
+};
+
+/// What a Server holds.
+struct Server::Impl {
+	std::shared_ptr<const Program> program;                ///< The program.
+	Environment environment;                               ///< What it is handed.
+	std::unique_ptr<lisp::Interpreter> interpreter;        ///< Where the program is loaded.
+	Session* session = nullptr;                            ///< The run, or nullptr between two.
+	std::map<std::string, std::deque<std::int64_t>> paces; ///< When each viewer ran, in the last minute.
+	std::map<std::string, Group> groups;                   ///< Watched queries, by what makes them the same.
+	std::map<std::uint64_t, Watch> watches;                ///< The watches, by number.
+	std::uint64_t lastWatch = 0;                           ///< The number given last.
+
+	/// Makes a run the current one while it lives, with a budget of its own.
+	class Entered {
+	public:
+		/// Enters. @param impl The server. @param session The run.
+		Entered(Impl& impl, Session& session);
+		~Entered();
+		Entered(const Entered&) = delete;
+		Entered& operator=(const Entered&) = delete;
+		Entered(Entered&&) = delete;
+		Entered& operator=(Entered&&) = delete;
+
+	private:
+		Impl& impl_;          ///< The server.
+		Session* before_;     ///< The run around it, or nullptr.
+		lisp::Budget budget_; ///< What that one had left.
+		std::int64_t until_;  ///< And until when.
+	};
+	std::int64_t until = 0; ///< When the current run is over time, by the stopwatch; 0: never.
+
+	// Server.cpp
+	/// Loads a program into an interpreter with the server's words. @param from The program. @return It.
+	std::unique_ptr<lisp::Interpreter> loaded(const Program& from);
+	/// The store of a program's models. @param of The program. @return It.
+	/// @throws ProgramError If the environment has none, or they are in more than one.
+	[[nodiscard]] Records& storeOf(const Program& of) const;
+	/// The store. @return It.
+	[[nodiscard]] Records& records() const { return storeOf(*program); }
+	/// A run for a viewer. @param viewer Who. @param trace The trace, or "" for a new one. @return It.
+	[[nodiscard]] Session sessionFor(const Viewer& viewer, const std::string& trace) const;
+	/// Runs what may refuse or fail, and answers with what came of it. @param run The run. @param what What is running,
+	/// for the span. @param about The definition's sentence. @param body It.
+	/// @return The answer.
+	Answer answered(Session& run, const std::string& what, const std::string& about,
+	                const std::function<Result()>& body);
+	/// Checks what every call must pass before anything reads it: sign-in and size. @param viewer Who. @param request
+	/// What.
+	/// @throws Refused If it doesn't.
+	void checkCall(const Viewer& viewer, const Request& request) const;
+	/// Counts a run of a viewer. @param viewer Who. @throws Refused If it runs too often.
+	void checkPace(const Viewer& viewer);
+	/// The arguments checked, with their defaults, and every record they name one the viewer may see.
+	/// @param arguments What is taken. @param values What is given. @throws Refused If they don't fit.
+	void checkArguments(const std::vector<Argument>& arguments, json& values);
+	/// Runs the middleware that stands before a call. @param verb The verb. @param definition What is called.
+	/// @param arguments What it takes. @param values What it is given; a middleware may change them.
+	/// @throws Refused If one refuses.
+	void before(Verb verb, const Definition& definition, const std::vector<Argument>& arguments, json& values);
+
+	/// Runs a command: what call() does, and `(run ...)` in a piece of work. @param viewer Who. @param request What.
+	/// @return The answer.
+	Answer runCommand(const Viewer& viewer, const Request& request);
+
+	// Host.cpp
+	/// Gives an interpreter the server's words. @param to The interpreter.
+	void defineWords(lisp::Interpreter& to);
+	/// Calls a function of the program. @param function Its name. @param arguments Its arguments. @return Its value.
+	/// @throws Refused If something refused. @throws lisp::LispError If it fails.
+	json run(const std::string& function, const std::vector<json>& arguments);
+	/// A value as JSON the program can read. @param value It. @return A view of it.
+	lisp::Value given(json value);
+	/// Does what a step does, or answers from what is remembered. @param arguments `%step`'s. @return Its result.
+	lisp::Value step(std::span<const lisp::Value> arguments);
+
+	// Access.cpp
+	/// A record as it is stored. @param model The model. @param id The record. @return It, or null.
+	const json& fetch(const std::string& model, const std::string& id);
+	/// Reads records into the run at once. @param model The model. @param ids Their ids.
+	void fetchAll(const std::string& model, const std::vector<std::string>& ids);
+	/// The rules that let the viewer do what the run does with a model: read it, or what its command says.
+	/// @param model The model. @return They.
+	const std::vector<const Rule*>& rulesFor(const std::string& model);
+	/// The fields of a record the run may read. @param model The model. @param record It, as stored.
+	/// @return Their names (`*`: all), or std::nullopt if it may not read it at all.
+	std::optional<std::set<std::string>> visible(const std::string& model, const json& record);
+	/// A record with only the fields the run may read, and the other ends of its references. @param model The model.
+	/// @param id The record. @return It, or null.
+	json readable(const std::string& model, const std::string& id);
+	/// The rules as conditions of a store's query. @param model The model.
+	/// @return They; std::nullopt when no record can match.
+	std::optional<json> whereMay(const std::string& model);
+	/// Reads the records that rules' paths lead to, at once. @param model The model. @param records The records.
+	void prepare(const std::string& model, const std::vector<json>& records);
+	/// What a condition is worked out on. @param model The record's model. @param it The record. @return It.
+	Facts factsOf(const std::string& model, const json& it);
+	/// Checks that the run may write a record so. @param model The model. @param was Before, or null.
+	/// @param it After, or null. @param fields The fields written.
+	/// @throws Refused If no rule lets it.
+	void mayWrite(const std::string& model, const json& was, const json& it, const std::set<std::string>& fields);
+	/// Checks what must hold of everything the run wrote. @throws Refused With the rule that doesn't.
+	void checkHolds();
+	/// Adds the other ends of a record's references, for code. @param model The model. @param record The record.
+	void addRelations(const std::string& model, json& record);
+
+	// Asking.cpp
+	/// Answers a query. @param query It. @param arguments Its arguments. @param pull What the caller takes, or null.
+	/// @return Its value.
+	json ask(const Query& query, const json& arguments, const Pull* pull);
+	/// The records a query in the form of a shape finds, that some rule may let through. @param query The query.
+	/// @param arguments Its arguments. @return They.
+	std::vector<json> found(const Query& query, const json& arguments);
+	/// Takes what a pull says of records the run has read. @param model Their model. @param found They, as stored.
+	/// @param pull What to take, or nullptr for all their fields. @return Each one's, null where it may not be seen.
+	std::vector<json> shaped(const std::string& model, const std::vector<json>& found, const Pull* pull);
+	/// Reads what a caller takes of an answer. @param model The model. @param value What it wrote.
+	/// @param within The query's own pull, or nullptr. @param at The place. @return It.
+	/// @throws Refused Missing, for what no rule gives the viewer.
+	Pull pulled(const Model& model, const json& value, const Pull* within, const std::string& at);
+	/// Reads one name of a caller's pull that goes further. @param model The model. @param name The name.
+	/// @param value What to take there. @param within What the query gives. @param at Its place. @return It.
+	Pull pulledThrough(const Model& model, const std::string& name, const json& value, const Pull* within,
+	                   const std::string& at);
+	/// Reads one record by its id. @param id It. @param pull What the caller takes, or null. @return It.
+	json node(const std::string& id, const json& pull);
+	/// Reads or watches. @param request What. @return The value.
+	json read(const Request& request);
+
+	// Running.cpp
+	/// Runs a command as the current run. @param command It. @param request The request. @return The result.
+	Result command(const Command& command, const Request& request);
+	/// Inserts. @param model The model. @param fields The fields. @return The record.
+	json insert(const std::string& model, json fields);
+	/// Updates. @param model The model. @param id The record. @param fields The fields. @return The record.
+	json update(const std::string& model, const std::string& id, const json& fields);
+	/// Deletes. @param model The model. @param id The record.
+	void remove(const std::string& model, const std::string& id);
+	/// Notes a write. @param model The model. @param id The record. @param was Before. @param it After.
+	void wrote(const std::string& model, const std::string& id, const json& was, const json& it);
+	/// Leaves a message for others. @param kind `queue`, `topic` or `workflow`. @param name Which. @param body What.
+	void leave(const std::string& kind, const std::string& name, json body);
+	/// Keeps the open unit. @param note What ran. @return The version.
+	std::uint64_t commit(const data::RunNote& note);
+
+	// Watching.cpp
+	/// Tells the watches whose answer writes changed. @param written What was written; nullptr: anything may have been.
+	/// @param models The models written, when `written` is nullptr.
+	void tellWatches(const std::map<RecordName, Written>* written, const std::vector<std::string>* models);
+	/// Asks a watched query again, and tells what differs. @param key The group. @return false if it ended.
+	bool askAgain(const std::string& key);
+	/// Whether a viewer may hear a topic there is. @param viewer Who. @param topic The topic. @return true if so.
+	[[nodiscard]] bool hears(const Viewer& viewer, const std::string& topic) const;
+	/// Ends the watches of topics that are gone, or not for their viewers now.
+	void endTopics();
+	/// Ends a group's watches. @param key The group. @param why Why.
+	void endGroup(const std::string& key, const Refusal& why);
+};
+
+/// Refuses. @param kind Why. @param message The sentence. @param at The place. @throws Refused Always.
+[[noreturn]] void refuse(RefusalKind kind, std::string message, std::string at = "");
+/// The answer for what isn't there, or isn't there for this viewer: nothing tells the two apart.
+/// @param at The place. @throws Refused Always.
+[[noreturn]] void refuseMissing(const std::string& at);
+/// Whether a record may be one that conditions find. @param where The conditions. @param record The record.
+/// @return false only if it surely isn't.
+[[nodiscard]] bool mayMatch(const json& where, const json& record);
+
+} // namespace affresco::server

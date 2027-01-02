@@ -232,6 +232,7 @@ void Machine::step() {
 	Frame& frame = frames_.back();
 	const Instruction& instruction = frame.code->ops[frame.ip++];
 	spend(1);
+	if(--untilLook_ == 0) lookAtTime();
 	(this->*handles()[static_cast<std::size_t>(instruction.op)])(instruction);
 }
 
@@ -434,6 +435,7 @@ Value Machine::callHost(const NativeObject* native, std::span<const Value> argum
 	if(pure_ && !native->host.pure)
 		throw Problem("\"" + notation::Lexer::excerpt(native->name) +
 		              "\" reaches outside the program, and building can't");
+	lookAtTime(); // a host's call may be long for one instruction
 	try {
 		if(gate_) {
 			const std::vector<std::string>& authors = authorsOnStack();

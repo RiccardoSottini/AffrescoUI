@@ -1,0 +1,228 @@
+/// @file
+/// Commands: one transaction, one journal entry, and the messages written with them (Runtime.hpp).
+
+#include "Runtime.hpp"
+
+#include <algorithm>
+
+namespace affresco::server {
+
+namespace {
+
+/// Where a request names a record. @param value The arguments. @param id The record. @param at The place so far.
+/// @return The place, or "".
+std::string placeOfId(const json& value, const std::string& id, const std::string& at) {
+	if(value.is_string()) return value == id ? at : "";
+	if(!value.is_structured()) return "";
+	std::size_t index = 0;
+	for(const auto& [key, member] : value.items()) {
+		const std::string inner = value.is_array() ? at + "[" + std::to_string(index++) + "]" : at + "." + key;
+		if(std::string found = placeOfId(member, id, inner); !found.empty()) return found;
+	}
+	return "";
+}
+
+/// Turns what a store refuses into words. @param error It. @throws Refused Or the error, for a fault of the program.
+[[noreturn]] void refuseData(const data::DataError& error) {
+	const std::string& code = error.code();
+	Refusal refusal{.kind = RefusalKind::Rule, .message = "", .at = "", .rule = code, .mustHold = true};
+	if(code == "unique") refusal.message = "There is one with that value already.";
+	else if(code == "reference") refusal.message = "Something else still needs it, or it needs something that is gone.";
+	else if(code == "changed") refusal.message = "It was changed since, so it stays.";
+	else if(code == "limit") {
+		refusal = {.kind = RefusalKind::Limit, .message = "The server keeps no more of these."};
+	} else {
+		throw error;
+	}
+	throw Refused(std::move(refusal));
+}
+
+/// Does something to the store, and says in words what it refuses. @param act It. @return What it gives.
+template <typename Act> auto stored(const Act& act) {
+	try {
+		return act();
+	} catch(const data::DataError& error) {
+		refuseData(error);
+	}
+}
+
+/// The fields of a record a write names. @param fields The write. @return Their names.
+std::set<std::string> namesOf(const json& fields) {
+	std::set<std::string> names;
+	for(const auto& [name, value] : fields.items()) names.insert(name);
+	return names;
+}
+
+} // namespace
+
+void Server::Impl::wrote(const std::string& model, const std::string& id, const json& was, const json& it) {
+	session->written.try_emplace({model, id}, Written{was, nullptr}).first->second.it = it;
+	session->records.insert_or_assign({model, id}, it);
+}
+
+json Server::Impl::insert(const std::string& model, json fields) {
+	const auto kind = program->models().find(model);
+	if(kind == program->models().end()) refuse(RefusalKind::Failed, "There is no model \"" + model + "\" to write.");
+	if(!fields.is_object()) refuse(RefusalKind::Failed, "insert takes :fields, a map.");
+	json written = json::object();
+	for(auto& [name, value] : fields.items())
+		if(!value.is_null()) written[name] = std::move(value);
+	if(!written.contains("id")) written["id"] = kind->second.one + "_" + environment.ids();
+	const json record = stored([&] { return records().insert(model, written, session->viewer.id); });
+	std::set<std::string> names = namesOf(written);
+	names.erase("id");
+	const auto id = record["id"].get<std::string>();
+	wrote(model, id, nullptr, record);
+	mayWrite(model, nullptr, record, names);
+	return readable(model, id);
+}
+
+json Server::Impl::update(const std::string& model, const std::string& id, const json& fields) {
+	if(!program->models().contains(model)) refuse(RefusalKind::Failed, "There is no model \"" + model + "\" to write.");
+	if(!fields.is_object()) refuse(RefusalKind::Failed, "update-record takes :fields, a map.");
+	const json was = fetch(model, id);
+	if(was.is_null()) refuseMissing("");
+	const json it = stored([&] { return records().update(model, id, fields, session->viewer.id); });
+	wrote(model, id, was, it);
+	mayWrite(model, was, it, namesOf(fields));
+	return readable(model, id);
+}
+
+void Server::Impl::remove(const std::string& model, const std::string& id) {
+	if(!program->models().contains(model)) refuse(RefusalKind::Failed, "There is no model \"" + model + "\" to write.");
+	const json was = fetch(model, id);
+	if(was.is_null()) refuseMissing("");
+	mayWrite(model, was, nullptr, {});
+	stored([&] {
+		records().remove(model, id, session->viewer.id);
+		return 0;
+	});
+	wrote(model, id, was, nullptr);
+}
+
+void Server::Impl::leave(const std::string& kind, const std::string& name, json body) {
+	const char* word = kind == "topic" ? "deftopic" : kind == "queue" ? "defresource" : "defworkflow";
+	const Definition* definition = program->find(word, name);
+	if(!definition || (kind == "queue" && definition->options.value("is", "") != "queue"))
+		refuse(RefusalKind::Failed, "There is no " + kind + " \"" + name + "\".");
+	if(kind != "queue") {
+		const std::vector<Argument> types = program->typed(*definition, kind == "topic" ? "fields" : "arguments");
+		if(const std::optional<Refusal> wrong = checkShape(types, body, name))
+			refuse(RefusalKind::Failed, wrong->message, wrong->at);
+	}
+	if(body.dump().size() > program->bounds().bodyKb * 1024)
+		refuse(RefusalKind::Limit, "A message to \"" + name + "\" is too large.");
+	data::Message message;
+	message.kind = kind;
+	message.name = name;
+	message.id = environment.ids();
+	message.body = std::move(body);
+	message.viewer = session->viewer.id;
+	message.trace = session->trace;
+	session->messages.push_back(std::move(message));
+	if(session->doing != Doing::Working) return;
+	records().begin(); // work has no transaction of its own: what it leaves is kept at once
+	(void)commit({.command = session->call->definition->name, .viewer = session->viewer.id});
+	session->messages.clear();
+}
+
+std::uint64_t Server::Impl::commit(const data::RunNote& note) {
+	data::RunNote kept = note;
+	kept.agent = session->viewer.agent;
+	kept.commit = program->commit();
+	kept.trace = session->trace;
+	const std::uint64_t version = records().commit(kept, session->messages);
+	if(!session->messages.empty() && environment.observer) environment.observer->queued();
+	return version;
+}
+
+Result Server::Impl::command(const Command& command, const Request& request) {
+	json arguments = request.with;
+	checkArguments(command.arguments, arguments);
+	before(Verb::Run, command, command.arguments, arguments);
+	session->doing = Doing::Writing;
+	Records& store = records();
+	store.begin();
+	try {
+		std::vector<json> given;
+		for(const std::string& parameter : command.parameters) given.push_back(arguments.value(parameter, json()));
+		const json value = run(command.function, given);
+		if(session->refused) throw Refused(*session->refused); // even if the program went on after it
+		checkHolds();
+		Result result;
+		if(!command.returns.empty() && !value.is_null()) {
+			const std::string id = value.is_object()   ? value.value("id", "")
+			                       : value.is_string() ? value.get<std::string>()
+			                                           : "";
+			session->action = "read"; // what the caller is given is what it may read
+			session->letting.clear();
+			const json record = fetch(command.returns, id);
+			result.value = shaped(command.returns, {record}, nullptr).front();
+		}
+		if(command.undo) result.undo = environment.ids() + environment.ids();
+		data::RunNote note;
+		note.command = command.name;
+		note.viewer = session->viewer.id;
+		note.key = request.key;
+		note.undo = result.undo;
+		note.result = result.value;
+		result.version = commit(note);
+		return result;
+	} catch(Refused& refused) {
+		store.rollback();
+		Refusal refusal = refused.refusal();
+		if(refusal.mustHold) refusal.at = placeOfId(request.with, refusal.at, "with");
+		throw Refused(std::move(refusal));
+	} catch(...) {
+		store.rollback();
+		throw;
+	}
+}
+
+Answer Server::undo(const Viewer& viewer, const std::string& token, const std::string& key) {
+	Impl& impl = *impl_;
+	Session run = impl.sessionFor(viewer, "");
+	const Impl::Entered entered(impl, run);
+	std::vector<std::string> models;
+	const Answer answer = impl.answered(run, "undo", "", [&] {
+		if(viewer.id.empty()) refuse(RefusalKind::SignIn, "Sign in first.");
+		impl.checkPace(viewer);
+		if(const std::optional<data::RunNote> first = impl.records().ran(viewer.id, key))
+			return Result{.value = first->result, .version = first->version, .undo = {}, .again = true};
+		const std::optional<data::RunNote> done = impl.records().runOf(token);
+		if(!done || done->viewer != viewer.id || done->agent != viewer.agent) refuseMissing("undo");
+		const auto command = impl.program->commands().find(done->command);
+		if(command == impl.program->commands().end() || !command->second.undo) refuseMissing("undo");
+		if(command->second.undoWhile) {
+			run.asSystem = true;
+			const json record =
+			    impl.fetch(command->second.returns, done->result.is_object() ? done->result.value("id", "") : "");
+			if(record.is_null() ||
+			   !holds(*command->second.undoWhile, impl.factsOf(command->second.returns, record)).value_or(false))
+				throw Refused({.kind = RefusalKind::Rule,
+				               .message = "It is too late to take this back: " + command->second.about,
+				               .at = "undo",
+				               .rule = done->command,
+				               .mustHold = true});
+			run.asSystem = false;
+		}
+		impl.records().begin();
+		try {
+			// Every record is as the run left it, and goes back to what held before it: no rule is asked again
+			for(const RecordName& name : stored([&] { return impl.records().takeBack(*done, viewer.id); }))
+				models.push_back(name.first);
+			data::RunNote note;
+			note.command = "undo " + done->command;
+			note.viewer = viewer.id;
+			note.key = key;
+			return Result{.value = nullptr, .version = impl.commit(note), .undo = {}, .again = false};
+		} catch(...) {
+			impl.records().rollback();
+			throw;
+		}
+	});
+	if(std::holds_alternative<Result>(answer)) impl.tellWatches(nullptr, &models);
+	return answer;
+}
+
+} // namespace affresco::server

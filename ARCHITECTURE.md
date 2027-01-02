@@ -99,7 +99,18 @@ flowchart TB
 | [`intelligence`](modules/ui/intelligence/README.md) | `affrescoui::intelligence` | The providers an app's assistant asks (APIs, or a command line the person has), configured by JSON, behind the `assistant` capability | | `screen`, `net`, `services`, `speech` |
 | [`capi`](modules/ui/capi/README.md) | `affrescoui::capi` | The C API, `affresco/affresco.h`, for C hosts and other languages (`bindings/python`) | | `screen` |
 
-Outside the library: `apps/ui/launcher` (the stock host, which opens an app's folder), `apps/server` (the document server),
+The server side, whose modules never use the interface's:
+
+| Module | Target | Role | Uses |
+|---|---|---|---|
+| [`server`](modules/server/server/README.md) | `affrescoui::server_core` | A server in Lisp: its document, its checks and its runtime | `lisp`, `data`, `notation` |
+| [`http`](modules/server/http/README.md) | `affrescoui::http` | The listener: HTTP/1.1, WebSockets and event streams for declared routes | `core`, `net` |
+| [`documents`](modules/server/documents/README.md) | `affrescoui::documents` | The document server: documents and their history on disk, shared live | `format`, `vcs`, `channel`, `net` |
+
+[`pages`](modules/ui/pages/README.md) (`affrescoui::pages`) runs an app for each visitor and gives their browser elements;
+it listens on nothing, and `apps/server` joins it to `http`.
+
+Outside the library: `apps/ui/launcher` (the stock host, which opens an app's folder), `apps/server` (the server's program),
 `examples/` (the apps, each a folder with an `app.json` or an `app.lisp`, the Launcher among them), `mcp/` (an MCP
 server that is a peer like any other), `tools/` (the `affrescoui` command-line tool), and `tests/` (`unit`, `render`,
 `fuzz`, `perf`, `package`). The rendering check (`tests/render`) is scenarios whose expectations are pictures.

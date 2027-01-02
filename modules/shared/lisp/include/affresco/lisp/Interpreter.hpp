@@ -335,6 +335,11 @@ public:
 
 	/// Sets what running may spend from now on. @param budget The budget.
 	void setBudget(const Budget& budget) noexcept;
+	/// Bounds what runs from now on in real time: every few thousand instructions, and before each call of a host's
+	/// primitive, the test is asked, and the run ends as when the budget runs out if it says so. The clock is the
+	/// host's.
+	/// @param past Whether the run took too long; none takes the bound away.
+	void setDeadline(std::function<bool()> past);
 	/// What it may still spend. @return The budget.
 	[[nodiscard]] Budget budget() const noexcept;
 

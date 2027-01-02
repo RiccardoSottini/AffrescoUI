@@ -1,10 +1,10 @@
 /// @file
-/// `affrescoui site`: an app's first view as the pages of a web site (apps/server, StillPage.hpp), without a display.
+/// `affrescoui site`: an app's first view as the pages of a web site (affresco/pages/StillPage.hpp), without a display.
 
 #include "Cli.hpp"
 #include "MainLoop.hpp"
-#include "StillPage.hpp"
 
+#include <affresco/pages/StillPage.hpp>
 #include <affresco/render/Application.hpp>
 
 #include <array>
@@ -20,11 +20,11 @@ Exit writeSite(std::span<const std::string_view> args) {
 	const Arguments arguments(args, valued, {});
 	const std::optional<std::string> out = arguments.value("-o"), network = arguments.value("--network");
 	if(!out) throw UsageError("expected -o FOLDER");
-	server::ServedApp app{.folder = arguments.file(), .network = {}};
+	pages::ServedApp app{.folder = arguments.file(), .network = {}};
 	if(network) app.network.push_back(*network);
 	server::MainLoop loop;
 	Application application({.morph = MorphMode::Off, .drawn = false});
-	const server::WrittenSite site = server::writeSite(application, loop, app, *out);
+	const pages::WrittenSite site = pages::writeSite(application, loop, app, *out);
 	for(const std::string& page : site.pages) std::cout << page << '\n';
 	std::cout << site.pages.size() << (site.pages.size() == 1 ? " page, " : " pages, ") << site.bytes << " bytes in "
 	          << *out << '\n';
