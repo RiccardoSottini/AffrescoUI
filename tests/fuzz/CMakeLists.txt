@@ -193,6 +193,7 @@ endif()
 # The data layer on untrusted documents: models, migrations, seeds, queries and CSV text (modules/shared/data)
 affrescoui_fuzzer(data_models affrescoui::data)
 affrescoui_fuzzer(data_refresh affrescoui::data) # refresh() against a full read, over writes the bytes choose
+affrescoui_fuzzer(telemetry affrescoui::telemetry) # a traceparent, a measurement's name and the records of its tables
 affrescoui_fuzzer(key_press affrescoui::format)
 target_include_directories(affrescoui_fuzz_key_press PRIVATE ${PROJECT_SOURCE_DIR}/modules/ui/format/src/events) # Shortcuts.hpp
 affrescoui_fuzzer(strings_message affrescoui::format) # translations and the locale's formats, as revisions give them

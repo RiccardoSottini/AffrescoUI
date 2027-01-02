@@ -150,6 +150,7 @@ include(cmake/AffrescoUISyntax.cmake)
 #   render   rendering engine: windows, panels, text, OpenGL                         core
 #   html     a window as the elements of a web page: read, kept up to date, written    core, render
 #   format   JSON screen format: rules, expressions, building panels, actions        core, render, data, lisp
+#   telemetry  what a server says about itself: spans, measurements, log lines       core   (modules/shared)
 #   themes   kits' components and themes' tokens, as JSON files built in            core
 #   vcs      version control: commits, branches, permission rules, review, change sets  core
 #   channel  communication: process/stdio channels, the live protocol                core, notation
@@ -184,6 +185,7 @@ foreach(module render export html format themes services speech screen automatio
 endforeach()
 add_subdirectory(modules/ui/scene3d) # general 3D: the scene, glTF, picking, gizmos, the PBR renderer
 add_subdirectory(modules/ui/imaging) # imaging: tiles, layers, colour, for image editors (uses render)
+add_subdirectory(modules/shared/telemetry) # what a server says about itself: traces, measurements, log lines
 if(AFFRESCOUI_BUILD_CAPI)
 	add_subdirectory(modules/ui/capi) # the C API, on top of the others
 endif()
@@ -285,6 +287,7 @@ endif()
 if(AFFRESCOUI_BUILD_TESTS)
 	add_subdirectory(tests/render) # the rendering check
 	add_subdirectory(tests/toolbox) # the Toolbox sweep: every tool in every example app
+	add_subdirectory(tests/server) # the server side's tests: no window, no renderer
 	add_subdirectory(tests/unit)   # the unit tests and the window tests
 	add_subdirectory(tests/conformance) # the language against the Clojure test suite, and the everyday probes
 	target_link_libraries(affrescoui_unit_tests PRIVATE affrescoui::imaging) # tests/unit/imaging_*.cpp

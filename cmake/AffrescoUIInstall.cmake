@@ -50,6 +50,10 @@ if(TARGET affrescoui_audio) # the audio module (AFFRESCOUI_AUDIO): affrescoui::a
 	install(TARGETS affrescoui_audio EXPORT AffrescoUITargets ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
 		INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 endif()
+set_target_properties(affrescoui_telemetry PROPERTIES EXPORT_NAME telemetry) # affrescoui::telemetry, affresco/telemetry/
+install(DIRECTORY modules/shared/telemetry/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(TARGETS affrescoui_telemetry EXPORT AffrescoUITargets ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+	INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 if(TARGET affrescoui_capi) # the C API: affrescoui::capi, affresco/affresco.h
 	set_target_properties(affrescoui_capi PROPERTIES EXPORT_NAME capi)
 	install(DIRECTORY modules/ui/capi/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
