@@ -47,8 +47,9 @@ public:
 	QuietLog& operator=(QuietLog&&) = delete;
 };
 
-/// Loads a screen as the host does, an app's entry screen with the app's themes and models, and gives its document as version control keeps it: the "include"s in
-/// place and, for a program, its source (VersionControl::sourceDocument()), which a proof and its scenarios play on.
+/// Loads a screen as the host does, an app's entry screen with the app's themes and models, and gives its document as
+/// version control keeps it: the "include"s in place and, for a program, its source (VersionControl::sourceDocument()),
+/// which a proof and its scenarios play on.
 /// @param path The screen file: its folder holds what it includes.
 /// @param document Another document's text to load in its place (the live one, with --document), or nothing.
 /// @return The document.

@@ -102,15 +102,10 @@ constexpr std::array<Command, 5> siteCommands() {
 		 conformCommand},
 	}};
 }
-#else
-/// No command: what they need isn't built for this platform.
-/// @return None.
-constexpr std::array<Command, 0> siteCommands() { return {}; }
-#endif
 
-/// The commands of an app's server.
+/// The commands of an app's server: what it offers, where it runs, and the case for a change of it.
 /// @return Them, in the order help lists them.
-constexpr std::array<Command, 3> serverCommands() {
+constexpr std::array<Command, 4> serverCommands() {
 	return {{
 	    {"contract",
 		 "<app> --role ROLE [--openapi [--minified] | --graphql] | <app> [--role ROLE] --write [--openapi] [--graphql] "
@@ -126,8 +121,24 @@ constexpr std::array<Command, 3> serverCommands() {
 		 "Say what an infrastructure would make, or a change of it since --before, the rights it gives and the "
 		 "promises it keeps; --write writes the files its provider's own tools apply. It asks no provider",
 		 infrastructureCommand},
+	    {"evidence",
+		 "<app> [--before APP] [--earlier FILE] [--runs FILE] [--only NAME,...] [--seconds N] [--calls N] [--seed N] "
+		 "[--again LINE] [--json]",
+		 "Print how strong the case for an app's server is, or for a change to it (--before): its cases, whether they "
+		 "watch its rules, the states its commands reach, recorded calls, and work done twice; --again runs one "
+		 "failure "
+		 "once more; --earlier takes what --json printed for the app before",
+		 evidenceCommand},
 	}};
 }
+#else
+/// No command: what they need isn't built for this platform.
+/// @return None.
+constexpr std::array<Command, 0> siteCommands() { return {}; }
+/// No command, as for siteCommands().
+/// @return None.
+constexpr std::array<Command, 0> serverCommands() { return {}; }
+#endif
 
 /// The commands that rewrite a screen's files, and move its history and format in and out.
 /// @return Them, in the order help lists them.
@@ -206,21 +217,6 @@ constexpr std::array<Command, 3> upkeepCommands() {
 	}};
 }
 
-/// The command that judges an app's server.
-/// @return It.
-constexpr std::array<Command, 1> evidenceCommands() {
-	return {{
-	    {"evidence",
-		 "<app> [--before APP] [--earlier FILE] [--runs FILE] [--only NAME,...] [--seconds N] [--calls N] [--seed N] "
-		 "[--again LINE] [--json]",
-		 "Print how strong the case for an app's server is, or for a change to it (--before): its cases, whether they "
-		 "watch its rules, the states its commands reach, recorded calls, and work done twice; --again runs one "
-		 "failure "
-		 "once more; --earlier takes what --json printed for the app before",
-		 evidenceCommand},
-	}};
-}
-
 /// Lists joined into one, in order.
 /// @param parts The lists.
 /// @return Their rows.
@@ -246,7 +242,7 @@ constexpr std::array<Command, 1> agentCommands() {
 
 std::span<const Command> commands() {
 	static constexpr auto list = joined(screenCommands(), agentCommands(), siteCommands(), serverCommands(),
-	                                    fileCommands(), packageCommands(), upkeepCommands(), evidenceCommands());
+	                                    fileCommands(), packageCommands(), upkeepCommands());
 	return list;
 }
 
