@@ -86,7 +86,8 @@ TEST_CASE("notation json: a screen, an app or a part written in JSON is refused 
 	write(before / "app.json", R"({ "format": "affrescoui-app", "version": 1, "id": "notes", "name": "Notes",
 		"entry": "index.screen.json" })");
 	write(before / "index.screen.json", draftInJson);
-	write(mixed / "index.screen.lisp", R"({:format affrescoui-screen :version 2 :include [part.json] :root (panel#a)})");
+	write(mixed / "index.screen.lisp",
+	      R"({:format affrescoui-screen :version 2 :include [part.json] :root (panel#a)})");
 	write(mixed / "part.json", R"({ "state": { "a": 1 } })");
 	const AsPrograms closed;
 	const auto inMemory = Screen::History::InMemory;
@@ -138,6 +139,22 @@ TEST_CASE("notation json: a screen or an app written over in Lisp goes on with t
 	      "{:format affrescoui-app :version 1 :id notes :name Notes :entry index.screen.lisp}");
 	write(folder.path() / "other" / "lisp" / "index.screen.lisp", draftInLisp);
 	CHECK(draftOf(Screen::fromApp(folder.path() / "other" / "lisp", data)).empty());
+}
+
+TEST_CASE("notation json: a screen in JSON opens again after its version in Lisp took its data") {
+	const affresco::test::TemporaryFolder folder;
+	const std::filesystem::path data = folder.path() / "data", mine = folder.path() / "mine";
+	write(folder.path() / "first" / "draft.screen.json", draftInJson);
+	write(mine / "draft.screen.json", draftInJson);
+	const auto open = [&](const std::filesystem::path& file) { return Screen::fromFile(file, data); };
+	static_cast<void>(open(folder.path() / "first" / "draft.screen.json")); // the plain name is another folder's
+	static_cast<void>(open(mine / "draft.screen.json"));
+	write(mine / "draft.screen.lisp", draftInLisp);
+	for(int again = 0; again < 2; ++again) {
+		CAPTURE(again);
+		CHECK_NOTHROW(static_cast<void>(open(mine / "draft.screen.lisp")));
+		CHECK_NOTHROW(static_cast<void>(open(mine / "draft.screen.json")));
+	}
 }
 
 TEST_CASE("notation json: the document a history on disk began with is read without changing it") {

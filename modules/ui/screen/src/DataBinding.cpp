@@ -66,8 +66,8 @@ void writeRecord(const std::filesystem::path& record, const std::string& place) 
 	                                     " is (" + record.string() + ")");
 }
 
-/// Where a place was while it was written in JSON: a screen's file with that ending, a copied app's `json` folder beside
-/// its `lisp` one. Its data is the same app's, so what was written over in Lisp keeps it.
+/// Where a place was while it was written in JSON: a screen's file with that ending, a copied app's `json` folder
+/// beside its `lisp` one. Its data is the same app's, so what was written over in Lisp keeps it.
 /// @param location The place now.
 /// @return recordedText() of the one before, or "" if it has none.
 std::string placeInJson(const std::filesystem::path& location) {
@@ -90,7 +90,9 @@ std::string boundDataName(const std::function<std::filesystem::path(const std::s
 				writeRecord(recordOf(candidate), place);
 				return candidate;
 			}
-	for(const std::string& candidate : {name, own}) {
+	// The last is for a place whose own name went to its version in Lisp, and which is opened again: it starts anew
+	const std::string anew = name + "~" + sha256::hex(place + "\n").substr(0, 12);
+	for(const std::string& candidate : {name, own, anew}) {
 		const std::filesystem::path record = recordOf(candidate);
 		const std::optional<std::string> recorded = readRecord(record);
 		if(recorded == place) return candidate;
@@ -99,7 +101,7 @@ std::string boundDataName(const std::function<std::filesystem::path(const std::s
 		writeRecord(record, place);
 		return candidate;
 	}
-	throw ScreenError("AffrescoUI screen: the data folder's " + own + " is recorded as another place's");
+	throw ScreenError("AffrescoUI screen: the data folder's " + anew + " is recorded as another place's");
 }
 
 } // namespace affresco::detail

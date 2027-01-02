@@ -315,7 +315,7 @@ The server names its resources; an infrastructure says what each one is there. N
 
 | Form | Says | Keys |
 |---|---|---|
-| `definfrastructure` | The place as a whole | `:provider` `:regions` `:runtime` `:secrets` `:identity` `:clock` `:seed` `:faults` `:connections` `:graphql` `:changes` `:rollout` `:objectives` `:limits` `:permissions` |
+| `definfrastructure` | Where the app runs, as a whole | `:provider` `:regions` `:runtime` `:secrets` `:identity` `:clock` `:seed` `:faults` `:connections` `:graphql` `:changes` `:rollout` `:objectives` `:limits` `:permissions` |
 | `defresource` | What one of the server's resources is here | `:is` `:existing` `:sample` `:keep` |
 | `defprocess` | What runs together, and how many of it | `:runs` `:count` `:grow` |
 | `defentry` | Where requests come in | `:listen` `:loopback` `:balancer` `:behind` `:host` `:tls` `:health` `:idle` `:cutAfter` `:drain` |

@@ -516,8 +516,7 @@ app: its text and its records' names go only to those who may read the program. 
 proposal, and an assistant's name says whose it is.
 
 **Spaces.** A space is a program that somebody wrote for themselves, on a database of its own. Whatever it reaches of the
-server goes through the calls of its people, with their rules and no other role of theirs; another space, or a record of somebody else's, isn't in
-it to be named. It is bounded for each hour, its owner can switch it off, and one that fails stops alone.
+server goes through the calls of its people, with their rules and no other role of theirs; another space isn't in it to be named. It is bounded for each hour, its owner can switch it off, and one that fails stops alone.
 
 **An app somebody gave you.** Serving an app runs its program inside the limits above, and its files aren't trusted with the
 computer. What its infrastructure names (secrets, records, files, written answers) is in the app's folder, in the folder
