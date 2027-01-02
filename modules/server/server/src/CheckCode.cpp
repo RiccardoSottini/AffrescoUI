@@ -5,6 +5,8 @@
 #include "HostWords.hpp"
 #include "ProgramParts.hpp"
 
+#include "affresco/server/Reading.hpp"
+
 #include <algorithm>
 #include <map>
 #include <set>
@@ -143,7 +145,7 @@ void Builder::checkRecords(const std::string& function, const std::string& word,
 	if(word == "record") return;
 	const auto entry = std::ranges::find(out_.code.entries(), function, &lisp::Entry::name);
 	const std::string file = entry == out_.code.entries().end() ? "" : placed(entry->file);
-	if(file.substr(0, std::min(file.rfind('/'), file.size())) != found->second.area)
+	if(!found->second.area.empty() && areaAndName(file).first != found->second.area) // one at the root is everyone's
 		say(function,
 		    "it writes \"" + model + "\", which the area " + found->second.area + " owns: call that area's service",
 		    false);

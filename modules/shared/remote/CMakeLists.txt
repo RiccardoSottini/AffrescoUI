@@ -4,7 +4,9 @@ affrescoui_module(remote
 	src/Calls.cpp
 	src/Connection.cpp
 	src/Contract.cpp
+	src/Fit.cpp
 	src/Messages.cpp
+	src/Taking.cpp
 	src/Uses.cpp)
 target_include_directories(affrescoui_remote PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
 	PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)

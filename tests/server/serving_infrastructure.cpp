@@ -111,7 +111,8 @@ TEST_CASE("serving: what can't be served from here is refused by name") {
 #ifdef AFFRESCOUI_WITH_POSTGRES
 	CHECK(why("aws", "web").contains("no address this build can sign in to"));
 #else
-	CHECK(why("aws", "web").contains("can't use yet"));
+	CHECK(why("aws", "web").contains("can't use yet. A store can be written as one of: sqlite, memory"));
+	CHECK(why("aws").contains("main is a PostgreSQL there")); // what no --process would help
 #endif
 	CHECK(why("gcp").contains("no adapter for Google Cloud"));
 	CHECK(why("nowhere").contains("it has laptop, memory, container"));

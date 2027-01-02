@@ -155,14 +155,6 @@ json typeOf(const json& argument) {
 	return type.is_object() ? type : argument;
 }
 
-/// The arguments of a query or a command, by name. @param one It. @return `{name: type}`.
-json argumentTypes(const json& one) {
-	json types = json::object();
-	if(const json& arguments = member(one, "arguments"); arguments.is_object())
-		for(const auto& [name, argument] : arguments.items()) types[name] = typeOf(argument);
-	return types;
-}
-
 /// Counts names, and checks how deep a value nests. @param value It. @param at Its place. @param depth How deep it is.
 /// @param count The names so far.
 void bound(const json& value, const std::string& at, int depth, std::size_t& count) {
@@ -227,6 +219,11 @@ std::string Contract::text(const char* key) const {
 	return value.is_string() ? value.get<std::string>() : std::string();
 }
 
+std::string Contract::server() const {
+	const std::string name = text("server");
+	return usable(name) ? name : std::string(); // it is put into sentences that people read
+}
+
 std::vector<std::string> Contract::names(std::string_view section) const { return keysOf(member(document_, section)); }
 
 std::string Contract::about(const json& one) {
@@ -244,8 +241,15 @@ const json* Contract::model(std::string_view word) const {
 	return nullptr;
 }
 
-const json* Contract::returned(const json& query) const {
-	const json& returns = member(query, "returns");
+json Contract::argumentTypes(const json& one) {
+	json types = json::object();
+	if(const json& arguments = member(one, "arguments"); arguments.is_object())
+		for(const auto& [name, argument] : arguments.items()) types[name] = typeOf(argument);
+	return types;
+}
+
+const json* Contract::returned(const json& one) const {
+	const json& returns = member(one, "returns");
 	const json& word = returns.is_object() ? member(returns, "of") : returns;
 	return word.is_string() ? model(word.get_ref<const std::string&>()) : nullptr;
 }

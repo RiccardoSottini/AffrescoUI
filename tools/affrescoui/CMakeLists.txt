@@ -79,6 +79,11 @@ if(AFFRESCOUI_BUILD_TESTS)
 	# Osteria's contracts are derived from its server: fails if they are out of date
 	add_test(NAME cli-contract COMMAND affrescoui_cli contract examples/osteria --role guest --check
 		WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+	# `check` of an app's server, with clients or without
+	if(Python3_FOUND)
+		add_test(NAME cli-check-server COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/check_server.py
+			$<TARGET_FILE:affrescoui_cli>)
+	endif()
 	# ... and every infrastructure this build has an adapter for is planned and drawn, with no provider asked
 	foreach(infrastructure laptop memory container aws)
 		add_test(NAME cli-infrastructure-${infrastructure} COMMAND affrescoui_cli infrastructure plan examples/osteria

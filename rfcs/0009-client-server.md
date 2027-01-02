@@ -65,17 +65,17 @@ cloud product (this RFC fixes the shape an adapter fills, and names the first on
 |---|---|---|
 | 2, 3. The server program | All the words of section 3, areas, limits, cases | |
 | 4. The contract | Derived for each role, compared, written as files | A reference page |
-| 5. The wire | The six verbs on the live binding, resuming, `uses` | |
+| 5. The wire | The six verbs on the live binding, resuming, `uses`, `contract` | |
 | 6. The bindings | HTTP with event streams and OpenAPI, GraphQL, MCP | Proposals over HTTP; in GraphQL: pages of a long list, `@deprecated`, WebSocket subscriptions, and a GraphQL server as a client's source |
-| 7. Clients | Queries, commands and topics of a server in a native client, waiting commands, `may?`, the Console for reading | The server handing out its clients; a reshaped client kept on the server; forms in the Console |
+| 7. Clients | Queries, commands and topics of a server in a native client, waiting commands, `may?`, a server that changes meanwhile (`outdated`), the Console for reading | The server handing out its clients; a reshaped client kept on the server; forms in the Console |
 | 8. Asking | `ask`, answered in words, with a command or with a proposal; the ledger of what was asked | |
 | 9. Signing in | Codes, tokens, grants that are handed on and taken back | Accounts, workload identity, keys held by a device |
-| 10. Changing a server | Proposals, parts by several authors, signed decisions, impact, bridges, revert, `live` and `frozen`; access, cases, watching, states, replay, twice and uses as evidence | A running client taking its own revision; choosing what a workflow in flight does; the evidence of scenarios, which is "unknown"; a change of an infrastructure by revision |
+| 10. Changing a server | Proposals, parts by several authors, signed decisions, impact, bridges, revert, `live` and `frozen`; access, cases, watching, states, replay, twice and uses as evidence | A running client taking its own revision (it takes its new contract); choosing what a workflow in flight does; the evidence of scenarios, which is "unknown"; a change of an infrastructure by revision |
 | 11. Spaces | All of it, over the live binding | |
 | 12. Infrastructure | Read and checked, drawn as a map and planned. Served: memory, a laptop, one container, and several processes on one PostgreSQL in a build that has it. Written as Terraform files: AWS | Brokers and object stores as running adapters; following a rollout's steps; Google Cloud and Azure, refused by name; costs; drift; a live change, spaces and recorded calls on a store that several processes share |
 | 13. Server to server | Topics leave as CloudEvents; one trace across calls | `:server` and `:contract` on a `defconnection` |
 | 14. Telemetry | Traces, measurements, logs, the journal, OTLP, the owner's queries, objectives judged by each process | Objectives across processes, and over a longer time than a process has run |
-| 15. Running it | `serve`, `grant`, `key`, `trace`, `contract`, `evidence`, `map`, `infrastructure plan`, `conform` | `check` of a server's program, `replay` as a command of its own |
+| 15. Running it | `serve`, `check`, `grant`, `key`, `trace`, `contract`, `evidence`, `map`, `infrastructure plan`, `conform` | `replay` as a command of its own |
 | 17. The repository | The three groups, presets, components, Lisp as the only notation, MCP in the engine | |
 | 20. Conformance | `tests/exchanges`, `affrescoui conform` | Levels |
 
@@ -839,6 +839,10 @@ flowchart LR
   `{"type":"uses","hash":"…","uses":{"commands":[…],"queries":{"menu":["name","price"]},"topics":[…]}}`. A query with no names
   uses all of its answer. The server works the hash out itself, bounds the list, keeps it for that role until 30 days after it
   was last named, and answers only if the message has an `id`.
+- **`contract`** asks for the contract that the program gives a role now: `{"type":"contract","id":9,"role":"guest"}` is
+  answered with its `commit` and the whole of it, and with `missing` for a role that isn't the viewer's. When a change lands,
+  each connection that it concerns is told `{"type":"contract","role":"guest","commit":"…","kind":"…"}`, with no `id` and
+  without the contract itself, so that only a client that wants it is sent it.
 - **A watch that resumes** is answered with a patch, an empty one when nothing changed, or with a fresh `result`.
 - **Versions start at 0.** A second `hello` on a connection moves it to another contract. `moving` says that the server is
   stopping, and that the client should connect again.
@@ -1369,13 +1373,23 @@ A transforming change to a model already carries a migration, and every step of 
 
 - **A change to the whole app carries its clients' revisions.** The base clients move at the same commit.
 - **A running client is sent its new contract and its own revision.** No store ships it and nobody installs it, because a
-  client is a document. The server sends both today. The native client doesn't act on them yet: it goes on through the
-  bridges until it is opened again.
+  client is a document.
+- **Its new contract** is asked for when the server says that there is one, and compared with what the client's document
+  asks, query by query, command by command, topic by topic:
+  - **All of it fits:** the client takes the new contract on the same connection. Its watches are asked again, each answer
+    stays until the next comes, and commands that wait are sent as they were.
+  - **Something doesn't, and a bridge stands:** the client keeps the contract it has and is answered through the bridge.
+    `connection.<name>.outdated` says, in a sentence for each part, what the server now does otherwise.
+  - **Something doesn't, and no bridge stands:** the client takes the new one without the parts that don't fit. Such a query
+    is empty and says why, such a command isn't sent, and everything else goes on. Wrong data is never shown as right.
+- **Its own revision** is sent by the server, and the native client doesn't act on it yet: what it looks like stays until it
+  is opened again. It has to be laid under what the person changed themselves (below), and it is a program that
+  arrives from a server, so taking it is a decision for the person or the host.
 - **A person's reshaped client keeps what they changed.** Their own revisions each set a named definition, and they are laid
   again on the new base. When both changed the same definition, theirs is kept and they are shown the difference. Nothing is
   urgent, since the bridge keeps the old shape answered.
 - **A client that comes back after a month** is answered through the bridges that still stand. When none covers it, it is told
-  `behind`, with the commit to fetch.
+  `behind`, and holds its questions and its commands until it has seen the new contract.
 
 #### 10.5 Evidence, in honest words
 

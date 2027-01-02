@@ -1,0 +1,9 @@
+{"note":"The live binding: a client asks for the contract that the server gives its role now, as it does when it is told that there is another. A role that isn't theirs has none."}
+{"from":"guest","type":"hello","protocol":1,"client":"guest"}
+{"from":"server","type":"welcome","viewer":{"id":"<the guest>"}}
+{"from":"guest","type":"contract","id":1,"role":"guest"}
+{"from":"server","type":"contract","id":1,"role":"guest","commit":"<the commit>","contract":{"format":"affrescoui-contract","version":1,"role":"guest","commit":"<the commit>"}}
+{"from":"guest","type":"contract","id":2}
+{"from":"server","type":"contract","id":2,"role":"guest","commit":"<the commit>"}
+{"from":"guest","type":"contract","id":3,"role":"owner"}
+{"from":"server","type":"refused","id":3,"kind":"missing","at":"role"}

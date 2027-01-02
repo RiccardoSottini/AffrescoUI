@@ -119,7 +119,8 @@ void collectSteps(const json& value, const std::string& at, std::vector<RequestU
 	if(value.is_object()) {
 		const auto name = value.find("request");
 		if(name != value.end() && name->is_string() && !name->get_ref<const std::string&>().contains("{{"))
-			found.push_back({name->get<std::string>(), value.value("with", json::object()), at});
+			found.push_back({name->get<std::string>(), value.value("with", json::object()), at,
+			                 value.contains("onDone") || value.contains("into")});
 		for(const auto& [key, item] : value.items())
 			if(item.is_structured()) collectSteps(item, std::string(at).append(".").append(key), found);
 	} else if(value.is_array()) {
@@ -133,6 +134,7 @@ void collectSteps(const json& value, const std::string& at, std::vector<RequestU
 void collectCalls(const std::string& text, const std::string& name, const std::string& at,
                   std::vector<RequestUse>& found) {
 	const std::string quoted = "\"" + name + "\"";
+	const bool read = text.contains(":onDone") || text.contains(":into");
 	bool any = false;
 	for(std::size_t place = text.find(quoted); place != std::string::npos; place = text.find(quoted, place + 1)) {
 		const std::size_t before = text.find_last_not_of(" \t\r\n,", place - 1);
@@ -140,10 +142,10 @@ void collectCalls(const std::string& text, const std::string& name, const std::s
 		if(before == std::string::npos || before + 1 < word.size() ||
 		   std::string_view(text).substr(before + 1 - word.size(), word.size()) != word)
 			continue;
-		found.push_back({name, Text(text, place + quoted.size()).arguments(), at});
+		found.push_back({name, Text(text, place + quoted.size()).arguments(), at, read});
 		any = true;
 	}
-	if(!any) found.push_back({name, std::nullopt, at}); // written another way: a macro's
+	if(!any) found.push_back({name, std::nullopt, at, true}); // written another way: a macro's
 }
 
 /// Collects a program's calls of `request`. @param document The document. @param found Receives them.

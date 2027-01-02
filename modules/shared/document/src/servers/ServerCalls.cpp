@@ -31,13 +31,21 @@ Servers::Reading Servers::read(const std::string& name, const json& declaration)
 	Query& query = queries_[name];
 	if(!from) return {.value = &query.shown, .version = query.version}; // no server's
 	const ConnectionSpec* spec = engine_.connections.specOf(from->server);
-	const json* offered = spec && spec->contract ? spec->contract->query(from->name) : nullptr;
-	if(!offered) return {.value = &query.shown, .version = query.version}; // the document's rules refused it already
+	const json* written = spec && spec->contract ? spec->contract->query(from->name) : nullptr;
+	if(!written) return {.value = &query.shown, .version = query.version}; // the document's rules refused it already
 	remote::Ask ask{.query = from->name,
 	                .with = given(declaration.value("with", json())),
 	                .pull = declaration.value("pull", json())};
-	const json shape = spec->contract->shapeOf(*offered, ask.pull);
+	const json shape = spec->contract->shapeOf(*written, ask.pull);
 	query.empty = shape.is_object() && shape.value("type", json()) == "array" ? json::array() : json();
+	const Server* const server = find(from->server);
+	const json* const offered = server ? offers(*server, name, from->name) : written;
+	if(!offered) { // the server changed, and it no longer fits
+		blank(query);
+		query.server = from->server;
+		query.ask = std::move(ask);
+		return {.value = &query.shown, .version = query.version};
+	}
 	const bool same = query.server == from->server && query.ask == ask;
 	if(same && (query.watch != 0 || !has(from->server))) return {.value = &query.shown, .version = query.version};
 	if(Server* before = query.watch != 0 ? find(query.server) : nullptr) before->live->stop(query.watch);
@@ -62,6 +70,16 @@ void Servers::watch(const std::string& name, Query& query, const json& offered) 
 		another = true;
 	}
 	if(another) query.version = ++versions_;
+}
+
+void Servers::blank(Query& query) {
+	if(query.watch != 0)
+		if(Server* server = find(query.server)) server->live->stop(query.watch);
+	query.watch = 0;
+	query.stale = false;
+	if(query.shown == query.empty) return;
+	query.shown = query.empty;
+	query.version = ++versions_;
 }
 
 bool Servers::refresh(Query& query) const {
@@ -98,10 +116,19 @@ std::optional<std::string> Servers::run(const std::string& server, const std::st
                                         const std::shared_ptr<services::Call>& call) {
 	Server* found = find(server);
 	if(!found) return "no connection '" + server + "'";
-	const remote::Contract& contract = *found->spec.contract;
+	const remote::Contract& contract = *found->contract;
 	const json* command = contract.command(name);
 	const json* query = command ? nullptr : contract.query(name);
 	const json with = given(call->arguments());
+	if(const std::optional<std::string> why = name == "undo" ? std::nullopt : requestWithheld(*found, name, with)) {
+		const remote::Refusal refusal{.kind = "behind", .message = *why};
+		found->refusal = refusal.toJson();
+		found->refusal["command"] = name;
+		engine_.document.markVariableChanged("connection");
+		engine_.requestStateUpdate();
+		call->fail(refusal.kind, refusal.message, refusal.toJson());
+		return std::nullopt;
+	}
 	if(const json* one = command ? command : query) {
 		try {
 			remote::Contract::checkArguments(*one, with, name);

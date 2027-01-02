@@ -120,4 +120,12 @@ const Product* productFor(std::string_view word, const Adapter* adapter) noexcep
 	return found == own.end() ? nullptr : &*found;
 }
 
+std::string builtInFor(std::string_view kind) {
+	std::string words;
+	for(const Product& product : products)
+		if(product.builtIn && std::ranges::contains(product.kinds, kind))
+			words += std::string(words.empty() ? "" : ", ").append(product.word);
+	return words;
+}
+
 } // namespace affresco::infrastructure

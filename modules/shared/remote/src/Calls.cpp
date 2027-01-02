@@ -68,8 +68,13 @@ const Refusal* Connection::refusal(std::uint64_t id) const {
 	return found == watches_.end() || !found->second.refused ? nullptr : &*found->second.refused;
 }
 
+void Connection::begin() {
+	for(const auto& [id, watch] : watches_) ask(id, watch);
+	send();
+}
+
 void Connection::ask(std::uint64_t id, const Watch& watch) {
-	if(!ready_) return; // welcomed() asks for each
+	if(!ready_ || held_) return; // begin() asks for each
 	json message = {{"type", "watch"}, {"id", id}, {watch.topic ? "topic" : "query", watch.ask.query}};
 	if(!watch.topic) {
 		if(watch.ask.with.is_object() && !watch.ask.with.empty()) message["with"] = watch.ask.with;
@@ -103,7 +108,7 @@ std::uint64_t Connection::add(json message, std::function<void(const Outcome&)> 
 }
 
 void Connection::send() {
-	if(!ready_) return;
+	if(!ready_ || held_) return;
 	std::size_t sent = 0;
 	for(Call& call : calls_) {
 		if(sent == Limits::sent) return;
@@ -142,6 +147,7 @@ void Connection::answered(Result&& result, std::size_t bytes) {
 	watch.value = std::move(result.value);
 	watch.version = result.version;
 	watch.bytes = bytes;
+	watch.again = false;
 	watch.refused.reset();
 	const std::function<void()> told = watch.changed; // it may stop watching
 	if(told) told();
@@ -166,6 +172,7 @@ void Connection::changed(const Changed& change, std::size_t bytes) {
 }
 
 void Connection::refusedCall(std::uint64_t id, Refusal refusal) {
+	if(id == seeking_) return sought(); // it gives no contract: the client goes on with the one it holds
 	asked_.erase(id);
 	const auto found = watches_.find(id);
 	if(found == watches_.end()) {
@@ -174,6 +181,7 @@ void Connection::refusedCall(std::uint64_t id, Refusal refusal) {
 	}
 	Watch& watch = found->second;
 	const bool busy = refusal.kind == "limit" || refusal.kind == "failed"; // not a no: the last answer stays
+	watch.again = false;
 	watch.refused = std::move(refusal);
 	if(!busy) {
 		watch.value.reset();

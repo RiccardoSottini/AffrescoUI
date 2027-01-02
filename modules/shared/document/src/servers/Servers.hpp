@@ -61,7 +61,7 @@ public:
 	/// @param name Its name.
 	/// @return Whether it is.
 	[[nodiscard]] bool has(std::string_view name) const { return servers_.contains(name); }
-	/// Follows the document: hears its topics.
+	/// Follows the document: hears its topics, and checks what it asks against the contract its server gives now.
 	/// @param document The built document.
 	void follow(const json& document);
 	/// The host's sign-in is another: a connection nobody signed in to tries the session it kept.
@@ -103,7 +103,7 @@ public:
 
 	/// The `connection` variable: for each server its `state` (`live`, `behind`, `offline`), `signedOut`, `viewer`,
 	/// `waiting` commands, the last `refusal`, the `refused` queries, the command that can be taken back as `undo`,
-	/// and what the viewer `may` run.
+	/// what no longer fits a server that changed as `outdated`, and what the viewer `may` run.
 	/// @return It.
 	[[nodiscard]] json variable() const;
 	/// What the older `connections` variable says of a server.
@@ -144,6 +144,12 @@ private:
 		json refusal;                             ///< What the server refused last of a command, or null.
 		json undo;         ///< `{"command", "token"}` of the last that can be taken back, or null.
 		SignedIn signedIn; ///< Told when the sign-in in progress ends.
+		/// The contract it is asked by: the document's, until the server gives another that is taken.
+		std::shared_ptr<const remote::Contract> contract;
+		std::shared_ptr<const remote::Contract> offered; ///< The newest the server gave, or null for none.
+		bool known = true; ///< Whether the server still answers as `contract` says; else as `offered`.
+		std::map<std::string, std::string> misfits; ///< What doesn't fit `offered`, by its place, each with a sentence.
+		std::string unread;                         ///< Why the newest contract can't be read, or "".
 		json told;         ///< What `connection` said last, `may` apart.
 		std::unique_ptr<remote::Connection> live; ///< The connection (last: destroyed first).
 	};
@@ -153,6 +159,31 @@ private:
 	/// Something about a connection changed: the sign-in waiting for it ends, and the screen hears if what it shows of
 	/// it is different. @param name The connection.
 	void changed(const std::string& name);
+	/* Another contract of a server that changed (ServerChanges.cpp) */
+	/// The server gives another contract. @param name The connection. @param contract It, as data.
+	/// @param known Whether the server still answers as the one before says.
+	void offered(const std::string& name, const json& contract, bool known);
+	/// Checks what a document asks against the newest contract, and goes on with it if all of it fits, or if the server
+	/// answers by it in any case: what doesn't fit is then no longer asked. @param server The connection.
+	/// @param name Its name. @param document The document.
+	void judge(Server& server, const std::string& name, const json& document);
+	/// What a server says of a query now. @param server The connection. @param name The query in the document.
+	/// @param theirs Its name at the server. @return It, or nullptr if it isn't asked any more.
+	[[nodiscard]] static const json* offers(const Server& server, const std::string& name, const std::string& theirs);
+	/// What of a document doesn't fit the newest contract of a server. @param server The connection. @param name Its
+	/// name. @param document The document. @return A sentence for each, by its place: `queries.menu`.
+	[[nodiscard]] static std::map<std::string, std::string> misfitsOf(const Server& server, const std::string& name,
+	                                                                  const json& document);
+	/// Why something isn't asked of a server that changed. @param server The connection. @param place `queries.menu`.
+	/// @return A sentence, or nullptr if it is asked.
+	[[nodiscard]] static const std::string* withheld(const Server& server, const std::string& place);
+	/// Why a request can't be made of a server that changed. @param server The connection. @param name The command or
+	/// the query. @param with Its arguments. @return A sentence, or std::nullopt.
+	[[nodiscard]] static std::optional<std::string> requestWithheld(const Server& server, const std::string& name,
+	                                                                const json& with);
+	/// What `connection` says of a server that changed. @param server The connection. @return `{message, parts}`, or
+	/// null while everything fits.
+	[[nodiscard]] static json outdated(const Server& server);
 	/// Ends the sign-in in progress if the connection is through, or refused. @param server It.
 	static void endSignIn(Server& server);
 	/// Watches what a query asks now, and shows what is known of it. @param name The query's name in the document.
@@ -161,6 +192,8 @@ private:
 	void watch(const std::string& name, Query& query, const json& offered);
 	/// A query's answer, or its refusal, is another. @param name The query's name in the document.
 	void answered(const std::string& name);
+	/// Shows nothing for a query, and no longer watches it. @param query The query.
+	void blank(Query& query);
 	/// Shows a query's newest value. @param query It. @return Whether it is another one.
 	bool refresh(Query& query) const;
 	/// A topic says something: the document's command runs. @param server The connection. @param name The topic's name

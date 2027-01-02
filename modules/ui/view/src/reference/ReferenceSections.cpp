@@ -281,8 +281,9 @@ constexpr auto sectionTable = std::to_array<KeyReference>({
 	 "\"https://shop.example\", \"contract\": \"guest.contract.lisp\"}`: one live connection, whose queries, "
 	 "commands and "
 	 "topics are the contract's; `connection.<name>` is `{state, signedOut, viewer, waiting, error, refusal, refused, "
-	 "undo, may}`, with `state` `live`, `behind` or `offline`. A capability: revisions use its operations, never add "
-	 "them.",
+	 "undo, outdated, may}`, with `state` `live`, `behind` or `offline`; `outdated` is `{message, parts}` once the "
+	 "server has changed so that part of this screen no longer fits. A capability: revisions use its operations, never "
+	 "add them.",
 	 "capabilities"},
     {"persist", R"json({"type": "array", "items": {"type": "string", "pattern": "^state\\."},
 		"description": "State paths kept on disk. Revisions can't change it."})json",

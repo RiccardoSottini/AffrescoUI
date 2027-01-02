@@ -42,6 +42,7 @@ remote::Options Servers::optionsOf(const ConnectionSpec& spec) const {
 	options.address = remote::liveAddress(spec.url);
 	options.client = spec.client;
 	options.contract = spec.contract->commit();
+	options.role = spec.contract->role();
 	options.device = engine_.windowValue().value("device", ""); // none with no window
 	options.locale = engine_.document.strings().locale();
 	options.later = [&engine = engine_](int wait, std::function<void()> task) {
@@ -66,8 +67,12 @@ void Servers::open(const ConnectionSpec& spec, network::Network& network) {
 	told.session = [this, alive, address = spec.url](const std::string& session) {
 		if(alive.lock() && engine_.identity) engine_.identity->keep(address, session);
 	};
+	told.contract = [this, alive, name = spec.name](const json& contract, bool known) {
+		if(alive.lock()) offered(name, contract, known);
+	};
 	Server& server = servers_[spec.name];
 	server.spec = spec;
+	server.contract = spec.contract;
 	server.live = std::make_unique<remote::Connection>(network, optionsOf(spec), std::move(told));
 	if(engine_.identity)
 		if(std::optional<std::string> session = engine_.identity->kept(spec.url))
@@ -99,15 +104,18 @@ void Servers::identityChanged() {
 void Servers::follow(const json& document) {
 	const json topics = document.value("topics", json::object());
 	for(auto& [name, server] : servers_) {
+		judge(server, name, document);
 		std::erase_if(server.topics, [&](const auto& heard) {
 			const auto still = topics.find(heard.first);
-			if(still != topics.end() && *still == heard.second.declaration) return false;
+			const bool asked = !withheld(server, "topics." + heard.first);
+			if(asked && still != topics.end() && *still == heard.second.declaration) return false;
 			server.live->stop(heard.second.watch);
 			return true;
 		});
 		for(const auto& [topic, declaration] : topics.items()) {
 			const std::optional<RemoteName> from = remoteName(declaration.value("from", json()));
 			if(!from || from->server != name || server.topics.contains(topic)) continue;
+			if(withheld(server, "topics." + topic)) continue;
 			const std::uint64_t watch =
 			    server.live->hear(from->name, [this, on = std::string(name), heard = std::string(topic)](
 			                                      const json& event) { happened(on, heard, event); });
@@ -177,24 +185,30 @@ void Servers::changed(const std::string& name) {
 
 json Servers::describe(const Server& server, const std::string& name) const {
 	json refused = json::object();
-	for(const auto& [query, held] : queries_)
-		if(held.server == name && held.watch != 0)
-			if(const remote::Refusal* why = server.live->refusal(held.watch)) refused[query] = why->toJson();
+	for(const auto& [query, held] : queries_) {
+		if(held.server != name) continue;
+		if(const std::string* why = withheld(server, "queries." + query))
+			refused[query] = {{"kind", "behind"}, {"message", *why}};
+		else if(const remote::Refusal* said = held.watch != 0 ? server.live->refusal(held.watch) : nullptr)
+			refused[query] = said->toJson();
+	}
 	const std::optional<remote::Refusal>& all = server.live->refused();
 	return {{"state", nameOf(server.live->state())}, {"signedOut", server.live->signedOut()},
 	        {"viewer", server.live->viewer()},       {"waiting", server.live->waiting()},
 	        {"error", all ? all->toJson() : json()}, {"refusal", server.refusal},
-	        {"refused", std::move(refused)},         {"undo", server.undo.is_null() ? json() : server.undo["command"]}};
+	        {"refused", std::move(refused)},         {"undo", server.undo.is_null() ? json() : server.undo["command"]},
+	        {"outdated", outdated(server)}};
 }
 
 json Servers::variable() const {
 	json out = json::object();
 	for(const auto& [name, server] : servers_) {
 		json one = describe(server, name);
-		const remote::Contract& contract = *server.spec.contract;
+		const remote::Contract& contract = *server.contract;
 		const bool role = plays(server.live->viewer(), contract.role());
 		json may = json::object();
-		for(const std::string& command : contract.names("commands")) may[command] = role;
+		for(const std::string& command : contract.names("commands"))
+			may[command] = role && !withheld(server, "requests." + command);
 		one["may"] = std::move(may);
 		out[name] = std::move(one);
 	}

@@ -8,6 +8,7 @@
 #include <affresco/core/Sha256.hpp>
 
 #include <string>
+#include <vector>
 
 namespace affresco::cli {
 
@@ -28,6 +29,14 @@ server::Program programOf(const std::filesystem::path& entry) {
 		for(const server::Finding& finding : error.findings())
 			if(finding.error) all += (all.empty() ? "" : "\n") + entry.parent_path().string() + "/" + finding.text();
 		throw FileProblem(all);
+	}
+}
+
+std::vector<server::Finding> findingsOf(const std::filesystem::path& entry) {
+	try {
+		return server::Program(server::readServer(entry)).warnings();
+	} catch(const server::ProgramError& error) {
+		return error.findings();
 	}
 }
 

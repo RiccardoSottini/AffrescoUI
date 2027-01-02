@@ -32,9 +32,15 @@ A `token` is whatever the same device would send over HTTP as `Bearer`: its toke
 | `unwatch` | Nothing |
 | `run` (`command`, `key`) | `done`, with `undo` if it can be undone |
 | `undo` (`undo`, `key`) | `done` |
+| `contract` (`role`) | `contract`, with the `commit` and the whole `contract` that the program gives that role now, as `affrescoui contract` writes it; without a `role`, the first of the viewer's. `refused` as `missing` for a role that isn't theirs, and for who holds only a part of one |
 | `signOut` | The connection ends, and every other of the session |
 | `uses` (`hash`, `uses`) | Nothing, or `done` if it has an `id`: the list of what the client uses, whose hash its `hello` named. It is sent when `welcome` says `"wants": ["uses"]`, which is when nobody with that role has sent it yet |
 | `ask`, `propose`, `review`, `decide`, `space` | What a package does (`Binding::on`); until one is there, `refused` |
+
+The server also speaks unasked when the program has changed: `contract`, with no `id` (the `role`, its new `commit`, and
+the `kind` of change), and `revision`, for a client that the same change holds
+([`modules/server/change`](../change/README.md)). A client that wants the new contract asks for it, then names it in a
+second `hello` and asks its watches again; one that says nothing is answered as before.
 
 A refusal is `refused`, with the call's `id`, its `kind` and a sentence. `moving` says that the server is stopping: the
 client connects again, with its session and each watch's `since`.

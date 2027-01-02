@@ -1094,6 +1094,8 @@ def remote_message_seeds():
                 "commands": {"place": {"arguments": {"lines": {"type": "list", "of": line}}, "returns": "dish"}},
                 "topics": {"ready": {"fields": {"dish": {"type": "string"}}}}}
     return [*said, json.dumps({"type": "change", "id": 1, "version": 2, "patch": patch}), json.dumps(contract),
+            json.dumps({"type": "contract", "id": 1, "role": "guest", "commit": "a", "contract": contract}),
+            json.dumps({"type": "contract", "role": "guest", "commit": "a", "kind": "breaking"}),
             json.dumps({"commands": ["place"], "queries": {"menu": ["lines.dish.name", "price"]}, "topics": ["ready"]})]
 
 

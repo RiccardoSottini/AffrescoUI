@@ -1,7 +1,7 @@
 /// @file
 /// `affrescoui check`: a screen against the schema, the format's rules and the checker, then built in a headless
 /// window (no display, no OpenGL) as a host shows it; an app's folder or app.lisp, its manifest and the capabilities
-/// its screen uses too.
+/// its screen uses too; an app with a server, the server's program and each of its clients.
 
 #include "Cli.hpp"
 #include "Schema.hpp"
@@ -14,10 +14,16 @@
 #include <affresco/lisp/Document.hpp>
 #include <affresco/notation/Notation.hpp>
 
+#ifdef AFFRESCOUI_CLI_SITE
+#include "ServerFiles.hpp"
+#endif
+
 #include <algorithm>
 #include <array>
 #include <format>
 #include <iostream>
+#include <iterator>
+#include <utility>
 
 namespace affresco::cli {
 
@@ -25,7 +31,7 @@ namespace {
 
 /// One problem the check found.
 struct Problem {
-	std::string source;  ///< "lisp" (it can't be read), "schema", "format" or "checker".
+	std::string source;  ///< "lisp" (it can't be read), "schema", "format", "checker" or "server".
 	std::string place;   ///< Where, if it is known apart from the message.
 	std::string message; ///< What.
 };
@@ -170,8 +176,24 @@ std::vector<Problem> problemsOf(const std::filesystem::path& path) {
 
 std::vector<Problem> appProblems(const std::filesystem::path& manifest);
 
+/// Checks a server's program: what stops it from running, and what the engine warns about as it starts.
+/// @param entry Its entry file.
+/// @return What was found, each place naming a file from the server's folder, its line and the definition.
+std::vector<Problem> serverProblems([[maybe_unused]] const std::filesystem::path& entry) {
+	std::vector<Problem> problems;
+#ifdef AFFRESCOUI_CLI_SITE
+	for(server::Finding& finding : findingsOf(entry)) {
+		const std::string message = std::exchange(finding.message, "");
+		std::string place = finding.text(); // ends with ": " without its message
+		if(place.ends_with(": ")) place.resize(place.size() - 2);
+		problems.push_back({"server", std::move(place), message});
+	}
+#endif
+	return problems;
+}
+
 /// Checks the written clients of an app that is a server and its clients, each as an app of its own and against its
-/// contract. The server is checked by `affrescoui contract` and `serve`.
+/// contract.
 /// @param folder The app's folder. @param app Its manifest.
 /// @return What was found, each place beginning with its client's name.
 std::vector<Problem> clientProblems(const std::filesystem::path& folder, const format::AppManifest& app) {
@@ -205,7 +227,10 @@ std::vector<Problem> appProblems(const std::filesystem::path& manifest) {
 		problems.push_back({"format", "", error.what()});
 		return problems;
 	}
-	if(!app.clients.empty()) return clientProblems(manifest.parent_path(), app);
+	if(!app.server.empty()) problems = serverProblems(manifest.parent_path() / app.server);
+	if(!app.clients.empty())
+		std::ranges::move(clientProblems(manifest.parent_path(), app), std::back_inserter(problems));
+	if(!app.server.empty() || !app.clients.empty()) return problems; // it has no screen of its own
 	const std::filesystem::path entry = manifest.parent_path() / app.entry;
 	try {
 		json screen = lisp::readDocument(readFile(entry), entry);
@@ -300,6 +325,7 @@ void printTruthNotes(const std::filesystem::path& file, const std::filesystem::p
 /// @param manifest Its app's manifest, or empty.
 /// @return The problems.
 std::vector<Problem> screenProblems(const std::filesystem::path& file, const std::filesystem::path& manifest) {
+	if(file.filename().string().ends_with(".server.lisp")) return serverProblems(file);
 	std::vector<Problem> problems = manifest.empty() ? problemsOf(file) : appProblems(manifest);
 	if(problems.empty() && !std::filesystem::is_directory(file) && !notation::isNamedDocument(file, "app"))
 		for(std::string& problem : requiredStringsProblems(file))
@@ -352,7 +378,8 @@ Command checkCommand() {
 	    "check",
 	    "<file> [--json] | --compose <screen> <feature> [--adapter FILE] [--base COMMIT] [--scenarios FILE|none] "
 	    "[--document FILE] [--revision out.json] [--json] | --html <file>",
-	    "Check a screen or an app (its folder or app.lisp): its shape, the format's rules and the checker; --compose "
+	    "Check a screen or an app (its folder or app.lisp): its shape, the format's rules and the checker, and its "
+	    "server's program if it has one; --compose "
 	    "proves a feature from another app fits it; --html lists the parts a web page shows with something lost, or "
 	    "only draws",
 	    checkScreen};

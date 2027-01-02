@@ -62,7 +62,16 @@ Welcome welcome(json& message) {
 	if(!read.viewer.is_object()) read.viewer = json::object();
 	const json wants = take(message, "wants");
 	read.wantsUses = wants.is_array() && std::ranges::find(wants, "uses") != wants.end();
+	read.behind = message.value("behind", json()) == true;
 	return read;
+}
+
+/// Reads a contract, or the notice of one. @param message The message. @return It.
+Offer offer(json& message) {
+	return {.id = number(message, "id"),
+	        .role = text(message, "role"),
+	        .commit = text(message, "commit"),
+	        .contract = take(message, "contract")};
 }
 
 /// Reads a message about a call. @param type Its type. @param message It. @return What it says.
@@ -95,6 +104,7 @@ Incoming readMessage(std::string_view text) {
 		if(!message.is_object()) return Unknown{};
 		const std::string type = remote::text(message, "type");
 		if(type == "welcome") return welcome(message);
+		if(type == "contract") return offer(message);
 		if(type == "moving") return Moving{};
 		return aboutCall(type, message);
 	} catch(const std::exception&) { // not JSON, or too deep: a server's fault, and nothing to do about it

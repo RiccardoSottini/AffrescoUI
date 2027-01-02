@@ -136,6 +136,7 @@ void Connection::received(const std::string& text) {
 		refusedCall(*refused->id, std::move(refused->refusal));
 	} else if(auto* result = std::get_if<Result>(&message)) answered(std::move(*result), text.size());
 	else if(const auto* change = std::get_if<Changed>(&message)) changed(*change, text.size());
+	else if(const auto* offer = std::get_if<Offer>(&message)) offered(*offer);
 	else if(const auto* event = std::get_if<Event>(&message)) {
 		const auto heard = watches_.find(event->id);
 		if(heard != watches_.end() && heard->second.happened) {
@@ -146,7 +147,16 @@ void Connection::received(const std::string& text) {
 		drop();
 		retry(true);
 	}
-	if(alive.lock()) settle();
+	if(!alive.lock()) return;
+	refresh();
+	settle();
+}
+
+void Connection::keepSession(const std::string& session) {
+	if(session.empty() || session == session_) return;
+	session_ = session;
+	if(told_.session) told_.session(session_);
+	if(way_ == "code") secret_.clear(); // a code is used once: the session takes its place
 }
 
 void Connection::welcomed(const Welcome& welcome) {
@@ -156,21 +166,17 @@ void Connection::welcomed(const Welcome& welcome) {
 	person_ = std::move(person);
 	viewer_ = welcome.viewer;
 	if(another && !forgetPerson("Somebody else signed in.")) return; // before anything is asked or sent as them
-	ready_ = true;
+	const bool first = !std::exchange(ready_, true);                 // else it answers take()
 	attempts_ = 0;
 	failed_ = false;
 	refused_.reset();
 	contract_ = welcome.contract;
-	if(!welcome.session.empty() && welcome.session != session_) {
-		session_ = welcome.session;
-		if(told_.session) told_.session(session_);
-		if(way_ == "code") secret_.clear(); // a code is used once: the session takes its place
-	}
+	keepSession(welcome.session);
 	if(welcome.wantsUses) say(messageText({{"type", "uses"}, {"hash", uses_.hash()}, {"uses", uses_.toJson()}}));
-	asked_.clear();
-	caughtUp_ = next_;
-	for(const auto& [id, watch] : watches_) ask(id, watch);
-	send();
+	if(first) caughtUp_ = next_;
+	if(contract_ != options_.contract) seek(contract_);
+	held_ = held_ || (first && welcome.behind && seeking_ != 0);
+	if(first && !held_) begin();
 	if(alive.lock()) settle();
 }
 
@@ -202,6 +208,11 @@ void Connection::drop(int linger) {
 	++wire_;
 	ready_ = false;
 	asked_.clear();
+	again_.clear();
+	held_ = false;
+	seeking_ = 0;
+	sought_.clear();
+	for(auto& [id, watch] : watches_) watch.again = false;
 	for(Call& call : calls_) call.sent = false;
 	if(!socket_) return;
 	// It may be the one speaking: it goes once its handler has returned
@@ -223,7 +234,11 @@ void Connection::say(const std::string& text) {
 
 void Connection::settle() {
 	const bool out = signedOut_ || failed_;
-	const bool caughtUp = ready_ && (asked_.empty() || *asked_.begin() >= caughtUp_);
+	const auto late = [this](std::uint64_t id) {
+		const auto watch = watches_.find(id);
+		return id < caughtUp_ && (watch == watches_.end() || !watch->second.again);
+	};
+	const bool caughtUp = ready_ && !held_ && std::ranges::none_of(asked_, late);
 	const State state = out ? State::Offline : caughtUp ? State::Live : State::Behind;
 	state_ = state;
 	if(told_.changed) told_.changed();

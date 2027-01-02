@@ -298,18 +298,45 @@ void list(signin::Vault& vault) {
 	}
 }
 
-/// The traces that wrote a record. @param store The records. @param record Its id. @return They, the newest first.
-std::vector<std::string> tracesOf(data::Store& store, const std::string& record) {
+/// The calls that wrote a record.
+struct Wrote {
+	std::vector<std::string> traces; ///< Their traces, the newest first.
+	std::int64_t last = 0;           ///< When the newest ran.
+};
+
+/// The calls that wrote a record. @param store The records. @param record Its id. @return They.
+Wrote writtenBy(data::Store& store, const std::string& record) {
 	constexpr std::size_t most = 10'000;
 	std::set<std::int64_t> groups;
 	for(const data::JournalEntry& entry : store.journal(most))
 		if(entry.id == record) groups.insert(entry.group);
-	std::vector<std::string> traces;
+	Wrote written;
 	for(const data::RunNote& run : data::runs(store, most))
 		if(run.group != 0 && groups.contains(run.group) && !run.trace.empty() &&
-		   std::ranges::find(traces, run.trace) == traces.end())
-			traces.push_back(run.trace);
-	return traces;
+		   std::ranges::find(written.traces, run.trace) == written.traces.end()) {
+			written.traces.push_back(run.trace);
+			written.last = std::max(written.last, run.time);
+		}
+	return written;
+}
+
+/// Reads what calls did. A server writes that a moment after the call (`Serving::flushEvery`), so the newest is waited
+/// for while it may still come. @param table The telemetry. @param written The calls.
+/// @return A text for each that is kept.
+std::vector<std::string> textsOf(const telemetry::Table& table, const Wrote& written) {
+	constexpr std::int64_t late = 2 * std::chrono::milliseconds(Serving::flushEvery).count() + 1000;
+	constexpr std::chrono::milliseconds pause{200};
+	std::vector<std::string> texts;
+	for(const std::string& trace : written.traces) {
+		std::vector<telemetry::CallText> calls = telemetry::readCalls(table, {.trace = trace});
+		while(calls.empty() && &trace == &written.traces.front() && written.last <= timeNow() &&
+		      timeNow() < written.last + late) {
+			std::this_thread::sleep_for(pause);
+			calls = telemetry::readCalls(table, {.trace = trace});
+		}
+		if(!calls.empty()) texts.push_back(telemetry::traceText(calls));
+	}
+	return texts;
 }
 
 } // namespace
@@ -410,21 +437,21 @@ int traceCommand(std::span<const std::string_view> args) {
 			throw std::runtime_error("nothing was served from " + where.store.text());
 		if(where.store.isShared())
 			throw std::runtime_error("telemetry is kept in each process's memory, or sent to a collector: ask there");
-		std::vector<std::string> traces{asked};
-		if(!telemetry::parseTraceId(asked)) {
+		const bool isTrace = telemetry::parseTraceId(asked).has_value();
+		Wrote written{.traces = {asked}, .last = 0};
+		if(!isTrace) {
 			data::Store store = where.store.open();
-			traces = tracesOf(store, asked);
+			written = writtenBy(store, asked);
+			if(written.traces.empty()) throw std::runtime_error("no call wrote \"" + asked + "\"");
 		}
-		const std::shared_ptr<telemetry::Table> table = openTelemetry(where.store.file);
-		bool any = false;
-		for(const std::string& trace : traces) {
-			const std::vector<telemetry::CallText> calls = telemetry::readCalls(*table, {.trace = trace});
-			if(calls.empty()) continue;
-			std::cout << (any ? "\n" : "") << telemetry::traceText(calls);
-			any = true;
-		}
-		if(any) return 0;
-		throw std::runtime_error(traces.empty() ? "no call wrote \"" + asked + "\"" : "its traces are no longer kept");
+		const std::vector<std::string> texts = textsOf(*openTelemetry(where.store.file), written);
+		if(texts.empty())
+			throw std::runtime_error(isTrace
+			                             ? "no call with that trace is kept. A server writes what a call did within "
+			                               "a few seconds: ask again if it was just now"
+										 : "what the calls that wrote it did isn't kept");
+		for(std::size_t i = 0; i < texts.size(); ++i) std::cout << (i == 0 ? "" : "\n") << texts[i];
+		return 0;
 	});
 }
 

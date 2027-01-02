@@ -90,5 +90,8 @@ public:
 
 /// A product. @param word How it is written. @param adapter The provider's adapter, or nullptr. @return It, or nullptr.
 [[nodiscard]] const Product* productFor(std::string_view word, const Adapter* adapter) noexcept;
+/// The products this build of the engine can run on, for an error. @param kind A kind of resource: `store`.
+/// @return Their words, joined by commas.
+[[nodiscard]] std::string builtInFor(std::string_view kind);
 
 } // namespace affresco::infrastructure

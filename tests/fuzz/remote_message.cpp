@@ -3,12 +3,13 @@
 /// binding, and a contract's file, from a server the client doesn't know; and the list of uses a client sends back.
 ///
 /// Reading a message throws nothing. A patch fits whole or leaves the answer as it was. A contract is refused with
-/// DocumentError only, and what is read of it answers every question a screen asks. So is a list of uses, which reads
-/// back as it was written.
+/// DocumentError only, and what is read of it answers every question a screen asks. Two contracts of any kind can be
+/// compared, and every contract fits itself. So is a list of uses refused, which reads back as it was written.
 
 #include "Fuzz.hpp"
 
 #include <affresco/remote/Contract.hpp>
+#include <affresco/remote/Fit.hpp>
 #include <affresco/remote/Messages.hpp>
 #include <affresco/remote/Uses.hpp>
 
@@ -50,12 +51,43 @@ void change(const json& patch) {
 	if(!applyPatch(value, patch) && value != order()) broken("a patch that doesn't fit leaves the answer as it was");
 }
 
-/// Reads a contract, and asks it what a screen asks. @param text The input.
-void contract(std::string_view text) {
-	json document = affresco::fuzz::untrusted(text);
+/// The contract that the client was written for. @return It.
+const Contract& written() {
+	static const Contract made(
+	    {{"format", "affrescoui-contract"},
+		 {"version", 1},
+		 {"server", "s"},
+		 {"role", "guest"},
+		 {"commit", "b"},
+		 {"models", {{"dishes", {{"one", "dish"}, {"fields", {{"price", {{"type", "integer"}}}}}}}}},
+		 {"queries", {{"menu", {{"returns", {{"type", "list"}, {"of", "dish"}}}}}}},
+		 {"commands",
+		  {{"place", {{"arguments", {{"count", {{"type", "integer"}, {"maximum", 9}}}}}, {"returns", "dish"}}}}},
+		 {"topics", {{"ready", {{"fields", {{"dish", {{"type", "string"}}}}}}}}}},
+	    "written");
+	return made;
+}
+
+/// Asks of two contracts whether what a client uses still fits. @param was The first. @param is The second.
+/// @return How many commands and topics don't; a query may need arguments that aren't given here.
+std::size_t misfits(const Contract& was, const Contract& is) {
+	const Fit fit(was, is);
+	std::size_t count = 0;
+	for(const std::string& name : was.names("queries")) static_cast<void>(fit.query(name, nullptr, nullptr));
+	for(const std::string& name : was.names("commands"))
+		count += fit.command(name, std::nullopt, true).has_value() ? 1 : 0;
+	for(const std::string& name : was.names("topics")) count += fit.topic(name).has_value() ? 1 : 0;
+	return count;
+}
+
+/// Reads a contract, asks it what a screen asks, and compares it with others. @param document It, as it came.
+void contract(json document) {
 	if(document.is_discarded()) return;
 	try {
 		const Contract made(std::move(document), "contract");
+		static_cast<void>(misfits(written(), made));
+		static_cast<void>(misfits(made, written()));
+		if(misfits(made, made) != 0) broken("what a contract offers fits that contract");
 		for(const std::string& name : made.names("queries")) {
 			const json* const query = made.query(name);
 			if(query == nullptr) broken("a query that is named is there");
@@ -84,7 +116,8 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 	if(const auto* const changed = std::get_if<Changed>(&read)) change(changed->patch);
 	if(const auto* const welcome = std::get_if<Welcome>(&read); welcome != nullptr && !welcome->viewer.is_object())
 		broken("a welcome says who is speaking");
-	contract(text);
+	if(const auto* const offer = std::get_if<Offer>(&read)) contract(offer->contract);
+	contract(affresco::fuzz::untrusted(text));
 	uses(text);
 	return 0;
 }

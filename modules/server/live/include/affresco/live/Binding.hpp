@@ -60,8 +60,8 @@ public:
 	Binding(Binding&&) = delete;
 	Binding& operator=(Binding&&) = delete;
 
-	/// Adds a verb: `ask`, `propose`, `review`, `decide` or `space`. Before that it is refused by its name. Called
-	/// before the listener starts.
+	/// Adds a verb: `ask`, `propose`, `review`, `decide`, `space` or `contract`. Before that it is refused by its name.
+	/// Called before the listener starts.
 	/// @param verb Its name. @param does It.
 	void on(const std::string& verb, Verb does);
 	/// Adds the route that takes the WebSockets. @param router Gets it.

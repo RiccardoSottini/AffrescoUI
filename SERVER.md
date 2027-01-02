@@ -212,7 +212,7 @@ way, so none has rules of its own.
 
 **The contract** is a server seen by one role: what it may read, ask, do and hear, and the rules by their sentences. It is
 derived, and so are the OpenAPI document and the GraphQL schema: `affrescoui contract <app> --role guest`, with `--openapi`
-or `--graphql`. A client names its contract when it connects, and `affrescoui check <app>` checks the client against it.
+or `--graphql`. A client names its contract when it connects, and `affrescoui check <app>` checks the client against it, and the server's program.
 
 **A route** is for what a query or a command can't be.
 
@@ -286,6 +286,11 @@ whom `:permissions` names proposes a change over the live binding, is shown what
 runs on the new program, and watches are asked again. Clients with the older contract go on where a migration can be read
 backwards, and the review names those the change breaks.
 
+A client that is running is told, and asks for its role's new contract. If all that it uses still fits, it goes on with the
+new one: nothing flickers, and no command is lost. If something doesn't, `connection.<name>.outdated` says what, in plain
+sentences. That part goes on as before for as long as the server can answer it so, then it is left out, and the rest
+goes on ([`SCREEN_FORMAT.md`](SCREEN_FORMAT.md#servers-a-client-of-one)). What such a client looks like doesn't change until it is opened again.
+
 Assistants may propose what the permissions let them, and decide nothing.
 
 An infrastructure isn't part of that document: its files are changed by hand, and `affrescoui infrastructure plan` says what
@@ -353,6 +358,7 @@ Those of each way in are in [SECURITY.md](SECURITY.md#limits).
 | Command | Does |
 |---|---|
 | `affrescoui serve <app>` | Runs the server, until it is told to stop |
+| `affrescoui check <app>` | Checks the server's program, and each client against its contract |
 | `affrescoui grant <app>` | Lets somebody in, lists who may, or takes it back |
 | `affrescoui key <app>` | Says with which public key a person signs what they decide |
 | `affrescoui trace <app> <record>` | Tells what wrote a record: each call, the rules it met and who was told |
@@ -369,7 +375,6 @@ Those of each way in are in [SECURITY.md](SECURITY.md#limits).
 
 - **On a store that several processes share,** the app isn't changed while it runs, people have no spaces, and calls aren't
   recorded. The server says so as it starts. A SQLite file has one process.
-- **`affrescoui check` reads the clients, not the server's program.** `contract` and `evidence` report what is wrong in it.
 - **The server hands out no client.** `:serve {:clients "/"}` is said as not spoken when it starts.
 - **Signing in with an account,** and keys held by a device.
 - **Rollouts and costs.** A rollout's steps are checked and not followed, and a cost is "unknown". Objectives are judged every two

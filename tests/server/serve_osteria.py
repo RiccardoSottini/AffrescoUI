@@ -178,6 +178,8 @@ def order(program: str, app: Path, folder: Path) -> None:
         guest.say(type="ask", id=3, words="Can we split the bill?")
         refused = guest.hear()
         assert refused and refused["type"] == "refused" and refused["id"] == 3, refused
+        at_once = command(program, "trace", str(app), done["value"]["id"])  # while the server runs, and hears more
+        assert "placeOrder" in at_once, at_once
         guest.say(type="run", id=4, command="payBill", key="k2")
         guest.until("done")
         while change["patch"] != [{"op": "replace", "path": "", "value": None}]:  # until it is paid: none is open
@@ -186,6 +188,7 @@ def order(program: str, app: Path, folder: Path) -> None:
         log = serving.stop()
         assert guest.until("moving"), "the guest is told to move"
         assert "The server stopped." in log, log
+        assert "what people ask" not in log, log  # a model answers
     finally:
         serving.process.kill()
 
@@ -197,7 +200,8 @@ def order(program: str, app: Path, folder: Path) -> None:
         guest.say(type="watch", id=1, query="tableOrder", since=change["version"])
         change = guest.until("change")
         assert change["patch"] == [], change  # nothing happened since
-        again.stop()
+        log = again.stop()
+        assert log.count("what people ask") == 1, log  # no model answers this time: that is said once
     finally:
         again.process.kill()
     said = command(program, "trace", str(app), done["value"]["id"])

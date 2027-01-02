@@ -259,6 +259,7 @@ target_include_directories(affrescoui_document PRIVATE src/sections)
 target_sources(affrescoui_document PRIVATE
 	src/servers/Requests.cpp
 	src/servers/ServerCalls.cpp
+	src/servers/ServerChanges.cpp
 	src/servers/ServerSpec.cpp
 	src/servers/Servers.cpp)
 target_include_directories(affrescoui_document PRIVATE src/servers)

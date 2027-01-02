@@ -41,6 +41,15 @@ struct Welcome {
 	std::uint64_t version = 0; ///< The version of its records.
 	std::string session;       ///< The session to come back with, or "".
 	bool wantsUses = false;    ///< It hasn't seen the hash of what this client uses: say the list.
+	bool behind = false;       ///< It doesn't know the contract this client holds, so it answers as the one it gives.
+};
+
+/// The contract the server gives a role now: a notice that there is another, or the contract that was asked for.
+struct Offer {
+	std::optional<std::uint64_t> id; ///< The question it answers; none for a notice.
+	std::string role;                ///< The role it is for, or "".
+	std::string commit;              ///< Its commit.
+	json contract;                   ///< The contract as data; null in a notice.
 };
 
 /// The answer to a read, a watch or a run.
@@ -77,7 +86,7 @@ struct Moving {};
 struct Unknown {};
 
 /// A message from a server, read.
-using Incoming = std::variant<Unknown, Welcome, Result, Changed, Event, Refused, Moving>;
+using Incoming = std::variant<Unknown, Welcome, Offer, Result, Changed, Event, Refused, Moving>;
 
 /// Reads a message from a server. It is data: nothing in it is evaluated, and what can't be read is Unknown.
 /// @param text The message.

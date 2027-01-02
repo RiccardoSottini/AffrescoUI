@@ -11,6 +11,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace affresco::remote {
@@ -42,8 +43,8 @@ public:
 	[[nodiscard]] const json& document() const noexcept { return document_; }
 	/// Whether there is one. @return false for a default one.
 	[[nodiscard]] bool given() const noexcept { return document_.is_object(); }
-	/// The server's name. @return It, or "".
-	[[nodiscard]] std::string server() const { return text("server"); }
+	/// The server's name. @return It, or "" if it says none, or one that is no name.
+	[[nodiscard]] std::string server() const;
 	/// The role it is for. @return It, or "".
 	[[nodiscard]] std::string role() const { return text("role"); }
 	/// The commit of the server's program it came from. @return It, or "".
@@ -69,6 +70,8 @@ public:
 	/// @throws DocumentError If the contract has no such argument, one it needs is missing, or a value isn't of its
 	/// type.
 	static void checkArguments(const json& one, const json& with, const std::string& at);
+	/// The arguments of a query or a command. @param one It. @return `{name: type}`, each type as mismatch() reads it.
+	[[nodiscard]] static json argumentTypes(const json& one);
 	/// The first argument a query or a command needs and isn't given. @param one It. @param with The arguments, or
 	/// null.
 	/// @return Its name, or "" if none is missing.
@@ -84,6 +87,12 @@ public:
 	/// @param pull What the client asks for of it, or null for all of it.
 	/// @return `{"type": "array", "items": {...}}`, an object, or `true` if the contract doesn't say.
 	[[nodiscard]] json shapeOf(const json& query, const json& pull) const;
+	/// The model of the records a query or a command answers with. @param one It.
+	/// @return It, or nullptr if its answer isn't made of them.
+	[[nodiscard]] const json* returned(const json& one) const;
+	/// Where a name of a record leads. @param model The record's model. @param name A reference or a relation.
+	/// @return The model there and whether it is a list; no model if the name leads nowhere.
+	[[nodiscard]] std::pair<const json*, bool> beyond(const json& model, std::string_view name) const;
 
 private:
 	/// A member of a section. @param section The section. @param name The member. @return It, or nullptr.
@@ -92,11 +101,6 @@ private:
 	[[nodiscard]] std::string text(const char* key) const;
 	/// The model a word names: its name, or its word for one record. @param word The word. @return It, or nullptr.
 	[[nodiscard]] const json* model(std::string_view word) const;
-	/// The model of a query's records. @param query The query. @return It, or nullptr if its answer isn't made of them.
-	[[nodiscard]] const json* returned(const json& query) const;
-	/// Where a name of a record leads. @param model The record's model. @param name A reference or a relation.
-	/// @return The model there and whether it is a list; no model if the name leads nowhere.
-	[[nodiscard]] std::pair<const json*, bool> beyond(const json& model, std::string_view name) const;
 	/// Checks one level of a pull. @param given What the contract gives there: a pull, or null for the model's fields.
 	/// @param model The model, or nullptr. @param pull What is asked. @param at Its place.
 	void checkLevel(const json& given, const json* model, const json& pull, const std::string& at) const;

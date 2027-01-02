@@ -170,9 +170,21 @@ struct Client {
 	/// The newest wire. @return It.
 	Wire& wire() { return *network.wires.back(); }
 	/// The server lets it in. @param roles The viewer's.
-	void welcome(const json& roles = json::array({"reader"})) {
+	/// @param more What the welcome says besides.
+	void welcome(const json& roles = json::array({"reader"}), const json& more = json::object()) {
 		wire().handlers.opened();
-		say({{"type", "welcome"}, {"viewer", {{"id", "ada"}, {"roles", roles}}}, {"version", 1}, {"session", "s-1"}});
+		json message = {
+		    {"type", "welcome"}, {"viewer", {{"id", "ada"}, {"roles", roles}}}, {"version", 1}, {"session", "s-1"}};
+		message.update(more);
+		say(message);
+	}
+	/// The server gives the contract it was asked for. @param contract It.
+	void offer(const json& contract) {
+		say({{"type", "contract"},
+		     {"id", wire().heard("contract")["id"]},
+		     {"role", "reader"},
+		     {"commit", contract.value("commit", "")},
+		     {"contract", contract}});
 	}
 	/// The server says something. @param message It.
 	void say(const json& message) {
@@ -342,4 +354,98 @@ TEST_CASE("remote screen: signing in with a code, coming back with the session, 
 	Client again(reader(), "s-9");
 	again.wire().handlers.opened();
 	CHECK(again.wire().heard("hello")["session"] == "s-9");
+}
+
+TEST_CASE(
+    "remote screen: a server that changes while the screen runs: what still fits goes on, with its new contract") {
+	Client client;
+	client.welcome(json::array({"reader"}), {{"contract", "c1"}});
+	client.shelf({"Emma"});
+	client.run("borrowQuietly"); // not answered yet
+	json next = library();
+	next["commit"] = "c2";
+	next["commands"]["burn"] = {{"returns", "book"}};
+	next["models"]["books"]["fields"]["isbn"] = {{"type", "string"}};
+	client.say({{"type", "contract"}, {"role", "reader"}, {"commit", "c2"}, {"kind", "additive"}});
+	CHECK(client.text("may") == "true ");
+	client.offer(next);
+	CHECK(client.text("may") == "true true"); // the new contract's
+	CHECK(client.text("state") == "live");
+	CHECK(client.text("book") == "Emma");
+	CHECK(client.seen()["waiting"] == 1);
+	CHECK(client.seen()["outdated"].is_null());
+	CHECK(client.wire().count("hello") == 2);
+	client.say({{"type", "done"}, {"id", client.call("run", "command", "borrow")}, {"version", 2}, {"undo", "u1"}});
+	CHECK(client.seen()["undo"] == "borrow");
+	client.shelf({"Emma", "Dune"}, 2);
+	CHECK(client.text("count") == "2");
+	CHECK(client.errors == std::vector<std::string>{});
+}
+
+TEST_CASE("remote screen: what no longer fits is said, and goes on while the server answers it as before") {
+	Client client;
+	client.welcome(json::array({"reader"}), {{"contract", "c1"}});
+	client.shelf({"Emma"});
+	json next = library();
+	next["commit"] = "c2";
+	next["models"]["books"]["fields"]["title"] = {{"type", "object"}};
+	client.say({{"type", "contract"}, {"role", "reader"}, {"commit", "c2"}, {"kind", "bridged"}});
+	client.offer(next);
+	CHECK(client.wire().count("hello") == 1); // it keeps the contract the server still answers it by
+	CHECK(client.text("book") == "Emma");
+	const json said = client.seen()["outdated"];
+	CHECK(said["message"] ==
+	      R"(library has changed since this app was made. What no longer fits: "chosen" and "shelf". )"
+	      "They go on as before for as long as the server can answer them so.");
+	CHECK(said["parts"]["queries.shelf"] ==
+	      R"(library answers "shelf" otherwise now: "title" was a text, and is a map.)");
+
+	// The next change puts it right
+	next["commit"] = "c3";
+	next["models"] = library()["models"];
+	client.say({{"type", "contract"}, {"role", "reader"}, {"commit", "c3"}, {"kind", "bridged"}});
+	client.say({{"type", "contract"},
+	            {"id", client.wire().said.back()["id"]},
+	            {"role", "reader"},
+	            {"commit", "c3"},
+	            {"contract", next}});
+	CHECK(client.seen()["outdated"].is_null());
+	CHECK(client.wire().count("hello") == 2);
+}
+
+TEST_CASE("remote screen: what doesn't fit a server that no longer knows its contract isn't asked, and says why") {
+	Client client;
+	json next = library();
+	next["commit"] = "c2";
+	next["queries"]["shelf"]["returns"] = "book";
+	next["commands"].erase("borrow");
+	client.welcome(json::array({"reader"}), {{"contract", "c2"}, {"behind", true}});
+	CHECK(client.call("watch", "query", "shelf") == 0);
+	client.offer(next);
+	CHECK(client.call("watch", "query", "shelf") == 0);
+	CHECK(client.call("watch", "topic", "returned") != 0); // that one fits
+	CHECK(client.data("/shelf") == json::array());
+	CHECK(client.text("may") == " ");
+	CHECK(client.seen()["refused"]["shelf"]["kind"] == "behind");
+	CHECK(client.seen()["refused"]["shelf"]["message"].get<std::string>().contains("gives one, where it gave several"));
+	client.run("borrow");
+	CHECK(client.wire().count("run") == 0);
+	CHECK(client.state("error")["code"] == "behind");
+	CHECK(client.state("error")["message"] == R"(library no longer does "borrow".)");
+	CHECK(client.seen()["outdated"]["message"].get<std::string>().ends_with(
+	    "They are left out until this app is brought up to date."));
+	CHECK(client.text("state") == "live");
+	CHECK(client.errors == std::vector<std::string>{});
+}
+
+TEST_CASE("remote screen: a contract it can't read is said, and nothing else changes") {
+	Client client;
+	client.welcome(json::array({"reader"}), {{"contract", "c1"}});
+	client.shelf({"Emma"});
+	client.say({{"type", "contract"}, {"role", "reader"}, {"commit", "c2"}});
+	client.offer({{"format", "another"}, {"commit", "c2"}});
+	CHECK(client.seen()["outdated"]["message"].get<std::string>().contains("can't read"));
+	CHECK(client.text("book") == "Emma");
+	CHECK(client.wire().count("hello") == 1);
+	CHECK(client.errors == std::vector<std::string>{});
 }

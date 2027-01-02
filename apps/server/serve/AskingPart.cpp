@@ -140,11 +140,14 @@ private:
 class AskingPart final : public Part {
 public:
 	void join(Running& running) override {
-		if(!ask::termsOf(*running.program)) return;
+		const std::optional<ask::Terms> terms = ask::termsOf(*running.program);
+		if(!terms) return;
 		model_ = modelOf(running.infrastructure, *running.program);
 		if(!model_) {
 			running.telemetry.say(telemetry::Level::warn,
-			                      "The program is asked in words, and nothing here answers: no model is provided.",
+			                      "Nobody answers what people ask: the resource \"" + terms->resource +
+			                          "\" gives no address. (model :url \"http://127.0.0.1:11434\") names one on this "
+			                          "machine.",
 			                      json::object(), running.program->commit());
 			return;
 		}

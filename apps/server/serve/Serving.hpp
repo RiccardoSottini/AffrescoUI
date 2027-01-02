@@ -195,6 +195,8 @@ struct Options {
 /// A server that runs, until it is destroyed.
 class Serving {
 public:
+	static constexpr std::chrono::seconds flushEvery{2}; ///< How often telemetry is written.
+
 	/// Starts it: when this returns, it answers.
 	/// @param app The app. @param options How. @param parts What answers it and works for it.
 	/// @throws std::exception If its records can't follow it, or the address can't be listened on.

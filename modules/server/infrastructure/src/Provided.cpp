@@ -36,8 +36,8 @@ public:
 	/// Works it out. @return It.
 	Provided provided() {
 		out_.name = infrastructure_.name();
+		for(const Resource& resource : infrastructure_.resources()) addResource(resource); // first: no process helps
 		pickProcess();
-		for(const Resource& resource : infrastructure_.resources()) addResource(resource);
 		addEntry();
 		addConnections();
 		if(!out_.allowRemote && infrastructure_.provider().empty()) refuseOthers();
@@ -61,6 +61,9 @@ private:
 		}
 		std::string names;
 		for(const Process& one : all) names += (names.empty() ? "" : ", ") + one.name;
+		if(options_.process.empty())
+			throw DocumentError(infrastructure_.name() + " has more than one process, " + names +
+			                    ": say which one this is, as in --process " + all.front().name);
 		throw DocumentError(infrastructure_.name() + " has no process called \"" + options_.process + "\": it has " +
 		                    names);
 	}
@@ -79,7 +82,8 @@ private:
 		if(!product || !product->builtIn)
 			throw DocumentError(infrastructure_.name() + ": " + resource.name + " is " +
 			                    (product ? std::string(product->sentence) : resource.product) +
-			                    " there, which this build of the server can't use yet");
+			                    " there, which this build of the server can't use yet. A " + resource.kind +
+			                    " can be written as one of: " + builtInFor(resource.kind));
 		const std::string path = resource.is.value("value", "");
 		const bool memory = resource.product == "memory";
 		if(resource.kind == "store") addStore(resource);

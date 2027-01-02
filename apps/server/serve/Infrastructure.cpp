@@ -43,7 +43,7 @@ void addConnections(const infrastructure::Provided& given, const server::Program
 }
 
 /// Who answers what people ask, as an infrastructure provides them. @param given The infrastructure. @param program The
-/// server. @param made Gets them, or a note that says what is missing.
+/// server. @param made Gets them, or nothing: AskingPart says so, once it is known that nobody else answers.
 /// @throws DocumentError If a file of answers can't be read.
 void addModel(const infrastructure::Provided& given, const server::Program& program, Infrastructure& made) {
 	const std::optional<ask::Terms> terms = ask::termsOf(program);
@@ -55,9 +55,6 @@ void addModel(const infrastructure::Provided& given, const server::Program& prog
 		made.model = ask::writtenAnswers(says.answers.string());
 	} else if(!says.url.empty()) {
 		made.modelUrl = says.url;
-	} else {
-		made.notes.push_back("Nobody answers what people ask: the resource \"" + terms->resource +
-		                     R"(" gives no address. (model :url "http://127.0.0.1:11434") names one on this machine.)");
 	}
 }
 

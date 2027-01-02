@@ -113,7 +113,7 @@ def follow(reader: Reader) -> None:
         if title:
             reader.write(title, text)
         elif kind == "sh":
-            if "affrescoui trace" in text:  # the page has the server stopped and served again, and traces wait up to 2 s
+            if "affrescoui trace" in text:  # the page has the server stopped and served again
                 reader.stop()
                 reader.serve()
             reader.said = reader.run(text)

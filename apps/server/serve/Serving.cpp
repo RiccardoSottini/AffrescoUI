@@ -24,8 +24,6 @@ namespace affresco::serving {
 
 namespace {
 
-constexpr std::chrono::seconds flushEvery{2}; ///< How often telemetry is written.
-
 /// How the listener listens. @param infrastructure Where it runs. @param options How it is served.
 /// @param program The program. @param ready See http::ServerOptions::ready. @return It.
 http::ServerOptions listenerOf(const Infrastructure& infrastructure, const Options& options,

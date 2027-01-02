@@ -138,7 +138,8 @@ Call call(Members& members, const std::string& type, std::uint64_t id) {
 
 /// Whether a verb is one that a package may add. @param type The message's type. @return true if so.
 bool isAdded(const std::string& type) {
-	static constexpr std::array<std::string_view, 5> added = {"ask", "propose", "review", "decide", "space"};
+	static constexpr std::array<std::string_view, 6> added = {"ask",    "propose", "review",
+	                                                          "decide", "space",   "contract"};
 	return std::ranges::find(added, type) != added.end();
 }
 

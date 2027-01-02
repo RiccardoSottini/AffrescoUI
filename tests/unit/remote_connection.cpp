@@ -21,6 +21,8 @@ struct Client {
 	remote::Uses uses;                              ///< What it says it uses.
 	int keys = 0;                                   ///< Keys given.
 	std::vector<std::string> sessions;              ///< The sessions it was told to keep.
+	std::vector<std::pair<json, bool>> offers;      ///< The contracts it was given, and whether its own still stood.
+	bool takes = true;                              ///< Whether it goes on with each.
 	std::unique_ptr<remote::Connection> connection; ///< It.
 
 	Client() {
@@ -28,14 +30,20 @@ struct Client {
 		options.address = remote::liveAddress("https://osteria.example/");
 		options.client = "guest";
 		options.contract = "9f2c";
+		options.role = "guest";
 		options.uses = [this] { return uses; };
 		options.later = [this](int wait, std::function<void()> task) { hours.later(wait, std::move(task)); };
 		options.chance = [] { return 1.0; };
 		options.key = [this] { return "key-" + std::to_string(++keys); };
 		connection = std::make_unique<remote::Connection>(
-		    network, options, remote::Told{.changed = {}, .session = [this](const std::string& session) {
-			                                   sessions.push_back(session);
-		                                   }});
+		    network, options,
+		    remote::Told{.changed = {},
+			             .session = [this](const std::string& session) { sessions.push_back(session); },
+			             .contract =
+			                 [this](const json& contract, bool known) {
+			                     offers.emplace_back(contract, known);
+			                     if(takes) connection->take(contract.value("commit", ""));
+		                     }});
 	}
 	/// The newest wire. @return It.
 	Wire& wire() { return *network.wires.back(); }
@@ -45,6 +53,21 @@ struct Client {
 		json message = {{"type", "welcome"}, {"viewer", {{"id", "table-7"}, {"roles", {"guest"}}}}, {"version", 10}};
 		message.update(more);
 		wire().say(message);
+	}
+	/// The server answers a watch. @param id The watch. @param value The answer. @param version Its version.
+	void answer(std::uint64_t id, const json& value, int version = 10) {
+		wire().say({{"type", "result"}, {"id", id}, {"version", version}, {"value", value}});
+	}
+	/// The server gives the contract it was asked for. @param commit Its commit.
+	void offer(const std::string& commit) {
+		const json asked = wire().heard("contract");
+		REQUIRE(asked.is_object());
+		CHECK(asked["role"] == "guest");
+		wire().say({{"type", "contract"},
+		            {"id", asked["id"]},
+		            {"role", "guest"},
+		            {"commit", commit},
+		            {"contract", {{"commit", commit}}}});
 	}
 };
 
@@ -273,4 +296,97 @@ TEST_CASE("remote: the list of what a client uses is sent to a server that hasn'
 	client.connection->open();
 	client.welcome({{"wants", {"uses"}}});
 	CHECK(client.wire().heard("uses").is_object());
+}
+
+TEST_CASE("remote: a server that changes gives its contract, and the client goes on with it on the same wire") {
+	Client client;
+	client.connection->open();
+	int told = 0;
+	const auto id = client.connection->watch({"menu", nullptr, nullptr}, [&] { ++told; });
+	const auto topic = client.connection->hear("lineReady", {});
+	client.welcome({{"contract", "9f2c"}});
+	client.answer(id, {{"price", 700}});
+	client.connection->run("placeOrder", nullptr, {});
+	CHECK(client.wire().count("contract") == 0); // it holds the one the server gives
+
+	client.wire().say({{"type", "contract"}, {"role", "kitchen"}, {"commit", "b7"}, {"kind", "additive"}});
+	CHECK(client.wire().count("contract") == 0); // another role's
+	client.wire().say({{"type", "contract"}, {"role", "guest"}, {"commit", "b7"}, {"kind", "additive"}});
+	client.wire().say({{"type", "contract"}, {"role", "guest"}, {"commit", "b7"}, {"kind", "additive"}});
+	CHECK(client.wire().count("contract") == 1);
+	client.offer("b7");
+	CHECK(client.offers == std::vector<std::pair<json, bool>>{{{{"commit", "b7"}}, true}});
+
+	// It says hello again, then asks each query again; the topic and the command are left alone
+	const json& hello = client.wire().said.at(client.wire().said.size() - 3);
+	CHECK(hello == json({{"type", "hello"}, {"protocol", 1}, {"contract", "b7"}, {"uses", client.uses.hash()}}));
+	CHECK(client.wire().said.at(client.wire().said.size() - 2) == json({{"type", "unwatch"}, {"id", id}}));
+	CHECK(client.wire().said.back() == json({{"type", "watch"}, {"id", id}, {"query", "menu"}})); // whole, not `since`
+	CHECK(client.wire().count("run") == 1);
+	CHECK(client.connection->waiting() == 1);
+	CHECK(topic != 0);
+	CHECK(client.connection->state() == remote::State::Live); // what it shows still holds
+	CHECK((*client.connection->answer(id))["price"] == 700);
+	client.wire().say({{"type", "welcome"}, {"viewer", {{"id", "table-7"}}}, {"version", 11}, {"contract", "b7"}});
+	CHECK(client.wire().count("watch") == 3);                                                       // not once more
+	client.wire().say({{"type", "change"}, {"id", id}, {"version", 11}, {"patch", json::array()}}); // of the old form
+	CHECK((*client.connection->answer(id))["price"] == 700);
+	client.answer(id, {{"price", {{"amount", 700}}}}, 11);
+	CHECK((*client.connection->answer(id))["price"]["amount"] == 700);
+	CHECK(told == 2);
+
+	client.wire().cut();
+	client.hours.pass(1000);
+	client.welcome({{"contract", "b7"}});
+	CHECK(client.wire().heard("hello")["contract"] == "b7"); // from here on it holds that one
+	CHECK(client.wire().count("contract") == 0);
+}
+
+TEST_CASE("remote: a client whose contract the server no longer knows asks nothing before it has seen the new one") {
+	Client client;
+	client.connection->open();
+	const auto id = client.connection->watch({"menu", nullptr, nullptr}, {});
+	client.connection->run("placeOrder", nullptr, {});
+	client.welcome({{"contract", "b7"}, {"behind", true}});
+	CHECK(client.wire().count("watch") == 0);
+	CHECK(client.wire().count("run") == 0);
+	CHECK(client.connection->state() == remote::State::Behind);
+	SUBCASE("it takes it") {
+		client.offer("b7");
+		CHECK(client.offers.front().second == false);
+		CHECK(client.wire().count("hello") == 2);
+	}
+	SUBCASE("it doesn't take it, and is answered by it all the same") {
+		client.takes = false;
+		client.offer("b7");
+		CHECK(client.wire().count("hello") == 1);
+	}
+	SUBCASE("the server gives none") {
+		client.wire().say({{"type", "refused"}, {"id", client.wire().heard("contract")["id"]}, {"kind", "missing"}});
+	}
+	SUBCASE("the server says nothing") { client.hours.pass(20000); }
+	CHECK(client.network.wires.size() == 1);
+	CHECK(client.wire().count("watch") == 1);
+	CHECK(client.wire().count("run") == 1); // what waited is sent, once
+	client.answer(id, 1);
+	CHECK(client.connection->state() == remote::State::Live);
+}
+
+TEST_CASE("remote: many queries are asked again a few at a time, and two contracts that disagree don't go on") {
+	Client client;
+	client.connection->open();
+	std::vector<std::uint64_t> ids;
+	ids.reserve(40);
+	for(int i = 0; i < 40; ++i) ids.push_back(client.connection->watch({"menu", {{"page", i}}, nullptr}, {}));
+	client.welcome({{"contract", "9f2c"}});
+	for(const auto id : ids) client.answer(id, 1);
+	client.wire().say({{"type", "contract"}, {"role", "guest"}, {"commit", "b7"}});
+	client.offer("b8"); // it changed once more meanwhile
+	CHECK(client.wire().count("watch") == 40 + remote::Connection::Limits::sent);
+	for(const auto id : ids) client.answer(id, 2);
+	CHECK(client.wire().count("watch") == 80);
+	for(const auto id : ids) CHECK(*client.connection->answer(id) == 2);
+	client.wire().say({{"type", "welcome"}, {"viewer", {{"id", "table-7"}}}, {"contract", "b7"}});
+	CHECK(client.wire().count("contract") == 1);
+	CHECK(client.connection->state() == remote::State::Live);
 }

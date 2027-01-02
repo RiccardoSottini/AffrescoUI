@@ -17,6 +17,7 @@ struct RequestUse {
 	std::optional<json>
 	    with;       ///< Its arguments, or std::nullopt if the text doesn't say; a value the app works out is "{{}}".
 	std::string at; ///< Where it is, for errors: a place of the document, or a definition of the program.
+	bool read = false; ///< Whether what it answers is used: it has an `onDone` or an `into`, or the text doesn't say.
 };
 
 /// Every `request` of a document whose operation is written out.

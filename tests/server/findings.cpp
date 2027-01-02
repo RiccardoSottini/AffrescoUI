@@ -95,6 +95,31 @@ TEST_CASE("errors name the file, the line and the definition") {
 	finds("/orders/service.lisp/order-total", "(:total", "(speak \"x\") (:total", "speak");
 }
 
+TEST_CASE("an area owns its models, and one at the root has no owner") {
+	const auto at = [](const std::string& model, const std::string& code) {
+		const auto place = [](json& program, const std::string& file) -> json& {
+			const std::size_t slash = file.find('/');
+			return slash == std::string::npos ? program[file] : program[file.substr(0, slash)][file.substr(slash + 1)];
+		};
+		json document = {{"format", "affrescoui-server"}, {"version", 1}};
+		json& program = document["program"];
+		place(program, "index.server.lisp")["shelf"] = "(defserver shelf \"Books, lent.\")";
+		place(program, "index.server.lisp")["main"] = "(defresource main \"The records.\" :is store)";
+		place(program, model)["books"] =
+		    "(defmodel books \"The books.\" :one book :version 1 :fields {:title (string :maxLength 80)})";
+		place(program, code)["keep"] = "(defcommand keep \"Keeps a book.\" :arguments {:title {:type (string "
+		                               ":maxLength 80) :description \"Its title.\"}} [title] "
+		                               "(insert \"books\" {:title title}))";
+		return found(document);
+	};
+	CHECK(at("shelf.lisp", "shelf.lisp") == "");
+	CHECK(at("shelf.lisp", "desk/desk.lisp") == "");
+	CHECK(at("shelf/models.lisp", "shelf/desk.lisp") == "");
+	const std::string owned = "it writes \"books\", which the area shelf owns: call that area's service";
+	CHECK_MESSAGE(at("shelf/models.lisp", "desk/desk.lisp").contains(owned), at("shelf/models.lisp", "desk/desk.lisp"));
+	CHECK_MESSAGE(at("shelf/models.lisp", "desk.lisp").contains(owned), at("shelf/models.lisp", "desk.lisp"));
+}
+
 TEST_CASE("warnings are for what is allowed and seldom meant") {
 	finds("/kitchen/service.lisp/move-line", "(set-line-state line step)",
 	      "(update-record \"lines\" :id line :fields {:state step})", "? ");

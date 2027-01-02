@@ -43,6 +43,7 @@ struct Options {
 	std::string address;  ///< Where it connects: liveAddress().
 	std::string client;   ///< Which client of the app it is: `guest`.
 	std::string contract; ///< The commit of the contract the client was made with, or "".
+	std::string role{};   ///< The role that contract is for, or "": a newer one is asked for by it.
 	std::string device;   ///< `phone`, `tablet`, `desktop`, or "".
 	std::string locale;   ///< The person's language, or "".
 
@@ -65,6 +66,11 @@ struct Options {
 struct Told {
 	std::function<void()> changed; ///< Its state, viewer, refusal or waiting commands changed.
 	std::function<void(const std::string& session)> session; ///< The session to keep; "" forgets it.
+	/// The server gives another contract than the client holds: the host checks what it uses against it, and calls
+	/// take() to go on with it. If it doesn't, the client goes on with the one it holds. Empty: it is never asked for.
+	/// @p contract is data from a server, not checked yet; @p known says whether the server still answers as the
+	/// contract the client holds says: if not, it answers as this one whether it is taken or not.
+	std::function<void(const json& contract, bool known)> contract{};
 };
 
 /// What a client watches: a query, with its arguments and the part of its answer it wants.
@@ -84,6 +90,10 @@ using Outcome = std::variant<Result, Refusal>;
 /// Watches outlive the wire: when it is lost they keep their last answers, and when it is back each asks for what
 /// changed `since` the version it has. Commands wait in order, each with its key, and are sent again with the same key
 /// if the wire was lost before they were answered, so the server does each once.
+///
+/// A server that changes while it runs says so. The client asks for its new contract, and goes on with it on the same
+/// wire (take()): each query is asked again a few at a time, keeping its last answer and, until then, its old form.
+/// A client that comes back to a server that no longer knows its contract asks nothing before it has seen the new one.
 ///
 /// Main thread only: the Network calls its handlers there. A handler may call back into the connection; it must not
 /// destroy it. Invariants: what a server sends is only ever read as data; every answer, patch and queue is bounded
@@ -149,6 +159,11 @@ public:
 	/// Forgets a command nobody waits for any more: one not sent yet is never sent. @param id Its number.
 	void forget(std::uint64_t id);
 
+	/// Goes on with another contract: the queries are asked again as it says, while their last answers stay. Nothing
+	/// else is lost: commands go on, and topics are heard. Without a wire, the next one begins with it.
+	/// @param commit The contract's commit.
+	void take(std::string commit);
+
 	/// How fresh what it shows is. @return The state.
 	[[nodiscard]] State state() const noexcept { return state_; }
 	/// Whether the server needs another code or token before it goes on. @return Whether it does.
@@ -167,6 +182,7 @@ private:
 	struct Watch {
 		Ask ask;                                   ///< The query; for a topic, its name.
 		bool topic = false;                        ///< A topic.
+		bool again = false;                        ///< Asked again as another contract says: its answer still holds.
 		std::optional<json> value;                 ///< The last answer.
 		std::optional<std::uint64_t> version;      ///< Its version; none until the answer is whole.
 		std::size_t bytes = 0;                     ///< What the answer cost to send, its patches too.
@@ -198,6 +214,8 @@ private:
 	void received(const std::string& text);
 	/// The server took the hello: watches are asked again, and waiting commands go. @param welcome What it said.
 	void welcomed(const Welcome& welcome);
+	/// Keeps the session that a welcome gave, in place of the code it was given for. @param session It, or "".
+	void keepSession(const std::string& session);
 	/// Forgets what the last person read and what they had left to send: nothing of theirs is shown to another, or done
 	/// as another. @param why What the callers of the waiting commands are told. @return Whether the connection is
 	/// still there.
@@ -216,7 +234,19 @@ private:
 	/// Works out the state, and tells the host if anything it shows changed.
 	void settle();
 
+	/* Another contract (Taking.cpp) */
+	/// Asks for the contract the server gives now, once on a wire. @param commit Its commit.
+	void seek(const std::string& commit);
+	/// The server says that there is another contract, or gives the one that was asked for. @param offer It.
+	void offered(const Offer& offer);
+	/// Nothing came of asking for the contract, or it was seen: what waited for it goes on.
+	void sought();
+	/// Asks again the queries that still have their old form, as many as may be under way.
+	void refresh();
+
 	/* What goes over it (Calls.cpp) */
+	/// Asks for every watch, and sends the commands that may go.
+	void begin();
 	/// Asks the server for a watch. @param id Its number. @param watch It.
 	void ask(std::uint64_t id, const Watch& watch);
 	/// Sends the commands that may go. In order, at most Limits::sent at once.
@@ -258,6 +288,10 @@ private:
 	std::string contract_;                       ///< See contract().
 	std::optional<Refusal> refused_;             ///< See refused().
 	std::uint64_t next_ = 1;                     ///< The next number.
+	std::uint64_t seeking_ = 0;                  ///< The question for a contract that isn't answered yet, or 0.
+	std::string sought_;                         ///< The commit last asked for on this wire.
+	bool held_ = false;                          ///< Nothing is asked until the contract has been seen.
+	std::deque<std::uint64_t> again_;            ///< Watches to ask again as the contract that was taken says.
 	std::uint64_t caughtUp_ = 0; ///< Watches from this number on are new: waiting for them isn't being behind.
 	std::map<std::uint64_t, Watch> watches_;                     ///< By number.
 	std::set<std::uint64_t> asked_;                              ///< Asked and not answered on this wire.

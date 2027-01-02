@@ -72,6 +72,10 @@ TEST_CASE("live: a verb a package adds is handed over whole") {
 	REQUIRE(other);
 	CHECK(other->verb == "ask");
 	CHECK(other->message == json::parse(R"({"words":"Can we split the bill?","picks":["#total"]})"));
+	const Incoming contract = readMessage(R"({"type":"contract","id":8,"role":"guest"})");
+	REQUIRE(std::holds_alternative<Other>(contract));
+	CHECK(std::get<Other>(contract).verb == "contract");
+	CHECK(refusalOf(R"({"type":"contract","role":"guest"})")["at"] == "id");
 }
 
 TEST_CASE("live: what the server says is written as section 5 of the RFC shows it") {
